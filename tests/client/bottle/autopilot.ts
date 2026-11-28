@@ -571,7 +571,40 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     const commitX = offeredNow.some((o) => o.key === 'KeyX' && /^(Pay|Collect|Save|Confirm|Take|Accept|Apply)/.test(o.label));
     if ((/Distribute\s*−1\s*\/\s*\+1/.test(bottle.bar()) || /LB\s*−1\s*RB\s*\+1/.test(bottle.bar().replace(/\s+/g, ' '))) &&
         !sees('dialog.con-zoom[open]') && !sees('.con-quick')) {
-      const key: BottleKey = offeredNow.some((o) => o.key === 'Enter') ? 'Enter' : commitX ? 'KeyX' : (['Period', 'KeyE', 'ArrowDown'] as const)[standing.presses % 3];
+      // …AND A BUDGET's LANES ARE READ, as the browser's pilot reads them (CI's bottle on `cf9b63f0ed`, game 717 — #213:
+      // Stormcraft's «Select how to spend 8 heat», heat 0 / 8 and a floater 1 / 1 worth 2, «covered 2 / 8»: the cycle RT ·
+      // RB · ↓ walked DOWN onto the floater row and stayed there — the rows are a rail, not a carousel — until the door
+      // answered four times). Short of the bill: a unit where it fits, the cursor walking to that row (↓ / ↑); over it:
+      // a unit off the row whose unit is the excess, else off the smallest.
+      const doc = (globalThis as unknown as {window: {document: Document}}).window.document;
+      const meterEl = doc.querySelector('.con-lanes [data-prompt-meter]');
+      const done = Number(meterEl?.querySelector('b')?.textContent ?? 'NaN');
+      const of = Number(/(\d+)/.exec(meterEl?.querySelector('.con-prompt-outcome__meter-of')?.textContent ?? '')?.[1] ?? 'NaN');
+      const rows = [...doc.querySelectorAll('.con-lanes .con-lanes__row')].map((row) => ({
+        value: Number(row.querySelector('.con-lanes__value')?.textContent ?? 'NaN'),
+        max: Number(/(\d+)/.exec(row.querySelector('.con-lanes__of')?.textContent ?? '')?.[1] ?? 'NaN'),
+        pays: Number(/(\d+)/.exec(row.querySelector('.con-lanes__pays')?.textContent ?? '')?.[1] ?? 'NaN'),
+        focused: row.classList.contains('con-lanes__row--focused'),
+      })).filter((row) => !Number.isNaN(row.value) && !Number.isNaN(row.max));
+      const at = rows.findIndex((r) => r.focused);
+      if (!commitX && !offeredNow.some((o) => o.key === 'Enter') && !Number.isNaN(done) && !Number.isNaN(of) && done !== of && at >= 0) {
+        const unitOf = (r: {value: number, pays: number}): number | undefined => (r.value > 0 && !Number.isNaN(r.pays) ? r.pays / r.value : undefined);
+        const over = done - of;
+        let target = -1;
+        if (over > 0) {
+          const held = rows.map((r, i) => ({i, u: unitOf(r)})).filter((x): x is {i: number, u: number} => x.u !== undefined);
+          target = (held.find((x) => x.u === over) ?? [...held].sort((a, b) => a.u - b.u)[0])?.i ?? -1;
+        } else {
+          const room = rows.map((r, i) => ({i, r, u: unitOf(r)})).filter((x) => x.r.value < x.r.max);
+          target = (room.find((x) => x.u !== undefined && x.u <= -over) ?? room.find((x) => x.u === undefined) ?? room[0])?.i ?? -1;
+        }
+        if (target >= 0) {
+          await press(target === at ? (over > 0 ? 'KeyQ' : 'KeyE') : target > at ? 'ArrowDown' : 'ArrowUp', pause());
+          continue;
+        }
+      }
+      const key: BottleKey = offeredNow.some((o) => o.key === 'Enter') ? 'Enter' : commitX ? 'KeyX' :
+        (['Period', 'KeyE', 'ArrowDown', 'Period', 'KeyE', 'ArrowUp'] as const)[standing.presses % 6];
       await press(key, pause());
       continue;
     }
