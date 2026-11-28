@@ -21,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       from:
-        description: 'The first game (its number is its seed)'
+        description: 'The first game (its number is its seed) — or `fresh`: a range no run has played yet'
         required: false
-        default: '1'
+        default: 'fresh'
       games:
         description: 'How many games'
         required: false
@@ -62,19 +62,28 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.m.outputs.shards }}
+      from: ${{ steps.m.outputs.from }}
     steps:
       - id: m
         env:
           FROM: ${{ inputs.from }}
           GAMES: ${{ inputs.games }}
           SHARDS: ${{ inputs.shards }}
+          RUN: ${{ github.run_number }}
         run: |
+          # A FRESH RANGE BY CONSTRUCTION (FREEZE ZERO, stage M): the stage's number is «K fresh ranges in a row», and a
+          # range picked by hand is fresh only while everybody who dispatches remembers every number ever played — the
+          # default used to be game 1, the very games the baselines were written from. «fresh» is this run's own
+          # thousand: 100000 + 1000 × the workflow's run number (unique, never reused; a pass is at most 400 games).
+          # A NUMBER replays a game — a finding's repro line names one.
           # Game numbers dealt round-robin: shard k plays FROM+k, FROM+k+SHARDS, … — as comma lists the spec takes.
           node -e '
-            const from = Number(process.env.FROM), games = Number(process.env.GAMES), shards = Math.max(1, Math.min(Number(process.env.SHARDS), games));
-            if (![from, games, shards].every(Number.isInteger) || games < 1 || games > 400) { console.error("bad inputs"); process.exit(1); }
+            const from = process.env.FROM === "fresh" ? 100000 + 1000 * Number(process.env.RUN) : Number(process.env.FROM);
+            const games = Number(process.env.GAMES), shards = Math.max(1, Math.min(Number(process.env.SHARDS), games));
+            if (![from, games, shards].every(Number.isInteger) || from < 1 || games < 1 || games > 400) { console.error("bad inputs"); process.exit(1); }
             const lists = Array.from({length: shards}, (_, k) => Array.from({length: games}, (_, i) => from + i).filter((_, i) => i % shards === k).join(","));
             console.log("shards=" + JSON.stringify(lists));
+            console.log("from=" + from);
           ' >> "$GITHUB_OUTPUT"
 
   play:
@@ -190,7 +199,7 @@ jobs:
   # see (a class is written there only after the same games in a real browser did not name it), the browser's holds
   # nothing.
   report:
-    name: Report · ${{ inputs.name }} · games ${{ inputs.from }}+${{ inputs.games }}
+    name: Report · ${{ inputs.name }} · games ${{ needs.plan.outputs.from }}+${{ inputs.games }}
     needs: [plan, play, browser]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -247,7 +256,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-          CONTEXT: ${{ inputs.name }} · games ${{ inputs.from }}+${{ inputs.games }}
+          CONTEXT: ${{ inputs.name }} · games ${{ needs.plan.outputs.from }}+${{ inputs.games }}
         run: |
           for world in bottle browser; do
             [ -f "autopilot-$world.json" ] || continue
@@ -263,7 +272,7 @@ jobs:
         if: always()
         run: |
           {
-            echo '### Autopilot · `${{ inputs.name }}` · games ${{ inputs.from }}+${{ inputs.games }}'
+            echo '### Autopilot · `${{ inputs.name }}` · games ${{ needs.plan.outputs.from }}+${{ inputs.games }}'
             for world in bottle browser; do
               [ -f "autopilot-$world.txt" ] || continue
               echo "#### $world"

@@ -659,6 +659,15 @@ per commit and per world produced by CI (`kernel-walked --gate`, the cards with 
 gates defect-tier records; ⑧ the Autopilot on a schedule, and a lane that plays as a player (a gamepad, the TV profile,
 motion ×1); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
 
+**STAGE M, STEP ⑤ — A FRESH RANGE BY CONSTRUCTION (2026-11-29).** The stage's number is «K fresh ranges in a row», and
+a range was fresh only while everybody who dispatches remembered every number ever played: the Autopilot's default was
+game 1 — the very games its baselines were written from — and on the first night of two sessions the ranges were kept
+apart by hand (689 – 736, 737 – 784, 785 – 832). `from` now defaults to `fresh`: the pass's own thousand, 100000 + 1000 ×
+the workflow's run number (unique, never reused, no file to keep); the report, the findings' context and the summary
+name the RESOLVED number, so a finding's repro line still names a game. A number replays a game, as before. (The row
+said «a committed high-water mark»: a file two sessions write is a race; the run number is the same mark with no
+writer.)
+
 **STAGE 9, THE FIRST TWO CLASSES — ROOTS BY RED REPLAY, EACH ATTACKED BY A SKEPTIC (2026-11-28).** The two families
 handed to the program — the question nobody serves (#119 #170 #171 #172 #175 #177 #207) and the screen that takes the
 pad and cannot be answered (#212, game 632) — were each given to an investigator (the road from the field's walk, the
