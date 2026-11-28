@@ -34,6 +34,8 @@ export type ParliamentSectionPort = {
   /** The standing sitting HOSTS the question in its own field (the position reads an ask of this seat) — or nothing is asked. */
   readonly sittingHostsQuestion: boolean,
   readonly questGate: {generation: number} | undefined,
+  /** A RALLY the answer carried for THIS section to play (the hand's step, the start's scene step) has not finished. */
+  readonly rallyOwedHere: boolean,
   readonly bridge: Pick<ParliamentPromptBridge, 'seat' | 'grant' | 'supportPick' | 'bannerPick' | 'delegatePick'>,
   // ── state the bodies WRITE
   reconciledKey: string,
@@ -70,6 +72,53 @@ export function standingDoorOwed(self: ParliamentSectionPort): boolean {
   return self.questGate !== undefined || b.seat !== undefined || (b.grant !== undefined && b.grant.staged !== true) ||
     (b.supportPick !== undefined && b.supportPick.staged !== true) || b.bannerPick !== undefined ||
     (b.delegatePick !== undefined && b.delegatePick.staged !== true);
+}
+
+/**
+ * THE CHAIRMAN'S GATE — ITS DOOR, AS A LEVEL (FREEZE ZERO, issue #212). The gate is answered when its conditions HOLD,
+ * whichever of them came true last: the gate's question stands ∧ the section is at rest (its overview — `browse`) ∧
+ * it is the Parliament the PLAYER walked into (not hosted as a step of another workspace, not warming under a landing)
+ * ∧ it is not a picture playing its leave ∧ no flow record of another answer still owes this screen (a card's walk in
+ * front of it — the marker the chairmanship moves is the marker that walk is moving; a rally this section is to play;
+ * a chairmanship already running).
+ *
+ * It was an EDGE — the gate's own change — and the gate changes exactly once, with the answer that raises it. Raised
+ * while the section was hosted for another reason (the rally of a play that completed the quest — CI's game 632 — or
+ * a card's walk), the edge was refused BY DESIGN («answered after the walk, in the Parliament the player opens») and
+ * never came again: the door then hung on one more edge, the stage coming BACK to `browse`
+ * (`reconcileStandingPrompts`) — and a stage that was never lowered never came back. A level has no edge to miss.
+ *
+ * A FINISHED walk or chairmanship still standing as a record reads as «not in front» here, and the reaction retires it
+ * in the same breath (`retireFinishedFlows`): the old condition (`owed === undefined`) shut the door for good on the
+ * record of the very walk that had completed the quest. Every term is reactive (the section's computed caches it).
+ */
+export function questDoorStands(self: ParliamentSectionPort): boolean {
+  if (self.questGate === undefined || parliamentFlow.stage !== 'browse' || self.embedded || self.warm || self.leaving) {
+    return false;
+  }
+  const walkInFront = agendaWalkFlow.owed !== undefined && agendaWalkFlow.beat !== 'done';
+  const questRunning = chairmanQuestFlow.live && chairmanQuestFlow.beat !== 'done';
+  return !walkInFront && !questRunning && !self.rallyOwedHere;
+}
+
+/**
+ * …AND THE SEAT PICK'S DOOR BESIDE IT, the same way: a stand-alone chairman-seat pick is MANDATORY and takes the stage
+ * the moment its conditions hold — the pick stands ∧ the section is at rest ∧ it is a live surface (never a warm mount,
+ * never a picture in its leave). The pick inside the chairmanship flow is that flow's own beat (`questSeatStep`).
+ */
+export function seatDoorStands(self: ParliamentSectionPort): boolean {
+  return self.bridge.seat !== undefined && parliamentFlow.stage === 'browse' && !self.warm && !self.leaving;
+}
+
+/**
+ * IS THIS RECORD THE NEXT FRAME'S TO PLAY? (frame identity — asked by the section's unmount.) A walk / a rally the
+ * answer carried that NOBODY HAS OPENED (`owed`, never `live`, no beat), while a frame of ANOTHER epoch already stands
+ * for a fresh section (`successor` — `!frameRecordsAreCurrent(kind)` as the leaving instance reads it): the record was
+ * seeded for that frame, and the instance that is going must not take it down with itself (an ordinary unmount, with
+ * nobody coming, still releases an unopened record — honestly late, never lost).
+ */
+export function owedToTheNextFrame(record: {live: boolean, beat: string}, successor: boolean): boolean {
+  return successor && !record.live && record.beat === '';
 }
 
 /**
@@ -179,7 +228,9 @@ export function overviewServesQuestion(self: ParliamentSectionPort): boolean {
   const b = self.bridge;
   const walkInFront = agendaWalkFlow.owed !== undefined && agendaWalkFlow.beat !== 'done';
   const questRunning = chairmanQuestFlow.live && chairmanQuestFlow.beat !== 'done';
-  if (self.questGate !== undefined && !self.embedded && !walkInFront && !questRunning) {
+  // (The gate's own level, `questDoorStands`, less the stage this door is about to fold: the two may not disagree —
+  //  a fold promised «the door will open it» to an owe that is then dropped.)
+  if (self.questGate !== undefined && !self.embedded && !walkInFront && !questRunning && !self.rallyOwedHere) {
     return true;
   }
   return b.seat !== undefined || (b.grant !== undefined && b.grant.staged !== true) ||

@@ -345,6 +345,7 @@ import {
   armChairmanQuestFlow, chairmanQuestFlow, chairmanQuestGateOf, chairmanQuestStageKey, releaseChairmanQuestHolds, resetChairmanQuestFlow,
 } from '@/client/console/parliament/consoleChairmanQuest';
 import {registerFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
+import {frameRecordsAreCurrent, presentFrameRecords, releaseFrameRecords} from '@/client/console/frameOwnedRecords';
 import {
   chairmanQuestBeatActive, finishChairmanQuestBeats, killChairmanQuestBeats, noteChairmanQuestAnswer, noteChairmanQuestHandedBack, playChairHandover, startChairmanQuestBeats, CHAIRMAN_QUEST_BUDGET,
   chairmanQuestAwaitsReaction, noteChairmanQuestReactionAnswered, chairmanQuestStalled, settleChairmanQuestBeats, hurryChairmanQuestReaction,
@@ -388,7 +389,7 @@ import {
   workspaceSceneHidden,
 } from '@/client/console/consoleWorkspaceStack';
 import {AGENDA_WALK_STEP_STAGE, DELEGATE_GRANT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, taskFor} from '@/client/console/consoleTaskRouter';
-import {frameServing, workspaceFramePhase} from '@/client/console/consoleWorkspaceStack';
+import {frameServing, workspaceFrameMounted, workspaceFramePhase} from '@/client/console/consoleWorkspaceStack';
 import {grantSeriesCountText, grantSeriesShown} from '@/client/console/parliament/grantSeries';
 import {$t, translateText} from '@/client/directives/i18n';
 import {promptIdentityKey} from '@/client/console/turnIntents';
@@ -405,7 +406,7 @@ import {
   closeStage as closeStageOf, foldFinishedStage as foldFinishedStageOf, overviewServesQuestion as overviewServesQuestionOf, ParliamentSectionPort,
   playWalkAnswer as playWalkAnswerOf, retireFinishedFlows as retireFinishedFlowsOf, retireQuestFlow as retireQuestFlowOf,
   serveStandingQuestion as serveStandingQuestionOf, standingDoorOwed as standingDoorOwedOf, standingQuestionServed as standingQuestionServedOf,
-  walkRunAlive as walkRunAliveOf,
+  walkRunAlive as walkRunAliveOf, questDoorStands as questDoorStandsOf, seatDoorStands as seatDoorStandsOf, owedToTheNextFrame,
 } from '@/client/components/console/consoleParliamentSectionLogic';
 
 /** How long a submit may stay unanswered before the stage gives the player back their hands (a net over a silent server — the tree's one wall-clock timer). */
@@ -487,6 +488,9 @@ const port: ParliamentSectionPort = {
   get questGate() {
     return questGate.value;
   },
+  get rallyOwedHere() {
+    return rallyOwedSeq.value > 0 && neutralRallyFlow.beat !== 'done';
+  },
   get bridge() {
     return bridge.value;
   },
@@ -537,6 +541,14 @@ const drawHostId = newParliamentDrawHostId();
 // section — a collapsed or yielded sitting resumes its walk over the table
 // as it stood.
 resetParliamentFlow();
+// …AND THE RECORDS THIS INSTANCE PLAYS ARE ITS FRAME'S (frame identity — `frameOwnedRecords.ts`): each is stamped with
+// the frame that stands when it leaves its rest, so this section takes its frame BEFORE any watcher below makes one —
+// whatever another frame left standing is rested here by its module's own reset (nothing, on every road the shell
+// knows: an instance that plays another frame's record is unmounted before this one is set up). A WARM mount stands
+// for no frame yet: the pose it arms is nobody's until its unveil.
+if (!props.warm) {
+  presentFrameRecords('parliament', 'mount');
+}
 
 const supportMode = useTemplateRef<ExposedOf<typeof ConsoleParliamentSupportMode>>('supportMode');
 const bannerMode = useTemplateRef<ExposedOf<typeof ConsoleParliamentBannerMode>>('bannerMode');
@@ -1579,6 +1591,7 @@ const commands = computed((): Array<ConsoleCommand> => {
     quest: questCommands.value,
     voteSubjects: voteSubjectCount.value,
     dossier: questDossierOpen.value || careerDossierOpen.value,
+    leaving: props.leaving,
     effects: {
       count: effectsCount.value,
       use: effectsFocusedGroup.value === undefined ? undefined : effectsFocusedGroup.value.status === 'available',
@@ -1644,10 +1657,11 @@ const transportBusy = computed((): boolean => {
  * embedded (`workspaceFrameTarget` has no zone for it), read off the stack: hosted by the start AND standing at
  * the record's own stage (`ConsoleShell.enterStartHostedStep`). A vote step of the start (TRP1's grant) is not
  * one: its walk CONTINUES in place by the shell's hand (`continueStartWalkInPlace`), after the cubes land.
- * Never the warm mount.
+ * Never the warm mount — and never a section in its LEAVE (frame identity): the stack it would read by kind may
+ * already hold the NEXT frame, and a record owed to that frame is its fresh section's to open, not this picture's.
  */
 function playsHostedStepOf(host: string, stage: string): boolean {
-  if (props.warm) {
+  if (props.warm || props.leaving) {
     return false;
   }
   if (host === 'hand') {
@@ -1673,18 +1687,27 @@ function foldFinishedStage(): boolean {
 function retireFinishedFlows(): void {
   retireFinishedFlowsOf();
 }
-/** WATCH `questGate` — the reaction's body (also re-asked by `reconcileStandingPrompts`). */
+/**
+ * THE GATE'S DOOR BY LEVEL (`questDoorStandsOf` — the conjunction, in the logic module): the reaction's body, asked on
+ * the door's own rising edge, whichever of its terms moved last, and once more by `reconcileStandingPrompts`.
+ *
+ * The gate opens its flow only in a Parliament the PLAYER walked into by the plate's A: a section pushed INTO another
+ * workspace as a step («КАРЬЕРА» — a card's walk hosted by the hand, TR04) is not that door. The plate keeps
+ * announcing the gate; it is answered after the walk, in the Parliament the player opens.
+ *
+ * …and a FINISHED walk or chairmanship still standing as a record is retired by this very reaction (it reads as
+ * «not in front» in the level): the record is what the gate's old condition (`owed === undefined`) shut the door on
+ * for good, after a walk that had completed the quest.
+ */
 function whenQuestGateChanges(gate: {generation: number} | undefined): void {
-  // The gate opens its flow only in a Parliament the PLAYER walked into by the plate's A: a section pushed
-  // INTO another workspace as a step («КАРЬЕРА» — a card's walk hosted by the hand, TR04) is not that door.
-  // The plate keeps announcing the gate; it is answered after the walk, in the Parliament the player opens.
-  if (gate !== undefined && parliamentFlow.stage === 'browse' && !chairmanQuestFlow.live && !props.embedded && agendaWalkFlow.owed === undefined) {
+  if (gate !== undefined && questDoorStandsOf(port)) {
+    retireFinishedFlows();
     openQuestFlow();
   }
 }
-/** WATCH `bridge.seat` — the reaction's body (also re-asked by `reconcileStandingPrompts`). */
+/** THE SEAT PICK'S DOOR BY LEVEL (`seatDoorStandsOf`) — the reaction's body (also re-asked by `reconcileStandingPrompts`). */
 function whenBridgeSeatChanges(seat: PlayerInputModel | undefined): void {
-  if (seat !== undefined && parliamentFlow.stage === 'browse') {
+  if (seat !== undefined && seatDoorStandsOf(port)) {
     const parties = (seat as {parties: Array<PartyName>}).parties;
     const idx = view.value.slots.findIndex((slot) => parties.includes(slot.party));
     parliamentFlow.slotIndex = idx >= 0 ? idx : 0;
@@ -1937,6 +1960,13 @@ function publishMidOffsets(): void {
 // ── input ──────────────────────────────────────────────────────────
 function handleIntent(intent: GamepadIntent): void {
   const f = parliamentFlow;
+  // A LEAVING SURFACE IS A PICTURE, NEVER A PARTICIPANT (frame identity): its frame is out of the stack, and the pad
+  // reaches it only when a frame of ANOTHER epoch was pushed inside its leave — that frame's own section is not up
+  // yet (it mounts the moment this picture is gone). A press here belongs to nobody on this instance: not its browse
+  // grid (an A would open a vote on a surface that is dissolving), not its stage.
+  if (props.leaving) {
+    return;
+  }
   // THE QUEST'S DOSSIER is a read-only layer: B or X closes it, nothing else reaches the hall under it.
   if (questDossierOpen.value || careerDossierOpen.value) {
     const action = consoleActionOf(intent);
@@ -3879,10 +3909,17 @@ watch(() => transportBusy.value, (busy: boolean): void => {
  * what mounted this section — so the flow opens, starts its reading beat
  * and sends the answer under it: the reading is the minimum beat a fast
  * server never cuts, and everything past it waits for the response.
+ *
+ * A LEVEL (`questDoorStandsOf` — FREEZE ZERO, issue #212), never the gate's own edge: the gate changes once, with the
+ * answer that raises it, and that edge routinely comes while this section is hosted for another reason (a card's
+ * walk, the rally of the play that completed the quest) — refused there by design, and then owed for good. The
+ * reaction is asked whenever the conjunction comes true, whichever term moved last: the stage back on the overview,
+ * the walk in front of it ended, the section no longer hosted, the leave cancelled — or the set-up itself.
  */
-watch(() => questGate.value, (gate: {generation: number} | undefined): void => {
-  whenQuestGateChanges(gate);
-}, {immediate: true});
+const questDoorOpen = computed((): boolean => {
+  return questDoorStandsOf(port);
+});
+// (Asked by the ONE reaction of the overview's two doors, below — beside the seat pick's.)
 /**
  * «КАРЬЕРА» (TR04): the section was pushed INTO the hand's zone with a walk
  * owed to it — the pose opens on the record, at SETUP (so the first name
@@ -3960,9 +3997,27 @@ watch(() => questSeatStep.value, (open: boolean): void => {
   parliamentFlow.zone = 'voting';
   openStage('seat');
 });
-/** A stand-alone chairman-seat pick is MANDATORY: it takes the stage as soon as it stands. */
-watch(() => bridge.value.seat, (seat: PlayerInputModel | undefined): void => {
-  whenBridgeSeatChanges(seat);
+/**
+ * A stand-alone chairman-seat pick is MANDATORY: it takes the stage as soon as its door stands — a LEVEL like the
+ * gate's beside it (`seatDoorStandsOf`): a pick that arrived while another stage stood is asked when the overview
+ * comes back, with no edge of its own to wait for.
+ */
+const seatDoorOpen = computed((): boolean => {
+  return seatDoorStandsOf(port);
+});
+/**
+ * THE OVERVIEW's TWO DOORS ARE ONE REACTION (CLAUDE.md — «one mutation — one reaction»): both levels hang on the same
+ * stage coming back to rest, and which of two watchers a single write wakes first is no contract of Vue's reactivity.
+ * The order is written here, and it is `reconcileStandingPrompts`' own: the gate, then the seat pick. (One question of
+ * the server never carries both; each body asks its level again before it opens anything — the second is then a no-op.)
+ */
+watch(() => [questDoorOpen.value, seatDoorOpen.value] as const, ([gateOpen, seatOpen]): void => {
+  if (gateOpen) {
+    whenQuestGateChanges(questGate.value);
+  }
+  if (seatOpen) {
+    whenBridgeSeatChanges(bridge.value.seat);
+  }
 }, {immediate: true});
 /**
  * A DELEGATE GRANT is MANDATORY too (Turmoil Redux — the Venus tile): the
@@ -3989,6 +4044,11 @@ watch(() => bridge.value.grant, (grant: ParliamentPromptBridge['grant']): void =
  * mode playing its fresh entrance (never the overview's cards flipping into the row: the overview was never seen).
  */
 watch(() => props.warm, (now: boolean, was: boolean): void => {
+  // …and the UNVEIL is where a warm mount takes its frame (frame identity): the pose it armed while it stood for
+  // nobody is the taking frame's own — kept, and stamped.
+  if (was && !now) {
+    presentFrameRecords('parliament', 'unveil');
+  }
   const grant = bridge.value.grant;
   if (was && !now && grant !== undefined && grant.staged !== true && parliamentFlow.stage === 'browse') {
     openGrant(grant, true);
@@ -4028,6 +4088,12 @@ watch(() => bridge.value.delegatePick, (pick: ParliamentPromptBridge['delegatePi
  * the host's crumb animated its tail twice, through a stage nobody entered.
  */
 watch(() => frameCrumb.value, (crumb: {subject: string, stage: string}): void => {
+  // A PICTURE OF ANOTHER FRAME PUBLISHES NOTHING (frame identity): the two writes below resolve by KIND, and the frame
+  // of this kind in the stack is then the one pushed inside this section's leave — it carries the names its door gave
+  // it, for the fresh section about to mount.
+  if (!frameRecordsAreCurrent('parliament')) {
+    return;
+  }
   // A scene step of the START carries the corporation as its subject (pushed by the shell) — never overwritten.
   if (!sceneStepOfStart.value) {
     setWorkspaceFrameSubject('parliament', crumb.subject);
@@ -4097,9 +4163,14 @@ onBeforeUnmount(() => {
     releaseChairmanQuestHolds('unmount');
     resetChairmanQuestFlow();
   }
+  // THE FRAME IN THE STACK IS ANOTHER ONE (frame identity — a frame of another epoch was pushed inside this
+  // instance's leave, or in place of its own): a fresh section mounts for it the moment this one is gone, and what
+  // was seeded FOR that frame — a walk / a rally nobody has opened yet, the names its door pushed it with — is that
+  // section's, not this teardown's.
+  const successor = !frameRecordsAreCurrent('parliament') && workspaceFrameMounted('parliament');
   // «КАРЬЕРА» ends with its section too: the beats are cut, the poses go to their end, every hold the walk
   // seeded is released (the rail ticks with this block — honestly late, never lost).
-  if (agendaWalkFlow.owed !== undefined || agendaWalkFlow.live) {
+  if ((agendaWalkFlow.owed !== undefined || agendaWalkFlow.live) && !owedToTheNextFrame(agendaWalkFlow, successor)) {
     walkReadBeat?.kill();
     walkReadBeat = undefined;
     walkHold?.release();
@@ -4109,7 +4180,7 @@ onBeforeUnmount(() => {
   }
   // «ДЕЛЕГАТЫ» ends with its section too (TR31): the beats are cut, every hold the rally seeded is released (the
   // cubes show, the plaques and the pool read the server, the rail ticks with this block — honestly late, never lost).
-  if (neutralRallyFlow.owed !== undefined || neutralRallyFlow.live) {
+  if ((neutralRallyFlow.owed !== undefined || neutralRallyFlow.live) && !owedToTheNextFrame(neutralRallyFlow, successor)) {
     rallyHandle?.skip();
     rallyHandle = undefined;
     rallyHold?.release();
@@ -4150,11 +4221,21 @@ onBeforeUnmount(() => {
   releaseOrphanRulingRatings('unmount');
   // The zone's host retracts its frame slot unconditionally (the embed contract): a nested frame
   // pointed at a destroyed node would mount outside the document.
-  setWorkspaceFrameSlot('parliament', '');
-  setWorkspaceFrameSubject('parliament', '');
-  setWorkspaceFrameStage('parliament', '');
+  // …ITS OWN frame's — the three writes resolve by KIND, and a frame of another epoch standing in the stack carries
+  // the names its door pushed it with (a hosted step's stage, the start's corporation as the subject) for the section
+  // that is about to mount: this instance never published into that frame and has nothing of it to retract.
+  if (!successor) {
+    setWorkspaceFrameSlot('parliament', '');
+    setWorkspaceFrameSubject('parliament', '');
+    setWorkspaceFrameStage('parliament', '');
+  }
 });
 onUnmounted(() => {
+  // THE INSTANCE IS GONE — FIRST, before anything below can go wrong: nobody presents the Parliament's records any
+  // more, and whatever its frame left standing is at rest by each module's own reset (`frameOwnedRecords.ts`). The
+  // shell's presence reads this very fact: a frame of another epoch that waited for this picture to leave gets its
+  // fresh section in the next flush.
+  releaseFrameRecords('parliament', 'unmount');
   registerSupportDiscardHost(undefined);
   registerDelegateRemovalHost(undefined);
   setParliamentRootEl(undefined);

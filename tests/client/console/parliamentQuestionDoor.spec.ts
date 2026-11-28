@@ -2,8 +2,8 @@ import {expect} from 'chai';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {
-  closeStage, foldFinishedStage, overviewServesQuestion, ParliamentSectionPort, playWalkAnswer, retireFinishedFlows, retireQuestFlow, serveStandingQuestion,
-  standingDoorOwed, standingQuestionServed, walkRunAlive,
+  closeStage, foldFinishedStage, overviewServesQuestion, owedToTheNextFrame, ParliamentSectionPort, playWalkAnswer, questDoorStands, retireFinishedFlows,
+  retireQuestFlow, seatDoorStands, serveStandingQuestion, standingDoorOwed, standingQuestionServed, walkRunAlive,
 } from '@/client/components/console/consoleParliamentSectionLogic';
 import {AgendaWalkBeat, agendaWalkFlow, resetAgendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {armChairmanQuestFlow, chairmanQuestFlow, resetChairmanQuestFlow} from '@/client/console/parliament/consoleChairmanQuest';
@@ -48,6 +48,7 @@ function section(over: Record<string, unknown> = {}): Stub {
     sittingUp: false,
     sittingHostsQuestion: true,
     questGate: undefined,
+    rallyOwedHere: false,
     bridge: {},
     reconciledKey: 'k',
     answerKey: 'k',
@@ -237,6 +238,106 @@ describe('ConsoleParliamentSection — a standing sitting serves the doors it HO
     parliamentFlow.stage = 'vote';
     const stub = section({sittingUp: false, sittingHostsQuestion: false, bridge: {grant}});
     expect(standingQuestionServed(stub)).is.true;
+  });
+});
+
+/*
+ * THE GATE'S DOOR IS A LEVEL (FREEZE ZERO, issue #212 — CI's game 632). The chairman's gate changes ONCE, with the
+ * answer that raises it; raised while the section was hosted for another reason (the rally of the play that completed
+ * the quest, a card's walk) its edge was refused by design and never came again. The door is the conjunction itself:
+ * whichever term comes true last opens it — and a FINISHED record of another answer (the walk that completed the
+ * quest) reads as «not in front».
+ */
+describe('ConsoleParliamentSection — the chairman\'s gate and the seat pick open by LEVEL, never by the gate\'s own edge', () => {
+  beforeEach(resetAll);
+  afterEach(resetAll);
+  const gate = {questGate: {generation: 3}};
+
+  it('the gate stands on an overview at rest, in the Parliament the player walked into: the door stands', () => {
+    expect(questDoorStands(section(gate))).is.true;
+    expect(questDoorStands(section()), 'no gate — nothing to open').is.false;
+  });
+
+  it('…and every term of the conjunction shuts it: a stage at work, hosted, warm, a picture in its leave', () => {
+    for (const flag of ['embedded', 'warm', 'leaving']) {
+      expect(questDoorStands(section({...gate, [flag]: true})), flag).is.false;
+    }
+    for (const stage of ['rally', 'walk', 'landed', 'vote', 'sitting', 'quest'] as const) {
+      parliamentFlow.stage = stage;
+      expect(questDoorStands(section(gate)), `stage ${stage}`).is.false;
+    }
+  });
+
+  it('GAME 632 — the gate was raised while the section was hosted on its rally; the door opens when the terms come true, with no edge of the gate', () => {
+    const stub = section({...gate, embedded: true});
+    parliamentFlow.stage = 'rally';
+    expect(questDoorStands(stub), 'hosted, on the rally').is.false;
+    // The frame that takes the screen later is the player's own Parliament, at rest — the SAME gate, unchanged.
+    (stub as Record<string, unknown>).embedded = false;
+    parliamentFlow.stage = 'browse';
+    expect(questDoorStands(stub), 'the level holds: the gate is asked, though it never changed').is.true;
+  });
+
+  it('a record of ANOTHER answer that still owes this screen keeps the door shut: a walk in front, a rally this section is to play, a chairmanship running', () => {
+    owedWalk('', false);
+    expect(questDoorStands(section(gate)), 'a walk owed and not opened yet').is.false;
+    owedWalk('walk', true);
+    expect(questDoorStands(section(gate)), 'a walk playing').is.false;
+    resetAll();
+    expect(questDoorStands(section({...gate, rallyOwedHere: true})), 'a rally owed here').is.false;
+    armChairmanQuestFlow(undefined, BLUE);
+    chairmanQuestFlow.beat = 'task';
+    expect(questDoorStands(section(gate)), 'the chairmanship is already running').is.false;
+  });
+
+  it('THE WALK ROAD — a FINISHED walk\'s record (the walk that completed the quest) no longer shuts the door; neither does a finished chairmanship', () => {
+    owedWalk('done', true);
+    expect(questDoorStands(section(gate)), 'the old condition `owed === undefined` shut it for good').is.true;
+    resetAll();
+    armChairmanQuestFlow(undefined, BLUE);
+    chairmanQuestFlow.beat = 'done';
+    expect(questDoorStands(section(gate)), 'a chairmanship that has played every beat').is.true;
+  });
+
+  it('the question door and the level agree: what the fold promises, the level opens', () => {
+    for (const over of [{}, {embedded: true}, {rallyOwedHere: true}]) {
+      const stub = section({...gate, ...over});
+      expect(overviewServesQuestion(stub), JSON.stringify(over)).eq(questDoorStands(stub));
+    }
+    owedWalk('walk', true);
+    expect(overviewServesQuestion(section(gate))).eq(questDoorStands(section(gate)));
+  });
+
+  it('the seat pick\'s door beside it: the pick stands on an overview at rest of a live surface', () => {
+    const seat = {bridge: {seat: {type: 'party'}}};
+    expect(seatDoorStands(section(seat))).is.true;
+    expect(seatDoorStands(section()), 'no pick').is.false;
+    expect(seatDoorStands(section({...seat, warm: true})), 'a warm mount is inert').is.false;
+    expect(seatDoorStands(section({...seat, leaving: true})), 'a picture in its leave takes nothing').is.false;
+    parliamentFlow.stage = 'landed';
+    expect(seatDoorStands(section(seat)), 'another stage stands').is.false;
+    parliamentFlow.stage = 'browse';
+    expect(seatDoorStands(section(seat)), '…and the overview coming back is the edge the level needs').is.true;
+  });
+});
+
+/*
+ * FRAME IDENTITY AT THE SECTION'S UNMOUNT (`frameOwnedRecords.ts`): a frame of another epoch already stands for a
+ * fresh section — what was seeded FOR it and nobody has opened is that section's, not the teardown's.
+ */
+describe('ConsoleParliamentSection — a record owed to the NEXT frame survives the unmount of the instance before it', () => {
+  it('owed, never opened, with a successor frame standing: kept', () => {
+    expect(owedToTheNextFrame({live: false, beat: ''}, true)).is.true;
+  });
+
+  it('a record this instance PLAYED (live, or run to any beat) is its own to take down, successor or not', () => {
+    expect(owedToTheNextFrame({live: true, beat: 'votes'}, true)).is.false;
+    expect(owedToTheNextFrame({live: true, beat: 'done'}, true)).is.false;
+    expect(owedToTheNextFrame({live: false, beat: 'done'}, true)).is.false;
+  });
+
+  it('an ordinary unmount — nobody is coming: an unopened record is released (honestly late, never lost)', () => {
+    expect(owedToTheNextFrame({live: false, beat: ''}, false)).is.false;
   });
 });
 

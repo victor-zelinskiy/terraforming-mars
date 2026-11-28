@@ -69,10 +69,33 @@ booked «1 capped», nothing was filed (audit A1).
 5. **Stage 7** — nets to observers by evidence, the release candidate's gate (the channel is the owner's decision), the
    field report; then the owner's own games.
 
-**IN FLIGHT on the pin (2026-11-28).** The box: `fp-count2` — games 3001 – 3100 in a real browser, four lanes of one
-(the first attempt, `fp-count1`, ran 18 games with no Russian locale in the box worktree and is void — audit A30; it
-still named game 3014). CI: Autopilot 46154080374 (games 633 – 680, both worlds); the Freeze gate 46154082798 —
-**green on the pin, three seeds**. Queued: the 24 cells of stage 1's matrix on `fz/pin-1128`, one at a time.
+**WHERE IT STANDS AFTER DAY ONE (2026-11-28, the evening) — the entries are in §8, «THE STAGES OF THE FRESH LOOK».**
+
+- *Landed:* the audit (`989447ed8c`) · stage M ① the report's denominator, a whole game judged by its page, the zero
+  bar as a step of CI (`7bd171cafc`) · stage M ② the pilots end a game at the freeze itself (`98ce4f8d08`) · stage 9 ①
+  «a latch of a press is the submit's» — the family of #119 (`cf9b63f0ed`, its browser spec `b6862ed9a3`) · stage 9 ②
+  «a flow record is its frame's · a place is handed over at once · a status with no beat is named» — #212, game 632
+  (this commit).
+- *The pin re-measured, as the audit predicted:* a FRESH range on `74910b95e2` (CI's Autopilot 46154080374, games
+  633 – 680) — the real browser: 14 defect records, **12 classes new to its baseline, 2 page rebuilds, 2 episodes
+  never cured**; the bottle: 5 new classes. The Freeze gate (46154082798) green on the pin, three seeds. The matrix on
+  `fz/pin-1128`: the first two cells of twenty-four (`fz0` plain, `fz0` · CPU ×4) at 0 defects over 632 tables each;
+  the chain goes on, one cell at a time.
+- *After stage 9 ①, on `cf9b63f0ed`:* the whole Playwright E2E **green** (46166045622); CI's Autopilot on the next
+  fresh range, 689 – 736 (46166048026) — **the real browser's gate PASSED: 48 of 48 to the final scoring, 0 defects,
+  0 rebuilds, 0 capped**; its ZERO bar is red by debt — three records (`workspace-anchor/dropped/parliament/aside`
+  planned; `transport/refused-busy/sending`, `workspace/off-protocol/parliament/verdict/configure` info) and four
+  classes of line in the log. One fresh range is not convergence: the stage's number is K fresh ranges in a row. The
+  bottle's gate is RED by stage M's own new law — the door answered four times under «LB −1 · RB +1 · X Pay» in game
+  717: a layout the bottle's pilot has no hands for (the pilot's gap, visible for the first time).
+- *The box:* `fp-count2` — games 3001 – 3100 on the pin (58 played by the evening: 55 passed, 3 red — to be read when
+  the hundred is whole; it goes four lanes of one, two while the owner plays). The first attempt, `fp-count1`, ran 18
+  games with no Russian locale in the box worktree and is void (audit A30).
+- *Next, in this order:* the whole verdict of CI on stage 9 ② (E2E, a fresh Autopilot range, game 632 by its number) ·
+  stage M ③ the excuses (the two blind rows a browser falsified go; a row carries its evidence) and the bottle
+  pilot's hands for the layout of game 717 · the one-owner family now the program's (#110, #111 — the pad's rung
+  renamed, not re-routed) with stage 9's open rows (the judges read the ONE function; the judge per question) · #161
+  as the first story of stage 8's book · the hundred on the box read to the end.
 
 ⚠ **For whoever reads an Autopilot run from stage M's first step on** (§8, «STAGE M, STEP 1»): the report job has TWO
 verdicts of the real browser. «The browser's games, as a gate» is the hard one — and it now also refuses a capped
@@ -719,6 +742,83 @@ every unit test and every e2e spec. Siblings by the same construction: the card'
 callback and none by a scope; of the same kind, not walked — the colonies hosted in the hand, «Выполняется…» off
 `fleetDockUi.answered` / `colonyActAnswered` / `cardDiscardTransaction.active`, the composers' status past the press,
 the start's `pressBlocked`.
+
+**STAGE 9 ② CURED — A FLOW RECORD IS ITS FRAME's, AND A STATUS WITH NO BEAT IS NAMED (#212, game 632 — 2026-11-28).**
+The stack already held the law (`consoleWorkspaceStack.ts` § FRAME IDENTITY: a flow record that outlives its frame
+«must be presented by the frame that MADE it and by no other — … «Ⓐ Выполняется» as the only verb, B dead by phase»);
+only the Hydronetwork stamped its record. The cure is that law as a primitive, the gate's door as a level, and the
+judge the class had never had — written by an engineer under the red replay, read line by line by a skeptic («sound,
+with fixes needed»: one major, mended before the commit).
+
+- **① FRAME IDENTITY, as a declaration** (`console/frameOwnedRecords.ts`): a module declares its flow record
+  frame-owned with its own reset; the record is stamped with the stack's epoch on the rising edge of «it stands»
+  (derived, like a run — never written by the surface); «is this mine?» is an equality, never a guess about timing.
+  The Parliament's four records are declared — the stage machine, the chairmanship, a card's walk, a card's rally.
+  While a record of ANOTHER frame stands, the mounted section is that frame's PICTURE: it plays its leave out
+  untouched (sealed at the refused edge), and the frame in the stack gets a FRESH section whose set-up reads a
+  Parliament at rest (`parliamentMounted` reads the equality; the unmount is the records' rest). A surface with
+  nothing standing goes on under the next frame as before. *Rejected:* resetting the records in place at the adoption
+  (a hand copy of unmount + set-up inside a 4 000-line component, and the dissolving step would flip to the overview).
+- **② THE DOORS BY LEVEL** — the chairman's gate and the seat pick open when their conjunction HOLDS (`questDoorStands`
+  / `seatDoorStands`: the question stands, the overview is at rest, not hosted, not leaving, nothing of another answer
+  owes the screen), whichever term moved last — not on the gate's one edge, which routinely came while the section was
+  hosted. A FINISHED walk is no longer «in front» (the skeptic's WALK road: TR04 / TR37 hosted in the hand completing
+  the quest — red by execution with identity off). The two doors are ONE reaction with its order written.
+- **③ THE JUDGE — A SCREEN THAT OFFERS ONLY A STATUS IS A BEAT, WHOEVER's FLAG SAYS SO** (`supervisor/statusWithoutBeat
+  .ts`, pure): *the server asks this seat ∧ nothing is in flight by ANY book (a declared beat, a hold, an answer on the
+  wire, what the arbiter counts, what the wait graph and the kernel's table say ends by itself, a leave) ∧ the bar
+  offers no enabled verb* — standing `LIVENESS_GRACE_MS` — is «not accepting»: `[invariant] status-without-beat:<kind>`
+  once per spell, then the arbiter's own `stall (unserved) … holder: status` and its ladder. Game 632's state, put
+  there by hand with identity off, is named at ten seconds and brought back by the ladder — where it had stood
+  thirty-five minutes without a line. **The grace is the STATUS's own standing** (`observeStatusStanding` — unbroken,
+  and still by the arbiter's signature of the picture): the first form read the arbiter's «time since the picture last
+  moved», and the arbiter credits nothing while a player THINKS on an accepting screen — after a minute of thought the
+  first second of a status would have been judged. Found by the review on the pure functions before any gate ran it;
+  two cases of `statusWithoutBeat.spec` are red on that form.
+
+- **④ THE PLACE IS HANDED OVER AT ONCE — what the box said of the cure's first form.** With ① alone the timing spec of
+  the staged vote went red three runs of three (`console-martian-media-center`, «the stage was never empty while the
+  hero + setup handed over»; green three of three on the build before the cure): a step entered again inside its own
+  dissolve (B, then A 90 ms later) is a NEW frame in the SAME zone — the picture played its leave out to nothing under
+  a frame that already stood, and only then was the fresh section born at opacity 0, the set-up released a second time
+  meanwhile: one EMPTY frame. Read off a temporary witness of the mount's decision on the box (the door at 14 989 ms,
+  the picture gone at 15 138, the fresh section at 15 149). The law keeps its form and gains its second half: **a
+  frame that stands in the picture's own place ends that leave NOW** (`endParliamentLeaveNow` — the leave's own
+  `release`, made once-only), and the fresh section is born into the phrase every entry plays; a picture in ANOTHER
+  place (a step leaving with its host while a root frame comes — game 632's road) plays out where it stands. Green
+  three of three after it. A blink is a defect of this program's own kind; no gate of the bottle could have seen it.
+
+*Red → green:* `replayUnanswerableParliament.bottle.ts` — the plate's door and the wheel's door RED on the code as it
+stood, the control green; with the cure six of six: rally × plate / wheel / control, walk × wheel / control, and the
+judge's own positive control. With frame identity switched off for one run the rally and the WALK roads are red again.
+Guards: `tests/console/frameOwnedRecords.spec.ts` (the law, and the FORM — every module record of a `parkOwnsFlow`
+workspace is stamped or says why not: the worklist for the next record), `statusWithoutBeat.spec.ts` (14),
+`tests/client/console/parliamentFrameIdentity.spec.ts`, `parliamentQuestionDoor.spec.ts`.
+
+*The box, the cure's final form (beside the owner's game — the gentle mode):* the thirty Parliament specs and the
+finale's — 198 passed, one red; game 632 itself reaches its final scoring (22 minutes, one worker); the staged vote's
+timing spec 15 of 15. **The one red is NOT the cure's, and it cost half a night to prove**: `console-parliament-live`
+«the law's setup never shows through the landing» read 0 of 24 on the builds before the hand-over and 5 of 26 on the
+builds with it — and the code the hand-over changed does not run in that flow at all (a temporary witness in the
+edge's handler came back empty). Run again, an hour later, with every trail printed: **3 of 12 on the build without
+the hand-over, 5 of 12 with it, 2 of 14 on the build before the cure (today's main)**. The first split was chance
+(a one-in-sixty one), and a verdict read off it would have thrown a correct half of the cure away. What stands on main
+is a race of the PRODUCT: the law's setup is released by a GSAP fade (110 ms) over a CSS transition of the same
+opacity (`con-composer--ledgerflow`, on for every political entry — «never a scripted chase», says the rule three
+lines above it), and that fade ends 5 ms AFTER the lift hands the card to its arc (150 × 0.7) — a tick in that window
+paints the card flying over a setup still standing. Stage 8's kind of defect, found by its own spec; the next commit.
+*The lesson for the method:* a red that appears with a change is a hypothesis about the change only until the build
+WITHOUT the change has run the same number of times in the same hour.
+
+*Open, said by the review and kept as rows of the class:* **(a)** stamp 0 — a record that RISES on a leaving instance
+while no frame of its kind is in the stack is nobody's until a set-up or an unveil (no road a player can walk was
+found); **(b)** the successor rule spares an unopened walk / rally but not the answer's debts seeded for it (cubes,
+queued bonuses) — a second play answered inside the first step's leave would replay what already stands; **(c)** the
+nested instrument's leftover on the outer stage (the same epoch, by the stack's design); **(d)** `barVerbs()` reads the
+painted bar (the DOM, beside `barOffersBack`) because the supervisor's port is frozen — a fact the debt ledger cannot
+see; **(e)** the judge is blind to an ABSENT bar and to a LIT verb that does not answer (game 602 — colonies:browse, A
+lit, 45 presses): the judge per QUESTION is the class's next step; **(f)** the same construction outside the
+Parliament — the colonies hosted in the hand (`coloniesLeaving`, `colonyPickLatch`), the other «Выполняется…» flags.
 
 **STAGE 1 — EXIT REACHED 2026-11-20 04:19 UTC.** The stage's number is met on ONE commit (`ab6ad53eba`): the
 perturbation matrix — CPU ×4 · ×6, the net at 400 · 1500 ms, a reload, two windows, a hidden tab, plain — × 3 seeds ×

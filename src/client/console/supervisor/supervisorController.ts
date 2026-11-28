@@ -32,7 +32,10 @@ import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage
 import {CONCLUSION_HOLD_EDGE, WAIT_ADMISSION_BOUND_MS} from '@/client/console/waitGraph/waitGraphShellBounds';
 import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGraphSources';
 import {observeStillHold, pageMoves, StillHoldState} from '@/client/console/waitGraph/motionWitness';
-import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
+import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
+import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
+import {submitInFlight} from '@/client/console/session/pressState';
+import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
 import {noteSupervisorPass, noteSupervisorStarted, noteSupervisorStopped} from '@/client/console/session/supervisorPulse';
 import {recordFieldHeartbeat} from '@/client/console/fieldRecorder';
@@ -174,6 +177,10 @@ export function createSupervisorController(shell: SupervisorPort) {
   let stopPagePaint: (() => void) | undefined;
   /** A QUESTION NOBODY CAN ANSWER (`promptAnswerable.ts`) — the question it was said of (one line per question). */
   let unanswerableTold = '';
+  /** A STATUS WITH NO BEAT (`statusWithoutBeat.ts`) — the spell it was said of (`<question>|<top>`; one line per spell). */
+  let statusSpellTold = '';
+  /** …and since when that statement has held, unbroken — its grace is counted on the STATUS itself (`observeStatusStanding`). */
+  let statusStanding = initialStatusStanding();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -331,6 +338,8 @@ export function createSupervisorController(shell: SupervisorPort) {
     stopPagePaint = undefined;
     registerPlayerCanAnswerProbe(undefined);
     unanswerableTold = '';
+    statusSpellTold = '';
+    statusStanding = initialStatusStanding();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -370,7 +379,7 @@ export function createSupervisorController(shell: SupervisorPort) {
   }
 
   /** WHO HOLDS THE QUESTION — the facts the holder's word is named from (`stallHolder`), every one already sampled here. */
-  function holderFacts(beat: string | undefined, deaf: boolean, view: string): StallHolderFacts {
+  function holderFacts(beat: string | undefined, deaf: boolean, view: string, status = false): StallHolderFacts {
     const dead = deadLiveFrames();
     const blocking = activeAnimationHoldWaits().filter((h) => h.scope === 'blocking').sort((a, b) => a.since - b.since)[0];
     return {
@@ -378,6 +387,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       stranded: leakDetectorState.stranded !== undefined,
       claim: workspaceOutcomeClaimed() ? `${workspaceOutcomeState.host ?? ''}:${workspaceOutcomeState.stage}` : '',
       deadFrame: dead.length > 0 && handoffPendingEntries.size === 0 && !shell.parliamentLeaving ? dead[0] : '',
+      status,
       beat: beat !== undefined,
       awaiting: isSurfaceAwaitingHandoff() ? surfaceMotionState.awaiting?.from ?? 'surface' : '',
       block: questionBlock(),
@@ -536,10 +546,37 @@ export function createSupervisorController(shell: SupervisorPort) {
     // (A phase's own bounded leave — the sitting's frozen results while its card lands, the section's dissolve — is
     // not that state: it is the hand-over the screen director names and bounds.)
     const standsOnDeadFrame = deadLiveFrames().length > 0 && handoffPendingEntries.size === 0 && !shell.parliamentLeaving;
+    // …AND A SCREEN THAT OFFERS ONLY A STATUS IS A BEAT, WHOEVER'S FLAG SAYS SO (`statusWithoutBeat.ts` — issue #212).
+    // Everything above reads the FRAME; the bar and the pad are driven by the SURFACE, and the two can disagree for
+    // ever (CI's game 632: `parliament:browse` over a section's stale `rally` stage — «Ⓐ Выполняется» the only verb,
+    // 2 854 presses each «taken», `accepting: true` at every look). The WHOLE bar is the pad's own word, as B is
+    // below (`backOwedOnStandingFrame`): the server asks this seat, nothing is in flight by any book, and no enabled
+    // verb is offered. Counted on the STATUS's own standing (unbroken, and still — the picture's signature), for the
+    // arbiter's grace and never before it: a status that stands a second between two beats is a pause, and the
+    // heartbeat (which every gate reads) must not call it a stall.
+    const quietMs = Date.now() - livenessStateSnapshot().progressAt;
+    const bar = barVerbs();
+    const statusOnly = statusWithoutBeat({
+      asked: wf !== undefined && wf.optional !== true,
+      bar,
+      beat: beat !== undefined,
+      inFlight,
+      holds: activeAnimationHoldLabels().length > 0,
+      submitInFlight: submitInFlight() || transport?.requestInProgress === true,
+      flights: flightsInTheAir(),
+      leaving: shell.parliamentLeaving || isSurfaceAwaitingHandoff(),
+      stackOffStage: workspaceStackCollapsed() || stackYieldedToBoard() || shell.placementActive,
+      padOwnedElsewhere: document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) !== null,
+    });
+    // (The grace is the STATUS's own standing, never the picture's stillness before it: a player who thought for a
+    //  minute on an enabled bar must not have the first second of a status judged — `observeStatusStanding`.)
+    const statusStood = observeStatusStanding(statusStanding, Date.now(), statusOnly, signature);
+    statusStanding = statusStood.state;
+    const statusJudged = statusOnly && statusStood.stoodMs >= LIVENESS_GRACE_MS;
     const accepting = beat === undefined && leakDetectorState.stranded === undefined && !isSurfaceAwaitingHandoff() &&
-      !standsOnDeadFrame;
+      !standsOnDeadFrame && !statusJudged;
     // THE FIELD FLIGHT RECORDER's heartbeat (phase 2): what the arbiter sees, once a second, kept across a reload.
-    const quietS = Math.round((Date.now() - livenessStateSnapshot().progressAt) / 1000);
+    const quietS = Math.round(quietMs / 1000);
     recordFieldHeartbeat({
       prompt: wf === undefined ? '' : `${promptIdentityKey(wf)}#${wf.promptId ?? ''}`,
       accepting, inFlight,
@@ -564,6 +601,18 @@ export function createSupervisorController(shell: SupervisorPort) {
     } else if (unanswerableTold !== asked) {
       unanswerableTold = asked;
       withDiagEvidence(captureDiagEvidence(), () => console.warn(`[question] unanswerable — «${taskFor(shell.playerView)?.kind ?? 'none'}» (${wf?.type ?? 'none'}#${wf?.promptId ?? ''}): ${dead}`));
+    }
+    //  · A STATUS WITH NO BEAT (`statusWithoutBeat.ts`): the broken statement itself, said ONCE per spell through the
+    //    one door for it — with what stood (the arbiter's own line follows in this very tick and its ladder acts). The
+    //    spell is over when the statement no longer holds: a verb came back, something took flight, the screen changed.
+    if (!statusOnly) {
+      statusSpellTold = '';
+    } else if (statusJudged && statusSpellTold !== `${asked}|${topWord()}`) {
+      statusSpellTold = `${asked}|${topWord()}`;
+      withDiagEvidence(captureDiagEvidence(), () => invariantBroken(`status-without-beat:${workspaceStackTop()?.kind ?? 'board'}`,
+        `the server asks «${taskFor(shell.playerView)?.kind ?? 'none'}» (${wf?.type ?? 'none'}), nothing is in flight, and the bar offers no enabled verb ` +
+        `(${barWords(bar)}) — top: ${topWord()}; section: ${consoleState.section}/${consoleState.sheet ?? ''}; the status stood ${Math.round(statusStood.stoodMs / 1000)}s. ` +
+        'A status with no beat behind it: a surface\'s own stage disagrees with its frame, or a beat ended without handing the bar back'));
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the
     //    picture moved» restarts the stall clock every second and no rung ever runs. Named here (the line and its
@@ -599,7 +648,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     tickWaitGraph({
       now: Date.now(), accepting,
       // (Who holds the pad when nothing accepts — a dead end of a wait for the player names it.)
-      ...(accepting ? {} : {notAccepting: stallHolder(holderFacts(beat, false, viewDebt.holder)).replace(/[()]/g, '')}),
+      ...(accepting ? {} : {notAccepting: stallHolder(holderFacts(beat, false, viewDebt.holder, statusJudged)).replace(/[()]/g, '')}),
       requestInFlight: transport?.requestInProgress === true,
       serverOwes: wf === undefined && shell.playerView.game.phase !== Phase.END,
       motionInFlight: inFlight.length > 0,
@@ -631,7 +680,9 @@ export function createSupervisorController(shell: SupervisorPort) {
       absorbed: quietAbsorbed(),
       backJudged: backOwedOnStandingFrame(),
       // …and a transient beat owes its end even when nobody is asked (the two-campaign rally, ledger HC).
-      beatOwed: beat !== undefined,
+      // …and so does a status the bar has shown for the grace with nothing behind it (`statusJudged` — a beat by the
+      // pad's own word).
+      beatOwed: beat !== undefined || statusJudged,
       stranded: leakDetectorState.stranded !== undefined,
       // …and a look the player opened is the player's time, whatever waits under it (`LivenessSample.playerLook`).
       playerLook: playerLookStands(),
@@ -651,7 +702,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // WHAT STOOD is read BEFORE the rung runs — the holder's word and the claim for the line (the cause class reads them:
     // `common/diagnostics/shapes.ts`), and on the stall's first line the whole evidence (`stallEvidence.ts`). Read after
     // the rung they would describe the cure: a claim the rung released would name no claim at all.
-    const holder = stallHolder(holderFacts(beat, verdict.reason === 'presses-no-effect' && accepting, viewDebt.holder));
+    const holder = stallHolder(holderFacts(beat, verdict.reason === 'presses-no-effect' && accepting, viewDebt.holder, statusJudged));
     const top = topWord();
     const task = taskFor(shell.playerView)?.kind ?? 'none';
     const claim = claimLine();
@@ -739,6 +790,18 @@ export function createSupervisorController(shell: SupervisorPort) {
   /** Does the command bar offer B right now (`ConsoleCommandBar` — `data-cmd`, the command's semantic control)? */
   function barOffersBack(): boolean {
     return document.querySelector('.con-cmdbar__cmd[data-cmd="back"]:not(.con-cmdbar__cmd--disabled)') !== null;
+  }
+
+  /**
+   * THE WHOLE BAR, as it is painted — every command of every bar on the page (the shell's one bar; a look's own bar
+   * is that look's and is never judged): its semantic control and whether the pad may press it. The same DOM the
+   * question above reads — the bar is the pad's own word (`statusWithoutBeat.ts`).
+   */
+  function barVerbs(): Array<BarVerb> {
+    return [...document.querySelectorAll('.con-cmdbar__cmd')].map((cmd) => ({
+      control: cmd.getAttribute('data-cmd') ?? '',
+      enabled: !cmd.classList.contains('con-cmdbar__cmd--disabled'),
+    }));
   }
 
   /** The transient beat the arbiter judges (`workspaceBeatStall.ts`): the stack's TOP frame's (`<kind>:<phase>`), or

@@ -113,6 +113,13 @@ export type ParliamentCommandsInput = {
   effects?: {count: number, use?: boolean, zone?: 'actions' | 'effects', detail?: boolean};
   /** A read-only DOSSIER of the hall stands (the chairman quest's): B closes it, nothing else is offered. */
   dossier?: boolean;
+  /**
+   * THE SECTION IS PLAYING ITS LEAVE — a picture, never a participant (frame identity, `frameOwnedRecords.ts`): its
+   * frame is out of the stack, and the bar reads this contract only when a frame of ANOTHER epoch was pushed inside
+   * the leave (that frame's own section mounts the moment this one is gone). It offers no verb: every one of its own
+   * would name a press this instance no longer takes (`handleIntent`) — a lit verb that answers nothing.
+   */
+  leaving?: boolean;
 };
 
 /**
@@ -183,6 +190,10 @@ function browseCommands(input: ParliamentCommandsInput, back: ConsoleCommand): A
 }
 
 export function parliamentCommandsOf(input: ParliamentCommandsInput): Array<ConsoleCommand> {
+  // A LEAVING surface is letting go: the status of a beat, whatever stage it leaves with (`ParliamentCommandsInput.leaving`).
+  if (input.leaving === true) {
+    return [{control: 'confirm', label: 'Performing…', enabled: false}];
+  }
   const back: ConsoleCommand = {control: 'back', label: parliamentFlow.stage !== 'browse' ? 'Back' : input.questionOwed === true ? 'Minimize' : 'To the board'};
   if (input.dossier === true) {
     return [{control: 'back', label: 'Close'}];

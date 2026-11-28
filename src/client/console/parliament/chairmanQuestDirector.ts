@@ -35,7 +35,8 @@ import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleRes
 import {AgendaWalkHooks, AgendaWalkRecordLike} from './agendaWalkDirector';
 import {parliamentFlow, pulseParliamentChair, pulseParliamentQuest} from './consoleParliamentFlow';
 import {parliamentHolds} from './parliamentDisplayHolds';
-import {chairmanQuestFlow} from './consoleChairmanQuest';
+import {chairmanQuestFlow, releaseChairmanQuestHolds, resetChairmanQuestFlow} from './consoleChairmanQuest';
+import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
 import {agendaAnswerSettled, flushAgendaBonus, markAgendaBonusLanded, takeAgendaBonus} from './parliamentRewardBeat';
 import {CUBE_FLIGHT_MS, finishParliamentFlights, flyDelegate, placeFigureRect, rectOf} from './parliamentFlights';
 import {CHAIR_FIGURE, delegateFigurePx} from '@/client/components/playerToken/delegateFigureSize';
@@ -732,6 +733,21 @@ export function killChairmanQuestBeats(): void {
   parliamentFlow.sourceHold = undefined;
   parliamentFlow.sourceLeaving = undefined;
 }
+
+/*
+ * THE CHAIRMANSHIP IS ITS FRAME'S (FRAME IDENTITY — `frameOwnedRecords.ts`; FREEZE ZERO, issue #212). The flow is armed
+ * by the section that stands on the gate and plays on that section alone; a frame that did not arm it has no beats to
+ * play it with and no stage to read it on. Declared HERE, beside the beats: its rest is the director's stop, the
+ * holds the flow seeded and the record — the three the section's own teardown runs, in that order.
+ */
+frameOwnedRecord('parliament', 'chairman-quest', {
+  standing: () => chairmanQuestFlow.live,
+  rest: (why) => {
+    killChairmanQuestBeats();
+    releaseChairmanQuestHolds(why);
+    resetChairmanQuestFlow();
+  },
+});
 
 /** Exposed for the specs: the storyboard's own budget. */
 export const CHAIRMAN_QUEST_BUDGET = {

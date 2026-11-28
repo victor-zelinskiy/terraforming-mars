@@ -44,6 +44,7 @@ import {workspaceFrameDescended, workspaceFrameKnown, workspaceFrameParked} from
 import {releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {parliamentHolds} from './parliamentDisplayHolds';
 import {registerWaitSource} from '@/client/console/waitGraph/waitGraph';
+import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
 import {startHostedStepHeldBy} from './startHostedHold';
 
 /**
@@ -345,6 +346,17 @@ export function releaseNeutralRallyHolds(why: string): void {
   Object.assign(flow, freshFlow());
   flow.promised = promised;
 }
+
+/*
+ * A RALLY THAT WAS PLAYED IS ITS FRAME'S (FRAME IDENTITY — `frameOwnedRecords.ts`; FREEZE ZERO, issue #212 — this is
+ * the record of CI's game 632: the rally ended, its beat stood `done`, and the frame the chairman's plate pushed
+ * 700 ms later presented it). What «stands» is the PLAY — the pose opened (`live`) or run to its `done`; a record
+ * merely `owed` (seeded by the answer, waiting for its host) is the coming frame's own, never rested from here.
+ */
+frameOwnedRecord('parliament', 'neutral-rally', {
+  standing: () => neutralRallyFlow.live || neutralRallyFlow.beat !== '',
+  rest: (why) => releaseNeutralRallyHolds(why),
+});
 
 // ── what the tiers read ────────────────────────────────────────────────────
 

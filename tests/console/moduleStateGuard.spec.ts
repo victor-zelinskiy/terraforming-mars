@@ -58,6 +58,9 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'src/client/console/consoleLiveness.ts': {
     rungs: 'the ladder\'s registry — filled at import by the modules that own a release',
   },
+  'src/client/console/frameOwnedRecords.ts': {
+    declared: 'the registry of the frame-owned declarations themselves — filled at import by the modules that own a flow record, read by every pass (the STAMPS are the session\'s: `sessionState(\'frame-owned-records\')`)',
+  },
   'src/client/console/session/sessionRebuild.ts': {
     leaving: 'true only from the moment THIS document was told to leave for a rebuild — it dies with the document',
     navigate: 'how the document is replaced — a constant of the page (a spec gives its own)',

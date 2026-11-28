@@ -9,6 +9,7 @@ import {DelegatePromptMeta, DelegateTargetProjection, SupportPromptMeta, BannerP
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {SITTING_SUBJECT_KEY} from '@/client/console/parliament/consoleSittingFlow';
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
+import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
 import {disarmAccessToldOnStage} from './accessToldOnStage';
 
 /*
@@ -474,6 +475,19 @@ export function resetParliamentFlow(): void {
   disarmAccessToldOnStage();
   Object.assign(parliamentFlow, freshFlow());
 }
+
+/*
+ * THE STAGE MACHINE IS ITS FRAME'S (FRAME IDENTITY — `frameOwnedRecords.ts`; FREEZE ZERO, issue #212). «Its lifetime is
+ * the section's own» (the header) was true and not enough: the section outlives its frame for the length of its leave,
+ * and a frame pushed inside that leave took the instance with the stage the old frame had left on it — a finished
+ * rally's `rally`, a finished vote's `landed`, each of which reads «Ⓐ Выполняется» on the bar and swallows A and B. The
+ * record is declared frame-owned: the section stamps the kind with the frame it took and lets go at its unmount, the
+ * shell gives a frame of another epoch a FRESH section — and whatever stands here that no frame presents is at rest.
+ */
+frameOwnedRecord('parliament', 'parliament-stage', {
+  standing: () => parliamentFlow.stage !== 'browse',
+  rest: () => resetParliamentFlow(),
+});
 
 /**
  * THE GRANT'S CURSOR OUTLIVES A «СВЕРНУТЬ» (PL-023 · FG). A live delegate grant is mandatory, so B «Свернуть» parks the

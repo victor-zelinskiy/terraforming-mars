@@ -32,6 +32,12 @@ export type StallHolderFacts = {
   deadFrame: string;
   /** A transient beat stands on the deepest frame (the pad absorbed by contract). */
   beat: boolean;
+  /**
+   * THE BAR OFFERS ONLY A STATUS with nothing in flight behind it (`statusWithoutBeat.ts`) — a beat nobody declared:
+   * the surface's own stage holds the pad while its frame says it accepts. (Optional: a caller that does not judge the
+   * bar names nobody by it.)
+   */
+  status?: boolean;
   /** A surface hand-over is awaited: what it is awaited FROM ('' = none). */
   awaiting: string;
   /** The admission block holding the question's surface ('' = none). */
@@ -61,6 +67,10 @@ export function stallHolder(f: StallHolderFacts): string {
   }
   if (f.beat) {
     return 'beat';
+  }
+  // …and a beat only the BAR speaks of: what holds the question is the surface's own stage, under a frame that accepts.
+  if (f.status === true) {
+    return 'status';
   }
   if (f.awaiting !== '') {
     return `awaiting:${f.awaiting}`;

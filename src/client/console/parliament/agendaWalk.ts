@@ -51,6 +51,7 @@ import {buildParliamentView, ParliamentQuestVm} from './consoleParliamentModel';
 import {AgendaBonusOwed, agendaCardInPlayersHands, flushAgendaBonus, queueAgendaBonuses, RATING_RAIL_KEY} from './parliamentRewardBeat';
 import {detectChairmanChange} from './consoleChairmanQuest';
 import {registerWaitSource} from '@/client/console/waitGraph/waitGraph';
+import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
 import {startHostedStepHeldBy} from './startHostedHold';
 
 /**
@@ -415,6 +416,18 @@ export function releaseAgendaWalkHolds(why: string): void {
   Object.assign(agendaWalkFlow, freshFlow());
   queuedWalkSeeds = [];
 }
+
+/*
+ * A WALK THAT WAS PLAYED IS ITS FRAME'S (FRAME IDENTITY — `frameOwnedRecords.ts`; FREEZE ZERO, issue #212). What
+ * «stands» is the PLAY — the pose opened (`live`) or run to its `done`: a record merely `owed`, seeded by the answer
+ * before any Parliament stood, belongs to the frame that is coming to play it and is nobody's to rest. A finished
+ * walk's record outlived its frame through the section's leave and shut the chairman's gate in the next one («a walk
+ * owed in front of it» — the very walk that had completed the quest): at rest it shuts nothing.
+ */
+frameOwnedRecord('parliament', 'agenda-walk', {
+  standing: () => agendaWalkFlow.live || agendaWalkFlow.beat !== '',
+  rest: (why) => releaseAgendaWalkHolds(why),
+});
 
 // ── what the workspace's conclusion reads ──────────────────────────────────
 

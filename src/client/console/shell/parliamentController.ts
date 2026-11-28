@@ -79,6 +79,7 @@ import type {NoticeController} from '@/client/console/shell/noticeController';
 import type {SeatController} from '@/client/console/shell/seatController';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {takeUpQuestion} from '@/client/console/setAside';
+import {frameRecordsAreCurrent, sealFramePicture} from '@/client/console/frameOwnedRecords';
 
 /** The hosted step's own leave fade — named, so a re-show finds and cancels it (`parliamentShown`). */
 const PARLIAMENT_STEP_LEAVE_ID = 'parliament-step-leave';
@@ -153,6 +154,8 @@ export function createParliamentController(shell: ParliamentPort) {
   const parliamentLeaveNet = ref(undefined as (() => void) | undefined);
   /** Each show / hide edge of the section bumps it: a leave's release is honoured only by its own edge. */
   const parliamentLeaveToken = ref(0);
+  /** The leave that is playing, as a door: ends it NOW (its own `release`) — for a frame that takes the picture's own place. */
+  let endParliamentLeaveNow: (() => void) | undefined;
   /**
    * THE LAW'S CARD LANDS IN ITS STAGE (PL-726 — RX36): the action commit's fold, OWED to the played-hero scene. The
    * awaiting handoff resolved while the card was still landing; the scene's own `closing` runs this (the workspace
@@ -245,9 +248,31 @@ export function createParliamentController(shell: ParliamentPort) {
       (hostedStepOwedTo('hand') || parliamentWarmArmed.value);
   });
 
-  /** …and the section stays MOUNTED through its leave (v3 В1): presence, or the leave still playing over the latched surface — or the warm mount. */
+  /**
+   * THE INSTANCE THAT STANDS IS ANOTHER FRAME'S — FRAME IDENTITY (`frameOwnedRecords.ts`; FREEZE ZERO, issue #212). The
+   * section stamps the kind with the frame it took (its set-up, a warm mount's unveil) and lets go at its unmount, so
+   * this is an EQUALITY on the stack's own epoch, never a guess about timing: a frame genuinely created while an
+   * instance of the frame before it still stands — inside that instance's leave (a plate's A, the wheel, a toast's
+   * «open», a hosted step entered again), or in place of a frame replaced in one stretch — is NOT that instance's to
+   * present. A nested instrument, a restore from the park and a return from the board keep the epoch: the same frame.
+   *
+   * It used to be decided by KIND («some Parliament frame renders»), and the new frame adopted the instance with the
+   * stage the old one had left on it — a rally's `rally`, a finished vote's `landed`: a `parliament:browse` whose only
+   * verb was «Ⓐ Выполняется», A and B taken and answered with nothing, for the rest of the game (CI's game 632).
+   */
+  const parliamentSectionForeign = computed((): boolean => {
+    return !frameRecordsAreCurrent('parliament');
+  });
+
+  /**
+   * …and the section stays MOUNTED through its leave (v3 В1): presence, or the leave still playing over the latched
+   * surface — or the warm mount. PRESENCE IS THE FRAME'S OWN INSTANCE: while the instance that stands is another
+   * frame's it is only a PICTURE playing its leave out (no pad, no bar, no door — the section's `leaving`), and the
+   * frame in the stack gets a FRESH one the moment that picture is gone: the old instance's unmount is the records'
+   * rest (`releaseFrameRecords`), the new one's set-up reads a section at rest. Bounded by the leave's own net.
+   */
   const parliamentMounted = computed((): boolean => {
-    return parliamentShown.value || parliamentLeaving.value || parliamentWarm.value;
+    return (parliamentShown.value && !parliamentSectionForeign.value) || parliamentLeaving.value || parliamentWarm.value;
   });
 
   /**
@@ -263,17 +288,27 @@ export function createParliamentController(shell: ParliamentPort) {
   });
 
   const parliamentEmbedActive = computed((): boolean => {
+    // (A PICTURE OF ANOTHER FRAME stands where its own frame left it — the latch — whatever zone the frame in the
+    //  stack names: that zone is the fresh instance's, once the picture is gone.)
+    if (parliamentSectionForeign.value) {
+      return parliamentEmbedLatch.value !== '';
+    }
     return parliamentEmbedTarget.value !== undefined || (parliamentLeaving.value && parliamentEmbedLatch.value !== '');
   });
 
   /** The Parliament stands as the screen itself — the top of the stack, on stage, no step of another flow (ledger HC). */
   const parliamentStandsAsRoot = computed((): boolean => {
+    // …and it is THIS frame's section that stands (frame identity): the plate is taken down on the promise «the
+    // section's door opens the gate there» — a promise only the frame's own instance can keep.
     return workspaceStackTop()?.kind === 'parliament' && workspaceSceneOnStage('parliament') && !parliamentEmbedActive.value &&
-      !consoleState.task.deferred;
+      !parliamentSectionForeign.value && !consoleState.task.deferred;
   });
 
   /** The teleport target — the live zone, or the latched one while a hosted step is still dissolving. */
   const parliamentEmbedTeleportTo = computed((): string => {
+    if (parliamentSectionForeign.value) {
+      return parliamentEmbedLatch.value !== '' ? parliamentEmbedLatch.value : 'body';
+    }
     return parliamentEmbedTarget.value ?? (parliamentLeaving.value && parliamentEmbedLatch.value !== '' ? parliamentEmbedLatch.value : 'body');
   });
 
@@ -756,6 +791,12 @@ export function createParliamentController(shell: ParliamentPort) {
 
   function onParliamentFlowComplete(kind: string): void {
     if (kind === 'seat') {
+      return;
+    }
+    // A PICTURE REPORTS NOTHING TO THE FRAME IN THE STACK (frame identity — `parliamentSectionForeign`): the section
+    // that stands is the frame's that left, and every answer below resolves BY KIND — an ending it reports late (a
+    // beat of its own running out inside its dissolve) would conclude or pop the frame that was pushed after it.
+    if (parliamentSectionForeign.value) {
       return;
     }
     if (kind === 'sitting') {
@@ -1304,7 +1345,9 @@ export function createParliamentController(shell: ParliamentPort) {
    * own leave, and a leave that never starts is bounded by a named net.
    */
   function whenParliamentEmbedTargetChanges(target: string | undefined): void {
-    if (target !== undefined) {
+    // (The zone of a frame the standing instance is NOT — frame identity — is not that instance's to latch: the
+    //  picture keeps the zone its own frame left it in, and the release of its leave takes the new frame's zone.)
+    if (target !== undefined && !parliamentSectionForeign.value) {
       parliamentEmbedLatch.value = target;
     }
   }
@@ -1324,6 +1367,31 @@ export function createParliamentController(shell: ParliamentPort) {
 
   /** WATCH `parliamentShown` — the reaction's body (the shell's `watch` table delegates here, in its order). */
   function whenParliamentShownChanges(shown: boolean, was: boolean): void {
+    // AN EDGE OF A FRAME THE STANDING INSTANCE IS NOT (FRAME IDENTITY — `parliamentSectionForeign`): a frame of
+    // another epoch came (or came and went) while the instance of the frame before it plays its leave. That leave is
+    // the OLD frame's and it goes on untouched — its release, its net and its token are its own; cancelling it here
+    // handed the instance, with everything the old frame left on its stage, to a frame that never made it (game 632:
+    // the chairman's plate pressed inside the leave of a hosted rally — «Ⓐ Выполняется» on a `parliament:browse`
+    // for the rest of the game). The leave's own end unmounts the picture (`parliamentMounted`), the unmount brings
+    // its records to rest and frees the kind (`releaseFrameRecords`), and the frame in the stack gets a fresh
+    // section in the very next flush. Asked BEFORE the token moves: an edge that is not this instance's retires nothing.
+    // …and the verdict is SEALED for the rest of the leave (`sealFramePicture`): a picture whose own stage came to
+    // rest half-way through its dissolve is still a picture — it is never handed to the new frame after all.
+    if (parliamentLeaving.value && parliamentSectionForeign.value) {
+      sealFramePicture('parliament');
+      // …AND WHEN THE NEW FRAME STANDS IN THE PICTURE's OWN PLACE, THE PLACE IS HANDED OVER AT ONCE. A step entered
+      // again inside its own dissolve (B, then A — the box probe «B → 90 ms → A») is a NEW frame hosted in the SAME
+      // zone, its host standing: left to play its leave out, the picture faded to nothing under a frame that already
+      // stood, and only then was the fresh section born at opacity 0 — the set-up released a second time meanwhile, and
+      // for a frame the stage was EMPTY (`console-martian-media-center`, red 3 of 3 on the cure's first form). So the
+      // leave ends NOW: the picture goes, its unmount frees the kind, and the fresh section is born into the phrase
+      // every entry plays (its entrance under the set-up's release). A picture in ANOTHER place — a step leaving with
+      // its host while a root frame comes (game 632's road) — plays out where it stands: it is in nobody's way.
+      if (shown && parliamentEmbedLatch.value !== '' && (parliamentEmbedTarget.value ?? '') === parliamentEmbedLatch.value) {
+        endParliamentLeaveNow?.();
+      }
+      return;
+    }
     parliamentLeaveNet.value?.();
     parliamentLeaveNet.value = undefined;
     // Every edge retires the leave before it: a release still owed by an older leave answers for a section that is
@@ -1331,11 +1399,13 @@ export function createParliamentController(shell: ParliamentPort) {
     const token = ++parliamentLeaveToken.value;
     const el = shell.surfaces.at<RootElHolder>('parliamentSection')?.rootEl;
     if (shown) {
-      // RE-SHOWN MID-LEAVE (B, then A again inside the step's dissolve — the same instance is still mounted, the
-      // `v-if` never fell): the leave's WAAPI fade keeps its `fill: 'forwards'` and would finish the re-entered step
-      // at opacity 0 — a live, input-owning vote nobody can see, the setup released under it (an empty stage for
-      // good; the box probe B → 90 ms → A, 2 / 2). The stale fade is cancelled, so the step stands at its CSS
-      // opacity again, and its release (the token above) never runs over the live section.
+      // RE-SHOWN MID-LEAVE BY ITS OWN FRAME (the SAME epoch — a restore from the park, the stack back from the board,
+      // a nested instrument whose host's zone stood a flush late — the same instance is still mounted, the `v-if`
+      // never fell): the leave's WAAPI fade keeps its `fill: 'forwards'` and would finish the re-shown step at
+      // opacity 0 — a live, input-owning surface nobody can see. The stale fade is cancelled, so the step stands at
+      // its CSS opacity again, and its release (the token above) never runs over the live section. (A step ENTERED
+      // AGAIN — B, then A inside the dissolve: the box probe B → 90 ms → A — is a NEW frame by the stack's count,
+      // and takes the road above: its fresh section is born in its pose exactly as on a slow A.)
       if (el instanceof HTMLElement && typeof el.getAnimations === 'function') {
         el.getAnimations().filter((a) => a.id === PARLIAMENT_STEP_LEAVE_ID).forEach((a) => a.cancel());
       }
@@ -1349,18 +1419,30 @@ export function createParliamentController(shell: ParliamentPort) {
       return;
     }
     parliamentLeaving.value = true;
+    // (ONCE: a leave is ended by its motion, by its net, by its host's leave — or at once, by a frame that takes the
+    //  picture's own place (`endParliamentLeaveNow`); a second call would drop the latch the first one handed on.)
+    let released = false;
     const release = (): void => {
-      if (token !== parliamentLeaveToken.value) {
+      if (released || token !== parliamentLeaveToken.value) {
         return; // a later edge (the step re-shown) owns the section now
       }
+      released = true;
+      endParliamentLeaveNow = undefined;
       parliamentLeaveNet.value?.();
       parliamentLeaveNet.value = undefined;
       parliamentLeaveRelease.value = undefined;
       el.dataset.motionVariant = 'headless';
       parliamentLeaving.value = false;
-      parliamentEmbedLatch.value = '';
-      stagedVoteLatch.value = undefined;
+      // THE LATCHES WERE THE LEAVE'S — unless a frame of another epoch already stands for a fresh section (frame
+      // identity): then they are taken for THAT frame's eventual leave, as its own show edge would have taken them —
+      // the zone it stands in, and the staged door armed for it (the arm's sync row wrote it; it is not this leave's
+      // to drop).
+      parliamentEmbedLatch.value = parliamentSectionForeign.value ? (parliamentEmbedTarget.value ?? '') : '';
+      if (stagedVoteModel.value === undefined) {
+        stagedVoteLatch.value = undefined;
+      }
     };
+    endParliamentLeaveNow = release;
     parliamentLeaveNet.value = flow.guarantee(PARLIAMENT_LEAVE_NET_MS, 'the Parliament\'s leave reports back (its net)', release);
     // ITS HOST IS LEAVING WITH IT (the staged vote's end — the hand's own
     // dissolve, `handLeaveHook`): the step rides that ONE motion. Fading here
