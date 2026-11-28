@@ -668,6 +668,19 @@ name the RESOLVED number, so a finding's repro line still names a game. A number
 said «a committed high-water mark»: a file two sessions write is a race; the run number is the same mark with no
 writer.)
 
+**STAGE M, STEP ⑩ — THE PRODUCT BOOTS IN ITS LANGUAGE, OR NAMES THAT IT DID NOT (2026-11-29, audit A30).** The row
+asked the PASS to assert that the product booted as it ships; the defect is the product's own, so the assertion is the
+product's. The locale table is one fetch at boot (`main.ts`): a failure was a plain `console.warn` of no family —
+counted by no gate — and a page that went on in English; a 404 whose body happened to parse was not even a line.
+Eighteen whole games of the box's first count were played that way (a worktree with no generated `assets/locales`):
+the pilot, whose rules read Russian words, played past every screen and the count was void without one red. In a
+player's hands the same silence is a whole evening in the wrong language over one lost request.
+`client/bootTranslations.ts`: the fetch is asked up to three times (the page is not interactive yet), an answer counts
+only if it IS a table of words, and a boot that still has none says `[invariant] boot:locale-missing` — a defect in
+every build, one class, red in every report that reads a page (the browser's Autopilot holds no baseline row for it).
+*Red → green:* `tests/client/bootTranslations.spec.ts` — four of five red on the behaviour as it stood (extracted
+unchanged for the red: one try, a warn, `{}` of a 404 taken for a table), five of five now.
+
 **STAGE 9, THE FIRST TWO CLASSES — ROOTS BY RED REPLAY, EACH ATTACKED BY A SKEPTIC (2026-11-28).** The two families
 handed to the program — the question nobody serves (#119 #170 #171 #172 #175 #177 #207) and the screen that takes the
 pad and cannot be answered (#212, game 632) — were each given to an investigator (the road from the field's walk, the

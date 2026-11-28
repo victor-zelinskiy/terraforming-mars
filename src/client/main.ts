@@ -19,6 +19,7 @@ import {installVueErrorReport} from '@/client/console/vueErrorReport';
 import {installDiagnosticsJournal} from '@/client/diagnostics/diagnosticsJournalState';
 import {installDiagnosticsProbe} from '@/client/diagnostics/diagnosticsSurface';
 import {registerOptionalServiceWorker, serviceWorkerSupported} from '@/client/optionalServiceWorker';
+import {loadBootTranslations} from '@/client/bootTranslations';
 
 declare global {
   interface Window {
@@ -71,11 +72,10 @@ async function bootstrap() {
   document.documentElement.lang = lang;
 
   if (lang !== 'en') {
-    try {
-      window._translations = await fetch(`assets/locales/${lang}.json`).then((res) => res.json());
-      // TODO - add a nice loader for this fetch
-    } catch (err) {
-      console.warn(`Cannot load ${lang} translations. See network for details.`);
+    // THE PRODUCT BOOTS IN ITS LANGUAGE — or names, as a defect, that it did not (`bootTranslations.ts`).
+    const table = await loadBootTranslations(lang);
+    if (table !== undefined) {
+      window._translations = table;
     }
   }
 
