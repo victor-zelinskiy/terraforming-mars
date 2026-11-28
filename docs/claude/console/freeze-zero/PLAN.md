@@ -69,13 +69,14 @@ booked «1 capped», nothing was filed (audit A1).
 5. **Stage 7** — nets to observers by evidence, the release candidate's gate (the channel is the owner's decision), the
    field report; then the owner's own games.
 
-**WHERE IT STANDS AFTER DAY ONE (2026-11-28, the evening) — the entries are in §8, «THE STAGES OF THE FRESH LOOK».**
+**WHERE IT STANDS (2026-11-29, the night after day one) — the entries are in §8, «THE STAGES OF THE FRESH LOOK».**
 
 - *Landed:* the audit (`989447ed8c`) · stage M ① the report's denominator, a whole game judged by its page, the zero
   bar as a step of CI (`7bd171cafc`) · stage M ② the pilots end a game at the freeze itself (`98ce4f8d08`) · stage 9 ①
   «a latch of a press is the submit's» — the family of #119 (`cf9b63f0ed`, its browser spec `b6862ed9a3`) · stage 9 ②
   «a flow record is its frame's · a place is handed over at once · a status with no beat is named» — #212, game 632
-  (this commit).
+  (`e3c1323c2a`) · stage 8's first cured defect, found by a spec that RECORDS what is painted — «the setup has let go
+  when the card leaves its lift»: one driver, an end the scene owns (`landingSetupRelease.ts`, this commit).
 - *The pin re-measured, as the audit predicted:* a FRESH range on `74910b95e2` (CI's Autopilot 46154080374, games
   633 – 680) — the real browser: 14 defect records, **12 classes new to its baseline, 2 page rebuilds, 2 episodes
   never cured**; the bottle: 5 new classes. The Freeze gate (46154082798) green on the pin, three seeds. The matrix on
@@ -91,11 +92,14 @@ booked «1 capped», nothing was filed (audit A1).
 - *The box:* `fp-count2` — games 3001 – 3100 on the pin (58 played by the evening: 55 passed, 3 red — to be read when
   the hundred is whole; it goes four lanes of one, two while the owner plays). The first attempt, `fp-count1`, ran 18
   games with no Russian locale in the box worktree and is void (audit A30).
-- *Next, in this order:* the whole verdict of CI on stage 9 ② (E2E, a fresh Autopilot range, game 632 by its number) ·
-  stage M ③ the excuses (the two blind rows a browser falsified go; a row carries its evidence) and the bottle
-  pilot's hands for the layout of game 717 · the one-owner family now the program's (#110, #111 — the pad's rung
-  renamed, not re-routed) with stage 9's open rows (the judges read the ONE function; the judge per question) · #161
-  as the first story of stage 8's book · the hundred on the box read to the end.
+- *In flight on `e3c1323c2a`:* the whole Playwright E2E (46199403202), CI's Autopilot on the next fresh range,
+  785 – 832 (46199406607), game 632 by its number in a real browser (46199411228).
+- *Next, in this order:* CI's verdict on stage 9 ② read to the end (and the family's issues closed on it) · the
+  one-owner family, now the program's (#110, #111): the way back leads to the answer, the gate is a FACT of the
+  question — by red replay, with the skeptic's corrections (a frame EARNS a question only through the question's own
+  door) · stage 8, slice 1: the story book's door, line and gate, #161 as its first story · stage M ③ the excuses
+  (the two blind rows a browser falsified go; a row carries its evidence — the bottle pilot's hands for the layout of
+  game 717 landed with #213) · the hundred on the box read to the end.
 
 ⚠ **For whoever reads an Autopilot run from stage M's first step on** (§8, «STAGE M, STEP 1»): the report job has TWO
 verdicts of the real browser. «The browser's games, as a gate» is the hard one — and it now also refuses a capped
@@ -819,6 +823,39 @@ painted bar (the DOM, beside `barOffersBack`) because the supervisor's port is f
 see; **(e)** the judge is blind to an ABSENT bar and to a LIT verb that does not answer (game 602 — colonies:browse, A
 lit, 45 presses): the judge per QUESTION is the class's next step; **(f)** the same construction outside the
 Parliament — the colonies hosted in the hand (`coloniesLeaving`, `colonyPickLatch`), the other «Выполняется…» flags.
+
+**STAGE 8, THE FIRST DEFECT CURED — THE SETUP HAS LET GO WHEN THE CARD LEAVES ITS LIFT (2026-11-29).** The red that
+was not stage 9 ②'s (above) is stage 8's kind exactly: a release PROMISED as a fade and SHOWN as a cut, and an order
+of two motions kept by two clocks that happened to agree. Read off the spec's own recorded trail, every run printed
+(38 runs on three builds, 10 red): a green run reads «setup gone» and «flying» on the SAME sample; a red one reads
+`flying` 32 – 33 ms after the stage rose and the setup gone 44 – 63 ms later.
+
+- *Two drivers of one opacity.* The law's surface carries `con-composer--ledgerflow` — a CSS transition of its opacity,
+  200 ms, on for every political entry — and the landing released it by a GSAP fade written per frame: every write
+  re-aimed the transition, the painted value trailed the tween by most of its length, and the tween's end
+  (`visibility: hidden`) cut the column at whatever it had reached. The rule three lines above that selector says «a
+  CSS transition … never a scripted chase»; the landing was added beside it later.
+- *Two clocks for one order.* The fade is 110 ms; the lift hands the card to its arc at 150 × 0.7 = 105 ms
+  (`HERO_LIFT_HANDOFF`). A tick that lands in the 5 ms between them publishes `flying` over a setup still standing —
+  at 60 Hz about one run in six, more on a box that shares its GPU; the hand's play composer carries the same pair.
+- **The law** (`console/played/landingSetupRelease.ts`): the release is ONE driver (`transition: none` on the layer
+  for its whole length, the layer MARKED releasing by an attribute), and it is ENDED by the scene's own edge — the
+  played-hero scene settles every release still playing in the very task it publishes the phase past the lift
+  (`settleLandingSetupRelease`, one call before all three exits). The fade is created no later than the lift, on the
+  same clock, so what is left at the hand-over is under a tenth of the opacity: never a visible cut, and right on a
+  starved frame by construction. Both composers (the law's stage, the hand's play) call the one module; no module
+  state — the registry is the DOM.
+- *Red → green:* `consolePlayedHero.spec` § the workspace host — a synchronous watcher reads the layer at the
+  PUBLICATION of the phase past the lift: «standing, releasing» on the code as it stood, «hidden» now;
+  `composerLawPlay.spec` (the law's surface is released through the module, a refusal brings it back clean);
+  `landingSetupRelease.spec` (5). In a real browser, the same box, the same hour, beside the owner's game: **40 of 40**
+  where the three builds before read 10 red of 38.
+- *What it says about the instruments (stage M / stage 8's book):* the defect was invisible to every net — no hold,
+  no wait, no line; only a spec that RECORDS what is painted saw it, one run in four. Two witnesses the book should
+  own, so the next one names itself: **(1) the double drive** — a script animating a property a CSS transition of the
+  same element owns (checkable when a tween starts: `transition-property` × `transition-duration` of its target);
+  **(2) an order kept by two durations** — two motions whose promised order is not an edge of one of them. Rows of
+  stage 8's worklist, beside the design's slices.
 
 **STAGE 1 — EXIT REACHED 2026-11-20 04:19 UTC.** The stage's number is met on ONE commit (`ab6ad53eba`): the
 perturbation matrix — CPU ×4 · ×6, the net at 400 · 1500 ms, a reload, two windows, a hidden tab, plain — × 3 seeds ×

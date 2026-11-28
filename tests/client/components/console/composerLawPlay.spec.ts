@@ -20,6 +20,7 @@ import {
 } from '@/client/console/consolePlayPick';
 import {consoleRepeatPickState, resetConsoleRepeatPick} from '@/client/console/consoleRepeatPick';
 import {playedHeroState} from '@/client/console/played/consolePlayedHero';
+import {LANDING_SETUP_RELEASING_ATTR, settleLandingSetupRelease} from '@/client/console/played/landingSetupRelease';
 import {claimLawPlayOutcome, resetLawPlayOutcome} from '@/client/console/played/consolePlayOutcomeClaim';
 import {markWorkspaceOutcomePresenting, releaseWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
 import {resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
@@ -211,6 +212,45 @@ describe('ConsoleActionComposer — a LAW\'s action (С4)', () => {
     endLawPlayLanding();
     await w.vm.$nextTick();
     expect(w.find('[data-law-landing]').classes(), 'latched once it rose').to.include('con-composer__playstage--up');
+  });
+
+  /**
+   * …AND THE SETUP UNDER IT LETS GO BY ONE DRIVER, ENDED BY THE SCENE (FREEZE ZERO, stage 8 — `landingSetupRelease.ts`).
+   * The law's surface carries a CSS transition of its own opacity (`con-composer--ledgerflow`, on for every political
+   * entry); the release used to be a per-frame fade written over it — the painted value trailed the tween, and the
+   * tween ended 5 ms after the lift handed the card to its arc (`console-parliament-live`: 10 of 38 red on a loaded box).
+   */
+  it('the setup under the risen stage is RELEASING by one driver, the scene\'s edge ends it, a refused scene brings it back clean', async () => {
+    const w = factory(lawEntry(LIVE), livePreview(PLAY));
+    // (The registry of releasing layers is the DOCUMENT — the stage stands in it, as in the product.)
+    document.body.appendChild(w.element);
+    try {
+      const surface = w.find('.con-composer__surface').element as HTMLElement;
+      beginLawPlayLanding({card: CardName.GRASS, resolution: LIVE as never});
+      playedHeroState.card = CardName.GRASS;
+      playedHeroState.host = 'workspace';
+      playedHeroState.active = true;
+      playedHeroState.phase = 'armed';
+      await w.vm.$nextTick();
+      expect(surface.hasAttribute(LANDING_SETUP_RELEASING_ATTR), 'the prewarm window releases nothing').to.be.false;
+      playedHeroState.phase = 'lifting';
+      await w.vm.$nextTick();
+      expect(surface.hasAttribute(LANDING_SETUP_RELEASING_ATTR), 'the stage rose: the setup is letting go').to.be.true;
+      expect(surface.style.transition, 'the surface\'s own CSS transition does not chase the fade').to.eq('none');
+      // The scene's edge — `consolePlayedHero` calls it in the task that leaves the lift.
+      settleLandingSetupRelease();
+      expect(surface.style.visibility, 'gone when the card flies').to.eq('hidden');
+      expect(surface.hasAttribute(LANDING_SETUP_RELEASING_ATTR)).to.be.false;
+      // Refused: the shell drops the landing on `failed` — the setup stands again, as the stylesheet draws it.
+      playedHeroState.phase = 'failed';
+      endLawPlayLanding();
+      await w.vm.$nextTick();
+      expect(surface.style.visibility, 'the setup stands again').to.eq('');
+      expect(surface.style.opacity).to.eq('');
+      expect(surface.style.transition, 'and its own transition is the stylesheet\'s again').to.eq('');
+    } finally {
+      w.element.remove();
+    }
   });
 
   /**

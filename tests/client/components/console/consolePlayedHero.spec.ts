@@ -25,6 +25,7 @@ import {panelRewardHold, heldStock, heldProduction} from '@/client/console/resou
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {stagePlayedCardReturns, resetPlayedCardReturns} from '@/client/console/played/playedCardReturn';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
+import {LANDING_SETUP_RELEASING_ATTR, releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 
 function viewWithTableau(names: Array<CardName>): PlayerViewModel {
   return {
@@ -469,6 +470,37 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(playedHeroState.phase).to.eq('idle');
       expect(playedHeroState.host).to.eq('overlay'); // reset for the next arm
       expect(playedHeroLandingUp()).to.be.false;
+    });
+
+    /**
+     * THE SETUP HAS LET GO WHEN THE CARD LEAVES ITS LIFT (FREEZE ZERO, stage 8 — `landingSetupRelease.ts`). The
+     * composer starts the release when the stage rises (`preparing` / `lifting`); the scene ends it in the very task
+     * it publishes the phase past the lift — an ORDER, never two clocks that happen to agree. The watcher below is
+     * synchronous: it reads what the layer shows at the PUBLICATION, before any tick of the fade's own clock.
+     */
+    it('a setup still letting go is SETTLED in the task the scene leaves its lift — never a card in the air over it', async () => {
+      const layer = document.createElement('div');
+      document.body.appendChild(layer);
+      const seen: Array<string> = [];
+      const stop = watch(() => playedHeroState.phase, (phase) => {
+        if (phase === 'lifting') {
+          releaseSetupUnderLanding([layer]); // the composer's own moment (the stage is up)
+        }
+        if (phase === 'flying' || phase === 'landing') {
+          seen.push(`${layer.style.visibility}|${layer.style.opacity}|${layer.hasAttribute(LANDING_SETUP_RELEASING_ATTR)}`);
+        }
+      }, {flush: 'sync'});
+      try {
+        armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace'});
+        expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
+        await runPlayedHero(viewWithTableau([CardName.TREES]));
+        expect(seen.length, 'the scene left its lift').to.be.greaterThan(0);
+        expect(seen[0], 'hidden — and no longer «releasing» — at the very publication of the phase past the lift').to.eq('hidden|0|false');
+      } finally {
+        stop();
+        restoreSetupAfterLanding([layer]);
+        layer.remove();
+      }
     });
 
     it('the default host is the overlay — every existing arm is untouched', () => {

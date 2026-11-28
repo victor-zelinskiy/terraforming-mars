@@ -881,6 +881,7 @@ import {actionKnownRailMoves, playAlloyPriceReward, playRailReward, playSpendRew
 import {preselectedDiscardsOf} from '@/client/console/cardDiscard/preselectedDiscards';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
+import {releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 import {Tag} from '@/common/cards/Tag';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {Payment} from '@/common/inputs/Payment';
@@ -6157,15 +6158,15 @@ watch(() => landingHolding.value, (now: boolean, was: boolean) => {
   if (layers.length === 0) {
     return;
   }
-  gsap.killTweensOf(layers);
   if (now) {
-    gsap.to(layers, {autoAlpha: 0, duration: motionMs(110) / 1000, ease: 'power1.in'});
+    // ONE driver, and an end the scene owns (`landingSetupRelease.ts`): the card never flies over a setup still standing.
+    releaseSetupUnderLanding(layers);
     return;
   }
   // Rollback (server refusal): the setup comes back to full strength and
   // its groups re-materialize — the player retries or cancels from the
   // exact configuration they submitted.
-  gsap.set(layers, {clearProps: 'opacity,visibility'});
+  restoreSetupAfterLanding(layers);
   handStageReveal(composerRootEl());
 });
 

@@ -89,6 +89,7 @@ import {createFlowRun} from '@/client/console/session/flowRun';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {settleLandingSetupRelease} from '@/client/console/played/landingSetupRelease';
 
 /**
  * The score cell's ledger owner of this scene (TR55 — docs/claude/console/score-cell.md): the played card's own
@@ -1347,6 +1348,11 @@ async function executeFlight(): Promise<void> {
   if (!mine()) {
     return; // aborted mid-scene — abort already cleaned up
   }
+  // THE SETUP HAS LET GO WHEN THE CARD LEAVES ITS LIFT (`landingSetupRelease.ts`): whatever is left of the composer's
+  // release under the risen stage ends HERE, in the task that publishes the phase past the lift — every exit below.
+  // It was a 110 ms fade beside a lift that hands over at 105: a frame in between painted the card flying over a
+  // setup that still stood (`console-parliament-live`, 10 of 38 on a loaded box). An order now, not two clocks.
+  settleLandingSetupRelease();
   if (playedHeroState.proxy === undefined || els === undefined) {
     // No-flight fallback (lost source element): the table is open, the
     // landing semantics stay — a short controlled beat, then commit.

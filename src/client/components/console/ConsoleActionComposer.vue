@@ -1271,6 +1271,7 @@ import {enterConsoleRepeatPick, ConsoleRepeatPickResult} from '@/client/console/
 import {ConsolePlayPickResult, enterConsolePlayPick, lawPlayDraftOf, lawPlayLandingOf, lawPlayStagedDoor, rememberLawPlay} from '@/client/console/consolePlayPick';
 import {playedHeroHoldsCapsule, playedHeroLandingPrewarm, playedHeroLandingUp, playedHeroState} from '@/client/console/played/consolePlayedHero';
 import {LAW_PLAY_OUTCOME_ZONE, beginPlayLandingRelease, lawPlayOutcomeLive, markPlayLandingReleased, playLandingYieldedToOutcome} from '@/client/console/played/consolePlayOutcomeClaim';
+import {releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 import ConsolePlayedReceivingStage from '@/client/components/console/played/ConsolePlayedReceivingStage.vue';
 import {EASING_KEYS} from '@/client/console/requirementEasingText';
 import type {SelectProjectCardToPlayModel} from '@/common/models/PlayerInputModel';
@@ -5274,8 +5275,7 @@ function restoreLawSetup(): void {
   lawLandingLatched.value = false;
   const surface = surfaceEl.value ?? undefined;
   if (surface !== undefined) {
-    gsap.killTweensOf(surface);
-    gsap.set(surface, {clearProps: 'opacity,visibility'});
+    restoreSetupAfterLanding([surface]);
   }
   landCursor();
 }
@@ -7605,7 +7605,11 @@ watch(() => lawLandingYielded.value, (now: boolean): void => {
     onComplete: () => markPlayLandingReleased(),
   });
 });
-/** THE LAW'S CARD ROSE (RX36): the decision column lets go in place under the receiving stage — the stage stands. */
+/**
+ * THE LAW'S CARD ROSE (RX36): the decision column lets go in place under the receiving stage — the stage stands. ONE
+ * driver for the surface's opacity (it carries `con-composer--ledgerflow`'s CSS transition of the same property), and
+ * the release is ENDED by the scene leaving its lift, never by a clock of its own (`landingSetupRelease.ts`).
+ */
 watch(() => lawLandingUp.value, (now: boolean): void => {
   if (!now || lawLandingLatched.value) {
     return;
@@ -7613,8 +7617,7 @@ watch(() => lawLandingUp.value, (now: boolean): void => {
   lawLandingLatched.value = true;
   const surface = surfaceEl.value ?? undefined;
   if (surface !== undefined) {
-    gsap.killTweensOf(surface);
-    gsap.to(surface, {autoAlpha: 0, duration: motionMs(110) / 1000, ease: 'power1.in'});
+    releaseSetupUnderLanding([surface]);
   }
 });
 /** The scene was refused before it ever rose (the shell drops the landing on `failed`): the setup stands again. */
