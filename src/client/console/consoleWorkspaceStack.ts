@@ -1454,7 +1454,8 @@ export function enterWorkspace(
   }
   // `goBoardHome`, not `resetWorkspaceStack`: a PHASE-anchored root survives a
   // lateral move for the same reason it survives a finished flow — walking from
-  // the deployment to the colonies does not end the opening.
+  // the deployment to the colonies does not end the opening. (A root whose phase
+  // is OVER does not — the next screen never stands over a dead phase, #200.)
   goBoardHome();
   pushWorkspaceFrame({
     kind,
@@ -1546,11 +1547,23 @@ export function leaveWorkspace(): void {
  * board's business is done; only its own anchor going dead ends it. Unwinding
  * it here is what would make a placement mid-deployment look like «the start
  * screen is gone», with the deployment still owed.
+ *
+ * …AND ONLY WHILE ITS PHASE LASTS (FREEZE ZERO · #200 — the box's game 120 on
+ * `983c3b60d0`). A root whose anchor is DEAD is nobody's phase any more: it
+ * stands only until its lifecycle owner (or the 1 Hz reaper, when an edge was
+ * missed) closes it. Kept here, it let a LATERAL move stand the next phase OVER
+ * it — the draft entered over a sitting root whose phase was over, as an overlay
+ * — and the root's close then took the draft with it: the reaper's truncate,
+ * and B «Свернуть» parking the two for the prune to cut at the dead root
+ * (`frames [], parked []` at once, the draft's question with no surface). A
+ * dead root goes with the move, as the reaper would take it a pass later — the
+ * next screen stands over a clean stack, and nothing is left to take it.
  */
 export function goBoardHome(): void {
   traceVerb('goBoardHome');
   const root = workspaceStackState.frames[0];
-  truncateWorkspaceStack(root !== undefined && root.anchor.type === 'phase' ? 1 : 0, 'goBoardHome');
+  const keepRoot = root !== undefined && root.anchor.type === 'phase' && !frameAnchorDead(root.anchor);
+  truncateWorkspaceStack(keepRoot ? 1 : 0, 'goBoardHome');
   // The PARK is deliberately untouched: it is a different flow, set aside on
   // purpose, and finishing the one the player is looking at says nothing about
   // it. (Wiping it here is the same bug as wiping it on a lateral move.)
@@ -2403,6 +2416,11 @@ export function restoreWorkspaceStack(): void {
  *
  * Whatever was standing ON it still goes: those frames are a flow, and the flow
  * is what the server moved on from.
+ *
+ * (A parked root whose phase is OVER is kept here too, on purpose — unlike the
+ * board home's live root, #200: it is the PRUNE's to drop, at once and ANNOUNCED
+ * (`pruneOffStageDeadFrames` → the drop listener, so its owners let go of what
+ * they held — the opening's lifetime hold). A silent splice here would skip that.)
  */
 export function discardWorkspacePark(): void {
   const root = workspaceStackState.parked[0];

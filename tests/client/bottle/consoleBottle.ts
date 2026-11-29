@@ -479,6 +479,19 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
   return bottle;
 }
 
+/**
+ * THE LOAN's RETURNS THIS PAGE FILED (#200 — `consoleMandatoryGate` § THE ACKNOWLEDGEMENT OF A FLOW's BEAT IS A LOAN):
+ * the records of its own journal of the class `mandatory-gate/loan-returned/<flow>` — a defect by tier, the line that
+ * names an ending that took a flow's workspace without the flow's answer. A road the product serves files none. Read
+ * from the JOURNAL, never from the process's output: the bottle prints no warn of the page, so a line absent there is
+ * no evidence at all.
+ */
+export function loanReturnsFiled(bottle: ConsoleBottle): Array<string> {
+  return bottle.journal()
+    .filter((entry) => entry.cause?.cls.startsWith('mandatory-gate/loan-returned/') === true)
+    .map((entry) => `${entry.cause?.cls ?? ''} ×${entry.count}: ${entry.title}`);
+}
+
 /** A seeded generator for walks (mulberry32 — the engine's own `SeededRandom` lives on the server side of the bottle). */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;

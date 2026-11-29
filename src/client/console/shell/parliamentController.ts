@@ -64,7 +64,7 @@ import {beginLawPlayLanding, lawPlayLandingOf, lawPlayStagedDoor, type LawPlayDe
 import {resolutionTileKey} from '@/client/console/parliament/partyActionKey';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {motionMs} from '@/client/components/motion/motionTokens';
-import {MandatoryBeat, acknowledgeMandatoryBeat} from '@/client/console/consoleMandatoryGate';
+import {MandatoryBeat, acknowledgeMandatoryBeat, noteFlowBeatLoan} from '@/client/console/consoleMandatoryGate';
 import {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {screenHandoffOwed, waitScreenHandoff} from '@/client/console/screenHandoff';
 import {stagedPlayState, stagedPlayActive, stagedVoteOf, stagedStepHost, clearStagedPlay} from '@/client/console/stagedPlay';
@@ -720,9 +720,9 @@ export function createParliamentController(shell: ParliamentPort) {
       return false;
     }
     acknowledgeMandatoryBeat(beat.key);
-    // ONE SWAP, ONE FLUSH: `enterWorkspace` keeps a surviving PHASE root (the sitting's), so the Parliament's root is
-    // closed explicitly in the same synchronous block — its leave and the draft's entrance play together, and no
-    // render ever stands between them.
+    // ONE SWAP, ONE FLUSH: the Parliament's root is closed by its phase's verb WHEREVER it stands (`enterWorkspace`
+    // drops a dead phase root only from the live stack — #200) in the same synchronous block — its leave and the
+    // draft's entrance play together, and no render ever stands between them.
     const swap = (): void => {
       if (phaseRootAnywhere('parliament')) {
         closePhaseRoot('parliament');
@@ -1371,6 +1371,14 @@ export function createParliamentController(shell: ParliamentPort) {
 
   /** WATCH `parliamentShown` — the reaction's body (the shell's `watch` table delegates here, in its order). */
   function whenParliamentShownChanges(shown: boolean, was: boolean): void {
+    // THE SITTING's OWN FRAME LENDS ITS BEAT, WHATEVER DOOR STOOD IT UP (#200 — `consoleMandatoryGate` § THE LOAN): the
+    // plate, the generation scene — or the router's re-entry at the server's step after the plate's A sent the player to
+    // the board for the sitting's tile, an acknowledgement no workspace held until now. A Parliament standing on the
+    // sitting's PHASE holds it from here, so a frame that goes later without its answer brings the plate back. (A look
+    // the player opened from the wheel lends nothing: its leaving is the player's own, never a sitting gone unanswered.)
+    if (shown && workspaceFrameAnchor('parliament')?.type === 'phase') {
+      noteFlowBeatLoan(shell.mandatoryBeat);
+    }
     // AN EDGE OF A FRAME THE STANDING INSTANCE IS NOT (FRAME IDENTITY — `parliamentSectionForeign`): a frame of
     // another epoch came (or came and went) while the instance of the frame before it plays its leave. That leave is
     // the OLD frame's and it goes on untouched — its release, its net and its token are its own; cancelling it here

@@ -50,7 +50,7 @@ import {promptIdentityKey} from '@/client/console/turnIntents';
 import {infoModeState} from '@/client/console/infoModeState';
 import {translateMessage, translateText} from '@/client/directives/i18n';
 import {journalState} from '@/client/components/journal/journalState';
-import {MandatoryBeat, MandatoryFlowBeat, mandatoryBeatFor, flowBeatServedInPlace, heldBeatServedInPlace, heldFlowWorkspaceOf, isMandatoryBeatHeld, isMandatoryBeatPresented, forceMandatoryBeacon, isMandatoryBeaconForced, acknowledgeMandatoryBeat, markMandatoryBeatPresented, noteMandatoryBeatIdentity, isResolutionAsk} from '@/client/console/consoleMandatoryGate';
+import {MandatoryBeat, MandatoryFlowBeat, mandatoryBeatFor, flowBeatServedInPlace, heldBeatServedInPlace, heldFlowWorkspaceOf, isMandatoryBeatHeld, isMandatoryBeatPresented, forceMandatoryBeacon, isMandatoryBeaconForced, acknowledgeMandatoryBeat, markMandatoryBeatPresented, noteFlowBeatLoan, noteMandatoryBeatIdentity, isResolutionAsk} from '@/client/console/consoleMandatoryGate';
 import type {ColonyController} from '@/client/console/shell/colonyController';
 import type {FinaleController} from '@/client/console/shell/finaleController';
 import type {ParliamentController} from '@/client/console/shell/parliamentController';
@@ -1014,6 +1014,10 @@ export function createMandatoryController(shell: MandatoryPort) {
   // (including re-waiting out the notification feed, per the boundary rule).
   function whenMandatoryBeatKeyChanges(key: string): void {
     noteMandatoryBeatIdentity(key === '' ? undefined : key);
+    // A FLOW BEAT BORN OPENED (the sitting's «К драфту», when the sitting's row runs before the gate's — the order Vue
+    // wakes them in is no contract) takes its LOAN here — the gate never opened for it, so the opening's own edge never
+    // saw it (#200 — `consoleMandatoryGate` § THE LOAN; `flowBeatBornOpened.spec`).
+    noteFlowBeatLoan(mandatoryBeat.value);
     // A NEW beat can be born already-ready (feed settled, nothing playing),
     // and beat A's latch → ready false → beat B → ready true can all happen
     // inside one flush — a value-equality watcher then observes true → true

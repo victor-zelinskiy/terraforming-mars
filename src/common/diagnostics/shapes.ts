@@ -442,6 +442,11 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     // run then, and nothing is said — `consoleMandatoryGate.announceOverdue`. What is said is the game's own.)
     {name: 'overdue', re: /^the first presentation of «([^»]*)» did not come in its bound/, tier: 'defect', parts: [1]},
     {name: 'door-threw', re: /^the plate's door threw/, tier: 'defect'},
+    // (#200 — a workspace a door stood up for a flow's beat went without the flow's answer: the beat is held again and
+    // its plate is the way back, by the law — the line names the ending upstream that was not the flow's own, as the
+    // stack's trail: «what took it: …».)
+    // (Keyed by the FLOW — `draft:gen7` and `draft:gen8` are one class.)
+    {name: 'loan-returned', re: /^the loan of «([^»:]*)[^»]*» is returned — /, tier: 'defect', parts: [1]},
     {name: 'door', re: /^the plate's door — /, tier: 'info', why: 'what the plate\'s door did — a line of its overdue', echoOf: ['mandatory-gate/overdue', ...WAIT_GRAPH_FINDINGS]},
   ],
   'teleport': [

@@ -29,7 +29,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
-import {closeWorkspaceRoot, offStageDeadFrames, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, offStageDeadFrames, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -84,7 +84,9 @@ import {setAlbumLayoutRecomposer} from '@/client/console/consoleAlbumLayout';
 import {leaveConsoleSession} from '@/client/console/session/consoleSession';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {notificationBus} from '@/client/components/notifications/notificationBus';
-import {isMandatoryBeatPresented, mandatoryAnnounceCoveredMs, resetMandatoryGate, setMandatoryGateHeld} from '@/client/console/consoleMandatoryGate';
+import {FLOW_BEAT_WORKSPACE, FlowBeatWorkspace, isMandatoryBeatPresented, mandatoryAnnounceCoveredMs, noteFlowBeatLoan, registerFlowBeatHolder, resetMandatoryGate,
+  setMandatoryGateHeld, settleReturnedFlowBeatLoan} from '@/client/console/consoleMandatoryGate';
+import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
 import {startShadowLog} from '@/client/console/startDirector';
 import {promptAdmissionBlock, releasePromptPresence} from '@/client/console/consolePromptAdmission';
 import {waitScreenHandoff} from '@/client/console/screenHandoff';
@@ -163,6 +165,7 @@ export type WiringPort = {
   endgameFrameLive: UnwrapRef<FinaleController['endgameFrameLive']>,
   exitBarrierHolds: UnwrapRef<RevealController['exitBarrierHolds']>,
   finalGreeneryActive: UnwrapRef<PlacementController['finalGreeneryActive']>,
+  flowBeatInPlace: UnwrapRef<MandatoryController['flowBeatInPlace']>,
   followUpStepOwed: UnwrapRef<OutcomeController['followUpStepOwed']>,
   forceRecoverStuckWorkspace: UnwrapRef<SupervisorController['forceRecoverStuckWorkspace']>,
   frameAnchorIsDead: UnwrapRef<OutcomeController['frameAnchorIsDead']>,
@@ -254,6 +257,15 @@ export type WiringPort = {
 
 /** The board's half of the boot on a page that paints no frame (a hidden tab): mounted at this bound all the same. */
 const BOARD_HALF_UNPAINTED_MS = 2000;
+
+/**
+ * THE LOAN's HOLDERS (FREEZE ZERO · #200 — `consoleMandatoryGate` § THE ACKNOWLEDGEMENT OF A FLOW's BEAT IS A LOAN): the
+ * flow workspaces that stand in some home — live, the park, aside for the board — or whose entry is owed to the screen
+ * hand-over. Declared through the reactivity witness: the gate's cached «held» reads it.
+ */
+const flowBeatHolders = reactivePredicate('flow-beat-holders', (): string =>
+  (Object.values(FLOW_BEAT_WORKSPACE) as Array<FlowBeatWorkspace>)
+    .filter((workspace) => workspaceFrameAnywhere(workspace) || handoffPendingEntries.has(workspace)).join(','));
 
 export function createWiringController(shell: WiringPort) {
   // ── state ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -657,6 +669,17 @@ export function createWiringController(shell: WiringPort) {
   // legitimately served — the announcement / chip is its surface (A opens it).
   function whenMandatoryGateHeldChanges(held: boolean): void {
     setMandatoryGateHeld(held);
+    // THE ACKNOWLEDGEMENT OF A FLOW's BEAT IS A LOAN (#200 — `consoleMandatoryGate`): the gate OPENING is where the loan
+    // is taken (the door's workspace stands, or its entry is owed), the gate reading held AGAIN is where a returned
+    // loan settles into a plain held beat — its plate the way back, its run started again. The settle is told what the
+    // in-place edge reads (#216's one predicate — the order of the two rows is the settle's, never Vue's) and what took
+    // the workspace (the stack's trail — the defect's line names its ending).
+    if (held) {
+      const beat = shell.mandatoryBeat;
+      settleReturnedFlowBeatLoan(beat, {servedInPlace: beat !== undefined && shell.flowBeatInPlace === beat.key, ending: workspaceVerbTrail()});
+    } else {
+      noteFlowBeatLoan(shell.mandatoryBeat);
+    }
   }
 
   // …and the watchdog's SCOPE: it may only act while the player is on the
@@ -798,6 +821,8 @@ export function createWiringController(shell: WiringPort) {
     registerFrameAnchorDead((anchor) => shell.frameAnchorIsDead(anchor));
     // …and what only an OFF-STAGE frame dies of: a frame of the turn, parked, once the viewer's turn is over.
     registerOffStageAnchorDead((anchor) => anchor.type === 'always' && turnAnchorsDead.value);
+    // …and what holds a flow beat's acknowledgement (#200): the flow's workspace in some home, or its entry owed.
+    registerFlowBeatHolder((workspace) => flowBeatHolders().split(',').includes(workspace));
     // THE RETURN TAKES THE SCREEN BACK WHOLE: a stack that comes back to the screen — from the board, from the park —
     // closes what the board home opened over itself in the meantime: the quick wheels, the confirm card (the seed
     // `ap0:154036`, issues #218 / #219), a pick the plate hosts going by its own law (read at the moment of the return).
@@ -1457,6 +1482,7 @@ ${ownerEdge.facts}`;
     registerScreenCureExecutor(undefined);
     registerFrameAnchorDead(undefined);
     registerOffStageAnchorDead(undefined);
+    registerFlowBeatHolder(undefined);
     registerBoardHomeLayers(undefined);
     registerFrameBeatExpired(undefined);
     registerAnchorDropListener(undefined);

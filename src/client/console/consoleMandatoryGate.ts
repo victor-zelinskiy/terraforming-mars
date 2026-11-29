@@ -78,7 +78,7 @@
  * presentation policy): the beat DERIVATION is pure functions the shell feeds
  * with its own signals, so it is unit-testable under the server runner.
  */
-import {reactive} from 'vue';
+import {reactive, shallowRef} from 'vue';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {sessionChild, sessionState} from '@/client/console/session/consoleSession';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
@@ -185,7 +185,8 @@ export type MandatoryFlowBeat = {
 
 /**
  * The gate's ONLY mutable state: the key of the beat the player has already
- * OPENED (acknowledged). A beat is "held" while its key differs from this.
+ * OPENED (acknowledged). A beat is "held" while its key differs from this — or,
+ * for a FLOW beat, while the loan it was opened on is returned (`loanKey`).
  * Module-level so it survives the App-level `playerkey` remount (mirrors
  * journalState / the other console module singletons).
  */
@@ -217,6 +218,12 @@ export const mandatoryGateState = reactive({
    * chip is its surface — it opens on A). See setMandatoryGateHeld.
    */
   held: false,
+  /**
+   * The key of the FLOW beat whose acknowledgement is a LOAN — the door that took it stood the flow's workspace up
+   * (or owes its entry), and the acknowledgement stands only while that does (§ THE ACKNOWLEDGEMENT IS A LOAN, below).
+   * As durable as the beat it names (`noteMandatoryBeatIdentity`).
+   */
+  loanKey: '' as string,
 });
 
 /** The shell mirrors its live `mandatoryGateHeld` computed here for the detector. */
@@ -498,9 +505,105 @@ function startAnnounceRun(key: string): void {
   }
 }
 
-/** Is this beat still HELD (announced but not yet opened by the player)? PURE. */
+/**
+ * Is this beat still HELD (announced but not yet opened by the player)? A flow beat whose LOAN is returned reads held
+ * again (§ THE ACKNOWLEDGEMENT IS A LOAN) — a level of the gate and its holder, reactive end to end.
+ */
 export function isMandatoryBeatHeld(beat: MandatoryBeat | undefined): boolean {
-  return beat !== undefined && beat.key !== mandatoryGateState.acknowledgedKey;
+  return beat !== undefined && (beat.key !== mandatoryGateState.acknowledgedKey || flowBeatLoanReturned(beat));
+}
+
+/*
+ * ── THE ACKNOWLEDGEMENT OF A FLOW's BEAT IS A LOAN TO WHAT THE DOOR STOOD UP (FREEZE ZERO · #200) ──────────────────────
+ * A flow's plate has ONE verb — «open the flow's workspace» — and the door that answers it acknowledges the beat: the
+ * plate's A, the generation scene's rise, the sitting's «К драфту», the workspace standing in place. That acknowledgement
+ * was a latch for the beat's whole life, so what the door had stood up could go WITHOUT ITS ANSWER and leave the beat
+ * opened over nothing: the box's game 120 on `983c3b60d0` — the draft entered over a sitting root whose phase was over
+ * (a lateral move keeps a phase root and stands over it), B «Свернуть» parked the two, the park was cut at its dead root
+ * (`frames [], parked []` at once), and the draft's question stood with no plate, no «A Открыть», no restore card and no
+ * door until the page was rebuilt. The reaper's close of such a root, an entry the screen hand-over let die
+ * (`enterWorkspaceAfterHandoff`'s `dead`), any remover of the frame — the same picture.
+ * THE LAW: once the flow's workspace (or its entry owed to the hand-over) has STOOD for the acknowledged beat, the
+ * acknowledgement is a LOAN to it (`noteFlowBeatLoan`) — it stands while the workspace stands in ANY home (live, the park,
+ * aside for the board) or its entry is still owed. When neither does, the loan is RETURNED: the beat reads HELD again
+ * (`isMandatoryBeatHeld`), its plate is the way back, A opens the flow anew; the shell then settles it into a plain held
+ * beat with a fresh run, and says it — naming the ending that took the workspace (`settleReturnedFlowBeatLoan`). An
+ * acknowledgement no workspace ever held — the plate's A that sends the player to the board for the sitting's tile, a
+ * question another workspace serves in place — is no loan and stands as it always did, until the flow's own frame
+ * stands for it (the shell lends it there too, whatever door stood the frame up). The holder is the shell's word
+ * (`registerFlowBeatHolder`); without it no loan is taken and none returns.
+ * The CAUSE the box's game 120 met first — a lateral move that kept a sitting root whose phase was over and stood the
+ * draft over it — is cured where it was made (`consoleWorkspaceStack.goBoardHome`: a phase root survives a move only
+ * while its phase lasts); this law is the net for whatever else takes a flow's workspace without its answer, and its
+ * line names that ending.
+ */
+
+/** The workspace a flow's plate opens — what may hold its acknowledgement. */
+export type FlowBeatWorkspace = (typeof FLOW_BEAT_WORKSPACE)[MandatoryFlowKind];
+
+/**
+ * The shell's word on the loan's holder — a REACTIVE slot (invariant 17: the gate's cached «held» reads it, so its
+ * registration and its withdrawal are edges), EMPTY until the shell's mount: the rows that take a loan are `immediate`
+ * and run at the shell's set-up, before it — a loan taken there would be taken against nobody's word.
+ */
+const flowBeatHolder = shallowRef<((workspace: FlowBeatWorkspace) => boolean) | undefined>(undefined);
+
+/** The shell's word on what holds a flow beat's loan: the flow's workspace in any home, or its entry owed (reactive). */
+export function registerFlowBeatHolder(stands: ((workspace: FlowBeatWorkspace) => boolean) | undefined): void {
+  flowBeatHolder.value = stands;
+}
+
+/** The flow beat's loan is RETURNED: lent for this very beat, and nothing that took it stands any more (a word to ask). */
+function flowBeatLoanReturned(beat: MandatoryBeat): boolean {
+  const stands = flowBeatHolder.value;
+  return stands !== undefined && beat.flow !== undefined && mandatoryGateState.loanKey === beat.key &&
+    mandatoryGateState.acknowledgedKey === beat.key && !stands(FLOW_BEAT_WORKSPACE[beat.flow]);
+}
+
+/**
+ * THE LOAN IS TAKEN — called where the shell sees an acknowledged beat (the gate opening; a beat born opened; the flow's
+ * own frame standing): a FLOW beat whose workspace now stands, or whose entry is owed, holds its acknowledgement on that
+ * loan. Idempotent; nothing is taken while the shell has given no word.
+ */
+export function noteFlowBeatLoan(beat: MandatoryBeat | undefined): void {
+  const stands = flowBeatHolder.value;
+  if (stands === undefined || beat?.flow === undefined || mandatoryGateState.acknowledgedKey !== beat.key || mandatoryGateState.loanKey === beat.key) {
+    return;
+  }
+  if (stands(FLOW_BEAT_WORKSPACE[beat.flow])) {
+    mandatoryGateState.loanKey = beat.key;
+  }
+}
+
+/**
+ * THE RETURNED LOAN IS SETTLED — called where the gate reads held again: the beat becomes a plain HELD beat (no longer
+ * acknowledged, no longer lent) and its run starts again — pending, or presented when its plate has met the player
+ * already — so the plate's bound and its door are the beat's once more. Said once: a workspace a door stood up went
+ * without the flow's answer, and the line names the beat and the ENDING that took it (`how.ending` — the stack's trail,
+ * handed over by the shell: «who took it off» is a fact of the line, never a second replay).
+ * …AND THE SETTLE OWNS THE ORDER (ONE MUTATION — ONE REACTION; #216's one predicate, `heldBeatServedInPlace`): the return
+ * wakes the shell's in-place edge as well, and which of the two Vue runs first is no contract — an edge that
+ * acknowledged first would be erased here and never woken again. So the settle reads that very predicate
+ * (`how.servedInPlace`, the shell's): where the question's own home serves the beat on stage, the acknowledgement STAYS
+ * — a plain one, no loan (no workspace of the flow holds it), its run untouched, the plate never presented again.
+ * Returns whether it settled anything.
+ */
+export function settleReturnedFlowBeatLoan(beat: MandatoryBeat | undefined, how: {servedInPlace: boolean, ending: string}): boolean {
+  if (beat === undefined || !flowBeatLoanReturned(beat)) {
+    return false;
+  }
+  const workspace = beat.flow === undefined ? '' : FLOW_BEAT_WORKSPACE[beat.flow];
+  const ending = how.ending === '' ? 'the stack was reset (it keeps no trail)' : how.ending;
+  console.warn(`[mandatory-gate] the loan of «${beat.key}» is returned — no «${workspace}» stands in any home and no entry is owed ` +
+    `(what took it: ${ending}): ${how.servedInPlace ? 'its question\'s own home serves it in place' : 'its plate is the way back'}`);
+  mandatoryGateState.loanKey = '';
+  if (how.servedInPlace) {
+    return true;
+  }
+  mandatoryGateState.acknowledgedKey = '';
+  endAnnounceRun('the loan is returned');
+  startAnnounceRun(beat.key);
+  return true;
 }
 
 /** Record that the player OPENED (acknowledged) the beat with this key. */
@@ -624,6 +727,9 @@ export function noteMandatoryBeatIdentity(currentKey: string | undefined): void 
   if (mandatoryGateState.beaconKey !== '' && mandatoryGateState.beaconKey !== currentKey) {
     mandatoryGateState.beaconKey = '';
   }
+  if (mandatoryGateState.loanKey !== '' && mandatoryGateState.loanKey !== currentKey) {
+    mandatoryGateState.loanKey = '';
+  }
   // …and the beat's RUN follows its identity: a different key (or no beat) ends the old run with everything it armed;
   // a new key starts a new one — `pending`, unless it was acknowledged before it became the current beat.
   if (liveAnnounce?.key !== currentKey) {
@@ -651,6 +757,7 @@ export function resetMandatoryGate(): void {
   mandatoryGateState.acknowledgedKey = '';
   mandatoryGateState.presentedKey = '';
   mandatoryGateState.beaconKey = '';
+  mandatoryGateState.loanKey = '';
   plateStands = false;
   plateGoneSince = 0;
 }
