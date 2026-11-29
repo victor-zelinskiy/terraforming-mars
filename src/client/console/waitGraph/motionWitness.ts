@@ -72,6 +72,16 @@ export function pageMoves(sources: MotionSources = PAGE_SOURCES): boolean {
 export const STILL_HOLD_SHADOW_MS = 6_000;
 
 /**
+ * THE HOLDS A STILL PAGE IS JUDGED BY (PURE): the blocking ones (`label[blocking]`) that claim a MOTION right now — a
+ * hold that says it waits on the player (`holdWaitsForPlayer` — its declaration or its own present-tense word) may
+ * honestly stand still, and a page standing still under it proves nothing (CI's autopilot, browser games 157005 /
+ * 157014: the scales' story behind the transport's alert the player had not dismissed yet, named «nothing moving»).
+ */
+export function holdsJudgedStill(labels: ReadonlyArray<string>, waitsForPlayer: (label: string) => string | undefined): Array<string> {
+  return labels.filter((l) => l.endsWith('[blocking]') && waitsForPlayer(l.slice(0, -'[blocking]'.length)) === undefined);
+}
+
+/**
  * The still-hold clock (PURE — the shell feeds it once a second): since when blocking holds stood with nothing moving,
  * and whether this tick crosses the shadow's threshold (named once per still spell).
  */

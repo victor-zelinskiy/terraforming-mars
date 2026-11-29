@@ -21,7 +21,7 @@ import {scenesHoldingView} from '@/client/components/deferredViewRefresh';
 import {liveViewScenes} from '@/client/components/viewScenes';
 import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits';
 import {presentationLedgerSnapshot} from '@/client/console/presentationLedger';
-import {activeAnimationHoldLabels, activeAnimationHoldWaits, AnimationHold, beginAnimationHold, blockingAnimationHoldCount, oldestAnimationHoldAgeMs, registerPlayerCanAnswerProbe} from '@/client/components/presentation/animationHold';
+import {activeAnimationHoldDetails, activeAnimationHoldLabels, activeAnimationHoldWaits, AnimationHold, beginAnimationHold, blockingAnimationHoldCount, holdWaitsForPlayer, oldestAnimationHoldAgeMs, registerPlayerCanAnswerProbe} from '@/client/components/presentation/animationHold';
 import {isTransientBeat, resetBeatStall, transientSurfaceBeats, WORKSPACE_BEAT_STALL_MS} from '@/client/console/workspaceBeatStall';
 import {registerWaitRecovery, registerWaitSource, tickWaitGraph, waitGraphArming, waitGraphDigest, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {flowTreeDigest} from '@/client/console/kernel/flowScope';
@@ -31,7 +31,7 @@ import {startHostedStepToEnter} from '@/client/console/parliament/hostedParliame
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {CONCLUSION_HOLD_EDGE, WAIT_ADMISSION_BOUND_MS} from '@/client/console/waitGraph/waitGraphShellBounds';
 import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGraphSources';
-import {observeStillHold, pageMoves, StillHoldState} from '@/client/console/waitGraph/motionWitness';
+import {holdsJudgedStill, observeStillHold, pageMoves, StillHoldState} from '@/client/console/waitGraph/motionWitness';
 import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
 import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
 import {submitInFlight} from '@/client/console/session/pressState';
@@ -499,14 +499,21 @@ export function createSupervisorController(shell: SupervisorPort) {
     // THE MOTION WITNESS (shadow): a blocking hold claims a story is playing — is anything on the page moving at all?
     // A hold that stood STILL is named once; the arbiter still counts it in flight until it is measured (`motionWitness.ts`).
     // Asked ONLY while a blocking hold stands (the one wait it judges): `getAnimations()` forces a style recalc, never
-    // paid on a screen with nothing to judge.
-    const blockingHeld = blockingAnimationHoldCount() > 0;
+    // paid on a screen with nothing to judge. …and only by the holds that claim a MOTION now: a hold standing on the
+    // player's time (`holdWaitsForPlayer`) may honestly stand still (`holdsJudgedStill`).
+    const blocking = blockingAnimationHoldCount() > 0 ? holdsJudgedStill(activeAnimationHoldLabels(), holdWaitsForPlayer) : [];
+    const blockingHeld = blocking.length > 0;
     const pageMoving = !blockingHeld || transport?.requestInProgress === true || pageMoves();
     const page = observeStillHold(pageStill, Date.now(), blockingHeld, pageMoving, pageStarvedNow() !== undefined);
     pageStill = page.state;
     if (page.cross) {
-      console.warn(`[liveness] still hold — ${activeAnimationHoldLabels().filter((l) => l.endsWith('[blocking]')).join(', ')} ` +
-        `stand ${Math.round(page.stillMs / 1000)}s with nothing moving on the page — the wait graph judges them (dead end → hold-expire)`);
+      // …AND WHAT EACH OF THEM SAYS OF ITSELF (its owner's `diagnose` — the park's step, its members, its age): the line
+      // named a label and sent its reader to reproduce the game (CI's autopilot, browser game 157005).
+      const names = new Set(blocking.map((l) => l.replace(/\[blocking\]$/, '')));
+      const said = activeAnimationHoldDetails().filter((d) => names.has(d.slice(0, d.indexOf(':'))));
+      console.warn(`[liveness] still hold — ${blocking.join(', ')} ` +
+        `stand ${Math.round(page.stillMs / 1000)}s with nothing moving on the page — the wait graph judges them (dead end → hold-expire)` +
+        (said.length > 0 ? ` · ${said.join(' · ')}` : ''));
     }
     if (isResourceTransferActive()) {
       inFlight.push('resource-transfer');

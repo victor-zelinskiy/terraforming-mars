@@ -77,8 +77,11 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
     expect(payout).to.contain('return waitConsoleQuiet(() => boardStorySettling() && !ownPlateHoldsTheStory(), {');
     // The rating says when its END is covered with the board in view — and the park asks only a busy member, while it drains.
     const rating = read('console/scaleStepReward/scaleStepRatingBeat.ts');
-    expect(rating).to.match(/function scaleStepRatingMarkerCovered\(\): boolean \{[\s\S]{0,260}scaleStepRatingState\.phase !== 'waiting' \|\| !boardBeatBoardWatchable\(\)/);
-    expect(rating).to.contain('endCovered: scaleStepRatingMarkerCovered});');
+    // (…and WHAT covers it, by name — the same verdict: the covered predicate is derived from it.)
+    expect(rating).to.match(/function scaleStepRatingMarkerCoveredBy\(\): string \| undefined \{[\s\S]{0,260}scaleStepRatingState\.phase !== 'waiting' \|\| !boardBeatBoardWatchable\(\)/);
+    expect(rating).to.match(/function scaleStepRatingMarkerCovered\(\): boolean \{\s+return scaleStepRatingMarkerCoveredBy\(\) !== undefined;/);
+    expect(rating).to.contain('endCovered: scaleStepRatingMarkerCovered,');
+    expect(rating).to.contain('endCoveredBy: scaleStepRatingMarkerCoveredBy});');
     const park = read('console/boardBeatPark.ts');
     expect(park).to.contain('return boardBeatParkState.draining && [...storyMembers.values()].some((member) => member.busy() && member.endCovered?.() === true);');
   });

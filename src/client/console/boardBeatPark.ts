@@ -153,6 +153,8 @@ registerAnimationHoldSupplier('board-beat-drain',
 registerAnimationHoldSupplier('board-beat-scale-story',
   () => boardBeatParkState.scaleStory, {
     diagnose: () => boardBeatParkDiagnosis(),
+    // …standing behind the player's own surface it is THEIR time (`scaleStoryHeldByPlayer`), never a still motion.
+    heldForPlayer: () => scaleStoryHeldByPlayer(),
     expire: () => {
       if (!boardBeatParkState.scaleStory) {
         return;
@@ -497,8 +499,37 @@ export type BoardBeatStoryMember = {
    * never waits on a story. Said by the member, asked through `boardStoryWaitsUnderACover`.
    */
   endCovered?: () => boolean,
+  /**
+   * …and WHAT covers it, by name (`transferEndVerdict` — a `.con-ws`, a decision's plate, a full-screen overlay: the
+   * transport's alert, the system menu, the card viewer) — every surface that can cover an end over a board in view is
+   * the PLAYER's own, so a member waiting there waits on the player (`scaleStoryHeldByPlayer`).
+   */
+  endCoveredBy?: () => string | undefined,
 };
 const storyMembers = new Map<string, BoardBeatStoryMember>();
+
+/**
+ * THE SCALES' STORY WAITS ON THE PLAYER — the blocking story window stands and a member it waits for is busy behind a
+ * surface of the player's own over its end (CI's autopilot, browser games 157005 / 157014: a refused submit raised the
+ * transport's alert over the board while a scale step's rating waited for its marker; the alert stood until the player
+ * dismissed it, the story with it — and the still-hold judge named a story nobody was stuck in: `[liveness] still
+ * hold — board-beat-scale-story[blocking] stand 6s with nothing moving on the page`). Or the board itself is behind the
+ * player's own screen. `undefined` — the story is the game's own motion.
+ */
+export function scaleStoryHeldByPlayer(): string | undefined {
+  if (!boardBeatParkState.scaleStory) {
+    return undefined;
+  }
+  for (const member of storyMembers.values()) {
+    if (member.busy()) {
+      const by = member.endCoveredBy?.();
+      if (by !== undefined) {
+        return `the scales' story waits for a marker the player's own ${by} covers`;
+      }
+    }
+  }
+  return boardStoryHeldByPlayer();
+}
 
 export function registerBoardBeatStoryMember(id: string, member: BoardBeatStoryMember): () => void {
   storyMembers.set(id, member);

@@ -1,7 +1,9 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
-import {beginAnimationHold, expireAnimationHoldNow} from '@/client/components/presentation/animationHold';
+import {
+  beginAnimationHold, expireAnimationHoldNow, refreshAnimationHolds, registerAnimationHoldSupplier, unregisterAnimationHoldSupplier,
+} from '@/client/components/presentation/animationHold';
 import {holdWaitNodes, storyWaitNodes} from '@/client/console/waitGraph/waitGraphSources';
 import {owePresentation, resetPresentationLedger} from '@/client/console/presentationLedger';
 
@@ -35,6 +37,28 @@ describe('waitGraphSources — the registries enter the graph by construction', 
  * MOTION of the game's. Read as the player's, it is no flight for the level doors (the opening's door could release the
  * start the gain still owes its payout to) and a «dead end» on any screen that takes no press.
  */
+describe('a hold that says it stands on the player RIGHT NOW waits for the player too (its dynamic word)', () => {
+  // CI's autopilot, browser games 157005 / 157014: the scales' story behind the transport's alert — a hold whose own
+  // `heldForPlayer` named the player was a node of a still MOTION alone, and a page standing still judged it dead.
+  it('a supplier\'s `heldForPlayer` puts a PLAYER target on its node beside the motion — and only while it says so', () => {
+    let holding = true;
+    let why: string | undefined = 'the scales\' story waits for a marker the player\'s own con-alert covers';
+    registerAnimationHoldSupplier('wg-test-player-now', () => holding, {heldForPlayer: () => why});
+    try {
+      refreshAnimationHolds();
+      const node = holdWaitNodes().find((n) => n.id === 'hold:wg-test-player-now');
+      expect(node?.targets.map((t) => t.kind), 'the player AND the motion').to.deep.eq(['player', 'motion']);
+      expect(node?.targets[0]).to.include({what: why});
+      why = undefined;
+      const motionOnly = holdWaitNodes().find((n) => n.id === 'hold:wg-test-player-now');
+      expect(motionOnly?.targets.map((t) => t.kind), 'its word withdrawn: a motion again').to.deep.eq(['motion']);
+    } finally {
+      holding = false;
+      unregisterAnimationHoldSupplier('wg-test-player-now');
+    }
+  });
+});
+
 describe('a ledger story\'s wait is the player\'s, or a motion\'s — by the story\'s own word', () => {
   afterEach(() => resetPresentationLedger());
 

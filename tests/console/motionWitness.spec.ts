@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {MotionSources, STILL_HOLD_SHADOW_MS, StillHoldState, motionWitnessed, observeStillHold, pageMoves, witnessMotion} from '@/client/console/waitGraph/motionWitness';
+import {MotionSources, STILL_HOLD_SHADOW_MS, StillHoldState, holdsJudgedStill, motionWitnessed, observeStillHold, pageMoves, witnessMotion} from '@/client/console/waitGraph/motionWitness';
 
 /**
  * THE MOTION WITNESS — a blocking hold claims a story is playing; the witness asks the page whether anything moves.
@@ -73,5 +73,21 @@ describe('motionWitness', () => {
     }
     // …and one that is truly stuck is named exactly that much later — never sooner, never not at all.
     expect(crossedAt).to.equal(62_000 + STILL_HOLD_SHADOW_MS);
+  });
+
+  /*
+   * A HOLD STANDING ON THE PLAYER's TIME IS NO STILL MOTION (CI's autopilot, browser games 157005 / 157014): a refused
+   * submit raised the transport's alert over the board, the scales' story waited for a marker under it until the player
+   * dismissed it — and the shadow named «nothing moving on the page». Only the blocking holds that claim a MOTION now
+   * are judged; a hold that says it waits on the player (its declaration or its own word) is not.
+   */
+  it('the still page is judged only by the blocking holds that claim a motion — never by one standing on the player', () => {
+    const labels = ['board-beat-scale-story[blocking]', 'vp-shares[notification-only]', 'tile-placement[blocking]'];
+    const playerHolds = new Map([['board-beat-scale-story', 'the scales\' story waits for a marker the player\'s own alert covers']]);
+    expect(holdsJudgedStill(labels, (label) => playerHolds.get(label))).to.deep.eq(['tile-placement[blocking]']);
+    expect(holdsJudgedStill(labels, () => undefined), 'nobody waits on the player: every blocking hold is judged')
+      .to.deep.eq(['board-beat-scale-story[blocking]', 'tile-placement[blocking]']);
+    expect(holdsJudgedStill(['board-beat-scale-story[blocking]'], (label) => playerHolds.get(label)), 'the alert\'s wait alone: nothing to judge')
+      .to.deep.eq([]);
   });
 });

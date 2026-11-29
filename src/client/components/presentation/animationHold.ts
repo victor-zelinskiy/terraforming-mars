@@ -868,11 +868,22 @@ export function activeAnimationHoldDetails(): Array<string> {
  * THE HOLDS AS WAITS (the wait graph, Э4 — a mechanism enters the graph BY CONSTRUCTION): every hold standing now, with
  * its scope, since when it holds and its ceiling. Read by the graph's hold source once a tick (never reactive).
  */
-export function activeAnimationHoldWaits(): Array<{label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server'}> {
-  const out: Array<{label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server'}> = [];
+export function activeAnimationHoldWaits(): Array<{label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server', playersNow?: string}> {
+  const out: Array<{label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server', playersNow?: string}> = [];
   for (const [label, entry] of suppliers) {
     if (entry.heldSince !== undefined && !store.expired.has(label) && !store.quarantined.has(label)) {
-      out.push({label, scope: entry.scope, since: entry.heldSince, maxHoldMs: entry.maxHoldMs, waitsFor: entry.waitsFor});
+      // …and the DYNAMIC half of `waitsFor: 'player'` (`heldForPlayer` — the hold's own present-tense word, honoured only
+      // while the player CAN answer): the wait graph stands such a hold on the player too, never on a still motion alone.
+      let playersNow: string | undefined;
+      if (entry.heldForPlayer !== undefined && playerCanAnswerNow()) {
+        try {
+          playersNow = entry.heldForPlayer()?.replace(/[()]/g, '');
+        } catch {
+          playersNow = undefined;
+        }
+      }
+      out.push({label, scope: entry.scope, since: entry.heldSince, maxHoldMs: entry.maxHoldMs, waitsFor: entry.waitsFor,
+        ...(playersNow !== undefined ? {playersNow} : {})});
     }
   }
   for (const hold of store.manual.values()) {
