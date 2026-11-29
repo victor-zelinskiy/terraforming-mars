@@ -147,6 +147,27 @@ function* everyFactsOf(task: ConsoleTask | undefined, apart: {client: boolean, s
 const EVERY_OWNER: ReadonlySet<string> = new Set<string>([...ALL_WORKSPACE_KINDS, ...Object.keys(OWNER_SURFACES)]);
 const shapeOf = (t: ConsoleTask): string => JSON.stringify(t);
 
+/** The asked shapes — the table the hold walk covers. */
+const ASKED_SHAPES: ReadonlyArray<ConsoleTask> = ALL_SHAPES.filter((t) => t.kind !== 'actionMenu');
+/** How many deterministic slices the hold walk is cut into (each its own `it`, its own budget). */
+const HOLD_ORDER_SLICES = 6;
+/** The shapes of slice `k`: their index in the table mod `HOLD_ORDER_SLICES` — every shape in exactly one slice. */
+function shapesOfSlice(k: number): ReadonlyArray<ConsoleTask> {
+  return ASKED_SHAPES.filter((_, i) => i % HOLD_ORDER_SLICES === k);
+}
+let factsPerShapeMemo: number | undefined;
+/** The points of the product per shape — the same for every shape (the facts never read the task). */
+function factsPerShape(): number {
+  if (factsPerShapeMemo === undefined) {
+    let n = 0;
+    for (const _facts of everyFacts(undefined)) {
+      n++;
+    }
+    factsPerShapeMemo = n;
+  }
+  return factsPerShapeMemo;
+}
+
 describe('servingOwner — who serves the question: one total function', function() {
   // (The product is ≈ 7 million points — the admission axis walks the latch too; a budget for the walk, never a timing.)
   // eslint-disable-next-line no-invalid-this
@@ -196,42 +217,68 @@ describe('servingOwner — who serves the question: one total function', functio
     }
   });
 
-  it('ONE ORDER OF HOLDS: aside · the board\'s branch · a scene · a claim · admission — the first that is true, and only that one', () => {
-    for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
-      for (const facts of everyFacts(task)) {
-        const o = ownerOf(facts) as Extract<Ownership, {asked: true}>;
-        // (Admission is a door: an owner whose frame already stands is not held at it — the board's branch always enters.)
-        const inAlready = !facts.boardBranch && (facts.frames as ReadonlyArray<string>).includes(o.owner);
-        // (…and an owner the router OPENS, still to enter, is admitted by ENTRY — nothing of it came up, so no latch of
-        //  its family is its own (L4); an owner with no door — the board — keeps presence.)
-        const read = o.door !== undefined ? facts.entryBlocks : facts.blocks;
-        const admitted = o.admission === undefined || inAlready ||
-          ((read[o.admission] ?? '') === '' && (o.door === undefined || (read[o.door] ?? '') === ''));
-        // (…the board under the question's own placement is an owner of its own, with the board's door.)
-        if (facts.client && o.owner !== 'board') {
-          expect(o.admission, 'nothing admits the client\'s own question').to.eq(undefined);
+  /*
+   * THE WALK IN SLICES — the FULL product on every run, cut into deterministic `it`s (CI run 46297956786: the one walk
+   * of ≈ 7 million points stood 208 s on a good runner and ran past its 600 s budget on a slow one). Every asked shape
+   * belongs to exactly one slice (its index mod `HOLD_ORDER_SLICES`); each slice has its own budget and checks it walked
+   * every point of its shapes; one more test proves the slices partition the table — a slice can never drop a row.
+   */
+  for (let k = 0; k < HOLD_ORDER_SLICES; k++) {
+    it(`ONE ORDER OF HOLDS — slice ${k + 1}/${HOLD_ORDER_SLICES}: aside · the board's branch · a scene · a claim · admission — the first that is true, and only that one`, () => {
+      const shapes = shapesOfSlice(k);
+      let points = 0;
+      for (const task of shapes) {
+        for (const facts of everyFacts(task)) {
+          points++;
+          expectOneOrderOfHolds(task, facts);
         }
-        const yielded = facts.startYielded && o.owner === 'start';
-        // (…and so is «set aside»: the player standing on the surface that answers is not away from it.)
-        const onItsSurface = (facts.frames as ReadonlyArray<string>).includes(o.owner);
-        // (…and the sitting's draw, hosted in the Parliament's stage, while another frame still covers it — the claim of
-        // that frame: issue #110, the sitting's colony step on top.)
-        const top = facts.frames[facts.frames.length - 1];
-        const coveredDraw = task.kind === 'externalDraw' && facts.resolutionDraw && o.host === 'parliament' && top !== undefined &&
-          top !== 'parliament' && top !== o.owner && (facts.frames as ReadonlyArray<string>).includes('parliament');
-        const expected =
-          facts.aside && (facts.boardBranch || !onItsSurface) ? 'aside' :
-            facts.boardBranch ? (admitted ? undefined : 'admission') :
-              facts.scene !== '' || yielded ? 'scene' :
-                facts.claimHeld || coveredDraw ? 'claim' :
-                  admitted ? undefined : 'admission';
-        if (o.hold?.kind !== expected) {
-          expect.fail(`${shapeOf(task)}: held by ${JSON.stringify(o.hold)} — expected «${expected}» for ${JSON.stringify({...facts, task: undefined})}`);
-        }
-        expect(ownerServes(o)).to.eq(expected === undefined);
       }
-    }
+      expect(points, `slice ${k + 1} walked every point of its ${shapes.length} shapes`).to.eq(shapes.length * factsPerShape());
+    });
+  }
+
+  it('ONE ORDER OF HOLDS — the slices partition the table: every asked shape in exactly one slice, none dropped, none twice', () => {
+    const sliced = Array.from({length: HOLD_ORDER_SLICES}, (_, k) => shapesOfSlice(k)).flat().map(shapeOf);
+    const whole = ASKED_SHAPES.map(shapeOf);
+    expect(sliced.length, 'as many as the table').to.eq(whole.length);
+    expect(new Set(sliced).size, 'none twice').to.eq(sliced.length);
+    expect([...sliced].sort(), 'the union is the whole table').to.deep.eq([...whole].sort());
+    expect(whole.length, 'the table is the asked shapes').to.be.greaterThan(10);
   });
+
+  /** One point of the walk: the first hold that is true, and only that one. */
+  function expectOneOrderOfHolds(task: ConsoleTask, facts: QuestionFacts): void {
+    const o = ownerOf(facts) as Extract<Ownership, {asked: true}>;
+    // (Admission is a door: an owner whose frame already stands is not held at it — the board's branch always enters.)
+    const inAlready = !facts.boardBranch && (facts.frames as ReadonlyArray<string>).includes(o.owner);
+    // (…and an owner the router OPENS, still to enter, is admitted by ENTRY — nothing of it came up, so no latch of
+    //  its family is its own (L4); an owner with no door — the board — keeps presence.)
+    const read = o.door !== undefined ? facts.entryBlocks : facts.blocks;
+    const admitted = o.admission === undefined || inAlready ||
+      ((read[o.admission] ?? '') === '' && (o.door === undefined || (read[o.door] ?? '') === ''));
+    // (…the board under the question's own placement is an owner of its own, with the board's door.)
+    if (facts.client && o.owner !== 'board') {
+      expect(o.admission, 'nothing admits the client\'s own question').to.eq(undefined);
+    }
+    const yielded = facts.startYielded && o.owner === 'start';
+    // (…and so is «set aside»: the player standing on the surface that answers is not away from it.)
+    const onItsSurface = (facts.frames as ReadonlyArray<string>).includes(o.owner);
+    // (…and the sitting's draw, hosted in the Parliament's stage, while another frame still covers it — the claim of
+    // that frame: issue #110, the sitting's colony step on top.)
+    const top = facts.frames[facts.frames.length - 1];
+    const coveredDraw = task.kind === 'externalDraw' && facts.resolutionDraw && o.host === 'parliament' && top !== undefined &&
+      top !== 'parliament' && top !== o.owner && (facts.frames as ReadonlyArray<string>).includes('parliament');
+    const expected =
+      facts.aside && (facts.boardBranch || !onItsSurface) ? 'aside' :
+        facts.boardBranch ? (admitted ? undefined : 'admission') :
+          facts.scene !== '' || yielded ? 'scene' :
+            facts.claimHeld || coveredDraw ? 'claim' :
+              admitted ? undefined : 'admission';
+    if (o.hold?.kind !== expected) {
+      expect.fail(`${shapeOf(task)}: held by ${JSON.stringify(o.hold)} — expected «${expected}» for ${JSON.stringify({...facts, task: undefined})}`);
+    }
+    expect(ownerServes(o)).to.eq(expected === undefined);
+  }
 
   it('A HOLD NEVER CHANGES WHO SERVES — only whether they stand (the board\'s branch is an owner, not a hold)', () => {
     for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
