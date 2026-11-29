@@ -109,6 +109,10 @@ export const LAYOUT_BLIND: ReadonlyArray<{cls: RegExp, why: string, unstoried?: 
   // (2026-11-23 — the autopilot's first whole games: the monkey's fixtures never stand on a fresh table's start, the
   // autopilot always does. The whole e2e suite walks that start in a real browser and has never named it.)
   {cls: /^invariant\/broken\/start-flight:no-source$/, why: '«the corporation is carried from its source» — the source is a measured face of the start (`transferEndVerdict`); a 0×0 rect is no source, the card is revealed in place'},
+  // (2026-11-29 — new with the merge's one flight into its seat, fe7e1b64a8: the bottle's seed ap0:155047 on
+  // fc58f5d2cf. In a real browser on the box, the build of that cure: games 3021 · 594 · 653 · 629 and the start /
+  // campaign / first-action specs — 118 tests — said no `start-emerge` line at all.)
+  {cls: /^invariant\/broken\/start-emerge:no-geometry$/, why: '«the card is carried into its seat» — a flight between the MEASURED face and the measured seat (`reseatCards`); a 0×0 face and a 0×0 seat are no pair, the card is seated with no flight'},
   {cls: /^wait-graph\/overdue\/admission:host:card-arrival$/, why: 'the arrival of a drawn card into the dock is a flight to a measured slot; the admission block that waits for it runs to its bound'},
   // (The bonus gain's `wait-graph/ceiling/start-bonus:visible-source` stood here until FREEZE ZERO's stage 8 — and three
   // real browsers named it, games 317 · 602 · 682: issue #161. The wait is gone; the gain is the story
