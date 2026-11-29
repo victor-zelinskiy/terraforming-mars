@@ -81,6 +81,14 @@ type Sample = {
   /** The M€ row's delta chip against the law: its box, the digits' ink, the row's frame (px² of overlap / outside). */
   mcDelta: {overDigits: number, outsideRow: number} | undefined;
   bandH: number;
+  /** The section itself is painted (laid out, displayed, not `visibility: hidden`) — the frame the body is judged in. */
+  sectionShown: boolean;
+  /**
+   * The section STANDS (laid out — not folded away, not a warm mount) and is NOT painted, outside its entrance pose (the
+   * cursor's entry gate — `data-cursor-pending="entry"` — marks the materialize for its whole length): a sitting gone
+   * blank on screen. Never counted as an empty body, so it is a claim of its own.
+   */
+  sectionVeiled: boolean;
   bodyEmpty: boolean;
   hero: boolean;
 };
@@ -147,12 +155,39 @@ async function armProbe(page: Page): Promise<void> {
     }
     const heads = Array.from(document.querySelectorAll<HTMLElement>('.con-wshead')).filter((el) => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
     const head = heads[heads.length - 1];
-    const body = document.querySelector<HTMLElement>('.con-parl__bodyzone');
-    const bodyEmpty = body !== null && !Array.from(body.children).some((child) => {
-      const r = child.getBoundingClientRect();
-      const cs = getComputedStyle(child);
+    const painted = (el: Element): boolean => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
-    });
+    };
+    // THE BODY IS JUDGED INSIDE A SECTION ON SCREEN. `visibility` is INHERITED: a section in its own entrance pose — the
+    // workspace family's materialize (`surfaceEnterHook`: `autoAlpha: 0`, written inline on `.con-parl` before the first
+    // tick) — reads every member of its body hidden although nothing of the body went. ⑦′'s way back IS such an entrance
+    // (the park takes the frame off the stack, the section leaves; the restore mounts a fresh one), and the probe counted
+    // that one pose as «the body stood empty» (CI, the one-owner branch: «Expected 0, Received 1», 3 of 3). A whole
+    // surface not yet painted is not a body emptied inside a sitting on screen — the state, read in the bottle:
+    // `tests/client/bottle/replaySittingRestoreBody.bottle.ts`.
+    const section = document.querySelector('.con-parl');
+    const sectionShown = section !== null && painted(section);
+    // …AND ONLY THE ENTRANCE MAY VEIL IT: a section laid out on screen, not a warm mount, with no entry gate on it, that
+    // is still not painted is a sitting gone blank — the one thing judging the body only inside a painted section could
+    // otherwise let through.
+    const laidOut = (el: Element): boolean => {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) {
+        return false;
+      }
+      for (let n: Element | null = el; n !== null; n = n.parentElement) {
+        if (getComputedStyle(n).display === 'none') {
+          return false;
+        }
+      }
+      return true;
+    };
+    const sectionVeiled = section !== null && !sectionShown && laidOut(section) && !section.classList.contains('con-parl--warm') &&
+      section.closest('[data-cursor-pending="entry"]') === null;
+    const body = document.querySelector<HTMLElement>('.con-parl__bodyzone');
+    const bodyEmpty = sectionShown && body !== null && !Array.from(body.children).some(painted);
     return {
       stage: document.querySelector('.con-parl')?.getAttribute('data-sitting-stage') ?? '',
       step: document.querySelector('.con-sit')?.getAttribute('data-sit-step') ?? '',
@@ -171,6 +206,8 @@ async function armProbe(page: Page): Promise<void> {
       mc: digits?.textContent?.trim() ?? '',
       mcDelta,
       bandH: Math.round(document.querySelector('.con-band')?.getBoundingClientRect().height ?? 0),
+      sectionShown,
+      sectionVeiled,
       bodyEmpty,
       hero: document.querySelector('[data-parl-sit-hero] .con-parl__gov-card .pcard') !== null,
     };
@@ -446,7 +483,11 @@ test.describe(`Colonial Affairs · ${PRESET.id}`, () => {
     expect(blueTiles.length, 'four tiles, one mark each').toBe(4);
     const bandHeights = Array.from(new Set(probe.samples.map((s) => s.bandH).filter((h) => h > 0)));
     expect(Math.max(...bandHeights) - Math.min(...bandHeights), `the band kept its height (${bandHeights.join(', ')})`).toBeLessThanOrEqual(1);
-    expect(probe.samples.filter((s) => s.bodyEmpty).length, 'the body zone never stood empty').toBe(0);
+    // (A red names the state it stood in: the sitting's stage and step, the zone's members, the page's time.)
+    const empties = probe.samples.filter((s) => s.bodyEmpty);
+    expect(empties.length, `the body zone never stood empty (${empties.map((s) => `${s.stage}/${s.step} zone ${JSON.stringify(s.zone)} +${Math.round(s.t - probe.samples[0].t)}ms`).join(' · ')})`).toBe(0);
+    const veiled = probe.samples.filter((s) => s.sectionVeiled);
+    expect(veiled.length, `the sitting never went blank outside its entrance (${veiled.map((s) => `${s.stage}/${s.step} +${Math.round(s.t - probe.samples[0].t)}ms`).join(' · ')})`).toBe(0);
     expect(await strandedReports(page), 'nothing stranded').toEqual([]);
     await expectParliamentFits(page, `${PRESET.id} results`);
     await shoot(page, '07-results');

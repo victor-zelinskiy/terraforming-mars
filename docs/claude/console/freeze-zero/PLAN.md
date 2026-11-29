@@ -110,15 +110,18 @@ booked «1 capped», nothing was filed (audit A1).
   story book + #161 (`ac141267de`); B7 — a merged corporation's draw is one flight (`fe7e1b64a8`); #198 · #215 — the
   board's glide has an owner, a look aside opens no wait cycle (`fc58f5d2cf`); the bottle's dialog stand-in and a
   LAYOUT_BLIND row with the browser's evidence (`a2fb2b2a0b`, `ddaf9cb05c`); «Фора» folded while its gain is owed —
-  the cover proof over the OWED life (§8, the box's 5122).
-- *In flight:* the one-owner law L1 – L3 (branch `fz/owner-law`, `3c1c301418`) — its whole E2E green but ONE spec,
-  `console-parliament-colonial` (#186, red 3 of 3: the discard's hand step stands after its question was answered),
-  cured in its own tree beside #218 · #219 (the bottle's 154036: a board layer outlived the stack's return and the
-  Parliament's executing beat ended the wrong frame); CI's Autopilot on `fc58f5d2cf` (46248849748, games 156000 +).
-- *Next, in this order:* the one-owner branch landed (its #186 and #218 · #219 cures, the branch's E2E + Autopilot
-  green, the support's replays 155032 / 155047 clean) · the one-owner queue read on it (#200, #216, 5214, 5035, the
-  bottle's 761 / 805, B4's links, B8's doors) · the pilots' hands round 2 (5016, #53, 5114, 5112 / 3002) · B2 (the
-  reactor face's continuation past a cut) · the zero bar's debts · stage M ③ the excuses with their evidence.
+  the cover proof over the OWED life (§8, the box's 5122). CI's Autopilot on `fc58f5d2cf` (46248849748, 156000 +): the
+  browser 48 of 48, 0 defects — the sixth fresh range in a row.
+- *Landed later the same day:* THE ONE-OWNER LAW (#110 #111 — L1 – L4, built in its own tree, three skeptics, rebased
+  from `3c1c301418`), #218 · #219 (the return takes the screen back whole; an ending takes its own frame) and #186 (a
+  step lives for its question, and a question its host serves is the host's) — §8. The branch's whole E2E green but
+  #186's spec; the box: 154036, 41 + 12 specs, the colonial ×3, 0 red; the support's 155032 / 155047 clean (#166 · #220
+  closed on them). In their own trees, under attack and mend: B2 (a cut reaction run never acts again) and the pilots'
+  hands, round 2 (the skeptic moved two of its rows to the PRODUCT: 5114's first focus, 153009's pass).
+- *Next, in this order:* CI's verdict on the one-owner law (E2E + a fresh Autopilot: MISS / pad-MISS at zero) and the
+  family's issues closed on it · the one-owner queue read on it (#200, #216, 5214, 5035, the bottle's 761 / 805, B4's
+  links, B8's doors, 5112 / 3002) · B2 and the hands' round 2 landed · the zero bar's debts (the support: the touchdown
+  guard, then `parliament-world:story-quiet`) · stage M ③ the excuses with their evidence.
 
 ⚠ **For whoever reads an Autopilot run from stage M's first step on** (§8, «STAGE M, STEP 1»): the report job has TWO
 verdicts of the real browser. «The browser's games, as a gate» is the hard one — and it now also refuses a capped
@@ -1000,6 +1003,32 @@ hand-off counts the PLAYER's time only while every cover of the board is the pla
 specs green (the glide, the landings, the camera, the sitting's doors, the generation scene); games 3097 and 795 to the
 final scoring, 0 records, 0 doors; the bottle's 795 and 5239 — red on the head — clean. *The Moon* (a frontier board,
 two `.board-cont`): each glide ends on its said bound — the frontier row `board-fit` becomes `board-glide:at-target`.
+
+**THE ONE-OWNER LAW — #110 · #111, AND ITS TWO ROADS #218 · #219 AND #186 (2026-11-29; `tm-fz-p-audit/reports/O1…O4-*`,
+`R2-i218-*`).** The measure's MISS / pad-MISS (the function «who serves the question» and the screen or the pad
+disagreeing) and the box's B1 · B3 · B4 and two of B8's doors were ONE family: a question set aside with no door
+back. *The laws* (built red-first by the property each field road broke, three skeptics, 30 findings — 21 fixed, 4
+held as rows with reasons, 3 rejected with evidence): **L3** the plate of a set-aside question is its RESTORE card,
+and the way back leads to the ANSWER, by level, for every host; **L2** a step is its host's — it parks and comes back
+with it; **L1** a frame earns a question only through its door, and adoption is ONE verb and a LOAN (a borrowed look
+is handed back by a frame-owned record); **L4** the gate by ENTRY for an owner still to enter. Guards: `ownerLawForm`
+(the form of every law, no exception rows), `restoreWayBack` (hosts × kinds), the replays `replayOwnerLawAnnounceGate`
+(10 roads, 1 green on the code as it stood) and `replayOwnerLawSittingStep`. *Open rows:* N1 (`routerController`), the
+per-kind `parkOwnsFlow` term, `serves` tied to the anchor, the earlier per-kind cures.
+**#218 · #219** (the bottle's 154036, deterministic): the board's RT wheel outlived the stack's return and its «Карты»
+pushed the hand as a step over the Parliament's `executing` beat; the rally's ending popped the TOP — the hand — and
+the beat stood with nothing in flight until the arbiter. *The laws:* THE RETURN TAKES THE SCREEN BACK WHOLE (both
+return doors close what the board home opened; an unanswered pick the plate hosts folds through its own door) and AN
+ENDING TAKES ITS OWN FRAME (`endWorkspaceStep` — never «one off the top»; the ratchet `stepEndingGuard`, no exception
+rows, found two more flow endings of that shape). **#186** (the branch's own CI, red 3 of 3 — and, read in the
+bottle, a hole of MAIN too): the hosted hand step answered ELSEWHERE stayed for ANY hostable next question; the
+sitting's take (a resolution's draw — always the Parliament's) and its gate (`parliamentPhase`) kept the hand standing
+over the sitting — the 90 s `[sitting stall]`. *The law:* a step lives for its question, and A QUESTION ITS HOST SERVES
+IS THE HOST's — decided by the one-owner function (`servingOwner.hostedStepStaysFor`), never by the kind. The spec's
+second red was its own probe (the restored section's entrance pose read as «the body stood empty»): the body is
+judged inside a painted section, and a NEW claim keeps the probe from going blind — the section never stands
+unpainted outside its entrance. *The box:* game 154036 and 53 specs of the roads the three changed — 0 red; the
+colonial ×3; the support's 155032 / 155047 (#166 · #220) clean on the branch.
 
 **STAGE 8 — «ФОРА» FOLDED WHILE ITS GAIN IS OWED: THE COVER PROOF READS THE OWED LIFE, THE PARK IS THE GAIN's STAGE
 (2026-11-29; the box's night pass, game 5122 — `tm-fz-p-audit/reports/R2-cover-*`).** The book's first field red:

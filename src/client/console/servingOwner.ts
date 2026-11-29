@@ -429,3 +429,46 @@ export function ownershipDigest(o: Ownership): string {
 export function ownerServes(o: Ownership): o is {asked: true} & ServingOwner {
   return o.asked && o.hold === undefined;
 }
+
+/** What the hosted step's rule is asked with — the step, its host, the question, and the function's answer for it. */
+export type HostedStepQuestion = {
+  /** The step's kind (the hand pushed as a step of another workspace) and its registry's own kinds. */
+  step: WorkspaceFrameKind,
+  stepServes: ReadonlyArray<ConsoleTask['kind']>,
+  /** The workspace the step stands in, and ITS registry's own kinds. */
+  host: WorkspaceFrameKind,
+  hostServes: ReadonlyArray<ConsoleTask['kind']>,
+  /** The question the server asks now (undefined: nobody asks). */
+  task: ConsoleTask | undefined,
+  /** `servingOwnerOf` for that question — the one answer of «who serves it». */
+  ownership: Ownership,
+};
+
+/**
+ * DOES A HOSTED STEP STAY FOR THE NEXT QUESTION? — A STEP LIVES FOR ITS QUESTION, AND A QUESTION ITS HOST SERVES IS THE
+ * HOST's (FREEZE ZERO, issue #186). A step answered elsewhere (another device, a reload, the API) stays only for a
+ * question that is ITS OWN — its registry's kind (a second discard) — or a CONTINUATION it can host (the played card's
+ * colony build: start ⊃ hand ⊃ colonies, CI #148). A question its HOST serves — the host's registry kind (the sitting's
+ * own gate, `parliamentPhase`) or one the one-owner function puts in the host's zone whatever stands on top (a
+ * resolution's draw is a step of the SITTING: `servingOwnerOf`) — takes the step down, so the host serves it in its own
+ * zone; and a question that is never a step (the next turn's menu) takes it down too. Read only by kind, «hostable»
+ * kept the hand standing over the sitting's take and its gate: the CI's Colonial Affairs, `[sitting stall] blue:
+ * wf=option phase=done … wsFrames ["parliament:committed@…", "hand:browse"]` for 90 s; the bottle's
+ * `replaySittingRestoreBody` — red on main and on the one-owner branch alike.
+ */
+export function hostedStepStaysFor(q: HostedStepQuestion): boolean {
+  const task = q.task;
+  if (task === undefined) {
+    return false;
+  }
+  if (q.stepServes.includes(task.kind)) {
+    return true;
+  }
+  if (q.hostServes.includes(task.kind)) {
+    return false;
+  }
+  if (q.ownership.asked && q.ownership.owner !== q.step && (q.ownership.owner === q.host || q.ownership.host === q.host)) {
+    return false;
+  }
+  return hostableStep(task.kind);
+}

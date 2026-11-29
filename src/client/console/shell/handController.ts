@@ -22,7 +22,7 @@ import {parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow'
 import {grantSeriesCountText, grantSeriesShown} from '@/client/console/parliament/grantSeries';
 import {deckPickHolding} from '@/client/console/deckPick/consoleDeckPick';
 import type {ConsoleHandStage} from '@/client/components/console/consoleHandSectionTypes';
-import {WORKSPACE_FRAME_KINDS, workspaceHostYieldsScene, enterWorkspace, foldWorkspaceFrame, goBoardHome, leaveWorkspace, pushWorkspaceFrame, workspaceFrameDescended, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameStage, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceHostForStep, workspaceStackCrumb, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {WORKSPACE_FRAME_KINDS, workspaceHostYieldsScene, enterWorkspace, foldWorkspaceFrame, goBoardHome, leaveWorkspace, pushWorkspaceFrame, workspaceFrameDescended, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameStage, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceHostForStep, workspaceKindSpec, workspaceStackCrumb, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {colonyStepCrumbParts} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {beginDockIntakeAccent, dockIntakeAccentActive} from '@/client/console/handDock/consoleDockAccent';
@@ -44,7 +44,7 @@ import {leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens'
 import {untakenNameMultiset} from '@/client/components/drawnCards/drawnCardsState';
 import {revealKeptCardHeld} from '@/client/console/revealReading';
 import {taskFor, DELEGATE_GRANT_STEP_STAGE} from '@/client/console/consoleTaskRouter';
-import {hostableStep} from '@/client/console/screenDirector';
+import {hostedStepStaysFor, servingOwnerOf} from '@/client/console/servingOwner';
 import {leakDetectorState} from '@/client/console/consoleLeakDetector';
 import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
 import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
@@ -87,6 +87,8 @@ import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 export type HandPort = {
   $nextTick(fn?: () => void): Promise<void>,
   surfaces: SurfaceRegistry,
+  /** The facts of the question, whole — the router's (`questionFactsNow`): the hosted step asks the one-owner function. */
+  questionFactsNow: RouterController['questionFactsNow'],
   actionBlockedReason: UnwrapRef<SeatController['actionBlockedReason']>,
   awaitingInput: UnwrapRef<SeatController['awaitingInput']>,
   colonyFocusOpen: UnwrapRef<ColonyController['colonyFocusOpen']>,
@@ -1003,6 +1005,10 @@ export function createHandController(shell: HandPort) {
    * card's colony build: start ⊃ hand ⊃ colonies — CI's `console-sponsor-colony`, red three times out of three when
    * only the step's own kind kept it) — and a question that is never a step (the next turn's menu, an opening's own,
    * a modal of its own — `hostableStep`) takes it down by the same verb.
+   * …AND A QUESTION ITS HOST SERVES IS THE HOST's (issue #186 — `servingOwner.hostedStepStaysFor`): the sitting's next
+   * take (a resolution's draw, the Parliament's own step whatever stands on top) and its gate (`parliamentPhase`) are
+   * hostable kinds, and read by kind alone they kept the hand standing over the sitting until the arbiter — the one-owner
+   * function decides whose question it is, never the kind.
    */
   let hostedStepPrompt: number | undefined;
 
@@ -1011,7 +1017,8 @@ export function createHandController(shell: HandPort) {
     if (hostedStepPrompt === undefined) {
       return;
     }
-    if (workspaceFrameIndex('hand') === -1 || workspaceFrameHost('hand') === undefined) {
+    const stepHost = workspaceFrameIndex('hand') === -1 ? undefined : workspaceFrameHost('hand');
+    if (stepHost === undefined) {
       hostedStepPrompt = undefined;
       return;
     }
@@ -1026,8 +1033,11 @@ export function createHandController(shell: HandPort) {
     if (top?.kind !== 'hand' || isCommitted(top.phase) || top.phase === 'executing') {
       return;
     }
-    const task = taskFor(shell.playerView);
-    if (task !== undefined && hostableStep(task.kind)) {
+    const stays = hostedStepStaysFor({
+      step: 'hand', stepServes: workspaceKindSpec('hand').serves, host: stepHost, hostServes: workspaceKindSpec(stepHost).serves,
+      task: taskFor(shell.playerView), ownership: servingOwnerOf(shell.questionFactsNow()),
+    });
+    if (stays) {
       hostedStepPrompt = id; // a step's question — its own kind, or a continuation it hosts: it stays for it
       return;
     }
