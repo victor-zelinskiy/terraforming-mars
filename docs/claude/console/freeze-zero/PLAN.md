@@ -97,6 +97,10 @@ booked «1 capped», nothing was filed (audit A1).
   48, 0 defects, one-owner MISS 0 and pad «another rung» 0 in both worlds; the bottle's gate red on two new classes
   (#214, #215 — the support's). Three fresh ranges in a row (689 – 832, both worlds, 288 games): none of the family of
   #119 → #212 and #119 #170 #171 #172 #175 #177 #207 closed on it.
+- *The box's hundred on the pin, whole (`fp-count2`, games 3001 – 3100, a real browser, the owner's GPU — report
+  `tm-fz-p-audit/reports/fp-count2-report.txt`):* **100 of 100 to the final scoring, 0 capped, 0 stuck, 1 rebuild**
+  (3038); 9 defect records of 7 classes, every one root-caused below; the one-owner law's 20 MISS and 1 pad «another
+  rung» all in ONE game (3011 — B1); the beat law QUIET 0 over 7 271 spans; 6 doors (B8).
 - *The box's hundred on the pin (`fp-count2`), read by root* (`tm-fz-p-audit/reports/B1…B8-*` + their attacks): B6
   the INSTRUMENT's — «a bound has one book» (`0f648a43f0`, `4529aba05b`); B1 · B3 · B4 and two of B8's doors the
   one-owner family (a set-aside question with no door back — into the law's cure); B7 a stage-8 defect of the start
@@ -714,7 +718,10 @@ box: **0 answers through the door, 0 records, four to the final scoring**; the b
 one fresh table: four to the end, the door never. Still the pilot's, still open: door 1 of B8 (Head Start's bonus
 branch — no way back), the walk home that stops when the question's own frame stands, and the door row that names the
 offered verbs never tried (the report's split «pilot / screen»). The product debts beside two of these doors (a gate
-beside the one function; the bar's B in a board mode not the pad's word) are rows of the one-owner cure.
+beside the one function; the bar's B in a board mode not the pad's word) are rows of the one-owner cure. *Next hands,
+seen since:* the end of a turn by the wheel while a staged placement stands half done («B Отменить размещение» on the
+bar — the support's night pass, game 5016: three passes by the wheel refused, then the door); a payment of a choice
+context with LB / RB and «X Оплатить» (Autopilot #53, `effect-choice` ×2).
 
 **STAGE M — A BOUND HAS ONE BOOK (2026-11-29; the box's count, game 3062 — `wait-graph/overdue/park:board-beat`,
 reopening #149).** The first root of the box's hundred (`fp-count2`, investigated in `tm-fz-p-audit/reports/B6-*`) was
