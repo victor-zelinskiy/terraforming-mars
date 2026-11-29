@@ -112,6 +112,13 @@ export type QuestionFacts = {
   claimHeld: boolean;
   /** The admission block of each surface that could admit an owner ('' or absent — admitted). */
   blocks: Partial<Record<PromptSurface, string>>;
+  /**
+   * …and the same surfaces by ENTRY — «may it COME ALIVE now?», never the presence latch of a surface that came up for
+   * this prompt (`promptAdmissionBlock`, raw). Read for an owner the router OPENS (a `door`) whose frame does not
+   * stand: a latch is a surface's that came up, and an owner still to enter has none (L4). REQUIRED: a builder of the
+   * facts that forgot it would hand the function the presence latch for every door owner, silently.
+   */
+  entryBlocks: Partial<Record<PromptSurface, string>>;
 };
 
 /** Why the owner does not stand yet — ONE reason, the first of the order in `servingOwnerOf`. */
@@ -269,7 +276,7 @@ export function servingOwnerOf(f: QuestionFacts): Ownership {
     return {asked: true, ...placed, hold: {kind: 'aside', by: `lateral:${f.lateral}`}};
   }
   if (f.boardBranch) {
-    return {asked: true, owner: 'board', basis: 'branch', admission: 'placement', ...holdOf('placement', f)};
+    return {asked: true, owner: 'board', basis: 'branch', admission: 'placement', ...holdOf('placement', f.blocks)};
   }
   // (…THE ENERGY's TURN INTO HEAT is a RAIL story that holds the NEXT view's commit — and with it every surface of the
   // next phase still to ENTER (`energyConversionTransition`): a workspace already standing on the stack keeps its screen
@@ -324,19 +331,30 @@ export function servingOwnerOf(f: QuestionFacts): Ownership {
   if (owner.admission === undefined || f.frames.includes(owner.owner as WorkspaceFrameKind) || f.standing?.includes(owner.owner) === true) {
     return {asked: true, ...owner};
   }
-  const own = holdOf(owner.admission, f);
+  // …AND AN OWNER STILL TO ENTER THROUGH THE ROUTER's DOOR IS READ BY ENTRY (L4 — CI's browser game 678 generation 17:
+  // `MISS:held:announce-gate ×17`). Its frame does not stand (above), so nothing of it came up: the presence latch of
+  // its family — written for that prompt while another surface stood — says nothing about it. Under a plate re-born HELD
+  // the family read «admitted» by its latch and the door never names the gate: «hand serves, no hold» beneath the very
+  // plate that held it. The ONE answer this moves is the gate's (`section` \ `followUp` = {`announce-gate`}); an owner
+  // with no door (the board under a latched placement) keeps its presence.
+  const blocks = owner.door !== undefined ? f.entryBlocks : f.blocks;
+  const own = holdOf(owner.admission, blocks);
   // (Its own admission first; then the door the router opens it through.)
-  return {asked: true, ...owner, ...(own.hold !== undefined || owner.door === undefined ? own : holdOf(owner.door, f))};
+  return {asked: true, ...owner, ...(own.hold !== undefined || owner.door === undefined ? own : holdOf(owner.door, blocks))};
 }
 
-function holdOf(surface: PromptSurface, f: QuestionFacts): {hold?: {kind: OwnerHoldKind, by: string}} {
-  const block = f.blocks[surface] ?? '';
+function holdOf(surface: PromptSurface, blocks: QuestionFacts['blocks']): {hold?: {kind: OwnerHoldKind, by: string}} {
+  const block = blocks[surface] ?? '';
   return block === '' ? {} : {hold: {kind: 'admission', by: block}};
 }
 
 /** The facts of one look, in one line — the evidence a disagreement of the measure is read by (only what is set). */
 export function questionFactsDigest(f: QuestionFacts): string {
   const blocks = Object.entries(f.blocks).filter(([, by]) => by !== undefined && by !== '').map(([surface, by]) => `${surface}:${by}`);
+  // (…and what ENTRY says where the presence latch says «admitted» — the gate a door owner is held by: a line reading
+  //  «held admission:announce-gate» beside a `blocks` list without it named the hold's source nowhere.)
+  const entry = (Object.entries(f.entryBlocks) as Array<[PromptSurface, string | undefined]>)
+    .filter(([surface, by]) => by !== undefined && by !== '' && (f.blocks[surface] ?? '') === '').map(([surface, by]) => `${surface}:${by}`);
   return [
     `frames [${f.frames.join(',')}]`,
     f.host !== undefined ? `host ${f.host}` : '',
@@ -344,6 +362,7 @@ export function questionFactsDigest(f: QuestionFacts): string {
     f.handoff.length > 0 ? `handoff [${f.handoff.join(',')}]` : '',
     f.standing !== undefined && f.standing.length > 0 ? `standing [${f.standing.join(',')}]` : '',
     blocks.length > 0 ? `blocks [${blocks.join(',')}]` : '',
+    entry.length > 0 ? `entry [${entry.join(',')}]` : '',
     f.scene !== '' ? `scene ${f.scene}` : '',
     f.lateral !== '' ? `lateral ${f.lateral}` : '',
     (f.startBehind ?? '') !== '' ? `startBehind ${f.startBehind}` : '',

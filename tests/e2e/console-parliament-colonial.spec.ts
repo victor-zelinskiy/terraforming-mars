@@ -1,7 +1,7 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {bootFixtureSeats, crumbText, fetchPlayerModel, press, pressUntil, settle} from './consoleStart';
+import {bootFixtureSeats, crumbText, fetchPlayerModel, openMandatoryAnnounce, press, pressUntil, settle} from './consoleStart';
 import {
   answerAsksAs, armLeakWitness, closeSitting, closeSittingAs, enterSittingByPass, expectParliamentFits, sittingStage, strandedReports,
   waitSittingAtRest,
@@ -378,6 +378,28 @@ test.describe(`Colonial Affairs · ${PRESET.id}`, () => {
     probe = await readProbe(page);
     expect(probe.samples.some((s) => s.zone.handDiscard), 'the probe saw the hand in its discard mode inside the zone').toBe(true);
     expect(probe.samples.filter((s) => s.stage === 'reward' && s.step !== 'reading').every((s) => s.hero), 'the hero never left the stage').toBe(true);
+
+    // ── ⑦′ THE WAY BACK LEADS TO THE ANSWER (the box's game 3011 — B1), on the SECOND pair (⑦ walked the first discard as
+    // it first stood): A takes the pair's card, the hand stands again; B «Свернуть» on the hosted discard parks the
+    // sitting WITH its step; the board offers «Вернуться к заседанию»; A brings the sitting back and the hand stands in
+    // its stage again — a step is its host's, never the turn's (the viewer has passed) — and A discards there.
+    await waitSittingAtRest(page, 30_000);
+    expect(await pressUntil(page, 'Enter', async () => (await wireOf(request, playerId)).waitingFor?.discardPrompt !== undefined, {tries: 4, settleMs: 1800}),
+      'A takes the second pair\'s card — the server asks for its discard').toBe(true);
+    await expect(hand, 'the second pair\'s hand stands as the sitting\'s step').toHaveCount(1, {timeout: 60_000});
+    await expect(hand, 'in its discard mode').toHaveClass(/con-hand--discard/);
+    await settle(page, {timeoutMs: 15_000});
+    expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-mandatory').count() > 0, {tries: 3, settleMs: 1500}),
+      'B folds the sitting with its step — the board offers the way back').toBe(true);
+    await expect(page.locator('.con-mandatory .con-mandatory__open'), 'the plate is the restore card').toHaveText(/Вернуться к заседанию|Return to the sitting/i);
+    expect(await openMandatoryAnnounce(page), 'A on the plate brings the sitting back').toBe(true);
+    await expect(hand, 'the hand stands in the sitting\'s stage again — the way back leads to the answer').toHaveCount(1, {timeout: 30_000});
+    await expect(hand, 'in its discard mode').toHaveClass(/con-hand--discard/);
+    const handBeforeSecond = (await wireOf(request, playerId)).cardsInHand?.length ?? -1;
+    await settle(page, {timeoutMs: 15_000});
+    await press(page, 'Enter', 600);
+    await expect.poll(async () => (await wireOf(request, playerId)).cardsInHand?.length ?? -1, {timeout: 30_000, message: 'A discarded on the restored step'})
+      .toBe(handBeforeSecond - 1);
 
     // ── The rest of blue's pairs over the API (the surface is the subject, not the repetition); red owes nothing.
     await answerAsksAs(request, playerId, 12);

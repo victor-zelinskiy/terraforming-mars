@@ -328,7 +328,7 @@ import {
 import {
   sittingPageAuto, sittingPositionOf, SittingPosition, sittingPrimaryKey, sittingRewardSettled, SittingStage, sittingStageAt, sittingStageKey,
   sittingBodyOf, SittingBody, sittingStartPage, sittingWorkspacePhase, verdictStandsAt, sittingStepTakesStage, sittingCloseKey, sittingCloseLeadsTo as sittingCloseLeadsToOf,
-  parliamentSittingLive, SITTING_HOSTED_STEPS, sittingFieldOf,
+  parliamentSittingLive, SITTING_HOSTED_STEPS, sittingFieldOf, sittingStepHoldsThePad,
 } from '@/client/console/parliament/consoleSittingFlow';
 import {colonyLedgerOf, ColonyLedgerReading} from '@/client/console/parliament/colonyLedgerModel';
 import {
@@ -389,7 +389,8 @@ import {
   workspaceSceneHidden,
 } from '@/client/console/consoleWorkspaceStack';
 import {AGENDA_WALK_STEP_STAGE, DELEGATE_GRANT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, taskFor} from '@/client/console/consoleTaskRouter';
-import {frameServing, workspaceFrameMounted, workspaceFramePhase} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, frameServing, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceKindSpec} from '@/client/console/consoleWorkspaceStack';
+import {Phase} from '@/common/Phase';
 import {grantSeriesCountText, grantSeriesShown} from '@/client/console/parliament/grantSeries';
 import {$t, translateText} from '@/client/directives/i18n';
 import {promptIdentityKey} from '@/client/console/turnIntents';
@@ -1977,8 +1978,10 @@ function handleIntent(intent: GamepadIntent): void {
     return;
   }
   // A beat in flight absorbs input by phase; a hosted step owns the pad
-  // while it stands in the sitting's zone (the shell routes to it first).
-  if (f.stage === 'submitting' || f.stage === 'landed' || f.stage === 'paying' || f.stage === 'access' || (f.stage === 'sitting' && sittingStepOpen.value)) {
+  // while it STANDS in the sitting's zone (the shell routes to it first): a press that reaches the section under an
+  // open door is one no step took, and its B is the sitting's own, the bar's «Свернуть» (`sittingStepHoldsThePad`).
+  if (f.stage === 'submitting' || f.stage === 'landed' || f.stage === 'paying' || f.stage === 'access' ||
+      (f.stage === 'sitting' && sittingStepHoldsThePad(sittingStepOpen.value, stepFrameNested.value, consoleActionOf(intent) === 'back'))) {
     return;
   }
   if (f.stage === 'browse') {
@@ -2902,16 +2905,20 @@ function closeStage(): void {
  * THE PHASE IS OVER. A PHASE-anchored root leaves WITH its stage standing
  * (the shell's `closeWorkspaceRoot` on the falling edge — one motion of
  * the whole surface, never a stage folding to browse under a leaving
- * frame); a Parliament the player walked into on their own stays, so its
- * stage folds back to the browse layer.
+ * frame). A Parliament the player walked into on their own is the PHASE's
+ * from the moment the sitting rose in it (`raiseSittingFromBrowse` adopts
+ * the root with the phase's anchor), so it leaves with the phase the same
+ * way; only a Parliament the sitting never stood in — a hosted step on its
+ * host's time — folds its stage back to the browse layer.
  */
 /**
  * IS THIS ROOT ON ITS WAY OUT? (v3 В1) The phase's end closes a PHASE-anchored Parliament — and the
  * SHELL's own watcher gets there FIRST, in the same flush, so by the time this section is asked the
  * frame is already gone and its anchor with it. Both facts mean the same thing and both must count:
- * the frame no longer renders, or it still does and is the phase's. A Parliament the player walked
- * into on their own (an `always` anchor, still in the stack) is NOT closing — it folds back to browse
- * and goes on living on the live view.
+ * the frame no longer renders, or it still does and is the phase's. The walked-in Parliament the
+ * sitting rose in carries the phase's anchor since that rise (the adoption), so it closes too; a
+ * frame on another anchor (a hosted Parliament, an `always` frame the sitting never stood in) is NOT
+ * closing — it folds back to browse and goes on living on the live view.
  */
 function rootIsClosing(): boolean {
   return !workspaceFrameRenders('parliament') || workspaceFrameAnchor('parliament')?.type === 'phase';
@@ -2949,7 +2956,18 @@ function raiseSittingFromBrowse(position: SittingPosition): void {
   parliamentFlow.zone = 'government';
   planOpening(position);
   openStage('sitting');
-  setWorkspaceFramePhase('parliament', sittingWorkspacePhase(sittingStage.value, false));
+  // THE SITTING ADOPTS THE FRAME IT STANDS IN — AND TAKES ITS ANCHOR IN THE SAME WRITE (L1 — the box's 3038 · 3014): a
+  // Parliament the player walked into from the wheel (`always` — the anchor of the player's TURN) became the sitting's
+  // home with that anchor kept, and every reader of the anchor judged a sitting by the turn: the turn's rule dropped its
+  // park under the player's B, `goBoardHome` / `discardWorkspacePark` took it as a look, the phase's end left it
+  // standing. The ROOT frame the phase did not make is the phase's from here (`adoptWorkspaceFrame`), and it ends with
+  // the phase like every phase root (`closePhaseRoot`); a Parliament hosted as a step keeps its host's time.
+  const phase = sittingWorkspacePhase(sittingStage.value, false);
+  if (workspaceFrameIndex('parliament') === 0 && workspaceFrameAnchor('parliament')?.type !== 'phase') {
+    adoptWorkspaceFrame('parliament', {phase, serves: workspaceKindSpec('parliament').serves, anchor: {type: 'phase', phase: Phase.PARLIAMENT}, lend: false});
+  } else {
+    setWorkspaceFramePhase('parliament', phase);
+  }
 }
 function planOpening(position: SittingPosition): void {
   const key = sittingKey.value;

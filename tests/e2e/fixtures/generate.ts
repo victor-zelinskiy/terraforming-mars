@@ -760,6 +760,43 @@ plutoSettlementsTable('pluto-settlements-empty-hand', {cubes: 2, track: 3, forei
   write('miranda-remote-bonus', game);
 }
 
+// ── titan-floaters-foreign: the THIRD SHAPE of an owner bonus under ANOTHER seat's trade (the one-owner law, L1 — the
+//    build's attack: «the rising edge adopts the look only for a discard or a collect»). Two seats; blue (the viewer)
+//    owns a colony on TITAN, whose colony bonus adds a floater to a card, and holds TWO floater cards (Dirigibles,
+//    Jupiter Floating Station — a real pick, no auto-select); red is on the move with a free fleet and a hand to spend a
+//    turn with. Red's trade over the API pays blue's bonus: blue's live `SelectCard` sourced by the colony
+//    (`choiceContext.source = {kind: 'colony', name: Titan}` — `colonyBonusCardPickOf`), asked OFF blue's turn. ──
+{
+  const [game, blue, red] = testGame(2, {
+    skipInitialCardSelection: false, coloniesExtension: true,
+    customCorporationsList: [CardName.CREDICOR, CardName.CREDICOR], startingCorporations: 1,
+  });
+  answerStartFlow(game, [blue, red]);
+  const titan = new Titan();
+  const others = [new Luna(), new Europa(), new Callisto()];
+  for (const colony of [titan, ...others]) {
+    colony.isActive = true;
+  }
+  game.colonies = [titan, ...others];
+  titan.colonies.push(blue.id);
+  titan.trackPosition = 3;
+  blue.playedCards.push(new Dirigibles(), new JupiterFloatingStation());
+  blue.megaCredits = 30;
+  red.megaCredits = 30;
+  while (red.cardsInHand.length < 2) {
+    red.cardsInHand.push(game.projectDeck.drawOrThrow(game));
+  }
+  blue.clearWaitingFor();
+  game.playerIsFinishedTakingActions();
+  runAllActions(game);
+  if (game.activePlayer.id !== red.id || !(red.getWaitingFor() instanceof OrOptions) ||
+      red.colonies.getFleetSize() - red.colonies.usedTradeFleets < 1 || titan.colonies[0] !== blue.id ||
+      blue.getResourceCards(CardResource.FLOATER).length !== 2) {
+    throw new Error(`the titan-floaters-foreign fixture expected red on the move with a free fleet, blue's cube on Titan and two floater holders — got active=${game.activePlayer.color} wf=${red.getWaitingFor()?.constructor.name} holders=${blue.getResourceCards(CardResource.FLOATER).length}`);
+  }
+  write('titan-floaters-foreign', game);
+}
+
 // ── law-suit-live: the SCREEN DIRECTOR's shape `player` (the shapes no run met live — `UNOBSERVED_SHAPES`). The
 //    composer pre-collects Law Suit's pick, so the console meets a LIVE `SelectPlayer` only on a divergence or a
 //    reconnect — exactly what the stand drives: blue plays Law Suit over the API (no batch), the server asks the pick,

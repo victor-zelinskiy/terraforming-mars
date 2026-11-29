@@ -676,6 +676,29 @@ export function remoteColonyBonusPendingFor(s: ColonyResolutionSignals): {colony
 }
 
 /**
+ * AN OWNER BONUS NO FLOW OWNS — of ANY of its three shapes (the one-owner law, L1: «a frame earns the server's question
+ * only through the question's door»). What a look of the player's own is ADOPTED for when another seat's move pays it:
+ * the discard and the collect carry a server marker of their own (`remoteColonyBonusPendingFor` — a marker IS the
+ * proof of a detached delivery), and the THIRD shape — a card TARGET to place, Titan's floater, Enceladus' microbe with
+ * two holders (`colonyBonusCardPickOf`) — carries none: the same pick rides the viewer's own build. Its foreign-ness is
+ * the TURN's: asked OFF the viewer's turn (`offTurn` — another seat is active in the action phase), with no trade, no
+ * entry and no claim of the colonies' own behind it. Keyed on a predicate of the two marked shapes alone, the rising
+ * edge PROMOTED the player's look for the pick (`committed`, the resolution's serves, the turn's anchor): B set the pick
+ * aside, B again went to the board and the look the player opened was gone (the build's attack; the bottle's
+ * `titan-floaters-foreign`). PURE.
+ */
+export function colonyOwnerBonusUnownedFor(s: ColonyResolutionSignals, offTurn: boolean): {colonyName: string} | undefined {
+  const marked = remoteColonyBonusPendingFor(s);
+  if (marked !== undefined) {
+    return marked;
+  }
+  if (!offTurn || s.tradeActive || s.entryColony !== '' || s.claimedByColonies || s.cardPickColony === '') {
+    return undefined;
+  }
+  return {colonyName: s.cardPickColony};
+}
+
+/**
  * …AND THE PARK IS ABOUT ONE BATCH, NEVER ABOUT «THE REVEAL».
  *
  * `remoteColonyBonusPendingFor` answers a STATE question — «a foreign trade

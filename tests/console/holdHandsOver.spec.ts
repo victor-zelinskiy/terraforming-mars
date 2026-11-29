@@ -92,7 +92,8 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
     const colony = read('console/shell/colonyController.ts');
     const body = colony.slice(colony.indexOf('function settleColonyFollowUp(): void {'), colony.indexOf('async function dwellColonyFollowUp('));
     expect(body).to.match(/if \(host === 'parliament' && colonySettleDwell !== 'done'\) \{\s+const surface = [^\n]+workspaceFrameSelector\('colonies'\)\);\s+if \(surfaceHoldsTokens\(surface\)\) \{/);
-    expect(body).to.match(/void surfaceClear\(surface\)\.then\(\(\) => \{\s+if \(workspaceFrameAnchor\('colonies'\)\?\.type !== 'prompt' \|\| colonyFollowUpLive\.value\) \{/);
+    // (Asked again of the stack's one predicate «did the prompt bring it» — a look LENT to a resolution is never popped.)
+    expect(body).to.match(/void surfaceClear\(surface\)\.then\(\(\) => \{\s+if \(!workspaceFramePushedByPrompt\('colonies'\) \|\| colonyFollowUpLive\.value\) \{/);
     // …and the pop itself comes only past that wait.
     expect(body.indexOf('surfaceHoldsTokens(surface)'), 'the wait stands before the pop').to.be.lessThan(body.indexOf('leaveWorkspace();'));
   });
