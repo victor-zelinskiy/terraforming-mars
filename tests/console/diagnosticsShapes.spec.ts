@@ -231,6 +231,27 @@ describe('diagnostics — every stall / integrity line has a shape', function() 
       'fix the row\'s words or delete it').to.deep.eq([]);
   });
 
+  /*
+   * A NODE's ID IS A PROMPT's IDENTITY — and that has WORDS in it (issue #216, the night box pass, game 5022): the
+   * announce node is `announce:<promptIdentityKey>`, the type and its TRANSLATED title («task:colony|Выберите колонию»),
+   * so the graph's cure line said `cure cycle at announce:task:colony|Выберите колонию through «announce-serve» — …`
+   * and the rows read the id as one word: `wait-graph/unshaped`. The scan above renders a template's `${…}` as `0` — a
+   * real id never reached it.
+   */
+  it('a wait-graph line whose node id carries a prompt\'s title (words, spaces) reads as its own shape', () => {
+    const id = 'announce:task:colony|Выберите колонию';
+    const lines: Array<[string, string]> = [
+      [`[wait-graph] cure cycle at ${id} through «announce-serve» — acknowledged task:colony|Выберите колонию — «colonies» stands and serves it in place`, 'wait-graph/cure'],
+      [`[wait-graph] cure dead-end — ${id} has no door: a worklist row`, 'wait-graph/cure-no-door'],
+      [`[wait-graph] cure cycle — the door «announce-serve» of ${id} had nothing to do: a worklist row`, 'wait-graph/cure-door-idle'],
+      [`[wait-graph] door «announce-serve» threw on ${id} — TypeError: x`, 'wait-graph/door-threw'],
+    ];
+    for (const [line, shape] of lines) {
+      expect(shapeOf(line).id, line).to.eq(shape);
+    }
+    expect(shapeOf(lines[0][0]).parts, 'the class keys on the finding and the door, never on the words').to.deep.eq(['cycle', 'announce-serve']);
+  });
+
   it('the scan sees the sites it is there for', () => {
     const shaped = sites().filter((site) => familyOf(site.sample) !== undefined);
     expect(shaped.length, 'print sites of stall / integrity families').to.be.greaterThan(70);

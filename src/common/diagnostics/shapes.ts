@@ -321,11 +321,14 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
       // A wait that DECLARES its ceiling as its honest end says so in its line (`CeilingWaitSpec.planned`).
       read: (_m, body) => (/ \(planned: [^)]*\)$/.test(body) ? {tier: 'planned'} : {}),
     },
-    {name: 'cure', re: /^cure (\S+) at (\S+) through «([^»]*)» — /, tier: 'info', parts: [1, 3], why: 'what the finding\'s door did — a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
-    {name: 'cure-no-door', re: /^cure (\S+) — (\S+) has no door/, tier: 'info', parts: [1], why: 'a finding with no door — a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
-    {name: 'cure-door-idle', re: /^cure (\S+) — the door «([^»]*)» of (\S+) had nothing to do/, tier: 'info', parts: [1, 2], why: 'a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
+    // (A node's id may carry WORDS — the announce node is `announce:<promptIdentityKey>`, the prompt's translated title
+    //  with its spaces: issue #216, «cure cycle at announce:task:colony|Выберите колонию …» read as `unshaped`. The id
+    //  runs to the line's own next word, never to the first space.)
+    {name: 'cure', re: /^cure (\S+) at (.+?) through «([^»]*)» — /, tier: 'info', parts: [1, 3], why: 'what the finding\'s door did — a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
+    {name: 'cure-no-door', re: /^cure (\S+) — (.+?) has no door/, tier: 'info', parts: [1], why: 'a finding with no door — a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
+    {name: 'cure-door-idle', re: /^cure (\S+) — the door «([^»]*)» of (.+?) had nothing to do/, tier: 'info', parts: [1, 2], why: 'a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
     {name: 'cure-cycle-stuck', re: /^cure (\S+) — no member's door could yield/, tier: 'info', parts: [1], why: 'a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
-    {name: 'door-threw', re: /^door «([^»]*)» threw on (\S+)/, tier: 'defect', parts: [1]},
+    {name: 'door-threw', re: /^door «([^»]*)» threw on (.+?) — /, tier: 'defect', parts: [1]},
     {name: 'source-threw', re: /^source «([^»]*)» threw/, tier: 'defect', parts: [1]},
     {
       name: 'finding', re: /^(cycle|dangling|dead-end|overdue|unbounded) (.*?) — /, tier: 'defect',
