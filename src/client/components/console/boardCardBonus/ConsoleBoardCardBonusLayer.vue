@@ -39,7 +39,7 @@ import {gsap} from 'gsap';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {currentRevealEvent, DrawnCardEntry} from '@/client/components/drawnCards/drawnCardsState';
 import {
@@ -59,6 +59,7 @@ import {consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {boardBeatParksReveal} from '@/client/console/boardBeatPark';
 import {markAgendaCardLifted, parliamentParksReveal} from '@/client/console/parliament/parliamentRewardBeat';
 import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
@@ -541,20 +542,16 @@ async function releaseSingleTakeover(eventId: number, proxy: HTMLElement, reduce
 }
 /** The fullscreen viewer has TAKEN OVER (it is open — its FLIP resolved
  *  the standing proxy at that instant). Bounded: a viewer that never
- *  opens (an edge claim, a still-parked overlay) frees the scene anyway. */
-function waitZoomTakeover(alive: () => boolean): Promise<void> {
-  const started = Date.now();
-  return new Promise((done) => {
-    const poll = () => {
-      if (!alive() || consoleCardZoom.card !== undefined ||
-          Date.now() - started >= ZOOM_TAKEOVER_MAX_MS) {
-        done();
-        return;
-      }
-      probeTick(poll);
-    };
-    poll();
-  });
+ *  opens (an edge claim, a still-parked overlay) frees the scene anyway.
+ *  BOUND TO ITS EVENT (the wall-poll worklist — `ceilingPollRatchet.spec`): the viewer's card and the scene's own
+ *  state are reactive, so the layer's own scope waits on their edge — never a probe-tick poll on a wall deadline. */
+async function waitZoomTakeover(alive: () => boolean): Promise<void> {
+  const taken = (): boolean => !alive() || consoleCardZoom.card !== undefined;
+  if (taken()) {
+    return;
+  }
+  await flow.wait(until('the fullscreen viewer took the card over — or the scene is gone', taken),
+    {bound: {ms: motionCeilingMs(ZOOM_TAKEOVER_MAX_MS), quiet: 'a viewer that never opens (an edge claim, a still-parked overlay) frees the scene anyway'}});
 }
 async function startMulti(e: DrawnCardEntry): Promise<void> {
   // A MERGED batch: this scene flies the CELL's run only (the cards the cell's printed bonus paid — the first

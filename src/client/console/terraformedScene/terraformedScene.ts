@@ -70,6 +70,8 @@ import {
 } from '@/client/console/planetFocus';
 import {boardBeatParkState, holdBoardScaleForScene, releaseBoardScaleForScene} from '@/client/console/boardBeatPark';
 import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
@@ -226,22 +228,50 @@ export function skipTerraformedScene(): boolean {
   return true;
 }
 
-/** The armed scene waits for a quiet world on the probe's clock (bounded), then plays. */
+/**
+ * The armed scene waits for a quiet world (bounded), then plays.
+ *
+ * BOUND TO ITS EVENT (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on a wall deadline
+ * of its own that let go in silence. The world's quiet is the shell's admission signals and the scenes' own states —
+ * reactive — so the session's wait wakes on its edge (with a slow re-read, `polledMs`, for any term a probe computes
+ * from outside Vue); the scene no longer armed ends it; and a field that never falls quiet is SAID at the bound
+ * (`terraformed:armed-quiet`) — the finale's announce plays anyway, a wedged field never withholds it.
+ */
 function scheduleStart(nonce: number): void {
-  const started = Date.now();
-  const tick = (): void => {
-    if (terraformedSceneState.phase !== 'armed' || terraformedSceneState.nonce !== nonce) {
+  const armed = (): boolean => terraformedSceneState.phase === 'armed' && terraformedSceneState.nonce === nonce;
+  const quiet = (): boolean => probesRef.value?.quiet() ?? true;
+  if (!armed()) {
+    return;
+  }
+  if (quiet()) {
+    void play(nonce);
+    return;
+  }
+  // (Unscaled, as it always was: the scene's own hold has its safety at 35 s, and this bound must come first.)
+  const maxMs = TERRAFORMED_ARMED_WAIT_MAX_MS;
+  const node = beginCeilingWait({
+    id: 'terraformed:armed-quiet', owner: 'terraformedScene', what: 'a quiet world for the terraformed scene', maxMs,
+    detail: 'the field\'s story, a reveal, a card in flight, the camera or the generation scene still busy',
+  });
+  void consoleSessionScope().wait(
+    until('a quiet world for the terraformed scene — or the scene no longer armed', () => !armed() || quiet(), {polledMs: ARMED_QUIET_REREAD_MS}),
+    {bound: {ms: maxMs, quiet: 'said by the ceiling line'}},
+  ).then((result) => {
+    if (result.status === 'cancelled' || result.status === 'cycle' || !armed()) {
+      node.end();
       return;
     }
-    const quiet = probesRef.value?.quiet() ?? true;
-    if (quiet || Date.now() - started > TERRAFORMED_ARMED_WAIT_MAX_MS) {
-      void play(nonce);
-      return;
+    if (result.status === 'bound') {
+      node.ceiling();
+    } else {
+      node.met();
     }
-    probeTick(tick);
-  };
-  tick();
+    void play(nonce);
+  });
 }
+
+/** The slow re-read of the world's quiet, for a probe term computed outside Vue. */
+const ARMED_QUIET_REREAD_MS = 100;
 
 /** One bounded wait on the animation clock; a skip wakes it early. */
 function wait(ms: number): Promise<void> {

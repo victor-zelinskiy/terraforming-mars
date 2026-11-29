@@ -52,7 +52,8 @@
  * behaviour (desktop, tests, a torn-down shell).
  */
 
-import {reactive, shallowRef, watch} from 'vue';
+import {reactive, ref, shallowRef, watch} from 'vue';
+import {until} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
@@ -537,7 +538,6 @@ export function registerBoardBeatSurfaceProbe(probe: (() => boolean) | undefined
 
 /** The longest a drain waits for a leaving surface before it goes on anyway. */
 export const BOARD_BEAT_LEAVE_WAIT_MAX_MS = 1200;
-const LEAVE_POLL_MS = 40;
 
 let ledgerStory: OwedStoryHandle | undefined;
 /** The story's steps — each the cancel of a timer the STORY'S RUN owns (`boardStoryRun`). */
@@ -833,15 +833,27 @@ function scheduleSettle(run: () => void): void {
   // A drain opened INSIDE the camera's exit (W6 — the story starts with the pullback) owes no settle of its own: the
   // landing camera IS the settle, and the instruments are already readable (`planetFocusStoryReady`).
   const settle = planetFocusState.storyReady ? 0 : consoleMotionMs(BOARD_BEAT_SETTLE_MS);
-  const started = Date.now();
-  const tick = (): void => {
-    if (surfaceLeavingProbe?.() === true && Date.now() - started < BOARD_BEAT_LEAVE_WAIT_MAX_MS) {
-      schedule(tick, LEAVE_POLL_MS);
+  const leaving = (): boolean => surfaceLeavingProbe?.() === true;
+  if (!leaving()) {
+    schedule(run, settle);
+    return;
+  }
+  // BOUND TO ITS EVENT (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a 40 ms look on a wall deadline of
+  // its own. The verdict is reactive (`conWsPresence.wsOpen`), so the story's run waits on its edge, bounded by a motion
+  // ceiling — a stuck leave never wedges the story. The story taken down under it (`clearDrainTimers`) ends it at once.
+  const taken = ref(false);
+  drainTimers.push(() => {
+    taken.value = true;
+  });
+  void (boardStoryRun.scope ?? consoleSessionScope()).wait(
+    until('no surface still leaving the board — or the story taken down', () => taken.value || !leaving()),
+    {bound: {ms: motionCeilingMs(BOARD_BEAT_LEAVE_WAIT_MAX_MS), quiet: 'a leave that outlasts it never wedges the board\'s story: the settle starts anyway'}},
+  ).then((result) => {
+    if (taken.value || result.status === 'cancelled' || result.status === 'cycle') {
       return;
     }
     schedule(run, settle);
-  };
-  tick();
+  });
 }
 
 /**

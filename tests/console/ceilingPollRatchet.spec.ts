@@ -38,11 +38,14 @@ const POLL = /\bprobeTick\(|\.(?:guarantee|after|afterFrame)\([^;]*?,\s*(?:poll|
 /**
  * …the wider form: the look handed to any scheduler (`probeTick(poll)`, `tick(check)`, `schedule(tick, ms)`), to an
  * owned timer or frame as its callback — passed directly or wrapped (`() => poll()`) — or a kernel loop that ticks it.
+ * (The kernel's loop is `scope.every(ms, what, tick)` — THREE arguments; an array's `.every(predicate)` is no loop: it
+ * counted three pure age checks of `notificationState` as polls.)
  */
 const REARM = new RegExp([
   String.raw`\b\w+\(\s*(?:poll|tick|look|step|check)\s*[,)]`,
   String.raw`\.(?:guarantee|after|afterFrame)\([^;]*?,\s*(?:\(\)\s*=>\s*)?(?:poll|tick|look|step|check)\s*(?:\(\s*\))?\s*\)`,
-  String.raw`\.(?:every|everyFrame)\(`,
+  String.raw`\.every\(\s*[^,()]+\s*,\s*[^,()]+\s*,`,
+  String.raw`\.everyFrame\(`,
 ].join('|'));
 /**
  * A DEADLINE of its own: a clock read against a bound — an UPPER-CASE `…_MS` constant, a `deadline` / `cap` / `maxMs` /
@@ -189,6 +192,13 @@ function waitForQuiet(): void {
   scope.every(50, 'a look at the quiet', () => !(quiet() || Date.now() - started > QUIET_MAX_MS));
 }
 `;
+/** …and an ARRAY's `.every` beside an age check — a pure verdict (`notificationState.notificationFeedReadForDecision`). */
+const THE_ARRAY_EVERY = `
+export function notificationFeedReadForDecision(now: number = Date.now()): boolean {
+  void decisionReadBeatClock.tick;
+  return notificationState.transient.every((n) => !n.expanded && now - (n.presentedAt ?? 0) >= DECISION_READ_BEAT_MS);
+}
+`;
 /** …and a kernel frame loop that only COUNTS time, ending on an owned bound — the board's glide: no deadline of its own. */
 const THE_GLIDE = `
 export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
@@ -219,6 +229,7 @@ describe('a ceiling wait is never a hand-written poll — the rows only fall (a 
     expect(wallPolls(THE_LOOPED_POLL), 'a kernel loop ended on a deadline of its own').to.eq(1);
     expect(wallPolls(ON_THE_KERNEL), 'a wait on the condition\'s edge').to.eq(0);
     expect(wallPolls(THE_GLIDE), 'a frame loop that counts time, ended by an owned bound').to.eq(0);
+    expect(wallPolls(THE_ARRAY_EVERY), 'an array\'s `.every` beside an age check is no loop').to.eq(0);
   });
 
   it('no file gains a polled ceiling wait; a new file starts at zero; every fall is locked in', () => {

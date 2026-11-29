@@ -1,12 +1,8 @@
 {
   "src/client/components/console/ConsoleRevealOverlay.vue": 1,
-  "src/client/components/console/boardCardBonus/ConsoleBoardCardBonusLayer.vue": 1,
   "src/client/components/console/colonyTrade/ConsoleColonyTradeLayer.vue": 3,
   "src/client/components/console/deckDraw/ConsoleDeckDrawLayer.vue": 1,
   "src/client/components/console/deckPick/ConsoleDeckPick.vue": 1,
-  "src/client/components/notifications/notificationState.ts": 3,
-  "src/client/console/boardBeatPark.ts": 1,
-  "src/client/console/consoleHandStageMotion.ts": 1,
   "src/client/console/handDock/handRevealDirector.ts": 1,
   "src/client/console/maPriceRail.ts": 1,
   "src/client/console/played/consolePlayedHero.ts": 1,
@@ -14,9 +10,7 @@
   "src/client/console/rewardPayoutQuiet.ts": 1,
   "src/client/console/screenHandoff.ts": 1,
   "src/client/console/shell/stagedController.ts": 1,
-  "src/client/console/statusIntake.ts": 1,
   "src/client/console/supervisor/supervisorController.ts": 1,
-  "src/client/console/terraformedScene/terraformedScene.ts": 1,
   "src/client/console/tilePlacement/consoleRemotePlacement.ts": 1,
   "src/client/console/workspaceConclusionOwe.ts": 1
 }

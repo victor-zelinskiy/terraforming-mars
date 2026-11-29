@@ -50,6 +50,7 @@ import {gateCursorDuringEntry} from '@/client/console/cursorArrival';
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {probeTick} from '@/client/console/probeTick';
+import {polled} from '@/client/console/kernel/flowScope';
 
 // ── timings (1080-logical ms; motionMs folds the speed preset) ───────────────
 
@@ -388,24 +389,26 @@ function pickSiblingsOf(browse: HTMLElement): Array<HTMLElement> {
   return Array.from(browse.querySelectorAll<HTMLElement>('.con-hand__slot, .con-hand__pgedge, .con-hand__verdictbar, .con-hand__empty'));
 }
 
-/** Resolves once every album card's art has settled (loaded, fallback or void) — or after `ART_WAIT_MS`. */
-function artSettled(browse: HTMLElement): Promise<void> {
-  const pending = () => Array.from(browse.querySelectorAll<HTMLElement>('.pcard__art'))
+/**
+ * Resolves once every album card's art has settled (loaded, fallback or void) — or after `ART_WAIT_MS`.
+ *
+ * A ROW OF THE WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a hand-written look re-armed on
+ * a guaranteed 16 ms with a deadline of its own. The settle is a class the art's own load writes on the DOM — a source
+ * no reactive edge announces — so the kernel re-reads it on the clock (`polled`), bounded by the bloom's own pacing; an
+ * owner that ends takes the wait back, and the bloom goes on.
+ */
+async function artSettled(browse: HTMLElement): Promise<void> {
+  const settled = () => !Array.from(browse.querySelectorAll<HTMLElement>('.pcard__art'))
     .some((el) => !el.matches('.pcard__art--loaded, .pcard__art--fallback, .pcard__art--void'));
-  return new Promise((resolve) => {
-    const t0 = performance.now();
-    const check = () => {
-      if (!pending() || performance.now() - t0 >= motionCeilingMs(ART_WAIT_MS)) {
-        resolve();
-        return;
-      }
-      // The next look — a link of the bloom's `await`, so a GUARANTEED one (asked of the session that stands NOW:
-      // a look that came due because its session ended re-arms in the one that lives, never in a spin).
-      consoleSessionScope().guarantee(16, 'the album\'s art settles before the bloom', check);
-    };
-    check();
-  });
+  if (settled()) {
+    return;
+  }
+  await consoleSessionScope().wait(polled('the album\'s art settles before the bloom', settled, ART_LOOK_MS),
+    {bound: {ms: motionCeilingMs(ART_WAIT_MS), quiet: 'the bloom waits at most this long for the art — its pacing, never a lost signal'}});
 }
+
+/** How often the art's settle is re-read (a frame). */
+const ART_LOOK_MS = 16;
 
 /**
  * The two layers a pick swaps — and the OUTCOME zone, which belongs to the stage's side of the swap: what the play

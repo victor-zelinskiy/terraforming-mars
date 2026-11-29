@@ -21,7 +21,8 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {ResourceTransferSpec, TransferEnd} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
-import {probeTick} from '@/client/console/probeTick';
+import {polled} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionGuarantee} from '@/client/console/session/sessionWaits';
 
 /** What the intake reads of a token: its resource, its amount and whether it is PRODUCTION (the spec's channel). */
@@ -57,7 +58,7 @@ export type SeatIntake = {
 
 /**
  * The longest the opening waits for the plaque to be PAINTED (its CSS entry — `.con-intake-enter-active`, 160 ms —
- * starts a frame after the mount) — then the tokens go anyway (on the chip). Waited on `probeTick` + the wall clock,
+ * starts a frame after the mount) — then the tokens go anyway (on the chip). Re-read by the kernel on its clock,
  * counted from the ENTRY'S START (never from the mount — see `painted`).
  */
 export const INTAKE_PAINT_WAIT_MS = 700;
@@ -116,7 +117,7 @@ function cancelFold(seat: Color): void {
 
 /**
  * OPEN (or extend) the seat's plaque for these tokens — EXPECTING. Resolves once the plaque's numbers are PAINTED
- * (`painted` — the verdict on `probeTick`, bounded on the wall clock), so the caller's run measures a painted receiver
+ * (`painted` — the verdict re-read by the kernel, bounded on its clock), so the caller's run measures a painted receiver
  * and the token flies after the receiver announced itself. Never on the animation clock alone: GSAP's ticker stands
  * still with the compositor (a background window, a quiet screen) and a wait on it held a rival's payout forever.
  * Reduced motion opens nothing (the tokens are not flown there either) and resolves at once.
@@ -140,28 +141,43 @@ export function openSeatIntake(seat: Color, specs: ReadonlyArray<IntakeToken>): 
 
 /**
  * The plaque's numbers are PAINTED (the one verdict of a visible end — its entry transition starts a frame after the
- * mount, so the motion clock alone cannot promise it) — measured on `probeTick`, bounded by `INTAKE_PAINT_WAIT_MS`
+ * mount, so the motion clock alone cannot promise it) — re-read by the kernel, bounded by `INTAKE_PAINT_WAIT_MS`
  * COUNTED FROM THE ENTRY'S START (FLAKE ZERO · class N): counted from the mount, the bound ran out on a software
  * renderer while the plaque's entry was still pending on the compositor, and the token landed on the seat's chip with
  * the plaque appearing beside it a frame later. Past the bound the tokens go anyway and land on the chip itself;
  * `INTAKE_PAINT_CEILING_MS` bounds an entry that never starts.
+ *
+ * ROWS OF THE WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick loop on deadlines
+ * of its own. Both facts are measures of the DOM and the compositor — no reactive edge announces them — so the kernel
+ * re-reads them on the clock (`polled`, a frame): first the entry's START (bounded by the ceiling), then the paint
+ * (bounded by the paint wait, inside what is left of the ceiling). Both bounds are the designed degradation, never a
+ * lost signal: the tokens go anyway and land on the chip itself.
  */
 async function painted(seat: Color, specs: ReadonlyArray<IntakeToken>): Promise<void> {
   await nextTick();
-  const now = () => flowClock().now();
-  const ceiling = now() + motionCeilingMs(INTAKE_PAINT_CEILING_MS);
-  let deadline: number | undefined;
+  const clock = flowClock();
+  const started = clock.now();
+  const ceilingMs = motionCeilingMs(INTAKE_PAINT_CEILING_MS);
   const ready = () => specs.every((spec) => spec.amount <= 0 || seatIntakeEnd(seat, spec.resource, isProduction(spec)) !== undefined);
-  while (!ready()) {
-    if (deadline === undefined && intakeEntryStarted(seat)) {
-      deadline = now() + motionCeilingMs(INTAKE_PAINT_WAIT_MS);
-    }
-    if ((deadline !== undefined && now() >= deadline) || now() >= ceiling) {
-      return;
-    }
-    await new Promise<void>((resolve) => probeTick(() => resolve()));
+  if (ready()) {
+    return;
   }
+  const owner = consoleSessionScope();
+  const entry = await owner.wait(polled('the seat\'s plaque painted — or its entry started', () => ready() || intakeEntryStarted(seat), INTAKE_LOOK_MS),
+    {bound: {ms: ceilingMs, quiet: 'an entry that never starts: the tokens land on the chip itself'}});
+  if (entry.status !== 'met' || ready()) {
+    return;
+  }
+  const left = Math.min(motionCeilingMs(INTAKE_PAINT_WAIT_MS), ceilingMs - (clock.now() - started));
+  if (left <= 0) {
+    return;
+  }
+  await owner.wait(polled('the seat\'s plaque numbers painted', ready, INTAKE_LOOK_MS),
+    {bound: {ms: left, quiet: 'counted from the entry\'s start: past it the tokens land on the chip itself'}});
 }
+
+/** How often the plaque's paint is re-read (a frame). */
+const INTAKE_LOOK_MS = 16;
 
 /**
  * Has the seat's plaque STARTED its entry? Mounted, and its entry transition running (the compositor resolved its
