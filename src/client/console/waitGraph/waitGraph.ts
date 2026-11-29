@@ -8,7 +8,7 @@
  *    NOW (the shell's adapters over the existing mechanisms; a module's declaration of its own run);
  *  - an IMPERATIVE declaration (`declareWait`) — a handle the owner ends itself.
  * A node that does not say since when it waits is stamped the first tick it is seen (and forgotten the tick it is gone)
- * — and its bound is charged only for the ticks it CARRIED one (`stampOffClock`: a bound has one book).
+ * — and every node's bound is charged only for the ticks it CARRIED one (`stampOffClock`: a bound has one book).
  *
  * `tickWaitGraph(world)` is called once per second by the shell (beside the liveness arbiter): it reads every source,
  * judges the snapshot (`judgeWaitGraph`), confirms findings across ticks and LOGS each confirmed one once —
@@ -94,16 +94,9 @@ export function declareWait(node: WaitNodeInput, now: number = Date.now()): {upd
   };
 }
 
-/**
- * The ids whose `since` is the REGISTRY's guess this tick (a source said none) — the nodes whose bound the registry
- * books by itself (`stampOffClock`): a source that says its own `since` keeps its own book.
- */
-const guessed = new Set<string>();
-
 /** Every node standing now (sources + declarations), `since` stamped. */
 export function collectWaitNodes(now: number): Array<WaitNode> {
   const out = new Map<string, WaitNode>();
-  guessed.clear();
   for (const source of sources) {
     let read: ReadonlyArray<WaitNodeInput>;
     try {
@@ -115,16 +108,10 @@ export function collectWaitNodes(now: number): Array<WaitNode> {
     }
     for (const n of read) {
       out.set(n.id, {...n, since: n.since ?? firstSeen.get(n.id) ?? now});
-      if (n.since === undefined) {
-        guessed.add(n.id);
-      } else {
-        guessed.delete(n.id);
-      }
     }
   }
   for (const n of declared.values()) {
     out.set(n.id, n);
-    guessed.delete(n.id);
   }
   for (const id of [...firstSeen.keys()]) {
     if (!out.has(id)) {
@@ -260,14 +247,17 @@ function actOn(finding: WaitFinding, nodes: ReadonlyArray<WaitNode>, now: number
 const unpainted = new Map<string, number>();
 /*
  * …AND THE TIME A WAIT STOOD WITH NO BOUND (`WaitNode.unboundMs`) — «A BOUND HAS ONE BOOK» (FREEZE ZERO, the box's game
- * 3062: `overdue/park:board-beat` «standing 34 s» while the park's own ledger had counted nine). A source that drops its
- * bound while the wait is the player's (the park behind a hand, a claim on the wire, a rally whose host is parked, a
- * walk whose card is in the player's hands) and puts it back afterwards hands the registry no `since`: the first
- * sighting's stamp outlived the unbounded spell, and the bound was charged for time it never stood — the moment it came
- * back, under the player's aim. Each of those sources was cured once by dropping its bound; only `surface:<kind>`
- * restarted its age too. This is that rule ONCE, for every node whose `since` is the registry's own guess: a span the
- * node began without a bound is booked here, and its bound's clock skips it (`stoodOnBoundClock`). A source that says
- * its own `since` keeps its own book. Keyed by the RUN, like the unpainted book.
+ * 3062: `overdue/park:board-beat` «standing 34 s» while the park's own ledger had counted nine; 3091 filed it twice from
+ * three short spells). A source that drops its bound while the wait is the player's (the park behind a hand, a claim on
+ * the wire, a rally whose host is parked, a walk whose card is in the player's hands, a beat with a reveal over it) and
+ * puts it back afterwards kept ONE age across the spell — the registry's first sighting, or a `since` of its own phase
+ * (`surface:<kind>` re-stamps on its PHASE, and a reveal taken inside one phase is no change of phase) — and the bound
+ * was charged for time it never stood, the moment it came back. Each source was cured once, by dropping its bound.
+ * This is the rule ONCE, for every node: a span the node BEGAN without a bound is booked here, and its bound's clock
+ * skips it (`stoodOnBoundClock`) — booked, never a restart (a restart forgets the bounded time before the spell, and
+ * the graph would be looser than the owner). A source whose `since` already follows its owner's clock (the ledger's
+ * owed age, which stands still while the story waits) moves that `since` through the spell: a new run each tick, and
+ * nothing is booked twice. Keyed by the RUN, like the unpainted book.
  */
 const unbound = new Map<string, number>();
 /** Did the run carry a bound at the tick before (the span since then is booked by the state it began in)? */
@@ -275,7 +265,6 @@ const boundedAtLastTick = new Map<string, boolean>();
 let lastTickAt: number | undefined;
 // (The book is the running game's: a session that ends takes it down — the next game's waits start with nothing.)
 sessionState('wait-graph-unpainted', () => {
-  guessed.clear();
   unpainted.clear();
   unbound.clear();
   boundedAtLastTick.clear();
@@ -300,7 +289,7 @@ function stampOffClock(nodes: ReadonlyArray<WaitNode>, world: WaitWorld): Array<
       // (Only the part of the span the wait itself stood through.)
       const stood = Math.min(span, Math.max(0, world.now - n.since));
       const run = runOf(n);
-      if (guessed.has(n.id) && boundedAtLastTick.get(run) === false) {
+      if (boundedAtLastTick.get(run) === false) {
         // The span began with no bound: it is not the bound's, on any clock (and not booked twice as unpainted).
         unbound.set(run, (unbound.get(run) ?? 0) + stood);
       } else if (offClock) {
@@ -310,9 +299,7 @@ function stampOffClock(nodes: ReadonlyArray<WaitNode>, world: WaitWorld): Array<
     }
   }
   for (const n of nodes) {
-    if (guessed.has(n.id)) {
-      boundedAtLastTick.set(runOf(n), n.boundMs !== undefined);
-    }
+    boundedAtLastTick.set(runOf(n), n.boundMs !== undefined);
   }
   return nodes.map((n) => {
     const ms = unpainted.get(runOf(n));
@@ -363,7 +350,6 @@ export function resetWaitGraph(): void {
   sources.splice(0);
   declared.clear();
   firstSeen.clear();
-  guessed.clear();
   unpainted.clear();
   unbound.clear();
   boundedAtLastTick.clear();

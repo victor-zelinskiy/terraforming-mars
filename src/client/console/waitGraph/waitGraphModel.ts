@@ -86,9 +86,8 @@ export type WaitNode = {
    */
   unpaintedMs?: number;
   /**
-   * How much of its standing the node carried NO BOUND (ms) — stamped by the registry for a node whose `since` is the
-   * registry's own guess (a source that said none): a bound stands only while it is declared («A BOUND HAS ONE BOOK» —
-   * the box's game 3062). A source that says its own `since` keeps its own book; the registry never corrects it.
+   * How much of its standing the node carried NO BOUND (ms) — stamped by the registry, tick by tick: a bound stands
+   * only while it is declared («A BOUND HAS ONE BOOK» — the box's games 3062 · 3091).
    */
   unboundMs?: number;
 };

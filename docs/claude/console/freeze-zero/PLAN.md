@@ -705,6 +705,17 @@ restarted its age as well.
   `tests/client/console/boardBeatPark.spec.ts` «the wait graph judges the park on the ledger's clock — game 3062's
   road» (the real park, ledger and graph on the suite's clock — red on the old graph: «named the park overdue at the
   ledger's 8 s of 30»; green, and at the thirtieth second on the board it is the LEDGER that speaks, once).
+- **What the skeptic of the same root found in the first form (`0f648a43f0`), cured one commit later.** (a) Game 3091
+  of the same pin filed the class TWICE from three short spells (15 s, 7 s, 6 s — no starved page, no long hand): the
+  road is common, not rare. (b) `surface:<kind>` declares its own `since` (it re-stamps on its PHASE) and drops its
+  12 s bound while a reveal stands over the beat — no change of phase — so the first form's «only for a guessed
+  `since`» did not reach it: the registry's rule is for EVERY node now (a `since` that follows its owner's clock — the
+  ledger's owed age, still while the story waits — moves through the spell, a new run each tick, and is booked
+  nothing; the spec pins it). (c) The ledger grants a story being TOLD ten seconds past its due; the graph read the
+  bare due: `presentationLedgerSnapshot()` hands out `boundMs` — the bound the ledger really keeps now — and `sinceMs`
+  — the owed age as a moment taken on ONE read of the clock (two reads straddling a millisecond moved `since`, and the
+  run's unpainted book with it); the story and park nodes read both. A booked spell, never a restart: a restart would
+  forget the bounded time before it and make the graph looser than its owner.
 
 **STAGE 9, THE FIRST TWO CLASSES — ROOTS BY RED REPLAY, EACH ATTACKED BY A SKEPTIC (2026-11-28).** The two families
 handed to the program — the question nobody serves (#119 #170 #171 #172 #175 #177 #207) and the screen that takes the

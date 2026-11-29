@@ -40,12 +40,13 @@ export function holdWaitNodes(): Array<WaitNodeInput> {
 
 /** The ledger stories owed now — one node each. */
 export function storyWaitNodes(): Array<WaitNodeInput> {
-  const now = Date.now();
   return presentationLedgerSnapshot().stories.map((st) => ({
     id: `story:${st.id}`, family: 'story' as const, owner: 'presentationLedger',
     // (A story that waits on somebody else's time — the board's under a screen of the player's — stands on the PLAYER.)
-    since: now - st.ageMs, targets: [st.waitsOn !== undefined ? {kind: 'player', what: st.waitsOn} : {kind: 'motion', what: st.why || st.id}] as Array<WaitTarget>,
-    boundMs: st.dueMs, recovery: 'story-degrade',
+    // (Its age and bound are the ledger's own, read in one look — the telling's grace included: a story finishing
+    //  lawfully past its due is not overdue here either.)
+    since: st.sinceMs, targets: [st.waitsOn !== undefined ? {kind: 'player', what: st.waitsOn} : {kind: 'motion', what: st.why || st.id}] as Array<WaitTarget>,
+    boundMs: st.boundMs, recovery: 'story-degrade',
   }));
 }
 
@@ -70,15 +71,17 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
   // clock — the OWED age, which does not run while the story waits on the player — so the node says that age as its
   // `since` and that due as its bound. It used to restate the bound here as a copy of the park's constant and leave
   // `since` to the registry's first sighting: the half-minute the player spent in the hand was charged to the bound
-  // the moment the board came back under an aim. Before the ledger holds the story (a seed's first tick) the
+  // the moment the board came back under an aim. It reads the age the ledger READ (one look at the clock) and the bound
+  // the ledger KEEPS — the telling's grace included (a drain at its own gate is given ten more seconds there, and the
+  // graph filed it overdue over a story being lawfully finished); and since the ledger restarts the park's clock at
+  // the values' release, the node follows it there too. Before the ledger holds the story (a seed's first tick) the
   // registry's own rule bounds it: the park's constant, from the park, never a copy.
   const story = presentationLedgerSnapshot().stories.find((s) => s.id === 'board-beat-park');
-  const now = Date.now();
   if (story?.waitsOn !== undefined) {
-    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: now - story.ageMs, targets: [{kind: 'player', what: story.waitsOn}], recovery: 'park-release'}];
+    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: story.sinceMs, targets: [{kind: 'player', what: story.waitsOn}], recovery: 'park-release'}];
   }
   if (story !== undefined) {
-    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: now - story.ageMs, targets, boundMs: story.dueMs, recovery: 'park-release'}];
+    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: story.sinceMs, targets, boundMs: story.boundMs, recovery: 'park-release'}];
   }
   return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: BOARD_BEAT_PARK_SAFETY_MS, recovery: 'park-release'}];
 }

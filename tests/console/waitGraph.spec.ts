@@ -208,23 +208,87 @@ describe('waitGraph registry', () => {
     expect(warns.filter((w) => w.includes('[wait-graph] overdue park:x')), 'past thirty seconds ON ITS BOUND it is overdue, once').to.have.length(1);
   });
 
-  it('…and a source that says its own since is the owner\'s book: the registry never corrects it', () => {
+  it('…and so for a node with a since of its OWN — `surface:<kind>` stamps its phase, and a reveal taken inside one phase drops the bound without a new phase', () => {
     let bounded = true;
     registerWaitSource('t', () => [{
-      id: 'claim:y', family: 'claim', owner: 't', since: 1_000,
-      targets: bounded ? [{kind: 'motion', what: 'm'}] : [{kind: 'player', what: 'p'}],
+      id: 'surface:hand', family: 'surface', owner: 't', since: 1_000,
+      targets: bounded ? [{kind: 'motion', what: 'the beat'}] : [{kind: 'player', what: 'the reveal takes its own press'}],
+      ...(bounded ? {boundMs: 12_000} : {}),
+    }]);
+    let now = 1_000;
+    const tick = () => {
+      tickWaitGraph(world(now));
+      now += 1_000;
+    };
+    for (let i = 0; i < 3; i++) {
+      tick();
+    }
+    bounded = false;
+    for (let i = 0; i < 20; i++) {
+      tick(); // the player takes the reveal over the beat
+    }
+    bounded = true;
+    for (let i = 0; i < 8 + WAIT_GRAPH_CONFIRM_TICKS; i++) {
+      tick(); // at the last of these: 33 s on the wall, 20 of them with no bound — 13 on its bound, its first tick past 12
+    }
+    expect(warns.filter((w) => w.includes('overdue surface:hand')), 'one tick past its twelve seconds: not confirmed yet').to.deep.eq([]);
+    for (let i = 0; i < 2; i++) {
+      tick();
+    }
+    expect(warns.filter((w) => w.includes('[wait-graph] overdue surface:hand')), 'past twelve seconds ON ITS BOUND it is overdue, once').to.have.length(1);
+  });
+
+  it('the box\'s game 3091: three short spells off the bound add up to nothing — thirty seconds ON the bound, in three pieces, and only then', () => {
+    let bounded = true;
+    registerWaitSource('t', () => [{
+      id: 'park:x', family: 'park', owner: 't',
+      targets: bounded ? [{kind: 'motion', what: 'the board becomes watchable'}] : [{kind: 'player', what: 'the hand'}],
       ...(bounded ? {boundMs: 30_000} : {}),
     }]);
     let now = 1_000;
-    bounded = false;
-    for (; now <= 20_000; now += 1_000) {
-      tickWaitGraph(world(now));
-    }
-    bounded = true;
-    for (; now <= 34_000 + WAIT_GRAPH_CONFIRM_TICKS * 1_000; now += 1_000) {
-      tickWaitGraph(world(now));
-    }
-    expect(warns.filter((w) => w.includes('[wait-graph] overdue claim:y')), 'its own since, its own clock').to.have.length(1);
+    const run = (seconds: number, b: boolean) => {
+      bounded = b;
+      for (let i = 0; i < seconds; i++) {
+        tickWaitGraph(world(now));
+        now += 1_000;
+      }
+    };
+    run(10, true);
+    run(15, false);
+    run(8, true);
+    run(7, false);
+    run(6, false);
+    run(10, true); // 10 + 8 + 10 = 28 s on the bound; 56 on the wall
+    expect(warns.filter((w) => w.includes('overdue park:x'))).to.deep.eq([]);
+    run(3 + WAIT_GRAPH_CONFIRM_TICKS, true);
+    expect(warns.filter((w) => w.includes('[wait-graph] overdue park:x')), 'past thirty seconds ON the bound').to.have.length(1);
+  });
+
+  it('a since that FOLLOWS its owner\'s clock (an owed age that stands still while the story waits) is never booked twice', () => {
+    // The ledger's story: its owed age does not run while it waits on the player, so its `since` (now − owed age) moves
+    // forward through the spell — a new run each tick — and the registry books nothing for it.
+    let bounded = true;
+    let owed = 0;
+    let now = 1_000;
+    registerWaitSource('t', () => [{
+      id: 'story:x', family: 'story', owner: 't', since: now - owed,
+      targets: bounded ? [{kind: 'motion', what: 'm'}] : [{kind: 'player', what: 'p'}],
+      ...(bounded ? {boundMs: 30_000} : {}),
+    }]);
+    const run = (seconds: number, b: boolean) => {
+      bounded = b;
+      for (let i = 0; i < seconds; i++) {
+        tickWaitGraph(world(now));
+        now += 1_000;
+        if (b) {
+          owed += 1_000;
+        }
+      }
+    };
+    run(5, true);
+    run(20, false);
+    run(25 + WAIT_GRAPH_CONFIRM_TICKS + 1, true);
+    expect(warns.filter((w) => w.includes('[wait-graph] overdue story:x')), 'thirty owed seconds: overdue, once — not later, not twice').to.have.length(1);
   });
 
   it('a source that throws is named and skipped — the graph never dies with it', () => {

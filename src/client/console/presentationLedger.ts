@@ -123,6 +123,19 @@ function owedAgeOf(story: StoryEntry, t: number): number {
   return t - story.since - story.waitedMs - (story.waitingSince === undefined ? 0 : t - story.waitingSince);
 }
 
+/** Is the story BEING TOLD now (its `telling` look — guarded; a story with no `telling` is never in its grace)? */
+function storyTellingNow(story: StoryEntry): boolean {
+  if (story.telling === undefined) {
+    return false;
+  }
+  try {
+    return story.telling();
+  } catch (err) {
+    console.error(`[presentation-ledger] telling() of «${story.id}» failed`, err);
+    return false;
+  }
+}
+
 /** One look at whose time the story stands on (`waitsOn`) — the spell opened, kept or closed. Returns the holder. */
 function noteWaiting(story: StoryEntry, t: number): string | undefined {
   let on: string | undefined;
@@ -340,14 +353,8 @@ export function settlePresentationDue(): void {
     oldest = Math.max(oldest, age);
     if (age >= story.dueMs) {
       // …UNLESS IT IS BEING TOLD (`telling`): the release has begun — it finishes, within its bounded grace.
-      if (story.telling !== undefined && age < story.dueMs + STORY_TELLING_GRACE_MS) {
-        let telling = false;
-        try {
-          telling = story.telling();
-        } catch (err) {
-          console.error(`[presentation-ledger] telling() of «${story.id}» failed`, err);
-        }
-        if (telling) {
+      if (age < story.dueMs + STORY_TELLING_GRACE_MS) {
+        if (storyTellingNow(story)) {
           // (The heartbeat keeps LOOKING through the grace: a story that stands at its own gate is re-asked there.)
           redriveIfReady(story, t);
           continue;
@@ -462,16 +469,24 @@ registerLivenessRelease({rank: 0, name: 'presentation-ledger', release: () => de
  * «the stage was not ready, and here is the term that held it»).
  */
 export function presentationLedgerSnapshot(): {
-  stories: Array<{id: string, ageMs: number, dueMs: number, why: string, waitsOn?: string}>,
+  stories: Array<{id: string, ageMs: number, dueMs: number, sinceMs: number, boundMs: number, why: string, waitsOn?: string}>,
   witnesses: Array<{id: string, lyingMs: number}>,
   } {
   const t = now();
   return {
     // (`ageMs` is the OWED age — what the due is judged by; a story waiting on somebody else says on whom.)
-    stories: [...stories.values()].map((s) => ({
-      id: s.id, ageMs: owedAgeOf(s, t), dueMs: s.dueMs, why: storyDiagnose(s).replace(/^ — /, ''),
-      ...(s.waitingSince !== undefined ? {waitsOn: s.waitingOn} : {}),
-    })),
+    // A BOUND HAS ONE BOOK (FREEZE ZERO — the box's games 3062 · 3091): a reader that judges a story's bound (the wait
+    // graph) reads it HERE, never restated beside it — `sinceMs`, the owed age as a moment, taken on this ONE read of the
+    // clock (two reads straddling a millisecond moved it, and a reader keyed by it lost its own books), and `boundMs`,
+    // the bound this ledger really keeps NOW: its due, and the telling's grace while a story past its due is being told.
+    stories: [...stories.values()].map((s) => {
+      const ageMs = owedAgeOf(s, t);
+      return {
+        id: s.id, ageMs, dueMs: s.dueMs, sinceMs: t - ageMs, boundMs: s.dueMs + (ageMs >= s.dueMs && storyTellingNow(s) ? STORY_TELLING_GRACE_MS : 0),
+        why: storyDiagnose(s).replace(/^ — /, ''),
+        ...(s.waitingSince !== undefined ? {waitsOn: s.waitingOn} : {}),
+      };
+    }),
     witnesses: [...witnesses.values()].map((w) => ({
       id: w.id,
       lyingMs: w.lyingSince === undefined ? 0 : t - w.lyingSince,

@@ -291,6 +291,35 @@ describe('presentationLedger', function() {
   });
 
   /*
+   * A BOUND HAS ONE BOOK (FREEZE ZERO — the box's games 3062 · 3091): a reader that judges a story's bound (the wait
+   * graph) reads it from the SNAPSHOT — the age as a moment taken on one look at the clock, and the bound the ledger
+   * KEEPS now: its due, and the telling's grace while a story past its due is being told. The graph filed a story
+   * being lawfully finished as overdue: it read the bare due.
+   */
+  it('the snapshot says the story\'s since on ONE read of the clock and the bound it keeps — the telling\'s grace included', () => {
+    const realNow = Date.now;
+    let t = realNow();
+    Date.now = () => t;
+    try {
+      let telling = false;
+      owePresentation({id: 'graced', ready: () => false, redrive: () => {}, dueMs: 30_000, telling: () => telling});
+      const born = t;
+      t += 10_000;
+      const at10 = presentationLedgerSnapshot().stories.find((s) => s.id === 'graced');
+      expect(at10?.sinceMs, 'the owed age as a moment').to.eq(born);
+      expect(at10?.boundMs, 'before its due: the due').to.eq(30_000);
+      t += 21_000; // past its due
+      telling = true;
+      expect(presentationLedgerSnapshot().stories.find((s) => s.id === 'graced')?.boundMs, 'past its due, being told: the grace with it').to.eq(30_000 + STORY_TELLING_GRACE_MS);
+      telling = false;
+      expect(presentationLedgerSnapshot().stories.find((s) => s.id === 'graced')?.boundMs, 'past its due, not told: the due').to.eq(30_000);
+    } finally {
+      Date.now = realNow;
+      resetPresentationLedger();
+    }
+  });
+
+  /*
    * THE HEARTBEAT KEEPS LOOKING THROUGH THE GRACE: a story that is «being told» because it stands at its own gate (the
    * park's drain behind a landing still settling) is re-asked there — the look is what opens it when the gate falls.
    */
