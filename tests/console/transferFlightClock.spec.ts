@@ -72,8 +72,9 @@ describe('a resource chip is born at its source — the flight starts on the ani
     expect(guard, 'on the animation clock').to.include('gsap.ticker.add(waiter);');
     expect(guard, 'every way out releases the next touchdown').to.include('releaseLandingSlot(wave.gate, wave.index);');
     // The safety resolves WITHOUT waiting for the turn — the bound stays the token's own.
-    const safety = guard.indexOf('const disarmSafety = owner.guarantee(');
+    const safety = guard.indexOf('const safety = (): void => {');
     expect(safety, 'the safety is a guaranteed release of the session').to.be.greaterThan(-1);
+    expect(guard, '…armed on the kernel at the token\'s own budget').to.include('let disarmSafety = owner.guarantee(touchdownBudgetMs,');
     expect(guard.slice(safety), 'the safety never waits for a predecessor').to.not.include('done()');
     const ready = raw.slice(raw.indexOf('function landingSlotReady('), raw.indexOf('function waveSlotReady('));
     expect(ready, 'only after every predecessor touched down (or never will)').to.include('gate.landNext >= slot.index');
@@ -136,13 +137,21 @@ describe('a resource chip is born at its source — the flight starts on the ani
     // wall-clock safety; resolving there faded the chip mid-arc and played its contact beat at a destination it never
     // reached (CI 2026-11-04: `console-utopia-invest` C, `console-rail-landing`).
     const guard = raw.slice(raw.indexOf('function guarded('), raw.indexOf('function topRailBottom('));
-    expect(guard, 'the safety asks the beat to catch up before it resolves').to.include('if (catchUp?.() === true) {');
+    expect(guard, 'the safety asks the beat to catch up before it resolves').to.include('const caughtUp = catchUp?.() === true;');
+    expect(guard, '…and a caught-up beat takes the catch-up road').to.include('if (caughtUp) {');
+    // THE BUDGET COUNTS THE TIME THE PAGE GAVE THE MOTION (the zero bar — CI's browser game 156021): with nothing to catch
+    // up over a STARVED page the safety re-arms for the motion not yet given — never a ceiling over a page nobody looks at.
+    expect(guard, 'a starved page with nothing to catch up re-arms the safety').to.include(
+      'if (!caughtUp && painted.starved() !== undefined && given < touchdownBudgetMs) {');
+    expect(guard, '…for the motion it has not been given, on the kernel').to.include(
+      'disarmSafety = owner.guarantee(Math.max(TOUCHDOWN_REARM_MIN_MS, touchdownBudgetMs - given),');
     // (A GUARANTEED release of the flow kernel: at the grace, or when the game screen leaves — the promise is never left pending.)
     expect(guard, 'a caught-up beat gets its own touchdown\'s grace, then resolves anyway — never a hang')
       .to.match(/disarmGrace = consoleSessionScope\(\)\.guarantee\(CATCH_UP_TOUCHDOWN_GRACE_MS, '[^\n]*', finish\);/);
     expect(guard, '…and a catch-up that already resolved the beat arms no grace (a wait nobody stands behind reads as a flight)')
       .to.match(/if \(!settled\) \{\s+disarmGrace = consoleSessionScope\(\)\.guarantee\(/);
-    expect(guard, 'the safety itself is a guaranteed release at the beat\'s budget').to.include('owner.guarantee(budgetMs + 1200,');
+    expect(guard, 'the safety itself is a guaranteed release at the beat\'s budget').to.include('const touchdownBudgetMs = budgetMs + 1200;');
+    expect(guard, '…armed at that budget').to.include('owner.guarantee(touchdownBudgetMs,');
     expect(guard, '…and silent when it comes due because the game screen left (not a ceiling)').to.include('if (owner.ended !== undefined) {');
     for (const name of ['runTransferFlight', 'runDetachedTransferFlight']) {
       const flight = body(name);
