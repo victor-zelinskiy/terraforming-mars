@@ -742,6 +742,57 @@ trade registry (`tradeFlatBonuses`), paid by a bare `stock.add` outside any effe
     `startReactorPlace.spec`, `cardReactionStage.spec` (the rise's frames), `ConsolePlayedReceivingStage.spec` (the stage
     as a place).
 
+## FREEZE ZERO · stage 8 — THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (CI's game 599, #199 — `reaction-identity/foreign-face`)
+
+48. **A FACE COMING DOWN IN ITS PLACE IS STILL THE CHAIN'S — UNTIL ITS SETTLE ENDS; AND A PLACE THAT LIFTED SETTLES WHAT IT
+    LIFTED.** Game 599 with the witness armed: `foreign-face:Poseidon×2 … a face lifted in its place that no rise of the
+    chain declared` — Poseidon answering its own first-action colony in the start, the autopilot's B «Свернуть» presses
+    0.6 – 1.2 s apart (a hurry, then the cut). Two roads, both older than B2:
+    - **LAW C — the settle window.** A face lifted in its place comes down by a TWEEN (`settleInPlace`) and wore its lift
+      mark until that tween's end, while the cut dropped every declaration in its own synchronous half: for the settle's
+      length the chain's own face read as a lift nobody declared. The same window stood under a cut inside the step's
+      OWN settle (the recede's). Now every settle of a place HANDS ITS DECLARATION OVER (`noteReactorSettling(key,
+      place.settleTarget(card))` — in the recede, in the cut, in the faceless branch): the declaration leaves the chain's
+      standing reactors (a cut's `clearDeclaredReactors` drops only those) and is declared SETTLING, handed THE ONE FACE
+      ITS OWN SETTLE MARKED — `settleInPlace`'s promise names it (`PlaceSettle.settleMark`); a place answers that promise
+      itself (a settle wrapped in an `async` body hands over no face) — and stamps its key on it
+      (`data-reaction-settle-key`, an attribute, off with the settle). A settle WEARS ITS OWN MARK —
+      `data-reaction-lifted="settling"` from its first frame, off on every way out (a settle restarted on a face mid-settle
+      wears it too) — and the declaration is bound by EVENTS, never by a guessed duration: the settle tween's own end
+      (`onComplete` / `onInterrupt` → `noteLiftSettled`, in that very call — a later settle of the same face is never
+      covered by an old declaration), the face leaving the document, no longer wearing its settle or its key, or its tween
+      no longer RUNNING — removed, cleared or paused without its callbacks (read at every look; never `gsap.isTweening`,
+      which reads a tween as active only from its first rendered frame — the cut's own settle would read as dead in the
+      very task the witness samples) — and the game screen's end (`sessionState('reaction-identity')`). Never the place's
+      promise: a place whose settle hangs (the receiving stage's timeline has no `onInterrupt`) or that settled another
+      face leaves nothing declared. The excuse is PER FACE, never per card: the sentinel and the witness
+      (`reactionWitness.ts`, the same rule — held to the sentinel state by state in `reactionWitnessParity.spec`) excuse a
+      face only by a settling declaration whose key it wears, while it wears the settle; the product publishes a settling
+      declaration only while its tween runs, so the witness judges the same fact. Any other lift — another face of the
+      card settling with no hand-over, the mark with no key — is read against the standing reactors alone, and
+      `settleStrandedLifts` never calls a face wearing a settle «stranded». A KILLED settle leaves no lift: killed by
+      nobody who continues it, the face comes to rest at once (a lift or a settle that takes over hands the pose on).
+    - **LAW B — the faceless place.** «Shows no face» is read after the emergence: the start lifted the corporation's
+      face, the opening was minimised inside the 220 ms lift, `emergedFaceEl` answered nothing — the director let the
+      declaration go and rose at the stage, and nobody asked the place to settle what it lifted (the lift stood for
+      good; over a mounted layer, one card in two places). The faceless branch now settles the place first — the run's
+      own step, awaited (a place that lifted nothing answers at once) — and only then rises at the stage. Every place
+      settles the element IT lifted, whatever it shows by then: the first action's seat (`seatReactorEmergence`) used to
+      look its element up again and move it only while its card was still the seated one — in the faceless case its
+      14 px lift stood for good, wearing no mark.
+    Guards: `tests/console/cardReactionRunLaw.spec.ts` ⑩ (every `….settleTarget(…)` of the folder is a call handed to
+    `noteReactorSettling` with a reactor's key — never an alias, a destructuring, `.call` or an element access;
+    `settleInPlace` only in the places and `settleStrandedLifts`; the faceless branch is `yield* run.step(
+    noteReactorSettling(key, place.settleTarget(card)))` on its own place before its stage rise — with the 599 lines and
+    every bypass written back as fixtures), `tests/client/console/cardReactionLiftSettle.spec.ts` (by state on the real
+    start place: the cut in the settle beat, a cut inside the recede's settle, a killed settle, the faceless place
+    minimised in its lift — also WITH THE LAYER MOUNTED: the reactor is seated at the stage only once the place's face is
+    down — a cut while it settles), `reactionIdentity.spec` (the settling declaration's law, its bounds, the per-face
+    negative controls, a dropped settle, a killed settle at rest), `reactionWitnessParity.spec` (the witness's page half
+    and the sentinel on one table of states), `startReactorPlace.spec` (the start's settle is the settle itself; the seat
+    settles what it lifted), `cardReactionCutAtEveryTick.spec` (no identity verdict right after a cut at every
+    microtask — 151 reds before).
+
 ## Files
 
 Server: `common/models/CardReactionModel.ts`, `server/events/EventRecorder.ts` (`recordReaction`, the `cause`

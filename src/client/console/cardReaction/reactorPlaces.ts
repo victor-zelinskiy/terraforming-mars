@@ -29,7 +29,7 @@ import {CardName} from '@/common/cards/CardName';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
-import {otherCardsInside} from '@/client/console/cardReaction/reactionIdentity';
+import {noteLiftSettled, otherCardsInside, PlaceSettle, SETTLING_LIFT} from '@/client/console/cardReaction/reactionIdentity';
 
 /** A reactor's WAY ONTO THE SCREEN: out of its own place in a host's stage, or at the stage of the reaction layer. */
 export type ReactorEmergence = {
@@ -43,6 +43,12 @@ export type ReactorEmergence = {
    * the face (A CUT RUN NEVER ACTS AGAIN; guard `cardReactionRunLaw.spec` ⑨ — every place, every await).
    */
   emergeTarget: (card: CardName, signal: AbortSignal) => Promise<void>;
+  /**
+   * Bring the card back into its place. A place that lifted by the framework's own lift answers the settle ITSELF —
+   * `settleInPlace`'s promise, which names the one face it marked (LAW C: the declaration's hand-over adopts that face
+   * and no other). A settle wrapped on its way out (an `async` body, a `.then`) hands over no face: the face it brings
+   * down reads as a lift nobody declared. A host whose own motion wears no lift mark answers its own promise.
+   */
   settleTarget: (card: CardName) => Promise<void>;
   /** The emerged face's element (the tokens are born on its effect row) — `undefined` degrades the group's births. */
   emergedFaceEl: (card: CardName) => HTMLElement | undefined;
@@ -95,10 +101,44 @@ export function liftTargetOf(el: HTMLElement): HTMLElement {
   return el.querySelector<HTMLElement>('[data-reaction-lift]') ?? el;
 }
 
+/** A tween of a face killed by the lift or the settle that takes its place at once (GSAP's own `data` field). */
+const HANDED_ON = 'reaction:handed-on';
+
+/** Kill every tween of `target` for a lift or a settle that takes over AT ONCE: the killed ones hand their pose on. */
+function takeOver(target: HTMLElement): void {
+  for (const tween of gsap.getTweensOf(target)) {
+    tween.data = HANDED_ON;
+  }
+  gsap.killTweensOf(target);
+}
+
+/**
+ * The settle's tween still RUNS: it stands on the global timeline (never removed from it, never cleared off it — a kill
+ * ends it through its own `onInterrupt`), nothing on its way up is paused or stopped, and it has not reached its end.
+ * Not `gsap.isTweening`: that reads a tween as active only from its first rendered frame — the settle a cut starts has
+ * not rendered in the very task the e2e witness samples (nor ever under a held clock), and the chain's own face would
+ * read as a lift nobody declared again.
+ */
+function tweenRuns(tween: gsap.core.Animation): boolean {
+  if (tween.progress() >= 1) {
+    return false;
+  }
+  let at: gsap.core.Animation = tween;
+  while (at.parent !== null && at.parent !== undefined) {
+    if (at.paused() || at.timeScale() === 0) {
+      return false;
+    }
+    at = at.parent;
+  }
+  return at === gsap.globalTimeline;
+}
+
 export function liftInPlace(el: HTMLElement): Promise<void> {
   const target = liftTargetOf(el);
   const h = target.getBoundingClientRect().height;
-  gsap.killTweensOf(target);
+  takeOver(target);
+  // A lift is no settle's: whatever settle this face was in is over (its declaration with it — LAW C).
+  noteLiftSettled(target);
   target.setAttribute('data-reaction-lifted', '1');
   return new Promise<void>((resolve) => {
     gsap.to(target, {
@@ -108,22 +148,56 @@ export function liftInPlace(el: HTMLElement): Promise<void> {
   });
 }
 
-export function settleInPlace(el: HTMLElement): Promise<void> {
+/**
+ * THE SETTLE WEARS ITS OWN MARK (LAW C — CI's game 599): from the settle's first frame to its end the lift mark reads
+ * `settling` — the face is coming down, its lift still on — and it leaves with the settle on every way out (its end, a
+ * kill). The identity sentinel and the e2e witness read a face wearing a settle against the settle's declaration
+ * (`noteReactorSettling`), never as a lift nobody declared; a lift that is no settle keeps the mark `1`. The settle's
+ * end is the end of every declaration it carried (`noteLiftSettled`, in the callback that takes the mark off).
+ *
+ * The promise NAMES THE FACE IT MARKED and whether its tween still runs (`PlaceSettle.settleMark`): the hand-over adopts
+ * that face and no other — never another face of the card that happens to wear a settle — and the declaration stands
+ * only while this very tween runs.
+ *
+ * A SETTLE RESTARTED on a face mid-settle (a second reactor of the card in one face, both settled by one cut) still
+ * wears the mark: the face was lifted when this settle was asked, so the mark is read BEFORE the take-over kills the
+ * settle in flight (whose interrupt takes its own mark off).
+ *
+ * A KILLED SETTLE LEAVES NO LIFT: a settle killed by nobody who continues it (an unmount, another motion's kill)
+ * brings the face to rest at once — where it was taking it. Never a face left lifted with no mark, which no reader
+ * sees. A lift or a settle that takes over hands the pose on (`takeOver`), and a tween that overwrote this one moves
+ * the face from where it stood.
+ */
+export function settleInPlace(el: HTMLElement): PlaceSettle {
   const target = liftTargetOf(el);
-  gsap.killTweensOf(target);
-  return new Promise<void>((resolve) => {
-    gsap.to(target, {
+  const lifted = target.hasAttribute('data-reaction-lifted');
+  takeOver(target);
+  if (lifted) {
+    target.setAttribute('data-reaction-lifted', SETTLING_LIFT);
+  }
+  const own: {tween?: gsap.core.Tween} = {};
+  const settle = new Promise<void>((resolve) => {
+    const end = (): void => {
+      target.removeAttribute('data-reaction-lifted');
+      noteLiftSettled(target);
+      resolve();
+    };
+    own.tween = gsap.to(target, {
       scale: 1, y: 0, duration: motionMs(PLACE_SETTLE_MS) / 1000, ease: 'power2.inOut', overwrite: 'auto', clearProps: 'transform',
-      onComplete: () => {
-        target.removeAttribute('data-reaction-lifted');
-        resolve();
-      },
+      onComplete: end,
       onInterrupt: () => {
-        target.removeAttribute('data-reaction-lifted');
-        resolve();
+        end();
+        if (own.tween?.data !== HANDED_ON && gsap.getTweensOf(target).length === 0) {
+          gsap.set(target, {clearProps: 'transform', immediateRender: true});
+        }
       },
     });
   });
+  const running = own.tween;
+  if (running === undefined || target.getAttribute('data-reaction-lifted') !== SETTLING_LIFT) {
+    return settle;
+  }
+  return Object.assign(settle, {settleMark: {face: target, live: () => tweenRuns(running)}});
 }
 
 /** Every product hook a card face stands on (any card) — what «another card lies on top» is read against. */
