@@ -1056,6 +1056,22 @@ dealt Inventrix, and A on «the trip» was «Выполнить первое д�
 corporations with a mandatory first action out of the deal (`FIRST_ACTION_CORPORATIONS`), as their comment always
 said. *Open:* the gain TOLD where the player is (the card-reaction stage) — slice 3, a design of its own.
 
+**STAGE M — THE PILOTS' HANDS, ROUND 2, AND WHAT THEY FOUND (2026-11-29; `tm-fz-p-audit/reports/R3-hands2-*`).** The
+rule has an INVERSE as binding as itself: a hand never walks around a screen no player could read — the skeptic moved
+two of the round's rows from the pilot to the PRODUCT, and one first form of a product fix was thrown away (it worked
+backwards on the field's real grid). *The product (CI game 153009, reproduced in the bottle):* a second B in the gap
+before a finished workspace closed itself collapsed a flow that was OVER — «Вернуться к решению» for a decision that no
+longer existed, the pass grey, Martian Census refusing A, the one-owner function saying «free». *The law:* a finished
+flow over the free turn is not collapsible (`outcomeController.finishedOverFreeTurn`, the conclusion's own test) — no B,
+no «Свернуть» on the bar. *A pick's first focus is a fact* (`__conReady().colonyFirstFocus`): both pilots file
+`autopilot/first-focus-refused/colony` — a product defect — when it stands on a refused tile; 5114's road replayed whole
+opens on a legal tile (the field's refused focus was the pilot's own ◀). *The hands:* commit only through the server's
+`buttonLabel` or a known commit word, press only lit verbs, resume only at the board home, walk off a refused tile only
+for a cursor the pilot moved. *The verdict:* the branch's whole E2E green; its Autopilot (46285440233, 24 + 24 games) —
+the browser **0 records, 0 doors: THE ZERO BAR PASSES for the first time**; the bottle 0 defects, 0 doors (its bar held
+by the layout-blind info classes — stage M ③). The box: games 5016 · 5114 · 153009 · 153040 to the final scoring, no
+door; the 19 specs the product fix touches green.
+
 **STAGE 8, SLICE 1a — THE BOOK's DOOR, LINE AND GATE; #161 IS ITS FIRST STORY (2026-11-29).** The audit's three
 families with no owner began with the quietest one: *a story promised and not told* — a token that never flew, a
 result shown by a tick — was known to the module that degraded and to nobody else (a NOTE, a line behind a build flag,

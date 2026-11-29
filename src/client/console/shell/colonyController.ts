@@ -31,6 +31,7 @@ import {armColonyTrade, colonyTradeClaimsReveal, colonyTradeState, notifyColonyT
 import {ColonyTradeTargets} from '@/client/console/colonyTrade/colonyTradeModel';
 import ConsoleColonyInspect from '@/client/components/console/ConsoleColonyInspect.vue';
 import {consoleColoniesUi, resetConsoleColoniesUi, colonyFocusState, closeColonyFocus, openColonyFocus, resetColonyFocus, ColonyFocusIntent, colonyRailIsCatalog as railIsCatalog, colonyDockCursor, resetColonyDockCursor, colonyPickIntent, markColonyFocusCommitting} from '@/client/console/consoleColoniesModel';
+import {noteColonyFirstFocus as noteFirstFocus} from '@/client/console/colonyFirstFocus';
 import {FleetDockView, fleetDockViews} from '@/client/console/colonyTrade/fleetDockModel';
 import {releaseFleetDockHoldWhenGone, endFleetDockScene, fleetDockSceneState} from '@/client/console/colonyTrade/fleetDockScene';
 import type {FleetDockConfirmPayload} from '@/client/components/console/consoleFleetDockStageTypes';
@@ -1180,7 +1181,28 @@ export function createColonyController(shell: ColonyPort) {
       coloniesForRail.value.findIndex((c) => pick.selectable.includes(c.name)) : -1;
     consoleState.colonyIndex = first !== -1 ? first : 0;
     landColonyCursorOnTradeable();
+    noteColonyFirstFocus();
     tellColonyTrackRaise();
+  }
+
+  /**
+   * THE PICK's FIRST FOCUS, READ WHERE IT LANDED (`colonyFirstFocus.ts` — the composer law: a pick opens on a tile it
+   * takes). Read once the landing's flush is over, so a reaction of the same mutation that moved the cursor (the rail's
+   * names re-anchoring it) is in the record; written for the question that asked, never for the one after it.
+   */
+  function noteColonyFirstFocus(): void {
+    const promptId = shell.playerView.waitingFor?.promptId;
+    if (promptId === undefined) {
+      return;
+    }
+    void vueNextTick(() => {
+      const pick = colonyPick.value;
+      if (pick === undefined || shell.playerView.waitingFor?.promptId !== promptId) {
+        return;
+      }
+      const tile = colonyDockCursor.active ? '' : coloniesForRail.value[consoleState.colonyIndex]?.name ?? '';
+      noteFirstFocus({promptId, tile, taken: tile !== '' && pick.selectable.includes(tile), takes: pick.selectable.length});
+    });
   }
 
   /**
@@ -3040,6 +3062,7 @@ export function createColonyController(shell: ColonyPort) {
     dwellColonyFollowUp,
     resumeStackFromBoardAndSettle,
     openColoniesForPrompt,
+    noteColonyFirstFocus,
     tellColonyTrackRaise,
     onCardActionsColonyStep,
     landColonyCursorOnTradeable,

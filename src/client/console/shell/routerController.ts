@@ -127,6 +127,7 @@ export type RouterPort = {
   ledgerDiscardStepOwed: UnwrapRef<ParliamentController['ledgerDiscardStepOwed']>,
   maScreenItems: UnwrapRef<MaController['maScreenItems']>,
   nomadMoveHolds: UnwrapRef<PlacementController['nomadMoveHolds']>,
+  noteColonyFirstFocus: UnwrapRef<ColonyController['noteColonyFirstFocus']>,
   onCardActionsCollapse: UnwrapRef<CardActionsController['onCardActionsCollapse']>,
   openColoniesForPrompt: UnwrapRef<ColonyController['openColoniesForPrompt']>,
   openColonyBonusCollect: UnwrapRef<ColonyController['openColonyBonusCollect']>,
@@ -1382,6 +1383,7 @@ export function createRouterController(shell: RouterPort) {
       const rail = shell.coloniesForRail;
       const first = pick !== undefined ? rail.findIndex((c) => pick.selectable.includes(c.name)) : -1;
       consoleState.colonyIndex = first !== -1 ? first : 0;
+      shell.noteColonyFirstFocus();
       return;
     }
     // THE REDS' DISCARD IS A STEP OF THE LIVE ACTION WORKSPACE that drew the

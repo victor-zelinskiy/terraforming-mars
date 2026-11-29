@@ -68,3 +68,153 @@ export function stickExitsOfBar(bar: string): Array<{key: string, label: string}
   }
   return out;
 }
+
+/**
+ * A COMMAND OF THE BAR as the pilot reads it (`.con-cmdbar__cmd`): the key of each glyph it shows, its word, and
+ * whether it is LIT (`--disabled` is grey — the screen's own word for a press still to come). A command of two glyphs
+ * (LB / RB «Раздача −1 / +1») is one row per glyph. Both pilots read their bar into these rows. The d-pad's glyphs are
+ * rows too (`PILOT_DPAD_KEYS`): «✚» walks every way, «◄►» the row, «▲ ▼ ◄ ►» one way each.
+ */
+export type PilotCommand = {key: string, label: string, lit: boolean};
+
+/** The d-pad's glyphs (the Xbox set's labels — `glyphSets.ts`) → the row's key: `Dpad` every way, `DpadH` the row, else the arrow. */
+export const PILOT_DPAD_KEYS: Readonly<Record<string, string>> = {
+  '✚': 'Dpad', '◄►': 'DpadH', '▲': 'ArrowUp', '▼': 'ArrowDown', '◄': 'ArrowLeft', '►': 'ArrowRight',
+};
+
+/** The bar offers this arrow LIT — on its own glyph, on the row's «◄►», or on the cross «✚». */
+function arrowLit(commands: ReadonlyArray<PilotCommand>, arrow: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): boolean {
+  return commands.some((c) => c.lit && (c.key === arrow || c.key === 'Dpad' || (c.key === 'DpadH' && (arrow === 'ArrowLeft' || arrow === 'ArrowRight'))));
+}
+
+/** The bar offers this key LIT. */
+function lit(commands: ReadonlyArray<PilotCommand>, key: string): boolean {
+  return commands.some((c) => c.key === key && c.lit);
+}
+
+/**
+ * THE COMMIT WORDS OF A STEPPED LAYOUT, besides the question's own `buttonLabel`: the verbs a layout's surface prints
+ * on X whatever the question calls its button (the Venus bonus «Collect», the hazards' «Apply», a heat spend «Pay», a
+ * loss «Confirm») — the bottle's positive list, as English keys; the browser pilot reads them translated, as its bar
+ * prints them. Positive by construction: a word that is not on it is never a commit.
+ */
+export const LAYOUT_COMMIT_KEYS: ReadonlyArray<string> = ['Pay', 'Collect', 'Save', 'Confirm', 'Take', 'Accept', 'Apply'];
+
+/**
+ * THE COMMIT OF A STEPPED LAYOUT IS THE QUESTION's OWN VERB (CI's Autopilot run 46215305296, game 153040 — «Spend 5 M€
+ * for one energy production…», Neptunian Power Consultants' payment: the bar «Оплата ✚ LB −1 · RB +1 · RT МАКС. · X
+ * Оплатить · B Свернуть», no coverage meter, no frame — the pilot took the bare task host for the board home, read X as a
+ * look and nudged the stick until the door paid, twice in one game). A layout that STEPS an amount offers its own −1 /
+ * +1 on the bumpers; its commit is X when X's word is a COMMIT WORD — `commitWords`: the server's `buttonLabel` of the
+ * question (`Pay` → «Оплатить»), then `LAYOUT_COMMIT_KEYS`, as the bar prints them (a word, or a word and more:
+ * «Подтвердить выполнение»). Lit → X. Grey → an amount the bar OFFERS lit first: RT (the most a lane may take —
+ * «МАКС.»), else RB; then the next lane (↓) where the bar walks lanes (a lit «✚» / «▼»), in turn by `n`. `undefined`:
+ * no stepped layout with a commit on X stands, or nothing lit to press before it — the other rules read the screen.
+ */
+export function steppedLayoutPress(commands: ReadonlyArray<PilotCommand>, n: number, commitWords: ReadonlyArray<string>): 'KeyX' | 'Period' | 'KeyE' | 'ArrowDown' | undefined {
+  const steps = commands.some((c) => c.key === 'KeyQ' && /−1/.test(c.label)) && commands.some((c) => c.key === 'KeyE' && /\+1/.test(c.label));
+  const x = commands.find((c) => c.key === 'KeyX');
+  const word = x?.label.trim() ?? '';
+  const commits = word !== '' && commitWords.some((w) => w.trim() !== '' && (word === w.trim() || word.startsWith(`${w.trim()} `)));
+  if (!steps || x === undefined || !commits) {
+    return undefined;
+  }
+  if (x.lit) {
+    return 'KeyX';
+  }
+  const pour = lit(commands, 'Period') ? 'Period' : lit(commands, 'KeyE') ? 'KeyE' : undefined;
+  const lane = arrowLit(commands, 'ArrowDown') ? 'ArrowDown' : undefined;
+  return n % 2 === 0 ? pour ?? lane : lane ?? pour;
+}
+
+/** A slot of the basic wheel that ends a turn (`.con-quick [data-quick-id="pass" | "skipTurn"]`): lit, grey, or not in sight. */
+export type PilotWheelSlot = 'lit' | 'grey' | 'none';
+
+/**
+ * THE TURN's END ON THE WHEEL: the pass (↓, then its confirm) when it is lit; «Пропустить ход» (↑, at once) when the
+ * pass is grey and it is lit — a pass is a turn's FIRST action only. `undefined` — neither is open: something of the
+ * player's own stands unfinished (`unfinishedPress`), and a ↓ there is a press the wheel refuses.
+ */
+export function turnEndKey(pass: PilotWheelSlot, skip: PilotWheelSlot): 'ArrowDown' | 'ArrowUp' | undefined {
+  return pass === 'lit' ? 'ArrowDown' : pass === 'grey' && skip === 'lit' ? 'ArrowUp' : undefined;
+}
+
+/** A STAGED act's own way back — a tile placement (or a colony's construction) taken up before the server asked. */
+const CANCEL_WORDS = /^(Cancel placement|Cancel construction|Отменить размещение|Отменить строительство)$/;
+
+/**
+ * WHAT STANDS UNFINISHED IS ENDED BY THE BAR's OWN VERB BEFORE THE TURN ENDS (box game 5016, the night's count on
+ * `5b54aae876` — «passes 16 by the wheel / 1 by the door»: the pilot had walked the basic wheel's ◀ into a plant
+ * conversion, a greenery STAGED on the board — «Размещение тайла · A Выбрать клетку · B Отменить размещение» — opened
+ * the wheel over it, and its pass gesture pressed ↓ / A three times on a pass the wheel held grey, «сначала завершите
+ * текущее действие»). The wheel is closed by its lit B; a staged act is CANCELLED by its own lit B («Отменить
+ * размещение» — the player who passes gives the tile back); a decision the player set aside is taken up by the home's
+ * lit A — `atHome` only (no frame, no look, no wheel: the plain board home offers no A, so a lit A there is the way into
+ * what is owed, whatever its word — «Вернуться к решению», «Продолжить стартовый выбор»; CI's bottle game 558, the
+ * opening minimized with a rally owed to it — `resume`: the turn's question stands again, the pass waits for it).
+ * Every press is a verb the bar offers lit. `undefined` — nothing the bar names is unfinished.
+ */
+export function unfinishedPress(wheelOpen: boolean, commands: ReadonlyArray<PilotCommand>, atHome: boolean): {key: 'Escape' | 'Enter', does: 'close-wheel' | 'cancel' | 'resume'} | undefined {
+  if (wheelOpen) {
+    return lit(commands, 'Escape') ? {key: 'Escape', does: 'close-wheel'} : undefined;
+  }
+  if (commands.some((c) => c.key === 'Escape' && c.lit && CANCEL_WORDS.test(c.label.trim()))) {
+    return {key: 'Escape', does: 'cancel'};
+  }
+  if (atHome && lit(commands, 'Enter')) {
+    return {key: 'Enter', does: 'resume'};
+  }
+  return undefined;
+}
+
+/** A candidate of a pick's grid as the page shows it (a colony tile — `.con-colonies__slot`): its name, and whether the pick REFUSES it. */
+export type PilotPickSlot = {name: string, refused: boolean};
+
+/**
+ * THE PICK's CURSOR ON A REFUSED CANDIDATE — A CURSOR THE PILOT MOVED THERE (box game 5114, the night's third count on
+ * `a960a5d0c3` — Unity Campaign's colony in the start: the build's grid [Miranda ✕ · Pluto Redux · Vesta] opened on Pluto
+ * Redux, the walk's own ◀ landed as the grid did and put the cursor on Miranda, «A Построить» grey, and twenty-one
+ * presses on that one tile went by before the door built — the bottle's replay of the walk, `classReplays.bottle.ts`):
+ * a player whose A is grey on the candidate under the cursor goes back to the pick (the stage's lit B — that
+ * candidate's stage is one level down) and walks to the NEAREST candidate the pick takes, by index, both ways. The grid
+ * is the reading of the arrows (the bar does not name a d-pad over a colony grid: its ring and its tiles do). Where
+ * the cursor stood when the grid LANDED is the product's, never this hand's (`refusedFirstFocus`). `undefined` — the
+ * focused candidate is taken, the pick takes none, or the stage offers no B.
+ */
+export function refusedPickPress(slots: ReadonlyArray<PilotPickSlot>, focused: number, stageOpen: boolean, commands: ReadonlyArray<PilotCommand>): 'Escape' | 'ArrowLeft' | 'ArrowRight' | undefined {
+  const here = slots[focused];
+  if (here === undefined || !here.refused) {
+    return undefined;
+  }
+  const taken = slots.map((slot, i) => ({slot, i})).filter((x) => !x.slot.refused);
+  if (taken.length === 0) {
+    return undefined;
+  }
+  if (stageOpen) {
+    return lit(commands, 'Escape') ? 'Escape' : undefined;
+  }
+  const nearest = taken.reduce((a, b) => (Math.abs(b.i - focused) < Math.abs(a.i - focused) ? b : a));
+  return nearest.i < focused ? 'ArrowLeft' : 'ArrowRight';
+}
+
+/** The colony pick's FIRST FOCUS as the product publishes it (`__conReady().colonyFirstFocus` — `src/client/console/colonyFirstFocus.ts`). */
+export type PilotFirstFocus = {promptId: number, tile: string, taken: boolean, takes: number};
+
+/** The cause class of the product row the pilots file for a first focus on a refused tile (the report counts it as a defect). */
+export const FIRST_FOCUS_REFUSED_CLASS = 'autopilot/first-focus-refused/colony';
+
+/**
+ * A PICK OPENS ON A CANDIDATE IT TAKES — the composer law (CLAUDE.md invariant 3 · T14, `docs/claude/console/
+ * composer-preselect.md`), held over the product by both pilots. The product publishes where the cursor stood when the
+ * colony grid LANDED — before any press could move it; when that tile is one THIS question's pick refuses while it
+ * takes another, the first A on the screen is a dead press, and that is the PRODUCT's row (`FIRST_FOCUS_REFUSED_CLASS`,
+ * a defect), whatever the hand does next (`refusedPickPress` walks off it all the same — the row is filed first). Its
+ * text, or `undefined` — the first focus is legal, belongs to another question, or the pick takes nothing.
+ */
+export function refusedFirstFocus(focus: PilotFirstFocus | undefined, promptId: number | undefined): string | undefined {
+  if (focus === undefined || promptId === undefined || focus.promptId !== promptId || focus.taken || focus.takes === 0) {
+    return undefined;
+  }
+  return `the colony pick #${promptId} opened on ${focus.tile === '' ? 'no tile' : `«${focus.tile}»`}, which it refuses, while it takes ` +
+    `${focus.takes} tile(s) — the first A on the screen is a dead press`;
+}

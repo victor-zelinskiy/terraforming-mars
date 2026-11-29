@@ -1,5 +1,8 @@
 import {expect} from 'chai';
-import {boardModeExitKey, PilotStepSlot, startPickDisplacesTarget, startTargetPress, stickExitsOfBar} from '../testing/autopilotHands';
+import {
+  boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotStepSlot, refusedFirstFocus, refusedPickPress,
+  startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
+} from '../testing/autopilotHands';
 
 /*
  * THE PILOT's HANDS (FREEZE ZERO, stage M — «a door is filed only when the pilot's hands are spent»): the box's count
@@ -51,6 +54,132 @@ describe('autopilotHands — the rules of a layout both pilots share', () => {
       expect(boardModeExitKey(['hand:browse'], [{key: 'KeyV', label: 'Exit'}])).to.eq(undefined);
       expect(boardModeExitKey([], [{key: 'KeyV', label: 'Available only'}])).to.eq(undefined);
       expect(stickExitsOfBar('КартаYИнформацияXРазыграноRTДействия')).to.deep.eq([]);
+    });
+  });
+
+  // ── round 2 ──────────────────────────────────────────────────────────────────────────────────────────────────────
+  const cmd = (key: string, label: string, lit = true): PilotCommand => ({key, label, lit});
+
+  describe('the start rows of CI\'s run 46215305296 (on 4529aba05b) are round one\'s', () => {
+    it('games 153034 · 153018 · 153010: the dealt corporation stood LEFT of a cursor at the row\'s end — ←, and the pick that replaced it is never pressed', () => {
+      // (The three walks: A on the first card, → , A on the second — replacing the dealt one — then → seventeen times at
+      //  the row's end until the budget walked home and the door answered the opening.)
+      expect(startTargetPress([slot('Philares'), slot('Arklight', true)], 1, target(['Philares']))).to.eq('ArrowLeft');
+      expect(startPickDisplacesTarget([slot('Philares', true), slot('Arklight', false, true)], 1, target(['Philares']))).to.eq(true);
+    });
+  });
+
+  describe('a stepped layout is committed by the question\'s own verb', () => {
+    // CI's game 153040, twice: Neptunian Power Consultants' payment on the bare task host (no frame, no meter) — the
+    // server's `buttonLabel` «Pay», printed «Оплатить»; the commit words as the browser pilot reads them, translated.
+    const RU: Readonly<Record<string, string>> = {Pay: 'Оплатить', Collect: 'Забрать', Save: 'Выполнить', Confirm: 'Подтвердить', Take: 'Отобрать', Apply: 'Применить'};
+    const ruWords = (label: string) => [label, ...LAYOUT_COMMIT_KEYS].map((key) => RU[key] ?? key);
+    const pay = (xLit = true) => [cmd('Dpad', 'Навигация'), cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('Period', 'МАКС.'), cmd('KeyX', 'Оплатить', xLit),
+      cmd('KeyC', 'Источник'), cmd('Escape', 'Свернуть')];
+    it('game 153040: «✚ · LB −1 · RB +1 · RT МАКС. · X Оплатить» with X lit — X pays, never a nudge of the stick', () => {
+      expect(steppedLayoutPress(pay(), 0, ruWords('Pay'))).to.eq('KeyX');
+      expect(steppedLayoutPress(pay(), 7, ruWords('Pay'))).to.eq('KeyX');
+    });
+    it('…X grey: an amount the bar offers lit first — RT, the next lane where the bar walks lanes, RT', () => {
+      expect([0, 1, 2].map((n) => steppedLayoutPress(pay(false), n, ruWords('Pay')))).to.deep.eq(['Period', 'ArrowDown', 'Period']);
+    });
+    it('…and never a key the bar does not offer lit: no ✚ — no lane step; RT grey — RB; nothing lit — nothing', () => {
+      // (The skeptic's row: the `noDial` bar has no ✚, and the hand pressed ↓ into it all the same.)
+      const noDial = [cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Pay', false)];
+      expect([0, 1].map((n) => steppedLayoutPress(noDial, n, ['Pay'])), 'no RT, no ✚: RB, and RB again').to.deep.eq(['KeyE', 'KeyE']);
+      const greyMax = [cmd('Dpad', 'Navigate'), cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('Period', 'MAX', false), cmd('KeyX', 'Pay', false)];
+      expect(steppedLayoutPress(greyMax, 0, ['Pay']), 'RT grey: RB').to.eq('KeyE');
+      const spent = [cmd('KeyQ', '−1'), cmd('KeyE', '+1', false), cmd('Period', 'MAX', false), cmd('KeyX', 'Pay', false)];
+      expect(steppedLayoutPress(spent, 0, ['Pay']), 'nothing lit before the commit').to.eq(undefined);
+    });
+    it('the bottle\'s English bar, the surfaces\' own commit words, and the spread\'s one command of two glyphs read the same', () => {
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('Period', 'MAX'), cmd('KeyX', 'Pay')], 0, ['Pay', ...LAYOUT_COMMIT_KEYS])).to.eq('KeyX');
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Collect')], 0, ['Save', ...LAYOUT_COMMIT_KEYS]), 'the Venus bonus: «Collect» over a «Save»').to.eq('KeyX');
+      expect(steppedLayoutPress([cmd('KeyQ', 'Раздача −1 / +1'), cmd('KeyE', 'Раздача −1 / +1'), cmd('KeyX', 'Подтвердить')], 0, ruWords('Save'))).to.eq('KeyX');
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Подтвердить выполнение')], 0, ruWords('Save')), 'a commit word and more').to.eq('KeyX');
+    });
+    it('…X is a commit only by a commit word: a look the old deny-list missed is never pressed, nor a bar that steps nothing', () => {
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Осмотреть')], 0, ruWords('Pay'))).to.eq(undefined);
+      // (The skeptic's rows: the bar's own look words the deny-list did not know — `commandBarController.ts:630, 1631`.)
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Осмотреть карту')], 0, ruWords('Pay'))).to.eq(undefined);
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Карта-источник')], 0, ruWords('Pay'))).to.eq(undefined);
+      expect(steppedLayoutPress([cmd('Enter', 'Открыть'), cmd('KeyX', 'Разыграно'), cmd('Period', 'Действия')], 0, ruWords('Pay'))).to.eq(undefined);
+    });
+  });
+
+  describe('the turn ends on the wheel only where it is open', () => {
+    it('the pass lit — ↓; the pass grey with «Пропустить ход» lit — ↑; neither — nothing to press on the wheel', () => {
+      expect(turnEndKey('lit', 'grey')).to.eq('ArrowDown');
+      expect(turnEndKey('grey', 'lit')).to.eq('ArrowUp');
+      expect(turnEndKey('grey', 'grey'), 'box game 5016: the pass grey over a staged placement').to.eq(undefined);
+      expect(turnEndKey('none', 'none')).to.eq(undefined);
+    });
+  });
+
+  describe('what stands unfinished is ended by the bar\'s own verb before the pass', () => {
+    it('box game 5016: the wheel open over the staged greenery — its lit B closes it', () => {
+      expect(unfinishedPress(true, [cmd('Period', 'Действия'), cmd('Escape', 'Закрыть')], false)).to.deep.eq({key: 'Escape', does: 'close-wheel'});
+      expect(unfinishedPress(true, [cmd('Period', 'Действия'), cmd('Escape', 'Закрыть', false)], false), 'a wheel whose B is grey').to.eq(undefined);
+    });
+    it('…then «Размещение тайла · A Выбрать клетку · B Отменить размещение» — B cancels the staged tile', () => {
+      const staged = [cmd('Enter', 'Выбрать клетку'), cmd('KeyC', 'Источник'), cmd('KeyV', 'Все клетки'), cmd('Escape', 'Отменить размещение')];
+      expect(unfinishedPress(false, staged, true)).to.deep.eq({key: 'Escape', does: 'cancel'});
+      expect(unfinishedPress(false, [cmd('Enter', 'Select cell'), cmd('Escape', 'Cancel placement')], true), 'the bottle\'s words').to.deep.eq({key: 'Escape', does: 'cancel'});
+    });
+    it('a decision the player set aside — the home\'s lit «A Вернуться…» takes it up, AT HOME only', () => {
+      const home = [cmd('Enter', 'Вернуться к выбору'), cmd('KeyX', 'Разыграно'), cmd('Period', 'Действия')];
+      expect(unfinishedPress(false, home, true)).to.deep.eq({key: 'Enter', does: 'resume'});
+      expect(unfinishedPress(false, [cmd('Enter', 'Return to the decision')], true)).to.deep.eq({key: 'Enter', does: 'resume'});
+      expect(unfinishedPress(false, [cmd('Enter', 'Продолжить стартовый выбор')], true), 'the opening set aside').to.deep.eq({key: 'Enter', does: 'resume'});
+      // (The skeptic's row: a walk home that ran out of presses short of the home — a hand's «Разыграть», a stage's
+      //  commit — is no way back into anything; its A is never pressed as a «resume».)
+      expect(unfinishedPress(false, [cmd('Enter', 'Разыграть'), cmd('Escape', 'Назад')], false), 'away from home').to.eq(undefined);
+      expect(unfinishedPress(false, home, false), 'the same bar, not at home').to.eq(undefined);
+    });
+    it('…and the plain home names nothing unfinished; a grey verb is never pressed', () => {
+      expect(unfinishedPress(false, [cmd('KeyY', 'Информация'), cmd('KeyX', 'Разыграно'), cmd('Period', 'Действия'), cmd('Comma', 'Базовые')], true)).to.eq(undefined);
+      expect(unfinishedPress(false, [cmd('Escape', 'Отменить размещение', false)], true)).to.eq(undefined);
+      expect(unfinishedPress(false, [cmd('Enter', 'Вернуться к выбору', false)], true)).to.eq(undefined);
+    });
+  });
+
+  describe('a pick\'s cursor on a refused candidate — the pilot\'s own cursor — walks to one the pick takes', () => {
+    const tile = (name: string, refused = false): PilotPickSlot => ({name, refused});
+    // Box game 5114: the build's grid [Miranda ✕ · Pluto Redux · Vesta], the walk's own ◀ on Miranda.
+    const rail = [tile('Miranda', true), tile('Pluto Redux'), tile('Vesta')];
+    const stage = [cmd('Enter', 'Построить', false), cmd('KeyX', 'Осмотреть'), cmd('Escape', 'Назад')];
+    it('box game 5114: the stage of the refused tile («A Построить» grey) — its lit B, one level back to the grid', () => {
+      expect(refusedPickPress(rail, 0, true, stage)).to.eq('Escape');
+    });
+    it('…never a B the stage does not offer lit', () => {
+      expect(refusedPickPress(rail, 0, true, [cmd('Enter', 'Построить', false), cmd('Escape', 'Назад', false)])).to.eq(undefined);
+      expect(refusedPickPress(rail, 0, true, [cmd('Enter', 'Построить', false)])).to.eq(undefined);
+    });
+    it('…in the grid: to the nearest tile the pick takes, by index, both ways', () => {
+      const grid = [cmd('Enter', 'Выбрать'), cmd('KeyX', 'Осмотреть'), cmd('Escape', 'Свернуть')];
+      expect(refusedPickPress(rail, 0, false, grid)).to.eq('ArrowRight');
+      expect(refusedPickPress([tile('Ceres'), tile('Io', true), tile('Luna', true)], 2, false, grid)).to.eq('ArrowLeft');
+    });
+    it('…a taken candidate under the cursor is the walk\'s own; a pick that takes none is the door\'s', () => {
+      expect(refusedPickPress(rail, 1, false, [])).to.eq(undefined);
+      expect(refusedPickPress([tile('Ceres', true), tile('Io', true)], 0, false, [])).to.eq(undefined);
+    });
+  });
+
+  describe('a pick opens on a candidate it takes — the product\'s first focus is held by both pilots', () => {
+    const focus = (tile: string, taken: boolean, promptId = 6, takes = 2): PilotFirstFocus => ({promptId, tile, taken, takes});
+    it('a first focus on a tile the pick refuses while it takes another is the PRODUCT\'s row, by its class', () => {
+      const row = refusedFirstFocus(focus('Miranda', false), 6);
+      expect(row, 'the row').to.match(/colony pick #6 opened on «Miranda», which it refuses, while it takes 2/);
+      expect(FIRST_FOCUS_REFUSED_CLASS).to.eq('autopilot/first-focus-refused/colony');
+    });
+    it('box game 5114 as the bottle replays its walk: the build opened on Pluto Redux — legal, nothing filed', () => {
+      expect(refusedFirstFocus(focus('Pluto Redux', true), 6)).to.eq(undefined);
+    });
+    it('…another question\'s first focus is not this one\'s; a pick that takes nothing has no legal first focus to miss', () => {
+      expect(refusedFirstFocus(focus('Miranda', false, 5), 6), 'an earlier question').to.eq(undefined);
+      expect(refusedFirstFocus(focus('Miranda', false, 6, 0), 6), 'takes nothing').to.eq(undefined);
+      expect(refusedFirstFocus(undefined, 6), 'no grid landed yet').to.eq(undefined);
     });
   });
 });
