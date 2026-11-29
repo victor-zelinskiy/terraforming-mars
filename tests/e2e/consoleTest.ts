@@ -354,7 +354,9 @@ function fileShadowFindings(testInfo: import('@playwright/test').TestInfo, marke
   fs.mkdirSync(out, {recursive: true});
   // The slug keeps the title's words (`\w`): a class that dropped them filed every test of a file under one name.
   const slug = `${path.basename(testInfo.file, '.spec.ts')}--${testInfo.title}`.replace(/[^\w.-]+/g, '-').slice(0, 150);
-  fs.writeFileSync(path.join(out, `${slug}-r${testInfo.retry}.json`), JSON.stringify({file: path.basename(testInfo.file), title: testInfo.title, retry: testInfo.retry, findings: lines}, null, 1));
+  // (One file a RUN of a repeated test, as the cause harvest files: named by its retry alone, each repeat wrote over the last.)
+  const repeat = testInfo.repeatEachIndex > 0 ? `-x${testInfo.repeatEachIndex}` : '';
+  fs.writeFileSync(path.join(out, `${slug}-r${testInfo.retry}${repeat}.json`), JSON.stringify({file: path.basename(testInfo.file), title: testInfo.title, retry: testInfo.retry, repeat: testInfo.repeatEachIndex, findings: lines}, null, 1));
 }
 /**
  * The «flight end» sentinel's marker (`src/client/console/resourceTransfer/consoleResourceTransfer.ts` — T06 «ОБА КОНЦА

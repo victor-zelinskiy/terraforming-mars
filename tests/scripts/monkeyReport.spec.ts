@@ -10,7 +10,7 @@ import {pathToFileURL} from 'url';
  */
 type Episode = {outcome: string, stoodS: number, cure: string, nets: Array<{cls: string, tier: string, n: number}>};
 type Rec = {cls: string, shape: string, tier: string, family: string, page: number, count: number, lines: number, atMs: number, title: string, dims: Record<string, string>, episode?: Episode};
-type File = {file: string, title: string, retry: number, status?: string, monkey?: {seed: string, presses: number}, records: Array<Rec>, autopilot?: Pilot};
+type File = {file: string, title: string, retry: number, repeat?: number, status?: string, monkey?: {seed: string, presses: number}, records: Array<Rec>, autopilot?: Pilot};
 type ClassRow = {tier: string, shape: string, tests: number, records: number, lines: number, outcomes: Record<string, number>, worstStoodS: number, first?: {file: string, title: string, seed?: string}};
 type Report = {
   owner?: {verdicts: Record<string, number>, spans?: Record<string, {n: number, ms: number, max: number, tables: Array<string>}>, walks?: number, looks?: number, rows?: object, open?: object, disagreements?: Array<never>},
@@ -29,6 +29,7 @@ type Lib = {
   renderOwner: (owner: Report['owner']) => string,
   renderReport: (report: Report, diff?: Diff) => string,
   shapeOfClass: (cls: string) => string,
+  repeatOfFileName: (name: string) => number,
   aggregateAutopilot: (files: Array<File>) => Whole | undefined,
   renderAutopilot: (whole: Whole | undefined) => string,
   inputTypesReach: (declared: Array<string>, sources: Array<{file: string, text: string}>, replaced: Array<string>) =>
@@ -104,6 +105,71 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       walk('a', [], 1),
     ]);
     expect(report.totals).to.deep.include({tests: 1, walks: 1, presses: 100, records: 0, notCured: 0});
+  });
+
+  /*
+   * EVERY RUN OF A REPEATED TEST IS JUDGED (stage M — CI's Monkey 46320192470, the proof run of a cure: one table ×16).
+   * Twelve of the sixteen walks filed `console-leak-detector/stranded-prompt/projectcard` and the report said «1 walk(s),
+   * records 0 · of them defects 0»: the harvest files each repeat apart, the report keyed them by file and title and kept
+   * one. A proof by repeats read CLEAN over a live defect. A retry replaces the earlier attempt of ITS OWN run only.
+   */
+  describe('EVERY RUN OF A REPEATED TEST IS JUDGED — a repeat is a run of its own, never a retry of another', () => {
+    const STRANDED = 'console-leak-detector/stranded-prompt/projectcard';
+    const run = (repeat: number, records: Array<Rec>, retry = 0): File => ({...walk('field-start-deploy-leave', records, retry), repeat});
+    const sixteen = (): Array<File> => Array.from({length: 16}, (_, i) => run(i, i % 4 === 0 ? [] : [rec(STRANDED, 'defect')]));
+
+    it('the field\'s run: sixteen walks of one table, twelve with the defect — all counted, in any order of the files, and the gate refuses them', async () => {
+      const {aggregateCauseFiles, compareReports, gateVerdict} = await load();
+      for (const files of [sixteen(), sixteen().reverse()]) {
+        const report = aggregateCauseFiles(files);
+        expect(report.totals).to.deep.include({tests: 16, walks: 16, presses: 1600, records: 12, defects: 12});
+        expect(report.classes[STRANDED]).to.deep.include({tests: 12, records: 12, tier: 'defect'});
+        const diff = compareReports(report, aggregateCauseFiles([]));
+        expect(diff.newClasses).to.deep.eq([STRANDED]);
+        expect(gateVerdict(report, diff).pass, 'a proof by repeats over a live defect is red').to.eq(false);
+      }
+    });
+
+    it('a retry replaces the earlier attempt of its OWN repeat and of no other', async () => {
+      const {aggregateCauseFiles} = await load();
+      const report = aggregateCauseFiles([run(0, [rec(STRANDED, 'defect')]), run(1, [rec(STRANDED, 'defect')]), run(1, [], 1)]);
+      expect(report.totals).to.deep.include({tests: 2, walks: 2, records: 1, defects: 1});
+    });
+
+    it('the whole games are counted by run: two runs of one game, one of them stuck', async () => {
+      const {aggregateAutopilot} = await load();
+      const game = (repeat: number, end: string): File => ({
+        ...run(repeat, []), file: 'console-autopilot.spec.ts', title: 'autopilot · game 7',
+        autopilot: {end, generation: 12, phase: 'end', presses: 900, byUi: {card: 20}, byApi: {}, passes: {ui: 13, api: 0}, tookMs: 600_000, rebuilds: 0},
+      });
+      for (const files of [[game(0, 'stuck'), game(1, 'finished')], [game(1, 'finished'), game(0, 'stuck')]]) {
+        const whole = aggregateAutopilot(files) as Whole;
+        expect({games: whole.games, finished: whole.finished, stuck: whole.stuck.length}).to.deep.eq({games: 2, finished: 1, stuck: 1});
+      }
+    });
+
+    it('a file that says no repeat is read by its NAME (`-r<retry>-x<repeat>.json` — an artifact filed before the field)', async () => {
+      const {repeatOfFileName} = await load();
+      expect(repeatOfFileName('console-monkey--monkey-field-start-deploy-leave-r0-x12.json')).to.eq(12);
+      expect(repeatOfFileName('console-monkey--monkey-field-start-deploy-leave-r0.json')).to.eq(0);
+      expect(repeatOfFileName('console-monkey--monkey-the-x9-table-r1.json'), 'an `-x9` inside the title is no repeat').to.eq(0);
+    });
+
+    it('ONE RULE FOR EVERY SECTION: the report keys a run in one place, and no section keeps a key of its own', () => {
+      const source = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'monkey-report.mjs'), 'utf8');
+      expect(source.match(/::\$\{f\.title\}/g) ?? [], 'one key, in `lastAttempts`').to.have.length(1);
+      expect(source.match(/= lastAttempts\(/g) ?? [], 'the records, the stories and the whole games read it').to.have.length(3);
+    });
+
+    it('the WRITER says which run a file is — by its field and by its name — in every file a repeated test leaves', () => {
+      const harvest = fs.readFileSync(path.join(__dirname, '..', 'e2e', 'causeHarvest.ts'), 'utf8');
+      expect(harvest).to.contain('repeat: testInfo.repeatEachIndex');
+      // Every file named by its retry alone is overwritten by the next repeat: the evidence of all but the last is lost.
+      for (const name of ['causeHarvest.ts', 'consoleTest.ts']) {
+        const text = fs.readFileSync(path.join(__dirname, '..', 'e2e', name), 'utf8');
+        expect(text.match(/-r\$\{testInfo\.retry\}\.json/g) ?? [], `${name}: a file named by its retry alone`).to.deep.eq([]);
+      }
+    });
   });
 
   it('THE GATE: an episode never cured fails it; a NEW defect class against the earlier run fails it; a planned wait never does', async () => {

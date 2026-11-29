@@ -68,6 +68,33 @@ export function findCauseFiles(dir) {
   return out.sort();
 }
 
+/**
+ * WHICH RUN OF A REPEATED TEST A FILE IS, by its name (`…-r<retry>-x<repeat>.json`, the first run carries no `-x`) — for
+ * an artifact filed before the harvest wrote `repeat` beside the retry.
+ */
+export function repeatOfFileName(name) {
+  return Number(/-r\d+-x(\d+)\.json$/.exec(name)?.[1] ?? 0);
+}
+
+/**
+ * THE FILES A REPORT JUDGES: EVERY RUN OF EVERY TEST, each by its LAST attempt — the ONE rule of every section that counts
+ * tests (the records, the stories, the whole games). A retry replaces the earlier attempt of ITS OWN run; a REPEAT
+ * (`--repeat-each`) is another run, never an attempt of this one. Keyed by the file and the title alone, sixteen walks
+ * of one table were one: CI's Monkey 46320192470 (a cure's proof, ×16) filed `stranded-prompt/projectcard` in twelve
+ * files and read «1 walk(s), records 0 · of them defects 0» — a proof by repeats was clean over a live defect.
+ */
+export function lastAttempts(files) {
+  const last = new Map();
+  for (const f of files) {
+    const key = `${f.file}::${f.title}::${f.repeat ?? 0}`;
+    const known = last.get(key);
+    if (known === undefined || (f.retry ?? 0) >= (known.retry ?? 0)) {
+      last.set(key, f);
+    }
+  }
+  return last;
+}
+
 /** An episode that the net did not cure before the walk (or the page) was over. */
 const NOT_CURED = new Set(['unhealed', 'reload', 'rebuilt', 'quit', 'test-ended']);
 
@@ -77,18 +104,11 @@ export function shapeOfClass(cls) {
 }
 
 /**
- * The run summed. `files` — the parsed `cause-classes` files (`{file, title, retry, status, monkey?, records}`); a
- * test that was retried counts by its LAST run only (the earlier attempts' files are named `-r0`, `-r1`…).
+ * The run summed. `files` — the parsed `cause-classes` files (`{file, title, retry, repeat?, status, monkey?, records}`);
+ * every run of every test counts, each by its last attempt (`lastAttempts`).
  */
 export function aggregateCauseFiles(files) {
-  const last = new Map();
-  for (const f of files) {
-    const key = `${f.file}::${f.title}`;
-    const known = last.get(key);
-    if (known === undefined || (f.retry ?? 0) >= (known.retry ?? 0)) {
-      last.set(key, f);
-    }
-  }
+  const last = lastAttempts(files);
   const classes = {};
   const nets = {};
   const totals = {tests: last.size, walks: 0, presses: 0, records: 0, defects: 0, episodes: 0, notCured: 0, outcomes: {}};
@@ -680,14 +700,7 @@ const isStoriesBlock = (s) => s !== null && typeof s === 'object' && typeof s.ta
  * file and no tally read (never a zero), a measured story booked blind on a page that had layout.
  */
 export function aggregateStories(files) {
-  const last = new Map();
-  for (const f of files) {
-    const key = `${f.file}::${f.title}`;
-    const known = last.get(key);
-    if (known === undefined || (f.retry ?? 0) >= (known.retry ?? 0)) {
-      last.set(key, f);
-    }
-  }
+  const last = lastAttempts(files);
   const RANK = {info: 0, planned: 1, defect: 2};
   const worlds = {};
   const untold = {};
@@ -1070,17 +1083,7 @@ export function doorScreenOf(door) {
 }
 
 export function aggregateAutopilot(files) {
-  const last = new Map();
-  for (const f of files) {
-    if (f.autopilot === undefined) {
-      continue;
-    }
-    const key = `${f.file}::${f.title}`;
-    const known = last.get(key);
-    if (known === undefined || (f.retry ?? 0) >= (known.retry ?? 0)) {
-      last.set(key, f);
-    }
-  }
+  const last = lastAttempts(files.filter((f) => f.autopilot !== undefined));
   if (last.size === 0) {
     return undefined;
   }
@@ -1521,6 +1524,7 @@ function main(argv) {
       if (parsed === null || typeof parsed !== 'object' || !Array.isArray(parsed.records)) {
         throw new Error('not a cause-classes file');
       }
+      parsed.repeat ??= repeatOfFileName(path.basename(f));
       return parsed;
     } catch {
       unreadable.push(path.relative(dir, f).replace(/\\/g, '/'));
