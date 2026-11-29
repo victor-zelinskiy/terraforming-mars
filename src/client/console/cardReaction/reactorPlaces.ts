@@ -29,7 +29,7 @@ import {CardName} from '@/common/cards/CardName';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
-import {otherCardsInside} from '@/client/console/cardReaction/reactionIdentity';
+import {noteLiftSettled, otherCardsInside, SETTLING_LIFT} from '@/client/console/cardReaction/reactionIdentity';
 
 /** A reactor's WAY ONTO THE SCREEN: out of its own place in a host's stage, or at the stage of the reaction layer. */
 export type ReactorEmergence = {
@@ -108,18 +108,31 @@ export function liftInPlace(el: HTMLElement): Promise<void> {
   });
 }
 
+/**
+ * THE SETTLE WEARS ITS OWN MARK (LAW C — CI's game 599): from the settle's first frame to its end the lift mark reads
+ * `settling` — the face is coming down, its lift still on — and it leaves with the settle on every way out (its end, a
+ * kill). The identity sentinel and the e2e witness read a face wearing a settle against the settle's declaration
+ * (`noteReactorSettling`), never as a lift nobody declared; a lift that is no settle keeps the mark `1`. The settle's
+ * end is the end of every declaration it carried (`noteLiftSettled`, in the callback that takes the mark off).
+ */
 export function settleInPlace(el: HTMLElement): Promise<void> {
   const target = liftTargetOf(el);
   gsap.killTweensOf(target);
+  // (A settle killed above took its mark with it: a face no longer lifted settles with no mark to wear.)
+  if (target.hasAttribute('data-reaction-lifted')) {
+    target.setAttribute('data-reaction-lifted', SETTLING_LIFT);
+  }
   return new Promise<void>((resolve) => {
     gsap.to(target, {
       scale: 1, y: 0, duration: motionMs(PLACE_SETTLE_MS) / 1000, ease: 'power2.inOut', overwrite: 'auto', clearProps: 'transform',
       onComplete: () => {
         target.removeAttribute('data-reaction-lifted');
+        noteLiftSettled(target);
         resolve();
       },
       onInterrupt: () => {
         target.removeAttribute('data-reaction-lifted');
+        noteLiftSettled(target);
         resolve();
       },
     });

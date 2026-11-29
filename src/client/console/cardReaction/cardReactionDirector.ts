@@ -102,6 +102,7 @@ import {pushTransient} from '@/client/components/notifications/notificationState
 import {liveStageRightPx} from '@/client/console/composables/useWorkspaceBandGeometry';
 import {
   CARD_FACE_HOOKS, checkReactionIdentity, clearDeclaredReactors, declaredReactors, hookCardOf, noteReactionLetGo, noteReactorRising, noteReactorSettled,
+  noteReactorSettling, SETTLING_LIFT,
 } from '@/client/console/cardReaction/reactionIdentity';
 
 export type {ReactorEmergence} from '@/client/console/cardReaction/reactorPlaces';
@@ -712,8 +713,14 @@ function* rise(run: ReactionRun, group: CardReactionGroup, slot: number, view: P
       // play's draw. Its bounded wait gave nothing to lift and nothing to be born on, so the tokens ticked with no cause
       // on screen. The reactor rises at the layer's stage instead — the stage's own slot, or the last free one.
       liveRisen.delete(key);
-      noteReactorSettled(key);
       noteTransferTrail('reaction:place-faceless', {card: group.card, places: describeReactorPlaces(group.card)});
+      // …AND WHAT THE PLACE LIFTED, IT SETTLES FIRST (LAW B — CI's game 599, #199, road 2): «shows no face» is read AFTER
+      // the emergence, and a place may have lifted by then — the start lifted the corporation's face, then the opening
+      // was minimised inside the 220 ms lift and the start reported no visible face. The declaration was let go and the
+      // reactor rose at the stage; nobody ever asked the place to settle what it lifted, and the lift stood for good (a
+      // face lifted that no rise declared — and, over a mounted layer, one card in two places). The place settles what it
+      // lifted (a place that lifted nothing answers at once) and its declaration ends with that settle; only then the stage.
+      yield* run.step(noteReactorSettling(key, place.settleTarget(group.card)));
       return yield* rise(run, group, slot >= 0 ? slot : freeStageSlot(opts.slots), view, emergence, {...opts, place: null});
     }
     if (opts.owe !== undefined) {
@@ -763,13 +770,14 @@ function* riseAtSeat(run: ReactionRun, group: CardReactionGroup, key: string, se
  * NO FACE IS LEFT RAISED (P82 · DB — the start shelf's settle looked its face up again, found another, and the face that
  * rose stayed lifted for good): once the last group of `card` lifted in its place has settled, a face of that card
  * still wearing the lift settles too — and is SAID (the identity sentinel's marker, red on every e2e spec), because a
- * place whose settle missed its own face is a defect at that place.
+ * place whose settle missed its own face is a defect at that place. A face WEARING A SETTLE is coming down — its settle
+ * carries it (LAW C) — and is never stranded.
  */
 function settleStrandedLifts(card: CardName): Promise<Array<void>> {
-  if (typeof document === 'undefined' || declaredReactors().some((d) => d.card === card && d.via === 'place')) {
+  if (typeof document === 'undefined' || declaredReactors().some((d) => d.card === card && d.via === 'place' && d.settling !== true)) {
     return Promise.all([]);
   }
-  const stranded = Array.from(document.querySelectorAll<HTMLElement>('[data-reaction-lifted]')).filter((el) => {
+  const stranded = Array.from(document.querySelectorAll<HTMLElement>(`[data-reaction-lifted]:not([data-reaction-lifted="${SETTLING_LIFT}"])`)).filter((el) => {
     const hook = el.matches(CARD_FACE_HOOKS) ? el : el.closest(CARD_FACE_HOOKS);
     return hook !== null && hookCardOf(hook) === card;
   });
@@ -809,9 +817,10 @@ function* recede(run: ReactionRun, risen: Risen): RunBody<void> {
   // Each wait is the run's step: a recede the cut came into never resumes. And a recede is only ever STARTED by a run
   // that stands — its settle is asked in the turn the run was asked in (the box's game 3025: one started after the cut
   // asked the place a second time; a settle handed to a step was once started BEFORE the run was asked).
+  // THE DECLARATION IS THE SETTLE'S (LAW C — CI's game 599): a cut that lands inside this settle drops the chain's
+  // standing reactors, never a face its settle is still bringing down — the declaration ends with the settle itself.
   if (risen.via === 'place' && risen.emergence !== undefined) {
-    yield* run.step(risen.emergence.settleTarget(risen.group.card));
-    noteReactorSettled(risen.key);
+    yield* run.step(noteReactorSettling(risen.key, risen.emergence.settleTarget(risen.group.card)));
     yield* run.step(settleStrandedLifts(risen.group.card));
     checkReactionIdentity(`settle:${risen.group.card}`);
     return;
@@ -1943,9 +1952,13 @@ export function cutCardReactions(reason = 'cut'): void {
   }
   rivalQueue.splice(0);
   // A face lifted IN ITS PLACE is never left raised by a cut: it settles (the card is the player's own object on screen).
+  // THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (LAW C — CI's game 599, #199: the autopilot's B «Свернуть» — a hurry,
+  // then this cut — during Poseidon's opening colony): the settle is a tween, the face wears its lift until it ends, and
+  // the declarations were dropped below in this very half — the witness read the chain's own face as a lift nobody
+  // declared, `foreign-face:Poseidon ×2`. Each settle takes its declaration with it; `clearDeclaredReactors` leaves it.
   for (const r of liveRisen.values()) {
     if (r.via === 'place' && r.emergence !== undefined) {
-      void r.emergence.settleTarget(r.group.card);
+      void noteReactorSettling(r.key, r.emergence.settleTarget(r.group.card));
     }
   }
   liveRisen.clear();
@@ -1953,6 +1966,7 @@ export function cutCardReactions(reason = 'cut'): void {
   flightsOnStage.clear();
   killReactorTweens();
   unseatAllReactors();
+  // (The chain's STANDING reactors — a face a settle above is bringing down stays its settle's.)
   clearDeclaredReactors();
   hurried = false;
   cardReactionState.hurried = false;
