@@ -112,4 +112,41 @@ describe('hidden-scene guard — one answer to «is my scene on stage?»', () =>
       expect(body, `${door} asks the anchor first`).to.match(/dropDeadAnchoredFrom\(/);
     }
   });
+
+  /*
+   * THE RETURN TAKES THE SCREEN BACK WHOLE (issues #218 / #219 — the bottle's seed `ap0:154036`): while the stack stands
+   * off stage the board is home, and what the board home opens over itself — the quick wheels, the confirm card — ends
+   * with the board's turn, whichever door brings the stack back. The RT wheel stood over the returned start and its
+   * Parliament step's beat, and its «Карты» made the hand a step of the beat. The close is the router's and is handed to
+   * the stack by the shell (the stack cannot import the router): a door that forgets it, or a shell that stops handing
+   * it over, leaves the next wheel standing over a returned flow — and only a six-minute bottle game would say so.
+   */
+  it('⑤ both return doors close the board home\'s layers in the write that brings the frames back — and only when something came back', () => {
+    const stack = stripComments(fs.readFileSync(STACK, 'utf8'));
+    for (const door of ['export function resumeStackFromBoard(', 'export function restoreWorkspaceStack(']) {
+      const at = stack.indexOf(door);
+      const body = stack.slice(at, stack.indexOf('\n}\n', at));
+      const back = body.indexOf('workspaceStackState.frames.splice(0, workspaceStackState.frames.length, ...frames);');
+      expect(back, `${door} brings the frames back in one write`).to.be.greaterThan(-1);
+      expect(body.slice(back), `${door} closes the board home's layers after the frames are back`).to.match(/\bboardHomeLayersClose\(\);/);
+      expect(body.slice(0, back), `${door} closes nothing before it knows something comes back`).to.not.match(/\bboardHomeLayersClose\(/);
+    }
+  });
+
+  it('⑥ the shell hands the stack the board home\'s close — with the confirm plate\'s hosted pick — at its mount, and takes it back at its end', () => {
+    const wiring = stripComments(fs.readFileSync(path.join(CLIENT, 'console', 'shell', 'wiringController.ts'), 'utf8').replace(/\r\n/g, '\n'));
+    const fn = (name: string): string => {
+      const at = wiring.indexOf(`\n  function ${name}(`);
+      expect(at, `wiringController.${name}`).to.be.greaterThan(-1);
+      return wiring.slice(at, wiring.indexOf('\n  }\n', at));
+    };
+    expect(fn('shellMounted'), 'registered at the mount, the pick read at the moment of the return')
+      .to.contain('registerBoardHomeLayers(() => closeBoardHomeLayers(confirmHostedPick()));');
+    expect(fn('shellLeaving'), 'unregistered at the end (a dead shell\'s closure must not close the next game\'s layers)')
+      .to.contain('registerBoardHomeLayers(undefined);');
+    const hosted = fn('confirmHostedPick');
+    expect(hosted, 'the pick the PLATE hosts — no other door\'s').to.match(/shell\.pendingClientPick/).and.to.contain('host !== \'confirm\'');
+    expect(hosted, 'an unanswered pick folds through the door\'s own cancel').to.contain('fold: cancelClientPick');
+    expect(hosted, 'an answered pick is told apart').to.contain('answered: pick.answered === true');
+  });
 });

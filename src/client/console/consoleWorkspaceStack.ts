@@ -1721,6 +1721,26 @@ export function popWorkspaceFrame(by = ''): void {
 }
 
 /**
+ * A STEP's ENDING TAKES ITS OWN FRAME — the step of `kind` is over: its frame leaves, and whatever stands ON it leaves
+ * with it (an inner frame never outlives its host — the reconciler's rule); the host below goes on. Never «one level
+ * off the top, whoever's it is»: an ending reported by a FLOW (a rally's last cube, a walk's read beat) is the frame's,
+ * and the top of the stack is whoever came last.
+ *
+ * The bottle's seed `ap0:154036` (issues #218 / #219): the start's rally step stood `executing`, the board's wheel made
+ * the hand a step embedded in it, and the rally's end popped the top — `parliament:rally-complete › popWorkspaceFrame |
+ * start > parliament:executing > hand` — leaving the step's own beat standing with nothing in flight under it for the
+ * arbiter to tear down. A kind that is not on the live stack takes nothing (its ending is not this stack's to act on).
+ * Every ending that knows its frame BY KIND speaks this verb, never a pop (guard `stepEndingGuard.spec`).
+ */
+export function endWorkspaceStep(kind: WorkspaceFrameKind, by: string): void {
+  const depth = workspaceFrameIndex(kind);
+  traceVerb(`${by} › endWorkspaceStep:${kind}${depth === -1 ? ' (not on the live stack)' : ''}`);
+  if (depth !== -1) {
+    truncateWorkspaceStack(depth, `${by} › endWorkspaceStep:${kind}`);
+  }
+}
+
+/**
  * THIS WORKSPACE IS OVER — it goes, and takes everything standing inside it.
  *
  * The ONE call that may unwind a PHASE-anchored root, and the reason it has to
@@ -1965,7 +1985,37 @@ export function discardYieldedStack(): void {
   syncFrameLifetimes();
 }
 
-/** The board's business is over — take the screen back at the SAME depth. */
+/*
+ * ── THE RETURN TAKES THE SCREEN BACK WHOLE — AT BOTH DOORS ────────────────
+ * While the stack stands off stage — aside for the board, or in the park — the BOARD is home, and the board home opens
+ * what it always opens: a sheet (a frame on the live stack), the quick wheels, the confirm card (layers of the router's
+ * state). A return REPLACES the live stack — a sheet the board opened has always gone with it — and the board's LAYERS
+ * must go the same way: they are the board home's, and the screen is no longer the board's (the yield closed the
+ * stack's own layers on the way out, `closeConsoleLayers()` beside every `yieldStackToBoard`; this is the same law on
+ * the way back). Both doors (`resumeStackFromBoard` · `restoreWorkspaceStack`) close them in the write that brings the
+ * frames back, and only when something DID come back.
+ *
+ * The bottle's seed `ap0:154036` (issues #218 / #219): the start's rally step stood aside for Philares' greenery, the
+ * player opened RT on the board, the stack came back with the wheel still standing over the step's beat — the bar read
+ * the wheel's «LT Basic actions · B Close» where the beat's «A Выполняется…» belonged — and the wheel's «Карты» made
+ * the hand the BEAT's own embedded step (`workspaceHostForStep`: the Parliament hosts in flow, a beat is not browse): it
+ * took the section's stage, the rally's span closed at 48 ms of its 688, and its ending popped the hand in its place.
+ * The beat refuses every door by contract; a layer of another screen standing over it is a door it never saw. The
+ * park's door is the same door the other way round: the notification's CTA brings a folded flow back by a DOM event
+ * that never meets the pad ladder, under whatever the board home had open.
+ *
+ * The layers are the router's state and the router cannot be imported here: the shell's wiring hands the router's close
+ * over at its mount and takes it back at its end (`registerBoardHomeLayers(() => closeBoardHomeLayers(…))` — the
+ * anchor rule's form, `registerFrameAnchorDead`; guard `hiddenSceneGuard.spec` ⑤ ⑥).
+ */
+let boardHomeLayersClose: () => void = () => undefined;
+
+/** What the board home opens over itself, closed when an off-stage stack takes the screen back (the shell's, while it stands). */
+export function registerBoardHomeLayers(close: (() => void) | undefined): void {
+  boardHomeLayersClose = close ?? (() => undefined);
+}
+
+/** The board's business is over — take the screen back at the SAME depth (and the board home's layers end with its turn). */
 export function resumeStackFromBoard(): boolean {
   // THE RETURN DOOR ASKS THE ANCHOR (the Parliament field lock of 2026-11-06): a frame that stepped aside for the board
   // may come back only for a phase that still stands — the sitting's world trip outlived the sitting, the frame came
@@ -1982,7 +2032,10 @@ export function resumeStackFromBoard(): boolean {
     // `restoreWorkspaceStack` — one rule, stated at both doors.)
     frame.slot = '';
   }
+  traceVerb('resumeStackFromBoard ' + frames.map((f) => f.kind).join(','));
   workspaceStackState.frames.splice(0, workspaceStackState.frames.length, ...frames);
+  // …and in the same write the board home's layers go: the screen is the stack's again (see above).
+  boardHomeLayersClose();
   syncFrameLifetimes();
   return true;
 }
@@ -2328,6 +2381,9 @@ export function restoreWorkspaceStack(): void {
     frame.slot = '';
   }
   workspaceStackState.frames.splice(0, workspaceStackState.frames.length, ...frames);
+  // …and the board home's layers go in the same write — the park's return is a return (§ THE RETURN TAKES THE SCREEN
+  // BACK WHOLE — AT BOTH DOORS).
+  boardHomeLayersClose();
   syncFrameLifetimes();
 }
 

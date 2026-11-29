@@ -31,7 +31,7 @@ import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {parliamentPlayerName, resolutionPlayOf} from '@/client/console/parliament/consoleParliamentModel';
 import {SittingInvitationFacts, sittingInvitationFacts} from '@/client/console/parliament/sittingInvitation';
-import {adoptWorkspaceFrame, closePhaseRoot, phaseRootAnywhere, enterWorkspace, goBoardHome, leaveWorkspace, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, workspaceFrameDescended, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameRenders, workspaceFrameSlot, workspaceStackTop, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceFlowFrameMounted} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, closePhaseRoot, phaseRootAnywhere, endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, workspaceFrameDescended, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameRenders, workspaceFrameSlot, workspaceStackTop, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceFlowFrameMounted} from '@/client/console/consoleWorkspaceStack';
 import {draftMandatoryFlowBeat} from '@/client/console/draft/consoleDraftFlow';
 import {Phase} from '@/common/Phase';
 import {armPlayedHero, isPlayedHeroActive, playedHeroState} from '@/client/console/played/consolePlayedHero';
@@ -827,15 +827,17 @@ export function createParliamentController(shell: ParliamentPort) {
       }
       // «КАРЬЕРА» inside the START (TRP1 — a Prelude's walk): the step LEAVES, one level, and the opening goes on
       // with its queue (the next Prelude's prompt arrived with the walk's own answer; the start serves it).
+      // …the STEP's level, never the top's (`endWorkspaceStep` — the seed `ap0:154036`: a hand standing on the step
+      // was popped in its place and the step's beat stood with nothing under it).
       if (workspaceFrameHost('parliament') === 'start') {
-        popWorkspaceFrame(`parliament:${kind}-complete`);
+        endWorkspaceStep('parliament', `parliament:${kind}-complete`);
         return;
       }
       shell.concludeWorkspaceFlowOrOwe('parliament');
       return;
     }
     // A HOSTED STEP (the delegate grant's vote inside the colonies): the step
-    // LEAVES — one level — and the host goes on with its own ending (its owed
+    // LEAVES — its own level, never the top's — and the host goes on with its own ending (its owed
     // conclusion re-fires the moment `nested` falls). Never the lateral
     // conclusion, which would take the host down with it.
     if (workspaceFrameHost('parliament') !== undefined && workspaceFrameAnchor('parliament')?.type === 'prompt') {
@@ -861,7 +863,7 @@ export function createParliamentController(shell: ParliamentPort) {
         shell.endCardActionsWithHostedStep();
         return;
       }
-      popWorkspaceFrame(`parliament:${kind}-complete`);
+      endWorkspaceStep('parliament', `parliament:${kind}-complete`);
       return;
     }
     shell.concludeWorkspaceFlowOrOwe('parliament');

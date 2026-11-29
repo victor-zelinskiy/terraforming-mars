@@ -179,6 +179,35 @@ export function closeConsoleLayers(): void {
   consoleState.sale.selected = [];
 }
 
+/**
+ * The pick the confirm plate HOSTS (RX35's «where» — `playCardController.acceptConfirm`: the option's card step stands
+ * up in the plate's own zone), as the board home's close needs it: whether its answer is already on the wire, and the
+ * door's own fold (`cancelClientPick` — nothing was sent).
+ */
+export type ConfirmHostedPick = {readonly answered: boolean, fold(): void};
+
+/**
+ * THE BOARD HOME's LAYERS END WITH ITS TURN (`consoleWorkspaceStack` § THE RETURN TAKES THE SCREEN BACK WHOLE): the
+ * quick wheels and the confirm card are what the board home opens over itself — a stack that comes back to the screen
+ * (from the board, from the park) takes it back without them (the seed `ap0:154036`: the RT wheel opened on the board
+ * stood over the returned start and its Parliament step's beat, and its «Карты» made the hand the beat's own step). The
+ * sheets need no line here: they are frames, and a return replaces the live stack — never `closeWorkspaceSheet()` after
+ * a return, which would pop a sheet-shaped frame that came BACK. Handed to the stack by the shell's wiring
+ * (`registerBoardHomeLayers`), with the pick the plate hosts at that moment.
+ *
+ * …AND A PICK THE PLATE HOSTS GOES BY ITS OWN LAW, never with the plate's zone pulled out from under it: an UNANSWERED
+ * pick folds through its door first (nothing was sent) and the plate closes; an ANSWERED pick keeps its plate — its
+ * batch is on the wire and its receive scene plays inside it, and the pick's own settle closes the plate.
+ */
+export function closeBoardHomeLayers(confirmPick?: ConfirmHostedPick): void {
+  consoleState.quick = undefined;
+  if (confirmPick?.answered === true) {
+    return;
+  }
+  confirmPick?.fold();
+  consoleState.confirm = undefined;
+}
+
 /** PURE: next/prev section in the ring. */
 export function cycleSection(current: ConsoleSection, step: 1 | -1): ConsoleSection {
   const idx = CONSOLE_SECTIONS.indexOf(current);
