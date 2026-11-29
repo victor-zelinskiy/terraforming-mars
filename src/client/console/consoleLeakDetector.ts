@@ -45,7 +45,7 @@ import {agendaReactionOf} from '@/client/console/parliament/agendaReaction';
 import {sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittingFlow';
 import {resetForegroundWatchdog, runForegroundWatchdog} from '@/client/console/consoleForegroundWatchdog';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
-import {stackServes, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {stackServes, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {ALL_WORKSPACE_KINDS, BEAT_SURFACES, OWNER_SURFACES, SCREEN_SHADOW_CONFIRM_TICKS, ScreenCurePlan, ScreenOwner, ScreenShadowFinding, ScreenShadowStreak, advanceScreenShadowStreak, expectedScreenOwners, noteScreenShadowPass, planScreenCure, recordScreenShadowFinding, screenCureArmed, screenShadowKey, screenShadowLog, screenCurePlanText, screenPromptShape, screenPromptToken, screenShadowVerdict, screenCureArming} from '@/client/console/screenDirector';
 import {StartServes, startServesSomething} from '@/client/console/startServing';
 import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} from '@/client/console/servingOwner';
@@ -521,6 +521,18 @@ function promptHeldReason(view: PlayerViewModel, task: ConsoleTask | undefined, 
   // frames come back with the landing's end, and they serve this prompt the whole trip.
   if (task !== undefined && yieldedStackServes(task.kind)) {
     return 'yielded';
+  }
+  // …and THE PLAYER's OWN LATERAL LOOK over the question's home (#214 — the bottle's autopilot game 806): a reversible
+  // overlay opened from the wheel (`browse`, B closes it) stands over the frame the question belongs to, and the
+  // router's own rule makes B ONE level — back to that frame (`workspaceLateralBackTarget`). The opening's city had
+  // asked «which production to lose» with «Колонии» already open over the start: the board's surface does not paint
+  // under the overlay, and three passes later this filed a strand that one B answered. Bounded by the player's own B —
+  // the moment the overlay closes, a surface that still does not stand IS stranded. (An overlay that serves the
+  // question itself is never this excuse — `workspaceLateralBackTarget` names no target then.) The ONE function's
+  // `lateral` fact is the same idea for a PLACEMENT alone (`wiringController.lateralLook`); widened to this predicate,
+  // it makes this row redundant — the judges' «read the one function» slice deletes it then.
+  if (task !== undefined && workspaceLateralBackTarget(task.kind) !== undefined) {
+    return 'lateral';
   }
   // …and an entry the player pressed for that waits for the screen handoff (see setConsoleTaskHandoffPending).
   if (consoleTaskHandoffPending) {
