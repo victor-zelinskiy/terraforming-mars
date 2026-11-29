@@ -129,4 +129,69 @@ describe('a touchdown\'s promise says who resolved it — the guard is never a t
     const lines = said.filter((line) => line.startsWith('[wait-graph] ceiling transfer:touchdown'));
     expect(lines, 'the guard\'s own line — only once the page has painted the budget').to.have.length(1);
   });
+
+  /*
+   * …AND THE WAIT ASKS NOTHING OF THE BEAT, AND ONLY A PAGE THAT PAINTS NOTHING WAITS (CI #222, run 46279736924 — the
+   * 4K observer of `console-red-museum` at ~1.5 frames a second: «blue never saw the city pay»). The guard asked the
+   * beat's catch-up FIRST — and for a token not yet born the catch-up ABSORBS it (its birth cancelled) — then re-armed
+   * over the starved page: it waited out the painted budget of a token that could no longer be born, and the scene
+   * stood a minute. A page that paints, however slowly, keeps the designed road (absorbed at its budget, the ceiling
+   * said with the page's numbers); a page that painted NOT ONE FRAME waits — and its token's birth is kept for the page
+   * coming back.
+   */
+  function slowPage(): {paint: () => void} {
+    __resetFrameWitnessForTesting();
+    let pending: Array<() => void> = [];
+    setFlowClock({...clock, nextFrame: (fn: () => void) => {
+      pending.push(fn);
+      return () => {
+        pending = pending.filter((f) => f !== fn);
+      };
+    }});
+    return {paint: () => {
+      const due = pending;
+      pending = [];
+      due.forEach((fn) => fn());
+    }};
+  }
+
+  it('a SLOW page (it paints, ~1.5 frames a second): a token not yet born is absorbed at its budget — never held for the painted budget', async () => {
+    const {paint} = slowPage();
+    const chip = document.createElement('div');
+    document.body.appendChild(chip);
+    try {
+      const handles = fly(chip);
+      let resolved = false;
+      void handles.touched.then(() => {
+        resolved = true;
+      });
+      for (let t = 0; t < 8_000 && !resolved; t += 650) {
+        clock.advance(650);
+        paint();
+        await Promise.resolve();
+      }
+      expect(resolved, 'the beat ended at its budget, the page still crawling').to.eq(true);
+      expect(handles.report.caughtUp, 'never born: absorbed where it stood').to.eq('unflown');
+      expect(handles.report.resolvedBy).to.eq('ceiling');
+      expect(said.filter((line) => line.startsWith('[wait-graph] ceiling transfer:touchdown')), 'said once').to.have.length(1);
+    } finally {
+      chip.remove();
+    }
+  });
+
+  it('a page that painted NOT ONE FRAME: the guard waits — and keeps the token\'s birth (the catch-up is not asked)', async () => {
+    slowPage();
+    const chip = document.createElement('div');
+    document.body.appendChild(chip);
+    try {
+      const handles = fly(chip);
+      clock.advance(10_000);
+      await Promise.resolve();
+      expect(handles.report.resolvedBy, 'still waiting for a page that is not being looked at').to.eq(undefined);
+      expect(handles.report.caughtUp, 'the birth is kept for the page coming back').to.eq(undefined);
+      expect(said.filter((line) => line.includes('ceiling transfer:touchdown')), 'nothing said').to.deep.eq([]);
+    } finally {
+      chip.remove();
+    }
+  });
 });

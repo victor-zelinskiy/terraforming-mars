@@ -428,20 +428,22 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
         finish('left');
         return;
       }
-      // THE BUDGET COUNTS THE TIME THE PAGE GAVE THE MOTION, never the wall — the hold registry's own law
-      // (`animationHold.whenPaintedCeilingDue`). CI's autopilot on `fc58f5d2cf`, browser game 156021: the tab behind
-      // another window under the sitting's verdict, a «+1» whose birth waited for a frame met its budget on the wall —
-      // `ceiling transfer:touchdown … (planned: the page gave the motion 0 of 1780 ms …)`, a net's line over a page nobody
-      // was looking at. A beat with NOTHING TO CATCH UP over a starved page re-arms for the motion it has not been given;
-      // a page that paints spends the budget, and a token that still never lands ends on its ceiling as before. (A flight
-      // in the air keeps its catch-up below — the designed road on a starved renderer; a page never painted again ends
-      // nothing, and the game screen leaving still ends it.)
-      const caughtUp = catchUp?.() === true;
-      const given = painted.motionMs();
-      if (!caughtUp && painted.starved() !== undefined && given < touchdownBudgetMs) {
-        disarmSafety = owner.guarantee(Math.max(TOUCHDOWN_REARM_MIN_MS, touchdownBudgetMs - given), 'the touchdown of a token in flight', safety);
+      // A PAGE NOBODY IS LOOKING AT IS WAITED FOR — and only that page. CI's autopilot on `fc58f5d2cf`, browser game
+      // 156021: the tab behind another window under the sitting's verdict, a «+1» whose birth waited for a frame met its
+      // budget on the wall — `ceiling transfer:touchdown … (planned: the page gave the motion 0 of 1780 ms …)`, a net's
+      // line over a page nobody was looking at. A page that painted NOT ONE FRAME since the token started re-arms for its
+      // budget, asking NOTHING of the beat: its catch-up ABSORBS a token not yet born (its birth cancelled), and a page
+      // coming back must find the birth still owed. A page that paints, however slowly, keeps the designed road below — a
+      // flight in the air caught up, a token not yet born absorbed where it stands, the ceiling said with the page's own
+      // numbers: waiting out the PAINTED budget of a crawling renderer held a scene for a minute (CI #222, run
+      // 46279736924 — the 4K observer of `console-red-museum` at ~1.5 frames a second, «blue never saw the city pay»;
+      // the catch-up asked first had cancelled the birth the wait then stood for). A page never painted again ends
+      // nothing; the game screen leaving still ends it.
+      if (painted.motionMs() === 0 && painted.starved() !== undefined) {
+        disarmSafety = owner.guarantee(touchdownBudgetMs, 'the touchdown of a token in flight', safety);
         return;
       }
+      const caughtUp = catchUp?.() === true;
       if (caughtUp) {
         // Caught up: its own touchdown now runs at the destination — a short grace for it, then resolved anyway.
         // (A catch-up whose completion already resolved the beat — a settle rendered to its rest — arms nothing: a
@@ -474,8 +476,6 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
 
 /** How long a caught-up flight's own touchdown may still take on the wall clock before the beat resolves anyway. */
 const CATCH_UP_TOUCHDOWN_GRACE_MS = 800;
-/** The shortest re-arm of a touchdown's guard over a starved page (it asks again, at the latest, this often). */
-const TOUCHDOWN_REARM_MIN_MS = 250;
 
 /** The lower edge of the cockpit's top rail (the status strip), 0 when none stands (a non-console host, a spec). */
 function topRailBottom(): number {

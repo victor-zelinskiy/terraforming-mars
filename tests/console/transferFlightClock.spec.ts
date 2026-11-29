@@ -139,12 +139,13 @@ describe('a resource chip is born at its source — the flight starts on the ani
     const guard = raw.slice(raw.indexOf('function guarded('), raw.indexOf('function topRailBottom('));
     expect(guard, 'the safety asks the beat to catch up before it resolves').to.include('const caughtUp = catchUp?.() === true;');
     expect(guard, '…and a caught-up beat takes the catch-up road').to.include('if (caughtUp) {');
-    // THE BUDGET COUNTS THE TIME THE PAGE GAVE THE MOTION (the zero bar — CI's browser game 156021): with nothing to catch
-    // up over a STARVED page the safety re-arms for the motion not yet given — never a ceiling over a page nobody looks at.
-    expect(guard, 'a starved page with nothing to catch up re-arms the safety').to.include(
-      'if (!caughtUp && painted.starved() !== undefined && given < touchdownBudgetMs) {');
-    expect(guard, '…for the motion it has not been given, on the kernel').to.include(
-      'disarmSafety = owner.guarantee(Math.max(TOUCHDOWN_REARM_MIN_MS, touchdownBudgetMs - given),');
+    // A PAGE NOBODY IS LOOKING AT IS WAITED FOR (the zero bar — CI's browser game 156021): a page that painted NOT ONE
+    // FRAME re-arms the safety — and asks it BEFORE the catch-up, which absorbs a token not yet born (CI #222: asked
+    // first, it cancelled the birth the wait then stood for, a minute, on a page crawling at ~1.5 frames a second).
+    const rearm = guard.indexOf('if (painted.motionMs() === 0 && painted.starved() !== undefined) {');
+    expect(rearm, 'only a page that painted nothing re-arms the safety').to.be.greaterThan(-1);
+    expect(guard.slice(rearm), '…for its budget, on the kernel').to.match(/^[^\n]*\n\s+disarmSafety = owner\.guarantee\(touchdownBudgetMs,/);
+    expect(rearm, '…asked before the catch-up, which has a side of its own').to.be.lessThan(guard.indexOf('const caughtUp = catchUp?.() === true;'));
     // (A GUARANTEED release of the flow kernel: at the grace, or when the game screen leaves — the promise is never left pending.)
     expect(guard, 'a caught-up beat gets its own touchdown\'s grace, then resolves anyway — never a hang')
       .to.match(/disarmGrace = consoleSessionScope\(\)\.guarantee\(CATCH_UP_TOUCHDOWN_GRACE_MS, '[^\n]*', finish\);/);
