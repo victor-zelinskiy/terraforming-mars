@@ -142,6 +142,24 @@ export function flowBeatServedInPlace(beat: MandatoryBeat | undefined, standsOnS
   return beat !== undefined && workspace !== undefined && standsOnStage(workspace) ? beat.key : undefined;
 }
 
+/**
+ * A HELD BEAT WHOSE QUESTION's OWN HOME STANDS ON STAGE — its key, or `undefined`. PURE. ONE predicate for the EDGE
+ * (the shell's `flowBeatInPlace`) and the plate's DOOR (`yieldAnnounceInCycle` — the wait graph's cure and the pending
+ * bound): the edge reads what the door reads, or the net does what the edge would not.
+ *
+ * The player walked to the question's surface by another road (the wheel's «Колонии» while the plate of a free colony
+ * stood on the board — the box's game 5022, issue #216; the sitting's winner's colony, #192): the plate cannot paint
+ * over a workspace, the question waits behind it, the workspace for its question — plate → surface → question → plate,
+ * a dead screen until the graph's door acknowledged the beat by this very rule seconds later. A FLOW beat and a TASK
+ * beat alike: written for flows alone (#192), the task's plate kept the cycle for the net. Safe for a task beat by
+ * construction: a home past its commit carries no beat at all (`mandatoryBeat` — the question is a step of what the
+ * player is doing), so a home on stage under a held beat is a browse or a configure the player stands in, never a frame
+ * that is concluding.
+ */
+export function heldBeatServedInPlace(beat: MandatoryBeat | undefined, questionHomeOnStage: boolean): string | undefined {
+  return beat !== undefined && isMandatoryBeatHeld(beat) && questionHomeOnStage ? beat.key : undefined;
+}
+
 /** One interruptive mandatory DECISION beat — a stable identity + its task kind. */
 export type MandatoryBeat = {
   /** Stable key for the beat (advances when the pending decision changes). */

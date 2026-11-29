@@ -50,7 +50,7 @@ import {promptIdentityKey} from '@/client/console/turnIntents';
 import {infoModeState} from '@/client/console/infoModeState';
 import {translateMessage, translateText} from '@/client/directives/i18n';
 import {journalState} from '@/client/components/journal/journalState';
-import {MandatoryBeat, MandatoryFlowBeat, mandatoryBeatFor, flowBeatServedInPlace, heldFlowWorkspaceOf, isMandatoryBeatHeld, isMandatoryBeatPresented, forceMandatoryBeacon, isMandatoryBeaconForced, acknowledgeMandatoryBeat, markMandatoryBeatPresented, noteMandatoryBeatIdentity, isResolutionAsk} from '@/client/console/consoleMandatoryGate';
+import {MandatoryBeat, MandatoryFlowBeat, mandatoryBeatFor, flowBeatServedInPlace, heldBeatServedInPlace, heldFlowWorkspaceOf, isMandatoryBeatHeld, isMandatoryBeatPresented, forceMandatoryBeacon, isMandatoryBeaconForced, acknowledgeMandatoryBeat, markMandatoryBeatPresented, noteMandatoryBeatIdentity, isResolutionAsk} from '@/client/console/consoleMandatoryGate';
 import type {ColonyController} from '@/client/console/shell/colonyController';
 import type {FinaleController} from '@/client/console/shell/finaleController';
 import type {ParliamentController} from '@/client/console/shell/parliamentController';
@@ -298,15 +298,20 @@ export function createMandatoryController(shell: MandatoryPort) {
     if (own !== undefined) {
       return own;
     }
-    // …AND A HELD FLOW BEAT WHOSE QUESTION ANOTHER WORKSPACE ON STAGE ALREADY SERVES (the bottle's game 11 and CI's
-    // browser game 577 — issue #192): the sitting asked its winner's free colony while the player stood in «Колонии»
-    // opened from the wheel, and the plate (on the board, under the workspace) waited for that workspace to leave, the
-    // workspace for the question, the question for the plate — until the graph's door acknowledged the beat seconds
-    // later by this very rule (`yieldAnnounceInCycle`: the question's home stands and serves it in place). Now at the edge.
-    const beat = mandatoryBeat.value;
+    // …AND A HELD BEAT — a flow's or a task's — WHOSE QUESTION ITS OWN HOME ON STAGE ALREADY SERVES (#192 — the sitting's
+    // winner's colony; #216 — a free colony's plate while the player took «Колонии» from the wheel): the edge reads the
+    // door's own predicate (`consoleMandatoryGate.heldBeatServedInPlace`), never a narrower one.
+    return heldBeatServedInPlace(mandatoryBeat.value, questionHomeOnStage.value !== undefined);
+  });
+
+  /**
+   * THE QUESTION's OWN HOME ON STAGE — the frame that serves the asked kind (`frameServing`), its scene the one showing:
+   * the kind, or `undefined`. What the edge (`flowBeatInPlace`) and the plate's door (`yieldAnnounceInCycle`) both read.
+   */
+  const questionHomeOnStage = computed((): WorkspaceFrameKind | undefined => {
     const task = taskFor(shell.playerView);
     const home = task === undefined ? undefined : frameServing(task.kind);
-    return beat?.flow !== undefined && isMandatoryBeatHeld(beat) && home !== undefined && workspaceSceneOnStage(home.kind) ? beat.key : undefined;
+    return home !== undefined && workspaceSceneOnStage(home.kind) ? home.kind : undefined;
   });
 
   /**
@@ -815,14 +820,15 @@ export function createMandatoryController(shell: MandatoryPort) {
       return presentationHeldByThePlayer();
     }
     const beat = mandatoryBeat.value;
-    const task = taskFor(shell.playerView);
     if (beat === undefined || !mandatoryGateHeld.value) {
       return '';
     }
-    const home = task === undefined ? undefined : frameServing(task.kind);
-    if (home !== undefined && workspaceSceneOnStage(home.kind)) {
-      acknowledgeMandatoryBeat(beat.key);
-      return `acknowledged ${beat.key} — «${home.kind}» stands and serves it in place`;
+    // (The edge's own predicate — `heldBeatServedInPlace`: a door that fires here names a road the edge missed.)
+    const home = questionHomeOnStage.value;
+    const inPlace = heldBeatServedInPlace(beat, home !== undefined);
+    if (inPlace !== undefined) {
+      acknowledgeMandatoryBeat(inPlace);
+      return `acknowledged ${inPlace} — «${home}» stands and serves it in place`;
     }
     if (!isMandatoryBeaconForced(beat)) {
       forceMandatoryBeacon(beat.key);

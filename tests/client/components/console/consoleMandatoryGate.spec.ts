@@ -18,6 +18,7 @@ import {
   isMandatoryGateHeld,
   heldFlowWorkspaceOf,
   flowBeatServedInPlace,
+  heldBeatServedInPlace,
   FLOW_BEAT_WORKSPACE,
   MandatoryFlowBeat,
 } from '@/client/console/consoleMandatoryGate';
@@ -274,6 +275,24 @@ describe('consoleMandatoryGate (the mandatory announcement gate)', () => {
       // A TASK beat over a frame that stands keeps its plate - only a flow's beat is served in place.
       expect(flowBeatServedInPlace({key: 'task:card|x', taskKind: 'handSelect'}, () => true)).to.eq(undefined);
       expect(flowBeatServedInPlace(undefined, () => true)).to.eq(undefined);
+    });
+
+    /*
+     * …AND A HELD BEAT — A TASK's TOO — WHOSE QUESTION's OWN HOME STANDS ON STAGE (issue #216 — the box's game 5022: the
+     * plate of a free colony stood on the board, the player took «Колонии» from the wheel, and the plate waited for the
+     * workspace to leave, the workspace for the question, the question for the plate, four seconds, until the wait
+     * graph's door acknowledged the TASK beat by this very rule — the edge had read it for FLOW beats only, #192).
+     * ONE predicate for the edge and the door.
+     */
+    it('a held beat, a task\'s or a flow\'s, whose question\'s own home stands on stage is served in place at the edge (#216, #192)', () => {
+      const colony = {key: 'task:colony|Select colony', taskKind: 'colony'} as const;
+      expect(heldBeatServedInPlace(colony, true), 'the free colony\'s plate, the player standing in «Колонии»').to.eq(colony.key);
+      expect(heldBeatServedInPlace(sitting, true), 'the sitting\'s winner\'s colony (#192)').to.eq(sitting.key);
+      expect(heldBeatServedInPlace(colony, false), 'the home not on stage (the board, a parked workspace): the plate keeps its door').to.eq(undefined);
+      expect(heldBeatServedInPlace(undefined, true), 'no beat').to.eq(undefined);
+      // Once acknowledged it is no beat to serve: the edge does not fire again.
+      acknowledgeMandatoryBeat(colony.key);
+      expect(heldBeatServedInPlace(colony, true)).to.eq(undefined);
     });
   });
 
