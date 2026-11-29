@@ -1,8 +1,11 @@
 import {expect} from 'chai';
+import {gsap} from 'gsap';
+import {flushPromises} from '@vue/test-utils';
 import {CardName} from '@/common/cards/CardName';
 import {
-  cardReactionState, dropWarmFacesOf, dropWarmReactors, registerCardReactionStage, seatReactor, unseatAllReactors, warmReactorFaces,
+  cardReactionState, dropWarmFacesOf, dropWarmReactors, registerCardReactionStage, riseReactor, seatReactor, unseatAllReactors, warmReactorFaces,
 } from '@/client/console/cardReaction/cardReactionStage';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /**
  * A RISE STARTS ON A PAINTED FACE (iteration 3 — the Steam Deck's one-frame rise): the faces a chain will rise are
@@ -83,5 +86,38 @@ describe('cardReactionStage — warm faces and their take-over', () => {
     const face = cardReactionState.faces[0];
     expect(face.warm, 'warm').is.true;
     expect(face.key).to.match(/^warm:3:/);
+  });
+
+  /*
+   * A CUT RUN NEVER ACTS AGAIN (FREEZE ZERO · B2): the rise waits two PAINTED frames before its tween (the Steam Deck's
+   * one-frame rise) — a wait the chain's cut can land in. The run's signal is handed to the rise: a rise whose run ended
+   * meanwhile starts no tween (it would surface a face the cut has already let go of).
+   */
+  it('a rise whose run ended during its painted frames starts no tween — the face stays posed at zero', async () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    const face = document.createElement('div');
+    document.body.appendChild(face);
+    try {
+      const run = new AbortController();
+      let risen = false;
+      const t = {riseMs: 420, holdMs: 480, settleMs: 240, recedeMs: 320, overlapMs: 0, staggerMs: 0};
+      void riseReactor(face, seat, t, false, run.signal).then(() => {
+        risen = true;
+      });
+      expect(Number(gsap.getProperty(face, 'opacity')), 'posed at (almost) zero').to.be.lessThan(0.01);
+      run.abort(); // the chain is cut while the rise waits for its painted frames
+      for (let i = 0; i < 8 && !risen; i++) {
+        clock.advance(16);
+        await flushPromises();
+      }
+      expect(risen, 'the rise is over').eq(true);
+      expect(gsap.getTweensOf(face), 'no tween for a run that ended').to.have.lengthOf(0);
+      expect(Number(gsap.getProperty(face, 'opacity')), 'the face never surfaced').to.be.lessThan(0.01);
+    } finally {
+      gsap.killTweensOf(face);
+      face.remove();
+      setFlowClock(undefined);
+    }
   });
 });

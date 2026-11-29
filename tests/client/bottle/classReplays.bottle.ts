@@ -655,6 +655,52 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   });
 
   /*
+   * A CUT RUN NEVER ACTS AGAIN — the place's wait (FREEZE ZERO · B2; the box's game 3025 on the pin, `fp-count2`, and
+   * #199's road one link earlier): Poseidon's first-action colony, Poseidon's own reaction promised a place IN THE START,
+   * the place waiting for the corporation's face. A button press while it waits is the chain's first hurry; a press
+   * 0.8 s later is the second — the CUT. The place used to go on waiting for a run that no longer existed (its wait ended only with
+   * its scene), and ran to its budget: a ceiling line about a face nobody would ever lift. The law: the run's signal ends
+   * the place's wait with the run — no line; nothing rises after the cut; the chain is at rest.
+   * (The bottle cannot replay the in-place LIFT of game 3025 itself: the start shows no face here — no layout: «seat
+   * empty; shelf empty»; the synthetic layout scatters its rects over 1920 × 1080 in a 1024 × 768 viewport: «seat
+   * off-screen; shelf off-screen» — so the reactor rises at the stage after the place's budget. That road is held by state
+   * in `tests/client/console/cardReactionRunCut.spec.ts`.)
+   */
+  it('a reaction cut while its place in the opening still waits for the corporation\'s face: the wait ends with the run — no ceiling, nothing rises after the cut', async () => {
+    const table = await bottleServer().bootFixture('first-action-poseidon-opening');
+    bottle = await bootBottle(table);
+    const pressUntil = async (key: string, done: () => boolean, what: string): Promise<void> => {
+      for (let i = 0; i < 40 && !done(); i++) {
+        await bottle?.press(key);
+        await bottle?.until(done, 1_000, 50);
+      }
+      expect(done(), `${what} — ${bottle?.frames().join('>')} | ${bottle?.bar()}`).to.equal(true);
+    };
+    await bottle.until(() => /Take first action/.test(bottle?.bar() ?? ''), 10_000, 100);
+    await pressUntil('Enter', () => (bottle?.frames() ?? []).includes('colonies:committed'), 'the colony step inside the opening');
+    await pressUntil('Enter', () => /^A ?Build/.test(bottle?.bar() ?? ''), 'Europa, the first tile');
+    await bottle.press('Enter');
+    const poseidon = (via: string) => (bottle?.ready().reaction.declared ?? []).some((d) => d.card === CardName.POSEIDON && d.via === via);
+    expect(await bottle.until(() => poseidon('place'), 3_000, 16), 'Poseidon\'s reaction is promised its place in the opening').to.equal(true);
+    // THE STATE: the place waits for the corporation's face (it has none to show here). Two presses 0.8 s apart: the
+    // pace, then the cut — inside the wait.
+    await bottle.advance(200);
+    expect(poseidon('place'), 'still waiting for its face').to.equal(true);
+    // (L3 — a BUTTON press with nothing of its own to do on this bar: the field's own third press of game 3025.)
+    const first = await bottle.press('KeyC');
+    await bottle.advance(800);
+    expect(poseidon('place'), 'still waiting for its face at the second press').to.equal(true);
+    const second = await bottle.press('KeyC');
+    expect(bottle.ready().reaction.declared, `the cut let the reactor go (presses: ${first}, ${second} on ${bottle.frames().join('>')} | ${bottle.bar()})`).to.deep.equal([]);
+    await bottle.until(() => poseidon('seat'), 6_000, 16);
+    expect(poseidon('seat'), 'nothing of the cut run rises after the cut').to.equal(false);
+    const waitedOn = bottle.lines().filter((line) => line.includes('ceiling start:reactor-face'));
+    expect(waitedOn, 'the place\'s wait ended with its run — no ceiling over a face nobody would lift').to.deep.equal([]);
+    expect(bottle.ready().reaction.phase, 'the chain is at rest').to.equal('idle');
+    expect(classes(), 'nothing is filed').to.deep.equal([]);
+  });
+
+  /*
    * THE BEAT LAW (#211) — CI's browser game 635 (2026-11-28): Corporate Espionage played against a rival whose marker
    * retreats onto a stage that asks THEM (here stage 1, the building choice). The owner's execution PARKS on that
    * decision — and stood `hydro:executing`: a transient beat with nothing in flight, B dead, for as long as the rival

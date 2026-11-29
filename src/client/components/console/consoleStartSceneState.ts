@@ -4,10 +4,65 @@
  * it was (a minimize → restore re-creates the component; the handle of the scene before it must be the one let go) —
  * each together with the code that owns it. The scene calls these and never sees a handle.
  */
-import {ReactorPlace, registerReactorPlace} from '@/client/console/cardReaction/reactorPlaces';
+import {CardName} from '@/common/cards/CardName';
+import {ReactorPlace, liftInPlace, registerReactorPlace, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
 
 /** The start's registration as a reactor's place (PL-1098) — one start scene at a time. */
 let startReactorPlaceOff: (() => void) | undefined;
+
+export type StartReactorPlaceDeps = {
+  /** The start offers itself as the card's place right now (`startOffersReactorPlace`). */
+  standsIn: (card: CardName) => boolean,
+  /** The card's face in the start — waited for (bounded) while the ceremony brings it when `wait`. */
+  face: (card: CardName, wait: boolean, signal?: AbortSignal) => Promise<HTMLElement | undefined>,
+  /** The card's face as painted in the start right now (the tokens are born on it). */
+  visibleFace: (card: CardName) => HTMLElement | undefined,
+  /** The lift and the settle of a face in place (the framework's own — a spec hands its witnesses). */
+  lift?: (el: HTMLElement) => Promise<void>,
+  settle?: (el: HTMLElement) => Promise<void>,
+};
+
+/**
+ * THE START AS A REACTOR'S PLACE (PL-1098 — TR84 Titan Holdings answers its OWN play; P82 · DB; FREEZE ZERO · B2): the
+ * place the scene registers, and its two laws.
+ *
+ * THE FACE THAT ROSE IS THE FACE THAT SETTLES — AND ONLY IT. The settle used to look the face up AGAIN — the card had
+ * moved shelf → seat meanwhile, so another element (or none) settled and the lifted one stayed raised for good; the lift
+ * is remembered since. The look-up stayed behind as a fallback, and it was never right: an element the place did not
+ * lift wears no lift to take off, and a settle stops every tween of the element it is given (`settleInPlace`) — the
+ * reaction's cut, landing while the start still WAITED for the corporation's face (CI's game 599 on the same road,
+ * #199), settled the seat's card in the middle of its own flight into the seat; the dead run's second settle of one lift
+ * (the box's game 3025) looked a face up again. The remembered element is settled — once, connected or not (its lift and
+ * its mark must come off it) — and nothing is ever looked up.
+ *
+ * THE WAIT FOR A FACE IS THE RUN'S (A CUT RUN NEVER ACTS AGAIN): the face is waited for while the ceremony brings it, and
+ * a face that arrives after the reaction's run was cut is never lifted — nobody would settle it.
+ */
+export function startReactorPlace(deps: StartReactorPlaceDeps): ReactorPlace {
+  const lifted = new Map<CardName, HTMLElement>();
+  const lift = deps.lift ?? liftInPlace;
+  const settle = deps.settle ?? settleInPlace;
+  return {
+    id: 'start',
+    standsIn: deps.standsIn,
+    emergeTarget: async (card, signal) => {
+      const face = await deps.face(card, true, signal);
+      if (face === undefined || signal?.aborted === true) {
+        return;
+      }
+      lifted.set(card, face);
+      await lift(face);
+    },
+    settleTarget: async (card) => {
+      const face = lifted.get(card);
+      lifted.delete(card);
+      if (face !== undefined) {
+        await settle(face);
+      }
+    },
+    emergedFaceEl: (card) => deps.visibleFace(card),
+  };
+}
 
 /** The start stands as a reactor's place from now — the registration before it (if any) is retired first. */
 export function standStartReactorPlace(place: ReactorPlace): void {

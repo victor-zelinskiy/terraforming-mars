@@ -19,7 +19,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8').repl
 describe('the hydro result is handed over — never spent off screen, never under the table\'s answer', () => {
   it('the chain waits THROUGH a standing result (past its opening nothing of the flow waits for the chain)', () => {
     const director = read('console/cardReaction/cardReactionDirector.ts');
-    const start = director.indexOf('async function waitHydroStoryQuiet(');
+    const start = director.indexOf('function* waitHydroStoryQuiet(');
     expect(start, 'the director still waits for the hydro story').to.be.greaterThan(-1);
     const body = director.slice(start, director.indexOf('\n}\n', start));
     expect(body).to.include("hydroFlowState.commit.phase === 'result'");

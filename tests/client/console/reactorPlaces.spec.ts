@@ -56,7 +56,8 @@ describe('reactorPlaces — where a reacting card already stands', () => {
     });
     const place = findReactorPlace(CardName.PETS);
     expect(place).is.not.undefined;
-    await place?.emergeTarget(CardName.PETS);
+    // (A place is asked for a reactor of a RUN — its signal; a standing one here.)
+    await place?.emergeTarget(CardName.PETS, new AbortController().signal);
     await place?.settleTarget(CardName.PETS);
     expect(calls).deep.eq(['emerge', 'settle']);
     expect(place?.emergedFaceEl(CardName.PETS)).eq(root);
@@ -228,7 +229,7 @@ describe('reactorPlaces — where a reacting card already stands', () => {
     box(hero, {left: 400, top: 300, width: 320, height: 460});
     root.appendChild(hero);
     const place = domReactorPlace(CardName.MARTIAN_FIBER);
-    const emerge = place!.emergeTarget(CardName.MARTIAN_FIBER);
+    const emerge = place!.emergeTarget(CardName.MARTIAN_FIBER, new AbortController().signal);
     expect(hero.getAttribute('data-reaction-lifted'), 'marked from the first frame of the lift').eq('1');
     await emerge;
     await place!.settleTarget(CardName.MARTIAN_FIBER);
