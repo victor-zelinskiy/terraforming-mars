@@ -421,13 +421,28 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
     // the ceiling below is said the moment it comes, so the wait it names is born and ended in one statement and
     // would have nothing to judge the page by.
     const painted = watchFrames();
-    const disarmSafety = owner.guarantee(budgetMs + 1200, 'the touchdown of a token in flight', () => {
+    const touchdownBudgetMs = budgetMs + 1200;
+    const safety = (): void => {
       if (owner.ended !== undefined) {
         // The game screen left under the flight: the promise is let go — silently (not a ceiling: nothing was late).
         finish('left');
         return;
       }
-      if (catchUp?.() === true) {
+      // THE BUDGET COUNTS THE TIME THE PAGE GAVE THE MOTION, never the wall — the hold registry's own law
+      // (`animationHold.whenPaintedCeilingDue`). CI's autopilot on `fc58f5d2cf`, browser game 156021: the tab behind
+      // another window under the sitting's verdict, a «+1» whose birth waited for a frame met its budget on the wall —
+      // `ceiling transfer:touchdown … (planned: the page gave the motion 0 of 1780 ms …)`, a net's line over a page nobody
+      // was looking at. A beat with NOTHING TO CATCH UP over a starved page re-arms for the motion it has not been given;
+      // a page that paints spends the budget, and a token that still never lands ends on its ceiling as before. (A flight
+      // in the air keeps its catch-up below — the designed road on a starved renderer; a page never painted again ends
+      // nothing, and the game screen leaving still ends it.)
+      const caughtUp = catchUp?.() === true;
+      const given = painted.motionMs();
+      if (!caughtUp && painted.starved() !== undefined && given < touchdownBudgetMs) {
+        disarmSafety = owner.guarantee(Math.max(TOUCHDOWN_REARM_MIN_MS, touchdownBudgetMs - given), 'the touchdown of a token in flight', safety);
+        return;
+      }
+      if (caughtUp) {
         // Caught up: its own touchdown now runs at the destination — a short grace for it, then resolved anyway.
         // (A catch-up whose completion already resolved the beat — a settle rendered to its rest — arms nothing: a
         // wait with nobody behind it would stand in the kernel's table for its whole grace, read as a flight.)
@@ -443,14 +458,15 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
         // line under a green `console-blue-action-receive`, CI 2026-11-22, named a flight and nothing to read it by.)
         const slot = wave === undefined ? '' : ` · wave slot ${wave.index} (born up to ${wave.gate.next}, landed up to ${wave.gate.landNext})`;
         beginCeilingWait({
-          id: 'transfer:touchdown', owner: 'resourceTransferDirector', what: 'the touchdown of a token in flight', maxMs: budgetMs + 1200,
+          id: 'transfer:touchdown', owner: 'resourceTransferDirector', what: 'the touchdown of a token in flight', maxMs: touchdownBudgetMs,
           detail: `${standing?.() ?? 'a beat'}${slot}${waiter !== undefined ? ' · touched down, waiting for its landing slot' : ''}`,
         }).ceiling(painted.starved());
         // THE GUARD RESOLVED IT, NOT A TOUCHDOWN — said in the report (a token that had touched down and only waited for
         // its landing slot keeps its own touchdown's word).
         finish(waiter !== undefined ? undefined : 'ceiling');
       }
-    });
+    };
+    let disarmSafety = owner.guarantee(touchdownBudgetMs, 'the touchdown of a token in flight', safety);
     openGuards.add(finish);
     run(done);
   });
@@ -458,6 +474,8 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
 
 /** How long a caught-up flight's own touchdown may still take on the wall clock before the beat resolves anyway. */
 const CATCH_UP_TOUCHDOWN_GRACE_MS = 800;
+/** The shortest re-arm of a touchdown's guard over a starved page (it asks again, at the latest, this often). */
+const TOUCHDOWN_REARM_MIN_MS = 250;
 
 /** The lower edge of the cockpit's top rail (the status strip), 0 when none stands (a non-console host, a spec). */
 function topRailBottom(): number {

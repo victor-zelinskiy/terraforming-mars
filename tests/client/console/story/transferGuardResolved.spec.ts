@@ -4,6 +4,7 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
 import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
 import {runTransferFlight, settleOpenTransferGuards, TransferFlightHandles} from '@/client/console/resourceTransfer/resourceTransferDirector';
 import {isTold, transferTouchdown} from '@/client/console/story/storyWitness';
+import {__resetFrameWitnessForTesting} from '@/client/console/kernel/frameWitness';
 
 /*
  * A TOUCHDOWN'S PROMISE SAYS WHO RESOLVED IT (FREEZE ZERO, stage 8 — the story book's touchdown witness, issue #161's
@@ -82,5 +83,50 @@ describe('a touchdown\'s promise says who resolved it — the guard is never a t
     } finally {
       chip.remove();
     }
+  });
+
+  /*
+   * THE BUDGET COUNTS THE TIME THE PAGE GAVE THE MOTION, never the wall (the hold registry's own law,
+   * `animationHold.whenPaintedCeilingDue`). CI's autopilot on `fc58f5d2cf`, browser game 156021: under the sitting's
+   * verdict the weather put the tab behind another window for fifteen seconds; a «+1» whose timeline had not started
+   * (its birth waited for a frame) met its 1.78 s budget on the wall — `ceiling transfer:touchdown … (planned: the page
+   * gave the motion 0 of 1780 ms …)`, a net's line over a page nobody was looking at. Over a starved page the guard now
+   * re-arms for the motion not yet given; a page that paints again spends the budget, and a token that still never
+   * touches down ends on its ceiling as before.
+   */
+  it('A STARVED PAGE spends no budget: nothing to catch up, no frame painted — the guard waits for the paint, then ends it as before', async () => {
+    __resetFrameWitnessForTesting();
+    let pending: Array<() => void> = [];
+    // A page whose frames come only when the spec paints (the kernel's clock and its timers run on): behind another window.
+    setFlowClock({...clock, nextFrame: (fn: () => void) => {
+      pending.push(fn);
+      return () => {
+        pending = pending.filter((f) => f !== fn);
+      };
+    }});
+    const paint = (): void => {
+      const due = pending;
+      pending = [];
+      due.forEach((fn) => fn());
+    };
+    const handles = fly(document.createElement('div'));
+    let resolved = false;
+    void handles.touched.then(() => {
+      resolved = true;
+    });
+    clock.advance(10_000);
+    await Promise.resolve();
+    expect(said.filter((line) => line.includes('ceiling transfer:touchdown')), 'no ceiling over a page that painted nothing').to.deep.eq([]);
+    expect(resolved, 'the beat waits for the page').to.eq(false);
+    // The page paints again — the budget is spent on the motion it now gives, and a token that never lands ends on its ceiling.
+    for (let i = 0; i < 400 && !resolved; i++) {
+      clock.advance(16);
+      paint();
+      await Promise.resolve();
+    }
+    await handles.touched;
+    expect(handles.report.resolvedBy).to.eq('ceiling');
+    const lines = said.filter((line) => line.startsWith('[wait-graph] ceiling transfer:touchdown'));
+    expect(lines, 'the guard\'s own line — only once the page has painted the budget').to.have.length(1);
   });
 });
