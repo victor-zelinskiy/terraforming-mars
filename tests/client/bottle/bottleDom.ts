@@ -26,6 +26,12 @@
  *   image decode    `HTMLImageElement#decode` is absent: `GameAtmosphere.vue` calls it bare in `mounted` and throws
  *                   (`TypeError: img.decode is not a function`), and its scene hold then ends by its 4 s bound. A warm
  *                   cache: decoded at once. (`load` events are NOT invented — an `<img @load>` never fires.)
+ *   dialog          `HTMLDialogElement` has no `showModal` / `show` / `close`: the product's `showModal(el)`
+ *                   (`HTMLDialogElementCompatibility` — `showModal?.()`) was a silent no-op, the card viewer was NEVER
+ *                   `[open]` in a bottle, and the pilot's «a look stands open — close it» could not see it (bottle seed
+ *                   ap0:5218: 81 presses to the pad's `zoom` rung under a viewer the page never opened, then the door).
+ *                   The stand-in is a browser's: `open` set and taken, the `close` event QUEUED, Esc nobody took cancels
+ *                   the top modal (a cancelable `cancel`, then the close). Nothing is laid out in its top layer.
  *   CSS             the `CSS` global is absent: `CSS.escape` is called bare by a pad handler
  *                   (`ConsoleScoreExplorer.vue` `descendCategory` — «ReferenceError: CSS is not defined» on A).
  *   Notification    absent: the transport's `notifyTurn()` reads `Notification.permission` bare inside the poll's
@@ -406,6 +412,65 @@ export function takePage(nodeRequire: (id: string) => unknown, url: string, stor
   const ImageProto = (globals.HTMLImageElement as {prototype: Globals} | undefined)?.prototype;
   if (ImageProto !== undefined && ImageProto.decode === undefined) {
     replace(ImageProto, 'decode', () => Promise.resolve());
+  }
+
+  // ── a modal DIALOG ── (the header's «dialog»): jsdom has the element and its `open`, no methods.
+  const DialogProto = (globals.HTMLDialogElement as {prototype: Globals} | undefined)?.prototype;
+  if (DialogProto !== undefined && DialogProto.showModal === undefined) {
+    /** The modal dialogs standing, in their order (the top one is the one Esc cancels). */
+    const modals: Array<HTMLDialogElement> = [];
+    const open = (el: HTMLDialogElement, modal: boolean): void => {
+      if (el.hasAttribute('open')) {
+        return;
+      }
+      el.setAttribute('open', '');
+      if (modal) {
+        modals.push(el);
+      }
+    };
+    replace(DialogProto, 'showModal', function(this: HTMLDialogElement) {
+      open(this, true);
+    });
+    replace(DialogProto, 'show', function(this: HTMLDialogElement) {
+      open(this, false);
+    });
+    replace(DialogProto, 'close', function(this: HTMLDialogElement, returnValue?: string) {
+      if (!this.hasAttribute('open')) {
+        return;
+      }
+      this.removeAttribute('open');
+      if (returnValue !== undefined) {
+        (this as unknown as {returnValue: string}).returnValue = returnValue;
+      }
+      const at = modals.indexOf(this);
+      if (at !== -1) {
+        modals.splice(at, 1);
+      }
+      // (A browser QUEUES the `close` event — an element task, never inside the call.)
+      setTimeout(() => this.dispatchEvent(new (win.Event as typeof Event)('close')), 0);
+    });
+    // Esc on the top modal — the browser's close watcher: a keydown NOBODY took (not default-prevented once every
+    // listener has run) fires a cancelable `cancel`, and an un-vetoed cancel closes the dialog.
+    const onEsc = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') {
+        return;
+      }
+      queueMicrotask(() => {
+        const top = modals[modals.length - 1];
+        if (e.defaultPrevented || top === undefined || !top.isConnected || !top.hasAttribute('open')) {
+          return;
+        }
+        const cancel = new (win.Event as typeof Event)('cancel', {cancelable: true});
+        if (top.dispatchEvent(cancel)) {
+          top.close();
+        }
+      });
+    };
+    doc.defaultView?.addEventListener('keydown', onEsc);
+    saved.push(() => {
+      doc.defaultView?.removeEventListener('keydown', onEsc);
+      modals.splice(0);
+    });
   }
 
   // ── scrolling ── nothing scrolls without layout; the calls must exist (`viewportEl?.scrollBy is not a function` —

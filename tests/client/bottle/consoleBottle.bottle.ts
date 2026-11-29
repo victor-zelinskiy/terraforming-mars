@@ -259,6 +259,57 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(ends[2]).to.equal('due while away');
   });
 
+  /*
+   * A MODAL DIALOG OPENS AND CLOSES AS A BROWSER's (the bottle's stand-in — `bottleDom.ts` § dialog). jsdom has the
+   * element and no methods: the product's `showModal(el)` (`HTMLDialogElementCompatibility`, `showModal?.()`) was a
+   * silent no-op, the card viewer was NEVER `[open]` in a bottle, and a look the pilot exists to close could not be
+   * seen (the support's bottle seed ap0:5218: 81 presses to the pad's `zoom` rung under a viewer the page never opened,
+   * then the door).
+   */
+  it('4c · a modal dialog opens, closes with a queued `close`, and Esc cancels it unless the page takes the key', async () => {
+    const table = await bottleServer().bootFixture(FIXTURE);
+    bottle = await bootBottle(table);
+    await bottle.advance(1_000);
+    const said: Array<string> = [];
+    const dialog = document.createElement('dialog') as HTMLDialogElement;
+    dialog.addEventListener('close', () => said.push('close'));
+    dialog.addEventListener('cancel', () => said.push('cancel'));
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    expect(dialog.open, 'showModal opens it').to.equal(true);
+    expect(document.querySelector('dialog[open]')).to.equal(dialog);
+    dialog.close();
+    expect(dialog.open, 'close() closes it at once').to.equal(false);
+    expect(said, '…and its `close` is a queued task, never in the call').to.deep.equal([]);
+    await bottle.advance(10);
+    expect(said).to.deep.equal(['close']);
+    // Esc on the top modal: `cancel` (cancelable), then the close — unless the page took the key.
+    said.splice(0);
+    dialog.showModal();
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    await bottle.advance(10);
+    expect(said, 'an Esc nobody took cancels and closes the top modal').to.deep.equal(['cancel', 'close']);
+    expect(dialog.open).to.equal(false);
+    said.splice(0);
+    dialog.showModal();
+    const take = (e: KeyboardEvent): void => e.preventDefault();
+    window.addEventListener('keydown', take);
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    window.removeEventListener('keydown', take);
+    await bottle.advance(10);
+    expect(said, 'an Esc the page took is the page\'s').to.deep.equal([]);
+    expect(dialog.open).to.equal(true);
+    const vetoed = (e: Event): void => e.preventDefault();
+    dialog.addEventListener('cancel', vetoed);
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    await bottle.advance(10);
+    expect(said, 'a cancel the dialog vetoes keeps it open').to.deep.equal(['cancel']);
+    expect(dialog.open).to.equal(true);
+    dialog.removeEventListener('cancel', vetoed);
+    dialog.close();
+    dialog.remove();
+  });
+
   it('5 · the liveness check FAILS on a planted defect and names its class', async () => {
     const table = bottleServer().bootNewGame(2, {}, `-s${suffix++}`);
     bottle = await bootBottle(table, {query: 'waitGraphControl=strand'});
