@@ -37,6 +37,8 @@ import {causeOf} from '@/common/diagnostics/cause';
 import {scaleStepStageAway, stepWitness} from '@/client/console/scaleStepReward/scaleStepStageAway';
 import {reportSurfaceBeat} from '@/client/console/workspaceBeatStall';
 import {collapseWorkspaceStack, enterWorkspace, pushWorkspaceFrame, resetWorkspaceStack, setWorkspaceFramePhase, workspaceStackState} from '@/client/console/consoleWorkspaceStack';
+import {registerWaitSource, tickWaitGraph} from '@/client/console/waitGraph/waitGraph';
+import {parkWaitNodes} from '@/client/console/waitGraph/waitGraphSources';
 
 function gameWith(partial: Partial<GameModel>): GameModel {
   return {
@@ -729,6 +731,51 @@ describe('boardBeatPark', function() {
         drawnCardsState.events.push(venusEntry(91));
         advance(BOARD_BEAT_PARK_SAFETY_MS + 1_000);
         expect(degrades(said), 'the safety releases the batch').to.have.length(1);
+      });
+    });
+
+    /*
+     * …AND THE WAIT GRAPH READS THAT ONE BOOK (FREEZE ZERO — the box's game 3062: «[wait-graph] overdue park:board-beat
+     * — past its 30 s bound — standing 34 s» while this ledger had counted nine). The schedule of that game: the
+     * greenery's oxygen parked under the player's aim (the board on screen), the wheel's hand over it for 26 s, then a
+     * card played «на поле» — the aim again. The graph must never name the park overdue while the ledger's own count of
+     * it is short of its due; at the due it is the LEDGER that speaks (the park degrades, the node is gone).
+     */
+    it('the wait graph judges the park on the ledger\'s clock: 26 s in the hand are not its bound\'s — game 3062\'s road', () => {
+      withClock(({advance, said}) => {
+        // (Only THIS source comes and goes: the sources the modules register at their import stand for the whole
+        //  bundle — a reset of the registry here took them from every spec after this one.)
+        const unregister = registerWaitSource('park', parkWaitNodes);
+        const graphTicks = (ms: number) => {
+          for (let left = ms; left > 0; left -= 1_000) {
+            advance(1_000);
+            tickWaitGraph({now: Date.now(), accepting: true, requestInFlight: false, serverOwes: false});
+            const owed = presentationLedgerSnapshot().stories.find((s) => s.id === 'board-beat-park');
+            const overdue = said.filter((line) => line.includes('[wait-graph] overdue park:board-beat'));
+            expect(overdue, `the graph named the park overdue at the ledger's ${Math.round((owed?.ageMs ?? 0) / 1000)} s of ${Math.round((owed?.dueMs ?? 0) / 1000)}`)
+              .to.deep.eq([]);
+          }
+        };
+        try {
+          let covers: Array<string> = ['placement'];
+          registerBoardCoverReasons(() => (watchable ? [] : covers));
+          registerBoardBeatRedrive(() => {});
+          watchable = false;
+          noteBoardScaleAdvance(gameWith({oxygenLevel: 2}), gameWith({oxygenLevel: 3}));
+          graphTicks(2_000);
+          covers = ['workspace'];
+          graphTicks(26_000);
+          covers = ['placement', 'planet-focus'];
+          graphTicks(8_000);
+          expect(boardBeatParkPending(), 'the story is still owed — 10 s of its 30 on the board').to.equal(true);
+          expect(degrades(said)).to.deep.eq([]);
+          // …and the control: on the board long enough, the LEDGER's due ends it — said once, by its owner.
+          graphTicks(22_000);
+          expect(degrades(said), 'the thirtieth second on the board').to.have.length(1);
+          expect(boardBeatParkPending()).to.equal(false);
+        } finally {
+          unregister();
+        }
       });
     });
 

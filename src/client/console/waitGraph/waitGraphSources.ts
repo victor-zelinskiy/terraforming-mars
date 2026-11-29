@@ -9,20 +9,17 @@
  *  - `hold:<label>`   — every animation hold (supplier or manual): its ceiling is its bound, its `expire` its door;
  *  - `story:<id>`     — every owed presentation-ledger story: its due is its bound, its degrade its door;
  *  - `park:board-beat` — the board-beat park: it waits for a board the player can see — the frame covering it (an edge
- *                        to that frame's surface when the frame stands past its commit), its 30 s safety its bound.
+ *                        to that frame's surface when the frame stands past its commit), its ledger story's due its bound.
  *
  * Registered at import (the shell imports this module once). Doors: `hold-expire`, `story-degrade`, `park-release`.
  */
 import {activeAnimationHoldWaits, expireAnimationHoldNow} from '@/client/components/presentation/animationHold';
 import {degradePresentationStory, presentationLedgerSnapshot} from '@/client/console/presentationLedger';
-import {boardBeatParkPending, releaseBoardBeatPark} from '@/client/console/boardBeatPark';
+import {BOARD_BEAT_PARK_SAFETY_MS, boardBeatParkPending, releaseBoardBeatPark} from '@/client/console/boardBeatPark';
 import {workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
 import {isTransientBeat} from '@/client/console/workspaceBeatStall';
 import {registerWaitRecovery, registerWaitSource, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
-
-/** The board-beat park's own safety (`BOARD_BEAT_PARK_SAFETY_MS`) — its bound in the graph. */
-const PARK_BOUND_MS = 30_000;
 
 /** The holds standing now — one node each, keyed by label. */
 export function holdWaitNodes(): Array<WaitNodeInput> {
@@ -67,11 +64,23 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
   // THE STORY WAITS FOR A BOARD OUT OF THE PLAYER's VIEW (`OwedStory.waitsOn` — the ledger's own word): the wait is the
   // player's then, and it has no bound of the wall's — the debt does not age behind a screen they chose to look at.
   // In view, or behind a cover of the game's, the park's bound is the node's as before.
-  const waitsOn = presentationLedgerSnapshot().stories.find((story) => story.id === 'board-beat-park')?.waitsOn;
-  if (waitsOn !== undefined) {
-    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets: [{kind: 'player', what: waitsOn}], recovery: 'park-release'}];
+  //
+  // A BOUND HAS ONE BOOK (FREEZE ZERO — the box's game 3062: «overdue park:board-beat — standing 34 s» while the
+  // ledger had counted nine of its thirty). The park's bound is its ledger story's due, counted on the ledger's own
+  // clock — the OWED age, which does not run while the story waits on the player — so the node says that age as its
+  // `since` and that due as its bound. It used to restate the bound here as a copy of the park's constant and leave
+  // `since` to the registry's first sighting: the half-minute the player spent in the hand was charged to the bound
+  // the moment the board came back under an aim. Before the ledger holds the story (a seed's first tick) the
+  // registry's own rule bounds it: the park's constant, from the park, never a copy.
+  const story = presentationLedgerSnapshot().stories.find((s) => s.id === 'board-beat-park');
+  const now = Date.now();
+  if (story?.waitsOn !== undefined) {
+    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: now - story.ageMs, targets: [{kind: 'player', what: story.waitsOn}], recovery: 'park-release'}];
   }
-  return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: PARK_BOUND_MS, recovery: 'park-release'}];
+  if (story !== undefined) {
+    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: now - story.ageMs, targets, boundMs: story.dueMs, recovery: 'park-release'}];
+  }
+  return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: BOARD_BEAT_PARK_SAFETY_MS, recovery: 'park-release'}];
 }
 
 /** Register the construction sources and their doors (idempotent by name). Returns the unregisters. */

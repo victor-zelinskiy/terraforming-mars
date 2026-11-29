@@ -85,6 +85,12 @@ export type WaitNode = {
    * ({@link boundClockOf}): this time is not a motion's, and not a player's.
    */
   unpaintedMs?: number;
+  /**
+   * How much of its standing the node carried NO BOUND (ms) — stamped by the registry for a node whose `since` is the
+   * registry's own guess (a source that said none): a bound stands only while it is declared («A BOUND HAS ONE BOOK» —
+   * the box's game 3062). A source that says its own `since` keeps its own book; the registry never corrects it.
+   */
+  unboundMs?: number;
 };
 
 /**
@@ -100,10 +106,14 @@ export function boundClockOf(node: WaitNode): 'wall' | 'painted' {
   return externals.length > 0 && externals.every((t) => t.kind === 'server') ? 'wall' : 'painted';
 }
 
-/** How long the node has stood ON ITS BOUND'S CLOCK (ms). */
+/**
+ * How long the node has stood ON ITS BOUND'S CLOCK (ms) — and only while it HAD a bound: the time a wait stood with
+ * none (the player's own screen over it) is not time its bound was given, on any clock.
+ */
 export function stoodOnBoundClock(node: WaitNode, now: number): number {
   const wall = Math.max(0, now - node.since);
-  return boundClockOf(node) === 'wall' ? wall : Math.max(0, wall - Math.min(wall, node.unpaintedMs ?? 0));
+  const bounded = Math.max(0, wall - Math.min(wall, node.unboundMs ?? 0));
+  return boundClockOf(node) === 'wall' ? bounded : Math.max(0, bounded - Math.min(bounded, node.unpaintedMs ?? 0));
 }
 
 /** The world the externals are judged against (read by the registry from the live screen). */

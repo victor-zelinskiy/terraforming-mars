@@ -681,6 +681,31 @@ every build, one class, red in every report that reads a page (the browser's Aut
 *Red → green:* `tests/client/bootTranslations.spec.ts` — four of five red on the behaviour as it stood (extracted
 unchanged for the red: one try, a warn, `{}` of a 404 taken for a table), five of five now.
 
+**STAGE M — A BOUND HAS ONE BOOK (2026-11-29; the box's count, game 3062 — `wait-graph/overdue/park:board-beat`,
+reopening #149).** The first root of the box's hundred (`fp-count2`, investigated in `tm-fz-p-audit/reports/B6-*`) was
+the INSTRUMENT's, and a defect-tier line: «[wait-graph] overdue park:board-beat — past its 30 s bound — standing 34 s»
+while the park's own ledger had counted NINE of its thirty. The player had placed a greenery (oxygen 2 → 3, the scale
+parked under the aim), opened the hand for 26 s, then played a card «на поле» — the aim again. The product kept law
+#112 exactly (the debt does not age behind a screen of the player's); the graph did not:
+- the park's node RESTATED its bound (`PARK_BOUND_MS = 30_000`, a copy of the park's constant beside it — REVIEW L15
+  in a bound's dress) and left `since` to the registry's first sighting;
+- while the board was out of view the source dropped the bound, and the registry's stamp OUTLIVED that unbounded
+  spell: the half-minute in the hand was charged to the bound the moment it came back.
+The same construction — a bound dropped in the player's state and put back, no `since` — stands in `claim:<host>`,
+`flow:rally`, `flow:walk`, `flow:chairman-quest`; each was cured once, by dropping its bound; only `surface:<kind>`
+restarted its age as well.
+- **The law, once, in the registry** (`waitGraph.ts` § `stampOffClock`): for a node whose `since` is the registry's own
+  guess, a span it stood with NO bound is booked to `unboundMs`, and its bound's clock skips it
+  (`stoodOnBoundClock`) — on any clock; a source that says its own `since` keeps its own book. **The park reads its
+  one book**: its ledger story's owed age as `since`, its due as the bound (`waitGraphSources.parkWaitNodes`); the copy
+  is gone. The bottle's baseline row `wait-graph/overdue/park:board-beat` («NOT THERE in a browser») is falsified by
+  this game and goes: the class is red again wherever it is named.
+- *Red → green:* `tests/console/waitGraph.spec.ts` «a bound charged only for the time it was declared» (red: overdue
+  at 29 s on the bound, 55 on the wall) and its control «a source that says its own since is the owner's book»;
+  `tests/client/console/boardBeatPark.spec.ts` «the wait graph judges the park on the ledger's clock — game 3062's
+  road» (the real park, ledger and graph on the suite's clock — red on the old graph: «named the park overdue at the
+  ledger's 8 s of 30»; green, and at the thirtieth second on the board it is the LEDGER that speaks, once).
+
 **STAGE 9, THE FIRST TWO CLASSES — ROOTS BY RED REPLAY, EACH ATTACKED BY A SKEPTIC (2026-11-28).** The two families
 handed to the program — the question nobody serves (#119 #170 #171 #172 #175 #177 #207) and the screen that takes the
 pad and cannot be answered (#212, game 632) — were each given to an investigator (the road from the field's walk, the

@@ -41,7 +41,11 @@ Two facts decide the design:
   - `dangling` — a node waits on a node that does not exist (its partner ended without it);
   - `dead-end` — every path ends in an external that cannot come (a `player` target with nothing accepting, a `server`
     target with nothing on the wire and nothing owed);
-  - `overdue` — `since` past its declared bound (a bound declared and not kept);
+  - `overdue` — `since` past its declared bound (a bound declared and not kept), ON THE BOUND's CLOCK: the painted
+    clock for anything but the server, and only the time the node CARRIED its bound — **a bound has one book**
+    (2026-11-29, the box's game 3062): a source that knows the wait's age on its owner's clock says it (`since`); for a
+    node whose `since` is the registry's guess, a span it stood with no bound is not its bound's (`stampOffClock`). A
+    bound is never restated beside its owner (the park's node reads its ledger story's due and owed age);
   - `unbounded` — no bound, no recovery door, waiting on anything but the player.
 
 ## 2. Resolution (Э3 — acting, one class at a time)

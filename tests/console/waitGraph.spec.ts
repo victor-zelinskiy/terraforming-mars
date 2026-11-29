@@ -172,6 +172,61 @@ describe('waitGraph registry', () => {
     expect(waitGraphSnapshot().nodes[0].unpaintedMs).eq(undefined);
   });
 
+  /*
+   * A BOUND HAS ONE BOOK — and it stands only while it is declared (the box's game 3062, `overdue/park:board-beat`
+   * «standing 34 s» while the park's own ledger had counted nine). A source whose bound is dropped while the wait is the
+   * player's (the park behind a hand, a claim on the wire, a rally whose host is parked) and put back afterwards hands
+   * the registry no `since`: the first sighting's stamp survived the unbounded spell, and the bound was charged for half
+   * a minute it never stood — the moment it came back, under the player's aim.
+   */
+  it('a bound charged only for the time it was declared: 26 s with none, then 30 s on it — overdue only past those 30 s', () => {
+    let bounded = true;
+    registerWaitSource('t', () => [{
+      id: 'park:x', family: 'park', owner: 't',
+      targets: bounded ? [{kind: 'motion', what: 'the board becomes watchable'}] : [{kind: 'player', what: 'a screen of the player\'s'}],
+      ...(bounded ? {boundMs: 30_000} : {}),
+    }]);
+    let now = 1_000;
+    const tick = () => {
+      tickWaitGraph(world(now));
+      now += 1_000;
+    };
+    tick();
+    tick(); // two seconds bounded, in view
+    bounded = false;
+    for (let i = 0; i < 26; i++) {
+      tick(); // the player's own screen: no bound
+    }
+    bounded = true;
+    for (let i = 0; i < 27; i++) {
+      tick(); // back, bounded: 2 + 27 = 29 s on the bound — and a confirm's worth of ticks more than the wall needs
+    }
+    expect(warns.filter((w) => w.includes('overdue park:x')), 'twenty-nine seconds on its bound, fifty-five on the wall').to.deep.eq([]);
+    for (let i = 0; i < 2 + WAIT_GRAPH_CONFIRM_TICKS; i++) {
+      tick();
+    }
+    expect(warns.filter((w) => w.includes('[wait-graph] overdue park:x')), 'past thirty seconds ON ITS BOUND it is overdue, once').to.have.length(1);
+  });
+
+  it('…and a source that says its own since is the owner\'s book: the registry never corrects it', () => {
+    let bounded = true;
+    registerWaitSource('t', () => [{
+      id: 'claim:y', family: 'claim', owner: 't', since: 1_000,
+      targets: bounded ? [{kind: 'motion', what: 'm'}] : [{kind: 'player', what: 'p'}],
+      ...(bounded ? {boundMs: 30_000} : {}),
+    }]);
+    let now = 1_000;
+    bounded = false;
+    for (; now <= 20_000; now += 1_000) {
+      tickWaitGraph(world(now));
+    }
+    bounded = true;
+    for (; now <= 34_000 + WAIT_GRAPH_CONFIRM_TICKS * 1_000; now += 1_000) {
+      tickWaitGraph(world(now));
+    }
+    expect(warns.filter((w) => w.includes('[wait-graph] overdue claim:y')), 'its own since, its own clock').to.have.length(1);
+  });
+
   it('a source that throws is named and skipped — the graph never dies with it', () => {
     registerWaitSource('bad', () => {
       throw new Error('boom');
