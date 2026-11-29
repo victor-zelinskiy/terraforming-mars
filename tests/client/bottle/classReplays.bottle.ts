@@ -646,6 +646,58 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   });
 
   /*
+   * THE BEAT LAW (#211) — CI's browser game 635 (2026-11-28): Corporate Espionage played against a rival whose marker
+   * retreats onto a stage that asks THEM (here stage 1, the building choice). The owner's execution PARKS on that
+   * decision — and stood `hydro:executing`: a transient beat with nothing in flight, B dead, for as long as the rival
+   * thinks (543 ms against the autopilot's rival; a human's minute is past the beat's 12 s bound — a stall the arbiter
+   * would «cure» on the owner's page). The law: a move waiting on ANOTHER player is past the boundary but no beat —
+   * `committed`, the bar «B Свернуть»; the owner's leg plays when their answer is in and the stage is on screen; and a
+   * record whose frame went from every home (the park discarded when the game moved on) rests at once.
+   */
+  for (const collapse of [false, true]) {
+    it(`an espionage execution waiting on the TARGET's own decision is no beat — ${collapse ? 'B minimizes it, the game moves on, nothing stands' : 'the owner\'s leg plays when the rival has answered'}; nothing is filed`, async () => {
+      const table = await bottleServer().bootFixture('espionage-interactive-target');
+      const [blue, red] = table.seats;
+      bottle = await bootBottle(table);
+      const b = bottle;
+      const stack = b.pageModules.consoleWorkspaceStack;
+      const hydroFlow = b.pageModules.consoleHydroFlow;
+      const marker = b.pageModules.consoleHydroMarker;
+      await b.advance(3_000);
+      // The hand from the quick wheel's centre; DP10 is its one card: A opens the composer, A the target pick, A picks
+      // the one rival, A plays.
+      await b.press('Period');
+      await b.advance(500);
+      await b.press('Enter');
+      await b.until(() => b.frames().includes('hand:browse'), 4_000);
+      for (let i = 0; i < 6 && bottleServer().seatTruth(red.id).waitingFor === undefined; i++) {
+        await b.press('Enter');
+        await b.advance(900);
+      }
+      expect(bottleServer().seatTruth(red.id).waitingFor, 'the retreat asks the target their own stage choice').to.equal('or');
+      expect(await b.until(() => stack.workspaceStackTop()?.phase === 'committed', 8_000), 'the execution parks on the target').to.equal(true);
+      expect(b.frames(), 'the move waits on another player: committed, never a beat').to.deep.equal(['hand:executing', 'hydro:committed']);
+      expect(stack.workspaceStackBackVerb(), 'B minimizes while they think').to.equal('collapse');
+      expect(b.bar(), 'the bar says B').to.match(/BMinimize$/);
+      if (collapse) {
+        await b.press('Escape');
+        await b.advance(1_000);
+        expect(stack.workspaceStackCollapsed(), 'B took the workspace off the screen').to.equal(true);
+        expect(b.bar(), 'the way back stands on the board').to.match(/Return to the decision/);
+      }
+      expect((await bottleServer().seatAnswersRandomly(red.id, 1, 0))?.did, 'the rival answers').to.equal('or');
+      await b.until(() => b.frames().length === 0 && !stack.workspaceStackCollapsed() && hydroFlow.hydroFlowState.commit === undefined, 15_000);
+      expect(b.frames(), collapse ? 'the game moved on: the park is gone' : 'the execution played to its end and left').to.deep.equal([]);
+      expect(hydroFlow.hydroFlowState.commit, 'no execution record stands').to.equal(undefined);
+      expect(marker.hydroTraversalPending(), 'no traversal waits at a stop nobody resumes').to.equal(false);
+      expect(b.view()?.thisPlayer.deltaProject?.position, 'the owner advanced 3 → 4').to.equal(4);
+      expect(bottleServer().seatTruth(blue.id).waitingFor, 'the owner\'s next action is asked').to.equal('or');
+      await b.advance(5_000);
+      expect(classes(), 'a move waiting on another player is nobody\'s defect').to.deep.equal([]);
+    });
+  }
+
+  /*
    * `liveness/stall/unserved` (holder: stranded) — the box's day-2 pass, game 88 (2026-11-28): Build Colony put an
    * ocean down, «Динамический океанский барьер» offered its free Hydronetwork step. While the placement's own story
    * still held the door the player opened the wheel on the board; the door then stood the Hydronetwork up UNDER the

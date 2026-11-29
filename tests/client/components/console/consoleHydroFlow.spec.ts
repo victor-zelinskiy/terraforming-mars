@@ -66,6 +66,10 @@ describe('consoleHydroFlow', () => {
     expect(hydroPhaseOf({step: undefined, repeatBridge: false, commit: resolving}, true)).eq('committed');
     const result: HydroCommitRecord = {...commitRec(), phase: 'result'};
     expect(hydroPhaseOf({step: undefined, repeatBridge: false, commit: result}, false)).eq('completing');
+    // …and a move PARKED ON ANOTHER PLAYER's decision (Corporate Espionage: the target's own landing reward) is past
+    // the boundary but no beat: it waits for as long as THEY think — B collapses to the board (#211: «hydro:executing»
+    // stood quiet with nothing in flight while the rival chose, and a human rival's minute would read as a stall).
+    expect(hydroPhaseOf({step: undefined, repeatBridge: false, commit: moving}, false, true)).eq('committed');
   });
 
   it('B follows the phase: close → back → none → collapse', () => {

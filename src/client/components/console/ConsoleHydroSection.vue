@@ -3576,7 +3576,10 @@ const footCommands = computed((): ReadonlyArray<ConsoleCommand> => {
     if (c.phase === 'result') {
       return [{control: 'confirm', label: 'Continue'}];
     }
-    if (props.followUpLive) {
+    // …and a move PARKED ON ANOTHER PLAYER's decision (the espionage target's own landing): nothing of this screen
+    // works while they think, so the bar says what B does there — the phase's own verb (`hydroPhaseOf`'s
+    // `waitingOnOther` → `committed` → collapse), never a dead «Выполняется» over a B that minimizes (#211).
+    if (props.followUpLive || espWaitingTarget.value) {
       // The embedded follow-up surface publishes its own contract; the
       // shell's ladder routes there — this slot stays honest and empty
       // except the collapse verb.
@@ -5316,7 +5319,8 @@ function handleIntent(intent: GamepadIntent): void {
     }
     // A transient beat / a standing follow-up: B may only collapse; the
     // embedded surface's own input is routed by the shell before us.
-    if (consoleActionOf(intent) === 'back' && props.followUpLive) {
+    // (…and so may a move waiting on ANOTHER player's decision — the bar's own verb there, #211.)
+    if (consoleActionOf(intent) === 'back' && (props.followUpLive || espWaitingTarget.value)) {
       emit('collapse');
     }
     return;

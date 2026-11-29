@@ -5,7 +5,7 @@
  */
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
@@ -16,7 +16,7 @@ import {InputResponse} from '@/common/inputs/InputResponse';
 import {deckPickState} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
 import ConsolePlayCardConfirm from '@/client/components/console/ConsolePlayCardConfirm.vue';
-import {enterWorkspace, goBoardHome, workspaceFrameEpoch, leaveWorkspace, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameKnown, workspaceStackCollapsed, workspaceSceneOnStage, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {enterWorkspace, goBoardHome, workspaceFrameEpoch, leaveWorkspace, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameKnown, workspaceFrameAnywhere, workspaceStackCollapsed, workspaceSceneOnStage, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {hydroBonusAdvancePlan, hydroBonusDoorAction, hydroBonusOffer} from '@/client/console/hydroFlow/hydroBonusOffer';
 import {HYDRO_STAGES} from '@/client/components/hydronetwork/hydroStages';
@@ -24,8 +24,8 @@ import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState
 import {ConsoleTask, TaskKind} from '@/client/console/consoleTaskRouter';
 import {promptSourceView} from '@/client/console/promptSource';
 import {orOptionResponse} from '@/client/console/taskResponses';
-import {armHydroMarker, armHydroMarkerTraversal, abortHydroMarker, isHydroMarkerActive, hydroMarkerState, hydroRewardHoldOwed, hydroRewardWaveActive, HydroMarkerLegPlan, hydroActiveStepSourceCard, hydroPlanDeclaresSource, hydroStepQueuedFor, hydroTraversalPaused, hydroTraversalPending, resumeHydroMarkerTraversal, hydroParkedForeignStop} from '@/client/console/hydroMarker/consoleHydroMarker';
-import {HydroResolutionKind, HydroTraversalSegmentRecord, advanceHydroCommitPhase, beginHydroCommit, hydroCeremonyOwed, hydroFlowSetAside, hydroFlowState, hydroResolutionBusyOf, hydroWorkspacePhase, isHydroCeremonyActive, resetHydroFlow, resolutionKindFor, rollbackHydroCommit, setHydroRepeatBridge} from '@/client/console/hydroFlow/consoleHydroFlow';
+import {armHydroMarker, armHydroMarkerTraversal, abortHydroMarker, resetHydroMarker, isHydroMarkerActive, hydroMarkerState, hydroRewardHoldOwed, hydroRewardWaveActive, HydroMarkerLegPlan, hydroActiveStepSourceCard, hydroPlanDeclaresSource, hydroStepQueuedFor, hydroTraversalPaused, hydroTraversalPending, resumeHydroMarkerTraversal, hydroParkedForeignStop} from '@/client/console/hydroMarker/consoleHydroMarker';
+import {HydroResolutionKind, HydroTraversalSegmentRecord, advanceHydroCommitPhase, beginHydroCommit, hydroCeremonyOwed, hydroFlowSetAside, hydroFlowState, recordHydroFlowEvent, hydroResolutionBusyOf, hydroWorkspacePhase, isHydroCeremonyActive, resetHydroFlow, resolutionKindFor, rollbackHydroCommit, setHydroRepeatBridge} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {ShellTaskDestination} from '@/client/console/shellTaskSurface';
 import {workspaceClaimsRevealSource, workspaceOutcomeClaimed, claimWorkspaceOutcome, markWorkspaceOutcomeBeatDone, releaseWorkspaceOutcome, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import type {WorkspaceOutcomeKind, WorkspaceOutcomeScope} from '@/client/console/consoleWorkspaceOutcome';
@@ -336,6 +336,33 @@ export function createHydroController(shell: HydroPort) {
   const hydroViewerTrackPosition = computed((): number => {
     return shell.thisPlayer.deltaProject?.position ?? 0;
   });
+
+  /**
+   * THE PLAN IS PARKED ON ANOTHER PLAYER's DECISION (Corporate Espionage: the target's own interactive landing). Its
+   * edges are the flow's: the frame re-reads its phase (`committed` while they think — `hydroPhaseOf`), and the barrier
+   * is re-asked (the owner's advance may already be in the view when the park begins).
+   */
+  const hydroForeignParked = computed((): boolean => {
+    void hydroMarkerState.planPaused;
+    void hydroMarkerState.parkedAt;
+    return hydroParkedForeignStop();
+  });
+
+  /**
+   * A COMMIT WHOSE FRAME IS IN NO HOME — not on the stack, not parked, not aside for the board — IS AN ORPHAN: nothing
+   * will ever present it (the frame that made it is gone, and the record is that frame's — the frame-owned law). The
+   * ordinary ending never stands here (`finishHydroFlow` rests the record before the frame leaves); the one road is a
+   * PARK DISCARDED under it (`discardWorkspacePark` — the server asked something else): the player collapsed an
+   * espionage execution while its target thought (#211), the answer moved the game on, and the record stood `moving`
+   * with its traversal parked for good — the next espionage refused by «one play, one execution», the track's cursor
+   * on a walk nobody shows. The truth is already on the board; the record rests NOW, not at the next mount.
+   */
+  const hydroCommitOrphaned = computed((): boolean => {
+    return hydroFlowState.commit !== undefined && !workspaceFrameAnywhere('hydro');
+  });
+  // (The controller's own reactions — members of the controller, never rows of the shell's table.)
+  watch(hydroForeignParked, () => whenHydroForeignParkedChanges());
+  watch(hydroCommitOrphaned, (orphaned) => whenHydroCommitOrphanedChanges(orphaned));
 
   /**
    * The RESOLUTION is still physically happening: the marker glide, the
@@ -1656,6 +1683,8 @@ export function createHydroController(shell: HydroPort) {
   function whenHydroFrameStandsChanges(stands: boolean): void {
     if (stands) {
       syncHydroFramePhase();
+      // (…and a barrier proven while the stage was hidden plays its owner's leg now, on screen.)
+      releaseEspionageBarrier();
       void shell.$nextTick(() => settleHydroResolution());
     }
   }
@@ -1729,15 +1758,47 @@ export function createHydroController(shell: HydroPort) {
   // degraded (an expired arm on a slow answer never fires the marker's own
   // falling edge with the view already moved). Position committed while the
   // record still says `moving` → advance; visuals fast-forward honestly.
+  /**
+   * THE ESPIONAGE BARRIER RELEASES ON SERVER EVIDENCE — AND ON SCREEN. The flow parked on the TARGET's own interactive
+   * landing, and the one fact that proves their decision resolved is the OWNER's committed advance arriving in a later
+   * response. The resume then plays the owner's leg in full — glide, wave, ceremony — exactly as if the answer had been
+   * instant. While they thought the player may have COLLAPSED the workspace to read the board (the park is
+   * `committed`): the owner's leg is never played behind a hidden stage — the frame's return releases it. Three doors
+   * ask it (the position, the park's own edge, the frame's return); `true` while the barrier stands proven or parked.
+   */
+  function releaseEspionageBarrier(): boolean {
+    const c = hydroFlowState.commit;
+    if (c === undefined || !hydroParkedForeignStop() || hydroViewerTrackPosition.value !== c.toPosition) {
+      return false;
+    }
+    if (!hydroFlowSetAside()) {
+      resumeHydroMarkerTraversal();
+    }
+    return true;
+  }
+
+  /** The reaction of `hydroCommitOrphaned` (this controller's own watch). */
+  function whenHydroCommitOrphanedChanges(orphaned: boolean): void {
+    if (!orphaned) {
+      return;
+    }
+    // (A claim hosted by the gone frame ends by its own road — `host-gone`.)
+    recordHydroFlowEvent('orphan:rested');
+    resetHydroFlow();
+    resetHydroMarker();
+    resetHydroPlan();
+    consoleHydroUi.repeatResult = undefined;
+  }
+
+  /** The reaction of `hydroForeignParked` (this controller's own watch). */
+  function whenHydroForeignParkedChanges(): void {
+    syncHydroFramePhase();
+    releaseEspionageBarrier();
+  }
+
   function whenHydroViewerTrackPositionChanges(pos: number): void {
     const c = hydroFlowState.commit;
-    // THE ESPIONAGE BARRIER RELEASES ON SERVER EVIDENCE: the flow parked on
-    // the TARGET's own interactive landing, and the one fact that proves
-    // their decision resolved is the OWNER's committed advance arriving in
-    // a later response. The resume then plays the owner's leg in full —
-    // glide, wave, ceremony — exactly as if the answer had been instant.
-    if (c !== undefined && pos === c.toPosition && hydroParkedForeignStop()) {
-      resumeHydroMarkerTraversal();
+    if (releaseEspionageBarrier()) {
       return;
     }
     if (c !== undefined && c.phase === 'moving' && pos === c.toPosition &&
@@ -1919,6 +1980,7 @@ export function createHydroController(shell: HydroPort) {
     whenHydroRewardFrameLiveChanges,
     whenEspionageExecutionStandingChanges,
     whenHydroViewerTrackPositionChanges,
+
     whenHydroTraversalResumeReadyChanges,
     whenHydroBonusReturnSignalChanges,
     whenHydroBonusDoorSignalChanges,

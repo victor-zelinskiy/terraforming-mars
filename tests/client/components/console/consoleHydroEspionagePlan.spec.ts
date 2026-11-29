@@ -7,6 +7,7 @@ import {
   resumeHydroMarkerTraversal, runHydroMarker, seedHydroMarkerRewardHold,
 } from '@/client/console/hydroMarker/consoleHydroMarker';
 import {clearPanelRewardHold, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginHydroCommit, hydroWorkspaceBackVerb, hydroWorkspacePhase, resetHydroFlow} from '@/client/console/hydroFlow/consoleHydroFlow';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 
 /**
@@ -21,6 +22,7 @@ describe('consoleHydroMarker — the espionage plan', () => {
   beforeEach(() => resetHydroMarker());
   afterEach(() => {
     resetHydroMarker();
+    resetHydroFlow();
     clearPanelRewardHold();
   });
 
@@ -100,6 +102,11 @@ describe('consoleHydroMarker — the espionage plan', () => {
   it('an INTERACTIVE target parks the plan on a FOREIGN prompt stop; the resume plays the owner leg', async () => {
     const d = manualDirector();
     try {
+      beginHydroCommit({
+        kind: 'plain', fromPosition: 2, toPosition: 3, spend: 0, spendSteel: 0, rewardChoice: undefined,
+        selectedCard: undefined, composedRepeat: false, targetBefore: undefined, rewardLines: [], vp: undefined, stageNameKey: '',
+      });
+      expect(hydroWorkspacePhase(false), 'the target\'s retreat is the beat').to.eq('executing');
       armHydroMarkerTraversal(2, [
         {position: 3, fromOverride: 4, color: 'red', foreign: true, transfers: [], stop: 'prompt'},
         {position: 3, fromOverride: 2, transfers: [OWNER_REWARD]},
@@ -123,6 +130,10 @@ describe('consoleHydroMarker — the espionage plan', () => {
       expect(hydroParkedForeignStop()).to.eq(true);
       expect(hydroMarkerState.parkedAt).to.eq(3);
       expect(hydroVisualTrackPosition()).to.eq(2);
+      // …and the frame waits for ANOTHER PLAYER: past the boundary, no beat — B collapses to the board for as long as
+      // they think (#211: the park stood `executing`, nothing in flight, B dead; a human rival's minute is no stall).
+      expect(hydroWorkspacePhase(false), 'parked on the target').to.eq('committed');
+      expect(hydroWorkspaceBackVerb(false)).to.eq('collapse');
 
       // The ANSWERING response applies — the next range (the owner's
       // rewards) seeds now, and only now.
@@ -134,6 +145,7 @@ describe('consoleHydroMarker — the espionage plan', () => {
       resumeHydroMarkerTraversal();
       await until(() => hydroMarkerState.active);
       expect(hydroParkedForeignStop()).to.eq(false);
+      expect(hydroWorkspacePhase(false), 'the owner\'s own glide is the beat again').to.eq('executing');
       expect(hydroMarkerState.color).to.eq('blue');
       expect(hydroMarkerState.fromPosition).to.eq(2);
       await d.beat(); // lock (owner lands)

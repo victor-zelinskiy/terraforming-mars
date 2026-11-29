@@ -36,7 +36,7 @@ import type {DeltaStageOutcomeProjection} from '@/common/models/DeltaEspionageMo
 import type {WorkspacePhase, WorkspaceBackVerb} from '@/client/console/consoleWorkspaceFlow';
 import {backVerbFor} from '@/client/console/consoleWorkspaceFlow';
 import {workspaceFrameEpoch, workspaceSceneHidden} from '@/client/console/consoleWorkspaceStack';
-import {isHydroMarkerActive, hydroTraversalPending} from '@/client/console/hydroMarker/consoleHydroMarker';
+import {isHydroMarkerActive, hydroParkedForeignStop, hydroTraversalPending} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import type {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
 import type {DeltaMovementBonusProjection} from '@/common/models/DeltaTrackPreviewModel';
@@ -245,15 +245,23 @@ export function resolutionKindFor(toPosition: number, opts: {composedRepeat: boo
  * is standing» (the embedded deck pick, a follow-up prompt of the repeated
  * action): it turns the transient `resolving` beat into the collapsible
  * `committed` phase.
+ *
+ * `waitingOnOther` — the move is PARKED ON ANOTHER PLAYER's decision (Corporate
+ * Espionage: the target's own interactive landing reward). Past the boundary,
+ * but no beat: nothing of this screen is working, and it lasts as long as THEY
+ * think — so it is `committed` (B collapses to the board), never a transient
+ * beat that absorbs B (#211: `hydro:executing` stood quiet with nothing in
+ * flight while the rival chose; a human rival's minute read as a stall).
  */
 export function hydroPhaseOf(
   s: {step: HydroPreStep | undefined, repeatBridge: boolean, commit: HydroCommitRecord | undefined},
   followUpInteractive: boolean,
+  waitingOnOther = false,
 ): WorkspacePhase {
   const c = s.commit;
   if (c !== undefined) {
     switch (c.phase) {
-    case 'moving': return 'executing';
+    case 'moving': return waitingOnOther ? 'committed' : 'executing';
     case 'resolving': return followUpInteractive ? 'committed' : 'executing';
     case 'result': return 'completing';
     }
@@ -322,7 +330,7 @@ export function hydroResolutionBusyOf(signals: {
 
 /** The live-module convenience readers (the section/shell side). */
 export function hydroWorkspacePhase(followUpInteractive: boolean): WorkspacePhase {
-  return hydroPhaseOf(hydroFlowState, followUpInteractive);
+  return hydroPhaseOf(hydroFlowState, followUpInteractive, hydroParkedForeignStop());
 }
 export function hydroWorkspaceBackVerb(followUpInteractive: boolean): WorkspaceBackVerb {
   return backVerbFor(hydroWorkspacePhase(followUpInteractive));

@@ -74,6 +74,7 @@ import {ElectroCatapult} from '../../../src/server/cards/base/ElectroCatapult';
 import {ModularFloodgates} from '../../../src/server/cards/delta/ModularFloodgates';
 import {DeltaWorks} from '../../../src/server/cards/delta/DeltaWorks';
 import {DutchMountains} from '../../../src/server/cards/delta/DutchMountains';
+import {CorporateEspionage} from '../../../src/server/cards/delta/CorporateEspionage';
 import {buildBlockadeProjection} from '../../../src/server/delta/deltaFloodgates';
 import {WaterSplittingPlant} from '../../../src/server/cards/base/WaterSplittingPlant';
 import {AquiferPumping} from '../../../src/server/cards/base/AquiferPumping';
@@ -1540,6 +1541,36 @@ finaleRichFixture('finale-rich-2p', 2);
     throw new Error(`hydro-terminal-2p: expected blue on the move, got ${game.activePlayer.color}`);
   }
   write('hydro-terminal-2p', game);
+}
+
+// ── espionage-interactive-target: #211 — Corporate Espionage whose TARGET lands on a stage that asks THEM. Two humans,
+//    Delta; blue on the move with DP10 in hand at position 3 (the advance to 4 — its space tag waived by the card); red
+//    at position 2, so the retreat lands on stage 1 (the building choice: 2 steel or 2 plants — red's own decision). The
+//    owner's execution PARKS on another player's decision: past the boundary, no beat — B collapses to the board for
+//    as long as red thinks, and the owner's leg plays when their answer is in AND the stage is on screen. ──
+{
+  // (Teractor and CrediCor — no first action: blue stands on the action menu.)
+  const [game, p1, p2] = testGame(2, {
+    skipInitialCardSelection: false, deltaProjectExpansion: true, customCorporationsList: [CardName.TERACTOR, CardName.CREDICOR], startingCorporations: 1,
+  });
+  answerStartFlow(game, [p1, p2]);
+  p1.pendingInitialActions = [];
+  p2.pendingInitialActions = [];
+  // The path's tags up to the destination: building + power (Solar Power), Earth (Pets); the space tag is the waiver's.
+  p1.playedCards.push(new SolarPower(), new Pets());
+  // DP10 is the hand: the album opens on it.
+  p1.cardsInHand.splice(0, p1.cardsInHand.length, new CorporateEspionage());
+  p1.megaCredits = 60;
+  p1.deltaProjectData!.position = 3;
+  p2.deltaProjectData!.position = 2;
+  runAllActions(game);
+  if (game.activePlayer.id !== p1.id) {
+    throw new Error(`espionage-interactive-target: expected blue on the move, got ${game.activePlayer.color}`);
+  }
+  if (!p1.canPlay(p1.cardsInHand[p1.cardsInHand.length - 1])) {
+    throw new Error('espionage-interactive-target: DP10 is not playable');
+  }
+  write('espionage-interactive-target', game);
 }
 
 // ── field-hydro-terminal: THE FIELD TABLE of the owner's hydro freeze (2026-10-31, game gce2206994265, history
