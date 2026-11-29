@@ -116,8 +116,10 @@ the LONGER of the two moves and both ride an expo-out tail.
   class-scoped transition that correction had nothing left to ride and
   SNAPPED. That is the "planet jumps as the hand dock comes back" bug.
   Corollary: **nothing may measure the board while it glides** — the fit
-  arms `boardTweening` for the transition's length and calibration waits it
-  out, or it chases a moving planet and wobbles.
+  arms the board's GLIDE (`boardGlide.ts` — a child scope of the section,
+  looked at every frame, ended by name at its target, on a hidden stage,
+  with no board, or on its bound) and calibration waits it out, or it chases
+  a moving planet and wobbles.
 - **A transform may only go on an element that is ALREADY positioned.** It
   becomes the containing block of its absolute children, and every arc
   digit / chip / off-Mars hex is authored against the board's coordinate
@@ -137,8 +139,8 @@ the LONGER of the two moves and both ride an expo-out tail.
   from. A fresh fit is the fallback for the only case a replay cannot
   cover: the viewport actually changed while focus was up.
 - **Calibration must then be LOCKED to that viewport** (`calibrateLock`).
-  Gating it on `phase === 'idle' && !arcsReturning && !boardTweening` is
-  not enough: the stage's own handback goes through `scheduleFit`, which
+  Gating it on `phase === 'idle' && !arcsReturning` and no board glide
+  (`boardGlide.ts`) is not enough: the stage's own handback goes through `scheduleFit`, which
   re-opens the pass budget and lets calibration correct the replayed
   framing anyway. Only a real viewport change lifts the lock.
 - **A VISIBILITY FLIP IS NOT A GEOMETRY CHANGE** (`fitKey`) — the same
@@ -185,7 +187,7 @@ the LONGER of the two moves and both ride an expo-out tail.
   the round trip a no-op therefore *froze* the wrong framing until the
   convergence itself was fixed; the two are one change, not two.
 - **THE OFFSET FOLD IS A TRANSFORM CHANGE TOO** — the root cause, and the
-  one the earlier `boardTweening` guard just missed. `--con-board-dx/dy`
+  one the earlier tween guard (today's glide) just missed. `--con-board-dx/dy`
   ride the SAME declaration as the scale, so folding an offset starts a
   300ms glide exactly like a re-fit does — but only a re-fit armed the
   guard. The next pass therefore measured a planet mid-flight and folded a
@@ -194,9 +196,12 @@ the LONGER of the two moves and both ride an expo-out tail.
   Device trace at 4K: the boot stopped at `scale 3.5052` with the content
   **371px right and 200px above** the stage centre and stayed there. With
   the fold arming the same guard, the same boot converges to `3.0910` at
-  `dx≈0, dy≈0`. Rule: anything that writes the board's transform arms
-  `armBoardTween` — there is exactly one transform, so there is exactly one
-  guard.
+  `dx≈0, dy≈0`. Rule: anything that writes the board's transform arms the
+  board's glide (`glide.arm()` — `boardGlide.ts`) — there is exactly one
+  transform, so there is exactly one glide, and it ends by name on every road
+  (at its target · on a hidden stage — the look it owes is taken on the
+  board's shown edge · with no board · on its bound, said only when the page
+  painted the looks the bound is counted in).
 - **"Settled" has no single timestamp** (`armLateVerify`) — the deal
   cinematic, the arcs' travel and the start scene's handback all finish at
   their own pace, so a convergence that ran before them measured a board

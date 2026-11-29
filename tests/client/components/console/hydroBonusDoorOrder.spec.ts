@@ -51,6 +51,7 @@ function settled(overrides: Partial<AdmissionSignals> = {}): AdmissionSignals {
     anyAnimation: false,
     boardStory: false,
     remoteLanding: false,
+    landingLeadIn: false,
     tableAnswer: false,
     ...overrides,
   };

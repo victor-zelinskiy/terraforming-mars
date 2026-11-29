@@ -95,7 +95,7 @@ import {probeTick} from '@/client/console/probeTick';
 import {isColonyTrackRecord} from './colonyTrackModel';
 import {isTileRemovalRecord} from './tileRemovalModel';
 import {
-  boardCovered, boardCoverTerms, isRemotePlacementActive, registerRemoteBoardWaitKeeper, remoteLandingOwed,
+  boardCovered, boardCoverTerms, isRemotePlacementActive, registerRemoteBoardWaitKeeper, remoteLandingOnBoard, remoteLandingOwed,
 } from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {consoleParliamentUi} from './consoleParliamentFlow';
 import {holdColonyTracks, releaseColonyTracks, requestColonyTrackWave} from '@/client/console/colonyTrade/consoleColonyTrade';
@@ -297,9 +297,10 @@ export function takeWorldReceipt(sitting: string): Array<ParliamentEnactOutcomeM
   return receipt.moves;
 }
 
-/** The board's story is being TOLD right now — the drain plays the scales, or a landing is on the remote stage. */
+/** The board's story is being TOLD right now — the drain plays the scales, or a landing is told on the board in view
+ *  (its wait for a calm coordinate space included — it holds no presentation, but it is the story's own time). */
 function storyTelling(): boolean {
-  return boardBeatParkState.draining || isRemotePlacementActive();
+  return boardBeatParkState.draining || remoteLandingOnBoard();
 }
 
 function waitForStoryQuiet(): Promise<void> {

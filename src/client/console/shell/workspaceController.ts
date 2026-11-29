@@ -13,7 +13,8 @@ import {ConsoleSheetRow} from '@/client/components/console/consoleSheetTypes';
 import {maFocusState} from '@/client/console/consoleMaFocus';
 import {consoleStartState} from '@/client/console/consoleStartState';
 import {firstActionBeatInFlight} from '@/client/console/startFirstAction';
-import {collapseWorkspaceStack, workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameParked, workspaceReturnsFromBoard, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {collapseWorkspaceStack, workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {noteSittingDoorRefused, supersedeLookAsideForSitting} from '@/client/console/parliament/sittingRise';
 import {resetStdProjectsFlow} from '@/client/console/consoleStdProjects';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
 import {isHandRevealEpisodeRunning} from '@/client/console/handDock/handRevealDirector';
@@ -497,7 +498,18 @@ export function createWorkspaceController(shell: WorkspacePort) {
     // deferred to the director's quiet fired after the sitting had been entered by its plate and had stepped aside for
     // the winner's tile, and stood a second Parliament up beside the one that was coming back — with no press at all:
     // the one-owner law's EXTRA of the autopilot's game 64, finding #138.)
+    // …BUT A LOOK ASIDE IS NOT THE SITTING (FREEZE ZERO · #215 — the bottle's game ap0:795): while the sitting rises, a
+    // Parliament frame standing aside for the board never hosted it — the phase supersedes it before the one-instance
+    // rule is asked (`sittingRise.supersedeLookAsideForSitting`), and a door that rule still refuses leaves the rise to
+    // the console (`noteSittingDoorRefused` — its net is then a ceiling that is said, never a silent release).
+    const sittingDoor = kind === 'parliament' && opts.anchor.type === 'phase';
+    if (sittingDoor) {
+      supersedeLookAsideForSitting();
+    }
     if (workspaceFrameAnywhere(kind) || handoffPendingEntries.has(kind)) {
+      if (sittingDoor && workspaceFrameAnywhere(kind)) {
+        noteSittingDoorRefused(workspaceFrameKnown(kind) ? 'a Parliament frame stands with no sitting up' : 'a Parliament frame stands aside for the board');
+      }
       return;
     }
     // THE SITTING OWNS THE BOARD'S STORIES (its world beat steps aside for the planet and for another seat's tile;

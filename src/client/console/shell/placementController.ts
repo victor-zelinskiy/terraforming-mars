@@ -60,7 +60,7 @@ import {wrapPath} from '@/client/console/turnIntents';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {translateMessage, translateText} from '@/client/directives/i18n';
 import {AdmissionSignals, PromptSurface, promptAdmissionBlock, setConsolePlacementHeld} from '@/client/console/consolePromptAdmission';
-import {screenHandoffOwed} from '@/client/console/screenHandoff';
+import {ScreenHandoffOptions, screenHandoffOwed, waitScreenOwedQuiet} from '@/client/console/screenHandoff';
 import {guardedAdmissionSignals} from '@/client/console/consoleForegroundWatchdog';
 import {stagedPlayState, stagedPinState, beginStagedPin, resolveStagedPinLanded, resolveStagedPinDropped, stagedPlayActive, stagedPlacementOf, stagedVoteOf, stagedColonyOf, armStagedPlay, clearStagedPlay} from '@/client/console/stagedPlay';
 import type {StagedPlayArm} from '@/client/console/stagedPlay';
@@ -990,13 +990,12 @@ export function createPlacementController(shell: PlacementPort) {
         endPreludePlayChain();
         return;
       }
-      const chainSettling = () => screenHandoffOwed({ignoreReasons: ['animation'], ownedReveal: workspaceClaimsRevealSource});
-      if (!chainSettling()) {
+      const chainHandoff: ScreenHandoffOptions = {ignoreReasons: ['animation'], ownedReveal: workspaceClaimsRevealSource};
+      if (!screenHandoffOwed(chainHandoff)) {
         shell.resumeStackFromBoardAndSettle();
         return;
       }
-      void waitConsoleQuiet(chainSettling, {
-        who: 'stack-return',
+      void waitScreenOwedQuiet('stack-return', chainHandoff, {
         alive: () => stackYieldedToBoard() && !placementActive.value,
         maxMs: STACK_RETURN_MAX_MS,
       }).then(() => {
@@ -1028,13 +1027,15 @@ export function createPlacementController(shell: PlacementPort) {
     // screen-taking transition and asks the director — a reveal not taken, a card on its way into the dock, tokens
     // in the air, the board's story, a foreign landing. NOT the animation holds: the sitting's own reward holds are
     // seeded for the beat the returning section plays (a return that waited for them would wait for itself).
-    const settling = () => screenHandoffOwed({ignoreReasons: ['animation']});
-    if (!settling()) {
+    // …AND ON THE BOOK OF WHAT IT WAITS FOR (#215 — the bottle's game ap0:795): a foreign tile parked behind a screen
+    // the PLAYER opened over the board meanwhile (the hand, the milestones) waits for the player, on no clock — and so
+    // does this return (`waitScreenOwedQuiet`: the node waits on the player, nothing is said over their time).
+    const handoff: ScreenHandoffOptions = {ignoreReasons: ['animation']};
+    if (!screenHandoffOwed(handoff)) {
       shell.resumeStackFromBoardAndSettle();
       return;
     }
-    void waitConsoleQuiet(settling, {
-      who: 'board-beat-settle',
+    void waitScreenOwedQuiet('board-beat-settle', handoff, {
       alive: () => stackYieldedToBoard() && !placementActive.value,
       maxMs: STACK_RETURN_MAX_MS,
     }).then(() => {
@@ -1043,7 +1044,8 @@ export function createPlacementController(shell: PlacementPort) {
       }
       // A landing still OWED is not a wedged story (PL-489's law): it waits for the viewer's own story — the card the
       // ruling party dealt, its take, its flight into the dock — and the frame waits for the landing, re-armed past
-      // the shared cap. Bounded all the same: the landing's own board wait ends it (`BOARD_WAIT_MAX_MS`).
+      // the shared cap. Bounded all the same: on a board the player can see, the landing's own board wait ends it
+      // (`BOARD_WAIT_MAX_MS`); behind the player's own screen it is the player's time, and the cap does not count it.
       if (remoteLandingOwed()) {
         resumeYieldedStackOverQuietBoard();
         return;

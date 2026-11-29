@@ -79,7 +79,7 @@ import {TileMoveRecordModel} from '@/common/boards/TileMove';
 import {SpaceId} from '@/common/Types';
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {BOARD_OFF_SCREEN_TERM, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
+import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {
@@ -105,7 +105,7 @@ import {
   placeDepartProxy, playTileDeparture,
   placeMoveProxy, playTileMove, removeMoveProxy, placeStayingCover, hideStayingCover,
 } from '@/client/console/tilePlacement/tilePlacementDirector';
-import {boardSpaceEpoch, waitBoardGeometryStable} from '@/client/console/boardSpaceGeometry';
+import {boardGeometryStable, boardSpaceEpoch, waitBoardGeometryStable} from '@/client/console/boardSpaceGeometry';
 import {
   tilePlacementState, tileStageRemoteEls, measureBoardHexRect, tableSupplyPoint, AresSourceWake,
 } from '@/client/console/tilePlacement/consoleTilePlacement';
@@ -271,6 +271,19 @@ export const remotePlacementState = reactive({
    * 35 s ceiling ended. A waiting queue holds NOTHING, whatever was on stage a moment ago.
    */
   waitingForBoard: false,
+  /**
+   * TRUE while the landing, its board in view, waits for the board's coordinate space to come to REST (a camera
+   * entering, a fit gliding — `waitBoardGeometryStable`).
+   *
+   * ⚠️ …AND THAT IS A WAIT TOO (FREEZE ZERO — the box's game 3097: `wait-graph/ceiling/board-geometry:stable`). The
+   * law above was applied to the wait for a watchable board and not to the wait for a calm one: `waitingForBoard` falls
+   * before it, so the BLOCKING hold stood for its whole length — four seconds of a silenced feed and refused prompt
+   * surfaces over a board at rest in plain view (the screen-shadow read the `space` question «held: animation-hold»
+   * on 9 looks, the longest run 4). The hold reads this first, beside the park. The BOARD's story still waits for the
+   * tile through it (`remoteLandingOnBoard`), and so does every NEW surface and the feed (`remoteLandingLeadIn` — an
+   * entry block and a notification-only hold: the board's truth lands first, with no blocking hold standing).
+   */
+  awaitingGeometry: false,
   /**
    * The queue's length, mirrored REACTIVELY (the queue itself is a plain array): the placement admission's
    * `remote-landing` signal and every computed asking `remoteLandingOwed()` must re-evaluate when a landing is
@@ -501,23 +514,51 @@ let cancelStageSafety: () => void = () => {};
 
 /**
  * THE HOLD IS FOR THE SCENE, NEVER FOR THE WAIT: a proxy on stage or a queued landing holds — except while the queue
- * is PARKED for a board the player cannot see. The wait is read FIRST and outranks every other term: a landing that
- * waits for a covered board holds nothing, whatever was on stage a moment ago, so the very surface covering it (a
- * workspace whose own draw waits for the blocking holds) is never deadlocked against it.
+ * is PARKED for a board the player cannot see, or waits on a board in view for its coordinate space to come to rest
+ * (`awaitingGeometry` — game 3097). The waits are read FIRST and outrank every other term: a landing that waits holds
+ * nothing, whatever was on stage a moment ago, so the very surface covering it (a workspace whose own draw waits for
+ * the blocking holds) is never deadlocked against it — and nothing that waits for the blocking holds waits for a
+ * camera still settling. (The ORDER of delivery over a board in view is kept without it: `remoteLandingLeadIn`.)
  *
- * ⚠ ORDER IS LOAD-BEARING: this is an animation-hold supplier, read through a Vue `watch` that short-circuits. The
- * two REACTIVE terms come first — `waitingForBoard` (its falling edge re-raises the hold the moment the board is back,
- * its rising edge releases it the moment the queue parks) and `active`; `queue` is a plain array, read last, so the
- * watcher never drops its only reactive dependency (the bug that hit `isResourceTransferActive` when its first term
- * was a non-reactive `let`).
+ * ⚠ ORDER IS LOAD-BEARING: this is an animation-hold supplier, read through a Vue `watch` that short-circuits. Every
+ * term is REACTIVE — the two waits (a falling edge re-raises the hold the moment the flight can run, a rising edge
+ * releases it the moment the landing waits), then `active` and the queue's reactive mirror `queued`.
  */
 export function isRemotePlacementActive(): boolean {
-  return !remotePlacementState.waitingForBoard &&
+  return !remotePlacementState.waitingForBoard && !remotePlacementState.awaitingGeometry &&
     (remotePlacementState.active || remotePlacementState.queued > 0);
 }
 
+/**
+ * ANOTHER SEAT's LANDING IS BEING TOLD ON THE BOARD IN VIEW — its settle, its wait for a calm coordinate space, its
+ * flight: every moment but a park for a covered board. The BOARD's STORY waits for it (the scales' drain, a yielded
+ * stack's return, the sitting's world beat — `rewardPayoutQuiet.fieldScenesSettling`): the tile lands before the
+ * parameters it moved glide (measured on Water Export's observer: 0/9 read a beat before the ocean lifted). The
+ * presentation's blocking hold does not wait with it (`isRemotePlacementActive` — the hold is for the flight).
+ */
+export const remoteLandingOnBoard = reactivePredicate('remote-landing-on-board', (): boolean => {
+  return !remotePlacementState.waitingForBoard &&
+    (remotePlacementState.active || remotePlacementState.queued > 0);
+});
+
+/**
+ * THE LANDING's LEAD-IN — it waits on the board in view for the board's coordinate space to come to rest
+ * (`awaitingGeometry`). A WAIT, so it holds no blocking hold; and still THE BOARD's TRUTH LANDS FIRST (invariant 16):
+ * no NEW surface comes alive before the tile (the admission's `landing-lead-in` block — an entry block: a surface
+ * already on screen stays), and the feed queues behind the tile it is about (the notification-only hold below — it
+ * holds no mandatory surface). The order the blocking hold used to keep for both, kept without it. It can never wait on
+ * itself: it stands only over a board in view, and the wait ends on its own terms inside its motion ceiling.
+ */
+export const remoteLandingLeadIn = reactivePredicate('remote-landing-lead-in', (): boolean => {
+  return remotePlacementState.awaitingGeometry && !remotePlacementState.waitingForBoard &&
+    remotePlacementState.queued > 0;
+});
+
 // Queued/flying remote landings hold the presentation exactly like the own
-// hero: notifications queue, mandatory surfaces wait for the touchdown.
+// hero: notifications queue, mandatory surfaces wait for the touchdown. (Its
+// LEAD-IN — the wait for a calm board — holds no presentation: the feed waits
+// on the notification-only hold after this one, a new surface on the
+// admission's `landing-lead-in`.)
 // The ceiling's owner recovery is this scene's own abort — every held tile
 // becomes visible at once and the queue drops; masking the hold alone left
 // the queue/flight state wedged behind a "released" hold (field log
@@ -526,9 +567,20 @@ registerAnimationHoldSupplier('tile-placement-remote', isRemotePlacementActive, 
   diagnose: () => ({
     active: remotePlacementState.active,
     waitingForBoard: remotePlacementState.waitingForBoard,
+    awaitingGeometry: remotePlacementState.awaitingGeometry,
     queued: queue.length,
     draining,
   }),
+  expire: () => abortRemotePlacements(),
+});
+
+// …AND ITS LEAD-IN QUEUES THE FEED, holding nothing else ('notification-only' — no mandatory surface waits on it; a
+// new one waits on the admission's `landing-lead-in`): a card about another seat's move never arrives before the tile
+// it is about. Bounded by the wait it stands for (its motion ceiling — `waitBoardGeometryStable`); the registry's
+// ceiling, never reached, runs the stage's own abort.
+registerAnimationHoldSupplier('tile-placement-remote:lead-in', remoteLandingLeadIn, {
+  scope: 'notification-only',
+  diagnose: () => ({awaitingGeometry: remotePlacementState.awaitingGeometry, queued: queue.length}),
   expire: () => abortRemotePlacements(),
 });
 
@@ -910,6 +962,7 @@ export function abortRemotePlacements(): void {
   handedOver = false;
   setDraining(false);
   remotePlacementState.waitingForBoard = false;
+  remotePlacementState.awaitingGeometry = false;
   clearRemoteStage();
   clearStageSafety();
 }
@@ -1050,8 +1103,22 @@ async function awaitBoardStage(ev: RemoteEvent, myEpoch: number): Promise<boolea
     }
     // …AND ON STABLE GEOMETRY (boardSpaceGeometry, mechanism D): a Planet Focus enter/exit or a fit pass moves the
     // whole coordinate space, so a measure taken mid-transition aims the flight at a rect that will not exist at
-    // touchdown. Bounded by its own node of the wait graph — at its end the flight flies at the best measure it can take.
-    await waitBoardGeometryStable({alive: () => epoch === myEpoch && !boardCovered()});
+    // touchdown. A wait of THIS landing's run on the calm verdict's edge, bounded by a motion ceiling — at its end the
+    // flight flies at the best measure it can take — and a WAIT, so it holds no blocking hold (`awaitingGeometry`; game
+    // 3097: four seconds of the blocking hold over a board at rest); its LEAD-IN keeps the order of delivery instead
+    // (`remoteLandingLeadIn`). Its terms need nothing the landing holds: the board's glide ends on every road by itself
+    // (`boardGlide.ts`) — never by the viewer's own placement rising, which the admission keeps behind this very landing.
+    if (!boardGeometryStable()) {
+      remotePlacementState.awaitingGeometry = true;
+      try {
+        // (An abort bumps the epoch AND ends the run: the owner's end is what takes the wait back.)
+        await waitBoardGeometryStable({alive: () => epoch === myEpoch && !boardCovered(), owner: remoteRun.scope ?? consoleSessionScope()});
+      } finally {
+        if (epoch === myEpoch) {
+          remotePlacementState.awaitingGeometry = false;
+        }
+      }
+    }
     if (epoch !== myEpoch) {
       return false;
     }
@@ -1799,6 +1866,19 @@ export function remoteLandingBehindScreen(): boolean {
 }
 
 /**
+ * …AND THE PLAYER's SCREEN IS ALL THAT KEEPS IT FROM ITS STAGE — the board would be the landing's the moment the player
+ * closed that screen: no scene of the game's own covers it beside them (every term of `boardCoverTerms` is the player's
+ * own — `PLAYER_COVER_TERMS`) and the viewer's own placement has told its story. A WAITER of the landing books its time
+ * as the player's only then (`screenHandoff.screenHandoffHeldByPlayer`). Behind `[workspace, sitting-rise]` the
+ * landing's own clock stands — the board is off screen, nobody is lied to — but the time is not the player's alone:
+ * closed, their screen would uncover a board the sitting on its way up still keeps (FREEZE ZERO · #215, the bottle's
+ * game ap0:795 — eleven seconds of the milestones and the awards over a rise the console's own door kept from standing).
+ */
+export function remoteLandingHeldByPlayerAlone(): boolean {
+  return remoteLandingBehindScreen() && boardCoverTerms().every((term) => PLAYER_COVER_TERMS.has(term)) && !ownPlacementStoryLive();
+}
+
+/**
  * THE SCREEN IS BEING HANDED OVER (`screenHandoff.waitScreenHandoff` — an automatic transition that waits for the
  * landings owed to this board): the ones that still wait behind the player's own screen have lost their stage — the
  * next screen takes it. They are shown without their flight NOW (the queue's own degrade), so the transition waits a
@@ -1877,7 +1957,10 @@ function watchableBoardAfterTick(myEpoch: number): Promise<void> {
         // board-beat drain (the scales' story, the HUD's ocean count) waits
         // for the tile's landing / departure instead of ticking in the gap
         // before it (measured on Water Export's observer: 0/9 read a beat
-        // before the ocean lifted).
+        // before the ocean lifted). (It can wedge nothing: the settle is a floor on the kernel's clock, and the leave
+        // it waits out waits on no hold — a surface's leave ends on its own animation, after its own tokens already in
+        // the air, `surfaceLeaveHook` · `leaveAfterTokens` — inside its motion ceiling. The wait that CAN stand long, the
+        // one for a calm board, holds no blocking hold: `awaitBoardStage`.)
         remotePlacementState.waitingForBoard = false;
         // The event awaits this — a RELEASE: it answers when the settle has passed AND the surface that uncovered the
         // board has left (both — the settle is the floor, the leave its event), or when the stage is over.

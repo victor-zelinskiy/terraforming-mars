@@ -137,7 +137,8 @@
                            :legalSpaces="placementSpaceModel?.spaces ?? []"
                            :movePick="placementMoveLevelNow === 'source'"
                            :moveFrom="placementMoveFrom"
-                           :inspecting="consoleState.inspecting" />
+                           :inspecting="consoleState.inspecting"
+                           :shown="consoleState.section === 'board' || boardPeekUi.peek !== undefined" />
       <!-- THE BOARD PEEK's HUD (TR45): the SAME «why» strip the composer shows (`ConsoleCountedWhy`), standing over
            the board while the roll call lights its shares — «4 города» is four pulsing hexes and a lit chip at once. -->
       <transition name="con-boardpeek">

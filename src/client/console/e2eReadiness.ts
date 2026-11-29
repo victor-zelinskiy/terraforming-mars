@@ -29,6 +29,7 @@
 import {handRevealState} from '@/client/console/handDock/handRevealState';
 import {handRevealRunningSince, isHandRevealEpisodeRunning, runningHandRevealKind} from '@/client/console/handDock/handRevealDirector';
 import {remoteLandingBehindScreen, remotePlacementState} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {boardGeometryStable} from '@/client/console/boardSpaceGeometry';
 import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
 import {transportDiagFacts} from '@/client/console/transport/gameTransport';
 import {stackYieldedToBoard, workspaceStackDepth, workspaceStackState} from '@/client/console/consoleWorkspaceStack';
@@ -109,9 +110,11 @@ export type ConsoleReadinessSnapshot = {
     owed: Array<{id: string, ageMs: number, why: string, waitsOn?: string}>};
   /**
    * ANOTHER SEAT's LANDING owed to this board: queued · on stage · parked for the board · and parked BEHIND the
-   * viewer's own screen (its clock stands — `consoleRemotePlacement.remoteLandingBehindScreen`).
+   * viewer's own screen (its clock stands — `consoleRemotePlacement.remoteLandingBehindScreen`) · waiting, on a board in
+   * view, for the board's coordinate space to come to rest (`geometry` — a wait: it holds nothing) · and the board's
+   * own calm verdict (`calm` — `boardSpaceGeometry.boardGeometryStable`).
    */
-  remoteLanding: {queued: number, active: boolean, waiting: boolean, behind: boolean};
+  remoteLanding: {queued: number, active: boolean, waiting: boolean, behind: boolean, geometry: boolean, calm: boolean};
   /**
    * THE HAND's REVEAL EPISODE — the album's phase, whether an episode runs and of which kind, and whether a close is
    * being prepared. (A running episode OWNS B — «mid-close it is swallowed»: an episode that never ends is a B that
@@ -160,7 +163,7 @@ export function consoleReadinessSnapshot(): ConsoleReadinessSnapshot {
     },
     remoteLanding: {
       queued: remotePlacementState.queued, active: remotePlacementState.active, waiting: remotePlacementState.waitingForBoard,
-      behind: remoteLandingBehindScreen(),
+      behind: remoteLandingBehindScreen(), geometry: remotePlacementState.awaitingGeometry, calm: boardGeometryStable(),
     },
     at: Date.now(),
   };

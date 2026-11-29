@@ -69,6 +69,7 @@ import {cardReactionAnswerFlight} from '@/client/console/cardReaction/cardReacti
 import {enterWorkspace, workspaceFrameKnown} from '@/client/console/consoleWorkspaceStack';
 import {betweenGenResearchLive, draftMandatoryFlowBeat} from '@/client/console/draft/consoleDraftFlow';
 import {parliamentSittingFlowBeat, presentedGeneration} from '@/client/console/parliament/consoleSittingFlow';
+import {supersedeLookAsideForSitting} from '@/client/console/parliament/sittingRise';
 import {noteDeferredGenerationFlipEnd, oweDeferredGenerationFlip, resetDeferredGenerationFlip} from '@/client/console/generationScene/deferredGenerationFlip';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
@@ -498,6 +499,9 @@ async function concludeGenerationScene(viewOf: () => PlayerViewModel | undefined
     // whole chain arrived with this response, and the seat reads it before the draft can rise for it.
     const sitting = view === undefined ? undefined : parliamentSittingFlowBeat(view);
     if (sitting !== undefined) {
+      // (A look the player left ASIDE for the board before the sitting rose is no sitting: the phase supersedes it, or
+      // the stack refuses this entry and the plate is already acknowledged — FREEZE ZERO · #215.)
+      supersedeLookAsideForSitting();
       if (!workspaceFrameKnown('parliament')) {
         acknowledgeMandatoryBeat(sitting.key);
         enterWorkspace('parliament', {anchor: {type: 'phase', phase: Phase.PARLIAMENT}});

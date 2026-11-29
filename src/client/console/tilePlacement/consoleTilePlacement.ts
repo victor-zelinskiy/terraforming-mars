@@ -2139,7 +2139,8 @@ async function settledHexRect(spaceId: string, stored: TileRect): Promise<TileRe
   if (boardGeometryStable() && boardSpaceEpoch() === hexRectEpoch) {
     return stored;
   }
-  await waitBoardGeometryStable({maxMs: 1200, alive: () => tilePlacementState.active});
+  // (A wait of the placement's own run, on the calm verdict's edge — its end takes the wait back.)
+  await waitBoardGeometryStable({maxMs: 1200, alive: () => tilePlacementState.active, owner: placementRun.scope});
   const live = measureBoardHexRect(spaceId);
   if (live === undefined) {
     return stored;

@@ -95,6 +95,7 @@
  */
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {scopedState} from '@/client/console/session/scopedState';
 import ConsoleTeleport from '@/client/components/console/foundation/ConsoleTeleport.vue';
 import GameBoardView from '@/client/components/GameBoardView.vue';
 import ConsoleBoardCursor from '@/client/components/console/ConsoleBoardCursor.vue';
@@ -115,6 +116,7 @@ import {terraformedSceneState} from '@/client/console/terraformedScene/terraform
 import {CeremonyBurstHandle, playCeremonyBurst} from '@/client/console/ceremony/ceremonyFx';
 import {boardBeatDisplayParams, boardBeatDisplayClaims, boardBeatDisplayHeld} from '@/client/console/boardBeatPark';
 import {registerBoardGeometryProbe, boardSpaceEpoch, bumpBoardSpaceEpoch} from '@/client/console/boardSpaceGeometry';
+import {BoardGlideEnd, BoardGlideLook, createBoardGlide} from '@/client/console/boardGlide';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {deferSceneReveal, loadingScreenState} from '@/client/console/loadingScreenState';
 import {cssLengthPx} from '@/client/console/cssUnits';
@@ -311,11 +313,9 @@ const BOARD_CONT_H = 600;
  */
 const PFOCUS_MAX_SCALE = 4.8;
 
-/** Painted transform must match its CSS target on consecutive frames before
- *  calibration may measure again. A duration timer is not sufficient here:
- *  under a saturated 4K renderer it can fire before the compositor has
- *  presented even the first transition frame. */
-const TWEEN_STABLE_FRAMES = 2;
+/** How close the painted transform must read to its CSS target to count as «at the target» — on consecutive looks
+ *  (`BOARD_GLIDE_STABLE_LOOKS`) before calibration may measure again. A duration timer is not sufficient here: under a
+ *  saturated 4K renderer it can fire before the compositor has presented even the first transition frame. */
 const TWEEN_SCALE_EPS = 0.001;
 const TWEEN_OFFSET_EPS = 0.5;
 
@@ -362,6 +362,12 @@ const props = defineProps({
   movePick: {type: Boolean, default: false},
   /** A move's LIFTED city (its cell) — the origin of the move's on-field marks; undefined when none is lifted. */
   moveFrom: {type: String as PropType<string | undefined>, default: undefined},
+  /**
+   * THE SECTION IS ON SCREEN — the shell's own `v-show` condition, handed down (as the strategy rail takes it): the
+   * board's RETURN is this value's rising edge, a reactive fact — never a resize the stage's observer may or may not
+   * report (game 3097: the board came back inside one rendering update and no observer said a word).
+   */
+  shown: {type: Boolean, default: true},
 });
 
 const flow = useFlowScope('board-section');
@@ -418,9 +424,10 @@ function fitHoldStanding(): string {
     `stage ${stageKey() ?? 'away'}`,
     `fitted for ${fitKey.value ?? 'nothing'} as ${fitMode.value}`,
     `focus ${planetFocusState.phase}${planetFocusState.arcsReturning ? ' arcs returning' : ''}`,
-    // (WHERE THE TWEEN'S LOOK STANDS — #198, CI's game 630: «tween on, 0 stable» for the whole bound after a page
-    // rebuild, and the line could not say whether the look ran and read the board off its target, or stopped looking.)
-    `tween ${boardTweening.value ? `on, ${tweenStableFrames.value} stable, ${tweenRaf === undefined ? 'NOT looking' : 'looking'}, last: ${tweenLastLook}` : 'off'}`,
+    // (WHERE THE GLIDE STANDS — #198, CI's game 630: «tween on, 0 stable» for the whole bound after a page rebuild,
+    // and the line could not say whether the look ran and read the board off its target, or stopped looking. A glide
+    // looks on every frame for as long as it stands now, and says how it ended — `boardGlide.ts`.)
+    glide.standing(),
     `owed ${owed === '' ? 'nothing' : owed}`,
     `passes ${calibratePasses.value} of ${CALIBRATE_MAX_PASSES}, late ${lateVerifyRuns.value} of ${LATE_VERIFY_MAX}`,
     `lock ${calibrateLock.value === undefined ? 'none' : `${calibrateLock.value.w}x${calibrateLock.value.h}`}`,
@@ -485,13 +492,27 @@ const fitKey = ref<string | undefined>(undefined);
 const fitMode = ref('normal' as 'normal' | 'focus');
 /** The first fit has landed — from here every scale change GLIDES. */
 const fitted = ref(false);
-/** A board transform is in flight: measurements are meaningless until
- *  it rests (calibration would otherwise chase a moving planet). */
-const boardTweening = ref(false);
-let tweenRaf: (() => void) | undefined;
-/** The tween's last look, in words — for the boot curtain's standing (`fitHoldStanding`); diagnostics only. */
-let tweenLastLook = 'none yet';
-const tweenStableFrames = ref(0);
+/**
+ * THE PLANET'S GLIDE (`boardGlide.ts`): a board transform is in flight, and measurements are meaningless until it
+ * rests (calibration would otherwise chase a moving planet). A FACT WITH A LIFETIME — a child scope of the section's
+ * own, looked at on every frame and ended BY NAME on every road: at its target, on a hidden stage, with no board, on
+ * its bound. It used to be a bare flag lowered only inside a look that stopped silently on a hidden stage (#198 · the
+ * box's game 3097 — four seconds of «unstable» over a board at rest in plain view).
+ */
+const glide = createBoardGlide({owner: flow, look: lookAtBoard, rested: onGlideRested});
+/**
+ * THE LOOK A GLIDE COULD NOT TAKE ON A HIDDEN STAGE — owed to the stage's RETURN, and OWNED: a `step` scope of the
+ * section's own (`scopedState` — it falls with the section). It is taken on the board's shown edge (`shown` — the
+ * shell's `v-show` condition) or on a return the stage's observer reports in the same box, whichever comes first;
+ * never left to the next resize, which may never come (game 3097) or come minutes later, on an unrelated round trip.
+ */
+const lookOwedOnReturn = scopedState('board-section:look-owed-on-return', false, () => flow);
+function takeOwedLook(): void {
+  if (lookOwedOnReturn.value) {
+    lookOwedOnReturn.value = false;
+    glide.arm();
+  }
+}
 /** P29: the self-calibrated natural content box (seeded by constants). */
 const naturalW = ref(BOARD_NATURAL_W);
 const naturalH = ref(BOARD_NATURAL_H);
@@ -528,7 +549,7 @@ let offGeometryProbe: (() => void) | undefined;
 const framingState = computed((): 'busy' | 'settled' => {
   const focusBusy = planetFocusState.phase !== 'idle' || planetFocusState.arcsReturning;
   return !fitted.value || fitKey.value === undefined || focusBusy || fitRaf.value !== undefined ||
-    boardTweening.value || calibrateRaf.value !== undefined || lateVerifyTimer.value !== undefined ? 'busy' : 'settled';
+    glide.gliding() || calibrateRaf.value !== undefined || lateVerifyTimer.value !== undefined ? 'busy' : 'settled';
 });
 /**
  * THE COORDINATE SPACE IS CALM — a board-bound flight may measure/launch
@@ -540,8 +561,20 @@ const framingState = computed((): 'busy' | 'settled' => {
 const boardGeometryCalm = computed((): boolean => {
   const phase = planetFocusState.phase;
   return (phase === 'idle' || phase === 'active') &&
-    !boardTweening.value && fitRaf.value === undefined && calibrateRaf.value === undefined;
+    !glide.gliding() && fitRaf.value === undefined && calibrateRaf.value === undefined;
 });
+/**
+ * WHICH TERM OF THE VERDICT STANDS, in words — lent to a geometry wait's ceiling line (`boardSpaceGeometry`): the line
+ * of game 3097 said «the framing probe still unstable» and left the term to elimination.
+ */
+function geometryStanding(): string {
+  return [
+    `focus ${planetFocusState.phase}`,
+    glide.standing(),
+    `fit ${fitRaf.value === undefined ? 'none owed' : 'owed'}`,
+    `pass ${calibrateRaf.value === undefined ? 'none owed' : 'owed'}`,
+  ].join(' · ');
+}
 /**
  * The game the board DISPLAYS. While Planet Focus holds the scene, the
  * four global parameters are served from the frozen snapshot — a commit
@@ -892,7 +925,7 @@ function applyBoardScale(scale: number): void {
   document.documentElement.style.setProperty('--board-scale', scale.toFixed(4));
   publishArcBleed(scale);
   if (moved && fitted.value) {
-    armBoardTween();
+    glide.arm();
   }
   fitted.value = true;
 }
@@ -915,65 +948,66 @@ function publishArcBleed(scale: number): void {
   const stageNow = stage.value ?? undefined;
   stageNow?.style.setProperty('--con-arc-bleed', `${(ARC_MARKER_BLEED * scale).toFixed(1)}px`);
 }
-/** Hold measurements off until the transform has actually PAINTED at its
- *  target. Timers describe intended CSS duration, not compositor
- *  progress; on a busy 4K frame they previously unlocked calibration
- *  while the old rect was still on screen, so the same offset was folded
- *  repeatedly (82px -> 160px -> ... -> 4300px). */
-function armBoardTween(): void {
-  boardTweening.value = true;
-  tweenStableFrames.value = 0;
-  scheduleBoardTweenCheck();
+/**
+ * ONE LOOK OF THE GLIDE (`boardGlide.ts`) — the transform as it is PAINTED, read against its target. Timers describe
+ * the intended CSS duration, not the compositor's progress; on a busy 4K frame they once unlocked the calibration
+ * while the old rect was still on screen, and the same offset was folded again and again (82 px → 160 px → … →
+ * 4 300 px). A look that cannot measure says WHY — the glide ends by that name, never a silent return.
+ */
+function lookAtBoard(): BoardGlideLook {
+  const stageNow = stage.value ?? undefined;
+  const board = stageNow?.querySelector<HTMLElement>(':scope > .board-cont');
+  if (stageNow === undefined || board === null || board === undefined) {
+    return {kind: 'no-board', words: stageNow === undefined ? 'no stage' : 'no board in the stage'};
+  }
+  const sr = stageNow.getBoundingClientRect();
+  const br = board.getBoundingClientRect();
+  // A `v-show` section handoff: the stage is out of the layout and its transition with it.
+  if (sr.width < 40 || sr.height < 40 || br.width < 40 || br.height < 40) {
+    return {kind: 'off-stage', words: `stage ${Math.round(sr.width)}x${Math.round(sr.height)}, board ${Math.round(br.width)}x${Math.round(br.height)}`};
+  }
+  const rawX = stageNow.style.getPropertyValue('--con-board-dx');
+  const rawY = stageNow.style.getPropertyValue('--con-board-dy');
+  const targetX = rawX !== '' ? parseFloat(rawX) : 6;
+  const targetY = rawY !== '' ? parseFloat(rawY) : -4;
+  const targetScale = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--board-scale'),
+  ) || appliedScale.value;
+  const paintedScaleX = br.width / BOARD_CONT_W;
+  const paintedScaleY = br.height / BOARD_CONT_H;
+  const paintedX = (br.left + br.width / 2) - (sr.left + sr.width / 2);
+  const paintedY = (br.top + br.height / 2) - (sr.top + sr.height / 2);
+  const atTarget = Math.abs(paintedScaleX - targetScale) <= TWEEN_SCALE_EPS &&
+    Math.abs(paintedScaleY - targetScale) <= TWEEN_SCALE_EPS &&
+    Math.abs(paintedX - targetX) <= TWEEN_OFFSET_EPS &&
+    Math.abs(paintedY - targetY) <= TWEEN_OFFSET_EPS;
+  return {
+    kind: 'painted', atTarget,
+    words: `painted s${paintedScaleX.toFixed(3)} off ${Math.round(paintedX)},${Math.round(paintedY)} vs target s${targetScale.toFixed(3)} off ${Math.round(targetX)},${Math.round(targetY)}`,
+  };
 }
-function scheduleBoardTweenCheck(): void {
-  if (tweenRaf !== undefined) {
+/**
+ * THE GLIDE ENDED — what its end owes (told before its flag falls, so no waiter on the calm verdict reads a calm
+ * between the glide and the pass it starts).
+ */
+function onGlideRested(end: BoardGlideEnd): void {
+  noteFitPass(`glide ${end}`);
+  switch (end) {
+  case 'at-target':
+  case 'bound':
+    // The planet is at rest — NOW a calibration pass is meaningful (on its bound the transform has had its whole time).
+    scheduleCalibrate();
+    return;
+  case 'off-stage':
+    // A hidden board has no geometry to converge — the boot curtain does not wait for it (as `scheduleFit`'s hidden
+    // branch says) — and the look it could not take is owed to the stage's return (`takeOwedLook`).
+    lookOwedOnReturn.value = true;
+    releaseFitSettleHold();
+    return;
+  case 'no-board':
+    releaseFitSettleHold();
     return;
   }
-  tweenRaf = flow.afterFrame('the board transform painted at its target — the next look', () => {
-    tweenRaf = undefined;
-    if (!boardTweening.value) {
-      return;
-    }
-    const stageNow = stage.value ?? undefined;
-    const board = stageNow?.querySelector<HTMLElement>(':scope > .board-cont');
-    if (stageNow === undefined || board === null || board === undefined) {
-      tweenLastLook = stageNow === undefined ? 'stopped: no stage' : 'stopped: no board in the stage';
-      return;
-    }
-    const sr = stageNow.getBoundingClientRect();
-    const br = board.getBoundingClientRect();
-    // A v-show section handoff is not a geometry frame. Pause polling;
-    // scheduleFit resumes it when ResizeObserver sees the stage return.
-    if (sr.width < 40 || sr.height < 40 || br.width < 40 || br.height < 40) {
-      tweenLastLook = `paused: stage ${Math.round(sr.width)}x${Math.round(sr.height)}, board ${Math.round(br.width)}x${Math.round(br.height)}`;
-      return;
-    }
-    const rawX = stageNow.style.getPropertyValue('--con-board-dx');
-    const rawY = stageNow.style.getPropertyValue('--con-board-dy');
-    const targetX = rawX !== '' ? parseFloat(rawX) : 6;
-    const targetY = rawY !== '' ? parseFloat(rawY) : -4;
-    const targetScale = parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--board-scale'),
-    ) || appliedScale.value;
-    const paintedScaleX = br.width / BOARD_CONT_W;
-    const paintedScaleY = br.height / BOARD_CONT_H;
-    const paintedX = (br.left + br.width / 2) - (sr.left + sr.width / 2);
-    const paintedY = (br.top + br.height / 2) - (sr.top + sr.height / 2);
-    const atTarget = Math.abs(paintedScaleX - targetScale) <= TWEEN_SCALE_EPS &&
-      Math.abs(paintedScaleY - targetScale) <= TWEEN_SCALE_EPS &&
-      Math.abs(paintedX - targetX) <= TWEEN_OFFSET_EPS &&
-      Math.abs(paintedY - targetY) <= TWEEN_OFFSET_EPS;
-    tweenStableFrames.value = atTarget ? tweenStableFrames.value + 1 : 0;
-    tweenLastLook = `painted s${paintedScaleX.toFixed(3)} off ${Math.round(paintedX)},${Math.round(paintedY)} vs target s${targetScale.toFixed(3)} off ${Math.round(targetX)},${Math.round(targetY)}`;
-    if (tweenStableFrames.value >= TWEEN_STABLE_FRAMES) {
-      boardTweening.value = false;
-      tweenStableFrames.value = 0;
-      // The planet is at rest — NOW a calibration pass is meaningful.
-      scheduleCalibrate();
-      return;
-    }
-    scheduleBoardTweenCheck();
-  });
 }
 /**
  * The PLANET FOCUS fit — deterministic: the frame is a fixed rectangle
@@ -1184,12 +1218,13 @@ function scheduleFit(): void {
     // because the stage was 0×0 when the mode took it (see `fitMode`) —
     // has the same box and the WRONG framing, and gets the fit here.
     if (key === fitKey.value && framingMode() === fitMode.value) {
-      if (boardTweening.value) {
-        scheduleBoardTweenCheck();
-      }
+      // …a glide that ended on the hidden stage owes the look it could not take: taken now, on the stage that is back
+      // (when the shown edge has not taken it first).
+      takeOwedLook();
       return;
     }
-    // A real change (window resize / profile flip): a fresh convergence.
+    // A real change (window resize / profile flip): a fresh convergence — it owes no look of the old one.
+    lookOwedOnReturn.value = false;
     calibratePasses.value = 0;
     calibrateLock.value = undefined;
     fitBoard();
@@ -1267,13 +1302,14 @@ function calibrate(): void {
   // planet WITHOUT a transition — the hard nudge in the landing's last
   // frame. It resumes a beat later (the arcsReturning watcher re-arms it).
   if (planetFocusState.phase !== 'idle' || planetFocusState.arcsReturning ||
-      boardTweening.value) {
+      glide.gliding()) {
     // The FOCUS fit is deterministic — there is nothing for the boot curtain to wait a convergence of (a boot INTO a
-    // live placement). The two transient bans (the arcs condensing, a tween) resume by themselves and keep the hold.
+    // live placement). The two transient bans (the arcs condensing, a glide) resume by themselves and keep the hold:
+    // the arcs' watcher re-arms the pass, and a glide ends on every road with the pass it owes (`onGlideRested`).
     if (planetFocusState.phase !== 'idle') {
       releaseFitSettleHold();
     }
-    noteFitPass(boardTweening.value ? 'banned by a tween' : 'banned by the arcs returning');
+    noteFitPass(glide.gliding() ? 'banned by a glide' : 'banned by the arcs returning');
     return;
   }
   if (calibrateLock.value !== undefined) {
@@ -1378,18 +1414,18 @@ function calibrate(): void {
     // off-centre and stayed there — until a section round trip re-opened
     // the budget and the board visibly re-framed itself, which is the
     // «планета сдвигается» the player actually reported.
-    armBoardTween();
+    glide.arm();
   }
   if (sizeDrift) {
     naturalW.value = natW;
     naturalH.value = natH;
     fitBoard(); // re-fit at the honest natural box
   }
-  if (!boardTweening.value) {
+  if (!glide.gliding()) {
     // Nothing is in flight — the next measurement is honest right away.
     scheduleCalibrate();
   }
-  // …otherwise the tween's own expiry re-schedules it, at rest.
+  // …otherwise the glide's own end re-schedules it, at rest (`onGlideRested`).
 }
 function cellEl(spaceId: string | undefined): HTMLElement | undefined {
   if (spaceId === undefined) {
@@ -1811,6 +1847,14 @@ function releaseFitSettleHold(): void {
   }
 }
 
+// THE BOARD IS BACK — its shown edge takes the look a glide could not take on the hidden stage (`lookOwedOnReturn`):
+// the glide's first look comes on the next painted frame, the board's own.
+watch(() => props.shown, (now: boolean) => {
+  if (now) {
+    takeOwedLook();
+  }
+});
+
 // Entering placement re-seats the selection on a LEGAL cell near the
 // board center (predictable landing); leaving keeps the last cell.
 watch(() => props.placementActive, (now: boolean) => {
@@ -2087,7 +2131,7 @@ onMounted(() => {
   }
   // The board-space geometry verdict (boardSpaceGeometry) — board-bound
   // flights gate their measure/launch on it and re-aim on its epoch.
-  offGeometryProbe = registerBoardGeometryProbe(() => boardGeometryCalm.value);
+  offGeometryProbe = registerBoardGeometryProbe(() => boardGeometryCalm.value, geometryStanding);
 });
 onBeforeUnmount(() => {
   offGeometryProbe?.();
@@ -2095,7 +2139,7 @@ onBeforeUnmount(() => {
   releaseFitSettleHold(); // never strand the curtain on an unmounting stage
   clearRelationMarks();
   cellEl(props.moveFrom)?.classList.remove(MOVE_SOURCE_CLASS);
-  // (The late verification and the fit / calibration / tween frames are `flow`'s — taken back with it.)
+  // (The late verification, the fit / calibration frames and the glide are `flow`'s — taken back with it.)
   stageObserver?.disconnect();
   document.documentElement.style.removeProperty('--board-scale');
 });

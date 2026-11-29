@@ -978,6 +978,26 @@ first-action specs, 118 tests, 0 red. *Open:* the Merger fee told only as the M�
 after the gain needs a design); `waitQueueIdle` callers beyond the start read the hero's transaction now — no caller
 changed.
 
+**#198 · #215 — THE BOARD's GLIDE HAS AN OWNER, ITS WAIT IS BOUND TO ITS EVENT, AND A LOOK ASIDE OPENS NO WAIT CYCLE
+(2026-11-29; the box's count, game 3097 — `tm-fz-p-audit/reports/B5-*`; the bottle's seeds 795 · 5239 — `R2-i215-*`).**
+#198 (the curtain's `board-fit`, CI game 630) and 3097 (`wait-graph/ceiling/board-geometry:stable`): `boardTweening`
+was lowered in ONE place, inside a look that stopped silently on a hidden stage, resumed by one branch of a
+ResizeObserver callback; `waitBoardGeometryStable` was a hand-written 4 s wall poll; the remote landing held the
+BLOCKING hold through it while the viewer's placement it would wake was held by that landing — a cycle through a
+latch. *The laws:* the glide has an OWNER that ends it (`console/boardGlide.ts` — a child scope, one look a frame, a
+look that cannot measure ends it by name, a motion-ceiling bound said only on a painted page); the wait is the
+caller's kernel `until` on a reactive predicate; the HOLD is for the FLIGHT — the lead-in keeps the order by an entry
+block and a notification-only hold, nothing blocks through a wait. Ratchets `ceilingPollRatchet` / `wallPollRatchet`:
+a hand-written poll on a deadline only falls (the worklist: 31 rows in 25 files). #215
+(`quiet:board-beat-settle`, deterministic in the bottle) was a real WAIT CYCLE the B5 cure did not touch, broken only
+by the sitting rise's 15 s net: the player's Parliament LOOK aside for the board shut every door into the
+generation's sitting; the stack's return waited for the sitting, the sitting for the board's story, the story for
+another seat's landing behind the player's cover. The look aside no longer shuts the sitting's door, and a screen
+hand-off counts the PLAYER's time only while every cover of the board is the player's. *The box (real browser):* 73
+specs green (the glide, the landings, the camera, the sitting's doors, the generation scene); games 3097 and 795 to the
+final scoring, 0 records, 0 doors; the bottle's 795 and 5239 — red on the head — clean. *The Moon* (a frontier board,
+two `.board-cont`): each glide ends on its said bound — the frontier row `board-fit` becomes `board-glide:at-target`.
+
 **STAGE 8, SLICE 1a — THE BOOK's DOOR, LINE AND GATE; #161 IS ITS FIRST STORY (2026-11-29).** The audit's three
 families with no owner began with the quietest one: *a story promised and not told* — a token that never flew, a
 result shown by a tick — was known to the module that degraded and to nobody else (a NOTE, a line behind a build flag,

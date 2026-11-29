@@ -1884,6 +1884,28 @@ export function resumeStackFromBoard(): boolean {
   return true;
 }
 
+/**
+ * A PHASE SUPERSEDES A FRAME THAT STOOD ASIDE BEFORE IT BEGAN (FREEZE ZERO · #215 — the bottle's game ap0:795): the
+ * frame of `kind` standing aside for the board leaves that home with whatever stood above it, and what stood BELOW it
+ * (a phase root the flow stood over — the start of generation 1) comes back to the live stack, so the phase's door
+ * enters over exactly the stack it would have found had that frame never stepped aside. A frame ENTERED for its phase
+ * (a phase-anchored root) is never superseded: it IS the phase's own, and #138's one-instance rule keeps it. The stack
+ * cannot tell a sitting from a look — the CALLER says the frame is not the phase's flow
+ * (`sittingRise.supersedeLookAsideForSitting`). Returns the kinds it dropped.
+ */
+export function supersedeYieldedFrame(kind: WorkspaceFrameKind): ReadonlyArray<WorkspaceFrameKind> {
+  const at = boardYielded.findIndex((f) => f.kind === kind);
+  if (at === -1 || boardYielded[at].anchor.type === 'phase') {
+    return [];
+  }
+  const kinds = boardYielded.splice(at).map((f) => f.kind);
+  traceVerb(`supersedeYieldedFrame:${kind} › drops ${kinds.join(',')}`);
+  if (boardYielded.length === 0 || !resumeStackFromBoard()) {
+    syncFrameLifetimes();
+  }
+  return kinds;
+}
+
 /** Is a flow currently standing aside for the board? */
 export function stackYieldedToBoard(): boolean {
   return boardYielded.length > 0;

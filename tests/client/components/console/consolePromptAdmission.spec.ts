@@ -33,6 +33,7 @@ function idle(): AdmissionSignals {
     anyAnimation: false,
     boardStory: false,
     remoteLanding: false,
+    landingLeadIn: false,
     tableAnswer: false,
   };
 }
@@ -184,6 +185,27 @@ describe('consolePromptAdmission (the one prompt-surface admission gate)', () =>
       }
       expect(promptAdmissionBlock('placement', {...s, boardStory: true}), 'the tile lands, then the scales tell').to.equal('remote-landing');
       expect(promptAdmissionBlock('placement', {...s, revealOpen: true}), 'a reveal standing still outranks it').to.equal('reveal');
+    });
+
+    /*
+     * …AND WHILE THE BOARD IN VIEW COMES TO REST UNDER IT (FREEZE ZERO — the box's game 3097): the landing waits for a
+     * calm coordinate space holding NO blocking hold (the hold is for the flight), yet the board's truth still lands
+     * before ANY new surface comes alive — the order that hold used to keep for every family — and the placement
+     * reads THIS block, never `remote-landing`: the shell's «the placement takes the board» edge rises when the
+     * landing PARKS behind a cover, never over a board in view (it closes the player's layers and yields the stack).
+     */
+    it('a foreign landing\'s LEAD-IN holds the ENTRY of every family, outranks `remote-landing` for the placement, and withdraws nothing', () => {
+      const s = {...idle(), landingLeadIn: true, remoteLanding: true};
+      for (const surface of SURFACES) {
+        expect(promptAdmissionBlock(surface, s), surface).to.equal('landing-lead-in');
+      }
+      expect(promptAdmissionBlock('placement', {...idle(), remoteLanding: true}), 'parked for a cover: the block the takes-board edge rises on')
+        .to.equal('remote-landing');
+      expect(promptAdmissionBlock('placement', {...s, presentation: true}), 'a blocking scene still names itself first').to.equal('presentation');
+      expect(PRESENCE_WITHDRAWS.has('landing-lead-in'), 'an ENTRY block').to.equal(false);
+      for (const surface of LATCHED_SURFACES) {
+        expect(isPromptPresent(surface, s, true), `${surface}: once on screen it stays`).to.equal(true);
+      }
     });
 
     /*

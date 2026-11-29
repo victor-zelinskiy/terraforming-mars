@@ -23,6 +23,9 @@ export const WAIT_ADMISSION_BOUND_MS: Readonly<Record<Exclude<AdmissionBlock, 'r
   'presentation': 35_000,
   'animation': 35_000,
   'remote-landing': 20_000,
+  // The landing's wait for a calm board: its motion ceiling (`BOARD_GEOMETRY_CEILING_MS`, 3 980 ms) at the slowest
+  // motion setting there is (`?motion=2`), rounded up — `remoteLandingGeometryHold.spec` keeps the two together.
+  'landing-lead-in': 8_000,
   'board-story': 30_000,
   'table-answer': 20_000,
 };

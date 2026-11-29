@@ -18,6 +18,8 @@
  *   · `remote-landing`  — another seat's tile owed to this board (queued, waiting, or flying) — one that waits behind
  *                         the player's own screen is HANDED OVER by the wait (shown without its flight at once: the
  *                         transition takes the stage it was waiting for — `handRemoteLandingsOver`), never waited for;
+ *                         a transition that comes BACK to the board instead waits for it on the player's time
+ *                         (`waitScreenOwedQuiet` — `screenHandoffHeldByPlayer`);
  *   · `reveal`          — a drawn batch the player has not TAKEN yet (standing, pending, or parked — a parked one
  *                         presents once its park drains; the next screen must not bury it);
  *   · `card-arrival`    — cards physically arriving: the deck search, a card on its way into the dock;
@@ -47,8 +49,8 @@ import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirect
 import {owePresentation} from '@/client/console/presentationLedger';
 import {probeTick} from '@/client/console/probeTick';
 import {isResourceTransferActive} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {boardStorySettling} from '@/client/console/rewardPayoutQuiet';
-import {handRemoteLandingsOver, remoteLandingOwed} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {boardStorySettling, waitConsoleQuiet} from '@/client/console/rewardPayoutQuiet';
+import {handRemoteLandingsOver, remoteLandingHeldByPlayerAlone, remoteLandingOwed} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {deferredGenerationFlipOwed} from '@/client/console/generationScene/deferredGenerationFlip';
 
 export type ScreenHandoffReason =
@@ -135,6 +137,49 @@ export function screenHandoffReasons(opts?: ScreenHandoffOptions): Array<ScreenH
 /** Is the screen still owed to the player right now? */
 export function screenHandoffOwed(opts?: ScreenHandoffOptions): boolean {
   return screenHandoffReasons(opts).length > 0;
+}
+
+/**
+ * WHOSE TIME THE OWED SCREEN IS — a phrase while EVERYTHING still owed is the PLAYER's, `undefined` while any of it is
+ * the console's own story (which ends by itself, inside its own bound).
+ *
+ * ⚠️ ONE WAIT, ONE BOOK (FREEZE ZERO · #215 — the bottle's game ap0:795, `wait-graph/ceiling/quiet:board-beat-settle`).
+ * Another seat's tile that waits for the board BEHIND THE PLAYER's OWN SCREEN waits for the player: the landing law
+ * stops its clock (`boardCoverWitness.boardWaitClock` — the tile flies when the board is back, however long that is).
+ * A wait for that tile is the player's then too. The yielded stack's return waited for it on a clock of its own: the
+ * player had looked into the Parliament, a placement took the board and the look stepped aside; the answer done, the
+ * return waited for another seat's tile — and the player, meanwhile, opened the hand, played a card, passed, opened the
+ * milestones and the awards.
+ *
+ * …AND ONLY WHILE THE PLAYER's SCREEN IS ALL THAT STANDS BETWEEN THE TILE AND ITS BOARD
+ * (`remoteLandingHeldByPlayerAlone`): a scene of the game's own beside that screen (a sitting on its way up, the played
+ * card, the deck dealing) keeps the board even when the player closes theirs, and that time is the console's — on the
+ * same road the awards stood over a rise for eleven seconds, and the rise was a wait CYCLE of the console's own (the
+ * look aside shut the sitting's door — `sittingRise.supersedeLookAsideForSitting`): booked as the player's, the cycle
+ * would have been hidden under their screen.
+ */
+export function screenHandoffHeldByPlayer(opts?: ScreenHandoffOptions): string | undefined {
+  const reasons = screenHandoffReasons(opts);
+  if (reasons.length === 0 || reasons.some((reason) => reason !== 'remote-landing') || !remoteLandingHeldByPlayerAlone()) {
+    return undefined;
+  }
+  return 'another seat\'s tile waits for the board behind the player\'s own screen';
+}
+
+/**
+ * WAIT FOR THE OWED SCREEN WITHOUT TAKING IT — a transition that comes back to the BOARD it left (the yielded stack's
+ * return, `placementController.resumeYieldedStackOverQuietBoard`) waits for what the board still owes the player, and
+ * never hands a landing over (that is `waitScreenHandoff`, for a transition that takes the screen from the board: the
+ * tile then has lost its stage). Bounded by `maxMs` on the console's own story; the player's time does not count
+ * (`screenHandoffHeldByPlayer` — the node waits on the player, with no bound, and nothing is said over it). Its ceiling
+ * line names what stood.
+ */
+export function waitScreenOwedQuiet(who: string, handoff: ScreenHandoffOptions, wait: {alive: () => boolean, maxMs: number}): Promise<void> {
+  return waitConsoleQuiet(() => screenHandoffOwed(handoff), {
+    who, alive: wait.alive, maxMs: wait.maxMs,
+    heldByPlayer: () => screenHandoffHeldByPlayer(handoff),
+    whyNot: () => screenHandoffReasons(handoff).join(', '),
+  });
 }
 
 export type ScreenHandoffOutcome =

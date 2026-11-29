@@ -20,6 +20,7 @@ import {maFocusState, openMaFocus, discardMaFocusDraft} from '@/client/console/c
 import {ConsoleHandEntry} from '@/client/components/console/consoleHandSectionTypes';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {startPreludeGrantOf} from '@/client/console/parliament/hostedParliamentStep';
+import {supersedeLookAsideForSitting} from '@/client/console/parliament/sittingRise';
 import {buildEffectDecision, declineModelOf, EffectDecisionAction, EffectDecisionSource, EffectDecisionViewModel, nextStageKeyOf} from '@/client/console/effectDecision/effectDecisionModel';
 import type {DeclineModel} from '@/client/console/optionalChoice';
 import {decisionPromptStamp, effectDecisionState, markDecisionPickAnswered, resetDecisionFocus} from '@/client/console/effectDecision/effectDecisionState';
@@ -47,6 +48,7 @@ import {claimPlayOutcome, isPlayOutcomeHost} from '@/client/console/played/conso
 import {isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {cardReactionTellsTableAnswer} from '@/client/console/cardReaction/cardReactionDirector';
+import {remoteLandingLeadIn} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {colonyBuildAnswered} from '@/client/console/colonyBuild/consoleColonyBuild';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
 import {consoleHandPickState, enterConsoleHandPick, handPickStageKey} from '@/client/console/consoleHandPick';
@@ -403,6 +405,9 @@ export function createRouterController(shell: RouterPort) {
       boardStory: false,
       // Another seat's tile is owed to this board (state delivery, 2026-10-28): the board's truth lands first.
       remoteLanding: shell.remoteLandingBeforePlacement,
+      // …and while it waits on the board in view for a calm coordinate space, no new surface comes alive before it
+      // (FREEZE ZERO, game 3097 — the order its blocking hold used to keep, without that hold).
+      landingLeadIn: remoteLandingLeadIn(),
       // A card's reaction to the cause is being told (the owner, 2026-11-01): a decision of the same response after it.
       tableAnswer: cardReactionTellsTableAnswer(),
     };
@@ -1563,6 +1568,9 @@ export function createRouterController(shell: RouterPort) {
       // board's story is quiet — a fresh frame stood up here would cover
       // the board in the very frame the removed ocean (Water Export) lifts
       // off it, and the scene would degrade under it.
+      // …but only a SITTING aside is the sitting: a look the player left aside before it rose is superseded by the phase
+      // first (FREEZE ZERO · #215 — `sittingRise.supersedeLookAsideForSitting`), or this gate waits for its own door.
+      supersedeLookAsideForSitting();
       if (!stackYieldedToBoard() && !shell.restoreParkedWorkspace('parliament')) {
         shell.enterWorkspaceAfterHandoff('parliament', {anchor: {type: 'phase', phase: Phase.PARLIAMENT}});
       }
@@ -1574,7 +1582,8 @@ export function createRouterController(shell: RouterPort) {
       // external draw stands its own workspace up. Idempotent via the frame
       // guard (a raced double press finds the frame known).
       if (externalDrawResolutionOf(externalDrawTakeOf(shell.playerView.waitingFor)) !== undefined) {
-        // (A yielded sitting comes back by itself — same reason as the gate above.)
+        // (A yielded sitting comes back by itself — same reason as the gate above; a look aside is no sitting.)
+        supersedeLookAsideForSitting();
         if (!stackYieldedToBoard() && !shell.restoreParkedWorkspace('parliament')) {
           shell.enterWorkspaceAfterHandoff('parliament', {anchor: {type: 'phase', phase: Phase.PARLIAMENT}});
         }

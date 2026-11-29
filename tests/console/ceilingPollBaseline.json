@@ -1,0 +1,17 @@
+{
+  "src/client/components/console/ConsoleRevealOverlay.vue": 2,
+  "src/client/components/console/boardCardBonus/ConsoleBoardCardBonusLayer.vue": 2,
+  "src/client/components/console/colonyTrade/ConsoleColonyTradeLayer.vue": 1,
+  "src/client/components/console/deckDraw/ConsoleDeckDrawLayer.vue": 1,
+  "src/client/components/console/deckPick/ConsoleDeckPick.vue": 1,
+  "src/client/console/maPriceRail.ts": 1,
+  "src/client/console/nomads/consoleNomadMove.ts": 1,
+  "src/client/console/parliament/parliamentDraw.ts": 1,
+  "src/client/console/parliament/parliamentWorldBeat.ts": 1,
+  "src/client/console/parliament/rulingChangeDraw.ts": 1,
+  "src/client/console/parliament/sittingDirector.ts": 1,
+  "src/client/console/resourceTransfer/consoleResourceTransfer.ts": 1,
+  "src/client/console/rewardPayoutQuiet.ts": 2,
+  "src/client/console/screenHandoff.ts": 1,
+  "src/client/console/tilePlacement/consoleRemotePlacement.ts": 2
+}

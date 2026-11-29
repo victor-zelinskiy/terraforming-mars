@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {ref} from 'vue';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {SpaceId} from '@/common/Types';
@@ -791,14 +792,15 @@ describe('consoleTilePlacement (the animation transaction)', () => {
 
     it('a board still MOVING is waited out first, then measured where it stopped', async () => {
       armOn05();
-      let calm = false;
-      offProbe = registerBoardGeometryProbe(() => calm);
+      // The section's verdict is a REACTIVE value (its `computed`): the wait ends on its edge.
+      const calm = ref(false);
+      offProbe = registerBoardGeometryProbe(() => calm.value);
       moveCellTo(500, 320);
       bumpBoardSpaceEpoch();
       const pending = settledHexRectForTest('05', MEASURED);
       await settle(30);
       moveCellTo(640, 360); // the camera's last frame
-      calm = true;
+      calm.value = true;
       expect(await pending).to.deep.eq({x: 640, y: 360, w: 46, h: 51});
     });
 

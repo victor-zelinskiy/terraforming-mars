@@ -190,7 +190,6 @@
   "src/client/console/parliament/parliamentWorldBeat.ts": 1,
   "src/client/console/parliament/questCeremony.ts": 1,
   "src/client/console/parliament/sittingPayoutDetailsState.ts": 1,
-  "src/client/console/parliament/sittingRise.ts": 1,
   "src/client/console/parliament/tableAnswerBeat.ts": 1,
   "src/client/console/patentSale/consolePatentSale.ts": 7,
   "src/client/console/patentSale/patentSaleDirector.ts": 2,

@@ -114,6 +114,18 @@ export type AdmissionBlock =
   | 'card-discard'
   /** A blocking presentation hold: turn theater, bot-turn card, ceremony. */
   | 'presentation'
+  /**
+   * ANOTHER SEAT'S TILE IS ABOUT TO LAND ON THE BOARD IN VIEW — its LEAD-IN: the landing waits for the board's
+   * coordinate space to come to rest (a camera entering, a fit gliding — `consoleRemotePlacement.awaitBoardStage`).
+   * That wait holds NO blocking hold (FREEZE ZERO, the box's game 3097: the hold is for the flight, never for the
+   * wait), and the board's truth still lands before ANY new surface comes alive — the order the blocking hold used to
+   * keep for every family, now an ENTRY block of its own: a surface already on screen stays (it withdraws nothing),
+   * and it can never wait on itself — it is raised only over a board in view, and the wait it stands for ends by its
+   * own terms (the camera's guaranteed phases, the board's glide — `boardGlide.ts`) inside its motion ceiling.
+   * For the placement it outranks `remote-landing`: the shell's «the placement takes the board for the landing»
+   * reaction rises on THAT block — when the landing parks behind a cover — never over a board in view.
+   */
+  | 'landing-lead-in'
   /** The mandatory ANNOUNCE gate holds this prompt closed until B. */
   | 'announce-gate'
   /**
@@ -148,7 +160,10 @@ export type AdmissionBlock =
    * the landing was about to cover. Raised only while no placement is LIVE already (the shell's latch): a tile that
    * arrives mid-aim lands on the visible board beside the aim, never by tearing the aim down. The shell's
    * `placementTakesBoardForLanding` watcher makes the board visible for the landing (the stack yields exactly as the
-   * placement's own rising edge would), so the block can never wait on a board a workspace covers.
+   * placement's own rising edge would), so the block can never wait on a board a workspace covers. While the landing
+   * waits on the board in view for a calm coordinate space `landing-lead-in` stands above it, and while it flies its
+   * blocking hold does (`presentation`): this block comes to the TOP when the landing PARKS for a covered board — the
+   * edge that reaction rises on, and never over a board the player already sees.
    */
   | 'remote-landing'
   /**
@@ -200,6 +215,8 @@ export type AdmissionSignals = {
   boardStory: boolean;
   /** Another seat's tile is owed to this board and no placement is live yet (see the block). */
   remoteLanding: boolean;
+  /** Another seat's landing waits on the board in view for a calm coordinate space (`remoteLandingLeadIn` — see the block). */
+  landingLeadIn: boolean;
   /** A card's reaction to the cause is being told (`cardReactionTellsTableAnswer`). */
   tableAnswer: boolean;
   /**
@@ -221,8 +238,9 @@ const BLOCK_ORDER: ReadonlyArray<AdmissionBlock> = [
   // not been reached» rather than «a card is still flying».
   'stage-gate',
   'reveal', 'played-hero', 'tile-hero', 'card-arrival', 'board-bonus',
-  // The board's TRUTH before the board's STORY: a foreign tile lands, then the scales tell what it did.
-  'card-discard', 'presentation', 'announce-gate', 'remote-landing', 'board-story', 'table-answer', 'animation',
+  // The board's TRUTH before the board's STORY: a foreign tile lands, then the scales tell what it did. Its lead-in
+  // stands where the blocking hold it replaces stood for it (`presentation`), above `remote-landing`.
+  'card-discard', 'presentation', 'landing-lead-in', 'announce-gate', 'remote-landing', 'board-story', 'table-answer', 'animation',
 ];
 
 /** Is this block RAISED by the current signals? */
@@ -240,6 +258,7 @@ function raised(block: AdmissionBlock, s: AdmissionSignals): boolean {
   case 'animation': return s.anyAnimation;
   case 'board-story': return s.boardStory;
   case 'remote-landing': return s.remoteLanding;
+  case 'landing-lead-in': return s.landingLeadIn;
   case 'table-answer': return s.tableAnswer;
   }
 }
@@ -261,44 +280,48 @@ function raised(block: AdmissionBlock, s: AdmissionSignals): boolean {
  *
  * `followUp` shares `host`'s list minus the announce gate — see the member's
  * own doc for both halves of that.
+ *
+ * `landing-lead-in` stands in EVERY list, beside `presentation`: it is the order a blocking hold used to keep for each
+ * of them while a foreign landing waited for a calm board (every family that waits for a blocking presentation waits
+ * for the board's truth to land first), kept without that hold.
  */
 const POLICY: Record<PromptSurface, ReadonlySet<AdmissionBlock>> = {
   host: new Set<AdmissionBlock>([
     'stage-gate',
     'reveal', 'played-hero', 'tile-hero', 'card-arrival', 'board-bonus',
-    'card-discard', 'presentation', 'announce-gate', 'table-answer',
+    'card-discard', 'presentation', 'landing-lead-in', 'announce-gate', 'table-answer',
   ]),
   scaleBonus: new Set<AdmissionBlock>([
     'stage-gate',
     'reveal', 'played-hero', 'tile-hero', 'card-arrival', 'board-bonus',
-    'card-discard', 'presentation', 'announce-gate', 'board-story', 'table-answer',
+    'card-discard', 'presentation', 'landing-lead-in', 'announce-gate', 'board-story', 'table-answer',
   ]),
   // `section` waits for less than the others by design (see above), but the
   // stage gate is NOT a cinematic: a section standing up for a step that has
   // not been reached is the same defect in a different surface.
   section: new Set<AdmissionBlock>([
     'stage-gate',
-    'reveal', 'played-hero', 'presentation', 'announce-gate',
+    'reveal', 'played-hero', 'presentation', 'landing-lead-in', 'announce-gate',
   ]),
   standaloneModal: new Set<AdmissionBlock>([
     'stage-gate',
-    'reveal', 'played-hero', 'presentation', 'announce-gate', 'animation',
+    'reveal', 'played-hero', 'presentation', 'landing-lead-in', 'announce-gate', 'animation',
   ]),
   // `scene` is the opening ceremony — it predates any traversal by
   // construction, so the gate can never apply and is left out rather than
   // stated as a term that is always false.
   scene: new Set<AdmissionBlock>([
-    'reveal', 'presentation',
+    'reveal', 'presentation', 'landing-lead-in',
   ]),
   placement: new Set<AdmissionBlock>([
     'stage-gate',
     'reveal', 'played-hero', 'tile-hero', 'card-arrival',
-    'card-discard', 'presentation', 'announce-gate', 'remote-landing', 'board-story', 'table-answer',
+    'card-discard', 'presentation', 'landing-lead-in', 'announce-gate', 'remote-landing', 'board-story', 'table-answer',
   ]),
   followUp: new Set<AdmissionBlock>([
     'stage-gate',
     'reveal', 'played-hero', 'tile-hero', 'card-arrival', 'board-bonus',
-    'card-discard', 'presentation', 'table-answer',
+    'card-discard', 'presentation', 'landing-lead-in', 'table-answer',
   ]),
 };
 

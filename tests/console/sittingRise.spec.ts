@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {PlayerViewModel} from '../../src/common/models/PlayerModel';
 import {noteSittingRise, sittingRiseOwed, sittingRiseStood} from '../../src/client/console/parliament/sittingRise';
+import {declaredSessionStates, leaveConsoleSession} from '../../src/client/console/session/consoleSession';
 
 /*
  * A SITTING ON ITS WAY UP COVERS THE BOARD (the soft gates): the response that RAN the sitting is applied over the
@@ -42,5 +43,13 @@ describe('sittingRise — the sitting on its way up covers the board', () => {
   it('a response with no sitting owes nothing', () => {
     noteSittingRise(view(1), view(1));
     expect(sittingRiseOwed()).to.be.false;
+  });
+
+  it('the game screen leaves: no rise outlives its session — a rebuilt console starts with no cover (and no refused door)', () => {
+    noteSittingRise(view(1), view(2, {generation: 1, step: 'done'}));
+    expect(sittingRiseOwed()).to.be.true;
+    expect(declaredSessionStates().map((s) => s.label), 'the rise is a declared session state').to.include('sitting-rise');
+    leaveConsoleSession();
+    expect(sittingRiseOwed(), 'reset by the session\'s end').to.be.false;
   });
 });

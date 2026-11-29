@@ -91,8 +91,19 @@ remoteLandingOwed()`:
   rising edge would — because the landing waits for a board the player can SEE and the covering workspace would only
   have stepped aside on that edge. So: the prompt arrives → the stack yields → the tile lands on the uncovered
   board → the block falls → the placement comes alive. Bounded by the remote stage's own `BOARD_WAIT_MAX_MS`.
+- **…and its LEAD-IN, `landing-lead-in`** (signal `landingLeadIn` = `consoleRemotePlacement.remoteLandingLeadIn`;
+  policy: EVERY family, beside `presentation`; an ENTRY block — it withdraws nothing). FREEZE ZERO, the box's game
+  3097: a landing that finds the board in view still waits for the board's coordinate space to come to rest (the
+  camera entering, a fit gliding — `boardSpaceGeometry.waitBoardGeometryStable`), and that WAIT holds no blocking hold
+  any more (the hold is for the flight). The order the blocking hold kept is kept without it: no NEW surface of any
+  family comes alive before the tile, and the feed queues behind it (`tile-placement-remote:lead-in`, a
+  notification-only hold). For the placement it outranks `remote-landing`, so `placementTakesBoardForLanding` rises
+  when the landing PARKS behind a cover — never over a board the player already sees (it closes the player's layers
+  and yields the stack). It can never wait on itself: it stands only over a board in view, and the wait it stands for
+  ends on its own terms inside its motion ceiling (the camera's guaranteed phases, the board's glide — `boardGlide.ts`).
 
-Guard: `consolePromptAdmission.spec.ts` § a foreign tile owed to the board.
+Guard: `consolePromptAdmission.spec.ts` § a foreign tile owed to the board · § a foreign landing's LEAD-IN;
+`remoteLandingGeometryHold.spec.ts` § game 3097's road.
 
 ### C. The screen handoff director — `src/client/console/screenHandoff.ts`
 
@@ -134,6 +145,35 @@ in the air — and nothing else. The same law in the other direction: **the yiel
 foreign landing, the reveal's take, the intake and the tokens finish on the board first (the owner's photo: Mars
 First Budget's city drew a card and the sitting came back OVER its reveal), never the holds the returning section
 itself will play; bounded by `STACK_RETURN_MAX_MS` (45 s — the old 8 s cap was shorter than one take).
+**…and on the book of what it waits for** (FREEZE ZERO · #215 — the bottle's game ap0:795,
+`wait-graph/ceiling/quiet:board-beat-settle`): the return comes BACK to the board, so it never hands a landing over
+— it waits through the director's non-taking wait, `waitScreenOwedQuiet`. A foreign tile parked behind a screen the
+PLAYER opened over the board meanwhile (the hand, the milestones — the return's stack is aside, the player is free)
+waits for the player on no clock (the landing law), and while that is all the board still owes, the return waits on
+the player too (`screenHandoffHeldByPlayer`: the node waits on the player, with no bound; nothing is said over their
+time) — but only while the player's screen is ALL that keeps the board from the tile
+(`consoleRemotePlacement.remoteLandingHeldByPlayerAlone`: every cover term the player's own, the viewer's own placement
+told): a scene of the game's own beside that screen (a sitting on its way up, the played card, the deck dealing) keeps
+the board when the player closes theirs, and that time is the console's. The console's own stories keep its clock
+running, and its ceiling line names what stood. A hand-built quiet-wait or ceiling poll over `screenHandoffOwed` /
+`remoteLandingOwed` is refused outside the director (`tests/console/screenOwedWaitGuard.spec.ts`; the behaviour —
+`tests/client/console/screenOwedPlayersTime.spec.ts`).
+
+**…and the ROOT of that road was a wait CYCLE** (the same game, read whole): the stack aside was the player's lateral
+LOOK into the Parliament (`anchor: always`, at `configure`), and the generation then ended into its sitting. The return
+kept the look aside until the foreign tile landed; the tile parked for the sitting on its way up (`sitting-rise`); the
+rise stood until the sitting stood; and every door into the sitting refused while a Parliament frame stood aside
+(#138's one-instance rule — the plate's A refused at +46.2 s). Only the rise's 15 s net broke it (+48.7 s), silently.
+The law: **the sitting is never a look that stood aside before it rose** — while the sitting rises, a Parliament frame
+aside for the board (never one entered for the phase) is superseded at every door into the sitting
+(`sittingRise.supersedeLookAsideForSitting` → `consoleWorkspaceStack.supersedeYieldedFrame`: the plate's
+`enterWorkspaceAfterHandoff`, the phase's gates in `routerController`, the generation scene's rise); the return is void
+with it, and the door enters the sitting at the press. #138's rule keeps a frame that IS the sitting (phase-anchored,
+or one the sitting stood up in — the rise is then over). And a door the rule still refuses while the sitting rises
+leaves the rise to the console: its net is then a ceiling that is SAID (`[wait-graph] ceiling sitting-rise:door-refused`
+— a defect); a rise nobody asked to see still goes back to the board at its net, by design («left behind its plate»).
+Guard: `tests/client/console/sittingLookAside.spec.ts` (by state — the plate's door, the phase's gate, #138's three
+cases, the net's line).
 
 **And a record that moved nothing owes no trip**: the world beat's board story is a removal that HAPPENED
 (`isTileRemovalStory` — `kind: 'tileRemoved'`); the shared step's named skip («oceans at their maximum», the same step

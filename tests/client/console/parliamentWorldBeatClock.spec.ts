@@ -41,6 +41,7 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
   function reset(): void {
     remotePlacementState.active = false;
     remotePlacementState.waitingForBoard = false;
+    remotePlacementState.awaitingGeometry = false;
     remotePlacementState.queued = 0;
     resetParliamentWorldBeat();
     resetWorkspaceStack();
@@ -75,6 +76,26 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
     expect(stackYieldedToBoard(), 'the story is still being told: the frame stays aside').is.true;
     // The landing ends → the story is quiet → the frame comes back.
     remotePlacementState.active = false;
+    clock.advance(100);
+    expect(await run).is.true;
+    expect(stackYieldedToBoard(), 'back over a quiet board').is.false;
+  });
+
+  /*
+   * …AND A LANDING WAITING ON THE BOARD IN VIEW FOR A CALM BOARD IS BEING TOLD (FREEZE ZERO, the box's game 3097): that
+   * wait holds no blocking hold any more (the hold is for the flight), yet it is the story's own time — the camera
+   * comes to rest under the tile, in plain view. The budget keeps extending through it, as it did when the hold stood.
+   */
+  it('a landing waiting on the board in view for a CALM board is a story being told: the budget extends through that wait', async () => {
+    remotePlacementState.queued = 1;
+    remotePlacementState.awaitingGeometry = true;
+    const run = runWorldMoveBeat('3:1');
+    clock.advance(WORLD_STORY_MAX_MS + 4000);
+    await microtasks();
+    expect(stackYieldedToBoard(), 'the landing is still told — its wait for a calm board included: the frame stays aside').is.true;
+    // The board comes to rest, the tile lands → the story is quiet → the frame comes back.
+    remotePlacementState.awaitingGeometry = false;
+    remotePlacementState.queued = 0;
     clock.advance(100);
     expect(await run).is.true;
     expect(stackYieldedToBoard(), 'back over a quiet board').is.false;

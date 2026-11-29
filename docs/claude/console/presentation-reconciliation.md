@@ -198,7 +198,9 @@ Class 2 by construction.
 ### D. BOARD-SPACE EPOCH + live-anchor flights
 
 `boardSpaceEpoch` (reactive counter) + `boardGeometryStable()` (focus phase
-idle ∧ `!boardTweening` ∧ `!arcsReturning`), bumped/derived from the writers
+idle/active ∧ no glide — `boardGlide.ts`, a scope that ends on every road —
+∧ no fit pass owed; a reactive verdict, and a wait on it is a kernel `until`
+on its edge, bounded by a motion ceiling), bumped/derived from the writers
 that already exist (planet-focus phase machine, the fit engine's
 `--board-scale` / `--con-board-dx/dy` commits, profile changes). Three flight
 rules, implemented once in `tilePlacementDirector` and consumed by every

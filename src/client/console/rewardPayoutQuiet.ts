@@ -53,7 +53,9 @@ import {
 import {
   tilePlacementHolding, tilePlacementRewardsSettling, tilePlacementState,
 } from '@/client/console/tilePlacement/consoleTilePlacement';
-import {isRemotePlacementActive} from '@/client/console/tilePlacement/consoleRemotePlacement';
+// (Another seat's landing is a scene of the FIELD for its whole telling on a board in view — its wait for a calm
+// coordinate space included, which holds no presentation: `remoteLandingOnBoard`, never the hold's own predicate.)
+import {isRemotePlacementActive, remoteLandingOnBoard} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {nomadMoveHolding, isRemoteNomadMoveActive} from '@/client/console/nomads/consoleNomadMove';
 import {boardCardBonusState, isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 
@@ -130,7 +132,7 @@ export function scaleStorySceneSettlingBy(): Array<string> {
     ...(nomadMoveHolding() ? ['nomad-move'] : []),
     ...(isResourceTransferActive() ? ['resource-transfer'] : []),
     ...(tilePlacementRewardsSettling() ? ['tile-rewards'] : []),
-    ...(isRemotePlacementActive() ? ['remote-placement'] : []),
+    ...(remoteLandingOnBoard() ? ['remote-placement'] : []),
     ...(isRemoteNomadMoveActive() ? ['remote-nomad'] : []),
     ...(isBoardCardBonusActive() ? ['card-bonus'] : []),
     ...(boardSceneMemberBusy() ? ['scene-member'] : []),
@@ -142,7 +144,7 @@ export function scaleStorySceneSettlingBy(): Array<string> {
 function fieldScenesSettling(): boolean {
   return rewardPayoutSettling() ||
     tilePlacementRewardsSettling() ||
-    isRemotePlacementActive() ||
+    remoteLandingOnBoard() ||
     isRemoteNomadMoveActive() ||
     isBoardCardBonusActive() ||
     boardSceneMemberBusy();
@@ -194,7 +196,7 @@ export type QuietWaitOpts = {
  */
 export function boardStoryProgress(): string {
   return [
-    rewardPayoutSettling(), tilePlacementRewardsSettling(), isRemotePlacementActive(), isRemoteNomadMoveActive(),
+    rewardPayoutSettling(), tilePlacementRewardsSettling(), remoteLandingOnBoard(), isRemoteNomadMoveActive(),
     isBoardCardBonusActive(), boardSceneMemberBusy(), planetFocusSettling(), planetFocusStoryReady(), boardBeatStoryPending(),
   ].map((on) => (on ? '1' : '0')).join('') + `|${tilePlacementState.phase}|${boardCardBonusState.phase}`;
 }
