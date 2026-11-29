@@ -13,7 +13,7 @@ import {ConsoleSheetRow} from '@/client/components/console/consoleSheetTypes';
 import {maFocusState} from '@/client/console/consoleMaFocus';
 import {consoleStartState} from '@/client/console/consoleStartState';
 import {firstActionBeatInFlight} from '@/client/console/startFirstAction';
-import {collapseWorkspaceStack, workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameParked, workspaceReturnsFromBoard, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameParked, workspaceReturnsFromBoard, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {resetStdProjectsFlow} from '@/client/console/consoleStdProjects';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
 import {isHandRevealEpisodeRunning} from '@/client/console/handDock/handRevealDirector';
@@ -45,7 +45,7 @@ import type {RouterController} from '@/client/console/shell/routerController';
 import type {NoticeController} from '@/client/console/shell/noticeController';
 import type {StartController} from '@/client/console/shell/startController';
 import type {StdProjectsController} from '@/client/console/shell/stdProjectsController';
-import {setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
+import {parkQuestionChain, takeUpQuestion} from '@/client/console/setAside';
 import {statusIntakeState} from '@/client/console/statusIntake';
 
 /** A collapse owed until the band surfaces' tokens have landed (a plain flag — read only by the collapse itself). */
@@ -310,8 +310,7 @@ export function createWorkspaceController(shell: WorkspacePort) {
 
   /** The bare park — the collapse's state half, shared by both paths. */
   function parkWorkspaceStack(): void {
-    collapseWorkspaceStack();
-    setQuestionAside('chain');
+    parkQuestionChain();
     // The composer's command contract is published to a SHARED store and
     // released in its own `beforeUnmount` — one flush too late, so the bar
     // would advertise a stage that no longer serves for a frame. Clearing it

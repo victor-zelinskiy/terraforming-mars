@@ -45,7 +45,8 @@ import {agendaReactionOf} from '@/client/console/parliament/agendaReaction';
 import {sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittingFlow';
 import {resetForegroundWatchdog, runForegroundWatchdog} from '@/client/console/consoleForegroundWatchdog';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
-import {stackServes, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
+import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {ALL_WORKSPACE_KINDS, BEAT_SURFACES, OWNER_SURFACES, SCREEN_SHADOW_CONFIRM_TICKS, ScreenCurePlan, ScreenOwner, ScreenShadowFinding, ScreenShadowStreak, advanceScreenShadowStreak, expectedScreenOwners, noteScreenShadowPass, planScreenCure, recordScreenShadowFinding, screenCureArmed, screenShadowKey, screenShadowLog, screenCurePlanText, screenPromptShape, screenPromptToken, screenShadowVerdict, screenCureArming} from '@/client/console/screenDirector';
 import {StartServes, startServesSomething} from '@/client/console/startServing';
 import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} from '@/client/console/servingOwner';
@@ -425,6 +426,31 @@ export function coveredPromptSurface(): string | undefined {
  * the stranded check counts every animation hold (a hand intake renders into the always-on dock), the shadow only the
  * BLOCKING ones — a notification-only hold is a story, and «a decision never waits on a story» (the liveness law).
  */
+/**
+ * THE SITTING HOLDS ITS LAW's QUESTION — while it RISES, and while its frame is known: before its step is reached (the
+ * walk plays its beats in front of the stage and opens the step at its page) and while that step STANDS in its zone.
+ * NOT once the step's door is open on the live stage and the question's own FRAME — the workspace the registry declares
+ * for it: the hand for the law's discard, the colonies for the winner's free colony — stands nowhere on the sitting:
+ * the frame that answers is gone, and the sitting does not hold the question, it waits for it with nothing coming (the
+ * build's attack, its probe A: the board-home unwind cut the hosted discard — «Парламент B Свернуть», the function
+ * «hand@parliament» with no hold, fifteen seconds with nothing moving and no line, because a Parliament was KNOWN). The
+ * strand is then named, and the question's own door is the wait graph's (`question-open`). A sitting off the live stack
+ * (parked, aside for the board) answers through its park's record and its yield, as before.
+ */
+function sittingHoldsItsAsk(task: ConsoleTask | undefined): boolean {
+  if (sittingRiseOwed()) {
+    return true;
+  }
+  if (!workspaceFrameKnown('parliament')) {
+    return false;
+  }
+  if (!workspaceFrameRenders('parliament')) {
+    return true;
+  }
+  const frameStep = task !== undefined && ALL_WORKSPACE_KINDS.some((kind) => workspaceKindSpec(kind).serves.includes(task.kind));
+  return !(frameStep && consoleParliamentUi.fieldStanding && !workspaceFrameHasNested('parliament'));
+}
+
 function promptHeldReason(view: PlayerViewModel, task: ConsoleTask | undefined, opts: {anyHold: boolean}): string {
   const wf = view.waitingFor;
   if (wf === undefined) {
@@ -489,7 +515,7 @@ function promptHeldReason(view: PlayerViewModel, task: ConsoleTask | undefined, 
   const career = agendaReactionOf(wf);
   const venusTail = wf.venusBonusPrompt !== undefined && sittingTailVenusBonusOf(wf, view.game?.parliament?.phase, view.thisPlayer?.color);
   if ((sittingAskResolution(wf) !== undefined || (career !== undefined && career.reason !== 'card') || venusTail) &&
-      (sittingRiseOwed() || workspaceFrameKnown('parliament'))) {
+      sittingHoldsItsAsk(task)) {
     return 'sitting';
   }
   // A live CLIENT HAND PICK (consoleHandPick) is a serving beat by construction: the bridge exists ONLY while a

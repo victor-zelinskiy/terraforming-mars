@@ -30,6 +30,7 @@ import {
   noticeColonyResolutionDiscard,
   remoteColonyBonusParksReveal,
   remoteColonyBonusPendingFor,
+  colonyOwnerBonusUnownedFor,
   resetColonyResolutionUi,
   revealColonyOf,
   revealIsOwnerBonus,
@@ -118,6 +119,23 @@ describe('colonyResolution', () => {
     const entered = {...collect, ...armed('Miranda')};
     expect(remoteColonyBonusPendingFor(entered)).to.eq(undefined);
     expect(colonyResolutionLiveFor(entered)).to.eq(true);
+  });
+
+  it('AN OWNER BONUS NO FLOW OWNS — every shape: the marked discard and collect, and the unmarked card target asked off the viewer\'s turn', () => {
+    const discard = {...IDLE, discardMeta: meta(1, 1)};
+    const collect = {...IDLE, collectMeta: {colonyName: ColonyName.MIRANDA, cards: 1, index: 1, total: 1}};
+    const pick = {...IDLE, cardPickColony: 'Titan'};
+    // The two shapes with a marker are foreign by the marker, whoever's turn it is.
+    expect(colonyOwnerBonusUnownedFor(discard, false)?.colonyName).to.eq('Pluto');
+    expect(colonyOwnerBonusUnownedFor(collect, false)?.colonyName).to.eq('Miranda');
+    // The THIRD shape carries no marker: another seat's move pays it — off the viewer's turn — or it is the viewer's own build's.
+    expect(colonyOwnerBonusUnownedFor(pick, true)?.colonyName, 'another seat\'s trade pays the pick').to.eq('Titan');
+    expect(colonyOwnerBonusUnownedFor(pick, false), 'the viewer\'s own build asks the same pick').to.eq(undefined);
+    // …and a flow that owns the resolution owns the pick too: the viewer's trade, an entry walked in, the colonies' claim.
+    expect(colonyOwnerBonusUnownedFor({...pick, tradeActive: true, tradeColony: 'Titan'}, true)).to.eq(undefined);
+    expect(colonyOwnerBonusUnownedFor({...pick, ...armed('Titan')}, true)).to.eq(undefined);
+    expect(colonyOwnerBonusUnownedFor({...pick, claimedByColonies: true}, true)).to.eq(undefined);
+    expect(colonyOwnerBonusUnownedFor(IDLE, true), 'nothing owed').to.eq(undefined);
   });
 
   it('names its colony from the strongest live signal', () => {

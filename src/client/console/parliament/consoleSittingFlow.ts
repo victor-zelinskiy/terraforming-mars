@@ -131,6 +131,20 @@ export function sittingFieldOf(stage: SittingStage, rewardStep: SittingRewardSte
 }
 
 /**
+ * DOES THE SITTING's HOSTED STEP HOLD THE PAD? (L3 b′ — the box's game 3011: «B Свернуть» on the bar, five B's that
+ * did nothing, the arbiter's ladder at the end.) A hosted step owns the pad while it STANDS in the stage's zone — and
+ * while it stands the shell routes the press to IT, before the section ever sees it (the task host's rung, the Venus
+ * bonus's, the reveal's; a hosted frame projects the pad section). So the section meets a press under an open door
+ * exactly when the step does NOT stand there: its frame is gone, or its surface is held and owns nothing. Then the
+ * bar offers the sitting's own B alone («Свернуть», from the frame's phase), and B is the SITTING's — bar and pad one
+ * word — while every other press waits for the step. One rule for every hosted step, no list of kinds (a list let a
+ * step it did not name keep the deaf door — the build's attack): `stepStands` is the frame nested on the Parliament.
+ */
+export function sittingStepHoldsThePad(stepOpen: boolean, stepStands: boolean, back: boolean): boolean {
+  return stepOpen && (stepStands || !back);
+}
+
+/**
  * A STEP THAT IS A WHOLE WORKSPACE TAKES THE STAGE WHOLE (the owner, 2026-10-29 — law 22's «a full-size step takes the
  * whole stage», on the sitting's own zone): the colonies grid of the winner's free colony (Colony Contest) — the step
  * the server names `colony`, or the colonies FRAME standing on the Parliament (its build scene, its bonus's own pick,

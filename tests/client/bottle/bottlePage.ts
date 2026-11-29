@@ -42,13 +42,19 @@ import * as consoleParliamentFlow from '@/client/console/parliament/consoleParli
 import * as frameOwnedRecords from '@/client/console/frameOwnedRecords';
 import * as consoleHydroFlow from '@/client/console/hydroFlow/consoleHydroFlow';
 import * as consoleHydroMarker from '@/client/console/hydroMarker/consoleHydroMarker';
+import * as consoleLiveness from '@/client/console/consoleLiveness';
+import * as setAside from '@/client/console/setAside';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
  * fresh evaluation of its own bundle (`consoleBottle.ts` § a pristine page), so what a spec imports itself is the
  * SUITE's instance — never the one the page runs on. A replay that needs one more module names it here.
+ * (`consoleLiveness` — the arbiter's ladder, its rungs run by name; `setAside` — the question's record.)
  */
-export const PAGE_MODULES = {vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow, animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker};
+export const PAGE_MODULES = {
+  vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
+  animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, consoleLiveness, setAside,
+};
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};
 

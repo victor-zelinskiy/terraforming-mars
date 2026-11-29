@@ -1026,9 +1026,13 @@ export function createRouterController(shell: RouterPort) {
     const wf = shell.playerView.waitingFor;
     const task = taskFor(shell.playerView);
     const blocks: Partial<Record<PromptSurface, string>> = {};
+    // (…and by ENTRY — read for an owner the router opens whose frame does not stand: nothing of it came up, so no latch
+    // of its family is its own — `servingOwnerOf`, L4.)
+    const entryBlocks: Partial<Record<PromptSurface, string>> = {};
     for (const surface of OWNER_ADMISSIONS) {
       // (Presence, not entry: a surface admitted for THIS prompt stands through later scenes — `admits`.)
       blocks[surface] = admits(surface) ? '' : (promptAdmissionBlock(surface, admissionSignals.value) ?? 'withdrawn');
+      entryBlocks[surface] = promptAdmissionBlock(surface, admissionSignals.value) ?? '';
     }
     // THE VENUS BONUS's DOOR (P89 · DZ / EE / EJ — what `nativeCompositeTask` spells out): answered INSIDE a workspace
     // or the sitting, it enters by its host and never waits for the board's story; on its own band it waits for the
@@ -1090,6 +1094,7 @@ export function createRouterController(shell: RouterPort) {
             rawEffectDecisionVm.value !== undefined ? effectDecisionHeldForWorkspace.value :
               taskHeldForWorkspace.value,
       blocks,
+      entryBlocks,
     };
   }
 

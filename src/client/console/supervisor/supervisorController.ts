@@ -50,7 +50,7 @@ import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/consol
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
 import {ANIMATION_STALL_GRACE_MS} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, collapseWorkspaceStack, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
 import {isPlayedHeroActive} from '@/client/console/played/consolePlayedHero';
@@ -74,7 +74,7 @@ import {AdmissionSignals, PromptSurface, promptAdmissionBlock} from '@/client/co
 import {stagedPlayState} from '@/client/console/stagedPlay';
 import {owedConclusions, reaskOwedConclusion, withdrawConclusionOwe} from '@/client/console/workspaceConclusionOwe';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
-import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
+import {parkQuestionChain, setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {flightsInTheAir} from '@/client/console/waitGraph/flightsInTheAir';
 import {inputAbsorbSnapshot} from '@/client/console/inputAbsorb';
 
@@ -1418,7 +1418,9 @@ export function createSupervisorController(shell: SupervisorPort) {
             return '';
           }
           const kinds = workspaceStackState.frames.map((f) => f.kind).join(';');
-          collapseWorkspaceStack();
+          // (PARKING IS ONE VERB, AND IT CARRIES ITS RECORD — the box's game 3011: the bare stack verb left the board home
+          // with the sitting parked and nothing set aside, no plate and no restore card, for nineteen seconds.)
+          parkQuestionChain();
           closeConsoleLayers();
           return `parked the phase root [${kinds}]`;
         },

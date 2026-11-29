@@ -8,6 +8,7 @@ import {
   parliamentSittingFlowBeat, parliamentSittingLive, presentedGeneration, quietRewardPoseOf, SITTING_HOSTED_STEPS, SITTING_SUBJECT_KEY, sittingAskOf, sittingAtLastPage,
   sittingBodyOf, sittingFieldOf, sittingPageAuto, sittingPagesOf, sittingPositionOf, sittingPrimaryKey, sittingRewardSettled, sittingStageAt,
   sittingStageKey, sittingStartPage, sittingStepTakesStage, sittingCloseKey, sittingCloseLeadsTo, SittingPosition, sittingTailPlacementOf, sittingTailVenusBonusOf, sittingWorkspacePhase, verdictStandsAt,
+  sittingStepHoldsThePad,
 } from '../../src/client/console/parliament/consoleSittingFlow';
 import {backVerbFor} from '../../src/client/console/consoleWorkspaceFlow';
 import {AQUIFER_CONTEST_ID} from '../../src/server/parliament/resolutions/greens/AquiferContest';
@@ -455,5 +456,28 @@ describe('sittingCloseLeadsTo — «Закрыть заседание» names th
     expect(sittingCloseLeadsTo(view(Phase.DRAFTING), at({gateStanding: false})), 'nothing to answer yet').is.undefined;
     expect(sittingCloseLeadsTo(view(Phase.DRAFTING), undefined)).is.undefined;
     expect(sittingCloseKey(undefined)).eq('Close the sitting');
+  });
+});
+
+describe('sittingStepHoldsThePad — the hosted step owns the pad while it STANDS; the door alone leaves the sitting its B (the box\'s 3011)', () => {
+  // (The whole rule, no list of kinds: a press reaches the section under an open door only when no step took it — a
+  //  step that stands is routed to first. A list of the «frame» steps let a step it did not name keep the deaf door.)
+  const cases: ReadonlyArray<{open: boolean, stands: boolean, back: boolean, holds: boolean, why: string}> = [
+    {open: true, stands: true, back: true, holds: true, why: 'the step stands — B is the step\'s'},
+    {open: true, stands: true, back: false, holds: true, why: 'the step stands — every press is the step\'s'},
+    {open: true, stands: false, back: true, holds: false, why: 'the door with no step in it — B is the bar\'s «Свернуть», the sitting\'s'},
+    {open: true, stands: false, back: false, holds: true, why: '…and every other press waits for the step'},
+    {open: false, stands: false, back: true, holds: false, why: 'a shut door holds nothing'},
+    {open: false, stands: false, back: false, holds: false, why: 'a shut door holds nothing'},
+  ];
+  for (const c of cases) {
+    it(`open ${c.open} · stands ${c.stands} · B ${c.back} → ${c.holds ? 'the step\'s' : 'the sitting\'s'}: ${c.why}`, () => {
+      expect(sittingStepHoldsThePad(c.open, c.stands, c.back)).eq(c.holds);
+    });
+  }
+
+  it('the rule reads no step\'s KIND — every hosted step, frame or surface, is judged by whether it stands', () => {
+    expect(sittingStepHoldsThePad.length, 'open · stands · back — nothing else').eq(3);
+    expect(SITTING_HOSTED_STEPS.size, 'the hosted steps it covers').to.be.greaterThan(4);
   });
 });
