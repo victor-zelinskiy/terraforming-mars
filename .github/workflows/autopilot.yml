@@ -251,6 +251,16 @@ jobs:
             for (const reason of zero.pass ? [] : zero.reasons) { console.log("  · " + reason); }
             process.exit(zero.pass ? 0 : 1);
           '
+      # THE BOTTLE's BLIND BORDER, JUDGED (stage M ③ — «an excuse carries its evidence and dies by evidence»): every class
+      # the bottle files as blind (`LAYOUT_BLIND`, its row's evidence carried by the record) is printed with its share of
+      # the pass and its evidence; a class the BROWSER of this same pass names is no border — red, the row falls; a share
+      # over its ceiling (`tests/client/bottle/autopilotBlindBaseline.json`, which only falls) is red.
+      - name: The bottle's blind rows against the browser of the same pass
+        if: ${{ !cancelled() && inputs.where != 'browser' }}
+        run: |
+          [ -f autopilot-bottle.json ] || { echo "no bottle report — nothing to judge"; exit 0; }
+          node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json --browser autopilot-browser.json | tee autopilot-blind.txt
+          exit ${PIPESTATUS[0]}
       # WHAT THE PASS FOUND, in the one shape every workflow speaks — and filed: one issue per cause class.
       - name: Findings
         if: ${{ !cancelled() }}
@@ -284,6 +294,12 @@ jobs:
               grep 'THE ZERO BAR:' "autopilot-$world.txt" | cut -c1-1600 || true
               echo '```'
             done
+            if [ -f autopilot-blind.txt ]; then
+              echo "#### the bottle's blind border"
+              echo '```'
+              grep -v '^            evidence:' autopilot-blind.txt | cut -c1-300 || true
+              echo '```'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: always()
@@ -295,6 +311,7 @@ jobs:
             autopilot-bottle.txt
             autopilot-browser.json
             autopilot-browser.txt
+            autopilot-blind.txt
             ci-findings-bottle.json
             ci-findings-browser.json
           if-no-files-found: warn

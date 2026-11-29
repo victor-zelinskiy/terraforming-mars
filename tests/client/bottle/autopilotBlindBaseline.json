@@ -1,0 +1,31 @@
+{
+  "what": "THE RATCHET OF THE BOTTLE's BLIND BORDER over the Autopilot's whole games (FREEZE ZERO, stage M ③ — «an excuse carries its evidence and dies by evidence»): per `LAYOUT_BLIND` class, the CEILING of its share of a pass — records per 1000 presses. A share is a COUNT over the pass: a ceiling allows its expected count and its noise (expected + 2·√expected — `allowedRecords`), and a pass above that is red (an exploding blind class is a change to read, never a border); a class with no row here has a ceiling of 0. The ceilings ONLY FALL (`node scripts/ci/blind-ledger.mjs --bottle <report>… --write` lowers each to the worst of the passes given, never raises); a class at 0 for several passes is a row to remove from `LAYOUT_BLIND`. Judged by `scripts/ci/blind-ledger.mjs` in `.github/workflows/autopilot.yml`, beside the falsification: a class the browser of the SAME pass names is no border at all.",
+  "at": "2026-11-29",
+  "from": "the worst share of seven passes, CI Autopilot 46199406607 · 46215305296 · 46234437420 · 46235630209 · 46248849748 · 46279739730 · 46285440233 (2026-11-28/29, 24 – 48 games each); in all seven the browser half named none of these classes",
+  "classes": {
+    "invariant/broken/start-flight:no-source": {
+      "per1000": 0.604
+    },
+    "invariant/broken/console-start:summary-tiles-unmeasured": {
+      "per1000": 0.604
+    },
+    "wait-graph/ceiling/reveal:take-turn": {
+      "per1000": 0.527
+    },
+    "invariant/broken/start-emerge:no-geometry": {
+      "per1000": 0.281
+    },
+    "wait-graph/ceiling/played-hero:reward-place": {
+      "per1000": 0.264
+    },
+    "wait-graph/ceiling/board-card-bonus:hover": {
+      "per1000": 0.185
+    },
+    "wait-graph/ceiling/ma-price:price-end": {
+      "per1000": 0.144
+    },
+    "wait-graph/ceiling/start:reactor-face": {
+      "per1000": 0.121
+    }
+  }
+}

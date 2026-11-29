@@ -1472,6 +1472,11 @@ export function renderReport(report, diff) {
       if (tier === 'defect' && c.first !== undefined) {
         L.push(`       first: ${c.first.file} › ${c.first.title}${c.first.seed !== undefined ? `  (seed ${c.first.seed})` : ''}`);
       }
+      // AN EXCUSE CARRIES ITS EVIDENCE (stage M ③): a class the bottle files as its blind border prints the browser runs
+      // that said «not there» beside its count (`LAYOUT_BLIND.evidence`, carried by the record — `dims.blind`).
+      if (typeof c.first?.dims?.blind === 'string' && c.first.dims.blind !== '') {
+        L.push(`       blind — evidence: ${c.first.dims.blind}`);
+      }
     }
   }
   L.push('');
