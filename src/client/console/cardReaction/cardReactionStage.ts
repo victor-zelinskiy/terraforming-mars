@@ -227,9 +227,10 @@ const RECEDE_SCALE_TO = 0.97;
  * RISE — the face surfaces at its seat: sized to the seat (scale off the natural frame), a lift from a hair below with
  * a hair of scale, opacity 0 → 1. The tween starts only after the posed face has been PAINTED once (a probe tick) —
  * a tween begun in the mount's own task is swallowed by the layout + decode stall on a slow device. Resolves on the
- * tween's completion (or at once for a killed tween — nothing here can hang).
+ * tween's completion (or at once for a killed tween — nothing here can hang). `signal` is the reaction RUN's: a run
+ * cut while the rise waits for its painted frames starts no tween (A CUT RUN NEVER ACTS AGAIN — FREEZE ZERO · B2).
  */
-export async function riseReactor(face: HTMLElement, seat: RectLike, t: ReactionTempo, reduced: boolean): Promise<void> {
+export async function riseReactor(face: HTMLElement, seat: RectLike, t: ReactionTempo, reduced: boolean, signal?: AbortSignal): Promise<void> {
   const scale = Math.max(0.05, seat.height / REACTOR_NATURAL_H);
   gsap.killTweensOf(face);
   gsap.set(face, {
@@ -241,6 +242,9 @@ export async function riseReactor(face: HTMLElement, seat: RectLike, t: Reaction
   });
   await nextPaintedFrame();
   await nextPaintedFrame();
+  if (signal?.aborted === true) {
+    return;
+  }
   return new Promise<void>((resolve) => {
     gsap.to(face, {opacity: 1, y: seat.top, scale, duration: motionMs(t.riseMs) / 1000, ease: 'power3.out', onComplete: resolve, onInterrupt: resolve});
   });

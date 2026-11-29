@@ -78,7 +78,7 @@ import {waitRewardPayoutQuiet} from '@/client/console/rewardPayoutQuiet';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {ReactionRun, RunBody, reactionRuns} from '@/client/console/cardReaction/reactionRun';
 import {boardSceneMemberBusy, boardSceneOwedBusy} from '@/client/console/boardSceneMembers';
 import {boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
 import {scaleStepRatingBusy, scaleStepRatingStageCovered} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
@@ -191,8 +191,13 @@ const liveRisen = new Map<string, Risen>();
  * slot in the same beat. A seat is claimed in the very call that picks it.
  */
 const seatsClaimed = new Set<RectLike>();
-/** Host flights (ATTACHED) whose faces stand right now — the stage is theirs; the chain and the rivals wait (P82 · H5/H7). */
-let attachedLive = 0;
+/**
+ * Host flights (ATTACHED) whose faces stand right now — the stage is theirs; the chain and the rivals wait (P82 · H5/H7).
+ * Kept BY RUN, never as a count: a counter written by hand was zeroed by the cut, raised by the next flight — and
+ * lowered again by the cut flight's own ending, which its host still called after the cut; the chain then rose into
+ * the slots the next flight's faces stood in. A run takes out only ITSELF, and the cut empties the set.
+ */
+const flightsOnStage = new Set<ReactionRun>();
 
 /** The apply block's number — opened by the transport at the top of `seedRewardHolds`, before any host seeds. */
 let seedBlock = 0;
@@ -246,14 +251,21 @@ const PLACE_ARRIVAL_CEILING_MS = 8000;
 const DECISION_SURFACES = '.con-reveal, .con-deckpick';
 /** A handheld's opening holds two slots; every other profile up to the model's cap. */
 const HANDHELD_MAX_SLOTS = 2;
-let epoch = 0;
-let standaloneRunning = false;
+/**
+ * THE CHAIN'S RUNS — A CUT RUN NEVER ACTS AGAIN (`reactionRun.ts`; FREEZE ZERO · B2, the box's game 3025): the standalone
+ * chain's play and every host flight's faces are runs of the flow tree, and every function of the chain is a BODY its
+ * run drives (`function*`, first parameter the run): it waits only by `yield* run.step(…)` / `run.later(…)` /
+ * `run.all(…)` / another body, and is resumed by the run in the very turn the run is asked — a cut at any microtask
+ * leaves it where it stood; a callback it hands out is `run.hook(…)` (or a named release). The cut ends them all. A run
+ * whose game screen left under it brings the director to rest (its abort).
+ */
+const chainRuns = reactionRuns({orphaned: () => abortCardReactions()});
 let faceSeq = 0;
 /** THE HURRY: a press / a navigation while the chain plays. Reset when the chain goes idle. */
 let hurried = false;
 let hurriedEpoch = -1;
 let hurriedAt = 0;
-/** The chain epoch a press was last IGNORED in (nothing on stage) — the trail names it once per chain. */
+/** The cut generation a press was last IGNORED in (nothing on stage) — the trail names it once per chain. */
 let hurryIgnoredEpoch = -1;
 /** When the player last PRESSED (a navigation within the gesture window rides that press; any other is the product's). */
 let lastPlayerPressAt = Number.NEGATIVE_INFINITY;
@@ -534,8 +546,12 @@ function paceNow(planPace = 1): number {
   return planPace * (hurried ? REACTION_HURRY_PACE : 1);
 }
 
-/** A wait that follows the pace LIVE: a hurry arriving mid-wait shortens what is left. Never bare rAF. */
-async function pacedWait(baseMs: number, planPace = 1): Promise<void> {
+/**
+ * A wait that follows the pace LIVE: a hurry arriving mid-wait shortens what is left. Never bare rAF. A beat of the
+ * RUN: once the run is cut the beat is over and its body never comes back from it (the box's game 3025 — the step's
+ * settle beat outlived the cut and its recede followed).
+ */
+function* pacedWait(run: ReactionRun, baseMs: number, planPace = 1): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   for (;;) {
     const need = motionMs(baseMs) / paceNow(planPace);
@@ -543,7 +559,7 @@ async function pacedWait(baseMs: number, planPace = 1): Promise<void> {
     if (elapsed >= need) {
       return;
     }
-    await nextPaintedFrame();
+    yield* run.step(nextPaintedFrame());
   }
 }
 
@@ -664,18 +680,20 @@ type RiseOpts = {
  * first — the receiving stage, the start seat — then the DOM's: the composer's hero, a target miniature, the played
  * table), else at the stage. The effect row that fired is lit for the read beat either way.
  */
-async function rise(group: CardReactionGroup, slot: number, view: PlayerViewModel | undefined, emergence: ReactorEmergence | undefined, opts: RiseOpts): Promise<Risen> {
+function* rise(run: ReactionRun, group: CardReactionGroup, slot: number, view: PlayerViewModel | undefined, emergence: ReactorEmergence | undefined,
+  opts: RiseOpts): RunBody<Risen> {
   const key = `${group.record.seq}:${++faceSeq}`;
   const specs = [...group.rail, ...group.cards];
   const place = opts.place !== undefined ? opts.place ?? undefined : placeOf(group, emergence);
-  // A RISE BELONGS TO THE CHAIN IT STARTED IN. Every `await` below can outlive that chain: a place waits for its
-  // face (bounded in SECONDS — the start's corporation, eight of them), a seat waits for a painted frame — and a cut
+  // A RISE BELONGS TO THE CHAIN IT STARTED IN. Every wait below can outlive that chain: a place waits for its face
+  // (bounded in SECONDS — the start's corporation, eight of them), a seat waits for a painted frame — and a cut
   // meanwhile has already unseated every face and cleared every declaration (`cutCardReactions`). A rise that came back
   // after it seated a face NOBODY would ever recede: the reactor stood on the stage for the rest of the game, and the
   // next chain's reactor rose into the same slot on top of it («stacked-faces … overlap 100 %» — CI's CPU x4 pass,
-  // `field-start-sbp-triton`, 8 runs of 8, 2026-11-17). Past a cut a rise seats nothing and lifts nothing.
-  const born = epoch;
-  const cutMeanwhile = (): boolean => epoch !== born;
+  // `field-start-sbp-triton`, 8 runs of 8, 2026-11-17). Every wait is the RUN's step: past a cut the rise never comes
+  // back — it seats nothing and lifts nothing; and what it declares below, it declares only in a turn its run stood in
+  // (a cut that came between the rise's question and its first act once left a ghost: a reactor declared and kept in
+  // `liveRisen` after the cut — the next chain's first press a hurry with nothing on screen).
   if (place !== undefined) {
     // DECLARED before the face moves — the identity sentinel (and the e2e witness) read every lift against this.
     noteReactorRising({key, seq: group.record.seq, card: group.card, via: 'place'});
@@ -683,17 +701,10 @@ async function rise(group: CardReactionGroup, slot: number, view: PlayerViewMode
     dropWarmFacesOf([group.record.seq]);
     const risen: Risen = {group, key, face: undefined, via: 'place', emergence: place};
     liveRisen.set(key, risen);
-    await place.emergeTarget(group.card);
-    if (cutMeanwhile()) {
-      liveRisen.delete(key);
-      noteReactorSettled(key);
-      noteTransferTrail('reaction:rise-after-cut', {card: group.card, via: 'place'});
-      // (A face the place lifted in that very wait is the player's own card: it settles, never left raised.)
-      if (place.emergedFaceEl(group.card) !== undefined) {
-        void place.settleTarget(group.card);
-      }
-      return {group, key, face: undefined, via: 'none'};
-    }
+    // THE PLACE'S WAIT IS THE RUN'S: it holds the run's signal — a place that waits for its face (the start, while its
+    // ceremony brings the corporation) never lifts for a run that was cut meanwhile; the cut itself settles whatever
+    // stands lifted in `liveRisen`.
+    yield* run.step(place.emergeTarget(group.card, run.signal));
     risen.face = place.emergedFaceEl(group.card);
     if (risen.face === undefined) {
       // A PLACE THAT SHOWS NO FACE IS NO PLACE (P64 · GF): a registered host may promise the card (the start holds every
@@ -703,7 +714,7 @@ async function rise(group: CardReactionGroup, slot: number, view: PlayerViewMode
       liveRisen.delete(key);
       noteReactorSettled(key);
       noteTransferTrail('reaction:place-faceless', {card: group.card, places: describeReactorPlaces(group.card)});
-      return rise(group, slot >= 0 ? slot : freeStageSlot(opts.slots), view, emergence, {...opts, place: null});
+      return yield* rise(run, group, slot >= 0 ? slot : freeStageSlot(opts.slots), view, emergence, {...opts, place: null});
     }
     if (opts.owe !== undefined) {
       oweSurfaceTokens(opts.owe, risen.face);
@@ -720,34 +731,23 @@ async function rise(group: CardReactionGroup, slot: number, view: PlayerViewMode
   const seat = opts.slots[slot % opts.slots.length];
   seatsClaimed.add(seat);
   try {
-    return await riseAtSeat(group, key, seat, view, opts, cutMeanwhile, specs);
+    return yield* riseAtSeat(run, group, key, seat, view, opts, specs);
   } finally {
     seatsClaimed.delete(seat);
   }
 }
 
 /** The stage half of `rise`: the reactor seated in `seat` (claimed by the caller for the whole of it) and lifted. */
-async function riseAtSeat(group: CardReactionGroup, key: string, seat: RectLike, view: PlayerViewModel | undefined, opts: RiseOpts,
-  cutMeanwhile: () => boolean, specs: ReadonlyArray<ResourceTransferSpec>): Promise<Risen> {
+function* riseAtSeat(run: ReactionRun, group: CardReactionGroup, key: string, seat: RectLike, view: PlayerViewModel | undefined, opts: RiseOpts,
+  specs: ReadonlyArray<ResourceTransferSpec>): RunBody<Risen> {
   const face: ReactorFace = {key, name: group.card, seq: group.record.seq, kind: group.record.kind, card: opts.model ?? liveModelOf(view, group.card), seat, caption: opts.caption, cause: opts.cause};
-  const seated = await seatReactor(face);
+  const seated = yield* run.step(seatReactor(face));
   if (seated === undefined) {
     dropWarmFacesOf([group.record.seq]);
     return {group, key, face: undefined, via: 'none'};
   }
-  if (cutMeanwhile()) {
-    unseatReactor(seated.key);
-    noteTransferTrail('reaction:rise-after-cut', {card: group.card, via: 'stage'});
-    return {group, key, face: undefined, via: 'none'};
-  }
   noteReactorRising({key: seated.key, seq: group.record.seq, card: group.card, via: 'seat'});
-  await riseReactor(seated.el, seat, tempoFor(cardReactionState.chain?.cards.length ?? 1), consoleReducedMotionActive());
-  if (cutMeanwhile()) {
-    unseatReactor(seated.key);
-    noteReactorSettled(seated.key);
-    noteTransferTrail('reaction:rise-after-cut', {card: group.card, via: 'stage'});
-    return {group, key, face: undefined, via: 'none'};
-  }
+  yield* run.step(riseReactor(seated.el, seat, tempoFor(cardReactionState.chain?.cards.length ?? 1), consoleReducedMotionActive(), run.signal));
   if (opts.owe !== undefined) {
     oweSurfaceTokens(opts.owe, seated.el);
   }
@@ -765,20 +765,20 @@ async function riseAtSeat(group: CardReactionGroup, key: string, seat: RectLike,
  * still wearing the lift settles too — and is SAID (the identity sentinel's marker, red on every e2e spec), because a
  * place whose settle missed its own face is a defect at that place.
  */
-async function settleStrandedLifts(card: CardName): Promise<void> {
+function settleStrandedLifts(card: CardName): Promise<Array<void>> {
   if (typeof document === 'undefined' || declaredReactors().some((d) => d.card === card && d.via === 'place')) {
-    return;
+    return Promise.all([]);
   }
   const stranded = Array.from(document.querySelectorAll<HTMLElement>('[data-reaction-lifted]')).filter((el) => {
     const hook = el.matches(CARD_FACE_HOOKS) ? el : el.closest(CARD_FACE_HOOKS);
     return hook !== null && hookCardOf(hook) === card;
   });
   if (stranded.length === 0) {
-    return;
+    return Promise.all([]);
   }
   console.warn(`[reaction-identity] foreign face — stranded-lift: ${card} (its place settled another face; the lifted one is settled now)`);
   noteTransferTrail('reaction:stranded-lift', {card, n: stranded.length});
-  await Promise.all(stranded.map((el) => settleInPlace(el)));
+  return Promise.all(stranded.map((el) => settleInPlace(el)));
 }
 
 /**
@@ -800,29 +800,25 @@ function placeOf(group: CardReactionGroup, emergence: ReactorEmergence | undefin
   return emergence !== undefined && emergence.standsIn(group.card) ? emergence : findReactorPlace(group.card);
 }
 
-async function recede(risen: Risen): Promise<void> {
+function* recede(run: ReactionRun, risen: Risen): RunBody<void> {
   liveRisen.delete(risen.key);
   // A CUT IN THE RECEDE OWNS THE FACES (PC02 · GQ): it unseats every face and clears every declaration in its own
-  // synchronous half, and its `killReactorTweens` resolves this recede through `onInterrupt` — so this continuation
-  // runs BEFORE Vue's flush takes the faces out of the DOM, and a settle check there read the chain's OWN face, still
+  // synchronous half, and its `killReactorTweens` resolves this recede through `onInterrupt` — so a continuation would
+  // run BEFORE Vue's flush takes the faces out of the DOM, and a settle check there read the chain's OWN face, still
   // painted, as a foreign one (`[reaction-identity] foreign face` on every double press during a space event's answer).
-  const mine = epoch;
+  // Each wait is the run's step: a recede the cut came into never resumes. And a recede is only ever STARTED by a run
+  // that stands — its settle is asked in the turn the run was asked in (the box's game 3025: one started after the cut
+  // asked the place a second time; a settle handed to a step was once started BEFORE the run was asked).
   if (risen.via === 'place' && risen.emergence !== undefined) {
-    await risen.emergence.settleTarget(risen.group.card);
-    if (epoch !== mine) {
-      return;
-    }
+    yield* run.step(risen.emergence.settleTarget(risen.group.card));
     noteReactorSettled(risen.key);
-    await settleStrandedLifts(risen.group.card);
+    yield* run.step(settleStrandedLifts(risen.group.card));
     checkReactionIdentity(`settle:${risen.group.card}`);
     return;
   }
   const el = reactorEl(risen.key);
   if (el !== undefined) {
-    await recedeReactor(el, risen.seat, tempoFor(cardReactionState.chain?.cards.length ?? 1), consoleReducedMotionActive());
-  }
-  if (epoch !== mine) {
-    return;
+    yield* run.step(recedeReactor(el, risen.seat, tempoFor(cardReactionState.chain?.cards.length ?? 1), consoleReducedMotionActive()));
   }
   unseatReactor(risen.key);
   noteReactorSettled(risen.key);
@@ -912,7 +908,11 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
   const splitOrder = new Map<string, Array<CardReactionGroup>>();
   /** The tokens whose place in the split's order is already spent (an origin may be asked twice of one token). */
   const placed = new WeakSet<ResourceTransferSpec>();
-  const myEpoch = epoch;
+  /**
+   * THE FLIGHT'S RUN — begun at the claim (a cut after it: the flight never plays), opened by `prepare`, ended with the
+   * last recede of the settle `onDone` starts — or by the cut. Every wait of it is its step, every stagger its turn.
+   */
+  const run = chainRuns.begin('flight');
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   let done = false;
   let prepared = false;
@@ -927,38 +927,41 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
       // host tells the answer its own way): the record is told, the phase was never touched — nothing to settle, nothing
       // to recede. The settle's own wait used to flip the phase 'receding' → 'idle' a beat later: a `card-reaction` hold
       // rising out of nothing after the host had moved on (and after a spec had ended).
+      run.end();
       return;
     }
     const faces = [...risen];
     risen.length = 0;
-    void (async () => {
-      // The settle: the counters' deltas land under the eye before the faces let go. Every write past an await is
-      // guarded by the epoch — a cut in the settle (a reset, a second press) owns the phase from then on; a stale
-      // continuation that wrote `receding` after it left the `card-reaction` hold standing for good.
-      await pacedWait(tempoFor(groups.length).settleMs);
-      if (!setReactionPhase(myEpoch, 'receding')) {
-        attachedLive = Math.max(0, attachedLive - 1);
-        return;
+    void run.play(function*() {
+      try {
+        // The settle: the counters' deltas land under the eye before the faces let go. A beat of the RUN — a cut in it
+        // (a reset, a second press) owns the phase and the faces from then on, and nothing below it runs (a stale
+        // continuation that wrote `receding` after it left the `card-reaction` hold standing for good).
+        yield* pacedWait(run, tempoFor(groups.length).settleMs);
+        if (!setReactionPhase(run, 'receding')) {
+          return;
+        }
+        // Each face recedes in ITS TURN OF THE RUN (M1 of the box's game 3025: a delayed call that fired whatever had
+        // happened meanwhile receded, after a cut, a face the cut had already settled — its place asked twice).
+        yield* run.all(faces.map((r, i) => run.later(motionMs(60 * i) / paceNow(), 'a reactor\'s face recedes in its turn', () => recede(run, r))));
+        if (cardReactionState.phase === 'receding' && !chainStands()) {
+          setReactionPhase(run, 'idle');
+          hurried = false;
+          cardReactionState.hurried = false;
+          dropWarmReactors();
+        }
+        cardReactionState.lastWallMs = typeof performance === 'undefined' ? undefined : Math.round(performance.now() - started);
+        cardReactionState.runs++;
+      } finally {
+        // (Releases: the flight takes only ITSELF off the stage, and its run is over.)
+        flightsOnStage.delete(run);
+        run.end();
       }
-      await Promise.all(faces.map((r, i) => new Promise<void>((resolve) => {
-        motionGuarantee(motionMs(60 * i) / paceNow(), 'a reactor\'s face recedes in its turn', () => {
-          void recede(r).then(resolve);
-        });
-      })));
-      attachedLive = Math.max(0, attachedLive - 1);
-      if (epoch === myEpoch && cardReactionState.phase === 'receding' && !standaloneRunning) {
-        setReactionPhase(myEpoch, 'idle');
-        hurried = false;
-        cardReactionState.hurried = false;
-        dropWarmReactors();
-      }
-      cardReactionState.lastWallMs = typeof performance === 'undefined' ? undefined : Math.round(performance.now() - started);
-      cardReactionState.runs++;
-    })();
+    });
   };
   return {
-    prepare: async () => {
-      if (epoch !== myEpoch || consoleReducedMotionActive()) {
+    prepare: () => run.play(function*() {
+      if (consoleReducedMotionActive()) {
         return;
       }
       const t = tempoFor(groups.length);
@@ -966,10 +969,7 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
       // face dealt in or surfacing with its page is waited for first — bounded, the chain's own wait (PL-1098; the
       // sitting's receipt on a slow frame: decided a beat early, the reactor rose at the stage and the answer was told
       // twice). Nothing arriving: no wait at all.
-      await Promise.all(groups.map((g) => waitPlaceArrival(g.card, myEpoch)));
-      if (epoch !== myEpoch) {
-        return;
-      }
+      yield* run.all(groups.map((g) => waitPlaceArrival(run, g.card)));
       // THE PLACES ARE DECIDED ONCE, BEFORE ANY RISE (P82 · H6/H7): a group standing on screen lifts there; every other
       // takes its OWN stage slot — never `i % slots`: with more groups than slots two faces shared a box («a card with
       // another UNDER it»). A group past the last slot rises nowhere: its tokens tick, its name stands on the state.
@@ -983,29 +983,28 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
         unseen: groups.filter((_, i) => plan[i].via !== 'place').map((g) => ({card: g.card, places: describeReactorPlaces(g.card)})),
       });
       prepared = true;
-      attachedLive++;
-      if (!setReactionPhase(myEpoch, 'rising')) {
-        attachedLive = Math.max(0, attachedLive - 1);
+      flightsOnStage.add(run);
+      if (!setReactionPhase(run, 'rising')) {
+        flightsOnStage.delete(run);
         return;
       }
       cardReactionState.chain = {cards: groups.map((g) => g.card), landed: 0, summarized: overflow.map((g) => g.card), seats: slots.length, pace: 1};
       overflow.forEach((g) => noteReactionLetGo(g.card, g.record.seq, 'no-slot'));
-      // Every claimed reactor comes forward together, a beat apart — the answer's own stagger then orders the births.
-      const rises = groups.map((group, i) => new Promise<Risen>((resolve) => {
-        motionGuarantee(motionMs(80 * i) / paceNow(), 'a reactor rises in its turn', () => {
-          const p = plan[i];
-          void rise(group, p.via === 'stage' ? p.slot : -1, opts.view, opts.emergence, {slots, readMs: t.holdMs + TRANSFER_POP_MS, place: p.via === 'place' ? places[i] : null}).then(resolve);
-        });
-      }));
-      const out = await Promise.all(rises);
+      // Every claimed reactor comes forward together, a beat apart — each in ITS TURN OF THE RUN (M1 of the box's game
+      // 3025: a delayed call that fired whatever had happened meanwhile raised, after a cut, a face nobody would ever
+      // recede); the answer's own stagger then orders the births.
+      const out = yield* run.all(groups.map((group, i) => run.later(motionMs(80 * i) / paceNow(), 'a reactor rises in its turn', () => {
+        const p = plan[i];
+        return rise(run, group, p.via === 'stage' ? p.slot : -1, opts.view, opts.emergence, {slots, readMs: t.holdMs + TRANSFER_POP_MS, place: p.via === 'place' ? places[i] : null});
+      })));
       risen.push(...out);
       out.filter((r) => r.face === undefined).forEach((r) => noteDegrade(`${r.group.card}: no face to be born on`));
-      if (!setReactionPhase(myEpoch, 'paying')) {
-        return; // cut while rising — the cut owns the phase
+      if (!setReactionPhase(run, 'paying')) {
+        return;
       }
       // The eye reads WHICH card and WHY before anything leaves it (the read beat of the rise — the effect row is lit).
-      await pacedWait(t.holdMs);
-    },
+      yield* pacedWait(run, t.holdMs);
+    }),
     tokensOf: (spec) => {
       // The shares are the RECORDS' (the server's numbers) — a group whose face could not be painted still gets its
       // tokens, which then tick with no birth place, by name.
@@ -1060,7 +1059,9 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
       if (group === undefined) {
         return undefined;
       }
-      if (r === undefined) {
+      // (A flight whose run was cut is born on no face — the cut let the faces go — and says nothing: the host's own
+      // origin takes the token.)
+      if (r === undefined || !run.stands()) {
         return undefined;
       }
       const end = birthEnds(r, [spec])[0];
@@ -1151,103 +1152,114 @@ function noteDegrade(why: string): void {
 /** One step of the chain in flight: its last token has LEFT the face (the next may rise), its slot is free again. */
 type StepRun = {launched: Promise<void>; done: Promise<void>};
 
-async function runStandalone(): Promise<void> {
-  if (standaloneRunning) {
+/**
+ * THE STANDALONE CHAIN STANDS — its run (a flag written by hand stayed up after a cut until the dead run's last wait
+ * came back, and a reaction seeded meanwhile never started: its row stayed HELD, the rail showing the value before the
+ * gain, until some later reaction came along).
+ */
+function chainStands(): boolean {
+  return chainRuns.standing().some((r) => r.label === 'chain');
+}
+
+function runStandalone(): void {
+  if (chainStands()) {
     return;
   }
-  standaloneRunning = true;
-  const myEpoch = epoch;
-  try {
-    setReactionPhase(myEpoch, 'waiting');
-    cardReactionState.waitingOnOther = false;
-    cardReactionState.waitingOnPlayer = '';
-    // The board's own story first (a tile's landing, its cell's payout) — a reaction never cuts into the cause's scene;
-    // and every BLOCKING scene (a sitting's beats, a landing) plays out before the chain — bounded, never a session.
-    await waitRewardPayoutQuiet({who: 'card-reaction:queue', alive: () => epoch === myEpoch && (standaloneQueue.length > 0 || rivalQueue.length > 0)});
-    await waitBoardScenesOwedQuiet(myEpoch);
-    await waitBlockingQuiet(myEpoch);
-    await waitSittingQuiet(myEpoch);
-    await waitRatingStoryQuiet(myEpoch);
-    await waitHydroStoryQuiet(myEpoch);
-    await waitDecisionClear(myEpoch);
-    await waitAttachedQuiet(myEpoch);
-    cardReactionState.waitingOnOther = false;
-    cardReactionState.waitingOnPlayer = '';
-    if (epoch !== myEpoch) {
-      return;
-    }
-    const batch = standaloneQueue.splice(0);
-    running = batch;
-    if (batch.length === 0) {
-      await playRivals(myEpoch);
-      endChain(myEpoch);
-      return;
-    }
-    const t = tempoFor(batch.length);
-    const slots = stageSlotsFor(batch.length);
-    const plan = planReactionChain(
-      batch.map((s) => ({tokens: s.held.flatMap((spec) => reactionTokensOf(spec)).length})),
-      t, {popMs: TRANSFER_POP_MS, arcMs: TRANSFER_ARC_MS}, {slots: slots.length});
-    const started = typeof performance === 'undefined' ? 0 : performance.now();
-    cardReactionState.chain = {
-      cards: batch.map((s) => s.group.card), landed: 0,
-      summarized: plan.summarized.map((i) => batch[i].group.card), seats: slots.length, pace: plan.pace,
-    };
-    // Past the ceiling: the counters tick now, the names stand on the state and ONE feed card tells them (PL-1056 —
-    // the viewer's merged deltas leading, a line per reactor; never a card per reactor, never a silent tick).
-    for (const i of plan.summarized) {
-      batch[i].held.splice(0).forEach((spec) => releasePanelRewardHold(spec));
-      noteTransferTrail('reaction:summarized', {card: batch[i].group.card});
-      noteReactionLetGo(batch[i].group.card, batch[i].group.record.seq, 'summarized');
-    }
-    dropWarmFacesOf(plan.summarized.map((i) => batch[i].group.record.seq));
-    if (plan.summarized.length > 0) {
-      const summarized = plan.summarized.map((i) => batch[i].group);
-      const card = buildCardReactionSummaryNotification(summarized, summarized[0]?.record.owner, Date.now(), lastView?.game.generation ?? 0);
-      if (card !== undefined) {
-        pushTransient(card);
+  const run = chainRuns.begin('chain');
+  let batch: Array<Standalone> | undefined;
+  void run.play(function*() {
+    try {
+      setReactionPhase(run, 'waiting');
+      cardReactionState.waitingOnOther = false;
+      cardReactionState.waitingOnPlayer = '';
+      // The board's own story first (a tile's landing, its cell's payout) — a reaction never cuts into the cause's scene;
+      // and every BLOCKING scene (a sitting's beats, a landing) plays out before the chain — bounded, never a session.
+      yield* run.step(waitRewardPayoutQuiet({who: 'card-reaction:queue', alive: () => run.stands() && (standaloneQueue.length > 0 || rivalQueue.length > 0)}));
+      yield* waitBoardScenesOwedQuiet(run);
+      yield* waitBlockingQuiet(run);
+      yield* waitSittingQuiet(run);
+      yield* waitRatingStoryQuiet(run);
+      yield* waitHydroStoryQuiet(run);
+      yield* waitDecisionClear(run);
+      yield* waitAttachedQuiet(run);
+      cardReactionState.waitingOnOther = false;
+      cardReactionState.waitingOnPlayer = '';
+      // (The queue is taken in a turn this run stands in — a dead body that came back between two of its waits once took
+      // the queue of a reaction seeded in the cut's own turn, and its rows went with it, held for good.)
+      batch = standaloneQueue.splice(0);
+      running = batch;
+      if (batch.length === 0) {
+        yield* playRivals(run);
+        endChain(run);
+        return;
+      }
+      yield* playBatch(run, batch);
+      yield* playRivals(run);
+      endChain(run);
+    } finally {
+      // (Releases only: the batch this run took is let go — never a later run's — and the run is over. A record queued
+      // while it played, with no chain standing for it, gets its chain: a queue is never stranded behind a run.)
+      if (batch !== undefined && running === batch) {
+        running = [];
+      }
+      run.end();
+      if (standaloneQueue.length > 0 && !chainStands()) {
+        runStandalone();
       }
     }
-    if (!setReactionPhase(myEpoch, 'rising')) {
-      return;
-    }
-    // THE STEPS GO BY EVENT (iteration 3): the next group rises once the previous group's last token has LEFT its
-    // face and the overlap's share of the flight has passed (never at a time computed at the plan's start — a slow
-    // device stretches the chain, it never bunches the rises), and never before its own slot has receded.
-    const slotFree: Array<Promise<void>> = new Array(Math.max(1, slots.length)).fill(Promise.resolve());
-    const dones: Array<Promise<void>> = [];
-    let prev: StepRun | undefined;
-    for (const step of plan.steps) {
-      if (epoch !== myEpoch) {
-        break;
-      }
-      if (prev !== undefined) {
-        await prev.launched;
-        await pacedWait(Math.max(0, TRANSFER_POP_MS + TRANSFER_ARC_MS - t.overlapMs), plan.pace);
-      }
-      await slotFree[step.seat % slotFree.length];
-      if (epoch !== myEpoch) {
-        break;
-      }
-      const run = runStep(batch[step.index], step.seat, t, slots, plan.pace, myEpoch);
-      slotFree[step.seat % slotFree.length] = run.done;
-      dones.push(run.done);
-      prev = run;
-    }
-    await Promise.all(dones);
-    if (epoch === myEpoch) {
-      cardReactionState.lastWallMs = typeof performance === 'undefined' ? undefined : Math.round(performance.now() - started);
-      cardReactionState.runs++;
-    }
-    await playRivals(myEpoch);
-    endChain(myEpoch);
-  } finally {
-    running = [];
-    standaloneRunning = false;
-    if (standaloneQueue.length > 0 && epoch === myEpoch) {
-      void runStandalone();
+  });
+}
+
+/** The chain's batch, step after step — by EVENT, under the plan's ceiling. */
+function* playBatch(run: ReactionRun, batch: Array<Standalone>): RunBody<void> {
+  const t = tempoFor(batch.length);
+  const slots = stageSlotsFor(batch.length);
+  const plan = planReactionChain(
+    batch.map((s) => ({tokens: s.held.flatMap((spec) => reactionTokensOf(spec)).length})),
+    t, {popMs: TRANSFER_POP_MS, arcMs: TRANSFER_ARC_MS}, {slots: slots.length});
+  const started = typeof performance === 'undefined' ? 0 : performance.now();
+  cardReactionState.chain = {
+    cards: batch.map((s) => s.group.card), landed: 0,
+    summarized: plan.summarized.map((i) => batch[i].group.card), seats: slots.length, pace: plan.pace,
+  };
+  // Past the ceiling: the counters tick now, the names stand on the state and ONE feed card tells them (PL-1056 —
+  // the viewer's merged deltas leading, a line per reactor; never a card per reactor, never a silent tick).
+  for (const i of plan.summarized) {
+    batch[i].held.splice(0).forEach((spec) => releasePanelRewardHold(spec));
+    noteTransferTrail('reaction:summarized', {card: batch[i].group.card});
+    noteReactionLetGo(batch[i].group.card, batch[i].group.record.seq, 'summarized');
+  }
+  dropWarmFacesOf(plan.summarized.map((i) => batch[i].group.record.seq));
+  if (plan.summarized.length > 0) {
+    const summarized = plan.summarized.map((i) => batch[i].group);
+    const card = buildCardReactionSummaryNotification(summarized, summarized[0]?.record.owner, Date.now(), lastView?.game.generation ?? 0);
+    if (card !== undefined) {
+      pushTransient(card);
     }
   }
+  if (!setReactionPhase(run, 'rising')) {
+    return;
+  }
+  // THE STEPS GO BY EVENT (iteration 3): the next group rises once the previous group's last token has LEFT its
+  // face and the overlap's share of the flight has passed (never at a time computed at the plan's start — a slow
+  // device stretches the chain, it never bunches the rises), and never before its own slot has receded.
+  const slotFree: Array<Promise<void>> = new Array(Math.max(1, slots.length)).fill(Promise.resolve());
+  const dones: Array<Promise<void>> = [];
+  let prev: StepRun | undefined;
+  for (const step of plan.steps) {
+    if (prev !== undefined) {
+      yield* run.step(prev.launched);
+      yield* pacedWait(run, Math.max(0, TRANSFER_POP_MS + TRANSFER_ARC_MS - t.overlapMs), plan.pace);
+    }
+    yield* run.step(slotFree[step.seat % slotFree.length]);
+    const one = runStep(run, batch[step.index], step.seat, t, slots, plan.pace);
+    slotFree[step.seat % slotFree.length] = one.done;
+    dones.push(one.done);
+    prev = one;
+  }
+  yield* run.step(Promise.all(dones));
+  cardReactionState.lastWallMs = typeof performance === 'undefined' ? undefined : Math.round(performance.now() - started);
+  cardReactionState.runs++;
 }
 
 /** The chain is over: idle, the hurry forgotten, the warm faces nobody rose dropped. */
@@ -1255,20 +1267,22 @@ async function runStandalone(): Promise<void> {
  * THE ONE WRITER OF THE CHAIN's PHASE — owned by its run (FREEZE ZERO, the box's game 1431: a second «hurry» cut a rival
  * reaction inside its read beat — the cut set the phase `idle` and moved the epoch — and the old continuation, past its
  * last await, still wrote `paying`: nothing ever wrote it again, the hold (`phase !== 'idle'`) stood with nothing on
- * screen until the foreground watchdog expired it, and the draft's question waited behind it). A run that is not the
- * current one writes NOTHING (said to the trail); the caller returns. Only the cut writes past it (`cutCardReactions`).
+ * screen until the foreground watchdog expired it, and the draft's question waited behind it). A run that does not
+ * stand writes NOTHING (said to the trail); the caller returns. Only the cut writes past it (`cutCardReactions`). (Since
+ * the box's game 3025 no continuation of a cut run comes this far at all — every wait is the run's step; the refusal
+ * stays the writer's own law.)
  */
-function setReactionPhase(run: number, phase: typeof cardReactionState.phase): boolean {
-  if (run !== epoch) {
-    noteTransferTrail('reaction:stale-phase', {run, epoch, phase});
+function setReactionPhase(run: ReactionRun, phase: typeof cardReactionState.phase): boolean {
+  if (!run.stands()) {
+    noteTransferTrail('reaction:stale-phase', {run: run.label, generation: chainRuns.generation(), phase});
     return false;
   }
   cardReactionState.phase = phase;
   return true;
 }
 
-function endChain(myEpoch: number): void {
-  if (!setReactionPhase(myEpoch, 'idle')) {
+function endChain(run: ReactionRun): void {
+  if (!setReactionPhase(run, 'idle')) {
     return;
   }
   hurried = false;
@@ -1276,8 +1290,12 @@ function endChain(myEpoch: number): void {
   dropWarmReactors();
 }
 
-/** ONE step of the chain: rise → read → births on the effect row → the touchdowns → settle → recede. */
-function runStep(entry: Standalone, slot: number, t: ReactionTempo, slots: ReadonlyArray<RectLike>, planPace: number, myEpoch: number): StepRun {
+/**
+ * ONE step of the chain: rise → read → births on the effect row → the touchdowns → settle → recede. Not a body itself —
+ * the step's OWNER: it plays the step's body on the run and hands the batch the step's two events (its last token LEFT
+ * the face; the step is over).
+ */
+function runStep(run: ReactionRun, entry: Standalone, slot: number, t: ReactionTempo, slots: ReadonlyArray<RectLike>, planPace: number): StepRun {
   let launchedResolve: () => void = () => {};
   const launched = new Promise<void>((resolve) => {
     launchedResolve = resolve;
@@ -1288,22 +1306,16 @@ function runStep(entry: Standalone, slot: number, t: ReactionTempo, slots: Reado
   // known (`rise` declares it before the effect row is lit) until the last token has LEFT the face, a fold of the surface
   // around it waits (`surfaceClear` — the collapse's own B, owed).
   const debt = `card-reaction:${entry.group.record.seq}:${slot}`;
-  const done = (async () => {
+  const done = run.play(function*() {
     try {
-      await waitPlaceArrival(entry.group.card, myEpoch);
-      if (epoch !== myEpoch) {
-        return;
-      }
-      const risen = await rise(entry.group, slot, undefined, undefined, {
+      yield* waitPlaceArrival(run, entry.group.card);
+      const risen = yield* rise(run, entry.group, slot, undefined, undefined, {
         slots, readMs: t.holdMs + TRANSFER_POP_MS, cause: causePlateFor(entry.group), ...(entry.held.length > 0 ? {owe: debt} : {}),
       });
-      if (epoch !== myEpoch) {
-        return;
-      }
       // The read beat is measured from a PAINTED frame of the risen face (a stall before it never eats the read).
-      await nextPaintedFrame();
-      await pacedWait(t.holdMs, planPace);
-      if (!setReactionPhase(myEpoch, 'paying')) {
+      yield* run.step(nextPaintedFrame());
+      yield* pacedWait(run, t.holdMs, planPace);
+      if (!setReactionPhase(run, 'paying')) {
         return;
       }
       // A REFUSED unit (P57 — the skipped rating step): the printed struck icon is marked once and the rating cell wears
@@ -1320,46 +1332,55 @@ function runStep(entry: Standalone, slot: number, t: ReactionTempo, slots: Reado
       if (risen.face === undefined) {
         noteDegrade(`${entry.group.card}: no face to be born on`);
       }
-      await runResourceTransfers({
+      // THE CHAIN'S COUNT OF TOUCHDOWNS AND ITS DEGRADE NOTES ARE THE RUN'S (the hooks): tokens in flight are not killed
+      // by a cut, and a cut run's late touchdown counted into whichever chain stood by then — the NEXT one's `landed`,
+      // which the layer publishes (`data-reaction-landed`) — and its degrade was said after the cut.
+      const counted = run.hook(() => {
+        if (cardReactionState.chain !== undefined) {
+          cardReactionState.chain.landed++;
+        }
+      });
+      yield* run.step(runResourceTransfers({
         specs: tokens, source: {}, origins, arrival: 'auto', pace: 1 / paceNow(planPace),
+        // (Releases: the surface's debt and «the token has left», whatever happened to the run.)
         onLeft: () => {
           settleSurfaceDebt(debt);
           launchedResolve();
         },
-        onArrive: (spec) => {
+        onArrive: (spec: ResourceTransferSpec) => {
+          // (A release first — a row this entry still holds comes off on its touchdown, whatever happened to the run; a
+          // cut has released them all. Then the run's count.)
           const at = entry.held.indexOf(spec);
           if (at >= 0) {
             entry.held.splice(at, 1);
             releasePanelRewardHold(spec);
           }
-          if (cardReactionState.chain !== undefined) {
-            cardReactionState.chain.landed++;
-          }
+          counted();
         },
-        onDegrade: (spec, why) => noteDegrade(`${entry.group.card}: ${spec.resource} ${why}`),
-      });
+        onDegrade: run.hook((spec: ResourceTransferSpec, why: string) => noteDegrade(`${entry.group.card}: ${spec.resource} ${why}`)),
+      }));
       // Whatever the wave left held (it never does — the framework releases every spec) ticks now.
       entry.held.splice(0).forEach((spec) => releasePanelRewardHold(spec));
-      if (epoch !== myEpoch) {
-        return;
-      }
-      // The settle: the counter's delta lands under the eye before the card lets go.
-      await pacedWait(t.settleMs, planPace);
-      await recede(risen);
+      // The settle: the counter's delta lands under the eye before the card lets go — a beat of the RUN: a cut inside it
+      // (the box's game 3025 — B «Свернуть», the chain's second hurry) ends the step here, and nothing recedes after it.
+      yield* pacedWait(run, t.settleMs, planPace);
+      yield* recede(run, risen);
     } finally {
       settleSurfaceDebt(debt);
       launchedResolve();
     }
-  })();
+  });
   return {launched, done};
 }
 
 /**
  * The frame-loop waits below: one that has to wait is a node of the wait graph, its bound ending it said
- * (`ceilingWait.ts`); the loop left on its condition is met while the run still stands, abandoned once a newer run took over.
+ * (`ceilingWait.ts`); the loop left on its condition is met while the run still stands, abandoned once the run was cut.
+ * Each loop's frame is the RUN's step, so a cut leaves the loop through its `finally` — where the node is closed (a
+ * release: a node left open would stand in the wait graph and be judged overdue).
  */
-function closeReactionWait(wait: CeilingWait | undefined, myEpoch: number): void {
-  if (epoch === myEpoch) {
+function closeReactionWait(wait: CeilingWait | undefined, run: ReactionRun): void {
+  if (run.stands()) {
     wait?.met();
   } else {
     wait?.end();
@@ -1375,30 +1396,33 @@ function closeReactionWait(wait: CeilingWait | undefined, myEpoch: number): void
  * The order was the machine's. The chain now waits for every owed or standing board scene (`boardSceneMembers`) —
  * the board's own story, then the table's answer. Bounded like the blocking wait.
  */
-async function waitBoardScenesOwedQuiet(myEpoch: number): Promise<void> {
+function* waitBoardScenesOwedQuiet(run: ReactionRun): RunBody<void> {
   // (Its clock runs only while the board's owed story is NOT the player's to uncover — the landing law, as the scene it
   // waits for keeps it: a story behind the player's own screen waits for its stage, and so does what plays after it.)
   const now = (): number => typeof performance === 'undefined' ? 0 : performance.now();
   let last = now();
   let ownMs = 0;
   let wait: CeilingWait | undefined;
-  while (epoch === myEpoch && (boardSceneOwedBusy() || boardSceneMemberBusy())) {
-    const players = boardSceneMemberBusy() ? undefined : boardStoryHeldByPlayer();
-    const at = now();
-    if (players === undefined) {
-      ownMs += at - last;
+  try {
+    while (boardSceneOwedBusy() || boardSceneMemberBusy()) {
+      const players = boardSceneMemberBusy() ? undefined : boardStoryHeldByPlayer();
+      const at = now();
+      if (players === undefined) {
+        ownMs += at - last;
+      }
+      last = at;
+      if (typeof performance !== 'undefined' && ownMs > BLOCKING_QUIET_MAX_MS) {
+        wait?.ceiling();
+        return;
+      }
+      cardReactionState.waitingOnOther = true;
+      wait ??= beginCeilingWait({id: 'card-reaction:board-scenes-quiet', owner: 'cardReactionDirector', what: 'the board scenes quiet, owed ones included', maxMs: BLOCKING_QUIET_MAX_MS});
+      wait.heldByPlayer(players);
+      yield* run.step(nextPaintedFrame());
     }
-    last = at;
-    if (typeof performance !== 'undefined' && ownMs > BLOCKING_QUIET_MAX_MS) {
-      wait?.ceiling();
-      return;
-    }
-    cardReactionState.waitingOnOther = true;
-    wait ??= beginCeilingWait({id: 'card-reaction:board-scenes-quiet', owner: 'cardReactionDirector', what: 'the board scenes quiet, owed ones included', maxMs: BLOCKING_QUIET_MAX_MS});
-    wait.heldByPlayer(players);
-    await nextPaintedFrame();
+  } finally {
+    closeReactionWait(wait, run);
   }
-  closeReactionWait(wait, myEpoch);
 }
 
 /**
@@ -1406,22 +1430,25 @@ async function waitBoardScenesOwedQuiet(myEpoch: number): Promise<void> {
  * the screen. A hold that only keeps the door through the screen's handoff is not one (`blockingHoldsPlaying`): its
  * owner is waiting for THIS chain's story to be told — waited for, the two stood in each other's way to the ceiling.
  */
-async function waitBlockingQuiet(myEpoch: number): Promise<void> {
+function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   let wait: CeilingWait | undefined;
-  while (epoch === myEpoch && blockingHoldsPlaying().length > 0) {
-    if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
-      wait?.ceiling();
-      return;
+  try {
+    while (blockingHoldsPlaying().length > 0) {
+      if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
+        wait?.ceiling();
+        return;
+      }
+      // (The line names what it waited for — a ceiling that says only «every hold» sends its reader to reproduce it.)
+      wait ??= beginCeilingWait({
+        id: 'card-reaction:blocking-quiet', owner: 'cardReactionDirector', what: 'every blocking animation hold released', maxMs: BLOCKING_QUIET_MAX_MS,
+        detail: blockingHoldsPlaying().join('+'),
+      });
+      yield* run.step(nextPaintedFrame());
     }
-    // (The line names what it waited for — a ceiling that says only «every hold» sends its reader to reproduce it.)
-    wait ??= beginCeilingWait({
-      id: 'card-reaction:blocking-quiet', owner: 'cardReactionDirector', what: 'every blocking animation hold released', maxMs: BLOCKING_QUIET_MAX_MS,
-      detail: blockingHoldsPlaying().join('+'),
-    });
-    await nextPaintedFrame();
+  } finally {
+    closeReactionWait(wait, run);
   }
-  closeReactionWait(wait, myEpoch);
 }
 
 /**
@@ -1433,23 +1460,26 @@ async function waitBlockingQuiet(myEpoch: number): Promise<void> {
  * (`console-parliament-sitting-reward` RX05). Read off the sitting's hold labels (`sittingHoldLabel`), every one of
  * which is bounded by its own ceiling; bounded here too.
  */
-async function waitSittingQuiet(myEpoch: number): Promise<void> {
+function* waitSittingQuiet(run: ReactionRun): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   let wait: CeilingWait | undefined;
   const sittingPlays = (): boolean => activeAnimationHoldLabels().some((label) => label.startsWith('parliament-sitting:'));
-  while (epoch === myEpoch && sittingPlays()) {
-    if (typeof performance !== 'undefined' && performance.now() - started > SITTING_QUIET_MAX_MS) {
-      wait?.ceiling();
-      return;
+  try {
+    while (sittingPlays()) {
+      if (typeof performance !== 'undefined' && performance.now() - started > SITTING_QUIET_MAX_MS) {
+        wait?.ceiling();
+        return;
+      }
+      cardReactionState.waitingOnOther = true;
+      wait ??= beginCeilingWait({
+        id: 'card-reaction:sitting-quiet', owner: 'cardReactionDirector', what: 'the beats of the sitting played', maxMs: SITTING_QUIET_MAX_MS,
+        detail: activeAnimationHoldLabels().filter((label) => label.startsWith('parliament-sitting:')).join('+'),
+      });
+      yield* run.step(nextPaintedFrame());
     }
-    cardReactionState.waitingOnOther = true;
-    wait ??= beginCeilingWait({
-      id: 'card-reaction:sitting-quiet', owner: 'cardReactionDirector', what: 'the beats of the sitting played', maxMs: SITTING_QUIET_MAX_MS,
-      detail: activeAnimationHoldLabels().filter((label) => label.startsWith('parliament-sitting:')).join('+'),
-    });
-    await nextPaintedFrame();
+  } finally {
+    closeReactionWait(wait, run);
   }
-  closeReactionWait(wait, myEpoch);
 }
 
 /**
@@ -1467,7 +1497,7 @@ async function waitSittingQuiet(myEpoch: number): Promise<void> {
  * used to hurry the chain out of the way first; PL-1799 rightly stopped that). Past that edge nothing of the flow waits
  * for the chain any more — the result ends on its own hold — so this is no mutual wait: the answer rises after the result.
  */
-async function waitHydroStoryQuiet(myEpoch: number): Promise<void> {
+function* waitHydroStoryQuiet(run: ReactionRun): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   let wait: CeilingWait | undefined;
   const busy = (): boolean => hydroFlowState.commit !== undefined &&
@@ -1481,38 +1511,41 @@ async function waitHydroStoryQuiet(myEpoch: number): Promise<void> {
   // gliding, a ceremony, a result still opening are the story's own motion — their bound is a defect's, as before.
   const parked = (): boolean => hydroTraversalPaused() && !isHydroMarkerActive();
   let withPlayer: CeilingWait | undefined;
-  while (epoch === myEpoch && busy()) {
-    const players = parked();
-    if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
-      cardReactionState.waitingOnPlayer = '';
+  try {
+    while (busy()) {
+      const players = parked();
+      if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
+        cardReactionState.waitingOnPlayer = '';
+        if (players) {
+          wait?.end();
+          withPlayer?.ceiling();
+        } else {
+          withPlayer?.end();
+          wait?.ceiling();
+        }
+        return;
+      }
+      cardReactionState.waitingOnOther = true;
+      cardReactionState.waitingOnPlayer = players ? 'the Hydronetwork\'s traversal is parked on a stop the player resolves' : '';
       if (players) {
         wait?.end();
-        withPlayer?.ceiling();
+        wait = undefined;
+        withPlayer ??= beginCeilingWait({
+          id: 'card-reaction:hydro-stop-answered', owner: 'cardReactionDirector', what: 'the stop of the hydronetwork traversal answered', maxMs: BLOCKING_QUIET_MAX_MS,
+          target: 'player', planned: 'the player keeps the traversal parked on its stop — past its bound the chain plays beside it',
+        });
       } else {
-        withPlayer?.end();
-        wait?.ceiling();
+        withPlayer?.met();
+        withPlayer = undefined;
+        wait ??= beginCeilingWait({id: 'card-reaction:hydro-story-quiet', owner: 'cardReactionDirector', what: 'the hydronetwork story quiet', maxMs: BLOCKING_QUIET_MAX_MS});
       }
-      return;
+      yield* run.step(nextPaintedFrame());
     }
-    cardReactionState.waitingOnOther = true;
-    cardReactionState.waitingOnPlayer = players ? 'the Hydronetwork\'s traversal is parked on a stop the player resolves' : '';
-    if (players) {
-      wait?.end();
-      wait = undefined;
-      withPlayer ??= beginCeilingWait({
-        id: 'card-reaction:hydro-stop-answered', owner: 'cardReactionDirector', what: 'the stop of the hydronetwork traversal answered', maxMs: BLOCKING_QUIET_MAX_MS,
-        target: 'player', planned: 'the player keeps the traversal parked on its stop — past its bound the chain plays beside it',
-      });
-    } else {
-      withPlayer?.met();
-      withPlayer = undefined;
-      wait ??= beginCeilingWait({id: 'card-reaction:hydro-story-quiet', owner: 'cardReactionDirector', what: 'the hydronetwork story quiet', maxMs: BLOCKING_QUIET_MAX_MS});
-    }
-    await nextPaintedFrame();
+    cardReactionState.waitingOnPlayer = '';
+  } finally {
+    closeReactionWait(wait, run);
+    closeReactionWait(withPlayer, run);
   }
-  cardReactionState.waitingOnPlayer = '';
-  closeReactionWait(wait, myEpoch);
-  closeReactionWait(withPlayer, myEpoch);
 }
 
 /**
@@ -1537,77 +1570,86 @@ export function cardReactionWaitsForTheBoard(): boolean {
   return cardReactionState.waitsForBoard && cardReactionState.phase === 'waiting';
 }
 
-async function waitRatingStoryQuiet(myEpoch: number): Promise<void> {
+function* waitRatingStoryQuiet(run: ReactionRun): RunBody<void> {
   cardReactionState.waitsForBoard = true;
   try {
-    await waitRatingStoryLoop(myEpoch);
+    yield* waitRatingStoryLoop(run);
   } finally {
-    cardReactionState.waitsForBoard = false;
+    // (A run the cut ended writes nothing — the cut lowered it.)
+    if (run.stands()) {
+      cardReactionState.waitsForBoard = false;
+    }
   }
 }
 
-async function waitRatingStoryLoop(myEpoch: number): Promise<void> {
+function* waitRatingStoryLoop(run: ReactionRun): RunBody<void> {
   const clock = (): number => (typeof performance === 'undefined' ? 0 : performance.now());
   let owedSince = clock();
   /** The touchdown owed on a stage in plain view — the reactor's own bound. */
   let wait: CeilingWait | undefined;
   /** The rating's story in its own bounded wait for a covered stage — the bound is the story's due. */
   let withStory: CeilingWait | undefined;
-  while (epoch === myEpoch && scaleStepRatingBusy() && standaloneQueue.some((s) => s.group.record.channel === 'tr-increase')) {
-    const covered = scaleStepRatingStageCovered() !== '';
-    const step = ratingTouchdownStep(owedSince, {now: clock(), covered}, BLOCKING_QUIET_MAX_MS);
-    owedSince = step.owedSince;
-    if (step.overdue) {
-      cardReactionState.waitingOnPlayer = '';
-      wait?.ceiling();
-      withStory?.end();
-      return;
+  try {
+    while (scaleStepRatingBusy() && standaloneQueue.some((s) => s.group.record.channel === 'tr-increase')) {
+      const covered = scaleStepRatingStageCovered() !== '';
+      const step = ratingTouchdownStep(owedSince, {now: clock(), covered}, BLOCKING_QUIET_MAX_MS);
+      owedSince = step.owedSince;
+      if (step.overdue) {
+        cardReactionState.waitingOnPlayer = '';
+        wait?.ceiling();
+        withStory?.end();
+        return;
+      }
+      cardReactionState.waitingOnOther = true;
+      cardReactionState.waitingOnPlayer = covered ? 'the rating\'s stage is covered — its story keeps its own due' : '';
+      if (covered) {
+        wait?.end();
+        wait = undefined;
+        // What covers the rating's stage, and how many rating reactions stand behind its touchdown.
+        const standing = `${scaleStepRatingStageCovered()} · ${standaloneQueue.filter((s) => s.group.record.channel === 'tr-increase').length} tr-increase reactions owed`;
+        withStory ??= beginCeilingWait({
+          id: 'card-reaction:rating-story-covered', owner: 'cardReactionDirector', what: 'the due of the rating\'s own story (its stage is covered)',
+          maxMs: SCALE_STEP_STAGE_DUE_MS + BLOCKING_QUIET_MAX_MS,
+          detail: standing,
+        });
+        withStory.update(standing);
+      } else {
+        withStory?.met();
+        withStory = undefined;
+        wait ??= beginCeilingWait({id: 'card-reaction:rating-story-quiet', owner: 'cardReactionDirector', what: 'the touchdown of the scale rating', maxMs: BLOCKING_QUIET_MAX_MS});
+      }
+      yield* run.step(nextPaintedFrame());
     }
-    cardReactionState.waitingOnOther = true;
-    cardReactionState.waitingOnPlayer = covered ? 'the rating\'s stage is covered — its story keeps its own due' : '';
-    if (covered) {
-      wait?.end();
-      wait = undefined;
-      // What covers the rating's stage, and how many rating reactions stand behind its touchdown.
-      const standing = `${scaleStepRatingStageCovered()} · ${standaloneQueue.filter((s) => s.group.record.channel === 'tr-increase').length} tr-increase reactions owed`;
-      withStory ??= beginCeilingWait({
-        id: 'card-reaction:rating-story-covered', owner: 'cardReactionDirector', what: 'the due of the rating\'s own story (its stage is covered)',
-        maxMs: SCALE_STEP_STAGE_DUE_MS + BLOCKING_QUIET_MAX_MS,
-        detail: standing,
-      });
-      withStory.update(standing);
-    } else {
-      withStory?.met();
-      withStory = undefined;
-      wait ??= beginCeilingWait({id: 'card-reaction:rating-story-quiet', owner: 'cardReactionDirector', what: 'the touchdown of the scale rating', maxMs: BLOCKING_QUIET_MAX_MS});
-    }
-    await nextPaintedFrame();
+    cardReactionState.waitingOnPlayer = '';
+  } finally {
+    closeReactionWait(wait, run);
+    closeReactionWait(withStory, run);
   }
-  cardReactionState.waitingOnPlayer = '';
-  closeReactionWait(wait, myEpoch);
-  closeReactionWait(withStory, myEpoch);
 }
 
 /**
  * THE STAGE IS A HOST'S WHILE ITS FLIGHT STANDS (P82 · H5/H7): the chain's slots and a host flight's slots are the same
  * boxes, so the chain (and a rival after it) waits for the host's faces to let go — bounded like the blocking wait.
  */
-async function waitAttachedQuiet(myEpoch: number): Promise<void> {
+function* waitAttachedQuiet(run: ReactionRun): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   let wait: CeilingWait | undefined;
-  while (epoch === myEpoch && attachedLive > 0) {
-    if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
-      wait?.ceiling();
-      return;
+  try {
+    while (flightsOnStage.size > 0) {
+      if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
+        wait?.ceiling();
+        return;
+      }
+      cardReactionState.waitingOnOther = true;
+      wait ??= beginCeilingWait({
+        id: 'card-reaction:attached-quiet', owner: 'cardReactionDirector', what: 'the host flight letting the stage go', maxMs: BLOCKING_QUIET_MAX_MS,
+        detail: `${flightsOnStage.size} host flight(s) standing on the stage`,
+      });
+      yield* run.step(nextPaintedFrame());
     }
-    cardReactionState.waitingOnOther = true;
-    wait ??= beginCeilingWait({
-      id: 'card-reaction:attached-quiet', owner: 'cardReactionDirector', what: 'the host flight letting the stage go', maxMs: BLOCKING_QUIET_MAX_MS,
-      detail: `${attachedLive} host flight(s) standing on the stage`,
-    });
-    await nextPaintedFrame();
+  } finally {
+    closeReactionWait(wait, run);
   }
-  closeReactionWait(wait, myEpoch);
 }
 
 /** A decision surface stands at the centre (a drawn card to take, a deck pick). */
@@ -1626,17 +1668,17 @@ function decisionStands(): boolean {
  * landing — bounded; past the bound the reactor rises at the stage as before — so it lifts IN its place and its tokens
  * find their capsule (one physical card, law 3).
  */
-async function waitPlaceArrival(card: CardName, myEpoch: number): Promise<void> {
-  const arrival = await awaitArrivingFace({
+function* waitPlaceArrival(run: ReactionRun, card: CardName): RunBody<void> {
+  const arrival = yield* run.step(awaitArrivingFace({
     find: () => findReactorPlace(card),
     live: () => reactorPlaceArriving(card),
-    // Nothing arriving any more is the stage's at once; a new chain is no longer this one's question.
-    over: () => epoch !== myEpoch || !reactorPlaceArriving(card),
+    // Nothing arriving any more is the stage's at once; a run that was cut is no longer this question's.
+    over: () => !run.stands() || !reactorPlaceArriving(card),
     budgetMs: PLACE_ARRIVAL_WAIT_MS,
     ceilingMs: PLACE_ARRIVAL_CEILING_MS,
     node: {id: 'card-reaction:place-arrival', owner: 'cardReactionDirector', what: 'the landing of the reactor in its place'},
-    abandoned: () => epoch !== myEpoch,
-  });
+    abandoned: () => !run.stands(),
+  }));
   if (arrival.late) {
     noteTransferTrail('reaction:place-late', {card});
   } else if (arrival.waited) {
@@ -1673,7 +1715,9 @@ export type ArrivingFaceWait<T> = {
  * (FLAKE ZERO Ф4, class N): 2.4 s counted from the question ran out under a deal a slow frame had stretched, and the
  * reactor rose at the stage — a second instance of a card that was about to stand in its place, or a token with no
  * face to come out of. The ceiling bounds an arrival that never ends (a hold nobody lets go). Both the chain's own
- * place wait and the start's corporation face (`ConsoleStartScene`) stand on it.
+ * place wait and the start's corporation face (`ConsoleStartScene`) stand on it. A PURE WAIT: its body asks `find` /
+ * `live` / `over` and keeps its own node — it acts on nothing; a caller of the chain awaits it through its run (and
+ * hands an `over` that ends it with the run).
  */
 export async function awaitArrivingFace<T>(spec: ArrivingFaceWait<T>): Promise<{face: T | undefined, waited: boolean, late: boolean}> {
   const start = flowClock().now();
@@ -1714,31 +1758,34 @@ export async function awaitArrivingFace<T>(spec: ArrivingFaceWait<T>): Promise<{
  * stands for its take): the chain waits for the decision, bounded — past the bound it plays (the take's press
  * hurries it).
  */
-async function waitDecisionClear(myEpoch: number): Promise<void> {
+function* waitDecisionClear(run: ReactionRun): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   let wait: CeilingWait | undefined;
-  while (epoch === myEpoch && decisionStands()) {
-    if (typeof performance !== 'undefined' && performance.now() - started > DECISION_WAIT_MAX_MS) {
-      // PAST THE BOUND THE CHAIN PLAYS BESIDE THE DECISION — the design's own step, never a net that caught something
-      // (CI's autopilot on `4d74b4f9a0`, game 581: the player read the drawn cards at the centre for six seconds and the
-      // wait «ended on its ceiling (planned: …)» — a line for a rule working as written). The wait ends in silence.
-      cardReactionState.waitingOnPlayer = '';
-      wait?.end();
-      return;
+  try {
+    while (decisionStands()) {
+      if (typeof performance !== 'undefined' && performance.now() - started > DECISION_WAIT_MAX_MS) {
+        // PAST THE BOUND THE CHAIN PLAYS BESIDE THE DECISION — the design's own step, never a net that caught something
+        // (CI's autopilot on `4d74b4f9a0`, game 581: the player read the drawn cards at the centre for six seconds and the
+        // wait «ended on its ceiling (planned: …)» — a line for a rule working as written). The wait ends in silence.
+        cardReactionState.waitingOnPlayer = '';
+        wait?.end();
+        return;
+      }
+      cardReactionState.waitingOnOther = true;
+      cardReactionState.waitingOnPlayer = 'the decision at the centre';
+      // (WHO IS WAITED FOR: the player, deciding over the card at the centre. The bound is this wait's honest end by its
+      // nature — «past the bound it plays»: the chain goes on beside the decision. Said as such, never an event — the
+      // seed of the day on CI, 2026-11-18 · `parliament-urban-enacted`, issue #55.)
+      wait ??= beginCeilingWait({
+        id: 'card-reaction:decision-clear', owner: 'cardReactionDirector', what: 'the decision at the centre taken', maxMs: DECISION_WAIT_MAX_MS,
+        target: 'player', planned: 'the player keeps the decision at the centre — past its bound the chain plays beside it',
+      });
+      yield* run.step(nextPaintedFrame());
     }
-    cardReactionState.waitingOnOther = true;
-    cardReactionState.waitingOnPlayer = 'the decision at the centre';
-    // (WHO IS WAITED FOR: the player, deciding over the card at the centre. The bound is this wait's honest end by its
-    // nature — «past the bound it plays»: the chain goes on beside the decision. Said as such, never an event — the
-    // seed of the day on CI, 2026-11-18 · `parliament-urban-enacted`, issue #55.)
-    wait ??= beginCeilingWait({
-      id: 'card-reaction:decision-clear', owner: 'cardReactionDirector', what: 'the decision at the centre taken', maxMs: DECISION_WAIT_MAX_MS,
-      target: 'player', planned: 'the player keeps the decision at the centre — past its bound the chain plays beside it',
-    });
-    await nextPaintedFrame();
+    cardReactionState.waitingOnPlayer = '';
+  } finally {
+    closeReactionWait(wait, run);
   }
-  cardReactionState.waitingOnPlayer = '';
-  closeReactionWait(wait, myEpoch);
 }
 
 /**
@@ -1747,66 +1794,75 @@ async function waitDecisionClear(myEpoch: number): Promise<void> {
  * land on the plaque's number (the chip's dot when no plaque is painted), the plaque ticks and folds, the face
  * recedes. Nothing of the viewer's is held.
  */
-async function playRivals(myEpoch: number): Promise<void> {
-  while (rivalQueue.length > 0 && epoch === myEpoch) {
+function* playRivals(run: ReactionRun): RunBody<void> {
+  while (rivalQueue.length > 0) {
     const entry = rivalQueue.shift();
     if (entry === undefined) {
       break;
     }
-    await waitAttachedQuiet(myEpoch);
-    if (epoch !== myEpoch) {
-      return;
-    }
+    yield* waitAttachedQuiet(run);
     const t = tempoFor(1);
-    if (!setReactionPhase(myEpoch, 'rising')) {
+    if (!setReactionPhase(run, 'rising')) {
       return;
     }
     cardReactionState.chain = {cards: [entry.group.card], landed: 0, summarized: [], seats: 1, pace: 1};
-    // The plaque reads STOCK (its items are a resource and a count); a production step lands on the chip's dot itself,
-    // its token wearing the production frame — never a plaque that would print a step as money.
-    const stock = entry.specs.filter((spec) => spec.channel === 'stock');
-    if (stock.length > 0) {
-      await openSeatIntake(entry.owner, stock);
-    }
-    if (epoch !== myEpoch) {
+    const risen = yield* riseAndPayRival(run, entry, t);
+    if (risen === undefined) {
       return;
     }
-    const risen = await rise(entry.group, 0, lastView, undefined, {
+    // (The settle beat and the recede are the run's — the rival twin of the box's game 3025's road: a cut inside the
+    // beat ends the rival here, and nothing recedes after it.)
+    yield* pacedWait(run, t.settleMs);
+    yield* recede(run, risen);
+  }
+}
+
+/**
+ * A rival's reactor brought forward and its tokens flown onto its seat's plaque — the plaque the run opened folds after
+ * them, or at the cut. `undefined`: the phase's writer refused the run.
+ */
+function* riseAndPayRival(run: ReactionRun, entry: Rival, t: ReactionTempo): RunBody<Risen | undefined> {
+  // The plaque reads STOCK (its items are a resource and a count); a production step lands on the chip's dot itself,
+  // its token wearing the production frame — never a plaque that would print a step as money.
+  const stock = entry.specs.filter((spec) => spec.channel === 'stock');
+  try {
+    if (stock.length > 0) {
+      yield* run.step(openSeatIntake(entry.owner, stock));
+    }
+    const risen = yield* rise(run, entry.group, 0, lastView, undefined, {
       slots: stageSlotsFor(1, REACTION_RIVAL_SCALE),
       model: seatModelOf(lastView, entry.owner, entry.group.card),
       caption: seatCaptionOf(lastView, entry.owner),
       cause: causePlateFor(entry.group),
       readMs: t.holdMs + TRANSFER_POP_MS,
     });
-    if (epoch !== myEpoch) {
-      return;
-    }
-    await nextPaintedFrame();
-    await pacedWait(t.holdMs);
-    // (The read beat is an await: a cut inside it owns the phase — this continuation writes nothing and leaves.)
-    if (!setReactionPhase(myEpoch, 'paying')) {
-      return;
+    yield* run.step(nextPaintedFrame());
+    yield* pacedWait(run, t.holdMs);
+    if (!setReactionPhase(run, 'paying')) {
+      return undefined;
     }
     const tokens = entry.specs.flatMap((spec) => reactionTokensOf(spec));
     const origins = birthEnds(risen, tokens);
     if (risen.face === undefined) {
       noteDegrade(`${entry.group.card}: no face to be born on`);
     }
-    await runResourceTransfers({
+    yield* run.step(runResourceTransfers({
       specs: tokens, source: {}, origins, arrival: 'auto', pace: 1 / paceNow(),
       destinationOf: (spec) => (spec.channel === 'stock' ? seatIntakeEnd(entry.owner, spec.resource) : undefined) ?? seatChipFallbackEnd(entry.owner),
-      onArrive: (spec) => {
+      // (The plaque ticks for the RUN — a token of a cut run that lands later moves no number.)
+      onArrive: run.hook((spec: ResourceTransferSpec) => {
         if (spec.channel === 'stock') {
           acceptSeatIntake(entry.owner, spec);
         }
-      },
-      onDegrade: (spec, why) => noteDegrade(`${entry.group.card}: ${spec.resource} ${why}`),
-    });
+      }),
+      onDegrade: run.hook((spec: ResourceTransferSpec, why: string) => noteDegrade(`${entry.group.card}: ${spec.resource} ${why}`)),
+    }));
+    return risen;
+  } finally {
+    // (A release: the plaque this run opened folds into its chip — after its tokens, or at the cut.)
     if (stock.length > 0) {
       foldSeatIntake(entry.owner);
     }
-    await pacedWait(t.settleMs);
-    await recede(risen);
   }
 }
 
@@ -1847,14 +1903,14 @@ export function hurryCardReactions(reason = 'press'): void {
   // press CUT it before it rose: a card's answer on the sitting ticked with no story. The waits stay bounded
   // (`SITTING_QUIET_MAX_MS`, `BLOCKING_QUIET_MAX_MS`, the hold registry's ceiling), so nothing can hang on this.
   if (!reactionOnStage()) {
-    if (hurryIgnoredEpoch !== epoch) {
-      hurryIgnoredEpoch = epoch;
+    if (hurryIgnoredEpoch !== chainRuns.generation()) {
+      hurryIgnoredEpoch = chainRuns.generation();
       noteTransferTrail('reaction:hurry-ignored', {reason, phase: cardReactionState.phase});
     }
     return;
   }
   const now = typeof performance === 'undefined' ? 0 : performance.now();
-  if (hurried && hurriedEpoch === epoch) {
+  if (hurried && hurriedEpoch === chainRuns.generation()) {
     if (now - hurriedAt < HURRY_REPEAT_WINDOW_MS) {
       return; // the same gesture (a press that opened a sheet reports twice)
     }
@@ -1862,20 +1918,25 @@ export function hurryCardReactions(reason = 'press'): void {
     return;
   }
   hurried = true;
-  hurriedEpoch = epoch;
+  hurriedEpoch = chainRuns.generation();
   hurriedAt = now;
   cardReactionState.hurried = true;
   paceReactorTweens(REACTION_HURRY_PACE);
   noteTransferTrail('reaction:hurry', {reason, phase: cardReactionState.phase});
 }
 
-/** Whatever is still owed ticks at once, the faces let go — a second hurry, the ceiling, a teardown. */
+/**
+ * Whatever is still owed ticks at once, the faces let go — a second hurry, the ceiling, a teardown. EVERY RUN OF THE
+ * CHAIN ENDS HERE (A CUT RUN NEVER ACTS AGAIN — the box's game 3025): a wait it stands in never comes back to its body,
+ * a turn it scheduled never comes, a place waiting for it is told; what follows is the cut's own synchronous half —
+ * the rows released, the lifted faces settled ONCE, the stage cleared.
+ */
 export function cutCardReactions(reason = 'cut'): void {
-  if (cardReactionState.phase === 'idle' && standaloneQueue.length === 0 && rivalQueue.length === 0) {
+  if (cardReactionState.phase === 'idle' && standaloneQueue.length === 0 && rivalQueue.length === 0 && chainRuns.standing().length === 0) {
     return;
   }
   noteTransferTrail('reaction:cut', {reason, phase: cardReactionState.phase});
-  epoch++;
+  chainRuns.cut(reason);
   // The queue AND the batch in flight: a step still waiting for its rise would otherwise keep its rows held for good.
   for (const entry of [...running.splice(0), ...standaloneQueue.splice(0)]) {
     entry.held.splice(0).forEach((spec) => releasePanelRewardHold(spec));
@@ -1889,13 +1950,15 @@ export function cutCardReactions(reason = 'cut'): void {
   }
   liveRisen.clear();
   seatsClaimed.clear();
-  attachedLive = 0;
+  flightsOnStage.clear();
   killReactorTweens();
   unseatAllReactors();
   clearDeclaredReactors();
   hurried = false;
   cardReactionState.hurried = false;
   cardReactionState.waitsForBoard = false;
+  cardReactionState.waitingOnOther = false;
+  cardReactionState.waitingOnPlayer = '';
   cardReactionState.phase = 'idle';
 }
 

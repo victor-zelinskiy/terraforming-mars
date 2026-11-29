@@ -705,6 +705,43 @@ trade registry (`tradeFlatBonuses`), paid by a bare `stock.add` outside any effe
     `consoleSettingsModel.spec`; e2e `console-card-reaction` RIVAL (`showAllCardReactions` — the rival's rise is its
     subject) and RIVAL · DEFAULT SCOPE (red's Tharsis Republic never rises on the viewer's screen, red still paid).
 
+## FREEZE ZERO · B2 — A CUT RUN NEVER ACTS AGAIN (the box's game 3025, `reaction-identity/foreign-face/stranded-lift`)
+
+47. **EVERY CONTINUATION OF THE CHAIN IS ITS RUN'S, AND DIES WITH IT.** Poseidon answered its own first-action colony in
+    its place in the opening; B «Свернуть» was the chain's second hurry and cut it inside the standalone step's SETTLE
+    BEAT. The step came back from the beat and receded with no look at its run (the run was an integer compared by hand
+    after SOME awaits), asked the place to settle a second time, and the sentinel read the face still inside the cut's
+    own settle tween as «stranded». The fourth form of one class (law 45's recede, the phase's one writer, the rise
+    «belongs to its chain» were the first three); the attached flight's staggered rises and recedes fired through
+    delayed calls nobody owned (a rise after the cut lifted a face nobody would settle). Now a run of the chain — the
+    standalone chain's play, a host flight's faces — is a scope of the flow tree (`cardReaction/reactionRun.ts`), and
+    every function of the chain is a BODY the run DRIVES (`function*`, the run its first parameter): it waits only by
+    `yield* run.step(…)` / `run.later(…)` (a stagger owned by the run's scope — the cut takes it back) / `run.all(…)` /
+    another body, and the driver asks the run and resumes the body in ONE synchronous call — a cut at ANY microtask
+    leaves the body where it stood, and it leaves through its `finally` (where only releases stand). An `await` could not
+    keep this: an awaited step resumed its body a microtask AFTER the run was asked, and a cut queued in between (a
+    watcher's navigation hurry in Vue's flush, an unmount) let the dead run act once more — the place asked twice on the
+    3025 road itself, a ghost reactor declared after the cut (the next chain's first press a hurry with nothing on
+    screen — PL-1799), a face lifted after the cut that nobody settled, and a dead body that came back between two of its
+    waits took the queue of the reaction seeded in the cut's own turn, its rows held for good (the law's attack, PROBE A –
+    D; `cardReactionCutAtEveryTick.spec`). A callback handed to another module is `run.hook(…)` (the touchdown's count,
+    the degrade — a cut run's late token counts into no chain), or a named READ / RELEASE that does only what its row
+    names; and `run.signal` goes to whoever waits for the run — a place is asked only in a turn its run stands in, and a
+    place whose emergence WAITS first (the start, for its corporation's face; the receiving stage, for the flush that
+    mounts its emerged face) asks the signal after EVERY wait and never lifts for a run that ended (the stage takes back
+    the face it put out). What a run holds in module state is keyed on the run (`flightsOnStage` — a cut flight's late
+    ending no longer lowers the next flight's count; the standalone chain «stands» while its run does — a reaction seeded
+    meanwhile is never stranded behind a dead run). The start's place settles the element IT lifted, once, and looks
+    nothing up (`startReactorPlace` — a looked-up face was the seat's card mid-flight, its tweens stopped by the cut's
+    settle). Guards: `tests/console/cardReactionRunLaw.spec.ts` (every file of `cardReaction/`: a run function that waits
+    is a body; no await, delayed call, frame, `.then`, `catch`, tween or unhooked callback in run code; every yield the
+    run's; the places' signal after every await), `tests/client/console/cardReactionCutAtEveryTick.spec.ts` (a cut at every
+    microtask of the seed → rise road, the host flight's prepare and the 3025 settle beat), `reactionRun.spec.ts` (the
+    driver), `cardReactionRunCut.spec.ts` (by state: a cut in the settle beat by a press and by a navigation, the attached
+    flight's staggered rise and recede, the stranded next chain, the cut flight's count, the place's signal),
+    `startReactorPlace.spec`, `cardReactionStage.spec` (the rise's frames), `ConsolePlayedReceivingStage.spec` (the stage
+    as a place).
+
 ## Files
 
 Server: `common/models/CardReactionModel.ts`, `server/events/EventRecorder.ts` (`recordReaction`, the `cause`
