@@ -27,7 +27,7 @@
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {questionScope} from '@/client/console/session/questionScope';
 import {scopedState} from '@/client/console/session/scopedState';
-import {workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
+import {collapseWorkspaceStack, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
 
 /** WHAT was set aside. */
 export type SetAsideWhat =
@@ -90,6 +90,18 @@ export function setQuestionAside(what: SetAsideWhat): void {
   } else if (standing.what !== what && (what === 'chain' || what === 'finale')) {
     record.value = {what, since: standing.since};
   }
+}
+
+/**
+ * PARKING IS ONE VERB, AND IT CARRIES ITS RECORD (L3 c — the box's game 3011): «свернуть» moves the whole chain into the
+ * park AND sets the question aside, in one write — the restore card is drawn for that record, and a park without it is a
+ * chain with no way back. The arbiter's `phase-root-park` rung did the first half alone (the stack's bare verb): the
+ * board home stood with the sitting parked, no plate, no restore card, nineteen seconds of a question nobody could
+ * reach. Every park outside the stack goes through here (`tests/console/ownerLawForm.spec.ts`).
+ */
+export function parkQuestionChain(): void {
+  collapseWorkspaceStack();
+  setQuestionAside('chain');
 }
 
 /** The question is taken up again. Nothing if nothing was set aside. */

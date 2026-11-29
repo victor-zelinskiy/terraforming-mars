@@ -58,11 +58,47 @@ const ALL_SHAPES: ReadonlyArray<ConsoleTask> = Object.values(SHAPES).flat();
 const QUIET: Omit<QuestionFacts, 'task'> = {
   client: false, startYielded: false, startFlow: false, effectDecision: false, draftFrame: false, draftClaims: false, resolutionDraw: false,
   servingFrame: undefined, host: undefined, frames: [], handoff: [], aside: false, lateral: '', boardBranch: false, scene: '', claimHeld: false, blocks: {},
+  entryBlocks: {},
 };
+
+/**
+ * THE FACTS AS THE PRODUCT BUILDS THEM (`routerController.questionFacts`): what PRESENCE holds, ENTRY holds too — a
+ * surface not admitted by its latch is not admitted by entry either (`admits` ⇐ `isPromptAdmitted`), save a presence
+ * merely WITHDRAWN (a modal of its own, an answer in flight) — and a LATCH adds to entry what presence no longer says.
+ * The fixed points below name `blocks` (and, where the latch is their subject, `entryBlocks`); this is the one
+ * place both are made the product's shape.
+ */
+function asBuilt(f: QuestionFacts): QuestionFacts {
+  const entry: Partial<Record<PromptSurface, string>> = {};
+  for (const [surface, by] of Object.entries(f.blocks) as Array<[PromptSurface, string | undefined]>) {
+    if (by !== undefined && by !== '' && by !== 'withdrawn') {
+      entry[surface] = by;
+    }
+  }
+  for (const [surface, by] of Object.entries(f.entryBlocks) as Array<[PromptSurface, string | undefined]>) {
+    if (by !== undefined && by !== '') {
+      entry[surface] = by;
+    }
+  }
+  return {...f, entryBlocks: entry};
+}
+const ownerOf = (f: QuestionFacts): Ownership => servingOwnerOf(asBuilt(f));
+
+/**
+ * THE ADMISSION AXIS of the walk: nothing blocks · every surface's PRESENCE latched for this prompt while the gate is
+ * up by ENTRY (the plate re-born held over a family that came up — CI's browser game 678 generation 17, L4) · every
+ * surface blocked. The latch reaches the surfaces whose policy holds the gate (followUp never latches, the scene's
+ * policy has no gate).
+ */
+const SURFACES: ReadonlyArray<PromptSurface> = ['host', 'scaleBonus', 'section', 'standaloneModal', 'scene', 'placement', 'followUp'];
+const ADMISSIONS: ReadonlyArray<{blocks: QuestionFacts['blocks'], entryBlocks: QuestionFacts['entryBlocks']}> = [
+  {blocks: {}, entryBlocks: {}},
+  {blocks: {}, entryBlocks: Object.fromEntries(SURFACES.filter((s) => s !== 'followUp' && s !== 'scene').map((s) => [s, 'announce-gate']))},
+  {blocks: Object.fromEntries(SURFACES.map((s) => [s, 'reveal'])), entryBlocks: Object.fromEntries(SURFACES.map((s) => [s, 'reveal']))},
+];
 
 const BOOLS = [false, true];
 const FRAMES: ReadonlyArray<WorkspaceFrameKind | undefined> = [undefined, 'hand', 'card-actions', 'parliament', 'hydro', 'colonies', 'start'];
-const SURFACES: ReadonlyArray<PromptSurface> = ['host', 'scaleBonus', 'section', 'standaloneModal', 'scene', 'placement', 'followUp'];
 
 /** The two facts that stand apart from the rest of the product: the client's own question · the opening's yielded scene. */
 const APART: ReadonlyArray<{client: boolean, startYielded: boolean}> = [
@@ -88,12 +124,11 @@ function* everyFactsOf(task: ConsoleTask | undefined, apart: {client: boolean, s
                   for (const boardBranch of BOOLS) {
                     for (const scene of ['', 'final-greenery']) {
                       for (const claimHeld of BOOLS) {
-                        for (const blocked of BOOLS) {
-                          const blocks = blocked ? Object.fromEntries(SURFACES.map((s) => [s, 'reveal'])) : {};
+                        for (const {blocks, entryBlocks} of ADMISSIONS) {
                           // (The stack that stands: nothing, or exactly the frames the facts name — both are walked.)
                           for (const standing of BOOLS) {
                             const frames = standing ? [...new Set([servingFrame, host].filter((k): k is WorkspaceFrameKind => k !== undefined))] : [];
-                            yield {task, ...apart, startFlow, effectDecision, draftFrame, draftClaims, resolutionDraw, servingFrame, host, frames, handoff: [], aside, lateral: '', boardBranch, scene, claimHeld, blocks};
+                            yield {task, ...apart, startFlow, effectDecision, draftFrame, draftClaims, resolutionDraw, servingFrame, host, frames, handoff: [], aside, lateral: '', boardBranch, scene, claimHeld, blocks, entryBlocks};
                           }
                         }
                       }
@@ -113,14 +148,14 @@ const EVERY_OWNER: ReadonlySet<string> = new Set<string>([...ALL_WORKSPACE_KINDS
 const shapeOf = (t: ConsoleTask): string => JSON.stringify(t);
 
 describe('servingOwner — who serves the question: one total function', function() {
-  // (The product is ≈ 4.7 million points; a budget for the walk, never a timing.)
+  // (The product is ≈ 7 million points — the admission axis walks the latch too; a budget for the walk, never a timing.)
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
 
   it('NOT ASKED: nothing asked, and the free action menu — whatever else is true', () => {
     for (const task of [undefined, {kind: 'actionMenu'} as ConsoleTask]) {
       for (const facts of everyFacts(task)) {
-        expect(servingOwnerOf(facts)).to.deep.eq({asked: false});
+        expect(ownerOf(facts)).to.deep.eq({asked: false});
       }
     }
   });
@@ -130,7 +165,7 @@ describe('servingOwner — who serves the question: one total function', functio
     for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
       for (const facts of everyFacts(task)) {
         points++;
-        const o = servingOwnerOf(facts);
+        const o = ownerOf(facts);
         if (!o.asked || !EVERY_OWNER.has(o.owner) || (o.hold !== undefined && o.hold.by === '')) {
           expect.fail(`${shapeOf(task)} with ${JSON.stringify({...facts, task: undefined})} → ${JSON.stringify(o)}`);
         }
@@ -143,7 +178,7 @@ describe('servingOwner — who serves the question: one total function', functio
     for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
       const row = expectedScreenOwners(task);
       for (const facts of everyFacts(task)) {
-        const o = servingOwnerOf(facts) as Extract<Ownership, {asked: true}>;
+        const o = ownerOf(facts) as Extract<Ownership, {asked: true}>;
         const allowed =
           (typeof row !== 'string' && (row as ReadonlyArray<ScreenOwner>).includes(o.owner)) ||
           (o.basis === 'serves' && o.owner === facts.servingFrame) ||
@@ -164,11 +199,14 @@ describe('servingOwner — who serves the question: one total function', functio
   it('ONE ORDER OF HOLDS: aside · the board\'s branch · a scene · a claim · admission — the first that is true, and only that one', () => {
     for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
       for (const facts of everyFacts(task)) {
-        const o = servingOwnerOf(facts) as Extract<Ownership, {asked: true}>;
+        const o = ownerOf(facts) as Extract<Ownership, {asked: true}>;
         // (Admission is a door: an owner whose frame already stands is not held at it — the board's branch always enters.)
         const inAlready = !facts.boardBranch && (facts.frames as ReadonlyArray<string>).includes(o.owner);
+        // (…and an owner the router OPENS, still to enter, is admitted by ENTRY — nothing of it came up, so no latch of
+        //  its family is its own (L4); an owner with no door — the board — keeps presence.)
+        const read = o.door !== undefined ? facts.entryBlocks : facts.blocks;
         const admitted = o.admission === undefined || inAlready ||
-          ((facts.blocks[o.admission] ?? '') === '' && (o.door === undefined || (facts.blocks[o.door] ?? '') === ''));
+          ((read[o.admission] ?? '') === '' && (o.door === undefined || (read[o.door] ?? '') === ''));
         // (…the board under the question's own placement is an owner of its own, with the board's door.)
         if (facts.client && o.owner !== 'board') {
           expect(o.admission, 'nothing admits the client\'s own question').to.eq(undefined);
@@ -201,13 +239,13 @@ describe('servingOwner — who serves the question: one total function', functio
         for (const servingFrame of FRAMES) {
           for (const host of FRAMES) {
             const facts: QuestionFacts = {...QUIET, task, startFlow, servingFrame, host, effectDecision: true, draftFrame: true, draftClaims: true};
-            const free = servingOwnerOf(facts) as Extract<Ownership, {asked: true}>;
+            const free = ownerOf(facts) as Extract<Ownership, {asked: true}>;
             for (const held of [{aside: true}, {scene: 'gov-scale-focus'}, {claimHeld: true}, {blocks: {[free.admission ?? 'host']: 'played-hero'}}] as Array<Partial<QuestionFacts>>) {
-              const o = servingOwnerOf({...facts, ...held}) as Extract<Ownership, {asked: true}>;
+              const o = ownerOf({...facts, ...held}) as Extract<Ownership, {asked: true}>;
               expect({owner: o.owner, host: o.host, basis: o.basis}, `${shapeOf(task)} held by ${JSON.stringify(held)}`)
                 .to.deep.eq({owner: free.owner, host: free.host, basis: free.basis});
             }
-            const branch = servingOwnerOf({...facts, boardBranch: true}) as Extract<Ownership, {asked: true}>;
+            const branch = ownerOf({...facts, boardBranch: true}) as Extract<Ownership, {asked: true}>;
             expect(branch).to.deep.include({owner: 'board', basis: 'branch'});
           }
         }
@@ -217,7 +255,7 @@ describe('servingOwner — who serves the question: one total function', functio
 
   it('the fact that CHOOSES is read, one row at a time', () => {
     const owner = (task: ConsoleTask, over: Partial<QuestionFacts> = {}) => {
-      const o = servingOwnerOf({...QUIET, task, ...over});
+      const o = ownerOf({...QUIET, task, ...over});
       return o.asked ? `${o.owner}${o.host !== undefined ? `@${o.host}` : ''}` : 'free';
     };
     // A contextual choice is the decision's when a decision can be built for it — else the task host's.
@@ -254,43 +292,43 @@ describe('servingOwner — who serves the question: one total function', functio
     // ADMISSION IS A DOOR, NOT A PRESENCE: the Parliament already on the stack stands through a scene of its own sitting;
     // one still to enter waits at the door.
     const blocked = {blocks: {section: 'presentation'}};
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, ...blocked, frames: ['parliament']})).to.not.have.property('hold');
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, ...blocked})).to.deep.include({hold: {kind: 'admission', by: 'presentation'}});
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, ...blocked, frames: ['parliament']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, ...blocked})).to.deep.include({hold: {kind: 'admission', by: 'presentation'}});
     // THE ENERGY's TURN INTO HEAT holds what is still to enter, never a workspace standing (CI's bottle game 281, #138).
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, scene: 'energy-conversion', frames: ['parliament']}),
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, scene: 'energy-conversion', frames: ['parliament']}),
       'the sitting standing keeps its screen through the conversion').to.not.have.property('hold');
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, scene: 'energy-conversion'}),
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, scene: 'energy-conversion'}),
       'a sitting still to enter waits for it').to.deep.include({hold: {kind: 'scene', by: 'energy-conversion'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, scene: 'final-greenery', frames: ['parliament']}),
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, scene: 'final-greenery', frames: ['parliament']}),
       'a scene that takes the screen whole holds the standing one too').to.deep.include({hold: {kind: 'scene', by: 'final-greenery'}});
     // THE SCREEN BEING HANDED OVER to the owner is a hold of the owner — the leaving surface is what stands.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'cardSelect', mode: 'buy'}, draftClaims: true, host: 'parliament', handoff: ['draft']}))
+    expect(ownerOf({...QUIET, task: {kind: 'cardSelect', mode: 'buy'}, draftClaims: true, host: 'parliament', handoff: ['draft']}))
       .to.deep.include({owner: 'draft', hold: {kind: 'scene', by: 'handoff'}});
     // THE PLAYER'S OWN LOOK OVER A LIVE PLACEMENT (the hand opened over the cells): the board is still the owner, and
     // it waits for the player — whatever else would hold it.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'space'}, boardBranch: true, lateral: 'hand', blocks: {placement: 'remote-landing'}}))
+    expect(ownerOf({...QUIET, task: {kind: 'space'}, boardBranch: true, lateral: 'hand', blocks: {placement: 'remote-landing'}}))
       .to.deep.include({owner: 'board', basis: 'branch', hold: {kind: 'aside', by: 'lateral:hand'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'space'}, lateral: 'hand'})).to.deep.include({hold: {kind: 'aside', by: 'lateral:hand'}});
+    expect(ownerOf({...QUIET, task: {kind: 'space'}, lateral: 'hand'})).to.deep.include({hold: {kind: 'aside', by: 'lateral:hand'}});
     // SET ASIDE holds an owner the player is AWAY from — never the workspace they stand on.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, aside: true})).to.deep.include({owner: 'parliament', hold: {kind: 'aside', by: 'the player set it aside'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, aside: true, frames: ['parliament']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, aside: true})).to.deep.include({owner: 'parliament', hold: {kind: 'aside', by: 'the player set it aside'}});
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, aside: true, frames: ['parliament']})).to.not.have.property('hold');
     // THE ROUTER's DOOR: a workspace the router opens enters through the arrival chain's admission too — and a
     // workspace that already stands is past both.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, blocks: {followUp: 'card-arrival'}}))
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, blocks: {followUp: 'card-arrival'}}))
       .to.deep.include({owner: 'parliament', hold: {kind: 'admission', by: 'card-arrival'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, blocks: {followUp: 'card-arrival'}, frames: ['parliament']})).to.not.have.property('hold');
-    expect(servingOwnerOf({...QUIET, task: {kind: 'colony'}, blocks: {section: 'reveal', followUp: 'card-arrival'}}))
+    expect(ownerOf({...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, blocks: {followUp: 'card-arrival'}, frames: ['parliament']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'colony'}, blocks: {section: 'reveal', followUp: 'card-arrival'}}))
       .to.deep.include({hold: {kind: 'admission', by: 'reveal'}});
     // …AND A SURFACE THAT STANDS BY ITS OWN LIFETIME OUTSIDE THE STACK IS PAST THE DOOR TOO (`standing`): a
     // resolution's draw embedded in the sitting's stage has no frame — its cards arriving raise the door's block
     // behind it and it keeps the screen (the band's last FALLBACK of the suite: «held: admission > externalDraw»).
     const sittingDraw = {...QUIET, task: {kind: 'externalDraw'} as const, resolutionDraw: true, frames: ['parliament'] as const, blocks: {followUp: 'card-arrival'}};
-    expect(servingOwnerOf(sittingDraw), 'still to enter: held at the door').to.deep.include({owner: 'external-draw', host: 'parliament', hold: {kind: 'admission', by: 'card-arrival'}});
-    expect(servingOwnerOf({...sittingDraw, standing: ['external-draw']}), 'standing in the stage: let in').to.deep.include({owner: 'external-draw', host: 'parliament'}).and.not.have.property('hold');
+    expect(ownerOf(sittingDraw), 'still to enter: held at the door').to.deep.include({owner: 'external-draw', host: 'parliament', hold: {kind: 'admission', by: 'card-arrival'}});
+    expect(ownerOf({...sittingDraw, standing: ['external-draw']}), 'standing in the stage: let in').to.deep.include({owner: 'external-draw', host: 'parliament'}).and.not.have.property('hold');
     // (It answers the ADMISSION step only: a question set aside is aside, whatever stands outside the stack.)
-    expect(servingOwnerOf({...sittingDraw, standing: ['external-draw'], aside: true})).to.deep.include({hold: {kind: 'aside', by: 'the player set it aside'}});
+    expect(ownerOf({...sittingDraw, standing: ['external-draw'], aside: true})).to.deep.include({hold: {kind: 'aside', by: 'the player set it aside'}});
     // (…and only for the owner it names.)
-    expect(servingOwnerOf({...QUIET, task: {kind: 'colony'}, blocks: {section: 'reveal'}, standing: ['external-draw']})).to.deep.include({hold: {kind: 'admission', by: 'reveal'}});
+    expect(ownerOf({...QUIET, task: {kind: 'colony'}, blocks: {section: 'reveal'}, standing: ['external-draw']})).to.deep.include({hold: {kind: 'admission', by: 'reveal'}});
     expect(questionFactsDigest({...sittingDraw, standing: ['external-draw']}), 'the fact is in the evidence a disagreement is read by').to.contain('standing [external-draw]');
     // …AND BEFORE THE STAGE's ZONE IS PUBLISHED THE DRAW IS HELD BY ITS HOST's CLAIM (the embed contract, rule 4 — it
     // renders nowhere; the sitting walks its beats and the press is the sitting's). The shell's fact is `claimHeld`
@@ -300,46 +338,46 @@ describe('servingOwner — who serves the question: one total function', functio
     // …AND THE SITTING's OWN TILE waits behind its door to the board («К полю» — `parliamentPlacementDoorClosed`, the
     // placement's second hold): the shell names it as the placement's block, and the board is held as said — whatever
     // screen of the player's own stands over the sitting.
-    const behindTheDoor = servingOwnerOf({...QUIET, task: {kind: 'space'}, frames: ['parliament', 'colonies'], blocks: {placement: 'sitting-door'}});
+    const behindTheDoor = ownerOf({...QUIET, task: {kind: 'space'}, frames: ['parliament', 'colonies'], blocks: {placement: 'sitting-door'}});
     expect(behindTheDoor).to.deep.include({owner: 'board', hold: {kind: 'admission', by: 'sitting-door'}});
     expect(bandRungOf(behindTheDoor), 'the press is the player\'s, where they stand').to.eq('held:admission');
     const walking = {...QUIET, task: {kind: 'externalDraw'} as const, resolutionDraw: true, frames: ['parliament'] as const, claimHeld: true};
-    expect(servingOwnerOf(walking)).to.deep.include({owner: 'external-draw', host: 'parliament', hold: {kind: 'claim', by: 'parliament'}});
-    expect(bandRungOf(servingOwnerOf(walking)), 'the press is the player\'s — the sitting\'s section takes it').to.eq('held:claim');
-    expect(bandRungOf(servingOwnerOf({...walking, claimHeld: false, standing: ['external-draw']})), 'the zone stands: the draw\'s own rung').to.eq('own:externalDraw');
+    expect(ownerOf(walking)).to.deep.include({owner: 'external-draw', host: 'parliament', hold: {kind: 'claim', by: 'parliament'}});
+    expect(bandRungOf(ownerOf(walking)), 'the press is the player\'s — the sitting\'s section takes it').to.eq('held:claim');
+    expect(bandRungOf(ownerOf({...walking, claimHeld: false, standing: ['external-draw']})), 'the zone stands: the draw\'s own rung').to.eq('own:externalDraw');
     // THE DRAFT's WAITING BANNER (no draft frame) is a surface of the host's family: under the announce's gate it waits.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'draftWait'}})).to.deep.include({owner: 'draft-wait'}).and.not.have.property('hold');
-    expect(servingOwnerOf({...QUIET, task: {kind: 'draftWait'}, blocks: {host: 'announce-gate'}})).to.deep.include({owner: 'draft-wait', hold: {kind: 'admission', by: 'announce-gate'}});
+    expect(ownerOf({...QUIET, task: {kind: 'draftWait'}})).to.deep.include({owner: 'draft-wait'}).and.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'draftWait'}, blocks: {host: 'announce-gate'}})).to.deep.include({owner: 'draft-wait', hold: {kind: 'admission', by: 'announce-gate'}});
     // THE PLAYER'S OWN LOOK OVER THE OPENING: the start is still the owner, and it waits for the player.
-    expect(servingOwnerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startFlow: true, frames: ['start', 'colonies'], lateral: 'colonies'}))
+    expect(ownerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startFlow: true, frames: ['start', 'colonies'], lateral: 'colonies'}))
       .to.deep.include({owner: 'start', hold: {kind: 'aside', by: 'lateral:colonies'}});
     // THE CLIENT's OWN QUESTION: the task host's, in the flow's zone, with no door — and the player may still set it aside.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'payment'}, client: true, blocks: {host: 'card-arrival'}})).to.deep.eq({asked: true, owner: 'task', basis: 'row'});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'payment'}, client: true, host: 'standard-projects', frames: ['standard-projects']}))
+    expect(ownerOf({...QUIET, task: {kind: 'payment'}, client: true, blocks: {host: 'card-arrival'}})).to.deep.eq({asked: true, owner: 'task', basis: 'row'});
+    expect(ownerOf({...QUIET, task: {kind: 'payment'}, client: true, host: 'standard-projects', frames: ['standard-projects']}))
       .to.deep.eq({asked: true, owner: 'task', basis: 'row', host: 'standard-projects'});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'cardSelect', mode: 'target'}, client: true, aside: true})).to.deep.include({hold: {kind: 'aside', by: 'the player set it aside'}});
+    expect(ownerOf({...QUIET, task: {kind: 'cardSelect', mode: 'target'}, client: true, aside: true})).to.deep.include({hold: {kind: 'aside', by: 'the player set it aside'}});
     // THE OPENING THAT YIELDED ITS SCENE still owns its question, and waits; nobody else is touched by it.
-    expect(servingOwnerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startFlow: true, startYielded: true, frames: ['start']}))
+    expect(ownerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startFlow: true, startYielded: true, frames: ['start']}))
       .to.deep.include({owner: 'start', hold: {kind: 'scene', by: 'start-yielded'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'payment'}, startFlow: true, startYielded: true, host: 'start', frames: ['start']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'payment'}, startFlow: true, startYielded: true, host: 'start', frames: ['start']})).to.not.have.property('hold');
     // THE OPENING THAT HAS NOT COME BACK YET — a bonus-action window ended on an answer that carries the acting
     // workspace's outcome and the opening's next question («Фора» → «Поиск жизни»: the verdict stands, the second
     // prelude is already asked — game 906 of the third hundred): the start owns it and waits behind that outcome.
-    expect(servingOwnerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startBehind: 'card-actions', host: 'card-actions', frames: ['card-actions']}))
+    expect(ownerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startBehind: 'card-actions', host: 'card-actions', frames: ['card-actions']}))
       .to.deep.include({owner: 'start', hold: {kind: 'scene', by: 'outcome:card-actions'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'payment'}, startBehind: 'card-actions', host: 'card-actions', frames: ['card-actions']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'payment'}, startBehind: 'card-actions', host: 'card-actions', frames: ['card-actions']})).to.not.have.property('hold');
     // A STEP WHOSE OWN FRAME STANDS WITH NO ZONE YET (game 1013 — the colony step of a law, pushed under a card the
     // player was reading, the sitting's stage still to publish its field): the question is the frame's, and it waits.
-    expect(servingOwnerOf({...QUIET, task: {kind: 'colony'}, servingFrame: 'colonies', host: 'colonies', frames: ['parliament', 'colonies'], zoneAwaited: 'colonies'}))
+    expect(ownerOf({...QUIET, task: {kind: 'colony'}, servingFrame: 'colonies', host: 'colonies', frames: ['parliament', 'colonies'], zoneAwaited: 'colonies'}))
       .to.deep.include({owner: 'colonies', hold: {kind: 'claim', by: 'zone of colonies'}});
-    expect(servingOwnerOf({...QUIET, task: {kind: 'colony'}, servingFrame: 'colonies', host: 'colonies', frames: ['parliament', 'colonies']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'colony'}, servingFrame: 'colonies', host: 'colonies', frames: ['parliament', 'colonies']})).to.not.have.property('hold');
     // A PHASE WORKSPACE STILL TELLING ITS CONCLUSION (CI #153 · #154 — the draft's closing beat over the next generation's
     // first questions): another owner's question waits for it to leave; its own step is its own.
     const receipt = {...QUIET, draftFrame: true, frames: ['draft'] as Array<WorkspaceFrameKind>, concluding: 'draft'};
-    expect(servingOwnerOf({...receipt, task: {kind: 'corpFirstAction'}})).to.deep.include({owner: 'corp-first', hold: {kind: 'scene', by: 'concluding:draft'}});
-    expect(bandRungOf(servingOwnerOf({...receipt, task: {kind: 'corpFirstAction'}})), 'the pad goes to the screen that stands').to.eq('held:scene');
-    expect(servingOwnerOf({...receipt, task: {kind: 'colony'}})).to.deep.include({owner: 'colonies', hold: {kind: 'scene', by: 'concluding:draft'}});
-    expect(servingOwnerOf({...receipt, task: {kind: 'cardSelect', mode: 'buy'}, draftClaims: true}), 'the draft\'s own question').to.not.have.property('hold');
+    expect(ownerOf({...receipt, task: {kind: 'corpFirstAction'}})).to.deep.include({owner: 'corp-first', hold: {kind: 'scene', by: 'concluding:draft'}});
+    expect(bandRungOf(ownerOf({...receipt, task: {kind: 'corpFirstAction'}})), 'the pad goes to the screen that stands').to.eq('held:scene');
+    expect(ownerOf({...receipt, task: {kind: 'colony'}})).to.deep.include({owner: 'colonies', hold: {kind: 'scene', by: 'concluding:draft'}});
+    expect(ownerOf({...receipt, task: {kind: 'cardSelect', mode: 'buy'}, draftClaims: true}), 'the draft\'s own question').to.not.have.property('hold');
     expect(questionFactsDigest({...receipt, task: {kind: 'colony'}})).to.contain('concluding draft');
     // A PHASE ROOT is never a step in somebody's zone.
     expect(owner({kind: 'cardSelect', mode: 'buy'}, {draftClaims: true, host: 'parliament'})).to.eq('draft');
@@ -349,9 +387,40 @@ describe('servingOwner — who serves the question: one total function', functio
     expect(owner({kind: 'spendHeat'}, {host: 'card-actions'})).to.eq('lanes');
   });
 
+  /*
+   * L4 — THE GATE REACHES THE FUNCTION BY ENTRY FOR AN OWNER STILL TO ENTER (CI's browser game 678 generation 17 —
+   * `MISS:held:announce-gate ×17`, `pad-MISS:section:board ×6`; the SEAM of O1-owner-law-plan): the question's frame was
+   * gone and the beat re-born HELD — the plate stood — while the family that admits the owner had been LATCHED in for
+   * that prompt: its presence read «admitted», and the router's door (`followUp`) never names the gate. «hand serves, no
+   * hold» under the very plate that held it. A presence latch is for a surface that came up; an owner the router OPENS
+   * and whose frame does not stand is read by its ENTRY. Only that answer moves: a frame that stands is in (the door is
+   * behind it), and an owner with no door (the board under a latched placement) keeps its presence.
+   */
+  it('L4 — a door owner whose frame does not stand is read by ENTRY: its family latched in, the gate up ⇒ held by the gate; standing ⇒ served; no door ⇒ unmoved', () => {
+    const doorOwners: Array<string> = [];
+    for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
+      const quiet = ownerOf({...QUIET, task}) as Extract<Ownership, {asked: true}>;
+      if (quiet.door === undefined || quiet.admission === undefined || quiet.basis === 'start') {
+        continue;
+      }
+      doorOwners.push(task.kind);
+      // Latched in by presence (the family's block reads '' for this prompt), the gate up by entry.
+      const latched: QuestionFacts = {...QUIET, task, blocks: {[quiet.admission]: '', [quiet.door]: ''}, entryBlocks: {[quiet.admission]: 'announce-gate'}};
+      expect(ownerOf(latched), `${shapeOf(task)}: the plate holds it — by entry`).to.deep.include({owner: quiet.owner, hold: {kind: 'admission', by: 'announce-gate'}});
+      // (…and the facts' own line says where the hold comes from — a `blocks` list without the gate beside «held
+      //  admission:announce-gate» named its source nowhere.)
+      expect(questionFactsDigest(asBuilt(latched)), `${shapeOf(task)}: the digest names the gate by entry`).to.match(/entry \[[^\]]*announce-gate/);
+      const standing: QuestionFacts = {...latched, frames: [quiet.owner as WorkspaceFrameKind]};
+      expect(ownerServes(ownerOf(standing)), `${shapeOf(task)}: a frame that stands was let in`).to.eq(true);
+    }
+    expect(doorOwners, 'the door owners are read').to.include.members(['handSelect', 'colony', 'parliamentPhase', 'externalDraw']);
+    const board: QuestionFacts = {...QUIET, task: {kind: 'space'} as ConsoleTask, blocks: {placement: ''}, entryBlocks: {placement: 'announce-gate'}};
+    expect(ownerServes(ownerOf(board)), 'the board has no door — its cells stay live under a latched placement').to.eq(true);
+  });
+
   it('the hosted owners are the kinds the shadow calls hostable — a host never carries what cannot be a step', () => {
     for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {
-      const o = servingOwnerOf({...QUIET, task, host: 'card-actions'}) as Extract<Ownership, {asked: true}>;
+      const o = ownerOf({...QUIET, task, host: 'card-actions'}) as Extract<Ownership, {asked: true}>;
       if (o.host !== undefined) {
         expect(hostableStep(task.kind), `${shapeOf(task)} is hosted as a step`).to.eq(true);
       }

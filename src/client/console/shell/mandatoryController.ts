@@ -22,7 +22,8 @@ import {FINALE_KICKER, FINALE_RETURN, FINALE_TITLE} from '@/client/console/final
 import {restoreFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {PromptTone, promptToneOf} from '@/client/console/promptTone';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {frameServing, workspaceHostForStep, restoreWorkspaceStack, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFrameAnchor, workspaceFrameKnownPhase, workspaceFrameParked, workspaceStackCollapsed, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {frameServing, questionSurfaceAbsent, workspaceFrameFoldedAway, workspaceHostForStep, workspaceKindSpec, restoreWorkspaceStack, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFramePushedByPrompt, workspaceFrameKnownPhase, workspaceFrameParked, workspaceStackCollapsed, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import type {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {isCardDiscardActive} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {colonyResolutionFocusIntent, colonyResolutionUi} from '@/client/console/colonyTrade/colonyResolution';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
@@ -67,6 +68,8 @@ import {setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
 export type MandatoryPort = {
   $nextTick(fn?: () => void): Promise<void>,
   readonly activeTaskSummary: ConsoleTaskSummary | undefined,
+  /** The router's ONE admission question (`routerController.admits`) — the restore's step door asks `followUp`. */
+  admits(surface: PromptSurface): boolean,
   colonyBonusCardPick: UnwrapRef<ColonyController['colonyBonusCardPick']>,
   colonyFollowUpLive: UnwrapRef<ColonyController['colonyFollowUpLive']>,
   colonyResolutionColonyName: UnwrapRef<ColonyController['colonyResolutionColonyName']>,
@@ -204,11 +207,19 @@ export function createMandatoryController(shell: MandatoryPort) {
     // the bare top let the beat come back the moment that hand stood — born held, its gate closed the hand's select
     // mode, and the player stood in a browse album over a question nothing asked (CI 2026-11-09, run 42626840874:
     // `console-pluto-settlements` foreign · «СБРОС 2 ИЗ 2», 3/3). A parked frame is not on top (index −1).
+    // …AND THE PLATE OF A QUESTION THE PLAYER SET ASIDE IS ITS RESTORE CARD (L3 a — collapse ≠ close): the same frame,
+    // PARKED past its commit with the record «set aside», is that very step folded away by the player's own B. A beat
+    // born on the park offered «A Открыть» — the OPEN road, which stood a SECOND instance of the workspace up beside
+    // its own park (CI 46154080374, game 678 generation 19; the box's 3032: the colonies came back without the hand
+    // that answers). No beat: the plate is the restore card, and A brings the SAME frames back (`restoreDeferredTask`).
     if (task !== undefined) {
       const own = frameServing(task.kind);
-      const phase = own === undefined ? undefined : workspaceFramePhase(own.kind);
-      if (own !== undefined && workspaceFrameIndex(own.kind) !== -1 && workspaceSceneOnStage(own.kind) &&
-          phase !== undefined && (phase === 'committed' || isTransientBeat(phase))) {
+      const onStage = own !== undefined && workspaceFrameIndex(own.kind) !== -1;
+      const phase = own === undefined ? undefined : onStage ? workspaceFramePhase(own.kind) : workspaceFrameKnownPhase(own.kind);
+      const pastCommit = phase !== undefined && (phase === 'committed' || isTransientBeat(phase));
+      const inPlace = onStage && workspaceSceneOnStage(own.kind);
+      const setAsideWhole = own !== undefined && workspaceFrameFoldedAway(own.kind);
+      if (pastCommit && (inPlace || setAsideWhole)) {
         task = undefined;
       }
     }
@@ -878,7 +889,7 @@ export function createMandatoryController(shell: MandatoryPort) {
       // CI field lock of 2026-11-03 — the solo opening's «remove a colony tile», answered inside the start, B pressed
       // during the receipt's dwell, then A «Вернуться к решению» restored a colony grid nothing asked for, and the
       // start never released (`console-colony-entry-probe` A, `console-pristar` A — «board home never became live»).
-      if (workspaceFrameAnchor('colonies')?.type === 'prompt' && !shell.colonyFollowUpLive) {
+      if (workspaceFramePushedByPrompt('colonies') && !shell.colonyFollowUpLive) {
         shell.settleColonyFollowUp();
       }
       if (handComesBack) {
@@ -890,6 +901,23 @@ export function createMandatoryController(shell: MandatoryPort) {
           resetHandReveal();
         }
       }
+      // THE WAY BACK LEADS TO THE ANSWER — BY LEVEL, FOR EVERY HOST (L3 b; #160 / #111 and the box's 3011 · 3032, CI's
+      // game 678 generation 19). The restore brings back what the park still holds; a section question whose own surface
+      // stands on no restored frame — the step a host owes it was cut from the park, or the question arrived while the
+      // park stood and it never saw it — goes through the router's ONE door, which stands the step where it now belongs
+      // (inside the restored host). It was written for the START alone (Vitor's free funding — CI's bottle game 206);
+      // the colonies came back without the hand that answers Pluto's discard and the Parliament without its sitting's,
+      // each on a screen that offered the player nothing but its own grid. Decided FIRST: the colony's focus below is
+      // the room of a resolution with no step owed — the owed step owns the room (one function, the order written here).
+      // …AND THE DOOR KEEPS THE HOST IT LEADS INTO: the router's door begins by closing the layers
+      // (`closeConsoleLayers`), and that close pops a SHEET-shaped frame — the action centre, standard projects. Handed
+      // a restored sheet host, the very door meant to stand its step unwound it (the way back undoing itself: the step a
+      // root of its own, the flow's crumb, claim and conclusion gone — the build's attack, in memory). A sheet host's own
+      // steps keep their own doors (the ledger's discard, the party's, the law's live play — the router's first rows).
+      const owed = shell.shellTask;
+      const host = workspaceHostForStep();
+      const stepOwed = owed !== undefined && shell.hostTask === undefined && host !== undefined &&
+        workspaceKindSpec(host).sheet === undefined && questionSurfaceAbsent(owed.kind);
       // A COLONY RESOLUTION comes back on its focus stage (the section's
       // unmount closed it with the park): the source, the payout zone and
       // the «СБРОШЕНО» seat live there — never the overview grid. During
@@ -897,7 +925,7 @@ export function createMandatoryController(shell: MandatoryPort) {
       // the focus here painted the whole colony composition OVER the
       // discard grid (the reported two-screens overlay).
       if (shell.colonyResolutionLive && workspaceFrameMounted('colonies') &&
-          !colonyFocusState.open && !colonyResolutionUi.discardStage) {
+          !colonyFocusState.open && !colonyResolutionUi.discardStage && !stepOwed) {
         const name = shell.colonyResolutionColonyName;
         if (name !== '') {
           // The act's own stage (never `'inspect'` — that is the dossier,
@@ -914,15 +942,12 @@ export function createMandatoryController(shell: MandatoryPort) {
           shell.shellTask?.kind === 'awardFunding') {
         shell.seatAwardFundingSurface();
       }
-      // …AND A QUESTION THAT ARRIVED WHILE THE START WAS PARKED is stood up INSIDE it now (#160 / #111 — Vitor's first
-      // action, CI's bottle game 206, deterministic): B «Свернуть» on the first act, the free funding arrived with the
-      // start parked, A «Вернуться к решению» brought the start back — and only the start: the park held no step for a
-      // question it never saw, this branch returned, and the start stood serving nothing until the start director's
-      // level door reopened the question four seconds later. A section task no restored frame serves, with the start
-      // able to host it, goes through the router's one door — the same the no-park branch below takes.
-      const owed = shell.shellTask;
-      if (owed !== undefined && shell.hostTask === undefined && frameServing(owed.kind) === undefined &&
-          workspaceHostForStep() === 'start') {
+      // …the step owed (above) stands up INSIDE the restored host now — the same door the no-park branch below takes —
+      // once nothing of the arrival chain is in flight (`followUp`, the door's own admission, as every opener of a shell
+      // task asks it: a card still flying into the dock, a discard still landing). A step owed before that is the
+      // foreground's: its falling edge opens it (`whenConsoleForegroundBusyChanges` — `followUp` admitted, nothing set
+      // aside), never this press over the cards still in the air.
+      if (stepOwed && shell.admits('followUp')) {
         shell.openShellTaskSurface(owed);
       }
       return;

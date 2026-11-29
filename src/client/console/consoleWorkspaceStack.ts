@@ -640,14 +640,24 @@ export interface WorkspaceFrame {
    * a reload lands honestly on the outer flow and the ask re-opens fresh.
    */
   nested: boolean;
+  /**
+   * RUNTIME. A frame ADOPTED by a flow for its question (`adoptWorkspaceFrame`) carries what it was before — its own
+   * anchor, phase and serves — for the length of the LOAN: at the flow's end it is handed back
+   * (`releaseAdoptedFrame`) or the frame is concluded with it. Never an input, never serialized (a reload lands on the
+   * question's anchor: the frame ends as the question's).
+   */
+  loan?: FrameLoan;
 }
+
+/** What an adopted frame was before its adoption — handed back at the flow's end. */
+export type FrameLoan = {anchor: FrameAnchor, phase: WorkspacePhase, serves: ReadonlyArray<TaskKind>};
 
 /** What `pushWorkspaceFrame` is given — `slot` is never an input, and a frame
  *  is EMBEDDED unless it says otherwise. `nest: true` = a same-kind push
  *  STACKS as a nested instrument instead of re-entering (see
  *  {@link WorkspaceFrame.nested}). */
 export type NewWorkspaceFrame =
-  Omit<WorkspaceFrame, 'slot' | 'overlay' | 'sourceCard' | 'nested'> &
+  Omit<WorkspaceFrame, 'slot' | 'overlay' | 'sourceCard' | 'nested' | 'loan'> &
   {overlay?: boolean, sourceCard?: string, nest?: boolean};
 
 export const workspaceStackState = reactive({
@@ -1022,6 +1032,19 @@ export function frameServing(kind: TaskKind): WorkspaceFrame | undefined {
 }
 
 /**
+ * THE QUESTION's OWN SURFACE STANDS NOWHERE ON THE LIVE STACK — a kind some workspace DECLARES (its registry row
+ * serves it: the hand for a pick from the hand, the awards for a funding, the colonies for a colony), and no live frame
+ * of such a kind stands. A frame that only EARNED the kind at runtime (the colonies hosting a resolution's discard) is
+ * the step's HOST, never its surface — the serves list is not a surface (the box's game 3032: «colonies serves» over a
+ * trade grid with no hand in it). A kind no workspace declares (a colony bonus's collect, served by the colonies'
+ * own stage) is never «absent» here. Reactive.
+ */
+export function questionSurfaceAbsent(kind: TaskKind): boolean {
+  const homes = WORKSPACE_FRAME_KINDS.filter((home) => WORKSPACE_KINDS[home].serves.includes(kind));
+  return homes.length > 0 && !workspaceStackState.frames.some((frame) => homes.includes(frame.kind));
+}
+
+/**
  * Does the PARKED chain serve this prompt kind? The question `discardWorkspacePark`'s
  * caller has to ask FIRST: the discard fires on «the server asked for something
  * else», and a prompt the park itself serves is not something else — it is the
@@ -1294,6 +1317,8 @@ export function pushWorkspaceFrame(frame: NewWorkspaceFrame): number {
     live.stage = frame.stage;
     writeFramePhase(live, frame.phase);
     live.serves = [...frame.serves];
+    // (A re-entry gives the frame a new purpose: whatever it was lent to is over.)
+    delete live.loan;
     live.anchor = frame.anchor;
     live.overlay = frame.overlay === true || hostHandsOverTheScene(existing, frame.kind);
     truncateWorkspaceStack(existing + 1, 'enterWorkspace');
@@ -1589,6 +1614,84 @@ export function handFrameToQuestion(kind: WorkspaceFrameKind): void {
   frame.sourceCard = '';
   writeFramePhase(frame, 'browse');
   frame.anchor = {type: 'always'};
+}
+
+/*
+ * ── ADOPTION — A FRAME EARNS THE SERVER's QUESTION ONLY THROUGH THE QUESTION's DOOR (L1) ──────────────────────────────
+ * The owning flow may take a frame that already STANDS for its question, in place — the colonies the player opened from
+ * the wheel when another seat's trade pays their settlement (CI's browser game 678, generation 17), the Parliament the
+ * player walked into when the sitting begins (the box's 3038 · 3014), a staged step whose card's own question is asked
+ * live again. That is ONE verb, and it writes everything that says whose the frame now is in the same write: its phase,
+ * what it serves, and its ANCHOR — the proof of life every reader judges it by (the turn's rule, `goBoardHome`,
+ * `discardWorkspacePark`, a phase's own close). A lifecycle edge that wrote the phase and the serves alone left the
+ * player's look on the anchor of the player's TURN, serving the server's question: the turn's rule dropped it under the
+ * player's B once they had passed, and the question had no home.
+ *
+ * …AND ADOPTION IS A LOAN. What the frame was before is kept on it (`loan`): at the flow's end the frame is handed back —
+ * its own anchor, its own serves, its browse layer (`releaseAdoptedFrame`) — or concluded with it. A look the player
+ * opened is still the player's look when the question is answered: the readers that hand a frame the PROMPT pushed back
+ * to its host ask `workspaceFramePushedByPrompt`, which a lent look never is.
+ */
+
+/**
+ * The frame of `kind` takes the question: its phase, its serves and its anchor in ONE write; what it was is kept as the
+ * loan. `lend: false` — a step its own flow pushed takes its card's question live for good (a staged door re-asked: the
+ * play's step now answers the prompt and ends as the prompt's step); nothing is lent, nothing is handed back.
+ */
+export function adoptWorkspaceFrame(kind: WorkspaceFrameKind, take: {phase: WorkspacePhase, serves: ReadonlyArray<TaskKind>, anchor: FrameAnchor, lend?: boolean}): boolean {
+  const depth = workspaceFrameIndex(kind);
+  if (depth === -1) {
+    return false;
+  }
+  const frame = workspaceStackState.frames[depth];
+  traceVerb('adoptWorkspaceFrame:' + kind);
+  // (A frame that already lives on the question's anchor is the question's own — nothing to lend; a second adoption
+  // keeps the FIRST loan: what the frame was before the flow took it.)
+  if (take.lend !== false && frame.loan === undefined && frame.anchor.type !== take.anchor.type) {
+    frame.loan = {anchor: frame.anchor, phase: frame.phase, serves: [...frame.serves]};
+  }
+  writeFramePhase(frame, take.phase);
+  frame.serves = [...take.serves];
+  frame.anchor = take.anchor;
+  return true;
+}
+
+/**
+ * THE LOAN IS HANDED BACK — the flow that adopted the frame is over: its own anchor and serves again, and its own depth
+ * (`phase` — the browse layer it was lent from, or the caller's, while a step still stands on it). False when the frame
+ * is not on loan (it was the flow's own: the flow's own ending takes it).
+ */
+export function releaseAdoptedFrame(kind: WorkspaceFrameKind, phase?: WorkspacePhase): boolean {
+  const depth = workspaceFrameIndex(kind);
+  const frame = depth === -1 ? undefined : workspaceStackState.frames[depth];
+  const loan = frame?.loan;
+  if (frame === undefined || loan === undefined) {
+    return false;
+  }
+  traceVerb('releaseAdoptedFrame:' + kind);
+  delete frame.loan;
+  frame.anchor = loan.anchor;
+  frame.serves = [...loan.serves];
+  if (!workspaceFrameHasNested(kind)) {
+    writeFramePhase(frame, phase ?? loan.phase);
+  }
+  return true;
+}
+
+/** Is the frame of `kind` on loan to a flow (adopted, not yet handed back)? Reactive. */
+export function workspaceFrameOnLoan(kind: WorkspaceFrameKind): boolean {
+  const depth = workspaceFrameIndex(kind);
+  return depth !== -1 && workspaceStackState.frames[depth].loan !== undefined;
+}
+
+/**
+ * DID THE PROMPT BRING THE PLAYER HERE? The frame's anchor is a prompt's, and it is not a frame of the player's own LENT
+ * to the question (a lent frame goes back to what it was, never away with the prompt). Reactive.
+ */
+export function workspaceFramePushedByPrompt(kind: WorkspaceFrameKind): boolean {
+  const depth = workspaceFrameIndex(kind);
+  const frame = depth === -1 ? undefined : workspaceStackState.frames[depth];
+  return frame !== undefined && frame.anchor.type === 'prompt' && frame.loan === undefined;
 }
 
 /**
@@ -1976,9 +2079,18 @@ export function registerOffStageAnchorDead(predicate: ((anchor: FrameAnchor) => 
  * SERVER's step, not the player's turn (#201 / #203 — the bottle's game 657: the sitting's law asked a pick in the
  * Parliament the player had walked into, B parked it, and the turn rule dropped the park — the question had no host and
  * no door). Their own anchors still die with their phase (`anchorDead`).
+ *
+ * …AND A FRAME's ANCHOR IS WHOSE TIME IT LIVES ON: A STEP IS ITS HOST's (L2 — the box's game 3011, CI's browser game 678
+ * generation 19, the box's 3032). The turn's rule judges a home by its ROOT: a frame standing INSIDE another (a hosted
+ * step, a pick bridge, a nested instrument) has no turn of its own — it goes with its host (the cut takes everything
+ * above), or by a typed anchor a server fact proves dead (`anchorDead`, at any depth). The hand pushed as a STEP of a
+ * sitting or of a colony resolution carries `always` — the browse layer's own anchor — and the rule read that alone: B
+ * «Свернуть» on the discard parked the chain, the park was cut AT THE STEP, and the way back restored the host with
+ * nothing in it that answers. A parked root of the turn still dies with its whole chain (#180 / #191).
  */
-function offStageDead(frame: {kind: WorkspaceFrameKind, anchor: FrameAnchor}): boolean {
-  return anchorDead(frame.anchor) || (WORKSPACE_KINDS[frame.kind].parkOwnsFlow !== true && offStageAnchorDead(frame.anchor));
+function offStageDead(frame: {kind: WorkspaceFrameKind, anchor: FrameAnchor}, depth: number): boolean {
+  return anchorDead(frame.anchor) ||
+    (depth === 0 && WORKSPACE_KINDS[frame.kind].parkOwnsFlow !== true && offStageAnchorDead(frame.anchor));
 }
 
 /** What the anchor rule dropped, and from where — the shell names it (`[workspace-anchor] …`). */
@@ -1990,7 +2102,7 @@ export function registerAnchorDropListener(listener: ((dropped: DroppedFrames) =
 
 /** Cut a home at its first dead-anchored frame (everything above it goes too). */
 function dropDeadAnchoredFrom(home: Array<WorkspaceFrame>, name: DroppedFrames['home']): ReadonlyArray<WorkspaceFrameKind> {
-  const at = home.findIndex((f) => offStageDead(f));
+  const at = home.findIndex((f, depth) => offStageDead(f, depth));
   if (at === -1) {
     return [];
   }
@@ -2015,7 +2127,7 @@ export function pruneOffStageDeadFrames(): ReadonlyArray<WorkspaceFrameKind> {
 
 /** Off-stage frames whose anchor is dead (reactive — the shell's prune watcher keys on it). */
 export function offStageDeadFrames(): ReadonlyArray<WorkspaceFrameKind> {
-  return [...workspaceStackState.parked, ...boardYielded].filter((f) => offStageDead(f)).map((f) => f.kind);
+  return [workspaceStackState.parked, boardYielded].flatMap((home) => home.filter((f, depth) => offStageDead(f, depth)).map((f) => f.kind));
 }
 
 /** LIVE frames whose anchor is dead (reactive) — never a legitimate state past a phase's own leave: the shell's backstop
@@ -2093,6 +2205,15 @@ const offStageKinds = reactivePredicate('workspace-off-stage', (): string => {
 /** Is the frame of this kind OFF the live stack — parked, or aside for the board? (False for a kind known nowhere.) */
 export function workspaceFrameOffStage(kind: WorkspaceFrameKind): boolean {
   return offStageKinds().split(',').includes(kind);
+}
+
+/**
+ * THE PLAYER FOLDED THIS FRAME AWAY — it stands in the PARK (not on the live stack: a fresh look beside its park is on
+ * screen) and the question is set aside with it: «свернуть» (`parkQuestionChain`), never a yield for the board nor a park
+ * with no record. What the plate of a set-aside question asks (`mandatoryController.mandatoryBeat` — L3 a).
+ */
+export function workspaceFrameFoldedAway(kind: WorkspaceFrameKind): boolean {
+  return workspaceFrameIndex(kind) === -1 && workspaceFrameParked(kind) && taskSetAside();
 }
 
 /** THE flow's question — is its scene hidden from the player (frame off stage, or the task set aside)? */
@@ -2578,7 +2699,7 @@ export const WORKSPACE_STACK_SCHEMA = 1;
  * a component that has not rendered yet. They come back as '' and the host
  * fills them, exactly as it does on a first open.
  */
-export type SerializedWorkspaceFrame = Omit<WorkspaceFrame, 'slot' | 'sourceCard' | 'nested'>;
+export type SerializedWorkspaceFrame = Omit<WorkspaceFrame, 'slot' | 'sourceCard' | 'nested' | 'loan'>;
 
 export type SerializedWorkspaceStack = {
   v: number,

@@ -616,7 +616,10 @@ export function createWiringController(shell: WiringPort) {
   // THE PARLIAMENT'S SITTING FRAME — the same contract: the falling edge
   // (the political phase is over) closes a PHASE-anchored Parliament root,
   // parked or standing. A Parliament the player walked into on their own
-  // (an `always` anchor) is not the sitting's and stays.
+  // becomes the sitting's when the sitting rises in it (the adoption hands
+  // it the phase's anchor — `raiseSittingFromBrowse`), and closes with the
+  // phase like every phase root; only a frame the sitting never stood in
+  // keeps its own anchor and its own time.
   function whenOffStageDeadAnchorKeyChanges(key: string): void {
     if (key !== '') {
       pruneOffStageDeadFrames();

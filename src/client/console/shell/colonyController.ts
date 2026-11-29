@@ -18,10 +18,10 @@ import {displayNameForColor, participantDisplayName} from '@/client/components/m
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
-import {workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
-import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
+import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {armSettlementTable, clearSettlementTable, settlementPairOf, settlementStageText, settlementTable} from '@/client/console/colonyTrade/settlementTable';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
@@ -112,6 +112,8 @@ export type ColonyPort = {
   admits(surface: PromptSurface): boolean,
   armStdpStepOrigin: UnwrapRef<StdProjectsController['armStdpStepOrigin']>,
   awaitingInput: UnwrapRef<SeatController['awaitingInput']>,
+  /** Another seat's move asks the viewer — what makes an owner bonus with no marker of its own (the pick) foreign. */
+  viewerAskedOffTurn: UnwrapRef<SeatController['viewerAskedOffTurn']>,
   cancelStagedPlay: UnwrapRef<StagedController['cancelStagedPlay']>,
   commitStagedTail: UnwrapRef<StagedController['commitStagedTail']>,
   concludeWorkspaceFlowOrOwe(kind: WorkspaceFrameKind, servedPromptHolds?: boolean): boolean,
@@ -182,6 +184,14 @@ export function createColonyController(shell: ColonyPort) {
    * workspace that never concluded, for the length of a poll cycle.
    */
   const colonyResolutionReleaseOwed = scopedState('colony-resolution-release-owed', false);
+  /**
+   * THE LOOK A RESOLUTION BORROWED WAS HANDED BACK — the epoch of the colonies frame whose LOAN the resolution's end
+   * returned while the bonus stage still stood on it (0 = none). The stage then folds itself and reports the flow
+   * complete, and that completion is the colony flow's: it sends home a flow the player committed or the prompt brought,
+   * never a look that only lent itself to another seat's payout. Owned by the frame it names (it falls with it), lowered
+   * by the completion that reads it and by the next resolution.
+   */
+  const colonyLookHandedBack = scopedState('colony-look-handed-back', 0, () => workspaceFrameScope('colonies'));
   /** The armed entry's BOUNDED WAIT (COLONY_BONUS_ENTRY_WAIT_MS) — the net
    *  under «entered, and nothing ever arrived»: a guaranteed release of `flow` (it comes at its time, or with the shell). */
   let disarmColonyEntryWait: () => void = () => {};
@@ -248,7 +258,7 @@ export function createColonyController(shell: ColonyPort) {
     const cardDiscard = discard?.source?.kind === 'card' && discard.colonyBonus === undefined && discard.colonyRepeat === undefined;
     return wf !== undefined && wf.type !== 'colony' && (wf.choiceContext?.source.kind === 'card' || cardDiscard) &&
       host !== undefined && host !== 'parliament' &&
-      workspaceFrameAnchor('colonies')?.type === 'prompt' && !workspaceFrameHasNested('colonies');
+      workspaceFramePushedByPrompt('colonies') && !workspaceFrameHasNested('colonies');
   });
 
   // ── colony pick (T4 — a server SelectColony) ────────────────────────
@@ -990,8 +1000,9 @@ export function createColonyController(shell: ColonyPort) {
     }
     // A visit the PLAYER made stays exactly where it is; a frame the PROMPT
     // pushed hands the screen back once its demand is met. That distinction
-    // is the frame's own anchor, not a flag somebody has to clear.
-    if (workspaceFrameAnchor('colonies')?.type !== 'prompt') {
+    // is the frame's own anchor, not a flag somebody has to clear — and a visit
+    // LENT to a resolution is still the player's (its loan goes back with it).
+    if (!workspaceFramePushedByPrompt('colonies')) {
       return;
     }
     const host = workspaceFrameHost('colonies');
@@ -1023,7 +1034,7 @@ export function createColonyController(shell: ColonyPort) {
         if (colonySettleDwell !== 'dwelling') {
           colonySettleDwell = 'dwelling';
           void surfaceClear(surface).then(() => {
-            if (workspaceFrameAnchor('colonies')?.type !== 'prompt' || colonyFollowUpLive.value) {
+            if (!workspaceFramePushedByPrompt('colonies') || colonyFollowUpLive.value) {
               colonySettleDwell = 'idle';
               return;
             }
@@ -1082,7 +1093,7 @@ export function createColonyController(shell: ColonyPort) {
       return;
     }
     colonySettleDwell = 'dwelling';
-    const alive = () => workspaceFrameAnchor('colonies')?.type === 'prompt' && !colonyFollowUpLive.value;
+    const alive = () => workspaceFramePushedByPrompt('colonies') && !colonyFollowUpLive.value;
     const outcome = await waitScreenHandoff('colony-step-return', {only: ['transfer'], alive, maxMs: COLONY_STEP_HANDOFF_MAX_MS});
     if (outcome !== 'dead') {
       await span(motionMs(COLONY_STEP_SETTLE_MS));
@@ -1312,11 +1323,18 @@ export function createColonyController(shell: ColonyPort) {
       shell.playerView.players.find((p) => p.color === traderColor) : undefined;
     armColonyBonusEntry(colonyName as ColonyName, trader !== undefined ?
       {color: trader.color, name: participantDisplayName(trader)} : undefined);
+    // THE QUESTION's DOOR (L1): a colonies frame already standing — the player's own look, opened from the wheel — is
+    // ADOPTED in place, ONE write of the stack (its phase, its serves, the question's anchor; the look kept as the loan,
+    // handed back at the resolution's end). The entry and the claim below are armed in the same press, so what arrived
+    // with the question (the bonus draw) presents BEFORE the discard is asked.
+    const prompted: FrameAnchor = {type: 'prompt', promptType: 'card'};
     if (!workspaceFrameMounted('colonies')) {
-      enterWorkspace('colonies', {anchor: {type: 'prompt', promptType: 'card'}});
+      enterWorkspace('colonies', {anchor: prompted});
+      setWorkspaceFramePhase('colonies', 'committed');
+      setWorkspaceFrameServes('colonies', COLONY_RESOLUTION_SERVES);
+    } else {
+      adoptWorkspaceFrame('colonies', {phase: 'committed', serves: COLONY_RESOLUTION_SERVES, anchor: prompted});
     }
-    setWorkspaceFramePhase('colonies', 'committed');
-    setWorkspaceFrameServes('colonies', COLONY_RESOLUTION_SERVES);
     const idx = coloniesForRail.value.findIndex((c) => c.name === colonyName);
     consoleState.colonyIndex = idx !== -1 ? idx : 0;
     if (!colonyFocusState.open) {
@@ -1372,13 +1390,24 @@ export function createColonyController(shell: ColonyPort) {
     shell.submit({type: 'option'});
   }
 
+  /**
+   * A COLONIES FRAME STANDS THAT IS NO QUESTION's YET — the player's own look (opened from the wheel): no prompt anchor,
+   * no claim of the colonies' own (the viewer's own trade carries its claim). What a colony bonus's door ADOPTS.
+   */
+  function colonyLookStandsForQuestion(): boolean {
+    return workspaceFrameMounted('colonies') && workspaceFrameAnchor('colonies')?.type !== 'prompt' && workspaceOutcomeState.host !== 'colonies';
+  }
+
   /** One cube of a payout — the auto-collect's key and the door's (`openColonyBonusCollect`). */
   function colonyBonusCollectKey(collect: ColonyBonusCollectMeta): string {
     return `${collect.colonyName}#${collect.index}/${collect.total}`;
   }
 
   function openColonyBonusDiscard(meta: ColonyBonusDiscardMeta): void {
-    if (!workspaceFrameMounted('colonies')) {
+    // A frame standing that is not yet this question's (the player's look — no claim of the colonies' own, no prompt
+    // anchor) is taken through the question's door, never promoted in place (L1 — CI's browser game 678 generation 17:
+    // the promoted look skipped the entry and the claim, and the bonus draw was shown after the discard, or never).
+    if (!workspaceFrameMounted('colonies') || colonyLookStandsForQuestion()) {
       enterColonyBonusStage(meta.colonyName);
     } else {
       setWorkspaceFramePhase('colonies', 'committed');
@@ -1854,11 +1883,26 @@ export function createColonyController(shell: ColonyPort) {
     // `colonyEmbedActive` is false) reached the `goBoardHome` below and lost its whole flow: the result read, the
     // conclusion, the frame. Latent until P48's hosted dwell (`dwellColonyFollowUp`) outlasted this section's own
     // completion settle — the pop used to win the race (`console-hydro-copied-colony`, CI 2026-11-03).
-    if (workspaceFrameHost('colonies') !== undefined && workspaceFrameAnchor('colonies')?.type === 'prompt') {
+    if (workspaceFrameHost('colonies') !== undefined && workspaceFramePushedByPrompt('colonies')) {
       if (!colonyFollowUpLive.value) {
         settleColonyFollowUp();
       }
       return;
+    }
+    // …AND A LOOK THE RESOLUTION BORROWED IS THE PLAYER's AGAIN (L1 — adoption is a LOAN; the build's attack, probe C,
+    // both roads): another seat's trade paid the viewer while they stood in «Колонии» opened from the wheel, the payout
+    // took that look in place, and the resolution's end handed it back. The flow that completes here was never the
+    // player's — going home sent them to the board 300 ms after their own look came back to them. Their overview stays:
+    // the stage has folded, the frame stands at its browse layer, the same frame.
+    if (colonyLookHandedBack.value !== 0) {
+      const lent = colonyLookHandedBack.value === workspaceFrameEpoch('colonies');
+      colonyLookHandedBack.value = 0;
+      if (lent && workspaceFrameIndex('colonies') !== -1) {
+        if (!workspaceFrameHasNested('colonies')) {
+          setWorkspaceFramePhase('colonies', 'browse');
+        }
+        return;
+      }
     }
     if (consoleState.section === 'colonies') {
       goBoardHome();
@@ -2460,13 +2504,15 @@ export function createColonyController(shell: ColonyPort) {
       clearColonyBuildReceipt();
       colonyFocusState.committing = false;
       (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.releaseFocusStage();
-      setWorkspaceFrameServes('colonies', ['colony']);
-      setWorkspaceFramePhase('colonies', 'committed');
-      setWorkspaceFramePhase(stagedStepHost(arm) ?? 'hand', 'committed');
-      const frame = workspaceStackTop();
-      if (frame !== undefined && frame.kind === 'colonies') {
-        frame.anchor = {type: 'prompt', promptType: 'colony'};
+      // (The frame earns the prompt — the stack's ONE verb writes its serves, its phase and its anchor; the play's own
+      // step takes its card's question for good, nothing is lent.)
+      if (workspaceStackTop()?.kind === 'colonies') {
+        adoptWorkspaceFrame('colonies', {phase: 'committed', serves: ['colony'], anchor: {type: 'prompt', promptType: 'colony'}, lend: false});
+      } else {
+        setWorkspaceFrameServes('colonies', ['colony']);
+        setWorkspaceFramePhase('colonies', 'committed');
       }
+      setWorkspaceFramePhase(stagedStepHost(arm) ?? 'hand', 'committed');
       return;
     }
     // LANDED as a ROSTER change (TR10): the gate played it on the stage with the commit held — what is left is
@@ -2676,7 +2722,19 @@ export function createColonyController(shell: ColonyPort) {
     if (live && !was) {
       resetColonyResolutionUi(); // a fresh resolution starts a fresh receipt
       colonyResolutionReleaseOwed.value = false; // a new resolution owns the claim again
-      if (workspaceFrameMounted('colonies')) {
+      colonyLookHandedBack.value = 0; // …and a look handed back by the last one is the player's whatever comes now
+      // A LIFECYCLE EDGE NEVER PROMOTES A LOOK (L1 — CI's browser game 678, generation 17): another seat's trade paid
+      // the viewer while they stood in «Колонии» opened from the wheel, and this edge wrote `committed` + the
+      // resolution's serves on that look — past the plate, past the entry and the claim: the bonus draw was shown after
+      // the discard (or never), and the frame serving the server's question lived on the anchor of the player's turn.
+      // The owning flow ADOPTS the look through the question's own door instead (`enterColonyBonusStage`) — for EVERY
+      // shape of the bonus no flow owns (`colonyOwnerBonusUnownedFor`: the marked discard and collect, and the card
+      // target with no marker, asked off the viewer's turn). A frame that is already a flow's (the viewer's own trade, a
+      // prompt's step) crosses the commit boundary as before.
+      const unowned = colonyOwnerBonusUnownedFor(colonyResolutionSignals.value, shell.viewerAskedOffTurn);
+      if (unowned !== undefined && colonyLookStandsForQuestion()) {
+        enterColonyBonusStage(unowned.colonyName);
+      } else if (workspaceFrameMounted('colonies')) {
         setWorkspaceFramePhase('colonies', 'committed');
         setWorkspaceFrameServes('colonies', COLONY_RESOLUTION_SERVES);
       }
@@ -2698,9 +2756,17 @@ export function createColonyController(shell: ColonyPort) {
         colonyResolutionReleaseOwed.value = !releaseWorkspaceOutcome('resolution-end');
       }
       if (workspaceFrameMounted('colonies')) {
-        setWorkspaceFrameServes('colonies', ['colony']);
-        if (!workspaceFrameHasNested('colonies')) {
-          setWorkspaceFramePhase('colonies', colonyFocusState.open ? 'configure' : 'browse');
+        const depth = colonyFocusState.open ? 'configure' : 'browse';
+        // …AND ADOPTION IS A LOAN: a look the resolution took is handed back — its own anchor, its serves, the player's
+        // depth — never left on the question's anchor to be closed as a prompt's step. Its bonus stage still stands
+        // (the focus): the stage's own completion follows, and it reads the hand-back (`onColonyFlowComplete`).
+        if (releaseAdoptedFrame('colonies', depth)) {
+          colonyLookHandedBack.value = colonyFocusState.open ? workspaceFrameEpoch('colonies') : 0;
+        } else {
+          setWorkspaceFrameServes('colonies', ['colony']);
+          if (!workspaceFrameHasNested('colonies')) {
+            setWorkspaceFramePhase('colonies', depth);
+          }
         }
       }
     }

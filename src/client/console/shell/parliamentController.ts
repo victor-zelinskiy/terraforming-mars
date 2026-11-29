@@ -31,7 +31,7 @@ import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {parliamentPlayerName, resolutionPlayOf} from '@/client/console/parliament/consoleParliamentModel';
 import {SittingInvitationFacts, sittingInvitationFacts} from '@/client/console/parliament/sittingInvitation';
-import {closePhaseRoot, phaseRootAnywhere, enterWorkspace, goBoardHome, leaveWorkspace, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, workspaceFrameDescended, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameRenders, workspaceFrameSlot, workspaceStackTop, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceFlowFrameMounted} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, closePhaseRoot, phaseRootAnywhere, enterWorkspace, goBoardHome, leaveWorkspace, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, workspaceFrameDescended, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameRenders, workspaceFrameSlot, workspaceStackTop, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceFlowFrameMounted} from '@/client/console/consoleWorkspaceStack';
 import {draftMandatoryFlowBeat} from '@/client/console/draft/consoleDraftFlow';
 import {Phase} from '@/common/Phase';
 import {armPlayedHero, isPlayedHeroActive, playedHeroState} from '@/client/console/played/consolePlayedHero';
@@ -1160,13 +1160,15 @@ export function createParliamentController(shell: ParliamentPort) {
       // back for this section's eventual leave (the latch is a leave's, and
       // the step is not leaving).
       stagedVoteLatch.value = undefined;
-      setWorkspaceFrameServes('parliament', ['party']);
-      setWorkspaceFramePhase('parliament', 'committed');
-      setWorkspaceFramePhase(host, 'committed');
-      const frame = workspaceStackTop();
-      if (frame !== undefined && frame.kind === 'parliament') {
-        frame.anchor = {type: 'prompt', promptType: 'party'};
+      // (The frame earns the prompt — the stack's ONE verb writes its serves, its phase and its anchor; the play's own
+      // step takes its card's question for good, nothing is lent.)
+      if (workspaceStackTop()?.kind === 'parliament') {
+        adoptWorkspaceFrame('parliament', {phase: 'committed', serves: ['party'], anchor: {type: 'prompt', promptType: 'party'}, lend: false});
+      } else {
+        setWorkspaceFrameServes('parliament', ['party']);
+        setWorkspaceFramePhase('parliament', 'committed');
       }
+      setWorkspaceFramePhase(host, 'committed');
       return;
     }
     // LANDED / PARKED: the arm stands until the mode reports its flow

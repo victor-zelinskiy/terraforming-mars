@@ -1,6 +1,11 @@
 import {expect} from 'chai';
 import {computed} from 'vue';
 import {
+  adoptWorkspaceFrame,
+  releaseAdoptedFrame,
+  workspaceFrameAnchor,
+  workspaceFrameOnLoan,
+  workspaceFramePushedByPrompt,
   closePhaseRoot,
   deadLiveFrames,
   phaseRootAnywhere,
@@ -31,6 +36,7 @@ import {
   leaveWorkspace,
   probeWorkspacePresence,
   pushWorkspaceFrame,
+  questionSurfaceAbsent,
   reconcileWorkspaceStack,
   resetWorkspaceStack,
   restoreWorkspaceStack,
@@ -77,6 +83,8 @@ import {
   workspaceStackTop,
   workspaceStepsEmbeddedIn,
 } from '@/client/console/consoleWorkspaceStack';
+import type {WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import type {TaskKind} from '@/client/console/consoleTaskRouter';
 import {buildWorkspaceHeader} from '@/client/console/consoleWorkspaceHeader';
 import {workspaceConclusionFor} from '@/client/console/consoleWorkspaceFlow';
 import {setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
@@ -1473,6 +1481,149 @@ describe('a frame lives only while its anchor holds — in every home, at every 
     } finally {
       registerOffStageAnchorDead(undefined);
     }
+  });
+
+  /*
+   * …AND A STEP IS ITS HOST's (L2 — the box's game 3011, CI's browser game 678 generation 19, the box's 3032): B «Свернуть»
+   * on the hand standing as a STEP of a sitting / of a colony resolution parked the chain, and the turn's rule read every
+   * frame of the park — the hosted hand is pushed `always` — and cut it AT THE STEP: the way back restored the host alone,
+   * with nothing that answers in it. The turn's rule judges a home by its ROOT; a frame standing inside another goes with
+   * its host, or by a typed anchor a server fact proves dead.
+   */
+  it('a STEP parked inside its host comes back with it — the turn rule never cuts a park above its root', () => {
+    registerOffStageAnchorDead((anchor) => anchor.type === 'always');
+    try {
+      enterWorkspace('parliament', {anchor: SITTING});
+      setWorkspaceFramePhase('parliament', 'committed');
+      pushWorkspaceFrame({kind: 'hand', subject: '', stage: '', phase: 'browse', serves: ['projectCard', 'handSelect'], anchor: {type: 'always'}});
+      collapseWorkspaceStack();
+      expect(pruneOffStageDeadFrames(), 'the sitting\'s step is not the turn\'s').deep.eq([]);
+      restoreWorkspaceStack();
+      expect(workspaceStackState.frames.map((f) => f.kind), 'the same depth, the same decision').deep.eq(['parliament', 'hand']);
+      resetWorkspaceStack();
+      // The colony resolution the plate opened (`prompt` root), its discard's hand inside it.
+      pushWorkspaceFrame({kind: 'colonies', subject: 'Pluto', stage: '', phase: 'committed', serves: ['colony', 'handSelect', 'colonyBonus'], anchor: {type: 'prompt', promptType: 'card'}});
+      pushWorkspaceFrame({kind: 'hand', subject: '', stage: '', phase: 'browse', serves: ['projectCard', 'handSelect'], anchor: {type: 'always'}});
+      collapseWorkspaceStack();
+      expect(pruneOffStageDeadFrames(), 'the resolution\'s step is not the turn\'s').deep.eq([]);
+      restoreWorkspaceStack();
+      expect(workspaceStackState.frames.map((f) => f.kind)).deep.eq(['colonies', 'hand']);
+      resetWorkspaceStack();
+      // …while a ROOT of the turn still takes its whole chain with it (#180 / #191 — the card action and its colony step).
+      pushWorkspaceFrame({kind: 'card-actions', subject: '', stage: '', phase: 'committed', serves: [], anchor: {type: 'always'}});
+      pushWorkspaceFrame({kind: 'colonies', subject: '', stage: '', phase: 'configure', serves: ['colony'], anchor: {type: 'always'}});
+      collapseWorkspaceStack();
+      expect(pruneOffStageDeadFrames(), 'a root of the turn goes, and its step with it').deep.eq(['card-actions', 'colonies']);
+    } finally {
+      registerOffStageAnchorDead(undefined);
+    }
+  });
+
+  /*
+   * ADOPTION IS ONE VERB, AND IT IS A LOAN (L1 — CI's browser game 678 generation 17; the attack's regress «an adopted
+   * look must not END as a prompt step»): the owning flow takes a standing frame for its question — phase, serves and
+   * ANCHOR in one write — and at the flow's end hands back exactly what it took.
+   */
+  it('a look ADOPTED for a question lives on the question\'s anchor, and RELEASED is the same look again (kind, phase, serves, anchor)', () => {
+    registerOffStageAnchorDead((anchor) => anchor.type === 'always');
+    try {
+      enterWorkspace('colonies');
+      const look = {...workspaceStackState.frames[0], serves: [...workspaceStackState.frames[0].serves]};
+      expect(adoptWorkspaceFrame('colonies', {phase: 'committed', serves: ['colony', 'handSelect', 'colonyBonus'], anchor: {type: 'prompt', promptType: 'card'}})).eq(true);
+      expect(workspaceFrameOnLoan('colonies')).eq(true);
+      expect(workspaceFramePushedByPrompt('colonies'), 'a lent look is never «brought by the prompt»').eq(false);
+      expect(workspaceFrameAnchor('colonies'), 'the question\'s anchor, in the same write').deep.eq({type: 'prompt', promptType: 'card'});
+      // …so the turn's rule reads the QUESTION's time: the park survives the viewer's pass.
+      collapseWorkspaceStack();
+      expect(pruneOffStageDeadFrames(), 'the question\'s frame is not the turn\'s').deep.eq([]);
+      restoreWorkspaceStack();
+      expect(workspaceFrameOnLoan('colonies'), 'the loan survives a park — the same frame').eq(true);
+      expect(releaseAdoptedFrame('colonies')).eq(true);
+      const back = workspaceStackState.frames[0];
+      expect({kind: back.kind, phase: back.phase, serves: [...back.serves], anchor: back.anchor}, 'the same look')
+        .deep.eq({kind: look.kind, phase: look.phase, serves: look.serves, anchor: look.anchor});
+      expect(workspaceFrameOnLoan('colonies')).eq(false);
+      expect(releaseAdoptedFrame('colonies'), 'nothing left to hand back').eq(false);
+    } finally {
+      registerOffStageAnchorDead(undefined);
+    }
+  });
+
+  it('a frame already on the question\'s anchor lends nothing; a step that takes its own card\'s question for good (`lend: false`) lends nothing; a re-entry ends a loan', () => {
+    pushWorkspaceFrame({kind: 'colonies', subject: 'Pluto', stage: '', phase: 'committed', serves: ['colony'], anchor: {type: 'prompt', promptType: 'card'}});
+    adoptWorkspaceFrame('colonies', {phase: 'committed', serves: ['colony', 'handSelect'], anchor: {type: 'prompt', promptType: 'card'}});
+    expect(workspaceFrameOnLoan('colonies'), 'the question\'s own frame').eq(false);
+    expect(workspaceFramePushedByPrompt('colonies'), 'the prompt brought it — it goes with the prompt').eq(true);
+    resetWorkspaceStack();
+    pushWorkspaceFrame({kind: 'colonies', subject: '', stage: '', phase: 'configure', serves: ['colony'], anchor: {type: 'always'}});
+    adoptWorkspaceFrame('colonies', {phase: 'committed', serves: ['colony'], anchor: {type: 'prompt', promptType: 'colony'}, lend: false});
+    expect(workspaceFrameOnLoan('colonies')).eq(false);
+    expect(workspaceFramePushedByPrompt('colonies'), 'a staged step re-asked ends as the prompt\'s step').eq(true);
+    resetWorkspaceStack();
+    enterWorkspace('colonies');
+    adoptWorkspaceFrame('colonies', {phase: 'committed', serves: ['colony', 'handSelect'], anchor: {type: 'prompt', promptType: 'card'}});
+    enterWorkspace('colonies');
+    expect(workspaceFrameOnLoan('colonies'), 'a re-entry gives the frame a new purpose').eq(false);
+  });
+
+  /*
+   * …AND THE SITTING's ADOPTION TAKES THE PHASE's ANCHOR (the box's 3038 · 3014 — B3 §8 ③): a Parliament the player
+   * walked into from the wheel and the sitting then stood in is the PHASE's frame — every reader of the anchor judges it
+   * so, whatever remover comes (a discard of the park at a new question, a board-home unwind of the arbiter's rung).
+   */
+  it('the sitting adopts the walked-in Parliament: parked, it survives a discard of the park; standing, it survives the board-home unwind', () => {
+    registerOffStageAnchorDead((anchor) => anchor.type === 'always');
+    try {
+      enterWorkspace('parliament');
+      adoptWorkspaceFrame('parliament', {phase: 'committed', serves: workspaceKindSpec('parliament').serves, anchor: SITTING, lend: false});
+      collapseWorkspaceStack();
+      discardWorkspacePark();
+      expect(workspaceStackState.parked.map((f) => f.kind), 'a phase root is not the stale flow a new question discards').deep.eq(['parliament']);
+      restoreWorkspaceStack();
+      goBoardHome();
+      expect(workspaceStackState.frames.map((f) => f.kind), 'a phase root survives the board-home unwind').deep.eq(['parliament']);
+    } finally {
+      registerOffStageAnchorDead(undefined);
+    }
+  });
+
+  /*
+   * THE QUESTION's OWN SURFACE (L3 b — the restore's level door reads it): for every kind a workspace DECLARES, inside
+   * every host that can host a step, «the surface is absent» until a frame of the declaring kind stands — and a host that
+   * only EARNED the kind (the colonies hosting a resolution's discard) is not its surface. Built from the registry: a new
+   * host or a new declared kind is a row of its own.
+   */
+  it('the question\'s own surface: absent in every host until a frame that DECLARES its kind stands — an earned serve is never a surface', () => {
+    const declared = new Map<TaskKind, Array<WorkspaceFrameKind>>();
+    for (const home of WORKSPACE_FRAME_KINDS) {
+      for (const kind of workspaceKindSpec(home).serves) {
+        declared.set(kind, [...(declared.get(kind) ?? []), home]);
+      }
+    }
+    const hosts = WORKSPACE_FRAME_KINDS.filter((kind) => workspaceKindSpec(kind).hosts !== undefined);
+    expect(hosts.length, 'the hosts are read').to.be.greaterThan(3);
+    expect(declared.get('handSelect'), 'the hand declares a pick from the hand').deep.eq(['hand']);
+    const wrong: Array<string> = [];
+    for (const host of hosts) {
+      for (const [kind, homes] of declared) {
+        if (homes.includes(host)) {
+          continue;
+        }
+        resetWorkspaceStack();
+        pushWorkspaceFrame({kind: host, subject: '', stage: '', phase: 'committed', serves: [...workspaceKindSpec(host).serves, kind], anchor: {type: 'always'}});
+        if (!questionSurfaceAbsent(kind)) {
+          wrong.push(`${host} earning ${kind} counted as its surface`);
+        }
+        const step = homes[0];
+        pushWorkspaceFrame({kind: step, subject: '', stage: '', phase: 'browse', serves: [...workspaceKindSpec(step).serves], anchor: {type: 'always'}});
+        if (questionSurfaceAbsent(kind)) {
+          wrong.push(`${host} ⊃ ${step}: the step stands, the surface is still «absent» for ${kind}`);
+        }
+      }
+    }
+    resetWorkspaceStack();
+    expect(questionSurfaceAbsent('colonyBonus'), 'a kind no workspace declares is never «absent»').to.equal(false);
+    expect(wrong).deep.eq([]);
   });
 
   it('a LIVE frame of a phase that is over is named (the shell\'s backstop and the liveness arbiter read it); a flow\'s anchor is never judged', () => {
