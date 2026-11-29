@@ -12,6 +12,7 @@ import {
   walkToSummary,
 } from './consoleStart';
 import {readSettled} from './settledRead';
+import {armWitness} from './witness';
 
 // Regression: Established Methods makes the player perform TWO standard
 // projects in sequence. Both top-level projectCard prompts must be served by
@@ -139,6 +140,9 @@ test('EstablishedMethods: both std-project prompts served by .con-stdp, never st
       posts.push((r.postData() ?? '').slice(0, 200));
     }
   });
+  // THE SCREEN OF THE NEXT QUESTION NEVER LEAVES (CI #224 / #225): recorded from before the press — the answer to the
+  // first project IS the second question, this workspace's own. It once folded home and waited for a re-open.
+  const stands = await armWitness(page, 'em-stdp-stands', () => document.querySelector('.con-stdp') !== null);
   let resolved = false;
   // Keep what the server ACTUALLY said, so a failure names the half that did not
   // happen (production vs the next prompt) instead of a bare boolean.
@@ -168,6 +172,10 @@ test('EstablishedMethods: both std-project prompts served by .con-stdp, never st
     .toBeTruthy();
 
   await openStandardProjectPrompt(page, 'second');
+  const seenStanding = (await stands.stop()).map((sample) => sample.v);
+  expect(seenStanding.length, 'the record is not empty (a witness of nothing proves nothing)').toBeGreaterThan(0);
+  expect(seenStanding.filter((v) => v !== true).length,
+    'the Standard Projects never left the screen between the first project and the second question').toBe(0);
 });
 
 /** The Standard Projects workspace is the screen the player SEES — mounted,

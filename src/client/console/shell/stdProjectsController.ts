@@ -18,7 +18,7 @@ import {buildStdProjectItems, StdProjectItem} from '@/client/console/consoleQuic
 import {ConsoleHandEntry} from '@/client/components/console/consoleHandSectionTypes';
 import {endWorkspaceStep, enterWorkspace, goBoardHome, setWorkspaceFramePhase, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameMounted, workspaceFramePhase, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {
-  beginStdProjectSubmit, markStdProjectCommit, markStdProjectTarget, resetStdProjectsFlow, stdProjectAnswerArrived, stdProjectsFlow,
+  beginStdProjectSubmit, markStdProjectCommit, markStdProjectHandsOver, markStdProjectTarget, resetStdProjectsFlow, stdProjectAnswerArrived, stdProjectsFlow,
   stdProjectsFlowLive, stdProjectsFramePhase, stdProjectSubmitLive,
 } from '@/client/console/consoleStdProjects';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -475,6 +475,16 @@ export function createStdProjectsController(shell: StdProjectsPort) {
         playStdProjectCommitBeat();
         return;
       }
+      // THE NEXT STANDARD PROJECT THE SAME CARD ASKS («Проверенные методы» — «выберите второй стандартный проект»,
+      // CI #224 / #225 / #153): this project is DONE (the read of the row's gold), and the question that follows is
+      // THIS screen's own — it hands itself over, back to browse over the new rows, instead of concluding. Folded
+      // «to its own home» like a foreign follow-up below, it went home from the very screen that home IS, and the shell's
+      // open edge never fired again for a task of the same shape: the question stood with nothing serving it.
+      if (task.kind === 'projectCard' && task.mode === 'standardProject') {
+        noteTransferTrail('stdp:next-question', {prompt: shell.playerView.waitingFor?.promptId ?? null});
+        playStdProjectHandOver();
+        return;
+      }
       // THE VENUS BONUS the project's step earned (Air Scrapping on the alternative board — P89 · EE): the
       // project's own next stage, hosted in `stdp-step` («СТАНДАРТНЫЕ ПРОЕКТЫ › ОЧИСТКА ВОЗДУХА › БОНУС ВЕНЕРЫ»);
       // the decision is live (B collapses, never a stalled «executing» beat); its answer's response ends the
@@ -557,12 +567,50 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     // timer: the frame stands `completing` with its pad absorbed while the gold is read, and a timer is not a flight
     // — the BEAT track, the first day it could hear «quiet» (2026-11-23), read this beat standing with NOTHING in
     // flight under it for the whole read, on every terminal commit. A pause somebody wrote on purpose says so.
+    afterCommitRead(endStdProjectsFlow);
+  }
+
+  /**
+   * The read, then `next`. THE READ LETS GO OF ITS OWN GOLD, whoever reset the flow under it — by the press it belongs
+   * to (`submitSeq`), so it never takes a newer press's. Bound to the flow's state, a reset mid-read left the row gold
+   * «Completed» for good.
+   */
+  function afterCommitRead(next: () => void): void {
+    const seq = stdProjectsFlow.submitSeq;
     void span(Math.max(motionMs(STDP_HOLD_MS), 1), flow).then(() => {
       // (A span is over at once when its owner ends: a controller that left concludes nothing.)
-      if (flow.ended !== undefined || stdProjectsFlow.state !== 'commit') {
+      if (flow.ended !== undefined || stdProjectsFlow.submitSeq !== seq) {
         return;
       }
       releaseStdProjectCommit();
+      if (stdProjectsFlow.state === 'commit') {
+        next();
+      }
+    });
+  }
+
+  /**
+   * THE HAND-OVER — this project is done, the next question is this screen's own. The frame does not leave, so it never
+   * enters `completing` (the frame's protocol: a completing frame LEAVES): it stays `executing` for the read, its pad
+   * absorbed, and goes back to browse. Nothing re-opens it meanwhile (`stdProjectsHandsItselfOver`), so what a fresh
+   * open would have done is done here: the cursor is seated on a row the new question offers.
+   */
+  function playStdProjectHandOver(): void {
+    stdpVenusStep.value = false;
+    markStdProjectHandsOver();
+    afterCommitRead(() => {
+      // (Read at the end of the beat: the server may have moved on since the answer.)
+      const task = taskFor(shell.playerView);
+      if (task?.kind === 'projectCard' && task.mode === 'standardProject') {
+        rollbackStdProjectFlow('next-standard-project');
+        if (stdProjectItems.value[consoleState.sheetIndex]?.available !== true) {
+          consoleState.sheetIndex = Math.max(0, stdProjectItems.value.findIndex((it) => it.available));
+        }
+        return;
+      }
+      if (workspaceFrameMounted('standard-projects')) {
+        setWorkspaceFramePhase('standard-projects', stdProjectsFramePhase('commit'));
+      }
       endStdProjectsFlow();
     });
   }

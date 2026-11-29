@@ -92,6 +92,11 @@ export const stdProjectsFlow = reactive({
    */
   frozenItems: undefined as ReadonlyArray<StdProjectItem> | undefined,
   /**
+   * The answer asked the NEXT standard project («Проверенные методы»): the project is done, the SCREEN is not — at the
+   * end of its read it hands itself over to that question (`markStdProjectHandsOver`). Never true of a terminal commit.
+   */
+  handsOver: false,
+  /**
    * The BOARD EXCURSION draft. A City/Ocean/Greenery follow-up is served by
    * the always-mounted board, so the workspace honestly FOLDS for the
    * placement; this draft is what lets a CANCELLED placement reopen the very
@@ -142,6 +147,7 @@ export function beginStdProjectSubmit(
   // The flow's steps ride the flights' trail (`__conReady().transfer`): a red names what the workspace did, in order.
   noteTransferTrail('stdp:submit', {card, asked: askedPromptId ?? null, seq: stdProjectsFlow.submitSeq});
   stdProjectsFlow.frozenItems = items.map((it) => ({...it}));
+  stdProjectsFlow.handsOver = false;
   stdProjectsFlow.boardExcursion = {card, sheetIndex};
   stdProjectsFlow.cancelRequested = false;
 }
@@ -181,6 +187,21 @@ export function markStdProjectCommit(): void {
   stdProjectsFlow.boardExcursion = undefined;
 }
 
+/** The project is done and the question its answer asked is this screen's own — the read stands, then the hand-over. */
+export function markStdProjectHandsOver(): void {
+  markStdProjectCommit();
+  stdProjectsFlow.handsOver = true;
+}
+
+/**
+ * IS THE STANDING SCREEN ABOUT TO TAKE THE NEXT QUESTION ITSELF? Then nothing opens it (a fresh open resets the flow
+ * under its own read). Only the hand-over: a question that arrives under a TERMINAL commit's read, whose frame leaves,
+ * is opened like any other.
+ */
+export function stdProjectsHandsItselfOver(): boolean {
+  return stdProjectsFlow.state === 'commit' && stdProjectsFlow.handsOver;
+}
+
 /** B pressed inside the nested step / placement — awaiting the server's
  *  restore of the action menu. */
 export function requestStdProjectCancel(): void {
@@ -200,6 +221,7 @@ export function resetStdProjectsFlow(): void {
   stdProjectsFlow.submittedAt = '';
   stdProjectsFlow.askedPromptId = undefined;
   stdProjectsFlow.frozenItems = undefined;
+  stdProjectsFlow.handsOver = false;
   stdProjectsFlow.boardExcursion = undefined;
   stdProjectsFlow.cancelRequested = false;
 }

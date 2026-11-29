@@ -77,6 +77,7 @@ import type {HydroController} from '@/client/console/shell/hydroController';
 import type {MaController} from '@/client/console/shell/maController';
 import type {CardActionsController} from '@/client/console/shell/cardActionsController';
 import type {StdProjectsController} from '@/client/console/shell/stdProjectsController';
+import {stdProjectsHandsItselfOver} from '@/client/console/consoleStdProjects';
 import type {StartController} from '@/client/console/shell/startController';
 import type {MandatoryController} from '@/client/console/shell/mandatoryController';
 import type {SeatController} from '@/client/console/shell/seatController';
@@ -1372,6 +1373,13 @@ export function createRouterController(shell: RouterPort) {
     // nothing of its own — a standalone hand over the board would take B away from the door (B gives the play back
     // where it was made, the door's confirm sends the answer).
     if (task.kind === 'projectCard' && stagedPlayState.arm !== undefined) {
+      return;
+    }
+    // THE STANDARD PROJECTS TAKE THE NEXT ONE THEMSELVES («Проверенные методы», CI #224 / #225): the answer asked
+    // another standard project, the screen stands in the read of the first one and hands itself over at its end. A
+    // fresh open here (this very view's auto-open) reset that flow under its own read.
+    if (task.kind === 'projectCard' && task.mode === 'standardProject' && stdProjectsHandsItselfOver() &&
+        workspaceFrameMounted('standard-projects')) {
       return;
     }
     // Already standing where this is answered — nothing to open, and above

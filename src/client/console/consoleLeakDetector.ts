@@ -46,7 +46,7 @@ import {sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittin
 import {resetForegroundWatchdog, runForegroundWatchdog} from '@/client/console/consoleForegroundWatchdog';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
-import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, workspaceVerbTrail, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {ALL_WORKSPACE_KINDS, BEAT_SURFACES, OWNER_SURFACES, SCREEN_SHADOW_CONFIRM_TICKS, ScreenCurePlan, ScreenOwner, ScreenShadowFinding, ScreenShadowStreak, advanceScreenShadowStreak, expectedScreenOwners, noteScreenShadowPass, planScreenCure, recordScreenShadowFinding, screenCureArmed, screenShadowKey, screenShadowLog, screenCurePlanText, screenPromptShape, screenPromptToken, screenShadowVerdict, screenCureArming} from '@/client/console/screenDirector';
 import {StartServes, startServesSomething} from '@/client/console/startServing';
 import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} from '@/client/console/servingOwner';
@@ -1026,7 +1026,10 @@ export function runLeakDetection(view: PlayerViewModel | undefined): void {
   };
   if (leakDetectorState.stranded?.inputType !== stranded.inputType) {
     warnOnce(`stranded:${stranded.inputType}`,
-      `STRANDED PROMPT: waitingFor "${stranded.inputType}" (task kind "${stranded.taskKind}") has NO serving surface in console mode`);
+      `STRANDED PROMPT: waitingFor "${stranded.inputType}" (task kind "${stranded.taskKind}") has NO serving surface in console mode` +
+        // WHO LET IT GO — the stack's own verb trail (CI #224: a stranded question whose frame left with no word; the class
+        // is read off the head of the line, the trail rides behind it).
+        ` · verbs: ${workspaceVerbTrail() || 'none'}`);
   }
   leakDetectorState.stranded = stranded;
 }
