@@ -1524,10 +1524,10 @@ import {
   armFirstActionRail, firstActionRailBusy, firstActionRailOf, firstActionRailState, flyFirstActionRail, releaseFirstActionRail,
 } from '@/client/console/startFirstActionRail';
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
-import {buriedUnderAnotherCard, liftInPlace, placeShowsCard, reactorPlaceArriving, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
+import {buriedUnderAnotherCard, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
   observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, standStartReactorPlace,
-  startOffersReactorPlace,
+  startOffersReactorPlace, startReactorPlace,
 } from '@/client/components/console/consoleStartSceneState';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {probeTick} from '@/client/console/probeTick';
@@ -9203,20 +9203,22 @@ function startFaceWhyNot(card: CardName): string {
     `arriving ${reactorPlaceArriving(card)}`,
   ].join('; ');
 }
-async function startReactorFace(card: CardName, wait: boolean): Promise<HTMLElement | undefined> {
+async function startReactorFace(card: CardName, wait: boolean, signal?: AbortSignal): Promise<HTMLElement | undefined> {
   if (!wait) {
     return startVisibleFace(card);
   }
   // THE WAIT IS OVER WITH ITS SCENE (#199 — CI's autopilot, game 599: the opening minimized while Poseidon's reaction
   // waited for the corporation's face here; the wait ran to its ceiling over a scene that was gone). No face can come
   // from a start that is not mounted: the wait ends abandoned — no line — and the reactor rises at the stage, as for any
-  // place that shows no face (`cardReactionDirector` · `place-faceless`).
-  const sceneGone = (): boolean => sceneRoot() === undefined;
+  // place that shows no face (`cardReactionDirector` · `place-faceless`). …AND WITH ITS RUN (the box's game 3025 — A CUT
+  // RUN NEVER ACTS AGAIN): a reaction the player's second press cut has nobody to settle a face lifted for it; the wait
+  // ends abandoned the moment the run's signal says so.
+  const gone = (): boolean => sceneRoot() === undefined || signal?.aborted === true;
   const {face} = await awaitArrivingFace({
     find: () => startVisibleFace(card),
     live: () => embedSourceIncoming.value === card || reactorPlaceArriving(card),
-    over: sceneGone,
-    abandoned: sceneGone,
+    over: gone,
+    abandoned: gone,
     budgetMs: START_REACTOR_FACE_WAIT_MS,
     ceilingMs: START_REACTOR_FACE_CEILING_MS,
     node: {id: 'start:reactor-face', owner: 'ConsoleStartScene', what: 'the corporation\'s face standing in the start'},
@@ -11522,11 +11524,8 @@ onMounted(() => {
   // lifts it THERE; its tokens are born on that face's effect row and land in its own capsule. Never a second instance
   // at the stage while the card is about to stand in the start. (The registration is the page's — one start scene at a
   // time: `consoleStartSceneState.ts` retires the one before it.)
-  // THE FACE THAT ROSE IS THE FACE THAT SETTLES (P82 · DB): the settle used to look the face up AGAIN — the card had
-  // moved shelf → seat meanwhile, so another element (or none) settled and the lifted one stayed raised for good.
-  const liftedFaces = new Map<CardName, HTMLElement>();
-  standStartReactorPlace({
-    id: 'start',
+  // (The place's laws are its module's — `startReactorPlace`.)
+  standStartReactorPlace(startReactorPlace({
     // …unless its face lies BURIED on the shelf under another card, or the scene does not PAINT (it yielded the screen
     // to the board): no honest place — the reactor rises at the stage (`startOffersReactorPlace`).
     standsIn: (card) => {
@@ -11535,23 +11534,9 @@ onMounted(() => {
         carries, buried: carries && startReactorBuried(card), painting: !props.yielded, putAway: carries && startReactorPutAway(card),
       });
     },
-    emergeTarget: async (card) => {
-      const face = await startReactorFace(card, true);
-      if (face !== undefined) {
-        liftedFaces.set(card, face);
-        await liftInPlace(face);
-      }
-    },
-    settleTarget: async (card) => {
-      const lifted = liftedFaces.get(card);
-      liftedFaces.delete(card);
-      const face = lifted?.isConnected === true ? lifted : await startReactorFace(card, false);
-      if (face !== undefined) {
-        await settleInPlace(face);
-      }
-    },
-    emergedFaceEl: (card) => startVisibleFace(card),
-  });
+    face: (card, wait, signal) => startReactorFace(card, wait, signal),
+    visibleFace: (card) => startVisibleFace(card),
+  }));
   // READ-ONLY e2e/diagnostics probe (the `__conColonyDiag` idiom): the
   // start flow's two conditional stages — the corporation's mandatory FIRST
   // ACTION and the bonus-action WINDOW — in one snapshot, with the ENTRY

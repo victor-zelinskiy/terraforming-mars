@@ -752,10 +752,11 @@ export function playedHeroTargetCount(): number {
  * overlay host, a degraded scene) fall back to the classic single wave.
  */
 export type ReceivingEffectHooks = {
-  emergeTarget: (card: CardName) => Promise<void>,
+  /** `signal` — the card-reaction RUN a reactor is brought forward for (`ReactorEmergence`): a wave whose run ended lifts nothing. */
+  emergeTarget: (card: CardName, signal?: AbortSignal) => Promise<void>,
   settleTarget: (card: CardName) => Promise<void>,
   /** A WAVE (PL-1146): several targets of one play rise TOGETHER and stand side by side — one gesture, one read. */
-  emergeTargets?: (cards: ReadonlyArray<CardName>) => Promise<void>,
+  emergeTargets?: (cards: ReadonlyArray<CardName>, signal?: AbortSignal) => Promise<void>,
   /** …and settle together. */
   settleTargets?: (cards: ReadonlyArray<CardName>) => Promise<void>,
   /** «СРАБАТЫВАНИЕ КАРТЫ»: the stage holds this card — a reactor rises OUT OF ITS PLACE here, never at a seat elsewhere. */
@@ -773,7 +774,7 @@ function heroEmergence(hooks: ReceivingEffectHooks | undefined): ReactorEmergenc
   const faceOf = hooks.emergedFaceEl;
   return {
     standsIn: (card) => holds(card),
-    emergeTarget: (card) => hooks.emergeTarget(card),
+    emergeTarget: (card, signal) => hooks.emergeTarget(card, signal),
     settleTarget: (card) => hooks.settleTarget(card),
     emergedFaceEl: (card) => faceOf(card),
   };
