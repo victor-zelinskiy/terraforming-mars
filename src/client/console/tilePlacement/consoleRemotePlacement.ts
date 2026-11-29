@@ -80,7 +80,7 @@ import {SpaceId} from '@/common/Types';
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {polled} from '@/client/console/kernel/flowScope';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {
   AresAdjacencyFlight, ARES_WAVE_LEAD_MS,
@@ -1981,34 +1981,34 @@ function watchableBoardAfterTick(myEpoch: number): Promise<void> {
  * Wait for every band surface still LEAVING to be gone (see `SURFACE_LEAVE_WAIT_MAX_MS`) — the landing never flies
  * under a dissolving surface. Ends at once with the stage (an epoch moved on), and on its ceiling, named.
  */
-function awaitSurfacesLeft(myEpoch: number): Promise<void> {
+async function awaitSurfacesLeft(myEpoch: number): Promise<void> {
   if (epoch !== myEpoch || !surfaceStillLeaving()) {
-    return Promise.resolve();
+    return;
   }
   const maxMs = motionCeilingMs(SURFACE_LEAVE_WAIT_MAX_MS);
-  const deadline = flowClock().now() + maxMs;
   const wait = beginCeilingWait({
     id: 'remote-placement:surface-leave', owner: 'consoleRemotePlacement', what: 'the leave of the surface that uncovered the board',
     maxMs,
   });
-  return new Promise<void>((done) => {
-    const look = () => {
-      if (epoch !== myEpoch) {
-        wait.end();
-      } else if (!surfaceStillLeaving()) {
-        wait.met();
-      } else if (flowClock().now() >= deadline) {
-        wait.update(leavingSurfaceName());
-        wait.ceiling();
-      } else {
-        // A link of the landing's await — a RELEASE (the stage's end lets it go through the epoch above).
-        (remoteRun.scope ?? consoleSessionScope()).guarantee(SURFACE_LEAVE_POLL_MS, 'the next look at a leaving surface', look);
-        return;
-      }
-      done();
-    };
-    look();
-  });
+  // A ROW OF THE STAGE's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): a leaving surface is a node
+  // of the DOM no reactive edge announces, so the kernel re-reads it on the clock (`polled`); the stage ending (its
+  // run, or an epoch moved on) lets it go.
+  const result = await (remoteRun.scope ?? consoleSessionScope()).wait(
+    polled('the leave of the surface that uncovered the board — or the stage over', () => epoch !== myEpoch || !surfaceStillLeaving(), SURFACE_LEAVE_POLL_MS),
+    {bound: {ms: maxMs, quiet: 'said by the ceiling line'}},
+  );
+  if (result.status === 'met') {
+    if (epoch !== myEpoch) {
+      wait.end();
+    } else {
+      wait.met();
+    }
+  } else if (result.status === 'bound' && epoch === myEpoch) {
+    wait.update(leavingSurfaceName());
+    wait.ceiling();
+  } else {
+    wait.end(); // the stage ended under it: nobody waits any more, nothing is said
+  }
 }
 
 /** The degraded path (no stage / unmeasurable board): the committed tile

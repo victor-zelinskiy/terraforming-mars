@@ -666,6 +666,7 @@ import {gsap} from 'gsap';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {readingText} from '@/client/console/readingText';
 import {probeTick} from '@/client/console/probeTick';
+import {polled} from '@/client/console/kernel/flowScope';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {addCard3DTurn} from '@/client/console/cardFlight/card3dInner';
@@ -701,42 +702,49 @@ const TAKE_TURN_NET_MS = 900;
 
 /**
  * THE PLACE IS STANDING — painted (`checkVisibility` with opacity: a place inside the receded / returning stage is
- * not), and still across two consecutive probes. Ticks on `probeTick` (a quiet compositor starves rAF — exactly the
+ * not), and still across two consecutive probes. Re-read by the kernel on its clock (a quiet compositor starves rAF — exactly the
  * screen this waits on). Bounded: a place that never stands turns anyway (the turn is the card's only door).
  */
-function waitPlaceStanding(el: HTMLElement): Promise<void> {
+async function waitPlaceStanding(el: HTMLElement): Promise<void> {
   const place = `place ${settlementTable.turnPlace ?? ''} · turn ${settlementTable.turnPhase}`;
-  const node = beginCeilingWait({id: 'reveal:place-standing', owner: 'revealOverlay', what: 'the place standing painted and still', maxMs: motionCeilingMs(PLACE_STANDING_WAIT_MS),
+  const maxMs = motionCeilingMs(PLACE_STANDING_WAIT_MS);
+  const node = beginCeilingWait({id: 'reveal:place-standing', owner: 'revealOverlay', what: 'the place standing painted and still', maxMs,
     detail: `${place} · ${el.isConnected ? 'in the DOM' : 'detached'}`});
-  return new Promise((done) => {
-    const start = performance.now();
-    let last = '';
-    const poll = () => {
-      const r = el.getBoundingClientRect();
-      const painted = typeof el.checkVisibility !== 'function' ||
-        el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
-      let opaque = true;
-      for (let n: HTMLElement | null = el; n !== null && opaque; n = n.parentElement) {
-        opaque = Number(getComputedStyle(n).opacity) > 0.92;
-      }
-      const sig = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
-      if (painted && opaque && r.width > 2 && sig === last) {
-        node.met();
-        done();
-        return;
-      }
-      if (performance.now() - start > motionCeilingMs(PLACE_STANDING_WAIT_MS)) {
-        node.update(`${place} · ${el.isConnected ? '' : 'detached · '}painted ${painted} · opaque ${opaque} · width ${Math.round(r.width)} · ${sig === last ? 'still' : 'moving'}`);
-        node.ceiling();
-        done();
-        return;
-      }
-      last = painted && opaque ? sig : '';
-      probeTick(poll);
-    };
-    poll();
-  });
+  // A ROW OF THE WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): «painted and still» is a measure of
+  // the DOM no reactive edge announces — the kernel re-reads it on its clock (`polled`; its timers do not starve with a
+  // quiet compositor, exactly the screen this waits on). One look = one probe: still across two in a row.
+  let last = '';
+  let seen = '';
+  const standing = (): boolean => {
+    const r = el.getBoundingClientRect();
+    const painted = typeof el.checkVisibility !== 'function' ||
+      el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
+    let opaque = true;
+    for (let n: HTMLElement | null = el; n !== null && opaque; n = n.parentElement) {
+      opaque = Number(getComputedStyle(n).opacity) > 0.92;
+    }
+    const sig = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+    if (painted && opaque && r.width > 2 && sig === last) {
+      return true;
+    }
+    seen = `${place} · ${el.isConnected ? '' : 'detached · '}painted ${painted} · opaque ${opaque} · width ${Math.round(r.width)} · ${sig === last ? 'still' : 'moving'}`;
+    last = painted && opaque ? sig : '';
+    return false;
+  };
+  const result = await flow.wait(polled('the place standing painted and still', standing, PLACE_LOOK_MS),
+    {bound: {ms: maxMs, quiet: 'said by the ceiling line'}});
+  if (result.status === 'met') {
+    node.met();
+  } else if (result.status === 'bound') {
+    node.update(seen);
+    node.ceiling();
+  } else {
+    node.end(); // the overlay left under it: nobody waits any more, nothing is said
+  }
 }
+
+/** One probe of the place's standing (a frame). */
+const PLACE_LOOK_MS = 16;
 
 /** The scene phases during which the reveal frame stays fully veiled. */
 const BONUS_PRE_FRAME_PHASES: ReadonlySet<string> = new Set(['lift', 'hover', 'gather', 'fan']);

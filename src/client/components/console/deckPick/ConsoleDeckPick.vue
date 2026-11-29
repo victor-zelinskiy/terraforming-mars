@@ -284,6 +284,7 @@ import {
 } from '@/client/console/deckPick/consoleDeckPick';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {until as kernelUntil} from '@/client/console/kernel/flowScope';
 import {span} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 
@@ -1703,41 +1704,48 @@ async function discardPrelude(name: CardName, delayMs: number): Promise<void> {
  * budget counts from the awaited scene's last change (a phase it moved to), bounded by `ceilingMs` from the start: a
  * scene still moving is never cut short by a clock that started before it did.
  */
-function until(cond: () => boolean, maxMs: number, wait: {id: string, what: string, standing: () => string},
+async function until(cond: () => boolean, maxMs: number, wait: {id: string, what: string, standing: () => string},
   moving?: {progress: () => string, ceilingMs: number}): Promise<void> {
   if (cond() || typeof window === 'undefined') {
-    return Promise.resolve();
+    return;
   }
-  const start = flowClock().now();
+  const clock = flowClock();
+  const start = clock.now();
   const hard = start + Math.max(maxMs, moving?.ceilingMs ?? maxMs);
   // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`) — with what it stood on.
   const node = beginCeilingWait({id: wait.id, owner: 'deckPick', what: wait.what, maxMs: hard - start, detail: wait.standing()});
-  return new Promise<void>((resolve) => {
-    let deadline = start + maxMs;
-    let seen = moving?.progress();
-    const tick = () => {
-      if (cond()) {
-        node.met();
-        resolve();
-        return;
-      }
-      const now = flowClock().now();
-      const look = moving?.progress();
-      if (look !== seen) {
-        seen = look;
-        deadline = Math.min(hard, Math.max(deadline, now + maxMs));
-      }
-      if (now > deadline) {
-        node.update(wait.standing());
-        node.ceiling();
-        resolve();
-        return;
-      }
-      probeTick(tick);
-    };
-    probeTick(tick);
-  });
+  // ROWS OF THE PICK's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on a
+  // deadline of its own. Each look now waits on the kernel for the condition — or the awaited scene's progress — to
+  // move (the hero's state is reactive; a slow `polledMs` re-read for any caller's term that is not), bounded by what
+  // is left of the budget; a progress restarts the budget inside the hard ceiling.
+  let deadline = start + maxMs;
+  let seen = moving?.progress();
+  for (;;) {
+    const left = Math.min(deadline, hard) - clock.now();
+    if (left <= 0) {
+      node.update(wait.standing());
+      node.ceiling();
+      return;
+    }
+    const result = await flowScope.wait(kernelUntil(wait.what, () => cond() || (moving !== undefined && moving.progress() !== seen),
+      {polledMs: UNTIL_REREAD_MS}), {bound: {ms: left, quiet: 'said by the ceiling line'}});
+    if (result.status === 'cancelled' || result.status === 'cycle') {
+      node.end(); // the pick left under it: nobody waits any more, nothing is said
+      return;
+    }
+    if (cond()) {
+      node.met();
+      return;
+    }
+    const look = moving?.progress();
+    if (look !== seen) {
+      seen = look;
+      deadline = Math.min(hard, Math.max(deadline, clock.now() + maxMs));
+    }
+  }
 }
+/** The slow re-read of a caller's condition, for a term computed outside Vue. */
+const UNTIL_REREAD_MS = 100;
 /** Wait (bounded) for the server to move off `key`. Resolves at once when
  *  it already has — the common case, since the answer normally lands long
  *  before the cards reach the dock. */

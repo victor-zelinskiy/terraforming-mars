@@ -25,7 +25,8 @@ import {moveLevelPrompt, placementMoveState, resetPlacementMove} from '@/client/
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleState} from '@/client/console/consoleRouter';
 import {isSurfaceAwaitingHandoff} from '@/client/console/surfaceMotion/surfaceMotionState';
-import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {beginLawPlayLanding, clearLawPlayDraft, endLawPlayLanding, lawPlayLandingOf} from '@/client/console/consolePlayPick';
 import {resolutionTileKey} from '@/client/console/parliament/partyActionKey';
 import {ConsoleAction} from '@/client/console/composables/consoleActionModel';
@@ -42,6 +43,8 @@ import {span} from '@/client/console/session/sessionWaits';
 
 /** The bound of an owed staged B (T15 · CD) — the hand-off's holds are bounded themselves; this only names a stall. */
 const STAGED_BACK_OWED_MAX_MS = 6000;
+/** The slow re-read of the owed B's terms, for a hold computed outside Vue. */
+const STAGED_BACK_REREAD_MS = 50;
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -382,26 +385,32 @@ export function createStagedController(shell: StagedPort) {
    * (`beginStagedPlayLanding`); a commit or a cleared arm voids the debt (nothing is left to go back to).
    */
   async function runOwedStagedBack(): Promise<void> {
-    const deadline = Date.now() + STAGED_BACK_OWED_MAX_MS;
-    while (stagedBackOwed.value) {
-      if (stagedLandingInFlight.value) {
+    // BOUND TO ITS EVENT (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick loop on a wall
+    // deadline of its own. The debt, the ritual, the arm and the hand-off's holds are reactive states — the session's
+    // wait wakes on their edge (a slow `polledMs` re-read for any hold computed outside Vue), bounded as before.
+    const decided = (): boolean => !stagedBackOwed.value || stagedLandingInFlight.value || stagedPlayState.arm === undefined ||
+      stagedPlayState.committing || !stagedHandoffHolding();
+    let expired = false;
+    if (!decided()) {
+      const result = await consoleSessionScope().wait(until('the staged hand-off\'s holds over — or the owed B voided', decided, {polledMs: STAGED_BACK_REREAD_MS}),
+        {bound: {ms: STAGED_BACK_OWED_MAX_MS, quiet: 'said by the owed B\'s own line'}});
+      if (result.status === 'cancelled' || result.status === 'cycle') {
         return;
       }
-      if (stagedPlayState.arm === undefined || stagedPlayState.committing) {
-        stagedBackOwed.value = false;
-        return;
-      }
-      const expired = Date.now() > deadline;
-      if (!stagedHandoffHolding() || expired) {
-        if (expired) {
-          console.warn('[staged-play] the owed B ran past its hold (bounded):', STAGED_BACK_OWED_MAX_MS, 'ms');
-        }
-        stagedBackOwed.value = false;
-        cancelStagedPlay();
-        return;
-      }
-      await new Promise<void>((resolve) => probeTick(() => resolve()));
+      expired = result.status === 'bound';
     }
+    if (!stagedBackOwed.value || stagedLandingInFlight.value) {
+      return;
+    }
+    if (stagedPlayState.arm === undefined || stagedPlayState.committing) {
+      stagedBackOwed.value = false;
+      return;
+    }
+    if (expired) {
+      console.warn('[staged-play] the owed B ran past its hold (bounded):', STAGED_BACK_OWED_MAX_MS, 'ms');
+    }
+    stagedBackOwed.value = false;
+    cancelStagedPlay();
   }
 
   function cancelStagedPlay(): void {

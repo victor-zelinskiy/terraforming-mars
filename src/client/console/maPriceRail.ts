@@ -29,7 +29,8 @@ import {flyRailRewardLink, railRewardOwed, railRewardPending, releaseRailReward,
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {centreEndOf} from '@/client/console/consoleActionCommitMotion';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {probeTick} from '@/client/console/probeTick';
+import {polled} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 
 /** The rail rows a claim / a funding is paid from — the payment's units that live on the rail. */
@@ -123,35 +124,39 @@ export function flyMaPrice(): Promise<void> {
 /** The longest the flight waits for its printed price to be painted (the face's crossfade is 180 ms × the motion scale — a loaded renderer stretches it; bounded all the same). */
 const PRICE_END_WAIT_MS = 1500;
 
-/** The printed price once it is painted — re-asked every frame, bounded by `maxMs`. */
-function awaitPriceEnd(maxMs: number): Promise<TransferEnd | undefined> {
+/**
+ * The printed price once it is painted — bounded by `maxMs`.
+ *
+ * A ROW OF THE WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on a wall
+ * deadline of its own. «Painted» is a measure of the DOM no reactive edge announces, so the kernel re-reads it on the
+ * clock (`polled`, a frame) and resolves with the measured end; the ceiling ending it is said, with what stood.
+ */
+async function awaitPriceEnd(maxMs: number): Promise<TransferEnd | undefined> {
   const now = priceEnd();
   if (now !== undefined || typeof window === 'undefined') {
-    return Promise.resolve(now);
+    return now;
   }
-  const started = Date.now();
   // The wait has to wait: a node of the wait graph, its ceiling ending it said (`ceilingWait.ts`).
   // Which printed price is awaited, and whether it is in the DOM at all — a missing face and an unpainted one are two causes.
   const standing = (): string => `«.con-mafocus [data-ma-price-target]» · ${document.querySelectorAll('.con-mafocus [data-ma-price-target]').length} in the DOM, none painted`;
   const wait = beginCeilingWait({id: 'ma-price:price-end', owner: 'maPriceRail', what: 'the printed price painted on the face', maxMs, detail: standing()});
-  return new Promise((resolve) => {
-    const tick = () => {
-      const end = priceEnd();
-      if (end !== undefined || Date.now() - started >= maxMs) {
-        if (end !== undefined) {
-          wait.met();
-        } else {
-          wait.update(standing());
-          wait.ceiling();
-        }
-        resolve(end);
-        return;
-      }
-      probeTick(tick);
-    };
-    probeTick(tick);
-  });
+  const result = await consoleSessionScope().wait(polled('the printed price painted on the face', () => priceEnd(), PRICE_END_LOOK_MS),
+    {bound: {ms: maxMs, quiet: 'said by the ceiling line'}});
+  if (result.status === 'met') {
+    wait.met();
+    return result.value;
+  }
+  if (result.status === 'bound') {
+    wait.update(standing());
+    wait.ceiling();
+  } else {
+    wait.end(); // the session ended under it: nobody waits any more, nothing is said
+  }
+  return undefined;
 }
+
+/** How often the printed price's paint is re-read (a frame). */
+const PRICE_END_LOOK_MS = 16;
 
 /** A refused / abandoned / yielded commit: whatever the price holds ticks now (honestly late, never lost). */
 export function releaseMaPrice(why: string): void {

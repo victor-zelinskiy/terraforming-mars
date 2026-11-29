@@ -106,6 +106,7 @@ import {adoptSettlementDeck, settlementClaimsBatch} from '@/client/console/colon
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {until} from '@/client/console/kernel/flowScope';
 import {hydroStepQueuedFor} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {markWorkspaceOutcomeArrivalDone, workspaceClaimOwnsArrival, workspaceClaimsColonyRevealBatch, workspaceClaimsRevealBatch} from '@/client/console/consoleWorkspaceOutcome';
 import {
@@ -462,7 +463,8 @@ function waitForStage(): Promise<void> {
       done();
       return;
     }
-    const started = flowClock().now();
+    const clock = flowClock();
+    const started = clock.now();
     const budget = motionCeilingMs(DECK_DRAW_STAGE_WAIT_MS);
     const hard = started + motionCeilingMs(DECK_DRAW_STAGE_CEILING_MS);
     let deadline = started + budget;
@@ -479,31 +481,47 @@ function waitForStage(): Promise<void> {
     ].filter((s) => s !== '').join(' · ');
     const wait = beginCeilingWait({id: 'deck-draw:stage', owner: 'ConsoleDeckDrawLayer', what: 'the end of the scene that earned the draw', maxMs: hard - started, detail: standing()});
     ctx.beatHandles.push({kill: () => wait.end()});
-    const poll = () => {
-      const now = flowClock().now();
-      const mark = earningSceneProgress();
-      if (mark !== progress) {
-        // The earning scene moved on — its story is still being told: the budget restarts, bounded by the ceiling.
-        progress = mark;
-        deadline = Math.min(hard, Math.max(deadline, now + budget));
-      }
-      if (!deckDrawState.active || !otherSceneOwnsScreen.value || now > deadline) {
-        if (!deckDrawState.active) {
-          wait.end();
-        } else if (!otherSceneOwnsScreen.value) {
-          wait.met();
-        } else {
-          wait.update(standing());
-          wait.ceiling();
+    // ROWS OF THE SCENE's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a 120 ms look on a
+    // deadline of its own. Each look waits on the kernel for the screen to come free, the draw to end, or the earning
+    // scene to take its next step (their states are reactive — a slow `polledMs` re-read for any term that is not),
+    // bounded by what is left of the budget. A teardown takes the wait back with the scene's scope, and the scene's own
+    // teardown owns the outcome — as the poll's dropped timer did.
+    const look = async (): Promise<void> => {
+      for (;;) {
+        const now = clock.now();
+        const mark = earningSceneProgress();
+        if (mark !== progress) {
+          // The earning scene moved on — its story is still being told: the budget restarts, bounded by the ceiling.
+          progress = mark;
+          deadline = Math.min(hard, Math.max(deadline, now + budget));
         }
-        done();
-        return;
+        if (!deckDrawState.active || !otherSceneOwnsScreen.value || now >= deadline) {
+          if (!deckDrawState.active) {
+            wait.end();
+          } else if (!otherSceneOwnsScreen.value) {
+            wait.met();
+          } else {
+            wait.update(standing());
+            wait.ceiling();
+          }
+          done();
+          return;
+        }
+        const seen = progress;
+        const result = await sceneScope().wait(until('the end of the scene that earned the draw — or its next step',
+          () => !deckDrawState.active || !otherSceneOwnsScreen.value || earningSceneProgress() !== seen, {polledMs: STAGE_REREAD_MS}),
+        {bound: {ms: deadline - now, quiet: 'said by the ceiling line'}});
+        if (result.status === 'cancelled' || result.status === 'cycle') {
+          wait.end();
+          return;
+        }
       }
-      sceneScope().after(120, 'a beat of the deck draw', poll);
     };
-    poll();
+    void look();
   });
 }
+/** The slow re-read of the stage's terms, for one computed outside Vue (the old look's cadence). */
+const STAGE_REREAD_MS = 120;
 /** Play the whole scene (the batch is already claimed + in the state). */
 async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boolean): Promise<void> {
   const reduced = deckDrawState.reducedMotion;
