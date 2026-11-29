@@ -69,6 +69,22 @@ describe('rulingChangeDraw — the tail waits for the alliance\'s impulse to LAN
     expect(rulingChangeDrawState.handedOver, 'landed: the card goes to the draw stage').is.true;
   });
 
+  /*
+   * …ON THE LANDING's OWN EDGE (the wall-poll worklist): the tail waited on a probe-tick poll — the card left one look
+   * after the spark had landed. It waits on the impulse's own fields now: the landing hands the card over with no tick.
+   */
+  it('the spark LANDING hands the card over on its own edge — no frame, no timer', async () => {
+    allianceImpulseState.flying = 1;
+    tail = deliverRulingChangeDraws();
+    clock.advance(IMPULSE_WAIT_MS + 1000);
+    await microtasks();
+    expect(rulingChangeDrawState.handedOver, 'in the air: the card waits').is.false;
+    allianceImpulseState.flying = 0;
+    allianceImpulseState.pending = new Set();
+    await microtasks();
+    expect(rulingChangeDrawState.handedOver, 'landed: handed over on the edge, the clock never moved').is.true;
+  });
+
   it('an impulse that never STARTS lets the card go at the start bound, as before', async () => {
     tail = deliverRulingChangeDraws();
     clock.advance(IMPULSE_WAIT_MS - 100);

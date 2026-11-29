@@ -296,6 +296,8 @@ const RECORDS: Readonly<Partial<Record<WorkspaceFrameKind, Readonly<Record<strin
     'neutralRally.ts': {neutralRallyFlow: 'frame'},
     'agendaReaction.ts': {careerPause: WHY.answer},
     'agendaWalkDirector.ts': {agendaWalkMotion: WHY.instance},
+    // (Reactive since the wall-poll worklist: the enactment's tail waits on its edges.)
+    'allianceImpulse.ts': {allianceImpulseState: WHY.answer},
     'bannerCubeScene.ts': {bannerCubeState: WHY.answer},
     'bannerCubeStage.ts': {bannerCubeStage: WHY.instance},
     'careerGrantBeat.ts': {careerGrantState: WHY.answer},

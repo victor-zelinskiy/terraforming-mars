@@ -2,7 +2,8 @@ import {expect} from 'chai';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParliamentEnactOutcomeModel} from '@/common/models/ParliamentModel';
 import {
-  enterWorldBeatSitting, resetParliamentWorldBeat, runWorldMoveBeat, seedWorldMoveBeat, WORLD_STORY_HARD_MAX_MS, WORLD_STORY_MAX_MS,
+  enterWorldBeatSitting, resetParliamentWorldBeat, runWorldMoveBeat, seedWorldMoveBeat, WORLD_DOOR_RETURN_MAX_MS, WORLD_STORY_HARD_MAX_MS,
+  WORLD_STORY_MAX_MS,
 } from '@/client/console/parliament/parliamentWorldBeat';
 import {closePhaseRoot, enterWorkspace, leaveWorkspace, resetWorkspaceStack, stackYieldedToBoard} from '@/client/console/consoleWorkspaceStack';
 import {resetBoardBeatPark} from '@/client/console/boardBeatPark';
@@ -44,6 +45,7 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
     remotePlacementState.waitingForBoard = false;
     remotePlacementState.awaitingGeometry = false;
     remotePlacementState.queued = 0;
+    consoleParliamentUi.stageStanding = false;
     resetParliamentWorldBeat();
     resetWorkspaceStack();
     resetBoardBeatPark();
@@ -225,6 +227,56 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
       expect(ceilingLine(), 'the ceiling is said').is.not.undefined;
       expect(ceilingLine()).to.not.contain('planned');
       expect(ceilingLine()).to.contain('in plain view for');
+    });
+  });
+
+  /*
+   * THE DOOR GOES BACK ON THE STAGE's OWN EDGE (the wall-poll worklist — game 3097's road): the trip is over, the frame is
+   * back, and the seat's own tile waits until the returning stage STANDS. It was a probe-tick poll on the wall clock
+   * that let go in silence; it is a wait of the kernel on the stage's edge, and the net that ends it is said.
+   */
+  describe('the door the trip held goes back to the returning stage', () => {
+    const lines: Array<string> = [];
+    const realWarn = console.warn;
+    beforeEach(() => {
+      lines.splice(0);
+      console.warn = (...args: Array<unknown>) => {
+        lines.push(args.map(String).join(' '));
+      };
+    });
+    afterEach(() => {
+      console.warn = realWarn;
+    });
+    const doorLine = () => lines.find((line) => line.includes('ceiling parliament-world:door-return'));
+
+    async function tripBack(): Promise<void> {
+      remotePlacementState.active = true;
+      const run = runWorldMoveBeat('3:1');
+      await microtasks();
+      remotePlacementState.active = false;
+      clock.advance(100);
+      expect(await run).is.true;
+      expect(stackYieldedToBoard(), 'the frame is back').is.false;
+      expect(consoleParliamentUi.worldTripHoldsDoor, 'the door waits for the returning stage').is.true;
+    }
+
+    it('the stage STANDS → the door goes back at once: on its edge, never on a tick', async () => {
+      await tripBack();
+      consoleParliamentUi.stageStanding = true;
+      await microtasks();
+      expect(consoleParliamentUi.worldTripHoldsDoor, 'handed back on the edge, no clock moved').is.false;
+      expect(doorLine(), 'nothing was late').is.undefined;
+    });
+
+    it('a stage that never stands lets the door go at its bound — and SAYS so', async () => {
+      await tripBack();
+      clock.advance(WORLD_DOOR_RETURN_MAX_MS - 500);
+      await microtasks();
+      expect(consoleParliamentUi.worldTripHoldsDoor, 'inside the bound the door stays').is.true;
+      clock.advance(WORLD_DOOR_RETURN_MAX_MS * 3);
+      await microtasks();
+      expect(consoleParliamentUi.worldTripHoldsDoor, 'the net let the door go').is.false;
+      expect(doorLine(), 'a net that fires is said').is.not.undefined;
     });
   });
 

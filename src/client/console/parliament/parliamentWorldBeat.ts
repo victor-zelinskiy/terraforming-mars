@@ -87,6 +87,8 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParliamentEnactOutcomeModel, ParliamentPhaseModel} from '@/common/models/ParliamentModel';
 import {boardBeatParkLive, boardBeatParkState, boardBeatStoryOwed, drainBoardBeatsIfDue} from '@/client/console/boardBeatPark';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {until} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {
   leaveWorkspace, pushWorkspaceFrame, resumeStackFromBoard, setWorkspaceFramePhase, stackYieldedToBoard, workspaceFrameHost, workspaceFrameIndex,
@@ -457,20 +459,39 @@ export async function runWorldMoveBeat(sitting: string, opts: {
  * THE DOOR GOES BACK TO THE STAGE (PL-764): the frame is back, and the seat's own tile is held until the returning stage
  * STANDS (the section's own watcher hands it over on that edge); a stage that never stands lets go on a bounded net —
  * a placement held behind a door with no stage would be a prompt with no surface.
+ *
+ * BOUND TO ITS EVENT (the wall-poll worklist — `ceilingPollRatchet.spec`, game 3097's own road): it was a probe-tick
+ * poll on the wall clock that let go in silence. It is ONE row of the session's wait table on the stage's own edge
+ * (`until` — both terms are fields of the reactive `consoleParliamentUi`), bounded by a motion ceiling on the kernel's
+ * clock, and a net that fires is said (`parliament-world:door-return`).
  */
 function handDoorBackOnceStageStands(): void {
-  const started = Date.now();
-  const tick = (): void => {
-    if (!consoleParliamentUi.worldTripHoldsDoor) {
+  if (!consoleParliamentUi.worldTripHoldsDoor) {
+    return;
+  }
+  const maxMs = motionCeilingMs(WORLD_DOOR_RETURN_MAX_MS);
+  const node = beginCeilingWait({
+    id: 'parliament-world:door-return', owner: 'parliamentWorldBeat', what: 'the returning sitting\'s stage standing', maxMs,
+    detail: 'the seat\'s own tile held behind the door the world trip took',
+  });
+  void consoleSessionScope().wait(
+    until('the returning stage stands — or the door let go', () => consoleParliamentUi.stageStanding || !consoleParliamentUi.worldTripHoldsDoor),
+    {bound: {ms: maxMs, quiet: 'said by the ceiling line'}},
+  ).then((result) => {
+    if (result.status === 'met') {
+      if (consoleParliamentUi.stageStanding) {
+        node.met();
+      } else {
+        node.end(); // somebody else let the door go — nothing waits any more
+      }
+    } else if (result.status === 'bound') {
+      node.ceiling();
+    } else {
+      node.end(); // the session ended under it: its reset takes the door, nothing is said
       return;
     }
-    if (consoleParliamentUi.stageStanding || Date.now() - started > WORLD_DOOR_RETURN_MAX_MS) {
-      consoleParliamentUi.worldTripHoldsDoor = false;
-      return;
-    }
-    probeTick(tick);
-  };
-  probeTick(tick);
+    consoleParliamentUi.worldTripHoldsDoor = false;
+  });
 }
 
 /**

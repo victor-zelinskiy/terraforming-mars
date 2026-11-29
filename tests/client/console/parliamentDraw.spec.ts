@@ -7,7 +7,7 @@ import {PartyName} from '@/common/turmoil/PartyName';
 import {dismissEvent, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {
   isParliamentDrawSource, noteParliamentDrawPaneIn, noteParliamentDrawPaneOut, PARLIAMENT_DRAW_ZONE, parliamentDrawsSettled,
-  parliamentDrawStanding, parliamentDrawState, parliamentDrawTaken, parliamentDrawZone, parliamentOwnsRevealBatch,
+  parliamentDrawReady, parliamentDrawStanding, parliamentDrawState, parliamentDrawTaken, parliamentDrawZone, parliamentOwnsRevealBatch,
   refuseParliamentDraw, resetParliamentDraw, setParliamentDrawHost,
 } from '@/client/console/parliament/parliamentDraw';
 import {resetRulingChangeDraw, rulingChangeDrawState, rulingChangeParksReveal} from '@/client/console/parliament/rulingChangeDraw';
@@ -112,5 +112,51 @@ describe('«ПРИЁМКА» — the Parliament receives its own draws (`parliam
     await Promise.resolve();
     expect(settled, 'nothing of the Parliament\'s stands any more').is.true;
     expect(taken).is.true;
+  });
+
+  /*
+   * THE SCENES WAIT FOR THE ZONE ON ITS OWN EDGE (the wall-poll worklist): the flight into the reveal's slots waits for
+   * the draw stage to stand. It was a probe-tick poll on the wall clock; every term is reactive, so the wait resolves on
+   * the edge itself — no frame, no timer — and on the batch let go just the same.
+   */
+  it('READY waits on the zone\'s own edge — the stage entered over a mounted zone resolves it with no tick', async () => {
+    setParliamentDrawHost(1, true);
+    const owned = {id: 21, source: {type: 'agenda' as const, step: 3}};
+    let ready = false;
+    void parliamentDrawReady(owned).then(() => {
+      ready = true;
+    });
+    const Host = defineComponent({render: () => h('div', {class: 'con-parl'}, [h(ConsoleParliamentDrawStage, {source: {type: 'agenda', step: 3}})])});
+    const wrapper = mount(Host, {...globalConfig, attachTo: document.body});
+    try {
+      await nextTick();
+      await Promise.resolve();
+      expect(ready, 'the zone is mounted but the stage has not entered').is.false;
+      noteParliamentDrawPaneIn();
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve();
+      }
+      expect(ready, 'the entrance is the edge: resolved on it, no frame and no timer').is.true;
+    } finally {
+      wrapper.unmount();
+      noteParliamentDrawPaneOut();
+      setParliamentDrawHost(1, false);
+    }
+  });
+
+  it('READY lets go the moment the Parliament lets go of the batch (the ordinary road)', async () => {
+    setParliamentDrawHost(1, true);
+    const owned = {id: 22, source: {type: 'agenda' as const, step: 3}};
+    let ready = false;
+    void parliamentDrawReady(owned).then(() => {
+      ready = true;
+    });
+    await Promise.resolve();
+    expect(ready).is.false;
+    setParliamentDrawHost(1, false);
+    for (let i = 0; i < 5; i++) {
+      await Promise.resolve();
+    }
+    expect(ready, 'no host stands: the batch takes the ordinary road at once').is.true;
   });
 });

@@ -26,7 +26,7 @@ import {panelFactsOf, voteFactsOf} from '@/client/console/parliament/voteInfoMod
 import {getPartyEffect} from '@/client/parliament/ClientParliamentManifest';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {
-  allianceImpulsesSettled, allianceImpulseState, alliedPartiesOf, noteAllianceImpulseSeen, owedAllianceImpulses, resetAllianceImpulse, seedAllianceSeen,
+  allianceImpulseState, alliedPartiesOf, noteAllianceImpulseSeen, owedAllianceImpulses, resetAllianceImpulse, seedAllianceSeen,
 } from '@/client/console/parliament/allianceImpulse';
 
 /*
@@ -265,14 +265,8 @@ describe('the alliance\'s activation is SEEN once (decision 5a — `allianceImpu
     expect(owedAllianceImpulses([])).deep.eq([]);
     expect(owedAllianceImpulses([R]), 'activated again').deep.eq([R]);
   });
-  it('the tail\'s wait resolves once nothing is owed or in the air — and is bounded', async () => {
-    const tick = (fn: () => void) => setTimeout(fn, 1);
-    await allianceImpulsesSettled(50, tick);
-    allianceImpulseState.flying = 1;
-    const t0 = Date.now();
-    await allianceImpulsesSettled(30, tick);
-    expect(Date.now() - t0, 'bounded by its cap').to.be.greaterThanOrEqual(25);
-  });
+  // (The tail's wait for the impulse is `rulingChangeDraw.waitAllianceImpulseLanded` — on the kernel, on these fields'
+  // own edges; pinned by `rulingChangeImpulseClock.spec`.)
 });
 
 describe('a card\'s RATING answer to a change of power (TR63 — `rulingChangeDraw.ts`)', () => {

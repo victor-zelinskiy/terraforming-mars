@@ -12,6 +12,7 @@
  * a game seeds it silently — a reload or a fresh load lands in the final pose, nothing replays. A party that stops
  * being allied is forgotten, so a later activation plays again. Reset with the sitting's seed (a game switch).
  */
+import {reactive} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {PartyAccessModel} from '@/common/models/ParliamentModel';
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
@@ -31,14 +32,15 @@ let seen: Set<ReduxParty> | undefined;
  */
 export type AllianceImpulseProspect = 'unmounted' | 'idle' | 'resting' | 'arming' | 'covered';
 
-export const allianceImpulseState = {
+// REACTIVE (the wall-poll worklist): the enactment's tail waits on these fields' own edges (`rulingChangeDraw`).
+export const allianceImpulseState = reactive({
   /** Impulses owed to the chamber right now (computed by the chamber when it reads the viewer's access). */
   pending: new Set<ReduxParty>(),
   /** An impulse in the air. */
   flying: 0,
   /** What the chamber knows of the owed impulse's chances right now (written by the chamber's attempt, every tick). */
   prospect: 'unmounted' as AllianceImpulseProspect,
-};
+});
 
 /** The parties a seat holds BY THE ALLIANCE road (the one helper reads the road). */
 export function alliedPartiesOf(access: ReadonlyArray<PartyAccessModel> | undefined): Array<ReduxParty> {
@@ -77,24 +79,6 @@ export function owedAllianceImpulses(allied: ReadonlyArray<ReduxParty>): Array<R
 export function noteAllianceImpulseSeen(party: ReduxParty): void {
   seen?.add(party);
   allianceImpulseState.pending.delete(party);
-}
-
-/**
- * THE ENACTMENT'S TAIL WAITS FOR THE IMPULSE (the card a change of power draws is the NEXT beat — two objects never
- * move at once): resolves when nothing is owed and nothing is in the air, or after `capMs` (bounded, named).
- */
-export function allianceImpulsesSettled(capMs: number, tick: (fn: () => void) => void): Promise<void> {
-  const started = Date.now();
-  return new Promise((resolve) => {
-    const check = () => {
-      if ((allianceImpulseState.pending.size === 0 && allianceImpulseState.flying === 0) || Date.now() - started >= capMs) {
-        resolve();
-        return;
-      }
-      tick(check);
-    };
-    check();
-  });
 }
 
 /** Full reset (game switch, test cleanup). */

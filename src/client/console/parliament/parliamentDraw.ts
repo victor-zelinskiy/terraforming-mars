@@ -35,7 +35,7 @@ import {reactive, watch} from 'vue';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 import {embedZoneMounted} from '@/client/console/embedZoneRegistry';
-import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {parliamentParksReveal} from './parliamentRewardBeat';
@@ -195,36 +195,39 @@ export function parliamentDrawTaken(id: number): Promise<void> {
 /**
  * THE SCENES WAIT FOR THE ZONE: a flight into the reveal's slots (the cover off the Career's step, the deck's deal)
  * measures them only once the draw stage stands — or once the Parliament has let go of the batch (the ordinary
- * road). Bounded by the readiness net; polled on the probe tick (the zone's mount is the registry's epoch, but the
- * stage's entrance must also have LAID OUT).
+ * road). Bounded by the readiness net.
+ *
+ * BOUND TO ITS EVENT (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on the wall clock.
+ * Every term is reactive — the hosts and the stage's ENTRANCE (`paneIn`, written once its unfold has laid out) on
+ * `parliamentDrawState`, the zone's mount on the embed registry's epoch — so it is ONE row of the session's wait table
+ * on their edge, bounded on the kernel's clock. (The registry also reads the zone's `isConnected`, which no epoch
+ * announces: that one term is re-read on a slow period, `polledMs` — the kernel's own word for a source it cannot hear.)
  */
-export function parliamentDrawReady(batch: {id: number, source?: CardDrawRevealSource}): Promise<void> {
-  if (!parliamentOwnsRevealBatch(batch) || parliamentDrawZone() !== '') {
-    return Promise.resolve();
+export async function parliamentDrawReady(batch: {id: number, source?: CardDrawRevealSource}): Promise<void> {
+  const ready = (): boolean => !parliamentOwnsRevealBatch(batch) || parliamentDrawZone() !== '';
+  if (ready()) {
+    return;
   }
-  const started = Date.now();
   // Which batch waits, and which half of the zone's readiness is missing — the stage's entrance or the zone's node.
   const standing = (): string => `batch ${batch.id} ${batch.source?.type ?? ''} · hosts ${parliamentDrawState.hosts.length} · ` +
     `stage ${parliamentDrawState.paneIn ? 'in' : 'not entered'} · zone ${embedZoneMounted(PARLIAMENT_DRAW_ZONE) ? 'mounted' : 'not mounted'}`;
   const node = beginCeilingWait({id: 'parliament-draw:zone', owner: 'parliamentDraw', what: 'the draw stage zone of the Parliament', maxMs: PARLIAMENT_DRAW_READY_NET_MS, detail: standing()});
-  return new Promise((resolve) => {
-    const poll = (): void => {
-      if (!parliamentOwnsRevealBatch(batch) || parliamentDrawZone() !== '') {
-        node.met();
-        resolve();
-        return;
-      }
-      if (Date.now() - started > PARLIAMENT_DRAW_READY_NET_MS) {
-        node.update(standing());
-        node.ceiling();
-        resolve();
-        return;
-      }
-      probeTick(poll);
-    };
-    probeTick(poll);
-  });
+  const result = await consoleSessionScope().wait(
+    until('the Parliament\'s draw zone ready — or the batch let go', ready, {polledMs: DRAW_ZONE_CONNECTED_POLL_MS}),
+    {bound: {ms: PARLIAMENT_DRAW_READY_NET_MS, quiet: 'said by the ceiling line'}},
+  );
+  if (result.status === 'met') {
+    node.met();
+  } else if (result.status === 'bound') {
+    node.update(standing());
+    node.ceiling();
+  } else {
+    node.end(); // the session ended under it: nobody waits any more, nothing is said
+  }
 }
+
+/** The slow re-read of the one term no epoch announces (a registered zone's `isConnected`). */
+const DRAW_ZONE_CONNECTED_POLL_MS = 100;
 
 /** Full reset (a game switch, a test's cleanup). */
 export function resetParliamentDraw(): void {

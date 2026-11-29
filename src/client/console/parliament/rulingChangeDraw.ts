@@ -15,7 +15,7 @@ import {allianceImpulseState} from './allianceImpulse';
 import {consoleParliamentUi, parliamentFlow} from './consoleParliamentFlow';
 import {generationSceneRisesIntoSitting} from '@/client/console/generationScene/generationScene';
 import {scheduleParliamentBeat} from './parliamentBeat';
-import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
 import {parliamentDrawTaken} from './parliamentDraw';
 import {sittingBaselineOf} from './sittingBaseline';
 import {sittingRiseOwed} from './sittingRise';
@@ -374,51 +374,62 @@ export function closeRulingChangePark(): void {
  * The alliance's impulse is over for the tail: nothing owed and nothing in the air — or none STARTED within
  * `IMPULSE_WAIT_MS` (the chamber could not show it: it stays owed to the next time the seals are seen). A spark in the
  * air keeps the wait to its landing; `IMPULSE_FLIGHT_MAX_MS` bounds it all. Ceilings, never scaled down.
+ *
+ * BOUND TO ITS EVENTS (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on a deadline of
+ * its own. It waits on the kernel for the impulse's own edges — the spark taking off or landing, the owed list
+ * emptying, the chamber saying it cannot show one (`allianceImpulseState` is reactive) — each look bounded by what is
+ * left of its bound; a look that wakes re-reads the state where the tail resumes.
  */
-function waitAllianceImpulseLanded(): Promise<void> {
+async function waitAllianceImpulseLanded(): Promise<void> {
   const clock = flowClock();
   const started = clock.now();
-  const startBy = started + motionCeilingMs(IMPULSE_WAIT_MS);
-  const hard = started + Math.max(motionCeilingMs(IMPULSE_WAIT_MS), motionCeilingMs(IMPULSE_FLIGHT_MAX_MS));
+  const startMs = motionCeilingMs(IMPULSE_WAIT_MS);
+  const hardMs = Math.max(startMs, motionCeilingMs(IMPULSE_FLIGHT_MAX_MS));
+  const owner = consoleSessionScope();
+  const settled = (flying: boolean): boolean => allianceImpulseState.pending.size === 0 && !flying;
+  // …AND NOTHING TO WAIT FOR: no spark in the air and the chamber KNOWS it cannot show one now (covered by a viewer or
+  // a panel, or not on screen at all) — the impulse stays owed to the next time the seals are seen, and the card goes on
+  // at once (the box's game 1439 waited 1.6 s for a start that could not come, and said a ceiling).
+  const unshowable = (flying: boolean): boolean => !flying &&
+    (allianceImpulseState.prospect === 'covered' || allianceImpulseState.prospect === 'unmounted');
   let wait: CeilingWait | undefined;
-  return new Promise((resolve) => {
-    const check = (): void => {
-      const now = clock.now();
-      const flying = allianceImpulseState.flying > 0;
-      if (allianceImpulseState.pending.size === 0 && !flying) {
-        wait?.met();
-        resolve();
-        return;
-      }
-      // …AND NOTHING TO WAIT FOR: no spark in the air and the chamber KNOWS it cannot show one now (covered by a viewer
-      // or a panel, or not on screen at all) — the impulse stays owed to the next time the seals are seen, and the
-      // card goes on at once (the box's game 1439 waited 1.6 s for a start that could not come, and said a ceiling).
-      if (!flying && (allianceImpulseState.prospect === 'covered' || allianceImpulseState.prospect === 'unmounted')) {
-        noteTransferTrail('ruling-change:impulse-owed', {prospect: allianceImpulseState.prospect, pending: [...allianceImpulseState.pending]});
-        wait?.met();
-        resolve();
-        return;
-      }
-      if (now >= hard) {
-        wait?.ceiling();
-        resolve();
-        return;
-      }
-      if (!flying && now >= startBy) {
-        // Not a lost signal: the chamber did not show the impulse now (covered, not at rest) — it stays owed.
-        wait?.ceiling('the chamber did not show the impulse in time — it stays owed to the next time the seals are seen');
-        resolve();
-        return;
-      }
-      // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
-      wait ??= beginCeilingWait({
-        id: 'ruling-change:alliance-impulse', owner: 'rulingChangeDraw', what: 'the alliance\'s impulse landed', maxMs: hard - started,
-        detail: `the impulse to start within ${startBy - started} ms`,
-      });
-      probeTick(check);
-    };
-    check();
-  });
+  for (;;) {
+    const flying = allianceImpulseState.flying > 0;
+    if (settled(flying)) {
+      wait?.met();
+      return;
+    }
+    if (unshowable(flying)) {
+      noteTransferTrail('ruling-change:impulse-owed', {prospect: allianceImpulseState.prospect, pending: [...allianceImpulseState.pending]});
+      wait?.met();
+      return;
+    }
+    const elapsed = clock.now() - started;
+    if (wait !== undefined && elapsed >= hardMs) {
+      wait.ceiling();
+      return;
+    }
+    if (wait !== undefined && !flying && elapsed >= startMs) {
+      // Not a lost signal: the chamber did not show the impulse now (covered, not at rest) — it stays owed.
+      wait.ceiling('the chamber did not show the impulse in time — it stays owed to the next time the seals are seen');
+      return;
+    }
+    // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
+    wait ??= beginCeilingWait({
+      id: 'ruling-change:alliance-impulse', owner: 'rulingChangeDraw', what: 'the alliance\'s impulse landed', maxMs: hardMs,
+      detail: `the impulse to start within ${startMs} ms`,
+    });
+    // In the air: up to the hard bound. Not yet started: up to the start bound.
+    const left = Math.max(0, (flying ? hardMs : startMs) - elapsed);
+    const result = await owner.wait(until('the alliance\'s impulse — taking off, landing, or past showing', () => {
+      const now = allianceImpulseState.flying > 0;
+      return now !== flying || settled(now) || unshowable(now);
+    }), {bound: {ms: left, quiet: 'said by the ceiling line'}});
+    if (result.status === 'cancelled' || result.status === 'cycle') {
+      wait.end(); // the session ended under the tail: nobody waits any more, nothing is said
+      return;
+    }
+  }
 }
 
 /** The batches the delivery owes: the viewer's own ruling-change draws still standing. */

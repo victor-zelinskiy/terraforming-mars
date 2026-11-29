@@ -153,7 +153,7 @@ export async function waitBoardGeometryStable(opts: Options = {}): Promise<void>
   const result = await owner.wait(until('a calm board coordinate space', () => boardGeometryStable()), {bound: {ms: maxMs, quiet: 'said'}});
 }
 `;
-/** The SILENT form on 3097's road — `parliamentWorldBeat.handDoorBackOnceStageStands` as it stands (no ceiling node). */
+/** The SILENT form on 3097's road — `parliamentWorldBeat.handDoorBackOnceStageStands` as it stood (no ceiling node). */
 const THE_SILENT_POLL = `
 function handDoorBackOnceStageStands(): void {
   const started = Date.now();
@@ -228,7 +228,12 @@ describe('a ceiling wait is never a hand-written poll — the rows only fall (a 
 
   it('no file gains a hand-written poll on a deadline of its own — said or SILENT; the worklist only falls', () => {
     const now = scan(wallPolls);
-    expect(now['src/client/console/parliament/parliamentWorldBeat.ts'], 'game 3097\'s silent door poll is on the worklist').to.be.at.least(1);
+    // Game 3097's silent door poll — the first row cured: the door goes back on the stage's own edge, on the kernel.
+    const worldBeat = code(fs.readFileSync(path.join(TREE, 'console', 'parliament', 'parliamentWorldBeat.ts'), 'utf8').replace(/\r\n/g, '\n'));
+    const door = worldBeat.slice(worldBeat.indexOf('function handDoorBackOnceStageStands('), worldBeat.indexOf('function openColoniesShowStep('));
+    expect(door, 'the door waits on the stage\'s own edge').to.match(/\.wait\(\s*until\(/);
+    expect(door, '…with no look of its own').to.not.match(/probeTick\(/);
+    expect(door, '…and its net is said').to.include('beginCeilingWait(');
     ratchet(now, WALL_BASELINE, 'WALL_POLL_BASELINE',
       'wait on the condition\'s own edge — `scope.wait(until(what, read), {bound: motionCeilingMs(…)})` (boardSpaceGeometry is the model)');
   });
