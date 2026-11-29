@@ -25,7 +25,7 @@
  * its takes and Pluto's first draw are answered as the e2e answers them (④ – ⑥), then the discard stands (⑦).
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
 type El = {textContent: string | null};
@@ -41,8 +41,13 @@ describe('THE ONE-OWNER LAW — a step is its host\'s, and the way back leads to
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
   let bottle: ConsoleBottle | undefined;
+  /** Every loan a road's page returned (#200) — read before the page goes; the last test of the file judges. */
+  const loansReturned: Array<string> = [];
 
-  afterEach(async () => {
+  afterEach(async function() {
+    // eslint-disable-next-line no-invalid-this
+    const title = this.currentTest?.title ?? '';
+    loansReturned.push(...(bottle === undefined ? [] : loanReturnsFiled(bottle)).map((filed) => `${title} — ${filed}`));
     await bottle?.dispose();
     bottle = undefined;
   });
@@ -274,5 +279,10 @@ describe('THE ONE-OWNER LAW — a step is its host\'s, and the way back leads to
     await live.press('Escape');
     await live.advance(1_500);
     expect(stack(live), 'a step is its host\'s: the turn\'s rule never cuts a park above its root').to.deep.equal({frames: '', parked: 'parliament:committed;hand:browse'});
+  });
+
+  // NO ROAD HERE RETURNS A FLOW BEAT's LOAN (#200 — `consoleMandatoryGate` § THE LOAN): judged on the pages' own journals.
+  it('no road of the sitting\'s step returned a flow beat\'s loan — the pages\' own journals, by cause class', () => {
+    expect(loansReturned, 'a road the product serves files no `mandatory-gate/loan-returned`').to.deep.equal([]);
   });
 });

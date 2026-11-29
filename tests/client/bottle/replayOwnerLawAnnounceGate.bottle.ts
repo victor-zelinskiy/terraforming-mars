@@ -58,7 +58,7 @@
  * `plate` — the trade lands with the viewer on the board (generation 19's, and the box's 3032).
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
 type El = {textContent: string | null};
@@ -85,8 +85,13 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
   let bottle: ConsoleBottle | undefined;
+  /** Every loan a road's page returned (#200) — read before the page goes; the last test of the file judges. */
+  const loansReturned: Array<string> = [];
 
-  afterEach(async () => {
+  afterEach(async function() {
+    // eslint-disable-next-line no-invalid-this
+    const title = this.currentTest?.title ?? '';
+    loansReturned.push(...(bottle === undefined ? [] : loanReturnsFiled(bottle)).map((filed) => `${title} — ${filed}`));
     await bottle?.dispose();
     bottle = undefined;
   });
@@ -487,5 +492,10 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
     await live.advance(2_000);
     expect({looks: broken(live, 'handSelect'), presses: broken(live, 'pad:handSelect')},
       `every look is «held as said» and every press under the hold is the player's own — ${told(live)}`).to.deep.equal({looks: [], presses: []});
+  });
+
+  // NO ROAD HERE RETURNS A FLOW BEAT's LOAN (#200 — `consoleMandatoryGate` § THE LOAN): judged on the pages' own journals.
+  it('no road of the one-owner law returned a flow beat\'s loan — the pages\' own journals, by cause class', () => {
+    expect(loansReturned, 'a road the product serves files no `mandatory-gate/loan-returned`').to.deep.equal([]);
   });
 });

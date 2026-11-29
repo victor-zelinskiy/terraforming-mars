@@ -46,16 +46,21 @@ import * as storyBook from '@/client/console/story/storyBook';
 import * as storyWitness from '@/client/console/story/storyWitness';
 import * as consoleLiveness from '@/client/console/consoleLiveness';
 import * as setAside from '@/client/console/setAside';
+import * as consoleMandatoryGate from '@/client/console/consoleMandatoryGate';
+import * as shellFlowState from '@/client/console/shell/shellFlowState';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
  * fresh evaluation of its own bundle (`consoleBottle.ts` § a pristine page), so what a spec imports itself is the
  * SUITE's instance — never the one the page runs on. A replay that needs one more module names it here.
- * (`consoleLiveness` — the arbiter's ladder, its rungs run by name; `setAside` — the question's record.)
+ * (`consoleLiveness` — the arbiter's ladder, its rungs run by name; `setAside` — the question's record;
+ * `consoleMandatoryGate` — the plate's acknowledgement, as a door that took it writes it; `shellFlowState` — the
+ * entries owed to the screen hand-over.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
+  consoleMandatoryGate, shellFlowState,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

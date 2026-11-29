@@ -14,6 +14,7 @@ import {ConsoleTask, taskFor} from '@/client/console/consoleTaskRouter';
 import {consoleState} from '@/client/console/consoleRouter';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {takeUpQuestion} from '@/client/console/setAside';
+import {MandatoryBeat, noteFlowBeatLoan} from '@/client/console/consoleMandatoryGate';
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -21,6 +22,7 @@ import {takeUpQuestion} from '@/client/console/setAside';
  */
 export type DraftPort = {
   readonly hostTask: ConsoleTask | undefined,
+  readonly mandatoryBeat: MandatoryBeat | undefined,
   parkWorkspaceStack(): void,
   readonly playerView: PlayerViewModel,
   submit(response: unknown): SubmitTicket,
@@ -160,6 +162,12 @@ export function createDraftController(shell: DraftPort) {
   // re-fired on both the prompt edge and the frame's own (re)creation
   // (see draftPaymentServeSignal).
   function whenDraftPaymentServeSignalChanges(): void {
+    // …and THE DRAFT's OWN FRAME LENDS ITS BEAT, WHATEVER DOOR STOOD IT UP (#200 — `consoleMandatoryGate` § THE LOAN): a
+    // door that acknowledged the beat and entered later, with no entry owed, still leaves the acknowledgement held by
+    // the frame that stands — never a latch over nothing once that frame goes.
+    if (workspaceFrameIndex('draft') !== -1) {
+      noteFlowBeatLoan(shell.mandatoryBeat);
+    }
     if (!workspaceFrameMounted('draft')) {
       return;
     }

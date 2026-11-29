@@ -28,7 +28,7 @@
  * `.con-parl--warm` (a warm mount — `console_parliament.less`).
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
 type PageDocument = {querySelector(q: string): Element | null, body: Element, createElement(tag: string): HTMLElement};
@@ -145,8 +145,13 @@ describe('THE SITTING\'s WAY BACK, read by state — `console-parliament-colonia
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
   let bottle: ConsoleBottle | undefined;
+  /** Every loan a road's page returned (#200) — read before the page goes; the last test of the file judges. */
+  const loansReturned: Array<string> = [];
 
-  afterEach(async () => {
+  afterEach(async function() {
+    // eslint-disable-next-line no-invalid-this
+    const title = this.currentTest?.title ?? '';
+    loansReturned.push(...(bottle === undefined ? [] : loanReturnsFiled(bottle)).map((filed) => `${title} — ${filed}`));
     await bottle?.dispose();
     bottle = undefined;
   });
@@ -370,5 +375,10 @@ describe('THE SITTING\'s WAY BACK, read by state — `console-parliament-colonia
     expect(await t.live.until(() => sees('.con-parl') && kinds(t.live) === 'parliament', 15_000, 100),
       `the way back brings the sitting, never the answered step · at the door: ${atTheDoor} · now frames ${t.live.frames().join(';')} · parked ${parked(t.live)} · bar «${t.live.bar()}»`).to.equal(true);
     await theRestToResults(t);
+  });
+
+  // NO ROAD HERE RETURNS A FLOW BEAT's LOAN (#200 — `consoleMandatoryGate` § THE LOAN): judged on the pages' own journals.
+  it('no road of the sitting\'s way back returned a flow beat\'s loan — the pages\' own journals, by cause class', () => {
+    expect(loansReturned, 'a road the product serves files no `mandatory-gate/loan-returned`').to.deep.equal([]);
   });
 });

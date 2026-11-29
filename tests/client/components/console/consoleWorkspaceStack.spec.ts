@@ -1424,6 +1424,37 @@ describe('a frame lives only while its anchor holds — in every home, at every 
     expect(workspaceStackState.parked.map((f) => f.kind), 'the live draft park is untouched').deep.eq(['draft']);
   });
 
+  /*
+   * A LATERAL MOVE KEEPS A PHASE ROOT ONLY WHILE ITS PHASE LASTS (FREEZE ZERO · #200 — the box's game 120 on
+   * `983c3b60d0`): the draft entered over a sitting root whose phase was over and stood OVER it as a lateral overlay;
+   * the reaper's close of the dead root took the draft with it, and B «Свернуть» parked the two for the prune to cut at
+   * the dead root — `frames [], parked []` at once, the draft's question with no surface. A phase root survives a step's
+   * end because it IS the phase; a root whose phase is over is nobody's, and it goes with the move.
+   */
+  it('a lateral move over a phase root whose phase is OVER drops it — the draft enters over a clean stack, nothing for the reaper or the prune to take (#200)', () => {
+    enterWorkspace('parliament', {anchor: SITTING});
+    over.add('parliament'); // the sitting is over, its root not closed yet (a lifecycle edge missed)
+    enterWorkspace('draft', {anchor: {type: 'phase', phase: 'draft'}});
+    expect(workspaceStackState.frames.map((f) => [f.kind, f.overlay === true]), 'the draft is the root — no overlay over a dead sitting')
+      .deep.eq([['draft', false]]);
+    expect(deadLiveFrames(), 'nothing for the reaper').deep.eq([]);
+    collapseWorkspaceStack();
+    expect(pruneOffStageDeadFrames(), 'nothing for the prune').deep.eq([]);
+    expect(workspaceStackState.parked.map((f) => f.kind), 'the draft parked whole — its way back stands').deep.eq(['draft']);
+  });
+
+  it('…and the board home keeps a phase root only while its phase lasts — a LIVE one survives a step\'s end, a dead one goes', () => {
+    enterWorkspace('start', {anchor: {type: 'phase', phase: 'start'}});
+    pushWorkspaceFrame({kind: 'hand', subject: '', stage: '', phase: 'browse', serves: ['projectCard'], anchor: {type: 'always'}});
+    goBoardHome();
+    expect(workspaceStackState.frames.map((f) => f.kind), 'a step inside the opening does not end it').deep.eq(['start']);
+    enterWorkspace('colonies');
+    expect(workspaceStackState.frames.map((f) => f.kind), 'a lateral move stands over a live phase root').deep.eq(['start', 'colonies']);
+    over.add('start');
+    goBoardHome();
+    expect(workspaceStackState.frames, 'the opening is over — its root goes with the board home').deep.eq([]);
+  });
+
   it('a phase root is closed by its phase\'s verb WHEREVER it stands — `closeWorkspaceRoot` alone reached the live stack only', () => {
     enterWorkspace('parliament', {anchor: SITTING});
     yieldStackToBoard();

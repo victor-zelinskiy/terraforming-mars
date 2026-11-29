@@ -9,7 +9,7 @@
  * class) and on what the player has on screen (the frames, the command bar) — never on a net's wording.
  */
 import {expect} from 'chai';
-import {bootBottle, ConsoleBottle} from './consoleBottle';
+import {bootBottle, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {armFault, MonkeyStep, monkeyRng, monkeyWalk, replaySteps} from './monkeyWalk';
 import {watchSurfaceEdges} from '@/client/console/supervisor/surfaceEdges';
@@ -24,8 +24,13 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
   let bottle: ConsoleBottle | undefined;
+  /** Every loan a replay's page returned (#200) — read before the page goes; the last test of the file judges. */
+  const loansReturned: Array<string> = [];
 
-  afterEach(async () => {
+  afterEach(async function() {
+    // eslint-disable-next-line no-invalid-this
+    const title = this.currentTest?.title ?? '';
+    loansReturned.push(...(bottle === undefined ? [] : loanReturnsFiled(bottle)).map((filed) => `${title} — ${filed}`));
     await bottle?.dispose();
     bottle = undefined;
   });
@@ -1913,5 +1918,15 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     await live.advance(1_000);
     expect(live.bar(), 'Martian Census takes its A').to.match(/Confirm action/);
     expect(classes(), 'nothing is filed').to.deep.equal([]);
+  });
+
+  /*
+   * NO ROAD OF THIS FILE RETURNS A FLOW BEAT's LOAN (#200 — `consoleMandatoryGate` § THE LOAN): every replay above is a
+   * road the product serves — plates opened, sittings walked, drafts and flows minimized and restored — so none of their
+   * pages may FILE the loan's return (its defect line names an ending that took a flow's workspace without its answer).
+   * Judged on each page's own journal by cause class (`loanReturnsFiled`), never on the process's output.
+   */
+  it('no class replay returned a flow beat\'s loan — the pages\' own journals, by cause class', () => {
+    expect(loansReturned, 'a road the product serves files no `mandatory-gate/loan-returned`').to.deep.equal([]);
   });
 });
