@@ -14,7 +14,8 @@
  * Every row is printed: its records, its games, its share, its ceiling, its evidence. Exit 3 when red.
  *
  *   node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json [--browser autopilot-browser.json]
- *        [--baseline tests/client/bottle/autopilotBlindBaseline.json] [--write [--bottle <another pass>…]]
+ *        [--baseline tests/client/bottle/autopilotBlindBaseline.json] [--previous <an earlier pass's autopilot-bottle.json>… (oldest first)]
+ *        [--write [--bottle <another pass>…]]
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -59,16 +60,30 @@ export function allowedRecords(ceilingPer1000, presses) {
  * THE JUDGEMENT (pure): every blind class of the bottle's pass against the browser of the same pass and its ceiling.
  * `browser` may be undefined (a pass with no browser half: the ratchet alone).
  */
-export function judgeBlindLedger({bottle, browser, baseline}) {
+export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
   const presses = Number(bottle?.totals?.presses ?? 0);
   const ceilings = baseline?.classes ?? {};
   const named = new Set(Object.keys(browser?.classes ?? {}));
+  // THE TREND — the row's share in the earlier passes given (oldest first) and in this one, each judged against the
+  // ceiling of today: a pass is ABOVE when its count is over the ceiling's expected count (inside the band or not).
+  const passOf = (report, cls) => {
+    const p = Number(report?.totals?.presses ?? 0);
+    const records = blindClasses(report)[cls]?.records ?? 0;
+    const ceiling = Number(ceilings[cls]?.per1000 ?? 0);
+    // (Compared at the ceiling's own precision — a share rounded like it: the pass that set a ceiling is AT it, not above.)
+    const per1000 = sharePer1000(records, p);
+    return {per1000, above: per1000 > ceiling};
+  };
   const rows = Object.entries(blindClasses(bottle)).sort((a, b) => b[1].records - a[1].records || a[0].localeCompare(b[0])).map(([cls, b]) => {
     const per1000 = sharePer1000(b.records, presses);
     const ceiling = Number(ceilings[cls]?.per1000 ?? 0);
     const allowed = allowedRecords(ceiling, presses);
-    return {cls, records: b.records, games: b.games, per1000, ceiling, allowed, evidence: b.evidence,
-      falsified: browser !== undefined && named.has(cls), over: b.records > allowed};
+    const trend = [...previous.map((report) => passOf(report, cls)), passOf(bottle, cls)];
+    // THE CREEP — the band hides nothing for long: a row above its expected count in this pass and the CREEP_PASSES − 1
+    // before it is drifting up, however slowly (the band would let each pass through alone).
+    const creep = trend.length >= CREEP_PASSES && trend.slice(-CREEP_PASSES).every((t) => t.above);
+    return {cls, records: b.records, games: b.games, per1000, ceiling, allowed, evidence: b.evidence, trend,
+      falsified: browser !== undefined && named.has(cls), over: b.records > allowed, creep};
   });
   const reasons = [];
   for (const row of rows) {
@@ -78,9 +93,15 @@ export function judgeBlindLedger({bottle, browser, baseline}) {
     if (row.over) {
       reasons.push(`THE RATCHET — ${row.cls} stood ${row.per1000} / 1000 presses: ${row.records} records in ${row.games} game(s), over the ${row.allowed} its ceiling ${row.ceiling} allows over this pass — an exploding blind class is a change to read`);
     }
+    if (row.creep && !row.over) {
+      reasons.push(`THE CREEP — ${row.cls} stood above its ceiling ${row.ceiling}'s expected count in ${CREEP_PASSES} passes in a row (${row.trend.slice(-CREEP_PASSES).map((t) => t.per1000).join(' → ')} / 1000): a slow drift is a change to read`);
+    }
   }
   return {presses, rows, reasons, pass: reasons.length === 0};
 }
+
+/** How many passes in a row above the expected count make a creep (this one and the ones before it). */
+export const CREEP_PASSES = 3;
 
 /** The ceilings LOWERED to the worst share of the passes given — never raised; a class absent from all passes keeps its ceiling. */
 export function lowerBaseline(baseline, bottles) {
@@ -99,8 +120,11 @@ export function lowerBaseline(baseline, bottles) {
 export function renderBlindLedger(judged) {
   const L = [`THE BLIND LEDGER — the bottle's border over ${judged.presses} presses (stage M ③: a row names its evidence, falls by evidence, its share is ratcheted)`];
   for (const row of judged.rows) {
-    const mark = row.falsified ? 'FALSIFIED' : row.over ? 'OVER' : 'ok';
+    const mark = row.falsified ? 'FALSIFIED' : row.over ? 'OVER' : row.creep ? 'CREEP' : 'ok';
     L.push(`  ${mark.padEnd(9)} ${String(row.records).padStart(4)} rec ${String(row.games).padStart(3)} game(s) ${String(row.per1000).padStart(7)} / 1000 (ceiling ${row.ceiling} · allows ${row.allowed})  ${row.cls}`);
+    if ((row.trend ?? []).length > 1) {
+      L.push(`            trend: ${row.trend.map((t) => `${t.per1000}${t.above ? '↑' : ''}`).join(' → ')}  (oldest first; ↑ above the ceiling's expected count)`);
+    }
     if (row.evidence !== '') {
       L.push(`            evidence: ${row.evidence}`);
     }
@@ -133,7 +157,10 @@ function main(argv) {
     return 0;
   }
   const browserFile = one('browser');
-  const judged = judgeBlindLedger({bottle: read(bottles[0]), browser: browserFile !== undefined && fs.existsSync(browserFile) ? read(browserFile) : undefined, baseline});
+  // The earlier passes, OLDEST FIRST (the trend and the creep); a file that is not there is no pass.
+  const previous = many('previous').filter((file) => fs.existsSync(file)).map(read);
+  const judged = judgeBlindLedger({bottle: read(bottles[0]), browser: browserFile !== undefined && fs.existsSync(browserFile) ? read(browserFile) : undefined,
+    baseline, previous});
   console.log(renderBlindLedger(judged));
   return judged.pass ? 0 : 3;
 }

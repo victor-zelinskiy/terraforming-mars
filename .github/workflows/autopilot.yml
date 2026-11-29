@@ -206,6 +206,8 @@ jobs:
     permissions:
       contents: read
       issues: write
+      # (the earlier passes' report artifacts — the blind rows' trend)
+      actions: read
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -255,11 +257,30 @@ jobs:
       # the bottle files as blind (`LAYOUT_BLIND`, its row's evidence carried by the record) is printed with its share of
       # the pass and its evidence; a class the BROWSER of this same pass names is no border — red, the row falls; a share
       # over its ceiling (`tests/client/bottle/autopilotBlindBaseline.json`, which only falls) is red.
+      # …and THE CREEP (the band would let a slow drift through pass by pass): the bottle's reports of the earlier passes
+      # of this branch — the last completed runs' report artifacts, oldest first — give every row its trend; a row above
+      # its ceiling's expected count three passes in a row is red.
+      - name: The earlier passes' bottle reports (the blind rows' trend)
+        if: ${{ !cancelled() && inputs.where != 'browser' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p blind-history
+          gh run list --repo "${{ github.repository }}" --workflow Autopilot --branch "${{ github.ref_name }}" --status completed --limit 15 \
+            --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"' | while read -r id attempt; do
+            [ "$id" = "${{ github.run_id }}" ] && continue
+            gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "blind-history/$id" >/dev/null 2>&1 || continue
+            [ -f "blind-history/$id/autopilot-bottle.json" ] || { rm -rf "blind-history/$id"; continue; }
+            [ "$(ls blind-history | wc -l)" -ge 4 ] && break
+          done
+          echo "earlier passes: $(ls blind-history | tr '\n' ' ')"
       - name: The bottle's blind rows against the browser of the same pass
         if: ${{ !cancelled() && inputs.where != 'browser' }}
         run: |
           [ -f autopilot-bottle.json ] || { echo "no bottle report — nothing to judge"; exit 0; }
-          node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json --browser autopilot-browser.json | tee autopilot-blind.txt
+          PREVIOUS=""
+          for id in $(ls blind-history 2>/dev/null | sort -n); do PREVIOUS="$PREVIOUS --previous blind-history/$id/autopilot-bottle.json"; done
+          node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json --browser autopilot-browser.json $PREVIOUS | tee autopilot-blind.txt
           exit ${PIPESTATUS[0]}
       # WHAT THE PASS FOUND, in the one shape every workflow speaks — and filed: one issue per cause class.
       - name: Findings

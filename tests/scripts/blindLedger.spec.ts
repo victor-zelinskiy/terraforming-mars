@@ -10,10 +10,11 @@ import {pathToFileURL} from 'url';
 type Klass = {tier: string, records: number, tests: number, first?: {line?: string, title?: string, dims?: Record<string, string>}};
 type Report = {totals: {presses: number}, classes: Record<string, Klass>};
 type Baseline = {classes: Record<string, {per1000: number}>};
-type Row = {cls: string, records: number, games: number, per1000: number, ceiling: number, allowed: number, evidence: string, falsified: boolean, over: boolean};
+type Row = {cls: string, records: number, games: number, per1000: number, ceiling: number, allowed: number, evidence: string, falsified: boolean, over: boolean,
+  creep: boolean, trend: Array<{per1000: number, above: boolean}>};
 type Lib = {
   blindClasses: (report: Report) => Record<string, {records: number, games: number, evidence: string}>,
-  judgeBlindLedger: (args: {bottle: Report, browser?: Report, baseline: Baseline}) => {presses: number, rows: Array<Row>, reasons: Array<string>, pass: boolean},
+  judgeBlindLedger: (args: {bottle: Report, browser?: Report, baseline: Baseline, previous?: Array<Report>}) => {presses: number, rows: Array<Row>, reasons: Array<string>, pass: boolean},
   lowerBaseline: (baseline: Baseline, bottles: Array<Report>) => Baseline,
   renderBlindLedger: (judged: ReturnType<Lib['judgeBlindLedger']>) => string,
   allowedRecords: (ceilingPer1000: number, presses: number) => number,
@@ -78,6 +79,21 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     }));
     expect(Object.keys(classes).sort()).to.deep.eq([FLIGHT, TAKE].sort());
     expect(classes[FLIGHT].evidence).to.eq('');
+  });
+
+  it('THE CREEP — above the ceiling\'s expected count (inside the band) in three passes in a row is red; two of three is not', async () => {
+    const lib = await load();
+    // The ceiling 0.5 / 1000 over 10 000 presses expects 5 and allows 9: 7 is inside the band, above the expectation.
+    const creeping = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(7)}), baseline: BASELINE, previous: [bottleOf({[TAKE]: blind(6)}), bottleOf({[TAKE]: blind(8)})]});
+    expect(creeping.pass, '0.6 → 0.8 → 0.7, every one over 0.5').to.eq(false);
+    expect(creeping.rows[0]).to.include({over: false, creep: true});
+    expect(creeping.reasons.join(' ')).to.contain('THE CREEP').and.to.contain('0.6 → 0.8 → 0.7');
+    expect(lib.renderBlindLedger(creeping)).to.contain('trend: 0.6↑ → 0.8↑ → 0.7↑');
+    const once = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(7)}), baseline: BASELINE, previous: [bottleOf({[TAKE]: blind(3)}), bottleOf({[TAKE]: blind(8)})]});
+    expect(once.pass, 'one pass under the expectation breaks the run').to.eq(true);
+    const short = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(7)}), baseline: BASELINE, previous: [bottleOf({[TAKE]: blind(8)})]});
+    expect(short.pass, 'two passes of history are not three').to.eq(true);
+    expect(short.rows[0].trend.map((t) => t.per1000)).to.deep.eq([0.8, 0.7]);
   });
 
   it('the ceilings ONLY FALL — lowered to the worst of the passes given, never raised; a class absent everywhere drops to 0', async () => {
