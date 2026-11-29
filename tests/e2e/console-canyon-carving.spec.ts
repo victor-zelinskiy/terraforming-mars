@@ -133,6 +133,9 @@ type MoveProbe = {
   lastProxyAt?: number;
   vacatedAt?: number;
   landedAt?: number;
+  /** …and the INDEX of the sample each was first seen in — an order inside one record is its index (tests.md law 14). */
+  vacatedSample?: number;
+  landedSample?: number;
   sourceBareAt?: number;
   phases: Array<string>;
   /** The rail's counters on every change: [t, value]. */
@@ -294,7 +297,7 @@ async function readProbe(page: Page): Promise<MoveProbe> {
     }
   };
   const far = (c: {x: number, y: number}, box: Box) => Math.hypot(c.x - box.x, c.y - box.y) > box.w * 0.5;
-  for (const {t, v} of samples) {
+  for (const [index, {t, v}] of samples.entries()) {
     const now = t - t0;
     p.proxyMax = Math.max(p.proxyMax, v.proxies);
     for (const name of v.foreign) {
@@ -322,9 +325,11 @@ async function readProbe(page: Page): Promise<MoveProbe> {
     }
     if (v.landed) {
       p.landedAt ??= now;
+      p.landedSample ??= index;
     }
     if (v.vacated) {
       p.vacatedAt ??= now;
+      p.vacatedSample ??= index;
     }
     const two = (v.oceanA && v.oceanB) || (centre !== undefined && ((v.oceanA && far(centre, p.a)) || (v.oceanB && far(centre, p.b))));
     if (two && p.twoOceans.length < 6) {
@@ -677,7 +682,10 @@ for (const preset of PRESETS) {
         expect(probe.noOcean, `${who}: a sample with NO ocean`).toEqual([]);
         expect(probe.vacatedAt, `${who}: the vacated cell never settled`).toBeDefined();
         expect(probe.landedAt, `${who}: the ocean never landed`).toBeDefined();
-        expect(probe.vacatedAt!, `${who}: the vacated cell settles BEFORE the landing`).toBeLessThan(probe.landedAt!);
+        // THE ORDER IS THE RECORD's INDEX, never its millisecond (tests.md law 14): the vacated cell settles in NO LATER sample
+        // than the landing — one sample of a long frame may see both (CI #223: «Expected < 1351, Received 1351»).
+        expect(probe.vacatedSample!, `${who}: the vacated cell settles no later than the landing (samples ${probe.vacatedSample} / ${probe.landedSample})`)
+          .toBeLessThanOrEqual(probe.landedSample!);
         // THE PARAMETER STANDS STILL: the scale's digit, its marker and the HUD's «N/9» read one value in every tick.
         // The hero's own board hides its arc scales under Planet Focus for the scene's length, so there the scale is
         // read wherever it was visible; the opponent's board keeps its scales up and reads them on every tick.
