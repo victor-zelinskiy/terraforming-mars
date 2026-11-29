@@ -35,7 +35,17 @@ import * as ts from 'typescript';
  *   ⑧ every generator of these files is a run's body (a run function, or a body handed to `run.play` / `run.later`);
  *   ⑨ THE PLACES (every file that implements or forwards a reactor's emergence, and `cardReaction/` itself): a function
  *     handed the run's `signal` asks it after EVERY await before it acts; an `emergeTarget` that waits or forwards
- *     declares the signal and hands it on.
+ *     declares the signal and hands it on;
+ *   ⑩ THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (CI's game 599, #199 — `foreign-face:Poseidon×2`): every settle of a
+ *     place the chain asks for (`….settleTarget(…)`, in every file of the folder) is handed to the reactor's declaration
+ *     in the same expression — `noteReactorSettling(key, ….settleTarget(card))`, the key a name, never a literal — so a
+ *     cut that drops the chain's standing reactors never leaves a face its settle is still bringing down undeclared
+ *     (LAW C); `settleTarget` is never taken out of that call (an alias, a destructuring, `.call`, an element access) and
+ *     `settleInPlace` is the places' own (`reactorPlaces.ts`; the director's `settleStrandedLifts`, said out loud); and
+ *     the rise's faceless branch (a place that emerged and shows no face) settles what ITS place lifted as the run's own
+ *     step — `yield* run.step(noteReactorSettling(key, place.settleTarget(card)))`, a statement of the branch — BEFORE it
+ *     rises at the stage (LAW B: a settle the stage rise does not wait for is one card in two places — held by state with
+ *     the layer mounted in `cardReactionLiftSettle.spec`).
  * The behaviour is held by state in `tests/client/console/cardReactionRunCut.spec.ts`,
  * `cardReactionCutAtEveryTick.spec.ts` (a cut at every microtask of the chain's roads) and `reactionRun.spec.ts`.
  */
@@ -466,6 +476,132 @@ function signalVerdict(source: string, file: string): Array<string> {
   return out;
 }
 
+/**
+ * ⑩ THE SETTLES' HAND-OVER — pure (run on every file of the folder and on the fixtures). `faceless` is the director's
+ * check of its faceless branch: found (anti-vacuous) and settling before its stage rise.
+ */
+function settleVerdict(source: string, file: string): {violations: Array<string>, settles: number, faceless: number} {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const base = path.basename(file);
+  const line = (node: ts.Node): number => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+  const violations: Array<string> = [];
+  const said = new Set<number>();
+  /** One verdict per line — a bypass written on one line is one bypass. */
+  const say = (node: ts.Node, why: string): void => {
+    if (!said.has(line(node))) {
+      said.add(line(node));
+      violations.push(`⑩ ${base}:${line(node)} — ${why}`);
+    }
+  };
+  let settles = 0;
+  let faceless = 0;
+  const calls = (node: ts.Node, name: string): node is ts.CallExpression => ts.isCallExpression(node) &&
+    ((ts.isIdentifier(node.expression) && node.expression.text === name) || (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === name));
+  /** The reactor's key — a name or a member (`key`, `risen.key`), never a literal: a settle handed to nobody's declaration. */
+  const reactorKey = (hand: ts.CallExpression): boolean => {
+    const key = hand.arguments[0];
+    return key !== undefined && (ts.isIdentifier(key) || ts.isPropertyAccessExpression(key));
+  };
+  const handedOver = (settle: ts.CallExpression): boolean => {
+    const parent = settle.parent;
+    return parent !== undefined && calls(parent, 'noteReactorSettling') && parent.arguments[1] === settle && reactorKey(parent);
+  };
+  const within = (node: ts.Node, fnName: string): boolean => {
+    for (let at: ts.Node | undefined = node.parent; at !== undefined; at = at.parent) {
+      if (ts.isFunctionDeclaration(at) && at.name?.text === fnName) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const visit = (node: ts.Node): void => {
+    // Every mention of a place's settle is a CALL handed over to the reactor's declaration — or a place's own member (a
+    // type's signature, an implementation's key). An alias, a destructuring, `.call`, an element access: a settle the
+    // hand-over never sees.
+    if (ts.isIdentifier(node) && node.text === 'settleTarget') {
+      const parent = node.parent;
+      const member = (ts.isPropertySignature(parent) || ts.isMethodSignature(parent) || ts.isPropertyAssignment(parent) || ts.isMethodDeclaration(parent) ||
+        ts.isFunctionDeclaration(parent)) && parent.name === node;
+      if (ts.isPropertyAccessExpression(parent) && parent.name === node && ts.isCallExpression(parent.parent) && parent.parent.expression === parent) {
+        settles++;
+        if (!handedOver(parent.parent)) {
+          say(parent.parent, `\`${parent.parent.getText(sf).slice(0, 70)}\` settles a place and keeps its declaration with the chain: a cut ` +
+            'drops it while the settle still brings the face down — hand it over: `noteReactorSettling(key, ….settleTarget(card))`');
+        }
+      } else if (!member) {
+        say(node, `\`${parent.getText(sf).slice(0, 70)}\` takes a place's settle out of the call the hand-over reads — write ` +
+          '`noteReactorSettling(key, ….settleTarget(card))`');
+      }
+    }
+    if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'settleTarget') {
+      say(node, `\`${node.getText(sf).slice(0, 70)}\` reaches a place's settle by its name as a string — write \`noteReactorSettling(key, ….settleTarget(card))\``);
+    }
+    // The places' own settle is the places' (`reactorPlaces.ts`) — the director asks a place, never a face, except to bring
+    // a stranded lift down (`settleStrandedLifts`, said out loud).
+    if (ts.isIdentifier(node) && node.text === 'settleInPlace' && base !== 'reactorPlaces.ts' && !ts.isImportSpecifier(node.parent) &&
+      !within(node, 'settleStrandedLifts')) {
+      say(node, '`settleInPlace` by hand outside the places — a settle no declaration is handed: ask the place (`noteReactorSettling(key, ….settleTarget(card))`)');
+    }
+    if (calls(node, 'noteReactorSettling') && !reactorKey(node)) {
+      say(node, `\`${node.getText(sf).slice(0, 70)}\` hands a settle to no reactor's declaration (its key is a name or a member, never a literal)`);
+    }
+    // LAW B: inside `rise`, the branch of a place that emerged and shows no face (`….face === undefined`, rising again)
+    // settles THAT place's lift as the run's own step — awaited — BEFORE the stage rise: `yield* run.step(
+    // noteReactorSettling(key, place.settleTarget(card)))`, a statement of the branch itself.
+    if (ts.isIfStatement(node) && /\.face === undefined/.test(node.expression.getText(sf))) {
+      let fn: ts.Node | undefined = node.parent;
+      while (fn !== undefined && !ts.isFunctionDeclaration(fn)) {
+        fn = fn.parent;
+      }
+      const rise = fn !== undefined && ts.isFunctionDeclaration(fn) && fn.name?.text === 'rise' ? fn : undefined;
+      const statements = ts.isBlock(node.thenStatement) ? [...node.thenStatement.statements] : [node.thenStatement];
+      const risesAgain = (n: ts.Node): boolean => {
+        let found = false;
+        const walk = (m: ts.Node): void => {
+          found ||= ts.isCallExpression(m) && ts.isIdentifier(m.expression) && m.expression.text === 'rise';
+          ts.forEachChild(m, walk);
+        };
+        walk(n);
+        return found;
+      };
+      const stageRise = statements.findIndex(risesAgain);
+      if (rise !== undefined && stageRise >= 0) {
+        faceless++;
+        const runParam = rise.parameters[0]?.name.getText(sf) ?? 'run';
+        let placeName: string | undefined;
+        const findPlace = (m: ts.Node): void => {
+          if (placeName === undefined && ts.isCallExpression(m) && ts.isPropertyAccessExpression(m.expression) && m.expression.name.text === 'emergeTarget') {
+            placeName = m.expression.expression.getText(sf);
+          }
+          ts.forEachChild(m, findPlace);
+        };
+        findPlace(rise);
+        const settlesFirst = statements.slice(0, stageRise).some((st) => {
+          if (!ts.isExpressionStatement(st) || !ts.isYieldExpression(st.expression) || st.expression.asteriskToken === undefined) {
+            return false;
+          }
+          const step = st.expression.expression;
+          if (step === undefined || !ts.isCallExpression(step) || step.expression.getText(sf) !== `${runParam}.step`) {
+            return false;
+          }
+          const hand = step.arguments[0];
+          const settle = hand !== undefined && calls(hand, 'noteReactorSettling') ? hand.arguments[1] : undefined;
+          return settle !== undefined && ts.isCallExpression(settle) && ts.isPropertyAccessExpression(settle.expression) &&
+            settle.expression.name.text === 'settleTarget' && settle.expression.expression.getText(sf) === placeName;
+        });
+        if (!settlesFirst) {
+          say(node, 'the faceless branch rises at the stage before the run\'s own step on ITS place\'s settle — ' +
+            `\`yield* ${runParam}.step(noteReactorSettling(key, ${placeName ?? 'place'}.settleTarget(card)))\` comes first (LAW B — CI's game 599, road 2: the ` +
+            'lift stood for good; a settle the rise does not wait for is one card in two places)');
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return {violations, settles, faceless};
+}
+
 function sourcesUnder(dir: string, exts: ReadonlyArray<string>): Array<string> {
   const out: Array<string> = [];
   for (const entry of fs.readdirSync(path.join(ROOT, dir), {withFileTypes: true})) {
@@ -611,7 +747,9 @@ describe('A CUT RUN NEVER ACTS AGAIN — no continuation of the card-reaction ch
   });
 
   it('⑨ the places — a function handed the run\'s signal asks it after EVERY await before it acts; an emergence that waits or forwards hands the signal on', () => {
-    const places = [...new Set([...sourcesUnder('src/client', ['.ts', '.vue']).filter((f) => read(f).includes('emergeTarget')), ...runFiles])];
+    // A place is a file that implements, forwards or BUILDS a reactor's emergence (the start scene builds its seat's
+    // from `seatReactorEmergence` and keeps the start place's face wait — the run's signal — in its own script).
+    const places = [...new Set([...sourcesUnder('src/client', ['.ts', '.vue']).filter((f) => /emergeTarget|ReactorEmergence\b/.test(read(f))), ...runFiles])];
     for (const known of ['src/client/components/console/consoleStartSceneState.ts', 'src/client/components/console/played/ConsolePlayedReceivingStage.vue',
       'src/client/console/played/consolePlayedHero.ts', 'src/client/components/console/ConsoleStartScene.vue', `${RUN_DIR}/reactorPlaces.ts`, `${RUN_DIR}/cardReactionStage.ts`]) {
       expect(places, `${known} is read as a place`).to.include(known);
@@ -641,6 +779,93 @@ describe('A CUT RUN NEVER ACTS AGAIN — no continuation of the card-reaction ch
     expect(signalVerdict(`<template><div/></template>\n<script setup lang="ts">\n${none}\n</script>\n`, 'Stage.vue').map((v) => v.split(' — ')[0])).to.deep.equal(['⑨ Stage.vue:3']);
     const inLoop = 'async function rise(face: HTMLElement, signal?: AbortSignal): Promise<void> { for (;;) { await frame(); } }';
     expect(signalVerdict(inLoop, 'stage.ts').length, 'a loop comes round to its acts').eq(1);
+  });
+
+  it('⑩ every settle of a place hands the reactor\'s declaration over to it, and the faceless branch settles before its stage rise — in every file of the folder', () => {
+    const read10 = runFiles.map((f) => ({f, v: settleVerdict(read(f), f)}));
+    const ofDirector = read10.find((r) => r.f === DIRECTOR)?.v;
+    expect(ofDirector?.settles, 'the director\'s settles are read (the recede, the faceless branch, the cut)').to.be.at.least(3);
+    expect(ofDirector?.faceless, 'the faceless branch is found').eq(1);
+    expect(read10.flatMap((r) => r.v.violations), 'hand every settle its declaration (`noteReactorSettling`) and settle the faceless place first').to.deep.equal([]);
+  });
+
+  it('⑩ bites — the cut\'s settle and the recede\'s settle as they stood (CI\'s game 599, road 1), and the faceless branch with no settle (road 2), are refused', () => {
+    const says = (src: string): Array<string> => settleVerdict(src, DIRECTOR).violations.map((v) => v.split(' — ')[0]);
+    const cut = [
+      'export function cutCardReactions(reason = \'cut\'): void {',
+      '  for (const r of liveRisen.values()) {',
+      '    void r.emergence.settleTarget(r.group.card);',
+      '  }',
+      '  clearDeclaredReactors();',
+      '}',
+    ].join('\n');
+    expect(says(cut)).to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    expect(says(cut.replace('void r.emergence.settleTarget(r.group.card);', 'void noteReactorSettling(r.key, r.emergence.settleTarget(r.group.card));'))).to.deep.equal([]);
+    const recede = 'function* recede(run: ReactionRun, risen: Risen): RunBody<void> {\n  yield* run.step(risen.emergence.settleTarget(risen.group.card));\n  noteReactorSettled(risen.key);\n}';
+    expect(says(recede)).to.deep.equal(['⑩ cardReactionDirector.ts:2']);
+    // Handed over, but as the FIRST argument — the key is not the settle: refused.
+    expect(says('void noteReactorSettling(r.emergence.settleTarget(r.group.card), r.key);')).to.deep.equal(['⑩ cardReactionDirector.ts:1']);
+    const faceless = [
+      'function* rise(run: ReactionRun, group: Group, place: ReactorEmergence): RunBody<Risen> {',
+      '  yield* run.step(place.emergeTarget(group.card, run.signal));',
+      '  risen.face = place.emergedFaceEl(group.card);',
+      '  if (risen.face === undefined) {',
+      '    liveRisen.delete(key);',
+      '    noteReactorSettled(key);',
+      '    return yield* rise(run, group, undefined);',
+      '  }',
+      '  return risen;',
+      '}',
+    ].join('\n');
+    expect(says(faceless)).to.deep.equal(['⑩ cardReactionDirector.ts:4']);
+    const settledFirst = faceless.replace('    noteReactorSettled(key);', '    yield* run.step(noteReactorSettling(key, place.settleTarget(group.card)));');
+    expect(says(settledFirst)).to.deep.equal([]);
+    // A settle AFTER the stage rise is no settle before it.
+    const settledAfter = faceless.replace('    noteReactorSettled(key);\n    return yield* rise(run, group, undefined);',
+      '    const risenAgain = yield* rise(run, group, undefined);\n    yield* run.step(noteReactorSettling(key, place.settleTarget(group.card)));\n    return risenAgain;');
+    expect(says(settledAfter)).to.deep.equal(['⑩ cardReactionDirector.ts:4']);
+  });
+
+  it('⑩ bites — the settle written past the rule (an alias, a destructuring, an element access, `.call`, `settleInPlace` by hand, a key that is no reactor\'s) and the faceless settle that is not the run\'s step on its own place\'s settle', () => {
+    const says = (src: string, file = DIRECTOR): Array<string> => settleVerdict(src, file).violations.map((v) => v.split(' — ')[0]);
+    const cut = (body: string): string => [
+      'export function cutCardReactions(reason = \'cut\'): void {',
+      '  for (const r of liveRisen.values()) {',
+      `    ${body}`,
+      '  }',
+      '  clearDeclaredReactors();',
+      '}',
+    ].join('\n');
+    expect(says(cut('const settle = r.emergence.settleTarget; void settle(r.group.card);')), 'an alias').to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    expect(says(cut('const {settleTarget} = r.emergence; void settleTarget(r.group.card);')), 'a destructuring').to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    expect(says(cut('void r.emergence[\'settleTarget\'](r.group.card);')), 'an element access').to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    expect(says(cut('void r.emergence.settleTarget.call(r.emergence, r.group.card);')), '`.call`').to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    expect(says(cut('void settleInPlace(r.face);')), 'a place\'s settle by hand in the director').to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    expect(says('const settle = settleInPlace;', `${RUN_DIR}/cardReactionStage.ts`), 'a settle by hand anywhere in the folder').to.deep.equal(['⑩ cardReactionStage.ts:1']);
+    expect(says(cut('void noteReactorSettling(\'nobody\', r.emergence.settleTarget(r.group.card));')), 'a key that is no reactor\'s').to.deep.equal(['⑩ cardReactionDirector.ts:3']);
+    // The places' own forms are no settle the chain asks for: the type's member, a place's implementation, the stranded
+    // lifts' settle, the places' module.
+    expect(says('type ReactorEmergence = {settleTarget: (card: CardName) => Promise<void>};\nconst p = {settleTarget: () => settleInPlace(el)};',
+      `${RUN_DIR}/reactorPlaces.ts`)).to.deep.equal([]);
+    expect(says('function settleStrandedLifts(card: CardName): Promise<Array<void>> {\n  return Promise.all(stranded.map((el) => settleInPlace(el)));\n}')).to.deep.equal([]);
+    const faceless = (settle: string): string => [
+      'function* rise(run: ReactionRun, group: Group, place: ReactorEmergence): RunBody<Risen> {',
+      '  yield* run.step(place.emergeTarget(group.card, run.signal));',
+      '  risen.face = place.emergedFaceEl(group.card);',
+      '  if (risen.face === undefined) {',
+      '    liveRisen.delete(key);',
+      `    ${settle}`,
+      '    return yield* rise(run, group, undefined);',
+      '  }',
+      '  return risen;',
+      '}',
+    ].join('\n');
+    expect(says(faceless('yield* run.step(noteReactorSettling(key, place.settleTarget(group.card)));')), 'the cured branch').to.deep.equal([]);
+    expect(says(faceless('void noteReactorSettling(key, place.settleTarget(group.card));')), 'a settle the stage rise does not wait for').to.deep.equal(['⑩ cardReactionDirector.ts:4']);
+    expect(says(faceless('yield* run.step(noteReactorSettling(key, Promise.resolve()));')), 'a hand-over of no settle').to.deep.equal(['⑩ cardReactionDirector.ts:4']);
+    expect(says(faceless('yield* run.step(noteReactorSettling(key, otherPlace.settleTarget(group.card)));')), 'the settle of another place').to.deep.equal(['⑩ cardReactionDirector.ts:4']);
+    expect(says(faceless('if (place !== undefined) {\n      yield* run.step(noteReactorSettling(key, place.settleTarget(group.card)));\n    }')), 'a settle only sometimes')
+      .to.deep.equal(['⑩ cardReactionDirector.ts:4']);
   });
 
   it('the construction itself: the driver asks the run in the very call that resumes the body; a cut body leaves after the cut\'s own half; `later` is owned by the scope; a cut is caught only by `play`', () => {

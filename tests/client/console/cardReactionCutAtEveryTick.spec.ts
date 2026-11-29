@@ -10,7 +10,7 @@ import {
   cardReactionAnswerFlight, cutCardReactions, hurryCardReactions, resetCardReactions, seedCardReactionHolds, snapshotRailHolds,
 } from '@/client/console/cardReaction/cardReactionDirector';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
-import {reactionIdentitySnapshot, resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
+import {reactionIdentitySnapshot, reactionIdentityVerdicts, resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
 import {liftInPlace, registerReactorPlace, resetReactorPlaces, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
 import {resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
@@ -28,8 +28,13 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
  *  · a dead body that came back between two of its waits took the queue of the reaction seeded in the cut's own turn:
  *    the next chain found it empty, and the dead one, refused by the phase's writer, let the rows go with its batch —
  *    held for good, the rail showing the value before the gain.
+ *  · and the cut's OWN settle of a face lifted in its place is a tween — the face wears its lift until the tween ends —
+ *    while the cut dropped every declaration in its synchronous half: the face stood lifted with nothing declared, and
+ *    the identity witness read it as a lift nobody declared (CI's game 599, `foreign-face:Poseidon` — LAW C). A face the
+ *    cut is settling stays declared as SETTLING until its settle ends.
  * So the cut is swept over EVERY microtask of each road — the property, never a chosen instant. What is asserted is by
- * state: what the place is asked after the cut, what stays declared, what the next chain gets.
+ * state: what the place is asked after the cut, what stays declared (never a standing reactor — only a face mid-settle,
+ * and only until its settle ends), what the identity verdicts say right after the cut, what the next chain gets.
  */
 const BLUE = 'blue';
 
@@ -89,9 +94,11 @@ function countingPlace(card: CardName, honours: boolean): {asks: Asks, face: HTM
       }
       await liftInPlace(face);
     },
-    settleTarget: async () => {
+    // The settle ITSELF, as the start's place answers it: its promise names the face it marked — the one face the
+    // declaration's hand-over adopts (a settle wrapped in an `async` body hands over none: the face reads as foreign).
+    settleTarget: () => {
       asks.push({what: 'settle', when: now});
-      await settleInPlace(face);
+      return settleInPlace(face);
     },
     emergedFaceEl: (c) => (c === card ? face : undefined),
   });
@@ -110,7 +117,27 @@ const trailAfter = (mark: unknown): Array<string> => {
   const tail = transferTrailTail(60);
   return tail.slice(tail.indexOf(mark as typeof tail[number]) + 1).map((e) => e.ev);
 };
-const declared = (): Array<string> => reactionIdentitySnapshot().declared.map((d) => `${d.card}:${d.via}`);
+const declared = (): Array<string> => reactionIdentitySnapshot().declared
+  .map((d) => `${d.card}:${d.via}${d.settling === true ? ':settling' : ''}`);
+/** The identity verdicts on the live DOM against the declaration — the sentinel's and the witness's reading. */
+const verdicts = (): Array<string> => reactionIdentityVerdicts(document).map((v) => `${v.kind}:${v.card} (${v.why})`);
+/**
+ * WHAT A CUT LEAVES DECLARED: never a standing reactor — only a face lifted in its place that the cut (or its run's own
+ * recede) is SETTLING right now, wearing its settle; and the settle's own end takes it. `faces` are the places' faces.
+ */
+function expectOnlySettlingDeclared(faces: ReadonlyArray<HTMLElement>, what: string): void {
+  const listed = declared();
+  expect(listed.filter((d) => !d.endsWith(':settling')), `${what}: no standing reactor stays declared`).deep.eq([]);
+  for (const d of listed) {
+    const card = d.split(':')[0];
+    const face = faces.find((f) => f.getAttribute('data-reaction-home') === card);
+    expect(face?.getAttribute('data-reaction-lifted'), `${what}: ${d} is a face mid-settle`).eq('settling');
+  }
+  // The settle's own end (its tween run to the end) takes the declaration with the mark.
+  faces.forEach((face) => gsap.getTweensOf(face).forEach((tween) => tween.progress(1)));
+  expect(faces.filter((f) => f.hasAttribute('data-reaction-lifted')).map((f) => f.getAttribute('data-reaction-home')), `${what}: no face stays lifted`).deep.eq([]);
+  expect(declared(), `${what}: nothing stays declared once the settles ended`).deep.eq([]);
+}
 
 /** The deepest microtask the sweeps cut at — past the rise on every road (checked: the last cut finds the place asked). */
 const DEPTHS = 72;
@@ -154,11 +181,13 @@ describe('A CUT RUN NEVER ACTS AGAIN — a cut at every microtask of the chain\'
         await drainMicrotasks();
         expect(now, 'the cut came').eq('after');
         expect(afterCut(poseidon.asks), `a cut run asks its place nothing after the cut (asked: ${JSON.stringify(poseidon.asks)})`).deep.eq([]);
-        expect(declared(), 'nothing of the cut run stays declared').deep.eq([]);
+        // The cut's own settle is still in flight (no task has passed): a face it settles is the chain's (LAW C).
+        expect(verdicts(), 'no identity verdict while the cut\'s own settle runs').deep.eq([]);
         // Every face the cut run lifted before the cut, the cut settled.
         const emerged = poseidon.asks.filter((a) => a.what === 'emerge').length;
         const settled = poseidon.asks.filter((a) => a.what === 'settle').length;
         expect(settled, 'no face of the cut run is left lifted').to.be.at.least(emerged);
+        expectOnlySettlingDeclared([poseidon.face], 'the cut run');
         // The next chain plays ITS reaction (its row still held — its token has not flown)…
         const trail = transferTrailTail(60).map((e) => e.ev);
         const next = {phase: cardReactionState.phase, chain: cardReactionState.chain?.cards, held: heldStock('steel'), sinceCut: trail.slice(trail.lastIndexOf('reaction:cut')).join(' ')};
@@ -214,9 +243,10 @@ describe('A CUT RUN NEVER ACTS AGAIN — a cut at every microtask of the chain\'
       await drainMicrotasks();
       expect(now, 'the cut came').eq('after');
       expect([...afterCut(hartlan.asks), ...afterCut(media.asks)], 'a cut flight asks its places nothing after the cut').deep.eq([]);
-      expect(declared(), 'nothing of the cut flight stays declared').deep.eq([]);
+      expect(verdicts(), 'no identity verdict while the cut\'s own settles run').deep.eq([]);
       const spoken = trailAfter(cutMark).filter((e) => e.startsWith('reaction:'));
       expect(spoken, 'nothing of the cut flight speaks after the cut').deep.eq([]);
+      expectOnlySettlingDeclared([hartlan.face, media.face], 'the cut flight');
       flight?.onDone?.();
     });
   }
@@ -257,6 +287,9 @@ describe('A CUT RUN NEVER ACTS AGAIN — a cut at every microtask of the chain\'
         const settles = poseidon.asks.filter((a) => a.what === 'settle').map((a) => a.when);
         expect(settles.length, `the place is asked to settle once (asked: ${settles.join(', ')})`).eq(1);
         expect(afterCut(poseidon.asks), 'a cut run asks its place nothing after the cut').deep.eq([]);
+        // Whichever settled it — the step's recede or the cut — that settle is in flight (GSAP held): still the chain's.
+        expect(verdicts(), `no identity verdict while the face settles (settled by: ${settles.join(', ')})`).deep.eq([]);
+        expect(declared(), 'the face is declared as settling').deep.eq([`${CardName.POSEIDON}:place:settling`]);
       } finally {
         performance.now = realNow;
       }

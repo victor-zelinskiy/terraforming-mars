@@ -8,7 +8,8 @@
  * face moves, never after) and lets it go once it has settled (`noteReactorSettled`); this module reads the LIVE DOM
  * against that declaration and names every face the player can see moving that nobody declared:
  *
- *  - `foreign-face`         a painted layer face, or a face lifted in its place, whose group is not declared;
+ *  - `foreign-face`         a painted layer face, or a face lifted in its place, whose group is not declared (a face
+ *                           visibly SETTLING is its settle's declaration's — LAW C below);
  *  - `stacked-faces`        two painted layer faces overlapping more than a fifth of the smaller one;
  *  - `lift-carries-another` the element a lift in place moves holds ANOTHER card's face;
  *  - `two-instances`        one card both lifted in its place AND painted in the layer;
@@ -18,19 +19,73 @@
  * chain (a rise, a settle) and the sentinel says it out loud in every build: `[reaction-identity] foreign face …` — red on
  * every e2e spec (`tests/e2e/consoleTest.ts` `reactionFaceGuard`). The e2e witness (`tests/e2e/reactionWitness.ts`)
  * runs the same five checks page-side every 16 ms against `__conReady().reaction` — the declaration published here.
+ *
+ * THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (LAW C — CI's game 599, #199: `foreign-face:Poseidon×2 … a face lifted in
+ * its place that no rise of the chain declared`). A face lifted in its place comes down by a TWEEN (`settleInPlace`), and
+ * its lift mark leaves only at that tween's end; the cut started that settle and dropped every declaration in the same
+ * synchronous half — so for the settle's length the face wore its lift with nothing declared, and the witness read the
+ * chain's own face as a lift nobody declared (the autopilot's B «Свернуть» presses during Poseidon's opening colony: a
+ * hurry, then the cut). Every settle of a place therefore HANDS ITS DECLARATION OVER (`noteReactorSettling`): from then
+ * the declaration is the SETTLE's, not the chain's — a cut drops the chain's standing reactors and leaves it — and it
+ * ends with that settle, bound by its EVENTS, never by a guessed duration:
+ *   · the settle's own end — the settle TWEEN's `onComplete` and `onInterrupt` alike (`settleInPlace` →
+ *     `noteLiftSettled`, in that very call: a killed settle ends it too, and a later settle of the same face is never
+ *     covered by an old declaration);
+ *   · the face's own state — it is a declaration only while the face its settle marked still stands in the document
+ *     wearing its SETTLE mark (`data-reaction-lifted="settling"`, written by `settleInPlace` for the length of its tween
+ *     and taken off on every way out) and its key, and only while that tween still runs: the element leaving, a tween
+ *     dropped without its callbacks, or a settle that never came (a place whose settle hangs — the receiving stage's
+ *     timeline has no `onInterrupt` — or that settled another face), leaves nothing declared — never the place's
+ *     promise, which may never settle;
+ *   · the game screen's end (`sessionState`).
+ * And it excuses ONE FACE, never a card: the face ITS OWN settle marked (the hand-over adopts what the settle it is
+ * handed names — `PlaceSettle.settleMark` — and nothing else), stamped with its key (`data-reaction-settle-key`), while
+ * that face visibly wears the settle AND its tween still runs (a settle dropped without its callbacks excuses nothing —
+ * published, so the witness judges the same fact). Another face of the same card — a lift that is no settle (the mark
+ * `1`), a settle nobody handed over, the mark with no key — is read against the standing reactors alone: the witness
+ * still catches every lift no rise and no settle carries.
  */
 import {CardName} from '@/common/cards/CardName';
+import {sessionState} from '@/client/console/session/consoleSession';
 
 export type RisenVia = 'place' | 'seat';
 
-/** One reactor the director has declared on screen: its group (the record's `seq`), its card, how it came forward. */
-export type DeclaredReactor = {key: string; seq: number; card: CardName; via: RisenVia};
+/**
+ * One reactor the director has declared on screen: its group (the record's `seq`), its card, how it came forward —
+ * and `settling` once its face is coming down in its place (the declaration is then its settle's — LAW C).
+ */
+export type DeclaredReactor = {key: string; seq: number; card: CardName; via: RisenVia; settling?: true};
+
+/** The lift mark's value for the length of a settle (`settleInPlace`): the face is coming down, its lift still on. */
+export const SETTLING_LIFT = 'settling';
+
+/**
+ * The key of the settling declaration that carries a face, written on that face at the hand-over and taken off with
+ * its settle (an attribute — state written imperatively on an element): the readers excuse a settle per FACE by it.
+ */
+export const SETTLE_KEY_ATTR = 'data-reaction-settle-key';
+
+/** What a settle that wears its mark tells the hand-over: the ONE face it marked, and whether its tween still runs. */
+export type SettleMark = {readonly face: Element, readonly live: () => boolean};
+
+/**
+ * A place's settle as the hand-over receives it: `settleInPlace`'s promise carries its mark; any other settle (a host's
+ * own motion that wears no lift mark, a place that lifted nothing, a settle wrapped on its way out) carries none.
+ */
+export type PlaceSettle = Promise<void> & {readonly settleMark?: SettleMark};
 
 export type ReactionIdentityVerdictKind = 'foreign-face' | 'stacked-faces' | 'lift-carries-another' | 'two-instances' | 'warm-painted';
 
 export type ReactionIdentityVerdict = {kind: ReactionIdentityVerdictKind; card: string; why: string};
 
+/** The chain's STANDING reactors — declared before their faces move, let go after their settle (or by a cut). */
 const declared = new Map<string, DeclaredReactor>();
+
+/** A declaration handed to a settle: the one face that settle marked, and its tween's run. */
+type Settling = {reactor: DeclaredReactor; face: Element; live: () => boolean};
+
+/** The SETTLING declarations (LAW C) — each the settle's, until its own end; a cut leaves them. */
+const settling = new Map<string, Settling>();
 
 /** The groups let go without a rise (expired / summarized / cut), newest last — the probe's read. */
 const letGo: Array<{card: CardName; seq: number; why: string}> = [];
@@ -40,15 +95,96 @@ export function noteReactorRising(reactor: DeclaredReactor): void {
   declared.set(reactor.key, reactor);
 }
 
+/** A settling declaration lets its face go: its stamp comes off (only its own — a face a later settle carries keeps that one's). */
+function unstamp(key: string, entry: Settling): void {
+  if (entry.face.getAttribute(SETTLE_KEY_ATTR) === key) {
+    entry.face.removeAttribute(SETTLE_KEY_ATTR);
+  }
+}
+
 /** The reactor has settled / receded — its face no longer moves for the chain. */
 export function noteReactorSettled(key: string): void {
   declared.delete(key);
+  const entry = settling.get(key);
+  if (entry !== undefined) {
+    unstamp(key, entry);
+    settling.delete(key);
+  }
 }
 
-/** Every declaration dropped (a cut, an abort, a reset). */
+/**
+ * A settling declaration still stands: its face is in the document, still wears its settle, still carries ITS key —
+ * and the settle's tween still runs (a tween removed, cleared or paused without its callbacks carries nothing).
+ */
+function settlingStands(key: string, entry: Settling): boolean {
+  const face = entry.face;
+  return face.isConnected && face.getAttribute('data-reaction-lifted') === SETTLING_LIFT && face.getAttribute(SETTLE_KEY_ATTR) === key && entry.live();
+}
+
+/** The card the face a lift moves shows (its own hook, or the nearest one above it). */
+function cardOfLifted(el: Element): string | undefined {
+  const hook = hookOfLifted(el);
+  return hook === null ? undefined : hookCardOf(hook);
+}
+
+/**
+ * THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (LAW C). `settle` is a place's settle of the reactor `key`, already
+ * STARTED — the caller hands the settle itself. A reactor lifted in its place leaves the chain's standing reactors here
+ * and is declared SETTLING, handed THE FACE ITS OWN SETTLE MARKED (`settle.settleMark` — `settleInPlace`'s promise names
+ * it) and stamped on it (`data-reaction-settle-key`): a cut (`clearDeclaredReactors`) leaves it, and it ends with THAT
+ * settle — the very call that ends its tween, completed or killed (`noteLiftSettled`, from `settleInPlace`), or the face
+ * no longer standing in the document wearing it, or its tween no longer running (read at every look). A reactor whose
+ * settle marked no face of its card — a host whose emergence wears no lift mark (the receiving stage), a place that
+ * lifted nothing, a settle that never came, a settle wrapped on its way out — is let go at once, whatever ANOTHER face of
+ * the card wears: nothing is declared that its own settle does not carry. Returns `settle`, for the caller to wait on.
+ */
+export function noteReactorSettling(key: string, settle: PlaceSettle): Promise<void> {
+  const reactor = declared.get(key);
+  declared.delete(key);
+  for (const [k, entry] of settling) {
+    if (!settlingStands(k, entry)) {
+      unstamp(k, entry);
+      settling.delete(k);
+    }
+  }
+  const mark = settle.settleMark;
+  if (reactor !== undefined && reactor.via === 'place' && mark !== undefined && mark.face.isConnected && mark.live() &&
+    mark.face.getAttribute('data-reaction-lifted') === SETTLING_LIFT && cardOfLifted(mark.face) === reactor.card) {
+    mark.face.setAttribute(SETTLE_KEY_ATTR, key);
+    settling.set(key, {reactor: {...reactor, settling: true}, face: mark.face, live: mark.live});
+  }
+  return settle;
+}
+
+/**
+ * A SETTLE ENDED on `face` (`settleInPlace` — its `onComplete` or its `onInterrupt`, the mark already off — or a new lift
+ * of the face): every declaration it carried ends in this very call, and its stamp comes off. Never a turn later — the
+ * same face lifted and settled again right after is a NEW settle, and an old declaration must not come back to cover it.
+ */
+export function noteLiftSettled(face: Element): void {
+  face.removeAttribute(SETTLE_KEY_ATTR);
+  for (const [key, entry] of settling) {
+    if (entry.face === face) {
+      settling.delete(key);
+    }
+  }
+}
+
+/**
+ * Every STANDING declaration dropped (a cut, an abort): the chain's reactors are gone. A face SETTLING keeps its
+ * declaration — it is its settle's (LAW C), and it ends with it.
+ */
 export function clearDeclaredReactors(): void {
   declared.clear();
 }
+
+/** The game screen leaves: nothing stays declared — the faces leave with it. */
+function endDeclaredReactors(): void {
+  declared.clear();
+  settling.forEach((entry, key) => unstamp(key, entry));
+  settling.clear();
+}
+sessionState('reaction-identity', endDeclaredReactors, 394);
 
 /** A group the chain let go without bringing it forward (named — never a silent drop). */
 export function noteReactionLetGo(card: CardName, seq: number, why: string): void {
@@ -58,8 +194,12 @@ export function noteReactionLetGo(card: CardName, seq: number, why: string): voi
   }
 }
 
+/**
+ * The standing reactors, and the settling ones that still stand (a pure read — a void settling one is skipped). This is
+ * what the witness reads: a settling declaration is published only while its face wears its settle and its tween runs.
+ */
 export function declaredReactors(): Array<DeclaredReactor> {
-  return [...declared.values()];
+  return [...declared.values(), ...[...settling].filter(([key, entry]) => settlingStands(key, entry)).map(([, entry]) => entry.reactor)];
 }
 
 /** The readout `__conReady().reaction` publishes (the e2e witness's «declared»). */
@@ -138,7 +278,10 @@ export const STACKED_FACE_SHARE = 0.2;
 export function reactionIdentityVerdicts(root: Pick<Document, 'querySelectorAll'> = document, declaredNow: ReadonlyArray<DeclaredReactor> = declaredReactors()): Array<ReactionIdentityVerdict> {
   const out: Array<ReactionIdentityVerdict> = [];
   const byKey = new Map(declaredNow.map((d) => [d.key, d]));
-  const liftedCards = new Set(declaredNow.filter((d) => d.via === 'place').map((d) => d.card as string));
+  const liftedCards = new Set(declaredNow.filter((d) => d.via === 'place' && d.settling !== true).map((d) => d.card as string));
+  // A SETTLING declaration excuses ONE face — the one stamped with its key, while it visibly wears the settle — never
+  // another face of the same card (LAW C, per face).
+  const settlingByKey = new Map(declaredNow.filter((d) => d.via === 'place' && d.settling === true).map((d) => [d.key, d.card as string]));
   const layerFaces: Array<{el: HTMLElement, card: string, rect: DOMRect}> = [];
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('.con-reaction__face'))) {
     if (!painted(el)) {
@@ -172,7 +315,8 @@ export function reactionIdentityVerdicts(root: Pick<Document, 'querySelectorAll'
       out.push({kind: 'foreign-face', card: '?', why: 'a lifted element on no card face'});
       continue;
     }
-    if (!liftedCards.has(card)) {
+    const ownSettle = el.getAttribute('data-reaction-lifted') === SETTLING_LIFT && settlingByKey.get(el.getAttribute(SETTLE_KEY_ATTR) ?? '') === card;
+    if (!liftedCards.has(card) && !ownSettle) {
       out.push({kind: 'foreign-face', card, why: 'a face lifted in its place that no rise of the chain declared'});
     }
     const others = otherCardsInside(el, card);
@@ -215,6 +359,8 @@ export function checkReactionIdentity(step: string): Array<ReactionIdentityVerdi
 /** Test-only reset. */
 export function resetReactionIdentity(): void {
   declared.clear();
+  settling.forEach((entry, key) => unstamp(key, entry));
+  settling.clear();
   letGo.splice(0);
   reported.clear();
 }

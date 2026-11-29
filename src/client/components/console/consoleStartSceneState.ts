@@ -5,7 +5,7 @@
  * each together with the code that owns it. The scene calls these and never sees a handle.
  */
 import {CardName} from '@/common/cards/CardName';
-import {ReactorPlace, liftInPlace, registerReactorPlace, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
+import {ReactorEmergence, ReactorPlace, liftInPlace, registerReactorPlace, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
 
 /** The start's registration as a reactor's place (PL-1098) — one start scene at a time. */
 let startReactorPlaceOff: (() => void) | undefined;
@@ -53,14 +53,52 @@ export function startReactorPlace(deps: StartReactorPlaceDeps): ReactorPlace {
       lifted.set(card, face);
       await lift(face);
     },
-    settleTarget: async (card) => {
+    // The settle ITSELF, never wrapped: its promise names the face it marked — the one face LAW C's hand-over adopts.
+    settleTarget: (card) => {
       const face = lifted.get(card);
       lifted.delete(card);
-      if (face !== undefined) {
-        await settle(face);
-      }
+      return face === undefined ? Promise.resolve() : settle(face);
     },
     emergedFaceEl: (card) => deps.visibleFace(card),
+  };
+}
+
+export type SeatReactorEmergenceDeps = {
+  /** The card seated on the start's stage right now (`undefined` = none). */
+  seated: () => CardName | undefined,
+  /** The seated card's element. */
+  seatEl: () => HTMLElement | undefined,
+  /** The seat's own lift of an element (`up`) and its settle — transform only. */
+  move: (el: HTMLElement, up: boolean) => Promise<void>,
+};
+
+/**
+ * THE FIRST ACTION'S SEAT AS A REACTOR'S PLACE (law 3 of the card-reaction framework — the seated card comes forward out
+ * of its seat; `ConsoleStartScene` hands it to the first action's rail). Only the SEATED card is lifted, and THE ELEMENT
+ * THAT ROSE IS THE ELEMENT THAT SETTLES — remembered, settled once, whatever the seat shows by then (LAW B — a place that
+ * lifted settles what it lifted): the director reads «shows no face» after the lift, and a seat that changed its card or
+ * lost its element meanwhile answers none; the settle used to look the element up again and move it only while the card
+ * was still the seated one — the 14 px lift stood for good, wearing no mark any reader sees. A settle with nothing lifted
+ * touches nothing (a settle of the seat's element mid-flight would clear its transform).
+ */
+export function seatReactorEmergence(deps: SeatReactorEmergenceDeps): ReactorEmergence {
+  const lifted = new Map<CardName, HTMLElement>();
+  return {
+    standsIn: (card) => card === deps.seated() && deps.seatEl() !== undefined,
+    emergeTarget: (card) => {
+      const el = deps.seatEl();
+      if (el === undefined || card !== deps.seated()) {
+        return Promise.resolve();
+      }
+      lifted.set(card, el);
+      return deps.move(el, true);
+    },
+    settleTarget: (card) => {
+      const el = lifted.get(card);
+      lifted.delete(card);
+      return el === undefined ? Promise.resolve() : deps.move(el, false);
+    },
+    emergedFaceEl: (card) => (card === deps.seated() ? deps.seatEl() : undefined),
   };
 }
 

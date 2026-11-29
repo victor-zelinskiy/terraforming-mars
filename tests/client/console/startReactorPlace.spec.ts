@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
-import {startReactorPlace} from '@/client/components/console/consoleStartSceneState';
+import {seatReactorEmergence, startReactorPlace} from '@/client/components/console/consoleStartSceneState';
 
 /*
  * THE START AS A REACTOR'S PLACE — what it lifts, it settles; what it was never asked to lift for, it never touches
@@ -86,5 +86,90 @@ describe('startReactorPlace — the face that rose is the face that settles, and
     lifted.remove();
     await p.settleTarget(card);
     expect(seen.settled).deep.eq([lifted]);
+  });
+
+  it('its settle answers the settle ITSELF — the promise that names the face it marked (LAW C\'s hand-over adopts that face, never a wrapper\'s)', async () => {
+    const lifted = document.createElement('div');
+    document.body.append(lifted);
+    try {
+      const marked = Object.assign(Promise.resolve(), {settleMark: {face: lifted, live: () => true}});
+      const p = startReactorPlace({standsIn: () => true, face: () => Promise.resolve(lifted), visibleFace: () => lifted, lift: async () => {}, settle: () => marked});
+      await p.emergeTarget(card, new AbortController().signal);
+      expect(p.settleTarget(card), 'the settle itself, not a promise wrapped around it').eq(marked);
+    } finally {
+      lifted.remove();
+    }
+  });
+});
+
+/*
+ * THE FIRST ACTION'S SEAT AS A REACTOR'S PLACE (the start's stage — `ConsoleStartScene` hands it to the first action's
+ * rail; law 3: the seated card comes forward out of its seat, a 14 px lift and back). A PLACE THAT LIFTED SETTLES WHAT IT
+ * LIFTED (LAW B of the card-reaction framework): the director reads «shows no face» AFTER the lift — the seat that has
+ * changed its card meanwhile (or lost its element) answers no face, the faceless branch asks the place to settle, and the
+ * seat used to look its element up AGAIN and settle only while the card was still the seated one: the lift it made stood
+ * for good, on whatever card the seat shows now — a lift that wears no mark, invisible to every reader.
+ */
+describe('seatReactorEmergence — the seat settles the element it lifted, whatever it shows by then', () => {
+  const card = CardName.POSEIDON;
+  const seat = (): {el: HTMLElement, moves: Array<[HTMLElement, boolean]>, deps: {seated: () => CardName | undefined, seatEl: () => HTMLElement | undefined,
+    move: (el: HTMLElement, up: boolean) => Promise<void>}, set: (c: CardName | undefined, el?: HTMLElement) => void} => {
+    const el = document.createElement('div');
+    let seated: CardName | undefined = card;
+    let seatEl: HTMLElement | undefined = el;
+    const moves: Array<[HTMLElement, boolean]> = [];
+    return {
+      el, moves,
+      deps: {
+        seated: () => seated,
+        seatEl: () => seatEl,
+        // The seat's own lift, by state: up 14 px, back to rest.
+        move: (target, up) => {
+          moves.push([target, up]);
+          target.style.transform = up ? 'translateY(-14px)' : '';
+          return Promise.resolve();
+        },
+      },
+      set: (c, next) => {
+        seated = c;
+        seatEl = next;
+      },
+    };
+  };
+
+  for (const road of ['the seat shows another card', 'the seat\'s element is gone (a new one stands)', 'nothing is seated'] as const) {
+    it(`FACELESS — ${road} by the time the director reads the face: the element it lifted still comes down`, async () => {
+      const s = seat();
+      const e = seatReactorEmergence(s.deps);
+      expect(e.standsIn(card)).eq(true);
+      await e.emergeTarget(card, new AbortController().signal);
+      expect(s.el.style.transform, 'the seat lifted its card').eq('translateY(-14px)');
+      if (road === 'the seat shows another card') {
+        s.set(CardName.PETS, s.el);
+      } else if (road === 'the seat\'s element is gone (a new one stands)') {
+        s.set(card, document.createElement('div'));
+      } else {
+        s.set(undefined, undefined);
+      }
+      if (road !== 'the seat\'s element is gone (a new one stands)') {
+        expect(e.emergedFaceEl(card), 'the director reads no face — the faceless branch').eq(undefined);
+      }
+      await e.settleTarget(card);
+      expect(s.el.style.transform, 'no lift is left standing').eq('');
+      expect(s.moves, 'the element it lifted, up then down — and nothing else touched').deep.eq([[s.el, true], [s.el, false]]);
+    });
+  }
+
+  it('a settle with nothing lifted touches nothing; the second settle of one lift touches nothing; a card that is not seated is never lifted', async () => {
+    const s = seat();
+    const e = seatReactorEmergence(s.deps);
+    await e.settleTarget(card);
+    expect(s.moves, 'nothing lifted — nothing settled').deep.eq([]);
+    await e.emergeTarget(CardName.PETS, new AbortController().signal);
+    expect(s.moves, 'not the seated card — never lifted').deep.eq([]);
+    await e.emergeTarget(card, new AbortController().signal);
+    await e.settleTarget(card);
+    await e.settleTarget(card);
+    expect(s.moves).deep.eq([[s.el, true], [s.el, false]]);
   });
 });

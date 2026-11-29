@@ -7,7 +7,10 @@
  * so a sample is the state a task LEAVES, never one between two of its writes), plus a frame tick for what only a
  * compositor-driven motion moves; each change pushed to the Node side at once (a page the product replaces neither loses
  * the story nor stops it). Each sample reads the live DOM against the director's DECLARATION
- * (`__conReady().reaction.declared` — every reactor it brought forward, its group's `seq`, how):
+ * (`__conReady().reaction.declared` — every reactor it brought forward, its group's `seq`, how — and `settling` for a
+ * face lifted in its place that a settle is bringing down: its declaration is the settle's until that settle ends, and
+ * it covers the one face stamped with its key). Its page half is held to the sentinel's verdicts state by state in
+ * `tests/client/console/reactionWitnessParity.spec.ts`:
  *
  *  - DECLARED  — the groups the chain says are on screen;
  *  - PAINTED   — every `.con-reaction__face` with computed visibility ≠ hidden and opacity > .05;
@@ -58,7 +61,7 @@ const ORIGIN = new WeakMap<Page, number>();
 
 /** The page half — SELF-CONTAINED (serialized into every document the page loads). */
 function readReactions(): ReactionObservation {
-  type Declared = {key: string, seq: number, card: string, via: 'place' | 'seat'};
+  type Declared = {key: string, seq: number, card: string, via: 'place' | 'seat', settling?: true};
   const win = window as unknown as {__conReady?: () => {reaction?: {declared?: Array<Declared>}}};
   // The DECLARATION is read on EVERY sample: a reactor the host's own stage brings forward (the receiving stage's
   // emergence) paints nothing in the layer and wears no lift attribute — only the declaration says it rose.
@@ -114,7 +117,13 @@ function readReactions(): ReactionObservation {
   };
   const faces: Array<string> = [];
   const byKey = new Map(declared.map((d) => [d.key, d]));
-  const liftedCards = new Set(declared.filter((d) => d.via === 'place').map((d) => d.card));
+  const liftedCards = new Set(declared.filter((d) => d.via === 'place' && d.settling !== true).map((d) => d.card));
+  // A face coming down under a SETTLING declaration (the product's LAW C — the declaration of a lift ends with its settle)
+  // is excused PER FACE: only the face stamped with that declaration's key (`data-reaction-settle-key`), while it visibly
+  // wears the settle (`data-reaction-lifted="settling"`). The product publishes a settling declaration only while its
+  // settle's tween runs. Any other lift of the card — another face settling, the mark with no key — is read against the
+  // standing reactors alone.
+  const settlingByKey = new Map(declared.filter((d) => d.via === 'place' && d.settling === true).map((d) => [d.key, d.card]));
   const shown: Array<{card: string, rect: DOMRect}> = [];
   for (const el of layerFaces) {
     if (!painted(el)) {
@@ -152,7 +161,8 @@ function readReactions(): ReactionObservation {
       continue;
     }
     faces.push(`${card}@place`);
-    if (!liftedCards.has(card)) {
+    const ownSettle = el.getAttribute('data-reaction-lifted') === 'settling' && settlingByKey.get(el.getAttribute('data-reaction-settle-key') ?? '') === card;
+    if (!liftedCards.has(card) && !ownSettle) {
       note('foreign-face', card, 'a face lifted in its place that no rise of the chain declared');
     }
     const others = Array.from(el.querySelectorAll(HOOKS)).map(cardOf).filter((c): c is string => c !== undefined && c !== card);

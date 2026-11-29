@@ -1526,7 +1526,7 @@ import {
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
 import {buriedUnderAnotherCard, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
-  observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, standStartReactorPlace,
+  observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standStartReactorPlace,
   startOffersReactorPlace, startReactorPlace,
 } from '@/client/components/console/consoleStartSceneState';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
@@ -10177,13 +10177,9 @@ function seatCardEl(): HTMLElement | undefined {
 /**
  * THE REACTOR RISES OUT OF ITS SEAT (law 3 of the card-reaction framework — a card standing on a stage comes forward
  * out of its place): a 14 px lift of the seated face and back — transform only (invariant 15), the rise primitive's
- * own durations. A card that is not the seated one never moves here.
+ * own durations.
  */
-function liftSeat(card: CardName, up: boolean): Promise<void> {
-  const el = seatCardEl();
-  if (el === undefined || card !== embedSourceVisible.value) {
-    return Promise.resolve();
-  }
+function moveSeat(el: HTMLElement, up: boolean): Promise<void> {
   const t = reactionTempo();
   if (consoleReducedMotionActive()) {
     gsap.set(el, up ? {y: 0} : {clearProps: 'transform'});
@@ -10200,14 +10196,9 @@ function liftSeat(card: CardName, up: boolean): Promise<void> {
     });
   });
 }
-/** The start stage's way of bringing a reactor forward (the director's `ReactorEmergence`). */
+/** The start stage's way of bringing a reactor forward (the director's `ReactorEmergence` — `seatReactorEmergence`). */
 function firstActionEmergence(): ReactorEmergence {
-  return {
-    standsIn: (card) => card === embedSourceVisible.value && seatCardEl() !== undefined,
-    emergeTarget: (card) => liftSeat(card, true),
-    settleTarget: (card) => liftSeat(card, false),
-    emergedFaceEl: (card) => (card === embedSourceVisible.value ? seatCardEl() : undefined),
-  };
+  return seatReactorEmergence({seated: () => embedSourceVisible.value, seatEl: seatCardEl, move: moveSeat});
 }
 /**
  * FLY THE FIRST ACTION'S RAIL HALF (TR81): the k-th rating token is born on the k-th printed TR plate of the seated
