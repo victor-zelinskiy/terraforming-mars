@@ -542,33 +542,167 @@ describe('#161 · the bonus gain is ONE story of the book — opened at the comm
     expect(tally(), 'one story').to.deep.eq(count({opened: 1}));
     // The hand stands — it leaves by itself — then the start is the player's parked screen again.
     await step(1_000);
-    expect(stories()).to.deep.eq([]);
+    expect(stories(), 'the press\'s own frame is no screen of the player\'s: nothing is said while it stands').to.deep.eq([]);
     popWorkspaceFrame('the play is over');
     askBonusGainTurn();
     expect(stories()).to.have.length(1);
-    // The joined press stood over the opening for a second: the player's own screen did NOT cover it at every look.
-    expect(causeOf(stories()[0], 'warn')?.tier, 'no proof of a cover the gain did not stand under').to.eq('defect');
-    expect(tally()).to.deep.eq(count({opened: 1, untold: {'covered@painted': 1}}));
+    // THE JOINED PRESS stood over the opening for a second — the hand the play was made in: a wait of the gain's (its
+    // turn had not come), no look of its OWED life. Read with the first press's facts alone, that hand would have been
+    // the player's own screen, and the proof would name no wait. (Before the proof was read over the owed life this case
+    // said «defect»: a spell the gain waited on its own press counted as a look the player had left it open.)
+    expect(stories()[0]).to.eq('[story] untold token:start-bonus — covered, shown ticked — the player set the start workspace aside (planned: the ' +
+      'player\'s own screen stood over its stage at every look of its owed life — beside the time it waited on somebody else\'s: the player ' +
+      'reads the «hand» browse the press was made in — it leaves by their A — the player set the start workspace aside)');
+    expect(causeOf(stories()[0], 'warn')?.tier).to.eq('planned');
+    expect(tally()).to.deep.eq(count({opened: 1, untold: {'covered@cover': 1}}));
   });
 
-  it('THE PLAYER\'S OWN SCREEN over the opening, opened after the commit: UNTOLD «covered», shown ticked — said at once, the rail let go', async () => {
+  /*
+   * THE BOX's NIGHT PASS, GAME 5122 (a real browser, CPU ×3) RAISED IT: «Фора»'s second bonus was an ocean on the board,
+   * the answer closed the window — the gain promised — while that ocean's own presentation held the screen, and the
+   * game's one line was `[story] untold token:start-bonus — covered, shown ticked — the player's «hand» (browse) stands over
+   * the opening`, at tier DEFECT. Read from the PROMISE, the cover proof could never hold for a screen the player opened
+   * after a wait: a look at which the gain waited on its own press counted as one the player had left its stage open. The
+   * design's window is the gain's OWED life (J1 § 3.3; the ledger's own `owedAgeOf`): a look of a wait is no look of it.
+   * (This case said «defect» before — it pinned the window read from the promise.) The model's hold stands for a
+   * presentation of the press the pad lets a press through (the placement camera's exit, the scales' story, a token
+   * wave): the played card's hero and the tile's own transaction make the pad inert, so no screen opens under them.
+   */
+  it('THE TURN CAME UNDER THE PLAYER\'S OWN SCREEN: it waited behind its press\'s scene, the player opened the hand — UNTOLD «covered», PLANNED by the cover\'s proof over the owed life; the rail let go at once, and nothing more', async () => {
     paintEnds();
     unregisterStage = registerBonusGainStage(sceneAt());
     heroUp = true;
     closeTheWindow();
-    enterWorkspace('hand');
     askBonusGainTurn();
+    // A second and a half under the press's own scene: the gain waits its turn — its debt does not age, nothing is said.
+    await step(1_500);
+    expect(stories()).to.deep.eq([]);
+    expect(heldStock('megacredits')).to.eq(6);
+    // The player opens the hand while the scene still plays: the next look says it, once.
+    enterWorkspace('hand');
     await step(300);
     expect(waves()).to.eq(0);
-    expect(stories()).to.deep.eq(['[story] untold token:start-bonus — covered, shown ticked — the player\'s «hand» (browse) stands over the opening']);
-    expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:start-bonus/covered', tier: 'defect'});
+    expect(stories()).to.deep.eq(['[story] untold token:start-bonus — covered, shown ticked — the player\'s «hand» (browse) stands over the opening ' +
+      '(planned: the player\'s own screen stood over its stage at every look of its owed life — beside the time it waited on somebody else\'s: ' +
+      'a scene of the same press holds the screen: spec-played-hero — the player\'s «hand» browse stands over the opening)']);
+    expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:start-bonus/covered', tier: 'planned'});
     expect(heldStock('megacredits'), 'the rail does not lie for the length of a visit').to.eq(0);
-    expect(tally()).to.deep.eq(count({opened: 1, untold: {'covered@painted': 1}}));
-    // Nothing more: the ledger owes nothing, the due never comes.
-    await step(BONUS_GAIN_DUE_MS * 2);
+    expect(heldStock('steel')).to.eq(0);
+    expect(tally(), 'its own column of the zero bar').to.deep.eq(count({opened: 1, untold: {'covered@cover': 1}}));
+    // The scene ends, the visit's bound and the ledger's due pass with the hand still up: nothing more — no wave, no due,
+    // no second end.
+    heroUp = false;
+    await step(BONUS_GAIN_VISIT_MS + BONUS_GAIN_DUE_MS);
+    expect(waves()).to.eq(0);
+    expect(stories()).to.have.length(1);
     expect(ledgerLines()).to.deep.eq([]);
     expect(invariants()).to.deep.eq([]);
     balanced();
+  });
+
+  /*
+   * …and the DEFECT NAMES THE LOOK THAT BROKE ITS PROOF. In game 5122 the line named only the end's cover, so nothing
+   * could tell a gain that waited to the end from one whose turn came and was not taken. The book keeps the first open
+   * look — when, and the gain's own words for it: its turn had come, with the verdict that refused its ends at that look.
+   */
+  it('…but a turn that CAME ON AN OPEN STAGE first — the start the screen, nothing of the press on it, its ends not painted — is no cover: a DEFECT, and its line names that look (when, and the ends\' verdict there)', async () => {
+    unregisterStage = registerBonusGainStage(sceneAt());
+    heroUp = true;
+    closeTheWindow();
+    askBonusGainTurn();
+    await step(1_000);
+    // The scene ends: the gain's turn is DUE on the start — and its ends are not painted, so no wave (the owner's time).
+    heroUp = false;
+    await step(1_000);
+    expect(waves()).to.eq(0);
+    enterWorkspace('hand');
+    await step(300);
+    expect(stories()).to.deep.eq(['[story] untold token:start-bonus — covered, shown ticked — the player\'s «hand» (browse) stands over the opening — ' +
+      'no proof of a cover: its stage stood open 1250 ms after the promise — its turn had come — the start the screen, nothing of the press holding it; ' +
+      'ends unseen: shelf face absent · shelf slot absent · source seat absent · played table absent · steel row absent · megacredits row absent']);
+    expect(causeOf(stories()[0], 'warn')?.tier).to.eq('defect');
+    expect(tally()).to.deep.eq(count({opened: 1, untold: {'covered@painted': 1}}));
+    balanced();
+  });
+
+  it('…and so is a stage AWAY on the owner\'s own time — the start not on screen, nothing of the press playing — before the player\'s screen: no proof of a cover, and the line says so', async () => {
+    closeTheWindow();
+    await step(1_000);
+    enterWorkspace('hand');
+    await step(300);
+    expect(stories()).to.deep.eq(['[story] untold token:start-bonus — covered, shown ticked — the player\'s «hand» (browse) stands over the opening — ' +
+      'no proof of a cover: its stage stood open at the promise — the owner\'s own time — the start scene is not on screen']);
+    expect(causeOf(stories()[0], 'warn')?.tier).to.eq('defect');
+    expect(tally()).to.deep.eq(count({opened: 1, untold: {'covered@painted': 1}}));
+  });
+
+  /*
+   * THE FOLD THE FIELD MADE (game 5122): the window closed on the board, the start came back, and the player folded it at
+   * once — a B that acts only once the ocean's own transaction is over, so under a presentation of the press the pad lets
+   * a press through, if one still stood (the placement camera's exit follows the ocean's landing). Here one stands. The
+   * park is the player's own screen over the gain's stage, and it is SAID IN THE FLUSH OF THE PARK —
+   * the scene's unmount asks the turn (`registerBonusGainStage`): the start's hold waits for the gain, so a look a
+   * heartbeat later would leave the parked frame standing on its hold meanwhile (a restore affordance painted and gone).
+   */
+  it('THE FOLD, the start SET ASIDE before its turn comes: the stage is the player\'s — UNTOLD «covered», planned, said IN THE FLUSH OF THE PARK, the rail let go with it', async () => {
+    paintEnds();
+    heroUp = true;
+    // The window closes on the board: the start is not back yet, the ocean's own scene holds the screen.
+    closeTheWindow();
+    await step(500);
+    // The start comes back (its frame, its scene's word) — the scene still plays.
+    enterWorkspace('start');
+    unregisterStage = registerBonusGainStage(sceneAt());
+    askBonusGainTurn();
+    await step(500);
+    expect(stories(), 'still its press\'s time').to.deep.eq([]);
+    // B: the start is folded — parked by the player, its scene unmounted with it. Said at once: no look has run.
+    collapseWorkspaceStack();
+    unregisterStage();
+    unregisterStage = undefined;
+    expect(stories(), 'the park is said in its own flush — never a heartbeat later').to.have.length(1);
+    expect(heldStock('megacredits'), 'the rail let go with it').to.eq(0);
+    expect(bonusGainStands(), 'the start\'s hold has nothing left to wait for').to.eq(false);
+    await step(300);
+    expect(stories()).to.deep.eq(['[story] untold token:start-bonus — covered, shown ticked — the player set the start workspace aside ' +
+      '(planned: the player\'s own screen stood over its stage at every look of its owed life — beside the time it waited on somebody else\'s: ' +
+      'a scene of the same press holds the screen: spec-played-hero — the player set the start workspace aside)']);
+    expect(heldStock('megacredits')).to.eq(0);
+    expect(tally()).to.deep.eq(count({opened: 1, untold: {'covered@cover': 1}}));
+    // The hand opened after it, the scene's end: the story is over — nothing more.
+    enterWorkspace('hand');
+    heroUp = false;
+    await step(BONUS_GAIN_DUE_MS);
+    expect(stories()).to.have.length(1);
+    expect(ledgerLines()).to.deep.eq([]);
+    balanced();
+  });
+
+  /*
+   * THE GAIN's ROAD IS ITS OWN TRAIL — every change of its turn, said once (`bonus-gain:turn`): whose time each spell was,
+   * when its turn came, how it ended. Game 5122's artifacts held the walk's presses and the one line, and nothing of the
+   * gain between them; the walk's trail now carries it (the autopilot writes it beside a story's line).
+   */
+  it('THE GAIN\'s ROAD IS ITS TRAIL: every change of its turn is said once, in order — the wait, its turn coming, the player\'s screen', async () => {
+    unregisterStage = registerBonusGainStage(sceneAt());
+    heroUp = true;
+    closeTheWindow();
+    askBonusGainTurn();
+    await step(1_000);
+    heroUp = false;
+    await step(1_000);
+    enterWorkspace('hand');
+    await step(300);
+    const since = transferTrailState.seq - trailMark;
+    const road = transferTrailTail(since).filter((e) => e.ev.startsWith('bonus-gain:'))
+      .map((e) => (typeof e.detail === 'string' ? `${e.ev} ${e.detail}` : e.ev));
+    expect(road).to.deep.eq([
+      'bonus-gain:seed',
+      'bonus-gain:turn waits (motion) — a scene of the same press holds the screen: spec-played-hero',
+      'bonus-gain:turn due',
+      'bonus-gain:turn covered — the player\'s «hand» (browse) stands over the opening',
+      'bonus-gain:covered',
+    ]);
   });
 
   it('…the hand the play was MADE in is not the player\'s look: it leaves by itself, and the gain is told on the start after it', async () => {

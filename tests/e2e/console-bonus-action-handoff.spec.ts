@@ -1,6 +1,6 @@
 import {test, expect, APIRequestContext, Page} from './consoleTest';
 import {
-  corporationsExcluding, createGameWithCards, fetchPlayerModel, openConsole, pickCards, playCardFromHand, playQueueCard,
+  FIRST_ACTION_CORPORATIONS, corporationsExcluding, createGameWithCards, fetchPlayerModel, openConsole, pickCards, playCardFromHand, playQueueCard,
   pressUntil, queueCards, seedGameOverApi, settle, soloGameConfig, submitSummary, waitQueueIdle, walkToSummary,
 } from './consoleStart';
 import {armWitness, witnessOf} from './witness';
@@ -59,7 +59,7 @@ function preludeConfig(): Record<string, unknown> {
     // A corporation with no mandatory first action of its own: that action is a
     // legitimate way to spend a bonus, and it has its OWN stage — a different
     // story than this one.
-    customCorporationsList: corporationsExcluding(),
+    customCorporationsList: corporationsExcluding(...FIRST_ACTION_CORPORATIONS),
     startingPreludes: 2,
   });
 }

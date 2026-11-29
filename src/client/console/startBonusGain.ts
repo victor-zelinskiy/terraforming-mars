@@ -48,8 +48,11 @@
  *    leaves by their A — field game 906), a step of it, the start stood aside for the board. The player's time is
  *    BOUNDED (`BONUS_GAIN_VISIT_MS`: the rail does not lie for the length of a visit). The PLAYER's own screen over the
  *    opening is `covered`: told nowhere yet (its teller where the player is — the card-reaction stage — is stage 8's
- *    next step) — said, and the rail lets go at once. A CLAIM flies at its commit, out of its pressed row: no scene
- *    playing is its turn. Due = the start is the screen and nothing of the press holds it.
+ *    next step) — said, and the rail lets go at once; it is `planned` only by the book's cover proof over the gain's
+ *    OWED life (`stageOf`: the looks it waited its turn are not of it — and a look that found its stage open is named
+ *    in the defect's line). A start the player PARKS is that screen, said in the flush of the park
+ *    (`registerBonusGainStage`). A CLAIM flies at its commit, out of its pressed row: no scene playing is its turn.
+ *    Due = the start is the screen and nothing of the press holds it.
  *  ▸ THE REWARD IS TAKEN IN THE TASK THAT FLIES IT — and only when both ends are VISIBLE (the shelf card, the rail
  *    rows: `transferEndVerdict`); the engine resolves its source in that same task. No wave out of a covered card.
  *  ▸ ENDED EXACTLY ONCE: told (every unit at its own touchdown — `transferTouchdown`) · `cut left` (the game screen
@@ -160,6 +163,8 @@ type GainPress = {
   madeUnder: ReadonlySet<object>,
   /** Since when the gain has stood on the PLAYER's own time, in the spell that stands (`BONUS_GAIN_VISIT_MS`). */
   visitSince: number | undefined,
+  /** The last turn said to the walk's trail (`bonus-gain:turn` — said when it changes, never twice in a row). */
+  turnSaid: string,
 };
 
 /** One promise of the gain: its press, its story, its debt, and the rail rows it still holds. */
@@ -318,9 +323,10 @@ function promiseGain(reward: BonusGainReward, specs: ReadonlyArray<ResourceTrans
   const earlier = owedGain;
   // THE PRESS — the one record both the turn and the book's cover proof read: a promise that joins this story merges
   // INTO it, so the proof judges the joined press, never the first one's facts alone.
-  const press: GainPress = {reward: {...reward, specs}, madeUnder: pressFrames(), visitSince: undefined};
-  const story = GAIN.open({key: 'bonus-gain', units: specs.length, stage: {coveredByPlayer: () => coveredNow(press)} satisfies StoryStage});
+  const press: GainPress = {reward: {...reward, specs}, madeUnder: pressFrames(), visitSince: undefined, turnSaid: ''};
+  // (The seed first in the trail: the book's look at the promise below says the gain's first turn after it.)
   noteTransferTrail('bonus-gain:seed', {kind: reward.kind, specs: specs.map((s) => `${s.resource}:${s.amount}`)});
+  const story = GAIN.open({key: 'bonus-gain', units: specs.length, stage: stageOf(press)});
   beginPanelRewardHold(specs);
   if (earlier !== undefined && earlier.story !== story) {
     // (Cannot happen by construction — an owed gain is never telling, so the book joins the promise to it. Said all
@@ -537,23 +543,76 @@ function factsNow(madeUnder: ReadonlySet<object>, claim: boolean): BonusGainFact
   };
 }
 
+/** One look at the press: the TURN every reader acts on, and the SCREEN under it (the turn before a visit's bound). */
+type GainLook = {turn: BonusGainTurn, onScreen: BonusGainTurn};
+
+/** A turn in words — the walk's trail (`bonus-gain:turn`) and a reader's message. */
+function turnWords(turn: BonusGainTurn): string {
+  switch (turn.is) {
+  case 'due': return 'due';
+  case 'waits': return `waits (${turn.whose}) — ${turn.on}`;
+  case 'unseen': return `unseen — ${turn.why}`;
+  case 'covered': return `covered — ${turn.by}`;
+  }
+}
+
 /**
  * ONE LOOK AT THE PRESS's TURN — every reader's (the ledger's, the scene's edges, the book's cover look): the facts as
  * they stand, and the spell of the PLAYER's own time kept on the press's record (opened at the first look that finds the
  * gain waiting on the player, closed at the first that does not) — the visit's bound reads it.
+ * EVERY CHANGE OF THE TURN IS SAID TO THE WALK's TRAIL (`bonus-gain:turn`, once per change): the gain's road — whose
+ * time each spell was, when its turn came, what refused its ends — is the trail a field red is read by (the box's night
+ * pass, game 5122: no record said whether the gain's turn had come before the player folded the start).
  */
-function turnOf(press: GainPress): BonusGainTurn {
+function lookOf(press: GainPress): GainLook {
   const facts = factsNow(press.madeUnder, press.reward.point !== undefined);
   const onScreen = turnOnScreen(facts);
   const t = flowClock().now();
   press.visitSince = onScreen.is === 'waits' && onScreen.whose === 'player' ? (press.visitSince ?? t) : undefined;
-  return bonusGainTurn({...facts, visitMs: press.visitSince === undefined ? 0 : t - press.visitSince});
+  const turn = bonusGainTurn({...facts, visitMs: press.visitSince === undefined ? 0 : t - press.visitSince});
+  const said = turnWords(turn);
+  if (said !== press.turnSaid) {
+    press.turnSaid = said;
+    noteTransferTrail('bonus-gain:turn', said);
+  }
+  return {turn, onScreen};
 }
 
-/** The stage's proof for the book: the player's own screen over the opening, named — read at every look of the story. */
-function coveredNow(press: GainPress): string | undefined {
-  const turn = turnOf(press);
-  return turn.is === 'covered' ? turn.by : undefined;
+function turnOf(press: GainPress): BonusGainTurn {
+  return lookOf(press).turn;
+}
+
+/**
+ * THE STAGE's TWO ANSWERS FOR THE BOOK's COVER PROOF (`StoryStage`) — read off the SCREEN, never off the visit's bound,
+ * from the ONE look the ledger reads too (`lookOf`):
+ *  ▸ `coveredByPlayer` — the player's own screen over the opening (a screen they opened after the commit, the start they
+ *    set aside), named;
+ *  ▸ `turn` — a look the player's screen does not cover: the gain's TURN HAS NOT COME (`waits` — a presentation of the
+ *    same press goes first, the start's own entrance, or the player reads the press's own surface: the ledger's own
+ *    word; such a look is not of the gain's owed life), or it is OPEN — its turn had come (with its ends as painted at
+ *    that look: the verdict that refused them, or seen), or the time is the owner's own (the start not on screen, the
+ *    shelf receded): the words a defect's line names. (The ends are read only on an open look — the book asks no more
+ *    once its proof has broken.)
+ * A wait on the player's time past `BONUS_GAIN_VISIT_MS` is let go as `covered` by the TURN (the rail does not lie for a
+ * visit) — but the stage stood under the press's own surface the whole time, never under a screen of the player's: the
+ * book reads it as the wait it was, and that end proves no cover (the counted debt — told where the player is).
+ */
+function stageOf(press: GainPress): StoryStage {
+  return {
+    coveredByPlayer: () => {
+      const {onScreen} = lookOf(press);
+      return onScreen.is === 'covered' ? onScreen.by : undefined;
+    },
+    turn: () => {
+      const {onScreen} = lookOf(press);
+      switch (onScreen.is) {
+      case 'waits': return {waits: onScreen.on};
+      case 'due': return {open: `its turn had come — the start the screen, nothing of the press holding it; ${unseenEnds(press.reward) ?? 'its ends seen'}`};
+      case 'unseen': return {open: `the owner's own time — ${onScreen.why}`};
+      case 'covered': return undefined;
+      }
+    },
+  };
 }
 
 /** What the start scene says of itself while it is mounted — the one place it knows (`registerBonusGainStage`). */
@@ -566,12 +625,24 @@ export type BonusGainStage = {
   shelfAway(): boolean,
 };
 
-/** The scene mounts: its word is the gain's stage from now. Returns the unregister (its unmount). */
+/**
+ * The scene mounts: its word is the gain's stage from now. Returns the unregister (its unmount).
+ * THE STAGE GOES TO THE PARK — THE TURN IS ASKED IN THAT FLUSH: a scene unmounts because its frame left the live stack,
+ * and a frame the PLAYER parked (B over the returning start) is the player's own screen over the gain's stage — said at
+ * once, so the start's hold, which waits for the gain (`startController.startHoldOrphaned`), lets go in the same flush:
+ * never a ledger look later with the parked frame standing on its hold (a restore affordance painted, a MarsBot turn
+ * held off — `!startSceneHeld()`). Only the park: every other way a scene leaves (aside for the board, its frame gone,
+ * the game screen's leave) is a wait or the owner's own time, which the ledger's look already reads. With no scene
+ * registered the turn is never due — no wave is ever flown from a scene going away.
+ */
 export function registerBonusGainStage(next: BonusGainStage): () => void {
   stage = next;
   return () => {
     if (stage === next) {
       stage = undefined;
+      if (workspaceFrameParked('start')) {
+        askBonusGainTurn();
+      }
     }
   };
 }

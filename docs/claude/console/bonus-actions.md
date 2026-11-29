@@ -423,7 +423,23 @@ on the PLAYER's time, and that time is bounded (`BONUS_GAIN_VISIT_MS`, 10 s:
 the rail does not lie for the length of a visit — past it the gain is said
 `untold covered`). A CLAIM flies at its commit, out of the row the player
 pressed — no scene playing is its turn. The player's own screen over the
-opening is said `untold covered` and the rail lets go at once; the wave is
+opening is said `untold covered` and the rail lets go at once — `planned`
+only by the book's cover proof over the gain's OWED life: the looks it waited
+its turn (`StoryStage.turn` → `waits` — the same look the ledger's `waitsOn`
+reads) are not of it, every other look and the end must find the player's own
+screen there, and a wait let go by the visit's bound is no cover. A proof that
+broke NAMES its look in the defect's line — when the stage stood open, and the
+gain's words for it (its turn had come and the verdict that refused its ends,
+or the owner's own time) — and every change of the gain's turn is said once to
+the walk's trail (`bonus-gain:turn`), which the autopilot writes beside a
+story's line. (The box's night pass, game 5122, raised both: «Фора» promised
+on the board behind its own ocean, the player's B on the returning start, the
+hand — and a `covered` DEFECT that could not say whether the gain's turn had
+come.) A start the player FOLDS while its gain is owed stays parked as the
+gain's stage — the start's orphaned hold waits for the gain
+(`startController.startHoldOrphaned`), and the park is said in its own flush
+(the scene's unmount asks the turn) — never «the start scene is not on
+screen» after a frame dropped under an owed gain. The wave is
 taken only when both ends are VISIBLE, in the task that flies it, and each
 token is told only by its OWN touchdown (a touchdown promise its guard
 resolved is never one). Its one bound of the owner's own time is the

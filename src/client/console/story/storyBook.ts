@@ -48,9 +48,18 @@
  * ── A PAGE THAT DID NOT PAINT, A STAGE THE PLAYER KEPT COVERED ───────────────────────────────────────────────────────
  * An untold story is a DEFECT in every build. It is `planned` only by a proof the book reads itself over the story's
  * own window and writes into the line: the frame witness says the page did not give the motion its time
- * (`kernel/frameWitness.ts`), or the story's stage answers that the PLAYER's own screen stood over it at the promise,
- * at every look of its owed life and at the end, with no motion committed in between (diagnostics law 23 — `untold()`
- * takes no «planned» argument).
+ * (`kernel/frameWitness.ts`), or the story's stage answers that the PLAYER's own screen stood over it at every look of
+ * its OWED life and at the end, with no motion committed in between (diagnostics law 23 — `untold()` takes no
+ * «planned» argument).
+ * THE OWED LIFE IS THE OWNER's TIME — the presentation ledger's own measure (`owedAgeOf`): from the promise to the end,
+ * LESS the spells the story WAITED ON SOMEBODY ELSE (its stage's `turn()` — a presentation of the same press going
+ * first, the player reading the press's own verdict). Such a look proves nothing either way: the story's turn had not
+ * come, so no screen of the player's kept it untold there. Every other look must find the player's own screen over the
+ * stage — one look with the stage OPEN (its turn come, nothing of the player's over it) and the proof is gone for good,
+ * and the defect's line NAMES that look (when, and the teller's words for it). (The box's night pass, game 5122, raised
+ * it: «Фора» promised on the board while its own press's ocean still played, the player's hand over the opening at the
+ * end — read from the promise, no proof could hold for a screen the player opened after a wait; and the line, naming
+ * only the end's cover, could not say whether the gain had waited to the end or had its turn and not taken it.)
  * A measured class on a page whose harness declared «no layout» (`setStoryWorld` — the bottle) books its layout
  * reasons `blind` — and its TOLD ends too (a landing on a made-up rect is no landing): a number the report prints, never
  * a zero and never a line. A net's `ceiling` / `safety` is a layout reason only over a wait for a MEASURED end; a net
@@ -75,8 +84,11 @@ export const STORY_BOUND_MS = 60_000;
 /** A bound that came due on a page that had not painted its span is asked again no sooner than this. */
 const STORY_BOUND_REARM_MIN_MS = 250;
 const STORY_BOUND = 'its teller says how it ended (the book only names)';
-/** The row of a story whose stage the player covered at its promise: the book looks at that cover over the owed life. */
-export const STORY_COVER_LOOK = 'its stage is the player\'s own screen\'s (the proof a planned end needs)';
+/**
+ * The row of a story whose cover proof stood at its promise — its stage the player's own screen's, or its turn not come
+ * yet: the book looks at it over the owed life.
+ */
+export const STORY_COVER_LOOK = 'its stage is the player\'s own screen\'s, or its turn has not come (the proof a planned end needs)';
 /** …at every look, this far apart (the presentation ledger's own heartbeat): a cover is a proof only read over the wait. */
 const STORY_COVER_LOOK_MS = 250;
 
@@ -92,12 +104,24 @@ export type StoryTraits = {
 };
 
 /**
- * THE STAGE A STORY IS TOLD ON, where the PLAYER's own screen can stand over it. `coveredByPlayer()` names that screen
- * (`undefined` — the stage is open, or what covers it is the game's own). The book asks it at the promise, at every
- * look while the story is owed (`STORY_COVER_LOOK`) and at the end: a `planned` verdict is a proof over the story's
- * owed life, never a declaration (diagnostics law 23). A pure read — it is called on the kernel's tick.
+ * WHAT A STAGE SAYS OF A LOOK THE PLAYER's SCREEN DOES NOT COVER: `waits` — the story's turn has NOT COME, it waits on
+ * somebody else's time (named); `open` — its turn had come, or the time is its owner's own, and nothing of the player's
+ * stood over it (named: WHY it was not told there — the words a defect's line carries).
  */
-export type StoryStage = {coveredByPlayer(): string | undefined};
+export type StageTurn = {readonly waits: string} | {readonly open: string};
+
+/**
+ * THE STAGE A STORY IS TOLD ON, where the PLAYER's own screen can stand over it. `coveredByPlayer()` names that screen
+ * (`undefined` — the stage is open, or what covers it is the game's own). `turn()` — the teller's own word for a look
+ * the player's screen does not cover (`StageTurn`); a stage that has none reads every such look `open`, unnamed. The
+ * book asks both at the promise, at every look while the story is owed (`STORY_COVER_LOOK`) and at the end: a `planned`
+ * verdict is a proof over the story's OWED life — the looks of a wait are not of it — never a declaration (diagnostics
+ * law 23). Pure reads — called on the kernel's tick.
+ * ONE TELLER, ONE LOOK, TWO READERS: a teller that also owes its story to the presentation ledger answers `turn()` and
+ * the ledger's `waitsOn` from the SAME look of its own (`startBonusGain.lookOf`) — the book cannot read the ledger (the
+ * ledger ends its stories through the book), so the words are the teller's, given to each.
+ */
+export type StoryStage = {coveredByPlayer(): string | undefined, turn?(): StageTurn | undefined};
 
 export type StoryOpen = {
   /** Whose flow it belongs to — REVIEW § 1's order: the run it serves → the frame's scope → the session (the default, asked at the call). */
@@ -345,6 +369,33 @@ function coverOf(scope: string, stage: StoryStage | undefined): string | undefin
   }
 }
 
+/**
+ * ONE LOOK at the stage, for the cover proof: the player's own screen over it · its turn not come (a wait) · open — and
+ * an open look's words, the teller's (`''` — a stage that does not say).
+ */
+type StageLook = {is: 'covered', by: string} | {is: 'waits', on: string} | {is: 'open', why: string};
+
+function lookAt(scope: string, stage: StoryStage | undefined): StageLook {
+  const cover = coverOf(scope, stage);
+  if (cover !== undefined) {
+    return {is: 'covered', by: cover};
+  }
+  if (stage?.turn === undefined) {
+    return {is: 'open', why: ''};
+  }
+  try {
+    const turn = stage.turn();
+    if (turn !== undefined && 'waits' in turn && turn.waits !== '') {
+      return {is: 'waits', on: turn.waits};
+    }
+    return {is: 'open', why: turn !== undefined && 'open' in turn ? turn.open : ''};
+  } catch (error) {
+    // (A wait that cannot be read is no wait: the look is the owner's — a proof is never kept on a word that threw.)
+    flowAnomaly(flowClock().now(), scope, 'the story\'s stage threw while it was asked whose time the story waits on — read as «open»', error);
+    return {is: 'open', why: 'its stage threw when asked whose time it waits on'};
+  }
+}
+
 function describeUnits(units: number, what: string): string {
   return units > 1 ? `${units} units${what === '' ? '' : ` — ${what}`}` : what;
 }
@@ -421,11 +472,21 @@ class StoryRecord implements Story {
   private tellingWatch: FrameWatch | undefined = undefined;
   private readonly stage: StoryStage | undefined;
   /**
-   * THE PLAYER's OWN SCREEN over the story's stage, as the book has SEEN it: covered at the promise and at every look
-   * since (`STORY_COVER_LOOK_MS`) — the first look that finds the stage open, or the first committed motion, ends the
-   * proof for good. Read once more at the end.
+   * THE PLAYER's OWN SCREEN over the story's stage, as the book has SEEN it over the OWED life: at the promise and at
+   * every look since (`STORY_COVER_LOOK_MS`) it was covered — or the story WAITED on somebody else's time, a look that
+   * is not of its owed life. The first look that finds the stage OPEN, or the first committed motion, ends the proof
+   * for good. Read once more at the end, where the cover must stand.
    */
   private coverHeld: boolean;
+  /** The first wait the proof stepped over (its words, for the line) — `undefined` while no look was a wait. */
+  private waitedOn: string | undefined = undefined;
+  /**
+   * WHERE THE PROOF BROKE — the first look that found the stage OPEN: when, and the teller's words for it. A painted
+   * page's line names it, so a red says WHICH look let the story go untold (the box's night pass, game 5122: the line
+   * named only the end's cover, and nothing could tell a turn that never came from one that came and was not taken).
+   */
+  private brokenAt: string | undefined = undefined;
+  private readonly promisedAt: number;
   private readonly boundMs: number;
 
   constructor(
@@ -439,7 +500,8 @@ class StoryRecord implements Story {
     this.boundMs = motionCeilingMs(Math.max(0, spec.boundMs ?? STORY_BOUND_MS));
     this.stage = spec.stage;
     this.life = watchFrames();
-    this.coverHeld = coverOf(scope.id, spec.stage) !== undefined;
+    this.promisedAt = flowClock().now();
+    this.coverHeld = spec.stage !== undefined && this.coverLook();
   }
 
   get id(): StoryId {
@@ -451,7 +513,7 @@ class StoryRecord implements Story {
     this.armBound(this.boundMs);
     if (this.coverHeld) {
       this.scope.every(STORY_COVER_LOOK_MS, STORY_COVER_LOOK, () => {
-        if (this.nowTelling || coverOf(this.scope.id, this.stage) === undefined) {
+        if (this.nowTelling || !this.coverLook()) {
           this.coverHeld = false;
           return false;
         }
@@ -661,7 +723,11 @@ class StoryRecord implements Story {
       ...(net !== undefined ? {net} : {}),
       ...(verdict.planned !== undefined ? {planned: verdict.planned} : {}),
     };
-    return this.settle(end, print ? storyLine(this.id, reason, shown, what, verdict.planned) : undefined);
+    // A DEFECT NAMES THE LOOK THAT BROKE ITS PROOF (a stage was given, and a look found it open): the teller's own words
+    // for that look stand in the line beside the end's.
+    const said = verdict.page === 'painted' && this.brokenAt !== undefined ?
+      `${what === '' ? '' : `${what} — `}no proof of a cover: ${this.brokenAt}` : what;
+    return this.settle(end, print ? storyLine(this.id, reason, shown, said, verdict.planned) : undefined);
   }
 
   /**
@@ -699,15 +765,38 @@ class StoryRecord implements Story {
     if (starved !== undefined) {
       return {page: 'starved', planned: starved};
     }
-    // THE PLAYER'S OWN SCREEN — only as a proof over the story's owed life (diagnostics law 23): covered at the
-    // promise, at every look since, and at the end, with no motion committed in between.
+    // THE PLAYER'S OWN SCREEN — only as a proof over the story's OWED life (diagnostics law 23): covered at every look
+    // of it — a wait on somebody else's time is no look of it — and at the end, with no motion committed in between.
     if (this.coverHeld && !this.nowTelling) {
       const cover = coverOf(this.scope.id, this.stage);
       if (cover !== undefined) {
-        return {page: 'cover', planned: `the player's own screen stood over its stage at every look from the promise to the end — ${cover}`};
+        return {
+          page: 'cover',
+          planned: this.waitedOn === undefined ?
+            `the player's own screen stood over its stage at every look from the promise to the end — ${cover}` :
+            `the player's own screen stood over its stage at every look of its owed life — beside the time it waited on somebody else's: ${this.waitedOn} — ${cover}`,
+        };
       }
     }
     return {page: 'painted'};
+  }
+
+  /**
+   * ONE LOOK of the cover proof — does it still stand? Covered: yes. A WAIT on somebody else's time: yes — the look is
+   * not of the owed life (its first words are kept for the line). OPEN: no — the story's turn had come and nothing of
+   * the player's stood over its stage; when and why are kept for the line (`brokenAt`).
+   */
+  private coverLook(): boolean {
+    const look = lookAt(this.scope.id, this.stage);
+    if (look.is === 'waits') {
+      this.waitedOn ??= look.on;
+    }
+    if (look.is === 'open') {
+      const after = Math.max(0, Math.round(flowClock().now() - this.promisedAt));
+      this.brokenAt ??= `its stage stood open ${after === 0 ? 'at the promise' : `${after} ms after the promise`}` +
+        (look.why === '' ? '' : ` — ${look.why}`);
+    }
+    return look.is !== 'open';
   }
 
   /**

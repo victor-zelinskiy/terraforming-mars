@@ -7,7 +7,7 @@ import {
   beginConsoleSession, consoleAppScope, consoleSessionScope, endConsoleSession, leaveConsoleSession, sessionState,
 } from '@/client/console/session/consoleSession';
 import {
-  declareStory, describeStoryEnd, setStoryWorld, Story, STORY_BOUND_MS, STORY_COVER_LOOK, storyBookSnapshot, StoryEnd,
+  declareStory, describeStoryEnd, setStoryWorld, StageTurn, Story, STORY_BOUND_MS, STORY_COVER_LOOK, storyBookSnapshot, StoryEnd,
 } from '@/client/console/story/storyBook';
 import {isTold, ownersWord, Told, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
 import {causeOf} from '@/common/diagnostics/cause';
@@ -645,6 +645,100 @@ describe('story book', () => {
       cover = undefined;
       const open = WAVE.open({stage});
       expect(waitTable().filter((row) => row.owner === open.scope.id).map((row) => row.what)).to.not.include(STORY_COVER_LOOK);
+    });
+
+    it('…and the OWED life is the OWNER\'s time: a look the story WAITED on somebody else\'s is no look of it — the turn that came under the player\'s screen is the player\'s (the road the box\'s night pass, game 5122, raised)', () => {
+      // THE ROAD: the promise waits its turn behind a presentation of its own press; the player opens a screen of their
+      // own while it waits; the turn comes under that screen. Not one look found the stage OPEN.
+      let cover: string | undefined;
+      let waits: string | undefined = 'a scene of the same press holds the screen: tile-placement';
+      const stage = {coveredByPlayer: () => cover, turn: (): StageTurn => (waits === undefined ? {open: 'its turn had come'} : {waits})};
+      const under = WAVE.open({stage});
+      expect(waitTable().filter((row) => row.owner === under.scope.id).map((row) => row.what), 'a wait keeps the proof standing: it is looked at').to.include(STORY_COVER_LOOK);
+      clock.advance(2_000);
+      cover = 'hand';
+      clock.advance(500);
+      waits = undefined;
+      clock.advance(1_000);
+      expect(under.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({is: 'untold', page: 'cover'});
+      expect(stories()[0]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening ' +
+        '(planned: the player\'s own screen stood over its stage at every look of its owed life — beside the time it waited on ' +
+        'somebody else\'s: a scene of the same press holds the screen: tile-placement — hand)');
+      expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:spec-wave/covered', tier: 'planned'});
+      // ITS TURN CAME ON AN OPEN STAGE before the player's screen stood over it: the story could have been told — no proof.
+      cover = undefined;
+      waits = 'a scene of the same press holds the screen: tile-placement';
+      const turned = WAVE.open({stage});
+      clock.advance(1_000);
+      waits = undefined;
+      clock.advance(1_000);
+      cover = 'hand';
+      clock.advance(1_000);
+      expect(turned.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'painted'});
+      // IT WAITED ALL ITS LIFE and was let go still waiting (a bound of its teller's): no cover stood at the end — no proof.
+      cover = undefined;
+      waits = 'the player reads the press\'s own verdict';
+      const waited = WAVE.open({stage});
+      clock.advance(11_000);
+      expect(waited.untold('covered', 'ticked', 'the player read the press\'s own verdict too long')).to.deep.include({page: 'painted'});
+      // A wait whose word THROWS is no wait: the look is the owner's — a proof is never kept on a word that threw.
+      const throwing = WAVE.open({stage: {coveredByPlayer: () => undefined, turn: () => {
+        throw new Error('spec: the stage broke');
+      }}});
+      expect(said.filter((line) => line.startsWith('[flow]') && line.includes('whose time the story waits on'))).to.have.length(1);
+      expect(waitTable().filter((row) => row.owner === throwing.scope.id).map((row) => row.what)).to.not.include(STORY_COVER_LOOK);
+      throwing.told(ownersWord());
+      expect(stories().map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['planned', 'defect', 'defect']);
+      expect(book().tally['token:spec-wave'].untold).to.deep.eq({'covered@cover': 1, 'covered@painted': 2});
+    });
+
+    /*
+     * A BROKEN PROOF NAMES THE LOOK THAT BROKE IT. The box's night pass, game 5122: `[story] untold token:start-bonus —
+     * covered, shown ticked — the player's «hand» (browse) stands over the opening`, a DEFECT — and nothing in it, or in
+     * any artifact of the game, could say whether the story's turn had ever come before the player's screen stood over its
+     * stage (a wait to the end, its proof read wrong) or came and was not taken (the product's). The record keeps the
+     * FIRST open look — when, and the teller's words for it — and the defect's line carries them; a planned end and a
+     * told story say nothing of it.
+     */
+    it('…and a proof that BROKE names its look in the defect\'s line: when the stage stood open, and the teller\'s words for it', () => {
+      let cover: string | undefined;
+      let turn: StageTurn = {waits: 'a scene of the same press holds the screen: planet-focus'};
+      const stage = {coveredByPlayer: () => cover, turn: () => turn};
+      // Its turn waits a second, then COMES on an open stage (the ends not seen) — a look of the owed life finds it open.
+      const broke = WAVE.open({stage});
+      clock.advance(1_000);
+      turn = {open: 'its turn had come — its ends: ends unseen: shelf face faded'};
+      clock.advance(250);
+      // …and the player's screen stands over it after: the end is the player's cover, the proof is gone.
+      cover = 'hand';
+      clock.advance(500);
+      expect(broke.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'painted'});
+      expect(stories()[0]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening — no proof of a cover: ' +
+        'its stage stood open 1250 ms after the promise — its turn had come — its ends: ends unseen: shelf face faded');
+      expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:spec-wave/covered', tier: 'defect'});
+      // OPEN AT THE PROMISE, and a stage that has no words of its own: the look is named by its time alone.
+      cover = undefined;
+      const atOnce = WAVE.open({stage: {coveredByPlayer: () => cover}});
+      cover = 'hand';
+      expect(atOnce.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'painted'});
+      expect(stories()[1]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening — no proof of a cover: ' +
+        'its stage stood open at the promise');
+      // A PROOF THAT STOOD says nothing of a look (its line is the planned one); a stage that never broke says nothing either.
+      turn = {waits: 'a scene of the same press holds the screen: planet-focus'};
+      const kept = WAVE.open({stage});
+      clock.advance(500);
+      expect(kept.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'cover'});
+      expect(stories()[2]).to.not.include('no proof of a cover');
+      const told = WAVE.open({stage});
+      told.told(ownersWord());
+      expect(stories()).to.have.length(3);
+      // …and a story that began to TELL lost its proof to its motion, not to a look: its line names no look.
+      const telling = WAVE.open({stage});
+      telling.telling();
+      clock.advance(1_000);
+      telling.untold('interrupted', 'snapped', 'killed mid-air');
+      expect(stories()[3]).to.eq('[story] untold token:spec-wave — interrupted, shown snapped — killed mid-air');
+      balanced('after the named looks');
     });
 
     it('THE BOTTLE: a measured story\'s layout reasons are blind — what is data is still judged', () => {

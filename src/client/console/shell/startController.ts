@@ -38,6 +38,7 @@ import {isConsoleHandPickActive} from '@/client/console/consoleHandPick';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {isMandatoryGateHeld} from '@/client/console/consoleMandatoryGate';
 import {hostedStepServes, START_STRAND_DOOR_QUIET_FRAMES, START_STRAND_DOOR_QUIET_MS, startStranded, startYieldsForHeldPlacement} from '@/client/console/startServing';
+import {bonusGainStands} from '@/client/console/startBonusGain';
 import {levelDoorInit, observeLevelDoor} from '@/client/console/levelDoor';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
 import {ActualStartOwner, START_LEVEL_DOOR_QUIET_FRAMES, START_LEVEL_DOOR_QUIET_MS, StartOwner, StartShadowFinding, startLevelDoorMay, actualStartOwner, expectedStartOwner, startDirectorCure, startShadowInScope, startShadowLog, startShadowVerdict} from '@/client/console/startDirector';
@@ -789,11 +790,18 @@ export function createStartController(shell: StartPort) {
    * `startFrameLive`, so the anchor of an opening the server had ended never died and the park brought the start back.
    * A held scene whose frame is parked, the opening over by the server's word and nothing of it owed, lets its hold go:
    * the anchor dies, the park's dead-frame rule drops the frame, and the way back has nothing to bring back.
+   * …AND NOT WHILE «ФОРА»'s GAIN IS OWED OR FLYING (`bonusGainStands`, the deployment's own settle term): this path
+   * stands in for the scene's own release, so it waits for what that release waits for. The parked start IS the gain's
+   * stage — the player's own screen over it, said in the flush of the park (`startBonusGain.registerBonusGainStage`) —
+   * and the hold goes when the gain has. Let go at once, the anchor died, the park's rule dropped the frame in the same
+   * flush, and the gain's turn read «the start scene is not on screen» (the owner's own time) where the player had set
+   * the start aside: the box's night pass, game 5122 — B on the returning start, the hand opened, the gain's line naming
+   * the hand, never the park.
    */
   const startHoldOrphaned = computed((): boolean => {
-    return startSceneHeld() && workspaceFrameParked('start') && openingOverByServer.value && startTask.value === undefined &&
-      !startHeroPlaying() && !hostedStepOwedTo('start') && !hostedStepLiveIn('start') && !workspaceFrameHasNested('start') &&
-      !(workspaceOutcomeState.host === 'start' && workspaceOutcomeState.sourceCard !== '');
+    return startSceneHeld() && workspaceFrameParked('start') && !bonusGainStands() && openingOverByServer.value &&
+      startTask.value === undefined && !startHeroPlaying() && !hostedStepOwedTo('start') && !hostedStepLiveIn('start') &&
+      !workspaceFrameHasNested('start') && !(workspaceOutcomeState.host === 'start' && workspaceOutcomeState.sourceCard !== '');
   });
   watch(startHoldOrphaned, (orphaned) => {
     if (orphaned) {

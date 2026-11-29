@@ -106,16 +106,19 @@ booked «1 capped», nothing was filed (audit A1).
   one-owner family (a set-aside question with no door back — into the law's cure); B7 a stage-8 defect of the start
   (a merged corporation's draw TELEPORTS into its seat); B5 the latch of #198 (now the program's); B2 a continuation
   past a cut in the card reaction (after B7: the same file); four of B8's six doors the PILOT's (its hands — below).
-- *In flight (2026-11-29):* the fresh Autopilot #53 on `4529aba05b` (46215305296, games 153000 +); in worktrees of
-  their own, each built red-first and attacked before it lands — stage 8 slice 1a, the story book + #161
-  (`tm-fz-p8`); the one-owner law L1 – L3 + the gate as a fact, #110 #111 + B1/B3/B4 (`tm-fz-p9`); B7 (`tm-fz-p7`);
-  #198 (`tm-fz-p5`); the pilots' hands (stage M — a door is filed only when the pilot's hands are spent).
-- *Next, in this order:* CI's verdict on stage 9 ② read to the end (and the family's issues closed on it) · the
-  one-owner family, now the program's (#110, #111): the way back leads to the answer, the gate is a FACT of the
-  question — by red replay, with the skeptic's corrections (a frame EARNS a question only through the question's own
-  door) · stage 8, slice 1: the story book's door, line and gate, #161 as its first story · stage M ③ the excuses
-  (the two blind rows a browser falsified go; a row carries its evidence — the bottle pilot's hands for the layout of
-  game 717 landed with #213) · the hundred on the box read to the end.
+- *Landed 2026-11-29, each red-first, attacked, and green on the whole E2E before the next:* stage 8 slice 1a — the
+  story book + #161 (`ac141267de`); B7 — a merged corporation's draw is one flight (`fe7e1b64a8`); #198 · #215 — the
+  board's glide has an owner, a look aside opens no wait cycle (`fc58f5d2cf`); the bottle's dialog stand-in and a
+  LAYOUT_BLIND row with the browser's evidence (`a2fb2b2a0b`, `ddaf9cb05c`); «Фора» folded while its gain is owed —
+  the cover proof over the OWED life (§8, the box's 5122).
+- *In flight:* the one-owner law L1 – L3 (branch `fz/owner-law`, `3c1c301418`) — its whole E2E green but ONE spec,
+  `console-parliament-colonial` (#186, red 3 of 3: the discard's hand step stands after its question was answered),
+  cured in its own tree beside #218 · #219 (the bottle's 154036: a board layer outlived the stack's return and the
+  Parliament's executing beat ended the wrong frame); CI's Autopilot on `fc58f5d2cf` (46248849748, games 156000 +).
+- *Next, in this order:* the one-owner branch landed (its #186 and #218 · #219 cures, the branch's E2E + Autopilot
+  green, the support's replays 155032 / 155047 clean) · the one-owner queue read on it (#200, #216, 5214, 5035, the
+  bottle's 761 / 805, B4's links, B8's doors) · the pilots' hands round 2 (5016, #53, 5114, 5112 / 3002) · B2 (the
+  reactor face's continuation past a cut) · the zero bar's debts · stage M ③ the excuses with their evidence.
 
 ⚠ **For whoever reads an Autopilot run from stage M's first step on** (§8, «STAGE M, STEP 1»): the report job has TWO
 verdicts of the real browser. «The browser's games, as a gate» is the hard one — and it now also refuses a capped
@@ -997,6 +1000,32 @@ hand-off counts the PLAYER's time only while every cover of the board is the pla
 specs green (the glide, the landings, the camera, the sitting's doors, the generation scene); games 3097 and 795 to the
 final scoring, 0 records, 0 doors; the bottle's 795 and 5239 — red on the head — clean. *The Moon* (a frontier board,
 two `.board-cont`): each glide ends on its said bound — the frontier row `board-fit` becomes `board-glide:at-target`.
+
+**STAGE 8 — «ФОРА» FOLDED WHILE ITS GAIN IS OWED: THE COVER PROOF READS THE OWED LIFE, THE PARK IS THE GAIN's STAGE
+(2026-11-29; the box's night pass, game 5122 — `tm-fz-p-audit/reports/R2-cover-*`).** The book's first field red:
+«Фора» promised on the board behind its own ocean, the player's B on the returning start, then the hand — the gain's
+story ended `untold covered` as a DEFECT naming the hand, and no record could say whether its turn had ever come.
+Two causes. **(1) The proof counted from the promise**: a story whose turn had not come yet (a scene of the same press
+held the screen — the placement camera's exit) could never earn a cover the player opened after the wait. *The law:*
+the cover proof is read over the story's OWED life — the presentation ledger's own measure (`owedAgeOf`): the looks
+the story WAITED on somebody else's time are not of it (`StoryStage.turn()` → `waits`, answered from the SAME look the
+ledger's `waitsOn` reads — `startBonusGain.lookOf`); one OPEN look breaks the proof for good and the defect's line
+NAMES that look; a wait the visit's bound let go is no cover. **(2) The fold dropped the stage** — the reading the
+skeptic proved in code: B parked the start, and the orphan path of its lifetime hold (`startHoldOrphaned`, #128) let
+go in the same flush (the opening over by the server, nothing «owed» it asked about), the anchor died, the park's
+dead-frame rule dropped the frame, and the gain's turn read «the start scene is not on screen». *The law:* the orphan
+path waits for what the scene's own release waits for — an owed or flying gain (`bonusGainStands`); the parked start
+IS the gain's stage, said in the park's own flush (the scene's unmount asks the turn). *The instruments:* every change
+of the gain's turn is said once to the trail (`bonus-gain:turn`); the autopilot writes a story's first line with the
+page's trail beside it; `__conReady().wsParked` tells a parked frame from a dropped one. *Red → green:*
+`startBonusGainStory.spec` (the 5122 road planned; an open look and the owner's own time stay defects),
+`storyBook.spec` (a wait keeps the proof standing), `consoleShell.spec` (B on the returning start under an owed gain —
+`owed:parked`, never `owed:gone`). *The box:* the new `console-bonus-gain-fold.spec` — **RED on main at its own claim**
+(the road `owed:live → owed:gone`), green on the cure; `console-bonus-action-handoff` 4 / 4; game 5122 to the final
+scoring. *The method's lesson:* the first box run of the new spec was red on BOTH builds at its set-up — `corporationsExcluding()`
+dealt Inventrix, and A on «the trip» was «Выполнить первое действие»; the two bonus-window specs now keep the
+corporations with a mandatory first action out of the deal (`FIRST_ACTION_CORPORATIONS`), as their comment always
+said. *Open:* the gain TOLD where the player is (the card-reaction stage) — slice 3, a design of its own.
 
 **STAGE 8, SLICE 1a — THE BOOK's DOOR, LINE AND GATE; #161 IS ITS FIRST STORY (2026-11-29).** The audit's three
 families with no owner began with the quietest one: *a story promised and not told* — a token that never flew, a

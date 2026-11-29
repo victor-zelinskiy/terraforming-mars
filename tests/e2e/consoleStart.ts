@@ -2298,6 +2298,14 @@ export function corporationsExcluding(...excluded: ReadonlyArray<string>): Array
 }
 
 /**
+ * The probe corporations whose card carries a MANDATORY FIRST ACTION (`initialAction` — Inventrix draws 3, Tharsis
+ * Republic places a city). That action is the start's own stage and the first bonus it spends, so a spec about the
+ * opening's bonus window that presses A on «the trip» must keep them out of the deal: with one of them dealt, the
+ * workspace's A is «Выполнить первое действие» and the trip never starts (the box, «Фора» fold spec — Inventrix dealt).
+ */
+export const FIRST_ACTION_CORPORATIONS: ReadonlyArray<string> = ['Inventrix', 'Tharsis Republic'];
+
+/**
  * Create games (varying the seed) until the initial deal offers EVERY card in
  * `cards`, and return that player's id. API-only, so the loop is cheap — far
  * cheaper than driving a UI that turns out not to hold the subject card.

@@ -63,6 +63,11 @@ export type ConsoleReadinessSnapshot = {
   wsDepth: number;
   /** The stack's frames, outermost first: `kind:phase` + `/overlay` · `/nested` · `@<slot>` — «who stands inside whom» as a fact. */
   wsFrames: Array<string>;
+  /**
+   * The frames the PLAYER PARKED (B on a workspace — «свернуть»), outermost first, by kind: off the live stack, and still
+   * standing. (`wsFrames` is the live stack only: a parked frame and one that was dropped read the same there.)
+   */
+  wsParked: Array<string>;
   /** The workspace stack stands ASIDE for a board placement (its frames wait to come back at the same depth). */
   wsYielded: boolean;
   notificationsSettled: boolean;
@@ -132,6 +137,7 @@ export function consoleReadinessSnapshot(): ConsoleReadinessSnapshot {
     transport: transportDiagFacts(),
     wsDepth: workspaceStackDepth(),
     wsFrames: workspaceStackState.frames.map((f) => f.kind + ':' + f.phase + (f.overlay ? '/overlay' : '') + (f.nested ? '/nested' : '') + (f.slot !== '' ? '@' + f.slot : '')),
+    wsParked: workspaceStackState.parked.map((f) => f.kind),
     wsYielded: stackYieldedToBoard(),
     notificationsSettled: notificationsSettled(),
     parliamentReward: parliamentRewardDiag(),

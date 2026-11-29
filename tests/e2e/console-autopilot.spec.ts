@@ -651,7 +651,13 @@ function questionWord(wf: NonNullable<Wire['waitingFor']>): string {
  * occurrence: when, where the pilot stood, the console lines before it. The walk carries a mark where each was said
  * (`[!…]`), the game's record carries the book, and the report's ZERO gate reads it.
  */
-type LogBook = Map<string, {type: string, n: number, first: string, atMs: number, stood: string, before: Array<string>}>;
+/**
+ * …and a STORY's line carries its teller's road (`trail`): the transfer trail as the page held it when the line was said
+ * — a flight's owner's events (`bonus-gain:turn` · `bonus-gain:ends` · `run:*` · `flight:*`), whose time each spell was
+ * and what refused an end. The box's night pass, game 5122: the one `[story]` line and the walk's presses were all the
+ * game kept of «Фора»'s gain, and nothing between them could say whether its turn had come.
+ */
+type LogBook = Map<string, {type: string, n: number, first: string, atMs: number, stood: string, before: Array<string>, trail?: string}>;
 const LOG_KEY_MAX = 96;
 function logKey(type: string, text: string): string {
   return `${type} ${text.replace(/https?:\/\/[^/\s]+/g, '').replace(/#?\b[0-9a-f]{6,}\b/gi, '#').replace(/\d+/g, 'N').replace(/\s+/g, ' ').trim().slice(0, LOG_KEY_MAX)}`;
@@ -1953,6 +1959,16 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
           if (!text.startsWith('Failed to load resource')) {
             said(message.type(), text);
           }
+          // A STORY's FIRST LINE OF ITS KIND takes the page's transfer trail with it (the teller's road — `LogBook`).
+          const row = text.startsWith('[story]') ? book.get(logKey(message.type(), text)) : undefined;
+          if (row !== undefined && row.trail === undefined) {
+            row.trail = '';
+            void page.evaluate(() => JSON.stringify(
+              (window as unknown as {__conReady?: () => {transfer?: {trail: ReadonlyArray<unknown>}}}).__conReady?.()?.transfer?.trail ?? []))
+              .then((trail) => {
+                row.trail = trail;
+              }, () => undefined);
+          }
           if (text.includes('[long-frame]')) {
             ears.longFrames++;
           }
@@ -2016,7 +2032,9 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
           },
         });
         fs.writeFileSync(test.info().outputPath('autopilot-log.txt'), [...book.entries()].sort((a, b) => a[1].atMs - b[1].atMs).map(([key, row]) =>
-          `── ${row.n}× ${key}\n   at ${Math.round(row.atMs / 1000)} s · the pilot stood: ${row.stood}\n   ${row.first}\n   before it:\n${row.before.map((line) => `     ${line.slice(0, 300)}`).join('\n')}\n`).join('\n'));
+          `── ${row.n}× ${key}\n   at ${Math.round(row.atMs / 1000)} s · the pilot stood: ${row.stood}\n   ${row.first}\n` +
+          `${row.trail !== undefined && row.trail !== '' ? `   the transfer trail at it: ${row.trail}\n` : ''}` +
+          `   before it:\n${row.before.map((line) => `     ${line.slice(0, 300)}`).join('\n')}\n`).join('\n'));
         fs.writeFileSync(test.info().outputPath('autopilot-walk.txt'),
           `seed=${seed} table=${table.word}\n${JSON.stringify(played, null, 1)}\n\n${log.join(' ')}\n\n── console (last ${consoleTail.length}) ──\n${consoleTail.join('\n')}\n`);
       }
