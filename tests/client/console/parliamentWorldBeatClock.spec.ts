@@ -150,8 +150,10 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
       remotePlacementState.queued = 1;
       const run = runWorldMoveBeat('3:1');
       await microtasks();
-      // The player opens the Colonies over the Parliament that stepped aside — and reads them for a long time.
+      // The player opens the Colonies over the Parliament that stepped aside — and reads them for a long time. (The wait
+      // takes its look on the cover's edge, in the stretch that wrote it — before any time passes, as in the browser.)
       enterWorkspace('colonies');
+      await microtasks();
       clock.advance(WORLD_STORY_HARD_MAX_MS * 3);
       await microtasks();
       expect(ceilingLine(), 'nothing is said over the player\'s own time').is.undefined;
@@ -174,9 +176,11 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
       const run = runWorldMoveBeat('3:1');
       await microtasks();
       enterWorkspace('colonies');
+      await microtasks();
       clock.advance(20_000);
       await microtasks();
       leaveWorkspace();
+      await microtasks();
       clock.advance(WORLD_STORY_MAX_MS - 500);
       await microtasks();
       expect(stackYieldedToBoard(), 'the twenty seconds behind the Colonies were the player\'s: still within the budget').is.true;

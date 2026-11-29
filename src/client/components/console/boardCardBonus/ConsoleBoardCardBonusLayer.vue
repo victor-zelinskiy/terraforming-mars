@@ -61,7 +61,7 @@ import {markAgendaCardLifted, parliamentParksReveal} from '@/client/console/parl
 import {probeTick} from '@/client/console/probeTick';
 import {until} from '@/client/console/kernel/flowScope';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {
   runBonusAbortVisual, runBonusCoverLift, runBonusFanOut, runBonusHandoff,
@@ -383,59 +383,69 @@ function onRevealArrived(e: DrawnCardEntry): void {
   }
   void startTransfer(e);
 }
-/** The Parliament's marker glide has settled (or its bounded window passed). */
-function waitAgendaSettled(): Promise<void> {
-  const started = Date.now();
-  let wait: CeilingWait | undefined;
-  return new Promise((done) => {
-    const poll = () => {
-      if (!consoleParliamentUi.agendaSettling || Date.now() - started >= 3000 || !boardCardBonusState.active) {
-        if (!consoleParliamentUi.agendaSettling) {
-          wait?.met();
-        } else if (!boardCardBonusState.active) {
-          wait?.end();
-        } else {
-          wait?.ceiling();
-        }
-        done();
-        return;
-      }
-      // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
-      wait ??= beginCeilingWait({id: 'board-card-bonus:agenda-settled', owner: 'ConsoleBoardCardBonusLayer', what: 'the settle of the Parliament marker glide', maxMs: 3000,
-        detail: `cover ${boardCardBonusState.source.kind === 'agenda-step' ? `on agenda step ${boardCardBonusState.source.step}` : boardCardBonusState.source.kind} · phase ${boardCardBonusState.phase}`});
-      probeTick(poll);
-    };
-    poll();
-  });
+/**
+ * The Parliament's marker glide has settled (or its bounded window passed).
+ * BOUND TO ITS EVENT (the ceiling-poll worklist — `ceilingPollRatchet.spec`): the glide's flag and the scene's state are
+ * reactive — the layer's own scope waits on their edge, bounded by a motion ceiling; its ceiling line is said as before.
+ */
+async function waitAgendaSettled(): Promise<void> {
+  const settled = (): boolean => !consoleParliamentUi.agendaSettling || !boardCardBonusState.active;
+  if (settled()) {
+    return;
+  }
+  const maxMs = motionCeilingMs(AGENDA_SETTLE_MAX_MS);
+  // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
+  const wait = beginCeilingWait({id: 'board-card-bonus:agenda-settled', owner: 'ConsoleBoardCardBonusLayer', what: 'the settle of the Parliament marker glide', maxMs,
+    detail: `cover ${boardCardBonusState.source.kind === 'agenda-step' ? `on agenda step ${boardCardBonusState.source.step}` : boardCardBonusState.source.kind} · phase ${boardCardBonusState.phase}`});
+  const result = await flow.wait(until('the settle of the Parliament marker glide — or the scene gone', settled),
+    {bound: {ms: maxMs, quiet: 'said by the ceiling line'}});
+  if (result.status === 'met' && boardCardBonusState.active) {
+    wait.met();
+  } else if (result.status === 'bound') {
+    wait.ceiling();
+  } else {
+    wait.end(); // the scene (or the layer) is gone: nobody waits any more, nothing is said
+  }
 }
-/** The lift must finish its rise before the transfer takes over. */
-function waitForHover(): Promise<void> {
-  return new Promise((done) => {
-    let tries = 0;
-    let wait: CeilingWait | undefined;
-    const poll = () => {
-      if (!boardCardBonusState.active || boardCardBonusState.phase !== 'lift' || tries > 60) {
-        if (!boardCardBonusState.active) {
-          wait?.end();
-        } else if (boardCardBonusState.phase !== 'lift') {
-          wait?.met();
-        } else {
-          wait?.ceiling();
-        }
-        done();
-        return;
-      }
-      // A wait that has to wait is a node of the wait graph; its frame ceiling ending it is said (`ceilingWait.ts`).
-      wait ??= beginCeilingWait({
-        id: 'board-card-bonus:hover', owner: 'ConsoleBoardCardBonusLayer', what: 'the end of the lift rise', maxMs: 61 * 16,
-        detail: '61 frames, estimated at 16 ms each',
-      });
-      tries++;
-      probeTick(poll);
-    };
-    poll();
+/** The longest the cover waits for the Parliament's marker glide to settle. */
+const AGENDA_SETTLE_MAX_MS = 3000;
+/**
+ * The lift must finish its rise before the transfer takes over.
+ * BOUND TO ITS EVENT (the ceiling-poll worklist): the phase is reactive — the layer's own scope waits on its edge; the
+ * bound stays what it was, the lift's sixty-one painted FRAMES (`afterFrame`, a frame of the page — a starved page's
+ * rise takes as many), with a wall net far above it for a page that paints none.
+ */
+async function waitForHover(): Promise<void> {
+  const risen = (): boolean => !boardCardBonusState.active || boardCardBonusState.phase !== 'lift';
+  if (risen()) {
+    return;
+  }
+  // A wait that has to wait is a node of the wait graph; its frame ceiling ending it is said (`ceilingWait.ts`).
+  const wait = beginCeilingWait({
+    id: 'board-card-bonus:hover', owner: 'ConsoleBoardCardBonusLayer', what: 'the end of the lift rise', maxMs: HOVER_FRAMES * 16,
+    detail: `${HOVER_FRAMES} frames, estimated at 16 ms each`,
   });
+  const framesOut = ref(false);
+  const stopFrames = flow.afterFrame('the lift rise\'s frame ceiling', () => {
+    framesOut.value = true;
+  }, HOVER_FRAMES);
+  const result = await flow.wait(until('the end of the lift rise — or its frames spent', () => risen() || framesOut.value),
+    {bound: {ms: motionCeilingMs(HOVER_WALL_NET_MS), quiet: 'said by the ceiling line'}});
+  stopFrames();
+  if (result.status === 'met' && boardCardBonusState.active && boardCardBonusState.phase !== 'lift') {
+    wait.met();
+  } else if (result.status === 'met' && !boardCardBonusState.active) {
+    wait.end();
+  } else if (result.status === 'met' || result.status === 'bound') {
+    wait.ceiling();
+  } else {
+    wait.end(); // the layer left under it: nobody waits any more, nothing is said
+  }
 }
+/** The lift's own frame ceiling (its rise, painted). */
+const HOVER_FRAMES = 61;
+/** …and the wall net over a page that paints no frame at all. */
+const HOVER_WALL_NET_MS = 10_000;
 async function startTransfer(e: DrawnCardEntry): Promise<void> {
   await waitForHover();
   if (!boardCardBonusState.active || boardCardBonusState.stagedEventId !== e.id) {

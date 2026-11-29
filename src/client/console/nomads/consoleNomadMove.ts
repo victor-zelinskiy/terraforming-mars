@@ -41,6 +41,7 @@
  */
 
 import {reactive, nextTick} from 'vue';
+import {until} from '@/client/console/kernel/flowScope';
 import {SpaceId} from '@/common/Types';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
 import {SpaceModel} from '@/common/models/SpaceModel';
@@ -818,9 +819,9 @@ async function flyRemoteHop(ev: RemoteNomadEvent, myEpoch: number): Promise<void
   await disposeNomadProxy(els, motionMs(110));
 }
 
-function awaitWatchableBoard(myEpoch: number): Promise<void> {
+async function awaitWatchableBoard(myEpoch: number): Promise<void> {
   if (!boardCovered()) {
-    return Promise.resolve();
+    return;
   }
   // THE WAIT's CLOCK RUNS ONLY WHILE THE BOARD COULD SHOW THE HOP (the landing law — `boardCoverWitness.boardWaitClock`,
   // the tiles' twin in `consoleRemotePlacement`): behind the viewer's own workspace the camp waits for its stage,
@@ -835,38 +836,53 @@ function awaitWatchableBoard(myEpoch: number): Promise<void> {
   // workspace — past the ceiling the move is shown without its flight, by design; the game's own scenes alone — a
   // defect that names them.
   const cover = watchBoardCover();
-  return new Promise<void>((done) => {
-    const poll = () => {
-      const covered = boardCovered();
-      const terms = covered ? boardCoverTerms() : [];
-      const behind = terms.includes(BOARD_OFF_SCREEN_TERM);
-      stoodMs = clock.look(behind, Date.now());
-      if (covered) {
-        wait.update(cover.look(terms, Date.now()));
-        wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
+  /** What one look reads — the leg still this one, and what covers the board. */
+  const coverKey = (): string => `${remoteEpoch === myEpoch ? 'leg' : 'over'}|${boardCovered() ? boardCoverTerms().join('+') : ''}`;
+  // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
+  // Each look waits for what it reads to MOVE — the cover's terms (reactive) and the leg's epoch (a plain counter: the
+  // `polledMs` re-read, the old look's cadence, sees it) — each look bounded short of the leg's safety it re-arms.
+  for (;;) {
+    const covered = boardCovered();
+    const terms = covered ? boardCoverTerms() : [];
+    const behind = terms.includes(BOARD_OFF_SCREEN_TERM);
+    stoodMs = clock.look(behind, Date.now());
+    if (covered) {
+      wait.update(cover.look(terms, Date.now()));
+      wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
+    }
+    if (remoteEpoch !== myEpoch || !covered || stoodMs > NOMAD_BOARD_WAIT_MAX_MS) {
+      if (remoteEpoch !== myEpoch) {
+        wait.end();
+      } else if (!covered) {
+        wait.met();
+      } else {
+        const verdict = cover.verdict(Date.now());
+        wait.update(verdict.detail);
+        wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the move lands without its flight`);
       }
-      if (remoteEpoch !== myEpoch || !covered || stoodMs > NOMAD_BOARD_WAIT_MAX_MS) {
-        if (remoteEpoch !== myEpoch) {
-          wait.end();
-        } else if (!covered) {
-          wait.met();
-        } else {
-          const verdict = cover.verdict(Date.now());
-          wait.update(verdict.detail);
-          wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the move lands without its flight`);
-        }
-        // The hop awaits this — a RELEASE: it answers when the settle has passed, or when the leg is over.
-        (remoteRun.scope ?? consoleSessionScope()).guarantee(remoteEpoch === myEpoch ? motionMs(NOMAD_BOARD_SETTLE_MS) : 0,
-          'the board\'s settle before the hop', done);
-        return;
-      }
-      armRemoteSafety();
-      // …and so is the next look: a link of the same await (the look after the leg's end reads the epoch and lets go).
-      (remoteRun.scope ?? consoleSessionScope()).guarantee(140, 'the next look at a covered board', poll);
-    };
-    poll();
-  });
+      // The hop awaits this — a RELEASE: it answers when the settle has passed, or when the leg is over.
+      await new Promise<void>((settled) => (remoteRun.scope ?? consoleSessionScope()).guarantee(remoteEpoch === myEpoch ? motionMs(NOMAD_BOARD_SETTLE_MS) : 0,
+        'the board\'s settle before the hop', settled));
+      return;
+    }
+    armRemoteSafety();
+    const seen = coverKey();
+    const result = await (remoteRun.scope ?? consoleSessionScope()).wait(
+      until('an uncovered board for the remote nomad move — or what covers it moved', () => coverKey() !== seen, {polledMs: NOMAD_BOARD_REREAD_MS}),
+      {bound: {ms: behind ? NOMAD_BOARD_LOOK_MS : Math.min(NOMAD_BOARD_LOOK_MS, Math.max(1, NOMAD_BOARD_WAIT_MAX_MS - stoodMs + 1)), quiet: 'the wait\'s next look — its own ceiling is said'}},
+    );
+    if (result.status === 'cancelled' || result.status === 'cycle') {
+      // The leg's run ended under the look: the leg is over — nothing waits any more, nothing is said.
+      wait.end();
+      return;
+    }
+  }
 }
+
+/** The re-read of what one look stands on — the leg's epoch is a plain counter (the old look's cadence). */
+const NOMAD_BOARD_REREAD_MS = 140;
+/** …and the longest one look sleeps: well inside the leg's safety it re-arms at every look. */
+const NOMAD_BOARD_LOOK_MS = 5_000;
 
 function armRemoteSafety(): void {
   cancelRemoteSafety();

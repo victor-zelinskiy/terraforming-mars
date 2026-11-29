@@ -665,7 +665,8 @@ import {runRevealHandoff} from '@/client/console/revealHandoff';
 import {gsap} from 'gsap';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {readingText} from '@/client/console/readingText';
-import {probeTick} from '@/client/console/probeTick';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {polled} from '@/client/console/kernel/flowScope';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
@@ -1930,52 +1931,62 @@ function sealPainted(place: number): boolean {
   }
   return typeof seal.checkVisibility !== 'function' || seal.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
 }
-function waitSealGone(place: number): Promise<void> {
+async function waitSealGone(place: number): Promise<void> {
   if (!settlementSealStands(place)) {
-    return Promise.resolve();
+    return;
   }
-  return new Promise((done) => {
-    const start = performance.now();
-    let wait: CeilingWait | undefined;
-    const poll = () => {
-      if (!settlementSealStands(place)) {
-        wait?.met();
-        done();
-        return;
+  const clock = flowClock();
+  const start = clock.now();
+  const touchdownMs = motionCeilingMs(SEAL_TOUCHDOWN_WAIT_MS);
+  const netMs = motionCeilingMs(SEAL_TOUCHDOWN_WAIT_MS + SEAL_BREAK_NET_MS);
+  let wait: CeilingWait | undefined;
+  // ROWS OF THE SESSION's WAIT TABLE (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll
+  // with deadlines of its own. Each look waits on the kernel for the seal to go, its break to start, or a breaking seal
+  // to stop being PAINTED (a measure of the DOM — re-read on the clock, `polled`), bounded by the next decision: the
+  // touchdown's wait (the break is started), then the break's net.
+  for (;;) {
+    if (!settlementSealStands(place)) {
+      wait?.met();
+      return;
+    }
+    const waited = clock.now() - start;
+    if (settlementTable.breakingSeal !== place && waited >= touchdownMs) {
+      startSettlementSealBreak(place);
+    }
+    // A BREAK WITH NOTHING TO PLAY IS OVER: the break's end is its seal's own `animationend`, and a seal that is not
+    // PAINTED (the table set aside, the place off screen, the node not mounted) plays no animation — its end would
+    // never be reported, only netted. The seal is gone at once; the card's turn waits for the room as it always did.
+    if (settlementTable.breakingSeal === place && !sealPainted(place)) {
+      wait?.met();
+      breakSettlementSeal(place);
+      return;
+    }
+    if (consoleReducedMotionActive() || waited >= netMs) {
+      if (consoleReducedMotionActive()) {
+        wait?.end();
+      } else {
+        wait?.ceiling();
       }
-      const waited = performance.now() - start;
-      if (settlementTable.breakingSeal !== place && waited > motionCeilingMs(SEAL_TOUCHDOWN_WAIT_MS)) {
-        startSettlementSealBreak(place);
-      }
-      // A BREAK WITH NOTHING TO PLAY IS OVER: the break's end is its seal's own `animationend`, and a seal that is not
-      // PAINTED (the table set aside, the place off screen, the node not mounted) plays no animation — its end would
-      // never be reported, only netted. The seal is gone at once; the card's turn waits for the room as it always did.
-      if (settlementTable.breakingSeal === place && !sealPainted(place)) {
-        wait?.met();
-        breakSettlementSeal(place);
-        done();
-        return;
-      }
-      if (consoleReducedMotionActive() || waited > motionCeilingMs(SEAL_TOUCHDOWN_WAIT_MS + SEAL_BREAK_NET_MS)) {
-        if (consoleReducedMotionActive()) {
-          wait?.end();
-        } else {
-          wait?.ceiling();
-        }
-        breakSettlementSeal(place);
-        done();
-        return;
-      }
-      // A wait that has to wait is a node of the wait graph; its net ending it is said (`ceilingWait.ts`).
-      wait ??= beginCeilingWait({
-        id: 'reveal:seal-gone', owner: 'ConsoleRevealOverlay', what: 'the break of the settlement seal', maxMs: motionCeilingMs(SEAL_TOUCHDOWN_WAIT_MS + SEAL_BREAK_NET_MS),
-        detail: `the break itself is started after ${motionCeilingMs(SEAL_TOUCHDOWN_WAIT_MS)} ms without a touchdown`,
-      });
-      probeTick(poll);
-    };
-    poll();
-  });
+      breakSettlementSeal(place);
+      return;
+    }
+    // A wait that has to wait is a node of the wait graph; its net ending it is said (`ceilingWait.ts`).
+    wait ??= beginCeilingWait({
+      id: 'reveal:seal-gone', owner: 'ConsoleRevealOverlay', what: 'the break of the settlement seal', maxMs: netMs,
+      detail: `the break itself is started after ${touchdownMs} ms without a touchdown`,
+    });
+    const breaking = settlementTable.breakingSeal === place;
+    const look = await consoleSessionScope().wait(polled('the break of the settlement seal', () => !settlementSealStands(place) ||
+      (settlementTable.breakingSeal === place) !== breaking || (breaking && !sealPainted(place)) || consoleReducedMotionActive(), SEAL_LOOK_MS),
+    {bound: {ms: Math.max(1, (breaking ? netMs : touchdownMs) - waited), quiet: 'said by the ceiling line'}});
+    if (look.status === 'cancelled' || look.status === 'cycle') {
+      wait.end(); // the game screen left: its own teardown takes the table
+      return;
+    }
+  }
 }
+/** One look at the seal (a frame). */
+const SEAL_LOOK_MS = 16;
 function sealCondText(zone: BonusZone): string {
   if (questionTable.value) {
     return readingText(questionSealReading(questionName.value));

@@ -80,7 +80,7 @@ import {SpaceId} from '@/common/Types';
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
-import {polled} from '@/client/console/kernel/flowScope';
+import {polled, until} from '@/client/console/kernel/flowScope';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {
   AresAdjacencyFlight, ARES_WAVE_LEAD_MS,
@@ -1897,12 +1897,12 @@ function boardBusyForRemote(): boolean {
   return boardCovered() || ownPlacementStoryLive();
 }
 
-function watchableBoardAfterTick(myEpoch: number): Promise<void> {
+async function watchableBoardAfterTick(myEpoch: number): Promise<void> {
   if (epoch !== myEpoch) {
-    return Promise.resolve();
+    return;
   }
   if (!boardBusyForRemote()) {
-    return Promise.resolve();
+    return;
   }
   parkForBoard();
   // THE WAIT's CLOCK RUNS ONLY WHILE THE BOARD COULD SHOW THE LANDING (`boardCoverWitness.boardWaitClock` — the story
@@ -1922,60 +1922,79 @@ function watchableBoardAfterTick(myEpoch: number): Promise<void> {
   // workspace decides how long it stands — past the ceiling the tile is revealed without its flight, by design; the
   // game's own scenes alone keeping another seat's tile off the board is a defect, and the line names them.
   const cover = watchBoardCover();
-  return new Promise<void>((done) => {
-    const poll = () => {
-      const busy = boardBusyForRemote();
-      const behind = busy && boardBehindPlayersScreen();
-      stoodMs = clock.look(behind, Date.now());
-      if (!behind) {
-        handedOver = false;
+  /** What one look reads — the stage still this one, the hand-over, what keeps the board, the keeper's promise. */
+  const boardKey = (): string => `${epoch === myEpoch ? 'stage' : 'over'}|${handedOver ? 'handed' : ''}|${boardBusyForRemote() ? 'busy' : 'free'}|` +
+    `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${boardWaitKeeper?.() === true ? 'kept' : ''}`;
+  // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
+  // Each look waits for what it reads to MOVE — the cover's terms and the own placement's story (reactive), the stage's
+  // epoch and the hand-over (plain flags: the `polledMs` re-read, the old look's cadence, sees them) — each look bounded
+  // short of the stage's safety it re-arms, and of the wait's own ceiling.
+  for (;;) {
+    const busy = boardBusyForRemote();
+    const behind = busy && boardBehindPlayersScreen();
+    stoodMs = clock.look(behind, Date.now());
+    if (!behind) {
+      handedOver = false;
+    }
+    if (busy) {
+      wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms()], Date.now()));
+      // (The node's bound is the wait's own at every look: kept while the keeper's promise stands — `expired`.)
+      wait.bound(boardWaitKeeper?.() === true ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS);
+      wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
+    }
+    // …AND AN EVENT ENDS IT THERE, never a clock: the screen is handed over (`handRemoteLandingsOver` — the
+    // generation's scene, the draft's door, the finale). The turn this landing belonged to is over; the tile shows
+    // without its flight, as it did at the ceiling — at once, and with nobody made to wait for it.
+    const handed = behind && handedOver;
+    if (epoch !== myEpoch || !busy || expired() || handed) {
+      if (epoch !== myEpoch || handed) {
+        wait.end();
+      } else if (!busy) {
+        wait.met();
+      } else {
+        const verdict = cover.verdict(Date.now());
+        wait.update(verdict.detail);
+        wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the tile is revealed without its flight`);
       }
-      if (busy) {
-        wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms()], Date.now()));
-        // (The node's bound is the wait's own at every look: kept while the keeper's promise stands — `expired`.)
-        wait.bound(boardWaitKeeper?.() === true ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS);
-        wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
-      }
-      // …AND AN EVENT ENDS IT THERE, never a clock: the screen is handed over (`handRemoteLandingsOver` — the
-      // generation's scene, the draft's door, the finale). The turn this landing belonged to is over; the tile shows
-      // without its flight, as it did at the ceiling — at once, and with nobody made to wait for it.
-      const handed = behind && handedOver;
-      if (epoch !== myEpoch || !busy || expired() || handed) {
-        if (epoch !== myEpoch || handed) {
-          wait.end();
-        } else if (!busy) {
-          wait.met();
-        } else {
-          const verdict = cover.verdict(Date.now());
-          wait.update(verdict.detail);
-          wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the tile is revealed without its flight`);
-        }
-        // The board is back (or we gave up): let the workspace's own leave
-        // finish before the tile flies into the space it just vacated.
-        // The SETTLE is the scene's own lead-in on a board the player can see,
-        // not the wait for a covered one — so the hold stands from here: the
-        // board-beat drain (the scales' story, the HUD's ocean count) waits
-        // for the tile's landing / departure instead of ticking in the gap
-        // before it (measured on Water Export's observer: 0/9 read a beat
-        // before the ocean lifted). (It can wedge nothing: the settle is a floor on the kernel's clock, and the leave
-        // it waits out waits on no hold — a surface's leave ends on its own animation, after its own tokens already in
-        // the air, `surfaceLeaveHook` · `leaveAfterTokens` — inside its motion ceiling. The wait that CAN stand long, the
-        // one for a calm board, holds no blocking hold: `awaitBoardStage`.)
-        remotePlacementState.waitingForBoard = false;
-        // The event awaits this — a RELEASE: it answers when the settle has passed AND the surface that uncovered the
-        // board has left (both — the settle is the floor, the leave its event), or when the stage is over.
-        const settled = new Promise<void>((passed) => (remoteRun.scope ?? consoleSessionScope()).guarantee(
-          epoch === myEpoch ? motionMs(BOARD_SETTLE_MS) : 0, 'the board\'s settle before the landing', passed));
-        void Promise.all([settled, awaitSurfacesLeft(myEpoch)]).then(() => done());
-        return;
-      }
-      armStageSafety();
-      // …and so is the next look: a link of the same await (the look after the stage's end reads the epoch and lets go).
-      (remoteRun.scope ?? consoleSessionScope()).guarantee(140, 'the next look at a busy board', poll);
-    };
-    poll();
-  });
+      // The board is back (or we gave up): let the workspace's own leave
+      // finish before the tile flies into the space it just vacated.
+      // The SETTLE is the scene's own lead-in on a board the player can see,
+      // not the wait for a covered one — so the hold stands from here: the
+      // board-beat drain (the scales' story, the HUD's ocean count) waits
+      // for the tile's landing / departure instead of ticking in the gap
+      // before it (measured on Water Export's observer: 0/9 read a beat
+      // before the ocean lifted). (It can wedge nothing: the settle is a floor on the kernel's clock, and the leave
+      // it waits out waits on no hold — a surface's leave ends on its own animation, after its own tokens already in
+      // the air, `surfaceLeaveHook` · `leaveAfterTokens` — inside its motion ceiling. The wait that CAN stand long, the
+      // one for a calm board, holds no blocking hold: `awaitBoardStage`.)
+      remotePlacementState.waitingForBoard = false;
+      // The event awaits this — a RELEASE: it answers when the settle has passed AND the surface that uncovered the
+      // board has left (both — the settle is the floor, the leave its event), or when the stage is over.
+      const settled = new Promise<void>((passed) => (remoteRun.scope ?? consoleSessionScope()).guarantee(
+        epoch === myEpoch ? motionMs(BOARD_SETTLE_MS) : 0, 'the board\'s settle before the landing', passed));
+      await Promise.all([settled, awaitSurfacesLeft(myEpoch)]);
+      return;
+    }
+    armStageSafety();
+    const seen = boardKey();
+    const limit = boardWaitKeeper?.() === true ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS;
+    const result = await (remoteRun.scope ?? consoleSessionScope()).wait(
+      until('a board free for the landing of another seat — or what keeps it moved', () => boardKey() !== seen, {polledMs: BOARD_LOOK_REREAD_MS}),
+      {bound: {ms: behind ? BOARD_LOOK_MAX_MS : Math.min(BOARD_LOOK_MAX_MS, Math.max(1, limit - stoodMs + 1)), quiet: 'the wait\'s next look — its own ceiling is said'}},
+    );
+    if (result.status === 'cancelled' || result.status === 'cycle') {
+      // The stage's run ended under the look: the stage is over — nothing waits any more, nothing is said.
+      wait.end();
+      remotePlacementState.waitingForBoard = false;
+      return;
+    }
+  }
 }
+
+/** The re-read of what one look stands on — the stage's epoch and the hand-over are plain flags (the old look's cadence). */
+const BOARD_LOOK_REREAD_MS = 140;
+/** …and the longest one look sleeps: well inside the stage's safety it re-arms at every look. */
+const BOARD_LOOK_MAX_MS = 5_000;
 
 /**
  * Wait for every band surface still LEAVING to be gone (see `SURFACE_LEAVE_WAIT_MAX_MS`) — the landing never flies

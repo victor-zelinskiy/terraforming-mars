@@ -1,8 +1,1 @@
-{
-  "src/client/components/console/ConsoleRevealOverlay.vue": 1,
-  "src/client/components/console/boardCardBonus/ConsoleBoardCardBonusLayer.vue": 2,
-  "src/client/console/nomads/consoleNomadMove.ts": 1,
-  "src/client/console/parliament/parliamentWorldBeat.ts": 1,
-  "src/client/console/parliament/sittingDirector.ts": 1,
-  "src/client/console/tilePlacement/consoleRemotePlacement.ts": 1
-}
+{}

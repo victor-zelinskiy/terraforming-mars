@@ -67,7 +67,7 @@ import {gsap} from 'gsap';
 import {bannerCubeHeld, releaseBannerCube, releaseHeldBannerCubes} from './bannerCubeScene';
 import {answerSupportPlaceOnce, answeringSupportPlaces, endSupportPlaceAnswer} from './supportPlaceAnswer';
 import {abortBannerCubeStage, BANNER_STAGE_TOTAL_MS, playBannerCubeStage} from './bannerCubeStage';
-import {nextTick, reactive} from 'vue';
+import {nextTick, reactive, ref} from 'vue';
 import {Color} from '@/common/Color';
 import {ParliamentModel, ParliamentPhaseSummaryModel} from '@/common/models/ParliamentModel';
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
@@ -77,6 +77,8 @@ import {motionGuarantee} from '@/client/console/session/sessionWaits';
 import {resolutionPremiumVmById} from '@/client/components/premiumCard/resolutionPremiumVm';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {descendCascade} from '@/client/console/surfaceMotion/workspaceDescend';
 import {resolveActionCommitAnchors, resolveGainIconOrigins, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
 import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -111,7 +113,7 @@ import {ANSWER_HOLD_CEILING_MS, endTableAnswer, playTableAnswer, TABLE_ANSWER_BU
 import {runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {externalDrawState, isExternalDrawBusy} from '@/client/console/externalDraw/consoleExternalDraw';
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
-import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {letRulingChangeParkGo} from '@/client/console/parliament/rulingChangeDraw';
 
 // ── the storyboard's budget (base ms; §6, v2) ───────────────────────────────
@@ -1396,11 +1398,21 @@ function beatTableAnswer(tl: gsap.core.Timeline, runState: StageRun, cause: 'pha
  */
 function waitUntil(runState: StageRun, ready: () => boolean, maxMs: number, node: {id: string, what: string, standing: () => string}): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
-    let over = false;
-    let wait: CeilingWait | undefined;
+    if (runState.finished) {
+      resolve(false);
+      return;
+    }
+    if (ready()) {
+      resolve(true);
+      return;
+    }
+    // (A ref: the look below waits on it — the bound, a kill or the condition, whichever ends the wait first.)
+    const over = ref(false);
+    // A wait that has to wait is a node of the wait graph; its bound ending it is said (`ceilingWait.ts`).
+    const wait = beginCeilingWait({id: node.id, owner: 'sittingDirector', what: node.what, maxMs, detail: node.standing()});
     const end = (ok: boolean): void => {
-      if (!over) {
-        over = true;
+      if (!over.value) {
+        over.value = true;
         cancelBound();
         resolve(ok);
       }
@@ -1410,35 +1422,43 @@ function waitUntil(runState: StageRun, ready: () => boolean, maxMs: number, node
     // cards reaching the hand, the receipt pane's entrance and leave) takes a machine's frames, not the setting's.
     // `motionCeilingMs` scales up with a slower setting and never down.
     const cancelBound = motionGuarantee(motionCeilingMs(maxMs), `the sitting's wait — ${node.what} (its ceiling)`, () => {
-      wait?.update(node.standing());
-      wait?.ceiling();
+      wait.update(node.standing());
+      wait.ceiling();
       end(false);
     });
     runState.kills.push(() => {
-      wait?.end();
+      wait.end();
       end(false);
     });
-    const probe = (): void => {
-      if (over) {
+    // A ROW OF THE SESSION's WAIT TABLE (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick
+    // poll. The condition reads the stage's DOM and its states — re-read on the kernel's clock (`polledMs`, a frame) as
+    // well as on any reactive edge; the BOUND stays the motion-clock ceiling above (a beat's ceiling, never the wall's),
+    // with a wall net far over it for a page whose animation clock never moves.
+    void consoleSessionScope().wait(until(node.what, () => over.value || runState.finished || ready(), {polledMs: SIT_WAIT_LOOK_MS}),
+      {bound: {ms: Math.max(motionCeilingMs(maxMs) * 4, SIT_WAIT_WALL_NET_MS), quiet: 'the motion-clock ceiling above ends it first'}}).then((result) => {
+      if (over.value) {
         return;
       }
-      if (runState.finished) {
-        wait?.end();
+      if (runState.finished || result.status === 'cancelled' || result.status === 'cycle') {
+        wait.end();
         end(false);
         return;
       }
       if (ready()) {
-        wait?.met();
+        wait.met();
         end(true);
         return;
       }
-      // A wait that has to wait is a node of the wait graph; its bound ending it is said (`ceilingWait.ts`).
-      wait ??= beginCeilingWait({id: node.id, owner: 'sittingDirector', what: node.what, maxMs, detail: node.standing()});
-      probeTick(probe);
-    };
-    probe();
+      wait.update(node.standing());
+      wait.ceiling();
+      end(false);
+    });
   });
 }
+/** One look at a sitting's condition (a frame). */
+const SIT_WAIT_LOOK_MS = 16;
+/** The wall net over a sitting's wait whose motion clock never moves (a page that paints nothing). */
+const SIT_WAIT_WALL_NET_MS = 60_000;
 
 /** The draw's take has left the stage: no hosted step in the zone, no external draw in flight, no card flying to the hand. */
 function receiptStageClear(root: HTMLElement): boolean {
