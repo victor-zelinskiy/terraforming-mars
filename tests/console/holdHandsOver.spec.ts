@@ -58,7 +58,7 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
    */
   it('the chain\'s wait for the Hydronetwork names the PLAYER while the traversal is parked on a stop', () => {
     const director = read('console/cardReaction/cardReactionDirector.ts');
-    const body = director.slice(director.indexOf('async function waitHydroStoryQuiet('), director.indexOf('async function waitRatingStoryQuiet('));
+    const body = director.slice(director.indexOf('function* waitHydroStoryQuiet('), director.indexOf('function* waitRatingStoryQuiet('));
     expect(body).to.contain('const parked = (): boolean => hydroTraversalPaused() && !isHydroMarkerActive();');
     expect(body).to.match(/id: 'card-reaction:hydro-stop-answered'[\s\S]{0,260}target: 'player', planned: /);
     // …and the story's own motion keeps its bound as a defect's: the motion node carries no `planned`.
@@ -118,7 +118,7 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
 
   it('the card reaction\'s chain waits out the scenes that PLAY — never a bare count of blocking holds', () => {
     const director = read('console/cardReaction/cardReactionDirector.ts');
-    expect(director).to.match(/async function waitBlockingQuiet[\s\S]{0,400}blockingHoldsPlaying\(\)\.length > 0/);
+    expect(director).to.match(/function\* waitBlockingQuiet[\s\S]{0,400}blockingHoldsPlaying\(\)\.length > 0/);
     expect(director, 'the bare count would wait for a scene that waits for the chain').to.not.match(/blockingAnimationHoldCount\(/);
   });
 });

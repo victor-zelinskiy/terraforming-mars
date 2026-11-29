@@ -294,8 +294,13 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     document.body.appendChild(stageFace);
     const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
     const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
-    // (THIS reactor's rise — the trail outlives a test, and an earlier one's rise stands in it.)
-    const risen = () => transferTrailTail(80).some((e) => e.ev === 'reaction:rise' && (e.detail as {card?: string} | undefined)?.card === corp);
+    // (THIS reactor's rise — the trail outlives a test, and an earlier one's rise of the same card stands in it: read
+    // only what came after this test's own mark. The trail is a bounded ring — the mark is an event, never an index.)
+    const mark = transferTrailTail(1)[0];
+    const risen = () => {
+      const tail = transferTrailTail(80);
+      return tail.slice(tail.indexOf(mark) + 1).some((e) => e.ev === 'reaction:rise' && (e.detail as {card?: string} | undefined)?.card === corp);
+    };
     try {
       seedCardReactionHolds(view([]), view([record(84, {kind: 'corporation', card: corp, printedEffect: 0,
         impacts: [{kind: 'production', resource: Resource.MEGACREDITS, amount: 1, to: BLUE}]})]), snapshotRailHolds());
@@ -326,11 +331,15 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
    * back faceless and the rise seated the reactor at the stage of a chain that no longer existed. Nobody ever receded
    * it: the face stood on the board for the rest of the game, and the next chain's reactor rose into the same slot
    * on top of it («stacked-faces: Proteus+Greens … overlap 100 %»).
+   * (Since the box's game 3025 — A CUT RUN NEVER ACTS AGAIN — the rise does not come back at all: its wait is the run's
+   * step, and the place is TOLD, through the run's signal, that the run it waits for has ended. The trail's old
+   * `reaction:rise-after-cut` named a continuation that no longer exists; the spec reads the signal instead.)
    */
   it('A RISE THAT COMES BACK AFTER A CUT SEATS NOTHING: a place whose wait outlived its chain leaves no reactor on the stage', async () => {
     const deal = CardName.TERRAFORMING_DEAL;
     let letTheWaitEnd: () => void = () => undefined;
     let asked = false;
+    let told: AbortSignal | undefined;
     const waited = new Promise<void>((resolve) => {
       letTheWaitEnd = resolve;
     });
@@ -338,8 +347,9 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       id: 'slow',
       standsIn: (card) => card === deal,
       // The start's bounded wait for a face that is not coming yet.
-      emergeTarget: () => {
+      emergeTarget: (_card, signal?: AbortSignal) => {
         asked = true;
+        told = signal;
         return waited;
       },
       settleTarget: async () => {},
@@ -368,7 +378,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       await prepared;
       await Promise.resolve();
       const trail = transferTrailTail(40).map((e) => e.ev);
-      expect(trail, 'the late rise is named').to.include('reaction:rise-after-cut');
+      expect(told?.aborted, 'the place was told its run ended').eq(true);
       expect(trail.slice(trail.lastIndexOf('reaction:cut')), 'nothing rose after the cut').not.to.include('reaction:rise');
       expect(reactionIdentitySnapshot().declared.filter((d) => d.card === deal), 'no reactor is declared').deep.eq([]);
       expect(cardReactionState.faces.filter((f) => f.name === deal), 'and no face stands on the stage').deep.eq([]);

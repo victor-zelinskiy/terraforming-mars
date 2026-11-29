@@ -328,6 +328,30 @@ describe('ConsolePlayedReceivingStage (the receiving & effect resolution stage)'
     expect(await promise.then(() => 'ended', (error: unknown) => error)).to.eq('ended');
   });
 
+  /*
+   * A REACTOR'S PLACE NEVER LIFTS FOR A RUN THAT ENDED (FREEZE ZERO · B2 — A CUT RUN NEVER ACTS AGAIN; the law's attack,
+   * finding 4): the stage is the card-reaction director's place for a card it holds, and its emergence WAITS — it mounts
+   * the card's emerged face, then waits for Vue's flush before the rise. The reaction's cut, landing in that wait, settles
+   * the card (a settle that finds no emerged element yet), and the emergence went on to lift the card over the shelf —
+   * a face nobody would ever settle. The run's signal is asked after the wait: the stage takes back the face it put out.
+   */
+  it('a reactor\'s emergence whose RUN ended while the stage waited for its emerged face lifts nothing — the face it put out is taken back', async () => {
+    armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace'});
+    playedHeroState.phase = 'showing-result';
+    playedHeroState.revealed = true;
+    const wrapper = make(view([CardName.TARDIGRADES, CardName.BUSHES, CardName.TREES]));
+    await wrapper.vm.$nextTick();
+    const run = new AbortController();
+    const promise: Promise<void> = wrapper.vm.emergeTarget(CardName.TARDIGRADES, run.signal);
+    // The reaction's run is cut while the stage waits for the flush that mounts the emerged face.
+    run.abort();
+    await promise;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.con-recv__emerge').exists(), 'no face of the card stands out of its strip').to.be.false;
+    expect(wrapper.find('.con-recv__face--away').exists(), 'the strip shows its card again').to.be.false;
+    wrapper.unmount();
+  });
+
   it('a parent\'s ref reaches nothing — the transaction drives the stage through the hooks it registers', async () => {
     armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace'});
     playedHeroState.phase = 'preparing';

@@ -84,6 +84,16 @@ export const WAITS_ON = {
   // the surface's entry and the plate's.
   story: ['submit', 'gate', 'scene', 'frame'],
   // A scene waits for the answer it plays and for the scene before it.
+  // THE CARD-REACTION RUN (`scene:card-reaction-run` — `cardReaction/reactionRun.ts`) is a scene by what it IS: it owns
+  // the stage for its length and its hold is the scene's (FREEZE ZERO · B2). Before it plays it does wait for what OTHER
+  // flows are still telling — the board's owed scenes and stories, the blocking scenes, the sitting's beats, the rating's
+  // and the Hydronetwork's stories, a decision at the centre, a host flight's faces — but NONE of those is a wait of
+  // this table: each is a bounded ceiling wait on the published state of that flow (`cardReactionDirector`'s wait
+  // loops, every one a node of the wait graph with its own bound, and a step of the run — a cut ends it). The run never
+  // waits on another flow's END through the kernel (guard `cardReactionRunLaw.spec` ② refuses a `.wait(…)` in its
+  // code), so this row stays what a scene may wait for. Moving those waits onto the kernel would need `scene → story`,
+  // `scene → scene` and `scene → frame` edges, each with its reason — the sampled-flag waits are the debt REVIEW §1
+  // names («a flag of the other module sampled in a loop»), not a licence.
   scene: ['submit', 'gate'],
   // The plate is what the player has not seen yet: it yields to everything on screen.
   announce: ['submit', 'gate', 'scene', 'story', 'surface', 'frame', 'claim', 'step'],

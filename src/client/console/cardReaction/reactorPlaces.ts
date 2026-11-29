@@ -35,7 +35,14 @@ import {otherCardsInside} from '@/client/console/cardReaction/reactionIdentity';
 export type ReactorEmergence = {
   /** The host's stage holds this card and can bring it forward out of its place. */
   standsIn: (card: CardName) => boolean;
-  emergeTarget: (card: CardName) => Promise<void>;
+  /**
+   * Bring the card forward. `signal` is the RUN's (`reactionRun.ts`), aborted when the run is cut. The run asks this
+   * only in a turn it stands in, so a place that lifts at once lifts for a live run; a place whose emergence WAITS first
+   * (the start, while its ceremony brings the corporation's face — seconds of it; the receiving stage, for the flush that
+   * mounts its emerged face) asks the signal after EVERY wait and NEVER lifts for a run that ended — nobody would settle
+   * the face (A CUT RUN NEVER ACTS AGAIN; guard `cardReactionRunLaw.spec` ⑨ — every place, every await).
+   */
+  emergeTarget: (card: CardName, signal: AbortSignal) => Promise<void>;
   settleTarget: (card: CardName) => Promise<void>;
   /** The emerged face's element (the tokens are born on its effect row) — `undefined` degrades the group's births. */
   emergedFaceEl: (card: CardName) => HTMLElement | undefined;

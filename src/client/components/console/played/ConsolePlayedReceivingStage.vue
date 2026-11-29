@@ -598,9 +598,9 @@ function findOwningMini(card: CardName): ReceivingMini | undefined {
       zoneCards(zones, m.family).some((c) => c.name === card);
   });
 }
-/** ONE target forward — a wave of one (the reactor's and the single gain's door). */
-function emergeTarget(card: CardName): Promise<void> {
-  return emergeTargets([card]);
+/** ONE target forward — a wave of one (the reactor's and the single gain's door; `signal` — the reactor's run). */
+function emergeTarget(card: CardName, signal?: AbortSignal): Promise<void> {
+  return emergeTargets([card], signal);
 }
 /** ONE target home. */
 function settleTarget(card: CardName): Promise<void> {
@@ -629,8 +629,11 @@ function emergedEl(card: CardName): HTMLElement | undefined {
  * BY SIDE over the shelf in the order of their homes (no two paths cross), the row scaled down only as much as the
  * stage needs — one gesture for the whole wave, never one card after another.
  * Resolves when every card stands at its presentation anchor.
+ * `signal` — the card-reaction RUN this emergence brings a reactor forward for (A CUT RUN NEVER ACTS AGAIN): the run's
+ * cut, landing while the wave waits for its emerged faces to mount, settles the card before there is anything to settle
+ * — so the wave asks the run after its wait, and a wave whose run ended lifts nothing and takes back what it put out.
  */
-async function emergeTargets(cards: ReadonlyArray<CardName>): Promise<void> {
+async function emergeTargets(cards: ReadonlyArray<CardName>, signal?: AbortSignal): Promise<void> {
   targetAccent.value = undefined;
   const rising: Array<EmergedTarget> = [];
   for (const card of cards) {
@@ -656,6 +659,11 @@ async function emergeTargets(cards: ReadonlyArray<CardName>): Promise<void> {
   }
   emerged.value = [...emerged.value.filter((e) => !rising.some((r) => r.name === e.name)), ...rising];
   await nextTick();
+  if (signal?.aborted === true) {
+    // (A release: the faces this wave put out go back into their strips — nothing rose.)
+    emerged.value = emerged.value.filter((e) => !rising.some((r) => r.name === e.name));
+    return;
+  }
   // Left to right by where each comes from — the wave never crosses its own paths.
   const ordered = [...rising].sort((a, b) => a.home.x - b.home.x);
   const els = ordered.map((t) => emergedEl(t.name));
@@ -796,9 +804,9 @@ onMounted(() => {
   latchGainTotals();
   unregisterTarget = providePlayedHeroTarget(() => measureFrontAnchor(), () => peekFrontAnchor());
   unregisterHooks = provideReceivingEffectHooks({
-    emergeTarget: (card) => emergeTarget(card),
+    emergeTarget: (card, signal) => emergeTarget(card, signal),
     settleTarget: (card) => settleTarget(card),
-    emergeTargets: (cards) => emergeTargets(cards),
+    emergeTargets: (cards, signal) => emergeTargets(cards, signal),
     settleTargets: (cards) => settleTargets(cards),
     // «СРАБАТЫВАНИЕ КАРТЫ»: a reactor this stage holds rises OUT OF ITS PLACE (the open previous top, a strip, a mini) —
     // and its tokens are born on the emerged face's effect row.
