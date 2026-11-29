@@ -255,6 +255,11 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         if (rebuilds > 0) {
           records.push(filed('autopilot/rebuilt', 'defect', rebuilds, `the page was rebuilt ${rebuilds}× inside one game (generation ${played.generation})`));
         }
+        // …and a law of the screen the product broke under the walk (`refusedFirstFocus` — a pick that opened on a tile it
+        // refuses): the pilot's PRODUCT rows, as the browser pilot files the same ones (`causeHarvest.file`).
+        for (const finding of played.findings) {
+          records.push(filed(finding.cls, 'defect', 1, finding.text));
+        }
       } catch (error) {
         status = 'harness';
         records.push(filed('bottle/harness-error', 'info', 1, error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error)));

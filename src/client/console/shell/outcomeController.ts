@@ -563,14 +563,30 @@ export function createOutcomeController(shell: OutcomePort) {
    * flight under it. It stands HERE — beside the decision it measures and the door it prepares: the owner's, never one
    * more fact sampled in the supervisor. Stats only.
    */
+  /** The TABLE's half of the conclusion's candidate — one reading, for the measure (and the door) and for `finishedOverFreeTurn`. */
+  const freeTurnTable = () => ({
+    asksFreeTurn: shell.playerView.waitingFor !== undefined && taskFor(shell.playerView)?.kind === 'actionMenu',
+    collapsed: workspaceStackCollapsed(),
+    yieldedToBoard: stackYieldedToBoard(),
+    placement: shell.placementActive,
+  });
+
+  /**
+   * A FINISHED FRAME OVER THE FREE TURN — the conclusion door's own candidate with the guarded conclusion's own verdict
+   * `dismiss`: the move is answered, the server asks the next free action, nothing of the flow is owed. Its ending is
+   * on its way (its flow's own edge, the level door at the latest). Read purely — nothing is concluded. What it is
+   * asked for: a collapse never PARKS such a frame (`workspaceController.collapseWorkspace` — B's fourth verb, `none`),
+   * and the bar never offers that collapse (`commandBarController.barCommands`): a park the door cannot see would
+   * hold a decision that no longer exists.
+   */
+  function finishedOverFreeTurn(): boolean {
+    const top = workspaceStackTop();
+    return top !== undefined && freeTurnConclusionCandidate(top, freeTurnTable) && workspaceConclusionFor(conclusionFacts(top.kind, true)).verdict === 'dismiss';
+  }
+
   function measureConcludeDoor(): {kind: WorkspaceFrameKind, key: string, quiet: boolean, claimOnly: boolean} | undefined {
     const top = workspaceStackTop();
-    const candidate = freeTurnConclusionCandidate(top, () => ({
-      asksFreeTurn: shell.playerView.waitingFor !== undefined && taskFor(shell.playerView)?.kind === 'actionMenu',
-      collapsed: workspaceStackCollapsed(),
-      yieldedToBoard: stackYieldedToBoard(),
-      placement: shell.placementActive,
-    }));
+    const candidate = freeTurnConclusionCandidate(top, freeTurnTable);
     if (!candidate || top === undefined) {
       noteConcludeSpan('', 'gone', Date.now());
       return undefined;
@@ -1962,6 +1978,7 @@ export function createOutcomeController(shell: OutcomePort) {
     outcomeAdoptionPending,
     followUpStepOwed,
     workspaceHeldForThePlayer,
+    finishedOverFreeTurn,
     followUpStepStageKey,
     foldWorkspaceAfterResult,
     concludeWorkspaceFlow,

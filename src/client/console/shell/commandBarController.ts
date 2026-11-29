@@ -155,6 +155,7 @@ export type CommandBarPort = {
   inspectedCellSourceCard: UnwrapRef<PlacementController['inspectedCellSourceCard']>,
   journalPanelVisible: UnwrapRef<JournalController['journalPanelVisible']>,
   liveGrantStepEntered: UnwrapRef<OutcomeController['liveGrantStepEntered']>,
+  finishedOverFreeTurn: UnwrapRef<OutcomeController['finishedOverFreeTurn']>,
   maFocusAvailable: UnwrapRef<MaController['maFocusAvailable']>,
   maFocusItem: UnwrapRef<MaController['maFocusItem']>,
   mandatoryAnnounceView: UnwrapRef<MandatoryController['mandatoryAnnounceView']>,
@@ -1685,9 +1686,14 @@ export function createCommandBarController(shell: CommandBarPort) {
    * a section the player walked into over a surviving phase root (the Colonies over a sitting, over the opening)
    * closes ONE level, back to that root — «Назад», never «На поле» over a board the press does not reach, and never
    * «Свернуть» of a question that screen does not serve.
+   *
+   * …AND NO «Свернуть» OVER A FINISHED FRAME (`finishedOverFreeTurn` — the pad's collapse reads the same function and
+   * absorbs the press there: the move is answered, its ending is on its way, and a park would hold a decision that no
+   * longer exists). A verb that cannot land is not offered.
    */
   const barCommands = computed((): Array<ConsoleCommand> => {
-    const standing = commands.value;
+    const standing = shell.finishedOverFreeTurn() ?
+      commands.value.filter((command) => !(command.control === 'back' && command.label === 'Minimize')) : commands.value;
     const asked = shell.shellTaskActive ? taskFor(shell.playerView)?.kind : undefined;
     if (workspaceLateralBackTarget(asked) === undefined) {
       return standing;

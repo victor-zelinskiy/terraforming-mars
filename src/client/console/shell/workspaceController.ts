@@ -77,6 +77,7 @@ export type WorkspacePort = {
   playedTableVisible: UnwrapRef<PlayedController['playedTableVisible']>,
   readonly playerView: PlayerViewModel,
   frameAnchorIsDead(anchor: FrameAnchor): boolean,
+  finishedOverFreeTurn(): boolean,
   railPlayer: UnwrapRef<RailController['railPlayer']>,
   restoreDeferredTask: UnwrapRef<MandatoryController['restoreDeferredTask']>,
   settleHydroResolution: UnwrapRef<HydroController['settleHydroResolution']>,
@@ -270,6 +271,17 @@ export function createWorkspaceController(shell: WorkspacePort) {
     // start director folded the stage by level. The scene's own B absorbs the same beats.
     // (…and a stage performed with nothing of it asked any more — `firstActionBeatInFlight`.)
     if (workspaceFrameIndex('start') !== -1 && firstActionBeatInFlight(consoleStartState.firstAct, shell.playerView)) {
+      return;
+    }
+    // A FINISHED FRAME OVER THE FREE TURN IS NOT SET ASIDE (`none` again): its move is answered, the server asks the
+    // next free action, nothing of the flow is owed — its own ending is on its way, the conclusion's level door at the
+    // latest. A park would hold a decision that no longer exists, out of that door's sight (a stack set aside is no
+    // candidate): «Вернуться к решению» on the board home, the turn refused behind it — the wheel's pass grey, every
+    // card action «finish your current action first» — while the one function reads the table free. CI's autopilot,
+    // game 153009 (a colony built from the standard projects, B pressed in its beat), replayed in the bottle: a B in the
+    // gap between the answered build and the flow's own ending parked the finished build. A B OWED on flying tokens
+    // (below) runs this very function when they land — so it is asked then too.
+    if (shell.finishedOverFreeTurn()) {
       return;
     }
     // A SURFACE NEVER FOLDS UNDER ITS OWN TOKEN — a collapse is a fold too (inventory R16: B collapsed the Parliament

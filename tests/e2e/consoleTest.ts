@@ -700,6 +700,11 @@ export type CauseHarvestHandle = {
   records: () => Array<CauseRecord>,
   /** Facts of the spec's own, written beside the records in the test's file (`cause-classes/…json`). */
   note: (facts: Record<string, unknown>) => void,
+  /**
+   * A DEFECT the spec itself found in the product (a law of the screen broken under a walk — the autopilot's
+   * `refusedFirstFocus`), filed as one more record of the test, by its class: the report counts it with the page's own.
+   */
+  file: (cls: string, text: string) => void,
 };
 
 export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle, storyGuard: void}, {workerServer: WorkerServer, workerBuild: string}>({
@@ -967,7 +972,14 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
         }
       });
     }
-    await use({records: harvest.records, note: (facts) => Object.assign(extra, facts)});
+    // (The spec's OWN defects — `file` — are records of the same shape: the family and the shape are the class's own
+    //  first parts, as the bottle files its pilot's findings.)
+    const own: Array<CauseRecord> = [];
+    const file = (cls: string, text: string): void => {
+      own.push({cls, shape: cls.split('/').slice(0, 2).join('/'), tier: 'defect', family: cls.split('/')[0], page: 0, count: 1, lines: 1,
+        atMs: 0, title: text.split('\n')[0].slice(0, 400), line: text.split('\n')[0].slice(0, 2000), dims: {}});
+    };
+    await use({records: () => [...harvest.records(), ...own], note: (facts) => Object.assign(extra, facts), file});
     if (coverage) {
       extra.coverage = await readCoverage(context.pages());
       // (Beside the coverage, on the same condition: the walks that count the state space count the function too.)
@@ -976,7 +988,7 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
         extra.owner = owner;
       }
     }
-    fileCauseRecords(testInfo, harvest.close(), extra);
+    fileCauseRecords(testInfo, [...harvest.close(), ...own], extra);
   }, {auto: true}],
 
   /**

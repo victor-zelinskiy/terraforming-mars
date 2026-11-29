@@ -3,7 +3,11 @@ import * as fs from 'node:fs';
 import {answerPrompt, cinematicBeat, fetchPlayerModel, loadFixtureSeats, NO_PAYMENT, openConsole, reloadConsole, seedGameOverApi, sendPlayerInput, soloGameConfig, syncClient} from './consoleStart';
 import {AutopilotScenario, dealFor, LEDGER_CARDS, SCENARIO_TARGETS, scenarioFor, ScopeCard, SCOPE_CARDS} from '../testing/autopilotDeal';
 import {createDoorRun} from '../testing/autopilotDoor';
-import {boardModeExitKey, startPickDisplacesTarget, startTargetPress, stickExitsOfBar} from '../testing/autopilotHands';
+import {
+  boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotWheelSlot, refusedFirstFocus,
+  refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
+} from '../testing/autopilotHands';
+import translations from '../../src/genfiles/translations.json';
 import {campaignConfig, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
 import {awayFromConsole, installPageAway} from './pageAway';
 import {TENDER_IDS} from '../../src/common/campaign/tenders';
@@ -324,6 +328,10 @@ const RIVAL_ACTIONS: ReadonlySet<string> = new Set(['Mars Nomads']);
 const GLYPH_KEY: Readonly<Record<string, string>> = {
   'A': 'Enter', 'B': 'Escape', 'X': 'KeyX', 'Y': 'KeyY', 'LB': 'KeyQ', 'RB': 'KeyE', 'LT': 'Comma', 'RT': 'Period', 'L3': 'KeyC', 'R3': 'KeyV', '⧉': 'KeyR',
 };
+/** A key of the bar's copy as the RU bar prints it (`src/genfiles/translations.json` — keyed English-first, the product's own table). */
+function ruText(key: string): string {
+  return (translations as Record<string, {ru?: string} | undefined>)[key]?.ru ?? key;
+}
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
 const ANY = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Enter', 'Enter', 'Escape', 'KeyX', 'KeyY', 'KeyQ', 'KeyE', 'Comma', 'Period', 'KeyC', 'KeyV', 'KeyR'] as const;
 /** The keys that open a LOOK — a player reads it and closes it; a pilot that is going somewhere seldom opens one. */
@@ -365,6 +373,18 @@ type Screen = {
    * the layout is complete (a pick of exactly two cards: «RT Сбросить» stays grey until the second card).
    */
   greyed: Array<string>,
+  /** THE BAR, READ AS ROWS (`autopilotHands.PilotCommand` — a glyph's key, its command's word, lit or grey): what the shared hands read. */
+  commands: Array<PilotCommand>,
+  /** The basic wheel's two ends of a turn — the pass and «Пропустить ход»: lit, grey, or not in sight. */
+  passSlot: PilotWheelSlot,
+  skipSlot: PilotWheelSlot,
+  /**
+   * A COLONY GRID standing (`.con-colonies__slot` — the browse, parked under a tile's stage while one is open): every
+   * tile, whether the pick refuses it (`con-coltile--blocked`), where the cursor stands.
+   */
+  colonies: {focused: number, parked: boolean, slots: Array<PilotPickSlot>} | undefined,
+  /** The colony pick's FIRST FOCUS as the product publishes it (`__conReady().colonyFirstFocus`) — the law the pilot holds it to. */
+  firstFocus: PilotFirstFocus | undefined,
 };
 
 /**
@@ -433,7 +453,7 @@ async function loggedPlays(request: APIRequestContext, viewer: string, color: st
 }
 
 async function look(page: Page): Promise<Screen> {
-  return page.evaluate((glyphs) => {
+  return page.evaluate(({glyphs, dpad}) => {
     const offered: Array<{key: string, hot: boolean}> = [];
     const greyed: Array<string> = [];
     for (const cmd of document.querySelectorAll('.con-cmdbar__cmd')) {
@@ -453,10 +473,34 @@ async function look(page: Page): Promise<Screen> {
         }
       }
     }
-    const ready = (window as unknown as {__conReady?: () => {wsFrames?: Array<string>}}).__conReady?.();
+    const ready = (window as unknown as {__conReady?: () => {wsFrames?: Array<string>,
+      colonyFirstFocus?: {promptId: number, tile: string, taken: boolean, takes: number}}}).__conReady?.();
+    const wheelSlot = (id: string): 'lit' | 'grey' | 'none' => {
+      const el = document.querySelector(`.con-quick [data-quick-id="${id}"]`);
+      return el === null ? 'none' : el.classList.contains('con-quick__slot--disabled') ? 'grey' : 'lit';
+    };
     return {
       offered,
       greyed,
+      // (…the d-pad's glyphs are rows of their own here — `autopilotHands.PILOT_DPAD_KEYS` — never an offered key.)
+      commands: [...document.querySelectorAll('.con-cmdbar__cmd')].flatMap((cmd) => {
+        const label = (cmd.querySelector('.con-cmdbar__label')?.textContent ?? '').trim();
+        const lit = !cmd.classList.contains('con-cmdbar__cmd--disabled');
+        return [...cmd.querySelectorAll('.gp-glyph')].map((glyph) => glyphs[(glyph.textContent ?? '').trim()] ?? dpad[(glyph.textContent ?? '').trim()])
+          .filter((key): key is string => key !== undefined).map((key) => ({key, label, lit}));
+      }),
+      firstFocus: ready?.colonyFirstFocus,
+      passSlot: wheelSlot('pass'),
+      skipSlot: wheelSlot('skipTurn'),
+      colonies: (() => {
+        const slots = [...document.querySelectorAll('.con-colonies__grid .con-colonies__slot')];
+        return slots.length === 0 ? undefined : {
+          focused: slots.findIndex((s) => s.classList.contains('con-colonies__slot--focused')),
+          parked: document.querySelector('.con-colonies__browse--parked') !== null,
+          slots: slots.map((s) => ({name: (s.querySelector('.con-coltile')?.getAttribute('data-test') ?? '').replace('con-colony-', ''),
+            refused: s.querySelector('.con-coltile--blocked') !== null})),
+        };
+      })(),
       frames: ready?.wsFrames ?? [],
       bar: (document.querySelector('.con-cmdbar')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
       zoom: document.querySelector('dialog.con-zoom[open]') !== null,
@@ -544,7 +588,7 @@ async function look(page: Page): Promise<Screen> {
       skipOnly: document.querySelector('.con-quick [data-quick-id="pass"].con-quick__slot--disabled') !== null &&
         document.querySelector('.con-quick [data-quick-id="skipTurn"]:not(.con-quick__slot--disabled)') !== null,
     };
-  }, GLYPH_KEY);
+  }, {glyphs: GLYPH_KEY, dpad: PILOT_DPAD_KEYS});
 }
 
 /**
@@ -605,6 +649,12 @@ type Played = {
   soak: Array<Record<string, number>>,
   /** THE SOAK's SPELLS (`TM_E2E_AUTOPILOT_IDLE_MIN`): what the page did with each stretch of nobody pressing. */
   spells: Array<Record<string, number>>,
+  /**
+   * THE PRODUCT's ROWS the pilot filed — a law of the screen the product broke under it (`refusedFirstFocus` — a pick
+   * that opened on a tile it refuses): each one a DEFECT record of the test's cause file (`causeHarvest.file`), by its
+   * class, as the bottle's pilot files the same rows (`autopilot.bottle.ts`).
+   */
+  findings: Array<{cls: string, text: string}>,
 };
 
 /** What the BROWSER says of the page (CDP `Performance.getMetrics`, after a collection of garbage). */
@@ -893,7 +943,8 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     return moves;
   };
   const started = Date.now();
-  const played: Played = {end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, passes: {ui: 0, api: 0}, doors: [], tookMs: 0, soak: [], spells: [], shapes: {}};
+  const played: Played = {end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, passes: {ui: 0, api: 0}, doors: [], tookMs: 0, soak: [], spells: [], shapes: {},
+    findings: []};
   const bump = (into: Record<string, number>, key: string): void => {
     into[key] = (into[key] ?? 0) + 1;
   };
@@ -958,7 +1009,9 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     for (let i = 0; i < 10; i++) {
       const s = await look(page);
       const offers = (key: string): boolean => s.offered.some((o) => o.key === key);
-      if ((orPass && s.pass) || (s.frames.length === 0 && !s.zoom && !s.quick && offers('Comma') && !offers('Escape'))) {
+      // (…the pass in sight is home enough only where the wheel would END the turn — a grey pass over a staged tile is
+      //  a wheel to close: box game 5016 stood its gesture there, `autopilotHands.turnEndKey`.)
+      if ((orPass && turnEndKey(s.passSlot, s.skipSlot) !== undefined) || (s.frames.length === 0 && !s.zoom && !s.quick && offers('Comma') && !offers('Escape'))) {
         break;
       }
       // (A MODE OF THE BOARD is left by its own exit — `autopilotHands.boardModeExitKey`: box game 3094 pressed B eight
@@ -1005,12 +1058,16 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     dockSteps: number,
     /** The variant this question's composer takes, and whether it was taken (see «THE VARIANT A TURN CHOOSES»). */
     variantTarget: number | undefined, variantChosen: boolean} | undefined;
+  /** The colony questions whose refused first focus is filed already (see «A PICK OPENS ON A CANDIDATE IT TAKES»). */
+  const firstFocusFiled = new Set<number>();
   /** The standard projects' visits of the game so far — the projects' rotation (`SP_ROTATION`). */
   let stdpVisits = 0;
   /** The turns the game's own cards chose the intent of (`dealtIntents` — its roads in turn). */
   let ownTurns = 0;
   /** The start's last press gave a card back (see «THE START SCENE»). */
   let startTrimmed = false;
+  /** The question whose unfinished decision the pass gesture took up (once a question — see «THE TURN's END IS NOT OPEN»). */
+  let resumedOn: number | undefined;
   let stdpSteps = 0;
   let handSteps = 0;
   /** The card actions' visits, the walk's steps to the target, and its last step (the focus it stood on, the key). */
@@ -1237,8 +1294,9 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       if (standing.menu) {
         // THE TURN ENDS, by the wheel: the board home (B, one level a press), LT, ↓, the confirm — verified on the SERVER.
         let landed = false;
+        let resumed = false;
         const before = stands(await look(page));
-        for (let attempt = 0; attempt < 3 && !landed; attempt++) {
+        for (let attempt = 0; attempt < 3 && !landed && !resumed; attempt++) {
           await walkHome(true);
           if (!(await look(page)).pass) {
             await press('Comma', 500);
@@ -1251,6 +1309,36 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
             landed = await expect.poll(async () => (await truth()).waitingFor?.promptId !== wf.promptId, {timeout: 8_000}).toBe(true).then(() => true, () => false);
             continue;
           }
+          // THE TURN's END IS NOT OPEN — something of the player's own stands unfinished (`autopilotHands.unfinishedPress`;
+          // box game 5016: a greenery STAGED from the wheel's ◀, the pass grey over it, ↓ / A three times refused, then the
+          // door). The bar's own lit verb ends it first — the wheel closed, the staged tile cancelled by its B, a decision
+          // the player set aside taken up by the home's A — then the gesture again. (CI's game 153009 stood the same grey
+          // pass over a FINISHED build parked by a B in its beat: the product's defect, cured in the product —
+          // `outcomeController.finishedOverFreeTurn` — never a hand's.)
+          const ends = await look(page);
+          if (ends.pass && turnEndKey(ends.passSlot, ends.skipSlot) === undefined) {
+            log.push('[UNFINISHED]');
+            for (let step = 0; step < 6; step++) {
+              const s = await look(page);
+              if (turnEndKey(s.passSlot, s.skipSlot) !== undefined) {
+                break;
+              }
+              // (…a set-aside decision is taken up AT HOME only: no frame, no look, no wheel — a walk home that ran out of
+              //  presses short of it has no way back into anything to offer.)
+              const next = unfinishedPress(s.quick, s.commands, s.frames.length === 0 && !s.zoom && !s.quick && s.look === '');
+              // (…a decision taken up ONCE a question: one that comes back to a grey pass again is the door's.)
+              if (next === undefined || (next.does === 'resume' && resumedOn === wf.promptId)) {
+                break;
+              }
+              await press(next.key, 600);
+              if (next.does === 'resume') {
+                resumed = true;
+                resumedOn = wf.promptId;
+                break;
+              }
+            }
+            continue;
+          }
           await press('ArrowDown', 500);
           await expect.poll(async () => (await look(page)).confirm, {timeout: 3_000}).toBe(true).catch(() => undefined);
           await press('Enter', 800);
@@ -1260,6 +1348,11 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
           played.passes.ui++;
           doorRun.answeredOnScreen();
           log.push('[PASS]');
+        } else if (resumed) {
+          // (…back into the unfinished decision: the turn's question stands again, with a fresh budget, once it is done.)
+          log.push('[WAY-BACK]');
+          standing = undefined;
+          continue;
         } else {
           played.doors.push(`pass · gen ${model.game.generation} · ${before} → after the gesture: ${stands(await look(page))} · owner «${(await ownerNow()).split('\n')[0]}»`);
           if (doorStood()) {
@@ -1314,6 +1407,15 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       log.push(`[INTENT ${INTENTS[(menus - 1) % INTENTS.length].name}]`);
     }
     const seen = await look(page);
+    // A PICK OPENS ON A CANDIDATE IT TAKES — the product's own first focus, held to the composer law on every look of a
+    // colony question (`autopilotHands.refusedFirstFocus`): a first focus on a tile the pick refuses is the PRODUCT's
+    // row, filed once a question by its class (`FIRST_FOCUS_REFUSED_CLASS`), whatever the hands do next.
+    const focusRow = wf.type === 'colony' && wf.promptId !== undefined && !firstFocusFiled.has(wf.promptId) ? refusedFirstFocus(seen.firstFocus, wf.promptId) : undefined;
+    if (focusRow !== undefined && wf.promptId !== undefined) {
+      firstFocusFiled.add(wf.promptId);
+      played.findings.push({cls: FIRST_FOCUS_REFUSED_CLASS, text: `${focusRow} (generation ${model.game.generation})`});
+      log.push(`[FIRST-FOCUS-REFUSED ${seen.firstFocus?.tile ?? '?'}]`);
+    }
     // THE SYSTEM ALERT (a press the network or the server let down — the weather's, or a defect's in clear weather):
     // a player reads it and presses A. Named in the walk, so a clear game's alert is a line to read.
     if (seen.alert !== undefined) {
@@ -1632,6 +1734,29 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       log.push('[LEGAL-CELLS]');
       await press('KeyV', pause());
       continue;
+    }
+    // THE COMMIT OF A STEPPED LAYOUT IS THE QUESTION's OWN VERB (`autopilotHands.steppedLayoutPress` — CI's game 153040,
+    // twice: a card effect's payment on the bare task host, «LB −1 · RB +1 · RT МАКС. · X Оплатить», no meter, no frame —
+    // the wait below took it for the board home and nudged the stick until the door paid). A layout with no meter reads
+    // its commit off the bar by the server's word (`buttonLabel`, as the bar prints it — RU): X lit — X; grey — an amount
+    // the bar offers lit first.
+    const layoutKey = PILOT >= 3 && !standing.menu && !standing.bonus && seen.meter === undefined && seen.look === '' && !seen.zoom && !seen.quick ?
+      steppedLayoutPress(seen.commands, standing.presses, [typeof wf.buttonLabel === 'string' ? wf.buttonLabel : '', ...LAYOUT_COMMIT_KEYS].filter((key) => key !== '').map(ruText)) : undefined;
+    if (layoutKey !== undefined) {
+      await press(layoutKey, pause());
+      continue;
+    }
+    // A PICK's CURSOR ON A TILE THE PICK REFUSES — a cursor the PILOT moved there (`autopilotHands.refusedPickPress` — box
+    // game 5114: the build's grid opened on Pluto Redux, the walk's own ◀ landed as the grid did and put the cursor on
+    // Miranda, «A Построить» grey for twenty-one presses before the door built): the stage's lit B, then the nearest tile
+    // the pick takes, by index. (Where the cursor stood when the grid landed is the product's — filed above.)
+    if (PILOT >= 3 && wf.type === 'colony' && seen.colonies !== undefined && seen.colonies.focused >= 0 && seen.look === '' && !seen.zoom && !seen.quick) {
+      const grid = seen.colonies;
+      const toTaken = refusedPickPress(grid.slots, grid.focused, grid.parked, seen.commands);
+      if (toTaken !== undefined) {
+        await press(toTaken, pause());
+        continue;
+      }
     }
     // A QUESTION THE SCREEN IN FRONT OF THE PILOT DOES NOT ANSWER (pilot 3). A player who presses and gets nothing
     // does not keep pressing: six presses in a row that changed nothing of what stands, inside a workspace → HOME,
@@ -2021,6 +2146,9 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
           }
           return [...names];
         }).catch(() => [] as Array<string>);
+        // THE PRODUCT's ROWS THE PILOT FILED (a law of the screen broken under it): DEFECT records of the test's cause file,
+        // by their class — the report counts them with the page's own (`scripts/monkey-report.mjs`), as the bottle files them.
+        (played?.findings ?? []).forEach((finding) => causeHarvest.file(finding.cls, finding.text));
         causeHarvest.note({
           monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', landing: 'boot', duo: table.duo, reload: false, hidden: false, presses: played?.presses ?? log.filter((l) => !l.startsWith('[')).length,
             perturb: {netMs: 0, cpu: slow > 1 ? slow : Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}},

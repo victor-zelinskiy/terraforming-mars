@@ -14,6 +14,10 @@ import {bottleServer} from './bottleNode';
 import {armFault, MonkeyStep, monkeyRng, monkeyWalk, replaySteps} from './monkeyWalk';
 import {watchSurfaceEdges} from '@/client/console/supervisor/surfaceEdges';
 import {CardName} from '@/common/cards/CardName';
+import {ColonyName} from '@/common/colonies/ColonyName';
+import {BoardName} from '@/common/boards/BoardName';
+import {refusedFirstFocus, refusedPickPress, turnEndKey} from '../../testing/autopilotHands';
+import {createPassGesture, pageBarCommands, pageColonyGrid, pageWheelSlot} from './autopilot';
 
 describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bottle', function() {
   // A bottle boots a whole application; a budget for that, never a timing.
@@ -1595,6 +1599,319 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     // Past the start director's own bar: whatever would have cured the screen has looked at it.
     await bottle.advance(12_000);
     expect(bottle.lines().filter((line) => line.includes('[start-shadow] cure')), 'no door was needed').to.deep.equal([]);
+    expect(classes(), 'nothing is filed').to.deep.equal([]);
+  });
+
+  /*
+   * LAW PIN — A COLONY PICK OPENS ON A TILE IT TAKES, AND THE PRODUCT SAYS WHERE (the composer law, CLAUDE.md invariant
+   * 3 · T14). Box game 5114 (the night's third count on `a960a5d0c3`) is the walk this replays, by its own table and its
+   * own presses: solo · terra cimmeria nova · colonies Ceres · Miranda · Pluto Redux · Vesta · Lakefront Resorts with
+   * Lobbying Campaign and Unity Campaign; the solo trim THROUGH THE SCREEN — its collapse, its way back, A on the focused
+   * Ceres, «Убрать плитку» — then Unity Campaign's build, its collapse and its way back. The build's grid is
+   * [Miranda ✕ · Pluto Redux · Vesta] and it OPENS on Pluto Redux — after the trim, after the way back: the first focus
+   * was never on Miranda. What put the box's cursor there was the walk's own ◀, landed as the grid did: here it is that
+   * press, and the pilot's own hand (`autopilotHands.refusedPickPress`, over the bottle pilot's own reading of the page)
+   * walks off it by the stage's lit B and the nearest tile the build takes. The product publishes the first focus
+   * (`__conReady().colonyFirstFocus`) and both pilots hold it to the law (`refusedFirstFocus`): a press of the pilot's
+   * moves the cursor, never that record.
+   */
+  it('law pin: the start\'s colony build after the trim, the collapse and the way back opens on a tile it takes — the product says so, and the pilot\'s own ◀ is walked back (box game 5114\'s walk)', async () => {
+    const server = bottleServer();
+    const table = server.bootNewGame(1, {
+      coloniesExtension: true, preludeExtension: true, aresExtension: true, turmoilReduxExpansion: true, boardName: BoardName.TERRA_CIMMERIA_NOVA,
+      customColoniesList: [ColonyName.CERES, ColonyName.MIRANDA, ColonyName.PLUTO_REDUX, ColonyName.VESTA],
+      customCorporationsList: [CardName.LAKEFRONT_RESORTS],
+      customPreludes: [CardName.LOBBYING_CAMPAIGN, CardName.UNITY_CAMPAIGN],
+    }, '-colony-first-focus');
+    bottle = await bootBottle(table);
+    const live = bottle;
+    await live.advance(3_000);
+    const seat = live.seatId;
+    type Asked = {type: string, promptId?: number, cards?: Array<{name: string}>, options?: Array<{cards?: Array<{name: string}>}>, buildSites?: unknown};
+    const asked = async (): Promise<Asked | undefined> =>
+      (JSON.parse((await server.request('GET', `/api/player?id=${seat}`)).body) as {waitingFor?: Asked}).waitingFor;
+    const doc = (globalThis as unknown as {window: {document: Document}}).window.document;
+    const grid = (): string => [...doc.querySelectorAll('.con-colonies__slot')].map((el) => {
+      const tile = el.querySelector('.con-coltile');
+      return `${(tile?.getAttribute('data-test') ?? '').replace('con-colony-', '')}${tile?.classList.contains('con-coltile--blocked') === true ? ' ✕' : ''}` +
+        `${el.classList.contains('con-colonies__slot--focused') ? ' ←' : ''}`;
+    }).join(' · ');
+    const colonyGridStands = (): boolean => live.frames().some((frame) => frame.startsWith('colonies:')) && /Select/.test(live.bar());
+    // THE OPENING, at the server (the same seat on another device): the corporation, the two preludes, no project.
+    const opening = await asked();
+    expect((await server.answerAs(seat, {type: 'initialCards', responses: [
+      {type: 'card', cards: [opening?.options?.[0].cards?.[0].name ?? '']}, {type: 'card', cards: [CardName.LOBBYING_CAMPAIGN, CardName.UNITY_CAMPAIGN]},
+      {type: 'card', cards: []},
+    ]} as never)).status).to.equal(200);
+    // …the corporation played through the screen (its «A Play now»), until the solo trim is asked.
+    for (let i = 0; i < 12 && (await asked())?.type !== 'colony'; i++) {
+      await live.advance(1_000);
+      if ((await asked())?.type === 'card' && live.offered().some((o) => o.key === 'Enter')) {
+        await live.press('Enter');
+      }
+    }
+    expect(await live.until(colonyGridStands, 20_000, 250), `the trim stands in the start (frames ${live.frames().join('>')} · bar «${live.bar()}»)`).to.equal(true);
+    await live.advance(1_500);
+    expect(grid(), 'the trim offers all four tiles and opens on the first').to.equal('Ceres ← · Miranda · Pluto Redux · Vesta');
+    expect(live.ready().colonyFirstFocus, 'the product names the trim\'s first focus').to.include({tile: 'Ceres', taken: true, takes: 4});
+
+    // THE TRIM THROUGH THE SCREEN, as the walk made it: B (the start's collapse), A (the way back), A on Ceres, ↓, A.
+    expect(await live.press('Escape')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.frames(), 'B parks the start with its trim').to.deep.equal([]);
+    expect(live.bar(), 'the way back is on screen').to.match(/Return to selection/);
+    expect(await live.press('Enter')).to.equal('consumed');
+    expect(await live.until(colonyGridStands, 10_000, 100), 'A brings the trim back').to.equal(true);
+    await live.advance(1_500);
+    expect(grid(), 'the way back keeps the cursor').to.equal('Ceres ← · Miranda · Pluto Redux · Vesta');
+    expect(await live.press('Enter')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.bar(), 'Ceres\'s stage').to.match(/Remove the tile/);
+    await live.press('ArrowDown');
+    await live.advance(600);
+    expect(await live.press('Enter')).to.equal('consumed');
+    // …the trim answered; the prelude to play first is Unity Campaign (at the server, as the walk chose it).
+    for (let i = 0; i < 12; i++) {
+      await live.advance(1_000);
+      const wf = await asked();
+      if (wf?.type === 'colony' && wf.buildSites !== undefined) {
+        break;
+      }
+      if (wf?.type === 'card' && (wf.cards ?? []).some((c) => c.name === CardName.UNITY_CAMPAIGN)) {
+        expect((await server.answerAs(seat, {type: 'card', cards: [CardName.UNITY_CAMPAIGN]} as never)).status).to.equal(200);
+      }
+    }
+    const build = await asked();
+    expect(build?.buildSites, 'Unity Campaign asks its build').to.not.equal(undefined);
+    expect(await live.until(colonyGridStands, 20_000, 250), `the build stands in the start (frames ${live.frames().join('>')} · bar «${live.bar()}»)`).to.equal(true);
+    await live.advance(1_500);
+
+    // THE LAW: the build opens on a tile it takes — on the screen, and in the product's own record.
+    expect(grid(), 'Ceres is gone, Miranda is refused (inactive), the build opens on Pluto Redux').to.equal('Miranda ✕ · Pluto Redux ← · Vesta');
+    expect(live.ready().colonyFirstFocus, 'the product names the build\'s first focus').to.deep.equal({promptId: build?.promptId, tile: 'Pluto Redux', taken: true, takes: 2});
+    expect(refusedFirstFocus(live.ready().colonyFirstFocus, build?.promptId), 'no product row').to.equal(undefined);
+    // …and the build's own collapse and way back keep it.
+    expect(await live.press('Escape')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.bar(), 'the build parked with the start').to.match(/Return to selection/);
+    expect(await live.press('Enter')).to.equal('consumed');
+    expect(await live.until(colonyGridStands, 10_000, 100), 'A brings the build back').to.equal(true);
+    await live.advance(1_500);
+    expect(grid(), 'the way back keeps the first focus').to.equal('Miranda ✕ · Pluto Redux ← · Vesta');
+
+    // THE WALK's OWN ◀ — the cursor the PILOT moved — and the pilot's own hand off it.
+    expect(await live.press('ArrowLeft')).to.equal('consumed');
+    await live.advance(600);
+    expect(grid(), 'the walk\'s ◀ lands on the refused tile').to.equal('Miranda ✕ ← · Pluto Redux · Vesta');
+    expect(await live.press('Enter')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.offered().some((o) => o.key === 'Enter'), `Miranda's stage: «A Build» grey (bar «${live.bar()}»)`).to.equal(false);
+    const walked: Array<string> = [];
+    for (let i = 0; i < 4; i++) {
+      const pick = pageColonyGrid();
+      const key = pick === undefined ? undefined : refusedPickPress(pick.slots, pick.focused, pick.parked, pageBarCommands());
+      if (key === undefined) {
+        break;
+      }
+      walked.push(key);
+      expect(await live.press(key)).to.equal('consumed');
+      await live.advance(900);
+    }
+    expect(walked, 'the stage\'s lit B, then the nearest tile the build takes').to.deep.equal(['Escape', 'ArrowRight']);
+    expect(grid()).to.equal('Miranda ✕ · Pluto Redux ← · Vesta');
+    expect(await live.press('Enter')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.offered().find((o) => o.key === 'Enter')?.label, `A builds on the tile under the cursor (bar «${live.bar()}»)`).to.equal('Build');
+    expect(refusedFirstFocus(live.ready().colonyFirstFocus, build?.promptId), 'a press of the pilot\'s moves the cursor, never the product\'s record').to.equal(undefined);
+    expect(classes(), 'nothing is filed').to.deep.equal([]);
+  });
+
+  /*
+   * LAW PIN — THE WHEEL ENDS NO TURN OVER A STAGED TILE, AND THE TILE's OWN B GIVES IT BACK. Box game 5016 (the night's
+   * count on `5b54aae876`: «passes 16 by the wheel / 1 by the door») is where the pilot met it: the basic wheel's ◀ — the
+   * plant conversion — STAGED a greenery on the board («Размещение тайла · A Выбрать клетку · B Отменить размещение»:
+   * nothing asked of the server yet), the wheel opened over it, and the pass gesture pressed ↓, the confirm, A — three
+   * times — on a pass the wheel holds GREY while a decision is owed («сначала завершите текущее действие», the product's
+   * honest word). The product is right, and this pins it: grey over the staged tile, the gesture refused, B closes the
+   * wheel, the staged tile's own B («Cancel placement») cancels it, and the wheel's pass is open again.
+   */
+  it('law pin: the wheel holds the pass grey over a staged tile; the gesture is refused, the tile\'s own B gives it back, the pass opens (box game 5016\'s screen)', async () => {
+    const table = await bottleServer().bootFixture('soil-bacteria-table');
+    bottle = await bootBottle(table);
+    const live = bottle;
+    await live.advance(4_000);
+    const truth = () => bottleServer().seatTruth(live.seatId);
+    expect(truth().waitingFor, 'the viewer stands on the action menu').to.equal('or');
+    const menu = truth().promptId;
+
+    // THE STAGED TILE: the basic wheel's ◀ stages a greenery before the server is asked; the wheel is opened over it.
+    expect(await live.press('Comma')).to.equal('consumed');
+    await live.advance(800);
+    expect(pageWheelSlot('pass'), 'on a free turn the pass is open').to.equal('lit');
+    expect(await live.press('ArrowLeft')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.bar(), 'a tile stands staged').to.match(/Cancel placement/);
+    expect(await live.press('Comma')).to.equal('consumed');
+    await live.advance(800);
+    expect([pageWheelSlot('pass'), pageWheelSlot('skipTurn')], 'the wheel over a staged tile ends no turn').to.deep.equal(['grey', 'grey']);
+
+    // THE GESTURE AS BOTH PILOTS MADE IT: the pass in sight → ↓, its confirm, A — the wheel refuses it.
+    await live.press('ArrowDown');
+    await live.advance(800);
+    await live.press('Enter');
+    await live.advance(3_000);
+    expect(truth().promptId, 'the grey pass ends nothing').to.equal(menu);
+
+    // THE WAY OUT IS ON THE BAR: B closes the wheel, the staged tile's own B cancels it — and the pass is open again.
+    expect(live.offered().some((o) => o.key === 'Escape'), `the wheel's B (bar «${live.bar()}»)`).to.equal(true);
+    expect(await live.press('Escape')).to.equal('consumed');
+    await live.advance(900);
+    expect(live.offered().find((o) => o.key === 'Escape')?.label, 'the staged tile\'s own B').to.equal('Cancel placement');
+    expect(await live.press('Escape')).to.equal('consumed');
+    await live.advance(900);
+    expect(await live.press('Comma')).to.equal('consumed');
+    await live.advance(800);
+    expect(turnEndKey(pageWheelSlot('pass'), pageWheelSlot('skipTurn')), 'the pass is open again').to.equal('ArrowDown');
+    expect(truth().promptId, 'nothing was asked of the server').to.equal(menu);
+    expect(classes(), 'nothing is filed').to.deep.equal([]);
+  });
+
+  /*
+   * THE PILOT's OWN PASS GESTURE OVER A STAGED TILE — the bottle pilot's very hand (`autopilot.ts` `createPassGesture`:
+   * the walk home, the wheel, «what stands unfinished is ended by the bar's own lit verb», the pass and its confirm), run
+   * over the screen of the law pin above. Before the hands of this round its walk home stopped at the pass IN SIGHT —
+   * grey — and the gesture's ↓ / A went to a wheel that ends no turn (box game 5016's shape: the door passed); now a grey
+   * pass is no home (`turnEndKey`): the walk home leaves the wheel and the staged tile by their own B's, and the turn
+   * ends on the wheel — the server moves on.
+   */
+  it('the bottle pilot\'s own pass gesture over a staged tile: the wheel closed, the tile cancelled by its B, the turn ended by the wheel', async () => {
+    const table = await bottleServer().bootFixture('soil-bacteria-table');
+    bottle = await bootBottle(table);
+    const live = bottle;
+    await live.advance(4_000);
+    const truth = () => bottleServer().seatTruth(live.seatId);
+    const menu = truth().promptId;
+    expect(await live.press('Comma')).to.equal('consumed');
+    await live.advance(800);
+    expect(await live.press('ArrowLeft')).to.equal('consumed');
+    await live.advance(1_500);
+    expect(live.bar(), 'a tile stands staged').to.match(/Cancel placement/);
+    expect(await live.press('Comma')).to.equal('consumed');
+    await live.advance(800);
+    expect([pageWheelSlot('pass'), pageWheelSlot('skipTurn')]).to.deep.equal(['grey', 'grey']);
+
+    const walk: Array<string> = [];
+    const gesture = createPassGesture(live, live.seatId, async (key, pauseMs) => {
+      walk.push(`${key}:${await live.press(key)}`);
+      await live.advance(pauseMs);
+    }, walk);
+    expect(await gesture.passByWheel(menu), `the gesture lands (walk: ${walk.join(' ')})`).to.equal(true);
+    // (The walk home is where it lands: a grey pass is no home — the wheel's B, then the staged tile's own B «Cancel
+    //  placement», one level a press — and from the board home the wheel's pass and its confirm.)
+    expect(walk.slice(0, 2), 'the wheel closed, the staged tile cancelled by its own B').to.deep.equal(['Escape:consumed', 'Escape:consumed']);
+    expect(walk.slice(2).map((step) => step.split(':')[0]), 'the turn ended by the wheel: LT, ↓, the confirm').to.deep.equal(['Comma', 'ArrowDown', 'Enter']);
+    expect(truth().promptId, 'the turn ended — the server moved on').to.not.equal(menu);
+    expect(classes(), 'nothing is filed').to.deep.equal([]);
+  });
+
+  /*
+   * A FINISHED MOVE IS NOT SET ASIDE — CI's autopilot run 46215305296, game 153009 (`scenario-banner`, generation 9):
+   * Build Colony from the standard projects, A «Построить» — the server answered at once with the next free action —
+   * then B, B in the build's beat, RT, «Действия карт». The frames left, nothing came back: A on Martian Census was
+   * refused ten times, the wheel's pass grey, and the one function read the table FREE — two readers of one client
+   * disagreeing about what holds the turn. Rebuilt here by its walk: a B in the build's finished gap COLLAPSED the stack
+   * — it PARKED a flow whose move was answered and of which nothing was owed. The park held its conclusion (`parked`),
+   * the board home offered «Return to the decision» for a decision that no longer existed, and the turn was refused
+   * behind it (on the box the B was OWED on the beat's flying tokens and ran when they landed — the same park, later).
+   * The law: a finished frame over the free turn is never parked — B there is `none`, its own ending leaves
+   * (`outcomeController.finishedOverFreeTurn`, read by the collapse and by the bar alike).
+   */
+  it('a B in a finished colony build\'s gap parks nothing: the flow leaves, no «Return to the decision», the turn is free — card actions and the wheel take their press (CI game 153009)', async () => {
+    const server = bottleServer();
+    const table = await server.bootFixture('scenario-banner');
+    bottle = await bootBottle(table);
+    const live = bottle;
+    await live.advance(4_000);
+    const seat = live.seatId;
+    const rival = table.seats[1].id;
+    const doc = (globalThis as unknown as {window: {document: Document}}).window.document;
+    const truth = () => server.seatTruth(seat);
+    const projects = () => [...doc.querySelectorAll('.con-stdp__browse:not(.con-stdp__browse--parked) .con-stdp__card')];
+    // Build Colony through the screen: LT, A (the wheel's centre — the standard projects), the walk to the row, A, the
+    // focused tile's stage, A «Build».
+    const buildColony = async (): Promise<void> => {
+      expect(await live.press('Comma')).to.equal('consumed');
+      await live.advance(800);
+      expect(await live.press('Enter')).to.equal('consumed');
+      await live.advance(2_000);
+      for (let i = 0; i < 12; i++) {
+        const list = projects();
+        const [focused, at] = [list.findIndex((c) => c.classList.contains('con-stdp__card--focused')), list.findIndex((c) => c.getAttribute('data-stdp-card') === 'Build Colony')];
+        expect(at, 'the standard projects offer Build Colony').to.be.at.least(0);
+        const [row, col, toRow, toCol] = [Math.floor(focused / 2), focused % 2, Math.floor(at / 2), at % 2];
+        const key = toRow > row ? 'ArrowDown' : toRow < row ? 'ArrowUp' : toCol > col ? 'ArrowRight' : toCol < col ? 'ArrowLeft' : 'Enter';
+        await live.press(key);
+        await live.advance(700);
+        if (key === 'Enter') {
+          break;
+        }
+      }
+      expect(await live.until(() => live.frames().some((f) => f.startsWith('colonies:')) && /Select/.test(live.bar()), 6_000, 100), 'the colony step stands').to.equal(true);
+      expect(await live.press('Enter')).to.equal('consumed');
+      await live.advance(1_500);
+      expect(live.offered().find((o) => o.key === 'Enter')?.label, 'the tile\'s stage builds').to.equal('Build');
+      expect(await live.press('Enter')).to.equal('consumed');
+    };
+    // The opening's first action (the banner's cube) through the screen.
+    for (let i = 0; i < 12 && live.frames().some((f) => f.startsWith('start:') || f.startsWith('parliament:')); i++) {
+      await live.press(live.offered().some((o) => o.key === 'Enter') ? 'Enter' : 'Escape');
+      await live.advance(2_500);
+    }
+    // A first build — the turn's second action, left to end by itself (nothing pressed in its gap): the flow leaves.
+    await buildColony();
+    await live.advance(8_000);
+    expect([live.frames(), live.ready().wsParked], 'a build left alone leaves, and parks nothing').to.deep.equal([[], []]);
+    // The rival passes: every answer of the viewer is followed by the viewer's own next free action (CI's `or#255`).
+    for (let i = 0; i < 6 && truth().waitingFor === undefined; i++) {
+      await server.otherSeatMoves(rival);
+      await live.advance(3_000);
+    }
+    await live.advance(4_000);
+    const menu = truth().promptId;
+    expect(truth().waitingFor, 'the viewer\'s free turn').to.equal('or');
+
+    // THE CLASS: the second build, answered at once — and B, B in its gap, before the flow's own ending.
+    await buildColony();
+    expect(truth().promptId !== menu && truth().waitingFor === 'or', 'the server answered the build with the next free action').to.equal(true);
+    await live.advance(81);
+    await live.press('Escape');
+    const barBetween = live.bar();
+    const minimizeOffered = live.offered().some((o) => o.key === 'Escape' && o.label === 'Minimize');
+    await live.advance(72);
+    await live.press('Escape');
+    await live.advance(600);
+    expect(live.ready().wsParked, `a finished move is never set aside (bar «${live.bar()}»)`).to.deep.equal([]);
+    expect(minimizeOffered, `no «Minimize» over the finished build (bar «${barBetween}»)`).to.equal(false);
+    expect(await live.until(() => live.frames().length === 0, 6_000, 100), `the finished flow leaves by itself (frames ${live.frames().join('>')})`).to.equal(true);
+    await live.advance(2_000);
+    expect(live.ready().wsParked, 'and nothing is parked after it').to.deep.equal([]);
+    expect(live.bar(), 'no way back into a decision that does not exist').to.not.match(/Return to the decision/);
+
+    // THE TURN IS FREE — the readers agree: the wheel ends the turn, a card action takes its A.
+    expect(await live.press('Comma')).to.equal('consumed');
+    await live.advance(800);
+    expect(turnEndKey(pageWheelSlot('pass'), pageWheelSlot('skipTurn')), 'the wheel ends the turn').to.not.equal(undefined);
+    expect(await live.press('Escape')).to.equal('consumed');
+    await live.advance(800);
+    expect(await live.press('Period')).to.equal('consumed');
+    await live.advance(800);
+    expect(await live.press('ArrowUp')).to.equal('consumed');
+    expect(await live.until(() => live.frames().includes('card-actions:browse'), 4_000, 100), 'the card actions open').to.equal(true);
+    const census = doc.querySelector('.con-cardactions .con-cardactions__tile--focused');
+    expect(census?.getAttribute('data-action-card'), 'Martian Census under the cursor').to.equal(CardName.MARTIAN_CENSUS);
+    expect(await live.press('Enter')).to.equal('consumed');
+    await live.advance(1_000);
+    expect(live.bar(), 'Martian Census takes its A').to.match(/Confirm action/);
     expect(classes(), 'nothing is filed').to.deep.equal([]);
   });
 });

@@ -52,6 +52,7 @@ import {boardBeatParkState} from '@/client/console/boardBeatPark';
 import {scaleStepRatingState} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {presentationLedgerSnapshot} from '@/client/console/presentationLedger';
 import {planetFocusState} from '@/client/console/planetFocus';
+import {ColonyFirstFocus, colonyFirstFocus} from '@/client/console/colonyFirstFocus';
 
 export type ConsoleReadinessSnapshot = {
   input: InputEchoSnapshot;
@@ -126,6 +127,12 @@ export type ConsoleReadinessSnapshot = {
    * does nothing under a bar that offers it.)
    */
   handReveal: {phase: string, running: boolean, kind: string, sinceMs: number};
+  /**
+   * THE COLONY PICK's FIRST FOCUS (`colonyFirstFocus.ts`): the question, the tile the cursor stood on when the grid
+   * landed and whether the pick takes it — the composer law «a pick opens on a candidate it takes», as a fact.
+   * `undefined` before a colony pick landed in this session.
+   */
+  colonyFirstFocus: ColonyFirstFocus | undefined;
   at: number;
 };
 
@@ -171,6 +178,7 @@ export function consoleReadinessSnapshot(): ConsoleReadinessSnapshot {
       queued: remotePlacementState.queued, active: remotePlacementState.active, waiting: remotePlacementState.waitingForBoard,
       behind: remoteLandingBehindScreen(), geometry: remotePlacementState.awaitingGeometry, calm: boardGeometryStable(),
     },
+    colonyFirstFocus: colonyFirstFocus(),
     at: Date.now(),
   };
 }
