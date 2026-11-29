@@ -46,6 +46,7 @@ import {BottlePage, takePage} from './bottleDom';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import type {BottleTable} from './server/bottleServerHost';
 import type {BottlePageHandle, PageBeat} from './bottlePage';
+import {fileStories, isStoryRead, StoriesFiled, StoryRead} from '../../testing/storyTally';
 import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import type {ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -66,6 +67,11 @@ export type BottleOptions = {
   startMs?: number,
   /** Storage carried over from an earlier page of the same bottle (`reload()` hands it on). */
   storage?: Map<string, string>,
+  /**
+   * THE STORY BOOKS of the earlier pages of the same bottle, each read before its page went (`reload()` hands them on):
+   * a reload is a new page and its book a new book — what the old one counted is the walk's all the same.
+   */
+  carriedStories?: ReadonlyArray<StoryRead>,
   /** Print every warn / error line the page makes (a debugging aid; the journal has them either way). */
   echo?: boolean,
   /**
@@ -83,7 +89,7 @@ export type BottleOptions = {
  * not fail the judgement. A row is added only with the line that asked for it — and the list IS the bottle's border:
  * what stands on it is the browser monkey's to judge.
  */
-export const LAYOUT_BLIND: ReadonlyArray<{cls: RegExp, why: string}> = [
+export const LAYOUT_BLIND: ReadonlyArray<{cls: RegExp, why: string, unstoried?: true}> = [
   {cls: /^wait-graph\/ceiling\/played-hero:target$/, why: '«a measurable landing slot for the card» — a 0×0 rect is no slot (`transferEndVerdict`: width ≤ 4 → empty)'},
   {cls: /^animation-hold\/ceiling\/parliament-vote-landing$/, why: 'the delegates\' flight between two measured figures (`ConsoleParliamentVoteMode` `flyOwnDelegate`)'},
   // THE FIRST FULL PASS OF THE MONKEY IN THE BOTTLE (2026-11-14, 606 walks, seed `fz0`) — every row below ended a wait
@@ -104,9 +110,13 @@ export const LAYOUT_BLIND: ReadonlyArray<{cls: RegExp, why: string}> = [
   // autopilot always does. The whole e2e suite walks that start in a real browser and has never named it.)
   {cls: /^invariant\/broken\/start-flight:no-source$/, why: '«the corporation is carried from its source» — the source is a measured face of the start (`transferEndVerdict`); a 0×0 rect is no source, the card is revealed in place'},
   {cls: /^wait-graph\/overdue\/admission:host:card-arrival$/, why: 'the arrival of a drawn card into the dock is a flight to a measured slot; the admission block that waits for it runs to its bound'},
-  // (2026-11-26 — CI's autopilot run 45746039803 played the SAME seeds in a real browser beside the bottle: games 226 and
-  // 244 there said nothing of either — the whole browser report of 48 games held one info line.)
-  {cls: /^wait-graph\/ceiling\/start-bonus:visible-source$/, why: '«the visible ends (source card · rail rows) of the bonus gain» — ends whose rects are VISIBLE (`transferEndVerdict`); a 0×0 rect is no end'},
+  // (The bonus gain's `wait-graph/ceiling/start-bonus:visible-source` stood here until FREEZE ZERO's stage 8 — and three
+  // real browsers named it, games 317 · 602 · 682: issue #161. The wait is gone; the gain is the story
+  // `token:start-bonus` of the book, a MEASURED class, and this page's harness declares «no layout» (`bottlePage.ts` →
+  // `setStoryWorld`). Its due's ceiling over the ends it could not see is booked BLIND in the book — and THE NET KEEPS
+  // ITS LINE (a book never makes a net go quiet): that line, carrying no story, is this border's. The same due over the
+  // game's OWN state — the start scene never back — carries the story the book judged, and is the bottle's to judge.)
+  {cls: /^presentation-ledger\/story-due\/bonus-gain$/, unstoried: true, why: '«the ends of «Фора»\'s wave seen» — the shelf card and the rail rows are ends whose rects are VISIBLE (`transferEndVerdict`); a 0×0 rect is no end, and the gain\'s due runs out over them (its story booked blind: the record names none)'},
   // (2026-11-26 — CI's autopilot run 45761070587, games 249 – 296: the bottle named it five times, the real browser on the
   // same seeds never.)
   {cls: /^invariant\/broken\/console-start:summary-tiles-unmeasured$/, why: '«the start\'s summary tiles are measured» — a 0×0 rect is no measure'},
@@ -117,6 +127,15 @@ export const LAYOUT_BLIND: ReadonlyArray<{cls: RegExp, why: string}> = [
   {cls: /^wait-graph\/ceiling\/reveal:place-standing$/, why: '«the place standing painted and still» needs the place\'s rect WIDER than 2 px across two probes (`ConsoleRevealOverlay.waitPlaceStanding`) — a 0×0 rect never stands'},
   {cls: /^wait-graph\/ceiling\/reveal:seal-gone$/, why: '«the break of the settlement seal» is started by the discard\'s TOUCHDOWN on the sealed place — a flight to a measured place, which a 0×0 rect never receives'},
 ];
+
+/**
+ * IS THIS RECORD THE BORDER'S? Its class is a row of `LAYOUT_BLIND` — and, for a row that is `unstoried`, the record
+ * names no story (`dims.story`): a net's line that carries a story's tail was JUDGED by the book (its wait stood on the
+ * game's own state, never on a rect) and is the bottle's to judge, whatever its class.
+ */
+export function layoutBlind(cls: string, dims: Readonly<Record<string, string>>): boolean {
+  return LAYOUT_BLIND.some((row) => row.cls.test(cls) && (row.unstoried !== true || dims.story === undefined));
+}
 
 export type BottleLiveness = {
   /** The bottle's judgement: the server's question is served by a surface that accepts, or something is in flight, and no net acted. */
@@ -135,10 +154,13 @@ export type BottleLiveness = {
   viewInSync: boolean,
   /** The supervisor's last heartbeat (what the arbiter saw at its last tick). */
   beat: PageBeat | undefined,
-  /** Every `defect`-tier record (and every error) of the page's journal so far — the ones the bottle can judge. */
-  defects: Array<{cls: string, count: number, text: string}>,
+  /**
+   * Every `defect`-tier record (and every error) of the page's journal so far — the ones the bottle can judge — with
+   * the dimensions the shape table read (a net's record that cut a story is keyed by that story there: `dims.story`).
+   */
+  defects: Array<{cls: string, count: number, text: string, dims: Record<string, string>}>,
   /** …and the ones it cannot (`LAYOUT_BLIND`): named, never failing. */
-  blind: Array<{cls: string, count: number, text: string}>,
+  blind: Array<{cls: string, count: number, text: string, dims: Record<string, string>}>,
 };
 
 export type ConsoleBottle = {
@@ -189,6 +211,12 @@ export type ConsoleBottle = {
   coverage(): {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>} | undefined,
   /** THE ONE FUNCTION's measure (`__conServingOwner()` — stage 2): how often `servingOwnerOf` agreed with what painted. */
   servingOwner(): {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>} | undefined,
+  /**
+   * THE STORIES OF THE WALK (stage 8 — `tests/testing/storyTally.ts`): every page's story book of this bottle — the
+   * pages a reload replaced, then the one that stands — summed into the block a walk files beside its records. The
+   * world is the bottle's own declaration: NO LAYOUT (a measured story's layout reason is booked blind, never told).
+   */
+  stories(): StoriesFiled,
   /** One wait on each source of time the client has (GSAP, the kernel, the frames) — `BottlePageHandle.timeProbe`. */
   timeProbe(): ReturnType<BottlePageHandle['timeProbe']>,
   /** ANOTHER SEAT'S MOVE through the server's own door (its plainest: a pass, or the plainest legal answer). What it did, or `undefined` when that seat is asked nothing. */
@@ -266,6 +294,15 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     dom.giveBack();
     throw error;
   }
+  /** The page's book, as data — or why it could not be read (a reader never breaks the walk it reads). */
+  const readStories = (): {read?: StoryRead, why?: string} => {
+    try {
+      const read: unknown = page.stories();
+      return isStoryRead(read) ? {read} : {why: 'the page\'s book answered something that is not its snapshot'};
+    } catch (error) {
+      return {why: `the page's book threw when it was read: ${error instanceof Error ? error.message : String(error)}`};
+    }
+  };
   const bar = (): string => (document.querySelector('.con-cmdbar, .con-bar, [data-command-bar]')?.textContent ?? '').replace(/\s+/g, ' ').trim();
   /** The Xbox glyph set's labels (`gamepad/glyphSets.ts`) → the key of the same control (`CONSOLE_KEY_BUTTON`). */
   const GLYPH_KEY: Readonly<Record<string, BottleKey>> = {
@@ -347,10 +384,9 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       const beat = page.beat();
       const named = page.journal()
         .filter((entry) => entry.cause?.tier === 'defect' || entry.kind === 'error')
-        .map((entry) => ({cls: entry.cause?.cls ?? `error/${entry.family}`, count: entry.count, text: entry.text.slice(0, 240)}));
-      const isBlind = (cls: string) => LAYOUT_BLIND.some((row) => row.cls.test(cls));
-      const defects = named.filter((entry) => !isBlind(entry.cls));
-      const blind = named.filter((entry) => isBlind(entry.cls));
+        .map((entry) => ({cls: entry.cause?.cls ?? `error/${entry.family}`, count: entry.count, text: entry.text.slice(0, 240), dims: {...entry.cause?.dims ?? {}}}));
+      const defects = named.filter((entry) => !layoutBlind(entry.cls, entry.dims));
+      const blind = named.filter((entry) => layoutBlind(entry.cls, entry.dims));
       if (page.screen() !== 'player-home') {
         why.push(`the game screen does not stand (screen: ${page.screen()})`);
       }
@@ -398,6 +434,11 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     offered,
     coverage: () => (window as unknown as {__conCoverage?: () => {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>}}).__conCoverage?.(),
     servingOwner: () => (window as unknown as {__conServingOwner?: () => {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>}}).__conServingOwner?.(),
+    stories: () => {
+      const now = readStories();
+      return fileStories([...(options.carriedStories ?? []).map((read) => ({read, atEnd: false})), ...(now.read !== undefined ? [{read: now.read, atEnd: true}] : [])],
+        now.why !== undefined ? [now.why] : [], {layout: false});
+    },
     timeProbe: () => page.timeProbe(),
     otherSeatMoves: async (index) => {
       const moved = await server.otherSeatMoves(table.seats[index].id);
@@ -410,8 +451,12 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     reload: async () => {
       const storage = dom.storage;
       const at = clock.now();
+      // (The page's book is read BEFORE it goes — as a browser's document is at its `pagehide`: what stands open stands
+      // where the page left it, never ended by the teardown of a page nobody closed.)
+      const read = readStories().read;
+      const carriedStories = [...(options.carriedStories ?? []), ...(read !== undefined ? [read] : [])];
       await bottle.dispose();
-      return bootBottle(table, {...options, storage, startMs: at});
+      return bootBottle(table, {...options, storage, startMs: at, carriedStories});
     },
     dispose: async () => {
       if (live !== bottle) {

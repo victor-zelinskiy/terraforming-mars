@@ -806,6 +806,17 @@ export type ResourceTransferRun = {
    */
   onDegrade?: (spec: ResourceTransferSpec, why: TransferDegradeReason) => void;
   /**
+   * THE FLIGHT'S OWN VERDICT AT ITS TOUCHDOWN, for a caller that tells a STORY of the wave (FREEZE ZERO, stage 8 — the
+   * story book's witness reads it: `story/storyWitness.ts` `transferTouchdown`; its first teller is the bonus gain,
+   * issue #161): the report the engine itself reads to say the flight's end sentinels, and whether the wave's safety
+   * had already fired. Called right AFTER those sentinels (one incident, one record: the sentinel speaks first) — and
+   * after the `onDegrade` a lost end says beside it, whose word the report outranks. Never for a flight that was not
+   * flown: its `onDegrade` says why. Called whoever resolved the flight's touchdown promise — its own touchdown, or its
+   * guard (a ceiling with nothing to catch up, an abort, the game screen leaving): the report's `resolvedBy` says which,
+   * and the witness reads it — the promise's resolution is never a landing by itself.
+   */
+  onTouchdown?: (spec: ResourceTransferSpec, report: TransferFlightReport, safetyFired: boolean) => void;
+  /**
    * The wave's visual SOURCE is the MARS BOARD (a cell's printed bonus, an
    * Ares/ocean adjacency payout, a nomad stage reward, a remote landing's
    * income). Board-sourced chips belong to the board's own story: while a
@@ -1204,6 +1215,7 @@ export async function runResourceTransfers(run: ResourceTransferRun): Promise<vo
         noteCardResourceLanding(e.spec);
         release();
         reportEnds(runId, run, e, handles.report, safetyFired);
+        run.onTouchdown?.(e.spec, handles.report, safetyFired);
         // A hold-mode chip registers as RESTING synchronously with its
         // touchdown — the caller's commit/settle (which awaits the
         // touchdowns) can never race past an unregistered landed chip.

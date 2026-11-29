@@ -17,10 +17,14 @@
  *   · HOW MUCH OF THE KERNEL'S STATE SPACE THE RUN WALKED (when the walks carried coverage — `TM_E2E_COVERAGE=1`,
  *     which the monkey sets): the declared flows that were opened (`scripts/flow-universe.mjs` is the universe), the
  *     workspace frames and the phases each reached, the machines' moves that were made — and the list of what was
- *     NEVER reached, which is what the next run steers at.
+ *     NEVER reached, which is what the next run steers at;
+ *   · THE STORIES (stage 8 — `aggregateStories`): every presentation the pages promised, per class per world — told,
+ *     cut by the player, by design, UNTOLD by reason and page, blind, still open — from the tally every test files.
  *
  * `--gate` makes it a release gate: exit 3 when the run has an episode that was never cured, or a DEFECT class the
- * earlier report did not have. Without `--gate` it always exits 0 (a report is data).
+ * earlier report did not have — or a STORY class untold on a painted page it did not have, a story book that does not
+ * balance, a story open at a game's final scoring, a tally that was not read. Without `--gate` it always exits 0 (a
+ * report is data).
  *
  * `--zero` is THE ZERO BAR of the whole games (the owner, 2026-11-25: «0 % ошибок, зависаний и даже ворнингов —
  * чтобы лог был чист … на ЛЮБЫХ запусках автопилота»): beside everything `--gate` refuses, exit 3 on ANY record of
@@ -613,16 +617,365 @@ export function renderCoverage(c) {
   return L.join('\n');
 }
 
-/** What a run has that an earlier one did not, and what it lost — DEFECT classes only (a planned wait is not a finding). */
+/*
+ * THE STORIES (FREEZE ZERO, stage 8 — docs/claude/console/freeze-zero/PLAN.md § 8, «THE STORY IS TOLD»). Every
+ * presentation the product promises is a story of ONE book (`src/client/console/story/storyBook.ts`), ended exactly once:
+ * told · cut by the player · by design · UNTOLD with its reason and what the player was shown instead · blind (a measured
+ * story on a page with no layout — the bottle). Told, cut and by design print nothing, so every test files its pages'
+ * TALLY beside its records (`stories` — `tests/testing/storyTally.ts`: the e2e fixture `storyGuard`, the bottle's
+ * `ConsoleBottle.stories()`); an untold story is ALSO a record — the book's own line, or the NET's line that carries the
+ * story's tail (that record keeps the net's class; its story class is its second key).
+ *
+ * THE REPORT'S READING OF A STORY IS THE BOOK'S OWN (`src/common/diagnostics/stories.ts`): the pages, the class key and
+ * the identity below are that file's, re-read here as plain JavaScript (this script reads no TypeScript — the input
+ * types' denominator above reads its source as text for the same reason) and held equal to it by
+ * `tests/scripts/monkeyReport.spec.ts` «STAGE 8».
+ */
+/** The pages a story can end on (`stories.ts` STORY_PAGES). */
+export const STORY_PAGES = ['painted', 'blocked', 'starved', 'hidden', 'cover', 'blind'];
+/** `stories.ts` STORY_UNTOLD_SHAPE — the head of every story class. */
+const STORY_UNTOLD = 'story/untold';
+
+/** `story/untold/<story>/<reason>` of a filed record — `stories.ts` `storyClassOf`: its own class, or the story a net's line names. */
+export function storyClassOfRecord(record) {
+  if (record.shape === STORY_UNTOLD) {
+    return record.cls;
+  }
+  const story = record.dims?.story ?? '';
+  const reason = record.dims?.untold ?? '';
+  return story === '' || reason === '' ? undefined : `${STORY_UNTOLD}/${story}/${reason}`;
+}
+
+const total = (row) => Object.values(row ?? {}).reduce((a, n) => a + Number(n ?? 0), 0);
+/** How many stories of a class have ENDED: told + cut + design + blind + untold (`late` is a told, never a second end). */
+const storyEnds = (row) => total(row?.told) + Number(row?.cut ?? 0) + Number(row?.design ?? 0) + Number(row?.blind ?? 0) + total(row?.untold);
+
+/** CONSERVATION — `stories.ts` `unbalanced`: the ids whose `opened` is not `told + cut + design + blind + Σ untold + open`. */
+export function storyUnbalanced(tally, open) {
+  const out = [];
+  for (const id of new Set([...Object.keys(tally ?? {}), ...Object.keys(open ?? {})])) {
+    const row = tally?.[id];
+    if (Number(row?.opened ?? 0) !== (row === undefined ? 0 : storyEnds(row)) + Number(open?.[id] ?? 0)) {
+      out.push(id);
+    }
+  }
+  return out.sort();
+}
+
+/** `<reason>@<page>` → its two words (`stories.ts` `readUntoldColumn`, minus the closed-list check: a column is the book's). */
+const columnOf = (column) => {
+  const [reason, page] = String(column).split('@');
+  return {reason, page: page ?? '?'};
+};
+
+/** A filed story block — the harness's (`storyTally.fileStories`), or nothing worth reading. */
+const isStoriesBlock = (s) => s !== null && typeof s === 'object' && typeof s.tally === 'object' && s.tally !== null && typeof s.read === 'number';
+
+/**
+ * THE STORIES OF A PASS — per WORLD (the page's: `browser` where it had layout, `bottle` where the harness declared
+ * none) and per class: opened · told by witness · late · cut · by design · blind · untold by `<reason>@<page>` · still
+ * open. The UNTOLD rows are summed from the RECORDS (a page that hangs loses none of its lines; a net's record is read
+ * by the story it cut) and cross-checked with the tallies (`channels`). And what fails the gate of the book: a test
+ * whose book does not balance, a whole game that reached its final scoring with a story still open, a test with a
+ * file and no tally read (never a zero), a measured story booked blind on a page that had layout.
+ */
+export function aggregateStories(files) {
+  const last = new Map();
+  for (const f of files) {
+    const key = `${f.file}::${f.title}`;
+    const known = last.get(key);
+    if (known === undefined || (f.retry ?? 0) >= (known.retry ?? 0)) {
+      last.set(key, f);
+    }
+  }
+  const RANK = {info: 0, planned: 1, defect: 2};
+  const worlds = {};
+  const untold = {};
+  const unbalanced = [];
+  const openAtFinal = [];
+  const openAtEnd = [];
+  const unread = [];
+  const worldOf = (f) => (f.stories?.world?.layout === false ? 'bottle' : 'browser');
+  const classRow = (w, id) => w.classes[id] ??= {family: String(id).split(':')[0], opened: 0, told: {}, late: 0, cut: 0, design: 0, blind: 0, untold: {}, open: 0};
+  const noteUntold = (cls, tier, n, shown, by, f, line) => {
+    const row = untold[cls] ??= {tier, records: 0, ends: 0, tests: 0, shown: {}, by: {}, first: undefined, seen: new Set()};
+    if ((RANK[tier] ?? 0) > (RANK[row.tier] ?? 0)) {
+      row.tier = tier;
+      row.first = undefined;
+    }
+    row.records++;
+    row.ends += n;
+    row.shown[shown] = (row.shown[shown] ?? 0) + n;
+    row.by[by] = (row.by[by] ?? 0) + n;
+    if (!row.seen.has(f.title)) {
+      row.seen.add(f.title);
+      row.tests++;
+    }
+    if (tier === row.tier) {
+      row.first ??= {file: f.file, title: f.title, seed: f.monkey?.seed, line, world: worldOf(f)};
+    }
+  };
+  for (const f of [...last.values()].sort((a, b) => `${a.file}${a.title}`.localeCompare(`${b.file}${b.title}`))) {
+    for (const r of f.records ?? []) {
+      const cls = storyClassOfRecord(r);
+      if (cls !== undefined) {
+        noteUntold(cls, r.tier, Number(r.count ?? 1), r.dims?.instead ?? '?', r.shape === STORY_UNTOLD ? 'its own line' : r.shape, f, r.line ?? r.title);
+      }
+      // (A story's own line that spoke INSIDE an episode is that episode's net — its class is the story's.)
+      for (const inner of r.episode?.nets ?? []) {
+        if (String(inner.cls).startsWith(`${STORY_UNTOLD}/`)) {
+          noteUntold(inner.cls, inner.tier, Number(inner.n ?? 1), '?', 'its own line', f, r.line ?? r.title);
+        }
+      }
+    }
+    // (A test whose harness threw measured nothing — the gate names it once, as thrown.)
+    if (f.status === 'harness') {
+      continue;
+    }
+    const s = f.stories;
+    if (!isStoriesBlock(s)) {
+      unread.push(`${f.title} (no tally)`);
+      continue;
+    }
+    if (Number(s.unread ?? 0) > 0) {
+      unread.push(`${f.title} (${s.unread} document(s) unread${(s.unreadWhy ?? []).length > 0 ? `: ${s.unreadWhy.join('; ')}` : ''})`);
+    } else if (s.read === 0 && (f.monkey !== undefined || f.autopilot !== undefined)) {
+      // (A walk and a whole game stand on a console page: a book nobody answered there is not «no stories».)
+      unread.push(`${f.title} (no book answered)`);
+    }
+    const world = worldOf(f);
+    const w = worlds[world] ??= {tests: 0, classes: {}};
+    w.tests++;
+    for (const [id, row] of Object.entries(s.tally)) {
+      const c = classRow(w, id);
+      c.opened += Number(row.opened ?? 0);
+      c.late += Number(row.late ?? 0);
+      c.cut += Number(row.cut ?? 0);
+      c.design += Number(row.design ?? 0);
+      c.blind += Number(row.blind ?? 0);
+      for (const [witness, n] of Object.entries(row.told ?? {})) {
+        c.told[witness] = (c.told[witness] ?? 0) + Number(n ?? 0);
+      }
+      for (const [column, n] of Object.entries(row.untold ?? {})) {
+        c.untold[column] = (c.untold[column] ?? 0) + Number(n ?? 0);
+      }
+    }
+    for (const [id, n] of Object.entries(s.open ?? {})) {
+      classRow(w, id).open += Number(n ?? 0);
+    }
+    // CONSERVATION, per test: each document's (the harness's own check) and the test's sum.
+    for (const id of [...new Set([...(s.unbalanced ?? []), ...storyUnbalanced(s.tally, s.open ?? {})])].sort()) {
+      const row = s.tally[id];
+      unbalanced.push({world, test: f.title, id, opened: Number(row?.opened ?? 0), ended: row === undefined ? 0 : storyEnds(row), open: Number(s.open?.[id] ?? 0)});
+    }
+    const standing = Object.entries(s.openAtEnd ?? {}).filter(([, n]) => Number(n) > 0).sort((a, b) => a[0].localeCompare(b[0]));
+    if (standing.length > 0) {
+      const open = Object.fromEntries(standing);
+      openAtEnd.push({title: f.title, open});
+      if (f.autopilot?.end === 'finished') {
+        openAtFinal.push({title: f.title, ...(f.monkey?.seed !== undefined ? {seed: f.monkey.seed} : {}), open});
+      }
+    }
+  }
+  for (const w of Object.values(worlds)) {
+    const classes = Object.values(w.classes);
+    w.totals = {
+      opened: classes.reduce((a, c) => a + c.opened, 0), told: classes.reduce((a, c) => a + total(c.told), 0), late: classes.reduce((a, c) => a + c.late, 0),
+      cut: classes.reduce((a, c) => a + c.cut, 0), design: classes.reduce((a, c) => a + c.design, 0), untold: classes.reduce((a, c) => a + total(c.untold), 0),
+      blind: classes.reduce((a, c) => a + c.blind, 0), open: classes.reduce((a, c) => a + c.open, 0),
+    };
+    w.byPage = {};
+    w.byWitness = {};
+    for (const c of classes) {
+      for (const [column, n] of Object.entries(c.untold)) {
+        const {page} = columnOf(column);
+        w.byPage[page] = (w.byPage[page] ?? 0) + n;
+      }
+      for (const [witness, n] of Object.entries(c.told)) {
+        w.byWitness[witness] = (w.byWitness[witness] ?? 0) + n;
+      }
+    }
+  }
+  for (const row of Object.values(untold)) {
+    delete row.seen;
+  }
+  const blindWithLayout = Object.entries(worlds.browser?.classes ?? {}).filter(([, c]) => c.blind > 0).map(([id, c]) => ({id, n: c.blind})).sort((a, b) => a.id.localeCompare(b.id));
+  return {
+    worlds, untold, unbalanced, openAtFinal, openAtEnd, unread: unread.sort(), blindWithLayout,
+    channels: {tallies: Object.values(worlds).reduce((a, w) => a + w.totals.untold, 0), records: Object.values(untold).reduce((a, row) => a + row.ends, 0)},
+  };
+}
+
+/** What a story class's untold row says it was shown and by whom — `shown ticked, by presentation-ledger/story-due`. */
+function storyWhat(row) {
+  const most = (map) => Object.entries(map ?? {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([word]) => word);
+  return `shown ${most(row?.shown).join('/') || '?'}, by ${most(row?.by).join(' · ') || '?'}`;
+}
+
+/** THE GATE OF THE BOOK — its sentences (the NEW story classes are `gateVerdict`'s, beside the NEW defect classes). */
+export function storiesBroken(report) {
+  const s = report.stories;
+  if (s === undefined) {
+    return [];
+  }
+  const reasons = [];
+  if (s.unbalanced.length > 0) {
+    reasons.push(`the story book does not balance in ${new Set(s.unbalanced.map((r) => `${r.world}|${r.test}`)).size} test(s) — ` +
+      s.unbalanced.slice(0, 12).map((r) => `${r.world} · ${r.test} · ${r.id}: opened ${r.opened} ≠ ended ${r.ended} + open ${r.open}`).join('; '));
+  }
+  if (s.openAtFinal.length > 0) {
+    reasons.push(`${s.openAtFinal.length} whole game(s) reached the final scoring with a story still open: ` +
+      s.openAtFinal.map((r) => `${r.title}${r.seed !== undefined ? ` (${r.seed})` : ''} — ${Object.entries(r.open).map(([id, n]) => `${id} ×${n}`).join(', ')}`).join('; '));
+  }
+  if (s.unread.length > 0) {
+    reasons.push(`${s.unread.length} test(s) left a file and no story tally read — an unread book is never a zero: ${s.unread.slice(0, 12).join(', ')}`);
+  }
+  if (s.blindWithLayout.length > 0) {
+    reasons.push(`${s.blindWithLayout.length} measured story class(es) booked blind on a page that has layout — only the bottle is blind: ` +
+      s.blindWithLayout.map((r) => `${r.id} ×${r.n}`).join(', '));
+  }
+  return reasons;
+}
+
+/** THE ZERO BAR's debt of the book: any untold of any page (the tallies' count, else the records'), a story open at any test's end. */
+export function storiesDebt(report) {
+  const s = report.stories;
+  if (s === undefined) {
+    return [];
+  }
+  const reasons = [];
+  const classes = new Map();
+  for (const w of Object.values(s.worlds)) {
+    for (const [id, c] of Object.entries(w.classes)) {
+      for (const [column, n] of Object.entries(c.untold)) {
+        const {reason, page} = columnOf(column);
+        const row = classes.get(`${STORY_UNTOLD}/${id}/${reason}`) ?? {tallied: 0, said: 0, pages: {}};
+        row.tallied += n;
+        row.pages[page] = (row.pages[page] ?? 0) + n;
+        classes.set(`${STORY_UNTOLD}/${id}/${reason}`, row);
+      }
+    }
+  }
+  for (const [cls, row] of Object.entries(s.untold)) {
+    const known = classes.get(cls) ?? {tallied: 0, said: 0, pages: {}};
+    known.said += row.ends;
+    classes.set(cls, known);
+  }
+  const rows = [...classes].map(([cls, row]) => [cls, Math.max(row.tallied, row.said), row]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  if (rows.length > 0) {
+    reasons.push(`ZERO: ${rows.reduce((a, [, n]) => a + n, 0)} untold story end(s) of ${rows.length} class(es) — ` + rows.slice(0, 12).map(([cls, n, row]) =>
+      `${cls} ×${n} (${Object.keys(row.pages).length > 0 ? Object.entries(row.pages).map(([page, k]) => `${page} ${k}`).join(', ') : 'the records'})`).join(', '));
+  }
+  if (s.openAtEnd.length > 0) {
+    reasons.push(`ZERO: ${s.openAtEnd.length} test(s) ended with a story open — ` +
+      s.openAtEnd.slice(0, 12).map((r) => `${r.title}: ${Object.entries(r.open).map(([id, n]) => `${id} ×${n}`).join(', ')}`).join('; '));
+  }
+  return reasons;
+}
+
+export function renderStories(s, diff) {
+  if (s === undefined) {
+    return '';
+  }
+  const worlds = Object.entries(s.worlds).sort((a, b) => a[0].localeCompare(b[0]));
+  const sumOf = (key) => worlds.reduce((a, [, w]) => a + w.totals[key], 0);
+  const merged = (key) => {
+    const out = {};
+    for (const [, w] of worlds) {
+      for (const [k, n] of Object.entries(w[key])) {
+        out[k] = (out[k] ?? 0) + n;
+      }
+    }
+    return Object.entries(out).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => `${k} ${n}`).join(' · ');
+  };
+  const told = sumOf('told');
+  const late = sumOf('late');
+  const untoldN = sumOf('untold');
+  const stillOpen = s.openAtEnd.reduce((a, r) => a + total(r.open), 0);
+  const L = ['', `── THE STORIES (stage 8) — opened ${sumOf('opened')} · told ${told}${told > 0 ? ` (${merged('byWitness')}${late > 0 ? `; late ${late}` : ''})` : ''} · ` +
+    `cut by the player ${sumOf('cut')} · by design ${sumOf('design')} · UNTOLD ${untoldN}${untoldN > 0 ? ` (${merged('byPage')})` : ''} · blind ${sumOf('blind')} · ` +
+    `STILL OPEN ${stillOpen} · tally unread in ${s.unread.length} test(s) ──`];
+  const cell = (n) => String(n).padStart(8);
+  for (const [name, w] of worlds) {
+    L.push(`   world ${name} — ${w.tests} test(s) with a tally`);
+    L.push(`     ${'class'.padEnd(32)}  opened    told     cut  design  untold   blind    open`);
+    for (const [id, c] of Object.entries(w.classes).sort((a, b) => b[1].opened - a[1].opened || a[0].localeCompare(b[0]))) {
+      L.push(`     ${id.padEnd(32)}${cell(c.opened)}${cell(total(c.told))}${cell(c.cut)}${cell(c.design)}${cell(total(c.untold))}${cell(c.blind)}${cell(c.open)}` +
+        `${total(c.untold) > 0 ? `   ${Object.entries(c.untold).map(([column, n]) => `${column} ${n}`).join(' · ')}` : ''}`);
+    }
+  }
+  const untold = Object.entries(s.untold).sort((a, b) => b[1].ends - a[1].ends || a[0].localeCompare(b[0]));
+  for (const [tier, head] of [['defect', 'UNTOLD ON A PAINTED PAGE — a defect (read off the records: a page that hangs loses none of its lines)'],
+    ['planned', 'UNTOLD ON A PAGE THAT DID NOT PAINT, OR UNDER THE PLAYER\'S OWN SCREEN — planned by the book\'s proof, the zero bar\'s debt']]) {
+    const of = untold.filter(([, row]) => row.tier === tier);
+    if (of.length === 0) {
+      continue;
+    }
+    L.push(`   ${head}`);
+    for (const [cls, row] of of) {
+      L.push(`   ${String(row.ends).padStart(5)} × in ${String(row.tests).padStart(3)} test(s)  ${cls}   ${storyWhat(row).replace(', by', '   by')}` +
+        `${row.first !== undefined ? `   first: ${row.first.title}${row.first.seed !== undefined ? ` (${row.first.seed})` : ''}` : ''}`);
+    }
+  }
+  L.push(`   THE TWO CHANNELS — untold counted by the tallies ${s.channels.tallies} · said by the records ${s.channels.records}` +
+    (s.channels.tallies === s.channels.records ? '' : ' (they part: a page whose tally was lost, a line no story ended, or a net that swallowed a tail — read the tests)'));
+  L.push(s.unbalanced.length === 0 ? '   CONSERVATION — every class balances, in every test' :
+    `   CONSERVATION — NOT BALANCED: ${s.unbalanced.map((r) => `${r.world} · ${r.test} · ${r.id} opened ${r.opened} ≠ ended ${r.ended} + open ${r.open}`).join('; ')}`);
+  for (const r of s.openAtEnd) {
+    L.push(`   STILL OPEN at the test's end  ${r.title}: ${Object.entries(r.open).map(([id, n]) => `${id} ×${n}`).join(', ')}`);
+  }
+  for (const title of s.unread) {
+    L.push(`   TALLY UNREAD  ${title}`);
+  }
+  for (const r of s.blindWithLayout) {
+    L.push(`   BLIND WHERE THE PAGE HAS LAYOUT  ${r.id} ×${r.n}`);
+  }
+  if (diff?.newStories !== undefined) {
+    L.push(`   against the earlier run: ${diff.newStories.length} NEW story class(es) · ${(diff.goneStories ?? []).length} gone`);
+    for (const cls of diff.newStories) {
+      L.push(`     NEW   ${cls}   ${storyWhat(s.untold[cls])}`);
+    }
+    for (const cls of diff.goneStories ?? []) {
+      L.push(`     gone  ${cls}`);
+    }
+  }
+  return L.join('\n');
+}
+
+/**
+ * What a run has that an earlier one did not, and what it lost — DEFECT classes only (a planned wait is not a finding).
+ *
+ * …AND THE STORIES BY THEIR OWN KEY (stage 8): a story untold on a painted page is NEW when the earlier
+ * run did not hold its STORY class (`story/untold/<story>/<reason>` — `newStories`), whatever line said it. A net that
+ * cut a story keeps its own class (and its own issue): keyed by `cls` alone, a story cut by a net the baseline already
+ * holds would never be new. A story's own line is one class, said once — as a story, never also as a «NEW defect
+ * class». A NET's line that carries a story's tail is TWO keys of one record: its own class (the net's — a hold's
+ * ceiling is a freeze signal first) and its story; new on both, it is two sentences and two findings, by design — the
+ * net's issue and the story's (`monkeyReport.spec` · `findingsProof.spec`). (A run whose report carries no `stories` is
+ * compared as it always was.)
+ */
 export function compareReports(now, before) {
-  const defects = (report) => new Set(Object.entries(report?.classes ?? {}).filter(([, c]) => c.tier === 'defect').map(([cls]) => cls));
+  const storied = now?.stories !== undefined;
+  const isStory = (cls) => String(cls).startsWith(`${STORY_UNTOLD}/`);
+  const defects = (report) => new Set(Object.entries(report?.classes ?? {}).filter(([cls, c]) => c.tier === 'defect' && !(storied && isStory(cls))).map(([cls]) => cls));
   const a = defects(now);
   const b = defects(before);
-  return {
+  const diff = {
     newClasses: [...a].filter((cls) => !b.has(cls)).sort(),
     goneClasses: [...b].filter((cls) => !a.has(cls)).sort(),
     kept: [...a].filter((cls) => b.has(cls)).sort(),
   };
+  if (!storied) {
+    return diff;
+  }
+  // (An earlier run holds a story class as a row of its classes — a baseline's, with its issue — or in its own stories.)
+  const storyDefects = (report) => new Set([
+    ...Object.entries(report?.stories?.untold ?? {}).filter(([, row]) => row.tier === 'defect').map(([cls]) => cls),
+    ...Object.entries(report?.classes ?? {}).filter(([cls, c]) => c.tier === 'defect' && isStory(cls)).map(([cls]) => cls),
+  ]);
+  const sa = storyDefects(now);
+  const sb = storyDefects(before);
+  return {...diff, newStories: [...sa].filter((cls) => !sb.has(cls)).sort(), goneStories: [...sb].filter((cls) => !sa.has(cls)).sort()};
 }
 
 /**
@@ -1044,6 +1397,9 @@ export function gateVerdict(report, diff, opts = {}) {
     if (routed.length > 0) {
       reasons.push(`ZERO: the one-owner measure is not at zero — ${routed.slice(0, 10).join(', ')}`);
     }
+    // (Stage 8: a story untold on ANY page — a page that did not paint, a stage the player kept covered — and a story
+    // still open at any test's end are debt: the flow pays it by telling the story, never the bar by forgetting it.)
+    reasons.push(...storiesDebt(report));
   }
   if (report.totals.notCured > 0) {
     reasons.push(`${report.totals.notCured} episode(s) were never cured`);
@@ -1068,6 +1424,16 @@ export function gateVerdict(report, diff, opts = {}) {
   if (diff !== undefined && diff.newClasses.length > 0) {
     reasons.push(`${diff.newClasses.length} NEW defect class(es): ${diff.newClasses.join(', ')}`);
   }
+  // THE STORY BOOK (stage 8): a story untold on a painted page is a class BY ITS STORY — a NEW one fails the gate even
+  // when the line that said it is a net's whose class the earlier run held (the bottle's baseline holds
+  // `presentation-ledger/story-due/*` rows: keyed by `cls` alone, the story such a net cut is never new) — and the book itself is held:
+  // it balances, no whole game reaches its final scoring with a story open, every test's tally was READ, and only the
+  // bottle is blind.
+  if (diff !== undefined && (diff.newStories ?? []).length > 0) {
+    reasons.push(`${diff.newStories.length} NEW story class(es) untold on a painted page: ` +
+      diff.newStories.map((cls) => `${cls} (${storyWhat(report.stories?.untold?.[cls])})`).join(', '));
+  }
+  reasons.push(...storiesBroken(report));
   for (const [verdict, n, what] of ownerLawBroken(report)) {
     reasons.push(`the one-owner law — ${verdict} ×${n}: ${what} (the report's «THE ONE FUNCTION» section names the tables)`);
   }
@@ -1159,8 +1525,10 @@ function main(argv) {
   const coverage = aggregateCoverage(files, flowUniverse().flows);
   const owner = aggregateOwner(files);
   const autopilot = aggregateAutopilot(files);
+  // (THE STORIES are every pass's — a pass whose files carry no tally is a pass whose book nobody read, never «no stories».)
+  const stories = aggregateStories(files);
   const report = {at: new Date().toISOString(), dir: path.resolve(dir), ...aggregateCauseFiles(files), ...(coverage !== undefined ? {coverage} : {}), ...(owner !== undefined ? {owner} : {}),
-    ...(autopilot !== undefined ? {autopilot} : {}), ...(unreadable.length > 0 ? {unreadable} : {}), ...(expect !== undefined ? {expect} : {})};
+    ...(autopilot !== undefined ? {autopilot} : {}), stories, ...(unreadable.length > 0 ? {unreadable} : {}), ...(expect !== undefined ? {expect} : {})};
   const against = flag('against');
   let diff;
   if (typeof against === 'string') {
@@ -1182,6 +1550,7 @@ function main(argv) {
   if (autopilot !== undefined) {
     console.log(renderAutopilot(autopilot));
   }
+  console.log(renderStories(stories, diff));
   console.log(renderCoverage(coverage));
   console.log(renderOwner(owner));
   console.log(`\n→ ${out}`);

@@ -397,8 +397,9 @@ choice the card offers (draw and the M€ grow, play and they shrink).
    scene's mount — and an `immediate` handler runs at SETUP, before there is any
    DOM to fly out of. The wave measured nothing, degraded to «no flight» and
    CONSUMED the very reward it existed to show. The mount edge is asked from
-   `mounted()` (`runBonusGainWaveIfDue`), where the shelf is already rendered;
-   the watcher covers only the later rise.
+   `mounted()` (`askBonusGainTurn`, with the scene's own word registered —
+   `registerBonusGainStage`), where the shelf is already rendered; the watcher
+   covers only the later edges.
 2. **A claim answered by the CLOSING response never pays twice.** Pressing
    «Получить сейчас» on the same response that spends the last action means the
    auto-resolve is what actually pays; holding the claim's amount as well would
@@ -408,9 +409,28 @@ Readiness differs by half, and that is why the beat waits for a surface at all:
 a CLAIM carries its captured point and only needs the deployment on screen; the
 AUTO-resolve emerges from the granting card in «РАЗЫГРАНО», so it waits for
 the shelf to have come BACK (`!playedDockReleased`) — flying out of a receded,
-transparent shelf would put the origin somewhere the player cannot see. The hold
-carries a bounded backstop (`BONUS_GAIN_HOLD_SAFETY_MS`): a surface that never
-comes must not leave the rail reading a stale number for the rest of the game.
+transparent shelf would put the origin somewhere the player cannot see.
+
+**The gain is a STORY of the one book** (FREEZE ZERO, stage 8 — issue #161,
+`story/storyBook.ts`; the class `token:start-bonus`): opened at the commit,
+it holds the rail rows as its lie and ends exactly once. It WAITS ITS TURN
+(`bonusGainTurn`): a presentation of the same press (the frame the press was
+made in, a blocking scene such as the played card's hero, the start's own
+entrance) goes first and its time is not the gain's debt. The press's OWN
+verdict («Фора» → «Поиск жизни»: the answer that reveals the card closes the
+window) is the player's to read and leaves by their A — the gain waits for it,
+on the PLAYER's time, and that time is bounded (`BONUS_GAIN_VISIT_MS`, 10 s:
+the rail does not lie for the length of a visit — past it the gain is said
+`untold covered`). A CLAIM flies at its commit, out of the row the player
+pressed — no scene playing is its turn. The player's own screen over the
+opening is said `untold covered` and the rail lets go at once; the wave is
+taken only when both ends are VISIBLE, in the task that flies it, and each
+token is told only by its OWN touchdown (a touchdown promise its guard
+resolved is never one). Its one bound of the owner's own time is the
+presentation ledger's due (`BONUS_GAIN_DUE_MS`): the ledger's line then names
+the story and the verdict that refused the end. The private backstop and the
+wall-clock poll of `start-bonus:visible-source` are gone; the deployment's
+settle waits for an owed or flying gain (`bonusGainStands`).
 
 ## 4d. The journey rail, and the one thing a progress readout may never do
 

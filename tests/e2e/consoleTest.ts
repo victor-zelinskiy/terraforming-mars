@@ -50,8 +50,12 @@ import {armReactionWitnessOn, describeReactionStory, reactionStory} from './reac
 import {armHungPageWatch} from './hungPageWatch';
 import {armCauseHarvest, CauseRecord, fileCauseRecords} from './causeHarvest';
 import {replaySafeRequest} from './replaySafe';
+import {
+  declaredUntold, fileStories, isStoryRead, storiesSettled, STORY_DOCS_KEY, STORY_SETTLE_MS, StoryDoc, storyGuardVerdict, StoryLine, storyLineOf,
+} from '../testing/storyTally';
 
 export * from '@playwright/test';
+export {EXPECTS_UNTOLD} from '../testing/storyTally';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 /** The tree the worker server runs from: the repo (default) or a private snapshot (`npm run e2e:snapshot`). */
@@ -607,6 +611,89 @@ async function readOwnerMeasure(pages: ReadonlyArray<Page>): Promise<OwnerMeasur
   return measured ? sum : undefined;
 }
 
+/**
+ * THE LEAVING DOCUMENT KEEPS ITS BOOK (stage 8 — the story guard below). A reload or a navigation — the spec's own, or
+ * the PRODUCT's (the curtain's way to the menu or into a game, the last line's rebuild) — replaces the document, and
+ * the page's story book goes with it. At its `pagehide` (the document is still whole) its read is put in the page's
+ * own session storage — the coverage probe's road through a reload — and the next read of the page takes it. A
+ * console page with no book is kept as such: it is an unread book, never «no stories».
+ */
+function storyDocsKeeper(key: string): void {
+  addEventListener('pagehide', () => {
+    const w = window as unknown as {__conStories?: () => unknown, __conReady?: () => unknown};
+    let read: unknown = null;
+    try {
+      read = typeof w.__conStories === 'function' ? w.__conStories() : null;
+    } catch (error) {
+      read = {threw: String(error).slice(0, 200)};
+    }
+    if (read === null && typeof w.__conReady !== 'function') {
+      return;
+    }
+    try {
+      const docs = JSON.parse(sessionStorage.getItem(key) ?? '[]') as Array<unknown>;
+      docs.push(read ?? {bookless: true});
+      sessionStorage.setItem(key, JSON.stringify(docs));
+    } catch {
+      // (A document with no storage — `about:blank`, an opaque origin — has no book to keep.)
+    }
+  });
+}
+
+/** What one read of a page returns: the documents its storage kept, the one that stands, whether it is a console page. */
+type PageStories = {docs: Array<unknown>, now: unknown, console: boolean, threw?: string};
+
+/**
+ * ONE READ of a page's books — what its earlier documents kept, and the standing one's `__conStories()` — bounded by its
+ * own few seconds (a page that hangs is an unread book, never a test that hangs). A string: why it could not be read.
+ */
+async function readPageStories(page: Page): Promise<PageStories | string> {
+  const read = page.evaluate((key: string) => {
+    const w = window as unknown as {__conStories?: () => unknown, __conReady?: () => unknown};
+    let docs: Array<unknown> = [];
+    try {
+      docs = JSON.parse(sessionStorage.getItem(key) ?? '[]') as Array<unknown>;
+      sessionStorage.removeItem(key);
+    } catch {
+      // (No storage — no earlier document was kept.)
+    }
+    let now: unknown = null;
+    let threw: string | undefined;
+    try {
+      now = typeof w.__conStories === 'function' ? w.__conStories() : null;
+    } catch (error) {
+      threw = String(error).slice(0, 200);
+    }
+    return {docs, now, console: typeof w.__conReady === 'function', ...(threw !== undefined ? {threw} : {})};
+  }, STORY_DOCS_KEY).catch((error: unknown) => `the read threw: ${String(error).split('\n')[0].slice(0, 200)}`);
+  return Promise.race([read, new Promise<string>((resolve) => setTimeout(() => resolve('the page did not answer the read in 5 s'), 5_000))]);
+}
+
+/**
+ * A STORY OPEN AT THE TEST's END IS WAITED FOR — on STATE, and on the BOOK's OWN WORD (`storiesSettled`): every story
+ * ended, or NAMED «never ended» by its book (whose bound counts painted time, on the page's own motion setting) — never
+ * a wall clock of the harness's: a healthy page answers at the first look. What still stands then is the guard's red.
+ * `STORY_SETTLE_MS` caps only a page that does not paint. A page that navigates, closes or hangs meanwhile is simply
+ * read as it is. (The predicate runs IN the page, so it is `storiesSettled` written out — the spec pins both.)
+ */
+async function settlePageStories(page: Page): Promise<void> {
+  if (page.isClosed()) {
+    return;
+  }
+  await page.waitForFunction(() => {
+    const read = (window as unknown as {__conStories?: () => {open?: Record<string, number>, named?: Record<string, number>}}).__conStories;
+    if (typeof read !== 'function') {
+      return true;
+    }
+    try {
+      const book = read();
+      return Object.entries(book.open ?? {}).every(([id, n]) => n <= (book.named?.[id] ?? 0));
+    } catch {
+      return true;
+    }
+  }, undefined, {polling: 250, timeout: STORY_SETTLE_MS}).catch(() => undefined);
+}
+
 /** The cause harvest as a spec sees it (`causeHarvest` fixture). */
 export type CauseHarvestHandle = {
   /** What the test's pages named so far. */
@@ -615,7 +702,7 @@ export type CauseHarvestHandle = {
   note: (facts: Record<string, unknown>) => void,
 };
 
-export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle}, {workerServer: WorkerServer, workerBuild: string}>({
+export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle, storyGuard: void}, {workerServer: WorkerServer, workerBuild: string}>({
   /**
    * CI's STARVED RENDERER ON DEMAND (`TM_E2E_CPU_THROTTLE=<rate>`, e.g. 4): every page of the test's context runs under
    * CDP CPU throttling. CI's 4K software raster on a shared runner starves the main thread for hundreds of ms — the
@@ -891,6 +978,107 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     }
     fileCauseRecords(testInfo, harvest.close(), extra);
   }, {auto: true}],
+
+  /**
+   * EVERY TEST, EVERY PAGE OF ITS CONTEXT: THE STORY IS TOLD (FREEZE ZERO, stage 8 — docs/claude/console/freeze-zero/
+   * PLAN.md § 8; the book `src/client/console/story/storyBook.ts`). Every presentation the product promised is a story
+   * ended exactly once — told, cut by the player, by design, or UNTOLD with its reason and what the player saw instead.
+   * The guard reads the page's book (`window.__conStories()`) of every document the test's pages had — a document a
+   * reload or a navigation replaced keeps its read through the page's own storage — and FILES the tally beside the
+   * records (`extra.stories` of the test's cause file: the report sums it per class per world, and a test with a file
+   * and no tally read is the report's red). It is RED on what `tests/testing/storyTally.ts` `storyGuardVerdict` names:
+   * an untold story on a painted page the spec did not declare (`EXPECTS_UNTOLD` — a spec whose subject it is), a breach
+   * of the book, a story still open when the test ended (waited for on the book's state, as long as the book gives a
+   * story), a book that does not balance, an untold the book counted and no line said, a story booked blind on a page
+   * that has layout. Its lines are read off the console as the harvest reads them — through the shape table, never a
+   * pattern of the harness's own — so a page that hangs loses none of them.
+   */
+  storyGuard: [async ({context, causeHarvest}, use, testInfo) => {
+    await context.addInitScript(storyDocsKeeper, STORY_DOCS_KEY);
+    const lines: Array<StoryLine> = [];
+    const docs: Array<StoryDoc> = [];
+    const unread: Array<string> = [];
+    let over = false;
+    const take = (got: PageStories | string, atEnd: boolean): void => {
+      if (typeof got === 'string') {
+        unread.push(got);
+        return;
+      }
+      for (const kept of got.docs) {
+        if (isStoryRead(kept)) {
+          docs.push({read: kept, atEnd: false});
+        } else {
+          const lost = kept as {bookless?: boolean, threw?: string} | null;
+          unread.push(lost?.bookless === true ? 'a console document had no book (`window.__conStories` absent)' :
+            lost?.threw !== undefined ? `a document's book threw at its pagehide: ${lost.threw}` : 'a kept read that is not the book\'s snapshot');
+        }
+      }
+      if (got.threw !== undefined) {
+        unread.push(`the book threw when it was read: ${got.threw}`);
+      } else if (isStoryRead(got.now)) {
+        docs.push({read: got.now, atEnd});
+      } else if (got.now !== null) {
+        unread.push('the page answered something that is not the book\'s snapshot');
+      } else if (got.console) {
+        unread.push('a console page had no book (`window.__conStories` absent)');
+      }
+    };
+    const watch = (page: Page) => {
+      page.on('console', (message) => {
+        const type = message.type();
+        if (type !== 'warning' && type !== 'error') {
+          return;
+        }
+        const line = storyLineOf(message.text(), type === 'error' ? 'error' : 'warn');
+        if (line !== undefined) {
+          lines.push(line);
+        }
+      });
+      // (A renderer that died took its document's book with it — counted, never a silent zero.)
+      page.on('crash', () => {
+        if (!over) {
+          unread.push('a renderer crashed — its document\'s book went with it');
+        }
+      });
+      // A page the SPEC closes is read first (its documents' reads live in its own storage — gone with it).
+      const close = page.close.bind(page);
+      page.close = async (...args: Parameters<Page['close']>) => {
+        if (!over && !page.isClosed()) {
+          take(await readPageStories(page), false);
+        }
+        return close(...args);
+      };
+    };
+    context.pages().forEach(watch);
+    context.on('page', watch);
+    await use();
+    // THE TEST's END: every page read once — and only a page whose book shows a story STANDING is waited for, on the
+    // book's state, then read again (a healthy page costs one read; a page that does not answer is unread in seconds,
+    // never after the settle). The second read keeps what the first one took out of the page's storage.
+    const standing = (got: PageStories | string): boolean => typeof got !== 'string' && isStoryRead(got.now) && !storiesSettled(got.now);
+    const ends = await Promise.all(context.pages().filter((page) => !page.isClosed()).map(async (page): Promise<Array<PageStories | string>> => {
+      const first = await readPageStories(page);
+      if (!standing(first) || typeof first === 'string') {
+        return [first];
+      }
+      await settlePageStories(page);
+      const again = page.isClosed() ? 'the page closed while its stories were waited for' : await readPageStories(page);
+      return typeof again === 'string' ? [first, again] : [{...again, docs: [...first.docs, ...again.docs]}];
+    }));
+    for (const got of ends.flat()) {
+      take(got, true);
+    }
+    over = true;
+    const filed = fileStories(docs, unread, {layout: true});
+    // (Filed BEFORE the verdict: a red test's file carries the tally that made it red.)
+    causeHarvest.note({stories: filed});
+    const {declared, refused} = declaredUntold(testInfo.annotations);
+    const reasons = storyGuardVerdict(filed, lines, declared, refused);
+    if (reasons.length > 0) {
+      throw new Error('STORY UNTOLD — a presentation the product promised went unaccounted (FREEZE ZERO, stage 8 — the story book; ' +
+        `\`tests/testing/storyTally.ts\`). A spec whose subject is an untold story declares it (\`EXPECTS_UNTOLD\`):\n  ${reasons.join('\n  ')}`);
+    }
+  }, {auto: true, timeout: STORY_SETTLE_MS + 30_000}],
 
   stallHarvest: [async ({context}, use, testInfo) => {
     const t0 = Date.now();

@@ -163,6 +163,120 @@ describe('ci findings: a finding names its proof', function() {
     expect(findings[2].body).to.contain('46 of the 48').and.to.contain('game 9').and.to.contain('game-11-r0.json');
   });
 
+  /*
+   * STAGE 8 — A STORY UNTOLD IS A FINDING BY ITS STORY (docs/claude/console/freeze-zero/PLAN.md § 8; the report's
+   * `stories` — `monkey-report.aggregateStories`). One finding per story and reason, whatever line said it — the
+   * story's own or a net's that carries its tail (a net keeps its own class and its own issue: the story is the second
+   * key). And what else the gate refuses of the book is filed by name: a class out of balance, a story open when a
+   * whole game reached its final scoring, a measured story booked blind where the page had a layout — and a tally that
+   * nobody read makes the pass not whole.
+   */
+  it('a story untold on a painted page is ONE finding by its story and reason — repeated by its game, with where to start', () => {
+    const report = {
+      totals: {notCured: 0, tests: 48},
+      classes: {'presentation-ledger/story-due/bonus-gain': {tier: 'defect', tests: 1, records: 2}},
+      diff: {newClasses: [], newStories: ['story/untold/token:start-bonus/ceiling']},
+      stories: {
+        untold: {'story/untold/token:start-bonus/ceiling': {tier: 'defect', records: 2, ends: 2, tests: 1, shown: {ticked: 2}, by: {'presentation-ledger/story-due': 2},
+          first: {file: 'console-autopilot.spec.ts', title: 'autopilot · game 602', seed: 'ap0:602', world: 'browser',
+            line: '[presentation-ledger] story «bonus-gain» degraded after 6s — the release edge never came — story token:start-bonus untold ceiling, shown ticked'}}},
+        unbalanced: [], openAtFinal: [], openAtEnd: [], unread: [], blindWithLayout: [],
+      },
+    };
+    const findings = findingsOf('from-monkey', report, '--source', 'autopilot', '--context', 'browser · ap0 · games 585+48',
+      '--repro', 'gh workflow run Autopilot -f from=<game> -f games=1');
+    expect(findings.map((finding) => [finding.key, finding.kind])).to.deep.eq([['autopilot|story-untold|token:start-bonus|ceiling', 'story-untold']]);
+    const [told] = findings;
+    expect(told.title).to.eq('[autopilot] a story untold on a painted page: token:start-bonus — ceiling, shown ticked');
+    expect(told.body).to.contain('`story/untold/token:start-bonus/ceiling`');
+    expect(told.body, 'the net that cut it is named — its own class, its own issue').to.contain('`presentation-ledger/story-due`');
+    expect(told.body).to.contain('shown `ticked`');
+    expect(told.body).to.contain('gh workflow run Autopilot -f from=602 -f games=1');
+    expect(told.body).to.match(/- the shape's row \(what the line is, its tier\): `src\/common\/diagnostics\/shapes\.ts:\d+`/);
+    // The story's id is the literal of ONE `declareStory(…)` (law 24) — pointed at as THAT literal, by its file and line
+    // (a comment that only shows the form declares nothing), never by a search over its words (`token` alone names a
+    // hundred files).
+    const declared = readFileSync(join('src', 'client', 'console', 'startBonusGain.ts'), 'utf8').split('\n')
+      .findIndex((line) => line.includes('declareStory(\'token:start-bonus\'')) + 1;
+    expect(declared, 'the gain declares its story').to.be.greaterThan(0);
+    expect(told.body).to.contain(`- the story is declared at: \`src/client/console/startBonusGain.ts:${declared}\` — its teller stands beside it`);
+    expect(told.body).not.to.contain('`token:start-bonus` is declared at');
+    expect(told.proof, 'a game is no table of the monkey').to.eq(undefined);
+    // …and the monkey's story class is proven by the monkey on its table and seed.
+    const [walked] = findingsOf('from-monkey', {...report, stories: {...report.stories, untold: {'story/untold/token:start-bonus/ceiling': {
+      ...report.stories.untold['story/untold/token:start-bonus/ceiling'], first: {title: 'monkey · hydro-terminal-surge', seed: 'fz0:hydro-terminal-surge', world: 'browser'}}}}},
+    '--source', 'monkey', '--context', 'seed fz0', '--perturb', 'cpu4');
+    expect(walked.proof).to.deep.eq({workflow: 'Monkey', inputs: {seed: 'fz0', only: '^hydro-terminal-surge$', shards: '1', perturb: 'cpu4'}});
+  });
+
+  it('ONE record, TWO new keys — a net\'s class no baseline holds that carries a story no baseline holds — is TWO findings: the net\'s, the story\'s', () => {
+    // (J1 § 6 q1: the net keeps its class, family and issue — a hold's ceiling is a freeze signal first; the story is the
+    // record's second key. Neither finding hides the other — `monkeyReport.spec` pins the two gate sentences.)
+    const line = '[presentation-ledger] story «bonus-gain» degraded after 6s — the release edge never came — story token:start-bonus untold ceiling, shown ticked';
+    const report = {
+      totals: {notCured: 0, tests: 48},
+      classes: {'presentation-ledger/story-due/bonus-gain': {tier: 'defect', tests: 1, records: 1, first: {title: 'autopilot · game 602', seed: 'ap0:602', line}}},
+      diff: {newClasses: ['presentation-ledger/story-due/bonus-gain'], newStories: ['story/untold/token:start-bonus/ceiling']},
+      stories: {
+        untold: {'story/untold/token:start-bonus/ceiling': {tier: 'defect', records: 1, ends: 1, tests: 1, shown: {ticked: 1}, by: {'presentation-ledger/story-due': 1},
+          first: {file: 'console-autopilot.spec.ts', title: 'autopilot · game 602', seed: 'ap0:602', world: 'browser', line}}},
+        unbalanced: [], openAtFinal: [], openAtEnd: [], unread: [], blindWithLayout: [],
+      },
+    };
+    const findings = findingsOf('from-monkey', report, '--source', 'autopilot', '--context', 'browser · ap0 · games 585+48');
+    expect(findings.map((finding) => [finding.key, finding.kind])).to.deep.eq([
+      ['autopilot|class|presentation-ledger/story-due/bonus-gain', 'new-class'],
+      ['autopilot|story-untold|token:start-bonus|ceiling', 'story-untold'],
+    ]);
+  });
+
+  it('…and a story NO `declareStory` declares in this checkout says so — never a guess at where it lives', () => {
+    const cls = 'story/untold/token:no-such-gain/ceiling';
+    const report = {
+      totals: {notCured: 0, tests: 48},
+      classes: {},
+      diff: {newClasses: [], newStories: [cls]},
+      stories: {
+        untold: {[cls]: {tier: 'defect', records: 1, ends: 1, tests: 1, shown: {ticked: 1}, by: {'its own line': 1},
+          first: {file: 'console-autopilot.spec.ts', title: 'autopilot · game 9', seed: 'ap0:9', world: 'browser',
+            line: '[story] untold token:no-such-gain — ceiling, shown ticked — a story of a build this checkout is not'}}},
+        unbalanced: [], openAtFinal: [], openAtEnd: [], unread: [], blindWithLayout: [],
+      },
+    };
+    const [finding] = findingsOf('from-monkey', report, '--source', 'autopilot', '--context', 'browser · ap0 · games 1+48');
+    expect(finding.key).to.eq('autopilot|story-untold|token:no-such-gain|ceiling');
+    expect(finding.body).to.contain('- no `declareStory(\'token:no-such-gain\', …)` declares it in this checkout');
+    expect(finding.body).not.to.contain('the story is declared at');
+  });
+
+  it('the book out of balance, a story open at the final scoring and a story blind where the page had layout are findings by name; a tally unread is a pass not whole', () => {
+    const report = {
+      totals: {notCured: 0, tests: 48},
+      classes: {}, diff: {newClasses: [], newStories: []},
+      stories: {
+        untold: {},
+        unbalanced: [{world: 'browser', test: 'autopilot · game 3', id: 'token:start-bonus', opened: 2, ended: 1, open: 0}],
+        openAtFinal: [{title: 'autopilot · game 7', seed: 'ap0:7', open: {'card:deal': 1}}],
+        openAtEnd: [{title: 'autopilot · game 7', open: {'card:deal': 1}}],
+        unread: ['autopilot · game 9 (no tally)'],
+        blindWithLayout: [{id: 'token:start-bonus', n: 2}],
+      },
+    };
+    const findings = findingsOf('from-monkey', report, '--source', 'autopilot', '--context', 'browser · ap0 · games 585+48',
+      '--repro', 'gh workflow run Autopilot -f from=<game> -f games=1');
+    expect(findings.map((finding) => [finding.key, finding.kind])).to.deep.eq([
+      ['autopilot|story-unbalanced|token:start-bonus', 'story-book'],
+      ['autopilot|story-open|card:deal', 'story-book'],
+      ['autopilot|story-blind|token:start-bonus', 'story-book'],
+      ['autopilot|not-whole|browser · ap0 · games 585+48', 'broken-run'],
+    ]);
+    expect(findings[0].body).to.contain('opened 2 ≠ ended 1 + open 0').and.to.contain('autopilot · game 3');
+    expect(findings[1].body).to.contain('autopilot · game 7').and.to.contain('gh workflow run Autopilot -f from=7 -f games=1');
+    expect(findings[3].body).to.contain('1 test(s) left a file and no story tally read').and.to.contain('autopilot · game 9 (no tally)');
+    // …and the gate red by the book alone is never «red with nothing named».
+    expect(findingsOf('from-monkey', report, '--source', 'autopilot', '--gate-red').some((finding) => finding.kind === 'broken-run' && finding.key.includes('|broken-run|'))).to.eq(false);
+  });
+
   it('a class of the monkey is proven by the monkey on its table, seed and perturbation', () => {
     const [finding] = findingsOf('from-monkey', monkeyReport, '--source', 'monkey', '--context', 'seed fz0', '--perturb', 'cpu4');
     expect(finding.proof).to.deep.eq({workflow: 'Monkey', inputs: {seed: 'fz0', only: '^hydro-terminal-surge$', shards: '1', perturb: 'cpu4'}});

@@ -157,6 +157,15 @@ export type TransferFlightReport = {
    * `unflown` — it had not left its source yet and was absorbed there.
    */
   caughtUp?: 'arc' | 'settle' | 'unflown';
+  /**
+   * WHO RESOLVED THE TOUCHDOWN'S PROMISE when the flight's own touchdown did not (absent — it did, or a catch-up's own
+   * touchdown did): `ceiling` — its guard ran out its ceiling with nothing to catch up (the chip gone from the layer;
+   * an arc complete whose touchdown never ran — CI run 45220695930, «its timeline at 100 %»); `abort` — the transfers
+   * were aborted under it (`settleOpenTransferGuards`); `left` — the game screen left under it. The caller's touchdown
+   * handler runs on every one of them: a reader of «did it land» reads THIS, never the promise's resolution alone
+   * (the story book's touchdown witness — `story/storyWitness.ts`).
+   */
+  resolvedBy?: 'ceiling' | 'abort' | 'left';
 };
 
 export type TransferFlightHandles = {
@@ -343,22 +352,34 @@ function waveAllowanceMs(wave: TransferWaveSlot | undefined): number {
  * (never started, killed) is resolved where it stands.
  */
 /** Every guarded beat still open — an ABORT settles them all at once (never their safety's 1.5–3 s, never its line). */
-const openGuards = new Set<() => void>();
+const openGuards = new Set<(by?: TransferGuardEnd) => void>();
 
 /** The transfers were ABORTED (`abortResourceTransfers`): every beat still waiting for a touchdown resolves now. */
 export function settleOpenTransferGuards(): void {
   for (const finish of [...openGuards]) {
-    finish();
+    finish('abort');
   }
 }
 
-function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: () => boolean, wave?: TransferWaveSlot, standing?: () => string): Promise<void> {
+/** Who resolved a guarded beat's promise when its own `done` did not (`TransferFlightReport.resolvedBy`). */
+type TransferGuardEnd = NonNullable<TransferFlightReport['resolvedBy']>;
+
+/**
+ * `report` — the flight's own report: the guard writes into it WHO resolved the promise when the beat's own `done` did
+ * not (a ceiling with nothing to catch up, an abort, the game screen leaving) — before the promise resolves, so every
+ * reader of the touchdown reads it.
+ */
+function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: () => boolean, wave?: TransferWaveSlot, standing?: () => string,
+  report?: TransferFlightReport): Promise<void> {
   return new Promise<void>((resolve) => {
     let settled = false;
     let waiter: (() => void) | undefined;
-    const finish = () => {
+    const finish = (by?: TransferGuardEnd) => {
       if (!settled) {
         settled = true;
+        if (by !== undefined && report !== undefined) {
+          report.resolvedBy ??= by;
+        }
         openGuards.delete(finish);
         painted.stop();
         disarmSafety();
@@ -403,13 +424,15 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
     const disarmSafety = owner.guarantee(budgetMs + 1200, 'the touchdown of a token in flight', () => {
       if (owner.ended !== undefined) {
         // The game screen left under the flight: the promise is let go — silently (not a ceiling: nothing was late).
-        finish();
+        finish('left');
         return;
       }
       if (catchUp?.() === true) {
         // Caught up: its own touchdown now runs at the destination — a short grace for it, then resolved anyway.
         // (A catch-up whose completion already resolved the beat — a settle rendered to its rest — arms nothing: a
         // wait with nobody behind it would stand in the kernel's table for its whole grace, read as a flight.)
+        // (The catch-up's own word stands in the report — `caughtUp` — whether its touchdown or the grace resolves it: the
+        // kernel calls a release with no argument, so the grace names nobody.)
         if (!settled) {
           disarmGrace = consoleSessionScope().guarantee(CATCH_UP_TOUCHDOWN_GRACE_MS, 'a caught-up token\'s own touchdown', finish);
         }
@@ -423,7 +446,9 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
           id: 'transfer:touchdown', owner: 'resourceTransferDirector', what: 'the touchdown of a token in flight', maxMs: budgetMs + 1200,
           detail: `${standing?.() ?? 'a beat'}${slot}${waiter !== undefined ? ' · touched down, waiting for its landing slot' : ''}`,
         }).ceiling(painted.starved());
-        finish();
+        // THE GUARD RESOLVED IT, NOT A TOUCHDOWN — said in the report (a token that had touched down and only waited for
+        // its landing slot keeps its own touchdown's word).
+        finish(waiter !== undefined ? undefined : 'ceiling');
       }
     });
     openGuards.add(finish);
@@ -700,7 +725,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
     }
     return false;
   }, opts.wave, () => `the flight of «${(chip.textContent ?? '').trim().slice(0, 16)}» · ` +
-    (flight === undefined ? 'its timeline never started (the birth is waited)' : `its timeline at ${Math.round(flight.progress() * 100)}%${touchdownWord()}`));
+    (flight === undefined ? 'its timeline never started (the birth is waited)' : `its timeline at ${Math.round(flight.progress() * 100)}%${touchdownWord()}`), report);
 
   /**
    * WHERE THE TOUCHDOWN STOOD when a flight whose arc is COMPLETE still ran out its ceiling (CI 2026-11-23, run
@@ -936,7 +961,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
     report.caughtUp = 'arc';
     flight.progress(1);
     return true;
-  });
+  }, undefined, undefined, report);
   /**
    * THE DETACHED TOUCHDOWN: the destination read once more — moved since the approach → a short glide onto where it
    * stands NOW (the settle's length), else the damped settle — then the absorb reads `restingAt`.

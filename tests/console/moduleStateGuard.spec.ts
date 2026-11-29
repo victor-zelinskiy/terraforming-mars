@@ -76,6 +76,11 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'src/client/components/presentation/animationHold.ts': {
     playerCanAnswerProbe: 'an injected probe (this module stands below the console): registered by the console\'s supervisor at its start and withdrawn at its stop — the supervisor\'s own life is what reaches it',
   },
+  'src/client/console/story/storyBook.ts': {
+    world: 'what the PAGE is, as its harness declared it (`setStoryWorld` — a seam like the kernel\'s clock: the bottle says «no layout»; the product never calls it) — a constant of the document, never a game\'s',
+    tally: 'the story tally OUTLIVES its game session by design: a session that left stays readable (its `cut left` ends are in it, and the harness reads the page after the game screen went) until the NEXT session\'s first promise or read rolls it over — the leave only counts into it, never resets it',
+    tallyOf: 'the id of the session the tally belongs to — the key of that roll-over (an id string, never the session\'s scope: a session that ended is no root to hold)',
+  },
   'src/client/console/session/supervisorPulse.ts': {
     passes: 'the count of supervisor passes completed in this DOCUMENT — the witness that reads it stands outside every session, and compares it only with its own last look',
     standing: 'whether a supervisor is started — written by the supervisor\'s own start and stop (the shell\'s mount and unmount), read by the page\'s witness',

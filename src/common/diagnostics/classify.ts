@@ -70,6 +70,11 @@ const INTEGRITY: ReadonlyArray<string> = [
   // lines whose own comments read «it is a BUG, not a mode» were notes of their modules, several of them printed in
   // development builds only (the audit of 2026-11-19).
   'invariant',
+  // A PRESENTATION THE PRODUCT PROMISED AND DID NOT TELL — a token that never left its card, a result shown by a tick
+  // instead of its flight (`client/console/story/storyBook.ts`; the words are `stories.ts`). The picture disagreed
+  // with the promise: a counted class in every build, where a module's own NOTE reached nobody (FREEZE ZERO, stage 8 —
+  // the opening's bonus gain, issue #161, ticked the rail in CI's browser games 317 · 602 · 682 and named only a wait).
+  'story',
 ];
 
 const PERF: ReadonlyArray<string> = ['long-frame', 'perf', 'bot-turn', 'console-overflow'];

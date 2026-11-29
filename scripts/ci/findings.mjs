@@ -37,7 +37,10 @@
  * the ONE-OWNER LAW: a press, a surface or the bar parted from the function's word — named by its verdict, with the
  * tables that walked it; it is no cause class, and until it had a kind of its own it was filed as «red with nothing
  * named» — issue #84) · `beat-law` (the gate red by the BEAT LAW: a frame in a transient beat stood with nothing in
- * flight under it past the doors' bar — a stall, or a pause nobody declared; named by the beat).
+ * flight under it past the doors' bar — a stall, or a pause nobody declared; named by the beat) · `story-untold` (stage 8:
+ * a presentation promised and not told on a painted page — one per story and reason, whatever line said it) ·
+ * `story-book` (the story book itself out of its law: a class out of balance, a story open at a game's final scoring,
+ * a measured story booked blind where the page had a layout).
  *
  * A FLOOD IS ONE FINDING: a run that names more than MASS findings (a broken build reads as 571 red tests) files ONE
  * issue that lists them — never a hundred issues a night.
@@ -128,8 +131,40 @@ function repoTexts() {
   return sourceCache;
 }
 
-/** The «where to start» lines of a cause class (markdown) — empty when the class names nothing this checkout knows. */
-function startHere(cls) {
+/**
+ * WHERE A STORY IS DECLARED (stage 8): its id is the literal of ONE `declareStory('<family>:<name>', …)` beside its
+ * teller (diagnostics law 24) — found as that literal, never by a fuzzy search over its words (`token` alone names a
+ * hundred files).
+ */
+function storyDeclaration(id) {
+  let repo;
+  try {
+    repo = repoTexts();
+  } catch {
+    return [];
+  }
+  const literal = new RegExp(`declareStory\\(\\s*['"\`]${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
+  const hits = [];
+  for (const {path: file, text} of repo.code) {
+    if (!text.includes('declareStory(')) {
+      continue;
+    }
+    text.split('\n').forEach((line, index) => {
+      // (A comment that SHOWS the form — the book's own header — declares nothing.)
+      if (hits.length < 3 && literal.test(line) && !/^\s*(?:\*|\/\/|\/\*)/.test(line)) {
+        hits.push(`\`${file}:${index + 1}\``);
+      }
+    });
+  }
+  return [hits.length > 0 ? `- the story is declared at: ${hits.join(' · ')} — its teller stands beside it` :
+    `- no \`declareStory('${id}', …)\` declares it in this checkout (its id is the literal of ONE declaration, beside its teller)`];
+}
+
+/**
+ * The «where to start» lines of a cause class (markdown) — empty when the class names nothing this checkout knows.
+ * `declared` — lines that say where the class's own words are declared, in place of the search by its words.
+ */
+function startHere(cls, {declared} = {}) {
   if (typeof cls !== 'string' || !/^[a-z][a-z0-9-]*\/[^\s]+$/i.test(cls)) {
     return [];
   }
@@ -169,8 +204,9 @@ function startHere(cls) {
         lines.push(`- the invariant is checked at: ${checked.map(at).join(' · ')}`);
       }
     }
+    lines.push(...(declared ?? []));
     // The class's own words are names of the code too — a wait's id, a hold's label.
-    for (const word of invariant !== undefined ? [] : found.rest.slice(0, 4)) {
+    for (const word of invariant !== undefined || declared !== undefined ? [] : found.rest.slice(0, 4)) {
       if (!/[a-z]{3}/i.test(word)) {
         continue;
       }
@@ -229,6 +265,97 @@ function fromMonkey() {
           // (A WHOLE GAME is repeated by its number — `autopilot · game 12`, seed `ap0:12`.)
           .replace(/<game>/g, /game (\d+)/.exec(String(first.title ?? ''))?.[1] ?? '<n>'))]),
       ].join('\n'),
+    });
+  }
+  /*
+   * A STORY UNTOLD ON A PAINTED PAGE IS A FINDING BY ITS STORY (stage 8 — `monkey-report.aggregateStories`): one per
+   * story and reason (`<source>|story-untold|<story>|<reason>`), whatever line said it — the book's own, or a NET's
+   * that carries the story's tail. That net keeps its own class and its own issue (a hold's ceiling is a freeze signal
+   * first); the story is the second key, and the finding names the net that cut it. Its words are names of the code:
+   * the story's id is the literal of ONE `declareStory(…)` beside its teller, so «where to start» finds it.
+   */
+  const mostOf = (map) => Object.entries(map ?? {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([word]) => word);
+  for (const cls of report.diff?.newStories ?? []) {
+    const row = report.stories?.untold?.[cls] ?? {};
+    const [, , story = '?', reason = '?'] = String(cls).split('/');
+    const first = row.first ?? {};
+    const shown = mostOf(row.shown);
+    const by = mostOf(row.by);
+    const table = String(first.title ?? '').replace(/^monkey · /, '');
+    const seed = String(first.seed ?? '').split(':')[0];
+    const named = /^[A-Za-z0-9_-]+$/.test(table) && /^[A-Za-z0-9_-]+$/.test(seed);
+    findings.push({
+      key: `${source}|story-untold|${story}|${reason}`,
+      kind: 'story-untold',
+      ...(named ? {proof: source === 'freeze-gate' ?
+        {workflow: 'Freeze gate', inputs: {seeds: seed, only: `^${table}$`}} :
+        {workflow: 'Monkey', inputs: {seed, only: `^${table}$`, shards: '1', perturb: flag('perturb', 'none')}}} : {}),
+      title: `[${source}] a story untold on a painted page: ${story} — ${reason}, shown ${shown[0] ?? '?'}`.slice(0, 240),
+      body: [
+        `**A presentation the product promised was not told, on a page that painted** — named by \`${source}\`${context === '' ? '' : ` (${context})`}. ` +
+          'Not a page that did not paint, not a stage the player kept covered (those are planned by the book\'s own proof): the player was shown something else.',
+        '',
+        `- story: \`${story}\` — untold \`${reason}\`, shown \`${shown.join('` / `') || '?'}\``,
+        `- class: \`${cls}\` · ${row.ends ?? '?'} untold end(s) in ${row.records ?? '?'} record(s) of ${row.tests ?? '?'} test(s)${first.world === undefined ? '' : ` · world ${first.world}`}`,
+        `- said by: ${by.map((word) => (word === 'its own line' ? 'the book\'s own line (`[story] untold …`)' :
+          `the net \`${word}\` — its own line carries the story's tail; its class and its issue stay the net's`)).join(' · ') || '?'}`,
+        `- first: ${first.title ?? '?'}${first.seed === undefined ? '' : ` · seed \`${first.seed}\``}`,
+        ...(first.line === undefined ? [] : ['', fence(first.line)]),
+        // (The story's id is found as its declaration's literal; the reason is a word of the closed list, never a name of the code.)
+        ...startHere(cls, {declared: storyDeclaration(story)}),
+        ...(repro === '' ? [] : ['', '**Repeat it:**', fence(repro.replace(/<table>/g, table).replace(/<seed>/g, seed)
+          .replace(/<game>/g, /game (\d+)/.exec(String(first.title ?? ''))?.[1] ?? '<n>'))]),
+      ].join('\n'),
+    });
+  }
+  // …AND WHAT ELSE THE GATE REFUSES OF THE BOOK, by name: a class out of balance (a story opened and never ended
+  // anywhere, or ended twice over), a story still open when a whole game reached its final scoring, a measured story
+  // booked blind where the page HAD a layout (the world was declared wrong). A tally nobody read is the pass not whole.
+  const book = report.stories ?? {};
+  const unbalancedBy = new Map();
+  for (const row of book.unbalanced ?? []) {
+    unbalancedBy.set(row.id, [...(unbalancedBy.get(row.id) ?? []), row]);
+  }
+  for (const [story, rows] of unbalancedBy) {
+    findings.push({
+      key: `${source}|story-unbalanced|${story}`,
+      kind: 'story-book',
+      title: `[${source}] the story book does not balance: ${story}`.slice(0, 240),
+      body: [
+        `**A story class out of balance**${context === '' ? '' : ` (${context})`} — opened is not told + cut + by design + blind + untold + still open: ` +
+          'a story was opened and never ended anywhere, or ended where it was never opened. The book\'s own identity (`src/common/diagnostics/stories.ts` `unbalanced`) — a defect of the book, or of a harness that read it.',
+        '',
+        ...rows.slice(0, 12).map((row) => `- ${row.world} · ${row.test}: opened ${row.opened} ≠ ended ${row.ended} + open ${row.open}`),
+      ].join('\n'),
+    });
+  }
+  const openBy = new Map();
+  for (const row of book.openAtFinal ?? []) {
+    for (const story of Object.keys(row.open ?? {})) {
+      openBy.set(story, [...(openBy.get(story) ?? []), row]);
+    }
+  }
+  for (const [story, rows] of openBy) {
+    findings.push({
+      key: `${source}|story-open|${story}`,
+      kind: 'story-book',
+      title: `[${source}] a story still open at the final scoring: ${story}`.slice(0, 240),
+      body: [
+        `**A whole game reached its final scoring with a story of \`${story}\` still open**${context === '' ? '' : ` (${context})`} — promised, and its teller never said how it ended. ` +
+          'A story ends exactly once — told, cut by the player, by design, or untold with its reason; one that stands at the end of a game is a promise nobody kept or named.',
+        '',
+        ...rows.map((row) => `- ${row.title}${row.seed === undefined ? '' : ` (${row.seed})`} — ${story} ×${row.open[story]}`),
+        ...(repro === '' ? [] : ['', '**Repeat it:**', fence(repro.replace(/<game>/g, /game (\d+)/.exec(String(rows[0].title))?.[1] ?? '<n>'))]),
+      ].join('\n'),
+    });
+  }
+  for (const row of book.blindWithLayout ?? []) {
+    findings.push({
+      key: `${source}|story-blind|${row.id}`,
+      kind: 'story-book',
+      title: `[${source}] a measured story booked blind on a page that has layout: ${row.id}`.slice(0, 240),
+      body: `**${row.n} stor(ies) of \`${row.id}\` were booked \`blind\` where the page had a layout**${context === '' ? '' : ` (${context})`} — only the bottle is blind ` +
+        '(its harness declares `setStoryWorld({layout: false})`). A real page that says so of itself hides every untold story of a measured class: read who declared the world.',
     });
   }
   // THE WHOLE GAMES' OWN FAILURES (stage 6 — `monkey-report.aggregateAutopilot`): a game nobody could move is the
@@ -302,7 +429,9 @@ function fromMonkey() {
   const short = report.expect !== undefined && tests !== undefined && tests < report.expect;
   const thrown = report.totals?.thrown ?? [];
   const unreadable = report.unreadable ?? [];
-  if (short || tests === 0 || thrown.length > 0 || unreadable.length > 0) {
+  // (Stage 8: a test that left a file and no story tally read measured nothing of what it promised — never a zero.)
+  const unread = report.stories?.unread ?? [];
+  if (short || tests === 0 || thrown.length > 0 || unreadable.length > 0 || unread.length > 0) {
     findings.push({
       key: `${source}|not-whole|${context}`,
       kind: 'broken-run',
@@ -314,6 +443,7 @@ function fromMonkey() {
         ...(short ? [`- ${tests} of the ${report.expect} test(s) the pass asked for left a file (a shard that died, a job that never started)`] : []),
         ...(thrown.length > 0 ? [`- the harness threw in ${thrown.length} test(s): ${thrown.slice(0, 12).join(', ')}`] : []),
         ...(unreadable.length > 0 ? [`- ${unreadable.length} file(s) could not be read: ${unreadable.slice(0, 12).join(', ')}`] : []),
+        ...(unread.length > 0 ? [`- ${unread.length} test(s) left a file and no story tally read: ${unread.slice(0, 12).join(', ')}`] : []),
       ].join('\n'),
     });
   }

@@ -359,6 +359,206 @@ describe('the monkey\'s report — a run summed by cause class', () => {
     expect(verdict.reasons.join(' | ')).to.match(/band:actionMenu band-fallback:free>deckPick ×2/);
   });
 
+  /*
+   * STAGE 8 — THE STORY IS TOLD (docs/claude/console/freeze-zero/PLAN.md § 8; the story book —
+   * `src/client/console/story/storyBook.ts`, its words `src/common/diagnostics/stories.ts`). Told, cut and by design
+   * print nothing, so every test files the page's story TALLY beside its records (`extra.stories` — the e2e fixture
+   * `storyGuard`, the bottle's `ConsoleBottle.stories()`), and the report sums it per class per world. An untold story
+   * on a painted page is a defect class of its own — keyed by its STORY class (`story/untold/<story>/<reason>`) even
+   * when the line that said it is a NET's whose class the baseline holds; a class out of balance, a story open when a
+   * whole game reached its final scoring, a tally nobody read and a measured story booked blind where the page HAD a
+   * layout each fail the gate by their own sentence; any untold of any page and a story open at any test's end are
+   * the zero bar's debt.
+   */
+  describe('STAGE 8 — the story tally, per class per world, and the gate\'s own sentences', () => {
+    type Count = {opened: number, told: Record<string, number>, late: number, cut: number, design: number, blind: number, untold: Record<string, number>};
+    type Stories = {read: number, unread: number, unreadWhy: Array<string>, tally: Record<string, Count>, open: Record<string, number>, openAtEnd: Record<string, number>, world: {layout: boolean}, unbalanced: Array<string>};
+    type Row = Count & {family: string, open: number};
+    type StoriesReport = {
+      worlds: Record<string, {tests: number, classes: Record<string, Row>, totals: Record<string, number>, byPage: Record<string, number>, byWitness: Record<string, number>}>,
+      untold: Record<string, {tier: string, records: number, ends: number, tests: number, shown: Record<string, number>, by: Record<string, number>, first?: {title: string, seed?: string, world?: string}}>,
+      unbalanced: Array<{world: string, test: string, id: string, opened: number, ended: number, open: number}>,
+      openAtFinal: Array<{title: string, open: Record<string, number>}>,
+      openAtEnd: Array<{title: string, open: Record<string, number>}>,
+      unread: Array<string>,
+      blindWithLayout: Array<{id: string, n: number}>,
+      channels: {tallies: number, records: number},
+    };
+    type Stage8 = Lib & {
+      aggregateStories: (files: Array<File>) => StoriesReport,
+      renderStories: (stories: StoriesReport | undefined, diff?: Diff) => string,
+      STORY_PAGES: ReadonlyArray<string>,
+      storyClassOfRecord: (record: {cls: string, shape: string, dims: Record<string, string>}) => string | undefined,
+      storyUnbalanced: (tally: Record<string, Count>, open: Record<string, number>) => Array<string>,
+    };
+    const lib = () => load() as Promise<Stage8>;
+    const count = (over: Partial<Count>): Count => ({opened: 0, told: {}, late: 0, cut: 0, design: 0, blind: 0, untold: {}, ...over});
+    const stories = (tally: Record<string, Count>, over: Partial<Stories> = {}): Stories => ({
+      read: 1, unread: 0, unreadWhy: [], tally, open: {}, openAtEnd: {}, world: {layout: true}, unbalanced: [], ...over,
+    });
+    const withStories = (f: File, s: Stories | undefined): File => ({...f, ...(s === undefined ? {} : {stories: s})} as File);
+    const game = (n: number, s: Stories | undefined, records: Array<Rec> = [], end = 'finished', file = 'console-autopilot.spec.ts'): File => withStories({
+      file, title: `autopilot · game ${n}`, retry: 0, monkey: {seed: `ap0:${n}`, presses: 900}, records,
+      autopilot: {end, generation: 14, phase: 'end', presses: 900, byUi: {card: 20}, byApi: {}, passes: {ui: 13, api: 0}, tookMs: 600_000, rebuilds: 0},
+    }, s);
+    const tailedRecord = (over: Partial<Rec> = {}): Rec => ({
+      ...rec('presentation-ledger/story-due/bonus-gain', 'defect'),
+      dims: {owner: 'startBonusGain', story: 'token:start-bonus', untold: 'ceiling', instead: 'ticked'}, ...over,
+    });
+    const ownRecord = (story: string, reason: string, tier = 'defect', shown = 'ticked'): Rec => ({
+      ...rec(`story/untold/${story}/${reason}`, tier), shape: 'story/untold', family: 'story', dims: {story, untold: reason, instead: shown},
+    });
+    const judge = async (files: Array<File>, against?: Array<File> | Record<string, unknown>, opts: {zero?: boolean, expect?: number} = {}) => {
+      const l = await lib();
+      const report = {...l.aggregateCauseFiles(files), stories: l.aggregateStories(files), ...(l.aggregateAutopilot(files) !== undefined ? {autopilot: l.aggregateAutopilot(files)} : {})} as unknown as Report;
+      const before = against === undefined ? undefined : Array.isArray(against) ? {...l.aggregateCauseFiles(against), stories: l.aggregateStories(against)} as unknown as Report : against as unknown as Report;
+      const diff = before === undefined ? undefined : l.compareReports(report, before);
+      return {report, diff, verdict: l.gateVerdict(report, diff, opts), zero: l.gateVerdict(report, diff, {...opts, zero: true})};
+    };
+
+    it('THE TALLY, SUMMED: per class per world — opened · told by witness · cut · by design · untold by reason@page · blind · open; the untold rows are the RECORDS\'', async () => {
+      const {aggregateStories, renderStories} = await lib();
+      const files = [
+        game(1, stories({'token:start-bonus': count({opened: 3, told: {touchdown: 2}, untold: {'ceiling@painted': 1}})}), [tailedRecord()]),
+        game(2, stories({'token:start-bonus': count({opened: 2, cut: 1, design: 1}), 'card:deal': count({opened: 2, told: {touchdown: 1}, late: 1})},
+          {open: {'card:deal': 1}, openAtEnd: {'card:deal': 1}})),
+        game(3, stories({'token:start-bonus': count({opened: 2, blind: 2})}, {world: {layout: false}}), [], 'finished', 'autopilot.bottle.ts'),
+      ];
+      const s = aggregateStories(files);
+      expect(Object.keys(s.worlds).sort(), 'the world is the page\'s: a tally of a page with no layout is the bottle\'s').to.deep.eq(['bottle', 'browser']);
+      expect(s.worlds.browser.tests).to.eq(2);
+      expect(s.worlds.browser.classes['token:start-bonus']).to.deep.eq({family: 'token', opened: 5, told: {touchdown: 2}, late: 0, cut: 1, design: 1, blind: 0, untold: {'ceiling@painted': 1}, open: 0});
+      expect(s.worlds.browser.classes['card:deal']).to.deep.include({family: 'card', opened: 2, late: 1, open: 1});
+      expect(s.worlds.bottle.classes['token:start-bonus']).to.deep.include({opened: 2, blind: 2});
+      expect(s.worlds.browser.totals).to.deep.include({opened: 7, told: 3, cut: 1, design: 1, untold: 1, blind: 0, open: 1});
+      expect(s.worlds.browser.byPage).to.deep.eq({painted: 1});
+      expect(s.worlds.browser.byWitness).to.deep.include({touchdown: 3});
+      // UNTOLD FROM THE RECORDS: the net's record keeps its own class — and is read as the story it cut.
+      expect(s.untold['story/untold/token:start-bonus/ceiling']).to.deep.include({tier: 'defect', records: 1, ends: 1, tests: 1});
+      expect(s.untold['story/untold/token:start-bonus/ceiling'].shown).to.deep.eq({ticked: 1});
+      expect(s.untold['story/untold/token:start-bonus/ceiling'].by).to.deep.eq({'presentation-ledger/story-due': 1});
+      expect(s.untold['story/untold/token:start-bonus/ceiling'].first).to.deep.include({title: 'autopilot · game 1', seed: 'ap0:1', world: 'browser'});
+      expect(s.channels, 'the two channels agree: one untold counted, one said').to.deep.eq({tallies: 1, records: 1});
+      const text = renderStories(s);
+      expect(text).to.contain('── THE STORIES (stage 8) — opened 9 · told 3 (touchdown 3; late 1) · cut by the player 1 · by design 1 · UNTOLD 1 (painted 1) · blind 2 · STILL OPEN 1 · tally unread in 0 test(s) ──');
+      expect(text).to.contain('world browser — 2 test(s) with a tally');
+      expect(text).to.contain('story/untold/token:start-bonus/ceiling');
+      expect(text).to.contain('by presentation-ledger/story-due');
+    });
+
+    it('THE GATE: a story untold on a painted page is a NEW class BY ITS STORY — even when the net that said it is an old row of the baseline', async () => {
+      // (The baseline holds the NET's class — the bottle's holds `presentation-ledger/story-due/*` rows: keyed by `cls`
+      // alone, the story such a net cut would never be new.)
+      const baseline = {classes: {'presentation-ledger/story-due/bonus-gain': {tier: 'defect', why: 'a real browser, issue #161'}}};
+      const tailed = await judge([game(1, stories({'token:start-bonus': count({opened: 1, untold: {'ceiling@painted': 1}})}), [tailedRecord()])], baseline);
+      expect(tailed.diff?.newClasses, 'the net\'s class is the baseline\'s').to.deep.eq([]);
+      expect((tailed.diff as Diff & {newStories: Array<string>}).newStories).to.deep.eq(['story/untold/token:start-bonus/ceiling']);
+      expect(tailed.verdict.reasons).to.deep.eq([
+        '1 NEW story class(es) untold on a painted page: story/untold/token:start-bonus/ceiling (shown ticked, by presentation-ledger/story-due)',
+      ]);
+      // A story's OWN line: one class, one sentence — never also a «NEW defect class».
+      const own = await judge([game(1, stories({'token:rail-reward': count({opened: 1, untold: {'mismatch@painted': 1}})}), [ownRecord('token:rail-reward', 'mismatch')])], {classes: {}});
+      expect(own.diff?.newClasses).to.deep.eq([]);
+      expect(own.verdict.reasons).to.deep.eq(['1 NEW story class(es) untold on a painted page: story/untold/token:rail-reward/mismatch (shown ticked, by its own line)']);
+      // A class the baseline holds BY ITS STORY (a row with its issue) is not new; a PLANNED untold is never the gate's.
+      const held = await judge([game(1, stories({'token:start-bonus': count({opened: 1, untold: {'ceiling@painted': 1}})}), [tailedRecord()])],
+        {classes: {...baseline.classes, 'story/untold/token:start-bonus/ceiling': {tier: 'defect', why: 'issue #161 — a real browser'}}});
+      expect(held.verdict.pass).to.eq(true);
+      const planned = await judge([game(1, stories({'token:start-bonus': count({opened: 1, untold: {'covered@cover': 1}})}), [ownRecord('token:start-bonus', 'covered', 'planned')])], {classes: {}});
+      expect(planned.verdict.pass, 'a stage the player kept covered is the zero bar\'s debt').to.eq(true);
+      expect(planned.zero.reasons.join(' | ')).to.contain('ZERO: 1 untold story end(s) of 1 class(es) — story/untold/token:start-bonus/covered ×1 (cover 1)');
+    });
+
+    it('THE GATE: a NET\'s record whose own class is new AND whose story is new is TWO KEYS of one record — two sentences, by design (the net\'s issue, the story\'s issue)', async () => {
+      // J1 § 6 q1: the net keeps ITS class, family and issue (a hold's ceiling is a freeze signal first); the story is
+      // the record's second key. New on both keys, the record is new twice — and `findings.mjs` files both (its net's
+      // `new-class`, the story's `story-untold`): never one of them hidden behind the other.
+      const both = await judge([game(1, stories({'token:start-bonus': count({opened: 1, untold: {'ceiling@painted': 1}})}), [tailedRecord()])], {classes: {}});
+      expect(both.diff?.newClasses).to.deep.eq(['presentation-ledger/story-due/bonus-gain']);
+      expect((both.diff as Diff & {newStories: Array<string>}).newStories).to.deep.eq(['story/untold/token:start-bonus/ceiling']);
+      expect(both.verdict.reasons).to.deep.eq([
+        '1 NEW defect class(es): presentation-ledger/story-due/bonus-gain',
+        '1 NEW story class(es) untold on a painted page: story/untold/token:start-bonus/ceiling (shown ticked, by presentation-ledger/story-due)',
+      ]);
+    });
+
+    it('THE GATE: a class OUT OF BALANCE fails it by name — opened is never more than ended + open', async () => {
+      const {verdict, report} = await judge([game(3, stories({'token:start-bonus': count({opened: 2, told: {touchdown: 1}})}))]);
+      expect((report as unknown as {stories: StoriesReport}).stories.unbalanced).to.deep.eq([{world: 'browser', test: 'autopilot · game 3', id: 'token:start-bonus', opened: 2, ended: 1, open: 0}]);
+      expect(verdict.reasons).to.deep.eq(['the story book does not balance in 1 test(s) — browser · autopilot · game 3 · token:start-bonus: opened 2 ≠ ended 1 + open 0']);
+      // A story that stands open is no imbalance — it is counted where it stands.
+      expect((await judge([game(3, stories({'token:start-bonus': count({opened: 2, told: {touchdown: 1}})}, {open: {'token:start-bonus': 1}}))])).verdict.pass).to.eq(true);
+    });
+
+    it('THE GATE: a story STILL OPEN when a whole game reached its final scoring fails it — any test\'s open story is the zero bar\'s', async () => {
+      const open = stories({'card:deal': count({opened: 1})}, {open: {'card:deal': 1}, openAtEnd: {'card:deal': 1}});
+      const finished = await judge([game(7, open)]);
+      expect(finished.verdict.reasons).to.deep.eq(['1 whole game(s) reached the final scoring with a story still open: autopilot · game 7 (ap0:7) — card:deal ×1']);
+      // A walk is no whole game: its open story is debt, never the gate's.
+      const walked = await judge([withStories(walk('a', []), open)]);
+      expect(walked.verdict.pass).to.eq(true);
+      expect(walked.zero.reasons).to.deep.eq(['ZERO: 1 test(s) ended with a story open — monkey · a: card:deal ×1']);
+      // A story open at a document the spec itself reloaded is counted (`open`) — never «open at the end».
+      expect((await judge([game(7, stories({'card:deal': count({opened: 1})}, {open: {'card:deal': 1}}))])).zero.pass).to.eq(true);
+    });
+
+    it('THE GATE: a TALLY THAT WAS NOT READ fails it — a file with no tally, an unread document, a walk whose book never answered; a thrown test is named once', async () => {
+      const files = [
+        game(1, undefined),
+        game(2, stories({}, {unread: 1, unreadWhy: ['the renderer crashed']})),
+        game(3, stories({}, {read: 0})),
+        withStories(walk('b', []), stories({}, {read: 0})),
+        // (A scripted spec that opened no console page has nothing of a book to read.)
+        withStories({file: 'console-menu.spec.ts', title: 'the menu opens', retry: 0, records: []}, stories({}, {read: 0})),
+        withStories({...game(4, undefined), status: 'harness'} as File, undefined),
+        game(5, stories({'card:deal': count({opened: 1, told: {touchdown: 1}})})),
+      ];
+      const {verdict, report} = await judge(files);
+      expect((report as unknown as {stories: StoriesReport}).stories.unread).to.deep.eq([
+        'autopilot · game 1 (no tally)', 'autopilot · game 2 (1 document(s) unread: the renderer crashed)', 'autopilot · game 3 (no book answered)', 'monkey · b (no book answered)',
+      ]);
+      expect(verdict.reasons).to.include('4 test(s) left a file and no story tally read — an unread book is never a zero: ' +
+        'autopilot · game 1 (no tally), autopilot · game 2 (1 document(s) unread: the renderer crashed), autopilot · game 3 (no book answered), monkey · b (no book answered)');
+    });
+
+    it('THE GATE: a measured story booked BLIND on a page that has layout fails it — only the bottle is blind', async () => {
+      const blind = await judge([game(1, stories({'token:start-bonus': count({opened: 2, blind: 2})}))]);
+      expect(blind.verdict.reasons).to.deep.eq(['1 measured story class(es) booked blind on a page that has layout — only the bottle is blind: token:start-bonus ×2']);
+      const bottle = await judge([game(1, stories({'token:start-bonus': count({opened: 2, blind: 2})}, {world: {layout: false}}), [], 'finished', 'autopilot.bottle.ts')]);
+      expect(bottle.verdict.pass, 'the bottle says it is blind, as a number').to.eq(true);
+      expect(bottle.zero.pass).to.eq(true);
+    });
+
+    it('a healthy pass passes BOTH bars — every story told, cut by the player or by design', async () => {
+      const files = [
+        game(1, stories({'token:start-bonus': count({opened: 3, told: {touchdown: 2}, cut: 1}), 'card:deal': count({opened: 1, design: 1})})),
+        game(2, stories({'token:start-bonus': count({opened: 1, told: {touchdown: 1}, late: 1})})),
+      ];
+      const {verdict, zero, diff} = await judge(files, {classes: {}});
+      expect(verdict).to.deep.eq({pass: true, reasons: []});
+      expect(zero).to.deep.eq({pass: true, reasons: []});
+      expect((diff as Diff & {newStories: Array<string>}).newStories).to.deep.eq([]);
+    });
+
+    it('THE REPORT READS A STORY AS THE BOOK DOES — its pages, its class key, its conservation are `stories.ts`\'s own', async () => {
+      const book = await import('../../src/common/diagnostics/stories');
+      const l = await lib();
+      expect([...l.STORY_PAGES]).to.deep.eq([...book.STORY_PAGES]);
+      for (const r of [tailedRecord(), ownRecord('card:deal', 'no-source'), rec(CEILING, 'defect'), {...tailedRecord(), dims: {story: 'token:start-bonus'}}]) {
+        expect(l.storyClassOfRecord(r), r.cls).to.eq(book.storyClassOf(r));
+      }
+      // Conservation over tallies the book would never write too: the same ids named, in the same order.
+      const tallies: Array<[Record<string, Count>, Record<string, number>]> = [
+        [{'a:x': count({opened: 3, told: {touchdown: 1}, cut: 1})}, {'a:x': 1}],
+        [{'a:x': count({opened: 3, told: {touchdown: 1}, cut: 1})}, {}],
+        [{'b:y': count({opened: 1, untold: {'ceiling@painted': 1}}), 'a:x': count({opened: 0})}, {'c:z': 1}],
+      ];
+      for (const [tally, open] of tallies) {
+        expect(l.storyUnbalanced(tally, open)).to.deep.eq(book.unbalanced(tally, open));
+      }
+    });
+  });
+
   it("THE INPUT TYPES' denominator is the code's: a type is in the bar when an input that sends it is built in the scope", async () => {
     const lib = await load();
     const src = (file: string, text: string) => ({file, text});

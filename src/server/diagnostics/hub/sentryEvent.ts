@@ -90,8 +90,12 @@ export function extraLists(name: string, lines: ReadonlyArray<string>): Record<s
   }
   return out;
 }
-/** The dimensions that become TAGS (short structural words); the rest of a cause's dimensions stay in its context. */
-const DIM_TAGS: ReadonlyArray<string> = ['reason', 'asked', 'task', 'where', 'holder', 'source', 'owner', 'by', 'how', 'outcome', 'stood', 'cure'];
+/**
+ * The dimensions that become TAGS (short structural words); the rest of a cause's dimensions stay in its context.
+ * `story` · `untold` · `instead` — the story a record names as untold (its own `[story]` line, or a net's tail —
+ * `common/diagnostics/stories.ts`): an event is searchable by the story it cut, whichever issue it is filed under.
+ */
+const DIM_TAGS: ReadonlyArray<string> = ['reason', 'asked', 'task', 'where', 'holder', 'source', 'owner', 'by', 'how', 'outcome', 'stood', 'cure', 'story', 'untold', 'instead'];
 /** The fingerprint's own namespace: a class is never confused with a default grouping of the collector. */
 export const CAUSE_FINGERPRINT = 'tm-cause';
 

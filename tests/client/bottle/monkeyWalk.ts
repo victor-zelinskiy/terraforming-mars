@@ -48,8 +48,11 @@ export function monkeyPick(r: () => number): BottleKey {
   return 'Enter';
 }
 
-/** What a page of the walk had named when it was replaced by a reload (its journal goes with it). */
-export type MonkeyCarried = {cls: string, count: number, text: string, blind: boolean};
+/**
+ * What a page of the walk had named when it was replaced by a reload (its journal goes with it) — with the dimensions
+ * the shape table read (a net's record that cut a story names that story there).
+ */
+export type MonkeyCarried = {cls: string, count: number, text: string, blind: boolean, dims: Record<string, string>};
 
 /**
  * HOW THE NEXT KEY IS CHOSEN.

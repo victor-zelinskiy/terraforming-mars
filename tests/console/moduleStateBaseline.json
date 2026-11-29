@@ -220,7 +220,6 @@
   "src/client/console/shell/placementController.ts": 1,
   "src/client/console/shell/workspaceController.ts": 1,
   "src/client/console/stagedPlay.ts": 3,
-  "src/client/console/startBonusGain.ts": 1,
   "src/client/console/startDirector.ts": 1,
   "src/client/console/supervisor/supervisorController.ts": 3,
   "src/client/console/surfaceMotion/promptHandoffModel.ts": 1,

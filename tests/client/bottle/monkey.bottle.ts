@@ -27,6 +27,7 @@ import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replaySteps, stepLine} from './monkeyWalk';
 import {shrinkSteps} from './shrink';
+import type {StoriesFiled} from '../../testing/storyTally';
 
 const env = nodeProcess().env as Record<string, string | undefined>;
 const ENABLED = env.TM_BOTTLE_MONKEY === '1';
@@ -73,9 +74,10 @@ const IDLE_MS = Number(env.TM_BOTTLE_MONKEY_IDLE_MS ?? 25_000);
 // (The walk itself — the generator, the pad's weights, the rhythm — is `monkeyWalk.ts`: the class replays use it too.)
 
 type Filed = {cls: string, shape: string, tier: string, family: string, page: number, count: number, lines: number, atMs: number, title: string, dims: Record<string, string>};
-const filed = (cls: string, tier: string, count: number, text: string): Filed => ({
+/** (`dims` — what the shape table read of the record: a net's record that cut a story is keyed by that story in the report.) */
+const filed = (cls: string, tier: string, count: number, text: string, dims: Record<string, string> = {}): Filed => ({
   cls, shape: cls.split('/').slice(0, 2).join('/'), tier, family: cls.split('/')[0], page: 0, count, lines: count, atMs: 0,
-  title: text.split('\n')[0].slice(0, 300), dims: {},
+  title: text.split('\n')[0].slice(0, 300), dims: {...dims},
 });
 
 describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on the manual clock', function() {
@@ -131,6 +133,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
       let steps: Array<MonkeyStep> = [];
       let seats = 1;
       let faults: Array<string> = [];
+      let stories: StoriesFiled | undefined;
       try {
         seedWorld(seed);
         const table = await bottleServer().bootFixture(fixture);
@@ -152,7 +155,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         seats = table.seats.length;
         coverageKeys = walked.carriedCoverage;
         for (const before of walked.carried) {
-          records.push(filed(before.cls, before.blind ? 'info' : 'defect', before.count, before.blind ? `(the bottle is blind here) ${before.text}` : before.text));
+          records.push(filed(before.cls, before.blind ? 'info' : 'defect', before.count, before.blind ? `(the bottle is blind here) ${before.text}` : before.text, before.dims));
         }
         // THE LAST WORD: a quiet spell past the arbiter's grace AND past the loop's whole road (ten untouched looks to
         // be named, ten more to be due — `livenessOscillation.ts`): whatever the walk left on screen is judged, and a
@@ -173,13 +176,16 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
           coverage = {keys: [...new Set([...coverageKeys, ...covered.keys])].sort(), machines: covered.machines, frames: covered.frames};
         }
         owner = bottle.servingOwner();
+        // THE STORIES OF THE WALK (stage 8): every page's book of this walk — the ones a reload replaced included —
+        // read after the last word, filed beside the records (a walk with no tally is a walk whose book nobody read).
+        stories = bottle.stories();
         const faultTaken = FAULT_EVERY !== undefined && bottle.wire.faulted.length > 0;
         for (const defect of live.defects) {
           const ownWord = faultTaken && FAULT_OWN_WORD.some((row) => row.cls.test(defect.cls) && row.text.test(defect.text));
-          records.push(filed(defect.cls, ownWord ? 'info' : 'defect', defect.count, ownWord ? `(the injected fault's own word) ${defect.text}` : defect.text));
+          records.push(filed(defect.cls, ownWord ? 'info' : 'defect', defect.count, ownWord ? `(the injected fault's own word) ${defect.text}` : defect.text, defect.dims));
         }
         for (const blind of live.blind) {
-          records.push(filed(blind.cls, 'info', blind.count, `(the bottle is blind here) ${blind.text}`));
+          records.push(filed(blind.cls, 'info', blind.count, `(the bottle is blind here) ${blind.text}`, blind.dims));
         }
       } catch (error) {
         // A table the bottle cannot stand, or a walk it could not finish, is the HARNESS's — named, never a class of the game.
@@ -190,6 +196,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         file: 'monkey.bottle.ts', title: `monkey · ${fixture}`, retry: 0, status, records,
         ...(coverage !== undefined ? {coverage} : {}),
         ...(owner !== undefined ? {owner} : {}),
+        ...(stories !== undefined ? {stories} : {}),
         monkey: {seed, fixture, mode: MODE, layout: LAYOUT, landing: 'boot', duo: false, reload: RELOAD_EVERY !== undefined, hidden: AWAY_EVERY !== undefined, faults, presses: log.filter((l) => !l.startsWith('[')).length, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         walk: log.join(' '),
       }, null, 1));

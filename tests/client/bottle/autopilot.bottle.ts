@@ -53,9 +53,10 @@ const DEAL_SOURCE: DealSource = DEAL_MODE === 'missing' ? 'unplayed' : 'scope';
 const SCENARIO = env.TM_BOTTLE_AUTOPILOT_SCENARIO ?? 'auto';
 
 type Filed = {cls: string, shape: string, tier: string, family: string, page: number, count: number, lines: number, atMs: number, title: string, dims: Record<string, string>};
-const filed = (cls: string, tier: string, count: number, text: string): Filed => ({
+/** (`dims` — what the shape table read of the record: a net's record that cut a story is keyed by that story in the report.) */
+const filed = (cls: string, tier: string, count: number, text: string, dims: Record<string, string> = {}): Filed => ({
   cls, shape: cls.split('/').slice(0, 2).join('/'), tier, family: cls.split('/')[0], page: 0, count, lines: count, atMs: 0,
-  title: text.split('\n')[0].slice(0, 300), dims: {},
+  title: text.split('\n')[0].slice(0, 300), dims: {...dims},
 });
 
 describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, on the manual clock', function() {
@@ -97,6 +98,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
       let rebuilds = 0;
       let coverage: ReturnType<ConsoleBottle['coverage']>;
       let owner: ReturnType<ConsoleBottle['servingOwner']>;
+      let stories: ReturnType<ConsoleBottle['stories']> | undefined;
       try {
         // THE GAME'S WHOLE WORLD IS ITS SEED (as a walk's): every roll that is not the engine's own seeded one.
         restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${seed}:world`)());
@@ -237,11 +239,14 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         rebuilds = bottle.rebuildsAsked();
         coverage = bottle.coverage();
         owner = bottle.servingOwner();
+        // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
+        // that reached its final scoring, is a promise nobody kept or named (the report's gate).
+        stories = bottle.stories();
         for (const defect of live.defects) {
-          records.push(filed(defect.cls, 'defect', defect.count, defect.text));
+          records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
         }
         for (const blind of live.blind) {
-          records.push(filed(blind.cls, 'info', blind.count, `(the bottle is blind here) ${blind.text}`));
+          records.push(filed(blind.cls, 'info', blind.count, `(the bottle is blind here) ${blind.text}`, blind.dims));
         }
         // THE PILOT's OWN FINDINGS, as classes of the same report: a game that did not end, a page rebuilt under it.
         if (played.end === 'stuck') {
@@ -259,6 +264,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         file: 'autopilot.bottle.ts', title, retry: 0, status, records,
         ...(coverage !== undefined ? {coverage} : {}),
         ...(owner !== undefined ? {owner} : {}),
+        ...(stories !== undefined ? {stories} : {}),
         monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', layout: LAYOUT, landing: 'boot', duo: false, reload: false, hidden: false, faults: [], presses: played?.presses ?? 0, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         autopilot: played === undefined ? undefined : {
           end: played.end, stuckWhy: played.stuckWhy, generation: played.generation, phase: played.phase, presses: played.presses, byUi: played.byUi, byApi: played.byApi,

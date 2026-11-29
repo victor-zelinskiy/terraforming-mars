@@ -71,6 +71,14 @@ const DECLARED: Readonly<Record<string, ReadonlyArray<Declared>>> = {
   'src/client/console/resourceTransfer/oneTeller.ts': [
     {sample: '[transfer] told twice — vp:card: railReward tells it; vpShareLedger reached for it too and yields (the unit is told once)', shape: 'transfer/told-twice', needle: '[transfer] told twice'},
   ],
+  // THE STORY BOOK prints through its ONE grammar (`common/diagnostics/stories.ts` — `[story] ${storyLine(…)}`): a line's
+  // fixed words are the grammar's, never a literal of the print site (`tests/console/storyShapes.spec.ts` holds the
+  // grammar itself to these rows, for every reason × instead).
+  'src/client/console/story/storyBook.ts': [
+    {sample: '[story] untold token:rail-reward — mismatch, shown ticked — Standard Technology: megacredits promised +3, applied +0', shape: 'story/untold', needle: '`[story] ${storyLine('},
+    {sample: '[story] never ended token:start-bonus — opened 61 s of painted time ago, telling: no — its teller never said how it ended; nothing was released', shape: 'story/never-ended', needle: '`[story] ${storyNeverEndedLine('},
+    {sample: '[story] cut unlanded card:reaction — hurry, shown ticked — its end state had not landed a painted frame after the cut', shape: 'story/cut-unlanded', needle: '`[story] ${storyCutUnlandedLine('},
+  ],
   // The main process's watch says its lines through `say(…)` / `deps.note(…)` → `console.warn(line)` in `main.ts`.
   'electron/rendererHangWatch.ts': [
     {sample: '[renderer-hang] the page stopped answering — the last screen (read 3s before: prompt card#12, accepting, frames hand:committed, section hand/, quiet 2s)', shape: 'renderer-hang/unresponsive', needle: 'the page stopped answering — the last screen ('},

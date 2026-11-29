@@ -1,11 +1,8 @@
 import {expect} from 'chai';
-import {flushPromises} from '@vue/test-utils';
 import {
-  armBonusGainClaim, awaitVisibleBonusGainSource, bonusGainDestinationSelectors, bonusGainRewardState, bonusGainSourceSelectors, bonusGainSpec, bonusGainWaveAway,
-  consumeBonusGainReward, detectBonusGainAutoResolve, noteBonusGainRows, noteBonusGainStageEntering, pendingBonusGainRows,
-  resetBonusGainReward, seedBonusGainRewardHold,
+  armBonusGainClaim, bonusGainDestinationSelectors, bonusGainRewardState, bonusGainSourceSelectors, bonusGainSpec,
+  detectBonusGainAutoResolve, noteBonusGainRows, pendingBonusGainRows, resetBonusGainReward, seedBonusGainRewardHold,
 } from '@/client/console/startBonusGain';
-import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {BonusGainRow} from '@/client/console/bonusAction';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -14,6 +11,10 @@ import {CardName} from '@/common/cards/CardName';
 /**
  * THE «ФОРА» GAIN REWARD BEAT — the two moments its steel and M€ can arrive,
  * and the arithmetic that has to agree with `Player.bonusGainAmount` exactly.
+ *
+ * (Its turn and the story it is — every end of it, the ledger's due, the player's own screen, the bottle's blind — are
+ * `tests/client/console/startBonusGainStory.spec.ts`: the wait this file once pinned «degrades as before» is gone with
+ * issue #161.)
  */
 const STEEL: BonusGainRow = {resource: 'steel', amount: 2, index: 1};
 const mcRow = (per: number, amount: number): BonusGainRow =>
@@ -110,10 +111,6 @@ describe('startBonusGain (the «Фора» gain reward beat)', () => {
       expect(owed?.kind).to.eq('claim');
       expect(owed?.point, 'the pressed row\'s own centre, captured before it unmounted')
         .to.deep.eq({x: 10, y: 20});
-      // …and it is handed over exactly once.
-      expect(consumeBonusGainReward()).to.eq(owed);
-      expect(bonusGainRewardState.owed).to.eq(undefined);
-      expect(consumeBonusGainReward()).to.eq(undefined);
     });
 
     it('a claim ANSWERED BY THE CLOSING RESPONSE never pays twice', () => {
@@ -132,10 +129,11 @@ describe('startBonusGain (the «Фора» gain reward beat)', () => {
       noteBonusGainRows(view({bonus: 1, gains: [STEEL]}));
       seedBonusGainRewardHold(view({bonus: 1}), view({hand: 1}));
       expect(pendingBonusGainRows()).to.have.length(0);
-      consumeBonusGainReward();
-      // A second commit past the closed window owes nothing.
+      const owed = bonusGainRewardState.owed;
+      // A second commit past the closed window owes nothing more.
       seedBonusGainRewardHold(view({bonus: 0}), view({hand: 1}));
-      expect(bonusGainRewardState.owed).to.eq(undefined);
+      expect(bonusGainRewardState.owed).to.eq(owed);
+      expect(heldStock('steel'), 'held once').to.eq(2);
     });
 
     it('an ordinary response owes nothing at all', () => {
@@ -157,194 +155,14 @@ describe('startBonusGain (the «Фора» gain reward beat)', () => {
     expect(bonusGainSourceSelectors(undefined)).to.deep.eq(['[data-embed-source-slot]']);
   });
 
+  it('the chips land on each gain\'s OWN rail row — its digits first, the row itself after', () => {
+    expect(bonusGainDestinationSelectors([bonusGainSpec('steel', 2), bonusGainSpec('megacredits', 6), bonusGainSpec('steel', 1)]))
+      .to.deep.eq(['.con-res__row--steel .con-res__digits, .con-res__row--steel', '.con-res__row--megacredits .con-res__digits, .con-res__row--megacredits']);
+  });
+
   it('a spec is a whole, positive number of units on the STOCK channel', () => {
     expect(bonusGainSpec('steel', 2)).to.deep.eq({channel: 'stock', resource: 'steel', amount: 2});
     expect(bonusGainSpec('megacredits', -3).amount, 'the framework moves GAINS only').to.eq(0);
     expect(bonusGainSpec('megacredits', 4.6).amount).to.eq(5);
-  });
-});
-
-describe('startBonusGain · the wave waits for its source to be SEEN', () => {
-  it('resolves false at once when there is nothing to look for', async () => {
-    expect(await awaitVisibleBonusGainSource([], 50)).to.eq(false);
-  });
-
-  it('resolves false at once when the scene is gone, never polling a dead stage', async () => {
-    let asked = 0;
-    const started = Date.now();
-    const seen = await awaitVisibleBonusGainSource(['.nothing-here'], 5_000, () => {
-      asked++;
-      return false;
-    });
-    expect(seen).to.eq(false);
-    expect(asked, 'alive is asked at most once — never a poll of a dead stage').to.be.at.most(1);
-    expect(Date.now() - started, 'no wait for a stage that is gone').to.be.lessThan(1_000);
-  });
-
-  it('gives up at its own deadline — the caller flies anyway and the gain degrades as before', async () => {
-    const started = Date.now();
-    expect(await awaitVisibleBonusGainSource(['.con-start__played [data-played-key="Head Start"]'], 120)).to.eq(false);
-    expect(Date.now() - started, 'bounded').to.be.lessThan(2_000);
-  });
-});
-
-/*
- * FLAKE ZERO Ф4 (class N) — the two waits of the «Фора» beat count from their EVENT, never from the ask / the commit:
- * the source wait from the last moment the card was still coming in (its entrance running or pending on a slow frame),
- * the hold's backstop from the start scene's entrance. Counted from the ask / the commit, both ran out on a 300 ms
- * frame and the gain ticked with no token.
- */
-describe('startBonusGain · the waits count from their event', () => {
-  let clock: ManualFlowClock;
-  let shelf: HTMLElement | undefined;
-  const originalFromPoint = document.elementsFromPoint;
-  const originalGetAnimations = (document as unknown as {getAnimations?: unknown}).getAnimations;
-  let entrance: Array<unknown> = [];
-
-  beforeEach(() => {
-    clock = createManualClock(0);
-    setFlowClock(clock);
-    Object.defineProperty(window, 'innerWidth', {value: 1920, configurable: true});
-    Object.defineProperty(window, 'innerHeight', {value: 1080, configurable: true});
-    document.elementsFromPoint = () => [];
-    entrance = [];
-    (document as unknown as {getAnimations: () => Array<unknown>}).getAnimations = () => entrance;
-  });
-  afterEach(() => {
-    shelf?.remove();
-    shelf = undefined;
-    document.elementsFromPoint = originalFromPoint;
-    (document as unknown as {getAnimations?: unknown}).getAnimations = originalGetAnimations;
-    resetBonusGainReward();
-    clearPanelRewardHold();
-    setFlowClock(undefined);
-  });
-
-  /** «РАЗЫГРАНО» fading in: the shelf at opacity 0 under its entrance, the granting card on its hook inside it. */
-  function fadingShelf(): HTMLElement {
-    shelf = document.createElement('div');
-    shelf.className = 'con-start__played';
-    shelf.style.opacity = '0';
-    const card = document.createElement('div');
-    card.setAttribute('data-played-key', CardName.HEAD_START);
-    card.getBoundingClientRect = () => ({left: 400, top: 300, width: 160, height: 230, right: 560, bottom: 530, x: 400, y: 300, toJSON: () => ({})}) as DOMRect;
-    shelf.appendChild(card);
-    document.body.appendChild(shelf);
-    entrance = [{playState: 'running', pending: false, effect: {getComputedTiming: () => ({endTime: 300}), target: shelf}}];
-    return shelf;
-  }
-  const step = async (ms: number) => {
-    for (let left = ms; left > 0; left -= 50) {
-      clock.advance(Math.min(50, left));
-      await flushPromises();
-    }
-  };
-
-  it('the source wait goes on while the card is still COMING IN — past the old 1.2 s — and the wave flies out of it', async () => {
-    const fading = fadingShelf();
-    let seen: boolean | undefined;
-    void awaitVisibleBonusGainSource(bonusGainSourceSelectors(CardName.HEAD_START)).then((v) => {
-      seen = v;
-    });
-    // A starved frame: the shelf's entrance stands pending / running for 2.5 s.
-    await step(2_500);
-    expect(seen, 'the card is still coming in — the wave waits for it').to.eq(undefined);
-    fading.style.opacity = '1';
-    entrance = [];
-    await step(100);
-    expect(seen, 'the card is SEEN — the wave flies out of it').to.eq(true);
-  });
-
-  it('…and a card that is faded and NOT moving degrades at the budget, as before', async () => {
-    fadingShelf();
-    entrance = [];
-    let seen: boolean | undefined;
-    void awaitVisibleBonusGainSource(bonusGainSourceSelectors(CardName.HEAD_START)).then((v) => {
-      seen = v;
-    });
-    await step(1_300);
-    expect(seen).to.eq(false);
-  });
-
-  /** The player rail RE-ENTERING (CI 43884064237): `.con-res` at opacity 0 under its entrance, the M€ row inside it. */
-  let rail: HTMLElement | undefined;
-  afterEach(() => {
-    rail?.remove();
-    rail = undefined;
-  });
-  function enteringRail(): HTMLElement {
-    rail = document.createElement('aside');
-    rail.className = 'con-res';
-    rail.style.opacity = '0';
-    const row = document.createElement('div');
-    row.className = 'con-res__row con-res__row--megacredits';
-    row.getBoundingClientRect = () => ({left: 20, top: 400, width: 200, height: 40, right: 220, bottom: 440, x: 20, y: 400, toJSON: () => ({})}) as DOMRect;
-    rail.appendChild(row);
-    document.body.appendChild(rail);
-    return rail;
-  }
-
-  it('the wave waits for its LANDING too — a rail still coming in is no end, and the wave flies once both are painted', async () => {
-    const fading = fadingShelf();
-    fading.style.opacity = '1';
-    const entering = enteringRail();
-    entrance = [{playState: 'running', pending: false, effect: {getComputedTiming: () => ({endTime: 480}), target: entering}}];
-    let seen: boolean | undefined;
-    void awaitVisibleBonusGainSource(bonusGainSourceSelectors(CardName.HEAD_START), undefined, () => true,
-      bonusGainDestinationSelectors([bonusGainSpec('megacredits', 6)])).then((v) => {
-      seen = v;
-    });
-    // The card stands, the rail is still entering on a starved frame — past the budget the wave would have had.
-    await step(2_000);
-    expect(seen, 'the landing is still coming in — the wave waits for it').to.eq(undefined);
-    entering.style.opacity = '1';
-    entrance = [];
-    await step(100);
-    expect(seen, 'both ends are SEEN — the wave flies').to.eq(true);
-  });
-
-  it('…a landing that is unpainted and NOT coming in degrades at the budget, as before', async () => {
-    fadingShelf().style.opacity = '1';
-    enteringRail();
-    entrance = [];
-    let seen: boolean | undefined;
-    void awaitVisibleBonusGainSource(bonusGainSourceSelectors(CardName.HEAD_START), undefined, () => true,
-      bonusGainDestinationSelectors([bonusGainSpec('megacredits', 6)])).then((v) => {
-      seen = v;
-    });
-    await step(1_300);
-    expect(seen).to.eq(false);
-  });
-
-  it('the hold\'s backstop counts from the scene\'s ENTRANCE — the surface that comes back gets the whole budget', () => {
-    armBonusGainClaim(STEEL, CardName.HEAD_START, {x: 10, y: 20});
-    seedBonusGainRewardHold(view({bonus: 2, gains: [STEEL]}), view({bonus: 2, hand: 3, gains: []}));
-    expect(bonusGainRewardState.owed, 'a wave is owed').to.not.eq(undefined);
-    clock.advance(5_000);
-    noteBonusGainStageEntering(); // the start scene mounts: its entrance, its ceremony still revealing
-    clock.advance(5_000);
-    expect(bonusGainRewardState.owed, 'the entrance still has the time to fly it').to.not.eq(undefined);
-    expect(heldStock('steel'), 'the panel still holds the gain for its token').to.eq(2);
-    clock.advance(1_100);
-    expect(bonusGainRewardState.owed, 'no surface flew it — the backstop lets go').to.eq(undefined);
-  });
-});
-
-/*
- * CI's autopilot on `59f2042`, game 317: «Фора»'s window closed while the player stood in their HAND over the opening —
- * the wave was due on a scene under the hand's overlay and ran out its ceiling over a screen the player had chosen.
- */
-describe("startBonusGain — the scene is the player's screen (bonusGainWaveAway)", () => {
-  it('the start on top, not yielded: the wave may fly', () => {
-    expect(bonusGainWaveAway(false, 'start')).to.eq(undefined);
-    expect(bonusGainWaveAway(false, undefined), 'no frame at all (a bare mount)').to.eq(undefined);
-  });
-
-  it("a frame over the start — the hand the player walked to: not the scene's screen, said by name", () => {
-    expect(bonusGainWaveAway(false, 'hand')).to.contain('hand');
-  });
-
-  it('a yielded scene: not its screen either', () => {
-    expect(bonusGainWaveAway(true, 'start')).to.contain('yielded');
   });
 });

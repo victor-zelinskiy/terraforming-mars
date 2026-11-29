@@ -23,6 +23,7 @@
 
 import {tagOf, lineBody} from './classify';
 import {DiagTier} from './DiagnosticModel';
+import {storyTailOf} from './stories';
 
 export type DiagShape = {
   /** `<family>/<name>`. */
@@ -68,6 +69,14 @@ const STRANDED_PROMPT: ReadonlyArray<string> = ['console-leak-detector/stranded-
 export const WAIT_GRAPH_FINDINGS: ReadonlyArray<string> = [
   'wait-graph/cycle', 'wait-graph/dangling', 'wait-graph/dead-end', 'wait-graph/overdue', 'wait-graph/unbounded',
 ];
+
+/**
+ * THE TOKEN ENGINE's END SENTINELS (`resourceTransfer/consoleResourceTransfer.ts` — a token's end was not painted, its
+ * surface folded under it, it was painted under a cover): each speaks in the frame it happens, BEFORE the flight's own
+ * story can say how it ended. A story's `unlanded` line that follows one is a line of that record — one incident, one
+ * record — and the record then reads as the story's class too (`stories.ts` `storyClassOf`).
+ */
+const TRANSFER_END_SENTINELS: ReadonlyArray<string> = ['transfer/end-not-painted', 'transfer/surface-folded', 'transfer/painted-under'];
 
 /** `key: value;` of the arbiter's line (`value` runs to the next `;` or to the ` — ` before the rung). */
 function field(body: string, key: string): string {
@@ -366,7 +375,7 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     },
     {name: 'story-degraded-by', re: /^story «([^»]*)» degraded by (.*?) after /, tier: 'info', parts: [1], dims: {by: 2}, why: 'the echo of a rung / a door — the episode or the finding is the defect', echoOf: ['liveness/stall', ...WAIT_GRAPH_FINDINGS]},
     {name: 'witness-heal', re: /^witness «([^»]*)» healing — the lie outlived its grace/, tier: 'defect', parts: [1]},
-    {name: 'hook-threw', re: /^(degrade|ready\(\)|telling\(\)|waitsOn\(\)|redrive|heal) of «([^»]*)» failed/, tier: 'defect', parts: [1, 2]},
+    {name: 'hook-threw', re: /^(degrade|ready\(\)|telling\(\)|waitsOn\(\)|waitsFor\(\)|on\(\)|redrive|heal) of «([^»]*)» failed/, tier: 'defect', parts: [1, 2]},
     {name: 'witness-threw', re: /^witness «([^»]*)» failed/, tier: 'defect', parts: [1]},
   ],
   'notifications': [
@@ -475,6 +484,26 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     },
     {name: 'no-visible-end', re: /^no visible (\S+) — /, tier: 'planned', parts: [1], why: 'the law of visible ends: a covered end is not flown, its counter ticks with its chip'},
   ],
+  // ── THE STORY BOOK (`client/console/story/storyBook.ts`; the words and the grammar are `stories.ts`): a presentation
+  //    promised and not told — one class per story and reason, a DEFECT IN EVERY BUILD ────────────────────────────────
+  'story': [
+    {
+      name: 'untold', re: /^untold (\S+) — ([a-z-]+), shown ([a-z-]+)/, tier: 'defect', parts: [1, 2], dims: {story: 1, untold: 2, instead: 3},
+      // PLANNED ONLY BY THE BOOK'S OWN PROOF, written into the line (`storyLine`): the page did not paint the story's
+      // window (`kernel/frameWitness.ts`), or the player kept its stage covered for its whole owed life — never by a
+      // word of the teller's (a teller's «(planned: …)» is rewritten by the grammar; diagnostics law 23).
+      // …AND A FLIGHT WHOSE END SENTINEL SPOKE FIRST is one incident: its `unlanded` line is a line of that record.
+      read: (m, body) => ({
+        ...(/ \(planned: [^)]*\)$/.test(body) ? {tier: 'planned' as const} : {}),
+        ...(m[2] === 'unlanded' ? {echoOf: TRANSFER_END_SENTINELS} : {}),
+      }),
+    },
+    // What breaks the book — in both worlds, the bottle included (neither needs layout). The book's bound only NAMES:
+    // a story that stood a minute of painted time is said once and stays open (it releases nothing — the book is no net).
+    {name: 'never-ended', re: /^never ended (\S+) — /, tier: 'defect', parts: [1], dims: {story: 1}},
+    // The player cut a story and its end state had not landed a painted frame later: they still saw its lie.
+    {name: 'cut-unlanded', re: /^cut unlanded (\S+) — ([a-z-]+), shown ([a-z-]+)/, tier: 'defect', parts: [1], dims: {story: 1, by: 2, instead: 3}},
+  ],
   // ── «this cannot happen, and it did» (`client/diagnostics/invariant.ts`): one class per invariant id ──────────────
   'invariant': [
     {name: 'broken', re: /^(\S+) — /, tier: 'defect', parts: [1]},
@@ -530,6 +559,14 @@ export function shapeOf(text: string, family: string = tagOf(text) ?? ''): DiagS
       }
     }
     Object.assign(dims, read.dims ?? {});
+    // A NET's LINE THAT NAMES THE STORY IT CUT (`stories.ts` `storyTail` — ` — story <story> untold <reason>, shown
+    // <instead>`, before the line's own `(planned: …)`): read on a line of ANY family. The line keeps its row, its class
+    // and its tier; the story is its second key (`storyClassOf`). A story's OWN line names its story in its head — the
+    // words it quotes are never read as another.
+    const tail = family === 'story' ? undefined : storyTailOf(body);
+    if (tail !== undefined) {
+      Object.assign(dims, {story: tail.story, untold: tail.reason, instead: tail.shown});
+    }
     return {
       id: `${family}/${read.name ?? row.name}`,
       tier: read.tier ?? row.tier,

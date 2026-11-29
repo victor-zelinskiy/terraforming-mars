@@ -957,6 +957,112 @@ of two motions kept by two clocks that happened to agree. Read off the spec's ow
   **(2) an order kept by two durations** — two motions whose promised order is not an edge of one of them. Rows of
   stage 8's worklist, beside the design's slices.
 
+**STAGE 8, SLICE 1a — THE BOOK's DOOR, LINE AND GATE; #161 IS ITS FIRST STORY (2026-11-29).** The audit's three
+families with no owner began with the quietest one: *a story promised and not told* — a token that never flew, a
+result shown by a tick — was known to the module that degraded and to nobody else (a NOTE, a line behind a build flag,
+a net naming its WAIT). Three designs were drawn and judged (ledger-first · contract-first · observer-first); the one
+built is the ledger-first chain and order, with the contract's handle and the observer's stack: **every presentation
+the product promises is a STORY of ONE book, opened where the promise is made and ended EXACTLY ONCE** — told (only
+with a value a witness mints), cut by the player, by design (reduced motion), UNTOLD with its reason and what the
+player was shown instead, or BLIND (a measured story on a page whose harness declared no layout).
+
+- **THE BOOK** (`console/story/storyBook.ts`, the words `common/diagnostics/stories.ts`, the witness `storyWitness.ts`):
+  a class is declared at module scope beside its teller (`declareStory('<family>:<name>', …)` — the literal a finding
+  greps); a story is a `story` scope; it OWNS its presented lie (`holds(release, shown)` — let go at ANY end, once,
+  after the verdict is said); THE DOOR (`CLASS.untold`) opens and ends a promise that cannot begin in one call; a net
+  that cuts a story keeps ITS line and appends the TAIL (` — story <id> untold <reason>, shown <instead>`) — one
+  incident, one record, the story class its second key (`storyClassOf`). The tally (`opened = told + cut + design +
+  blind + untold + open`) is read off every page (`window.__conStories()`). **The book is not a net**: its one bound
+  (60 s of painted time) only names `[story] never ended`; nothing of the product reads its state — a teller keeps its
+  own record of its story (it hears that story's end), and a NET's entry is idempotent (`untoldBy` on a story already
+  over gives no tail), so a net never asks either. **A book never makes a net go quiet**: the net's line stands whatever
+  the book says (a story booked blind, or over, simply gives it no tail) — the bottle's border is its harness's
+  (`LAYOUT_BLIND`, by the record: a due's line that names no story).
+- **THE LINE**: family `story` (`integrity`), `story/untold/<story>/<reason>` a DEFECT IN EVERY BUILD, `planned` only by
+  the book's own proof (the page did not paint the story's window; the player's own screen stood over its stage at
+  every look). `never-ended` · `cut-unlanded` · `[invariant] story-book:ended-twice:<story>` name a broken book.
+- **THE GATE**: every e2e test files the tally (`storyGuard`) and is red on an undeclared untold on a painted page, a
+  breach of the book, a story left open, a book out of balance, an untold no line said, blind with layout
+  (`EXPECTS_UNTOLD` declares a spec's subject); the bottle files it too (`setStoryWorld({layout: false})` before the
+  mount); `monkey-report` prints THE STORIES and `--gate` refuses a NEW story class (by `storyClassOf`, not by `cls`),
+  a class out of balance, a story open at the final scoring, a tally unread, blind in a browser; `findings.mjs` files
+  one finding per new untold class.
+
+**#161 — `wait-graph/ceiling/start-bonus:visible-source` — IS THE BOOK's FIRST STORY, `token:start-bonus`.** The root
+(games 317 · 602 · 682, CPU ×3, the last bonus action a project card played from the hand): one answer carried the
+played card's presentation, «Фора»'s payout and the next question; the payout left its book the moment the start was
+LOGICALLY on top, a hand-written wall-clock poll (1.2 s / 4 s, blind to GSAP) raced the played card's scene, and on its
+expiry the wave was flown with no visible source — the rail ticked. *The law — ONE PRESS, SEVERAL EFFECTS: THE
+SURFACES GO IN TURN, and a promise is a story with a lifetime:* opened at the commit (`seedBonusGainRewardHold` —
+`GAIN.open` + `holds(release what is still held, 'ticked')` + ONE debt of the presentation ledger; reduced motion is
+`design`, counted); **it waits its turn** (`bonusGainTurn`, pure — the frame the press was made in, a blocking scene of
+the same press, the start's own entrance: the ledger's `waitsOn`, the debt does not age, and the owner says WHOSE time
+each spell is, `waitsFor` — a MOTION of the game's is a flight for the wait graph; the press's OWN verdict the player
+reads, a step of it, the start stood aside for the board are the PLAYER's, and that time is bounded:
+`BONUS_GAIN_VISIT_MS`, 10 s — the rail does not lie for the length of a visit); a CLAIM flies at its commit, out of its
+pressed row (no scene playing is its turn — `console-bonus-action-handoff` test 2: claim, claim, A at once); the
+player's own screen over the opening ends it `untold covered`, shown ticked — said, the rail let go at once (told where
+the player is — the card-reaction stage — is stage 8's next step); the reward is taken in the task that flies it, and
+only when both ends are VISIBLE; every spec is a unit told by its own touchdown (`ResourceTransferRun.onTouchdown` →
+`transferTouchdown` — the report outranks a lost end's degrade, and a promise its flight's GUARD resolved — a ceiling
+with nothing to catch up, an abort, the game screen leaving — is never a touchdown: `TransferFlightReport.resolvedBy`);
+the ledger's due (6 s of the owner's own time) ends it `untold ceiling` in the ledger's own line with the verdict that
+refused the end — on a page with no layout that end is BLIND in the book when the due stood on ends it could not see,
+JUDGED when it stood on the game's own state (the start scene never back — `StoryWaitedOn`), and the ledger's line
+stands either way. Deleted: the wait, its poll and wall deadline, the private six-second backstop. Same diff: the
+deployment's settle waits for an owed or flying gain (`bonusGainStands` — «Фора» played last with a gain unclaimed: the
+returning scene's release would recede the shelf the chips come out of), and the ledger's due / rung lines carry the
+tail of the story they owe, with their evidence taken before that story's end lets its lie go (diagnostics law 16).
+
+*Red → green:* `tests/client/console/startBonusGainStory.spec.ts` — **19 of 21 red** on the module as it stood (its
+names shimmed onto the old rule: the hero / a surface's tokens read «due», the frame the press was made in read
+«covered», nothing opened, no line at the due, no `covered`), **21 green**; `tests/console/presentationLedger.spec.ts`
+«the story it owes» — 3 of 4 red (no tail, no end, a blind due still printed), green; `tests/console/
+waitGraphSources.spec.ts` — the gain's wait read as the player's, red → green. The book's and the harness's own reds
+are in their reports (the story book spec 38, its property spec, `storyShapes` 18, `monkeyReport` «STAGE 8» 8,
+`storyTally` 14, `findingsProof` +2, `storyBook.bottle.ts` 3). *Written, not yet run* (a real browser is the box's):
+`console-bonus-action-handoff.spec.ts` «the LAST bonus is a card played from the hand» — the field's road: a chip born
+inside «Фора»'s face on the shelf, the rails held under it (read by the row's own number, never its delta chip), the
+story told in the page's book — at ×1 and at CPU ×3, set by the test itself over CDP; `console-story-guard.spec.ts`
+(3 green + 8 `test.fail()` controls of the guard; its settle ends on the book's own word — a story ended, or named
+`never ended` by its book, `storiesSettled`).
+
+*The skeptics' round (the same day):* the press's own verdict read as the player's screen (`covered` on the healthy
+road of `console-bonus-outcome-owner`, field game 906) → a wait for the player's A; a claim held behind the earlier
+claim's wave and aged once the board was handed over → it flies at its commit; a post-commit maker standing with the
+rail held unbounded → the visit's bound; the ledger read the book and went silent over a blind story → the net's entry
+is idempotent and the net's line always stands; the book's cover proof judged the first press of a joined story → it
+reads the joined record; a told end on a page with no layout → blind; the touchdown witness minted «told» for a promise
+the guard resolved → `resolvedBy`; the tally kept the ended session's scope at module scope → keyed by its id and
+declared page-lifetime. Reds and greens: `startBonusGainStory` (33), `storyBook` (+4), `transferGuardResolved` (3),
+`presentationLedger` (+2), `waitGraphSources`, `storyTally` (+1), `monkeyReport` (+1), `findingsProof` (+2),
+`storyBook.bottle.ts` (+1).
+
+*The box, before it landed (a real browser, the build of this commit):* the field road «the LAST bonus is a card played
+from the hand» green at ×1 and **5 of 5 at CPU ×3**; the blocker roads green (`console-bonus-outcome-owner` — the
+press's own verdict; the claims test of `console-bonus-action-handoff`); the guard's eight controls fail as they must
+and its three greens pass; and the gate is not a false alarm — a sample of 36 specs across the console (the
+Parliament, the finale, the hand, the colonies, the Hydronetwork, the journal and the notifications, the draft, the
+deck, the landings), **101 tests, 0 red** with every test filing its tally. (Rebased over «a bound has one book»: the
+story and park nodes read the ledger's `sinceMs` / `boundMs`, the gain's motion target with them; the gain reads the
+stack's own answer for a start aside — `hiddenSceneGuard` ①.)
+
+*Open — slice 1b / 2, by design not here:* the 23 tagged print sites behind `NODE_ENV`, the NOTE lines that state a
+degradation, the four `netEnded` degradations and the engine's own `onDegrade` lines → the door; the stack's verb
+(`actingNow`) and the page verdict `blocked` / `hidden`; the nets' tally and the `guarantee` trace kind; `pulse.stories`
+→ the session ledger → `diag trend`; `storyBookGuard` (a duplicated / family-less / never-opened id, `design(` outside
+its setting); `docs/claude/diagnostics.md` § 2.4; the page verdict over the OWED spells only (the due counts owed time,
+its page is judged over the whole life — one window for the ledger and the book, `pageVerdict`); a rebuild's leave told
+apart from the player's (`host-gone` by `session-rebuild`, today `cut left`); a guard's `transfer:touchdown` ceiling
+carrying the tail of the story its token was a unit of (today the guard's line and the story's own `safety` line are
+two records). Of #161 itself: **which verdict refused the shelf card** in 602 / 682 is now in the due line's words —
+the first red run names it; the `covered` road is told where the player is next (the card-reaction stage); closed when
+the field's road is green at ×1 and ×3 on the box and the replays of
+`ap0:602` / `ap0:682` in a real browser show the class told with no line. *The bottle* holds no replay of the road
+yet: no fixture stands inside «Фора»'s window, and the bottle's own game 602 deals other preludes (its random two are
+seeded per walk) — the logical half is held by the unit spec over the real book, ledger, stack and engine; a fixture of
+the window (`generate.ts`) makes it a bottle replay.
+
 **STAGE 1 — EXIT REACHED 2026-11-20 04:19 UTC.** The stage's number is met on ONE commit (`ab6ad53eba`): the
 perturbation matrix — CPU ×4 · ×6, the net at 400 · 1500 ms, a reload, two windows, a hidden tab, plain — × 3 seeds ×
 606 tables in a real browser, **0 defect records in each of the 24 cells** (§4, the matrix's row; fifteen cells on

@@ -1535,10 +1535,9 @@ import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage
 import {reactionTempo} from '@/client/console/cardReaction/cardReactionModel';
 import {heldCardCapsule} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {centreEndOf, iconMatches} from '@/client/console/consoleActionCommitMotion';
-import {clearPanelRewardHold, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
-  armBonusGainClaim, awaitVisibleBonusGainSource, bonusGainDestinationSelectors, bonusGainRewardState, bonusGainSourceSelectors, bonusGainWaveAway,
-  consumeBonusGainReward, noteBonusGainStageEntering,
+  armBonusGainClaim, askBonusGainTurn, bonusGainRewardState, bonusGainStands, registerBonusGainStage,
 } from '@/client/console/startBonusGain';
 import {noteStartBarsStood, startBarsStoodBeforeMount} from '@/client/console/startBarsStood';
 import {ActionEffect, ActionPreview} from '@/common/models/ActionPreviewModel';
@@ -1574,7 +1573,7 @@ import {candidateOutlook} from '@/client/console/deckPick/preludePick';
 import {readingText} from '@/client/console/readingText';
 import {nearestInDirection, rowFitZoom, gridFitPlan} from '@/client/console/consoleStartNav';
 import {motionMs} from '@/client/components/motion/motionTokens';
-import {holdForGsapAnimation} from '@/client/components/presentation/animationHold';
+import {blockingHoldsPlaying, holdForGsapAnimation} from '@/client/components/presentation/animationHold';
 import ConsoleCardDealLayer from '@/client/components/console/cardDeal/ConsoleCardDealLayer.vue';
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
 import {availabilityContextFor, CardAvailabilityView} from '@/client/console/cardAvailability';
@@ -1801,6 +1800,8 @@ const pressRefusal = ref<string>('');
 let absorbOff: (() => void) | undefined;
 let flowAbsorbOff: (() => void) | undefined;
 let tenderAbsorbOff: (() => void) | undefined;
+/** The «Фора» gain's stage registration — this mount's word (`registerBonusGainStage`), taken back at its unmount. */
+let unregisterBonusGainStage: (() => void) | undefined;
 /**
  * The prelude the player COMMITTED knowing its effect would not happen.
  * Latched (not derived): by the time the beat is shown the card has left
@@ -2942,6 +2943,11 @@ const DEPLOYMENT_SETTLE_TERMS: ReadonlyArray<[string, () => boolean]> = [
   ['deckDrawHolds()', () => !deckDrawHolds()],
   ['isHandDeliveryActive()', () => !isHandDeliveryActive()],
   ['handDeliveryState.held.length === 0', () => handDeliveryState.held.length === 0],
+  // …and never while a «Фора» gain is OWED or FLYING (FREEZE ZERO, stage 8 — issue #161, the road beside games 317 · 602 ·
+  // 682): «Фора» played last with a gain unclaimed, the returning scene asked the wave at its mount and, one tick later,
+  // ran its own release over the shelf the chips were to come out of. The gain's story ends by its own word (told ·
+  // covered · its due).
+  ['bonusGainStands()', () => !bonusGainStands()],
   ['queueCards.length === 0', () => queueCards.value.length === 0],
   ['payProjects.length === 0', () => payProjects.value.length === 0],
   ['queueArriving.size === 0', () => queueArriving.value.size === 0],
@@ -3135,28 +3141,34 @@ const stagePanelUp = computed((): boolean => {
   return bonusActionPanelShown.value || firstActionPanelShown.value;
 });
 /**
- * THE «ФОРА» GAINS ARE OWED A FLIGHT, AND THIS FRAME CAN GIVE THEM ONE.
+ * THE «ФОРА» GAINS ARE OWED A FLIGHT — WHAT THIS SCENE SAYS OF ITSELF (`startBonusGain.ts` decides whose turn it is;
+ * FREEZE ZERO, stage 8 — the gain is a story of the one book, issue #161).
  *
- * Two arrivals, one beat (`startBonusGain.ts`), and they are ready at
- * different moments — which is the whole reason the beat waits for a
- * surface instead of firing at the commit:
- *
- *  · a CLAIM was pressed in a standing panel and carries its own captured
- *    origin (the row), so the deployment being on screen is enough;
- *  · the AUTO-RESOLVE happened while the player was away on the board, and
- *    its chips come out of the granting card in «РАЗЫГРАНО» — so it waits
- *    for the shelf to have come BACK. Flying out of a receded (transformed,
- *    transparent) shelf would put the origin somewhere the player cannot
- *    see, which is exactly the thing this beat exists to prevent.
+ * Two arrivals, one beat, ready at different moments: a CLAIM carries its own captured origin (the pressed row); the
+ * AUTO-RESOLVE comes out of the granting card in «РАЗЫГРАНО», so it needs the shelf BACK. What only this scene knows is
+ * its own word — yielded, still making its entrance, the shelf receded — and it is registered on the mount
+ * (`registerBonusGainStage`). The turn itself is the module's (a presentation of the same press goes first, the player's
+ * own screen over the opening is said, both ends are SEEN before the wave is taken), asked at every edge below and by
+ * the presentation ledger's heartbeat.
  */
-/** The scene is somebody else's screen just now — a frame over the start, a yield (`bonusGainWaveAway`). */
-const bonusGainAway = computed((): string | undefined => bonusGainWaveAway(props.yielded === true, workspaceStackTop()?.kind));
-const bonusGainWaveDue = computed((): boolean => {
-  const reward = bonusGainRewardState.owed;
-  if (reward === undefined || mode.value !== 'ceremony' || !ceremonyRevealed.value || bonusGainAway.value !== undefined) {
-    return false;
+const bonusGainStage = {
+  yielded: (): boolean => props.yielded === true,
+  entering: (): boolean => mode.value !== 'ceremony' || !ceremonyRevealed.value,
+  shelfAway: (): boolean => playedDockReleased.value,
+};
+/**
+ * Every REACTIVE term of the gain's turn, in one key — its change is the edge the scene asks it on
+ * (`askBonusGainTurn`). Nothing owed: one term, nothing else read.
+ */
+const bonusGainTurnKey = computed((): string => {
+  if (bonusGainRewardState.owed === undefined) {
+    return '';
   }
-  return reward.point !== undefined || !playedDockReleased.value;
+  const top = workspaceStackTop();
+  return [
+    'owed', props.yielded === true, mode.value, ceremonyRevealed.value, playedDockReleased.value,
+    top?.kind ?? '', top?.phase ?? '', blockingHoldsPlaying().join('+'),
+  ].join('|');
 });
 /**
  * THE PANEL'S FOCUS TARGETS, in the order the EYE reads them: every
@@ -9896,67 +9908,6 @@ function gainRowPoint(gain: BonusGainRow): {x: number, y: number} | undefined {
   return {x: r.left + r.width / 2, y: r.top + r.height / 2};
 }
 /**
- * FLY WHAT THE WINDOW OWES. Both halves of the beat land here — the claim
- * the player pressed a moment ago, and the auto-resolve that happened while
- * they were on the board — because both need the same thing: a workspace
- * that is actually on screen, with the granting card standing where the
- * chips can come out of it.
- *
- * Fire-and-forget and honestly degradable: a source that cannot be measured
- * flies nothing and releases its hold at once, so the gain is announced by
- * its delta chip alone — marginally late, never lost.
- */
-/** The mount edge of the same question the watcher answers (see both). */
-function runBonusGainWaveIfDue(): void {
-  if (bonusGainWaveDue.value) {
-    runBonusGainWave();
-  }
-}
-function runBonusGainWave(): void {
-  // Taken at once — the mount edge and the watcher may both ask, and the wave must never start twice.
-  const reward = consumeBonusGainReward();
-  if (reward === undefined) {
-    return;
-  }
-  const fly = (): void => {
-    void runResourceTransfers({
-      specs: reward.specs,
-      source: reward.point !== undefined ?
-        {point: reward.point} :
-        {selectors: bonusGainSourceSelectors(reward.source)},
-      arrival: 'auto',
-      onArrive: (spec) => releasePanelRewardHold(spec),
-    }).then(() => {
-      // Belt-and-braces: a degraded transfer's hold snaps to the committed
-      // truth now (its chip fires marginally late, never lost).
-      clearPanelRewardHold();
-    });
-  };
-  if (reward.point !== undefined) {
-    fly();
-    return;
-  }
-  // THE AUTO-RESOLVE FLIES OUT OF «РАЗЫГРАНО», and the shelf comes back WITH this scene: at the mount edge the
-  // granting card is measurable but still transparent, which the law of visible ends refuses — the wave degraded
-  // to a bare tick on every return. Wait (bounded) for the card to be SEEN; fly either way, so a card that never
-  // shows degrades exactly as before. The panel keeps holding the gains meanwhile.
-  const scene = root.value as Node | null;
-  // …and for the rail rows the chips land on: the same law holds the landing (both ends, one budget).
-  // …and while the scene STAYS the player's screen: a frame over the start, a yield, ends the wait — the gain ticks
-  // with its chip, never a token out of a card under somebody else's screen (`bonusGainWaveAway`).
-  void awaitVisibleBonusGainSource(bonusGainSourceSelectors(reward.source), undefined,
-    () => scene?.isConnected === true && bonusGainAway.value === undefined,
-    bonusGainDestinationSelectors(reward.specs)).then((seen) => {
-    const away = bonusGainAway.value;
-    if (!seen && away !== undefined && scene?.isConnected === true) {
-      noteTransferTrail('bonus-gain:away', {why: away});
-      clearPanelRewardHold();
-      return;
-    }
-    fly();
-  });
-}
-/**
  * A on the standing briefing — THE HAND-OFF.
  *
  * It commits nothing: the server's action menu is already live, the board
@@ -10630,9 +10581,6 @@ watch(() => orderLiveKey.value, (key: string): void => {
 watch(() => props.yielded, (now: boolean): void => {
   if (now) {
     releaseOrderStep();
-  } else {
-    // The board hands the screen back — an entrance: an owed «Фора» wave's backstop counts from here.
-    noteBonusGainStageEntering();
   }
 });
 /**
@@ -11122,24 +11070,17 @@ watch(() => stageGainKey.value, (): void => {
   stageCursor.value = undefined;
 });
 /**
- * FLY WHAT THE WINDOW OWES, the moment this frame can carry it.
+ * ASK THE GAIN's TURN at every edge of its reactive terms (one watch — ONE MUTATION, ONE REACTION): the start
+ * revealed, a frame gone from over it, the played card's scene ended. What is not reactive — the ends PAINTED — is the
+ * presentation ledger's heartbeat's to look at (the debt's `ready`), never a poll of this scene's.
  *
- * POST-flush, because the readiness terms include DOM the same flush is
- * bringing back («РАЗЫГРАНО» returning from its recede).
- *
- * ⚠️ Deliberately NOT `immediate`. The auto-resolve is seeded while this
- * scene is not mounted at all (the bonus window hands the whole screen to
- * the board), so its edge is the scene's own MOUNT — and an `immediate`
- * handler runs at SETUP, before there is any DOM to fly out of: the wave
- * measured nothing, degraded to «no flight», and consumed the very reward
- * it was there to show. `onMounted` asks the same question at the one
- * moment the answer can be true.
+ * POST-flush, because the readiness terms include DOM the same flush is bringing back («РАЗЫГРАНО» returning from its
+ * recede). ⚠️ Deliberately NOT `immediate`: an `immediate` handler runs at SETUP, before there is any DOM to fly out
+ * of — `onMounted` asks the same question at the one moment the answer can be true.
  */
-watch(() => bonusGainWaveDue.value, (due: boolean): void => {
-  if (due) {
-    runBonusGainWave();
-  }
-});
+watch(() => bonusGainTurnKey.value, (): void => {
+  askBonusGainTurn();
+}, {flush: 'post'});
 watch(() => stagePanelUp.value, (up: boolean): void => {
   // A panel opens on its CTA — the verb the stage exists for; the gains
   // are an OPTION the player steps onto. Both edges just go HOME.
@@ -11524,12 +11465,11 @@ onMounted(() => {
   // THE «ФОРА» GAINS THIS WORKSPACE CAME BACK TO PAY. The window's
   // auto-resolve is seeded by the transport while this scene does not exist
   // (the bonus turn owns the whole screen), so its edge is THIS mount and no
-  // change-watcher can carry it. Asked here, the shelf the chips come out of
-  // is already rendered. And this mount is the ENTRANCE the owed wave waited
-  // for: its hold's backstop counts from here, never from the commit
-  // (FLAKE ZERO Ф4) — the ceremony may still be revealing on a slow frame.
-  noteBonusGainStageEntering();
-  runBonusGainWaveIfDue();
+  // change-watcher can carry it. From here the scene's own word is the gain's
+  // stage (while its entrance plays, the gain waits on it — the debt does not
+  // age), and the turn is asked once at once (`startBonusGain.ts`).
+  unregisterBonusGainStage = registerBonusGainStage(bonusGainStage);
+  askBonusGainTurn();
   // Announce our zone for THIS mount: a minimize→restore re-creates the
   // component while `stepSlot` never changes value, so the watcher has
   // nothing to fire on — and the zone would stand unannounced, leaving the
@@ -11619,6 +11559,9 @@ onBeforeUnmount(() => {
   absorbOff?.();
   flowAbsorbOff?.();
   tenderAbsorbOff?.();
+  // The gain's stage goes with the scene: an owed gain waits for the start's next mount (or its due).
+  unregisterBonusGainStage?.();
+  unregisterBonusGainStage = undefined;
   releaseStartQueueBox();
   retireStartReactorPlace();
   delete (window as unknown as Record<string, unknown>).__conStartDiag;

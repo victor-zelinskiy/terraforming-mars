@@ -2,7 +2,8 @@ import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import {beginAnimationHold, expireAnimationHoldNow} from '@/client/components/presentation/animationHold';
-import {holdWaitNodes} from '@/client/console/waitGraph/waitGraphSources';
+import {holdWaitNodes, storyWaitNodes} from '@/client/console/waitGraph/waitGraphSources';
+import {owePresentation, resetPresentationLedger} from '@/client/console/presentationLedger';
 
 /*
  * THE WAIT GRAPH's SOURCES BY CONSTRUCTION (Э4): a hold is a node the moment it stands — its label, its scope, since
@@ -24,6 +25,30 @@ describe('waitGraphSources — the registries enter the graph by construction', 
     } finally {
       hold.release();
     }
+  });
+});
+
+/*
+ * WHOSE TIME A STORY WAITS ON IS ITS OWN WORD (FREEZE ZERO, stage 8 — issue #161, the bonus gain). A ledger story that
+ * waits on somebody else's time (`OwedStory.waitsOn`) was read as a wait for the PLAYER — true of the board's story
+ * behind a screen of the player's, false of «Фора»'s payout behind the played card's own presentation: that is a
+ * MOTION of the game's. Read as the player's, it is no flight for the level doors (the opening's door could release the
+ * start the gain still owes its payout to) and a «dead end» on any screen that takes no press.
+ */
+describe('a ledger story\'s wait is the player\'s, or a motion\'s — by the story\'s own word', () => {
+  afterEach(() => resetPresentationLedger());
+
+  it('by default the PLAYER\'s (the board\'s story under a screen of the player\'s own); a story that says MOTION is a flight', () => {
+    owePresentation({id: 'wg-board', ready: () => false, redrive: () => {}, dueMs: 30_000, waitsOn: () => 'a screen of the player\'s'});
+    owePresentation({id: 'wg-gain', ready: () => false, redrive: () => {}, dueMs: 6_000, waitsOn: () => 'a scene of the same press', waitsFor: () => 'motion'});
+    owePresentation({id: 'wg-verdict', ready: () => false, redrive: () => {}, dueMs: 6_000, waitsOn: () => 'the player reads the verdict', waitsFor: () => 'player'});
+    owePresentation({id: 'wg-own', ready: () => false, redrive: () => {}, dueMs: 6_000});
+    const target = (id: string) => storyWaitNodes().find((n) => n.id === `story:${id}`)?.targets;
+    expect(target('wg-board')).to.deep.eq([{kind: 'player', what: 'a screen of the player\'s'}]);
+    expect(target('wg-gain')).to.deep.eq([{kind: 'motion', what: 'a scene of the same press'}]);
+    // (One owner, two kinds of spell: the gain behind the press's own verdict waits for the player's A — never a flight.)
+    expect(target('wg-verdict'), 'a spell the owner says is the player\'s').to.deep.eq([{kind: 'player', what: 'the player reads the verdict'}]);
+    expect(target('wg-own'), 'the owner\'s own time: its motion').to.deep.eq([{kind: 'motion', what: 'wg-own'}]);
   });
 });
 

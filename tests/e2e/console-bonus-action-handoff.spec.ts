@@ -1,13 +1,24 @@
-import {test, expect, Page} from './consoleTest';
+import {test, expect, APIRequestContext, Page} from './consoleTest';
 import {
-  corporationsExcluding, createGameWithCards, fetchPlayerModel, openConsole, pickCards, playQueueCard,
+  corporationsExcluding, createGameWithCards, fetchPlayerModel, openConsole, pickCards, playCardFromHand, playQueueCard,
   pressUntil, queueCards, seedGameOverApi, settle, soloGameConfig, submitSummary, waitQueueIdle, walkToSummary,
 } from './consoleStart';
 import {armWitness, witnessOf} from './witness';
+import {armTransferWitness, transferTrail, transferWitness} from './transferWitness';
 
 /** The two recorded flights: the claimed steel, and the M€ that resolve by themselves on the return. */
 const CLAIM_FLIGHT = 'head-start-claim-flight';
 const AUTO_FLIGHT = 'head-start-auto-flight';
+/** The field's road (#161): the payout's chips over «Фора»'s own face on the shelf, and the rail beside them. */
+const FACE_FLIGHT = 'head-start-face-flight';
+/** The story the payout is, in the page's own book (`startBonusGain.ts` — `declareStory('token:start-bonus', …)`). */
+const GAIN_STORY = 'token:start-bonus';
+/**
+ * The project card the field played from the hand as the LAST bonus action (Community Services in game 602, Titanium
+ * Mine in 682): any card that pays with M€ alone, asks nothing and places nothing — its own presentation (the hero, the
+ * price off the M€ row) is what holds the screen when the start comes back.
+ */
+const FIELD_CARD = 'Sponsors';
 
 /**
  * «ФОРА» (Head Start) — THE BONUS-ACTION TURN, end to end.
@@ -105,6 +116,70 @@ async function readTransferProbe(page: Page, key: string): Promise<TransferProbe
     heldPanel: seen.filter((v) => v.chips > 0).map((v) => v.panel),
     railMin: Math.min(1, ...seen.map((v) => v.rail)),
   };
+}
+
+/** One recorded state of the field's road: chips over «Фора»'s face on the start's shelf, and the rail's two rows. */
+type FaceSeen = {face: number, mc: string, steel: string};
+
+/**
+ * THE RAIL ROW's OWN NUMBER — the text the row's digits carry THEMSELVES, never the delta chip that stands inside the
+ * same span (`ConsoleResourcePanel.vue`: `.con-res__digits` holds the value and its `AnimatedMetricValue` — a «−6» of the
+ * play's price still showing would read «4−6»).
+ */
+async function railNumber(page: Page, resource: 'megacredits' | 'steel'): Promise<string> {
+  return page.evaluate((row) => {
+    const digits = document.querySelector(`.con-res__row--${row} .con-res__digits`);
+    return digits === null ? '' : Array.from(digits.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? '').join('').trim();
+  }, resource);
+}
+
+/**
+ * WATCH THE PAYOUT LEAVE «ФОРА» ITSELF — RECORDED from before the press (`armWitness`, `settled`: «the M€ row still read
+ * its pre-gain value under the first chip» is an ORDER claim). `face` — the chips whose centre stands inside the card on
+ * the start's «РАЗЫГРАНО» shelf (the payout's only honest source); a chip over another surface is not counted here. The
+ * rows are read by their own number (`railNumber`'s rule — never the delta chip beside it).
+ */
+async function armFaceProbe(page: Page): Promise<void> {
+  await armWitness<FaceSeen>(page, FACE_FLIGHT, () => {
+    const read = (row: string): string => {
+      const digits = document.querySelector(`.con-res__row--${row} .con-res__digits`);
+      return digits === null ? '' : Array.from(digits.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? '').join('').trim();
+    };
+    const card = document.querySelector('.con-start__played [data-played-key="Head Start"]');
+    const r = card?.getBoundingClientRect();
+    const inFace = (chip: Element): boolean => {
+      if (r === undefined || r.width < 2 || r.height < 2) {
+        return false;
+      }
+      const c = chip.getBoundingClientRect();
+      const x = c.left + c.width / 2;
+      const y = c.top + c.height / 2;
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    return {face: Array.from(document.querySelectorAll('.con-transfer__chip')).filter(inFace).length, mc: read('megacredits'), steel: read('steel')};
+  }, {settled: true});
+}
+
+/** The payout's story as the page's own book counts it (`window.__conStories` — `undefined`: no book on the page). */
+type GainStory = {opened: number, told: number, untold: number, open: number};
+async function gainStory(page: Page): Promise<GainStory | undefined> {
+  return page.evaluate((id) => {
+    type Count = {opened: number, told: Record<string, number | undefined>, untold: Record<string, number | undefined>};
+    const read = (window as unknown as {__conStories?: () => {tally: Record<string, Count | undefined>, open: Record<string, number | undefined>}}).__conStories;
+    if (typeof read !== 'function') {
+      return undefined;
+    }
+    const book = read();
+    const row = book.tally[id];
+    const sum = (r: Record<string, number | undefined> | undefined): number => Object.values(r ?? {}).reduce<number>((a, n) => a + (n ?? 0), 0);
+    return {opened: row?.opened ?? 0, told: row?.told.touchdown ?? 0, untold: sum(row?.untold), open: book.open[id] ?? 0};
+  }, GAIN_STORY);
+}
+
+/** The flights' own trail, for a red's message (`bonus-gain:*` · `run:*` · `flight:*` — which verdict refused an end). */
+async function flightsTrail(page: Page): Promise<string> {
+  return JSON.stringify(await page.evaluate(() =>
+    (window as unknown as {__conReady?: () => {transfer?: {trail: ReadonlyArray<unknown>}}}).__conReady?.()?.transfer?.trail ?? []));
 }
 
 /** The blocked slots' reasons, read out of the open LT wheel. */
@@ -335,4 +410,101 @@ test.describe('console — Head Start bonus actions', () => {
     await back.stop();
     await expect(page.locator('.con-cmdbar'), 'the board home').toContainText('Базовые', {timeout: 20_000});
   });
+
+  /*
+   * ISSUE #161 — THE FIELD's OWN ROAD (CI's browser games 317 · 602 · 682, all on the pilot's CPU ×3): the LAST bonus
+   * action is a PROJECT CARD PLAYED FROM THE HAND (RT → «Карты» → A on the card → A «Разыграть карту»). The answer
+   * carries the played card's own presentation, the window's payout and the next question; the start comes back while
+   * the played card still holds the screen. On the build before stage 8 a wall-clock poll ran out under that
+   * presentation, the wave was flown with no visible source and the rail's rows jumped with their chips — the one line
+   * said was `[wait-graph] ceiling start-bonus:visible-source`, «4/6 ends unseen».
+   *
+   * THE CLAIM: «Фора»'s payout WAITS ITS TURN (the played card's scene goes first) and then leaves «Фора» itself — a
+   * chip born inside its face on the start's shelf, the M€ row still reading its pre-gain value under it — and the
+   * payout's story is TOLD in the page's own book (`token:start-bonus`), with no ceiling line and no untold story. Walked
+   * at ×1 AND under the road's own weather — the pilot's CPU ×3 (games 317 · 602 · 682 all ran there), set by the test
+   * itself over CDP from the last bonus to the payout, so the ordinary CI run walks the field's road and never depends
+   * on a knob somebody remembers to pass.
+   */
+  for (const cpu of [1, 3] as const) {
+    test(`the LAST bonus is a card played from the hand: «Фора» pays out of its own face after the played card's scene — told, never a tick (#161) · CPU ×${cpu}`, async ({page, request}) => {
+      await fieldRoad(page, request, cpu);
+    });
+  }
 });
+
+/** THE FIELD's ROAD of #161 (see the tests above), under `cpu` × CPU throttling from the last bonus to the payout. */
+async function fieldRoad(page: Page, request: APIRequestContext, cpu: 1 | 3): Promise<void> {
+  {
+    test.setTimeout(cpu === 1 ? 300_000 : 480_000);
+    const playerId = await createGameWithCards(request, [FIELD_CARD], {config: preludeConfig()});
+    // Head Start first, the other prelude still in the queue (the start comes back for it); the field card bought, and
+    // two more — «Фора» pays 2 M€ per card the hand holds AFTER the play.
+    await seedGameOverApi(request, playerId, {preludes: [HEAD_START, OTHER_PRELUDE], first: HEAD_START, cards: [FIELD_CARD], buy: 3});
+    // The console's own words, every one (an ordinary spec files `[wait-graph]` as data, never red — this one asserts it).
+    const said: Array<string> = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning' || message.type() === 'error') {
+        said.push(message.text());
+      }
+    });
+    await openConsole(page, playerId);
+
+    await expect(page.locator('.con-start__bonusact'), 'the workspace announces the trip').toBeVisible({timeout: 30_000});
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.con-start'), 'the workspace lets go of the screen').toHaveCount(0, {timeout: 20_000});
+    const counter = page.locator('.con-status__pstatus-counter').first();
+    await expect(counter, 'the first bonus is standing').toHaveText('1/2');
+    await spendOneBonus(page);
+    await expect(counter, 'the chip walks 1/2 → 2/2').toHaveText('2/2', {timeout: 25_000});
+
+    // THE ROAD's WEATHER — the pilot's slow machine, from the last bonus to the payout (CDP, this page only).
+    const cdp = cpu === 1 ? undefined : await page.context().newCDPSession(page);
+    await cdp?.send('Emulation.setCPUThrottlingRate', {rate: cpu});
+    if (cpu !== 1) {
+      test.info().annotations.push({type: 'cpu-throttle', description: `×${cpu} (the field's road — set by the test)`});
+    }
+
+    // THE LAST BONUS — the field's card from the hand. Every flight and the face are RECORDED from before the press.
+    await armTransferWitness(page);
+    await armFaceProbe(page);
+    expect(await playCardFromHand(page, FIELD_CARD), `«${FIELD_CARD}» was played from the hand`).toBe(true);
+    await expect.poll(async () => ((await fetchPlayerModel(request, playerId)).thisPlayer as {bonusActions?: number}).bonusActions ?? 0,
+      {timeout: 25_000 * cpu, message: 'the window is spent — the server resolved «Фора»\'s gains'}).toBe(0);
+    await expect(page.locator('.con-start').first(), 'the workspace returns for the second prelude').toBeVisible({timeout: 40_000 * cpu});
+
+    // THE TRUTH the payout lands on: steel +2, M€ +2 per card the hand holds after the play.
+    const final = await fetchPlayerModel(request, playerId);
+    const finalMc = (final.thisPlayer as {megacredits?: number}).megacredits ?? 0;
+    const finalSteel = (final.thisPlayer as {steel?: number}).steel ?? 0;
+    const gainMc = 2 * ((final as {cardsInHand?: ReadonlyArray<unknown>}).cardsInHand?.length ?? 0);
+    expect(gainMc, 'the hand is not empty after the play — «Фора» has M€ to pay').toBeGreaterThan(0);
+    // (The wave's M€ is its last token: the row on the truth is the payout over — a tick or a touchdown alike.)
+    await expect
+      .poll(() => railNumber(page, 'megacredits'), {timeout: 30_000 * cpu, message: 'the M€ land on the rail'})
+      .toBe(String(finalMc));
+    await cdp?.send('Emulation.setCPUThrottlingRate', {rate: 1});
+
+    // ① NO UNTOLD — the book said nothing of the payout (`storyGuard` holds this test to the same). The first check is
+    // THE OLD BUILD's MARKER: the wait #161 named is deleted on this tree, so it can only fire on the build before the
+    // story book (that build's red at ×3) — on this tree the untold check beside it is the guard.
+    expect(said.filter((line) => line.includes('[wait-graph] ceiling start-bonus:visible-source')),
+      'the ceiling of #161 — the old build\'s line (its wait is gone here): a red here means the build under test is the one before the story book').toEqual([]);
+    expect(said.filter((line) => /\[story\] untold token:start-bonus|story token:start-bonus untold/.test(line)), 'an untold payout').toEqual([]);
+    // ② A CHIP BORN INSIDE «ФОРА»'s FACE — the card on the start's shelf, never a tick out of nothing.
+    const flights = await transferWitness(page);
+    const trail = await flightsTrail(page);
+    expect(flights.births.filter((b) => b.under === `played:${HEAD_START}`).length,
+      `a chip was born on «Фора» on the shelf — births:\n${transferTrail(flights)}\ntrail: ${trail}`).toBeGreaterThan(0);
+    const faced = await witnessOf<FaceSeen>(page, FACE_FLIGHT).firstWhere((v) => v.face > 0);
+    expect(faced, `the face probe saw a chip over «Фора» — trail: ${trail}`).toBeDefined();
+    // ③ …AND THE RAIL HELD UNDER IT: the M€ row read the truth less the payout while the first chip stood in the face.
+    expect(faced?.v.mc, `the M€ row jumped before «Фора»'s chip left (final ${finalMc}, payout ${gainMc})`).toBe(String(finalMc - gainMc));
+    expect(faced?.v.steel, `the steel row jumped before «Фора»'s chip left (final ${finalSteel})`).toBe(String(finalSteel - 2));
+    await witnessOf<FaceSeen>(page, FACE_FLIGHT).stop();
+    // ④ TOLD — by the transfer's own touchdown witness, in the page's own book (state, polled: the wave's last
+    // touchdown ends it); not one untold. (A page with no book reads `undefined` — the build before the book.)
+    await expect.poll(() => gainStory(page), {timeout: 30_000, message: 'the payout\'s story, as the page\'s book counts it'})
+      .toEqual({opened: 1, told: 1, untold: 0, open: 0});
+  }
+}

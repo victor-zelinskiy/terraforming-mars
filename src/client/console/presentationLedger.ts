@@ -32,6 +32,9 @@ import {registerLivenessRelease} from '@/client/console/consoleLiveness';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {FrameWatch, watchFrames} from '@/client/console/kernel/frameWitness';
+import type {Story, StoryWaitedOn} from '@/client/console/story/storyBook';
+import type {StoryInstead} from '@/common/diagnostics/stories';
+import {captureDiagEvidence, withDiagEvidence} from '@/client/diagnostics/diagnosticsCapture';
 
 /** The heartbeat cadence. A missed release edge costs at most one beat. */
 export const LEDGER_TICK_MS = 250;
@@ -73,6 +76,14 @@ export type OwedStory = {
    * its own net); the story is re-asked every beat and its clock runs again the moment the holder lets go.
    */
   waitsOn?: () => string | undefined,
+  /**
+   * WHOSE time the spell `waitsOn` names is, asked at the SAME look (one owner can wait both ways): the PLAYER's — the
+   * default, the board's story behind a screen of the player's own, «Фора»'s payout behind the verdict the player reads
+   * — or a MOTION of the game's (FREEZE ZERO, stage 8 — issue #161: «Фора»'s payout behind the played card's own
+   * presentation). For the wait graph (`waitGraph/waitGraphSources.ts`): a motion's wait is a flight (no level door
+   * opens over it) and never a press the screen must take; a player's is the player's to answer.
+   */
+  waitsFor?: () => 'player' | 'motion',
   /** The honest degrade. Optional — some owners keep their own bounded
    *  safety and only want the redrive net + diagnostics. */
   degrade?: () => void,
@@ -85,7 +96,40 @@ export type OwedStory = {
    * multiplayer wait from a deadlock. Guarded; cheap (degrade path only).
    */
   diagnose?: () => unknown,
+  /**
+   * THE STORY IT TELLS — a story of the ONE book (FREEZE ZERO, stage 8 — `story/storyBook.ts`; the first: issue #161,
+   * the bonus gain). A due / a rung that lets the presented lie go ENDS THAT STORY by the net's own name — `untold
+   * ceiling`, with what the player was shown instead (`shown`) — and the net's line carries the story's tail: one
+   * incident, ONE record (the line keeps its family, its class and its issue; the story is its second key).
+   * THE NET'S LINE STANDS WHATEVER THE BOOK SAYS: a story the book booked BLIND (a page with no layout — the bottle) or
+   * one that had already ended gives no tail, and the line is printed as it always was — a book never makes a net go
+   * quiet (the bottle's border is its harness's: `LAYOUT_BLIND`).
+   */
+  story?: LedgerStory,
 };
+
+/**
+ * The story an owed presentation tells — the one member of it the ledger touches, the NET's entry (`untoldBy`,
+ * idempotent: the ledger never asks the book how the story stands), what the player was shown instead, and what the
+ * debt's wait stood on at its end (`on` — asked once, before the end: a MEASURED end the page could not paint, or the
+ * game's own state — `StoryWaitedOn`; default `measured`).
+ */
+export type LedgerStory = {readonly of: Pick<Story, 'untoldBy'>, readonly shown: StoryInstead, readonly on?: () => StoryWaitedOn};
+
+/** END THE STORY A DEBT TELLS, by the net that let its lie go — the tail for the net's own line (`''` — no story to carry). */
+function endOwedStory(story: OwedStory, net: string): string {
+  const told = story.story;
+  if (told === undefined) {
+    return '';
+  }
+  let on: StoryWaitedOn = 'measured';
+  try {
+    on = told.on?.() ?? 'measured';
+  } catch (err) {
+    console.error(`[presentation-ledger] on() of «${story.id}» failed`, err);
+  }
+  return told.of.untoldBy('ceiling', told.shown, net, on);
+}
 
 export type TruthWitness = {
   id: string,
@@ -116,6 +160,8 @@ type StoryEntry = OwedStory & {
   since: number, lastRedriveAt: number, owner: object, scope: FlowScope<'story'>, painted: FrameWatch,
   /** The time the story has spent waiting on somebody else (`waitsOn`) — closed spells; the open one counts from `waitingSince`. */
   waitedMs: number, waitingSince: number | undefined, waitingOn: string,
+  /** …and whose time the open spell is, by the owner's word at the last look (`waitsFor`). */
+  waitingFor: 'player' | 'motion',
 };
 
 /** How long the story has been the OWNER's to tell — its age less the time it waited on somebody else. */
@@ -149,6 +195,13 @@ function noteWaiting(story: StoryEntry, t: number): string | undefined {
       story.waitingSince = t;
     }
     story.waitingOn = on;
+    let whose: 'player' | 'motion' = 'player';
+    try {
+      whose = story.waitsFor?.() ?? 'player';
+    } catch (err) {
+      console.error(`[presentation-ledger] waitsFor() of «${story.id}» failed`, err);
+    }
+    story.waitingFor = whose;
   } else if (story.waitingSince !== undefined) {
     story.waitedMs += t - story.waitingSince;
     story.waitingSince = undefined;
@@ -280,6 +333,7 @@ export function owePresentation(story: OwedStory): OwedStoryHandle {
     waitedMs: existing?.waitedMs ?? 0,
     waitingSince: existing?.waitingSince,
     waitingOn: existing?.waitingOn ?? '',
+    waitingFor: existing?.waitingFor ?? 'player',
     owner,
     scope,
     painted,
@@ -365,11 +419,15 @@ export function settlePresentationDue(): void {
       // (Read BEFORE the story is retired — its scope takes the watch with it. No parenthesis inside the reason: the
       // line prints it as `(planned: …)`.)
       const starved = story.painted.starved()?.replace(/[()]/g, '');
+      // …and WHAT STOOD is read before the story it tells is ended: that end lets the story's lie go (diagnostics law 16).
+      const stood = captureDiagEvidence();
+      const said = storyDiagnose(story);
       retireStory(story, 'degraded');
       presentationLedgerStats.degrades++;
-      console.warn(`[presentation-ledger] story «${story.id}» degraded after ${Math.round(age / 1000)}s — the release edge never came${storyDiagnose(story)}` +
-        (story.waitedMs > 0 ? ` — beside ${Math.round(story.waitedMs / 1000)}s it waited on somebody else` : '') +
-        (starved !== undefined ? ` (planned: ${starved})` : ''));
+      const tail = endOwedStory(story, `presentation-ledger/story-due/${story.id}`);
+      withDiagEvidence(stood, () => console.warn(`[presentation-ledger] story «${story.id}» degraded after ${Math.round(age / 1000)}s — the release edge never came${said}` +
+        (story.waitedMs > 0 ? ` — beside ${Math.round(story.waitedMs / 1000)}s it waited on somebody else` : '') + tail +
+        (starved !== undefined ? ` (planned: ${starved})` : '')));
       try {
         story.degrade?.();
       } catch (err) {
@@ -424,10 +482,13 @@ export function degradePresentationStories(reason: string): string {
   const degraded: Array<string> = [];
   const t = now();
   for (const story of [...stories.values()]) {
+    const stood = captureDiagEvidence();
+    const said = storyDiagnose(story);
     retireStory(story, 'degraded');
     presentationLedgerStats.degrades++;
     degraded.push(`${story.id}@${Math.round((t - story.since) / 1000)}s`);
-    console.warn(`[presentation-ledger] story «${story.id}» degraded by ${reason} after ${Math.round((t - story.since) / 1000)}s${storyDiagnose(story)}`);
+    const tail = endOwedStory(story, `presentation-ledger/story-degraded-by/${story.id}`);
+    withDiagEvidence(stood, () => console.warn(`[presentation-ledger] story «${story.id}» degraded by ${reason} after ${Math.round((t - story.since) / 1000)}s${said}${tail}`));
     try {
       story.degrade?.();
     } catch (err) {
@@ -448,9 +509,12 @@ export function degradePresentationStory(id: string, reason: string): boolean {
   if (story === undefined) {
     return false;
   }
+  const stood = captureDiagEvidence();
+  const said = storyDiagnose(story);
   retireStory(story, 'degraded');
   presentationLedgerStats.degrades++;
-  console.warn(`[presentation-ledger] story «${id}» degraded by ${reason} after ${Math.round((now() - story.since) / 1000)}s${storyDiagnose(story)}`);
+  const tail = endOwedStory(story, `presentation-ledger/story-degraded-by/${id}`);
+  withDiagEvidence(stood, () => console.warn(`[presentation-ledger] story «${id}» degraded by ${reason} after ${Math.round((now() - story.since) / 1000)}s${said}${tail}`));
   try {
     story.degrade?.();
   } catch (err) {
@@ -469,12 +533,13 @@ registerLivenessRelease({rank: 0, name: 'presentation-ledger', release: () => de
  * «the stage was not ready, and here is the term that held it»).
  */
 export function presentationLedgerSnapshot(): {
-  stories: Array<{id: string, ageMs: number, dueMs: number, sinceMs: number, boundMs: number, why: string, waitsOn?: string}>,
+  stories: Array<{id: string, ageMs: number, dueMs: number, sinceMs: number, boundMs: number, why: string, waitsOn?: string, waitsFor?: 'motion'}>,
   witnesses: Array<{id: string, lyingMs: number}>,
   } {
   const t = now();
   return {
-    // (`ageMs` is the OWED age — what the due is judged by; a story waiting on somebody else says on whom.)
+    // (`ageMs` is the OWED age — what the due is judged by; a story waiting on somebody else says on whom — and, when
+    // it is a motion of the game's, says that too: `waitsFor`.)
     // A BOUND HAS ONE BOOK (FREEZE ZERO — the box's games 3062 · 3091): a reader that judges a story's bound (the wait
     // graph) reads it HERE, never restated beside it — `sinceMs`, the owed age as a moment, taken on this ONE read of the
     // clock (two reads straddling a millisecond moved it, and a reader keyed by it lost its own books), and `boundMs`,
@@ -484,7 +549,7 @@ export function presentationLedgerSnapshot(): {
       return {
         id: s.id, ageMs, dueMs: s.dueMs, sinceMs: t - ageMs, boundMs: s.dueMs + (ageMs >= s.dueMs && storyTellingNow(s) ? STORY_TELLING_GRACE_MS : 0),
         why: storyDiagnose(s).replace(/^ — /, ''),
-        ...(s.waitingSince !== undefined ? {waitsOn: s.waitingOn} : {}),
+        ...(s.waitingSince !== undefined ? {waitsOn: s.waitingOn, ...(s.waitingFor === 'motion' ? {waitsFor: 'motion' as const} : {})} : {}),
       };
     }),
     witnesses: [...witnesses.values()].map((w) => ({

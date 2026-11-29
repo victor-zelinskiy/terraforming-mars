@@ -15,7 +15,7 @@
 import {expect} from 'chai';
 import {
   LEDGER_TICK_MS, STORY_TELLING_GRACE_MS,
-  owePresentation, presentationLedgerSnapshot, presentationLedgerStats,
+  degradePresentationStories, owePresentation, presentationLedgerSnapshot, presentationLedgerStats,
   registerTruthWitness, resetPresentationLedger, settlePresentationDue,
 } from '../../src/client/console/presentationLedger';
 import {dumpFlowTree} from '../../src/client/console/kernel/flowScope';
@@ -23,6 +23,7 @@ import {beginConsoleSession, endConsoleSession} from '../../src/client/console/s
 import {createManualClock, FlowClock, setFlowClock} from '../../src/client/console/kernel/flowClock';
 import {__resetFrameWitnessForTesting} from '../../src/client/console/kernel/frameWitness';
 import {causeOf} from '../../src/common/diagnostics/cause';
+import type {Story, StoryEnd} from '../../src/client/console/story/storyBook';
 
 function delay(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -340,6 +341,131 @@ describe('presentationLedger', function() {
       Date.now = realNow;
       resetPresentationLedger();
     }
+  });
+
+  /*
+   * THE STORY IT OWES ENDS BY THE NET's OWN LINE (FREEZE ZERO, stage 8 — the story book; issue #161, the bonus gain): a
+   * due that lets a story's presented lie go ends THAT story by name — `untold ceiling`, with what the player was shown
+   * instead — and its line carries the story's tail (one incident, ONE record: the net keeps its class, the story is
+   * the record's second key). What stood is read BEFORE the story ends (its end lets the lie go — diagnostics law 16).
+   * THE NET NEVER GOES QUIET BECAUSE OF THE BOOK, and never READS it: a story the book booked BLIND (a page with no
+   * layout) or one already over gives no tail — and the net's own line stands, with its family, its class and its tier.
+   */
+  describe('the story it owes (stage 8)', () => {
+    /**
+     * The member of a story the ledger may touch — a stand-in of the book's (`storyBook.spec` pins the book): its NET's
+     * entry, idempotent (a story over gives no tail). `reads` counts every read of `ended` — the ledger makes none.
+     */
+    type Owed = {untoldBy: Story['untoldBy'], readonly ended: StoryEnd | undefined, reads: number, end: StoryEnd | undefined};
+    let said: Array<string> = [];
+    const warn = console.warn;
+    const realNow = Date.now;
+    /** A page that PAINTS (a frame every 16 ms of the manual clock) — the ledger's `Date.now` is the same time. */
+    let clock = createManualClock(1_000);
+    const story = (end: 'untold' | 'blind', calls: Array<string>, lie: {held: boolean}): Owed => {
+      const owed: Owed = {
+        reads: 0,
+        end: undefined,
+        get ended() {
+          owed.reads++;
+          return owed.end;
+        },
+        untoldBy: (reason, shown, net, on) => {
+          calls.push(`${reason}|${shown}|${net}|${on ?? 'measured'}`);
+          if (owed.end !== undefined) {
+            return '';
+          }
+          owed.end = end === 'blind' ? {is: 'blind', reason} : {is: 'untold', reason, shown, net, page: 'painted'};
+          lie.held = false;
+          return end === 'blind' ? '' : ` — story token:spec-owed untold ${reason}, shown ${shown}`;
+        },
+      };
+      return owed;
+    };
+    beforeEach(() => {
+      __resetFrameWitnessForTesting();
+      clock = createManualClock(1_000);
+      setFlowClock(clock);
+      Date.now = () => clock.now();
+      said = [];
+      console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
+    });
+    afterEach(() => {
+      Date.now = realNow;
+      console.warn = warn;
+      resetPresentationLedger();
+      setFlowClock(undefined);
+      __resetFrameWitnessForTesting();
+    });
+
+    it('its DUE ends it `untold ceiling` by the net\'s name — the line carries the tail, what stood was read before', () => {
+      const calls: Array<string> = [];
+      const lie = {held: true};
+      let degraded = 0;
+      owePresentation({id: 'spec-owed', ready: () => false, redrive: () => {}, dueMs: 6_000, degrade: () => degraded++,
+        diagnose: () => (lie.held ? 'the rail still held' : 'the rail let go'), story: {of: story('untold', calls, lie), shown: 'ticked'}});
+      clock.advance(6_500);
+      expect(calls).to.deep.eq(['ceiling|ticked|presentation-ledger/story-due/spec-owed|measured']);
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(/^\[presentation-ledger\] story «spec-owed» degraded after \d+s — the release edge never came — the rail still held — story token:spec-owed untold ceiling, shown ticked$/);
+      const cause = causeOf(said[0], 'warn');
+      expect(cause).to.deep.include({cls: 'presentation-ledger/story-due/spec-owed', tier: 'defect'});
+      expect(cause?.dims).to.deep.include({story: 'token:spec-owed', untold: 'ceiling', instead: 'ticked'});
+      expect(degraded, 'the owner\'s own degrade still runs').to.eq(1);
+    });
+
+    it('…booked BLIND by the book: counted there — and the net\'s OWN line still stands, with no story to carry (a book never makes a net go quiet)', () => {
+      const calls: Array<string> = [];
+      let degraded = 0;
+      owePresentation({id: 'spec-owed', ready: () => false, redrive: () => {}, dueMs: 6_000, degrade: () => degraded++,
+        story: {of: story('blind', calls, {held: true}), shown: 'ticked'}});
+      clock.advance(6_500);
+      expect(calls).to.have.length(1);
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(/^\[presentation-ledger\] story «spec-owed» degraded after \d+s — the release edge never came$/);
+      expect(causeOf(said[0], 'warn')).to.deep.include({cls: 'presentation-ledger/story-due/spec-owed', tier: 'defect'});
+      expect(degraded).to.eq(1);
+    });
+
+    it('the arbiter\'s RUNG ends it the same way, its own line carrying the tail', () => {
+      const calls: Array<string> = [];
+      owePresentation({id: 'spec-owed', ready: () => false, redrive: () => {}, dueMs: 6_000, story: {of: story('untold', calls, {held: true}), shown: 'ticked'}});
+      degradePresentationStories('the liveness arbiter');
+      expect(calls).to.deep.eq(['ceiling|ticked|presentation-ledger/story-degraded-by/spec-owed|measured']);
+      expect(said[0]).to.match(/^\[presentation-ledger\] story «spec-owed» degraded by the liveness arbiter after \d+s — story token:spec-owed untold ceiling, shown ticked$/);
+    });
+
+    it('a story that ENDED by its own word before the due gives no tail — the line is the net\'s alone, and the ledger never READ the book to know it', () => {
+      const calls: Array<string> = [];
+      const owed = story('untold', calls, {held: true});
+      owed.end = {is: 'told', by: 'touchdown'};
+      owePresentation({id: 'spec-owed', ready: () => false, redrive: () => {}, dueMs: 6_000, story: {of: owed, shown: 'ticked'}});
+      clock.advance(6_500);
+      expect(calls, 'the net\'s idempotent entry is asked — the book answers «no tail»').to.have.length(1);
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(/the release edge never came$/);
+      expect(owed.reads, 'nothing of the ledger reads the book').to.eq(0);
+    });
+
+    it('THE NET SAYS WHAT ITS WAIT STOOD ON — a measured end (a rect) or the game\'s own state: the book judges the second in every world', () => {
+      const calls: Array<string> = [];
+      owePresentation({id: 'spec-owed', ready: () => false, redrive: () => {}, dueMs: 6_000,
+        story: {of: story('untold', calls, {held: true}), shown: 'ticked', on: () => 'logical'}});
+      clock.advance(6_500);
+      expect(calls).to.deep.eq(['ceiling|ticked|presentation-ledger/story-due/spec-owed|logical']);
+    });
+
+    it('WHOSE TIME each spell of a wait is, said by the owner at the same look: the snapshot names a MOTION only while it is one', () => {
+      let on: string | undefined = 'the played card\'s hero';
+      let whose: 'motion' | 'player' = 'motion';
+      owePresentation({id: 'spec-owed', ready: () => false, redrive: () => {}, dueMs: 6_000, waitsOn: () => on, waitsFor: () => whose});
+      expect(presentationLedgerSnapshot().stories[0]).to.deep.include({waitsOn: 'the played card\'s hero', waitsFor: 'motion'});
+      on = 'the player reads the verdict';
+      whose = 'player';
+      clock.advance(LEDGER_TICK_MS);
+      expect(presentationLedgerSnapshot().stories[0]).to.deep.include({waitsOn: 'the player reads the verdict'});
+      expect(presentationLedgerSnapshot().stories[0]).to.not.have.property('waitsFor');
+    });
   });
 
   it('reset clears stories and witnesses', () => {

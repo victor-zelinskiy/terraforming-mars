@@ -6,6 +6,7 @@ import * as zlib from 'zlib';
 import {DiagEntry, DiagEvidence} from '../../../src/common/diagnostics/DiagnosticModel';
 import {DiagJournal} from '../../../src/common/diagnostics/journal';
 import {DiagContext, DiagHubStatus, DiagReportRequest, DiagReportResult, DiagSelfTestResult, REPORT_CODE_PATTERN} from '../../../src/common/diagnostics/protocol';
+import {storyLine, storyTail} from '../../../src/common/diagnostics/stories';
 import {OUTBOX_AUTO_MAX, readCollectorLimits} from '../../../src/server/diagnostics/hub/envelopeSender';
 import {
   autoDecision, createDiagnosticsHub, EPISODE_SETTLE_MS, EPISODE_STANDING_MS, KEY_EVENTS_MAX, newPolicyState, noteSent, policyKey, SESSION_EVENTS_MAX, STALL_SETTLE_MS,
@@ -815,6 +816,21 @@ describe('diagnostics hub — a stall is filed under its CAUSE, with what stood'
     const event = eventOf(closed, FACTS) as Record<string, any>;
     expect(event.tags.by, 'the author of a line folded into the episode is not the episode\'s').to.eq(undefined);
     expect(event.tags.cure).to.eq('presentation-ledger');
+  });
+
+  it('A STORY UNTOLD is searchable by the story it cut — on its own record, and on a net\'s record that names it in its tail', () => {
+    const page = pageJournal();
+    const own = page.ingest({at: 1_000, level: 'warn', text: `[story] ${storyLine('token:start-bonus', 'covered', 'ticked', 'the hand stood over the opening')}`}).entry;
+    const ownEvent = eventOf(own, FACTS) as Record<string, any>;
+    expect(ownEvent.fingerprint).to.deep.eq([CAUSE_FINGERPRINT, 'story/untold/token:start-bonus/covered']);
+    expect(ownEvent.tags).to.deep.include({story: 'token:start-bonus', untold: 'covered', instead: 'ticked'});
+    // ONE INCIDENT, ONE RECORD: the net keeps its own issue — the story rides it as tags (`stories.ts` `storyClassOf`).
+    const ceiling = '[wait-graph] ceiling start-bonus:visible-source (startBonusGain: 4/6 ends unseen) — «the visible ends of the bonus gain» ' +
+      `did not come in 1200 ms — the wait ended on its ceiling${storyTail('token:start-bonus', 'ceiling', 'ticked')}`;
+    const net = page.ingest({at: 2_000, level: 'warn', text: ceiling}).entry;
+    const netEvent = eventOf(net, FACTS) as Record<string, any>;
+    expect(netEvent.fingerprint, 'the net keeps its issue').to.deep.eq([CAUSE_FINGERPRINT, 'wait-graph/ceiling/start-bonus:visible-source']);
+    expect(netEvent.tags).to.deep.include({story: 'token:start-bonus', untold: 'ceiling', instead: 'ticked', owner: 'startBonusGain'});
   });
 
   it('an episode the page left under: a RELOAD when another page comes, a QUIT when the app closes — kept in the outbox, never lost', async () => {

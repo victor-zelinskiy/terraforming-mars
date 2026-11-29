@@ -42,10 +42,13 @@ export function holdWaitNodes(): Array<WaitNodeInput> {
 export function storyWaitNodes(): Array<WaitNodeInput> {
   return presentationLedgerSnapshot().stories.map((st) => ({
     id: `story:${st.id}`, family: 'story' as const, owner: 'presentationLedger',
-    // (A story that waits on somebody else's time — the board's under a screen of the player's — stands on the PLAYER.)
+    // (A story that waits on somebody else's time — the board's under a screen of the player's — stands on the PLAYER;
+    // one that says the time is a MOTION of the game's — «Фора»'s payout behind the played card's own scene, issue
+    // #161 — stands on that motion: a flight, never a press the screen must take.)
     // (Its age and bound are the ledger's own, read in one look — the telling's grace included: a story finishing
     //  lawfully past its due is not overdue here either.)
-    since: st.sinceMs, targets: [st.waitsOn !== undefined ? {kind: 'player', what: st.waitsOn} : {kind: 'motion', what: st.why || st.id}] as Array<WaitTarget>,
+    since: st.sinceMs, targets: [st.waitsOn === undefined ? {kind: 'motion', what: st.why || st.id} :
+      st.waitsFor === 'motion' ? {kind: 'motion', what: st.waitsOn} : {kind: 'player', what: st.waitsOn}] as Array<WaitTarget>,
     boundMs: st.boundMs, recovery: 'story-degrade',
   }));
 }

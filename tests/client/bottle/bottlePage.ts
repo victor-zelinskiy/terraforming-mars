@@ -42,13 +42,18 @@ import * as consoleParliamentFlow from '@/client/console/parliament/consoleParli
 import * as frameOwnedRecords from '@/client/console/frameOwnedRecords';
 import * as consoleHydroFlow from '@/client/console/hydroFlow/consoleHydroFlow';
 import * as consoleHydroMarker from '@/client/console/hydroMarker/consoleHydroMarker';
+import * as storyBook from '@/client/console/story/storyBook';
+import * as storyWitness from '@/client/console/story/storyWitness';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
  * fresh evaluation of its own bundle (`consoleBottle.ts` § a pristine page), so what a spec imports itself is the
  * SUITE's instance — never the one the page runs on. A replay that needs one more module names it here.
  */
-export const PAGE_MODULES = {vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow, animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker};
+export const PAGE_MODULES = {
+  vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
+  animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness,
+};
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};
 
@@ -75,6 +80,8 @@ export type BottlePageHandle = {
   rebuildsAsked(): number,
   /** How many times the page asked to NAVIGATE to another document (jsdom cannot; the ask is counted). */
   navigationsAsked(): number,
+  /** THE PAGE's STORY BOOK, read (`storyBook.ts` `storyBookSnapshot` — the tally of its session, what stands open, its world). */
+  stories(): storyBook.StoryBookSnapshot,
   /**
    * WHO KEEPS A CLOCK — one wait on each source of time the client has, started NOW; the returned reader says when
    * (in ms of the bottle's clock after the start) each of them came, `-1` while it has not.
@@ -90,6 +97,12 @@ type FieldRecord = {heartbeats: Array<PageBeat>};
 
 export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean): BottlePageHandle {
   const previousClock = setFlowClock(clock);
+  // THE PAGE HAS NO LAYOUT, AND ITS HARNESS SAYS SO (stage 8 — the story book's world, `storyBook.ts` `setStoryWorld`):
+  // jsdom lays nothing out (every rect 0×0, no animation clock; a `synthetic` rect is made up, never measured), so a
+  // story of a class that needs layout to be told, ended for a reason such a page produces by itself, is booked BLIND —
+  // a number the report prints, never «told» and never «untold». Said before the application mounts: a story its boot
+  // tells is a story of this world too. (Never sniffed from the page — a synthetic rect would pass any sniff.)
+  storyBook.setStoryWorld({layout: false});
 
   // ── the page's journal: the product's record path over a journal of this bottle ──
   __resetDiagnosticsCaptureForTesting();
@@ -159,6 +172,7 @@ export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean
     counters: () => ({...flowTraceStats, reactivityLatches: reactivityWitnessStats.latches}),
     rebuildsAsked: () => rebuildsAsked,
     navigationsAsked: () => navigationsAsked,
+    stories: () => storyBook.storyBookSnapshot(),
     timeProbe: () => {
       const started = clock.now();
       const tickerAt = gsap.ticker.time;
