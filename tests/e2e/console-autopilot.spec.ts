@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import {answerPrompt, cinematicBeat, fetchPlayerModel, loadFixtureSeats, NO_PAYMENT, openConsole, reloadConsole, seedGameOverApi, sendPlayerInput, soloGameConfig, syncClient} from './consoleStart';
 import {AutopilotScenario, dealFor, LEDGER_CARDS, SCENARIO_TARGETS, scenarioFor, ScopeCard, SCOPE_CARDS} from '../testing/autopilotDeal';
 import {createDoorRun} from '../testing/autopilotDoor';
+import {boardModeExitKey, startPickDisplacesTarget, startTargetPress, stickExitsOfBar} from '../testing/autopilotHands';
 import {campaignConfig, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
 import {awayFromConsole, installPageAway} from './pageAway';
 import {TENDER_IDS} from '../../src/common/campaign/tenders';
@@ -954,7 +955,10 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       if ((orPass && s.pass) || (s.frames.length === 0 && !s.zoom && !s.quick && offers('Comma') && !offers('Escape'))) {
         break;
       }
-      await press(offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY', 600);
+      // (A MODE OF THE BOARD is left by its own exit — `autopilotHands.boardModeExitKey`: box game 3094 pressed B eight
+      //  times in the scale inspection, and B there brings a set-aside question back for the next B to fold again.)
+      const modeExit = !s.zoom && !s.quick ? boardModeExitKey(s.frames, stickExitsOfBar(s.bar)) : undefined;
+      await press(modeExit ?? (offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY'), 600);
     }
   };
   /** An answer over the API, as another device of the seat would give it. `false` — the drivers' answerer has none, or the server refused it. */
@@ -1330,24 +1334,42 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     if (PILOT >= 3 && wf.type === 'initialCards' && /^start:/.test(seen.frames[seen.frames.length - 1] ?? '') && seen.look === '' && !seen.zoom) {
       // THE CARDS THE GAME IS FOR ARE BOUGHT FIRST (the bottle's rule, stage 6 — the cards axis): on the projects step a
       // dealt card not yet taken is walked to and taken before the step's RT (lit at zero cards) moves on.
+      // (The focused step's row, read once — on every step of the opening that deals a card: the corporation, the
+      //  preludes, the projects.)
+      const startRow = await page.evaluate(() => {
+        const here = document.querySelector('.con-start .con-cards__slot--focused[data-step-slot]');
+        const id = (here?.getAttribute('data-step-slot') ?? '').split('|')[0];
+        if (here === null || !['projects', 'corp', 'prelude'].includes(id)) {
+          return {slots: [] as Array<{name: string, picked: boolean, dim: boolean}>, focused: -1};
+        }
+        const els = [...document.querySelectorAll(`.con-start .con-cards__slot[data-step-slot^="${id}|"]`)];
+        return {
+          slots: els.map((el) => ({
+            name: (el.getAttribute('data-step-slot') ?? '').slice(id.length + 1),
+            picked: el.classList.contains('con-cards__slot--picked'),
+            dim: el.classList.contains('con-cards__slot--dim'),
+          })),
+          focused: els.indexOf(here),
+        };
+      });
+      const target = (name: string): boolean => (dealt as ReadonlyArray<string>).includes(name);
       if (dealt.length > 0 && standing.startTargetTries < 40) {
-        const step = await page.evaluate((names) => {
-          // (…on every step of the opening that deals a card: the corporation, the preludes, the projects.)
-          const here = document.querySelector('.con-start .con-cards__slot--focused[data-step-slot]');
-          const id = (here?.getAttribute('data-step-slot') ?? '').split('|')[0];
-          if (here === null || !['projects', 'corp', 'prelude'].includes(id)) {
-            return {owed: 0, onOwed: false};
-          }
-          const slots = [...document.querySelectorAll(`.con-start .con-cards__slot[data-step-slot^="${id}|"]`)];
-          const owed = slots.filter((el) => names.includes((el.getAttribute('data-step-slot') ?? '').slice(id.length + 1)) && !el.classList.contains('con-cards__slot--picked'));
-          return {owed: owed.length, onOwed: owed.includes(here)};
-        }, [...dealt]);
-        if (step.owed > 0) {
+        // (THE PILOT's HANDS — `tests/testing/autopilotHands.ts`: the walk goes to the nearest owed card BY INDEX, both
+        //  ways — box games 3030 · 3036 walked → only, the corporation to the left, until the door.)
+        const toTarget = startTargetPress(startRow.slots, startRow.focused, target);
+        if (toTarget !== undefined) {
           standing.startTargetTries++;
-          await press(step.onOwed ? 'Enter' : 'ArrowRight', pause());
+          // (…and a press of this walk is PROGRESS with a bound of its own (the forty above), never the question's budget:
+          //  the support's night count, game 120 — six dealt projects walked to and taken one by one, the opening's 45
+          //  presses spent mid-walk, and the door answered a start the screen was answering.)
+          standing.presses--;
+          await press(toTarget, pause());
           continue;
         }
       }
+      // (…and a card the game is for, once taken, is never DISPLACED: A on a card the step dims at its max replaces a
+      //  pick — box game 3030's corporation step, the swap that sent the target walk round again until the door.)
+      const displaces = startPickDisplacesTarget(startRow.slots, startRow.focused, target);
       const nextLit = seen.offered.some((o) => o.key === 'Period');
       // (…a taken card with the step's RT not lit — a buy over the purse, a pick over its count: one card given back now
       // and then, as a player trims the pile.)
@@ -1358,7 +1380,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       const roll = g();
       const move = roll < 0.55 ? 'ArrowRight' : roll < 0.85 ? 'ArrowLeft' : roll < 0.93 ? 'ArrowDown' : 'ArrowUp';
       const key: string = taken ? (nextLit ? (g() < 0.6 ? 'Period' : move) : (g() < 0.2 ? 'Enter' : move)) :
-        seen.bar.includes('AВыбрать') ? (startTrimmed ? move : 'Enter') :
+        seen.bar.includes('AВыбрать') ? (startTrimmed || displaces ? (nextLit && displaces ? 'Period' : move) : 'Enter') :
           nextLit ? 'Period' : seen.offered.some((o) => o.key === 'Enter') ? 'Enter' : move;
       startTrimmed = taken && key === 'Enter';
       await press(key, pause());
@@ -1646,6 +1668,14 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
           / held (aside:|admission:announce-gate|claim:)/.test(await ownerNow())) {
         log.push('[WAY-BACK]');
         await press('Enter', pause());
+        continue;
+      }
+      // (…but a MODE of the board is not home: its own exit first — the plate stands only on the board itself; box game
+      //  3094 nudged the stick round the scale inspection's ring until the door answered.)
+      const modeExit = !seen.quick ? boardModeExitKey(seen.frames, stickExitsOfBar(seen.bar)) : undefined;
+      if (modeExit !== undefined && standing.presses >= Math.floor(standing.budget / 4)) {
+        log.push('[MODE-EXIT]');
+        await press(modeExit, pause());
         continue;
       }
       if (seen.frames.length === 0 && !seen.quick && !seen.offered.some((o) => o.key === 'Enter') && standing.presses >= Math.floor(standing.budget / 2)) {

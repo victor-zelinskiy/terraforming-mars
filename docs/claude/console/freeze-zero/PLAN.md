@@ -92,8 +92,20 @@ booked «1 capped», nothing was filed (audit A1).
 - *The box:* `fp-count2` — games 3001 – 3100 on the pin (58 played by the evening: 55 passed, 3 red — to be read when
   the hundred is whole; it goes four lanes of one, two while the owner plays). The first attempt, `fp-count1`, ran 18
   games with no Russian locale in the box worktree and is void (audit A30).
-- *In flight on `e3c1323c2a`:* the whole Playwright E2E (46199403202), CI's Autopilot on the next fresh range,
-  785 – 832 (46199406607), game 632 by its number in a real browser (46199411228).
+- *CI's verdict on stage 9 ② (`e3c1323c2a`):* the whole E2E green (46199403202, and again on `371313d2b7`); game 632
+  by its number to the final scoring (46199411228); the fresh range 785 – 832 (46199406607) — the real browser 48 of
+  48, 0 defects, one-owner MISS 0 and pad «another rung» 0 in both worlds; the bottle's gate red on two new classes
+  (#214, #215 — the support's). Three fresh ranges in a row (689 – 832, both worlds, 288 games): none of the family of
+  #119 → #212 and #119 #170 #171 #172 #175 #177 #207 closed on it.
+- *The box's hundred on the pin (`fp-count2`), read by root* (`tm-fz-p-audit/reports/B1…B8-*` + their attacks): B6
+  the INSTRUMENT's — «a bound has one book» (`0f648a43f0`, `4529aba05b`); B1 · B3 · B4 and two of B8's doors the
+  one-owner family (a set-aside question with no door back — into the law's cure); B7 a stage-8 defect of the start
+  (a merged corporation's draw TELEPORTS into its seat); B5 the latch of #198 (now the program's); B2 a continuation
+  past a cut in the card reaction (after B7: the same file); four of B8's six doors the PILOT's (its hands — below).
+- *In flight (2026-11-29):* the fresh Autopilot #53 on `4529aba05b` (46215305296, games 153000 +); in worktrees of
+  their own, each built red-first and attacked before it lands — stage 8 slice 1a, the story book + #161
+  (`tm-fz-p8`); the one-owner law L1 – L3 + the gate as a fact, #110 #111 + B1/B3/B4 (`tm-fz-p9`); B7 (`tm-fz-p7`);
+  #198 (`tm-fz-p5`); the pilots' hands (stage M — a door is filed only when the pilot's hands are spent).
 - *Next, in this order:* CI's verdict on stage 9 ② read to the end (and the family's issues closed on it) · the
   one-owner family, now the program's (#110, #111): the way back leads to the answer, the gate is a FACT of the
   question — by red replay, with the skeptic's corrections (a frame EARNS a question only through the question's own
@@ -680,6 +692,29 @@ only if it IS a table of words, and a boot that still has none says `[invariant]
 every build, one class, red in every report that reads a page (the browser's Autopilot holds no baseline row for it).
 *Red → green:* `tests/client/bootTranslations.spec.ts` — four of five red on the behaviour as it stood (extracted
 unchanged for the red: one try, a warn, `{}` of a 404 taken for a table), five of five now.
+
+**STAGE M — A DOOR IS FILED ONLY WHEN THE PILOT's HANDS ARE SPENT: THE FIRST THREE HANDS (2026-11-29; the box's count,
+`tm-fz-p-audit/reports/B8-door-answers.md`).** Of the six places the door answered in the box's hundred, four were
+screens a player answers at once and the pilot had no hand for — and a door the pilot answers for want of a hand is a
+row the report reads as the PRODUCT's: the instrument lying. Three hands, each a rule of the LAYOUT, shared by both
+pilots (`tests/testing/autopilotHands.ts`, spec `tests/scripts/autopilotHands.spec.ts`):
+- **the start step's target walk goes BY INDEX, both ways** (games 3030 · 3036: the walk knew only →, the corporation
+  the game is for stood to the left; twenty presses at the row's end moved nothing, then the door);
+- **a pick never DISPLACES a card the game is for** (game 3030: on the corporation step — one card — A on the other
+  corporation REPLACED the dealt one and the walk began again; the rule reads the page's own word: a step at its max
+  dims its unpicked cards, and A on a dimmed card replaces);
+- **a MODE of the board is left by its own exit** (game 3094: a random R3 entered the scale inspection; the walk home
+  pressed B eight times — there B brings a set-aside question back for the next B to fold — and the wait at home
+  nudged the stick round the scale's ring; R3 «Выйти» was a look key, never pressed);
+- **a press of the start's target walk is PROGRESS, never the question's budget** (the support's night count, game 120:
+  six dealt projects walked to and taken one by one — every press changed the screen — and the opening's 45 presses ran
+  out mid-walk; the walk has its own bound, and charging it to the budget counted it twice).
+*Red → green:* games 3030 · 3036 · 3094 on the pin and the night's game 120 — the door in each; the same four, the new pilot, on the
+box: **0 answers through the door, 0 records, four to the final scoring**; the bottle's pilot on the same numbers and
+one fresh table: four to the end, the door never. Still the pilot's, still open: door 1 of B8 (Head Start's bonus
+branch — no way back), the walk home that stops when the question's own frame stands, and the door row that names the
+offered verbs never tried (the report's split «pilot / screen»). The product debts beside two of these doors (a gate
+beside the one function; the bar's B in a board mode not the pad's word) are rows of the one-owner cure.
 
 **STAGE M — A BOUND HAS ONE BOOK (2026-11-29; the box's count, game 3062 — `wait-graph/overdue/park:board-beat`,
 reopening #149).** The first root of the box's hundred (`fp-count2`, investigated in `tm-fz-p-audit/reports/B6-*`) was

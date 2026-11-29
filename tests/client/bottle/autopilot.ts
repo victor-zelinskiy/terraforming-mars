@@ -23,6 +23,7 @@ import type {BottleKey, ConsoleBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {monkeyPick, monkeyRng} from './monkeyWalk';
 import {createDoorRun} from '../../testing/autopilotDoor';
+import {boardModeExitKey, startPickDisplacesTarget, startTargetPress} from '../../testing/autopilotHands';
 
 export type AutopilotOptions = {
   /** The walk's cap of presses — a game left standing at it is `capped`, read by where it stood. */
@@ -126,6 +127,12 @@ function pilotPick(bottle: ConsoleBottle, g: () => number, last: BottleKey | und
   // distribution only adds a unit — was pressed to the end of the budget while its commit stood on X: bottle game 1188,
   // three questions answered by the door. On a host the weighted pick below carries the flow on, X included.)
   const onTaskHost = sees('.con-task-host');
+  // (…and a MODE of the board is not home: answering, its own exit first — the plate stands only on the board itself;
+  //  the box's game 3094 nudged the stick round the scale inspection's ring until the door answered.)
+  const modeExit = toTheQuestion && !sees('.con-quick') ? boardModeExitKey(bottle.frames(), offered) : undefined;
+  if (modeExit !== undefined) {
+    return modeExit;
+  }
   if (toTheQuestion && offered.some((o) => o.key === 'Enter') && bottle.frames().length === 0 && !sees('.con-quick') && !onTaskHost) {
     return 'Enter';
   }
@@ -255,7 +262,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
           (bottle.frames().length === 0 && !sees('dialog.con-zoom[open]') && !sees('.con-quick') && offers('Comma') && !offers('Escape'))) {
         break;
       }
-      await press(offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY', 600);
+      // (A MODE OF THE BOARD is left by its own exit — `autopilotHands.boardModeExitKey`, the browser pilot's rule.)
+      const modeExit = !sees('dialog.con-zoom[open]') && !sees('.con-quick') ? boardModeExitKey(bottle.frames(), offered) : undefined;
+      await press(modeExit ?? (offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY'), 600);
     }
   };
   const passByWheel = async (promptId: number | undefined): Promise<boolean | 'resumed'> => {
@@ -470,17 +479,28 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       // (…on every step of the opening that deals a card: the corporation, the preludes, the projects.)
       const focusedSlot = doc.querySelector('.con-start .con-cards__slot--focused[data-step-slot]')?.getAttribute('data-step-slot') ?? '';
       const step = focusedSlot.split('|')[0];
-      if (focusedSlot !== '' && startTargets.size > 0 && (step === 'projects' || step === 'corp' || step === 'prelude')) {
-        const slots = [...doc.querySelectorAll(`.con-start .con-cards__slot[data-step-slot^="${step}|"]`)]
-          .map((el) => ({name: (el.getAttribute('data-step-slot') ?? '').slice(step.length + 1), picked: el.classList.contains('con-cards__slot--picked')}));
-        const owed = slots.filter((s) => startTargets.has(s.name) && !s.picked);
-        const here = slots.find((s) => `${step}|${s.name}` === focusedSlot);
-        if (owed.length > 0 && standing.startTargetTries < 40) {
+      const onDealingStep = focusedSlot !== '' && (step === 'projects' || step === 'corp' || step === 'prelude');
+      const slots = onDealingStep ? [...doc.querySelectorAll(`.con-start .con-cards__slot[data-step-slot^="${step}|"]`)]
+        .map((el) => ({
+          name: (el.getAttribute('data-step-slot') ?? '').slice(step.length + 1),
+          picked: el.classList.contains('con-cards__slot--picked'),
+          dim: el.classList.contains('con-cards__slot--dim'),
+        })) : [];
+      const focusedAt = slots.findIndex((s) => `${step}|${s.name}` === focusedSlot);
+      const isTarget = (name: string): boolean => startTargets.has(name);
+      if (onDealingStep && startTargets.size > 0 && standing.startTargetTries < 40) {
+        // (THE PILOT's HANDS — `tests/testing/autopilotHands.ts`: to the nearest owed card BY INDEX, both ways.)
+        const toTarget = startTargetPress(slots, focusedAt, isTarget);
+        if (toTarget !== undefined) {
           standing.startTargetTries++;
-          await press(here !== undefined && startTargets.has(here.name) && !here.picked ? 'Enter' : 'ArrowRight', pause());
+          // (…a press of this walk is PROGRESS with a bound of its own, never the question's budget — the browser pilot's rule.)
+          standing.presses--;
+          await press(toTarget, pause());
           continue;
         }
       }
+      // (…and a card the game is for, once taken, is never DISPLACED by a pick the step's max turns into a replace.)
+      const displaces = startPickDisplacesTarget(slots, focusedAt, isTarget);
       const offered = bottle.offered();
       const label = (key: BottleKey): string => offered.find((o) => o.key === key)?.label ?? '';
       const nextLit = offered.some((o) => o.key === 'Period');
@@ -494,7 +514,8 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       const roll = g();
       const move: BottleKey = roll < 0.55 ? 'ArrowRight' : roll < 0.85 ? 'ArrowLeft' : roll < 0.93 ? 'ArrowDown' : 'ArrowUp';
       const key: BottleKey = taken ? (nextLit ? (g() < 0.6 ? 'Period' : move) : (g() < 0.2 ? 'Enter' : move)) :
-        /^(Select|Choose|Pick)$/.test(a) ? (startTrimmed ? move : 'Enter') : nextLit ? 'Period' : a !== '' ? 'Enter' : move;
+        /^(Select|Choose|Pick)$/.test(a) ? (startTrimmed || displaces ? (nextLit && displaces ? 'Period' : move) : 'Enter') :
+          nextLit ? 'Period' : a !== '' ? 'Enter' : move;
       startTrimmed = taken && key === 'Enter';
       await press(key, pause());
       continue;
