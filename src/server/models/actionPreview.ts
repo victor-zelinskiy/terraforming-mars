@@ -1210,6 +1210,13 @@ export function stepsForBehavior(
           steps.push({kind: 'delegateGrantFollowUp', count: prompt.votePrompt?.count ?? printed, printed, ...(series ? {separate: true as const} : {})});
         }
       }
+    } else if (isVariableAmount(sendDelegates.count) && (sendDelegates.count as _Countable).colonies !== undefined) {
+      // A grant COUNTED per colony that counts none (P70 Colonial Envoys with no colony): the card plays EMPTY — no
+      // grant is asked, the reserve does not move — and the sheet SAYS it. With no row it read «the card effect will be
+      // applied after confirming» over a play that adds nothing (FREEZE ZERO, the zero bar: «no computable preview for
+      // Colonial Envoys», autopilot games 743 / 779). Another countable would need its own words — until one is
+      // printed, its silence is the audit's to name.
+      steps.push(actionPreviews.noteStep('generic', 'You have no colony: no delegate is added'));
     }
   }
 

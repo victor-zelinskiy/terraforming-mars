@@ -256,12 +256,15 @@ describe('ColonialEnvoys — on a Turmoil Redux table', () => {
       expect(grant(t).votePrompt?.series).deep.eq({index: 1, of: 2});
     });
 
-    it('no colony: the card plays EMPTY — no grant is asked, no chip, no follow-up', () => {
+    it('no colony: the card plays EMPTY — no grant is asked, no chip, no follow-up; the sheet SAYS so', () => {
       const t = unityRuling();
       expect(t.p1.canPlay(t.card)).is.true;
       const branch = cardPlayPreview(t.p1, t.card).branches[0];
       expect(branch.effects.find((e) => e.icon === DELEGATE_ICON), 'no reserve chip for zero delegates').is.undefined;
       expect(branch.steps.filter((s) => s.kind === 'delegateGrantFollowUp')).deep.eq([]);
+      // A sheet with no row read «the card effect will be applied after confirming» over a play that adds nothing
+      // (FREEZE ZERO, the zero bar: «no computable preview for Colonial Envoys», autopilot games 743 / 779).
+      expect(branch.steps).deep.eq([{kind: 'note', noteKind: 'generic', text: 'You have no colony: no delegate is added'}]);
       const reserve = t.parliament.reserve(t.p1);
       play(t);
       expect(t.p1.getWaitingFor()).is.undefined;
