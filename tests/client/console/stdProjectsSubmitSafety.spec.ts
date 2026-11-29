@@ -49,9 +49,13 @@ describe('standard projects · the lost answer\'s safety belongs to ONE submit',
       pendingClientPayment: undefined,
       pendingClientPick: undefined,
       placementActive: false,
-      // The standard projects asked as the top-level prompt (no OrOptions to walk): the submit's path is `[]`.
-      playerView: {waitingFor: {type: 'projectCard', promptId: 3, cards: [], title: ''}} as unknown as PlayerViewModel,
-      shellTask: {kind: 'projectCard', mode: 'standardProject'},
+      // The standard projects asked as the top-level prompt (no OrOptions to walk): the submit's path is `[]`. THE QUESTION
+      // says so (every candidate a standard project) — the controller reads it, never the shell's admitted task (CI #224 / #225).
+      playerView: {
+        waitingFor: {type: 'projectCard', promptId: 3, cards: [{name: CardName.AIR_SCRAPPING_STANDARD_PROJECT_VARIANT}], title: ''},
+        cardsInHand: [],
+        thisPlayer: {megacredits: 40, selfReplicatingRobotsCards: []},
+      } as unknown as PlayerViewModel,
       showNotice: (message: string) => notices.push(message),
       submit: () => {
         submits += 1;

@@ -23,7 +23,7 @@ import {
 } from '@/client/console/consoleStdProjects';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {STDP_HOLD_MS, armStdProjectCommit, releaseStdProjectCommit} from '@/client/console/consoleStdProjectCommit';
-import {ConsoleTask, taskFor} from '@/client/console/consoleTaskRouter';
+import {taskFor} from '@/client/console/consoleTaskRouter';
 import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {armPatentSale, isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
 import {patentSaleAnswers} from '@/client/console/patentSale/patentSaleAnswers';
@@ -61,7 +61,6 @@ export type StdProjectsPort = {
   /** WRITTEN here. */ pendingClientPick: PendingClientPick | undefined,
   readonly placementActive: boolean,
   readonly playerView: PlayerViewModel,
-  readonly shellTask: ConsoleTask | undefined,
   showNotice: UnwrapRef<NoticeController['showNotice']>,
   submit(response: unknown): SubmitTicket,
   submitBatch(responses: ReadonlyArray<unknown>, promptId?: number): SubmitTicket,
@@ -90,9 +89,13 @@ export function createStdProjectsController(shell: StdProjectsPort) {
       (stdpVenusStep.value || stdProjectsFlow.state === 'submitting');
   });
 
-  /** The std-projects source: the TOP-LEVEL prompt (EstablishedMethods) or the action menu. */
+  /**
+   * The std-projects source: the TOP-LEVEL prompt (EstablishedMethods) or the action menu. Read off THE QUESTION, never
+   * the admission (CI #224 / #225): `shellTask` is `undefined` while a presentation gate holds the section, and the
+   * screen of the server's own question lost its rows (and its A) for the gap.
+   */
   const standardProjectsAction = computed((): {path: ReadonlyArray<number>, input: SelectProjectCardToPlayModel} | undefined => {
-    const task = shell.shellTask;
+    const task = taskFor(shell.playerView);
     if (task?.kind === 'projectCard' && task.mode === 'standardProject' && shell.playerView.waitingFor?.type === 'projectCard') {
       return {path: [], input: shell.playerView.waitingFor as SelectProjectCardToPlayModel};
     }
@@ -206,10 +209,18 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     return undefined;
   });
 
-  /** B on the MANDATORY std-project prompt minimizes (amber chip), else closes. */
+  /**
+   * B on the MANDATORY std-project prompt minimizes (amber chip), else closes.
+   *
+   * THE QUESTION decides, never the admission (CI #224 / #225): `shellTask` is `undefined` while a presentation gate
+   * holds the section (a reveal, a card arriving, an announce — `admits('section')`), and a verb read off it CLOSED the
+   * screen of the server's own standard-project question in that gap — nothing served the question any more until the
+   * wait graph's net picked it up. The gate decides what may OPEN; whether this screen answers a question is the
+   * question's (`taskFor(playerView)`, the same read the conclusion signal above takes).
+   */
   const stdBackLabel = computed((): string => {
-    return shell.shellTask?.kind === 'projectCard' && shell.shellTask.mode === 'standardProject' ?
-      'Minimize' : 'Close';
+    const task = taskFor(shell.playerView);
+    return task?.kind === 'projectCard' && task.mode === 'standardProject' ? 'Minimize' : 'Close';
   });
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────

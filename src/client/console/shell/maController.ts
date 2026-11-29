@@ -33,7 +33,7 @@ import {buildPaymentView as buildMaPaymentView, dialLaneCount as dialMaPayLane, 
 import {buildMaHudZone, MaHudZone} from '@/client/console/consoleMaHudModel';
 import {shareViewSnapshot} from '@/client/utils/viewSnapshotShare';
 import {leaveWorkspace, workspaceFrameIndex, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
-import {ConsoleTask} from '@/client/console/consoleTaskRouter';
+import {taskFor} from '@/client/console/consoleTaskRouter';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleState} from '@/client/console/consoleRouter';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
@@ -74,7 +74,6 @@ export type MaPort = {
   concludeWorkspaceFlowOrOwe(kind: WorkspaceFrameKind, servedPromptHolds?: boolean): boolean,
   readonly myTurn: boolean,
   readonly playerView: PlayerViewModel,
-  readonly shellTask: ConsoleTask | undefined,
   submit(response: unknown): SubmitTicket,
   submitBatch(responses: ReadonlyArray<unknown>, promptId?: number): SubmitTicket,
   readonly thisPlayer: PublicPlayerModel,
@@ -164,11 +163,16 @@ export function createMaController(shell: MaPort) {
     return kind === undefined || (kind === 'awards' && awardFundingActive.value) ? undefined : ownMaPriceWaiverOf(kind);
   });
 
-  /** The FREE award-funding prompt (Vitor's start action) is the pending
-   *  shell task — the premium awards MA screen hosts it (desktop parity:
-   *  the AwardsOverlay's free-sponsorship mode), never the generic list. */
+  /**
+   * The FREE award-funding prompt (Vitor's start action) is the pending question — the premium awards MA screen hosts it
+   * (desktop parity: the AwardsOverlay's free-sponsorship mode), never the generic list.
+   *
+   * THE QUESTION decides, never the admission (the class of CI #224 / #225): `shellTask` is `undefined` while a
+   * presentation gate holds the section, and for that gap the screen of the server's own free funding priced the award,
+   * showed it blocked, and its going-false edge threw the player's detail draft away. The gate decides what may OPEN.
+   */
   const awardFundingActive = computed((): boolean => {
-    return shell.shellTask?.kind === 'awardFunding';
+    return taskFor(shell.playerView)?.kind === 'awardFunding';
   });
 
   /**
