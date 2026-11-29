@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {noteTiming, timed} from './timing';
 import {isTimingSpec} from './timingSpecs';
+import {startQueueBusy} from './startQueueIdle';
 /**
  * THE ONLY PROMPT TITLES THIS FILE IS ALLOWED TO MATCH, and the reason they are
  * safe (every other prompt is identified structurally — see the invariant in
@@ -1240,25 +1241,18 @@ export async function queueCards(page: Page): Promise<Array<string>> {
 
 /**
  * Wait until the deployment queue is IDLE and takes presses: cards are
- * standing, no hero flight / arrival is in the air, the status rail is
- * released. Anything driving the queue must wait for this — presses during a
- * flight are absorbed by design, so a blind key script silently loses moves.
+ * standing, no played card's TRANSACTION stands, no flight / arrival is in the
+ * air, the status rail is released. Anything driving the queue must wait for
+ * this — presses during a flight are absorbed by design, so a blind key script
+ * silently loses moves.
  */
 export async function waitQueueIdle(page: Page, maxMs = 25_000): Promise<void> {
   const started = Date.now();
   let idleReads = 0;
   while (Date.now() - started < maxMs) {
-    const busy = await page.evaluate(() =>
-      // Scope the "something is flying" check to the START scene: a
-      // `con-deal-hold` elsewhere (a dock face away for an unrelated beat)
-      // would keep this spinning until the budget dies.
-      document.querySelectorAll('.con-played-hero__proxy, .con-startdock-proxy, .con-start__queue .con-deal-hold').length > 0 ||
-      // A DECK-DRAW SCENE IS THE QUEUE STILL WORKING. It is armed a beat after
-      // the play it belongs to, so without this term «idle» can be true in the
-      // window between the response and the scene's first proxy — and the
-      // reveal it hands off to then lands ON TOP of the next press.
-      document.querySelector('.con-deckdraw') !== null ||
-      document.querySelector('.con-start__status-inner--held') !== null);
+    // (The reading is ONE function the page runs and a client spec runs against the scene it mounts — `startQueueBusy`:
+    // a played card's transaction that stands is the queue still working, never only its picture in the air.)
+    const busy = await page.evaluate(startQueueBusy);
     // The queue's items are the CARDS *and* the purchase block — a
     // deployment whose only remaining item is «ОПЛАТИТЬ» is idle, not empty.
     const items = (await queueCards(page)).length + (await page.locator('.con-start__buy').count());

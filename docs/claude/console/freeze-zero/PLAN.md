@@ -957,6 +957,27 @@ of two motions kept by two clocks that happened to agree. Read off the spec's ow
   **(2) an order kept by two durations** — two motions whose promised order is not an edge of one of them. Rows of
   stage 8's worklist, beside the design's slices.
 
+**STAGE 8 — A MERGED CORPORATION's DRAW IS ONE FLIGHT INTO ITS SEAT, NEVER A TELEPORT (2026-11-29; the box's count,
+game 3021 — `tm-fz-p-audit/reports/B7-*`).** A campaign merge (Ecoline the lineage, Pharmacy Union merged on top; CI
+game 594 — Point Luna by Merger — the undeclared road): the merge card's preview was never asked, its draw undeclared at
+the press, no seat mounted; the reveal-edge watcher asked the seat to EMERGE the card before the hero's reveal, from a
+shelf face not painted yet — two ticks of retry, then `[start-emerge] degraded to teleport` (a NOTE) and the card stood
+in its seat with no motion; when the face WAS found, two Pharmacy Unions for the whole flight. *The laws:* the draw is
+DECLARED at the press (`pressPlaysCard` — one rule for the preview list; a corporation already on the tableau is never
+previewed as a drawing play); ONE MOVER PER CARD (a card in a hero transaction is the transaction's until revealed —
+`playedHeroHoldOf`; the emerge waits for that edge as a bounded kernel wait; an undeclared draw is seated by the ANSWER;
+the seat card is unveiled at its landing and snaps under the proxy); an emerge that still cannot fly says
+`[invariant] start-emerge:<…>`, counted. *The box's verdict on the first form, and what it taught:* two reds, both
+true about the product — the merge's reward beat now plays after the reveal and a pill «A Оплатить» stood lit while
+the pad refused (one gate `pressOffered` for every pill of the deployment; the rewards of a Merger-rule press checked
+against the answer), and the seat's hand-over was a 160 ms crossfade beside the proxy (snapped). *Red → green:*
+`consoleStartScene.spec` (the merge preview, the seat at the press, no take while the hero carries the card, one
+picture through the loan, the gains beat), `consolePlayedHero.spec`, `cardPlayPreview.spec`, `startSeatOneMover.spec`.
+*The box:* games 3021 · 594 · 653 · 629 to the final scoring with no `start-emerge` line; the start / campaign /
+first-action specs, 118 tests, 0 red. *Open:* the Merger fee told only as the M€ row's net change (a departure token
+after the gain needs a design); `waitQueueIdle` callers beyond the start read the hero's transaction now — no caller
+changed.
+
 **STAGE 8, SLICE 1a — THE BOOK's DOOR, LINE AND GATE; #161 IS ITS FIRST STORY (2026-11-29).** The audit's three
 families with no owner began with the quietest one: *a story promised and not told* — a token that never flew, a
 result shown by a tick — was known to the module that degraded and to nobody else (a NOTE, a line behind a build flag,

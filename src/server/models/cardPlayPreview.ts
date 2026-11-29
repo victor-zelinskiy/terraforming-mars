@@ -71,7 +71,8 @@ export function previewableCard(player: IPlayer, name: CardName): ICard | undefi
   }
   const picked = player.pickedCorporationCard;
   if (picked?.name === name) {
-    return picked;
+    // (The handle stays set after the corporation's play — a corporation that already stands has no play: see below.)
+    return player.tableau.has(name) ? undefined : picked;
   }
   return offeredPrelude(player, name) ?? offeredCorporation(player, name);
 }
@@ -101,18 +102,32 @@ function offeredPrelude(player: IPlayer, name: CardName): ICard | undefined {
 }
 
 /** A corporation offered by the player's own live `corporationSelection`
- *  prompt (Merger). Gated on the explicit marker + the corporation type, so
- *  an arbitrary prompt's cards can never be previewed through it. */
+ *  prompt (Merger) — or by the campaign's `corporationMerge` press. Gated on
+ *  the explicit marker + the corporation type, so an arbitrary prompt's cards
+ *  can never be previewed through it.
+ *
+ *  A CORPORATION THAT ALREADY STANDS IN THE TABLEAU HAS NO PLAY TO PREVIEW. The
+ *  campaign's RECOVERY merge (a reload between a merge's answer and its fee —
+ *  `campaignSetupResumeInput`) re-asks the same marked prompt on the
+ *  corporation it has already merged, and that press replays nothing: a preview
+ *  of it told the start scene a draw and a reward beat the server never makes
+ *  (FREEZE ZERO stage 8 — a seat for a card that never came, +54 M€ held off
+ *  the rail). */
 function offeredCorporation(player: IPlayer, name: CardName): ICard | undefined {
   const waitingFor = player.getWaitingFor();
   // …or Merger played mid-game (P91): the same pick, named by Merger instead of the start marker.
+  // …or THE CAMPAIGN MERGE (FREEZE ZERO stage 8 — box game 3021): its press plays the corporation exactly like a
+  // corporation play — the start scene asks this preview so the play's draw is declared at the press. A lineage
+  // corporation re-deployed in missions 3–4 is built for its prompt alone (`campaignAdditionalCorps`): in neither the
+  // hand nor `pickedCorporationCard`, the live prompt is its one handle.
+  const kind = waitingFor instanceof SelectCard ? waitingFor.startGamePrompt?.kind : undefined;
   const offers = waitingFor instanceof SelectCard &&
-    (waitingFor.startGamePrompt?.kind === 'corporationSelection' || waitingFor.choiceContext?.source.card === CardName.MERGER);
+    (kind === 'corporationSelection' || kind === 'corporationMerge' || waitingFor.choiceContext?.source.card === CardName.MERGER);
   if (!offers) {
     return undefined;
   }
   const card = (waitingFor.cards as ReadonlyArray<ICard>).find((c) => c.name === name);
-  return card !== undefined && isICorporationCard(card) ? card : undefined;
+  return card !== undefined && isICorporationCard(card) && !player.tableau.has(name) ? card : undefined;
 }
 
 export function cardPlayPreview(player: IPlayer, card: ICard): ActionPreview {

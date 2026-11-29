@@ -24,8 +24,11 @@ import {armWitness} from './witness';
  * wall-clock.
  */
 
-/** A hero landing at the effect-source seat: the proxy's last painted box and the box the seat SETTLED at. */
-type Landing = {t: number, x: number, y: number, w: number, sx: number, sy: number, sw: number, settled: number};
+/**
+ * A hero landing at the effect-source seat: the proxy's last painted box, the box the seat SETTLED at, and `op` — the
+ * seat card's PAINTED opacity (its own times every ancestor's) in the frame the proxy went.
+ */
+type Landing = {t: number, x: number, y: number, w: number, sx: number, sy: number, sw: number, settled: number, op: number};
 
 /** One recorded state of the flow (the time is the record's own). */
 type FlowSeen = {
@@ -136,15 +139,14 @@ test.describe('start effect flow · interactive draw is ONE play animation', () 
       //    with the artefact it caused, so it can never open again: the witness
       //    reported «no hero handoff overlay was witnessed» about a handoff that
       //    runs perfectly.
-      // ② The seat is NOT at its final box at that instant, and it is not
-      //    supposed to be: it mounts inside a zone running `con-start-embed-in`,
-      //    and the flight deliberately aims at the rect the slot COMES TO REST
-      //    at (`restingRectOf` / `peekTargetRect` — the landing-rect law). The
-      //    real card also fades in over the slot's own 160 ms transition, so at
-      //    the handoff frame it is painted at ~0.2, not at 1. A mid-entry
-      //    comparison would therefore fail the CORRECT product. (Measured on
-      //    this flow: the last painted proxy frame sits within a pixel of the
-      //    seat's final box while the seat's live box is still 3-10 px away.)
+      // ② The seat mounts inside a zone running `con-start-embed-in`, and the
+      //    flight deliberately aims at the rect the slot COMES TO REST at
+      //    (`restingRectOf` / `peekTargetRect` — the landing-rect law). The
+      //    seat's live box was once still 3-10 px away at the handoff frame and
+      //    the real card painted at ~0.2 (the zone's entry + the seat's own
+      //    160 ms fade — a dip where two identical frames were owed): the
+      //    hand-over now waits for its place to STAND (`heroPlaceStill`) and the
+      //    seat's hold snaps, and ⑧b reads the paint in the frame the proxy goes.
       //
       // So the claim is asserted where it is true and where the regression it
       // exists for shows: the proxy's LAST PAINTED box must be the box the seat
@@ -200,10 +202,11 @@ test.describe('start effect flow · interactive draw is ONE play animation', () 
           }
           return;
         }
-        // The proxy is gone: the last painted box IS the handoff.
+        // The proxy is gone: the last painted box IS the handoff — and the seat's paint in this very frame is its picture.
         if (state.airborne !== undefined) {
           // (-1 until the seat settles: a recorded value travels as JSON, which has no NaN.)
-          state.handoffs.push({...state.airborne, sx: -1, sy: -1, sw: -1, settled: 0, prev: ''});
+          const op = seat === null ? -1 : Math.round(paintedOpacity(seat) * 100) / 100;
+          state.handoffs.push({...state.airborne, sx: -1, sy: -1, sw: -1, settled: 0, op, prev: ''});
           state.airborne = undefined;
         }
         const h = state.handoffs[state.handoffs.length - 1];
@@ -262,7 +265,7 @@ test.describe('start effect flow · interactive draw is ONE play animation', () 
         ghost: revealUp && queue !== null && queueOp > 0.1 && vis(queue),
         // the reveal dressed as the full-bleed band — its own declared mode
         standalone: vis(document.querySelector('.con-reveal:not(.con-reveal--embedded)')),
-        handoffs: state.handoffs.map((h) => ({t: h.t, x: h.x, y: h.y, w: h.w, sx: h.sx, sy: h.sy, sw: h.sw, settled: h.settled})),
+        handoffs: state.handoffs.map((h) => ({t: h.t, x: h.x, y: h.y, w: h.w, sx: h.sx, sy: h.sy, sw: h.sw, settled: h.settled, op: h.op})),
       };
     }, {settled: true, max: 20_000});
 
@@ -322,7 +325,7 @@ test.describe('start effect flow · interactive draw is ONE play animation', () 
     console.log(`[flow-watch] states=${frames.length} ghost=${watch.ghost} standalone=${watch.standalone} zoom=${watch.zoom}`);
     console.log(`[flow-watch] hero landings: ${watch.handoffs.map((h) =>
       `t=${h.t} proxy=${Math.round(h.x)},${Math.round(h.y)} seat=${Math.round(h.sx)},${Math.round(h.sy)} ` +
-      `Δ=${(h.sx - h.x).toFixed(2)},${(h.sy - h.y).toFixed(2)} settled=${h.settled}`).join(' · ') || 'none'}`);
+      `Δ=${(h.sx - h.x).toFixed(2)},${(h.sy - h.y).toFixed(2)} settled=${h.settled} painted=${h.op}`).join(' · ') || 'none'}`);
     if (watch.standalone > 0) {
       console.log(`[flow-watch] standalone at ${frames.filter((f) => f.standalone).map((f) => f.t).join(', ')} ms`);
     }
@@ -379,6 +382,9 @@ test.describe('start effect flow · interactive draw is ONE play animation', () 
       expect(Math.abs(h.sx - h.x), `hero landing Δx (${where})`).toBeLessThan(2);
       expect(Math.abs(h.sy - h.y), `hero landing Δy (${where})`).toBeLessThan(2);
       expect(Math.abs(h.sw - h.w), `hero landing Δw (${where} w=${h.w.toFixed(2)}/${h.sw.toFixed(2)})`).toBeLessThan(2);
+      // 8b · …AND ONE PICTURE IN PAINT: in the frame the proxy went the seat stood painted whole — the hand-over is two
+      //      identical frames, never a card fading in under a proxy that has gone (~0.2 was measured here).
+      expect(h.op, `the seat painted whole as the proxy went (${where} painted=${h.op})`).toBeGreaterThanOrEqual(0.97);
     }
   });
 });

@@ -1,7 +1,8 @@
 import {expect} from 'chai';
-import {mount} from '@vue/test-utils';
+import {DOMWrapper, mount} from '@vue/test-utils';
 import {defineComponent, h} from 'vue';
 import ConsoleStartPlayedDock from '@/client/components/console/ConsoleStartPlayedDock.vue';
+import {startShelfFaceSelector} from '../../../e2e/startShelfFace';
 import {armPlayedHero, abortPlayedHero, playedHeroState} from '@/client/console/played/consolePlayedHero';
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
@@ -211,6 +212,39 @@ describe('ConsoleStartPlayedDock (the compact «РАЗЫГРАНО · owner» de
     expect(back[0].attributes('data-played-key')).to.eq(CardName.ECOLOGY_EXPERTS);
     expect(fam.find('.con-splayed__top').attributes('data-played-key')).to.eq(CardName.BIOLAB);
     wrapper.unmount();
+  });
+
+  /**
+   * THE FACE A WITNESS READS IS THE FACE THE SHELF PAINTS (FREEZE ZERO stage 8 — `console-campaign-merge-seat`, both of
+   * its roads red on the box with ONE «twin» each). While the merged card presides in the start's source seat it is on
+   * LOAN (`awayCard`): its slot keeps the card's KEY — the settle's flight home needs a destination — and paints the
+   * card beneath it, promoted (`data-played-face` names that face). The witness asked for the face under the slot keyed
+   * by the merged card and read Ecoline as a second Pharmacy Union in the frames of the shelf's RETURN before the settle
+   * (`runStartEffectReturn`: the shelf comes back first, and only then does the seat let its card go home). The one
+   * selector of «the card's face on the shelf» is the face the shelf PAINTS — the top slot by `data-played-face`, a
+   * depth strip by its own key — and it still finds the card wherever the shelf really paints it.
+   */
+  it('THE FACE A WITNESS READS IS THE FACE THE SHELF PAINTS — the slot an away card keeps by its key paints the card beneath, never a second copy of it', async () => {
+    const shownBy = (root: Element, card: CardName): Array<string> => Array.from(root.querySelectorAll<HTMLElement>(startShelfFaceSelector(card)))
+      .map((el) => String(new DOMWrapper(el).findComponent({name: 'ConsolePlayedCardLite'}).props('name')));
+    // Pharmacy Union merged on top of Ecoline: its face lies open on the corporation stack — the selector finds it.
+    const merged = make(view([CardName.ECOLINE, CardName.PHARMACY_UNION]));
+    expect(shownBy(merged.element, CardName.PHARMACY_UNION), 'the face of the card on top of its stack').to.deep.eq([CardName.PHARMACY_UNION]);
+    // On loan to the seat: the slot keeps Pharmacy Union's key and paints Ecoline, promoted out of its strip.
+    await merged.setProps({awayCard: CardName.PHARMACY_UNION});
+    const top = merged.find('[data-splayed-fam="corporation"] .con-splayed__top');
+    expect(top.attributes('data-played-key'), 'the slot keeps the away card\'s key').to.eq(CardName.PHARMACY_UNION);
+    expect(top.attributes('data-played-face'), 'and paints the card beneath it').to.eq(CardName.ECOLINE);
+    expect(shownBy(merged.element, CardName.PHARMACY_UNION), 'no face of Pharmacy Union stands on the shelf while it presides in the seat')
+      .to.deep.eq([]);
+    // Back from the loan: its face is the top's again.
+    await merged.setProps({awayCard: undefined});
+    expect(shownBy(merged.element, CardName.PHARMACY_UNION), 'home again').to.deep.eq([CardName.PHARMACY_UNION]);
+    merged.unmount();
+    // A card lying UNDER another is a depth strip with its own face — found there too.
+    const under = make(view([CardName.PHARMACY_UNION, CardName.ECOLINE]));
+    expect(shownBy(under.element, CardName.PHARMACY_UNION), 'the strip of a card under the top').to.deep.eq([CardName.PHARMACY_UNION]);
+    under.unmount();
   });
 
   /**

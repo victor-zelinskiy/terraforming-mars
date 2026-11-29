@@ -5,6 +5,7 @@ import {CardResource} from '../../src/common/CardResource';
 import {cardPlayPreview, previewableCard} from '../../src/server/models/cardPlayPreview';
 import {CardName} from '../../src/common/cards/CardName';
 import {Merger} from '../../src/server/cards/promo/Merger';
+import {PharmacyUnion} from '../../src/server/cards/promo/PharmacyUnion';
 import {ArcadianCommunities} from '../../src/server/cards/promo/ArcadianCommunities';
 import {SaturnSystems} from '../../src/server/cards/corporation/SaturnSystems';
 import {TerralabsResearch} from '../../src/server/cards/turmoil/TerralabsResearch';
@@ -171,6 +172,63 @@ describe('previewableCard (which of the player\'s OWN cards may be previewed)', 
     new Merger().play(player);
     runAllActions(game);
     expect(previewableCard(player, CardName.ECOLINE)).is.undefined;
+  });
+
+  // THE CAMPAIGN MERGE IS A PLAY (FREEZE ZERO stage 8 — box game 3021): its press arms the same hero and claims the
+  // same follow-up as a corporation play, so its draw must be DECLARED at the press — and a draw is declared by this
+  // preview. A lineage corporation re-deployed in missions 3–4 is built for its «Слияние» prompt alone
+  // (`campaignAdditionalCorps`): in neither the hand nor `pickedCorporationCard`, the live prompt is its one handle.
+  it('CAMPAIGN MERGE: a corporation offered by the LIVE corporationMerge prompt — and its preview declares its draw', () => {
+    const [game, player] = testGame(2);
+    const merged = new PharmacyUnion();
+    player.defer(new SelectCard('Merge the new corporation', 'Merge', [merged], {min: 1, max: 1})
+      .markStartGamePrompt({kind: 'corporationMerge'}));
+    runAllActions(game);
+    cast(player.getWaitingFor(), SelectCard);
+    expect(player.pickedCorporationCard, 'the merge card is no picked corporation').is.undefined;
+    const offered = previewableCard(player, CardName.PHARMACY_UNION);
+    expect(offered, 'the merge card is previewable').eq(merged);
+    const branch = cardPlayPreview(player, offered!).branches[0];
+    expect(branch.effects.some((e) => e.direction === 'gain' && e.icon === 'cards'), 'its printed «draw a science card» is the draw chip').is.true;
+  });
+
+  it('CAMPAIGN MERGE: a card the merge prompt does NOT offer is not previewable', () => {
+    const [game, player] = testGame(2);
+    player.defer(new SelectCard('Merge the new corporation', 'Merge', [new PharmacyUnion()], {min: 1, max: 1})
+      .markStartGamePrompt({kind: 'corporationMerge'}));
+    runAllActions(game);
+    expect(previewableCard(player, CardName.ECOLINE)).is.undefined;
+  });
+
+  // THE RECOVERY MERGE IS NO PLAY (`CampaignMissionSetup` — a reload between a merge's answer and its fee): the server
+  // re-asks the SAME marked prompt on the corporation it has ALREADY merged, and its press only charges the owed fees.
+  // A preview of a play that cannot happen told the start scene a draw (a seat mounted for a card that never came) and
+  // a reward beat (+54 M€ held off the rail that the server never granted — an instrument lying, invariant 16).
+  it('CAMPAIGN MERGE RECOVERY: the merge prompt re-raised on a corporation ALREADY merged has no play to preview', () => {
+    const [game, player] = testGame(2);
+    const merged = new PharmacyUnion();
+    player.playCorporationCard(merged);
+    runAllActions(game);
+    player.defer(new SelectCard('Merge the new corporation', 'Merge', [merged], {min: 1, max: 1})
+      .markStartGamePrompt({kind: 'corporationMerge'}));
+    runAllActions(game);
+    cast(player.getWaitingFor(), SelectCard);
+    expect(player.tableau.has(CardName.PHARMACY_UNION), 'the corporation stands in the tableau').is.true;
+    expect(previewableCard(player, CardName.PHARMACY_UNION), 'a press that replays nothing previews nothing').is.undefined;
+  });
+
+  it('CAMPAIGN MERGE RECOVERY in mission 2: the fresh pick, already merged, has no play to preview either', () => {
+    const [game, player] = testGame(2);
+    const merged = new PharmacyUnion();
+    // Mission 2's merge card is the player's own fresh pick — the handle stays set after its play.
+    player.pickedCorporationCard = merged;
+    player.playCorporationCard(merged);
+    runAllActions(game);
+    player.defer(new SelectCard('Merge the new corporation', 'Merge', [merged], {min: 1, max: 1})
+      .markStartGamePrompt({kind: 'corporationMerge'}));
+    runAllActions(game);
+    cast(player.getWaitingFor(), SelectCard);
+    expect(previewableCard(player, CardName.PHARMACY_UNION), 'a picked corporation that already stands is no play').is.undefined;
   });
 });
 

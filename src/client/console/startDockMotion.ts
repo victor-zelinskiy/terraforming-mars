@@ -875,11 +875,18 @@ export type ReseatPair = {name: CardName, fromEl: HTMLElement, toEl: HTMLElement
  * lighter grip; the convoy moves in reading order of its DESTINATIONS, so
  * the new layout assembles left-to-right. `onLanded` fires per card at
  * touchdown (the host reveals the target slot then).
+ *
+ * Resolves with HOW MANY CARDS FLEW. When nothing can be measured (an end
+ * ≤ 4 px) or the proxy layer is missing, every card lands AT ONCE with no
+ * flight — a card that stands in its new place without having travelled.
+ * That is the host's to say (FREEZE ZERO stage 8: the start seat's emerge
+ * names it as a counted defect); a host that reseats a layout it may
+ * legitimately not see reads 0 and says nothing.
  */
 export async function reseatCards(
   pairs: ReadonlyArray<ReseatPair>,
   onLanded?: (name: CardName) => void,
-): Promise<void> {
+): Promise<number> {
   const live = pairs
     .map((p) => ({
       name: p.name,
@@ -893,7 +900,7 @@ export async function reseatCards(
     .sort((a, b) => (a.to.y - b.to.y) || (a.to.x - b.to.x));
   if (live.length === 0 || layerEl === undefined) {
     pairs.forEach((p) => onLanded?.(p.name));
-    return;
+    return 0;
   }
   const batch = newBatch();
   const proxies = live.map((p) => {
@@ -920,6 +927,7 @@ export async function reseatCards(
     });
   }, batchBudget(live.length, true));
   batch.dispose();
+  return proxies.filter((card) => card !== undefined).length;
 }
 
 // ── GLIDE FROM REMEMBERED PLACES: a layout that CHANGED under the cards ─────

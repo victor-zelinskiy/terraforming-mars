@@ -330,8 +330,10 @@ export function startSceneCommands(s: StartSceneCommandState): Array<StartComman
   // swallows B mid-flight / mid-embed (never mid-motion).
   if (s.payBeat) {
     return [
-      // The pay press right after the corporation's landing meets a busy funnel too: the bar says so (dim, the wait).
-      s.pressBlocked === 'request' ? {control: 'confirm', label: 'Performing…', enabled: false} : {control: 'confirm', label: 'Pay'},
+      // The pay press right after the corporation's landing meets a busy funnel — or the landing's own scene, still
+      // telling the merged corporation's gains — too: the bar says so (dim, the wait).
+      s.pressBlocked === 'request' || s.pressBlocked === 'hero' ?
+        {control: 'confirm', label: 'Performing…', enabled: false} : {control: 'confirm', label: 'Pay'},
       {control: 'back', label: 'Minimize'},
     ];
   }
@@ -391,14 +393,17 @@ export function startSceneCommands(s: StartSceneCommandState): Array<StartComman
       {control: 'back', label: 'Back to selection'},
     ];
   }
-  // THE PRESS WOULD BE REFUSED (`startPressRefusal` — the funnel is busy, the bought cards are still arriving): the
-  // bar SAYS so instead of advertising a verb that does nothing — A is dim and reads the wait («Выполняется…» while
-  // the previous answer is still presenting, «Карты прилетают…» while the dock is receiving); the next press, once
-  // the fact has passed, is honoured and the verb comes back. The shell's own gates (`hero`, `shell`) already read
-  // through the stage they belong to, so they rename nothing here.
-  if (s.pressBlocked === 'request' || s.pressBlocked === 'delivery') {
+  // THE PRESS WOULD BE REFUSED (`startPressRefusal` — the funnel is busy, the bought cards are still arriving, a
+  // played card's transaction still stands): the bar SAYS so instead of advertising a verb that does nothing — A is
+  // dim and reads the wait («Выполняется…» while the previous answer or the played card's landing is still being
+  // performed, «Карты прилетают…» while the dock is receiving); the next press, once the fact has passed, is honoured
+  // and the verb comes back. The HERO's wait is named here too: the shell's quiet rung covers its scene only from the
+  // lift on (`playedHeroHolding` — never while the submit is in flight), and the ringed item's own pill is the scene's
+  // (`pressOffered`) — the merge's landing scene stood under «A Оплатить» while the pad hurried it with the press
+  // (`console-start-legacy-quick-press`, the box, 3 of 3). Only `shell` renames nothing: the stage it belongs to reads it.
+  if (s.pressBlocked === 'request' || s.pressBlocked === 'delivery' || s.pressBlocked === 'hero') {
     return [
-      {control: 'confirm', label: s.pressBlocked === 'request' ? 'Performing…' : 'Cards arriving…', enabled: false},
+      {control: 'confirm', label: s.pressBlocked === 'delivery' ? 'Cards arriving…' : 'Performing…', enabled: false},
       {control: 'secondary', label: 'Inspect', enabled: s.hasFocusables},
       ...(s.queueEffects === true ? [{control: 'stickR' as const, label: 'Effects'}] : []),
       {control: 'back', label: 'Minimize'},

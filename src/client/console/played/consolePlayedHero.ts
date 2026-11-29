@@ -46,7 +46,7 @@ import {changeFeedbackManager} from '@/client/components/feedback/changeFeedback
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {restingRectOf} from '@/client/console/cardFlight/landingRect';
+import {liveMotionsOf, restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {taskFor} from '@/client/console/consoleTaskRouter';
 import {
@@ -138,6 +138,11 @@ export function playedHeroFlightBoundMs(): number {
 }
 /** How long the reward beat waits for the landed card to be PAINTED before it reads it (wall clock, motion-scaled). */
 const HERO_PLACE_PAINT_MAX_MS = 1500;
+/**
+ * How long the hand-over waits for its landing place's own motion to end (`heroPlaceStill` — an embed zone's 260 ms
+ * entry, begun a tick before the reveal): a «never happened» ceiling, never the motion's pace.
+ */
+const HERO_PLACE_STILL_MAX_MS = 1200;
 
 /**
  * THE PICTURE the proxy paints — the premium face's two identity axes that a
@@ -316,6 +321,8 @@ let heldSourceEl: HTMLElement | undefined;
  * (seeded just before the commit), firing that delta chip at the contact.
  */
 let pendingRewards: ReadonlyArray<ResourceTransferSpec> = [];
+/** The card's gains are checked against the answer row by row before they are held (`armPlayedHero({rewardsAgainstAnswer})`). */
+let rewardsAgainstAnswer = false;
 /** The hold was seeded for THIS transaction (the commit path's one-shot). */
 let rewardHoldSeeded = false;
 /**
@@ -836,6 +843,23 @@ export function isPlayedHeroActive(): boolean {
   return playedHeroState.active;
 }
 
+/**
+ * ONE MOVER PER CARD — THE ONE RULE OF EVERY SUCCESSOR THAT MOVES A PLAYED CARD (FREEZE ZERO stage 8 — box game 3021:
+ * the campaign merge of Pharmacy Union; CI game 594, Point Luna's own draw): a card in a played-hero transaction is
+ * the TRANSACTION's until the transaction ENDS. Before the reveal it is in the air, or lies on a landing place that
+ * deliberately paints no face for it yet (the start shelf's armed slot) — a successor that sampled the DOM then found
+ * nothing by construction, and «degraded to teleport» was exactly that. The reveal is not the end either: the result
+ * beat still READS the landed card — its reward wave is born on the card's place (`heroRewardPlace`), its rail token on
+ * its printed icon — so a successor that moved the card at the reveal left the tokens to be born off an empty slot.
+ *
+ * `card` given: that card's transaction stands (the start seat's take of it). Omitted: any transaction stands — the
+ * start's stage entries rise only over a quiet deployment. Reactive (the transaction's own flag, the run's life): a
+ * wait on it is a level of the kernel (`until`), never a poll.
+ */
+export function playedHeroOwns(card?: string): boolean {
+  return playedHeroState.active && (card === undefined || playedHeroState.card === card);
+}
+
 /** TRUE while the scene owns the foreground (surfaces / prompts stay held).
  *  `armed` deliberately does NOT hold — nothing visual happened yet. */
 export function playedHeroHolding(): boolean {
@@ -921,7 +945,19 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   manualTableOpen: boolean,
   sourceSelector?: string,
   targetSelector?: string,
+  /**
+   * THE DESTINATION IS THE ANSWER'S: asked ONCE, with the server's answer and the view it replaces, before the card
+   * lifts (the flight starts only after the answer — `runPlayedHero`). A selector it names becomes the landing place
+   * (and the host has mounted it); `undefined` keeps the arm's. The press only guesses early what the answer knows.
+   */
+  landingByAnswer?: (answer: PlayerViewModel, before: PlayerViewModel | undefined) => string | undefined,
   rewards?: ReadonlyArray<ResourceTransferSpec>,
+  /**
+   * THE ANSWER MAY CHARGE THE SAME ROWS AFTER THE PLAY (the Merger rule — the campaign merge, Merger's corporation
+   * pick: the server plays the corporation, THEN takes the fee, in the same answer when the fee pays itself): the
+   * card's gains are held only on the rows the answer moved by exactly them (`rewardsTheAnswerPaid`).
+   */
+  rewardsAgainstAnswer?: boolean,
   /** The table's answer ON THE CARDS — the holders the forecast promised (see `pendingReactions`). */
   reactions?: ReadonlyArray<PlayReaction>,
   /** The play's rail half — its direct TR and the table's answer (see `pendingRail`). */
@@ -949,6 +985,7 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   claimed = false;
   followUpPending = false;
   pendingRewards = opts.rewards ?? [];
+  rewardsAgainstAnswer = opts.rewardsAgainstAnswer === true;
   pendingReactions = opts.reactions ?? [];
   stageAbsorbs.splice(0);
   heldAnswerTags = {};
@@ -987,6 +1024,7 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   rewardHoldSeeded = false;
   sourceSelector = opts.sourceSelector ?? COMPOSER_SOURCE_SELECTOR;
   targetSelectorOverride = opts.targetSelector;
+  answerLanding = opts.landingByAnswer;
   sourceFace = opts.sourceFace ?? {lightweight: false};
   landingFaceSpec = opts.landingFace ?? {lightweight: true, model: 'tableau'};
   landingView = undefined;
@@ -1112,6 +1150,17 @@ export function runPlayedHero(view: PlayerViewModel, before?: PlayerViewModel): 
   landingView = view;
   // …and the view it REPLACES: the shipment beat's promise is checked against the diff of the two.
   beforeView = before;
+  // THE DESTINATION IS THE ANSWER'S (FREEZE ZERO stage 8): the card has not lifted yet, and the answer is in — a landing
+  // place the press could not know is known HERE (the start's effect-source seat for a draw no preview announced: Point
+  // Luna's own Earth tag, CI game 594; a press made before its preview returned, box game 3021's road). The aim the
+  // round trip took was for the other place, so it is taken again — the flight below waits for the new one as it does
+  // for any arm's.
+  const answered = playedHeroState.active ? answerLanding?.(view, before) : undefined;
+  answerLanding = undefined;
+  if (answered !== undefined && answered !== targetSelectorOverride) {
+    targetSelectorOverride = answered;
+    prewarmedTarget = playedHeroState.host === 'workspace' ? prewarmTargetRect() : undefined;
+  }
   return new Promise<void>((resolve) => {
     runResolve.arm(resolve);
     // rAF stall / lost element — force the gate open, degrade gracefully. A RELEASE (the transport's gate hangs on it):
@@ -1192,6 +1241,9 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
   noteTransferTrail('hero:seed', {card: playedHeroState.card, rewards: pendingRewards.length, rail: pendingRail !== undefined});
   // ONE ANSWER (P82 · H1): the reactors this play's scene raises are THIS block's — never a group an earlier press left.
   heroReactionBlock = reactionDeclarationBlock();
+  if (rewardsAgainstAnswer && pendingRewards.length > 0) {
+    pendingRewards = rewardsTheAnswerPaid(pendingRewards, before, after);
+  }
   if (pendingRewards.length > 0) {
     heldRewards = [...pendingRewards];
     beginPanelRewardHold(pendingRewards);
@@ -1207,6 +1259,40 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
     heldRailKey = playedHeroRailKey(card);
     heldRailAnswerTags = rail.answerTags;
   }
+}
+
+/**
+ * A HELD GAIN NEVER READS ITS ROW AT A NUMBER THE SERVER NEVER HELD — the card's gains a play whose answer may charge
+ * the same rows after it (`rewardsAgainstAnswer`), checked against the two views row by row (`verifyRailReward`, the
+ * rail half's own law). The rail reads «committed − held» through the beat: the campaign merge of Interplanetary
+ * Cinematics on Teractor's 60 M€ plays the corporation (+30) and then charges the Merger fee (−42) in the same answer —
+ * a held 30 read the rail at 18, a value no state of the game ever had (a lineage holding less than the fee read 0).
+ * A row the answer moved by exactly the card's gains is held and its token flies; a row it moved otherwise is NOT held
+ * and leaves the wave — its number changes with the commit, the gain and the fee in one, and the trail names it (the
+ * fee then stands as a payment of its own, the next answer charges it, and the gain's row verifies and flies).
+ */
+function rewardsTheAnswerPaid(
+  rewards: ReadonlyArray<ResourceTransferSpec>, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined,
+): ReadonlyArray<ResourceTransferSpec> {
+  const rows = new Map<string, Array<ResourceTransferSpec>>();
+  for (const spec of rewards) {
+    const row = `${spec.channel}|${spec.resource}|${spec.direction ?? 'gain'}|${spec.targetCard ?? ''}`;
+    rows.set(row, [...(rows.get(row) ?? []), spec]);
+  }
+  const paid: Array<ResourceTransferSpec> = [];
+  const refused: Array<string> = [];
+  for (const specs of rows.values()) {
+    const verdict = verifyRailReward({cause: specs, reactions: []}, before, after);
+    if (verdict.cause.length > 0) {
+      paid.push(...specs);
+    } else {
+      refused.push(...verdict.mismatches);
+    }
+  }
+  if (refused.length > 0) {
+    noteTransferTrail('hero:gains', {card: playedHeroState.card, held: paid.length, refused});
+  }
+  return paid;
 }
 
 function freeRunGate(): void {
@@ -1909,6 +1995,12 @@ export async function endPlayedHero(): Promise<void> {
   playedHeroState.phase = 'committing';
   const els = stage?.els();
   if (els !== undefined && playedHeroState.proxy !== undefined) {
+    // THE PLACE STANDS FIRST (`heroPlaceStill`) — its own entry has ended before it is measured or revealed: the control
+    // measure below reads a place at rest, and the reveal paints the card at its full opacity under the proxy.
+    await heroPlaceStill();
+    if (!mine()) {
+      return;
+    }
     // THE CONTROL MEASURE — BEFORE the reveal, never after it. The in-flight
     // retarget lands the card on the slot's rest geometry by construction;
     // what this covers is a slot that moved AFTER the touchdown (a re-fit
@@ -1979,11 +2071,11 @@ export async function endPlayedHero(): Promise<void> {
     const rewards = pendingRewards;
     pendingRewards = [];
     // THE READ STARTS ON A PAINTED CARD (CI 2026-11-06, `console-sagitta` A / `console-venus-l1-shade` B2): the handoff
-    // releases the landing place's hold and the place FADES IN on its own opacity transition (the start's source seat:
-    // 160 ms) — a transition that, on a starved renderer, has not produced a frame by the time a wall-clock read is over.
-    // Measured then, every rung of the ladder read «faded», the wave returned early and the printed «+31» / the rating
-    // ticked with no token at all. The beat waits for the place it is born on (bounded — a place that never paints
-    // degrades exactly as before, by name).
+    // releases the landing place's hold, and a place may not have painted it yet — then it was the start's source seat
+    // FADING IN on its own 160 ms opacity transition (the seat SNAPS now — the hand-over is one picture), on a starved
+    // renderer still unpainted when a wall-clock read was over. Measured then, every rung of the ladder read «faded»,
+    // the wave returned early and the printed «+31» / the rating ticked with no token at all. The beat waits for the
+    // place it is born on (bounded — a place that never paints degrades exactly as before, by name).
     await heroPlacePainted(playedHeroState.card ?? '');
     if (!playedHeroState.active) {
       return;
@@ -2404,8 +2496,10 @@ export function abortPlayedHero(): void {
   pendingDiscardDeparture = undefined;
   beforeView = undefined;
   pendingRewards = [];
+  rewardsAgainstAnswer = false;
   rewardHoldSeeded = false;
   targetSelectorOverride = undefined;
+  answerLanding = undefined;
   prewarmedTarget = undefined;
   landingView = undefined;
   playedHeroState.proxy = undefined;
@@ -2455,8 +2549,10 @@ function finish(): void {
   pendingDiscardDeparture = undefined;
   beforeView = undefined;
   pendingRewards = [];
+  rewardsAgainstAnswer = false;
   rewardHoldSeeded = false;
   targetSelectorOverride = undefined;
+  answerLanding = undefined;
   prewarmedTarget = undefined;
   landingView = undefined;
   playedHeroState.phase = 'idle';
@@ -2485,6 +2581,8 @@ let sourceSelector: string = COMPOSER_SOURCE_SELECTOR;
 /** An arm-scoped LANDING override (undefined → the registered tableau
  *  anchor). The start scene points a draw-effect play at its source column. */
 let targetSelectorOverride: string | undefined;
+/** The arm's question to the ANSWER about its landing place (`landingByAnswer` — asked once, in `runPlayedHero`). */
+let answerLanding: ((answer: PlayerViewModel, before: PlayerViewModel | undefined) => string | undefined) | undefined;
 /** The faces of the current transaction (set at arm — see `HeroFace`). */
 let sourceFace: HeroFace = {lightweight: false};
 let landingFaceSpec: HeroLandingFaceSpec = {lightweight: true, model: 'tableau'};
@@ -3085,6 +3183,38 @@ function frame(): Promise<void> {
 
 function wait(ms: number): Promise<void> {
   return span(ms);
+}
+
+/**
+ * A HAND-OVER PLACE STANDS PAINTED AND STILL — the other half of the frame-exact handoff (`hideHeroProxyNextFrame`:
+ * two IDENTICAL frames, never a crossfade, never a blank). The real card is revealed under the proxy only once the
+ * landing place the arm names and every ancestor of it have ended the motion that moves or fades them
+ * (`liveMotionsOf`). The start's effect-source seat stands in the embed zone, whose entry (`con-start-embed-in` —
+ * opacity 0 → 1, a rise, a scale) begins at the step's PRESENTING edge, the answer's own flush, a tick before this
+ * reveal: the seat card was unveiled into a zone painted at ~0.2 and still 3–10 px short of its rest, and the proxy
+ * went two frames later — a dip and a settle where one picture was owed (`start-effect-flow-probe` measured it on the
+ * declared road; FREEZE ZERO stage 8 routes both merge roads and every answer-seated play into that seat). The wait is
+ * bound to the motions' own ends (`Animation.finished`), and bounded by a ceiling that names itself; the proxy stands
+ * at the place's rest rect meanwhile — the only picture of the card. A registered landing place answers rects only:
+ * its provider keeps it still.
+ */
+async function heroPlaceStill(): Promise<void> {
+  const override = targetSelectorOverride;
+  if (override === undefined || typeof document === 'undefined') {
+    return;
+  }
+  const place = Array.from(document.querySelectorAll<HTMLElement>(override)).find((el) => {
+    const r = restingRectOf(el);
+    return r.width >= 10 && r.height >= 10;
+  });
+  const motions = place === undefined ? [] : liveMotionsOf(place);
+  if (motions.length === 0) {
+    return;
+  }
+  await raceCeiling({
+    id: 'played-hero:place-still', owner: 'playedHero', what: 'the landing place standing still and painted — its own entry ended',
+    maxMs: motionCeilingMs(HERO_PLACE_STILL_MAX_MS), detail: `${playedHeroState.card ?? ''} · ${override}`,
+  }, Promise.all(motions.map((motion) => motion.finished.then(() => undefined, () => undefined))));
 }
 
 /** Resolves once the landed card's reward place is PAINTED (`heroRewardPlace`), or at the bound; never rejects. */

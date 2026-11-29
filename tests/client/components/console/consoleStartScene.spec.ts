@@ -17,7 +17,7 @@
  */
 import {expect} from 'chai';
 import {flushPromises, mount} from '@vue/test-utils';
-import {defineComponent, h, nextTick} from 'vue';
+import {defineComponent, h, nextTick, ref} from 'vue';
 import {globalConfig} from '../getLocalVue';
 import ConsoleStartScene from '@/client/components/console/ConsoleStartScene.vue';
 import {
@@ -29,12 +29,27 @@ import {Phase} from '@/common/Phase';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import * as titles from '@/common/inputs/SelectInitialCards';
-import {consoleStartState, releaseStartScene} from '@/client/console/consoleStartState';
+import {consoleStartState, foldStartActStages, releaseStartScene} from '@/client/console/consoleStartState';
 import {consoleStartUi, resetConsoleStartUi} from '@/client/console/consoleStartUi';
 import {resetStartTransition} from '@/client/console/startStageDirector';
 import {resetCardDealMemory} from '@/client/console/cardDeal/cardDealMemory';
 import {findReactorPlace, ReactorPlace, resetReactorPlaces} from '@/client/console/cardReaction/reactorPlaces';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {gsap} from 'gsap';
+import {
+  abortPlayedHero, detectPlayedHero, endPlayedHero, isPlayedHeroActive, playedHeroState, runPlayedHero, seedPlayedHeroRewardHold,
+} from '@/client/console/played/consolePlayedHero';
+import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
+import {heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {waitTable} from '@/client/console/kernel/flowScope';
+import {reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
+import {pushWorkspaceFrame, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {resetWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
+import {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
+import {ActionPreview} from '@/common/models/ActionPreviewModel';
+import {startShelfFaceSelector} from '../../../e2e/startShelfFace';
+import {startQueueBusy} from '../../../e2e/startQueueIdle';
+import {installConsoleReadinessProbe} from '@/client/console/e2eReadiness';
 
 // The children are their own specs' subjects; this one reads what the scene HANDS them. (Render functions, not template
 // strings: the runtime compiler is not in this build.)
@@ -332,6 +347,580 @@ describe('ConsoleStartScene — the game start workspace', () => {
     expect(flags(corpSlots(wrapper), 'con-deal-hold'), 'not even the deal\'s skip').to.deep.eq([true, true]);
     expect(flags(corpSlots(wrapper), 'con-cards__slot--focused')).to.deep.eq([true, false]);
     expect(consoleStartState.corp).to.eq(undefined);
+  });
+});
+
+/*
+ * THE CAMPAIGN MERGE WHOSE PLAY DRAWS (FREEZE ZERO stage 8 — box game 3021, seed ap0:3021: mission 2, Ecoline the
+ * lineage, Pharmacy Union merged on top; CI game 594 is the second road, Point Luna's own draw). The press could not
+ * know the draw (the merge card's preview was never asked), the hero flew the card to «РАЗЫГРАНО», and the answer's
+ * reveal asked the seat to EMERGE it from a shelf face the shelf deliberately does not paint before the hero's reveal:
+ * two ticks of retry, then «[start-emerge] degraded to teleport» — a NOTE nobody counts, and the card stood in its seat
+ * with no motion. And where the face WAS found, the seat card was unveiled at the start of the reseat flight: two
+ * Pharmacy Unions for the whole flight. The laws these pin:
+ *  · the draw is DECLARED at the press for a merge exactly as for a play (the preview is asked for the merge card) —
+ *    and a merge press that replays nothing (the campaign's recovery of an owed fee) is asked nothing;
+ *  · THE DESTINATION IS THE ANSWER'S — the hero lifts only once the server has answered, so a draw the press could not
+ *    declare still lands the hero IN the seat: one flight, the declared road's story;
+ *  · ONE MOVER PER CARD — where the seat must still take the card off «РАЗЫГРАНО», it takes it when the card's
+ *    played-hero TRANSACTION has ended (the rule the first-action and bonus entries read), never under it: the reveal
+ *    is not the end, the result beat still reads the card where it landed;
+ *  · the shelf does not recede from under a card the seat has still to take;
+ *  · the seat card is unveiled when ITS flight lands;
+ *  · a degradation that is still unavoidable is ONE counted line.
+ */
+describe('ConsoleStartScene — a campaign MERGE that draws: declared at the press, seated by one mover', () => {
+  const MERGED = CardName.PHARMACY_UNION;
+  const LINEAGE = CardName.ECOLINE;
+  const DRAWN = CardName.RESEARCH;
+  let clock: ManualFlowClock;
+  let warns: Array<string>;
+  let realWarn: typeof console.warn;
+  let realFetch: typeof globalThis.fetch;
+  let realRect: typeof HTMLElement.prototype.getBoundingClientRect;
+  /** The preview requests the scene made, by card. */
+  let asked: Array<string>;
+  /** What the preview route answers per card (absent → 204, «no preview»). */
+  let previews: Map<string, ActionPreview>;
+  /** The shelf paints the merged card's face (false: a shelf that never does — a face that never comes). */
+  let shelfPaints: boolean;
+
+  /**
+   * THE SHELF AS THE SCENE SEES IT — the dock's contract, not its layout (`ConsoleStartPlayedDock.spec.ts` pins the
+   * real one): the card a played hero is bringing has NO face until the hero REVEALS it (the armed slot «fills at the
+   * reveal»), a card on loan to the seat (`awayCard`) keeps its face under the deal's hold, and its root is the one the
+   * scene folds and returns (`rootEl`).
+   */
+  const ShelfStub = defineComponent({
+    name: 'ConsoleStartPlayedDock',
+    props: {playerView: {type: Object, required: true}, awayCard: {type: String, default: undefined}},
+    setup(props, {expose}) {
+      const root = ref<HTMLElement | null>(null);
+      expose({rootEl: root});
+      return () => {
+        const view = props.playerView as PlayerViewModel;
+        const incoming = playedHeroState.active ? playedHeroState.card : undefined;
+        const lying = view.thisPlayer.tableau.map((c) => c.name)
+          .filter((name) => shelfPaints || name !== MERGED)
+          .filter((name) => name !== incoming || playedHeroState.revealed);
+        return h('aside', {ref: root, class: 'con-start__played'}, lying.map((name) => h('div', {'class': 'con-splayed__top', 'data-played-key': name}, [
+          h('div', {class: props.awayCard === name ? 'con-splayed__face con-deal-hold' : 'con-splayed__face'}, [h('div', {class: 'pcard'}, name)]),
+        ])));
+      };
+    },
+  });
+  const MERGE_STUBS = {...STUBS, ConsoleStartPlayedDock: ShelfStub};
+
+  /** Mission 2's deployment on the merge press: the lineage played, the fresh corporation still to merge. */
+  function mergeView(id: string): PlayerViewModel {
+    return {
+      id,
+      game: {phase: Phase.RESEARCH, generation: 1, passedPlayers: [], gameOptions: {}, gameAge: 7, undoCount: 0},
+      thisPlayer: {...ME, tableau: [{name: LINEAGE}]},
+      players: [ME],
+      cardsInHand: [],
+      waitingFor: {
+        type: 'card', title: 'Merge the new corporation', buttonLabel: 'Merge', min: 1, max: 1,
+        cards: [{name: MERGED}], startGamePrompt: {kind: 'corporationMerge'},
+      },
+    } as unknown as PlayerViewModel;
+  }
+  /** The server's answer to the merge: the card on the tableau, its science search in the reveal queue. */
+  function answerView(id: string): PlayerViewModel {
+    const reveal: CardDrawRevealModel = {
+      id: 31, source: {type: 'card', cardName: MERGED}, segments: [{source: {type: 'card', cardName: MERGED}, count: 1}],
+      cards: [{name: DRAWN} as CardDrawRevealModel['cards'][number]],
+    } as CardDrawRevealModel;
+    return {
+      ...mergeView(id),
+      game: {phase: Phase.RESEARCH, generation: 1, passedPlayers: [], gameOptions: {}, gameAge: 8, undoCount: 0},
+      thisPlayer: {...ME, tableau: [{name: LINEAGE}, {name: MERGED}]},
+      waitingFor: {type: 'option', title: 'Select how to pay for Merger', buttonLabel: 'Pay'},
+      cardDrawReveals: [reveal],
+    } as unknown as PlayerViewModel;
+  }
+  /**
+   * THE CAMPAIGN'S RECOVERY MERGE (`CampaignMissionSetup` — a reload between a merge's answer and its fee): the same
+   * marked prompt, re-asked on the corporation ALREADY merged; its press only charges the owed fees.
+   */
+  function recoveryView(id: string): PlayerViewModel {
+    const view = mergeView(id);
+    return {...view, thisPlayer: {...ME, tableau: [{name: LINEAGE}, {name: MERGED}]}} as unknown as PlayerViewModel;
+  }
+  /** A play preview whose branch DRAWS one card (Pharmacy Union's printed «draw a science card») — and, given, its M€. */
+  function drawingPreview(card: CardName, megacredits = 0): ActionPreview {
+    const mc = megacredits > 0 ? [{direction: 'gain', icon: 'megacredits', amount: megacredits}] : [];
+    return {
+      card, isCorporation: true, kind: 'declarative',
+      branches: [{index: -1, title: '', available: true, effects: [...mc, {direction: 'gain', icon: 'cards', amount: 1}], steps: []}],
+    } as unknown as ActionPreview;
+  }
+  function mountMerge(view: PlayerViewModel) {
+    const wrapper = mount(ConsoleStartScene, {
+      ...globalConfig,
+      attachTo: document.body,
+      props: {playerView: view, waitingOnPlayers: ['red']},
+      global: {...globalConfig.global, stubs: MERGE_STUBS},
+    });
+    standing.push(wrapper);
+    return wrapper;
+  }
+  /**
+   * Let every microtask and the scene's owned waits run (the kernel's clock — a probe tick, a frame, a beat are its
+   * waits): `steps` turns of the clock, `ms` in all — one turn per await of a loop that waits a frame at a time.
+   */
+  async function settleScene(ms = 0, steps = 8): Promise<void> {
+    for (let i = 0; i < steps; i++) {
+      await flushPromises();
+      clock.advance(ms > 0 ? ms / steps : 20);
+    }
+    await flushPromises();
+  }
+  /** The press: A on the merge row — the scene arms the hero, claims the follow-up and submits. */
+  async function pressMerge(wrapper: ReturnType<typeof mountMerge>): Promise<void> {
+    sceneOf(wrapper).handleIntent(press('confirm'));
+    await nextTick();
+    expect(wrapper.emitted('submit'), 'the merge was submitted').to.have.length(1);
+    expect(playedHeroState.active && playedHeroState.card, 'the hero carries the merged card').to.eq(MERGED);
+  }
+  /**
+   * The transport's PRE-COMMIT half, by hand: the card touched down on its landing place (the phase the flight's end
+   * writes), and the answer is applied with its reveal reconciled in that flush (App.vue). Driven by hand, the half
+   * never hands the hero the answer — as on a lift whose seat was not the effect's to take: the card lands on the shelf.
+   */
+  async function landAndAnswer(wrapper: ReturnType<typeof mountMerge>, id: string): Promise<void> {
+    playedHeroState.phase = 'landing';
+    const answer = answerView(id);
+    reconcileDrawnCards(answer.cardDrawReveals ?? []);
+    await wrapper.setProps({playerView: answer});
+  }
+  /**
+   * …and its POST-COMMIT half, the real one, as the transport starts it on the next tick: the reveal on the landing
+   * place, the result beat, the close — the transaction's END.
+   */
+  function startPostCommit(): Promise<void> {
+    return endPlayedHero();
+  }
+  const seatCard = (wrapper: ReturnType<typeof mountMerge>) => wrapper.find(`[data-embed-source-slot][data-start-seat-card="${MERGED}"]`);
+  const seatColumn = (wrapper: ReturnType<typeof mountMerge>) => wrapper.find('[data-embed-source-slot]');
+  const shelfFace = (wrapper: ReturnType<typeof mountMerge>) => wrapper.find(`.con-start__played [data-played-key="${MERGED}"] .con-splayed__face`);
+  const emergeLines = () => warns.filter((w) => w.includes('start-emerge'));
+  /** Both places measure (jsdom lays nothing out) — so the reseat flight is real: a proxy, a timeline. */
+  function measurePlaces(): void {
+    HTMLElement.prototype.getBoundingClientRect = function(this: HTMLElement): DOMRect {
+      const inPlace = this.closest('.con-start__played, .con-start__embedsource-card') !== null;
+      return (inPlace ? {left: 40, top: 60, width: 120, height: 168, right: 160, bottom: 228, x: 40, y: 60} :
+        realRect.call(this)) as DOMRect;
+    };
+  }
+  const reseatProxies = () => Array.from(document.querySelectorAll<HTMLElement>('.con-startdock-proxy'));
+  /** Motion only (a proxy's placing `gsap.set` is a tween of no duration). */
+  const motions = (el: Element | undefined) => (el === undefined ? 0 : gsap.getTweensOf(el).filter((t) => t.duration() > 0).length);
+  /** Every timeline in the air driven to its END on its own clock — a flight that LANDS, never one its safety ends. */
+  function landEveryMotion(): void {
+    gsap.globalTimeline.getChildren(false, true, true).forEach((motion) => motion.progress(1));
+  }
+  /** The seat's own waits that stand on the kernel for the played hero (the wait table — REVIEW.md §4). */
+  const heroWaitRows = () => waitTable().filter((row) => row.what.includes(`«${MERGED}»`) && row.what.includes('played hero'));
+
+  beforeEach(() => {
+    resetStartModules();
+    resetWorkspaceStack();
+    resetWorkspaceOutcome();
+    clock = createManualClock(0);
+    setFlowClock(clock);
+    consoleStartState.deploymentBegun = true;
+    // The start workspace stands (the shell pushes its frame): a play pressed here claims its outcome into it.
+    pushWorkspaceFrame({kind: 'start', subject: '', stage: '', phase: 'browse', serves: [], anchor: {type: 'always'}});
+    warns = [];
+    realWarn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      warns.push(args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '));
+    };
+    asked = [];
+    previews = new Map();
+    shelfPaints = true;
+    realFetch = globalThis.fetch;
+    globalThis.fetch = ((url: unknown) => {
+      const card = new URL(String(url), 'http://localhost').searchParams.get('card') ?? '';
+      asked.push(card);
+      const preview = previews.get(card);
+      return Promise.resolve(preview === undefined ?
+        {ok: true, status: 204, json: () => Promise.resolve(undefined)} :
+        {ok: true, status: 200, json: () => Promise.resolve(preview)});
+    }) as unknown as typeof globalThis.fetch;
+    realRect = HTMLElement.prototype.getBoundingClientRect;
+  });
+  afterEach(() => {
+    standing.splice(0).forEach((wrapper) => wrapper.unmount());
+    abortPlayedHero();
+    foldStartActStages();
+    reconcileDrawnCards([]);
+    resetWorkspaceOutcome();
+    resetWorkspaceStack();
+    HTMLElement.prototype.getBoundingClientRect = realRect;
+    gsap.globalTimeline.resume();
+    globalThis.fetch = realFetch;
+    console.warn = realWarn;
+    delete (window as unknown as {__conReady?: unknown}).__conReady; // the page's probe, installed by a test that reads it
+    setFlowClock(undefined);
+    resetStartModules();
+  });
+
+  it('LAW B — the MERGE card is asked for its play preview, exactly as a corporation play is', async () => {
+    mountMerge(mergeView('p-merge-asked'));
+    await settleScene();
+    expect(asked, 'the preview request the press\'s knowledge rides on').to.include(MERGED);
+  });
+
+  it('LAW B — a merge whose preview declares a draw seats its source AT THE PRESS: one flight, queue → seat', async () => {
+    previews.set(MERGED, drawingPreview(MERGED));
+    const wrapper = mountMerge(mergeView('p-merge-declared'));
+    await settleScene();
+    await pressMerge(wrapper);
+    await nextTick();
+    // The seat stands from the press, held: the hero lands IN it (never on the shelf first).
+    expect(seatCard(wrapper).exists(), 'the effect-source seat mounted in the press').to.eq(true);
+    expect(seatCard(wrapper).classes(), 'held until the hero lands in it').to.contain('con-deal-hold');
+  });
+
+  it('THE RECOVERY MERGE IS NO PLAY — a merge row whose card already stands asks no preview, seats nothing and holds no reward', async () => {
+    // Pharmacy Union merged before a reload; the server re-asks the merge on it to charge the owed fee. Its preview
+    // would say «54 M€ and a card» — a play that cannot happen.
+    previews.set(MERGED, drawingPreview(MERGED, 54));
+    const view = recoveryView('p-merge-recovery');
+    const wrapper = mountMerge(view);
+    await settleScene();
+    expect(asked, 'a press that replays nothing is asked nothing').to.not.include(MERGED);
+    // The press still carries the card to its shelf (the merge completes there — one flight)…
+    await pressMerge(wrapper);
+    await nextTick();
+    // …with no seat for a draw that never comes…
+    expect(seatCard(wrapper).exists(), 'no effect-source seat for a press that draws nothing').to.eq(false);
+    // …and nothing held off the rail by the transport's apply block for a reward the server never grants.
+    seedPlayedHeroRewardHold(view, {...view, waitingFor: {type: 'option', title: 'Pay the merge fee', buttonLabel: 'Pay'}} as unknown as PlayerViewModel);
+    expect(heldStock('megacredits'), 'no M€ held for a reward that never comes (the counter would lie)').to.eq(0);
+  });
+
+  it('THE DESTINATION IS THE ANSWER\'S — an UNDECLARED draw the answer carries lands the hero IN the seat: one flight, nothing re-seats it', async () => {
+    // The press could not know (no preview yet — or a draw no preview of the pressed card announces: Point Luna's own
+    // Earth tag, CI game 594). The hero lifts only once the server has answered — so the answer decides where it lands.
+    const id = 'p-merge-answered';
+    const before = mergeView(id);
+    const wrapper = mountMerge(before);
+    await settleScene();
+    await pressMerge(wrapper);
+    expect(seatCard(wrapper).exists(), 'the press could not know: no seat at the press').to.eq(false);
+
+    // The transport's pre-commit half, as it runs it: the answer consumes the arm, then the flight is given the answer.
+    const answer = answerView(id);
+    expect(detectPlayedHero(answer), 'the server landed the card').to.not.eq(undefined);
+    const flown = runPlayedHero(answer, before);
+    await nextTick();
+    expect(seatCard(wrapper).exists(), 'the answer seats it — before the card has lifted').to.eq(true);
+    expect(seatCard(wrapper).classes(), 'held until the hero lands in it').to.contain('con-deal-hold');
+    await settleScene(3000, 60);
+    await flown;
+
+    // The apply (its reveal reconciled in that flush), then the post-commit half on the next tick.
+    reconcileDrawnCards(answer.cardDrawReveals ?? []);
+    await wrapper.setProps({playerView: answer});
+    const ended = startPostCommit();
+    await settleScene(3000, 60);
+    await ended;
+    expect(reseatProxies(), 'nothing re-seats the card — its hero brought it').to.have.length(0);
+    expect(emergeLines(), 'no emerge, no degradation').to.deep.eq([]);
+    expect(seatCard(wrapper).classes(), 'the hero\'s reveal in the seat is the seat\'s landing').to.not.contain('con-deal-hold');
+  });
+
+  it('ONE MOVER PER CARD — the seat takes a card off «РАЗЫГРАНО» only when its TRANSACTION has ended: never under its result beat', async () => {
+    const id = 'p-merge-emerge';
+    const wrapper = mountMerge(mergeView(id));
+    await settleScene();
+    await pressMerge(wrapper);
+    measurePlaces();
+    gsap.globalTimeline.pause();
+    await landAndAnswer(wrapper, id);
+    await settleScene();
+    // Carried: the card is its hero's — no seat stands for it, nothing samples the shelf around it.
+    expect(playedHeroState.revealed).to.eq(false);
+    expect(seatColumn(wrapper).exists(), 'no seat column while its hero carries the card').to.eq(false);
+
+    // The post-commit half: the reveal on the shelf — and the RESULT BEAT, which still reads the card where it landed
+    // (the reward wave is born on it): the reveal is not the transaction's end.
+    const ended = startPostCommit();
+    await settleScene();
+    expect(playedHeroState.phase, 'revealed on the shelf, its result beat standing').to.eq('showing-result');
+    expect(reseatProxies(), 'nothing moves the card while its transaction still reads it').to.have.length(0);
+    expect(seatColumn(wrapper).exists(), 'no seat column under the result beat').to.eq(false);
+    expect(heroWaitRows(), 'the seat waits for the card\'s transaction — a row of the kernel\'s wait table').to.have.length(1);
+
+    // The transaction ends: the seat takes the card off its painted face — one flight.
+    await settleScene(3000, 60);
+    await ended;
+    expect(playedHeroState.active, 'the transaction has ended').to.eq(false);
+    expect(heroWaitRows(), 'the wait is met').to.have.length(0);
+    expect(reseatProxies().length, 'the reseat is born over the live face').to.be.greaterThan(0);
+    expect(motions(reseatProxies()[0]), 'and flies').to.be.greaterThan(0);
+    expect(seatCard(wrapper).classes(), 'the seat card stays held while its flight is in the air — one picture of the card').to.contain('con-deal-hold');
+    expect(shelfFace(wrapper).classes(), 'its shelf face is on loan to the seat').to.contain('con-deal-hold');
+
+    // The flight LANDS on its own clock — only now does the seat card stand.
+    landEveryMotion();
+    await settleScene();
+    expect(seatCard(wrapper).classes(), 'unveiled at its landing').to.not.contain('con-deal-hold');
+    expect(emergeLines(), 'told, never degraded').to.deep.eq([]);
+  });
+
+  it('THE SHELF DOES NOT RECEDE FROM UNDER A CARD THE SEAT HAS STILL TO TAKE — it yields once the source has left it', async () => {
+    const id = 'p-merge-shelf';
+    const wrapper = mountMerge(mergeView(id));
+    await settleScene();
+    await pressMerge(wrapper);
+    measurePlaces();
+    gsap.globalTimeline.pause();
+    const shelf = () => wrapper.find('.con-start__played').element;
+    await landAndAnswer(wrapper, id);
+    await settleScene();
+    // The step presents (the reveal edge) — but its source still lies on «РАЗЫГРАНО», owed to the seat.
+    expect(motions(shelf()), 'the shelf stands while the step\'s source still lies on it').to.eq(0);
+    const ended = startPostCommit();
+    await settleScene(3000, 60);
+    await ended;
+    // The emerge has lifted the card off it: the shelf yields the room.
+    expect(reseatProxies().length, 'the source has left the shelf').to.be.greaterThan(0);
+    expect(motions(shelf()), 'and only now does the shelf recede').to.be.greaterThan(0);
+  });
+
+  /**
+   * THE LOAN IS ONE PICTURE (the one «twin» `console-campaign-merge-seat` recorded on BOTH roads on the box). When the
+   * step's reveal is taken the claim lets go and the room RETURNS FIRST — the queue and «РАЗЫГРАНО» come back — and only
+   * then does the seat let its card go home (`runStartEffectReturn`). For the frames of that return the seat still
+   * paints Pharmacy Union, and the shelf, standing again, paints ECOLINE under Pharmacy Union's key: the slot keeps the
+   * away card's key for its flight home and shows the card beneath (the dock's loan). The witness read the face under the
+   * key and called Ecoline a second Pharmacy Union. Driven here on the REAL shelf: the state is the loan — no face of the
+   * merged card stands on the shelf (the face the shelf paints: `startShelfFaceSelector`) — and the settle then brings it
+   * home in one flight, the seat held while it is in the air.
+   */
+  it('THE LOAN IS ONE PICTURE — the shelf returns before the seat lets its card go, and paints the card beneath under its key', async () => {
+    const id = 'p-merge-loan';
+    previews.set(MERGED, drawingPreview(MERGED));
+    const before = mergeView(id);
+    const wrapper = mount(ConsoleStartScene, {
+      ...globalConfig,
+      attachTo: document.body,
+      props: {playerView: before, waitingOnPlayers: ['red']},
+      // The REAL «РАЗЫГРАНО» — its loan is the subject (its cards' faces stay stubs).
+      global: {...globalConfig.global, stubs: {...STUBS, ConsoleStartPlayedDock: false}},
+    });
+    standing.push(wrapper);
+    await settleScene();
+    await pressMerge(wrapper);
+    expect(seatCard(wrapper).exists(), 'declared: the seat stands from the press').to.eq(true);
+    // The hero flies into the seat; the answer is applied with its reveal; the transaction runs to its end.
+    const answer = answerView(id);
+    expect(detectPlayedHero(answer), 'the server landed the card').to.not.eq(undefined);
+    const flown = runPlayedHero(answer, before);
+    await settleScene(3000, 60);
+    await flown;
+    reconcileDrawnCards(answer.cardDrawReveals ?? []);
+    await wrapper.setProps({playerView: answer});
+    measurePlaces();
+    const ended = startPostCommit();
+    let over = false;
+    void ended.then(() => {
+      over = true;
+    });
+    for (let turn = 0; turn < 80 && !over; turn++) {
+      landEveryMotion();
+      await settleScene(200, 4);
+    }
+    expect(over, `the hero's transaction ended (it stood in «${playedHeroState.phase}»)`).to.eq(true);
+    expect(seatCard(wrapper).classes(), 'the step presents beside the seated card').to.not.contain('con-deal-hold');
+
+    // The reveal is taken: the claim lets go — the room comes back FIRST. Caught mid-return.
+    gsap.globalTimeline.pause();
+    reconcileDrawnCards([]);
+    await settleScene();
+    const shelf = wrapper.find('.con-start__played').element as HTMLElement;
+    expect(motions(shelf), 'the shelf is coming back').to.be.greaterThan(0);
+    gsap.getTweensOf(shelf).forEach((tween) => tween.progress(0.5));
+    expect(seatCard(wrapper).classes(), 'the seat still paints its card').to.not.contain('con-deal-hold');
+    const top = wrapper.find('[data-splayed-fam="corporation"] .con-splayed__top');
+    expect(top.attributes('data-played-key'), 'the slot keeps the seated card\'s key — its flight home lands there').to.eq(MERGED);
+    expect(top.attributes('data-played-face'), 'and paints the card beneath it').to.eq(LINEAGE);
+    const unheld = (els: Iterable<Element>) => Array.from(els).filter((el) => !el.classList.contains('con-deal-hold'));
+    expect(unheld(document.querySelectorAll(startShelfFaceSelector(MERGED))), 'no face of the merged card stands on the shelf: ONE picture')
+      .to.have.length(0);
+    // (The face under the slot KEYED by the merged card is the lineage's — what the witness once counted as a twin.)
+    expect(unheld(document.querySelectorAll(`.con-start__played [data-played-key="${MERGED}"] .con-splayed__face`)), 'the loan\'s face')
+      .to.have.length(1);
+
+    // The return lands; the settle carries the card home — the seat held while it is in the air, the face home on touchdown.
+    gsap.globalTimeline.resume();
+    landEveryMotion();
+    await settleScene();
+    expect(reseatProxies().length, 'the settle flies the card home').to.be.greaterThan(0);
+    expect(seatCard(wrapper).classes(), 'the seat lets go of its picture as the flight leaves').to.contain('con-deal-hold');
+    landEveryMotion();
+    await settleScene();
+    expect(seatColumn(wrapper).exists(), 'the seat is empty once the card is home').to.eq(false);
+    expect(unheld(document.querySelectorAll(startShelfFaceSelector(MERGED))), 'its face is the shelf\'s again').to.have.length(1);
+  });
+
+  /**
+   * THE MERGE TELLS ITS CORPORATION'S GAINS — and its landing scene is the pad's until it ends (the stand
+   * `console-start-legacy-quick-press` met on the box, 3 of 3: «the «Наследие» row never took the ring after the
+   * payment»). The merge card's play preview is asked like a corporation play's, so its press carries the merged
+   * corporation's starting gains, and the played hero's RESULT BEAT flies them off the landed card onto the rail
+   * («A GAIN IS SHOWN ARRIVING»; the head merged Interplanetary Cinematics with nothing told — its 20 steel a number
+   * that changed). The beat stands PAST the reveal, with the proxy gone: the transaction is active, the `played-hero`
+   * hold stands (what `settle` reads), and the shell's pad hurries the beat with any press — so what the PLAYER meets
+   * is the deployment's own affordance: the ring stands on the purchase (the server asks for the payment), and neither
+   * its pill nor the bar may offer «Оплатить» through the beat (the box's player pressed exactly that pill, and it was
+   * the hero's). The Merger rule charges the 42 M€ fee in the same answer: the 30 M€ gain is no token — a held 30 read
+   * the rail at 18, a number the server never held — while the 20 steel fly. The press is the deployment's once the
+   * transaction has ended, and its verb comes back with it.
+   */
+  it('A MERGE TELLS ITS CORPORATION\'S GAINS — its landing scene stands past the reveal, and the deployment offers the next press only when it has ended', async () => {
+    const GAINER = CardName.INTERPLANETARY_CINEMATICS;
+    const BOUGHT = [{name: CardName.BIRDS}, {name: CardName.ANTS}];
+    const id = 'p-merge-gains';
+    const merge = mergeView(id);
+    // The lineage stands on 60 M€; two projects were bought (their payment is the question after the merge).
+    const before = {
+      ...merge, cardsInHand: BOUGHT, thisPlayer: {...merge.thisPlayer, megacredits: 60, steel: 0},
+      waitingFor: {...merge.waitingFor, cards: [{name: GAINER}]},
+    } as unknown as PlayerViewModel;
+    // Its printed start: 30 M€ and 20 steel — no draw.
+    previews.set(GAINER, {
+      card: GAINER, isCorporation: true, kind: 'declarative',
+      branches: [{index: -1, title: '', available: true, steps: [], effects: [
+        {direction: 'gain', icon: 'megacredits', amount: 30}, {direction: 'gain', icon: 'steel', amount: 20},
+      ]}],
+    } as unknown as ActionPreview);
+    // The page's read-only readiness probe — what a driver reads of the played card's transaction.
+    installConsoleReadinessProbe();
+    const wrapper = mountMerge(before);
+    await settleScene();
+    expect(asked, 'the merge card is asked for its play preview').to.include(GAINER);
+    sceneOf(wrapper).handleIntent(press('confirm'));
+    await nextTick();
+    expect(wrapper.emitted('submit'), 'the merge was submitted').to.have.length(1);
+    expect(playedHeroState.active && playedHeroState.card, 'the hero carries the merged card').to.eq(GAINER);
+
+    // The server's answer: the corporation on the tableau — played (+30 M€, +20 steel), THEN the Merger fee charged
+    // (−42 M€): 60 → 48 — and the bought cards' payment the next question.
+    const answer = {
+      ...before,
+      game: {...before.game, gameAge: 8},
+      thisPlayer: {...ME, tableau: [{name: LINEAGE}, {name: GAINER}], megacredits: 48, steel: 20},
+      waitingFor: {type: 'option', title: 'Pay for the bought cards', buttonLabel: 'Pay',
+        startGamePrompt: {kind: 'corporationPay', payment: {megacredits: 6, cards: 2}}},
+    } as unknown as PlayerViewModel;
+    // The transport's pre-commit half (the flight to the shelf), the apply block's holds, the view, the post-commit half.
+    expect(detectPlayedHero(answer), 'the server landed the card').to.not.eq(undefined);
+    const flown = runPlayedHero(answer, before);
+    await settleScene(3000, 60);
+    await flown;
+    seedPlayedHeroRewardHold(before, answer);
+    await wrapper.setProps({playerView: answer});
+    measurePlaces(); // the shelf face the gains are born on measures (jsdom lays nothing out)
+    const ended = endPlayedHero();
+    await flushPromises();
+
+    // THE STAND: revealed on the shelf, no proxy in the air — and the scene still plays its result beat.
+    expect(playedHeroState.revealed, 'the card is revealed where it landed').to.eq(true);
+    expect(playedHeroState.proxy, 'no proxy is in the air').to.eq(undefined);
+    expect(playedHeroState.phase, 'its result beat stands').to.eq('showing-result');
+    expect(heldStock('steel'), 'the merged corporation\'s 20 steel wait for their token off the card').to.eq(20);
+    expect(heldStock('megacredits'), 'its 30 M€ are no token — the fee was charged in the same answer: held, the rail read 48 − 30 = 18')
+      .to.eq(0);
+    // (A label is `<name>[<scope>]`.)
+    const heroHolds = () => activeAnimationHoldLabels().filter((label) => label.startsWith('played-hero['));
+    expect(heroHolds(), 'the landing scene holds the foreground').to.have.length(1);
+    // WHAT THE PLAYER MEETS: the ring on the purchase — and no «Оплатить» offered, on the row or on the bar.
+    const purchase = () => wrapper.find('.con-start__buy--focused');
+    const barConfirm = () => consoleStartUi.commands.find((c) => c.control === 'confirm');
+    expect(purchase().exists(), 'the ring stands on the purchase — the server asks for the payment').to.eq(true);
+    expect(purchase().find('.con-start__slot-a').exists(), 'the ringed purchase offers no A while the press would be the scene\'s').to.eq(false);
+    expect(barConfirm(), 'the bar names the wait, A dim').to.deep.include({label: 'Performing…', enabled: false});
+    // …and a driver's «idle» reads the transaction, never the picture: no proxy is in the air, the queue still works.
+    expect(startQueueBusy(), 'the queue is still working under the landing scene (`waitQueueIdle`)').to.eq(true);
+    // (The scene's own gate, behind the shell's pad — which takes the press first: refused, named, nothing sent.)
+    sceneOf(wrapper).handleIntent(press('confirm'));
+    await nextTick();
+    expect(wrapper.find('.con-start').attributes('data-start-press-refused'), 'refused while the scene stands').to.eq('hero');
+    expect(wrapper.emitted('submit'), 'nothing was sent').to.have.length(1);
+
+    // The beat plays out — its tokens on their own clock, its pauses on the kernel's: the transaction ends, the hold
+    // lets go — and the next press is the payment.
+    let over = false;
+    void ended.then(() => {
+      over = true;
+    });
+    for (let turn = 0; turn < 80 && !over; turn++) {
+      landEveryMotion();
+      await settleScene(200, 4);
+    }
+    expect(over, `the landing scene ended (it stood in «${playedHeroState.phase}»)`).to.eq(true);
+    expect(isPlayedHeroActive(), 'the transaction has ended').to.eq(false);
+    expect(heroHolds(), 'nothing holds the foreground').to.deep.eq([]);
+    // The verb comes back with the press — on the row and on the bar — and the queue is idle.
+    expect(startQueueBusy(), 'the queue takes presses').to.eq(false);
+    expect(purchase().find('.con-start__slot-a').exists() && purchase().find('.con-start__slot-a').text(), 'the purchase offers its A again')
+      .to.contain('Pay');
+    expect(barConfirm()?.label, 'the bar offers the payment').to.eq('Pay');
+    expect(barConfirm()?.enabled, 'lit').to.not.eq(false);
+    sceneOf(wrapper).handleIntent(press('confirm'));
+    await nextTick();
+    expect(wrapper.find('.con-start').attributes('data-start-press-refused'), 'honoured').to.eq(undefined);
+    expect(wrapper.emitted('submit')?.[1], 'the payment').to.deep.eq([{type: 'option'}]);
+  });
+
+  it('THE PRESS DECIDES ONCE where the hero lands: inside a first-action stage an undeclared draw mounts no seat for a card that flies to the shelf', async () => {
+    const id = 'p-merge-in-stage';
+    const wrapper = mountMerge(mergeView(id));
+    await settleScene();
+    // A first-action stage performing with its seat free (the stage's card already handed it over).
+    consoleStartState.firstAct = {stage: 'performing', corp: LINEAGE, submitting: false};
+    await nextTick();
+    await pressMerge(wrapper);
+    await nextTick();
+    expect(seatCard(wrapper).exists(), 'the hero aims at the shelf — so no seat stands for it (its reveal there would seat a second copy)').to.eq(false);
+  });
+
+  it('AN EMERGE WITH NOTHING TO FLY IS A COUNTED DEFECT — never a silent landing of a card that did not travel', async () => {
+    // jsdom lays nothing out: neither the shelf face nor the seat measures, so the reseat can fly nothing.
+    const id = 'p-merge-no-geometry';
+    const wrapper = mountMerge(mergeView(id));
+    await settleScene();
+    await pressMerge(wrapper);
+    await landAndAnswer(wrapper, id);
+    const ended = startPostCommit();
+    await settleScene(3000, 60);
+    await ended;
+    await settleScene();
+    expect(reseatProxies(), 'nothing flew').to.have.length(0);
+    expect(warns.filter((w) => w.startsWith('[invariant] start-emerge:no-geometry')), 'the untold flight is ONE defect line').to.have.length(1);
+    expect(seatCard(wrapper).exists(), 'the source still presides over its step (shown in place, the defect named)').to.eq(true);
+  });
+
+  it('A FACE THAT NEVER COMES IS ONE STALL LINE — never a NOTE, never two ceilings and an invariant for one story', async () => {
+    shelfPaints = false; // a shelf that never paints the merged card
+    const id = 'p-merge-no-face';
+    const wrapper = mountMerge(mergeView(id));
+    await settleScene();
+    await pressMerge(wrapper);
+    await landAndAnswer(wrapper, id);
+    const ended = startPostCommit();
+    await settleScene(3000, 60);
+    await ended;
+    await settleScene(20_000, 60);
+    expect(warns.filter((w) => w.startsWith('[start-emerge]')), 'never a NOTE nobody counts').to.deep.eq([]);
+    expect(warns.filter((w) => w.includes('ceiling start:emerge-face')), 'the face\'s wait says its ceiling — once').to.have.length(1);
+    expect(warns.filter((w) => w.startsWith('[invariant] start-emerge:')), 'a wait that ran out is no invariant (the door\'s own contract)').to.deep.eq([]);
+    expect(seatCard(wrapper).exists(), 'the source still presides over its step').to.eq(true);
   });
 });
 

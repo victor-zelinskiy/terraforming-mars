@@ -29513,7 +29513,12 @@ body.con-start-barshold .con-status {
         width: calc(320px * 0.42 * var(--con-ui-scale, 1));
         border-radius: .45rem;
         box-shadow: 0 .7rem 1.6rem rgba(0, 0, 0, 0.45), 0 0 0 .06rem fade(@con-cyan, 30%);
-        transition: opacity calc(160ms * var(--motion-scale, 1)) ease;
+        /* NO opacity transition — deliberately (the shelf's `.con-cards__slot` law). Every way a card enters or leaves
+           this seat is a HAND-OVER under an opaque proxy: the hero's landing (its proxy goes two painted frames after
+           the reveal), the emerge's and the settle's reseat. Releasing / taking `.con-deal-hold` SNAPS the seat card
+           under the proxy; the 160 ms fade that stood here made each of them a crossfade — the landed card painted at
+           ~0.2 when its proxy went (`start-effect-flow-probe`), and a ghost of it left in the seat under the settle's
+           departing proxy (FREEZE ZERO stage 8 — every campaign merge and answer-seated play lands here). */
 
         > * { zoom: calc(0.42 * var(--con-ui-scale, 1)); }
     }

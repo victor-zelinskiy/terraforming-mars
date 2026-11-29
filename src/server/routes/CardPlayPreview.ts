@@ -35,7 +35,9 @@ import {ParliamentHandler} from '../parliament/ParliamentHandler';
  *     deferred `corporationPlay` window);
  *   - a corporation OFFERED BY THE LIVE PROMPT (Merger's `corporationSelection`
  *     — its dealt corps are local to `bespokePlay`, so the ONLY honest handle
- *     is the prompt the server is showing this player right now).
+ *     is the prompt the server is showing this player right now; and the
+ *     campaign's `corporationMerge` press, whose lineage corporations are built
+ *     for that prompt alone).
  * All are the player's OWN cards (the id check above already authorized them),
  * the two prompt-sourced paths are gated on their explicit `startGamePrompt`
  * marker + the card type, and the preview is read-only — so this leaks nothing.

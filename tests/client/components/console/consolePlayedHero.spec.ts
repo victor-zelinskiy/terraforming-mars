@@ -19,8 +19,10 @@ import {
   playedHeroTargetCount,
   providePlayedHeroTarget,
   provideReceivingEffectHooks,
+  registerPlayedHeroStage,
   seedPlayedHeroRewardHold,
 } from '@/client/console/played/consolePlayedHero';
+import {gsap} from 'gsap';
 import {panelRewardHold, heldStock, heldProduction} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {stagePlayedCardReturns, resetPlayedCardReturns} from '@/client/console/played/playedCardReturn';
@@ -500,6 +502,111 @@ describe('consolePlayedHero (the animation transaction)', function() {
         stop();
         restoreSetupAfterLanding([layer]);
         layer.remove();
+      }
+    });
+
+    /**
+     * THE DESTINATION IS THE ANSWER'S (FREEZE ZERO stage 8 — box game 3021, CI game 594): the card lifts only after the
+     * server has answered, so the host may name its landing place from the answer — a draw the press could not know
+     * lands the card in the start's effect-source seat in one flight. Asked ONCE, with the answer and the view it
+     * replaces, before the card leaves its armed pose; an arm that never got an answer forgets the question.
+     */
+    it('the arm\'s question to the ANSWER about its landing is asked once, with the answer, before the card lifts', async () => {
+      const asked: Array<string> = [];
+      const answer = viewWithTableau([CardName.TREES]);
+      const before = viewWithTableau([]);
+      armPlayedHero(CardName.TREES, false, {
+        manualTableOpen: false, host: 'workspace',
+        landingByAnswer: (a, b) => {
+          asked.push(`${a === answer}|${b === before}|${playedHeroState.phase}`);
+          return undefined;
+        },
+      });
+      expect(asked, 'never at the arm — the press only guesses').to.deep.eq([]);
+      expect(detectPlayedHero(answer)).to.not.be.undefined;
+      await runPlayedHero(answer, before);
+      expect(asked, 'once, with the answer and the view it replaces, while the card still stands armed').to.deep.eq(['true|true|armed']);
+      const end = endPlayedHero();
+      await settle(30);
+      skipPlayedHeroResult();
+      await end;
+      expect(asked, 'never again for the same transaction').to.have.length(1);
+
+      // An arm the server refused is never asked — its question goes with the abort.
+      armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace', landingByAnswer: () => {
+        asked.push('refused');
+        return undefined;
+      }});
+      expect(detectPlayedHero(viewWithTableau([]))).to.be.undefined;
+      await runPlayedHero(viewWithTableau([]));
+      expect(asked, 'the refused arm asked nothing').to.have.length(1);
+    });
+
+    /**
+     * THE HAND-OVER PLACE STANDS (FREEZE ZERO stage 8 — the seat every campaign merge and every answer-seated play
+     * lands in): the start's effect-source seat stands in the embed zone, whose entry (opacity 0 → 1, a rise) begins at
+     * the step's presenting edge — a tick before the hero's reveal. Revealed then, the card was painted at ~0.2 and
+     * still short of its rest when the proxy went two frames later (`start-effect-flow-probe`'s own measure): a dip
+     * and a settle, where two identical frames were owed. The reveal waits for the place's own motion to END — the
+     * proxy standing on the place meanwhile, the only picture of the card.
+     */
+    it('THE HAND-OVER PLACE STANDS — the card is revealed in its seat only once the zone around it has ended its entry', async () => {
+      const box = (x: number) => ({left: x, top: 60, width: 120, height: 168, right: x + 120, bottom: 228, x, y: 60, toJSON: () => ({})}) as DOMRect;
+      const source = document.createElement('div');
+      source.setAttribute('data-hero-source', '');
+      source.getBoundingClientRect = () => box(40);
+      const zone = document.createElement('div');
+      const seat = document.createElement('div');
+      seat.setAttribute('data-hero-seat', '');
+      seat.getBoundingClientRect = () => box(400);
+      zone.appendChild(seat);
+      const proxy = document.createElement('div');
+      proxy.getBoundingClientRect = () => box(400); // the proxy stands where it landed: on the seat's rest
+      document.body.append(source, zone, proxy);
+      // THE ZONE'S ENTRY — a live CSS animation that fades and raises the place the card lands in, ending on its clock.
+      let entryEnds: () => void = () => undefined;
+      const entry = {
+        playState: 'running',
+        effect: {
+          getKeyframes: () => [{opacity: '0', transform: 'translateY(7px)'}, {opacity: '1', transform: 'none'}],
+          getTiming: () => ({iterations: 1}),
+        },
+        finished: new Promise<void>((resolve) => {
+          entryEnds = resolve;
+        }),
+      };
+      let entering = true;
+      (zone as unknown as {getAnimations: () => Array<unknown>}).getAnimations = () => (entering ? [entry] : []);
+      const offStage = registerPlayedHeroStage({els: () => ({proxy, flip: undefined, shade: undefined, sweep: undefined})});
+      // The flight's motions run to their ends on their own clock (jsdom paints nothing — the tweens are driven).
+      const driving = setInterval(() => gsap.globalTimeline.getChildren(false, true, true).forEach((m) => m.progress(1)), 20);
+      try {
+        armPlayedHero(CardName.TREES, false, {
+          manualTableOpen: false, host: 'workspace', sourceSelector: '[data-hero-source]', targetSelector: '[data-hero-seat]',
+        });
+        expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
+        await runPlayedHero(viewWithTableau([CardName.TREES]));
+        expect(playedHeroState.proxy, 'the card flew — its proxy stands on the seat').to.not.be.undefined;
+        const end = endPlayedHero();
+        await until(() => playedHeroState.phase === 'committing');
+        await settle(150);
+        expect(playedHeroState.revealed, 'not revealed while the place it lands in still rises out of transparency').to.be.false;
+        expect(playedHeroState.proxy, 'the proxy stays the one picture of the card').to.not.be.undefined;
+        // The zone's entry ends on its own clock — and only then is the card handed over.
+        entering = false;
+        entryEnds();
+        await until(() => playedHeroState.revealed);
+        expect(playedHeroState.revealed, 'revealed in a place that stands').to.be.true;
+        await until(() => playedHeroState.phase === 'showing-result');
+        skipPlayedHeroResult();
+        await end;
+        expect(playedHeroState.phase).to.eq('idle');
+      } finally {
+        clearInterval(driving);
+        offStage();
+        source.remove();
+        zone.remove();
+        proxy.remove();
       }
     });
 

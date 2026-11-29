@@ -126,6 +126,19 @@ test.describe('the start · «Наследие» pressed while the bought cards 
       }
     }
     await expect(page.locator('.con-start__buy--focused:not(.con-start__legacy)'), 'the purchase owns the ring').toHaveCount(1);
+    // …AND THE DEPLOYMENT OFFERS THE PRESS — a STATE, waited for (FLAKE ZERO law 1). The ring stands on the purchase as
+    // soon as the server asks for it, which is while the merge's LANDING SCENE still plays: the merge card's play
+    // preview is asked like a corporation play's, so the merged corporation's starting gains fly off the landed card
+    // onto the rail (FREEZE ZERO stage 8 — the head told none of them), and for that result beat the pad is the played
+    // hero's (a press hurries the beat). The box saw the ringed purchase show «A Оплатить» through it and the one pay
+    // press below fall into it (3 of 3): the product offers A only where it honours it now (`pressOffered` — the pill;
+    // the bar names the wait), and `waitQueueIdle` reads the hero's TRANSACTION, not its proxy. The boundary is the
+    // console quiet (no hold — the `played-hero` hold is the beat's — no request) and the verb offered on the row AND
+    // on the bar.
+    await settle(page);
+    await expect(page.locator('.con-start__buy--focused:not(.con-start__legacy) .con-start__slot-a'),
+      'the ringed purchase offers its own A — the deployment takes the press').toContainText('Оплатить');
+    await expect(page.locator('.con-cmdbar'), 'the bar offers the payment').toContainText('Оплатить');
     const dockBefore = await handCount(page);
 
     // 1. THE PAY PRESS — the bought cards leave the grid for the dock; the legacy row is the ring's next item.

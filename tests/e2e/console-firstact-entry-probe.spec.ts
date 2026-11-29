@@ -75,10 +75,10 @@ test.describe('first-action stage entry · frame witness', () => {
     test.setTimeout(300_000);
     fs.mkdirSync(OUT_DIR, {recursive: true});
 
-    // Relay the scene's own motion dev-warns into the test log (the degraded
-    // emerge names its branch there).
+    // Relay the scene's own account of a degraded emerge into the test log (a
+    // counted defect since FREEZE ZERO stage 8 — `[invariant] start-emerge:…`).
     page.on('console', (m) => {
-      if (m.text().includes('[start-emerge]')) {
+      if (m.text().includes('[invariant] start-emerge:')) {
         console.log(`PAGE: ${m.text()}`);
       }
     });

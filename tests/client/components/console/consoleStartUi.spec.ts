@@ -445,12 +445,25 @@ describe('startPressRefusal — why a deployment press is refused', () => {
     const arriving = startSceneCommands(state({mode: 'ceremony', pressBlocked: 'delivery', queueEffects: true}));
     expect(arriving.find((c) => c.control === 'confirm')).to.deep.include({label: 'Cards arriving…', enabled: false});
     expect(arriving.map((c) => c.control)).to.deep.eq(['confirm', 'secondary', 'stickR', 'back']);
-    // The shell's own gates rename nothing — the stage they belong to already reads them.
+    // The shell's own gate renames nothing — the stage it belongs to already reads it.
     expect(labelOf(startSceneCommands(state({mode: 'ceremony', pressBlocked: 'shell'})), 'confirm')).to.eq('Play now');
-    expect(labelOf(startSceneCommands(state({mode: 'ceremony', pressBlocked: 'hero'})), 'confirm')).to.eq('Play now');
     // …and the pay beat reads the busy funnel the same way (the press right after the corporation's landing), its own
     // bar otherwise untouched.
     expect(startSceneCommands(state({mode: 'ceremony', pressBlocked: 'request', payBeat: true})).map((c) => [c.label, c.enabled])).to.deep.eq([['Performing…', false], ['Minimize', undefined]]);
     expect(startSceneCommands(state({mode: 'ceremony', pressBlocked: 'delivery', payBeat: true})).map((c) => c.label)).to.deep.eq(['Pay', 'Minimize']);
+  });
+
+  /**
+   * A PLAYED CARD'S TRANSACTION IS A WAIT THE BAR NAMES (FREEZE ZERO stage 8 — `console-start-legacy-quick-press` on
+   * the box, 3 of 3). This line once read «the hero's gate renames nothing — its stage reads it»: the shell's quiet rung
+   * covers the hero's scene only from the lift on (`playedHeroHolding`, never while the submit is in flight), and the
+   * campaign merge's landing scene stood under an offered «Оплатить» while the pad hurried it with the press. A press
+   * the gate refuses as `hero` is named like the busy funnel's — on the pay beat too.
+   */
+  it('THE HERO\'S WAIT IS NAMED: a press refused while a played card\'s transaction stands dims A and reads «Performing…»', () => {
+    expect(startSceneCommands(state({mode: 'ceremony', pressBlocked: 'hero'})).find((c) => c.control === 'confirm'))
+      .to.deep.include({label: 'Performing…', enabled: false});
+    expect(startSceneCommands(state({mode: 'ceremony', pressBlocked: 'hero', payBeat: true})).map((c) => [c.label, c.enabled]))
+      .to.deep.eq([['Performing…', false], ['Minimize', undefined]]);
   });
 });

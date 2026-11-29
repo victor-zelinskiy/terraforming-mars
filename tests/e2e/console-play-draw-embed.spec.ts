@@ -241,12 +241,19 @@ test.describe('a play\'s DRAW presents inside the workspace the play was made in
     await runWizard(page, 'Point Luna');
 
     // RECORDED from here to the release — every paintable state (`settled`: the claims are «never at the same time»).
-    type StartDrawSeen = {start: boolean, reveal: boolean, embedded: boolean, viewer: boolean, standalone: boolean};
+    type StartDrawSeen = {
+      start: boolean, reveal: boolean, embedded: boolean, viewer: boolean, standalone: boolean,
+      /** Point Luna's effect-source seat (its box), painted or held; the hero's proxy in the air; the painted tokens' centres. */
+      seat: {x: number, y: number, w: number, h: number} | null, seatPainted: boolean, heroInAir: boolean, chips: Array<{x: number, y: number}>,
+    };
     const draw = await armWitness<StartDrawSeen>(page, 'pointluna-draw', () => {
       const start = document.querySelector('.con-start');
       const reveal = document.querySelector('.con-reveal');
       // The reveal re-homed into the deployment's own zone…
       const embedded = document.querySelector('.con-start__embed .con-reveal') !== null;
+      const shown = (el: Element): boolean => (el as HTMLElement).checkVisibility({opacityProperty: true, visibilityProperty: true});
+      const seat = document.querySelector('[data-embed-source-slot][data-start-seat-card="Point Luna"]');
+      const seatBox = seat?.getBoundingClientRect();
       return {
         start: start !== null,
         reveal: reveal !== null,
@@ -256,6 +263,13 @@ test.describe('a play\'s DRAW presents inside the workspace the play was made in
         // A FULL-BLEED band is the overlay in its own standalone mode — never the embedded one caught between two tasks
         // of its host's teardown (the frame leaves a task before its teleported stage does).
         standalone: document.querySelector('.con-reveal:not(.con-reveal--embedded)') !== null,
+        seat: seatBox === undefined ? null : {x: seatBox.left, y: seatBox.top, w: seatBox.width, h: seatBox.height},
+        seatPainted: seat !== null && !seat.classList.contains('con-deal-hold') && shown(seat),
+        heroInAir: Array.from(document.querySelectorAll('.con-played-hero__proxy')).some((el) => shown(el) && el.getBoundingClientRect().width > 10),
+        chips: Array.from(document.querySelectorAll('.con-transfer__chip')).filter(shown).map((el) => {
+          const b = el.getBoundingClientRect();
+          return {x: b.left + b.width / 2, y: b.top + b.height / 2};
+        }),
       };
     }, {settled: true});
     // A = play the queued corporation, then take the drawn card — until the start lets go.
@@ -290,6 +304,21 @@ test.describe('a play\'s DRAW presents inside the workspace the play was made in
     expect(log.viewerFrames, 'no fullscreen viewer — the card is the workspace\'s, not the board\'s').toBe(0);
     expect(log.standaloneFrames, 'the batch never stood outside the workspace that produced it').toBe(0);
     expect(log.orphanFrames, 'the workspace never let go while its own cards were on screen').toBe(0);
+    // THE DESTINATION IS THE ANSWER'S (FREEZE ZERO stage 8 — CI game 594): Point Luna's own draw is announced by no
+    // preview of the pressed card, yet the answer carries it, and the hero lifts only after the answer — so the card
+    // flies INTO its effect-source seat, one flight (it used to land on «РАЗЫГРАНО» and be re-seated out of it).
+    const presentedAt = recorded.findIndex((r) => r.v.embedded);
+    const beforeStep = recorded.slice(0, presentedAt < 0 ? recorded.length : presentedAt).map((r) => r.v);
+    expect(beforeStep.filter((s) => s.heroInAir).length, 'Point Luna\'s play flew').toBeGreaterThan(0);
+    expect(beforeStep.filter((s) => s.heroInAir && s.seat === null).length,
+      'states with the hero in the air and no seat for it — it flew to the shelf first').toBe(0);
+    // …and its reward wave is BORN ON THE CARD IN ITS SEAT — never off an empty slot of a receding shelf.
+    const born = beforeStep.find((s) => s.chips.length > 0);
+    expect(born, 'Point Luna\'s reward wave was told before its draw presented').toBeDefined();
+    const inSeat = (c: {x: number, y: number}, seat: StartDrawSeen['seat']): boolean => seat !== null &&
+      c.x >= seat.x - 12 && c.x <= seat.x + seat.w + 12 && c.y >= seat.y - 12 && c.y <= seat.y + seat.h + 12;
+    expect(born !== undefined && born.seatPainted && born.chips.every((c) => inSeat(c, born.seat)),
+      `the first tokens are born inside the painted seat: ${JSON.stringify(born)}`).toBeTruthy();
     // …and the card really did reach the hand (the flow completed, not stalled).
     await expect(page.locator('.con-start')).toHaveCount(0, {timeout: 60_000});
   });

@@ -642,7 +642,7 @@
                          positioned, so entering and leaving the stage costs
                          ZERO layout shift: the queue never moves under the
                          player mid-decision. -->
-                    <div v-else-if="isFocused(entry.kind, entry.name) && entry.verb !== undefined"
+                    <div v-else-if="isFocused(entry.kind, entry.name) && entry.verb !== undefined && pressOffered"
                          class="con-start__slot-a"
                          :class="{'con-start__slot-a--armed': riskStage !== undefined && riskArmed === entry.name}">
                       <GamepadGlyph control="confirm" />
@@ -677,7 +677,7 @@
                        }">
                     <span class="con-start__bonusplate-cap">{{ $t('Campaign bonus') }}</span>
                     <span class="con-start__bonusplate-amount">+{{ campaignBonusAmount }}<i class="resource_icon resource_icon--megacredits con-start__mc" aria-hidden="true"></i></span>
-                    <div v-if="isFocused('bonus', BONUS_KEY)" class="con-start__slot-a con-start__slot-a--inline">
+                    <div v-if="isFocused('bonus', BONUS_KEY) && pressOffered" class="con-start__slot-a con-start__slot-a--inline">
                       <GamepadGlyph control="confirm" /><span>{{ $t('Receive') }}</span>
                     </div>
                   </div>
@@ -703,7 +703,7 @@
                     <div class="con-start__buy-meta">
                       <span class="con-start__buy-cap">{{ $t('Bought cards') }} · <b>{{ payProjects.length }}</b></span>
                       <span v-if="corpPayCost !== undefined" class="con-start__buy-amount">−{{ corpPayCost.megacredits }}<i class="resource_icon resource_icon--megacredits con-start__mc" aria-hidden="true"></i></span>
-                      <div v-if="isFocused('pay', PAY_KEY)" class="con-start__slot-a">
+                      <div v-if="isFocused('pay', PAY_KEY) && pressOffered" class="con-start__slot-a">
                         <GamepadGlyph control="confirm" /><span>{{ $t('Pay') }}</span>
                       </div>
                     </div>
@@ -733,7 +733,7 @@
                       <ConsoleTenderChip v-for="t in heldTenderEntries" :key="t.instance" :id="t.id" :status="t.status"
                                          :class="{'con-tchip--cashing': cashing.has(t.instance)}" :data-buyout-card="t.instance" />
                     </div>
-                    <div v-if="isFocused('compensation', COMPENSATION_KEY)" class="con-start__slot-a con-start__slot-a--inline">
+                    <div v-if="isFocused('compensation', COMPENSATION_KEY) && pressOffered" class="con-start__slot-a con-start__slot-a--inline">
                       <GamepadGlyph control="confirm" /><span>{{ $t('Receive') }}</span>
                     </div>
                   </div>
@@ -753,7 +753,7 @@
                     <div class="con-start__buy-meta">
                       <span class="con-start__buy-cap">{{ $t('Legacy') }} · <b>{{ legacyRowCards.length }}</b></span>
                       <span class="con-start__buy-amount con-start__legacy-note">{{ $t('Carried from the previous mission') }}</span>
-                      <div v-if="isFocused('legacy', LEGACY_KEY)" class="con-start__slot-a">
+                      <div v-if="isFocused('legacy', LEGACY_KEY) && pressOffered" class="con-start__slot-a">
                         <GamepadGlyph control="confirm" /><span>{{ $t('Receive') }}</span>
                       </div>
                     </div>
@@ -1459,8 +1459,9 @@ import {consoleTranslate} from '@/client/console/consoleTranslate';
 import {tileIconStyle} from '@/client/console/consoleTileIcon';
 import {gameStateVersion} from '@/client/console/gameStateVersion';
 import {
-  armPlayedHero, isPlayedHeroActive, playedHeroHolding, playedHeroState,
+  armPlayedHero, isPlayedHeroActive, playedHeroHolding, playedHeroOwns, playedHeroState,
 } from '@/client/console/played/consolePlayedHero';
+import {until} from '@/client/console/kernel/flowScope';
 import {
   descendRecede, descendReturn, guardedDescend,
 } from '@/client/console/surfaceMotion/workspaceDescend';
@@ -1572,7 +1573,7 @@ import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {candidateOutlook} from '@/client/console/deckPick/preludePick';
 import {readingText} from '@/client/console/readingText';
 import {nearestInDirection, rowFitZoom, gridFitPlan} from '@/client/console/consoleStartNav';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {blockingHoldsPlaying, holdForGsapAnimation} from '@/client/components/presentation/animationHold';
 import ConsoleCardDealLayer from '@/client/components/console/cardDeal/ConsoleCardDealLayer.vue';
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
@@ -1719,6 +1720,16 @@ function gsapSettled(animation: gsap.core.Animation): Promise<void> {
  *  last moment the face's arrival was live; the ceiling bounds an arrival that never ends. */
 const START_REACTOR_FACE_WAIT_MS = 2400;
 const START_REACTOR_FACE_CEILING_MS = 8000;
+/**
+ * THE EMERGE WAITS FOR ITS CARD'S MOVER (one mover per card — `emergeFlight`): the END of the card's played-hero
+ * transaction, the hero's own edge. The transaction carries its own bounds (its hold's ceiling ends it through its
+ * abort and says so), so this one is only for a transaction that outlived its own end. The face is then a fact of the
+ * DOM — a face the shelf re-keys after a settle is there within a few frames; the bound is for one that never is.
+ */
+const START_EMERGE_TRANSACTION_MAX_MS = 40_000;
+const START_EMERGE_FACE_WAIT_MS = 1200;
+/** The effect-source seat — the place a draw's source presides over its step, and the hero's landing place there. */
+const EMBED_SOURCE_SEAT = '[data-embed-source-slot]';
 
 /** The deployment refuses a press while its destination is not ready / the funnel is busy (the input-absorb ledger). */
 const START_PRESS_ABSORBER = 'start-press-refusal';
@@ -2739,6 +2750,16 @@ const embedPresenting = computed((): boolean => {
   return embedActive.value && outcome.stage === 'presenting';
 });
 /**
+ * THE STEP'S SOURCE STILL LIES ON «РАЗЫГРАНО», OWED TO THE SEAT — the shelf may not recede from under it (see the
+ * room's release, `embedPresenting`'s watcher). It leaves the shelf when the seat takes it: `embedSourceShown` is
+ * written in the very turn the emerge's proxy is born over its face.
+ */
+const shelfKeepsStepSource = computed((): boolean => {
+  const source = outcome.sourceCard;
+  return source !== '' && embedSourceShown.value !== source &&
+    props.playerView.thisPlayer.tableau.some((c) => c.name === source);
+});
+/**
  * A «ПОСМОТРИ N, ОСТАВЬ K» PICK STANDS IN THIS WORKSPACE AND NOBODY OWNS IT —
  * the card it belongs to, or undefined.
  *
@@ -2778,6 +2799,11 @@ const startEffectBeat = computed((): 'idle' | 'staged' | 'depart' | 'landed' | '
   if (embedSourceShown.value === undefined) {
     return 'idle';
   }
+  // THE SEAT LANDS WITH ITS OWN MOVER. A hero whose card the seat shows is the hero that flies INTO the seat (declared
+  // at the press, or seated by the answer): its reveal is the seat's landing. A card the emerge brings out of
+  // «РАЗЫГРАНО» is taken only once its hero's transaction has ENDED (`emergeFlight` — one mover per card), so no hero
+  // stands for it here and it lands when that flight lands (box game 3021: taken beside its hero, it was read off the
+  // hero's reveal on the shelf and stood in the seat at the reseat's lift-off).
   if (playedHeroState.card !== embedSourceShown.value) {
     return embedSourceLanded.value ? 'landed' : 'staged';
   }
@@ -3101,10 +3127,11 @@ const bonusActionEntryDue = computed((): boolean => {
   }
   // Never INTO a cinematic the granting prelude started: its own card is
   // still travelling, its reveal is still presenting, or a step it opened
-  // is standing inside this very workspace.
+  // is standing inside this very workspace. (No played-hero transaction
+  // stands — the one rule the seat's own take reads: `playedHeroOwns`.)
   return !props.yielded && !workspaceFrameHasNested('start') &&
     !embedPresenting.value && !effectReturnPending.value &&
-    !heroState.active && candidatePrompt.value === undefined;
+    !playedHeroOwns() && candidatePrompt.value === undefined;
 });
 /**
  * The stage's ASK — what the press is FOR, naming the card that granted
@@ -3474,7 +3501,8 @@ const firstActionEntryDue = computed((): boolean => {
   const queueBlocks = firstActionNested.value ?
     queueCards.value.some((entry) => entry.kind !== 'prelude') :
     queueCards.value.length > 0;
-  return !heroState.active && !embedActive.value &&
+  // (No played-hero transaction stands — the one rule the seat's own take reads: `playedHeroOwns`.)
+  return !playedHeroOwns() && !embedActive.value &&
     currentRevealEvent() === undefined && !isHandDeliveryActive() &&
     !queueBlocks && payProjects.value.length === 0 &&
     queueArriving.value.size === 0;
@@ -4931,13 +4959,29 @@ const deliveryHoldSignature = computed((): string => {
 const startPreviewVersion = computed((): string => {
   return gameStateVersion(props.playerView);
 });
+/**
+ * THE CARDS WHOSE PLAY PREVIEW THE PRESS RIDES ON — ONE list, read by the prefetch and by its key. Its core is DERIVED
+ * from the pressable set itself (`focusables`): every press there that PLAYS a card arms the same hero and claims the
+ * same follow-up (`actByName`), so it must know the same things — its reward beat, its price, and whether its play
+ * DRAWS (the seat the hero lands in). The campaign MERGE was a pressable corporation that no hand-kept list named:
+ * box game 3021 merged Pharmacy Union with its draw undeclared, and the hero flew it to the shelf (FREEZE ZERO stage
+ * 8). Beside it, the cards the deployment will offer next (the deferred corporation, a pick's candidates, the prelude
+ * rail) are asked early, while the player still reads them.
+ */
+const playPreviewNames = computed((): ReadonlyArray<CardName> => {
+  const copyPick = startFlowPreludeCopyPrompt(props.playerView) !== undefined;
+  const pressable = focusables.value.filter((f) => pressPlaysCard(f, copyPick)).map((f) => f.name);
+  const corpName = corpPlayCard.value?.name;
+  return [...new Set<CardName>([
+    ...pressable,
+    ...(corpName !== undefined ? [corpName] : []),
+    // Double Down's copy candidates are ALREADY-PLAYED preludes — they never re-play (their press keeps the legacy pick beat).
+    ...(copyPick ? [] : candidateCards.value.map((c) => c.name)),
+    ...preludeRail.value.filter((e) => e.status !== 'played').map((e) => e.name),
+  ])];
+});
 const playRewardKey = computed((): string => {
-  return [
-    startPreviewVersion.value,
-    corpPlayCard.value?.name ?? '',
-    ...candidateCards.value.map((c) => c.name),
-    ...preludeRail.value.map((e) => e.name),
-  ].join('|');
+  return [startPreviewVersion.value, ...playPreviewNames.value].join('|');
 });
 /**
  * The ORDER-AWARE verdict of a queued prelude, straight from the server
@@ -5339,6 +5383,18 @@ const pressBlockedNow = computed((): ReturnType<typeof startPressRefusal> => {
     requestInProgress: transportRequestInProgress(),
     deliveryPending: startDeliveryInTheAir(projectDeliveryPending.value, handDeliveryState.flights.length),
   });
+});
+/**
+ * THE DEPLOYMENT OFFERS A — the ONE gate of every A affordance it draws: the ringed item's inline pill (a queue card's
+ * verb, the purchase's «Оплатить», the carried cards', the bonus and the compensation plates' «Получить») stands only
+ * where the press would be honoured, and the bar's A reads the same refusal (`startSceneCommands`). The ring stays
+ * where the focus is; the verb comes back with the press. The law's field evidence: the campaign merge's LANDING SCENE
+ * (the merged corporation's gains flying off the landed card onto the rail) stood under the ringed purchase's
+ * «A Оплатить» while the pad hurried the scene with the press and nothing paid — the player's one press lost
+ * (`console-start-legacy-quick-press` on the box, 3 of 3).
+ */
+const pressOffered = computed((): boolean => {
+  return pressBlockedNow.value === undefined;
 });
 /** The first-action stage as the command contract sees it (see
  *  StartSceneCommandState.firstAction). Only the PANEL beats own the bar —
@@ -8745,6 +8801,19 @@ function actOnFocused(): void {
     actByName(item.name);
   }
 }
+/**
+ * THIS PRESS PLAYS ITS CARD ONTO THE TABLEAU — a play the server makes now, which the play's preview describes (its
+ * reward beat, its price, whether it DRAWS) and the press's arm carries (`actByName`: the deferred corporation and the
+ * campaign merge are `corp`, a drew-N pick or Merger's corporation is a `candidate`, the rail's cards are `prelude`).
+ * Double Down COPIES an already-played prelude, and the campaign's RECOVERY merge (a reload between a merge's answer
+ * and its fee) re-asks the merge on a corporation that already stands — its press only charges the owed fees: neither
+ * puts a card on the tableau, and a preview of a play that does not happen told the scene a draw and a reward the
+ * server never makes. The prefetch of the press's knowledge reads the same rule (`playPreviewNames`).
+ */
+function pressPlaysCard(item: Focusable, copyPick: boolean): boolean {
+  return !copyPick && (item.kind === 'corp' || item.kind === 'prelude' || item.kind === 'candidate') &&
+    !props.playerView.thisPlayer.tableau.some((c) => c.name === item.name);
+}
 /** The ceremony action for a card BY NAME — shared by the inline strip AND
  *  the fullscreen viewer's A (play-from-fullscreen parity with the desktop
  *  StartGameFlow). Safe from fullscreen: the viewer closes BEFORE this runs
@@ -8920,11 +8989,14 @@ function actByName(name: CardName): void {
   // the same physical event one mission later (the new corp lands ON TOP
   // of the lineage): arm the hero transaction (the card physically lands
   // in the bottom «Разыграно» only after the server proves the play),
-  // claim any follow-up it draws, then submit.
+  // claim any follow-up it draws, then submit. (The campaign's RECOVERY
+  // merge plays nothing — `pressPlaysCard` — and its card, already on the
+  // tableau, still makes its one flight to the shelf with nothing declared.)
   if (item.kind === 'corp') {
     if (corpPlayPrompt.value !== undefined || corpMergePrompt.value !== undefined) {
-      armStartHero(name);
-      claimStartFollowUp(name);
+      const landing = pressLanding(item, false);
+      armStartHero(name, landing);
+      claimStartFollowUp(name, landing);
       emit('submit', cardsResponse([name]));
     }
     return;
@@ -8963,11 +9035,12 @@ function actByName(name: CardName): void {
     if (item.kind === 'candidate' && draw !== undefined) {
       recordDrawChoice(props.playerView.id, candidateCards.value.map((c) => c.name), name);
     }
-    if (!copyPick) {
+    if (pressPlaysCard(item, copyPick)) {
       // Preludes / drawn picks / Merger's corp all LAND in the tableau —
       // the hero carries the pressed card into the bottom «Разыграно».
-      armStartHero(name);
-      claimStartFollowUp(name);
+      const landing = pressLanding(item, copyPick);
+      armStartHero(name, landing);
+      claimStartFollowUp(name, landing);
     }
     // THE CHOSEN BRANCH RIDES THE PRESS (P44): the pick that plays the prelude + the ADDRESSED answer of its `or`
     // in ONE batch — no live question after the press; a refusal falls back to the live decision (with chips).
@@ -9231,6 +9304,34 @@ async function emergeFlight(source: CardName): Promise<void> {
     embedSourceLanded.value = true;
     return;
   }
+  const superseded = (): boolean => seatFlight.value !== token || sceneRoot() === undefined;
+  // ONE MOVER PER CARD — THE ONE RULE (`playedHeroOwns`; the stage entries read it too — `firstActionEntryDue` ·
+  // `bonusActionEntryDue`). A card in a played-hero transaction is the TRANSACTION's until the transaction ENDS. Before
+  // its reveal the shelf deliberately paints no face for it (the dock's armed slot «fills at the reveal»), and the
+  // effect's take is asked at the answer's reveal edge — in the very flush that applies the view, BEFORE the transport
+  // starts the hero's post-commit half: box game 3021 read the face twice in two ticks and stood Pharmacy Union in its
+  // seat with no motion («degraded to teleport»; CI game 594 the same with Point Luna). After its reveal the RESULT
+  // BEAT still reads the card where it landed — its reward wave is born there: a card moved at the reveal left the
+  // tokens to be born off the empty slot. So the take waits for the END — the hero's own edge, a level of the kernel.
+  if (playedHeroOwns(source)) {
+    await flow.wait(until(`the played hero's transaction of «${source}» ends — the card is free to move`,
+      () => !playedHeroOwns(source) || superseded()),
+    {bound: {ms: motionCeilingMs(START_EMERGE_TRANSACTION_MAX_MS)}});
+    if (superseded()) {
+      return; // superseded — a newer flight owns the seat (or the scene left)
+    }
+  }
+  const face = await startShelfFaceOf(source, superseded);
+  if (superseded()) {
+    return;
+  }
+  if (face === undefined) {
+    // A FACE THAT NEVER CAME — ONE account, and it is already given: the face's wait said its ceiling
+    // (`start:emerge-face`, the stall shape, with why the face was not there). The source still presides over its
+    // step: it is shown in its seat with no flight.
+    seatWithoutFlight(source);
+    return;
+  }
   // THE ORDER IS THE WHOLE FIX. Setting `embedSourceShown` is what
   // reactively blanks the shelf face (the dock's `awayCard`) — and a
   // CORPORATION is always its family's ONLY card, so its face element
@@ -9242,37 +9343,23 @@ async function emergeFlight(source: CardName): Promise<void> {
   // face is still painted; the carry CAPTURES the live pixels
   // synchronously; and only then does `embedSourceShown` hide the face —
   // under the already-standing proxy, exactly as the discipline says.
-  const esc = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(source) : source;
-  const faceOf = () => root.querySelector<HTMLElement>(`.con-start__played [data-played-key="${esc}"] .con-splayed__face`);
-  let dockFace = faceOf();
   embedSourceIncoming.value = source;
   embedSourceArriving.value = true;
   await nextTick();
-  if (seatFlight.value !== token) {
+  if (superseded()) {
     return; // superseded — a newer flight owns the seat
   }
-  if (dockFace === null || !dockFace.isConnected) {
-    // The shelf face RE-MOUNTS on the flush right after a settle released
-    // the away card (the face is keyed by name): one more tick and the
-    // fresh node is there — a degrade here was a teleport for no reason.
-    await nextTick();
-    if (seatFlight.value !== token) {
-      return;
-    }
-    dockFace = faceOf();
-  }
-  const colSlot = root.querySelector<HTMLElement>('[data-embed-source-slot]');
-  if (dockFace === null || !dockFace.isConnected || colSlot === null) {
-    // Degraded: the column simply shows (no believable source on screen).
-    // A dev-warn by the flight rule («a missing source/destination is a
-    // dev warn, never a silent just-appear») — this branch is a TELEPORT.
-    console.warn('[start-emerge] degraded to teleport', {
-      source, face: dockFace !== null, connected: dockFace?.isConnected === true, seat: colSlot !== null,
-    });
-    embedSourceShown.value = source;
-    embedSourceIncoming.value = undefined;
-    embedSourceArriving.value = false;
-    embedSourceLanded.value = true;
+  // (Read again in the patch that mounted the column: a face the shelf re-keyed after a settle is the live node now.)
+  const dockFace = face.isConnected ? face : startEmergeFace(source);
+  const colSlot = root.querySelector<HTMLElement>(EMBED_SOURCE_SEAT);
+  if (dockFace === undefined || colSlot === null) {
+    // THE STORY COULD NOT BE TOLD — a COUNTED defect, never a note (FREEZE ZERO stage 8, law C: the old
+    // «[start-emerge] degraded to teleport» was a NOTE nobody counted). The source still presides over its step.
+    invariantBroken(`start-emerge:${dockFace === undefined ? 'no-face' : 'no-seat'}`,
+      `«${source}» was seated with no flight — ${dockFace === undefined ?
+        `its face stood on «РАЗЫГРАНО» and left it as the seat mounted (${startFaceWhyNot(source)})` :
+        'the seat column did not mount under its incoming card'}`);
+    seatWithoutFlight(source);
     return;
   }
   // `reseatCards` measures + spawns SYNCHRONOUSLY before its first await —
@@ -9288,12 +9375,61 @@ async function emergeFlight(source: CardName): Promise<void> {
   // next patch — the historical duplicate bug).
   embedSourceShown.value = source;
   embedSourceIncoming.value = undefined;
-  await flight;
+  const flew = await flight;
   if (seatFlight.value !== token) {
     return;
   }
+  if (flew === 0) {
+    // NOTHING FLEW — the reseat could measure neither end (or had no layer to fly on) and landed the card at once: a
+    // card that stands in its seat without having travelled is an untold story, said once (FREEZE ZERO stage 8).
+    invariantBroken('start-emerge:no-geometry',
+      `«${source}» was seated with no flight — nothing could carry it (its face ${sizeOf(dockFace)}, the seat ` +
+      `${sizeOf(colSlot)}: an end of 4 px or less, or no proxy layer)`);
+  }
   embedSourceArriving.value = false;
   embedSourceLanded.value = true; // the card physically stands in the seat
+}
+/** The source presides over its step with NO flight — the degraded road; its caller has given the account. */
+function seatWithoutFlight(source: CardName): void {
+  embedSourceShown.value = source;
+  embedSourceIncoming.value = undefined;
+  embedSourceArriving.value = false;
+  embedSourceLanded.value = true;
+}
+/** An element's painted size, for a line that says why a flight could not fly. */
+function sizeOf(el: HTMLElement): string {
+  const r = el.getBoundingClientRect();
+  return `${Math.round(r.width)}×${Math.round(r.height)}`;
+}
+/** The face the emerge rises from — the source's face on «РАЗЫГРАНО» now: mounted, and not on loan to the seat. */
+function startEmergeFace(source: CardName): HTMLElement | undefined {
+  const root = sceneRoot();
+  if (root === undefined) {
+    return undefined;
+  }
+  const esc = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(source) : source;
+  const el = root.querySelector<HTMLElement>(`.con-start__played [data-played-key="${esc}"] .con-splayed__face`);
+  return el !== null && el.isConnected && !el.classList.contains('con-deal-hold') ? el : undefined;
+}
+/**
+ * THE SOURCE'S FACE ON «РАЗЫГРАНО», waited for — asked only once its played hero has let the card go (the take's wait
+ * above), so it is a fact of the DOM: there at once in the ordinary case, or a few frames later when the shelf re-keys
+ * it after a settle released the away card. Bounded on the probe clock; past its bound the wait says its ceiling (the
+ * stall shape — the one account of a face that never came) and answers undefined. Undefined, too, once superseded.
+ */
+async function startShelfFaceOf(source: CardName, superseded: () => boolean): Promise<HTMLElement | undefined> {
+  const {face} = await awaitArrivingFace({
+    find: () => startEmergeFace(source),
+    // Nothing is arriving any more: the card's mover has ended — the budget counts from the question.
+    live: () => false,
+    over: superseded,
+    abandoned: superseded,
+    budgetMs: motionCeilingMs(START_EMERGE_FACE_WAIT_MS),
+    ceilingMs: motionCeilingMs(START_EMERGE_FACE_WAIT_MS),
+    node: {id: 'start:emerge-face', owner: 'ConsoleStartScene', what: 'the source card standing on «РАЗЫГРАНО», free of its hero'},
+    whyNot: () => startFaceWhyNot(source),
+  });
+  return face;
 }
 /**
  * THE QUEUE RELEASE — the main scene lets go so the effect owns the room.
@@ -10228,8 +10364,8 @@ function cycleFirstActionCorp(dir: 1 | -1): void {
  * open a standalone surface for a frame. Cards that draw nothing make no
  * claim (a no-op — the deployment simply continues).
  */
-function claimStartFollowUp(name: CardName): void {
-  const expected = drawExpected.get(name) ?? 0;
+function claimStartFollowUp(name: CardName, landing: PressLanding): void {
+  const expected = landing.draws;
   // EVERYTHING THIS PRESS SETS OFF STAYS INSIDE THIS WORKSPACE.
   //
   // The preview's `cards` chip is a good hint, never a guarantee, and the
@@ -10250,27 +10386,44 @@ function claimStartFollowUp(name: CardName): void {
   // door — see consolePlayOutcomeClaim.
   const inFirstAction = state.firstAct.stage !== 'idle';
   claimPlayOutcome(name, Math.max(expected, inFirstAction ? 1 : 0));
-  // The EFFECT-SOURCE seat mounts IN THE SAME PRESS — but ONLY for a play
-  // whose draw is DECLARED: the seat is an intermediate landing slot the
-  // hero flight aims at (`armStartHero`'s `targetSelector` reads the same
-  // hint), so mounting it for a card that flies straight to «РАЗЫГРАНО»
-  // would seat a second copy of a card already standing there. An
-  // undeclared draw simply presents in the zone with its source on the
-  // shelf below — one physical card, always.
-  if (expected <= 0 && !inFirstAction) {
+  // The EFFECT-SOURCE seat mounts IN THE SAME PRESS — but ONLY where the
+  // hero LANDS in it (`landing.seat` — the one decision `armStartHero`'s
+  // aim reads too): mounting it for a card that flies to «РАЗЫГРАНО» seated
+  // a second copy of a card standing there, and its reveal on the shelf then
+  // read as the seat's landing. A draw the press could not know (a preview
+  // not back yet; Point Luna's own draw — CI game 594) is the ANSWER's to
+  // seat: the hero lifts only once the server has answered (`seatFromAnswer`).
+  if (!landing.seat) {
     return;
   }
-  // The EFFECT arms the seat for its hero landing — unless a STAGE owns
-  // it: with this very card (the first action's own draw — the
-  // corporation is already seated, the reveal presents beside it) the
-  // seat is simply kept; with another card (a non-drawing candidate
-  // picked while the corporation stands) the play lands on the shelf and
-  // its outcome, if any, presents with the source below — the stage's
-  // card is never overwritten in place (a face swap in the seat is a
-  // teleport twice over).
-  if (seatOwner.value !== undefined && seatOwner.value !== 'effect') {
-    return;
-  }
+  mountHeroSeat(name);
+}
+/** What a press KNOWS of its play — decided ONCE, before its arm (`pressLanding`). */
+type PressLanding = {
+  /** The cards its play's preview DECLARED it draws (0: none known — or a press that plays nothing). */
+  draws: number,
+  /** The hero lands in the effect-source seat (else on «РАЗЫГРАНО»). */
+  seat: boolean,
+};
+/**
+ * WHERE THE PRESSED CARD'S HERO LANDS — the effect-source seat when its play's draw is DECLARED (the preview the press
+ * rides on) and the seat is the effect's to take; «РАЗЫГРАНО» otherwise. Decided ONCE per press and handed to the
+ * hero's aim and to the seat's mount alike: read twice, they disagreed once, and a card flew to the shelf under a seat
+ * mounted for it. A press that plays nothing declares nothing — a stale declaration of the same card (the merge before
+ * the server's reload re-asked it as its fee's recovery) never seats it. A STAGE that owns the seat keeps its card:
+ * with this very card (the first action's own draw — the corporation is already seated) the seat is simply kept; with
+ * another (a non-drawing candidate picked while the corporation stands) the play lands on the shelf — the stage's card
+ * is never overwritten in place.
+ */
+function pressLanding(item: Focusable, copyPick: boolean): PressLanding {
+  const draws = pressPlaysCard(item, copyPick) ? (drawExpected.get(item.name) ?? 0) : 0;
+  return {draws, seat: draws > 0 && (seatOwner.value === undefined || seatOwner.value === 'effect')};
+}
+/**
+ * THE SEAT STANDS FOR THE HERO — mounted held, the card's hero aimed at it: the seat is the hero's landing place, and
+ * the hero's reveal there is the seat's landing (`startEffectBeat`).
+ */
+function mountHeroSeat(name: CardName): void {
   seatFlight.value++;
   seatOwner.value = 'effect';
   embedSourceShown.value = name;
@@ -10278,6 +10431,32 @@ function claimStartFollowUp(name: CardName): void {
   embedSourceArriving.value = true;
   embedSourceLanded.value = false;
   embedSourceDeparting.value = false;
+}
+/**
+ * THE DESTINATION IS THE ANSWER'S (FREEZE ZERO stage 8 — LAW B): asked by the played hero ONCE, with the server's
+ * answer, before the card lifts. A draw the press could not declare — its preview not back yet (box game 3021's road),
+ * or a draw no preview of the pressed card announces (Point Luna's own Earth tag, CI game 594) — is in the answer: a
+ * NEW drawn-card reveal, which this press's claim takes into this workspace (its 'chain' — everything the press sets
+ * off). Then the seat mounts NOW and the hero flies into it: one flight, the declared road's story — the reward wave
+ * born on the card in its seat, the step presenting beside a card that stands. Only into a seat that is the effect's
+ * and empty; anything else keeps the press's landing (the funnel's take then waits for the card's transaction).
+ * Mounts the seat when it answers true.
+ */
+function seatFromAnswer(name: CardName, answer: PlayerViewModel, before: PlayerViewModel | undefined): boolean {
+  if (outcome.host !== 'start' || outcome.sourceCard !== name) {
+    return false;
+  }
+  // (A seat the press already mounted for it holds it: the declared road — nothing to change.)
+  if ((seatOwner.value !== undefined && seatOwner.value !== 'effect') ||
+      embedSourceShown.value !== undefined || embedSourceIncoming.value !== undefined) {
+    return false;
+  }
+  const known = new Set((before?.cardDrawReveals ?? []).map((r) => r.id));
+  if (!(answer.cardDrawReveals ?? []).some((r) => !known.has(r.id))) {
+    return false;
+  }
+  mountHeroSeat(name);
+  return true;
 }
 /**
  * The starting-cards DELIVERY (handDeliveryDirector). Fire on the payment
@@ -10360,7 +10539,7 @@ function launchBonusFlight(): void {
  *  of its scene slot (never the play composer), carrying the prelude's
  *  PRE-FETCHED on-play rewards so the landing gets the same premium
  *  reward beat a composer-played card gets. */
-function armStartHero(name: CardName): void {
+function armStartHero(name: CardName, landing: PressLanding): void {
   // What the press KNEW of the play's rewards (the trail names a wave that was never promised).
   noteTransferTrail('start:arm', {
     card: name, preview: playPreviews.value.has(name), fetched: rewardFetched.value.has(name),
@@ -10389,10 +10568,18 @@ function armStartHero(name: CardName): void {
     sourceSelector: `.con-start [data-queue-slot="${esc}"] :is(.card-container, .pcard), .con-start__ceremony [data-zoom-slot="${esc}"] :is(.card-container, .pcard)`,
     // A play with an interactive DRAW pauses its journey at the effect-
     // source seat: the hero lands in the embed column (claimStartFollowUp
-    // mounts it in this same press), presides over the reveal, and the
-    // settle carries it on into «Разыграно» when the effect completes.
-    targetSelector: (drawExpected.get(name) ?? 0) > 0 ? '[data-embed-source-slot]' : undefined,
+    // mounts it in this same press — the same decision), presides over the
+    // reveal, and the settle carries it on into «Разыграно» when the effect
+    // completes.
+    targetSelector: landing.seat ? EMBED_SOURCE_SEAT : undefined,
+    // …and a draw the press could not know is the ANSWER's: asked before the card lifts.
+    landingByAnswer: (answer, before) => (seatFromAnswer(name, answer, before) ? EMBED_SOURCE_SEAT : undefined),
     rewards: playRewards.get(name),
+    // THE MERGER RULE (the campaign merge — `CampaignMissionSetup.campaignMergeInput`; Merger's corporation pick): the
+    // server plays the corporation, THEN charges the fee — in this very answer when the fee pays itself. Its gains are
+    // held only on the rows that answer moved by exactly them: a held 30 M€ read Interplanetary Cinematics' merge on
+    // Teractor's 60 at 18, a number the game never had.
+    rewardsAgainstAnswer: corpMergePrompt.value !== undefined || corpCandidatePick.value,
     rail: playRails.get(name),
     // THE PRICE LEAVES FIRST (P52 · FH — PL-104 / PL-099): a prelude's printed price (Industrial Complex's 18 M€)
     // comes off the rail's row sideways into the card before the lift; the result's wave follows the landing.
@@ -10508,22 +10695,9 @@ function prefetchPlayRewards(): void {
     // The previews belong to the version too — a step opened on an older state would answer an older branch list.
     playPreviews.value = new Map();
   }
-  // Every card the player can press RIGHT NOW: the deferred corporation,
-  // Merger's offered corporations (its `corporationSelection` candidates —
-  // the 2nd corp plays EXACTLY like the first, so it gets the identical
-  // reward beat), and the prelude rail. A drew-N prelude candidate rides
-  // the same list (it lands in the tableau like any prelude); Double Down's
-  // copy candidates are ALREADY-PLAYED preludes — they never re-play, so
-  // the copy prompt is skipped (its press keeps the legacy pick beat).
-  const corpName = corpPlayCard.value?.name;
-  const copyPick = startFlowPreludeCopyPrompt(props.playerView) !== undefined;
-  const candidates = copyPick ? [] : candidateCards.value.map((c) => c.name);
-  const names: Array<CardName> = [
-    ...(corpName !== undefined ? [corpName] : []),
-    ...candidates,
-    ...preludeRail.value.filter((e) => e.status !== 'played').map((e) => e.name),
-  ];
-  for (const name of names) {
+  // Every card a press here PLAYS (the deferred corporation, the campaign MERGE, Merger's offered corporations, a
+  // drew-N candidate, the prelude rail) — the one list `playPreviewNames` derives from the pressable set.
+  for (const name of playPreviewNames.value) {
     if (rewardFetched.value.has(name)) {
       continue;
     }
@@ -10977,11 +11151,12 @@ watch(() => revealEventKey.value, (now: string, was: string) => {
   }
   if (now !== '' && was === '') {
     markWorkspaceOutcomePresenting();
-    // THE SOURCE STAYS IN THE STEP — and it emerges only NOW: the reveal
-    // event follows the hero's commit, so the source card is physically
-    // lying in the dock (at the claim's press it was still in flight).
-    // Through the funnel as the EFFECT's request: a seat already holding
-    // the card (a stage's own draw) keeps its owner and nothing flies.
+    // THE SOURCE STAYS IN THE STEP — asked NOW, through the funnel as the EFFECT's request. On the road a press tells
+    // in one flight the seat already holds the card (declared at the press, or seated by the answer before the lift —
+    // `seatFromAnswer`), and nothing flies; a stage's own draw keeps its owner. Anywhere else the card is still its
+    // hero's at this edge — the apply's own flush, before the transport starts the hero's post-commit half — and the
+    // funnel's emerge waits for that transaction's END (`emergeFlight`, one mover per card; box game 3021 sampled the
+    // shelf here and teleported).
     if (outcome.sourceCard !== '') {
       void seatTake('effect', outcome.sourceCard as CardName);
     }
@@ -11234,11 +11409,22 @@ watch(() => props.playerView, () => {
  * press and, inside the first-action stage, deliberately optimistically —
  * receding the room on it emptied the deployment for a draw that never
  * came.
+ *
+ * …AND THE SHELF ONLY ONCE THE STEP'S SOURCE HAS LEFT IT. A source the seat
+ * still has to take off «РАЗЫГРАНО» (the emerge waits for its card's
+ * transaction to end) lies on that shelf: receding it from under the card
+ * had the reseat capture a fading face, and the result beat read its place
+ * off a fading slot (FREEZE ZERO stage 8). The capture lets it go — the
+ * proxy already stands over the face in that turn. One reaction, the order
+ * in its body.
  */
-watch(() => embedPresenting.value, (now: boolean, was: boolean) => {
-  if (now && !was) {
+watch(() => [embedPresenting.value, shelfKeepsStepSource.value] as const, (now, was) => {
+  const [presenting, keeps] = now;
+  if (presenting && was[0] !== true) {
     runQueueRelease();
-    runPlayedDockRelease();
+  }
+  if (presenting && !keeps) {
+    runPlayedDockRelease(); // latch-guarded: once per presenting step
   }
 }, {flush: 'post'});
 /** An unowned pick stands in this workspace — adopt it (see the computed).
@@ -11411,6 +11597,12 @@ onMounted(() => {
       flight: seatFlight.value,
       presenting: embedPresenting.value,
       active: embedActive.value,
+    },
+    // What a press KNOWS of its play before it is made: the cards whose play preview is in for this state, and the
+    // draws those previews declared (a press of one of them lands its hero in the effect-source seat).
+    press: {
+      previews: [...playPreviews.value.keys()],
+      draws: Object.fromEntries(drawExpected),
     },
     candidates: [...firstActionCandidates.value],
     // The BLOCKERS, in the order the entry predicate reads them — the first

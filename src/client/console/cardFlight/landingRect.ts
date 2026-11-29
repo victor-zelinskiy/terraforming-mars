@@ -136,6 +136,57 @@ function liveTransformAnimation(el: Element): {end: DOMMatrixReadOnly | undefine
   return undefined;
 }
 
+/** A motion that ENDS on its own (a finite iteration count) — an endless loop is no entry, and is never waited for. */
+function endsOnItsOwn(anim: Animation): boolean {
+  const effect = anim.effect as {getTiming?: () => {iterations?: number}} | null;
+  const iterations = effect?.getTiming?.().iterations;
+  return iterations === undefined || Number.isFinite(iterations);
+}
+
+/** The motion moves or fades its element (an opacity or a transform keyframe). */
+function movesOrFades(anim: Animation): boolean {
+  const effect = anim.effect;
+  if (effect === null || typeof (effect as KeyframeEffect).getKeyframes !== 'function') {
+    return false;
+  }
+  try {
+    return ((effect as KeyframeEffect).getKeyframes() as Array<{opacity?: unknown, transform?: unknown}>)
+      .some((f) => f.opacity !== undefined || typeof f.transform === 'string');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * THE MOTIONS A LANDING PLACE IS STILL IN — every RUNNING CSS animation / transition on `el` or an ancestor that moves
+ * or fades it and ends on its own (a zone's entry: `con-start-embed-in` — opacity 0 → 1, a rise, a scale). A hand-over
+ * is made on a place that STANDS, painted and still (`consolePlayedHero` — `heroPlaceStill`): `restingRectOf` answers
+ * WHERE the place will rest, this answers WHETHER it rests yet. DOM-optional: under JSDOM (no `getAnimations`) nothing
+ * is in motion.
+ */
+export function liveMotionsOf(el: HTMLElement): Array<Animation> {
+  const out: Array<Animation> = [];
+  let node: HTMLElement | null = el;
+  for (let depth = 0; node !== null && node !== document.documentElement && depth < ANCESTOR_WALK_CAP; depth++, node = node.parentElement) {
+    const host = node as HTMLElement & {getAnimations?: (o?: {subtree?: boolean}) => Array<Animation>};
+    if (typeof host.getAnimations !== 'function') {
+      continue;
+    }
+    let anims: Array<Animation>;
+    try {
+      anims = host.getAnimations({subtree: false});
+    } catch {
+      continue;
+    }
+    for (const anim of anims) {
+      if (anim.playState === 'running' && endsOnItsOwn(anim) && movesOrFades(anim)) {
+        out.push(anim);
+      }
+    }
+  }
+  return out;
+}
+
 type Pt = {x: number, y: number};
 
 /** The pure slice of a 2D affine this module reasons about. */
