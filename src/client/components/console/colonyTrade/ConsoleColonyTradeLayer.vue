@@ -55,6 +55,7 @@ import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {presentationTarget} from '@/client/console/boardCardBonus/boardCardBonusModel';
 import {probeTick} from '@/client/console/probeTick';
+import {polled, until} from '@/client/console/kernel/flowScope';
 import {motionGuarantee} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
@@ -143,50 +144,71 @@ function waitForStandingSlots(
   /** The hard ceiling from the start. */
   ceilingMs: number,
 ): Promise<Array<DOMRect> | undefined> {
-  return new Promise((done) => {
-    const start = flowClock().now();
-    const hard = start + Math.max(budgetMs, ceilingMs);
-    let deadline = start + budgetMs;
-    let last = '';
-    let seen: string | undefined;
-    const poll = () => {
-      if (!colonyTradeState.active) {
-        done(undefined);
-        return;
+  const start = flowClock().now();
+  const hard = start + Math.max(budgetMs, ceilingMs);
+  // (At least one more probe a frame later: the single-look mode keeps the second chance its poll gave it.)
+  let deadline = start + Math.max(budgetMs, MEASURE_LOOK_MS);
+  let last = '';
+  let seen: string | undefined;
+  return measureOnTheKernel('the trade row\'s slots standing still', () => {
+    if (!colonyTradeState.active) {
+      return GONE;
+    }
+    const els = resolve();
+    const rects: Array<DOMRect> = [];
+    for (const el of els) {
+      const r = el?.getBoundingClientRect();
+      if (r !== undefined && r.width > 2 && r.height > 2) {
+        rects.push(r);
       }
-      const els = resolve();
-      const rects: Array<DOMRect> = [];
-      for (const el of els) {
-        const r = el?.getBoundingClientRect();
-        if (r !== undefined && r.width > 2 && r.height > 2) {
-          rects.push(r);
-        }
+    }
+    const now = flowClock().now();
+    // What the row looks like now — how many slots stand, and where. A change is the row still solving itself.
+    const look = `${rects.length}/${els.length}:${rects.map(rectSig).join('|')}`;
+    if (budgetMs > 0 && seen !== undefined && look !== seen) {
+      deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
+    }
+    seen = look;
+    if (rects.length === els.length) {
+      const sig = rects.map(rectSig).join('|');
+      if (sig === last || budgetMs <= 0) {
+        return rects;
       }
-      const now = flowClock().now();
-      // What the row looks like now — how many slots stand, and where. A change is the row still solving itself.
-      const look = `${rects.length}/${els.length}:${rects.map(rectSig).join('|')}`;
-      if (budgetMs > 0 && seen !== undefined && look !== seen) {
-        deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
-      }
-      seen = look;
-      if (rects.length === els.length) {
-        const sig = rects.map(rectSig).join('|');
-        if (sig === last || budgetMs <= 0) {
-          done(rects);
-          return;
-        }
-        last = sig;
-      } else {
-        last = '';
-      }
-      if (now > deadline) {
-        done(undefined);
-        return;
-      }
-      probeTick(poll);
-    };
-    poll();
-  });
+      last = sig;
+    } else {
+      last = '';
+    }
+    return undefined;
+  }, () => deadline);
+}
+
+/** A probe's word that the scene it measures for is gone — the wait ends with nothing. */
+const GONE = 'gone' as const;
+/** One probe of a DOM measure — the probe tick's own fallback cadence: «still across two probes» never reads two looks inside one step of a fit. */
+const MEASURE_LOOK_MS = 50;
+
+/**
+ * A MEASURE OF THE DOM ON THE KERNEL's CLOCK (the wall-poll worklist — `ceilingPollRatchet.spec`): the trade's standing
+ * waits were probe-tick polls on deadlines of their own. A rect is a source no reactive edge announces, so the layer's
+ * own scope re-reads it on the clock (`polled`, one probe a frame) — each probe may move the deadline (the row still
+ * solving itself is progress) — and the wait ends with the probe's value, with nothing at the deadline, or with
+ * nothing when the probe says the scene is gone or the layer leaves.
+ */
+async function measureOnTheKernel<T>(what: string, probe: () => T | typeof GONE | undefined, deadline: () => number): Promise<T | undefined> {
+  const clock = flowClock();
+  for (;;) {
+    const left = deadline() - clock.now();
+    if (left <= 0) {
+      return undefined;
+    }
+    const result = await flow.wait(polled(what, probe, MEASURE_LOOK_MS), {bound: {ms: left, quiet: 'a stand that never settles degrades honestly — the batch is never stranded'}});
+    if (result.status === 'met') {
+      return result.value === GONE ? undefined : result.value as T;
+    }
+    if (result.status !== 'bound') {
+      return undefined;
+    }
+  }
 }
 
 /** The left / top / width of a measured box — what «it moved» compares. */
@@ -255,48 +277,40 @@ function waitForStandingTrack(
   /** The scene this wait serves is still on (the trade's transaction by default; a law's wave names its own). */
   alive: () => boolean = () => colonyTradeState.active,
 ): Promise<Array<DOMRect> | undefined> {
-  return new Promise((done) => {
-    const start = flowClock().now();
-    const hard = start + Math.max(budgetMs, ceilingMs);
-    let deadline = start + budgetMs;
-    let last = '';
-    let seen: string | undefined;
-    const poll = () => {
-      if (!alive()) {
-        done(undefined);
-        return;
+  const start = flowClock().now();
+  const hard = start + Math.max(budgetMs, ceilingMs);
+  // (At least one more probe a frame later: the single-look mode keeps the second chance its poll gave it.)
+  let deadline = start + Math.max(budgetMs, MEASURE_LOOK_MS);
+  let last = '';
+  let seen: string | undefined;
+  return measureOnTheKernel('the colony track\'s cells standing still', () => {
+    if (!alive()) {
+      return GONE;
+    }
+    const els = resolveCells();
+    // What the path looks like now — a cell missing, hidden or at a rect. A change is the track still coming in.
+    const look = els.map((el) => el === null ? 'x' : !honestlyVisible(el) ? 'h' : rectSig(el.getBoundingClientRect())).join('|');
+    const now = flowClock().now();
+    if (budgetMs > 0 && seen !== undefined && look !== seen) {
+      deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
+    }
+    seen = look;
+    const standing = els.every((el) => el !== null && honestlyVisible(el));
+    if (standing) {
+      const rects = els.map((el) => (el as HTMLElement).getBoundingClientRect());
+      const ok = rects.every((r) => r.width > 2 && r.height > 2);
+      const sig = ok ? rects.map(rectSig).join('|') : '';
+      // A zero budget is the single-look mode (reduced motion): the first
+      // honest measurement is accepted — there is no flight to protect.
+      if (ok && (sig === last || budgetMs <= 0)) {
+        return rects;
       }
-      const els = resolveCells();
-      // What the path looks like now — a cell missing, hidden or at a rect. A change is the track still coming in.
-      const look = els.map((el) => el === null ? 'x' : !honestlyVisible(el) ? 'h' : rectSig(el.getBoundingClientRect())).join('|');
-      const now = flowClock().now();
-      if (budgetMs > 0 && seen !== undefined && look !== seen) {
-        deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
-      }
-      seen = look;
-      const standing = els.every((el) => el !== null && honestlyVisible(el));
-      if (standing) {
-        const rects = els.map((el) => (el as HTMLElement).getBoundingClientRect());
-        const ok = rects.every((r) => r.width > 2 && r.height > 2);
-        const sig = ok ? rects.map(rectSig).join('|') : '';
-        // A zero budget is the single-look mode (reduced motion): the first
-        // honest measurement is accepted — there is no flight to protect.
-        if (ok && (sig === last || budgetMs <= 0)) {
-          done(rects);
-          return;
-        }
-        last = sig;
-      } else {
-        last = '';
-      }
-      if (now > deadline) {
-        done(undefined);
-        return;
-      }
-      probeTick(poll);
-    };
-    poll();
-  });
+      last = sig;
+    } else {
+      last = '';
+    }
+    return undefined;
+  }, () => deadline);
 }
 
 /**
@@ -456,30 +470,50 @@ function waitForCause(): Promise<void> {
       `payout ${colonyPayoutPending() ? 'pending' : 'done'} · card scene ${colonyResolutionUi.cardSceneLive ? 'live' : 'quiet'}`;
     const wait = beginCeilingWait({id: 'colony-trade:cause', owner: 'ConsoleColonyTradeLayer', what: 'the end of the payout cause beats', maxMs: hard - started, detail: standing()});
     ctx.handles.push({kill: () => wait.end()});
-    const poll = () => {
-      const now = flowClock().now();
-      const look = progress();
-      if (look !== seen) {
-        seen = look;
-        deadline = Math.min(hard, Math.max(deadline, now + budget));
-      }
-      if (!colonyTradeState.active || !busy() || now > deadline) {
-        if (!colonyTradeState.active) {
-          wait.end();
-        } else if (!busy()) {
-          wait.met();
-        } else {
-          wait.update(standing());
-          wait.ceiling();
+    // ROWS OF THE LAYER's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a 90 ms look on a
+    // deadline of its own. Each look waits on the kernel for the cause to end or take its next step (the trade's and
+    // the resolution's states are reactive — a slow `polledMs` re-read for any term that is not), bounded by what is
+    // left of the budget. A cover reset takes it back as it took the look's timer (`clearCovers`) — and, as then, the
+    // cycle that reset it owns what follows.
+    const taken = ref(false);
+    ctx.timers.push(() => {
+      taken.value = true;
+    });
+    const look = async (): Promise<void> => {
+      for (;;) {
+        const now = flowClock().now();
+        const mark = progress();
+        if (mark !== seen) {
+          seen = mark;
+          deadline = Math.min(hard, Math.max(deadline, now + budget));
         }
-        done();
-        return;
+        if (!colonyTradeState.active || !busy() || now >= deadline) {
+          if (!colonyTradeState.active) {
+            wait.end();
+          } else if (!busy()) {
+            wait.met();
+          } else {
+            wait.update(standing());
+            wait.ceiling();
+          }
+          done();
+          return;
+        }
+        const step = seen;
+        const result = await flow.wait(until('the end of the payout cause beats — or their next step',
+          () => taken.value || !colonyTradeState.active || !busy() || progress() !== step, {polledMs: CAUSE_REREAD_MS}),
+        {bound: {ms: deadline - now, quiet: 'said by the ceiling line'}});
+        if (taken.value || result.status === 'cancelled' || result.status === 'cycle') {
+          wait.end();
+          return;
+        }
       }
-      ctx.timers.push(flow.after(90, 'the payout\'s cause beats — the next look', poll));
     };
-    poll();
+    void look();
   });
 }
+/** The slow re-read of the cause's terms, for one computed outside Vue (the old look's cadence). */
+const CAUSE_REREAD_MS = 90;
 /** The whole cover scene of ONE staged batch (multi or single card). */
 async function runCoverScene(e: DrawnCardEntry): Promise<void> {
   // ⚠️ ONE RESOLUTION PLAYS SEVERAL SCENES, AND THE CONTEXT IS MODULE-WIDE.

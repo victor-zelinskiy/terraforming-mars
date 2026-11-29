@@ -51,8 +51,9 @@ import {
   TransferFlightPaint, TransferFlightReport, TransferStagePiece, runDetachedTransferFlight, runTransferFlight, settleTransferChip, killTransferPiece, settleOpenTransferGuards,
   TransferWaveSlot, createTransferWaveGate, releaseLandingSlot, releaseWaveSlot,
 } from '@/client/console/resourceTransfer/resourceTransferDirector';
-import {probeTick} from '@/client/console/probeTick';
-import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {polled} from '@/client/console/kernel/flowScope';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
   effectiveOpacity, firstVisibleEnd, fullscreenOverlayOf, TRANSFER_END_MIN_OPACITY, TransferEndOptions, TransferEndVerdict, transferEndVerdict,
@@ -1622,52 +1623,74 @@ function detachable(run: ResourceTransferRun, spec: ResourceTransferSpec, skippe
  * layout — the satellite stands in its workspace pose until the band is removed, then moves home) and a point that
  * holds for two consecutive probes: the 4K walk landed a floater in the empty pose the satellite had just left.
  */
-function awaitVisibleDestination(spec: ResourceTransferSpec, budgetMs: number, alive: () => boolean,
+async function awaitVisibleDestination(spec: ResourceTransferSpec, budgetMs: number, alive: () => boolean,
   covers: ReadonlyArray<Element> = [], coverMaxMs = budgetMs): Promise<TransferPoint | undefined> {
-  const start = performance.now();
+  const clock = flowClock();
+  const start = clock.now();
   let deadline = start + budgetMs;
   // While a surface that stood at the birth is still in the document the budget restarts — it counts from the
   // departure (`TRANSFER_DETACH_COVER_MAX_MS`), bounded by the hard ceiling.
   const hard = start + Math.max(budgetMs, coverMaxMs);
   let previous: TransferPoint | undefined;
-  let wait: CeilingWait | undefined;
-  return new Promise((resolve) => {
-    const poll = (): void => {
-      if (!alive()) {
-        wait?.end();
-        resolve(undefined);
-        return;
-      }
-      const point = targetPointFor(spec, undefined, {strict: true});
-      if (point !== undefined && previous !== undefined && Math.abs(point.x - previous.x) <= 1 && Math.abs(point.y - previous.y) <= 1) {
-        wait?.met();
-        resolve(point);
-        return;
-      }
-      const now = performance.now();
-      if (covers.some((el) => el.isConnected)) {
-        deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
-      }
-      // Which token waits, whether its destination measures at all or only moves, and how many birth surfaces still stand.
-      const standing = (): string => `${spec.amount} ${spec.resource} via ${spec.channel}${spec.targetCard !== undefined ? ` onto ${spec.targetCard}` : ''} · destination ` +
-        `${point === undefined ? 'not measurable' : 'still moving'} · ${covers.filter((el) => el.isConnected).length}/${covers.length} covers standing`;
-      if (now >= deadline) {
-        wait?.update(standing());
-        wait?.ceiling();
-        resolve(undefined);
-        return;
-      }
-      previous = point;
-      // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
-      wait ??= beginCeilingWait({
-        id: 'resource-transfer:visible-destination', owner: 'consoleResourceTransfer', what: 'a painted and settled destination of the token',
-        maxMs: hard - start, detail: standing(),
-      });
-      probeTick(poll);
-    };
-    poll();
+  let point: TransferPoint | undefined;
+  // Which token waits, whether its destination measures at all or only moves, and how many birth surfaces still stand.
+  const standing = (): string => `${spec.amount} ${spec.resource} via ${spec.channel}${spec.targetCard !== undefined ? ` onto ${spec.targetCard}` : ''} · destination ` +
+    `${point === undefined ? 'not measurable' : 'still moving'} · ${covers.filter((el) => el.isConnected).length}/${covers.length} covers standing`;
+  // ONE PROBE: the destination measured now — settled once it holds across two probes in a row; a birth surface still
+  // in the document moves the deadline on.
+  const probe = (): TransferPoint | 'gone' | undefined => {
+    if (!alive()) {
+      return 'gone';
+    }
+    point = targetPointFor(spec, undefined, {strict: true});
+    if (point !== undefined && previous !== undefined && Math.abs(point.x - previous.x) <= 1 && Math.abs(point.y - previous.y) <= 1) {
+      return point;
+    }
+    if (covers.some((el) => el.isConnected)) {
+      const now = clock.now();
+      deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
+    }
+    previous = point;
+    return undefined;
+  };
+  const first = probe();
+  if (first !== undefined) {
+    return first === 'gone' ? undefined : first;
+  }
+  // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
+  const wait = beginCeilingWait({
+    id: 'resource-transfer:visible-destination', owner: 'consoleResourceTransfer', what: 'a painted and settled destination of the token',
+    maxMs: hard - start, detail: standing(),
   });
+  // A ROW OF THE WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on a deadline
+  // of its own. A painted destination is a measure of the DOM no reactive edge announces, so the kernel re-reads it on
+  // the clock (`polled`, one probe a frame), bounded by what is left of the (cover-extended) budget.
+  for (;;) {
+    const left = deadline - clock.now();
+    if (left <= 0) {
+      wait.update(standing());
+      wait.ceiling();
+      return undefined;
+    }
+    const result = await consoleSessionScope().wait(polled('a painted and settled destination of the token', probe, DESTINATION_LOOK_MS),
+      {bound: {ms: left, quiet: 'said by the ceiling line'}});
+    if (result.status === 'met') {
+      if (result.value === 'gone') {
+        wait.end();
+        return undefined;
+      }
+      wait.met();
+      return result.value;
+    }
+    if (result.status !== 'bound') {
+      wait.end(); // the session ended under it: nobody waits any more, nothing is said
+      return undefined;
+    }
+  }
 }
+
+/** One probe of a token's destination (a frame). */
+const DESTINATION_LOOK_MS = 16;
 
 /**
  * ONE DETACHED TOKEN (PL-165): born on its visible source, popped out of it, waiting in the app-level layer while the

@@ -1,10 +1,6 @@
 {
-  "src/client/components/console/colonyTrade/ConsoleColonyTradeLayer.vue": 3,
   "src/client/console/handDock/handRevealDirector.ts": 1,
   "src/client/console/played/consolePlayedHero.ts": 1,
-  "src/client/console/resourceTransfer/consoleResourceTransfer.ts": 1,
-  "src/client/console/rewardPayoutQuiet.ts": 1,
-  "src/client/console/screenHandoff.ts": 1,
   "src/client/console/supervisor/supervisorController.ts": 1,
   "src/client/console/workspaceConclusionOwe.ts": 1
 }

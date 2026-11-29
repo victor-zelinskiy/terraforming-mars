@@ -47,10 +47,12 @@ import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
 import {owePresentation} from '@/client/console/presentationLedger';
-import {probeTick} from '@/client/console/probeTick';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {until} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {isResourceTransferActive} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {boardStorySettling, waitConsoleQuiet} from '@/client/console/rewardPayoutQuiet';
-import {handRemoteLandingsOver, remoteLandingHeldByPlayerAlone, remoteLandingOwed} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {handRemoteLandingsOver, remoteLandingBehindScreen, remoteLandingHeldByPlayerAlone, remoteLandingOwed} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {deferredGenerationFlipOwed} from '@/client/console/generationScene/deferredGenerationFlip';
 
 export type ScreenHandoffReason =
@@ -195,18 +197,19 @@ export type ScreenHandoffOutcome =
  * Resolves on the next probe tick when already quiet; never rejects. The wait is a ledger story for its whole
  * length, so a diagnostic (`__presentationLedgerDiag`) lists every transition still waiting and on what.
  */
-export function waitScreenHandoff(
+export async function waitScreenHandoff(
   id: string,
   opts?: ScreenHandoffOptions & {alive?: () => boolean, maxMs?: number},
 ): Promise<ScreenHandoffOutcome> {
   const cap = opts?.maxMs ?? SCREEN_HANDOFF_MAX_MS;
   const alive = opts?.alive ?? (() => true);
-  const started = Date.now();
+  const clock = flowClock();
+  const started = clock.now();
   let lastReasons: Array<ScreenHandoffReason> = [];
   const waitsForLandings = (opts?.only === undefined || opts.only.includes('remote-landing')) && opts?.ignoreReasons?.includes('remote-landing') !== true;
   const story = owePresentation({
     id: `screen-handoff:${id}`,
-    ready: () => false, // the wait polls itself — the story is the diagnostic record, never a redrive
+    ready: () => false, // the wait looks itself — the story is the diagnostic record, never a redrive
     redrive: () => {},
     dueMs: cap,
     diagnose: () => ({owed: lastReasons, holds: activeAnimationHoldLabels()}),
@@ -214,40 +217,55 @@ export function waitScreenHandoff(
   // The ceiling's own record on the wait graph's worklist (`[wait-graph] ceiling screen-handoff:<id>`) — beside the
   // ledger story, which is the diagnosis; declared only once the wait has to wait.
   let node: CeilingWait | undefined;
-  return new Promise((done) => {
-    const poll = () => {
-      if (!alive()) {
-        story.settle();
-        node?.end();
-        done('dead');
-        return;
-      }
-      // A LANDING THAT WAITS BEHIND THE PLAYER's OWN SCREEN is handed over, never waited for: this transition takes
-      // the stage it was waiting for, so it shows without its flight now (`handRemoteLandingsOver`) and the wait below
-      // is the queue's own tick. Only a caller that waits for landings at all hands them over — a door into the
-      // sitting does not (`PARLIAMENT_DOOR_REASONS`): the sitting tells them itself.
-      if (waitsForLandings) {
-        handRemoteLandingsOver();
-      }
-      lastReasons = screenHandoffReasons(opts);
-      if (lastReasons.length === 0) {
-        story.settle();
-        node?.met();
-        done('quiet');
-        return;
-      }
-      if (Date.now() - started >= cap) {
-        console.warn(`[screen-handoff] «${id}» took the screen after ${cap} ms with the player still owed: ` +
-          `${lastReasons.join(', ')} (holds: ${activeAnimationHoldLabels().join(', ') || 'none'})`);
-        story.settle();
-        node?.ceiling();
-        done('degraded');
-        return;
-      }
-      node ??= beginCeilingWait({id: `screen-handoff:${id}`, owner: 'screenHandoff', what: 'the screen owed to the player handed over', maxMs: cap});
-      node.update(lastReasons.join(', '));
-      probeTick(poll);
-    };
-    poll();
-  });
+  // ROWS OF THE SESSION's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on
+  // a wall deadline of its own. Each look waits on the kernel for what the player is owed to CHANGE — a reason gone or
+  // come, a landing newly waiting behind the player's own screen (to be handed over below), the caller gone — the
+  // reasons read reactive states, and a frame-paced `polledMs` re-read keeps any term that is not; bounded by what is
+  // left of the cap.
+  for (;;) {
+    if (!alive()) {
+      story.settle();
+      node?.end();
+      return 'dead';
+    }
+    // A LANDING THAT WAITS BEHIND THE PLAYER's OWN SCREEN is handed over, never waited for: this transition takes
+    // the stage it was waiting for, so it shows without its flight now (`handRemoteLandingsOver`) and the wait below
+    // is the queue's own tick. Only a caller that waits for landings at all hands them over — a door into the
+    // sitting does not (`PARLIAMENT_DOOR_REASONS`): the sitting tells them itself.
+    if (waitsForLandings) {
+      handRemoteLandingsOver();
+    }
+    lastReasons = screenHandoffReasons(opts);
+    if (lastReasons.length === 0) {
+      story.settle();
+      node?.met();
+      return 'quiet';
+    }
+    const elapsed = clock.now() - started;
+    if (elapsed >= cap) {
+      console.warn(`[screen-handoff] «${id}» took the screen after ${cap} ms with the player still owed: ` +
+        `${lastReasons.join(', ')} (holds: ${activeAnimationHoldLabels().join(', ') || 'none'})`);
+      story.settle();
+      node?.ceiling();
+      return 'degraded';
+    }
+    node ??= beginCeilingWait({id: `screen-handoff:${id}`, owner: 'screenHandoff', what: 'the screen owed to the player handed over', maxMs: cap});
+    node.update(lastReasons.join(', '));
+    const owed = lastReasons.join(',');
+    // (A landing still behind the screen after its hand-over is the queue's to end at its own next look — only a
+    // landing that comes to wait there NOW wakes this look again, never one that already did.)
+    const behind = waitsForLandings && remoteLandingBehindScreen();
+    const look = await consoleSessionScope().wait(until(`the screen owed to the player handed over — «${id}»`,
+      () => !alive() || screenHandoffReasons(opts).join(',') !== owed || (waitsForLandings && remoteLandingBehindScreen() !== behind),
+      {polledMs: HANDOFF_REREAD_MS}),
+    {bound: {ms: cap - elapsed, quiet: 'said by the hand-off\'s own line'}});
+    if (look.status === 'cancelled' || look.status === 'cycle') {
+      story.settle();
+      node.end();
+      return 'dead';
+    }
+  }
 }
+
+/** The re-read of what the player is owed, for a term computed outside Vue — a frame, the old look's cadence. */
+const HANDOFF_REREAD_MS = 16;

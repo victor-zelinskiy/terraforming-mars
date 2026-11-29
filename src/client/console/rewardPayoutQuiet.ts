@@ -18,7 +18,7 @@
  *   · isResourceTransferActive() — chips in the air, absorb tails included
  *                                  (whoever launched them).
  *
- * The wait helpers ride `probeTick`, never bare rAF (a quiet screen is
+ * The wait helpers ride the kernel's waits, never bare rAF (a quiet screen is
  * exactly the state they wait in), are BOUNDED, and exit the moment the
  * caller's own scene dies — a payout stall can gate a beat, never a session.
  *
@@ -42,7 +42,8 @@
  */
 
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {probeTick} from '@/client/console/probeTick';
+import {until} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {boardSceneMemberBusy} from '@/client/console/boardSceneMembers';
 import {boardBeatStoryPending} from '@/client/console/boardBeatPark';
@@ -206,63 +207,82 @@ export function boardStoryProgress(): string {
  * graph for its life, and one the CEILING ends rather than the quiet is said once (`[wait-graph] ceiling …`) — a quiet
  * that never comes is a story that never ends, a defect upstream (`ceilingWait.ts`).
  */
-function waitQuiet(settling: () => boolean, what: string, opts?: QuietWaitOpts): Promise<void> {
+async function waitQuiet(settling: () => boolean, what: string, opts?: QuietWaitOpts): Promise<void> {
   const cap = opts?.maxMs ?? REWARD_QUIET_MAX_WAIT_MS;
   const alive = opts?.alive ?? (() => true);
-  const started = flowClock().now();
+  const clock = flowClock();
+  const started = clock.now();
   let hard = started + Math.max(cap, opts?.progress !== undefined ? opts.ceilingMs ?? cap : cap);
   let deadline = started + cap;
   let seen = opts?.progress?.();
   let node: CeilingWait | undefined;
   /** Since when the wait is the PLAYER's (`heldByPlayer`) — its clock stands still from then. */
   let playersSince: number | undefined;
-  return new Promise((done) => {
-    const poll = () => {
-      if (!alive()) {
-        node?.end();
-        done();
-        return;
-      }
-      if (!settling()) {
-        node?.met();
-        done();
-        return;
-      }
-      const now = flowClock().now();
-      // THE PLAYER's TIME stops the clock (see `heldByPlayer`): the deadline and the ceiling move on by it.
-      const players = opts?.heldByPlayer?.();
-      if (players !== undefined) {
-        playersSince ??= now;
-        node ??= beginCeilingWait({id: `quiet:${opts?.who ?? 'unnamed'}`, owner: opts?.who ?? 'rewardPayoutQuiet', what, maxMs: hard - started});
-        node.heldByPlayer(players, now);
-        probeTick(poll);
-        return;
-      }
-      if (playersSince !== undefined) {
-        deadline += now - playersSince;
-        hard += now - playersSince;
-        playersSince = undefined;
-        node?.heldByPlayer(undefined, now);
-      }
-      const look = opts?.progress?.();
-      if (look !== seen) {
-        seen = look;
-        deadline = Math.min(hard, Math.max(deadline, now + cap));
-      }
-      if (now >= deadline) {
-        node?.ceiling();
-        done();
-        return;
-      }
+  const players = (): string | undefined => opts?.heldByPlayer?.();
+  // ROWS OF THE SESSION's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on
+  // a deadline of its own. Each look now waits on the kernel for what it reads to move — the caller still wanting it,
+  // the quiet, the player's hold, the story's progress (the callers' terms are reactive states; a frame-paced
+  // `polledMs` re-read keeps any that is not) — bounded by what is left of its budget, or, while the wait is the
+  // player's, by a long quiet look of its own (the player's time carries no bound — the node waits on the player).
+  for (;;) {
+    if (!alive()) {
+      node?.end();
+      return;
+    }
+    if (!settling()) {
+      node?.met();
+      return;
+    }
+    const now = clock.now();
+    // THE PLAYER's TIME stops the clock (see `heldByPlayer`): the deadline and the ceiling move on by it.
+    const held = players();
+    if (held !== undefined) {
+      playersSince ??= now;
       node ??= beginCeilingWait({id: `quiet:${opts?.who ?? 'unnamed'}`, owner: opts?.who ?? 'rewardPayoutQuiet', what, maxMs: hard - started});
-      if (opts?.whyNot !== undefined) {
-        node.update(opts.whyNot().replace(/[()]/g, '').slice(0, 420));
+      node.heldByPlayer(held, now);
+      const look = await consoleSessionScope().wait(until(`${what} — or the player's hold let go`,
+        () => !alive() || !settling() || players() === undefined, {polledMs: QUIET_REREAD_MS}),
+      {bound: {ms: QUIET_PLAYERS_LOOK_MS, quiet: 'the player\'s own time — the wait looks again'}});
+      if (look.status === 'cancelled' || look.status === 'cycle') {
+        node.end();
+        return;
       }
-      probeTick(poll);
-    };
-    poll();
-  });
+      continue;
+    }
+    if (playersSince !== undefined) {
+      deadline += now - playersSince;
+      hard += now - playersSince;
+      playersSince = undefined;
+      node?.heldByPlayer(undefined, now);
+    }
+    const mark = opts?.progress?.();
+    if (mark !== seen) {
+      seen = mark;
+      deadline = Math.min(hard, Math.max(deadline, now + cap));
+    }
+    if (now >= deadline) {
+      node?.ceiling();
+      return;
+    }
+    node ??= beginCeilingWait({id: `quiet:${opts?.who ?? 'unnamed'}`, owner: opts?.who ?? 'rewardPayoutQuiet', what, maxMs: hard - started});
+    if (opts?.whyNot !== undefined) {
+      node.update(opts.whyNot().replace(/[()]/g, '').slice(0, 420));
+    }
+    const step = seen;
+    const look = await consoleSessionScope().wait(until(`${what} — or its story's next step`,
+      () => !alive() || !settling() || players() !== undefined || opts?.progress?.() !== step, {polledMs: QUIET_REREAD_MS}),
+    {bound: {ms: deadline - now, quiet: 'said by the ceiling line'}});
+    if (look.status === 'cancelled' || look.status === 'cycle') {
+      node.end();
+      return;
+    }
+  }
 }
+
+/** The re-read of a caller's quiet, for a term computed outside Vue — a frame, the old look's cadence. */
+const QUIET_REREAD_MS = 16;
+/** While the wait is the player's, it looks again this often (no bound is said over the player's time). */
+const QUIET_PLAYERS_LOOK_MS = 30_000;
 
 /**
  * Resolve once the payout is QUIET (nothing settling), the caller's scene
@@ -291,7 +311,7 @@ export function waitBoardStoryQuiet(opts?: QuietWaitOpts): Promise<void> {
 
 /**
  * The generic bounded quiet-wait over a CALLER-OWNED predicate — same
- * probeTick/cap/alive contract as the fixed wrappers. For gates that
+ * kernel/cap/alive contract as the fixed wrappers. For gates that
  * compose module facts with component-local signals (the shell's drain
  * trigger folds the reveal/card-arrival admission signals in).
  */
