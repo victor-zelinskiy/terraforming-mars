@@ -13,6 +13,7 @@
  * class. The page goes on in English exactly as before: the keys are the English text.
  */
 import {invariantBroken} from '@/client/diagnostics/invariant';
+import {consoleAppScope} from '@/client/console/session/consoleSession';
 
 /** What a boot fetch answers — the slice of `Response` the loader reads (a spec hands in a double). */
 export type BootFetchAnswer = {ok: boolean, status: number, json: () => Promise<unknown>};
@@ -27,7 +28,11 @@ function isWordTable(body: unknown): body is Record<string, string> {
 export async function loadBootTranslations(
   lang: string,
   ask: (url: string) => Promise<BootFetchAnswer> = (url) => fetch(url),
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  // (The pause between two tries is the PAGE's own wait — the kernel's app scope, never a raw timer: the kernel's
+  // ledger holds every file at zero, `tests/console/kernelCoverage.spec.ts`.)
+  wait: (ms: number) => Promise<void> = async (ms) => {
+    await consoleAppScope().sleep(ms);
+  },
 ): Promise<Record<string, string> | undefined> {
   let why = '';
   for (let attempt = 1; attempt <= TRIES; attempt++) {
