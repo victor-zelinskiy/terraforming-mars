@@ -12,7 +12,7 @@
  */
 import type {UnwrapRef} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {discardWorkspacePark, goBoardHome, leaveWorkspace, popWorkspaceFrame, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, parkServes, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
+import {discardWorkspacePark, endWorkspaceStep, goBoardHome, leaveWorkspace, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, parkServes, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
 import {refuteWithheldIntake} from '@/client/console/handDock/handDeliveryDirector';
 import {observeDraftTransition} from '@/client/console/cardDeal/consoleDraftTray';
 import {observeDraftWorkspace} from '@/client/console/draft/consoleDraftFlow';
@@ -174,7 +174,9 @@ export function createViewApplyController(shell: ViewApplyPort) {
       consoleState.sale.active = false;
       consoleState.sale.selected = [];
       if (workspaceFrameHost('hand') === 'standard-projects' && !isPatentSaleActive()) {
-        popWorkspaceFrame();
+        // …the HAND's level, with whatever stands on it, never the top's (AN ENDING TAKES ITS OWN FRAME —
+        // `endWorkspaceStep`, issues #218 / #219: the sale's close is a view's word, and the top is whoever came last).
+        endWorkspaceStep('hand', 'stdp:sale-closed');
         shell.rollbackStdProjectFlow('sale-closed');
       }
     }

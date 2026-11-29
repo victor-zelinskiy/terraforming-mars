@@ -29,7 +29,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
-import {closeWorkspaceRoot, offStageDeadFrames, pruneOffStageDeadFrames, registerAnchorDropListener, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, offStageDeadFrames, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -78,7 +78,7 @@ import {cardReactionPending, hurryCardReactions} from '@/client/console/cardReac
 import {registerBoardCoveredByLook, registerBoardShownDespiteStack} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {viewerHasPassed} from '@/client/console/offTurnReason';
 import {isColonyBuildActive} from '@/client/console/colonyBuild/consoleColonyBuild';
-import {consoleState, closeConsoleLayers, registerConsoleIntentHandler} from '@/client/console/consoleRouter';
+import {consoleState, closeBoardHomeLayers, closeConsoleLayers, ConfirmHostedPick, registerConsoleIntentHandler} from '@/client/console/consoleRouter';
 import {cardDeltaAdvanceCard, clearCardDeltaAdvance} from '@/client/console/hydroFlow/deltaAdvanceEntry';
 import {setAlbumLayoutRecomposer} from '@/client/console/consoleAlbumLayout';
 import {leaveConsoleSession} from '@/client/console/session/consoleSession';
@@ -400,6 +400,15 @@ export function createWiringController(shell: WiringPort) {
     }
     shell.pendingClientPick = undefined;
     pick.onCancel();
+  }
+
+  /** The pick the CONFIRM PLATE hosts right now (RX35), as the board home's close needs it — none when the plate hosts none. */
+  function confirmHostedPick(): ConfirmHostedPick | undefined {
+    const pick = shell.pendingClientPick;
+    if (pick === undefined || pick.host !== 'confirm') {
+      return undefined;
+    }
+    return {answered: pick.answered === true, fold: cancelClientPick};
   }
 
   // ── shell-section tasks (T3 projectCard / T4 colony) ─────────────────
@@ -789,6 +798,10 @@ export function createWiringController(shell: WiringPort) {
     registerFrameAnchorDead((anchor) => shell.frameAnchorIsDead(anchor));
     // …and what only an OFF-STAGE frame dies of: a frame of the turn, parked, once the viewer's turn is over.
     registerOffStageAnchorDead((anchor) => anchor.type === 'always' && turnAnchorsDead.value);
+    // THE RETURN TAKES THE SCREEN BACK WHOLE: a stack that comes back to the screen — from the board, from the park —
+    // closes what the board home opened over itself in the meantime: the quick wheels, the confirm card (the seed
+    // `ap0:154036`, issues #218 / #219), a pick the plate hosts going by its own law (read at the moment of the return).
+    registerBoardHomeLayers(() => closeBoardHomeLayers(confirmHostedPick()));
     // A frame's beat past its own bound (the frame machine's structural net — the arbiter cuts a quiet beat much sooner):
     // the same teardown the arbiter's rung runs.
     registerFrameBeatExpired((kind, phase) => shell.forceRecoverStuckWorkspace(kind, `[workspace-stall] beat «${kind}:${phase}» torn down at the frame's own bound`));
@@ -1444,6 +1457,7 @@ ${ownerEdge.facts}`;
     registerScreenCureExecutor(undefined);
     registerFrameAnchorDead(undefined);
     registerOffStageAnchorDead(undefined);
+    registerBoardHomeLayers(undefined);
     registerFrameBeatExpired(undefined);
     registerAnchorDropListener(undefined);
     registerReadinessDecisionDiag(undefined);

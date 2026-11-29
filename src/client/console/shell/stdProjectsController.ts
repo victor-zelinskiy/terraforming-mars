@@ -16,7 +16,7 @@ import {buildStandardProjectPaymentModel, hasUsableStandardProjectAlternativeRes
 import ConsoleStdProjectsScreen from '@/client/components/console/ConsoleStdProjectsScreen.vue';
 import {buildStdProjectItems, StdProjectItem} from '@/client/console/consoleQuickModel';
 import {ConsoleHandEntry} from '@/client/components/console/consoleHandSectionTypes';
-import {enterWorkspace, goBoardHome, popWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameMounted, workspaceFramePhase, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {endWorkspaceStep, enterWorkspace, goBoardHome, setWorkspaceFramePhase, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameMounted, workspaceFramePhase, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {
   beginStdProjectSubmit, markStdProjectCommit, markStdProjectTarget, resetStdProjectsFlow, stdProjectAnswerArrived, stdProjectsFlow,
   stdProjectsFlowLive, stdProjectsFramePhase, stdProjectSubmitLive,
@@ -494,8 +494,9 @@ export function createStdProjectsController(shell: StdProjectsPort) {
       if (stdProjectsFlow.cancelRequested && task?.kind !== 'colony' && task?.kind !== 'space' &&
           !shell.placementActive) {
         if (workspaceFrameHost('colonies') === 'standard-projects') {
-          // The step's own frame goes with the demand that raised it.
-          popWorkspaceFrame();
+          // The step's own frame goes with the demand that raised it — ITS level, with whatever stands on it, never the
+          // top's (AN ENDING TAKES ITS OWN FRAME — `endWorkspaceStep`, issues #218 / #219).
+          endWorkspaceStep('colonies', 'stdp:target-cancel');
         }
         if (workspaceFrameMounted('standard-projects')) {
           rollbackStdProjectFlow('target-cancel');

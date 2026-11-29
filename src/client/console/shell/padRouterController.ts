@@ -43,7 +43,7 @@ import ConsoleStartScene from '@/client/components/console/ConsoleStartScene.vue
 import ConsoleEndgameWorkspace from '@/client/components/console/ConsoleEndgameWorkspace.vue';
 import ConsoleRevealOverlay from '@/client/components/console/ConsoleRevealOverlay.vue';
 import ConsolePlayCardConfirm from '@/client/components/console/ConsolePlayCardConfirm.vue';
-import {enterWorkspace, goBoardHome, leaveWorkspace, popWorkspaceFrame, workspaceFrameIndex, workspaceFramePhase, workspaceStackBack, workspaceStackBackVerb, workspaceFrameHost, workspaceFrameIsOverlay, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
+import {endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, workspaceFrameIndex, workspaceFramePhase, workspaceStackBack, workspaceStackBackVerb, workspaceFrameHost, workspaceFrameIsOverlay, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
 import {acceptsInput, isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {requestStdProjectCancel, stdProjectsFlowLive} from '@/client/console/consoleStdProjects';
 import {handStageTransitioning} from '@/client/console/consoleHandStageMotion';
@@ -2418,7 +2418,8 @@ export function createPadRouterController(shell: PadRouterPort) {
       // back — same workspace, same row, nothing sold. A standalone sale
       // (the legacy lateral entry) still closes to the board.
       if (workspaceFrameHost('hand') === 'standard-projects') {
-        popWorkspaceFrame();
+        // (The hand's own level — the frame this sale is the mode of — by the one ending verb: `stepEndingGuard.spec`.)
+        endWorkspaceStep('hand', 'stdp:pad-back-sale');
         shell.rollbackStdProjectFlow('pad-back-sale');
       } else {
         goBoardHome();
