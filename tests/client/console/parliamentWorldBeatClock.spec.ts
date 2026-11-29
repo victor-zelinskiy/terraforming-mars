@@ -4,9 +4,10 @@ import {ParliamentEnactOutcomeModel} from '@/common/models/ParliamentModel';
 import {
   enterWorldBeatSitting, resetParliamentWorldBeat, runWorldMoveBeat, seedWorldMoveBeat, WORLD_STORY_HARD_MAX_MS, WORLD_STORY_MAX_MS,
 } from '@/client/console/parliament/parliamentWorldBeat';
-import {enterWorkspace, resetWorkspaceStack, stackYieldedToBoard} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, enterWorkspace, leaveWorkspace, resetWorkspaceStack, stackYieldedToBoard} from '@/client/console/consoleWorkspaceStack';
 import {resetBoardBeatPark} from '@/client/console/boardBeatPark';
-import {remotePlacementState} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {remoteLandingBehindScreen, remotePlacementState} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /*
@@ -134,17 +135,86 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
     });
     const ceilingLine = () => lines.find((line) => line.includes('ceiling parliament-world:story-quiet'));
 
-    it('the player keeps the board covered by a workspace of their own: planned — the sitting goes on', async () => {
+    /*
+     * …AND THE PLAYER's TIME IS NOT THE WAIT's (the zero bar — CI's autopilot, browser game 790: «ceiling
+     * parliament-world:story-quiet … (planned: the viewer kept the board covered by workspace»). A planned ceiling was
+     * still a net firing on schedule: the frame came back over a board whose story had never been told, the scales
+     * glided later under nobody's eyes. The wait's clock is the board's own (`boardCoverWitness.boardWaitClock` — the
+     * law the foreign tile's and the nomad's waits keep): behind the player's own screen it stands, however long, and
+     * the frame comes back when the story has been told.
+     */
+    it('behind a workspace of the player\'s own the clock stands: no ceiling however long — the board back, the story told, the frame back, nothing said', async () => {
       remotePlacementState.waitingForBoard = true;
       remotePlacementState.queued = 1;
       const run = runWorldMoveBeat('3:1');
       await microtasks();
-      // The player opens the Colonies over the Parliament that stepped aside.
+      // The player opens the Colonies over the Parliament that stepped aside — and reads them for a long time.
       enterWorkspace('colonies');
-      clock.advance(WORLD_STORY_MAX_MS + 500);
+      clock.advance(WORLD_STORY_HARD_MAX_MS * 3);
+      await microtasks();
+      expect(ceilingLine(), 'nothing is said over the player\'s own time').is.undefined;
+      expect(stackYieldedToBoard(), 'the frame stays aside: the story is still owed').is.true;
+      // The player closes the Colonies; the board is in view and the landing flies — the story is quiet.
+      leaveWorkspace();
+      clock.advance(1000);
+      await microtasks();
+      remotePlacementState.waitingForBoard = false;
+      remotePlacementState.queued = 0;
+      clock.advance(100);
+      expect(await run).is.true;
+      expect(ceilingLine(), 'met, never a ceiling').is.undefined;
+      expect(stackYieldedToBoard(), 'back over a quiet board').is.false;
+    });
+
+    it('…the budget is spent only in the board\'s own time: past the player\'s screen a story that never comes is the story\'s own defect', async () => {
+      remotePlacementState.waitingForBoard = true;
+      remotePlacementState.queued = 1;
+      const run = runWorldMoveBeat('3:1');
+      await microtasks();
+      enterWorkspace('colonies');
+      clock.advance(20_000);
+      await microtasks();
+      leaveWorkspace();
+      clock.advance(WORLD_STORY_MAX_MS - 500);
+      await microtasks();
+      expect(stackYieldedToBoard(), 'the twenty seconds behind the Colonies were the player\'s: still within the budget').is.true;
+      expect(ceilingLine()).is.undefined;
+      clock.advance(1000);
       expect(await run).is.true;
       expect(ceilingLine(), 'the ceiling is said').is.not.undefined;
-      expect(ceilingLine()).to.contain('(planned: the viewer kept the board covered by workspace — the sitting goes on without the board');
+      expect(ceilingLine()).to.not.contain('planned');
+      expect(ceilingLine()).to.contain('in plain view for');
+    });
+
+    it('the trip is over when its frame no longer stands aside (the sitting closed under it): the wait ends, silently', async () => {
+      remotePlacementState.waitingForBoard = true;
+      remotePlacementState.queued = 1;
+      const run = runWorldMoveBeat('3:1');
+      await microtasks();
+      enterWorkspace('colonies');
+      clock.advance(5000);
+      await microtasks();
+      expect(consoleParliamentUi.worldTripHoldsDoor, 'away: the door is held').is.true;
+      closePhaseRoot('parliament');
+      clock.advance(100);
+      expect(await run).is.true;
+      expect(ceilingLine(), 'nothing was late').is.undefined;
+      expect(consoleParliamentUi.worldTripHoldsDoor, 'a frame that is gone holds no door').is.false;
+    });
+
+    it('…and another seat\'s tile waiting under the trip is the player\'s time too: behind their screen, never kept on the sitting\'s clock', async () => {
+      remotePlacementState.waitingForBoard = true;
+      remotePlacementState.queued = 1;
+      const run = runWorldMoveBeat('3:1');
+      await microtasks();
+      expect(remoteLandingBehindScreen(), 'the board in view: nothing is behind a screen').is.false;
+      enterWorkspace('colonies');
+      expect(remoteLandingBehindScreen(), 'the sitting has stepped aside: what covers the board now is the player\'s own').is.true;
+      leaveWorkspace();
+      remotePlacementState.waitingForBoard = false;
+      remotePlacementState.queued = 0;
+      clock.advance(100);
+      expect(await run).is.true;
     });
 
     it('a board in plain view for the whole budget and a story that did not fall quiet: a defect, said with what stood', async () => {

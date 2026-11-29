@@ -26,7 +26,9 @@
  *
  * BOUNDED AND NAMED, like every hold in this console: the wait for the story
  * is capped (`WORLD_STORY_MAX_MS`) and the return happens anyway — a sitting
- * that never came back would be a far worse lie than a missed glide. The beat
+ * that never came back would be a far worse lie than a missed glide. The cap
+ * counts the BOARD's own time: behind a screen of the player's own the story
+ * cannot be told, and that time is theirs (`waitForStoryQuiet`). The beat
  * NEVER replays: a sitting's world records are owed once, and a reload (no
  * `before` view) owes nothing at all.
  *
@@ -88,7 +90,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {
   leaveWorkspace, pushWorkspaceFrame, resumeStackFromBoard, setWorkspaceFramePhase, stackYieldedToBoard, workspaceFrameHost, workspaceFrameIndex,
-  workspaceStackState, yieldStackToBoard,
+  workspaceReturnsFromBoard, workspaceStackState, yieldStackToBoard,
 } from '@/client/console/consoleWorkspaceStack';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
@@ -100,7 +102,7 @@ import {
 import {consoleParliamentUi} from './consoleParliamentFlow';
 import {holdColonyTracks, releaseColonyTracks, requestColonyTrackWave} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {watchBoardCover} from '@/client/console/boardCoverWitness';
+import {BOARD_OFF_SCREEN_TERM, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 
 /**
  * The wait for the board's own story, capped — the frame comes back either way. COUNTED FROM THE STORY'S LAST
@@ -303,25 +305,33 @@ function storyTelling(): boolean {
   return boardBeatParkState.draining || remoteLandingOnBoard();
 }
 
-function waitForStoryQuiet(): Promise<void> {
+function waitForStoryQuiet(sitting: string): Promise<void> {
   return new Promise<void>((resolve) => {
     const clock = flowClock();
     const started = clock.now();
-    // Ceilings — scaled UP with a slower motion setting, never down (a fast setting does not shorten a slow frame).
+    // Ceilings — scaled UP with a slower motion setting, never down (a fast setting does not shorten a slow frame). Both
+    // are read on the wait's OWN clock (`own` below), never the wall's.
     const budget = motionCeilingMs(WORLD_STORY_MAX_MS);
-    const hard = started + Math.max(budget, motionCeilingMs(WORLD_STORY_HARD_MAX_MS));
-    let deadline = started + budget;
+    const hard = Math.max(budget, motionCeilingMs(WORLD_STORY_HARD_MAX_MS));
+    let deadline = budget;
     let wait: CeilingWait | undefined;
-    // WHOSE TIME THE WAIT WAS (`boardCoverWitness.ts` — the law the foreign tile's wait for the board already keeps):
-    // the frame steps aside for the story, and the PLAYER may be standing in a workspace of their own opened over it
-    // (the Colonies over the Parliament — the autopilot's game 3, 2026-11-24). The board is then covered for as long
-    // as they choose, the story is not told and this wait reaches its ceiling BY DESIGN — the sitting goes on, the
-    // scales stand moved. Said as a defect it named a wait nobody was stuck in; with the game's own scenes alone
-    // keeping the board it stays one, and the line names them.
+    // THE WAIT's CLOCK RUNS ONLY WHILE THE BOARD COULD TELL THE STORY (`boardCoverWitness.boardWaitClock` — the law the
+    // foreign tile's and the nomad's waits for the board already keep). The frame steps aside for the story, and the
+    // PLAYER may then stand in a workspace of their own opened over it (the Colonies over the Parliament — the
+    // autopilot's game 3, 2026-11-24). The board is off the screen for as long as they choose: nothing can be told and
+    // nobody is lied to (every instrument outside the board reads the applied view), so that time is the PLAYER's and
+    // the budget does not count it — the frame comes back when the story HAS been told. It used to run on the wall and
+    // end there «planned» (CI's autopilot, browser game 790): a net firing on schedule, the frame back over a board whose
+    // scales then glided under nobody's eyes. The ceiling stays for what it was written for: a board in view that the
+    // story — or the game's own scenes keeping it — never lets fall quiet.
+    const own = boardWaitClock(started);
+    // WHOSE TIME a ceiling was is still read from what covered the board, look by look (`boardCoverWitness.ts`).
     const cover = watchBoardCover();
-    /** Since when NOTHING has covered the board (`undefined` — something does): the story's own time in plain view. */
+    /** Since when NOTHING has covered the board (`undefined` — something does), on the wait's own clock. */
     let clearSince: number | undefined;
-    let everCovered = false;
+    /** A cover that left the board ON the screen (the game's scenes, a reveal) stood on the wait's own clock — the time
+     *  behind the player's own screen is not the wait's, so a workspace that stood there never counts against the story. */
+    let everCoveredInView = false;
     const tick = (): void => {
       // The drain is re-asked on every tick: the shell drives it on the
       // watchable rising edge, and this loop is the guard for the edge that
@@ -337,31 +347,44 @@ function waitForStoryQuiet(): Promise<void> {
         resolve();
         return;
       }
+      // …AND AN EVENT ENDS IT, never a clock, when the trip is over by another hand: the sitting is no longer this one,
+      // or its frame no longer stands aside (the phase closed under it, a return door brought it back) — there is no
+      // frame left to bring back, and a wait that no clock ends must not outlive what it waited FOR (the door it holds,
+      // `worldTripHoldsDoor`, goes with it).
+      if (parliamentWorldBeatState.sitting !== sitting || !workspaceReturnsFromBoard('parliament')) {
+        wait?.end();
+        resolve();
+        return;
+      }
       const now = clock.now();
+      const covering = boardCoverTerms();
+      const behind = covering.includes(BOARD_OFF_SCREEN_TERM);
+      const stood = own.look(behind, now);
       // A story BEING TOLD restarts the budget (bounded by the hard ceiling): the wait counts from its last progress.
       if (storyTelling()) {
-        deadline = Math.min(hard, Math.max(deadline, now + budget));
+        deadline = Math.min(hard, Math.max(deadline, stood + budget));
       }
-      const covering = boardCoverTerms();
       const held = cover.look(covering, now);
-      clearSince = covering.length === 0 ? (clearSince ?? now) : undefined;
-      everCovered ||= covering.length > 0;
-      if (now >= deadline) {
+      clearSince = covering.length === 0 ? (clearSince ?? stood) : undefined;
+      everCoveredInView ||= covering.length > 0 && !behind;
+      if (stood >= deadline) {
         const verdict = cover.verdict(now);
-        // A story on a board NOTHING EVER COVERED, or one that had its whole budget in PLAIN VIEW since the cover
-        // left, and still did not fall quiet is the story's own defect.
-        const inPlainView = clearSince !== undefined && (!everCovered || now - clearSince >= budget);
-        wait?.update(inPlainView ? `in plain view for ${Math.round((now - (clearSince ?? now)) / 1000)} s` : verdict.detail);
+        // A story on a board nothing covered IN THE WAIT's OWN TIME, or one that had its whole budget in PLAIN VIEW since
+        // the cover left, and still did not fall quiet is the story's own defect.
+        const inPlainView = clearSince !== undefined && (!everCoveredInView || stood - clearSince >= budget);
+        wait?.update(inPlainView ? `in plain view for ${Math.round((stood - (clearSince ?? stood)) / 1000)} s` : verdict.detail);
         wait?.ceiling(inPlainView || verdict.planned === undefined ? undefined : `${verdict.planned} — the sitting goes on without the board's telling`);
         resolve();
         return;
       }
       // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).
       wait ??= beginCeilingWait({
-        id: 'parliament-world:story-quiet', owner: 'parliamentWorldBeat', what: 'the board story quiet', maxMs: hard - started,
+        id: 'parliament-world:story-quiet', owner: 'parliamentWorldBeat', what: 'the board story quiet', maxMs: hard,
         detail: `${budget} ms past the story's last progress`,
       });
       wait.update(held);
+      // While the board is behind the player's own screen the node waits on the PLAYER and carries no bound.
+      wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
       probeTick(tick);
     };
     probeTick(tick);
@@ -412,7 +435,7 @@ export async function runWorldMoveBeat(sitting: string, opts: {
   consoleParliamentUi.worldTripHoldsDoor = true;
   let resumed = false;
   try {
-    await waitForStoryQuiet();
+    await waitForStoryQuiet(sitting);
   } finally {
     parliamentWorldBeatState.away = false;
     if (stackYieldedToBoard() && opts.boardBusy?.() !== true) {
@@ -528,8 +551,12 @@ export async function runTrackMoveBeat(sitting: string): Promise<boolean> {
 }
 
 // THE LANDING'S BOARD WAIT IS KEPT while the sitting owes the board another seat's tile (PL-764): the sitting will
-// step aside for it on its reward page — the walk, not a stall (bounded by the remote stage's own hard limit).
-registerRemoteBoardWaitKeeper(() => parliamentWorldBeatState.away || parliamentWorldBeatState.owed.some(isSeatTileRecord));
+// step aside for it on its reward page — the walk, not a stall (bounded by the remote stage's own hard limit). Once
+// AWAY the sitting has kept that promise: a workspace standing over the board then is the PLAYER's own screen, and the
+// landing waits behind it on the board's clock (`remoteLandingBehindScreen`) — exactly as the trip itself does
+// (`waitForStoryQuiet`); kept on the sitting's clock it ran out under the player's reading and flew no flight.
+registerRemoteBoardWaitKeeper(() => parliamentWorldBeatState.owed.some(isSeatTileRecord) ||
+  (parliamentWorldBeatState.away && !boardCoverTerms().includes(BOARD_OFF_SCREEN_TERM)));
 
 export function resetParliamentWorldBeat(): void {
   consoleParliamentUi.worldTripHoldsDoor = false;

@@ -11,7 +11,7 @@
   "src/client/console/maPriceRail.ts": 1,
   "src/client/console/parliament/allianceImpulse.ts": 1,
   "src/client/console/parliament/parliamentDraw.ts": 1,
-  "src/client/console/parliament/parliamentWorldBeat.ts": 2,
+  "src/client/console/parliament/parliamentWorldBeat.ts": 1,
   "src/client/console/parliament/rulingChangeDraw.ts": 1,
   "src/client/console/played/consolePlayedHero.ts": 1,
   "src/client/console/resourceTransfer/consoleResourceTransfer.ts": 1,
