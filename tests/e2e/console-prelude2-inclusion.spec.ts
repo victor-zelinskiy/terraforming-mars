@@ -200,8 +200,22 @@ for (const profile of [TV, DECK]) {
         const body = await launch(page);
         expect((body.expansions as Record<string, boolean>).prelude2, 'the creation sends Prelude 2').toBe(true);
         expect(body.automa, 'with MarsBot').toBeTruthy();
-        await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('tm_last_game_settings') ?? '{}').selectedExpansions?.prelude2),
-          {message: 'the setup is saved with Prelude 2', timeout: 30_000}).toBe(true);
+        // THE LAUNCH NAVIGATES (the creator → the game it opened): a read of the page while the document changes hands
+        // reads no page at all — «Execution context was destroyed» (CI 46234435029, #217). Wait for the game the launch
+        // opened, then read what the launch saved (the origin's own storage); a navigation still in flight is one more
+        // look, never a thrown poll.
+        await launchedPlayer(page);
+        const savedPrelude2 = async (): Promise<unknown> => {
+          try {
+            return await page.evaluate(() => JSON.parse(window.localStorage.getItem('tm_last_game_settings') ?? '{}').selectedExpansions?.prelude2);
+          } catch (error) {
+            if (/context was destroyed|navigat/i.test(String(error))) {
+              return undefined;
+            }
+            throw error;
+          }
+        };
+        await expect.poll(savedPrelude2, {message: 'the setup is saved with Prelude 2', timeout: 30_000}).toBe(true);
         await toCreator(page, profile.query);
         await toDeck(page, '.cm-expansions');
         await expect.poll(() => plateOn(page, 'prelude2'), {message: 'remembered'}).toBe(true);
