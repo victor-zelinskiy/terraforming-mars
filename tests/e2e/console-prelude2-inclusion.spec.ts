@@ -5,6 +5,7 @@ import {createGameWithCards, fetchPlayerModel, press, pressUntil, reloadConsole,
 import {readSettled} from './settledRead';
 import {campaignBase, seedIdentity} from './campaignFixtures';
 import {CardName} from '../../src/common/cards/CardName';
+import {DeckCompositionModel} from '../../src/common/models/DeckCompositionModel';
 
 /**
  * PRELUDE 2 — THE FULL INCLUSION (docs/claude/prompts/prelude2-pc05-spire-and-full-inclusion.md, stage II, ledger GX).
@@ -16,9 +17,9 @@ import {CardName} from '../../src/common/cards/CardName';
  *   B · the deck meter: the plate's own contribution chips, the preludes total grows when it is switched on.
  *   C · the test mode's picker: the module «Пролог 2», a gated card marked and refused, a corporation, a prelude and a
  *       project picked → the launch → on the table.
- *   D · a bot table created through the creator with Prelude 2 (the test mode deals the whole deck): the deal carries
- *       Prelude 2 cards (the CLASS — the creator's deal is not seeded), the bot is seated and its corporation never a
- *       twin of the human's; F · a reload keeps the option.
+ *   D · a bot table created through the creator with Prelude 2 in the test mode: the DECKS of the launch hold the set,
+ *       and the launched prelude deck is the one the server counts for it (never the deal: the creator draws a seed per
+ *       launch, #249); the bot is seated; F · a reload keeps the option.
  *   E · a Redux table with Prelude 2: Corridors of Power is never dealt (TRP0 is).
  *
  * Frames: `screenshots/prelude2-inclusion/`.
@@ -32,7 +33,7 @@ const DECK = {id: 'deck', viewport: {width: 1280, height: 800}, query: '&console
 const P2_CORPS: ReadonlyArray<string> = [
   CardName.NIRGAL_ENTERPRISES, CardName.PALLADIN_SHIPPING, CardName.SAGITTA_FRONTIER_SERVICES, CardName.ECOTEC, CardName.SPIRE,
 ];
-/** The set (the 54 names pinned by `tests/cards/prelude2/Prelude2Manifest.spec.ts`) — the deal's CLASS reads it. */
+/** The set (the 54 names pinned by `tests/cards/prelude2/Prelude2Manifest.spec.ts`) — D's record of its deal reads it. */
 const P2_CARDS: ReadonlySet<string> = new Set<string>([
   CardName.ISHTAR_EXPEDITION, CardName.SUMMIT_LOGISTICS, CardName.CERES_TECH_MARKET, CardName.RED_APPEASEMENT,
   CardName.L1_TRADE_TERMINAL, CardName.CLOUD_TOURISM, CardName.GHG_SHIPMENT, CardName.SPONSORING_NATION,
@@ -160,9 +161,22 @@ async function launchedPlayer(page: Page): Promise<string> {
 
 type Wire = {
   dealtCorporationCards?: Array<{name: string}>, dealtPreludeCards?: Array<{name: string}>, dealtProjectCards?: Array<{name: string}>,
-  game: {gameOptions: {expansions: Record<string, boolean>}, automa?: {corporation?: {original: string}}},
+  game: {
+    gameOptions: {expansions: Record<string, boolean>, boardName?: string},
+    automa?: {corporation?: {original: string}, actionDeckSize: number, recurringBonusCards: ReadonlyArray<string>},
+    deckSize: number,
+    discardPileSize: number,
+    preludeDeckSize?: number,
+  },
 };
 const wireOf = async (request: APIRequestContext, id: string) => await fetchPlayerModel(request, id) as unknown as Wire;
+
+/** The decks the server counts for a launch, asked with the launch's own body: no deal in it, and no chance. */
+async function decksOf(request: APIRequestContext, body: Record<string, unknown>): Promise<DeckCompositionModel> {
+  const answer = await request.put('/api/deck-composition', {data: body});
+  expect(answer.ok(), `PUT api/deck-composition failed: ${answer.status()}`).toBeTruthy();
+  return await answer.json() as DeckCompositionModel;
+}
 
 for (const profile of [TV, DECK]) {
   test.describe(`Prelude 2 · the full inclusion · the creator · ${profile.id}`, () => {
@@ -307,7 +321,7 @@ test.describe('Prelude 2 · the full inclusion · the table · tv4k', () => {
     expect(wire.game.gameOptions.expansions.prelude2, 'the table plays Prelude 2').toBe(true);
   });
 
-  test('D · a bot table through the creator, the test mode dealing the whole deck: Prelude 2 cards in the deal, the bot seated; F · a reload keeps the option', async ({page, request}) => {
+  test('D · a bot table through the creator in the test mode: Prelude 2 in the decks of the launch, the bot seated; F · a reload keeps the option', async ({page, request}) => {
     test.setTimeout(300_000);
     await seedIdentity(page, 'admin');
     await seedSettings(page, {
@@ -323,12 +337,45 @@ test.describe('Prelude 2 · the full inclusion · the table · tv4k', () => {
     const wire = await wireOf(request, id);
     const dealt = [...(wire.dealtCorporationCards ?? []), ...(wire.dealtPreludeCards ?? []), ...(wire.dealtProjectCards ?? [])].map((c) => c.name);
     const p2 = dealt.filter((name) => P2_CARDS.has(name));
+    // A RED NAMES ITS GAME: the creator draws a new seed for every launch, and the server picks the map of «random all»
+    // by a draw of its own (`Math.random`, not that seed) — a replay needs both.
+    const game = `seed=${String(body.seed)} board=${wire.game.gameOptions.boardName} player=${id}`;
+    test.info().annotations.push({type: 'game', description: `${game} · ${p2.length} Prelude 2 cards among ${dealt.length} dealt`});
     fs.mkdirSync(path.join(OUT, TV.id), {recursive: true});
-    fs.writeFileSync(path.join(OUT, TV.id, 'd-deal.txt'), `dealt ${dealt.length}\nprelude2 ${p2.join(', ')}`);
-    // THE CLASS, never a card (the creator's deal is not seeded): 8 corporations + 10 preludes + 20 projects from decks
-    // that hold the set — a Prelude 2 corporation, prelude or project among them (P(none) < 0.1 %).
+    fs.writeFileSync(path.join(OUT, TV.id, 'd-deal.txt'), `${game}\ndealt ${dealt.length}\nprelude2 ${p2.join(', ')}`);
     expect(wire.game.gameOptions.expansions.prelude2, 'the table plays Prelude 2').toBe(true);
-    expect(p2.length, `a Prelude 2 card in the deal of ${dealt.length}`).toBeGreaterThan(0);
+    // THE DECKS, NEVER THE DEAL (#249): «one of the 38 dealt cards is of the set» is a bet on an unseeded draw. The saved
+    // setup is merged over the creator's defaults, so Promo, Ares and the Delta Project deal into this table too, and
+    // the bet is lost about once in 350 – 400 launches (0.28 % from the decks' sizes; 10 of 4,000 launches through
+    // `Game.newInstance`). Every claim below holds for ANY deal, and held for each of those 4,000.
+    const decks = await decksOf(request, body);
+    for (const deck of ['corporations', 'preludes', 'projects'] as const) {
+      expect(decks[deck].byModule.prelude2 ?? 0, `Prelude 2 cards in the ${deck} the launch deals from`).toBeGreaterThan(0);
+    }
+    const without = await decksOf(request, {...body, expansions: {...(body.expansions as Record<string, boolean>), prelude2: false}});
+    for (const deck of ['preludes', 'projects'] as const) {
+      expect(decks[deck].total, `the ${deck} deck is larger with the set than without it`).toBeGreaterThan(without[deck].total);
+    }
+    // THE LAUNCHED TABLE ITSELF, before anybody has played: every card of two of its decks is where the setup put it,
+    // and together they are the decks counted above. A launch that lost the set's preludes or its projects is short by them.
+    // · the preludes: left in the deck, or dealt to the human (MarsBot's setup takes project cards INSTEAD of preludes);
+    const dealtPreludes = (wire.dealtPreludeCards ?? []).length;
+    expect(dealtPreludes, 'the test mode dealt preludes').toBeGreaterThan(0);
+    expect(wire.game.preludeDeckSize, 'the table says how many preludes its deck has left').toBeDefined();
+    expect((wire.game.preludeDeckSize ?? 0) + dealtPreludes, 'the launched preludes (left + dealt) = the prelude deck of this launch')
+      .toBe(decks.preludes.total);
+    // · the projects: left, discarded, dealt, or in MarsBot's action deck (its other cards there are ONE bonus card off
+    //   the bonus deck and every recurring one — `AutomaSetup`).
+    // NOT COVERED on the launched table: its CORPORATIONS — no model says how many are left in that deck. For them only
+    // the count for this launch is read (above).
+    const dealtProjects = (wire.dealtProjectCards ?? []).length;
+    expect(dealtProjects, 'the test mode dealt projects').toBeGreaterThan(0);
+    const bot = wire.game.automa;
+    expect(bot, 'MarsBot sits at the launched table').toBeDefined();
+    const botProjects = (bot?.actionDeckSize ?? 0) - 1 - (bot?.recurringBonusCards.length ?? 0);
+    expect(botProjects, 'MarsBot\'s action deck holds project cards').toBeGreaterThan(0);
+    expect(wire.game.deckSize + wire.game.discardPileSize + dealtProjects + botProjects,
+      'the launched projects (left + discarded + dealt + MarsBot\'s) = the project deck of this launch').toBe(decks.projects.total);
     // The bot's corporation is drawn AFTER the human's pick — the collision by `original` is pinned by the engine
     // specs (`AutomaPrelude2.spec`, each Prelude 2 corporation's MarsBot block), not by this deal.
     await settle(page, {timeoutMs: 40_000}).catch(() => undefined);

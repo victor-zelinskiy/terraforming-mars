@@ -1501,6 +1501,25 @@ keeps the old signal. *Red → green:* `replayPayoutStageAfterDiscard` (the firs
 holds what the player sees. *The lesson:* **a screenshot nobody asserts on is not a check — read the frames of a run
 before calling its surface right.**
 
+**#249 — A CLAIM ON AN UNSEEDED DEAL IS A BET; THE DECKS ARE COUNTED (2026-11-30; the flake of the full E2E run
+46387281239 on `47b43a395a`).** `console-prelude2-inclusion` D launches a bot table through the creator and wanted one
+Prelude 2 card among the 38 dealt. The creator draws a new seed for every launch, and the spec's comment gave the odds
+of none as under 0.1 %. They were counted for another table: the saved setup is merged over the creator's defaults, so
+Promo, Ares and the Delta Project deal too. With the real decks (42 corporations, 67 preludes, 420 projects) the odds
+are 0.28 %. Measured with `Game.newInstance` on the recorded launch: 10 of 4,000 deals held none (0.25 %; the rule,
+on the issue before any data, allowed 4 to 21). *The check:* never the deal. `PUT /api/deck-composition`, asked with
+the launch's own body, counts the decks: each of the three holds the set, and the prelude and project decks are larger
+than without it. On the launched table, the preludes left + dealt, and the projects left + discarded + dealt + those in
+MarsBot's action deck, are exactly those two decks. The projects' sum came from the program's review: the first form
+would have stayed green on a launch that lost only the set's projects. Both sums held on all 4,000 launches. The seed
+and the map now go into the report. *Red → green, in a real browser:* on one of the ten deals (seed 0.083375, Tharsis,
+0 of 38) the old check is red with the flake's own line, and the new one is green. Two controls are red on their own
+deck: the set's preludes banned (46, 67 expected), its projects banned (407, 420 expected). The whole spec on the box,
+5 repeats, no retries: 30 of 30, and no record in its 30 files. *Not shown:* that the red run's deal was such a deal.
+CI's trace is the retry's, and no seed was recorded. *Not covered:* the launched table's corporation deck, because no
+model says how many are left in it. *The lesson:* **a check that can fail by luck is a flake even when its odds are
+small, and the odds of a table must be counted for the table that is really launched.**
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR
