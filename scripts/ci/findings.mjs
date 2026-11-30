@@ -9,6 +9,7 @@
  *
  *   node scripts/ci/findings.mjs from-monkey <monkey-report.json> --source freeze-gate|monkey --context "seed fz1" [--repro "<command>"]
  *   node scripts/ci/findings.mjs from-playwright <merged-report.json> --source e2e [--context "nightly"]
+ *   node scripts/ci/findings.mjs from-e2e-gate <e2e-gate.json> --source e2e [--context "nightly"]   (the gate on records: scripts/ci/e2e-gate.mjs)
  *   node scripts/ci/findings.mjs from-fuzz <fuzz-report.json> --baseline tests/fuzz/engineFuzzBaseline.json [--context "seed 2046500000"]
  *                                                                              (the engine fuzz: a class the baseline does not hold)
  *   node scripts/ci/findings.mjs broken --source <source> --context "seed fz1" --what "the gate died before its report"
@@ -40,7 +41,8 @@
  * flight under it past the doors' bar — a stall, or a pause nobody declared; named by the beat) · `story-untold` (stage 8:
  * a presentation promised and not told on a painted page — one per story and reason, whatever line said it) ·
  * `story-book` (the story book itself out of its law: a class out of balance, a story open at a game's final scoring,
- * a measured story booked blind where the page had a layout).
+ * a measured story booked blind where the page had a layout) · `guard-finding` (the e2e gate on records: a guard of the
+ * harness found something in a test that ran and nothing explains it — an uncaught error of the page above all).
  *
  * A FLOOD IS ONE FINDING: a run that names more than MASS findings (a broken build reads as 571 red tests) files ONE
  * issue that lists them — never a hundred issues a night.
@@ -711,6 +713,94 @@ ${finding.body}`;
   emit({source, context, run: runInfo(), findings});
 }
 
+/*
+ * THE E2E GATE ON RECORDS (scripts/ci/e2e-gate.mjs: its `--out` is the input) — what stood under a green suite. A defect
+ * class is ONE finding however many tests named it (a gate that swallowed a press while open is a class too); a guard's
+ * finding — an uncaught error of the page above all — is one per test; records that are not whole are one finding of
+ * the RUN: until they are, «no defect» says nothing. The proof of a fix is the first test that named it, twenty times
+ * with no retry: the gate reads every one of those runs as well.
+ */
+function fromE2eGate() {
+  const source = flag('source', 'e2e');
+  const context = flag('context', '');
+  const when = context === '' ? '' : ` (${context})`;
+  const file = positional[0];
+  if (file === undefined || !fs.existsSync(file) || fs.statSync(file).size === 0) {
+    emit({source, context, run: runInfo(), findings: [{
+      key: `${source}|gate-no-verdict|`, kind: 'broken-run', title: `[${source}] the gate on records gave no verdict${when}`.slice(0, 240),
+      body: '**The e2e gate on records ended without a verdict** — its step could not read the shards\' reports or the record files. Read its log: a run nobody judged is not a clean one.',
+    }]});
+    return;
+  }
+  const v = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const proofOf = (title) => ({workflow: 'Playwright E2E', inputs: {grep: grepFor(title), shards: '1', burnin_depth: '0', repeat_each: '20', retries: '0'}});
+  const repeat = (title) => ['', '**Repeat it** (its own run must come out of the gate clean):',
+    fence(`gh workflow run "Playwright E2E" -f grep="${grepFor(title).slice(0, 120)}" -f shards=1 -f burnin_depth=0 -f repeat_each=20 -f retries=0`)];
+  const findings = [];
+  const byClass = new Map();
+  for (const d of [...(v.defects ?? []), ...(v.openGates ?? [])]) {
+    byClass.set(d.cls, [...(byClass.get(d.cls) ?? []), d]);
+  }
+  for (const [cls, rows] of byClass) {
+    const first = rows[0];
+    const tests = [...new Set(rows.map((r) => `${r.spec} › ${r.path} [${r.project}]`))];
+    const named = [...new Set(rows.map((r) => `${r.spec} › ${r.title}`))].length;
+    findings.push({
+      key: `${source}|class|${cls}`,
+      kind: 'new-class',
+      proof: proofOf(first.title),
+      title: `[${source}] a defect under a test that ran: ${cls}`.slice(0, 240),
+      body: [
+        `**A defect class nobody planted, filed by the pages of a test** — found by \`${source}\`'s gate on records${when}. The test itself may be green: a net that cured it, or a page that went on, leaves it so.`,
+        '',
+        `- class: \`${cls}\` · ${named} test(s)`,
+        ...tests.slice(0, 12).map((t) => `  - ${t}`),
+        ...(tests.length > 12 ? [`  - … and ${tests.length - 12} more`] : []),
+        ...(first.line === undefined || first.line === '' ? [] : ['', fence(first.line)]),
+        ...startHere(cls),
+        ...repeat(first.title),
+      ].join('\n'),
+    });
+  }
+  for (const g of v.guards ?? []) {
+    const key = `${source}|guard|${g.guard}|${g.spec}|${g.path}`;
+    if (findings.some((f) => f.key === key)) {
+      continue;
+    }
+    findings.push({
+      key,
+      kind: 'guard-finding',
+      proof: proofOf(g.title),
+      title: `[${source}] ${g.guard}: ${g.spec} › ${g.title}`.slice(0, 240),
+      body: [
+        `**A guard of the harness found something in a test that ran, and nothing explains it**${when} — ` +
+          (g.guard === 'page-errors' ? 'an error of the page that NOBODY caught. ' : '') + 'The test itself may be green.',
+        '',
+        `- guard: \`${g.guard}\` · spec: \`tests/e2e/${g.spec}\` · test: ${g.path} [${g.project}] (${g.status})`,
+        '',
+        fence(g.line ?? ''),
+        ...repeat(g.title),
+      ].join('\n'),
+    });
+  }
+  const ofRecords = v.notWhole ?? [];
+  if (ofRecords.length > 0) {
+    const samples = [...(v.noFile ?? []), ...(v.noId ?? []), ...(v.twice ?? []), ...(v.unreadable ?? [])];
+    findings.push({
+      key: `${source}|records-not-whole|`,
+      kind: 'broken-run',
+      title: `[${source}] the run's records are not whole: ${ofRecords[0]}${when}`.slice(0, 240),
+      body: [
+        `**The gate on records could not say «clean» of this run**${when}: what is missing here was never judged, whatever the tests' colour.`,
+        '',
+        ...ofRecords.map((r) => `- ${r}`),
+        ...(samples.length === 0 ? [] : ['', ...samples.slice(0, 12).map((s) => `  - ${s}`), ...(samples.length > 12 ? [`  - … and ${samples.length - 12} more`] : [])]),
+      ].join('\n'),
+    });
+  }
+  emit({source, context, run: runInfo(), findings});
+}
+
 // ── the filer ────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** More findings than this from ONE run are one story (a broken build, a dead server) — filed as one issue. */
 const MASS = 25;
@@ -1050,6 +1140,8 @@ if (command === 'sentry-open') {
   fromMonkey();
 } else if (command === 'from-playwright') {
   fromPlaywright();
+} else if (command === 'from-e2e-gate') {
+  fromE2eGate();
 } else if (command === 'from-fuzz') {
   fromFuzz();
 } else if (command === 'from-sentry') {
@@ -1057,6 +1149,6 @@ if (command === 'sentry-open') {
 } else if (command === 'file') {
   file();
 } else {
-  console.error('usage: node scripts/ci/findings.mjs from-monkey|from-playwright|from-fuzz|from-sentry|sentry-open|sentry-settled|sentry-id-of|broken|red-run|file … (see the header)');
+  console.error('usage: node scripts/ci/findings.mjs from-monkey|from-playwright|from-e2e-gate|from-fuzz|from-sentry|sentry-open|sentry-settled|sentry-id-of|broken|red-run|file … (see the header)');
   process.exit(2);
 }

@@ -695,8 +695,8 @@ judged by that game reaching its final scoring (the family's root and law: stage
 `LAYOUT_BLIND` / baseline row with its browser evidence, the two rows a browser already named (`start:reactor-face`,
 `start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering; ④ `--expect` for the Monkey
 and the freeze gate (the count of tables from the fixtures); ⑤ fresh ranges by a committed high-water mark; ⑥ coverage
-per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); ⑦ the scripted e2e suite
-gates defect-tier records; ⑧ the Autopilot on a schedule, and a lane that plays as a player (a gamepad, the TV profile,
+per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); (⑦ is done: «STAGE M,
+STEP ⑦»); ⑧ the Autopilot on a schedule, and a lane that plays as a player (a gamepad, the TV profile,
 motion ×1); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
 
 **STAGE M, STEP ⑤ — A FRESH RANGE BY CONSTRUCTION (2026-11-29).** The stage's number is «K fresh ranges in a row», and
@@ -1563,6 +1563,40 @@ the project and the describe path, and every test left two files. 18 `ws-stack/v
 opt-in trace) were filed there, 9 a round; whole runs had shown one. *Not shown:* the other 74 specs on a live run; the
 naming was checked for all 1,902 tests, the files themselves for this spec. *The lesson:* **«nothing was filed» is proof only when every
 test is known to have a file of its own: count the files against the tests, never only the records in them.**
+
+**STAGE M, STEP ⑦ — THE SCRIPTED E2E SUITE IS JUDGED BY ITS RECORDS (2026-11-30).** A green test is not a clean one:
+a net that cured a freeze, an untold story or an error of the page nobody caught leave it green. CI uploaded every
+test's cause classes and judged none, and the guards' own findings (page errors, the shadows, still holds) were not even
+uploaded: only a green test's annotation carries them. *The gate:* `scripts/ci/e2e-gate.mjs`, the last judging step of
+the report job, is red, each by its name, for: an attempt that ran with no record file of its own (by the test's id and
+the attempt); a file with no id, an unreadable one, a second one of one attempt; a shard's report that is missing or cut
+off; a DEFECT class nobody planted (in the file or in the test's own annotation); a gate that swallowed a press while
+open, at any tier; a guard's finding nobody explains. A wait's finding is judged by its record's tier, so no list of
+specs excuses it. *It reads each shard's own report, never Playwright's merged JSON*, which files every repeat of a test
+under one id: there, one repeat's lost file would be answered by its neighbour's (found on real data: 117 of the hunt
+46458987899's 234 files looked like nobody's). *The excuses* (`tests/e2e/e2eGateBaseline.json`) name as little as they
+can, each with its reason, and only shrink: 7 specs that plant defects, by their 19 CLASSES; 7 guards' findings, by 13
+TEXTS; the Moon's one defect, by spec, title, class and count. The program's review found that the first form excused
+every class of a planting spec and every finding of a listed guard: another one beside a planted one is now red. A WHOLE
+run also lists the rows it never used, and is never red for them (a class can come on one machine only). *Filing:* what
+the whole suite is red for becomes issues, one per class, one per guard's finding (the new kind `guard-finding`, each of
+these two proven by its first test twenty times, with no retry), and one for records that are not whole or a missing
+verdict. A hunt or a run narrowed by `grep` is judged and never filed.
+*Red first:* the gate has 27 tests (7 of them red on its first form, the list's own one red before the list), the
+filer 24 (4 of its 5 new ones red first; the fifth pins that no find is filed twice).
+*On real reports:* the hunt 46458987899 passes (234 attempts, 234
+files); 46387281239, from before the records had ids, is red for the files without one and for the loan, the one defect
+there that nobody planted; it has no guard finding left unexplained and one unused row (a class that only the box has
+filed). *Proven live twice, each time by a rule written down before any data, each time with a control.* The first form
+(`e66250085b`): 46481065446 green; 46481085550, the same tests green and the gate red for `page-errors` alone. The
+narrowed form (`29c459c106`; `console-diagnostics` and `console-stall-cause`, every test twice, no retries):
+46483323157, 4 of 4 and the gate green, 4 planted records counted; 46483342904, which differs by two edits of the
+baseline, 4 of 4 and the gate red for exactly those two (a planted class taken off its spec's row, and a guard's words
+that no longer match), while the other class that the same test plants stayed excused. Nothing was filed by either. The
+list of unused rows was added after that proof. Run by hand over both downloads, the final script gives the same
+verdicts. *Not shown:* the filing on a live run; a missing shard in a live whole suite (tried by hand and in the unit
+tests). Planned and info records are counted by class and spec, and not judged yet. *The lesson:* **an excuse goes by
+what was planted, never by who planted it: a name on a list must not cover what it does not say.**
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
