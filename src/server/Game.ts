@@ -1970,7 +1970,13 @@ export class Game implements IGame, Logger {
       // bounded, non-blocking deferred resolve; when disabled (tests) it
       // resolves synchronously exactly as before. Either way the game loop is
       // driven only by the server. See BotTurnScheduler.
-      BotTurnScheduler.getInstance().onBotTurnDue(this);
+      //
+      // IT BEGINS ON A DRAINED QUEUE, as a player's turn does (`Player.takeAction` runs what is queued before it asks).
+      // What its Before-Action-Phase box set off stood under the PENDING turn when the bot opened the generation —
+      // Spire's city, and the seat's Tharsis Republic was paid only after the bot had played — and no save holds such
+      // a queue: the pending turn was never saved, and a restart went back to before the research was bought (the
+      // engine fuzz, FREEZE ZERO stage 5 — seed 970176). What asks a seat is answered first.
+      this.deferredActions.runAll(() => BotTurnScheduler.getInstance().onBotTurnDue(this));
       return;
     }
     player.actionsTakenThisGame++;

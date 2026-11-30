@@ -583,6 +583,17 @@ describe('engineFuzz — random legal games on the real engine', () => {
 
   // (Version 2's first find: five seats of the test mode, 8 corporations each — the last two were dealt none and never
   // asked, and the table stood dead from its first minute. The defect is held by `tests/server/OpeningDeal.spec.ts`.)
+  /*
+   * MARSBOT'S TURN BEGINS ON A DRAINED QUEUE (2026-11-30, the first search with every save of it looked at): MarsBot
+   * opened a generation, its Spire placed a city before the first turn, and a seat's Tharsis Republic stood queued
+   * under the bot's pending turn — paid late, and the pending turn never saved (`MarsBotTurnQueue.spec` holds it).
+   */
+  it('a find of version 2 stays closed — seed 970176 (what Spire sets off is paid before the bot\'s turn is due)', () => {
+    const result = runFuzzGame(fuzzConfig(970176, {space: 2, maxSteps: 4000}), {reload: {every: 1}});
+    expect(result.end).to.eq('ended');
+    expect(result.violations.map((violation) => violation.key)).to.deep.eq([]);
+  }).timeout(120_000);
+
   it('the first find of version 2 stays closed — seed 950170 (a seat dealt no corporation is never asked)', () => {
     const result = runFuzzGame(fuzzConfig(950170, {space: 2, maxSteps: 4000}), {reload: {every: 1}});
     expect(result.end).to.eq('ended');
