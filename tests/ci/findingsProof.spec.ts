@@ -442,6 +442,58 @@ describe('ci findings: a finding names its proof', function() {
    * WHAT A REAL SESSION REPORTED (docs/claude/ci-findings.md § 1a): Sentry's unresolved issues enter the same queue.
    * The repository is public and the sessions are not — a finding carries structure, never a session's data.
    */
+  // THE E2E GATE ON RECORDS (scripts/ci/e2e-gate.mjs, its verdict is the input): a green test is not a clean one, and what
+  // the gate turned red for is filed like any other find.
+  describe('what the e2e gate on records turned red for', () => {
+    const stall = 'liveness/stall/unserved/handpick/hand:committed/block:reveal';
+    const row = (title: string, over: object = {}) => ({
+      cls: stall, spec: 'console-hand-workspace.spec.ts', title, path: `tv4k › ${title}`, project: 'chromium', retry: 0, status: 'passed', line: 'stall (…)', ...over,
+    });
+    const verdict = {
+      pass: false, defects: [row('a walk'), row('"another" $walk')], openGates: [{...row('a walk'), cls: 'input-absorb/open-gate-viewer-landing', tier: 'info'}],
+      guards: [{guard: 'page-errors', ...row('a walk'), line: 'uncaught: TypeError: x is undefined'}], noFile: [], noId: [], twice: [], unreadable: [],
+      notWhole: [],
+      // (The gate's own words: a find above is never told a second time as «the records are not whole».)
+      reasons: [`2 defect class(es) nobody planted: ${stall}`, '1 gate(s) that swallowed a press while open: …', '1 guard finding(s) nobody explains: …'],
+    };
+
+    it('what is a find of its own is not said again as «the records are not whole»', () => {
+      expect(findingsOf('from-e2e-gate', verdict).filter((f) => f.kind === 'broken-run')).to.deep.eq([]);
+    });
+
+    it('a defect class is ONE finding however many tests name it — with the tests, where to start, and the proof', () => {
+      const found = findingsOf('from-e2e-gate', verdict, '--source', 'e2e', '--context', 'nightly');
+      const cls = found.find((f) => f.key === `e2e|class|${stall}`);
+      expect(cls?.kind).to.eq('new-class');
+      expect(cls?.body).to.contain('a walk').and.to.contain('2 test(s)').and.to.contain('Where to start');
+      // The proof is the first test alone, twenty times, with no retry — and the run's own gate reads every one of them.
+      expect(cls?.proof).to.deep.eq({workflow: 'Playwright E2E', inputs: {grep: 'a walk', shards: '1', burnin_depth: '0', repeat_each: '20', retries: '0'}});
+      expect(found.filter((f) => f.key.startsWith('e2e|class|')).length, 'the open gate is a class of its own').to.eq(2);
+    });
+
+    it('a title never reaches a shell raw in that proof either', () => {
+      const found = findingsOf('from-e2e-gate', {...verdict, defects: [row('"another" $walk')]});
+      expect(found.find((f) => f.key === `e2e|class|${stall}`)?.proof?.inputs.grep).to.eq('.another. .walk');
+    });
+
+    it('a guard\'s finding is a finding by its guard, its spec and its test — an uncaught error of the page too', () => {
+      const guard = findingsOf('from-e2e-gate', verdict).find((f) => f.kind === 'guard-finding');
+      expect(guard?.key).to.eq('e2e|guard|page-errors|console-hand-workspace.spec.ts|tv4k › a walk');
+      expect(guard?.body).to.contain('uncaught: TypeError');
+      expect(guard?.proof?.inputs).to.include({repeat_each: '20', retries: '0'});
+    });
+
+    it('records that are not whole are ONE finding of the run; a gate that judged nothing is never silence', () => {
+      const notWhole = {...verdict, notWhole: ['3 attempt(s) that ran have no record file of their own — «…»', 'a stray reason'],
+        defects: [], openGates: [], guards: [], noFile: ['console-hand-workspace.spec.ts › a walk'], noId: [], twice: [], unreadable: ['cut.json']};
+      const found = findingsOf('from-e2e-gate', notWhole);
+      expect(found.map((f) => [f.kind, f.key])).to.deep.eq([['broken-run', 'e2e|records-not-whole|']]);
+      expect(found[0].body).to.contain('3 attempt(s)').and.to.contain('cut.json').and.to.contain('a stray reason');
+      const silent = JSON.parse(execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'from-e2e-gate', join(dir, 'no-such-file.json')], {encoding: 'utf8'}));
+      expect(silent.findings.map((f: Finding) => f.kind)).to.deep.eq(['broken-run']);
+    });
+  });
+
   it('a Sentry issue is one finding by its short id — only an unresolved one, its title scrubbed, a return said', () => {
     const issue = (over: Record<string, unknown>) => ({
       shortId: 'TERRAFORMING-MARS-T', status: 'unresolved', substatus: 'new', level: 'warning', count: '2', userCount: 1,

@@ -1,0 +1,126 @@
+{
+  "//": "The excuses of the scripted e2e suite's gate (scripts/ci/e2e-gate.mjs) — each with its reason, each by the narrowest name that fits: a planting spec by its CLASSES, a guard's finding by its WORDS. The rows only shrink (tests/ci/e2eGate.spec.ts). Read off four real runs (CI 46335267615, 46351136676, 46387281239 and the box's functional half on f752c8ecd1) and held against what each spec asserts.",
+  "plants": {
+    "console-screen-director-cure.spec.ts": {
+      "why": "strands a question on purpose (armed and dry): the shadow finds it, its cure is what the spec asserts; the leak detector names the same strand (its rule, read in consoleLeakDetector.ts: a question with no serving surface)",
+      "classes": [
+        "console-leak-detector/stranded-prompt/colony",
+        "screen-shadow/finding/unserved/colonies/nothing"
+      ]
+    },
+    "console-screen-shadow-control.spec.ts": {
+      "why": "the screen shadow's own control: a question misserved, then unserved, on purpose; the leak detector names the same strand (consoleLeakDetector.ts: a question with no serving surface)",
+      "classes": [
+        "console-leak-detector/stranded-prompt/cardselect",
+        "screen-shadow/finding/misserved/draft/sheet"
+      ]
+    },
+    "console-stall-cause.spec.ts": {
+      "why": "stands freezes up on purpose: a stranded question (the arbiter's stall; the leak detector's name for the same strand, by its own rule — no serving surface), a screen that blinks and goes nowhere, a supervisor whose pass is broken — and the session rebuilt past the last rung, which is what the spec asserts",
+      "classes": [
+        "console-leak-detector/stranded-prompt/projectcard",
+        "flow/anomaly/session:game/the-tick-threw-error:-the-supervisors-pass-is-broken-on-purp",
+        "liveness/oscillating/projectcard/hand:browse",
+        "liveness/stall/unserved/projectcard/board/stranded",
+        "session-rebuild/page/no-pass",
+        "session-rebuild/page/projectcard"
+      ]
+    },
+    "console-story-guard.spec.ts": {
+      "why": "the story guard's own controls: an untold story and the net that cut it, both on purpose, with the guard's own names",
+      "classes": [
+        "story/untold/token:guard-control/mismatch",
+        "wait-graph/ceiling/guard:control"
+      ]
+    },
+    "console-view-delivery.spec.ts": {
+      "why": "the view never arrives (the arbiter's stall on view:fetch; the freshness witness of gameTransport.ts: the server ahead of the view for 3 s with no fetch on the wire — between the attempts the page cuts at their bound) or can't be applied (the page rebuilt by its road) — on purpose, and that is what the spec asserts",
+      "classes": [
+        "liveness/stall/unserved/none/board/view:fetch",
+        "presentation-ledger/witness-heal/view-freshness",
+        "session-rebuild/page/view-apply"
+      ]
+    },
+    "console-wait-graph-control.spec.ts": {
+      "why": "the wait graph's own control: a planted mutual wait of three nodes with the control's names",
+      "classes": [
+        "wait-graph/cycle/control:conclusion/control:plate/control:question"
+      ]
+    },
+    "console-wait-graph-dead-end.spec.ts": {
+      "why": "dead ends stood up on purpose: a still hold, a question stripped of its hand (the leak detector names the same strand: no serving surface), a claim whose host is nowhere — each ended through the door the spec asserts",
+      "classes": [
+        "console-leak-detector/stranded-prompt/projectcard",
+        "wait-graph/dead-end/hold:wait-graph-control:still",
+        "workspace-outcome/host-gone/card-actions/draw-pick"
+      ]
+    }
+  },
+  "guards": [
+    {
+      "guard": "page-errors",
+      "spec": "console-diagnostics.spec.ts",
+      "says": ["TypeError: Cannot read properties of undefined (reading 'cards') @ at eval (eval at evaluate"],
+      "why": "the spec throws this very TypeError out of its own evaluate: the developer's notice is what it asserts"
+    },
+    {
+      "guard": "page-errors",
+      "spec": "console-view-delivery.spec.ts",
+      "says": ["caught by the view's apply: TypeError: Cannot read properties of null (reading 'generation')"],
+      "why": "a view that can't be applied, on purpose: the page rebuilt by its road is what the spec asserts"
+    },
+    {
+      "guard": "screen-shadow",
+      "spec": "console-screen-director-cure.spec.ts",
+      "says": [
+        "expected «colonies», on screen «nothing» for «colony#",
+        "cure «open:openShellTaskSurface» by shadow for «colony#",
+        "CURE not armed) for «colony#"
+      ],
+      "why": "the stranded colony question of its two tests, dry and armed, and the cure each asserts"
+    },
+    {
+      "guard": "screen-shadow",
+      "spec": "console-screen-shadow-control.spec.ts",
+      "says": [
+        "expected «draft», on screen «sheet» for «cardSelect:draft#",
+        "expected «draft», on screen «nothing» for «cardSelect:draft#",
+        "CURE not armed) for «cardSelect:draft#"
+      ],
+      "why": "the control's own draft question, misserved and then unserved, and the dry cures it names"
+    },
+    {
+      "guard": "screen-shadow",
+      "spec": "console-stall-cause.spec.ts",
+      "says": [
+        "expected «hand|standard-projects», on screen «nothing» for «projectCard:playFromHand#",
+        "CURE not armed) for «projectCard:playFromHand#"
+      ],
+      "why": "the stranded play-from-hand question whose stall the spec asserts, and its dry cures"
+    },
+    {
+      "guard": "screen-shadow",
+      "spec": "console-wait-graph-dead-end.spec.ts",
+      "says": [
+        "expected «hand|standard-projects», on screen «nothing» for «projectCard:playFromHand#",
+        "CURE not armed) for «projectCard:playFromHand#"
+      ],
+      "why": "the play-from-hand question stripped of its hand, which the wait graph's own door gives back"
+    },
+    {
+      "guard": "still-hold",
+      "spec": "console-wait-graph-dead-end.spec.ts",
+      "says": ["wait-graph-control:still[blocking] stand "],
+      "why": "the blocking hold with nothing moving that the spec stands up and the wait graph ends"
+    }
+  ],
+  "excused": [
+    {
+      "spec": "console-rail-value-badges.spec.ts",
+      "title": "Crescent Research Association: the Moon tag carries the «⅓» shield",
+      "cls": "wait-graph/ceiling/board-glide:at-target",
+      "max": 1,
+      "why": "the Moon is frontier: its board stands a second .board-cont in the stage, so Mars is off-centre and the glide ends on its said bound (PLAN: to be fixed on the day the Moon is adapted)"
+    }
+  ]
+}

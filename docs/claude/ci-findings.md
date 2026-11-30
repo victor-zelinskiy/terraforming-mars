@@ -17,7 +17,7 @@ a workflow run ──► findings (one JSON shape) ──► scripts/ci/findings
 | Workflow | When (UTC) | What it files |
 | --- | --- | --- |
 | `Freeze gate` (`freeze-gate.yml`) — the bottle | 23:17 nightly: seeds `fz0 fz1 fz3` + the seed of the day `d<date>` | a NEW cause class · a stall never cured · a run with no verdict |
-| `Playwright E2E` (`playwright-e2e.yml`) — the whole suite | 00:47 nightly | a FAILED test · a FLAKY test (one issue per test) |
+| `Playwright E2E` (`playwright-e2e.yml`) — the whole suite | 00:47 nightly | a FAILED test · a FLAKY test (one issue per test) · what THE GATE ON RECORDS turned red for (§ 2): a defect class nobody planted, a guard's finding (an uncaught error of the page), records that are not whole |
 | `Playwright E2E` — THE WEEKLY HUNT (`tests.md` law 10) | Saturday 06:17: the whole suite ×3, no retry, 20 shards (10 at once) | a test red in SOME repeats: a FLAKY test with its rate («2 of 3 repeats red»), proven by the hunt (`repeat_each=20`); red in every repeat: a FAILED test |
 | `Monkey` (`monkey.yml`) — the real-browser monkey | 03:13 nightly (plain, the seed of the day) · Sunday 07:13 / 10:13 / 13:13 / 16:13 / 19:13: `cpu4` · `net400` · `reload` · `duo` · `hidden` | a NEW cause class · a stall never cured · a run with no verdict |
 | `Autopilot` (`autopilot.yml`) — WHOLE GAMES through the real console: the bottle (a table from its first press to the final scoring, minutes a game) and a real browser (solo against MarsBot, 10 – 20 min a game) | by hand for now (`-f from= -f games= -f where=both\|bottle\|browser`) — a pass is hours of runners | a NEW cause class against the world's baseline (`tests/client/bottle/autopilotBaseline.json` — what the bottle cannot see; `tests/e2e/autopilotBaseline.json` — none) · a whole game STUCK · the last line taken (a rebuild) · the one-owner / beat law not at zero; source `autopilot`, repeated by the GAME's number |
@@ -114,7 +114,7 @@ closed class reopens it in Sentry, the nightly filing reads it as unresolved aga
 
 ## 2. A finding, and its issue
 
-`scripts/ci/findings.mjs` — `from-monkey <monkey-report.json>` · `from-playwright <merged-report.json>` · `broken` →
+`scripts/ci/findings.mjs` — `from-monkey <monkey-report.json>` · `from-playwright <merged-report.json>` · `from-e2e-gate <e2e-gate.json>` · `broken` →
 a findings file `{source, context, run, findings: [{key, kind, title, body}]}`; `file <findings.json>…` turns it into
 issues (needs `GH_TOKEN`, `issues: write`).
 
@@ -148,7 +148,16 @@ issues (needs `GH_TOKEN`, `issues: write`).
   FREEZE ZERO stage 3): a frame in a transient beat stood with NOTHING IN FLIGHT under it for the doors' bar (250 ms)
   — a stall, or a pause written as a net's timer / a controller's clock instead of a `span` or a ceiling wait. The
   finding names the beat, the longest standing and the tables; it proves by the gate on the first table and the seed.
-- **Labels:** `ci-finding` · `src:<source>` · `kind:new-class | never-cured | failed | flaky | broken-run | owner-law | beat-law` ·
+- **THE E2E GATE ON RECORDS** (`scripts/ci/e2e-gate.mjs`, the last step of the suite's report job; `from-e2e-gate`): a green
+  test is not a clean one. Every attempt that ran must have a record file of its own, with no DEFECT class nobody planted
+  (the excuses: `tests/e2e/e2eGateBaseline.json`, rows that only shrink) and no guard's finding nobody explains. The
+  classes are read both from the file and from the test's own `cause-class` annotation. It reads each shard's OWN report,
+  never the merged JSON (that one files every repeat of a test under one id). Key `e2e|class|<class>` (one per class,
+  however many tests named it; an open gate too) · `e2e|guard|<guard>|<spec>|<test>` (kind `guard-finding`) ·
+  `e2e|records-not-whole|` (`broken-run`: a missing or cut shard report, an attempt with no file, a file with no id or
+  unreadable, two files of one attempt) · `e2e|gate-no-verdict|`. The first two prove by the first test alone, twenty
+  times with no retry: the gate judges that run as well. A run narrowed by `grep`, or a hunt, is judged but not filed.
+- **Labels:** `ci-finding` · `src:<source>` · `kind:new-class | never-cured | failed | flaky | broken-run | owner-law | beat-law | guard-finding` ·
   `triage:needed` (no verdict yet).
 - **WHOSE MOVE IT IS, read from the labels of an OPEN issue** — never guessed:
 
