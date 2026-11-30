@@ -123,7 +123,7 @@ export function shallowMount(component: unknown, options?: unknown): never {
 }
 
 // ── the finders of test-utils' own wrappers, over ONE tree ────────────────────────────────────────────────────────
-type Finder = (this: unknown, selector: unknown) => unknown;
+type Finder = (this: {vm?: unknown, element?: Node}, selector: unknown) => unknown;
 type WithFinders = {findComponent: Finder, findAllComponents: Finder};
 
 /** The virtual-DOM instance that owns an element — its own, or its nearest ancestor's. */

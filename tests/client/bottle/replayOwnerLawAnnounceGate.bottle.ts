@@ -60,6 +60,8 @@
 import {expect} from 'chai';
 import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import type {CardName} from '@/common/cards/CardName';
+import {ColonyName} from '@/common/colonies/ColonyName';
 
 type El = {textContent: string | null};
 type PageWindow = {
@@ -135,7 +137,7 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
     if (road === 'passed') {
       // THE OTHER SEAT's TURN FIRST: one action (a patent sold) and «End Turn» — its trade is still to come.
       const hand = (await modelOf(other)).cardsInHand;
-      expect((await server.answerAs(other, {type: 'or', index: await optionOf(other, /^Sell patents$/), response: {type: 'card', cards: [hand[0].name]}})).status,
+      expect((await server.answerAs(other, {type: 'or', index: await optionOf(other, /^Sell patents$/), response: {type: 'card', cards: [hand[0].name as CardName]}})).status,
         'the other seat sold a patent').to.equal(200);
       expect((await server.answerAs(other, {type: 'or', index: await optionOf(other, /^End Turn$/), response: {type: 'option'}})).status,
         'the other seat ended its turn').to.equal(200);
@@ -154,7 +156,7 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
   }
 
   /** THE OTHER SEAT TRADES WITH PLUTO: each of the viewer's settlements is paid «draw 1, then discard 1». (Titan: a floater to place.) */
-  async function trade(live: ConsoleBottle, viewer: string, other: string, colonyName = 'Pluto'): Promise<void> {
+  async function trade(live: ConsoleBottle, viewer: string, other: string, colonyName = ColonyName.PLUTO): Promise<void> {
     expect((await server.answerAs(other, {type: 'or', index: await optionOf(other, /^Trade with a colony tile$/),
       response: {type: 'and', responses: [{type: 'or', index: 0, response: {type: 'option'}}, {type: 'colony', colonyName}]}})).status,
     `the other seat traded with ${colonyName}`).to.equal(200);
@@ -380,7 +382,7 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
     await live.advance(1_500);
     expect(stack(live), 'the colonies stand as the player\'s own look').to.deep.equal({frames: 'colonies:browse', parked: ''});
     const epoch = coloniesEpoch(live);
-    await trade(live, viewer, other, 'Titan');
+    await trade(live, viewer, other, ColonyName.TITAN);
     const asked = server.seatTruth(viewer).promptId;
     await live.advance(2_000);
     const stackModule = live.pageModules.consoleWorkspaceStack;
@@ -424,7 +426,7 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
     expect(stack(live), 'the colonies stand as the player\'s own look').to.deep.equal({frames: 'colonies:browse', parked: ''});
     const epoch = coloniesEpoch(live);
     expect((await server.answerAs(other, {type: 'or', index: await optionOf(other, /^Trade with a colony tile$/),
-      response: {type: 'and', responses: [{type: 'or', index: 0, response: {type: 'option'}}, {type: 'colony', colonyName: 'Miranda'}]}})).status,
+      response: {type: 'and', responses: [{type: 'or', index: 0, response: {type: 'option'}}, {type: 'colony', colonyName: ColonyName.MIRANDA}]}})).status,
     'the other seat traded with Miranda').to.equal(200);
     expect(await live.until(() => /Take card/.test(live.bar()), 15_000, 100), `the collected card stands as the colonies' reveal — bar «${live.bar()}»`).to.equal(true);
     await live.advance(3_000);

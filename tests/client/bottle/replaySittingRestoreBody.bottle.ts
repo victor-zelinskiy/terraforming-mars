@@ -30,6 +30,7 @@
 import {expect} from 'chai';
 import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import type {CardName} from '@/common/cards/CardName';
 
 type PageDocument = {querySelector(q: string): Element | null, body: Element, createElement(tag: string): HTMLElement};
 type PageWindow = {document: PageDocument, MutationObserver: typeof MutationObserver};
@@ -169,7 +170,7 @@ describe('THE SITTING\'s WAY BACK, read by state — `console-parliament-colonia
       if (wf === undefined || wf.parliamentPhasePrompt !== undefined || wf.type !== 'card') {
         return;
       }
-      const answer = await server.answerAs(seat, {type: 'card', cards: (wf.cards ?? []).map((card) => card.name).slice(0, 1)});
+      const answer = await server.answerAs(seat, {type: 'card', cards: (wf.cards ?? []).map((card) => card.name as CardName).slice(0, 1)});
       expect(answer.status, `the server took ${seat}'s answer: ${answer.body.slice(0, 160)}`).to.equal(200);
     }
   }

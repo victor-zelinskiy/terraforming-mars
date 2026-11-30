@@ -9,9 +9,9 @@
  * class) and on what the player has on screen (the frames, the command bar) — never on a net's wording.
  */
 import {expect} from 'chai';
-import {bootBottle, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
 import {bottleServer} from './bottleNode';
-import {armFault, MonkeyStep, monkeyRng, monkeyWalk, replaySteps} from './monkeyWalk';
+import {MonkeyStep, monkeyRng, monkeyWalk, replaySteps} from './monkeyWalk';
 import {watchSurfaceEdges} from '@/client/console/supervisor/surfaceEdges';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -669,7 +669,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   it('a reaction cut while its place in the opening still waits for the corporation\'s face: the wait ends with the run — no ceiling, nothing rises after the cut', async () => {
     const table = await bottleServer().bootFixture('first-action-poseidon-opening');
     bottle = await bootBottle(table);
-    const pressUntil = async (key: string, done: () => boolean, what: string): Promise<void> => {
+    const pressUntil = async (key: BottleKey, done: () => boolean, what: string): Promise<void> => {
       for (let i = 0; i < 40 && !done(); i++) {
         await bottle?.press(key);
         await bottle?.until(done, 1_000, 50);

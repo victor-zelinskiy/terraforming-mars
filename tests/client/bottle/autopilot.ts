@@ -186,7 +186,7 @@ export function pageBarCommands(): Array<PilotCommand> {
     const label = (cmd.querySelector('.con-cmdbar__label')?.textContent ?? '').trim();
     const lit = !cmd.classList.contains('con-cmdbar__cmd--disabled');
     return [...cmd.querySelectorAll('.gp-glyph')].map((glyph) => GLYPH_KEY[(glyph.textContent ?? '').trim()] ?? PILOT_DPAD_KEYS[(glyph.textContent ?? '').trim()])
-      .filter((key): key is string => key !== undefined).map((key) => ({key, label, lit}));
+      .filter((key) => key !== undefined).map((key) => ({key, label, lit}));
   });
 }
 /** The basic wheel's two ends of a turn — lit, grey, or not in sight. */

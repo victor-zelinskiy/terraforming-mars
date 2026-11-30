@@ -29,7 +29,7 @@ import {MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replaySteps, stepLine} fr
 import {shrinkSteps} from './shrink';
 import type {StoriesFiled} from '../../testing/storyTally';
 
-const env = nodeProcess().env as Record<string, string | undefined>;
+const env = nodeProcess().env;
 const ENABLED = env.TM_BOTTLE_MONKEY === '1';
 const SEED = env.TM_BOTTLE_MONKEY_SEED ?? 'fz0';
 const PRESSES = Number(env.TM_BOTTLE_MONKEY_PRESSES ?? 60);

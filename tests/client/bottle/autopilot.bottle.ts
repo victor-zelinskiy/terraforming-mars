@@ -25,7 +25,7 @@ import {autopilotGame, AutopilotResult} from './autopilot';
 import type {BottleTable} from './server/bottleServerHost';
 import {dealFor, modulesOfOptions, SCENARIO_TARGETS, scenarioFor, DealSource} from '../../testing/autopilotDeal';
 
-const env = nodeProcess().env as Record<string, string | undefined>;
+const env = nodeProcess().env;
 const ENABLED = env.TM_BOTTLE_AUTOPILOT === '1';
 const NAME = env.TM_BOTTLE_AUTOPILOT_NAME ?? 'ap0';
 const PRESSES = Number(env.TM_BOTTLE_AUTOPILOT_PRESSES ?? 4_000);
@@ -91,7 +91,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
       const records: Array<Filed> = [];
       let status = 'passed';
       let played: AutopilotResult | undefined;
-      let table: BottleTable | undefined;
+      let table: (BottleTable & {config?: ReturnType<ReturnType<typeof bottleServer>['bootPilotTable']>['config']}) | undefined;
       /** What the table is, in the game's line: its seats and board — or its scenario. */
       let tableWord = '';
       let why: Array<string> = [];

@@ -1160,6 +1160,17 @@ merged tree, the turn rule and the reversal included. *Not shown:* a rule road t
 place» and the loan's hold read a home by its KIND, not by its mode (a standard project opened unannounced beside a
 hand — a probe, not traced).
 
+**STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
+Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
+proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors
+stood there and in one helper, none of them found to have changed a result (a nullable model read unguarded, names
+typed as plain strings, a field the type did not declare that is there at run time). What made it cost something: a
+replay of the day was written against a field that does not exist; eslint had nothing to say, and only a re-read caught
+it before it ran. *Now:* the whole of `tests/` but `e2e`, which has its own program, the 25 errors fixed by their
+types (three casts of a wire's card names among them), and `testSourcesChecked.spec` — the COMPILER is asked what the
+two programs of `build:test` read, and a source on the disk outside of both is red; its control names the replays and
+the server host under the old include.
+
 **STAGE M — THE BOTTLE's REPLAYS RUN A PROCESS A FILE (2026-11-30).** `test:bottle` ran every replay in ONE process,
 and a process keeps a part of every page it has stood: with the 4 GB heap of a plain run it died at its 125th test — an
 abort (exit 134), no count. The freeze gate gives it 6 GB, where all 182 pass in 21 minutes (its header still said «2

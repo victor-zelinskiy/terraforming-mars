@@ -391,6 +391,9 @@ export async function seatAnswersRandomly(playerId: string, seed: number, passCh
       return undefined;
     }
     const model = Server.getWaitingFor(player, input);
+    if (model === undefined) {
+      return undefined;
+    }
     let response: InputResponse;
     try {
       response = randomAnswer(model, {facts: engineSeatFacts(player, input), top: true, knobs: {...DEFAULT_KNOBS, pass: passChance}, visited: []}, rng);
@@ -427,17 +430,17 @@ export async function seatTerraforms(playerId: string, seed: number): Promise<st
     return undefined;
   }
   const model = Server.getWaitingFor(player, input);
-  if (model.type !== 'or') {
+  if (model?.type !== 'or') {
     return undefined;
   }
-  const options = model.options ?? [];
   type Offered = {name: string, isDisabled?: boolean, calculatedCost?: number, standardProjectPreview?: {futile?: unknown}};
   const terraforms = (c: Offered): boolean => TERRAFORMING_SP.includes(c.name) && c.isDisabled !== true && c.standardProjectPreview?.futile === undefined;
-  const index = options.findIndex((o) => o.type === 'projectCard' && ((o.cards ?? []) as Array<Offered>).some(terraforms));
-  if (index < 0) {
+  const index = model.options.findIndex((o) => o.type === 'projectCard' && o.cards.some(terraforms));
+  const grid = model.options[index];
+  if (grid?.type !== 'projectCard') {
     return undefined;
   }
-  const projects = ((options[index].cards ?? []) as Array<Offered>).filter(terraforms).sort(() => rng.next() - 0.5);
+  const projects = grid.cards.filter(terraforms).sort(() => rng.next() - 0.5);
   for (const project of projects) {
     const cost = project.calculatedCost ?? 0;
     if (player.megaCredits < cost) {
@@ -466,8 +469,11 @@ export async function seatAsksHydroBonus(playerId: string): Promise<string | und
   }
   player.playedCards.push(new DynamicOceanBarrier());
   player.megaCredits += 30;
-  const aquiferIn = (input: PlayerInput): number => (Server.getWaitingFor(player, input).options ?? [])
-    .findIndex((o) => o.type === 'projectCard' && (o.cards ?? []).some((c) => c.name === CardName.AQUIFER_STANDARD_PROJECT));
+  const aquiferIn = (input: PlayerInput): number => {
+    const model = Server.getWaitingFor(player, input);
+    return model?.type !== 'or' ? -1 :
+      model.options.findIndex((o) => o.type === 'projectCard' && o.cards.some((c) => c.name === CardName.AQUIFER_STANDARD_PROJECT));
+  };
   // A corporation's first action stands before the menu (the fixture's Inventrix): taken first, as the seat would.
   if (aquiferIn(menu) < 0 && player.pendingInitialActions.length > 0 &&
       (await answerAs(playerId, {type: 'or', index: 0, response: {type: 'option'}} as InputResponse)).status !== 200) {
@@ -484,12 +490,13 @@ export async function seatAsksHydroBonus(playerId: string): Promise<string | und
   if (bought.status !== 200 || cell === undefined) {
     return undefined;
   }
-  const spaceId = Server.getWaitingFor(player, cell).spaces?.[0];
+  const cells = Server.getWaitingFor(player, cell);
+  const spaceId = cells?.type === 'space' ? cells.spaces[0] : undefined;
   if (spaceId === undefined || (await answerAs(playerId, {type: 'space', spaceId} as InputResponse)).status !== 200) {
     return undefined;
   }
   const asked = player.getWaitingFor();
-  return asked === undefined ? undefined : Server.getWaitingFor(player, asked).type;
+  return Server.getWaitingFor(player, asked)?.type;
 }
 
 function seatOf(playerId: string): {game: IGame, player: IGame['players'][number]} {

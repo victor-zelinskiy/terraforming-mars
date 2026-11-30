@@ -11,7 +11,7 @@ import type * as Host from './server/bottleServerHost';
 
 type NodeRequire = ((id: string) => unknown) & {cache: Record<string, unknown>};
 type NodeModuleApi = {createRequire(from: string): NodeRequire};
-type NodeProcess = {cwd(): string, getBuiltinModule(id: string): unknown, hrtime: {bigint(): bigint}};
+type NodeProcess = {cwd(): string, env: Record<string, string | undefined>, getBuiltinModule(id: string): unknown, hrtime: {bigint(): bigint}};
 
 /** The process the bundle runs in — read off `globalThis`, so the bundler sees no `process` to replace. */
 export function nodeProcess(): NodeProcess {
