@@ -19,7 +19,8 @@
  *   4  a net keeps its line: whether its record is the border's is the harness's to say, by the record (`layoutBlind`)
  */
 import {expect} from 'chai';
-import {bootBottle, ConsoleBottle, layoutBlind} from './consoleBottle';
+import {bootBottle, ConsoleBottle} from './consoleBottle';
+import {layoutBlind} from './layoutBlind';
 import {bottleServer} from './bottleNode';
 
 const FIXTURE = 'aerial-mappers';

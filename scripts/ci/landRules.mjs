@@ -18,7 +18,7 @@ export const FORBIDDEN = [
   [/^(package\.json|package-lock\.json|\.nvmrc|CLAUDE\.md)$/, 'the version, a dependency, the toolchain or the project rules'],
   [/^(vite\.config|playwright\.config|eslint\.config|tsconfig)/, 'the toolchain configuration'],
   [/Baseline\.json$/i, 'a baseline (a ratchet row is a decision of a working session)'],
-  [/^tests\/client\/bottle\/consoleBottle\.ts$/, 'the bottle harness (LAYOUT_BLIND lives there)'],
+  [/^tests\/client\/bottle\/(?:consoleBottle|layoutBlind)\.ts$/, 'the bottle harness, and the classes it excuses (LAYOUT_BLIND)'],
   [/^src\/server\//, 'the server (rules are server-authoritative)'],
   [/^src\/common\//, 'the shared models'],
   [/^src\/locales\//, 'the translations'],

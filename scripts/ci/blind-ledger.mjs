@@ -3,7 +3,7 @@
  * THE BLIND LEDGER — FREEZE ZERO, stage M ③: «an excuse carries its evidence and dies by evidence».
  *
  * The bottle (jsdom) is blind wherever a rect or a CSS clock is needed, and files those classes apart
- * (`tests/client/bottle/consoleBottle.ts` · `LAYOUT_BLIND` — each record carries its row's evidence, `dims.blind`). Over
+ * (`tests/client/bottle/layoutBlind.ts` · `LAYOUT_BLIND` — each record carries its row's evidence, `dims.blind`). Over
  * one Autopilot pass this ledger judges that border:
  *   1. FALSIFIED — a class the bottle files as blind that the BROWSER report of the same pass names (any tier) is no
  *      border: the row falls, and the pass is red until it is out of `LAYOUT_BLIND` and read as the game's;
