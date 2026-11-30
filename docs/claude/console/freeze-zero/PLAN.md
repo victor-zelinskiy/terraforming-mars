@@ -122,10 +122,11 @@ booked «1 capped», nothing was filed (audit A1).
   (46279739730) — and #110 #111 #119 #186 #218 #219 closed on it. The hands' round 2 landed (`079fd1fbed`); its
   branch's Autopilot (46285440233) is the FIRST whose browser passes the zero bar — one pass, not yet a series. Landed
   after it, §8: the report that judges every repeat, #200, B2 and 599. The support's: the touchdown guard, the wall and
-  ceiling poll worklists (four rows left), the still hold, stage M ③. **The Monkey is RED** on the second standard
-  project of Established Methods (#224 · #225 · #153, the support's): `83e553104f` did not cure it (CI 12 of 16 walks;
-  the box 0 of 36 — the box is no proof here), `029e224419` waits for its own repeated run; #216 is under measurement.
-- *Next, in this order:* the Monkey green on CI · #216 decided, and the task beat acknowledged in place · E2E, the
+  ceiling poll worklists (four rows left), the still hold, stage M ③. **The Monkey turned RED** on the second
+  standard project of Established Methods (#224 · #225 · #153): neither `83e553104f` nor `029e224419` cured it (CI 12
+  and 5 of 16 walks; the box 0 of 36 — no proof here); the root is the off-stage turn rule, cured in §8. **Closed only
+  by a clean ×16 walk on CI.** #216 is not shown to move its rate.
+- *Next, in this order:* the Monkey green on CI (the ×16 walk first) · the task beat acknowledged in place · E2E, the
   Autopilot and the Monkey on the landed main, and the zero bar over a SERIES of fresh ranges · the one-owner queue
   (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
   blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
@@ -1102,9 +1103,23 @@ first half; a closing phase root still takes a lateral frame that entered while 
 stage is served in place, a task's as a flow's (`heldBeatServedInPlace`, one predicate for the edge and the door).
 *Under measurement since 2026-11-30:* it lies in the window in which the Monkey turned red on the second standard
 project of Established Methods (#224 · #225). Shown: the strand happens WITHOUT it (its hunks reverted — 4 of 16
-walks; unchanged, the same hour — 9 of 16; p = 0.15, so whether it moves the rate is NOT shown). Read from the code,
-not yet by state: that question makes no beat in the prelude phase, so the rule cannot fire on it. A larger paired run
-has its rule written before its data (`reports/R6-probe-216.md`). *Open:* a TASK beat acknowledged in place has no loan.
+walks; unchanged, the same hour — 9 of 16; p = 0.15). The larger pair, its rule written before its data
+(`reports/R6-probe-216.md`): 27 of 40 without it, 19 of 40 with it — p = 0.11, the OPPOSITE direction: **not shown to
+move the rate** (never «no effect»), as predicted from the code (that question makes no beat in the prelude phase).
+The strand's root is the turn rule, below. *Open:* a TASK beat acknowledged in place has no loan.
+
+**CI #224 · #225 · #153 — THE END OF A TURN NEVER TAKES THE WAY BACK TO A QUESTION STILL ASKED (2026-11-30).** The
+Monkey's `field-start-deploy-leave`: the second standard project of Established Methods, set aside with B, lost its
+way back at once. **Two cures landed before this one and neither was it** (`83e553104f` — a neighbour; `029e224419` —
+a real fold): each time CI's repeated walk said so, while the box read 0 strands of 36 — a green that proved nothing.
+*The root:* the off-stage turn rule (#180 · #191) read «not the action phase» as «the turn is over», which the prelude
+phase is not; the one line that names a drop was MUTED for this drop. *The laws:* every phase answers for itself
+(`actionTurnsOver`, total over `Phase`); a park carries the identity of the question it was made over, and the turn's
+end never takes it while that question is asked; a drop that takes a live question is a defect, said. *Red → green, by
+state:* the bottle's `replayTurnRulePark` prints CI's trail to its last verb, its control green before the cure; each
+law alone cures it, both off are red again. *Open:* no road of the product was found where only the second law saves
+the question. **#200 may have raised the rate** (a dead start root is no longer kept under a screen): 13 of 16 walks
+on `7b057fb7b3`, which carries it, against 5 of 16 on `029e224419` — different hours, not a controlled comparison.
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it

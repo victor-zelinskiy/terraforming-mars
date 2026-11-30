@@ -246,6 +246,8 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
   ],
   'workspace-anchor': [
     {name: 'reaped', re: /^reaped a live frame of a phase that is over: (.*?) — asked: ([^;]*);/, tier: 'defect', parts: [1], dims: {asked: 2}},
+    // Never planned, whatever rule dropped it: the player's one road to a live question went (CI #224 hid behind a mute).
+    {name: 'took-question', re: /^took the way back to the question still asked: (.*) \(([^)]*)\)/, tier: 'defect', parts: [1, 2]},
     {name: 'dropped', re: /^dropped (.*) \(([^)]*)\) — its phase is over/, tier: 'planned', parts: [1, 2], why: 'the anchor rule working: an off-stage frame of a finished phase does not come back'},
   ],
   'workspace-outcome': [

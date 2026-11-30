@@ -29,7 +29,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
-import {closeWorkspaceRoot, offStageDeadFrames, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -41,7 +41,7 @@ import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {isHandDeliveryActive, resetHandDelivery} from '@/client/console/handDock/handDeliveryDirector';
 import {setHandRevealHooks} from '@/client/console/handDock/handRevealDirector';
 import {Phase} from '@/common/Phase';
-import {generationPhaseOf} from '@/common/game/generationPhase';
+import {actionTurnsOver} from '@/common/game/generationPhase';
 import {colonyTradeState, isColonyTradeInputLocked, colonyTradeDiagnostics} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {conWsPresence, installConWsPresenceBridge} from '@/client/console/conWsPresenceBridge';
 import {installRowLeaveRects} from '@/client/console/surfaceMotion/rowLeaveRect';
@@ -77,6 +77,7 @@ import {patentSaleState} from '@/client/console/patentSale/consolePatentSale';
 import {cardReactionPending, hurryCardReactions} from '@/client/console/cardReaction/cardReactionDirector';
 import {registerBoardCoveredByLook, registerBoardShownDespiteStack} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {viewerHasPassed} from '@/client/console/offTurnReason';
+import {promptIdentityKey} from '@/client/console/turnIntents';
 import {isColonyBuildActive} from '@/client/console/colonyBuild/consoleColonyBuild';
 import {consoleState, closeBoardHomeLayers, closeConsoleLayers, ConfirmHostedPick, registerConsoleIntentHandler} from '@/client/console/consoleRouter';
 import {cardDeltaAdvanceCard, clearCardDeltaAdvance} from '@/client/console/hydroFlow/deltaAdvanceEntry';
@@ -317,21 +318,37 @@ export function createWiringController(shell: WiringPort) {
   });
 
   /**
-   * THE TURN IS OVER FOR THE VIEWER — they passed, or the game has left the action phase: a frame anchored «while the
-   * player has a turn» (`always` — a browse layer, an action's composer) that the player PARKED has nothing to come
-   * back to. CI's browser on `9db45debcb`, game 577 (issues #180 / #191): «Действия карт» parked past its commit (the
-   * LT wheel opened over Martian Census's outcome), the player passed; the sitting then asked its winner's free colony,
-   * the plate's A restored the parked action — and the colony step stood nested in a card action that served nothing,
-   * no A, no B, until the doors answered it.
+   * THE TURN IS OVER FOR THE VIEWER — they passed, or the generation's action phase is BEHIND them (`actionTurnsOver`:
+   * every phase answers for itself — «not the action phase» called the prelude phase the end of a turn that had not
+   * begun, CI #224): a frame anchored «while the player has a turn» (`always` — a browse layer, an action's composer)
+   * that the player PARKED has nothing to come back to. CI's browser on `9db45debcb`, game 577 (issues #180 / #191):
+   * «Действия карт» parked past its commit (the LT wheel opened over Martian Census's outcome), the player passed; the
+   * sitting then asked its winner's free colony, the plate's A restored the parked action — and the colony step stood
+   * nested in a card action that served nothing, no A, no B, until the doors answered it.
    */
   const turnAnchorsDead = computed((): boolean => {
-    // (The generation's phase, never the engine's flag: a borrowed SOLAR — World Government Advisor — is mid-action.)
-    return viewerHasPassed(shell.playerView) || generationPhaseOf(shell.playerView.game) !== Phase.ACTION;
+    return viewerHasPassed(shell.playerView) || actionTurnsOver(shell.playerView.game);
   });
+
+  /**
+   * THE PARK IS THE WAY BACK TO THE QUESTION THE SERVER STILL ASKS — made over that very question
+   * (`parkedChainQuestion`, the stack's own stamp) and still asked. The end of a turn says nothing of it: a seat that
+   * passed is asked off-turn like any other, and what it set aside is its one road to the answer. By the question's
+   * identity, never its kind. The action menu is no question to set aside — it is the turn itself (#180 / #191: a
+   * finished action parked over the menu ends with the turn).
+   */
+  const parkHoldsLiveQuestion = computed((): boolean => questionStillAsked(parkedChainQuestion()));
+
+  /** Is this question (its structural identity) the one the server asks now — a decision, never the action menu? */
+  function questionStillAsked(key: string): boolean {
+    const task = taskFor(shell.playerView);
+    return key !== '' && task !== undefined && task.kind !== 'actionMenu' && key === promptIdentityKey(shell.playerView.waitingFor);
+  }
 
   /** Off-stage frames (parked / aside for the board) whose phase is over — the prune watcher's key. Reads the phase
    *  facts THROUGH `deadPhaseAnchors` and `turnAnchorsDead` (reactive edges), never only through the stack's
-   *  registered predicate. */
+   *  registered predicate — which reads `parkHoldsLiveQuestion` too: the question answered under a standing park is an
+   *  edge of this key. */
   const offStageDeadAnchorKey = computed((): string => {
     return deadPhaseAnchors.value.length === 0 && !turnAnchorsDead.value ? '' : offStageDeadFrames().join(',');
   });
@@ -820,7 +837,8 @@ export function createWiringController(shell: WiringPort) {
     // THE ANCHOR RULE: the stack's return doors and prunes ask the shell which phases are over, and name what they drop.
     registerFrameAnchorDead((anchor) => shell.frameAnchorIsDead(anchor));
     // …and what only an OFF-STAGE frame dies of: a frame of the turn, parked, once the viewer's turn is over.
-    registerOffStageAnchorDead((anchor) => anchor.type === 'always' && turnAnchorsDead.value);
+    // (…never the park that is the way back to the question still asked.)
+    registerOffStageAnchorDead((anchor, home) => anchor.type === 'always' && turnAnchorsDead.value && !(home === 'parked' && parkHoldsLiveQuestion.value));
     // …and what holds a flow beat's acknowledgement (#200): the flow's workspace in some home, or its entry owed.
     registerFlowBeatHolder((workspace) => flowBeatHolders().split(',').includes(workspace));
     // THE RETURN TAKES THE SCREEN BACK WHOLE: a stack that comes back to the screen — from the board, from the park —
@@ -830,7 +848,7 @@ export function createWiringController(shell: WiringPort) {
     // A frame's beat past its own bound (the frame machine's structural net — the arbiter cuts a quiet beat much sooner):
     // the same teardown the arbiter's rung runs.
     registerFrameBeatExpired((kind, phase) => shell.forceRecoverStuckWorkspace(kind, `[workspace-stall] beat «${kind}:${phase}» torn down at the frame's own bound`));
-    registerAnchorDropListener(({home, kinds}) => {
+    registerAnchorDropListener(({home, kinds, over = ''}) => {
       // (…the parked OPENING of a seat that PASSED is the pass's own end — the pass closes the generation and the
       // opening with it: never news to say. CI's autopilot on `4f01936956`, game 407.)
       // (…and so is one whose first action the player finished on the board while they kept it folded — nothing of the
@@ -842,9 +860,13 @@ export function createWiringController(shell: WiringPort) {
       const passedOpening = home === 'parked' && kinds[0] === 'start' &&
         (viewerHasPassed(shell.playerView) || !firstActionOwed(shell.playerView));
       // (…and a parked frame of the TURN dropped because the turn is over — the pass, the phase's end — is that end's own
-      // consequence: `turnAnchorsDead`, issues #180 / #191.)
+      // consequence: `turnAnchorsDead`, issues #180 / #191. NEVER one made over a question still asked: that is a way
+      // back taken from the player, and silence over it hid CI #224 — five strands whose park went without a word.)
+      const lostQuestion = home === 'parked' && questionStillAsked(over);
       const passedTurn = home === 'parked' && kinds[0] !== 'start' && turnAnchorsDead.value;
-      if (!passedOpening && !passedTurn) {
+      if (lostQuestion) {
+        console.warn(`[workspace-anchor] took the way back to the question still asked: ${kinds.join(', ')} (${home})`);
+      } else if (!passedOpening && !passedTurn) {
         console.warn(`[workspace-anchor] dropped ${kinds.join(', ')} (${home}) — its phase is over; it does not come back`);
       }
       // «PARKED ⇒ SET ASIDE» HAS ANOTHER HALF: a record that stood for a parked CHAIN ends with the chain. The park's

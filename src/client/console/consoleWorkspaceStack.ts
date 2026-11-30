@@ -86,6 +86,7 @@ import type {TaskKind} from '@/client/console/consoleTaskRouter';
 import type {ConsoleSection, ConsoleSheetId} from '@/client/console/consoleRouter';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {sessionChild, sessionState} from '@/client/console/session/consoleSession';
+import {questionKeyStanding} from '@/client/console/session/questionScope';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
 import {frameMachine, frameMoveOnProtocol, isBeatPhase} from '@/client/console/consoleWorkspaceFrame';
 import {onSubmitTicket, submitDidNotLand, SubmitTicket} from '@/client/console/transport/submitTicket';
@@ -677,6 +678,8 @@ export const workspaceStackState = reactive({
    * replayed cinematic and no second trip to the server.
    */
   parked: [] as Array<WorkspaceFrame>,
+  /** The question the standing park was made over — read through `parkedChainQuestion()`, which knows of «no park». */
+  parkedOver: '',
 });
 
 // ── reading the stack ───────────────────────────────────────────────────────
@@ -2134,9 +2137,21 @@ export function frameAnchorDead(anchor: FrameAnchor): boolean {
  * a PARKED action composer after its player passed has nothing to come back to, while a LIVE frame of the same anchor
  * is the player looking (the hand browsed during the others' turns) — never dead, never «not accepting».
  */
-let offStageAnchorDead: (anchor: FrameAnchor) => boolean = () => false;
-export function registerOffStageAnchorDead(predicate: ((anchor: FrameAnchor) => boolean) | undefined): void {
+export type OffStageHome = 'parked' | 'aside';
+let offStageAnchorDead: (anchor: FrameAnchor, home: OffStageHome) => boolean = () => false;
+export function registerOffStageAnchorDead(predicate: ((anchor: FrameAnchor, home: OffStageHome) => boolean) | undefined): void {
   offStageAnchorDead = predicate ?? (() => false);
+}
+
+/**
+ * THE QUESTION THE PARK WAS MADE OVER — its structural identity (`promptIdentityKey`, the question scope's key), or ''
+ * with no park (or with no question at the time). THE PARK CARRIES IT, not the «set aside» record: the way back takes
+ * the record up BEFORE it brings the frames back (`restoreDeferredTask`), and a rule that asked the record there would
+ * drop the very chain the player is returning to. It is never re-stamped for a park that outlived its question — that
+ * park is not the new question's. Reactive.
+ */
+export function parkedChainQuestion(): string {
+  return workspaceStackState.parked.length === 0 ? '' : workspaceStackState.parkedOver;
 }
 
 /**
@@ -2153,28 +2168,39 @@ export function registerOffStageAnchorDead(predicate: ((anchor: FrameAnchor) => 
  * sitting or of a colony resolution carries `always` — the browse layer's own anchor — and the rule read that alone: B
  * «Свернуть» on the discard parked the chain, the park was cut AT THE STEP, and the way back restored the host with
  * nothing in it that answers. A parked root of the turn still dies with its whole chain (#180 / #191).
+ *
+ * …AND THE END OF A TURN NEVER TAKES THE WAY BACK TO A QUESTION THE SERVER STILL ASKS (CI #224): a park made over a
+ * question is the one road to it while that very question stands — by its IDENTITY (`parkedChainQuestion`), never by its
+ * kind: a finished action parked and ANOTHER question asked is #180's own case, and still dies. Read by the shell's
+ * registered rule, which knows what is asked (`wiringController.parkHoldsLiveQuestion`).
  */
-function offStageDead(frame: {kind: WorkspaceFrameKind, anchor: FrameAnchor}, depth: number): boolean {
+function offStageDead(frame: {kind: WorkspaceFrameKind, anchor: FrameAnchor}, depth: number, home: OffStageHome): boolean {
   return anchorDead(frame.anchor) ||
-    (depth === 0 && WORKSPACE_KINDS[frame.kind].parkOwnsFlow !== true && offStageAnchorDead(frame.anchor));
+    (depth === 0 && WORKSPACE_KINDS[frame.kind].parkOwnsFlow !== true && offStageAnchorDead(frame.anchor, home));
 }
 
 /** What the anchor rule dropped, and from where — the shell names it (`[workspace-anchor] …`). */
-export type DroppedFrames = {home: 'live' | 'parked' | 'aside', kinds: ReadonlyArray<WorkspaceFrameKind>};
+export type DroppedFrames = {
+  home: 'live' | 'parked' | 'aside',
+  kinds: ReadonlyArray<WorkspaceFrameKind>,
+  /** A park's drop: the question it was made over (`parkedChainQuestion`, read before it went). */
+  over?: string,
+};
 let anchorDropListener: ((dropped: DroppedFrames) => void) | undefined;
 export function registerAnchorDropListener(listener: ((dropped: DroppedFrames) => void) | undefined): void {
   anchorDropListener = listener;
 }
 
 /** Cut a home at its first dead-anchored frame (everything above it goes too). */
-function dropDeadAnchoredFrom(home: Array<WorkspaceFrame>, name: DroppedFrames['home']): ReadonlyArray<WorkspaceFrameKind> {
-  const at = home.findIndex((f, depth) => offStageDead(f, depth));
+function dropDeadAnchoredFrom(home: Array<WorkspaceFrame>, name: OffStageHome): ReadonlyArray<WorkspaceFrameKind> {
+  const at = home.findIndex((f, depth) => offStageDead(f, depth, name));
   if (at === -1) {
     return [];
   }
+  const over = name === 'parked' ? parkedChainQuestion() : '';
   const kinds = home.splice(at).map((f) => f.kind);
   traceVerb(`anchor-drop:${name} ` + kinds.join(','));
-  anchorDropListener?.({home: name, kinds});
+  anchorDropListener?.({home: name, kinds, over});
   return kinds;
 }
 
@@ -2193,7 +2219,8 @@ export function pruneOffStageDeadFrames(): ReadonlyArray<WorkspaceFrameKind> {
 
 /** Off-stage frames whose anchor is dead (reactive — the shell's prune watcher keys on it). */
 export function offStageDeadFrames(): ReadonlyArray<WorkspaceFrameKind> {
-  return [workspaceStackState.parked, boardYielded].flatMap((home) => home.filter((f, depth) => offStageDead(f, depth)).map((f) => f.kind));
+  const homes: ReadonlyArray<[OffStageHome, ReadonlyArray<WorkspaceFrame>]> = [['parked', workspaceStackState.parked], ['aside', boardYielded]];
+  return homes.flatMap(([name, home]) => home.filter((f, depth) => offStageDead(f, depth, name)).map((f) => f.kind));
 }
 
 /** LIVE frames whose anchor is dead (reactive) — never a legitimate state past a phase's own leave: the shell's backstop
@@ -2360,11 +2387,14 @@ export function collapseWorkspaceStack(): void {
   // the start's frame left both stacks with no word, and its scene's lifetime hold (let go by the scene's own release
   // beat, or by the drop listener) stood to generation 18, the foreground claimed busy with nothing rendered. The
   // frames the new park replaces go through the ONE announced drop: their owners let go of what they held.
+  const replacedOver = parkedChainQuestion();
   const replaced = workspaceStackState.parked.splice(0);
   if (replaced.length > 0) {
     traceVerb('collapse-replaces-park ' + replaced.map((f) => f.kind).join(','));
-    anchorDropListener?.({home: 'parked', kinds: replaced.map((f) => f.kind)});
+    anchorDropListener?.({home: 'parked', kinds: replaced.map((f) => f.kind), over: replacedOver});
   }
+  // …AND THE PARK IS STAMPED WITH THE QUESTION IT IS MADE OVER, in the one verb that makes a park (`parkedChainQuestion`).
+  workspaceStackState.parkedOver = questionKeyStanding() ?? '';
   workspaceStackState.parked.splice(0, workspaceStackState.parked.length,
     ...workspaceStackState.frames.splice(0));
   syncFrameLifetimes();
@@ -2437,6 +2467,7 @@ export function resetWorkspaceStack(): void {
   traceVerb('resetWorkspaceStack');
   workspaceStackState.frames.splice(0);
   workspaceStackState.parked.splice(0);
+  workspaceStackState.parkedOver = '';
   boardYielded.splice(0);
   staleRefusalsInARow = 0;
   syncFrameLifetimes();

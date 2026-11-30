@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {computed} from 'vue';
+import {advanceQuestion, resetQuestionScope} from '@/client/console/session/questionScope';
 import {
   adoptWorkspaceFrame,
   releaseAdoptedFrame,
@@ -8,6 +9,8 @@ import {
   workspaceFramePushedByPrompt,
   closePhaseRoot,
   deadLiveFrames,
+  offStageDeadFrames,
+  parkedChainQuestion,
   phaseRootAnywhere,
   pruneOffStageDeadFrames,
   registerAnchorDropListener,
@@ -1512,6 +1515,82 @@ describe('a frame lives only while its anchor holds — in every home, at every 
     } finally {
       registerOffStageAnchorDead(undefined);
     }
+  });
+
+  /*
+   * …AND A PARK MADE OVER A QUESTION IS THE WAY BACK TO THAT VERY QUESTION (CI #224 / #225 / #153 — the second standard
+   * project of Established Methods, set aside with B, its park dropped at once). The park carries the question's
+   * identity, stamped by the one verb that makes a park, and the shell's rule reads it WITH the home it judges.
+   */
+  describe('THE PARK CARRIES THE QUESTION IT WAS MADE OVER — by its identity, for as long as that park stands', () => {
+    const FIRST = 'projectCard|Select your second standard project';
+    const OTHER = 'colony|Select colony';
+    let asked = '';
+
+    beforeEach(() => {
+      asked = FIRST;
+      // The shell's rule, as `wiringController` registers it: the turn over, never the park over the question still asked.
+      registerOffStageAnchorDead((anchor, home) => anchor.type === 'always' && !(home === 'parked' && parkedChainQuestion() !== '' && parkedChainQuestion() === asked));
+      advanceQuestion(FIRST);
+    });
+    afterEach(() => {
+      registerOffStageAnchorDead(undefined);
+      registerAnchorDropListener(undefined);
+      resetQuestionScope();
+    });
+
+    it('the question still asked keeps its way back — and the RESTORE door too, which takes the record up before the frames', () => {
+      enterWorkspace('standard-projects');
+      expect(parkedChainQuestion(), 'no park — no question of a park').eq('');
+      collapseWorkspaceStack();
+      expect(parkedChainQuestion()).eq(FIRST);
+      expect(offStageDeadFrames()).deep.eq([]);
+      expect(pruneOffStageDeadFrames(), 'the turn is over, the question is not').deep.eq([]);
+      restoreWorkspaceStack();
+      expect(workspaceStackState.frames.map((f) => f.kind), 'the player is back over it').deep.eq(['standard-projects']);
+      expect(parkedChainQuestion(), 'and the stamp went with the park').eq('');
+    });
+
+    it('ANOTHER question under the same park: the park is not its way back, and the turn\'s end takes it (#180 / #191)', () => {
+      const dropped: Array<{home: string, kinds: ReadonlyArray<string>, over?: string}> = [];
+      registerAnchorDropListener((drop) => dropped.push(drop));
+      enterWorkspace('card-actions');
+      collapseWorkspaceStack();
+      asked = OTHER;
+      advanceQuestion(OTHER);
+      expect(parkedChainQuestion(), 'a park that outlived its question is never re-stamped').eq(FIRST);
+      expect(offStageDeadFrames()).deep.eq(['card-actions']);
+      expect(pruneOffStageDeadFrames()).deep.eq(['card-actions']);
+      expect(dropped, 'the drop names the question the park was made over').deep.eq([{home: 'parked', kinds: ['card-actions'], over: FIRST}]);
+    });
+
+    it('a NEW park is stamped anew, and the one it replaces is announced with its own question', () => {
+      const dropped: Array<{home: string, kinds: ReadonlyArray<string>, over?: string}> = [];
+      registerAnchorDropListener((drop) => dropped.push(drop));
+      enterWorkspace('hand');
+      collapseWorkspaceStack();
+      asked = OTHER;
+      advanceQuestion(OTHER);
+      enterWorkspace('standard-projects');
+      collapseWorkspaceStack();
+      expect(dropped).deep.eq([{home: 'parked', kinds: ['hand'], over: FIRST}]);
+      expect({parked: workspaceStackState.parked.map((f) => f.kind), over: parkedChainQuestion()}).deep.eq({parked: ['standard-projects'], over: OTHER});
+      expect(pruneOffStageDeadFrames(), 'the new park is the new question\'s way back').deep.eq([]);
+    });
+
+    it('the stamp is the PARK\'s alone: a stack standing aside for the board is judged by its own home', () => {
+      const homes: Array<string> = [];
+      registerOffStageAnchorDead((_anchor, home) => {
+        homes.push(home);
+        return false;
+      });
+      enterWorkspace('hand');
+      yieldStackForStagedPlay();
+      expect(stackYieldedToBoard(), 'the stack stands aside').eq(true);
+      offStageDeadFrames();
+      expect(homes).deep.eq(['aside']);
+      expect(parkedChainQuestion()).eq('');
+    });
   });
 
   /*

@@ -196,6 +196,11 @@ describe('diagnostics cause — the journal files by it', () => {
     expect(planned.entry.evidence).to.eq(undefined);
   });
 
+  it('A DROP THAT TOOK THE WAY BACK TO A QUESTION STILL ASKED IS A DEFECT, never the planned drop of a finished phase (CI #224)', () => {
+    const lost = journal().ingest({at: 1_000, level: 'warn', text: '[workspace-anchor] took the way back to the question still asked: standard-projects (parked)', evidence: evidence()});
+    expect({cls: lost.entry.cause?.cls, tier: lost.entry.cause?.tier}).to.deep.eq({cls: 'workspace-anchor/took-question/standard-projects/parked', tier: 'defect'});
+  });
+
   it('AN ECHO IS A LINE OF WHAT IT ANSWERS: the door\'s result is folded into its finding', () => {
     const j = journal();
     const finding = j.ingest({at: 1_000, level: 'warn', text: '[wait-graph] dead-end question:card#12 (server: card / handPick) — nothing accepts the press — standing 3 s'});
