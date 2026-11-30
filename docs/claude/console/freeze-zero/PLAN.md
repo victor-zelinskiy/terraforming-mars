@@ -118,10 +118,17 @@ booked «1 capped», nothing was filed (audit A1).
   #186's spec; the box: 154036, 41 + 12 specs, the colonial ×3, 0 red; the support's 155032 / 155047 clean (#166 · #220
   closed on them). In their own trees, under attack and mend: B2 (a cut reaction run never acts again) and the pilots'
   hands, round 2 (the skeptic moved two of its rows to the PRODUCT: 5114's first focus, 153009's pass).
-- *Next, in this order:* CI's verdict on the one-owner law (E2E + a fresh Autopilot: MISS / pad-MISS at zero) and the
-  family's issues closed on it · the one-owner queue read on it (#200, #216, 5214, 5035, the bottle's 761 / 805, B4's
-  links, B8's doors, 5112 / 3002) · B2 and the hands' round 2 landed · the zero bar's debts (the support: the touchdown
-  guard, then `parliament-world:story-quiet`) · stage M ③ the excuses with their evidence.
+- *2026-11-30:* the one-owner law's verdict — the whole E2E green (46279736924), MISS 0 · EXTRA 0 in both worlds
+  (46279739730) — and #110 #111 #119 #186 #218 #219 closed on it. The hands' round 2 landed (`079fd1fbed`); its
+  branch's Autopilot (46285440233) is the FIRST whose browser passes the zero bar — one pass, not yet a series. Landed
+  after it, §8: the report that judges every repeat, #200, B2 and 599. The support's: the touchdown guard, the wall and
+  ceiling poll worklists (four rows left), the still hold, stage M ③. **The Monkey is RED** on the second standard
+  project of Established Methods (#224 · #225 · #153, the support's): `83e553104f` did not cure it (CI 12 of 16 walks;
+  the box 0 of 36 — the box is no proof here), `029e224419` waits for its own repeated run; #216 is under measurement.
+- *Next, in this order:* the Monkey green on CI · #216 decided, and the task beat acknowledged in place · E2E, the
+  Autopilot and the Monkey on the landed main, and the zero bar over a SERIES of fresh ranges · the one-owner queue
+  (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
+  blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
 
 ⚠ **For whoever reads an Autopilot run from stage M's first step on** (§8, «STAGE M, STEP 1»): the report job has TWO
 verdicts of the real browser. «The browser's games, as a gate» is the hard one — and it now also refuses a capped
@@ -1071,6 +1078,46 @@ for a cursor the pilot moved. *The verdict:* the branch's whole E2E green; its A
 the browser **0 records, 0 doors: THE ZERO BAR PASSES for the first time**; the bottle 0 defects, 0 doors (its bar held
 by the layout-blind info classes — stage M ③). The box: games 5016 · 5114 · 153009 · 153040 to the final scoring, no
 door; the 19 specs the product fix touches green.
+
+**STAGE M — EVERY RUN OF A REPEATED TEST IS JUDGED (2026-11-30).** CI's Monkey 46320192470 (a cure's proof run: one
+table, one seed, ×16) filed `stranded-prompt/projectcard` in TWELVE walks, and its report said «1 walk(s) · records 0 ·
+defects 0»; only the one-owner measure, which reads every file, made it red. The report keyed the files by file and
+title and kept one repeat — in the records, the stories and the whole games; a fourth loss stood at a writer (the
+shadow findings' file, named by its retry alone). *The law:* A REPEAT IS A RUN OF ITS OWN, NEVER A RETRY OF ANOTHER —
+one key, `lastAttempts`. The field's artifact re-judged: 16 walks, 12 defects. *What it had cost:* of the eight newest
+dispatched proofs three had used repeats (45737267738 — 21 walks read as 7, the run #153 was closed on; 45324492006 —
+6 as 1; 45160934305 — 4 as 1); re-judged whole, 0 records in each — they stand. **The older dispatched runs were not
+checked.**
+
+**#200 — A DEAD PHASE ROOT IS NO HOME FOR A FLOW, AND A FLOW BEAT's ACKNOWLEDGEMENT IS A LOAN (2026-11-30;
+`tm-fz-p-audit/reports/R4-i200-*`).** The box's game 120: a draft asked, nothing serving it, `frames [], parked []`.
+**How the restored sitting came to stand under the draft was NOT reproduced** (about forty bottle roads, 120 seeded
+games); the last picture was reached by state three ways. *The cause of those:* `goBoardHome` kept a phase root whose
+anchor was dead and stood the draft over it — it is kept only while the anchor lives. *The net, as a law:* a FLOW
+beat's acknowledgement is a loan to what its door stood up; when nothing holds it the plate comes back, and
+`mandatory-gate/loan-returned` names the ending that took it. No loan returned on ~70 legit roads. *Open:* the field's
+first half; a closing phase root still takes a lateral frame that entered while the root was live.
+
+**#216 — THE EDGE READS WHAT THE PLATE's DOOR READS (2026-11-29).** A held beat whose question's own home stands on
+stage is served in place, a task's as a flow's (`heldBeatServedInPlace`, one predicate for the edge and the door).
+*Under measurement since 2026-11-30:* it lies in the window in which the Monkey turned red on the second standard
+project of Established Methods (#224 · #225). Shown: the strand happens WITHOUT it (its hunks reverted — 4 of 16
+walks; unchanged, the same hour — 9 of 16; p = 0.15, so whether it moves the rate is NOT shown). Read from the code,
+not yet by state: that question makes no beat in the prelude phase, so the rule cannot fire on it. A larger paired run
+has its rule written before its data (`reports/R6-probe-216.md`). *Open:* a TASK beat acknowledged in place has no loan.
+
+**STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
+box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
+was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR
+the run drives — asked and resumed in one synchronous call, so no cut lands between the check and the act (the first
+form checked where the wait ENDED; a cut one microtask later passed, and its successor's rail rows stayed held). A cut
+at every microtask of three roads: 25 of 229 red on that form, all green. 599, past the start strand: the chain's own
+face, settling under a cut, read as a lift nobody declared. *The laws:* a lift's declaration ends with its settle; a
+place that lifted is settled before the stage rises. **The first cure made the identity check WEAKER — it excused per
+CARD; the review proved it, and the excuse is now per FACE, keyed, and true only while the settle tween runs**; the
+sentinel and the e2e witness are held to one table of 19 states. The box, witness armed: 599 and 3025 to the final
+scoring, 136 reaction and start tests, 0 red; the branch's whole E2E green (46305162107). *Open:* a hurry is still
+judged by membership; the bottle cannot stand up an in-place lift.
 
 **STAGE 8, SLICE 1a — THE BOOK's DOOR, LINE AND GATE; #161 IS ITS FIRST STORY (2026-11-29).** The audit's three
 families with no owner began with the quietest one: *a story promised and not told* — a token that never flew, a
