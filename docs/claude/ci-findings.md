@@ -125,6 +125,9 @@ issues (needs `GH_TOKEN`, `issues: write`).
   games' range: `keyContext`), or the same trouble opens an issue every night. It rides the issue's body as a hidden marker.
 - **A FLOOD IS ONE ISSUE.** More than 25 findings from one run are one cause (a broken build reads as 571 red tests):
   they are filed as ONE issue that lists them (`<source>|flood|<what the pass is>`), never a hundred issues a night.
+- **ONLY `main` AND A PIN FILE** (2026-12-01): `findings.mjs file` on any other ref (a proof's branch, its control that
+  is red on purpose, a tag, a pull request) prints what it would have filed and opens nothing. The search pass runs
+  on `fz/pin-…`, and its finds are filed. It stands in that one command, so no workflow can forget it.
 - **RED WITH NOTHING NAMED IS SAID TOO** (`broken-run`): a gate that died before its report, a shard that vanished, a
   suite with no merged report — a red night with nothing filed would read as a quiet one.
 - **Seen again → the same issue is TOUCHED** — a counter and «last seen» in its body, never a comment a night.
