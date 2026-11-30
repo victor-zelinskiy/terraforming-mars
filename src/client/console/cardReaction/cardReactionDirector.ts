@@ -87,7 +87,8 @@ import {hydroCeremonyOwed, hydroFlowState} from '@/client/console/hydroFlow/cons
 import {hydroTraversalPaused, hydroTraversalPending, isHydroMarkerActive} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {RectLike} from '@/client/console/cardIntake/intakeAssemblyPlan';
 import {
-  CardReactionGroup, REACTION_HURRY_PACE, REACTION_RIVAL_SCALE, ReactionTempo, freshCardReactions, groupCardReactions, planReactionChain, ratingTouchdownStep, reactionAnswerGroups,
+  CardReactionGroup, HydroStoryTurn, REACTION_HURRY_PACE, REACTION_RIVAL_SCALE, ReactionTempo, freshCardReactions, groupCardReactions, hydroStoryStep,
+  planReactionChain, ratingTouchdownStep, reactionAnswerGroups,
   reactionRisers, reactionImpactSpec, reactionStageSlots, reactionTempo, reactionTokensOf, reducedReactionTempo,
 } from '@/client/console/cardReaction/cardReactionModel';
 import {
@@ -1507,7 +1508,8 @@ function* waitSittingQuiet(run: ReactionRun): RunBody<void> {
  * for the chain any more — the result ends on its own hold — so this is no mutual wait: the answer rises after the result.
  */
 function* waitHydroStoryQuiet(run: ReactionRun): RunBody<void> {
-  const started = typeof performance === 'undefined' ? 0 : performance.now();
+  const clock = (): number => typeof performance === 'undefined' ? 0 : performance.now();
+  let turn: HydroStoryTurn | undefined;
   let wait: CeilingWait | undefined;
   const busy = (): boolean => hydroFlowState.commit !== undefined &&
     (hydroFlowState.commit.phase === 'moving' || hydroFlowState.commit.phase === 'result' || isHydroMarkerActive() ||
@@ -1518,12 +1520,15 @@ function* waitHydroStoryQuiet(run: ReactionRun): RunBody<void> {
   // centre; it was «the hydronetwork story did not come in 12 s», a defect, in every flow whose stage asks something
   // (the whole suite on CI, 2026-11-22: `console-hydro-copied-colony`, `console-hydro-stage-bound-repeat`). A marker
   // gliding, a ceremony, a result still opening are the story's own motion — their bound is a defect's, as before.
+  // Each of the two has its OWN clock, as each is a node of its own (`hydroStoryStep`).
   const parked = (): boolean => hydroTraversalPaused() && !isHydroMarkerActive();
   let withPlayer: CeilingWait | undefined;
   try {
     while (busy()) {
       const players = parked();
-      if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
+      const step = hydroStoryStep(turn, {now: clock(), players}, BLOCKING_QUIET_MAX_MS);
+      turn = step.turn;
+      if (step.overdue) {
         cardReactionState.waitingOnPlayer = '';
         if (players) {
           wait?.end();

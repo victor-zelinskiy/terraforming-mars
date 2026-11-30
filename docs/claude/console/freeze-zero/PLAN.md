@@ -1212,6 +1212,24 @@ red, `no count (exit 134)`; `bottleReplays.spec`. *The whole
 set through it (2026-11-30, the laptop, one file at a time):* 191 passing in 15 files, 0 failing (2 tests pending: the `autopilot` and `monkey` files), about 27 minutes, no process out of heap. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
 
+**THE PLAYER AT A STOP AND THE HYDRONETWORK's OWN MOTION HAVE A CLOCK EACH (2026-11-30; the support session's runs of
+`console-hydro-stage-bound-repeat`).** The table's answer waits for the Hydronetwork's story, and that is two waits in
+turn: the marker's own motion (past 12 s a defect) and the player at a stop of the traversal (past 12 s planned). Both
+were measured by ONE clock, started with the first, so the player's seconds were spent out of the story's bound, and
+which of the two was named depended on where the twelve seconds ran out. Eight box runs of that spec on one product
+code said a defect three times, planned four times and nothing once. *Found by the replay:* when the bound fell on the
+first look of a turn, that turn's node did not stand yet and the wait ended with NO record — a bound nobody saw (the
+run that said nothing fits it; that run itself is not shown to be one). *Now* a change of turn starts the clock of the
+turn that begins (`hydroStoryStep`), so a bound is reached only with its node standing. A story that stalls after the
+stop is still a defect, its bound counted from the answer. *Red → green:* `cardReactionModel.spec` (four of its six
+cases red on the one clock) and the real director over a chain, with the page's clock and the frames driven by hand
+(`hydroStoryClocks.spec`: three of four red with the old rule put back, two of them by the wait that ended unnamed).
+The same spec eight times on the box with the fix: no record of either class.
+*Not cured, stage 8's debt:* the player's own bound. Past it the chain still plays beside the stop, a PLANNED record
+each time. Without a bound the rows it holds would show the values before the gain for as long as the player thinks;
+with one, the order «the result, then the table's answer» (the owner, 2026-10-27) depends on how long they think. The
+order has to come from the admission of the stop's question, not from a clock.
+
 **THE START's SHELF FITS ITS FRAME, WHATEVER IT HOLDS (2026-11-30; seen on a frame while verifying gate 6).** On a
 1280-wide screen (the Steam Deck, and the e2e default) the one line of the start's shelf was wider than its frame: 99px
 past it with five tenders and two corporations (the last corporation off the screen), 390px with six tenders and two

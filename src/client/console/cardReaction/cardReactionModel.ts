@@ -176,6 +176,26 @@ export function ratingTouchdownStep(owedSince: number, look: {now: number, cover
   return {owedSince, overdue: look.now - owedSince > maxMs};
 }
 
+/**
+ * WHOSE TURN IT IS, AND SINCE WHEN — a wait for the hydronetwork's story is two waits in turn (FREEZE ZERO): the story's
+ * own motion, and the player at a stop of the traversal. On ONE clock the player's seconds were spent out of the
+ * story's bound: eleven of them at the stop, and a marker that had walked for two was named «the story did not come in
+ * 12 s» — a defect, or a wait on the player, by where the bound happened to fall (the walks of
+ * `console-hydro-stage-bound-repeat` told either). It could fall on the FIRST look of a turn, before that turn's node
+ * stood: the wait then ended with no word at all. A change of turn starts the clock of the turn that begins, so a bound
+ * is only ever reached on a later look of one turn, its node standing. A traversal has finitely many stops: the whole
+ * stays bounded.
+ *
+ * Pure: the turn that stands after this look, and whether it has outstood its bound.
+ */
+export type HydroStoryTurn = {players: boolean, since: number};
+export function hydroStoryStep(turn: HydroStoryTurn | undefined, look: {now: number, players: boolean}, maxMs: number): {turn: HydroStoryTurn, overdue: boolean} {
+  if (turn === undefined || turn.players !== look.players) {
+    return {turn: {players: look.players, since: look.now}, overdue: false};
+  }
+  return {turn, overdue: look.now - turn.since > maxMs};
+}
+
 export const REACTION_WAVE_CAP = 6;
 export function reactionTokensOf(spec: ResourceTransferSpec, waveCap = REACTION_WAVE_CAP): Array<ResourceTransferSpec> {
   const counted = (spec.channel === 'stock' && spec.resource !== RATING_RAIL_KEY) || (spec.channel === 'card-resource' && spec.direction !== 'loss');

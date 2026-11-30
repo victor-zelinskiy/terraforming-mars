@@ -9,7 +9,7 @@ import {
   reducedReactionTempo,
 } from '../../src/client/console/cardReaction/cardReactionModel';
 import {intakeAssemblyTimings, reducedIntakeAssemblyTimings} from '../../src/client/console/cardIntake/intakeAssemblyPlan';
-import {ratingTouchdownStep} from '../../src/client/console/cardReaction/cardReactionModel';
+import {HydroStoryTurn, hydroStoryStep, ratingTouchdownStep} from '../../src/client/console/cardReaction/cardReactionModel';
 
 /**
  * «СРАБАТЫВАНИЕ КАРТЫ — ОДИН ФРЕЙМВОРК» — the pure half: the server's records
@@ -334,6 +334,47 @@ describe('cardReactionModel — the record → the group → the chain → the s
       expect(overdueAt((s) => s <= 20, 60)).to.eq(33);
       // …and a stage covered AGAIN before the bound ran out starts it over.
       expect(overdueAt((s) => s <= 20 || (s >= 28 && s <= 30), 60)).to.eq(43);
+    });
+  });
+
+  describe('hydroStoryStep — the player\'s stop and the story\'s own motion have a clock EACH', () => {
+    const MAX = 12_000;
+    /** Walk the looks (one a second); the first second the wait is overdue, and whose turn it was. */
+    function overdueAt(players: (second: number) => boolean, seconds: number): {at: number, players: boolean} | undefined {
+      let turn: HydroStoryTurn | undefined;
+      for (let s = 0; s <= seconds; s++) {
+        const step = hydroStoryStep(turn, {now: s * 1000, players: players(s)}, MAX);
+        turn = step.turn;
+        if (step.overdue) {
+          return {at: s, players: step.turn.players};
+        }
+      }
+      return undefined;
+    }
+
+    it('the story\'s own motion is owed within its bound — past it, the ceiling (a defect)', () => {
+      expect(overdueAt(() => false, 60)).to.deep.eq({at: 13, players: false});
+    });
+
+    it('a stop the player keeps ends on the player\'s bound, never on the story\'s', () => {
+      expect(overdueAt(() => true, 60)).to.deep.eq({at: 13, players: true});
+    });
+
+    it('the player\'s seconds are not the story\'s: eleven at the stop, then the marker walks on for five', () => {
+      expect(overdueAt((s) => s < 11, 16)).to.eq(undefined);
+    });
+
+    it('the story\'s seconds are not the player\'s: the marker\'s walk to a stop leaves them their whole bound', () => {
+      expect(overdueAt((s) => s >= 8, 19)).to.eq(undefined);
+    });
+
+    it('…and a story that really stalls after the stop is still named, its bound counted from the answer', () => {
+      expect(overdueAt((s) => s < 11, 60)).to.deep.eq({at: 24, players: false});
+    });
+
+    it('every stop has its own clock (a traversal with two)', () => {
+      const atStop = (s: number): boolean => (s >= 3 && s < 13) || (s >= 18 && s < 28);
+      expect(overdueAt(atStop, 33)).to.eq(undefined);
     });
   });
 
