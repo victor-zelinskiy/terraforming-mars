@@ -432,23 +432,31 @@ function stagedParkStale(player: IPlayer, response: InputResponse): boolean {
  * same-shaped prompt (a two-ocean card's second ocean). Only an answer whose
  * address names THIS prompt as its own (`own`) is superseded — never one the
  * address cannot judge (an anonymous prompt), never an unaddressed one.
- * Called BEFORE the answer is applied, whichever route it came by (`applySeatAnswer.ts`).
+ * Called BEFORE the answer is applied, whichever route it came by (`applySeatAnswer.ts`) — and what it returns puts
+ * back what it took, for an answer that is REFUSED: it answered nothing, so it superseded nothing. Only over what this
+ * call left: a plan parked since is never written over.
  */
-export function expireSupersededStagedTail(player: IPlayer): void {
+export function expireSupersededStagedTail(player: IPlayer): () => void {
   const tail = parkedTails.get(player);
   const waitingFor = player.getWaitingFor();
   if (tail === undefined || waitingFor === undefined) {
-    return;
+    return () => {};
   }
   const rest = tail.filter((r) => verdictOf(r, waitingFor) !== 'own');
   if (rest.length === tail.length) {
-    return;
+    return () => {};
   }
-  if (rest.length === 0) {
+  const left = rest.length === 0 ? undefined : rest;
+  if (left === undefined) {
     parkedTails.delete(player);
   } else {
-    parkedTails.set(player, rest);
+    parkedTails.set(player, left);
   }
+  return () => {
+    if (parkedTails.get(player) === left) {
+      parkedTails.set(player, tail);
+    }
+  };
 }
 
 /**

@@ -1857,6 +1857,7 @@ export class Game implements IGame, Logger {
     // A GAME IS OVER WHATEVER BECOMES OF ITS STATISTICS. Written first (a file of the desktop's, a row of a database),
     // they decided it: a write that failed — a full disk, a file an antivirus holds — threw out of here, and the game
     // was never over: nobody asked, no final scoring, the table dead for ever. What can't be written is said.
+    // (PostgreSQL reports its failure in a callback of its own: there it never threw here, and is not said here.)
     this.phase = Phase.END;
     try {
       Database.getInstance().saveGameResults(this.id, this.players.length, this.generation, this.gameOptions, scores);
