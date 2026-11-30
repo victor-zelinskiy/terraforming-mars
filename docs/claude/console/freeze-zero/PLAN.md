@@ -127,8 +127,15 @@ booked «1 capped», nothing was filed (audit A1).
   and 5 of 16 walks; the box 0 of 36 — no proof here); the root is the off-stage turn rule, cured in §8. The ×16 walk
   on CI is clean (46335219035) — 5 of its walks reached the state, 0 stranded, where 18 of 18 did before. #216 is not
   shown to move its rate.
-- *Next, in this order:* `opening-disagree` of a step over the parked start (the Monkey's zero bar) · the task beat acknowledged in place · E2E, the
-  Autopilot and the Monkey on the landed main, and the zero bar over a SERIES of fresh ranges · the one-owner queue
+- *2026-11-30, the stabilization of CI* (the owner: the two sessions split the open issues; the stages after it). Closed,
+  each with its evidence and its limits: #116 #153 #181 #200 #216 #224 #225 #233 – #247. E2E 46351136676 on
+  `9d430ec2ca`: 1 892 tests, 0 flaky, 0 failed. OPEN: #226 – #232 (the support's: gates 9 · 14 · 3, the law of the
+  absorbers, 120 walks with them and 120 without) and #248 (the program's: what a payment leaves must still play the
+  card). *The bar of «stable»:* every issue closed, or saying what cannot be reproduced; then TWO whole cycles in a row
+  on ONE pinned commit (Freeze gate, engine fuzz, reactive census, whole E2E with no retries and no flake, Monkey with
+  its perturbations — the second with the matrix of 24 cells — and Autopilot over fresh games): 0 new defects, MISS /
+  EXTRA 0, the browser's zero bar, the blind ledger. Anything red is cured and both cycles start again on a new pin.
+- *Next, in this order:* that bar · the zero bar over a SERIES of fresh ranges · the one-owner queue
   (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
   blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
 
@@ -1139,8 +1146,12 @@ knew only the hand's. *The law:* one reading (`startStepInTransit`), and the lea
 `executing` (the step owns its question until the answer comes), never a frame below the top. *Red → green:* the
 bottle's `replayTurnRulePark`, its start under the screen — CI's very spans, red on `31706cf38a`. *Nothing is excused:*
 a step planted in a leave that never ends is named by the liveness arbiter at 11 s and taken down at 13 s, with the
-reading and without it alike, the start serving its question or not; the two rows are tests now. *To close:* a repeated
-walk on CI whose walks with the start under the screen read no `opening-disagree`.
+reading and without it alike, the start serving its question or not; the two rows are tests now. *Closed* by
+the rule written before the data: over two ×16 runs (46351132731, 46353933129; `9d430ec2ca`) 4 + 2 = 6 walks had the
+start under the screen and none reads `opening-disagree` — nor does any of the 32; the zero bar passed in both. Six
+walks, by presses: it is the state that was reached, not a count of the screens that can reach it. *And #224's total
+with its cure:* 0 of 31 walks that reached the state stranded (5 + 12 + 14: three runs on two
+commits), against 39 of 39 before it.
 
 **B MEANS WHAT IT MEANS WHILE ITS SCREEN OPENS, AND A TASK's BEAT IS LENT TO THE HOME ITS QUESTION IS ALIVE IN
 (2026-11-30; `reports/R6-task-loan.md`).** The meeting of #216 and #200: a task's question acknowledged and its home gone
@@ -1197,8 +1208,25 @@ min»); the next batches of replays would have met that end on CI. The monkey's 
 long ago. *Now* (`scripts/bottle-replays.mjs`, both doors): a process a file, however many there come to be; a process
 that died without a count is red with its exit, a file that collected nothing is red, and all the files together clear
 a floor. Each `--parallel` lane is a file (the freeze gate's two). *Shown:* a slice green; a run with a 250 MB heap —
-red, `no count (exit 134)`; `bottleReplays.spec`. *Not shown:* the whole set through it yet. *Open:* WHAT a process
+red, `no count (exit 134)`; `bottleReplays.spec`. *The whole
+set through it (2026-11-30, the laptop, one file at a time):* 191 passing in 15 files, 0 failing (2 tests pending: the `autopilot` and `monkey` files), about 27 minutes, no process out of heap. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
+
+**STAGE M — THE BLIND LEDGER: A SHARE IS JUDGED OVER A WHOLE PASS, AND EVERY GAME BY ITSELF (2026-11-30).** A share of
+the ledger is measured over passes of 24 games and more and was applied to a pass of any size. Most games never reach
+a class, and one that does names it several times at once: a clean single game was red (CI 46359476892 — 8 lines of
+`start-flight:no-source` in 871 presses) with the MEDIAN count of the games that name the class (180 of the 288 games
+of the seven passes; median 8, at most 12). The trend read such runs too, and of the last four it would have taken,
+three were single games: they crowd the whole passes out. *Now:* THE GAME — in a pass of any size no game may name a
+class more than the worst of those 288 did, plus the same band (`recordsInGame`, `linesInGame`; the report carries each
+class's worst game) — that judges a small pass, and names a loop of one game that the sum of forty-eight would hide; a
+share is judged over a whole pass alone (`wholePass`: 24), as before, no share ceiling raised; the creep and `--write`
+read whole passes alone (the CI step picks them from the last 60 runs, not 15). *Over real records, the expectation
+written first:* 16 of 16 — the seven passes pass (BY CONSTRUCTION: the ceilings are theirs), and so do the 24-game fix
+arm and the two clean single games (not used to set them); four single games that loop (59 – 258 lines against 8) and
+the two passes with the loop are red by THE GAME. *Not shown:* a real pass of 2 – 23 games, whose sum is no longer
+judged, only its games. *Open:* the row `board-card-bonus:hover` leaves with BOTH its ceilings' pairs after the next
+whole pass on a commit with the loop's fix (`88619dbb57`).
 
 **A GATE AND ITS SWALLOWS ARE ONE ANSWER — THE TENDER DOOR (2026-11-30; gate 6 of the stall work of #226 – #232).** The
 activation sheet swallowed presses by its own phase while the door's gate (`tender-door-motion`) did not know the

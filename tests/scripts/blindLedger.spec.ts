@@ -7,9 +7,10 @@ import {pathToFileURL} from 'url';
  * border over one Autopilot pass, judged against the browser of the SAME pass (a class the browser names is no border —
  * the row falls) and against its ratchet (a row's share of the pass may not exceed its ceiling; the ceilings only fall).
  */
-type Klass = {tier: string, records: number, lines?: number, tests: number, first?: {line?: string, title?: string, dims?: Record<string, string>}};
-type Report = {totals: {presses: number}, classes: Record<string, Klass>};
-type Baseline = {classes: Record<string, {per1000: number, linesPer1000: number}>};
+type InGame = {records: number, lines: number, title?: string};
+type Klass = {tier: string, records: number, lines?: number, tests: number, inGame?: InGame, first?: {line?: string, title?: string, dims?: Record<string, string>}};
+type Report = {totals: {presses: number, walks?: number}, classes: Record<string, Klass>};
+type Baseline = {wholePass?: number, classes: Record<string, {per1000: number, linesPer1000: number, recordsInGame: number, linesInGame: number}>};
 type Lines = {count: number | undefined, per1000: number, ceiling: number, allowed: number, over: boolean, creep: boolean, trend: Array<{per1000: number, above: boolean}>};
 type Row = {cls: string, records: number, games: number, per1000: number, ceiling: number, allowed: number, evidence: string, falsified: boolean, over: boolean,
   creep: boolean, trend: Array<{per1000: number, above: boolean}>, lines: Lines};
@@ -25,10 +26,15 @@ const load = (): Promise<Lib> => import(pathToFileURL(path.join(__dirname, '..',
 
 const TAKE = 'wait-graph/ceiling/reveal:take-turn';
 const FLIGHT = 'invariant/broken/start-flight:no-source';
-const blind = (records: number, evidence = 'CI Autopilot 46279739730 — the browser twins: not once', lines = records): Klass =>
-  ({tier: 'info', records, lines, tests: records, first: {line: '(the bottle is blind here) a line', dims: {blind: evidence}}});
-const bottleOf = (classes: Record<string, Klass>, presses = 10_000): Report => ({totals: {presses}, classes});
-const BASELINE: Baseline = {classes: {[TAKE]: {per1000: 0.5, linesPer1000: 0.5}, [FLIGHT]: {per1000: 0.6, linesPer1000: 0.6}}};
+/** (A game of its own for every record, unless `inGame` says otherwise — its lines spread over them evenly.) */
+const blind = (records: number, evidence = 'CI Autopilot 46279739730 — the browser twins: not once', lines = records,
+  inGame: InGame = {records: 1, lines: Math.ceil(lines / Math.max(records, 1)), title: 'autopilot · game 1'}): Klass =>
+  ({tier: 'info', records, lines, tests: records, inGame, first: {line: '(the bottle is blind here) a line', dims: {blind: evidence}}});
+const bottleOf = (classes: Record<string, Klass>, presses = 10_000, walks = 24): Report => ({totals: {presses, walks}, classes});
+const BASELINE: Baseline = {wholePass: 24, classes: {
+  [TAKE]: {per1000: 0.5, linesPer1000: 0.5, recordsInGame: 4, linesInGame: 11},
+  [FLIGHT]: {per1000: 0.6, linesPer1000: 4.253, recordsInGame: 1, linesInGame: 12},
+}};
 
 describe('the blind ledger — the bottle\'s border judged by the browser of the same pass and by its ratchet', () => {
   it('a blind class within its ceiling, the browser silent: pass — and the row prints its evidence', async () => {
@@ -69,7 +75,7 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
   it('THE LOOP — a record is a FOLD of its repeats: a class within its records and exploding in its LINES is red', async () => {
     const lib = await load();
     const HOVER = 'wait-graph/ceiling/board-card-bonus:hover';
-    const baseline: Baseline = {classes: {[HOVER]: {per1000: 0.185, linesPer1000: 0.185}}};
+    const baseline: Baseline = {wholePass: 24, classes: {[HOVER]: {per1000: 0.185, linesPer1000: 0.185, recordsInGame: 4, linesInGame: 4}}};
     const evidence = 'CI Autopilot 45313803575 (24 games)';
     const looped = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(3, evidence, 355)}, 28_838), browser: bottleOf({}), baseline});
     expect(looped.rows[0], 'three records — within the ceiling of the records').to.include({records: 3, over: false});
@@ -91,7 +97,7 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     expect(creeping.pass).to.eq(false);
     expect(creeping.reasons.join(' ')).to.contain('THE CREEP').and.to.contain('lines');
     const lowered = lib.lowerBaseline(BASELINE, [pass(3), pass(4)]);
-    expect(lowered.classes[TAKE], 'each measure falls to its own worst').to.deep.eq({per1000: 0.2, linesPer1000: 0.4});
+    expect(lowered.classes[TAKE], 'each measure falls to its own worst').to.deep.eq({per1000: 0.2, linesPer1000: 0.4, recordsInGame: 1, linesInGame: 2});
     expect(lib.lowerBaseline(BASELINE, [pass(9)]).classes[TAKE].linesPer1000, 'never raised').to.eq(0.5);
   });
 
@@ -103,6 +109,57 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     const judged = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: uncounted}), baseline: BASELINE});
     expect(judged.pass).to.eq(false);
     expect(judged.reasons.join(' ')).to.contain('UNCOUNTED').and.to.contain(TAKE);
+    const {inGame: __, ...unspread} = blind(1);
+    const spread = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: unspread}), baseline: BASELINE});
+    expect(spread.pass, 'a report that says nothing of its worst game is no better').to.eq(false);
+    expect(spread.reasons.join(' ')).to.contain('UNCOUNTED').and.to.contain('one game');
+  });
+
+  // CI Autopilot 46359476892 (2026-11-30): ONE game, clean, 8 lines of `start-flight:no-source` in 871 presses — the
+  // median game's count (288 games: 8, at most 12). A share measured over passes of 24 games and more, where most games
+  // never reach that class's start, allowed this one seven: red by construction.
+  it('A SMALL PASS — a share is judged over the games it was measured on; fewer are judged game by game', async () => {
+    const lib = await load();
+    const clean = (walks: number): ReturnType<Lib['judgeBlindLedger']> =>
+      lib.judgeBlindLedger({bottle: bottleOf({[FLIGHT]: blind(1, 'a run', 8)}, 871, walks), browser: bottleOf({}), baseline: BASELINE});
+    expect(clean(1).pass, 'one clean game').to.eq(true);
+    expect(clean(1).rows[0].lines, '(its share is over, and says so)').to.include({count: 8, allowed: 7, over: false});
+    expect(lib.renderBlindLedger(clean(1))).to.contain('1 game(s)').and.to.contain('game by game');
+    expect(clean(24).pass, 'the same count over a whole pass is judged as ever').to.eq(false);
+    expect(clean(23).pass, 'the edge: one game short of the passes it was measured on').to.eq(true);
+  });
+
+  it('THE GAME — a loop inside ONE game is red in any pass, however small or large it is', async () => {
+    const lib = await load();
+    // The control runs of 2026-11-30 (46351358281 …): one game, one record of the hover's ceiling, 59 – 258 lines of it.
+    const HOVER = 'wait-graph/ceiling/board-card-bonus:hover';
+    const baseline: Baseline = {wholePass: 24, classes: {[HOVER]: {per1000: 0.185, linesPer1000: 0.185, recordsInGame: 4, linesInGame: 4}}};
+    const looped = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(1, 'a run', 59, {records: 1, lines: 59, title: 'autopilot · game 160001'})}, 890, 1), baseline});
+    expect(looped.pass, 'a single game').to.eq(false);
+    expect(looped.reasons.join(' ')).to.contain('THE GAME').and.to.contain('59 lines').and.to.contain('160001');
+    expect(lib.renderBlindLedger(looped)).to.contain('OVER');
+    // …and hidden in a pass so large that its whole share is nothing: the share says «ok», the game does not.
+    const hidden = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(2, 'a run', 12, {records: 1, lines: 11, title: 'autopilot · game 7'})}, 60_000, 48), baseline});
+    expect(hidden.rows[0].lines, 'twelve lines in sixty thousand presses').to.include({over: false});
+    expect(hidden.pass, 'eleven of them in one game').to.eq(false);
+    const many = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(9, 'a run', 9, {records: 9, lines: 9, title: 'autopilot · game 7'})}, 60_000, 48), baseline});
+    expect(many.reasons.join(' '), 'and nine RECORDS in one').to.contain('THE GAME').and.to.contain('9 records');
+    const usual = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(4, 'a run', 4, {records: 4, lines: 4})}, 27_038), baseline});
+    expect(usual.pass, 'the worst game of the passes the ceilings come from').to.eq(true);
+    expect(lib.judgeBlindLedger({bottle: bottleOf({'wait-graph/ceiling/a-new:blind': blind(1)}, 871, 1), baseline}).pass,
+      'a class with no ceilings allows none in a small pass too').to.eq(false);
+  });
+
+  it('THE CREEP and the falling ceilings read whole passes alone', async () => {
+    const lib = await load();
+    const small = (lines: number): Report => bottleOf({[FLIGHT]: blind(1, 'a run', lines)}, 871, 1);
+    const whole = (records: number): Report => bottleOf({[TAKE]: blind(records)});
+    expect(lib.judgeBlindLedger({bottle: small(8), baseline: BASELINE, previous: [small(8), small(8)]}).pass, 'three single games are no drift').to.eq(true);
+    const single = bottleOf({[TAKE]: blind(1)}, 871, 1);
+    const creeping = lib.judgeBlindLedger({bottle: whole(7), baseline: BASELINE, previous: [whole(6), single, whole(8)]});
+    expect(creeping.rows[0].trend.map((t) => t.per1000), 'a single game between two whole passes is no point of the trend').to.deep.eq([0.6, 0.8, 0.7]);
+    expect(creeping.pass, 'and hides no drift').to.eq(false);
+    expect(lib.lowerBaseline(BASELINE, [single]), 'nothing falls by a small pass').to.deep.eq(BASELINE);
   });
 
   it('a pass with no browser half: the ratchet alone; a defect class of the bottle is no blind row', async () => {
@@ -143,7 +200,7 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     const lib = await load();
     const lowered = lib.lowerBaseline(BASELINE, [bottleOf({[TAKE]: blind(3)}), bottleOf({[TAKE]: blind(4)}), bottleOf({[TAKE]: blind(9)}, 100_000)]);
     expect(lowered.classes[TAKE].per1000, 'the worst of 0.3 · 0.4 · 0.09 — under the old 0.5').to.eq(0.4);
-    expect(lowered.classes[FLIGHT], 'absent from every pass').to.deep.eq({per1000: 0, linesPer1000: 0});
+    expect(lowered.classes[FLIGHT], 'absent from every pass').to.deep.eq({per1000: 0, linesPer1000: 0, recordsInGame: 0, linesInGame: 0});
     const never = lib.lowerBaseline(BASELINE, [bottleOf({[TAKE]: blind(9)})]);
     expect(never.classes[TAKE].per1000, '0.9 is over the ceiling — the ceiling is not raised').to.eq(0.5);
   });

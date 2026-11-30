@@ -1,39 +1,56 @@
 {
-  "what": "THE RATCHET OF THE BOTTLE's BLIND BORDER over the Autopilot's whole games (FREEZE ZERO, stage M ③ — «an excuse carries its evidence and dies by evidence»): per `LAYOUT_BLIND` class, the CEILINGS of its share of a pass, per 1000 presses — of its RECORDS (`per1000`) and of its LINES (`linesPer1000`: a record folds every repeat of its line into a count, so a loop is one record and only its lines tell it — CI 46328549190, 3 records and 355 lines). Either one above its ceiling is red. A share is a COUNT over the pass: a ceiling allows its expected count and its noise (expected + 2·√expected — `allowedRecords`), and a pass above that is red (an exploding blind class is a change to read, never a border); a class with no row here has a ceiling of 0. The ceilings ONLY FALL (`node scripts/ci/blind-ledger.mjs --bottle <report>… --write` lowers each to the worst of the passes given, never raises); a class at 0 for several passes is a row to remove from `LAYOUT_BLIND`. Judged by `scripts/ci/blind-ledger.mjs` in `.github/workflows/autopilot.yml`, beside the falsification: a class the browser of the SAME pass names is no border at all.",
+  "what": "THE RATCHET OF THE BOTTLE's BLIND BORDER over the Autopilot's whole games (FREEZE ZERO, stage M ③ — «an excuse carries its evidence and dies by evidence»): per `LAYOUT_BLIND` class, the CEILINGS of its share of a pass, per 1000 presses — of its RECORDS (`per1000`) and of its LINES (`linesPer1000`: a record folds every repeat of its line into a count, so a loop is one record and only its lines tell it — CI 46328549190, 3 records and 355 lines). Either one above its ceiling is red. A share is a COUNT over the pass: a ceiling allows its expected count and its noise (expected + 2·√expected — `allowedRecords`), and a pass above that is red (an exploding blind class is a change to read, never a border); a class with no row here has a ceiling of 0. The ceilings ONLY FALL (`node scripts/ci/blind-ledger.mjs --bottle <report>… --write` lowers each to the worst of the passes given, never raises); a class at 0 for several passes is a row to remove from `LAYOUT_BLIND`. Judged by `scripts/ci/blind-ledger.mjs` in `.github/workflows/autopilot.yml`, beside the falsification: a class the browser of the SAME pass names is no border at all. A share is judged over a WHOLE pass alone (`wholePass` games or more, the least of the passes it was measured on). In a pass of ANY size each game is judged by itself: no game may name a class more than the worst game the ceilings come from (`recordsInGame`, `linesInGame`).",
   "at": "2026-11-29",
-  "from": "the worst share of seven passes, CI Autopilot 46199406607 · 46215305296 · 46234437420 · 46235630209 · 46248849748 · 46279739730 · 46285440233 (2026-11-28/29, 24 – 48 games each); in all seven the browser half named none of these classes. The ceilings of the lines were set on 2026-11-30 from the same seven passes (their records reproduce every `per1000` here exactly)",
+  "from": "the worst share of seven passes, CI Autopilot 46199406607 · 46215305296 · 46234437420 · 46235630209 · 46248849748 · 46279739730 · 46285440233 (2026-11-28/29, 24 – 48 games each); in all seven the browser half named none of these classes. The ceilings of the lines were set on 2026-11-30 from the same seven passes (their records reproduce every `per1000` here exactly). The ceilings of one game were set on 2026-11-30 from the 288 games of the same seven passes, each game read off its own record",
+  "wholePass": 24,
   "classes": {
     "invariant/broken/start-flight:no-source": {
       "per1000": 0.604,
-      "linesPer1000": 4.253
+      "linesPer1000": 4.253,
+      "recordsInGame": 1,
+      "linesInGame": 12
     },
     "invariant/broken/console-start:summary-tiles-unmeasured": {
       "per1000": 0.604,
-      "linesPer1000": 0.604
+      "linesPer1000": 0.604,
+      "recordsInGame": 1,
+      "linesInGame": 1
     },
     "wait-graph/ceiling/reveal:take-turn": {
       "per1000": 0.527,
-      "linesPer1000": 1.511
+      "linesPer1000": 1.511,
+      "recordsInGame": 4,
+      "linesInGame": 11
     },
     "invariant/broken/start-emerge:no-geometry": {
       "per1000": 0.281,
-      "linesPer1000": 0.296
+      "linesPer1000": 0.296,
+      "recordsInGame": 1,
+      "linesInGame": 3
     },
     "wait-graph/ceiling/played-hero:reward-place": {
       "per1000": 0.264,
-      "linesPer1000": 0.371
+      "linesPer1000": 0.371,
+      "recordsInGame": 2,
+      "linesInGame": 3
     },
     "wait-graph/ceiling/board-card-bonus:hover": {
       "per1000": 0.185,
-      "linesPer1000": 0.185
+      "linesPer1000": 0.185,
+      "recordsInGame": 4,
+      "linesInGame": 4
     },
     "wait-graph/ceiling/ma-price:price-end": {
       "per1000": 0.144,
-      "linesPer1000": 0.144
+      "linesPer1000": 0.144,
+      "recordsInGame": 1,
+      "linesInGame": 1
     },
     "wait-graph/ceiling/start:reactor-face": {
       "per1000": 0.121,
-      "linesPer1000": 0.181
+      "linesPer1000": 0.181,
+      "recordsInGame": 1,
+      "linesInGame": 3
     }
   }
 }

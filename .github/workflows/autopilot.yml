@@ -259,18 +259,25 @@ jobs:
       # over its ceiling (`tests/client/bottle/autopilotBlindBaseline.json`, which only falls) is red.
       # …and THE CREEP (the band would let a slow drift through pass by pass): the bottle's reports of the earlier passes
       # of this branch — the last completed runs' report artifacts, oldest first — give every row its trend; a row above
-      # its ceiling's expected count three passes in a row is red.
+      # its ceiling's expected count three passes in a row is red. WHOLE passes alone (`wholePass` of the baseline): a run
+      # of one game is no point of a trend, and a day of such runs would crowd every whole pass out of the history.
       - name: The earlier passes' bottle reports (the blind rows' trend)
         if: ${{ !cancelled() && inputs.where != 'browser' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p blind-history
-          gh run list --repo "${{ github.repository }}" --workflow Autopilot --branch "${{ github.ref_name }}" --status completed --limit 15 \
+          gh run list --repo "${{ github.repository }}" --workflow Autopilot --branch "${{ github.ref_name }}" --status completed --limit 60 \
             --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"' | while read -r id attempt; do
             [ "$id" = "${{ github.run_id }}" ] && continue
-            gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "blind-history/$id" >/dev/null 2>&1 || continue
+            gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "blind-history/$id" >/dev/null 2>&1 || { rm -rf "blind-history/$id"; continue; }
             [ -f "blind-history/$id/autopilot-bottle.json" ] || { rm -rf "blind-history/$id"; continue; }
+            node --input-type=module -e '
+              import * as fs from "node:fs";
+              import {isWholePass} from "./scripts/ci/blind-ledger.mjs";
+              const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+              process.exit(isWholePass(read(process.argv[1]), read("tests/client/bottle/autopilotBlindBaseline.json")) ? 0 : 1);
+            ' "blind-history/$id/autopilot-bottle.json" </dev/null || { rm -rf "blind-history/$id"; continue; }
             [ "$(ls blind-history | wc -l)" -ge 4 ] && break
           done
           echo "earlier passes: $(ls blind-history | tr '\n' ' ')"

@@ -163,11 +163,20 @@ export function aggregateCauseFiles(files) {
     }
     const seenClass = new Set();
     const seenShape = new Set();
+    // What THIS walk named of each class — the pass's worst walk is the class's `inGame` (a loop inside one game is
+    // nothing in a sum over forty-eight).
+    const inThis = {};
+    const named = (cls, lines) => {
+      const mine = inThis[cls] ?? (inThis[cls] = {records: 0, lines: 0});
+      mine.records++;
+      mine.lines += lines;
+    };
     for (const r of f.records ?? []) {
       totals.records++;
       const c = row(r.cls, r.tier);
       c.records++;
       c.lines += r.lines ?? 1;
+      named(r.cls, r.lines ?? 1);
       if (!seenClass.has(r.cls)) {
         seenClass.add(r.cls);
         c.tests++;
@@ -199,10 +208,19 @@ export function aggregateCauseFiles(files) {
           const ic = row(inner.cls, inner.tier);
           ic.records++;
           ic.lines += inner.n;
+          named(inner.cls, inner.n);
           const inet = net(shapeOfClass(inner.cls), inner.tier);
           inet.records++;
           inet.lines += inner.n;
         }
+      }
+    }
+    for (const [cls, mine] of Object.entries(inThis)) {
+      const worst = classes[cls].inGame ?? (classes[cls].inGame = {records: 0, lines: 0, title: f.title});
+      worst.records = Math.max(worst.records, mine.records);
+      if (mine.lines > worst.lines) {
+        worst.lines = mine.lines;
+        worst.title = f.title;
       }
     }
   }
