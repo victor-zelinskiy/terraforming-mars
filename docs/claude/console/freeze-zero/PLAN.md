@@ -1541,6 +1541,29 @@ CI's trace is the retry's, and no seed was recorded. *Not covered:* the launched
 model says how many are left in it. *The lesson:* **a check that can fail by luck is a flake even when its odds are
 small, and the odds of a table must be counted for the table that is really launched.**
 
+**STAGE M — EVERY TEST'S RECORDS HAVE A FILE OF THEIR OWN (2026-11-30; found reading the whole E2E on the box).** The
+harvest named a test's file `<spec>--<title>-r<retry>`, and the title is not a name: the profiles of one test are one
+title in two describe blocks, a long title is cut at 150, and every Russian letter becomes «-». On f752c8ecd1 1,902
+tests had 1,595 names: the cause classes of 307 of them (16 %, in 75 specs) could be written over by another test's.
+`console-parliament-gallery`'s 117 tests left 13 files on CI (46387281239), and «no defect in the records» said nothing
+about the others. *What held:* a defect is also the test's own `cause-class` annotation, which nothing writes over.
+Read for all 1,892 tests of that run, it names one unplanted defect, the known loan. Planned and info records have no
+such copy, so a list of them made from such files can miss pairs. The Monkey was never concerned: each of its walks
+has its own title (636 files for 636 walks). *The fix:* `testOutputName` (`tests/e2e/testOutputName.ts`) puts
+Playwright's `testId` into the name: it is of the whole path (the project, the describe blocks, the title and the
+repeat), and the same on every attempt. The id, the project and the describe path are fields of the file too, and
+`monkey-report.mjs` § `lastAttempts` tells tests apart by the id (a file of before it by the file and the title, as
+always). The guards' own findings (`fileShadowFindings` in `consoleTest.ts`) had the same names and go by the same rule.
+*Red first:* 5 of the 7 tests of `testOutputName.spec` failed on the old naming (two profiles, a long title, Russian
+letters, the report's key, and the names built aside from the one rule). On this tree's real tests: 1,902 tests, 1,902
+names, none shared, the longest 151 characters. *The proof, by a rule written down before any data*
+(CI 46458987899 on the fix's branch: `console-parliament-gallery` alone, every test twice, no retries): 117 tests, 234
+attempts, all green, and exactly 234 record files. They have 234 different names and 234 different ids, each has the id,
+the project and the describe path, and every test left two files. 18 `ws-stack/verb-trace` (info, the specs' own
+opt-in trace) were filed there, 9 a round; whole runs had shown one. *Not shown:* the other 74 specs on a live run; the
+naming was checked for all 1,902 tests, the files themselves for this spec. *The lesson:* **«nothing was filed» is proof only when every
+test is known to have a file of its own: count the files against the tests, never only the records in them.**
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR
