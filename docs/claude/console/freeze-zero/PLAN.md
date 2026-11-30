@@ -1160,6 +1160,21 @@ merged tree, the turn rule and the reversal included. *Not shown:* a rule road t
 place» and the loan's hold read a home by its KIND, not by its mode (a standard project opened unannounced beside a
 hand — a probe, not traced).
 
+**THE START's LAUNCH IS A PRESS, AND IT FALLS WITH ITS SUBMIT (2026-11-30; gate 5 of the stall work of #226 – #232).**
+«Начать партию» raised `flow: 'committing'` — the summary frozen under its snapshot, every button absorbed — and only an
+accepted answer or a safety 20 s later let it go: the refusal edge beside it (`start-tender`) unwinds the tender and
+the first action, never the launch, and `pressArmGuard` does not see a latch that is a field of a module's state (its
+own header says so). A refused launch was a still picture with a dead pad for twenty seconds. *The law:* the launch
+raises a `pressState` (`startLaunchPending`), bound to the submit it makes; when it falls, the scene unwinds what the
+launch put on the screen — unless the launch was taken (the mode flipped, or the table is waited for). The 20 s safety
+stays as insurance. *Red → green, by state:* `replayStartLaunchUnlanded`, four of the wire's faults that leave the move
+unmade (a 400, a stale question, a lost request, a 5xx) — red on `9d430ec2ca`; with the cure the summary lets go within
+the two seconds the test gives it and its next A launches the game. The two faults where the server MADE the move and
+the table of two that is waited for — green before and after. *Not shown:* «silent» (no answer for 60 s; no test
+drives it); the `awaitingOthers` term — with it taken out the waiting-table control stays green (there `committing` is
+let go by the view's own reaction, before the latch falls), it guards the other order; any of it in a browser. *Open:* a guard that
+would have seen this latch — the table «every press × every fault of the wire».
+
 **#238 — THE SEAT NOBODY PRESSES FOR HAS ONE ANSWERER, THE FUZZ's (2026-11-30; `reports/R7-rival-seat.md`).** CI's
 browser game 159005 stood ten minutes on the second seat's «Фора» menu. *It was the harness:* the rival's driver knew one
 answer to that menu (its first branch, in M€ alone), the server refused it, and nothing else was tried — on the same

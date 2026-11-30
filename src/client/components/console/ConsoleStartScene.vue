@@ -1424,6 +1424,7 @@ import {
   stepShowsAvailability, wizardCrumb, wizardSteps,
   armStartRedealRestore, restoreStartPicksAfterRedeal, startCardPrice, StartTenderMode, StartWizardStepId,
   abandonStartSceneRelease, beginFirstActSubmit, beginStartSceneRelease, completeStartSceneRelease, endFirstActSubmit,
+  startLaunchPending,
 } from '@/client/console/consoleStartState';
 import {buildStartStatusPreview, StartStatusPreview} from '@/client/console/startStatusPreview';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
@@ -8774,26 +8775,41 @@ function onContinue(): void {
   // continuously to the end of the deployment — the response's prompt
   // gaps can no longer unmount it (that unmount is what used to close the
   // workspace after commit and strand the corporation hero). The mode
-  // flip (the server accepting) runs GAME STATE MATERIALIZATION; the
-  // safety below un-arms everything if the submit is refused.
+  // flip (the server accepting) runs GAME STATE MATERIALIZATION; a launch
+  // that did not land un-arms everything with its submit (`startLaunchPending`),
+  // the safety below — were that end never to come.
   holdStartScene();
   state.flow = 'committing';
   commitSafety?.();
   commitSafety = flow.after(20000, 'the commit\'s refusal safety (the server never accepted)', () => {
     commitSafety = undefined;
-    if (state.flow === 'committing' && mode.value === 'wizard') {
-      // The server never accepted (error / network) — the preparation
-      // returns pressable, the frozen snapshot + card overlay let go
-      // (the live summary stands untouched beneath), and the lifetime
-      // claim releases.
-      disposeMaterializationFreeze(true);
-      summaryArriving.value.clear();
-      state.flow = 'idle';
-      releaseStartScene();
-    }
+    unwindUnlandedLaunch();
   });
+  startLaunchPending.value = true; // the press's own latch: bound to the submit the next line makes
   emit('submit', buildInitialCardsResponse(input, picks.value));
 }
+/**
+ * THE LAUNCH DID NOT LAND (refused, lost, unanswered, never sent) — the preparation returns pressable: the frozen
+ * snapshot and the card overlay let go (the live summary stands untouched beneath), and the lifetime claim releases.
+ * A launch the server DID take is nobody's to unwind: the mode has flipped (the deployment is coming), or the table is
+ * waited for — the summary stands by the server's word, its hold with it.
+ */
+function unwindUnlandedLaunch(): void {
+  if (state.flow !== 'committing' || mode.value !== 'wizard' || awaitingOthers.value) {
+    return;
+  }
+  commitSafety?.();
+  commitSafety = undefined;
+  disposeMaterializationFreeze(true);
+  summaryArriving.value.clear();
+  state.flow = 'idle';
+  releaseStartScene();
+}
+watch(startLaunchPending, (pending) => {
+  if (!pending) {
+    unwindUnlandedLaunch();
+  }
+});
 /** Ceremony A: play the corporation / a prelude / pick a candidate. */
 function actOnFocused(): void {
   const item = focusedItem.value;

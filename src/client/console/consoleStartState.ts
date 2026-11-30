@@ -42,6 +42,7 @@ import {actionLabelForPlayer, liveWaitingSignal} from '@/client/components/overv
 import {presentPlayerStatus, StatusPresentation} from '@/client/components/overview/playerStatusPresenter';
 import {inputLocked, resetStartTransition, startTransitionActive, StartTransitionPhase} from '@/client/console/startStageDirector';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {pressState} from '@/client/console/session/pressState';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 
@@ -298,6 +299,15 @@ export function abortStartTender(): void {
   // waited for ANY new view, and a plain refusal (400) brings none — A stood dead until something else moved.
   endFirstActSubmit(undefined, 'refused');
 }
+
+/**
+ * «НАЧАТЬ ПАРТИЮ» IS ON ITS WAY — the launch pressed, its answer not here yet. A latch of the PRESS (`pressState`): it
+ * falls with the submit it was raised for, whichever way that ends — refused, lost, unanswered, never taken by the
+ * funnel — and the scene unwinds what the launch had put on the screen (`unwindUnlandedLaunch`) at that end, not
+ * twenty seconds later. The launch had no unwind of its own: the refusal edge above is the tender's and the first
+ * action's, and the scene's one way back was its safety.
+ */
+export const startLaunchPending = pressState('start-launch', false);
 
 // ── THE FIRST ACTION'S SUBMIT LATCH (wait graph R12) ─────────────────────────
 
