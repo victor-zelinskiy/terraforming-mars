@@ -593,10 +593,44 @@ export function createViewerController(shell: ViewerPort) {
    * compositor-safe shape the mouse path always had. Every deferred
    * callback is fenced by `zoomOpenToken` (a close + reopen can never be
    * touched by a stale flight/safety callback).
+   *
+   * THE OPENING NEVER LEAVES THE PAD SHUT. `zoomOpening` swallows every press (B / X too under a MANDATORY viewer),
+   * so the opening is one run: a step that throws (the kernel says which) ends the flight, and the card the player
+   * asked for is shown without it. A dialog that will not show at all closes the viewer (`showZoomCard`).
    */
   async function runZoomOpen(zoom: ExposedOf<typeof CardZoomModal>): Promise<void> {
     const token = ++zoomOpenToken.value;
     zoomOpening.value = true;
+    const opened = await flow.run('the viewer opens', () => openZoomInFlight(zoom, token));
+    if (opened.status === 'failed' && token === zoomOpenToken.value && consoleCardZoom.card !== undefined) {
+      beginZoomOpen(consoleCardZoom.origin); // the flight that broke is over; the way back to the slot stands
+      clearZoomOpenFlight();
+      showZoomVanilla(zoom, token);
+    }
+  }
+
+  /** Show the dialog NOW (in this very call: the hand-off's one frame). It will not show — the viewer closes. */
+  function showZoomCard(zoom: ExposedOf<typeof CardZoomModal>, token: number): void {
+    void flow.run('the viewer shows its card', () => zoom.show()).then((shown) => {
+      if (shown.status === 'failed' && token === zoomOpenToken.value) {
+        onCardZoomClosed(); // never strand an open-but-empty viewer
+      }
+    });
+  }
+
+  /** The VANILLA open (no flight): shown at once, first frame final and fully visible. */
+  function showZoomVanilla(zoom: ExposedOf<typeof CardZoomModal>, token: number): void {
+    showZoomCard(zoom, token);
+    zoomOpening.value = false;
+    flow.after(motionMs(140), 'the viewer\'s chrome fades in', () => {
+      if (token === zoomOpenToken.value) {
+        zoomFlight.value = false;
+      }
+    });
+  }
+
+  /** The steps of the opening up to the flight's launch; the flight's own end is guaranteed by its director. */
+  async function openZoomInFlight(zoom: ExposedOf<typeof CardZoomModal>, token: number): Promise<void> {
     const origin: ZoomOrigin = consoleCardZoom.origin;
     beginZoomOpen(origin);
     const landing = await zoom.measureLanding();
@@ -605,15 +639,8 @@ export function createViewerController(shell: ViewerPort) {
     }
     const index = consoleCardZoom.index;
     if (landing === undefined || consoleReducedMotionActive()) {
-      // VANILLA open (also the reduced-motion / JSDOM / degenerate-layout
-      // path): show immediately — first frame final and fully visible.
-      zoom.show();
-      zoomOpening.value = false;
-      flow.after(motionMs(140), 'the viewer\'s chrome fades in', () => {
-        if (token === zoomOpenToken.value) {
-          zoomFlight.value = false;
-        }
-      });
+      // (Also the reduced-motion / JSDOM / degenerate-layout path.)
+      showZoomVanilla(zoom, token);
       return;
     }
     // Premium flight: proxy flies slot→landing while the veil (the ONE
@@ -629,7 +656,7 @@ export function createViewerController(shell: ViewerPort) {
     playZoomOpenFlight(proxyEl, index, source, landing.rect, {
       onShow: () => {
         if (token === zoomOpenToken.value && consoleCardZoom.card !== undefined) {
-          zoom.show();
+          showZoomCard(zoom, token);
         }
       },
       onDone: () => {

@@ -406,10 +406,38 @@ function zoomToggleSelect(): void {
     z.select.toggle(z.card.name as CardName);
   }
 }
-/** The open sequence — a direct port of the shell's (consoleZoomMotion). */
+/**
+ * The open sequence — a direct port of the shell's (`viewerController.runZoomOpen`, consoleZoomMotion), its law
+ * included: a step that throws never leaves the pad shut — the card is shown without its flight, and a dialog that
+ * will not show at all closes the viewer.
+ */
 async function runZoomOpen(zoom: ExposedOf<typeof CardZoomModal>): Promise<void> {
   const token = ++zoomOpenToken.value;
   zoomOpening.value = true;
+  const opened = await flow.run('the viewer opens', () => openZoomInFlight(zoom, token));
+  if (opened.status === 'failed' && token === zoomOpenToken.value && consoleCardZoom.card !== undefined) {
+    beginZoomOpen(consoleCardZoom.origin);
+    clearZoomOpenFlight();
+    showZoomVanilla(zoom, token);
+  }
+}
+function showZoomCard(zoom: ExposedOf<typeof CardZoomModal>, token: number): void {
+  void flow.run('the viewer shows its card', () => zoom.show()).then((shown) => {
+    if (shown.status === 'failed' && token === zoomOpenToken.value) {
+      onCardZoomClosed(); // never strand an open-but-empty viewer
+    }
+  });
+}
+function showZoomVanilla(zoom: ExposedOf<typeof CardZoomModal>, token: number): void {
+  showZoomCard(zoom, token);
+  zoomOpening.value = false;
+  flow.after(motionMs(140), 'the zoom\'s chrome returns', () => {
+    if (token === zoomOpenToken.value) {
+      zoomFlight.value = false;
+    }
+  });
+}
+async function openZoomInFlight(zoom: ExposedOf<typeof CardZoomModal>, token: number): Promise<void> {
   const origin: ZoomOrigin = consoleCardZoom.origin;
   beginZoomOpen(origin);
   const landing = await zoom.measureLanding();
@@ -418,13 +446,7 @@ async function runZoomOpen(zoom: ExposedOf<typeof CardZoomModal>): Promise<void>
   }
   const index = consoleCardZoom.index;
   if (landing === undefined || consoleReducedMotionActive()) {
-    zoom.show();
-    zoomOpening.value = false;
-    flow.after(motionMs(140), 'the zoom\'s chrome returns', () => {
-      if (token === zoomOpenToken.value) {
-        zoomFlight.value = false;
-      }
-    });
+    showZoomVanilla(zoom, token);
     return;
   }
   const source = zoomOpenSourceRect(index);
@@ -437,7 +459,7 @@ async function runZoomOpen(zoom: ExposedOf<typeof CardZoomModal>): Promise<void>
   playZoomOpenFlight(proxyEl, index, source, landing.rect, {
     onShow: () => {
       if (token === zoomOpenToken.value && consoleCardZoom.card !== undefined) {
-        zoom.show();
+        showZoomCard(zoom, token);
       }
     },
     onDone: () => {

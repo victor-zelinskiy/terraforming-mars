@@ -31,6 +31,8 @@ const B: GamepadIntent = {kind: 'press', button: 'back'};
 // (Render functions, not template strings: the runtime compiler is not in this build.)
 /** The viewer's stand-in: its props, its two emits, its slots — and a record of what the host asked of it. */
 const asked: Array<string> = [];
+/** What breaks in the opening (a test of «a step that throws»). */
+let broken: 'measure' | 'show' | undefined;
 const ZoomStub = defineComponent({
   name: 'CardZoomModal',
   props: {
@@ -44,9 +46,17 @@ const ZoomStub = defineComponent({
     const root = ref<HTMLElement | null>(null);
     expose({
       // jsdom: no landing geometry → the host opens vanilla (`show()`, no proxy flight).
-      measureLanding: async (): Promise<undefined> => undefined,
+      measureLanding: async (): Promise<undefined> => {
+        if (broken === 'measure') {
+          throw new Error('boom — the measure of this test');
+        }
+        return undefined;
+      },
       show: (): void => {
         asked.push('show');
+        if (broken === 'show') {
+          throw new Error('boom — the show of this test');
+        }
       },
       prev: (): void => {
         asked.push('prev');
@@ -112,9 +122,11 @@ describe('ConsoleMenuZoomHost — the fullscreen viewer\'s host outside a game',
     document.body.classList.remove('con-zoom-open');
     asked.length = 0;
     scrolled.length = 0;
+    broken = undefined;
   });
 
   afterEach(() => {
+    broken = undefined;
     closeConsoleCardZoom();
     consoleState.shellMounted = shellMountedBefore;
     document.body.classList.remove('con-zoom-open');
@@ -200,6 +212,33 @@ describe('ConsoleMenuZoomHost — the fullscreen viewer\'s host outside a game',
     await settle();
     expect(consoleCardZoom.card?.name).to.eq(CardName.ALGAE);
     expect(asked).to.deep.eq(['show']);
+  });
+
+  it('A STEP OF THE OPENING THAT THROWS never leaves the pad shut: shown without its flight — or, if it will not show, closed', async () => {
+    const errorWas = console.error;
+    console.error = () => {}; // (the kernel says which step threw)
+    try {
+      mountUnderHost();
+      broken = 'measure';
+      openConsoleCardZoom(CARDS, 0, undefined, undefined, {mandatory: true});
+      await settle();
+      expect(asked, 'the card is shown').to.deep.eq(['show']);
+      expect(menuZoomIntent(nav('right')), 'the viewer takes the pad…').to.eq(true);
+      expect(asked, '…and answers it').to.deep.eq(['show', 'next']);
+      closeConsoleCardZoom();
+      await settle();
+
+      asked.length = 0;
+      broken = 'show';
+      openConsoleCardZoom(CARDS, 0, undefined, undefined, {mandatory: true});
+      await settle();
+      expect(asked).to.deep.eq(['show']);
+      expect(consoleCardZoom.card, 'never an open-but-empty viewer').to.eq(undefined);
+      expect(bodyOwned()).to.eq(false);
+      expect(menuZoomIntent(A), 'the pad is the screen\'s again').to.eq(false);
+    } finally {
+      console.error = errorWas;
+    }
   });
 
   it('no ending strands it: an opener that clears the module itself is unwound, and a host that leaves mid-fullscreen clears the module', async () => {

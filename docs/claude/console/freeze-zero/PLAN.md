@@ -1338,6 +1338,13 @@ paints and on one that does not. The transition is one run: a step that throws e
 before). A B with no flight to turn back is said to be swallowed. Five deliberate breaks of the fix, one at a time: each
 fails at least one test. *Not shown:* that the five CI walks were this stall (their screenshots fit).
 
+**THE CARD VIEWER'S OPENING NEVER LEAVES THE PAD SHUT (2026-11-30).** `zoomOpening` swallows every press, B too under a
+MANDATORY viewer, and the opening was a bare async: a measure that threw, or `show()`, left it up with nothing on
+screen. The opening is one run now: the card is shown without its flight, and a dialog that will not show closes the
+viewer; `show()` is still called in the touchdown's own task (the one-frame hand-off). The menus' host has the same
+sequence and the same cure. Four tests red before (three in the shell's viewer, one in the menu's). *Not seen in a game;
+its flights are not yet declared.*
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR
