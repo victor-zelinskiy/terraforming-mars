@@ -216,11 +216,13 @@ export function aggregateCauseFiles(files) {
       }
     }
     for (const [cls, mine] of Object.entries(inThis)) {
-      const worst = classes[cls].inGame ?? (classes[cls].inGame = {records: 0, lines: 0, title: f.title});
-      worst.records = Math.max(worst.records, mine.records);
-      if (mine.lines > worst.lines) {
-        worst.lines = mine.lines;
-        worst.title = f.title;
+      // (Each measure with the game of ITS OWN worst: the one with the most records is not the one with the most lines.)
+      const worst = classes[cls].inGame ?? (classes[cls].inGame = {records: 0, lines: 0, titles: {}});
+      for (const what of ['records', 'lines']) {
+        if (mine[what] > worst[what]) {
+          worst[what] = mine[what];
+          worst.titles[what] = f.title;
+        }
       }
     }
   }

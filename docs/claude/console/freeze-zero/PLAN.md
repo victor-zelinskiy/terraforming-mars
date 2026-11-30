@@ -1274,7 +1274,11 @@ share is judged over a whole pass alone (`wholePass`: 24), as before, no share c
 read whole passes alone (the CI step picks them from the last 60 runs, not 15). *Over real records, the expectation
 written first:* 16 of 16 — the seven passes pass (BY CONSTRUCTION: the ceilings are theirs), and so do the 24-game fix
 arm and the two clean single games (not used to set them); four single games that loop (59 – 258 lines against 8) and
-the two passes with the loop are red by THE GAME. *Not shown:* a real pass of 2 – 23 games, whose sum is no longer
+the two passes with the loop are red by THE GAME. *The counting under test, and a
+game for each measure (the same day, from the support's review):* no test looked at how the report counts a class's
+worst game, and two deliberate breaks of it passed with every test green — pinned now, each break turns the tests red;
+and each measure names its own worst game (the one with the most lines was named for a records ceiling too, so the
+wrong game would have been replayed). *Not shown:* a real pass of 2 – 23 games, whose sum is no longer
 judged, only its games. *Open:* the row `board-card-bonus:hover` leaves with BOTH its ceilings' pairs after the next
 whole pass on a commit with the loop's fix (`88619dbb57`).
 

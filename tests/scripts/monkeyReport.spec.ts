@@ -11,7 +11,7 @@ import {pathToFileURL} from 'url';
 type Episode = {outcome: string, stoodS: number, cure: string, nets: Array<{cls: string, tier: string, n: number}>};
 type Rec = {cls: string, shape: string, tier: string, family: string, page: number, count: number, lines: number, atMs: number, title: string, dims: Record<string, string>, episode?: Episode};
 type File = {file: string, title: string, retry: number, repeat?: number, status?: string, monkey?: {seed: string, presses: number}, records: Array<Rec>, autopilot?: Pilot};
-type ClassRow = {tier: string, shape: string, tests: number, records: number, lines: number, outcomes: Record<string, number>, worstStoodS: number, first?: {file: string, title: string, seed?: string}};
+type ClassRow = {tier: string, shape: string, tests: number, records: number, lines: number, inGame: {records: number, lines: number, titles: {records: string, lines: string}}, outcomes: Record<string, number>, worstStoodS: number, first?: {file: string, title: string, seed?: string}};
 type Report = {
   owner?: {verdicts: Record<string, number>, spans?: Record<string, {n: number, ms: number, max: number, tables: Array<string>}>, walks?: number, looks?: number, rows?: object, open?: object, disagreements?: Array<never>},
   autopilot?: Whole,
@@ -51,6 +51,47 @@ const walk = (fixture: string, records: Array<Rec>, retry = 0): File => ({
 });
 
 describe('the monkey\'s report — a run summed by cause class', () => {
+  // THE WORST GAME of a class (`inGame` — what the blind ledger judges each game by). The ledger's own tests hand it a
+  // ready one, so the COUNTING is pinned here: two deliberate breaks of it stood with every test green (2026-11-30).
+  describe('the worst game of a class', () => {
+    const lines = (r: Rec, n: number): Rec => ({...r, lines: n});
+    const INNER = 'presentation-ledger/story-degraded-by/board-beat-park';
+    const held = (n: number): Episode => ({outcome: 'healed', stoodS: 14, cure: 'x', nets: [{cls: INNER, tier: 'info', n}]});
+
+    it('is ONE game\'s count, never the sum over games', async () => {
+      const {aggregateCauseFiles} = await load();
+      const report = aggregateCauseFiles([
+        walk('a', [rec(CEILING, 'planned'), lines(rec(CEILING, 'planned'), 4)]),
+        walk('b', [rec(CEILING, 'planned'), rec(CEILING, 'planned')]),
+        walk('c', [lines(rec(CEILING, 'planned'), 3)]),
+      ]);
+      expect(report.classes[CEILING], 'the pass').to.deep.include({records: 5, lines: 10});
+      expect(report.classes[CEILING].inGame, 'its worst game: 2 records, 5 lines').to.deep.include({records: 2, lines: 5});
+    });
+
+    it('each measure names ITS OWN worst game: the most records is not the most lines', async () => {
+      const {aggregateCauseFiles} = await load();
+      const report = aggregateCauseFiles([
+        walk('many-records', Array.from({length: 6}, () => rec(CEILING, 'planned'))),
+        walk('one-loop', [lines(rec(CEILING, 'planned'), 9)]),
+      ]);
+      expect(report.classes[CEILING].inGame).to.deep.eq({
+        records: 6, lines: 9, titles: {records: 'monkey · many-records', lines: 'monkey · one-loop'},
+      });
+    });
+
+    it('counts what spoke INSIDE an episode too — a class named nowhere else, and beside its own records', async () => {
+      const {aggregateCauseFiles} = await load();
+      const alone = aggregateCauseFiles([walk('a', [rec(STALL, 'defect', held(4))])]);
+      expect(alone.classes[INNER].inGame).to.deep.include({records: 1, lines: 4});
+      const beside = aggregateCauseFiles([
+        walk('a', [rec(INNER, 'info')]),
+        walk('b', [lines(rec(INNER, 'info'), 2), rec(STALL, 'defect', held(4))]),
+      ]);
+      expect(beside.classes[INNER].inGame).to.deep.eq({records: 2, lines: 6, titles: {records: 'monkey · b', lines: 'monkey · b'}});
+    });
+  });
+
   it('counts classes by tier, walks and presses — and what spoke inside an episode under its own class', async () => {
     const {aggregateCauseFiles} = await load();
     const report = aggregateCauseFiles([

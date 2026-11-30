@@ -7,7 +7,7 @@ import {pathToFileURL} from 'url';
  * border over one Autopilot pass, judged against the browser of the SAME pass (a class the browser names is no border —
  * the row falls) and against its ratchet (a row's share of the pass may not exceed its ceiling; the ceilings only fall).
  */
-type InGame = {records: number, lines: number, title?: string};
+type InGame = {records: number, lines: number, titles?: {records: string, lines: string}, /** (a report of 2026-11-30) */ title?: string};
 type Klass = {tier: string, records: number, lines?: number, tests: number, inGame?: InGame, first?: {line?: string, title?: string, dims?: Record<string, string>}};
 type Report = {totals: {presses: number, walks?: number}, classes: Record<string, Klass>};
 type Baseline = {wholePass?: number, classes: Record<string, {per1000: number, linesPer1000: number, recordsInGame: number, linesInGame: number}>};
@@ -28,7 +28,7 @@ const TAKE = 'wait-graph/ceiling/reveal:take-turn';
 const FLIGHT = 'invariant/broken/start-flight:no-source';
 /** (A game of its own for every record, unless `inGame` says otherwise — its lines spread over them evenly.) */
 const blind = (records: number, evidence = 'CI Autopilot 46279739730 — the browser twins: not once', lines = records,
-  inGame: InGame = {records: 1, lines: Math.ceil(lines / Math.max(records, 1)), title: 'autopilot · game 1'}): Klass =>
+  inGame: InGame = {records: 1, lines: Math.ceil(lines / Math.max(records, 1)), titles: {records: 'autopilot · game 1', lines: 'autopilot · game 1'}}): Klass =>
   ({tier: 'info', records, lines, tests: records, inGame, first: {line: '(the bottle is blind here) a line', dims: {blind: evidence}}});
 const bottleOf = (classes: Record<string, Klass>, presses = 10_000, walks = 24): Report => ({totals: {presses, walks}, classes});
 const BASELINE: Baseline = {wholePass: 24, classes: {
@@ -134,20 +134,34 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     // The control runs of 2026-11-30 (46351358281 …): one game, one record of the hover's ceiling, 59 – 258 lines of it.
     const HOVER = 'wait-graph/ceiling/board-card-bonus:hover';
     const baseline: Baseline = {wholePass: 24, classes: {[HOVER]: {per1000: 0.185, linesPer1000: 0.185, recordsInGame: 4, linesInGame: 4}}};
-    const looped = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(1, 'a run', 59, {records: 1, lines: 59, title: 'autopilot · game 160001'})}, 890, 1), baseline});
+    const looped = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(1, 'a run', 59, {records: 1, lines: 59, titles: {records: 'autopilot · game 160001', lines: 'autopilot · game 160001'}})}, 890, 1), baseline});
     expect(looped.pass, 'a single game').to.eq(false);
     expect(looped.reasons.join(' ')).to.contain('THE GAME').and.to.contain('59 lines').and.to.contain('160001');
     expect(lib.renderBlindLedger(looped)).to.contain('OVER');
     // …and hidden in a pass so large that its whole share is nothing: the share says «ok», the game does not.
-    const hidden = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(2, 'a run', 12, {records: 1, lines: 11, title: 'autopilot · game 7'})}, 60_000, 48), baseline});
+    const hidden = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(2, 'a run', 12, {records: 1, lines: 11, titles: {records: 'autopilot · game 7', lines: 'autopilot · game 7'}})}, 60_000, 48), baseline});
     expect(hidden.rows[0].lines, 'twelve lines in sixty thousand presses').to.include({over: false});
     expect(hidden.pass, 'eleven of them in one game').to.eq(false);
-    const many = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(9, 'a run', 9, {records: 9, lines: 9, title: 'autopilot · game 7'})}, 60_000, 48), baseline});
+    const many = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(9, 'a run', 9, {records: 9, lines: 9, titles: {records: 'autopilot · game 7', lines: 'autopilot · game 7'}})}, 60_000, 48), baseline});
     expect(many.reasons.join(' '), 'and nine RECORDS in one').to.contain('THE GAME').and.to.contain('9 records');
     const usual = lib.judgeBlindLedger({bottle: bottleOf({[HOVER]: blind(4, 'a run', 4, {records: 4, lines: 4})}, 27_038), baseline});
     expect(usual.pass, 'the worst game of the passes the ceilings come from').to.eq(true);
     expect(lib.judgeBlindLedger({bottle: bottleOf({'wait-graph/ceiling/a-new:blind': blind(1)}, 871, 1), baseline}).pass,
       'a class with no ceilings allows none in a small pass too').to.eq(false);
+  });
+
+  it('THE GAME names the game of ITS OWN measure — the one to replay', async () => {
+    const lib = await load();
+    const titles = {records: 'autopilot · game 41', lines: 'autopilot · game 77'};
+    const both = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(20, 'a run', 60, {records: 9, lines: 30, titles})}, 60_000, 48), baseline: BASELINE});
+    const reason = (what: string) => both.reasons.find((r) => r.startsWith('THE GAME') && r.includes(what)) ?? '';
+    expect(reason('9 records')).to.contain('game 41').and.not.to.contain('game 77');
+    expect(reason('30 lines')).to.contain('game 77').and.not.to.contain('game 41');
+    const printed = lib.renderBlindLedger(both);
+    expect(printed).to.contain('game 41').and.to.contain('game 77');
+    // A report made before each measure had its own game still names the one it has.
+    const old = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(1, 'a run', 30, {records: 1, lines: 30, title: 'autopilot · game 5'})}, 900, 1), baseline: BASELINE});
+    expect(old.reasons.join(' ')).to.contain('30 lines').and.to.contain('game 5');
   });
 
   it('THE CREEP and the falling ceilings read whole passes alone', async () => {

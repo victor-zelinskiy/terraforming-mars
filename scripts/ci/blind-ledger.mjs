@@ -117,7 +117,9 @@ export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
     const ceiling = Number(ceilings[cls]?.[measure.ceiling] ?? 0);
     const allowed = allowedRecords(ceiling, presses);
     const gameCeiling = Number(ceilings[cls]?.[measure.inGame] ?? 0);
-    const game = {count: inGame?.[measure.what], ceiling: gameCeiling, allowed: allowedInGame(gameCeiling)};
+    // (`title` — a report of 2026-11-30, which named one game for both measures.)
+    const game = {count: inGame?.[measure.what], title: inGame?.titles?.[measure.what] ?? inGame?.title,
+      ceiling: gameCeiling, allowed: allowedInGame(gameCeiling)};
     const trend = [...wholeBefore, ...(whole ? [bottle] : [])].map((report) => passOf(report, cls, measure));
     // THE CREEP — the band hides nothing for long: a row above its expected count in this pass and the CREEP_PASSES − 1
     // before it is drifting up, however slowly (the band would let each pass through alone).
@@ -127,7 +129,7 @@ export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
   };
   const rows = Object.entries(blindClasses(bottle)).sort((a, b) => b[1].records - a[1].records || a[0].localeCompare(b[0])).map(([cls, b]) => {
     const [{count: records, ...byRecords}, lines] = MEASURES.map((measure) => measured(cls, b[measure.what], b.inGame, measure));
-    return {cls, records, ...byRecords, lines, games: b.games, worstGame: b.inGame?.title, evidence: b.evidence,
+    return {cls, records, ...byRecords, lines, games: b.games, evidence: b.evidence,
       falsified: browser !== undefined && named.has(cls)};
   });
   const reasons = [];
@@ -142,7 +144,7 @@ export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
     }
     for (const [what, m] of [['records', {...row, count: row.records}], ['lines', row.lines]]) {
       if (m.game.over) {
-        reasons.push(`THE GAME — ${row.cls}: ${m.game.count} ${what} in one game (the most lines: «${row.worstGame ?? '?'}»), over the ${m.game.allowed} its ceiling ${m.game.ceiling} allows in one — a loop of one game is a change to read`);
+        reasons.push(`THE GAME — ${row.cls}: ${m.game.count} ${what} in one game («${m.game.title ?? '?'}»), over the ${m.game.allowed} its ceiling ${m.game.ceiling} allows in one — a loop of one game is a change to read`);
       }
       if (m.over) {
         reasons.push(`THE RATCHET — ${row.cls} stood ${m.per1000} / 1000 presses: ${m.count} ${what} in ${row.games} game(s), over the ${m.allowed} its ceiling ${m.ceiling} allows over this pass — an exploding blind class is a change to read`);
@@ -192,7 +194,7 @@ export function renderBlindLedger(judged) {
     const mark = row.falsified ? 'FALSIFIED' : row.lines.count === undefined ? 'UNCOUNTED' : row.over || row.lines.over || row.game.over || row.lines.game.over ? 'OVER' : row.creep || row.lines.creep ? 'CREEP' : 'ok';
     L.push(`  ${mark.padEnd(9)} ${String(row.records).padStart(4)} rec ${String(row.games).padStart(3)} game(s) ${String(row.per1000).padStart(7)} / 1000 (ceiling ${row.ceiling} · allows ${row.allowed})  ${row.cls}`);
     L.push(`            ${row.lines.count ?? '?'} lines  ${row.lines.per1000} / 1000 (ceiling ${row.lines.ceiling} · allows ${row.lines.allowed})`);
-    L.push(`            in one game: ${row.game.count ?? '?'} rec (allows ${row.game.allowed}) · ${row.lines.game.count ?? '?'} lines (allows ${row.lines.game.allowed}) — the most lines: ${row.worstGame ?? '?'}`);
+    L.push(`            in one game: ${row.game.count ?? '?'} rec (allows ${row.game.allowed}) — ${row.game.title ?? '?'} · ${row.lines.game.count ?? '?'} lines (allows ${row.lines.game.allowed}) — ${row.lines.game.title ?? '?'}`);
     if ((row.trend ?? []).length > 1) {
       L.push(`            trend: ${row.trend.map((t) => `${t.per1000}${t.above ? '↑' : ''}`).join(' → ')}  (oldest first; ↑ above the ceiling's expected count)`);
       L.push(`            its lines: ${row.lines.trend.map((t) => `${t.per1000}${t.above ? '↑' : ''}`).join(' → ')}`);
