@@ -1326,6 +1326,18 @@ the branch, all green, so the branch is REQUIRED now — the rule was written be
 old claim put back: 5 of 5 red, each on that branch. *The lesson:* **a
 retry that took another branch proves nothing about the claim: count the runs that reached it.**
 
+**THE GATE OVER «РАЗЫГРАНО»'S FLIGHT STOOD OVER NOTHING (#226 – #232, 2026-11-30).** The box's one stall in twenty
+(`keep226`): three presses swallowed by `played-category-flight`, no hold, a page giving 190 ms of motion in 1 002. Three
+stretches of the opening stood on timers the graph does not read — the floor's start and the cards' flight on a
+`guarantee`, the frame beat on an `after` — and the close on one. *Red first, with the product's own arbiter:* one frame
+a second, an ordinary opening, A pressed twice a second → `stalled`. *The cure is not a hold:* a hold's ceiling counts
+PAINTED time (33 ms a frame: 8 s of it take about four minutes of such a page) and its supplier would be the gate's own
+predicate, so a category truly stuck would be hidden for minutes. The stretches are kernel waits of family `motion`
+with the SAME bounds, sampled every 20 ms in the test; a stuck phase with nothing moving is still named, on a page that
+paints and on one that does not. The transition is one run: a step that throws ends its phase (three tests, red
+before). A B with no flight to turn back is said to be swallowed. Five deliberate breaks of the fix, one at a time: each
+fails at least one test. *Not shown:* that the five CI walks were this stall (their screenshots fit).
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

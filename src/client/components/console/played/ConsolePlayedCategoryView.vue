@@ -225,14 +225,15 @@ import {
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {
   runCategoryOpen, runCategoryClose, reverseCategoryEpisode, finishCategoryInstant, startHeldCategoryEpisode,
-  dissolveCategoryProxies, resetCategoryDirector,
+  dissolveCategoryProxies, isCategoryEpisodeRunning, resetCategoryDirector,
   CategoryFlightPlan, CATEGORY_FRAME_MS,
 } from '@/client/console/played/playedCategoryDirector';
 import ConsolePlayedCardLite from '@/client/components/console/played/ConsolePlayedCardLite.vue';
 import {publicFaceModel} from '@/client/components/premiumCard/premiumFleetDock';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
-import {whenPainted} from '@/client/console/session/sessionWaits';
+import {FlowScope, settled} from '@/client/console/kernel/flowScope';
+import {span, whenPainted} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 
 /** Rows kept mounted above/below the viewport (hand-section discipline). */
@@ -328,7 +329,8 @@ const lastFirstRow = ref(-1);
 let ro: ResizeObserver | undefined;
 /** A scroll read is scheduled for the next frame (its cancel) — `undefined` when none stands. */
 let cancelScrollRead: (() => void) | undefined;
-let cancelFrameBeat = (() => {}) as () => void;
+/** How many transitions (open / close) this view has begun — only the latest one answers for the phase. */
+let transitions = 0;
 /** Grid faces are mounted (deferred past the open flight — see the
  *  template note). Seeded true for a view that mounts already open. */
 const facesOn = ref(playedCategoryState.phase === 'open');
@@ -527,9 +529,6 @@ function measure(): void {
     outer.value = {w, h};
   }
 }
-function clearFrameTimer(): void {
-  cancelFrameBeat();
-}
 /**
  * The opened stack's rect as insets of this view — the floor's starting clip. Read off the table's own stack
  * (`[data-played-cat]`, the element the cursor stood on); no stack (a restore, a vanished zone) → the floor
@@ -559,23 +558,46 @@ function measureUnfoldOrigin(): void {
   };
 }
 /**
- * Open the floor on the NEXT frame — the closed clip must paint once for the transition to have a `from` — and
- * call `started` once the floor's fade has REALLY started (its transition's `ready`: the compositor's start time,
- * which on a software renderer lags the class by the panel's raster). Bounded: a floor with no transition (reduced
- * motion) starts at once, one whose start never resolves after `FLOOR_START_CEILING_MS`.
+ * THE TRANSITION IS ONE RUN (#226–#232). While it plays the pad is shut for every press but B, so:
+ *  · every stretch of it is a WAIT THE GRAPH SEES — a painted frame, the floor's start, the cards' flight, the frame
+ *    beat — each on its own wall bound. A timer the graph cannot read (a `guarantee`, an `after`) under this gate is
+ *    a gate over nothing: on a page that paints a frame a second the arbiter named a working flight a stall;
+ *  · it cannot leave its phase behind. A step that throws ends the run (the kernel says it once), and the phase ends
+ *    with it, with no flight: a gate nobody will ever open again must not be a state this view can be in.
  */
-function unfoldFloor(started?: () => void): void {
-  measureUnfoldOrigin();
-  void frame().then(() => {
-    if (state.phase !== 'opening' && state.phase !== 'open') {
-      started?.();
-      return;
-    }
-    unfolded.value = true;
-    if (started !== undefined) {
-      void nextTick().then(() => whenFloorStarts(started));
+function runTransition(what: string, steps: (run: FlowScope) => Promise<void>): void {
+  const mine = ++transitions;
+  void flow.run(what, steps).then((end) => {
+    if (end.status !== 'cancelled' && mine === transitions && (busy.value || end.status === 'failed')) {
+      settleWithoutFlight();
     }
   });
+}
+/** Where the phase was heading, at once — nothing of the flight stays over the cards. */
+function settleWithoutFlight(): void {
+  resetCategoryDirector();
+  if (state.phase === 'closing') {
+    resetPlayedCategoryView();
+    emit('settled-closed');
+  } else if (state.phase !== 'closed') {
+    settleOpenInstant();
+  }
+}
+/**
+ * Open the floor on the NEXT frame — the closed clip must paint once for the transition to have a `from` — and be
+ * over once the floor's fade has REALLY started (its transition's `ready`: the compositor's start time, which on a
+ * software renderer lags the class by the panel's raster). Bounded: a floor with no transition (reduced motion)
+ * starts at once, one whose start never resolves after `FLOOR_START_CEILING_MS`.
+ */
+async function unfoldFloor(): Promise<void> {
+  measureUnfoldOrigin();
+  await frame();
+  if (state.phase !== 'opening' && state.phase !== 'open') {
+    return;
+  }
+  unfolded.value = true;
+  await nextTick();
+  await new Promise<void>((started) => whenFloorStarts(started));
 }
 function whenFloorStarts(started: () => void): void {
   const panel = root.value?.querySelector?.<HTMLElement>('.con-played-cat__panel');
@@ -585,20 +607,14 @@ function whenFloorStarts(started: () => void): void {
     started();
     return;
   }
-  let done = false;
-  const go = (): void => {
-    if (!done) {
-      done = true;
-      disarm();
-      started();
-    }
-  };
-  // A RELEASE: the held lift waits for `started` — it comes at the backstop, or when the view leaves.
-  const disarm = flow.guarantee(motionCeilingMs(FLOOR_START_CEILING_MS), 'the floor\'s real start (the held lift goes)', go);
-  fade.ready.then(go, go);
+  // The held lift waits for `started`: it comes with the fade's start, at the backstop, or when the view leaves.
+  void flow.wait(settled('the floor\'s real start (the held lift goes)', fade.ready, 'motion'), {
+    bound: {ms: motionCeilingMs(FLOOR_START_CEILING_MS), quiet: 'a start that never resolves — the held lift goes'},
+    onSettle: () => started(),
+  });
 }
 // ── the OPEN flight (mounted at phase 'opening') ────────────────────
-async function beginOpenFlight(): Promise<void> {
+function beginOpenFlight(): void {
   if (state.phase !== 'opening') {
     return;
   }
@@ -606,12 +622,15 @@ async function beginOpenFlight(): Promise<void> {
     settleOpenInstant();
     return;
   }
+  runTransition('the category opens', playOpen);
+}
+async function playOpen(run: FlowScope): Promise<void> {
   // The proxies mount FIRST (one flush), then a settle frame so the
   // held grid has laid out — every measure lands on real geometry.
   spawnOpenFlights();
   await nextTick();
   await frame();
-  if (state.phase !== 'opening') {
+  if (state.phase !== 'opening' || run.ended !== undefined) {
     return;
   }
   const plans = buildFlightPlans('open');
@@ -619,14 +638,16 @@ async function beginOpenFlight(): Promise<void> {
     settleOpenInstant();
     return;
   }
-  runCategoryOpen(plans, (settledAs) => onOpenSettled(settledAs), {held: true});
+  const flown = new Promise<'open' | 'closed'>((over) => runCategoryOpen(plans, over, {owner: run, held: true}));
   // The director has just PAINTED the proxies on the table rects — the
   // table hands its cards over in the same synchronous turn (no frame
   // where a card exists twice or not at all).
   state.holdCards = true;
   // …and the floor starts unfolding out of the stack WITH the lift — the lift takes the floor's REAL start
   // (`startHeldCategoryEpisode`), so the cards never land before the floor is there, on any frame.
-  unfoldFloor(() => startHeldCategoryEpisode());
+  // However the floor's own beat ends, the held cards go: they are never left hanging over the table.
+  void run.run('the floor unfolds', unfoldFloor).then(() => startHeldCategoryEpisode());
+  await onOpenSettled(await flown);
 }
 function settleOpenInstant(): void {
   unfolded.value = true;
@@ -637,7 +658,7 @@ function settleOpenInstant(): void {
   facesOn.value = true;
   state.phase = 'open';
 }
-function onOpenSettled(settledAs: 'open' | 'closed'): void {
+async function onOpenSettled(settledAs: 'open' | 'closed'): Promise<void> {
   if (settledAs === 'closed') {
     // B reversed the open mid-flight — the cards are back on the table.
     unfolded.value = false;
@@ -650,41 +671,35 @@ function onOpenSettled(settledAs: 'open' | 'closed'): void {
   // under the dissolving proxies.
   state.frameOn = true;
   facesOn.value = true;
-  clearFrameTimer();
-  cancelFrameBeat = flow.after(motionMs(CATEGORY_FRAME_MS), 'the frame assembles around the landed cards', () => {
-    // The dissolve GATES on the real faces being flushed + painted (two
-    // frames past the tick): on a throttled main thread the face mount
-    // can outlive the frame beat, and a dissolve over unpainted slots is
-    // a blink. Deterministic ordering, never a race.
-    void nextTick()
-      .then(() => frame())
-      .then(() => frame())
-      .then(() => {
-        if (state.phase !== 'opening') {
-          return;
-        }
-        // SHOW, THEN REMOVE (animations.md law 9): the real cards are let out from under the hold FIRST, and the
-        // proxies start to dissolve only once a frame has PAINTED them standing under the proxies. Started in one
-        // turn, the dissolve ran on GSAP's clock while the cards waited for Vue's patch and the compositor: one
-        // starved 4K frame (≥ the 180 ms dissolve) took the proxies away before the cards' first painted frame —
-        // the category landed on an empty grid that filled a frame later.
-        const handed = state.flights;
-        state.holdCards = false;
-        state.phase = 'open';
-        void nextTick()
-          .then(() => frame())
-          .then(() => frame())
-          .then(() => {
-            if (state.flights !== handed) {
-              return; // a close (or a teardown) took the proxies over
-            }
-            dissolveCategoryProxies(() => {
-              if (state.flights === handed) {
-                state.flights = [];
-              }
-            });
-          });
-      });
+  await span(motionMs(CATEGORY_FRAME_MS), flow);
+  // The dissolve GATES on the real faces being flushed + painted (two
+  // frames past the tick): on a throttled main thread the face mount
+  // can outlive the frame beat, and a dissolve over unpainted slots is
+  // a blink. Deterministic ordering, never a race.
+  await nextTick();
+  await frame();
+  await frame();
+  if (state.phase !== 'opening' || flow.ended !== undefined) {
+    return;
+  }
+  // SHOW, THEN REMOVE (animations.md law 9): the real cards are let out from under the hold FIRST, and the
+  // proxies start to dissolve only once a frame has PAINTED them standing under the proxies. Started in one
+  // turn, the dissolve ran on GSAP's clock while the cards waited for Vue's patch and the compositor: one
+  // starved 4K frame (≥ the 180 ms dissolve) took the proxies away before the cards' first painted frame —
+  // the category landed on an empty grid that filled a frame later.
+  const handed = state.flights;
+  state.holdCards = false;
+  state.phase = 'open';
+  await nextTick();
+  await frame();
+  await frame();
+  if (state.flights !== handed || flow.ended !== undefined) {
+    return; // a close (or a teardown) took the proxies over
+  }
+  dissolveCategoryProxies(() => {
+    if (state.flights === handed) {
+      state.flights = [];
+    }
   });
 }
 // ── the CLOSE flight ────────────────────────────────────────────────
@@ -714,6 +729,9 @@ function requestClose(): void {
   // fades back in place on the table when the close settles.
   state.phase = 'closing';
   state.frameOn = false;
+  runTransition('the category closes', playClose);
+}
+async function playClose(run: FlowScope): Promise<void> {
   // The floor folds back INTO the stack with the cards' return (the same phrase backwards).
   measureUnfoldOrigin();
   unfolded.value = false;
@@ -731,27 +749,27 @@ function requestClose(): void {
   state.groundedNames = props.cards
     .filter((_, i) => !closeFlown.has(i))
     .map((c) => c.name);
-  void nextTick().then(() => {
-    if (state.phase !== 'closing') {
-      return;
-    }
-    const plans = buildFlightPlans('close');
-    if (plans.length === 0) {
-      resetPlayedCategoryView();
-      emit('settled-closed');
-      return;
-    }
-    runCategoryClose(plans, (settledAs) => onCloseSettled(settledAs));
-    // Proxies painted on the grid rects — the grid hides under them in
-    // the same turn (the table stays held throughout the return).
-    state.holdCards = true;
-  });
+  await nextTick();
+  if (state.phase !== 'closing' || run.ended !== undefined) {
+    return;
+  }
+  const plans = buildFlightPlans('close');
+  if (plans.length === 0) {
+    resetPlayedCategoryView();
+    emit('settled-closed');
+    return;
+  }
+  const flown = new Promise<'open' | 'closed'>((over) => runCategoryClose(plans, over, {owner: run}));
+  // Proxies painted on the grid rects — the grid hides under them in
+  // the same turn (the table stays held throughout the return).
+  state.holdCards = true;
+  await onCloseSettled(await flown);
 }
-function onCloseSettled(settledAs: 'open' | 'closed'): void {
+async function onCloseSettled(settledAs: 'open' | 'closed'): Promise<void> {
   if (settledAs === 'open') {
     // B reversed the close — back to the open view (same landing dance).
     unfolded.value = true;
-    onOpenSettled('open');
+    await onOpenSettled('open');
     return;
   }
   // Home: release BOTH holds in one flush — the tableau slots un-hide
@@ -910,11 +928,14 @@ function handleIntent(intent: GamepadIntent): void {
     return;
   }
   if (busy.value) {
-    // Mid-flight: B reverses/snaps; everything else waits out the beat.
-    if (intent.kind === 'press' && consoleActionOf(intent) === 'back') {
-      requestClose();
-    } else {
+    // Mid-flight: B reverses/snaps; everything else waits out the beat — and so does a B with no flight to turn
+    // back (before the lift is built, after the cards have landed). A press that changed nothing is said.
+    const back = intent.kind === 'press' && consoleActionOf(intent) === 'back';
+    if (!back || !isCategoryEpisodeRunning()) {
       noteInputAbsorbed(CATEGORY_FLIGHT_ABSORBER);
+    }
+    if (back) {
+      requestClose();
     }
     return;
   }
@@ -1177,7 +1198,7 @@ onMounted(() => {
   // cards are in the air wait out the beat — a press it took is pressed again once the view stands.
   absorbOff = registerInputAbsorber(CATEGORY_FLIGHT_ABSORBER, () => busy.value, {scope: 'all'});
   // The OPEN flight starts once the grid has laid out (held-invisible).
-  void beginOpenFlight();
+  beginOpenFlight();
   // The album's strip arms its slide once the view stands on its page.
   void nextTick().then(() => frame()).then(() => {
     stripLive.value = true;
@@ -1188,7 +1209,6 @@ onBeforeUnmount(() => {
   consolePlayedUi.page = 0;
   consolePlayedUi.pageCount = 1;
   ro?.disconnect();
-  clearFrameTimer();
   resetCategoryDirector();
 });
 defineExpose({handleIntent});

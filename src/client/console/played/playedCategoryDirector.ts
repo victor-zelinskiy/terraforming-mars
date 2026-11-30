@@ -16,8 +16,10 @@
  *  - geometry is measured ONCE per episode (source slot rects in one batch +
  *    ONE grid-origin read; targets are PURE plan math) — no per-frame reads,
  *    no layout writes;
- *  - a safety timer + a resize listener snap a stuck/invalidated episode to
- *    its end state (`finishCategoryInstant`) — the view can never wedge;
+ *  - THE FLIGHT IS A WAIT THE GRAPH SEES (`playEpisode`): it stands in the
+ *    wait table as a MOTION for exactly as long as it plays, and its bound
+ *    (wall time) — like a resize — snaps a stuck/invalidated episode to its
+ *    end state (`finishCategoryInstant`): the view can never wedge;
  *  - teardown is epoch-guarded (a rapid re-open kills the previous handoff
  *    fade before it clears the NEW flights).
  *
@@ -27,6 +29,7 @@
  */
 
 import {gsap} from 'gsap';
+import {createFlowSignal, FlowScope, FlowSignal, signalled} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
@@ -80,13 +83,22 @@ export const CATEGORY_FRAME_MS = FRAME_MS;
 type Episode = {
   tl: gsap.core.Timeline,
   dir: 'open' | 'close',
-  /** The episode's safety — a guaranteed release of the session; called to disarm it. */
-  safety: (() => void) | undefined,
+  /** Whose flight it is: the wait below ends with it (the view's transition — `ConsolePlayedCategoryView`). */
+  owner: FlowScope,
+  /** Said once, when the episode is over (landed, snapped or killed) — the wait that declares the flight ends on it. */
+  over: FlowSignal<void>,
   onSettled: (settledAs: 'open' | 'closed') => void,
   /** TRUE once a finalize ran (idempotence guard). */
   done: boolean,
   /** Built and PLACED (the proxies stand on their sources) but not yet playing — its start is the floor's. */
   held: boolean,
+};
+
+export type CategoryFlightOptions = {
+  /** The scope the flight is waited for in — the view's transition (default: the session). */
+  owner?: FlowScope,
+  /** Placed now, played on `startHeldCategoryEpisode` (the floor's real start). */
+  held?: boolean,
 };
 
 let episode: Episode | undefined;
@@ -140,11 +152,12 @@ function clipInset(clip: {top: number, bottom: number} | undefined, slotW: numbe
 }
 
 function killEpisode(): void {
-  if (episode !== undefined) {
-    episode.safety?.();
-    episode.tl.kill();
-    episode.done = true;
+  const ep = episode;
+  if (ep !== undefined) {
+    ep.done = true;
     episode = undefined;
+    ep.tl.kill();
+    ep.over.emit();
   }
   window.removeEventListener('resize', onEpisodeResize);
 }
@@ -165,7 +178,7 @@ function runEpisode(
   dir: 'open' | 'close',
   plans: ReadonlyArray<CategoryFlightPlan>,
   onSettled: (settledAs: 'open' | 'closed') => void,
-  held = false,
+  opts: CategoryFlightOptions,
 ): void {
   killEpisode();
   handoffFade?.kill();
@@ -241,7 +254,8 @@ function runEpisode(
   const total = s(LIFT_MS + FLY_MS) + s(Math.min(STAGGER_TOTAL_CAP_MS, (plans.length - 1) * STAGGER_MS));
   void total;
 
-  const ep: Episode = {tl, dir, safety: undefined, onSettled, done: false, held};
+  const held = opts.held === true;
+  const ep: Episode = {tl, dir, owner: opts.owner ?? consoleSessionScope(), over: createFlowSignal(), onSettled, done: false, held};
   tl.eventCallback('onComplete', () => finalize(ep, dir === 'open' ? 'open' : 'closed'));
   tl.eventCallback('onReverseComplete', () => finalize(ep, dir === 'open' ? 'closed' : 'open'));
   episode = ep;
@@ -251,11 +265,30 @@ function runEpisode(
   }
 }
 
+/**
+ * THE FLIGHT IS DECLARED (#226–#232). Its bound used to be a `guarantee` — a net's timer, which `flightsInTheAir` does
+ * not read: on a page that paints one frame a second the cards flew for their whole bound with NOTHING in flight by
+ * anybody's book, and the arbiter called the gate over them a stall. The same bound, on a wait of family `motion`.
+ * An owner that left has nobody to land for: the episode goes with it.
+ */
 function playEpisode(ep: Episode): void {
   ep.held = false;
-  ep.safety = consoleSessionScope().guarantee(motionMs(LIFT_MS + FLY_MS + STAGGER_TOTAL_CAP_MS) + SAFETY_SLACK_MS,
-    'the category episode\'s safety', () => finishCategoryInstant());
-  ep.tl.play(0);
+  void ep.owner.wait(signalled('the category\'s cards in flight', ep.over, 'motion'), {
+    bound: {ms: motionMs(LIFT_MS + FLY_MS + STAGGER_TOTAL_CAP_MS) + SAFETY_SLACK_MS, quiet: 'the flight snaps to where it was heading'},
+    onSettle: (end) => {
+      if (episode !== ep || end.status === 'met') {
+        return;
+      }
+      if (end.status === 'bound') {
+        finishCategoryInstant();
+      } else {
+        killEpisode();
+      }
+    },
+  });
+  if (!ep.done) {
+    ep.tl.play(0);
+  }
 }
 
 function finalize(ep: Episode, settledAs: 'open' | 'closed'): void {
@@ -263,11 +296,10 @@ function finalize(ep: Episode, settledAs: 'open' | 'closed'): void {
     return;
   }
   ep.done = true;
-  ep.safety?.();
-  ep.safety = undefined;
   if (episode === ep) {
     episode = undefined;
   }
+  ep.over.emit();
   window.removeEventListener('resize', onEpisodeResize);
   ep.onSettled(settledAs);
 }
@@ -276,8 +308,8 @@ function finalize(ep: Episode, settledAs: 'open' | 'closed'): void {
  * Start the OPEN flight (tableau → category view). `held`: the proxies are PLACED on their sources now (the table hands
  * its cards over in the same turn) but the flight waits for `startHeldCategoryEpisode` — the floor's real start.
  */
-export function runCategoryOpen(plans: ReadonlyArray<CategoryFlightPlan>, onSettled: (settledAs: 'open' | 'closed') => void, opts: {held?: boolean} = {}): void {
-  runEpisode('open', plans, onSettled, opts.held === true);
+export function runCategoryOpen(plans: ReadonlyArray<CategoryFlightPlan>, onSettled: (settledAs: 'open' | 'closed') => void, opts: CategoryFlightOptions = {}): void {
+  runEpisode('open', plans, onSettled, opts);
 }
 
 /**
@@ -296,8 +328,8 @@ export function startHeldCategoryEpisode(): void {
 }
 
 /** Start the CLOSE flight (category view → tableau). */
-export function runCategoryClose(plans: ReadonlyArray<CategoryFlightPlan>, onSettled: (settledAs: 'open' | 'closed') => void): void {
-  runEpisode('close', plans, onSettled);
+export function runCategoryClose(plans: ReadonlyArray<CategoryFlightPlan>, onSettled: (settledAs: 'open' | 'closed') => void, opts: CategoryFlightOptions = {}): void {
+  runEpisode('close', plans, onSettled, opts);
 }
 
 /**
