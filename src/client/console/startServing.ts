@@ -92,6 +92,21 @@ export function startServesSomething(serves: StartServes | undefined): boolean {
 }
 
 /**
+ * DOES THE START PRESENT SOMETHING — its claim of the foreground (the shell's lease), by the very answer its witness
+ * reads (the leak detector's, and through it the foreground watchdog's). Claimed because the start STANDS, it was a
+ * claim with nothing rendered whenever another seat was moving: the start serves nothing then, rightly, while the feed
+ * shows its cards one at a time. The second card's wait was read as a stall: every claim was expired, the animation
+ * holds too, and the cards that hold the flow were acknowledged (the Steam Machine, `console-start-held-placement`: 6
+ * of 10 runs on clean main; `replayStartWaitLease`).
+ *
+ * With a live question the claim stays whatever the start serves: a start that serves nothing over a question is a
+ * strand, and its witness has to see it. A scene not mounted yet has given no answer, and claims as before. PURE.
+ */
+export function startPresents(serves: StartServes | undefined, asked: boolean): boolean {
+  return asked || serves === undefined || startServesSomething(serves);
+}
+
+/**
  * THE BLOCKS A START MAY NOT PAINT OVER. A server placement is the board's question — the start cannot host it, so its
  * own rising edge (`placementActive`) is what makes the scene step aside. When the placement is ADMITTED late, the
  * scene stood over it for the whole wait, serving nothing: and these blocks belong to the BOARD or to the table, not

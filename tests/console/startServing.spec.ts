@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {hostedStepServes, START_YIELDS_FOR_PLACEMENT_BLOCKS, StartServingSignals, startServesOf, startServesSomething, startStranded, startYieldsForHeldPlacement} from '../../src/client/console/startServing';
+import {hostedStepServes, START_YIELDS_FOR_PLACEMENT_BLOCKS, StartServes, StartServingSignals, startPresents, startServesOf, startServesSomething, startStranded, startYieldsForHeldPlacement} from '../../src/client/console/startServing';
 
 /**
  * «ЧТО СЕЙЧАС ОБСЛУЖИВАЕТ СТАРТ» — the game-start scene's honest answer about itself (the reliability iteration of
@@ -48,6 +48,29 @@ describe('startServing — what the start serves right now', () => {
     expect(startStranded({serves: 'none', promptLive: true, servedElsewhere: true}), 'another surface stands').is.false;
     expect(startStranded({serves: 'queue', promptLive: true, servedElsewhere: false}), 'the queue serves').is.false;
     expect(startStranded({serves: 'beat', promptLive: true, servedElsewhere: false}), 'a beat is bounded').is.false;
+  });
+});
+
+describe('startPresents — the start claims the foreground by the answer its witness reads', () => {
+  const ANSWERS: ReadonlyArray<StartServes> = ['yielded', 'wizard', 'step', 'beat', 'outcome', 'stage', 'risk', 'queue', 'none'];
+
+  it('with no question asked of this seat: it presents exactly what the witness counts as served', () => {
+    for (const serves of ANSWERS) {
+      expect(startPresents(serves, false), serves).to.equal(startServesSomething(serves));
+    }
+    expect(startPresents('none', false), 'another seat is moving, the start shows nothing').to.be.false;
+    expect(startPresents('yielded', false), 'it handed the screen to the board').to.be.false;
+  });
+
+  it('with a live question it always claims — a start that serves nothing over one is a strand, and is to be seen', () => {
+    for (const serves of ANSWERS) {
+      expect(startPresents(serves, true), serves).to.be.true;
+    }
+  });
+
+  it('a scene not mounted yet has given no answer, and claims as before', () => {
+    expect(startPresents(undefined, false)).to.be.true;
+    expect(startPresents(undefined, true)).to.be.true;
   });
 });
 

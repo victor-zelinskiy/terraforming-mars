@@ -35,6 +35,7 @@ import {externalDrawResolutionOf, externalDrawTakeOf} from '@/client/console/ext
 import {Phase} from '@/common/Phase';
 import {colonyFocusState} from '@/client/console/consoleColoniesModel';
 import {consoleStartState} from '@/client/console/consoleStartState';
+import {startPresents} from '@/client/console/startServing';
 import {energyConversionState} from '@/client/components/feedback/energyConversionTransition';
 import {ConsoleTask, taskFor, taskServedByHost, shellTaskOnSurface, followUpStepStage, NATIVE_COMPOSITE_KINDS, SECTION_SERVED_KINDS, SHELL_SECTION_KINDS, corpFirstActionInStartFlow, startStepDiscardOf, DELEGATE_GRANT_STEP_STAGE, partyStepStageOf, firstActionPartyStep, startPlacementOrderOf} from '@/client/console/consoleTaskRouter';
 import {BonusCardContext} from '@/common/automa/BonusCardData';
@@ -225,8 +226,11 @@ export function createRouterController(shell: RouterPort) {
     // It may still SERVE (its scene's lifetime hold kept by a story owed to it — Industrialists Campaign's rally, CI's
     // bottle on `4d74b4f9a0`, game 558: the opening minimized in generation 1, the hold standing to generation 18), and
     // holding the lease for it was a foreground claimed busy with nothing rendered, expired by the watchdog.)
+    // (…and a START that waits for another seat and shows nothing of its own: it claims by its own answer, the one
+    // its witness reads — `startPresents`.)
     return (hostTask.value !== undefined && shell.taskSpacePending === undefined) ||
-      (shell.startSceneServes && !workspaceFrameParked('start')) ||
+      (shell.startSceneServes && !workspaceFrameParked('start') &&
+        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined)) ||
       shell.govSupportActive ||
       (compositeSurfaceActive.value && !shell.deckPickHeldForWorkspace);
   });

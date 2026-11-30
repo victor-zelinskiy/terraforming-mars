@@ -133,9 +133,10 @@ booked «1 capped», nothing was filed (audit A1).
   cured in §8 (what a payment leaves must still play what it pays for). E2E 46351136676 on `9d430ec2ca`: 1 892 tests,
   0 flaky, 0 failed. Under green tests the RECORDS of the whole runs still held two defects, both cured in §8: the opening
   that came back (that run too) and the Hydronetwork's clock (another run, and the box). *The bar of «stable»:* every
-  issue closed, or saying what cannot be reproduced; then TWO whole cycles in a row on ONE pinned commit (Freeze gate, engine fuzz, reactive census, whole E2E with no retries and no flake, Monkey with
-  its perturbations — the second with the matrix of 24 cells — and Autopilot over fresh games): 0 new defects, MISS /
-  EXTRA 0, the browser's zero bar, the blind ledger. Anything red is cured and both cycles start again on a new pin.
+  issue closed, or saying what cannot be reproduced; then TWO whole cycles in a row on ONE pinned commit (Freeze gate,
+  engine fuzz, reactive census, whole E2E with no retries and no flake, Monkey with its perturbations — the second with
+  the matrix of 24 cells — and Autopilot over fresh games): 0 new defects, MISS / EXTRA 0, the browser's zero bar, the
+  blind ledger. Anything red is cured and both cycles start again on a new pin.
 - *Next, in this order:* that bar · the zero bar over a SERIES of fresh ranges · the one-owner queue
   (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
   blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
@@ -1212,6 +1213,26 @@ a floor. Each `--parallel` lane is a file (the freeze gate's two). *Shown:* a sl
 red, `no count (exit 134)`; `bottleReplays.spec`. *The whole
 set through it (2026-11-30, the laptop, one file at a time):* 191 passing in 15 files, 0 failing (2 tests pending: the `autopilot` and `monkey` files), about 27 minutes, no process out of heap. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
+
+**THE START CLAIMS THE FOREGROUND BY THE ANSWER ITS WITNESS READS (2026-11-30;
+`console-foreground-watchdog/expired/lease:mandatory-choice×n` under a green `console-start-held-placement`).** Seen only
+on the Steam Machine: 6 of 10 runs on clean main, 8 of 10 on the next build (ten runs each do not tell the two apart),
+and none in six whole runs on CI. While another seat plays its preludes, the server asks this seat nothing, and the
+start stands on screen with nothing to serve (`data-start-serves="none"`). The shell held the foreground lease because
+the start STANDS; the watchdog asks whether it SERVES. The feed shows one card at a time, so a second event waits its
+turn as it should. The watchdog read that as a claim with nothing rendered and something waiting. Three looks later it
+expired every foreground claim, the animation holds too, acknowledged the cards that hold the flow, and filed a defect:
+a net acting on a healthy screen. *My first reading was wrong, and the probe said so:* that lease does not hold the feed
+back (the policy leaves it out on purpose); the second card just waits its turn. *The law:* the start claims the
+foreground by its own answer, the one its witness reads (`startPresents`). With a live question the claim stays whatever
+the start serves, because a start that serves nothing over a question is a strand and has to be seen. The watchdog
+itself is not touched. *Red → green:* `replayStartWaitLease` (the product's shell and server, the spec's own table: the
+rival moves until one event is shown and another waits, then thinks; before, that very line) and the whole table of
+answers in `startServing.spec` (with no question asked, the claim equals what the witness counts as served). The replay
+also reads the claim itself: none while the seat waits, back at the first look (frame by frame) that holds the question,
+and kept over a start that serves nothing while one is live. Two breaks are each caught: the old rule, and one that
+ignores the question. *Not shown:* the order inside the one flush that brings a question; a flow-holding card on screen
+at that moment is the place to look. *What it says about the cycles:* CI does not show every defect the Steam Machine does, and that is the owner's machine.
 
 **A SEAT THAT PASSED OVER ITS FIRST ACTION HAS LEFT THE OPENING FOR THE WHOLE GENERATION (2026-11-30;
 `mandatory-gate/loan-returned/parliament` under a green `console-parliament-water`: in all three whole E2E runs since
