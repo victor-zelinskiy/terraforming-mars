@@ -62,8 +62,9 @@ import {translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import type {StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import type {EffectForecast} from '@/common/models/EffectForecastModel';
+import {whenPainted} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 
 /** The fullscreen viewer's OPEN / CLOSE flight swallows the pad on purpose (the card is mid-air) — said on the ledger. */
@@ -633,7 +634,7 @@ export function createViewerController(shell: ViewerPort) {
   async function openZoomInFlight(zoom: ExposedOf<typeof CardZoomModal>, token: number): Promise<void> {
     const origin: ZoomOrigin = consoleCardZoom.origin;
     beginZoomOpen(origin);
-    const landing = await zoom.measureLanding();
+    const landing = await zoom.measureLanding(flow); // (its frames are the opening's own — the pad is shut for them)
     if (token !== zoomOpenToken.value || consoleCardZoom.card === undefined) {
       return; // closed / reopened while measuring — that sequence owns state
     }
@@ -672,7 +673,7 @@ export function createViewerController(shell: ViewerPort) {
         // timing is free — a beat later keeps it off the hand-off frame.
         cancelZoomOpenClear = flow.after(motionMs(160), 'the open-flight proxy\'s unmount', () => clearZoomOpenFlight());
       },
-    });
+    }, flow);
   }
 
   /** Drop the open-flight proxy (idempotent; any close path). */
@@ -912,7 +913,7 @@ export function createViewerController(shell: ViewerPort) {
       }
       zoomFlight.value = true;
       zoomClosing.value = true;
-      void playZoomDepart(zoom?.rootEl ?? undefined, card.name as CardName, () => r.takeAt(idx), () => zoom?.close())
+      void playZoomDepart(zoom?.rootEl ?? undefined, card.name as CardName, () => r.takeAt(idx), () => zoom?.close(), flow)
         .finally(unwindZoomFlight());
       return;
     }
@@ -965,7 +966,7 @@ export function createViewerController(shell: ViewerPort) {
       action.execute(card.name as CardName);
       zoomFlight.value = true;
       zoomClosing.value = true;
-      void playZoomHandoff(zoom.rootEl ?? undefined, () => document.querySelector<HTMLElement>(handoffSel))
+      void playZoomHandoff(zoom.rootEl ?? undefined, () => document.querySelector<HTMLElement>(handoffSel), flow)
         .then(() => zoom.close())
         .finally(unwindZoomFlight());
       return;
@@ -1022,7 +1023,7 @@ export function createViewerController(shell: ViewerPort) {
     zoomFlight.value = true;
     zoomClosing.value = true;
     try {
-      await playZoomClose(dialogEl as HTMLElement | undefined, consoleCardZoom.index);
+      await playZoomClose(dialogEl as HTMLElement | undefined, consoleCardZoom.index, flow);
       zoom.close();
     } finally {
       // THE CARD IS HOME — THE PAD IS BACK IN THE SAME TASK. The dialog's 'close' event (the usual unwinder) is a
@@ -1076,7 +1077,12 @@ export function createViewerController(shell: ViewerPort) {
         const el = zoom?.rootEl ?? undefined;
         if (zoom === undefined || el === undefined || typeof el.querySelector !== 'function') {
           if (attempt < 10) {
-            probeTick(() => tryOpen(attempt + 1));
+            // (A wait of the viewer's own: the pad is shut for it, and the frame is what it waits for.)
+            void whenPainted(1, PROBE_TICK_FALLBACK_MS, flow).then(() => {
+              if (flow.ended === undefined) {
+                tryOpen(attempt + 1);
+              }
+            });
           } else {
             onCardZoomClosed(); // never strand an open-but-empty zoom state
           }
@@ -1090,12 +1096,13 @@ export function createViewerController(shell: ViewerPort) {
 
   // ── lifecycle ────────────────────────────────────────────────────────────────────────────────────────────────────
   // THE VIEWER'S FLIGHT IS A DELIBERATE SWALLOW — on the ledger, so a press it took is pressed again once it landed.
-  // The controller registers its own gate for the shell's mounted life (it was a row of the shell's `mounted`).
+  // The controller registers its own gate for the shell's mounted life (it was a row of the shell's `mounted`). WHAT
+  // MOVES under it is in this controller's scope: the wait for the dialog and its landing, and every flight of the card.
   let zoomFlightAbsorbOff: (() => void) | undefined;
   onMounted(() => {
     zoomFlightAbsorbOff = registerInputAbsorber(ZOOM_FLIGHT_ABSORBER,
       () => consoleCardZoom.card !== undefined && (zoomClosing.value || zoomOpening.value),
-      {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
+      {moves: {by: 'run', scope: () => flow}, scope: 'all'});
   });
   onBeforeUnmount(() => {
     zoomFlightAbsorbOff?.();

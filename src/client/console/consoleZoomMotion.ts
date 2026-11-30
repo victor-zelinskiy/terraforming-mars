@@ -56,10 +56,18 @@ import {ZoomOrigin} from '@/client/console/consoleCardZoom';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {runHandIntake} from '@/client/console/handDock/handDeliveryDirector';
+import {FlowScope, settled} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
+import {flightGuarantee} from '@/client/console/session/sessionWaits';
 import {probeTick} from '@/client/console/probeTick';
 
 const HOLD_CLASS = 'con-zoom-hold';
+
+/**
+ * A card taken from fullscreen flies into the hand under the intake's OWN net, extended while its proxies move (≈ 13 s
+ * at the most — `handDeliveryDirector`, `SAFETY_EXTENSIONS_MAX`). This bound only insures the declaration of it.
+ */
+const DEPART_BOUND_MS = 30_000;
 
 type ZoomMotionCtx = {
   tween?: gsap.core.Tween | gsap.core.Timeline,
@@ -206,8 +214,10 @@ export function cancelZoomOpen(): void {
  *  - otherwise: the inspector rise-from-depth at the landing spot.
  *
  * `onShow` (showModal) fires at touchdown, `onDone` right after — both
- * once-gated, both guaranteed by a stall-safety timer, `onShow` suppressed
- * when a close raced the flight (`ctx.closing`).
+ * once-gated, both guaranteed by the flight's bound — a motion in the scope of
+ * whoever opens the viewer (`owner`: what moves while the pad is shut for it —
+ * `flightGuarantee`), `onShow` suppressed when a close raced the flight
+ * (`ctx.closing`).
  */
 export function playZoomOpenFlight(
   proxy: HTMLElement | undefined,
@@ -215,6 +225,7 @@ export function playZoomOpenFlight(
   source: DOMRect | undefined,
   landing: ZoomLandingRect,
   cb: {onShow: () => void, onDone: () => void},
+  owner: FlowScope = consoleSessionScope(),
 ): void {
   killTween();
   clearOpenSafety();
@@ -246,7 +257,7 @@ export function playZoomOpenFlight(
     cb.onDone();
   };
   // Safety: a stalled rAF / killed tween can never leave the dialog unshown.
-  ctx.openSafety = consoleSessionScope().guarantee(motionMs(420) + 600, 'the zoom\'s open flight (safety)', finish);
+  ctx.openSafety = flightGuarantee(motionMs(420) + 600, 'the card flies into the viewer', finish, owner);
   if (proxy === undefined) {
     finish(); // no proxy element — vanilla show
     return;
@@ -300,7 +311,7 @@ export function retargetZoomHold(index: number): void {
  * Physical + visible slot → the reverse flight into it; otherwise the
  * inspector dive. Re-entrant calls resolve immediately (single flight).
  */
-export function playZoomClose(dialog: HTMLElement | undefined, index: number): Promise<void> {
+export function playZoomClose(dialog: HTMLElement | undefined, index: number, owner: FlowScope = consoleSessionScope()): Promise<void> {
   if (ctx.closing) {
     return Promise.resolve();
   }
@@ -318,7 +329,7 @@ export function playZoomClose(dialog: HTMLElement | undefined, index: number): P
       resolve();
     };
     // Safety: never strand the dialog behind a stalled rAF.
-    const safety = consoleSessionScope().guarantee(motionMs(420) + 400, 'consoleZoomMotion: a beat\'s safety', finish);
+    const safety = flightGuarantee(motionMs(420) + 400, 'the card flies home from the viewer', finish, owner);
     const done = () => {
       safety();
       finish();
@@ -387,7 +398,8 @@ export function playZoomClose(dialog: HTMLElement | undefined, index: number): P
  * (the modal's own card appears UNDER the stage) and the stage cross-fades
  * out — a seamless materialization, mirroring the deal handoff.
  */
-export function playZoomHandoff(dialog: HTMLElement | undefined, resolveTarget: () => HTMLElement | null): Promise<void> {
+export function playZoomHandoff(dialog: HTMLElement | undefined, resolveTarget: () => HTMLElement | null,
+  owner: FlowScope = consoleSessionScope()): Promise<void> {
   if (ctx.closing) {
     return Promise.resolve();
   }
@@ -407,7 +419,7 @@ export function playZoomHandoff(dialog: HTMLElement | undefined, resolveTarget: 
         resolve();
       }
     };
-    const safety = consoleSessionScope().guarantee(motionMs(340) + 1500, 'consoleZoomMotion: a beat\'s safety', finish);
+    const safety = flightGuarantee(motionMs(340) + 1500, 'the card flies into the surface it opens', finish, owner);
     const done = () => {
       safety();
       finish();
@@ -485,7 +497,8 @@ export function playZoomHandoff(dialog: HTMLElement | undefined, resolveTarget: 
  * Resolves when the card has landed. Reduced motion / missing stage → an
  * immediate commit + staged callback (the intake's instant path).
  */
-export function playZoomDepart(dialog: HTMLElement | undefined, name: CardName, onCommit: () => void, onStaged?: () => void): Promise<void> {
+export function playZoomDepart(dialog: HTMLElement | undefined, name: CardName, onCommit: () => void, onStaged?: () => void,
+  owner: FlowScope = consoleSessionScope()): Promise<void> {
   if (ctx.closing) {
     return Promise.resolve();
   }
@@ -498,7 +511,7 @@ export function playZoomDepart(dialog: HTMLElement | undefined, name: CardName, 
     return Promise.resolve();
   }
   const rect = stage.getBoundingClientRect();
-  return runHandIntake([{name, rect}], {
+  const intake = runHandIntake([{name, rect}], {
     commit: onCommit,
     onStaged: () => {
       // The proxy stands revealed at this exact rect — hide the stage and
@@ -508,6 +521,9 @@ export function playZoomDepart(dialog: HTMLElement | undefined, name: CardName, 
       onStaged?.();
     },
   });
+  // The motion the pad is shut for, from the take itself to the intake's end (which unwinds it: the caller's `finally`).
+  void owner.wait(settled('the card flies into the hand', intake, 'motion'), {bound: {ms: DEPART_BOUND_MS, quiet: 'a depart whose intake never ended'}});
+  return intake;
 }
 
 /**

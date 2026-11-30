@@ -16,7 +16,7 @@
  * session otherwise. Neither ever rejects, neither ever hangs.
  */
 import {gsap} from 'gsap';
-import {beat, FlowScope, frames} from '@/client/console/kernel/flowScope';
+import {beat, createFlowSignal, FlowScope, frames, signalled} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 
 /**
@@ -93,6 +93,35 @@ export function motionGuarantee(ms: number, what: string, release: () => void, o
     owed = false;
     forget();
     call?.kill();
+  };
+}
+
+/**
+ * A FLIGHT'S GUARANTEED RELEASE — `owner.guarantee`, in a row the graph can READ. `release` is called exactly once: at
+ * `ms` of the wall clock or when the owner ends, unless the returned `disarm` is called first (the flight landed, or
+ * was taken back). A guarantee's own row is a timer, which neither the wait graph nor the law of the input gates reads:
+ * a pad shut under one stood over nothing while its cards flew. This row is family `motion`, and it stands exactly as
+ * long as the release is owed. (An owner already gone: a microtask later, never inside this call.)
+ */
+export function flightGuarantee(ms: number, what: string, release: () => void, owner: FlowScope = consoleSessionScope()): () => void {
+  let owed = true;
+  const end = (): void => {
+    if (owed) {
+      owed = false;
+      release();
+    }
+  };
+  if (owner.ended !== undefined) {
+    void Promise.resolve().then(end);
+    return () => {
+      owed = false;
+    };
+  }
+  const over = createFlowSignal();
+  void owner.wait(signalled(what, over, 'motion'), {bound: {ms, quiet: `${what} — its bound`}, onSettle: end});
+  return () => {
+    owed = false;
+    over.emit();
   };
 }
 
