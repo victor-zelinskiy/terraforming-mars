@@ -1214,6 +1214,17 @@ now it is `polled` in the hero's run, bounded by the same `motionCeilingMs(HERO_
 the scene is over. `wallPollBaseline.json`: that row falls to 0. The box, on `7b057fb7b3` plus this change: 30 of 30
 (seven specs). *Not shown:* no spec ends the scene under the wait.
 
+**A TRANSIENT INSIDE ONE FLUSH IS READ OFF THE PRODUCT'S RECORD, AND THE PRESS IS THE RECORDING'S (#240, 2026-11-30).**
+`console-bonus-gain-fold` «flaked»: red, then green. The green was the OTHER branch. Ten attempts read back (nine CI
+runs): nine told the gain before a press could land and never reached the claim, one parked the start under it — red.
+The park, the gain's end and the frame's drop are one flush (`registerBonusGainStage` → `startHoldOrphaned`), so a
+`settled` witness can never record `owed:parked`. The claim reads the product's own word now (`bonus-gain:covered`,
+once, by the park; no wave), and B is pressed by the recording, in the page, on the first sample with the gain owed and
+the start live, and again while it is absorbed. Ten repeats on the box (an older build, no retries): all ten in
+the branch, all green, so the branch is REQUIRED now — the rule was written before the data. A temporary copy with the
+old claim put back: 5 of 5 red, each on that branch. *The lesson:* **a
+retry that took another branch proves nothing about the claim: count the runs that reached it.**
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

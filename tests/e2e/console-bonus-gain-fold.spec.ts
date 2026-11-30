@@ -26,17 +26,25 @@ import {armWitness} from './witness';
  * THE CLAIMS (by state, recorded from before the placement — `armWitness`):
  *  ① the gain's stage NEVER VANISHES while it is owed: no recorded state with the story open and the start's frame
  *    neither live nor parked;
- *  ② it ends ONCE — told (the wave flew before the fold could land: the cure's branch is then not reached, and the run
- *    says so in its annotation), or untold `covered` PLANNED, naming the park; never `covered@painted`, never the
- *    ledger's due, never a second end;
+ *  ② it ends ONCE, untold `covered` PLANNED, naming the park — never `covered@painted`, never the ledger's due, never a
+ *    second end. A run that told the gain first never met the fold this spec is about, and is RED: it proves nothing;
  *  ③ the opening goes on: the start's frame does not outlive the gain (it drops after the gain ends).
  * A red's message carries the recorded road and the page's transfer trail (`bonus-gain:turn` · `bonus-gain:ends` — whose
  * time each spell was, and what refused an end), and a defect's own line names the look that broke its cover proof.
+ *
+ * THE PARK THAT ENDED IT IS READ OFF THE PRODUCT'S OWN RECORD, never off a painted `owed:parked` (#240): the park, the
+ * gain's end and the parked frame's drop are ONE reactive flush (`startBonusGain.registerBonusGainStage` →
+ * `startController.startHoldOrphaned`), so no state a task leaves holds the gain owed AND the start parked — and a
+ * `settled` witness records exactly the states a task leaves (`transientRecorder.ts`: «did it ever happen» is not its
+ * question). Of the ten CI attempts read back from 2026-11-29 on, nine told the gain first and never reached that claim;
+ * the one that reached it was red. And B is the RECORDING's own (the witness below), so the fold is reached every time.
  */
 
 const HEAD_START = 'Head Start';
 const OTHER_PRELUDE = 'Allied Bank';
 const GAIN_STORY = 'token:start-bonus';
+/** The cover's own word (`startBonusGain.turnOnScreen`): said only of an OWED gain whose start frame stands PARKED. */
+const SET_ASIDE = 'the player set the start workspace aside';
 const FOLD = 'head-start-fold';
 
 function preludeConfig(): Record<string, unknown> {
@@ -75,11 +83,11 @@ async function focusRow(page: Page, re: RegExp): Promise<void> {
   expect(re.test(await focusedRow(page)), `could not focus ${re} (at «${await focusedRow(page)}»)`).toBe(true);
 }
 
-/** Is the start's frame on the LIVE stack (the readiness readout's own word)? */
-async function startLive(page: Page): Promise<boolean> {
-  return page.evaluate(() => ((window as unknown as {__conReady?: () => {wsFrames?: Array<string>}}).__conReady?.()?.wsFrames ?? [])
-    .some((frame) => frame.startsWith('start:')));
-}
+/**
+ * What the recording keeps: the pair the claims are about (the gain's story · the start's frame), and every B it pressed
+ * — how many so far, and the last one's time on the page's clock.
+ */
+type Fold = {state: string, presses: number, pressedAt: number};
 
 type GainEnd = {opened: number, told: number, untold: Record<string, number>, open: number};
 async function gainEnd(page: Page): Promise<GainEnd | undefined> {
@@ -99,10 +107,12 @@ async function gainEnd(page: Page): Promise<GainEnd | undefined> {
   }, GAIN_STORY);
 }
 
-/** The flights' own trail, for a red's message (`bonus-gain:*` · `run:*` · `flight:*`). */
-async function flightsTrail(page: Page): Promise<string> {
-  return JSON.stringify(await page.evaluate(() =>
-    (window as unknown as {__conReady?: () => {transfer?: {trail: ReadonlyArray<unknown>}}}).__conReady?.()?.transfer?.trail ?? []));
+type TrailEvent = {t: number, ev: string, detail?: {by?: string}};
+/** The flights' own trail (`bonus-gain:*` · `run:*` · `flight:*`): the gain's end by the park, and a red's message. */
+async function flightsTrail(page: Page): Promise<ReadonlyArray<TrailEvent>> {
+  return page.evaluate(() =>
+    (window as unknown as {__conReady?: () => {transfer?: {trail: ReadonlyArray<unknown>}}}).__conReady?.()?.transfer?.trail ?? []) as
+    Promise<ReadonlyArray<TrailEvent>>;
 }
 
 test.describe('console — «Фора»: the returning start folded while its gain is owed', () => {
@@ -156,22 +166,36 @@ test.describe('console — «Фора»: the returning start folded while its ga
       'the Aquifer\'s placement stands on the board').toBe(true);
     // EVERY STATE of the pair the claim is about, RECORDED from before the ocean's confirm: the gain's story (open or
     // ended), and the start's frame (live · parked · gone).
-    const fold = await armWitness<string>(page, FOLD, () => {
-      const ready = (window as unknown as {__conReady?: () => {wsFrames?: Array<string>, wsParked?: Array<string>}}).__conReady?.();
+    // …AND B IS THE RECORDING's OWN, pressed right after a sample that finds the gain owed and the start live: the
+    // driver's round trip landed it wherever the machine had got to, and most runs told the gain first (#240). A B the
+    // ocean's own transaction still swallows is pressed again on a later sample, until the start leaves the live stack.
+    // (A key on `window` is the console's own door — the key bridge listens there.)
+    const fold = await armWitness<Fold>(page, FOLD, () => {
+      const w = window as unknown as {
+        __conReady?: () => {wsFrames?: Array<string>, wsParked?: Array<string>},
+        __conStories?: () => {open: Record<string, number | undefined>},
+        __foldPresses?: {count: number, at: number},
+      };
+      const ready = w.__conReady?.();
       const live = (ready?.wsFrames ?? []).some((frame) => frame.startsWith('start:'));
       const parked = (ready?.wsParked ?? []).includes('start');
-      const book = (window as unknown as {__conStories?: () => {open: Record<string, number | undefined>}}).__conStories?.();
-      const owed = (book?.open['token:start-bonus'] ?? 0) > 0;
-      return `${owed ? 'owed' : 'ended'}:${live ? 'live' : parked ? 'parked' : 'gone'}`;
+      const owed = (w.__conStories?.()?.open['token:start-bonus'] ?? 0) > 0;
+      const pressed = (w.__foldPresses ??= {count: 0, at: 0});
+      const seen = {state: `${owed ? 'owed' : 'ended'}:${live ? 'live' : parked ? 'parked' : 'gone'}`, presses: pressed.count, pressedAt: pressed.at};
+      if (owed && live && Date.now() - pressed.at >= 50) {
+        pressed.count++;
+        pressed.at = Date.now();
+        void Promise.resolve().then(() => ['keydown', 'keyup'].forEach((type) =>
+          window.dispatchEvent(new KeyboardEvent(type, {code: 'Escape', key: 'Escape', bubbles: true}))));
+      }
+      return seen;
     }, {settled: true});
     expect(await placeTile(page), 'the ocean placed').toBe(true);
     await expect.poll(async () => ((await fetchPlayerModel(request, playerId)).thisPlayer as {bonusActions?: number}).bonusActions ?? 0,
       {timeout: 25_000, message: 'the window is spent — the server paid «Фора»\'s gains'}).toBe(0);
-    // THE START CAME BACK (recorded — it may already have paid and gone by the time a live read would look).
-    await fold.waitFor((state) => state.endsWith(':live'), {timeoutMs: 40_000, message: 'the start came back to pay «Фора»\'s gain'});
-    // B — as soon as a press lands (act → verify → retry: a B the ocean's own transaction swallows is sent again).
-    const folded = await pressUntil(page, 'Escape', async () => !await startLive(page), {tries: 24, settleMs: 300});
-    expect(folded, `the start left the live stack — the road: ${(await fold.sequence((s) => s)).join(' → ')}`).toBe(true);
+    // THE START CAME BACK WITH ITS GAIN OWED — and B was pressed there, until it left the live stack (both recorded).
+    await fold.waitFor((v) => v.presses > 0, {timeoutMs: 40_000, message: 'the start came back with «Фора»\'s gain owed, and B was pressed'});
+    await fold.waitFor((v) => v.presses > 0 && !v.state.endsWith(':live'), {timeoutMs: 20_000, message: 'the start left the live stack'});
     // …and the hand, from the wheel — the field's next press.
     expect(await pressUntil(page, 'Period', async () => await page.locator('.con-quick').count() > 0, {tries: 4, settleMs: 900}), 'the RT wheel').toBe(true);
     await settle(page);
@@ -179,31 +203,34 @@ test.describe('console — «Фора»: the returning start folded while its ga
 
     // THE GAIN ENDED — the book's own word, polled (a wave in the air ends at its last touchdown).
     await expect.poll(async () => (await gainEnd(page))?.open, {timeout: 30_000, message: 'the gain\'s story ended'}).toBe(0);
-    const road = await fold.sequence((s) => s);
+    const road = await fold.sequence((v) => v.state);
+    const pressed = (await fold.last())?.presses ?? 0;
     await fold.stop();
     const end = await gainEnd(page);
     const storyLines = said.filter((line) => line.includes('[story]') && line.includes(GAIN_STORY));
     const trail = await flightsTrail(page);
-    const why = `the road: ${road.join(' → ')}\nthe end: ${JSON.stringify(end)}\nits lines: ${storyLines.join(' | ') || '—'}\ntrail: ${trail}`;
+    const gainTrail = trail.filter((event) => event.ev.startsWith('bonus-gain:'));
+    const why = `the road: ${road.join(' → ')} · ${pressed} B pressed\nthe end: ${JSON.stringify(end)}\nits lines: ${storyLines.join(' | ') || '—'}\n` +
+      `the gain's trail: ${JSON.stringify(gainTrail)}\ntrail: ${JSON.stringify(trail)}`;
+    const parkedUnderIt = (end?.untold['covered@cover'] ?? 0) > 0;
     // ① the stage never vanished under the owed gain.
     expect(road.filter((state) => state === 'owed:gone'), `the gain's stage vanished while it was owed — ${why}`).toEqual([]);
     // ② one end — told, or the park's planned cover; never a defect's column, never the ledger's due.
     expect(end?.opened, `one promise — ${why}`).toBe(1);
+    expect(parkedUnderIt, `B parked the start under the owed gain (a gain told first is another run's subject) — ${why}`).toBe(true);
     expect(Object.keys(end?.untold ?? {}).filter((column) => (end?.untold[column] ?? 0) > 0 && column !== 'covered@cover'),
       `an untold end other than the park's planned cover — ${why}`).toEqual([]);
     expect((end?.told ?? 0) + (end?.untold['covered@cover'] ?? 0), `ended once — ${why}`).toBe(1);
     expect(said.filter((line) => line.includes('[presentation-ledger] story «bonus-gain»')), `the ledger's due — ${why}`).toEqual([]);
-    if ((end?.untold['covered@cover'] ?? 0) > 0) {
-      expect(storyLines.join('\n'), `the end names the park — ${why}`).toMatch(/covered, shown ticked — the player set the start workspace aside \(planned: /);
-      expect(road, `the fold parked the start under the owed gain — ${why}`).toContain('owed:parked');
-    }
+    expect(storyLines.join('\n'), `the end names the park — ${why}`).toMatch(/covered, shown ticked — the player set the start workspace aside \(planned: /);
+    // …and it was the LOOK of the park's own flush that ended it: the gain was still owed, the start's frame parked.
+    expect(gainTrail.filter((event) => event.ev === 'bonus-gain:covered').map((event) => event.detail?.by),
+      `the fold parked the start under the owed gain, and that look ended it — ${why}`).toEqual([SET_ASIDE]);
+    expect(gainTrail.some((event) => event.ev === 'bonus-gain:wave'), `no wave flew of a gain that was covered — ${why}`).toBe(false);
     // ③ the opening goes on: the start's frame does not outlive the gain.
     await expect.poll(async () => page.evaluate(() => {
       const ready = (window as unknown as {__conReady?: () => {wsFrames?: Array<string>, wsParked?: Array<string>}}).__conReady?.();
       return [...(ready?.wsFrames ?? []).filter((frame) => frame.startsWith('start:')), ...(ready?.wsParked ?? []).filter((kind) => kind === 'start')];
     }), {timeout: 20_000, message: `the start's frame outlived the gain — ${why}`}).toEqual([]);
-    // WHICH BRANCH THE RUN TOOK — the cure's (the fold parked the start under the owed gain) or the wave's (told first).
-    test.info().annotations.push({type: 'fold-branch', description: road.includes('owed:parked') ?
-      'the fold parked the start under the owed gain — the cure\'s branch' : 'the gain was told before a press could land — the cure\'s branch not reached'});
   });
 });
