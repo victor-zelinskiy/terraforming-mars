@@ -120,7 +120,8 @@ jobs:
   file:
     name: File the findings
     needs: gate
-    if: ${{ !cancelled() }}
+    # (The proof branch's own line: a run on a branch is somebody's proof — its findings stay with it as an artifact.)
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
