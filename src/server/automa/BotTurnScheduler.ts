@@ -258,7 +258,10 @@ export class BotTurnScheduler {
   }
 
   private async resolveDue(gameId: GameId, token: number): Promise<void> {
-    const game = await this.gameProvider(gameId);
+    this.resolveLoaded(gameId, token, await this.gameProvider(gameId));
+  }
+
+  private resolveLoaded(gameId: GameId, token: number, game: IGame | undefined): void {
     // Re-validate after the async load — a newer session or cancellation may
     // have won the race while we awaited.
     const session = this.sessions.get(gameId);
@@ -463,6 +466,31 @@ export class BotTurnScheduler {
     }
     session.timer = undefined;
     await this.resolveDue(gameId, session.token);
+  }
+
+  /**
+   * The due turn of `game` resolved in this very stack — the timer's own road with the game already in hand (the engine
+   * fuzz plays whole games synchronously). `false` — no turn was pending.
+   */
+  public resolveDueForTesting(game: IGame): boolean {
+    const session = this.sessions.get(game.id);
+    if (session === undefined) {
+      return false;
+    }
+    session.timer = undefined;
+    this.resolveLoaded(game.id, session.token, game);
+    return true;
+  }
+
+  /** `fn` with the pacing off: a COPY of a live game (the same id) plays the bot's turns inline and starts no session. */
+  public unpacedForTesting<T>(fn: () => T): T {
+    const enabled = this.enabled;
+    this.enabled = false;
+    try {
+      return fn();
+    } finally {
+      this.enabled = enabled;
+    }
   }
 
   public resetForTesting(): void {

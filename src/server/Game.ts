@@ -25,7 +25,7 @@ import {ColoniesHandler} from './colonies/ColoniesHandler';
 import {IColony} from './colonies/IColony';
 import {Color} from '../common/Color';
 import {ICorporationCard, isICorporationCard} from './cards/corporation/ICorporationCard';
-import {campaignCorporationQueue, campaignSelectionSkipsCorpStep, campaignSetupExtrasOwed, campaignSetupResumeInput, expectedCorporationCount, initialSelectionDoneOf, reserveCarriedPreludes, reserveCarriedProjectCards} from './campaign/CampaignMissionSetup';
+import {campaignCorporationQueue, campaignPreludePickCount, campaignSelectionSkipsCorpStep, campaignSetupExtrasOwed, campaignSetupResumeInput, expectedCorporationCount, initialSelectionDoneOf, reserveCarriedPreludes, reserveCarriedProjectCards} from './campaign/CampaignMissionSetup';
 import {Database} from './database/Database';
 import {FundedAward, serializeFundedAwards, deserializeFundedAwards} from './awards/FundedAward';
 import {IAward} from './awards/IAward';
@@ -591,12 +591,29 @@ export class Game implements IGame, Logger {
       }
     }
 
-    // Failsafe for exceeding corporation pool
-    // (I do not think this is necessary any further given how corporation cards are stored now)
-    // MarsBot never receives corporation cards, so only humans count here.
-    const minCorpsRequired = players.filter((p) => !p.isMarsBot).length * gameOptions.startingCorporations;
-    if (!gameOptions.testMode && minCorpsRequired > corporationDeck.drawPile.length) {
-      gameOptions.startingCorporations = 2;
+    // EVERY SEAT IS DEALT AN OPENING, AS MANY CARDS AS EACH OTHER — the deck decides how many, never only the option. A
+    // seat with no corporation to choose from is never asked, and the opening waits for every seat: a table whose
+    // corporations ran out stood dead from its first minute (six seats with no expansion: 2, 2, 2, 2, 2, 0; five seats
+    // of the test mode: 8, 8, 6, 0, 0). Preludes likewise: two of them are chosen. MarsBot is dealt none, and a
+    // campaign's final mission deals no corporations: neither is a seat here.
+    const humans = players.filter((p) => !p.isMarsBot);
+    const eachOf = (asked: number, deck: {drawPile: ReadonlyArray<ICard>}, seats: number) =>
+      seats === 0 ? asked : Math.min(asked, Math.floor(deck.drawPile.length / seats));
+    const choosing = humans.filter((p) => !campaignSelectionSkipsCorpStep(p)).length;
+    const corporationsEach = eachOf(gameOptions.startingCorporations, corporationDeck, choosing);
+    if (corporationsEach < gameOptions.startingCorporations) {
+      if (corporationsEach < 1) {
+        throw new Error(`There are not enough corporation cards for ${choosing} players (${corporationDeck.drawPile.length} in the deck)`);
+      }
+      // (A shortage falls back to the two of the printed rules, as it always did — or to one, if the deck has fewer.)
+      gameOptions.startingCorporations = gameOptions.testMode ? corporationsEach : Math.min(2, corporationsEach);
+    }
+    if (gameOptions.preludeExtension) {
+      const asked = Math.max(gameOptions.startingPreludes ?? 0, constants.PRELUDE_CARDS_DEALT_PER_PLAYER);
+      gameOptions.startingPreludes = eachOf(asked, preludeDeck, humans.length);
+      if (gameOptions.startingPreludes < Math.max(...humans.map(campaignPreludePickCount))) {
+        throw new Error(`There are not enough prelude cards for ${humans.length} players (${preludeDeck.drawPile.length} in the deck)`);
+      }
     }
 
     // DEV "guaranteed cards": lift them to the top of the project deck as LATE
@@ -650,7 +667,6 @@ export class Game implements IGame, Logger {
           player.dealtProjectCards.push(...projectDeck.drawN(game, projectCardsToDeal));
         }
         if (gameOptions.preludeExtension) {
-          gameOptions.startingPreludes = Math.max(gameOptions.startingPreludes ?? 0, constants.PRELUDE_CARDS_DEALT_PER_PLAYER);
           player.dealtPreludeCards.push(...preludeDeck.drawN(game, gameOptions.startingPreludes));
         }
         if (gameOptions.ceoExtension) {
@@ -3753,13 +3769,13 @@ export class Game implements IGame, Logger {
         newStandardDraft(game).restoreDraft();
       }
     } else if (game.phase === Phase.RESEARCH) {
-      if (game.parliament !== undefined) {
-        // THE SOFT GATES save mid-research (a seat's close of its sitting): picked up, never restarted — a seat
-        // already done stays done, a deal a save kept is not dealt twice.
-        game.runResearchPhase();
-      } else {
-        game.gotoResearchPhase();
-      }
+      // PICKED UP, NEVER RESTARTED — a seat already done stays done, a deal a save kept is not dealt twice, and the
+      // bot's action deck is built once. A save of this phase can be taken before its deal (its own, the deal then
+      // comes out of the same deck) or after it: the soft gates save mid-research, and a PACED turn of MarsBot saves
+      // the game after itself — the next generation's research already dealt, when that turn ended this one. Only the
+      // Parliament's tables picked it up until 2026-11-30: on any other, a restart threw the dealt cards away (into no
+      // pile), dealt others, and built the bot's deck again.
+      game.runResearchPhase();
     } else if (game.phase === Phase.PRODUCTION) {
       if (game.gameIsOver() && game.isDoneWithFinalProduction()) {
         game.takeNextFinalGreeneryAction();
