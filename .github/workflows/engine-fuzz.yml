@@ -37,7 +37,7 @@ on:
       minutes:
         description: 'Stop starting new games after this many minutes (0 — play every game asked for)'
         required: false
-        default: '60'
+        default: '90'
       reload:
         description: 'Reload equivalence: load the save of one saving answer in N (0 — off)'
         required: false
@@ -118,7 +118,9 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TM_FUZZ_SPACE: ${{ needs.plan.outputs.space }}
           TM_FUZZ_GAMES: ${{ inputs.games || '10000' }}
-          TM_FUZZ_MINUTES: ${{ inputs.minutes || '60' }}
+          # (The proof on CI: 57 – 76 answers a second a shard, all checks on. The night's floor, 1.5 M over six shards,
+          # asks 46 of them over ninety minutes — and 69 over the sixty it had.)
+          TM_FUZZ_MINUTES: ${{ inputs.minutes || '90' }}
           # EVERY ANSWER IS JUDGED BY EVERY CHECK: each save loaded, each seat's whole view built.
           TM_FUZZ_RELOAD: ${{ inputs.reload || '1' }}
           TM_FUZZ_VIEW_EVERY: '1'
