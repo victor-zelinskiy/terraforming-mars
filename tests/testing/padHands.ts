@@ -168,7 +168,7 @@ export function padPageScript(set: GlyphSetId): string {
       down(button, ms);
       if (!seen) {
         seen = true;
-        window.dispatchEvent(Object.assign(new Event('gamepadconnected'), {gamepad: pad}));
+        void 0; // THE CONTROL: the pad is never announced
       }
     };
     window.__pilotPad = pad;
