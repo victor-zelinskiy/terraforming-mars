@@ -4465,10 +4465,15 @@ const tenderReadyCount = computed((): number => {
   }
   return tenderReadyHere(portfolioEntries.value);
 });
-/** The door's phrase is running or a tender's answer is on the wire — a press now is absorbed, and SAID so (the ledger). */
+/**
+ * The door's phrase is running or a tender's answer is on the wire — a press now is absorbed, and SAID so (the ledger).
+ * THE GATE AND ITS SWALLOWS ARE ONE ANSWER: the sheet's own phases are part of it. They used to be the sheet handler's
+ * alone, so while it carried the certificate in or stamped it, presses were swallowed by a gate that read open.
+ */
 const tenderDoorMoving = computed((): boolean => {
   const p = tenderView.value.phase;
-  return p === 'fading' || p === 'entering' || p === 'leaving' || state.tenderBusy !== undefined || state.restructureOpening !== undefined;
+  return p === 'fading' || p === 'entering' || p === 'leaving' || state.tenderBusy !== undefined || state.restructureOpening !== undefined ||
+    (tenderSheet.value !== undefined && tenderSheet.value.phase !== 'open');
 });
 /** The door's list exists (any phase past closed) — input routes to it. */
 const tenderViewOn = computed((): boolean => {
@@ -7085,8 +7090,7 @@ async function closeSheetToList(): Promise<void> {
 }
 /** The sheet's whole input surface: A (and RT for a request) commits, the tags walk, X reads the hero, B goes back. */
 function handleSheetIntent(intent: GamepadIntent): void {
-  const sheet = tenderSheet.value;
-  if (sheet === undefined || sheet.phase !== 'open' || state.tenderBusy !== undefined) {
+  if (tenderDoorMoving.value) {
     noteInputAbsorbed(TENDER_DOOR_ABSORBER);
     return;
   }

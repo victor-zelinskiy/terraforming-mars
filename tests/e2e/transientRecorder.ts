@@ -55,6 +55,16 @@ import type {Page} from '@playwright/test';
  * next figure lifts in GSAP's tick and the landed proxy is dropped in the probe tick of the same frame — «two in the
  * air» for 1–4 ms, deterministic, never painted. A claim that can meet such a pair judges the product's DECLARED
  * state (the proxy's `data-parl-flight-landed`), never a bare count.
+ * …And it is behind exactly TWO microtasks: a longer promise chain between two writes of one task is still sampled
+ * in the middle.
+ *
+ * ⭐ `settled: 'task'` — WHAT A PRESS CAN MEET. A press is a key event or the pad's frame poll: it is taken in a task
+ * (or a frame callback) of its own, so it never meets what stands between two microtasks of another. A claim of that
+ * kind — «every press this sheet swallows meets a closed gate» — samples in a task of its own behind the write (a
+ * message), and at every frame tick. `console-campaign-tenders` (the tender door's gate): the sheet's state and its
+ * element leave one task apart by a chain of promises, and `settled: true` recorded «a sheet behind an open gate» for
+ * 0.6 ms that neither a task nor a frame ever saw, on every run.
+ * ⚠ ITS LIMIT: a state another task overwrites before the message is read, with no frame between, is not recorded.
  */
 
 export type TransientSample<T> = {t: number, v: T, /** the document the sample was taken in (a reload changes it) */ doc: string};
@@ -88,7 +98,10 @@ function stateOf(page: Page): PageState {
   return s;
 }
 
-type InstallArgs = {key: string, src: string, args: unknown, rafTick: boolean, settled: boolean, tickMs: number};
+/** `true` — behind two microtasks of the write; `'task'` — in a task of its own behind it (see the file's head). */
+export type SettledMode = boolean | 'task';
+
+type InstallArgs = {key: string, src: string, args: unknown, rafTick: boolean, settled: SettledMode, tickMs: number};
 
 /** The page half — runs in every document (init script) and once in the current one. Self-contained. */
 function installTransient({key, src, args, rafTick, settled, tickMs}: InstallArgs): void {
@@ -121,15 +134,24 @@ function installTransient({key, src, args, rafTick, settled, tickMs}: InstallArg
   let live = true;
   let mo: MutationObserver | undefined;
   let timer: number | undefined;
+  let task: MessageChannel | undefined;
   const start = () => {
     if (!live || document.documentElement === null) {
       return;
     }
     // `settled`: behind the microtasks the task has already queued (the reactive flush of the write just observed) —
     // and behind one more turn, for a flush that queues its own.
-    mo = new MutationObserver(settled ?
-      () => queueMicrotask(() => queueMicrotask(() => void sample())) :
-      () => void sample());
+    // `'task'`: behind every microtask of the writer's task, however long its promise chains are.
+    if (settled === 'task') {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => void sample();
+      task = channel;
+      mo = new MutationObserver(() => channel.port2.postMessage(0));
+    } else {
+      mo = new MutationObserver(settled ?
+        () => queueMicrotask(() => queueMicrotask(() => void sample())) :
+        () => void sample());
+    }
     mo.observe(document.documentElement, {subtree: true, childList: true, attributes: true, characterData: true});
     const tick = () => {
       if (!live) {
@@ -157,6 +179,7 @@ function installTransient({key, src, args, rafTick, settled, tickMs}: InstallArg
     stop: () => {
       live = false;
       mo?.disconnect();
+      task?.port1.close();
       if (timer !== undefined) {
         window.clearInterval(timer);
       }
@@ -169,7 +192,7 @@ function installTransient({key, src, args, rafTick, settled, tickMs}: InstallArg
  * product included). `args` is passed to the reader as its one argument. `max` caps the kept samples.
  */
 export async function recordTransient<A, T>(page: Page, key: string, reader: (args: A) => T,
-  opts: {args?: A, max?: number, rafTick?: boolean, /** the state a task LEAVES — for a coexistence / order claim */ settled?: boolean,
+  opts: {args?: A, max?: number, rafTick?: boolean, /** the state a task LEAVES — for a coexistence / order claim; `'task'` — what a PRESS can meet */ settled?: SettledMode,
     /** A TIMER tick too (ms) — only for a TIMING witness that must tell a still screen from a stalled main thread. */ tickMs?: number} = {}): Promise<void> {
   const state = stateOf(page);
   await state.bound;

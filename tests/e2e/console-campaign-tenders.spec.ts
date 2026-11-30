@@ -3,6 +3,7 @@ import {fillPicks, openConsole, pickedCards, press, pressUntil, waitStepDealSett
 import {campaignBase, campaignModelAs, createCampaign, devCommit, launchMission, seedIdentity} from './campaignFixtures';
 import {readTransient, recordTransient} from './transientRecorder';
 import {readSettled} from './settledRead';
+import {armWitness} from './witness';
 import {NO_PAYMENT, titleOf} from './consoleEndgameHarness';
 
 /**
@@ -319,6 +320,20 @@ test.describe('campaign «Тендеры» — the finale\'s start', () => {
     await openDoor();
     await expect(page.locator('[data-tport-slot]').first()).toHaveAttribute('data-tport-kind', 'openCall');
     await expect(page.locator('[data-tport-reading]').first()).toContainText(`${dealt} → ${dealt + 2}`);
+    // THE GATE AND ITS SWALLOWS ARE ONE ANSWER (gate 6 of the stall work of #226 – #232): while the sheet carries the
+    // certificate in, and while it is stamped, its presses are swallowed — and the door's gate read OPEN. Every state of
+    // the pair a PRESS can meet is recorded, from before the press that opens the sheet to the screen handed over.
+    type GateState = {sheet: boolean, at: 'entering' | 'open' | 'stamped' | 'leaving' | '', shut: boolean};
+    const gate = await armWitness<GateState>(page, 'tender-door-gate', () => {
+      const el = document.querySelector('[data-tender-sheet]');
+      const ready = (window as unknown as {__conReady?: () => {absorbers?: Array<string>}}).__conReady?.();
+      return {
+        sheet: el !== null,
+        at: el === null ? '' : el.classList.contains('con-tsheet--leaving') ? 'leaving' : el.classList.contains('con-tsheet--committed') ? 'stamped' :
+          el.getAttribute('data-tender-sheet-open') === 'yes' ? 'open' : 'entering',
+        shut: (ready?.absorbers ?? []).includes('tender-door-motion'),
+      };
+    }, {settled: 'task'});
     await press(page, 'Enter', 900);
     await expect(sheet).toHaveAttribute('data-tender-sheet-id', 'openCall', {timeout: 8_000});
     await expect(sheet).toHaveAttribute('data-tender-sheet-open', 'yes', {timeout: 8_000});
@@ -334,6 +349,12 @@ test.describe('campaign «Тендеры» — the finale\'s start', () => {
     await press(page, 'Enter', 900);
     await expect.poll(async () => stepCards(await model(request, aliceId!), /prelude/i).length, {timeout: 10_000}).toBe(dealt + 2);
     await expect(sheet, 'the sheet handed the screen to the page').toHaveCount(0, {timeout: 10_000});
+    await gate.waitFor((s) => !s.sheet && !s.shut, {timeoutMs: 20_000, message: 'the sheet left and the door\'s gate opened again'});
+    const gateRoad = (await gate.stop()).map((s) => s.v);
+    for (const at of ['entering', 'stamped', 'leaving'] as const) {
+      expect(gateRoad.filter((s) => s.at === at).length, `the recording saw the sheet «${at}» (a probe that saw nothing proves nothing)`).toBeGreaterThan(0);
+    }
+    expect(gateRoad.filter((s) => s.sheet && s.at !== 'open' && !s.shut), 'a press the sheet swallows meets a gate that reads open').toEqual([]);
     await waitStepDealSettled(page);
     await expect(page.locator(`[data-step-slot^="prelude|"]`)).toHaveCount(dealt + 2);
     const redealt = await dealtSinceMark();

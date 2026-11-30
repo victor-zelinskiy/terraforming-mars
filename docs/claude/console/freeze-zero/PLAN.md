@@ -1200,6 +1200,24 @@ a floor. Each `--parallel` lane is a file (the freeze gate's two). *Shown:* a sl
 red, `no count (exit 134)`; `bottleReplays.spec`. *Not shown:* the whole set through it yet. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
 
+**A GATE AND ITS SWALLOWS ARE ONE ANSWER — THE TENDER DOOR (2026-11-30; gate 6 of the stall work of #226 – #232).** The
+activation sheet swallowed presses by its own phase while the door's gate (`tender-door-motion`) did not know the
+sheet: carrying the certificate in and stamping it, it took presses behind a gate that read open. *The law:* the
+gate's predicate holds the sheet's phases (`tenderDoorMoving`), and the sheet's handler asks that predicate. *Red →
+green:* the browser's recording in `console-campaign-tenders` (the pair of the sheet's state and the gate, from before
+the press to the screen handed over; `entering`, `stamped` and `leaving` must each be seen) — on the box, the build of
+`56152b1c12`: red on exactly `entering` and `stamped`; with the cure 3 of 3 green.
+*⚠ A third state was the PROBE's.* The first recording (`settled: true`) named `leaving` too, before the cure and after
+it, and the gate had covered that state all along by the view's own phase. The sheet's end is written several
+microtasks before its element goes, and `settled: true` samples behind exactly two. Measured, the rule written first
+(what a task or a frame sees is the product's; what stands only behind two microtasks is the probe's): new build 3 of
+3, old build 2 of 2 — `leaving` behind two microtasks alone (0.6 – 0.7 ms on the new build), never in a task or a frame.
+A press is a task or a frame callback of its own, so a claim about what a press MEETS records with the recorder's new
+`settled: 'task'`; `true` and the default are what they were (`transientRecorderModes.spec`: those two cases pass on the
+recorder before the change and after it, the `'task'` case was red before it). *Its limit:* a state another task
+overwrites before the message is read, with no frame between. *The general rule — a swallow by a gate that reads open
+is a defect — is the absorbers' module's, the support's next change.*
+
 **THE START's LAUNCH IS A PRESS, AND IT FALLS WITH ITS SUBMIT (2026-11-30; gate 5 of the stall work of #226 – #232).**
 «Начать партию» raised `flow: 'committing'` — the summary frozen under its snapshot, every button absorbed — and only an
 accepted answer or a safety 20 s later let it go: the refusal edge beside it (`start-tender`) unwinds the tender and

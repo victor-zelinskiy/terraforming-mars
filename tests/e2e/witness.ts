@@ -1,7 +1,7 @@
 import type {Page} from '@playwright/test';
 import {expect} from './consoleTest';
 import {firstWhere, inOrder, ObservedSample, sequenceOf} from './observeCore';
-import {readTransient, recordTransient, stopTransient} from './transientRecorder';
+import {readTransient, recordTransient, SettledMode, stopTransient} from './transientRecorder';
 
 /**
  * ⭐ A WITNESS IS A RECORDING WITH QUESTIONS — the e2e flake architecture, CLASSES B · J · K (FLAKE ZERO, 2026-11-15).
@@ -19,7 +19,8 @@ import {readTransient, recordTransient, stopTransient} from './transientRecorder
  * The reader runs IN THE PAGE and must be self-contained (serialized — pass values through `opts.args`); it returns a
  * plain JSON value — an OBSERVATION, never a counter of its own calls (a count of samples is a count of frames, i.e. a
  * statement about the machine). Element identity across samples: keep a `WeakMap` on `window` inside the reader.
- * A coexistence / order claim («never two at once», «the old one gone before the new one stands») arms `settled: true`.
+ * A coexistence / order claim («never two at once», «the old one gone before the new one stands») arms `settled: true`;
+ * a claim about what a PRESS meets («every swallow meets a closed gate») arms `settled: 'task'`.
  */
 export type Witness<T> = {
   readonly key: string,
@@ -45,8 +46,9 @@ export type Witness<T> = {
 
 export type WitnessOptions<A> = {
   args?: A,
-  /** Sample the state a task LEAVES (after its microtasks) — for a coexistence / order claim. */
-  settled?: boolean,
+  /** Sample the state a task LEAVES (after its microtasks) — for a coexistence / order claim. `'task'` — in a task of
+   *  its own: what a PRESS can meet (the recorder's head). */
+  settled?: SettledMode,
   /** The kept samples (default 4000 — oldest dropped). */
   max?: number,
   /** Also sample once per animation frame (default true — a CSS transition moves no DOM). */
