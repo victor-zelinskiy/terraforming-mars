@@ -78,6 +78,21 @@ describe('startDirector — what the latches put on screen', () => {
     expect(actualStartOwner({...rest, stepInTransit: true, mounted: false})).eq('game');
   });
 
+  it('ONE READING OF THE STEP\'s TRANSIT — both judges ask one function, and it knows the leave of ANY step', () => {
+    // Two copies knew the hand's leave and nobody else's: the Standard Projects concluding over the opening were «the game
+    // must serve, a step stands» for 160 ms of every such leave (the monkey's ×16 walk on 31706cf38a).
+    const source = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/shell/startController.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const body = (name: string): string => {
+      const at = source.indexOf(name);
+      expect(at, `${name} is in the controller`).to.be.greaterThan(-1);
+      return source.slice(at, source.indexOf('\n  }', at));
+    };
+    expect(body('function startStepInTransit(): boolean'), 'the hand\'s episode and every step\'s leave').to.contain('hostedStepLeaving(\'start\')')
+      .and.to.contain('handRevealState.phase');
+    expect(source.match(/handRevealState\.phase === 'opening'/g), 'no second spelling of it').to.have.length(1);
+    expect(source.match(/\b(?:inTransit|stepInTransit): startStepInTransit\(\)/g), 'the watchdog and the shadow').to.have.length(2);
+  });
+
   it('THE PLAYER\'S OWN LOOK over the start is the player\'s choice — never judged, never «cured» from under them', () => {
     // The colony rail the player went to over a start with nothing left to ask; the server asks the action menu.
     const look = actualStartOwner({...rest, serves: 'step', playersLook: true});

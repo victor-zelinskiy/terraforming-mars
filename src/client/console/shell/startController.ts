@@ -14,7 +14,7 @@ import {agendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {neutralRallyFlow} from '@/client/console/parliament/neutralRally';
 import {HostedParliamentStepKind, hostedStepLiveIn, hostedStepOwedTo, startHostedStepToEnter, startPreludeGrantOf} from '@/client/console/parliament/hostedParliamentStep';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closeWorkspaceRoot, workspaceFrameIndex, workspaceFrameParked, hostCarriesPlayersLook, workspaceHostYieldsScene, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, workspaceFrameKnown, workspaceHostForStep, workspaceStackState, stackServes} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, workspaceFrameIndex, workspaceFrameParked, hostCarriesPlayersLook, hostedStepLeaving, workspaceHostYieldsScene, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, workspaceFrameKnown, workspaceHostForStep, workspaceStackState, stackServes} from '@/client/console/consoleWorkspaceStack';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
 import {Phase} from '@/common/Phase';
@@ -358,6 +358,15 @@ export function createStartController(shell: StartPort) {
   });
 
   /**
+   * THE STEP THE START HOSTS IS ON ITS OWN ENTRY / LEAVE — ONE reading for both judges of the opening (the watchdog's
+   * `hostedStepServes`, the shadow's `actualStartOwner`), each of which used to spell its own: the hand on its own
+   * opening / gathering episode, and the leave of ANY step, by the phase its frame stands in (`hostedStepLeaving`).
+   */
+  function startStepInTransit(): boolean {
+    return handRevealState.phase === 'opening' || handRevealState.phase === 'closing' || hostedStepLeaving('start');
+  }
+
+  /**
    * THE START WATCHDOG'S INPUT (the reliability iteration of 2026-10-28): the scene is on screen, the server asks the
    * viewer something real, the scene serves NOTHING (`consoleStartState.serves === 'none'`) and nothing else stands
    * for the question — no task host, no live placement, no hand pick, no park, no moving beat (a hold is a bounded
@@ -370,11 +379,11 @@ export function createStartController(shell: StartPort) {
     // colony grid after its build, the server already asking the prelude's city) serves nothing — it is a strand
     // dressed as a step.
     // …except the start's OWN step (P58 · FS — a prelude's «which tile next»): the scene itself is its surface.
-    // …and a step IN TRANSIT is a beat (`hostedStepServes`): the hand on its own opening / gathering episode.
+    // …and a step IN TRANSIT is a beat (`hostedStepServes`): its own entry or leave (`startStepInTransit`).
     const serves = hostedStepServes({
       serves: consoleStartState.serves,
       stepAnswers: task === undefined || stackServes(task.kind) || startPlacementOrderOf(shell.playerView) !== undefined,
-      inTransit: handRevealState.phase === 'opening' || handRevealState.phase === 'closing',
+      inTransit: startStepInTransit(),
       // …and THE PLAYER'S OWN LOOK is no step of the start's at all: it serves the player, who closes it.
       playersLook: hostCarriesPlayersLook('start'),
     });
@@ -425,7 +434,7 @@ export function createStartController(shell: StartPort) {
       promptSurface: startPromptSurfaceStands.value || shell.standalonePromptSurfaceStands,
       strandYield: startStrandYield.value,
       parked: consoleState.task.deferred,
-      stepInTransit: handRevealState.phase === 'opening' || handRevealState.phase === 'closing',
+      stepInTransit: startStepInTransit(),
       playersLook: hostCarriesPlayersLook('start'),
       bonusTrip: bonusTurnLive.value,
     });

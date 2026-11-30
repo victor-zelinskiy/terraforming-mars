@@ -89,6 +89,7 @@ import {sessionChild, sessionState} from '@/client/console/session/consoleSessio
 import {questionKeyStanding} from '@/client/console/session/questionScope';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
 import {frameMachine, frameMoveOnProtocol, isBeatPhase} from '@/client/console/consoleWorkspaceFrame';
+import {surfacePhaseOf} from '@/client/console/workspaceBeatStall';
 import {onSubmitTicket, submitDidNotLand, SubmitTicket} from '@/client/console/transport/submitTicket';
 
 /**
@@ -895,6 +896,24 @@ function frameStepFor(host: WorkspaceFrameKind, guest: WorkspaceFrameKind): 'emb
 export function workspaceFrameHasNested(kind: WorkspaceFrameKind): boolean {
   const depth = workspaceFrameIndex(kind);
   return depth !== -1 && depth < workspaceStackState.frames.length - 1;
+}
+
+/**
+ * IS THE STEP THIS HOST CARRIES ON ITS OWN LEAVE — the frame that shows the screen (the TOP one) is `completing`: its
+ * result is leaving, a typed beat whose end is judged elsewhere whoever asks here (its frame's own bound, the wait
+ * graph's node `surface:<kind>`, the liveness arbiter)? The phase is the one the frame REALLY stands in
+ * (`surfacePhaseOf`). ONE fact for every step a host can carry, never a list of the surfaces somebody remembered: the
+ * start's two judges knew the hand's leave and nobody else's, so the Standard Projects concluding over the opening
+ * were «the game must serve, a step stands» for the 160 ms of every such leave (the ×16 walk on 31706cf38a, 11 walks
+ * of 16). `executing` is no leave — the step still owns its question until the answer comes — and a frame BELOW the
+ * top is not what the player sees.
+ */
+export function hostedStepLeaving(host: WorkspaceFrameKind): boolean {
+  if (!workspaceFrameHasNested(host)) {
+    return false;
+  }
+  const top = workspaceStackState.frames[workspaceStackState.frames.length - 1];
+  return (surfacePhaseOf(top.kind) ?? top.phase) === 'completing';
 }
 
 /**

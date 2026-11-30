@@ -99,7 +99,39 @@ describe('THE TURN RULE AND A QUESTION SET ASIDE — the second standard project
         await live.advance(900);
       }
       expect(bottleServer().seatTruth(viewer).promptId, 'and its A answers it').to.not.equal(second);
+      // THE STEP TELLS ITS OWN END (the ×16 walk on 31706cf38a, 11 walks of 16 — every one whose start stood under the
+      // screen): the answer brings the action menu while the Standard Projects still conclude over the start, and for
+      // those 160 ms the opening's measure read «the game must serve, a step stands» — a hosted step on its own leave is
+      // a beat, whichever step it is.
+      expect(await live.until(() => live.frames().length === 0, 10_000, 50), `the screen leaves — frames ${live.frames().join(' > ')}`).to.equal(true);
+      await live.advance(1_000);
+      const measured = live.servingOwner();
+      expect(measured?.looks ?? 0, 'the measure looked').to.be.greaterThan(0);
+      expect(measured?.rows.opening?.['opening-disagree'] ?? 0, `the opening agrees with its screen — ${JSON.stringify(Object.keys((measured as {spans?: Record<string, unknown>} | undefined)?.spans ?? {}).filter((s) => s.startsWith('opening|')))}`)
+        .to.equal(0);
       expect(nets(live), 'no net, start to end').to.deep.equal([]);
+    });
+  }
+
+  // THE OTHER SIDE OF «A LEAVE IS A BEAT»: one that never ends is hidden by nobody. Measured with the reading and with it
+  // switched off — the same to the second, whether the start still serves its question or serves nothing.
+  for (const startServes of [true, false]) {
+    it(`a hosted step that never ends its leave is named and taken down — the start ${startServes ? 'serving its question' : 'serving nothing'}`, async () => {
+      const table = await bottleServer().bootFixture('hydro-terminal-surge');
+      const live = await bootBottle(table);
+      await live.advance(4_000);
+      const stack = live.pageModules.consoleWorkspaceStack;
+      expect(live.frames(), 'the start stands').to.deep.equal(['start:browse']);
+      if (!startServes) {
+        stack.workspaceStackState.frames[0].serves = [];
+      }
+      stack.pushWorkspaceFrame({kind: 'colonies', phase: 'completing', serves: [], anchor: {type: 'prompt'}} as unknown as Parameters<typeof stack.pushWorkspaceFrame>[0]);
+      expect(stack.hostedStepLeaving('start'), 'read as a leave').to.equal(true);
+      expect(await live.until(() => live.lines().some((line) => line.includes('[liveness] stall') && line.includes('beat: colonies:completing')), 12_000, 100),
+        'the arbiter names the beat that never ended').to.equal(true);
+      expect(await live.until(() => !live.frames().some((frame) => frame.startsWith('colonies')), 5_000, 100),
+        `and takes the step down — frames ${live.frames().join(' > ')}`).to.equal(true);
+      expect(live.frames()).to.deep.equal(['start:browse']);
     });
   }
 });

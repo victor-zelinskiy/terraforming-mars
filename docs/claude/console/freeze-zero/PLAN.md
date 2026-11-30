@@ -124,9 +124,10 @@ booked «1 capped», nothing was filed (audit A1).
   after it, §8: the report that judges every repeat, #200, B2 and 599. The support's: the touchdown guard, the wall and
   ceiling poll worklists (four rows left), the still hold, stage M ③. **The Monkey turned RED** on the second
   standard project of Established Methods (#224 · #225 · #153): neither `83e553104f` nor `029e224419` cured it (CI 12
-  and 5 of 16 walks; the box 0 of 36 — no proof here); the root is the off-stage turn rule, cured in §8. **Closed only
-  by a clean ×16 walk on CI.** #216 is not shown to move its rate.
-- *Next, in this order:* the Monkey green on CI (the ×16 walk first) · the task beat acknowledged in place · E2E, the
+  and 5 of 16 walks; the box 0 of 36 — no proof here); the root is the off-stage turn rule, cured in §8. The ×16 walk
+  on CI is clean (46335219035) — 5 of its walks reached the state, 0 stranded, where 18 of 18 did before. #216 is not
+  shown to move its rate.
+- *Next, in this order:* `opening-disagree` of a step over the parked start (the Monkey's zero bar) · the task beat acknowledged in place · E2E, the
   Autopilot and the Monkey on the landed main, and the zero bar over a SERIES of fresh ranges · the one-owner queue
   (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
   blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
@@ -1118,8 +1119,28 @@ phase is not; the one line that names a drop was MUTED for this drop. *The laws:
 end never takes it while that question is asked; a drop that takes a live question is a defect, said. *Red → green, by
 state:* the bottle's `replayTurnRulePark` prints CI's trail to its last verb, its control green before the cure; each
 law alone cures it, both off are red again. *Open:* no road of the product was found where only the second law saves
-the question. **#200 may have raised the rate** (a dead start root is no longer kept under a screen): 13 of 16 walks
-on `7b057fb7b3`, which carries it, against 5 of 16 on `029e224419` — different hours, not a controlled comparison.
+the question. *CI's verdict:* the ×16 walk on `31706cf38a` (46335219035) — 16 of 16 clean; the same count finds the 13
+strands of the run before it. **What it rests on is 5 walks, not 16:** the strand needs the start GONE before the
+question is set aside (the walk's span `opening|projectCard:projectCard … → out`), and how often that order comes is the
+machine's race. In it, before the cure, 39 of 39 walks stranded (five runs: `83e553104f` 12 and 9, `029e224419` 5,
+`7b057fb7b3` 13 — every one); with it, 0 of 5. In the other order (the start parked under the step) 0 of 25 before and
+0 of 11 with it. **A clean repeat counts only the walks that
+reached the state.** A first reading of the same numbers — «#200 may have raised the rate» (13 of 16 against 5) — is
+WITHDRAWN: the share that moved is the order's, and `31706cf38a`, which carries #200 too, has 5 of 16 again.
+*Found by the same walks:* in the walks whose question kept its way back over the parked start (11 of 16; before the
+cure, exactly the 3 that did not strand) the one-owner measure reads `opening-disagree` once — `or:actionMenu ·
+game>step · release → out`, 156 – 161 ms: the server asks the menu while the start still shows its step. It is not new;
+the strands hid it (#239).
+
+**#239 — A STEP'S LEAVE IS A BEAT, WHICHEVER STEP IT IS (2026-11-30).** «A hosted step on its own entry / leave is a
+beat, never judged» was a rule already, read by both judges of the opening — each with its own spelling of it, and both
+knew only the hand's. *The law:* one reading (`startStepInTransit`), and the leave of ANY step is a fact of the stack
+(`hostedStepLeaving` — the TOP frame `completing`, by the phase it really stands in). Narrow on purpose: never
+`executing` (the step owns its question until the answer comes), never a frame below the top. *Red → green:* the
+bottle's `replayTurnRulePark`, its start under the screen — CI's very spans, red on `31706cf38a`. *Nothing is excused:*
+a step planted in a leave that never ends is named by the liveness arbiter at 11 s and taken down at 13 s, with the
+reading and without it alike, the start serving its question or not; the two rows are tests now. *To close:* a repeated
+walk on CI whose walks with the start under the screen read no `opening-disagree`.
 
 **STAGE M ③ — AN EXCUSED CLASS IS COUNTED BY ITS LINES TOO: A LOOP IS ONE RECORD (2026-11-30).** CI's Autopilot
 46328549190 (`7b057fb7b3`), the bottle's game 159018 — stuck (#233 · #236 · #237, the same game as #116): the support read

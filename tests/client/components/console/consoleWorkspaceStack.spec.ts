@@ -85,7 +85,9 @@ import {
   workspaceStackState,
   workspaceStackTop,
   workspaceStepsEmbeddedIn,
+  hostedStepLeaving,
 } from '@/client/console/consoleWorkspaceStack';
+import {reportSurfaceBeat} from '@/client/console/workspaceBeatStall';
 import type {WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import type {TaskKind} from '@/client/console/consoleTaskRouter';
 import {buildWorkspaceHeader} from '@/client/console/consoleWorkspaceHeader';
@@ -1231,6 +1233,48 @@ describe('consoleWorkspaceStack — the ONE depth model of a workspace', () => {
  * three ways (the park, aside for the board, the deferred plate); the stack answers «is the scene on stage?» once for
  * all of them, a write to an absent frame lands on it, and the return is ONE reactive edge.
  */
+describe('the step a host carries is on its own leave (`hostedStepLeaving`) — one fact for every step', () => {
+  const step = (kind: WorkspaceFrameKind, phase: 'browse' | 'executing' | 'committed' | 'completing') =>
+    pushWorkspaceFrame({kind, subject: '', stage: '', phase, serves: [], anchor: ALWAYS});
+
+  beforeEach(() => {
+    resetWorkspaceStack();
+    enterWorkspace('start', {anchor: ALWAYS});
+  });
+  afterEach(() => {
+    reportSurfaceBeat('card-actions', undefined);
+    resetWorkspaceStack();
+  });
+
+  it('the TOP step `completing` — and only that phase of it', () => {
+    expect(hostedStepLeaving('start'), 'a host with nothing on it').to.equal(false);
+    step('standard-projects', 'executing');
+    expect(hostedStepLeaving('start'), 'the step still owns its question until the answer comes').to.equal(false);
+    setWorkspaceFramePhase('standard-projects', 'completing');
+    expect(hostedStepLeaving('start')).to.equal(true);
+    setWorkspaceFramePhase('standard-projects', 'committed');
+    expect(hostedStepLeaving('start'), 'a stage the player acts on').to.equal(false);
+    expect(hostedStepLeaving('hand'), 'a host that is not on the stack').to.equal(false);
+  });
+
+  it('a frame below the top is not what the player sees; the host\'s own leave is not a step\'s', () => {
+    step('standard-projects', 'completing');
+    step('colonies', 'browse');
+    expect(hostedStepLeaving('start'), 'the step on top is at rest').to.equal(false);
+    popWorkspaceFrame();
+    popWorkspaceFrame();
+    setWorkspaceFramePhase('start', 'completing');
+    expect(hostedStepLeaving('start')).to.equal(false);
+  });
+
+  it('a surface that derives its phase itself is read by its own report, not by its record', () => {
+    step('card-actions', 'browse');
+    expect(hostedStepLeaving('start')).to.equal(false);
+    reportSurfaceBeat('card-actions', 'completing');
+    expect(hostedStepLeaving('start')).to.equal(true);
+  });
+});
+
 describe('a frame off stage — one answer, writes that land, one return edge', () => {
   beforeEach(() => {
     resetWorkspaceStack();
