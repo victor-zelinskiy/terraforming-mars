@@ -1,0 +1,25 @@
+{
+  "//": "The excuses of the scripted e2e suite's gate (scripts/ci/e2e-gate.mjs) — each with its reason, each by the narrowest name that fits, and the rows only shrink (tests/ci/e2eGate.spec.ts).",
+  "plants": {
+    "console-stall-cause.spec.ts": "stands freezes up on purpose: their cause classes are what it asserts",
+    "console-screen-director-cure.spec.ts": "strands a question on purpose: the director's cure is what it asserts",
+    "console-screen-shadow-control.spec.ts": "the screen shadow's own control: a question misserved and unserved on purpose",
+    "console-wait-graph-control.spec.ts": "the wait graph's own control: a planted mutual wait",
+    "console-wait-graph-dead-end.spec.ts": "dead ends stood up on purpose, and the door each is ended through",
+    "console-view-delivery.spec.ts": "a view that never arrives, or can't be applied, on purpose",
+    "console-story-guard.spec.ts": "the story guard's own controls: untold and unbalanced stories on purpose"
+  },
+  "guards": [
+    {"guard": "page-errors", "spec": "console-diagnostics.spec.ts", "why": "throws a real TypeError on purpose: the developer's notice is what it asserts"},
+    {"guard": "page-errors", "spec": "console-view-delivery.spec.ts", "why": "a view whose apply throws, on purpose: the page rebuilt by it is what it asserts"}
+  ],
+  "excused": [
+    {
+      "spec": "console-rail-value-badges.spec.ts",
+      "title": "Crescent Research Association: the Moon tag carries the «⅓» shield",
+      "cls": "wait-graph/ceiling/board-glide:at-target",
+      "max": 1,
+      "why": "the Moon is frontier: its board stands a second .board-cont in the stage, so Mars is off-centre and the glide ends on its said bound (PLAN: to be fixed on the day the Moon is adapted)"
+    }
+  ]
+}

@@ -235,7 +235,7 @@ jobs:
   report:
     name: Merged HTML report
     if: ${{ !cancelled() }}
-    needs: [e2e]
+    needs: [plan, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -335,6 +335,55 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 14
+
+      # ── THE GATE ON THE RECORDS (FREEZE ZERO, stage M ⑦ — scripts/ci/e2e-gate.mjs, its header). ──
+      # A green test is not a clean one: a net that cured a freeze, an untold story, an error of the page nobody caught
+      # leave it green. So every attempt that ran must have a record file of its own, with no DEFECT class nobody planted
+      # and no guard's finding nobody explains. It comes LAST, so that its red stops nothing above it, and it judges every
+      # run — a hunt and a run narrowed by `grep` too (only those may have fewer shards than asked: a shard with no test
+      # of theirs may leave no report). What the WHOLE suite turned it red for is filed like any other find.
+      - name: Download every shard's record files
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@v5
+        with:
+          pattern: e2e-cause-classes-${{ github.run_id }}-${{ github.run_attempt }}-shard*
+          path: all-causes
+
+      - name: The gate on the records
+        id: gate
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          node scripts/ci/e2e-gate.mjs all-blobs --records all-causes --shards "${{ inputs.grep == '' && needs.plan.outputs.shards || 'any' }}" --out e2e-gate.json | tee e2e-gate.txt
+
+      - name: What the gate found (the summary page)
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '### The gate on the records'
+            echo '```'
+            head -n 80 e2e-gate.txt 2>/dev/null || echo 'the gate left no report'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: File what the gate found
+        if: ${{ !cancelled() && steps.gate.outcome == 'failure' && inputs.grep == '' && (inputs.repeat_each == '' || inputs.repeat_each == '1') && inputs.retries == '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/ci/findings.mjs from-e2e-gate e2e-gate.json --source e2e --context "${{ github.event.schedule == '17 6 * * 6' && 'weekly hunt' || (github.event_name == 'schedule' && 'nightly' || 'dispatched') }}" --out gate-findings.json
+          node scripts/ci/findings.mjs file gate-findings.json
+
+      - name: Upload the gate's report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: e2e-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            e2e-gate.json
+            e2e-gate.txt
+          if-no-files-found: ignore
+          retention-days: 30
 
   # ── BURN-IN: recently-touched specs are run REPEATEDLY, so a new flake is
   # caught at birth instead of in next month's report (phase 0 of
