@@ -7,6 +7,10 @@ import {
   boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotWheelSlot, refusedFirstFocus,
   refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
 } from '../testing/autopilotHands';
+import {
+  allGlyphKeys, allGlyphLabels, glyphKeysOf, Hands, HandsPage, keyHands, PAD_NOT_READ_CLASS, padHands, padPageScript, unknownGlyphClass,
+} from '../testing/padHands';
+import {GLYPH_SETS, GlyphSetId} from '@/client/gamepad/glyphSets';
 import translations from '../../src/genfiles/translations.json';
 import {campaignConfig, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
 import {awayFromConsole, installPageAway} from './pageAway';
@@ -90,6 +94,29 @@ const NAME = process.env.TM_E2E_AUTOPILOT_NAME ?? 'ap0';
  * 23 minutes). 3 200 is ≈ 37 minutes at that pace, under the test's own 75.
  */
 const PRESSES = Number(process.env.TM_E2E_AUTOPILOT_PRESSES ?? 3200);
+/**
+ * AS A PLAYER DOES (stage M ⑧; by default none of it, and the pilot presses the keyboard exactly as before):
+ *  · `TM_E2E_AUTOPILOT_HANDS=pad` — every press is a GAMEPAD's, read by the page itself (`tests/testing/padHands.ts`);
+ *  · `TM_E2E_AUTOPILOT_PAD=auto | xbox | playstation | steam` — whose pad (and so whose labels the bar prints); `auto`
+ *    takes the families in turn by the game's number;
+ *  · `TM_E2E_AUTOPILOT_PROFILE=tv` — the couch's layout (`?consoleProfile=tv`) on a 1920×1080 page.
+ * The product's own pace is `TM_E2E_MOTION=1`, the driver's own switch.
+ */
+const PAD = (process.env.TM_E2E_AUTOPILOT_HANDS ?? 'keys') === 'pad';
+const PAD_FAMILY = process.env.TM_E2E_AUTOPILOT_PAD ?? 'auto';
+const PROFILE = process.env.TM_E2E_AUTOPILOT_PROFILE ?? '';
+/** Whose pad game `n` holds; `undefined` — the keyboard. */
+function padOf(n: number): GlyphSetId | undefined {
+  if (!PAD) {
+    return undefined;
+  }
+  const families = Object.keys(GLYPH_SETS) as Array<GlyphSetId>;
+  const family = PAD_FAMILY === 'auto' ? families[n % families.length] : families.find((f) => f === PAD_FAMILY);
+  if (family === undefined) {
+    throw new Error(`TM_E2E_AUTOPILOT_PAD is auto or one of ${families.join(' · ')}, got «${PAD_FAMILY}»`);
+  }
+  return family;
+}
 /** WHICH PILOT walks (`3` — with hands for every layout met so far; `2` — the one that goes somewhere; `1` — the first, a thumb on the bar). */
 const PILOT = Number(process.env.TM_E2E_AUTOPILOT_PILOT ?? 3);
 /** THE SOAK: minutes the page is left alone at each generation's sample point (0 — a plain game). */
@@ -321,9 +348,14 @@ type Wire = {
 /** The cards that are a TRADE's destination — a fleet dock in the trading grid (Turmoil Redux TR06 / TR26 / TR27). */
 const DOCK_CARDS: ReadonlyArray<string> = ['Water Hauling', 'UNMI Liner', 'Aurora Station'];
 
-/** The keys of the pad as the key bridge maps them — by the glyph the bar prints. */
-const GLYPH_KEY: Readonly<Record<string, string>> = {
-  'A': 'Enter', 'B': 'Escape', 'X': 'KeyX', 'Y': 'KeyY', 'LB': 'KeyQ', 'RB': 'KeyE', 'LT': 'Comma', 'RT': 'Period', 'L3': 'KeyC', 'R3': 'KeyV', '⧉': 'KeyR',
+/**
+ * THE BAR'S WORDS for the game being played (one game at a time in a worker — each sets them before its first look): the
+ * key of each label the bar prints (with no pad, the Xbox set's; with one, every set's — a pad is hidden until its
+ * first press, so the Xbox labels stand first and then the pad's own); and, with a pad, the labels seen on the bar
+ * that no set has — the PILOT's own problem, filed at the game's end.
+ */
+const barWords: {glyphs: Readonly<Record<string, string>>, known: ReadonlyArray<string> | undefined, unknown: Map<string, string>} = {
+  glyphs: glyphKeysOf('xbox'), known: undefined, unknown: new Map(),
 };
 /** A key of the bar's copy as the RU bar prints it (`src/genfiles/translations.json` — keyed English-first, the product's own table). */
 function ruText(key: string): string {
@@ -336,6 +368,8 @@ const LOOK_KEYS: ReadonlySet<string> = new Set(['KeyX', 'KeyR', 'KeyC', 'KeyV'])
 
 /** What stands on screen as the pilot reads it: the verbs the bar offers, the stack, the bar's words. */
 type Screen = {
+  /** Labels of the bar that no glyph set has (looked for with a pad alone): the pilot's problem. */
+  unknownGlyphs: Array<{label: string, word: string}>,
   offered: Array<{key: string, hot: boolean}>, frames: Array<string>, bar: string, zoom: boolean, quick: boolean, pass: boolean, confirm: boolean,
   /** The wheel's turn end on a SECOND action: the pass grey, «Пропустить ход» lit (the rules — a pass is a turn's first action). */
   skipOnly: boolean,
@@ -450,7 +484,7 @@ async function loggedPlays(request: APIRequestContext, viewer: string, color: st
 }
 
 async function look(page: Page): Promise<Screen> {
-  return page.evaluate(({glyphs, dpad}) => {
+  const screen = await page.evaluate(({glyphs, dpad, known}) => {
     const offered: Array<{key: string, hot: boolean}> = [];
     const greyed: Array<string> = [];
     for (const cmd of document.querySelectorAll('.con-cmdbar__cmd')) {
@@ -476,7 +510,19 @@ async function look(page: Page): Promise<Screen> {
       const el = document.querySelector(`.con-quick [data-quick-id="${id}"]`);
       return el === null ? 'none' : el.classList.contains('con-quick__slot--disabled') ? 'grey' : 'lit';
     };
+    const unknownGlyphs: Array<{label: string, word: string}> = [];
+    if (known !== undefined) {
+      for (const cmd of document.querySelectorAll('.con-cmdbar__cmd')) {
+        for (const glyph of cmd.querySelectorAll('.gp-glyph')) {
+          const label = (glyph.textContent ?? '').trim();
+          if (label !== '' && !known.includes(label)) {
+            unknownGlyphs.push({label, word: (cmd.querySelector('.con-cmdbar__label')?.textContent ?? '').trim()});
+          }
+        }
+      }
+    }
     return {
+      unknownGlyphs,
       offered,
       greyed,
       // (…the d-pad's glyphs are rows of their own here — `autopilotHands.PILOT_DPAD_KEYS` — never an offered key.)
@@ -585,7 +631,13 @@ async function look(page: Page): Promise<Screen> {
       skipOnly: document.querySelector('.con-quick [data-quick-id="pass"].con-quick__slot--disabled') !== null &&
         document.querySelector('.con-quick [data-quick-id="skipTurn"]:not(.con-quick__slot--disabled)') !== null,
     };
-  }, {glyphs: GLYPH_KEY, dpad: PILOT_DPAD_KEYS});
+  }, {glyphs: barWords.glyphs, dpad: PILOT_DPAD_KEYS, known: barWords.known});
+  for (const {label, word} of screen.unknownGlyphs) {
+    if (!barWords.unknown.has(label)) {
+      barWords.unknown.set(label, word);
+    }
+  }
+  return screen;
 }
 
 /**
@@ -763,6 +815,9 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     awayAt: number, awayDone: boolean, awayMs: number, awayHidden: boolean},
   dealt: ReadonlyArray<string> = []): Promise<Played> {
   const g = rng(`${seed}:pilot`);
+  const hands: Hands = PAD ?
+    padHands(page as unknown as HandsPage, (what) => played.findings.push({cls: PAD_NOT_READ_CLASS, text: what})) :
+    keyHands(page as unknown as HandsPage, (ms) => cinematicBeat(page, ms, 'a hold — a player keeps the button down until its ring closes'));
   /** The other seats' own stream: where they go (`rivalSteering`) and what they answer. */
   const rivalRng = new SeededRandom(rng(`${seed}:rival`)());
   /** The standard projects a refusal was named for (`[RIVAL-SP-REFUSED …]` — once a project). */
@@ -868,14 +923,12 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // bar draws a hold's ring around its glyph (`.con-cmdbar__hold`): a player keeps that button down until the ring
     // closes — the pilot too, for the ring's time and a margin (`HOLD_CONFIRM_MS`, 700 ms at the standard pace).
     const holds = await page.evaluate((glyphs) => [...document.querySelectorAll('.con-cmdbar__cmd:not(.con-cmdbar__cmd--disabled) .con-cmdbar__hold .gp-glyph')]
-      .map((glyph) => glyphs[(glyph.textContent ?? '').trim()]).filter((k): k is string => k !== undefined), GLYPH_KEY).catch(() => [] as Array<string>);
+      .map((glyph) => glyphs[(glyph.textContent ?? '').trim()]).filter((k): k is string => k !== undefined), barWords.glyphs).catch(() => [] as Array<string>);
     if (holds.includes(key)) {
       log.push('[HOLD]');
-      await page.keyboard.down(key);
-      await cinematicBeat(page, 1_400, 'a hold — a player keeps the button down until its ring closes');
-      await page.keyboard.up(key);
+      await hands.hold(key, 1_400);
     } else {
-      await page.keyboard.press(key);
+      await hands.tap(key);
     }
     lastKey = key;
     played.presses++;
@@ -2007,7 +2060,19 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
         await cdp.send('Emulation.setCPUThrottlingRate', {rate: slow});
         log.push(`[SLOW ×${slow}]`);
       }
-      await openConsole(page, viewer);
+      const pad = padOf(n);
+      barWords.glyphs = pad === undefined ? glyphKeysOf('xbox') : allGlyphKeys();
+      barWords.known = pad === undefined ? undefined : [...allGlyphLabels()];
+      barWords.unknown = new Map();
+      if (pad !== undefined) {
+        test.info().annotations.push({type: 'autopilot-pad', description: pad});
+        await page.addInitScript({content: padPageScript(pad)});
+      }
+      if (PROFILE !== '') {
+        test.info().annotations.push({type: 'autopilot-profile', description: PROFILE});
+        await page.setViewportSize({width: 1920, height: 1080});
+      }
+      await openConsole(page, viewer, PROFILE === '' ? '' : `&consoleProfile=${PROFILE}`);
       let played: Played | undefined;
       try {
         played = await playGame(page, request, viewer, seed, log, ears, where, rivals,
@@ -2042,11 +2107,16 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
         // THE PRODUCT's ROWS THE PILOT FILED (a law of the screen broken under it): DEFECT records of the test's cause file,
         // by their class — the report counts them with the page's own (`scripts/monkey-report.mjs`), as the bottle files them.
         (played?.findings ?? []).forEach((finding) => causeHarvest.file(finding.cls, finding.text));
+        // THE PILOT's OWN PROBLEM: the bar printed a button no glyph set has a label for — the pilot cannot press it, and
+        // that is said, never skipped.
+        barWords.unknown.forEach((word, label) => causeHarvest.file(unknownGlyphClass(label),
+          `the bar shows «${label}» (${word === '' ? 'no word' : `«${word}»`}) and the pilot has no button for it on a ${pad} pad`));
         causeHarvest.note({
           monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', landing: 'boot', duo: table.duo, reload: false, hidden: false, presses: played?.presses ?? log.filter((l) => !l.startsWith('[')).length,
             perturb: {netMs: 0, cpu: slow > 1 ? slow : Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}},
           autopilot: {
             ...played, table: table.word, pilot: PILOT, cards: tableau, slow, slowFrames, sent,
+            ...(pad === undefined ? {} : {pad}), ...(PROFILE === '' ? {} : {profile: PROFILE}),
             weather: storm ? {faults: weather.faults, submits: weather.submits, said: weather.said} : undefined,
             // THE LOG's BOOK: every class of line the page said in the whole game (the count, the first occurrence).
             log: [...book.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 80).map(([key, row]) => ({key, type: row.type, n: row.n, atMs: row.atMs, stood: row.stood.slice(0, 160)})),

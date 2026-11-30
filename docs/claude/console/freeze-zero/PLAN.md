@@ -722,8 +722,8 @@ judged by that game reaching its final scoring (the family's root and law: stage
 `start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering; (④ is done:
 «STAGE M, STEP ④»); ⑤ fresh ranges by a committed high-water mark; ⑥ coverage
 per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); (⑦ is done: «STAGE M,
-STEP ⑦»); ⑧ (its schedule is done: «STAGE M, STEP ⑧») a lane that plays as a player (a gamepad, the TV profile,
-motion ×1); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
+STEP ⑦»); (⑧ is done: «STAGE M, STEP ⑧», two
+halves); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
 
 **STAGE M, STEP ⑤ — A FRESH RANGE BY CONSTRUCTION (2026-11-29).** The stage's number is «K fresh ranges in a row», and
 a range was fresh only while everybody who dispatches remembered every number ever played: the Autopilot's default was
@@ -1774,6 +1774,39 @@ zero bar.) *Not shown:* the schedule itself, which GitHub starts only on main; t
 or of a missing report (unit tests read only the workflow's text); a report job that dies before it files anything.
 *Open of ⑧:* the lane that plays as a player
 (a gamepad, the TV profile, motion ×1).
+
+**STAGE M, STEP ⑧, THE SECOND HALF — A LANE THAT PLAYS AS A PLAYER (2026-12-01).** Every whole game typed on a keyboard
+into a 1280×720 page with the driver's halved motion (audit A12). Now the Autopilot has a third world, the PLAYER: the
+browser's own first games again, the same tables and the same stream of presses. Each press is a GAMEPAD's, on the TV
+profile at 1920×1080 and at the product's own pace (`TM_E2E_MOTION=1`), so the game walks the whole road of a player's
+press: the poll of the pad, its edges and repeat, its election, its labels. *The hands* (`tests/testing/padHands.ts`,
+the switch `TM_E2E_AUTOPILOT_HANDS=pad`): switched off, the pilot makes exactly the calls it made and reads the same map
+of labels (a test of both). The vocabulary is the product's (`CONSOLE_KEY_BUTTON`, `CONSOLE_KEY_NAV`, `GLYPH_SETS`), and
+only the hardware's button numbers are written down: the product's own poll model judges each one. A pad of each family
+is held in turn by the game's number. It keeps the browser's gate: hidden until its first press, which its event
+announces with the button already down (the product takes the pad's labels from that event). *A press ends in the
+page:* the button is let go by the first read of it 70 ms or more after the press, once its state has been read, so a
+press is never lost, never doubled and never the hold's repeat, at any speed of the page. A label no glyph set has
+(`autopilot/unknown-glyph/…`) and a press the page did not read (`autopilot/pad-not-read`) are the PILOT's own problems,
+filed by name and never skipped. *The night* plays 6 of its 24 browser games as a player too. The browser and the player
+share one cap of four jobs (with the bottle's four, at most eight), and the player has its own report, gate and zero bar.
+*Red first:* the plan's 7 tests and 4 of the pad's; `tests/scripts/padHands.spec.ts` (15 tests) catches each of 24
+breaks of the module. *On a real page, by a rule written before any data:* a press of the pad opens the wheel, B closes it, the bar takes the
+pad's labels after its first press, no key is pressed, and a page starved ×6 reads every press once (CI 46528488117:
+20 of 20 without a retry, the starved page 5 of 5). *The control*, the same pad that never announces itself: 4 of 4 red
+at the opening of the wheel (46528493146). *Two
+lessons, both cheap:* the first run on CI tested nothing (a type error: `build:test` goes before a push), and the second
+found a real defect of MY pad, which only the starved page showed (the unit tests passed it): the product's line of a
+connected pad reads the NUMBER of its buttons inside the event of the first press. My pad counted that look as a read of
+the press, and the first poll of a slow page found the button let go. Only a read of a button's own state is a read now.
+*The lane itself:* by a rule written before any data, three whole games by a pad (CI 46528509515; 171000 xbox, 171001
+playstation, 171002 steam). Three jobs of one game each and no other world, one record file each (profile tv, motion 1,
+each its own pad), no unknown label and no press left unread, 151 answers on the screen and none through the door, and
+nothing filed. Beyond the rule: all three reached their final scoring, in 9 to 16 minutes, and both the gate and the zero
+bar pass. (The three games of the run before, 46526334561, were played by the faulty pad: no proof of anything. All
+reached their final scoring too, and one, 170002, named `opening-disagree` ×2, open.) *Not shown:* the schedule itself
+(GitHub starts it only on main), a 4K page, the box, and a hold of the pad in a browser outside of what these games met
+(a unit test holds its length). Three games are no rate.
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
