@@ -11,12 +11,14 @@ import {drainBatchTail, expireSupersededStagedTail, replayBatch} from './deferre
  * left the answer parked for it alive — the engine put it on the card's NEXT question, unasked.
  *
  * In this order:
- *  1. the cards' transient marks of the last evaluation are dropped;
+ *  1. the cards' transient marks of the last evaluation are dropped (they are read off the next evaluation, never kept:
+ *     a refusal does not put them back);
  *  2. AN ANSWER PARKED FOR THE STANDING QUESTION IS SUPERSEDED by this live one (`expireSupersededStagedTail`);
  *  3. THE CARD-INTAKE LAW'S SEAL (R3): the seat's own live answer stands between every batch already on its screen
  *     and whatever the answer draws — those close here. The pre-collected answers behind a batch's first land without
  *     a pause and seal nothing (they merge);
- *  4. the answer itself. REFUSED, IT CHANGES NOTHING: the seals are put back, and the refusal goes on to the caller;
+ *  4. the answer itself. REFUSED, IT CHANGES NOTHING: the seals are put back, and so is the parked answer step 2 took
+ *     — a refused answer answered nothing, so it superseded nothing — and the refusal goes on to the caller;
  *  5. an answer parked earlier may be next (`drainBatchTail`, the batch's own last step);
  *  6. THE ANSWER IS OBSERVABLE THE MOMENT IT RETURNS (PL-301). It routinely hands a question to ANOTHER seat without
  *     passing through `takeAction` — the final greenery loop defers Philares' pick to its owner, and that owner's
@@ -31,7 +33,7 @@ function applied(player: IPlayer, apply: () => void): void {
       card.additionalProjectCosts = undefined;
     }
   }
-  expireSupersededStagedTail(player);
+  const unexpire = expireSupersededStagedTail(player);
   const seals = player.cardDrawReveals.map((reveal) => [reveal, reveal.sealed] as const);
   player.sealCardDrawReveals();
   try {
@@ -40,6 +42,7 @@ function applied(player: IPlayer, apply: () => void): void {
     for (const [reveal, sealed] of seals) {
       reveal.sealed = sealed;
     }
+    unexpire();
     throw error;
   }
   player.game.notifyStateChange();
