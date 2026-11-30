@@ -140,6 +140,7 @@ import {IStandardProjectCard} from './cards/IStandardProjectCard';
 import {BoardName} from '../common/boards/BoardName';
 import {SpaceType} from '../common/boards/SpaceType';
 import {ICard} from './cards/ICard';
+import {reportServerError} from './diagnostics/serverDiagnostics';
 import {generateGameName} from './GameName';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 
@@ -1853,8 +1854,16 @@ export class Game implements IGame, Logger {
       scores.push({corporation: corporation, playerScore: vpb.total});
     });
 
-    Database.getInstance().saveGameResults(this.id, this.players.length, this.generation, this.gameOptions, scores);
+    // A GAME IS OVER WHATEVER BECOMES OF ITS STATISTICS. Written first (a file of the desktop's, a row of a database),
+    // they decided it: a write that failed — a full disk, a file an antivirus holds — threw out of here, and the game
+    // was never over: nobody asked, no final scoring, the table dead for ever. What can't be written is said.
     this.phase = Phase.END;
+    try {
+      Database.getInstance().saveGameResults(this.id, this.players.length, this.generation, this.gameOptions, scores);
+    } catch (err) {
+      console.error('Saving the results of a finished game failed for', this.id, err);
+      reportServerError('saving the results of a finished game', err);
+    }
     const gameLoader = GameLoader.getInstance();
     await gameLoader.saveGame(this);
     gameLoader.completeGame(this);
