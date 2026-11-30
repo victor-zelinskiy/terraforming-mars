@@ -1353,6 +1353,16 @@ DRAWN stage is ever collecting: the same instance going on as the viewer swallow
 the surface's set-up, before the watcher that starts it stood: it is started when the surface mounts. *Not shown:*
 either one in the real shell.
 
+**ONE CONDITION PER GATE — AND A GATE THAT SWALLOWS WHILE IT READS OPEN IS NAMED (2026-11-30).** A gate's registered
+predicate is what the stall judge and every driver ask; a swallow decided by another condition is a press lost to a gate
+that says it is open (gate 6, the tender sheet — found by reading). `noteInputAbsorbed` names such a gate once a page:
+`[invariant] input-absorb:open-gate-<name>`. *Open BOTH times — as the press came and at the swallow:* two gates read the
+clock (the commit row's arrival, the settle window), and one that ends while its press is handled was shut when it took
+it; the first form looked only at the swallow and would have named that edge (red, then cured). So the dispatch's start
+remembers the gates that read shut. Not judged: a swallow outside a dispatch, and a name nobody registered. 1.4 – 1.8 µs
+a dispatch with 14 gates. *Its limit:* a gate that reads shut at one of the two moments is not named, whatever its
+swallow asked. *Not shown:* any gate named in a game.
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

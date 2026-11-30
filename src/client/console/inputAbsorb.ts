@@ -25,6 +25,7 @@
  * behind it. Published as `window.__conInputAbsorb(code?)` by the key bridge's install (`installInputAbsorbProbe`).
  */
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
+import {invariantBroken} from '@/client/diagnostics/invariant';
 
 /** The semantic buttons a press can carry (`SemanticButton` — repeated here to stay dependency-free) plus `nav`. */
 export type AbsorbButton = string;
@@ -107,11 +108,23 @@ let absorbedCount = 0;
 let dispatchDepth = 0;
 let noted: Array<string> = [];
 let lastDispatchNoted: Array<string> = [];
+/** The gates that read SHUT as this dispatch began, before any handler ran (`nameOpenGate`). */
+let shutAtStart: ReadonlySet<string> = new Set();
+
+/** The same question as `isActive`, asked of every gate at every press: a predicate that throws says nothing here. */
+function readsShut(a: Absorber): boolean {
+  try {
+    return a.active();
+  } catch {
+    return false;
+  }
+}
 
 /** The router opens a dispatch (nested dispatches share the outermost bracket). */
 export function beginInputDispatch(): void {
   if (dispatchDepth === 0) {
     noted = [];
+    shutAtStart = new Set([...absorbers.values()].filter(readsShut).map((a) => a.name));
   }
   dispatchDepth++;
 }
@@ -131,8 +144,35 @@ export function lastDispatchAbsorbedBy(): ReadonlyArray<string> {
   return lastDispatchNoted;
 }
 
+/** The gates already named below — once each, however many presses they take. */
+const openGatesNamed = new Set<string>();
+
+/**
+ * ONE CONDITION PER GATE. Everybody who asks about a gate — the stall judge, a driver waiting for it to open — asks its
+ * registered predicate; a swallow decided by ANOTHER condition is a press lost to a gate that says it is open (the
+ * audit of 2026-11-30: the tender sheet swallowed while it entered and committed, and its gate read open). Said at the
+ * first such swallow, by name. Any instance of the name that reads shut is enough; a name nobody registered (its
+ * surface has gone) is not judged.
+ *
+ * OPEN BOTH TIMES: as the press came AND at the swallow. Two gates read the clock (the commit row's arrival, the settle
+ * window), and one that ended between the swallow and this check was shut when it took the press. A swallow outside a
+ * dispatch has no such start, and is not judged.
+ */
+function nameOpenGate(name: string): void {
+  if (dispatchDepth === 0 || openGatesNamed.has(name) || shutAtStart.has(name)) {
+    return;
+  }
+  const mine = [...absorbers.values()].filter((a) => a.name === name);
+  if (mine.length > 0 && !mine.some(readsShut)) {
+    openGatesNamed.add(name);
+    invariantBroken(`input-absorb:open-gate-${name}`,
+      `«${name}» swallowed a press while its own predicate reads open — the swallow and the gate must be one condition`);
+  }
+}
+
 /** Said AT the swallow: `name` took this intent on purpose. */
 export function noteInputAbsorbed(name: string): void {
+  nameOpenGate(name);
   absorbedCount++;
   recent.push({name, at: Date.now()});
   if (recent.length > RECENT_MAX) {
@@ -180,9 +220,11 @@ export function installInputAbsorbProbe(mapCode: (code: string) => AbsorbButton 
 
 export function resetInputAbsorbForTest(): void {
   absorbers.clear();
+  openGatesNamed.clear();
   recent.length = 0;
   absorbedCount = 0;
   dispatchDepth = 0;
   noted = [];
   lastDispatchNoted = [];
+  shutAtStart = new Set();
 }

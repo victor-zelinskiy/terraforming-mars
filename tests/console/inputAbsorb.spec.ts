@@ -54,6 +54,85 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
     expect(inputAbsorbSnapshot().registered).to.deep.equal(['broken']);
   });
 
+  describe('ONE CONDITION PER GATE — a swallow by a gate whose own predicate reads OPEN is said', () => {
+    let lines: Array<string>;
+    let warnWas: typeof console.warn;
+    beforeEach(() => {
+      lines = [];
+      warnWas = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        lines.push(args.map(String).join(' '));
+      };
+    });
+    afterEach(() => {
+      console.warn = warnWas;
+    });
+
+    /** One press: the router's bracket around the handler that swallows it. */
+    function swallow(name: string, before: () => void = () => {}): void {
+      beginInputDispatch();
+      before();
+      noteInputAbsorbed(name);
+      endInputDispatch();
+    }
+
+    it('the gate is named, once — however many presses it takes that way', () => {
+      registerInputAbsorber('two-minds', () => false, {scope: 'all'});
+      swallow('two-minds');
+      swallow('two-minds');
+      expect(lines).to.have.length(1);
+      expect(lines[0]).to.match(/^\[invariant\] input-absorb:open-gate-two-minds — «two-minds» swallowed a press/);
+    });
+
+    it('a gate that reads SHUT is its own word — any instance of the name is enough', () => {
+      registerInputAbsorber('shut', () => true);
+      registerInputAbsorber('mine', () => false); // another instance of the same surface, at rest
+      registerInputAbsorber('mine', () => true);
+      swallow('shut');
+      swallow('mine');
+      expect(lines).to.deep.eq([]);
+    });
+
+    it('A WINDOW THAT ENDED WHILE THE PRESS WAS HANDLED is no second condition: it was shut when the press came', () => {
+      // (The commit row's arrival and the settle window read the clock: the swallow reads it a moment before this check.)
+      let left = 1;
+      registerInputAbsorber('window', () => left > 0);
+      swallow('window', () => {
+        left = 0;
+      });
+      expect(lines).to.deep.eq([]);
+    });
+
+    it('a swallow outside any dispatch, and a name nobody registered (its surface has gone), are not judged', () => {
+      registerInputAbsorber('two-minds', () => false);
+      noteInputAbsorbed('two-minds');
+      swallow('gone');
+      expect(lines).to.deep.eq([]);
+    });
+
+    it('a predicate that throws is not reported at every press of the pad — only where it is asked', () => {
+      let asked = 0;
+      registerInputAbsorber('torn-down', () => {
+        asked++;
+        throw new Error('torn down');
+      });
+      const errorWas = console.error;
+      let said = 0;
+      console.error = () => {
+        said++;
+      };
+      try {
+        for (let i = 0; i < 5; i++) {
+          swallow('somebody-else');
+        }
+      } finally {
+        console.error = errorWas;
+      }
+      expect(asked, 'it is asked as each press comes').to.be.greaterThan(0);
+      expect(said + lines.length, 'and says nothing of its own').to.eq(0);
+    });
+  });
+
   it('a swallow noted DURING a dispatch is that dispatch\'s answer — nested dispatches share the bracket', () => {
     beginInputDispatch();
     beginInputDispatch();
