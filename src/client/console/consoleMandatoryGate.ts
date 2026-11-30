@@ -86,6 +86,7 @@ import {ANNOUNCE_PENDING_MAX_MS, announceMachine} from '@/client/console/console
 import {ConsoleTask, TaskKind} from '@/client/console/consoleTaskRouter';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {sittingAskResolution} from '@/client/console/promptSource';
+import {onSubmitTicket} from '@/client/console/transport/submitTicket';
 
 /**
  * The FLOW-scoped mandatory action kinds — workspace flows the player must
@@ -160,6 +161,9 @@ export function heldBeatServedInPlace(beat: MandatoryBeat | undefined, questionH
   return beat !== undefined && isMandatoryBeatHeld(beat) && questionHomeOnStage ? beat.key : undefined;
 }
 
+/** What a TASK beat's key begins with (a flow beat's is the flow's own — `draft:gen2`). */
+const TASK_BEAT = 'task:';
+
 /** One interruptive mandatory DECISION beat — a stable identity + its task kind. */
 export type MandatoryBeat = {
   /** Stable key for the beat (advances when the pending decision changes). */
@@ -185,8 +189,8 @@ export type MandatoryFlowBeat = {
 
 /**
  * The gate's ONLY mutable state: the key of the beat the player has already
- * OPENED (acknowledged). A beat is "held" while its key differs from this — or,
- * for a FLOW beat, while the loan it was opened on is returned (`loanKey`).
+ * OPENED (acknowledged). A beat is "held" while its key differs from this — or
+ * while the loan it was opened on is returned (`loanKey`).
  * Module-level so it survives the App-level `playerkey` remount (mirrors
  * journalState / the other console module singletons).
  */
@@ -219,8 +223,9 @@ export const mandatoryGateState = reactive({
    */
   held: false,
   /**
-   * The key of the FLOW beat whose acknowledgement is a LOAN — the door that took it stood the flow's workspace up
-   * (or owes its entry), and the acknowledgement stands only while that does (§ THE ACKNOWLEDGEMENT IS A LOAN, below).
+   * The key of the beat whose acknowledgement is a LOAN — a FLOW's (the door that took it stood the flow's workspace
+   * up, or owes its entry) or a TASK's (its question came alive in its own home): the acknowledgement stands only
+   * while what it is lent to does (§ THE ACKNOWLEDGEMENT IS A LOAN, below).
    * As durable as the beat it names (`noteMandatoryBeatIdentity`).
    */
   loanKey: '' as string,
@@ -401,7 +406,7 @@ export function mandatoryBeatFor(input: MandatoryBeatInput): MandatoryBeat | und
   // same key stays acknowledged, the door opens on its own admission.
   const sittingCoversAsk = flow?.flow === 'parliament-phase' && input.resolutionPrompt === true;
   if (!sittingCoversAsk && isInterruptiveMandatoryTask(input.task, input.forcedReaction, input.resolutionPrompt === true) && input.task !== undefined) {
-    return {key: 'task:' + input.taskKey, taskKind: input.task.kind};
+    return {key: TASK_BEAT + input.taskKey, taskKind: input.task.kind};
   }
   if (flow !== undefined) {
     return {key: flow.key, taskKind: flow.taskKind, flow: flow.flow};
@@ -506,11 +511,11 @@ function startAnnounceRun(key: string): void {
 }
 
 /**
- * Is this beat still HELD (announced but not yet opened by the player)? A flow beat whose LOAN is returned reads held
+ * Is this beat still HELD (announced but not yet opened by the player)? A beat whose LOAN is returned reads held
  * again (§ THE ACKNOWLEDGEMENT IS A LOAN) — a level of the gate and its holder, reactive end to end.
  */
 export function isMandatoryBeatHeld(beat: MandatoryBeat | undefined): boolean {
-  return beat !== undefined && (beat.key !== mandatoryGateState.acknowledgedKey || flowBeatLoanReturned(beat));
+  return beat !== undefined && (beat.key !== mandatoryGateState.acknowledgedKey || beatLoanReturned(beat));
 }
 
 /*
@@ -536,6 +541,17 @@ export function isMandatoryBeatHeld(beat: MandatoryBeat | undefined): boolean {
  * draft over it — is cured where it was made (`consoleWorkspaceStack.goBoardHome`: a phase root survives a move only
  * while its phase lasts); this law is the net for whatever else takes a flow's workspace without its answer, and its
  * line names that ending.
+ *
+ * …AND A TASK's BEAT IS LENT TO THE HOME ITS QUESTION CAME ALIVE IN (the meeting of #216 and #200). However the beat was
+ * opened — acknowledged in place, the plate's A, a kind's own door — its acknowledgement was a latch for as long as the
+ * question is asked: a home taken off the stack with the question alive in it left the beat opened over nothing (no
+ * plate, no restore card) until the leak detector's net. It is the SAME loan — one key, one return, one settle — with
+ * its own holder: a frame that serves the question, in ANY home (`registerTaskBeatHome`).
+ * WHAT ENDS IT WITHOUT A RETURN (`endTaskBeatLoan`), each in the very write that makes it so — a legitimate ending files
+ * nothing: the player's own SET-ASIDE (their park, a navigation that defers the question: the restore card is the way
+ * back, and the acknowledgement is plain again — what becomes of a park afterwards is the park's law, never this one)
+ * and an ANSWER SENT (an answered question is never held again; one that did not land is lent anew where its home still
+ * stands). A question not yet alive in its home (a scene holds it) is lent nothing: B there is the look's own close.
  */
 
 /** The workspace a flow's plate opens — what may hold its acknowledgement. */
@@ -553,11 +569,22 @@ export function registerFlowBeatHolder(stands: ((workspace: FlowBeatWorkspace) =
   flowBeatHolder.value = stands;
 }
 
-/** The flow beat's loan is RETURNED: lent for this very beat, and nothing that took it stands any more (a word to ask). */
-function flowBeatLoanReturned(beat: MandatoryBeat): boolean {
-  const stands = flowBeatHolder.value;
-  return stands !== undefined && beat.flow !== undefined && mandatoryGateState.loanKey === beat.key &&
-    mandatoryGateState.acknowledgedKey === beat.key && !stands(FLOW_BEAT_WORKSPACE[beat.flow]);
+/** …and on a TASK beat's: does a frame that serves this kind stand in any home? The same slot, the same law. */
+const taskBeatHome = shallowRef<((kind: TaskKind) => boolean) | undefined>(undefined);
+
+/** The shell's word on what holds a task beat's loan: a frame that serves its question, in any home (reactive). */
+export function registerTaskBeatHome(stands: ((kind: TaskKind) => boolean) | undefined): void {
+  taskBeatHome.value = stands;
+}
+
+/** The loan's holder stands — `undefined` while the shell has given no word on a beat of this sort. */
+function loanHolderStands(beat: MandatoryBeat): boolean | undefined {
+  return beat.flow !== undefined ? flowBeatHolder.value?.(FLOW_BEAT_WORKSPACE[beat.flow]) : taskBeatHome.value?.(beat.taskKind);
+}
+
+/** The beat's loan is RETURNED: lent for this very beat, and nothing that took it stands any more (a word to ask). */
+function beatLoanReturned(beat: MandatoryBeat): boolean {
+  return mandatoryGateState.loanKey === beat.key && mandatoryGateState.acknowledgedKey === beat.key && loanHolderStands(beat) === false;
 }
 
 /**
@@ -576,6 +603,34 @@ export function noteFlowBeatLoan(beat: MandatoryBeat | undefined): void {
 }
 
 /**
+ * A TASK BEAT's LOAN IS TAKEN — called where the shell sees its question ALIVE in its own home (never sooner: before
+ * that a B is the look's own close, and there is nothing to return). Idempotent; nothing without the shell's word.
+ */
+export function noteTaskBeatLoan(beat: MandatoryBeat | undefined): void {
+  if (beat !== undefined && beat.flow === undefined && mandatoryGateState.acknowledgedKey === beat.key && loanHolderStands(beat) === true) {
+    mandatoryGateState.loanKey = beat.key;
+  }
+}
+
+/**
+ * A TASK BEAT's LOAN ENDS WITHOUT A RETURN — the player set the question aside, or an answer is on its way: the
+ * acknowledgement is plain again. Never a flow's loan (its endings are its workspace's). Idempotent.
+ */
+export function endTaskBeatLoan(): void {
+  if (mandatoryGateState.loanKey.startsWith(TASK_BEAT)) {
+    mandatoryGateState.loanKey = '';
+  }
+}
+
+// …IN THE PRESS's OWN TASK: the transport announces every ticket synchronously, so a press that answers and closes the
+// home in one write has ended the loan before anything reads the home as gone (a watcher could come after the reader).
+onSubmitTicket((ticket) => {
+  if (ticket.accepted) {
+    endTaskBeatLoan();
+  }
+});
+
+/**
  * THE RETURNED LOAN IS SETTLED — called where the gate reads held again: the beat becomes a plain HELD beat (no longer
  * acknowledged, no longer lent) and its run starts again — pending, or presented when its plate has met the player
  * already — so the plate's bound and its door are the beat's once more. Said once: a workspace a door stood up went
@@ -589,12 +644,14 @@ export function noteFlowBeatLoan(beat: MandatoryBeat | undefined): void {
  * Returns whether it settled anything.
  */
 export function settleReturnedFlowBeatLoan(beat: MandatoryBeat | undefined, how: {servedInPlace: boolean, ending: string}): boolean {
-  if (beat === undefined || !flowBeatLoanReturned(beat)) {
+  if (beat === undefined || !beatLoanReturned(beat)) {
     return false;
   }
-  const workspace = beat.flow === undefined ? '' : FLOW_BEAT_WORKSPACE[beat.flow];
   const ending = how.ending === '' ? 'the stack was reset (it keeps no trail)' : how.ending;
-  console.warn(`[mandatory-gate] the loan of «${beat.key}» is returned — no «${workspace}» stands in any home and no entry is owed ` +
+  // (A task's line is keyed by its KIND: the beat's own key carries the prompt's title, in the player's language.)
+  const [lent, gone] = beat.flow === undefined ? [beat.taskKind, `no home of «${beat.taskKind}» stands anywhere, its question alive and unanswered`] :
+    [beat.key, `no «${FLOW_BEAT_WORKSPACE[beat.flow]}» stands in any home and no entry is owed`];
+  console.warn(`[mandatory-gate] the loan of «${lent}» is returned — ${gone} ` +
     `(what took it: ${ending}): ${how.servedInPlace ? 'its question\'s own home serves it in place' : 'its plate is the way back'}`);
   mandatoryGateState.loanKey = '';
   if (how.servedInPlace) {

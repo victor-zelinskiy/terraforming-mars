@@ -287,6 +287,7 @@ export type PadRouterPort = {
   sheetRows: UnwrapRef<CommandBarController['sheetRows']>,
   shellTask: UnwrapRef<RouterController['shellTask']>,
   shellTaskActive: UnwrapRef<RouterController['shellTaskActive']>,
+  shellTaskOnSurface: UnwrapRef<RouterController['shellTaskOnSurface']>,
   showNotice: UnwrapRef<NoticeController['showNotice']>,
   spendHeatActive: UnwrapRef<RouterController['spendHeatActive']>,
   stagedBackOwedNow: UnwrapRef<StagedController['stagedBackOwedNow']>,
@@ -2380,12 +2381,22 @@ export function createPadRouterController(shell: PadRouterPort) {
         // below owns the way back (a reversal would fight its section restore).
         finishInstant();
       } else if (handRevealState.phase === 'opening' && workspaceFrameHost('hand') !== undefined && !workspaceFrameIsOverlay('hand')) {
-        // Mid-open of a HOSTED STEP (the start's play-from-hand — Ecology Experts, Eccentric Sponsor): snap the flight and
-        // let B do what it does on the step — minimize the WHOLE host (the restore card brings it back). The reversal
-        // closed only the hand's level: the start stood around an empty zone with the server's `projectCard` asked of
-        // nobody, no restore card, no new prompt edge to re-open it — the monkey's wg2 table `field-start-sbp-triton`
-        // (3/3, a B 150 ms after the step opened; inventory R15).
-        finishInstant();
+        // Mid-open of a HOSTED STEP (the start's play-from-hand — Ecology Experts, Eccentric Sponsor): the pack turns back
+        // from where it stands, and B goes on to do what it does on the step — minimize the WHOLE host (the restore card
+        // brings it back). The reversal ALONE closed only the hand's level: the start stood around an empty zone with the
+        // server's `projectCard` asked of nobody, no restore card, no new prompt edge to re-open it — the monkey's wg2
+        // table `field-start-sbp-triton` (3/3, a B 150 ms after the step opened; inventory R15). The park comes in the
+        // press's own task, as in `collapseWithHandGather`: the bodies fly home over the board, and the flight's own
+        // `setSection('board')` finds no hand on the stack. (It used to be a SNAP: the pack jumped from mid-flight onto
+        // the grid for one frame, only to be gathered from it again.)
+        reverseHandReveal();
+      } else if (handRevealState.phase === 'opening' && shell.shellTaskActive && shell.shellTaskOnSurface) {
+        // …AND OF A HAND STANDING ALONE THE LIVE QUESTION IS ANSWERED IN — the same law, said of the question as of the
+        // host: B there is «свернуть» (the bar says so), and the opening does not change what B means. The reversal alone
+        // sent the hand home with nothing set aside (`goBoardHome › truncate:0 drops hand`): the question acknowledged,
+        // no plate, no restore card, until the leak detector's net — a B 60 – 600 ms after the plate's A or the wheel's
+        // «Карты», a discard and a play from the hand alike (`replayTaskBeatLoan.bottle.ts`).
+        reverseHandReveal();
       } else {
         if (handRevealState.phase === 'opening') {
           reverseHandReveal();

@@ -4,6 +4,7 @@ import {
   submitSummary, summaryVisible, waitPressable, waitQueueIdle,
 } from './consoleStart';
 import {readSettled} from './settledRead';
+import {armWitness} from './witness';
 
 /**
  * «ЭПАТАЖНЫЙ СПОНСОР» — the play-from-hand prelude, as a STEP of the Game
@@ -510,6 +511,78 @@ test.describe('console start — «Эпатажный спонсор» as a work
     await cinematicBeat(page, 6_000, 'past the start-strand watchdog: an orphaned question is confirmed in 2.5 s');
     const away = await surfaces(page);
     expect(away.stranded, `no question left asked of nobody (${JSON.stringify(away.diag)})`).toBe(0);
+    expect(await pressUntil(page, 'Enter', async () => (await surfaces(page)).handEmbedded, {tries: 4, settleMs: 2_000}),
+      'A brings the step back — inside the workspace').toBe(true);
+  });
+
+  // …AND THE PACK TURNS BACK FROM WHERE IT STANDS. The minimize used to SNAP the opening first: for a moment the whole
+  // hand stood open on the grid, and was gathered from there — a jump of half a screen under the player's B. Recorded
+  // frame by frame: from the press on, the pack never goes toward the grid again.
+  test('B in the MIDDLE of the opening flight: the pack flies home from where it is, never first onto the grid', async ({page, request}) => {
+    test.setTimeout(300_000);
+    const created = await request.post('/api/creategame', {
+      data: cfg({preludes: ['Eccentric Sponsor', 'Metals Company', 'Supplier', 'Business Empire']}),
+    });
+    expect(created.ok()).toBeTruthy();
+    const {players} = await created.json();
+    await page.goto(`/player?id=${players[0].id}&console=1`);
+    await reachDeployment(page);
+
+    // Where the pack is, and where its grid is: the mean centre of the bodies a flight owns and of the slots they fly to.
+    // …AND THE PRESS IS THE RECORDING's OWN, right after the first frame that shows the flight in its middle: the driver's
+    // round trip would land it wherever the machine had got to. (A key on `window` is the console's own door — the key
+    // bridge listens there.)
+    type Pack = {flying: number, packY: number, gridY: number, pressedAt: number};
+    const pack = await armWitness<Pack>(page, 'sponsor-pack', () => {
+      const w = window as unknown as {__packFrom?: number, __packPressedAt?: number};
+      const bodies = [...document.querySelectorAll('.con-handbody[data-reveal-card]')];
+      const slots = [...document.querySelectorAll('.con-hand__slot')].slice(0, Math.max(1, bodies.length));
+      const middle = (els: ReadonlyArray<Element>): number => els.length === 0 ? -1 : Math.round(els.reduce((sum, el) => {
+        const r = el.getBoundingClientRect();
+        return sum + r.top + r.height / 2;
+      }, 0) / els.length);
+      const seen = {flying: bodies.length, packY: middle(bodies), gridY: middle(slots), pressedAt: w.__packPressedAt ?? 0};
+      if (w.__packPressedAt === undefined && bodies.length > 0 && slots.length > 0) {
+        w.__packFrom ??= seen.packY;
+        const gone = (w.__packFrom - seen.packY) / Math.max(1, w.__packFrom - seen.gridY);
+        if (gone >= 0.15 && gone <= 0.8) {
+          w.__packPressedAt = Date.now();
+          void Promise.resolve().then(() => ['keydown', 'keyup'].forEach((type) =>
+            window.dispatchEvent(new KeyboardEvent(type, {code: 'Escape', key: 'Escape', bubbles: true}))));
+        }
+      }
+      return seen;
+    }, {max: 20_000});
+    let raised = false;
+    for (let i = 0; i < 12 && !raised; i++) {
+      await page.keyboard.press('Enter');
+      // (A hand that rose and was put down between two looks was raised too: its B is in the record — no second A.)
+      raised = await page.locator('.con-hand').first().waitFor({state: 'attached', timeout: 2_000})
+        .then(() => true, () => pack.ever((v) => v.pressedAt > 0));
+    }
+    expect(raised, 'the sponsor raised its play-from-hand step').toBe(true);
+    await pack.waitFor((v) => v.pressedAt > 0, {timeoutMs: 20_000, message: 'B was pressed in the middle of the flight'});
+
+    await expect.poll(async () => (await surfaces(page)).handEmbedded, {timeout: 10_000, message: 'the step is put down'}).toBe(false);
+    await pack.waitFor((s) => s.pressedAt > 0 && s.flying === 0, {timeoutMs: 20_000, message: 'the pack came home'});
+    const recorded = await pack.stop();
+    const pressedAt = recorded.find((s) => s.v.pressedAt > 0)?.v.pressedAt ?? 0;
+    const before = recorded.filter((s) => s.t <= pressedAt && s.v.flying > 0);
+    const from = before[0]?.v;
+    const at = before.at(-1)?.v;
+    expect(at, 'the pack was in the air under the press').toBeDefined();
+    const left = (at?.packY ?? 0) - (at?.gridY ?? 0);
+    expect(left, `a snap would show: the grid is still ${left}px away of ${(from?.packY ?? 0) - (at?.gridY ?? 0)}px`).toBeGreaterThan(40);
+    const after = recorded.filter((s) => s.t > pressedAt && s.v.flying > 0);
+    expect(after.length, 'the way home is a flight, not a cut').toBeGreaterThan(0);
+    // (A tenth of the way left: what one late frame of the opening may still show.)
+    const towardGrid = after.filter((s) => s.v.packY < (at?.packY ?? 0) - left / 10)
+      .map((s) => `+${s.t - pressedAt}ms: ${(at?.packY ?? 0) - s.v.packY}px toward the grid (of ${left})`);
+    expect(towardGrid, 'the pack went toward the grid after B').toEqual([]);
+
+    // …and the question keeps its way back, as from any minimize.
+    await settle(page, {timeoutMs: 20_000});
+    expect((await surfaces(page)).stranded, 'no question left asked of nobody').toBe(0);
     expect(await pressUntil(page, 'Enter', async () => (await surfaces(page)).handEmbedded, {tries: 4, settleMs: 2_000}),
       'A brings the step back — inside the workspace').toBe(true);
   });

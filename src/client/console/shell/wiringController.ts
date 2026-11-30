@@ -29,7 +29,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
-import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind, stackServes, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -85,7 +85,7 @@ import {setAlbumLayoutRecomposer} from '@/client/console/consoleAlbumLayout';
 import {leaveConsoleSession} from '@/client/console/session/consoleSession';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {notificationBus} from '@/client/components/notifications/notificationBus';
-import {FLOW_BEAT_WORKSPACE, FlowBeatWorkspace, isMandatoryBeatPresented, mandatoryAnnounceCoveredMs, noteFlowBeatLoan, registerFlowBeatHolder, resetMandatoryGate,
+import {FLOW_BEAT_WORKSPACE, FlowBeatWorkspace, isMandatoryBeatPresented, mandatoryAnnounceCoveredMs, noteFlowBeatLoan, registerFlowBeatHolder, registerTaskBeatHome, resetMandatoryGate,
   setMandatoryGateHeld, settleReturnedFlowBeatLoan} from '@/client/console/consoleMandatoryGate';
 import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
 import {startShadowLog} from '@/client/console/startDirector';
@@ -267,6 +267,13 @@ const BOARD_HALF_UNPAINTED_MS = 2000;
 const flowBeatHolders = reactivePredicate('flow-beat-holders', (): string =>
   (Object.values(FLOW_BEAT_WORKSPACE) as Array<FlowBeatWorkspace>)
     .filter((workspace) => workspaceFrameAnywhere(workspace) || handoffPendingEntries.has(workspace)).join(','));
+
+/**
+ * …AND WHAT HOLDS A TASK BEAT's: the question kinds some frame serves in ANY home — live, parked, aside for the board.
+ * Declared through the reactivity witness like the flows' (the gate's cached «held» reads it).
+ */
+const taskBeatHomes = reactivePredicate('task-beat-homes', (): string =>
+  [...SHELL_SECTION_KINDS].filter((kind) => stackServes(kind) || yieldedStackServes(kind)).join(','));
 
 export function createWiringController(shell: WiringPort) {
   // ── state ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -841,6 +848,7 @@ export function createWiringController(shell: WiringPort) {
     registerOffStageAnchorDead((anchor, home) => anchor.type === 'always' && turnAnchorsDead.value && !(home === 'parked' && parkHoldsLiveQuestion.value));
     // …and what holds a flow beat's acknowledgement (#200): the flow's workspace in some home, or its entry owed.
     registerFlowBeatHolder((workspace) => flowBeatHolders().split(',').includes(workspace));
+    registerTaskBeatHome((kind) => taskBeatHomes().split(',').includes(kind));
     // THE RETURN TAKES THE SCREEN BACK WHOLE: a stack that comes back to the screen — from the board, from the park —
     // closes what the board home opened over itself in the meantime: the quick wheels, the confirm card (the seed
     // `ap0:154036`, issues #218 / #219), a pick the plate hosts going by its own law (read at the moment of the return).
@@ -1505,6 +1513,7 @@ ${ownerEdge.facts}`;
     registerFrameAnchorDead(undefined);
     registerOffStageAnchorDead(undefined);
     registerFlowBeatHolder(undefined);
+    registerTaskBeatHome(undefined);
     registerBoardHomeLayers(undefined);
     registerFrameBeatExpired(undefined);
     registerAnchorDropListener(undefined);

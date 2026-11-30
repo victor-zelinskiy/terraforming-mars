@@ -47,6 +47,7 @@ import type {NoticeController} from '@/client/console/shell/noticeController';
 import type {StartController} from '@/client/console/shell/startController';
 import type {StdProjectsController} from '@/client/console/shell/stdProjectsController';
 import {parkQuestionChain, takeUpQuestion} from '@/client/console/setAside';
+import {endTaskBeatLoan} from '@/client/console/consoleMandatoryGate';
 import {statusIntakeState} from '@/client/console/statusIntake';
 
 /** A collapse owed until the band surfaces' tokens have landed (a plain flag — read only by the collapse itself). */
@@ -323,6 +324,9 @@ export function createWorkspaceController(shell: WorkspacePort) {
 
   /** The bare park — the collapse's state half, shared by both paths. */
   function parkWorkspaceStack(): void {
+    // «СВЕРНУТЬ» IS THE PLAYER's OWN SET-ASIDE: it ends a task beat's loan in the same write (`consoleMandatoryGate` § THE
+    // LOAN) — the restore card is the way back, and what becomes of the park is the park's own law.
+    endTaskBeatLoan();
     parkQuestionChain();
     // The composer's command contract is published to a SHARED store and
     // released in its own `beforeUnmount` — one flush too late, so the bar

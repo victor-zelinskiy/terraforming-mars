@@ -50,7 +50,7 @@ import {promptIdentityKey} from '@/client/console/turnIntents';
 import {infoModeState} from '@/client/console/infoModeState';
 import {translateMessage, translateText} from '@/client/directives/i18n';
 import {journalState} from '@/client/components/journal/journalState';
-import {MandatoryBeat, MandatoryFlowBeat, mandatoryBeatFor, flowBeatServedInPlace, heldBeatServedInPlace, heldFlowWorkspaceOf, isMandatoryBeatHeld, isMandatoryBeatPresented, forceMandatoryBeacon, isMandatoryBeaconForced, acknowledgeMandatoryBeat, markMandatoryBeatPresented, noteFlowBeatLoan, noteMandatoryBeatIdentity, isResolutionAsk} from '@/client/console/consoleMandatoryGate';
+import {MandatoryBeat, MandatoryFlowBeat, mandatoryBeatFor, flowBeatServedInPlace, heldBeatServedInPlace, heldFlowWorkspaceOf, isMandatoryBeatHeld, isMandatoryBeatPresented, forceMandatoryBeacon, isMandatoryBeaconForced, acknowledgeMandatoryBeat, markMandatoryBeatPresented, mandatoryGateState, noteFlowBeatLoan, noteTaskBeatLoan, endTaskBeatLoan, noteMandatoryBeatIdentity, isResolutionAsk} from '@/client/console/consoleMandatoryGate';
 import type {ColonyController} from '@/client/console/shell/colonyController';
 import type {FinaleController} from '@/client/console/shell/finaleController';
 import type {ParliamentController} from '@/client/console/shell/parliamentController';
@@ -60,6 +60,7 @@ import type {HydroController} from '@/client/console/shell/hydroController';
 import type {StartController} from '@/client/console/shell/startController';
 import type {SeatController} from '@/client/console/shell/seatController';
 import {setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
+import {transportState} from '@/client/console/transport/gameTransport';
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -313,6 +314,21 @@ export function createMandatoryController(shell: MandatoryPort) {
     const home = task === undefined ? undefined : frameServing(task.kind);
     return home !== undefined && workspaceSceneOnStage(home.kind) ? home.kind : undefined;
   });
+
+  /**
+   * THE TASK BEAT TO LEND — opened, its question ALIVE on the very surface that answers it (`shellTaskOnSurface`: by the
+   * kind AND its mode — a hand never answers a standard project), nothing of it sent or set aside, not lent yet: its
+   * key. `undefined` otherwise. It is a level, so whatever door opened the beat — in place, the plate's A, a kind's own —
+   * lends it, and a loan that ended (an answer that did not land, a question set aside and taken up) is taken anew.
+   */
+  const taskBeatToLend = computed((): string | undefined => {
+    const beat = mandatoryBeat.value;
+    return beat !== undefined && beat.flow === undefined && mandatoryGateState.loanKey !== beat.key && !mandatoryGateHeld.value &&
+      !transportState.requestInProgress && questionHomeOnStage.value !== undefined && shell.shellTaskOnSurface ? beat.key : undefined;
+  });
+
+  /** THE BEAT AND ITS HOME — what their one row wakes on: the beat to acknowledge in place, the task beat to lend. */
+  const beatAtHome = computed((): string => `${flowBeatInPlace.value ?? ''} · ${taskBeatToLend.value ?? ''}`);
 
   /**
    * A LIVE PROMPT WHOSE SURFACE HIDES ITSELF WHILE THE TASK IS DEFERRED — the
@@ -848,6 +864,7 @@ export function createMandatoryController(shell: MandatoryPort) {
   function deferShellTask(destination: ShellTaskDestination): void {
     if (shell.shellTask !== undefined && !consoleState.task.deferred &&
       navigationDefersShellTask(shell.shellTask, destination)) {
+      endTaskBeatLoan(); // the player set it aside: its restore card is the way back (§ THE LOAN)
       setQuestionAside('navigation');
     }
   }
@@ -1029,11 +1046,15 @@ export function createMandatoryController(shell: MandatoryPort) {
     }
   }
 
-  // A FLOW'S BEAT BORN INSIDE ITS OWN WORKSPACE is acknowledged at that edge: the workspace serves it in place — what
-  // the wait graph's door did seconds later (`yieldAnnounceInCycle`), now by construction.
-  function whenFlowBeatInPlaceChanges(key: string | undefined): void {
-    if (key !== undefined) {
-      acknowledgeMandatoryBeat(key);
+  // A BEAT SERVED IN PLACE is acknowledged at that edge: the workspace serves it in place — what the wait graph's door
+  // did seconds later (`yieldAnnounceInCycle`), now by construction. …AND A TASK's BEAT IS LENT to the home its question
+  // is alive in (§ THE LOAN), in this order: one reaction, its order written here.
+  function whenBeatAtHomeChanges(): void {
+    if (flowBeatInPlace.value !== undefined) {
+      acknowledgeMandatoryBeat(flowBeatInPlace.value);
+    }
+    if (taskBeatToLend.value !== undefined) {
+      noteTaskBeatLoan(mandatoryBeat.value);
     }
   }
 
@@ -1057,6 +1078,7 @@ export function createMandatoryController(shell: MandatoryPort) {
     taskGateHeld,
     heldFlowWorkspace,
     flowBeatInPlace,
+    beatAtHome,
     minimizableTaskLive,
     mandatoryDeferredActive,
     boardHomeIdle,
@@ -1081,7 +1103,7 @@ export function createMandatoryController(shell: MandatoryPort) {
     whenConsoleStateTaskDeferredChanges,
     whenDeferredWhileOnOwnSurfaceChanges,
     whenMandatoryBeatKeyChanges,
-    whenFlowBeatInPlaceChanges,
+    whenBeatAtHomeChanges,
     whenMandatoryPresentationReadyChanges,
   };
 }

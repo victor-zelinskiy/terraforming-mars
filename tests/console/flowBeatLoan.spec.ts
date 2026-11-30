@@ -3,9 +3,12 @@ import {computed} from 'vue';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {dumpFlowTree} from '@/client/console/kernel/flowScope';
 import {
-  acknowledgeMandatoryBeat, FlowBeatWorkspace, heldBeatServedInPlace, isMandatoryBeatHeld, MandatoryBeat, mandatoryGateState, markMandatoryBeatPresented,
-  noteFlowBeatLoan, noteMandatoryBeatIdentity, registerAnnounceDoor, registerFlowBeatHolder, resetMandatoryGate, settleReturnedFlowBeatLoan,
+  acknowledgeMandatoryBeat, endTaskBeatLoan, FlowBeatWorkspace, heldBeatServedInPlace, isMandatoryBeatHeld, MandatoryBeat, mandatoryGateState,
+  markMandatoryBeatPresented, noteFlowBeatLoan, noteMandatoryBeatIdentity, noteTaskBeatLoan, registerAnnounceDoor, registerFlowBeatHolder,
+  registerTaskBeatHome, resetMandatoryGate, settleReturnedFlowBeatLoan,
 } from '@/client/console/consoleMandatoryGate';
+import {announceSubmitTicket} from '@/client/console/transport/submitTicket';
+import {TaskKind} from '@/client/console/consoleTaskRouter';
 import {causeOf} from '@/common/diagnostics/cause';
 
 const draft: MandatoryBeat = {key: 'draft:gen2', taskKind: 'cardSelect', flow: 'draft'};
@@ -158,7 +161,7 @@ describe('mandatory gate · the loan of a flow beat (#200)', () => {
     expect(isMandatoryBeatHeld(draft)).to.equal(false);
   });
 
-  it('a TASK beat is never a loan, and the sitting\'s loan is its own workspace\'s', () => {
+  it('a TASK beat is lent nothing on a FLOW\'s word, and the sitting\'s loan is its own workspace\'s', () => {
     noteMandatoryBeatIdentity(discard.key);
     acknowledgeMandatoryBeat(discard.key);
     noteFlowBeatLoan(discard);
@@ -205,5 +208,125 @@ describe('mandatory gate · the loan of a flow beat (#200)', () => {
     expect(held.value, 'the cache woke on the new word').to.equal(true);
     registerFlowBeatHolder(undefined); // the shell left: without its word a loan never returns
     expect(held.value).to.equal(false);
+  });
+});
+
+/**
+ * …AND A TASK BEAT's ACKNOWLEDGEMENT IS LENT TO THE HOME ITS QUESTION CAME ALIVE IN (the meeting of #216 and #200 — the
+ * roads are replayed whole in `tests/client/bottle/replayTaskBeatLoan.bottle.ts`). The same key, the same return, the
+ * same settle; the holder is a set of kinds the spec writes (the shell's word — a frame that serves the kind, in any home).
+ */
+describe('mandatory gate · the loan of a task beat', () => {
+  let clock: ManualFlowClock;
+  let warn: typeof console.warn;
+  let warned: Array<string>;
+  const served = new Set<TaskKind>();
+  const said = () => warned.filter((line) => line.startsWith('[mandatory-gate] the loan of «'));
+  const none = {servedInPlace: false, ending: ENDING};
+
+  beforeEach(() => {
+    resetMandatoryGate();
+    clock = createManualClock(0);
+    setFlowClock(clock);
+    warned = [];
+    warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      warned.push(String(args[0]));
+    };
+    registerAnnounceDoor(() => undefined);
+    served.clear();
+    registerTaskBeatHome((kind) => served.has(kind));
+    noteMandatoryBeatIdentity(discard.key);
+    markMandatoryBeatPresented(discard.key);
+    acknowledgeMandatoryBeat(discard.key);
+  });
+  afterEach(() => {
+    resetMandatoryGate();
+    registerAnnounceDoor(undefined);
+    registerTaskBeatHome(undefined);
+    setFlowClock(undefined);
+    console.warn = warn;
+  });
+
+  /** The question came alive in its home: lent. */
+  function aliveInItsHome(): void {
+    served.add('handSelect');
+    noteTaskBeatLoan(discard);
+    expect(mandatoryGateState.loanKey, 'lent').to.equal(discard.key);
+  }
+
+  it('lent to its home, the beat stays opened while a home stands; gone without an ending of its own, it is HELD again and settles once — a defect by KIND', () => {
+    aliveInItsHome();
+    expect(isMandatoryBeatHeld(discard)).to.equal(false);
+    served.delete('handSelect');
+    expect(isMandatoryBeatHeld(discard), 'its plate is the way back').to.equal(true);
+    expect(settleReturnedFlowBeatLoan(discard, none)).to.equal(true);
+    expect({ack: mandatoryGateState.acknowledgedKey, loan: mandatoryGateState.loanKey, held: isMandatoryBeatHeld(discard)})
+      .to.deep.equal({ack: '', loan: '', held: true});
+    expect(runOf(discard.key), 'its plate met the player: it stands at once').to.contain('presented');
+    expect(settleReturnedFlowBeatLoan(discard, none), 'nothing to settle twice').to.equal(false);
+    expect(said().length, 'said once').to.equal(1);
+    expect(said()[0], 'the kind, the ending').to.contain('«handSelect»').and.contain(ENDING);
+    expect(said()[0], 'never the prompt\'s title (it is in the player\'s language)').to.not.contain('|discard');
+    expect(causeOf(said()[0], 'warn')?.tier).to.equal('defect');
+  });
+
+  it('A SET-ASIDE ENDS IT WITHOUT A RETURN: whatever becomes of the park afterwards, the acknowledgement is plain — nothing is held again, nothing said', () => {
+    aliveInItsHome();
+    endTaskBeatLoan(); // the player's park / a navigation that defers it
+    served.delete('handSelect'); // …and the park goes by a law of its own (the turn's rule)
+    expect(isMandatoryBeatHeld(discard)).to.equal(false);
+    expect(settleReturnedFlowBeatLoan(discard, none)).to.equal(false);
+    expect(said()).to.deep.equal([]);
+  });
+
+  it('AN ANSWER ENDS IT IN THE PRESS\'s OWN TASK: a press that answers and takes its home in one write never reads held — not for one look', () => {
+    aliveInItsHome();
+    const looks: Array<boolean> = [];
+    const held = computed(() => isMandatoryBeatHeld(discard));
+    looks.push(held.value);
+    announceSubmitTicket({accepted: true, id: 'submit#1', settled: new Promise(() => {})});
+    looks.push(held.value);
+    served.delete('handSelect'); // the surface leaves with its answer
+    looks.push(held.value);
+    expect({looks, loan: mandatoryGateState.loanKey}).to.deep.equal({looks: [false, false, false], loan: ''});
+    expect(said()).to.deep.equal([]);
+  });
+
+  it('a press the funnel REFUSED is no answer: nothing was sent, the loan stands and still returns', () => {
+    aliveInItsHome();
+    announceSubmitTicket({accepted: false, id: '', reason: 'busy', settled: new Promise(() => {})});
+    expect(mandatoryGateState.loanKey).to.equal(discard.key);
+    served.delete('handSelect');
+    expect(isMandatoryBeatHeld(discard)).to.equal(true);
+  });
+
+  it('nothing is lent before it can be: no home, no word of the shell, an unopened beat, another beat — and a flow\'s loan never ends with a task\'s', () => {
+    noteTaskBeatLoan(discard);
+    expect(mandatoryGateState.loanKey, 'no home stands').to.equal('');
+    served.add('handSelect');
+    registerTaskBeatHome(undefined);
+    noteTaskBeatLoan(discard);
+    expect(mandatoryGateState.loanKey, 'nobody\'s word').to.equal('');
+    registerTaskBeatHome((kind) => served.has(kind));
+    noteTaskBeatLoan({key: 'task:card|another', taskKind: 'handSelect'});
+    expect(mandatoryGateState.loanKey, 'another beat is not the opened one').to.equal('');
+    noteTaskBeatLoan(draft);
+    expect(mandatoryGateState.loanKey, 'a flow is lent by its own verb').to.equal('');
+    mandatoryGateState.loanKey = draft.key;
+    endTaskBeatLoan();
+    expect(mandatoryGateState.loanKey, 'a flow\'s endings are its workspace\'s').to.equal(draft.key);
+  });
+
+  it('the home\'s word is a REACTIVE edge, and the loan is as durable as its beat', () => {
+    aliveInItsHome();
+    const held = computed(() => isMandatoryBeatHeld(discard));
+    expect(held.value).to.equal(false);
+    registerTaskBeatHome(() => false);
+    expect(held.value, 'the cache woke on the new word').to.equal(true);
+    registerTaskBeatHome(undefined);
+    expect(held.value, 'without a word a loan never returns').to.equal(false);
+    noteMandatoryBeatIdentity('task:card|the next');
+    expect(mandatoryGateState.loanKey).to.equal('');
   });
 });

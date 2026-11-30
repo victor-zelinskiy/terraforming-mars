@@ -38,6 +38,14 @@ import {testGame} from '../../../TestGame';
 import {SeededRandom} from '../../../../src/common/utils/Random';
 import {Payment} from '../../../../src/common/inputs/Payment';
 import {CardName} from '../../../../src/common/cards/CardName';
+import {Phase} from '../../../../src/common/Phase';
+import {SpaceBonus} from '../../../../src/common/boards/SpaceBonus';
+import {SpaceType} from '../../../../src/common/boards/SpaceType';
+import {MAX_OXYGEN_LEVEL, MAX_TEMPERATURE} from '../../../../src/common/constants';
+import {BuildColony} from '../../../../src/server/deferredActions/BuildColony';
+import {DiscardCards} from '../../../../src/server/deferredActions/DiscardCards';
+import {PlayProjectCard} from '../../../../src/server/deferredActions/PlayProjectCard';
+import {maxOutOceans, setOxygenLevel, setTemperature} from '../../../TestingUtils';
 import {DynamicOceanBarrier} from '../../../../src/server/cards/delta/DynamicOceanBarrier';
 import type {PlayerInput} from '../../../../src/server/PlayerInput';
 import {Server} from '../../../../src/server/models/ServerModel';
@@ -481,6 +489,90 @@ export async function seatAsksHydroBonus(playerId: string): Promise<string | und
   }
   const asked = player.getWaitingFor();
   return asked === undefined ? undefined : Server.getWaitingFor(player, asked).type;
+}
+
+function seatOf(playerId: string): {game: IGame, player: IGame['players'][number]} {
+  for (const game of loader.games.values()) {
+    const player = game.players.find((candidate) => candidate.id === playerId);
+    if (player !== undefined) {
+      return {game, player};
+    }
+  }
+  throw new Error(`no seat ${playerId} in the bottle`);
+}
+
+/**
+ * THE FINALE WITH A COLONY UNDER ITS GREENERY — the road of issue #216 (the box's game 5022, Terra Cimmeria Nova), by the
+ * game's own rules: a two-seat colonies table at its FINAL GREENERY placement, the first seat asked first with plants
+ * for `greeneries` tiles, the other with none; every free cell prints Terra Cimmeria's «build a colony» (5 M€), so the
+ * greenery the seat places on screen asks the free colony — outside anybody's action phase. The loop is the engine's own
+ * (`takeNextFinalGreeneryAction`, the seam the fixture generator takes).
+ */
+export async function bootFinaleColony(greeneries: number): Promise<BottleTable> {
+  const table = await bootFixture('miranda-remote-bonus');
+  const {game, player} = seatOf(table.seats[0].id);
+  for (const seat of game.players) {
+    seat.clearWaitingFor();
+    seat.plants = 0;
+  }
+  setTemperature(game, MAX_TEMPERATURE);
+  setOxygenLevel(game, MAX_OXYGEN_LEVEL);
+  maxOutOceans(game.players[1]);
+  while (game.deferredActions.pop() !== undefined) {
+    // What the oceans paid is not this table's.
+  }
+  game.generation = 12;
+  for (const space of game.board.spaces) {
+    if (space.tile === undefined && space.spaceType !== SpaceType.COLONY && space.spaceType !== SpaceType.OCEAN) {
+      space.bonus = [SpaceBonus.COLONY];
+    }
+  }
+  player.plants = 8 * greeneries;
+  player.megaCredits = 40;
+  game.phase = Phase.PRODUCTION;
+  game.takeNextFinalGreeneryAction();
+  return table;
+}
+
+/** THE SEAT's QUESTION IS OVER, however it ended (another device answered it, a rollback) — the engine's own seam. */
+export function seatIsAskedNothing(playerId: string): void {
+  const {game, player} = seatOf(playerId);
+  player.clearWaitingFor();
+  game.gameAge++;
+  loader.notifyGameStateChanged(game);
+}
+
+/** THE SEAT HAS PASSED the generation (the engine's own record) — the others play on. */
+export function passSeat(playerId: string): void {
+  const {game, player} = seatOf(playerId);
+  game.playerHasPassed(player);
+  loader.notifyGameStateChanged(game);
+}
+
+/**
+ * A QUESTION RAISED FOR A SEAT OUTSIDE ITS OWN TURN — THE ENGINE's SEAM, not a rule: a deferred action of the engine
+ * (`BuildColony`, `DiscardCards`, `PlayProjectCard`, the standard projects' own option) is queued for the seat and run,
+ * the way a rival's move would queue it. What reaches the page is the real question — the engine's prompt, the server's
+ * model, its own validation of the answer — only WHAT raised it is the bottle's. The rule roads of the scope reach one
+ * of these kinds off-turn alone: the colony, inside the finale (`bootFinaleColony`). Returns the question's type.
+ */
+export function seatIsAskedOffTurn(playerId: string, what: 'colony' | 'discard' | 'play' | 'standardProject'): string | undefined {
+  const {game, player} = seatOf(playerId);
+  if (player.getWaitingFor() !== undefined) {
+    throw new Error(`${playerId} is asked something already`);
+  }
+  if (what === 'colony') {
+    game.defer(new BuildColony(player));
+  } else if (what === 'discard') {
+    game.defer(new DiscardCards(player, 1, 1));
+  } else if (what === 'play') {
+    game.defer(new PlayProjectCard(player));
+  } else {
+    player.defer(player.getStandardProjectOption());
+  }
+  game.deferredActions.runAll(() => {});
+  loader.notifyGameStateChanged(game);
+  return player.getWaitingFor()?.type;
 }
 
 /**

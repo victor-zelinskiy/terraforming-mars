@@ -1107,7 +1107,7 @@ project of Established Methods (#224 · #225). Shown: the strand happens WITHOUT
 walks; unchanged, the same hour — 9 of 16; p = 0.15). The larger pair, its rule written before its data
 (`reports/R6-probe-216.md`): 27 of 40 without it, 19 of 40 with it — p = 0.11, the OPPOSITE direction: **not shown to
 move the rate** (never «no effect»), as predicted from the code (that question makes no beat in the prelude phase).
-The strand's root is the turn rule, below. *Open:* a TASK beat acknowledged in place has no loan.
+The strand's root is the turn rule, below. The task beat's own loan is below it («B means what it means»).
 
 **CI #224 · #225 · #153 — THE END OF A TURN NEVER TAKES THE WAY BACK TO A QUESTION STILL ASKED (2026-11-30).** The
 Monkey's `field-start-deploy-leave`: the second standard project of Established Methods, set aside with B, lost its
@@ -1141,6 +1141,24 @@ bottle's `replayTurnRulePark`, its start under the screen — CI's very spans, r
 a step planted in a leave that never ends is named by the liveness arbiter at 11 s and taken down at 13 s, with the
 reading and without it alike, the start serving its question or not; the two rows are tests now. *To close:* a repeated
 walk on CI whose walks with the start under the screen read no `opening-disagree`.
+
+**B MEANS WHAT IT MEANS WHILE ITS SCREEN OPENS, AND A TASK's BEAT IS LENT TO THE HOME ITS QUESTION IS ALIVE IN
+(2026-11-30; `reports/R6-task-loan.md`).** The meeting of #216 and #200: a task's question acknowledged and its home gone
+with no answer left nothing on screen that leads back to it. *Found by keys:* B while a hand that stands ALONE is still
+opening (60 – 600 ms after the plate's A or the wheel's «Карты») reversed the flight and dropped the hand with nothing
+set aside — 32 of 40 probe cells stranded, the generation open, the turn rule not involved. *The cause:* B in an opening
+IS the screen's B («свернуть», as the bar says); the rule of a hosted hand (R15) is the rule of any hand its question is
+answered in. *And the picture:* both used to SNAP the flight, so the whole hand stood open on the grid for a moment and
+was gathered from it — now the pack turns back from where it is and the park comes in the press's own task (the form of
+`collapseWithHandGather`). *The net, #200's own loan:* a task's acknowledgement is lent once its question is alive on
+the exact surface that answers it; the player's set-aside, or an accepted answer, ends the loan in the same write; a
+home gone in any other way gives the plate back and files `mandatory-gate/loan-returned/<kind>`, a defect. *Red →
+green:* `replayTaskBeatLoan`, 46 rows — 25 red before (21 controls green); the cause alone leaves the 9 «home removed»
+rows red, the net alone leaves 16 (the two ablations were run on the snap form, before the rebase); all 46 green on the
+merged tree, the turn rule and the reversal included. *Not shown:* a rule road to a question in a hand standing alone
+(its questions come from an engine seam); a product road that removes a home without the player. *Open:* the colonies' own door skips the plate; «served in
+place» and the loan's hold read a home by its KIND, not by its mode (a standard project opened unannounced beside a
+hand — a probe, not traced).
 
 **STAGE M ③ — AN EXCUSED CLASS IS COUNTED BY ITS LINES TOO: A LOOP IS ONE RECORD (2026-11-30).** CI's Autopilot
 46328549190 (`7b057fb7b3`), the bottle's game 159018 — stuck (#233 · #236 · #237, the same game as #116): the support read
