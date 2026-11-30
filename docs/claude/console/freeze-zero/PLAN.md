@@ -1808,6 +1808,25 @@ reached their final scoring too, and one, 170002, named `opening-disagree` ×2, 
 (GitHub starts it only on main), a 4K page, the box, and a hold of the pad in a browser outside of what these games met
 (a unit test holds its length). Three games are no rate.
 
+**THE CARD VIEWER'S FLIGHTS ARE DECLARED — THE FIRST GATE CONVERTED AFTER «РАЗЫГРАНО» (2026-11-30; gate 14,
+`zoom-flight`).** The gate shuts the pad while a card flies into the viewer, home, into the play composer or into the
+hand. Each flight was a GSAP tween under a `guarantee` and the landing's measure waited in the modal's scope: the law
+reads neither, and a gate that named its scope over them would have called every press of a working open or close
+«nothing moves» (shown first, then cured). Now all of it is a wait of the viewer's own scope: `flightGuarantee`
+(sessionWaits) — the same guarantee in a row the graph and the law read (the same bounds, one release, a landing that
+ends it in its own task) — for the open, the close and the hand-off; the intake's whole promise for the depart (its
+own net extends while its proxies move; 30 s insures it); the measure in the opening's scope; a painted frame, with
+the probe's 50 ms fallback, while a late modal mounts. *Red → green:* `viewerFlightsMove.spec` judges a press every
+100 ms of each flight at 60 fps and at one frame a second (all 11 cases red on main `f3ff215547`, all 11 green with
+the change); a flag with no flight under it is «still» (the control). Eight deliberate breaks, one at a time: each is
+caught. *In a real browser* (CI's software raster, a rule written before any data, a throwaway probe that presses A
+every 60 ms of the open and of the close, 5 attempts): with the change 5 of 5 green, 34 presses taken (19 on the open,
+15 on the close, some on each flight of each attempt), every one «moving» (46528498457); the same probe on main 5 of 5
+red, all its 33 presses unread (46528503834). A first pair (46527091017, 46527096437) said nothing: the probe never
+reached the viewer. *Not shown:* the box and 4K; the flights into the play composer and into the hand in a browser
+(unit tests alone, where GSAP never ticks and a flight ends on its bound). Next: the reveal, the task host's arrival,
+the start's two, the external draw — each with a red test first (11 unread).
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

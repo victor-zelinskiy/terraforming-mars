@@ -222,6 +222,7 @@ import {prefersReducedMotion} from '@/client/components/feedback/changeFeedbackM
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {cssLengthPx} from '@/client/console/cssUnits';
+import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {whenPainted} from '@/client/console/session/sessionWaits';
 import {CardName} from '@/common/cards/CardName';
@@ -612,7 +613,7 @@ function show() {
  * open; undefined → the caller opens vanilla immediately (JSDOM /
  * degenerate layout / timeout) and the in-show fit retries take over.
  */
-async function measureLanding(): Promise<{rect: {left: number, top: number, width: number, height: number}, zoom: number} | undefined> {
+async function measureLanding(owner: FlowScope = flow): Promise<{rect: {left: number, top: number, width: number, height: number}, zoom: number} | undefined> {
   const dialogNow = dialog.value ?? undefined;
   if (dialogNow === undefined || dialogNow.open) {
     return undefined;
@@ -639,7 +640,7 @@ async function measureLanding(): Promise<{rect: {left: number, top: number, widt
       if (typeof requestAnimationFrame !== 'function') {
         return undefined; // JSDOM — the caller opens vanilla
       }
-      await whenPainted(1, 50, flow);
+      await whenPainted(1, 50, owner);
       if ((dialog.value ?? undefined) !== dialogNow || dialogNow.open) {
         return undefined; // unmounted / shown by someone else mid-measure
       }
