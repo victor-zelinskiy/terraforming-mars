@@ -16,8 +16,16 @@ name: Autopilot
 # GATE — no game STUCK, no rebuild, no episode never cured, the one-owner and the beat laws at zero, and no cause
 # class its baseline does not hold (tests/client/bottle/autopilotBaseline.json — what the bottle cannot see, each row
 # with why; tests/e2e/autopilotBaseline.json — the real browser's, which holds none). What it finds is filed into the
-# one queue (scripts/ci/findings.mjs, source `autopilot`). BY HAND for now (no schedule): a pass is hours of runners.
+# one queue (scripts/ci/findings.mjs, source `autopilot`).
+#
+# NIGHTLY (stage M ⑧), and by hand: 24 fresh games, each world on 8 shards, four jobs of a world at a time (half of a
+# pass of 48, which took 1 h 51 min on 8 + 8 jobs). A run on a schedule has NO inputs, so every value is decided in ONE
+# place — `scripts/ci/autopilot-plan.mjs` — and the jobs read `needs.plan.outputs.*` alone
+# (tests/ci/autopilotPlan.spec.ts). The scheduler is late by hours on some nights (docs/claude/ci-findings.md).
 on:
+  schedule:
+    # 05:23 UTC, after the monkey; never on the hour or the half hour.
+    - cron: '23 5 * * *'
   workflow_dispatch:
     inputs:
       from:
@@ -58,42 +66,43 @@ concurrency:
 
 jobs:
   plan:
-    name: Shards
+    name: Plan
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.m.outputs.shards }}
       from: ${{ steps.m.outputs.from }}
+      games: ${{ steps.m.outputs.games }}
+      name: ${{ steps.m.outputs.name }}
+      deal: ${{ steps.m.outputs.deal }}
+      where: ${{ steps.m.outputs.where }}
+      parallel: ${{ steps.m.outputs.parallel }}
     steps:
-      - id: m
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: What this pass is (the one place that reads an input)
+        id: m
         env:
+          EVENT: ${{ github.event_name }}
+          RUN: ${{ github.run_number }}
           FROM: ${{ inputs.from }}
           GAMES: ${{ inputs.games }}
           SHARDS: ${{ inputs.shards }}
-          RUN: ${{ github.run_number }}
-        run: |
-          # A FRESH RANGE BY CONSTRUCTION (FREEZE ZERO, stage M): the stage's number is «K fresh ranges in a row», and a
-          # range picked by hand is fresh only while everybody who dispatches remembers every number ever played — the
-          # default used to be game 1, the very games the baselines were written from. «fresh» is this run's own
-          # thousand: 100000 + 1000 × the workflow's run number (unique, never reused; a pass is at most 400 games).
-          # A NUMBER replays a game — a finding's repro line names one.
-          # Game numbers dealt round-robin: shard k plays FROM+k, FROM+k+SHARDS, … — as comma lists the spec takes.
-          node -e '
-            const from = process.env.FROM === "fresh" ? 100000 + 1000 * Number(process.env.RUN) : Number(process.env.FROM);
-            const games = Number(process.env.GAMES), shards = Math.max(1, Math.min(Number(process.env.SHARDS), games));
-            if (![from, games, shards].every(Number.isInteger) || from < 1 || games < 1 || games > 400) { console.error("bad inputs"); process.exit(1); }
-            const lists = Array.from({length: shards}, (_, k) => Array.from({length: games}, (_, i) => from + i).filter((_, i) => i % shards === k).join(","));
-            console.log("shards=" + JSON.stringify(lists));
-            console.log("from=" + from);
-          ' >> "$GITHUB_OUTPUT"
+          NAME: ${{ inputs.name }}
+          DEAL: ${{ inputs.deal }}
+          WHERE: ${{ inputs.where }}
+        run: node scripts/ci/autopilot-plan.mjs
 
   play:
     name: Bottle · games ${{ matrix.seeds }}
     needs: plan
-    if: ${{ inputs.where != 'browser' }}
+    if: ${{ needs.plan.outputs.where != 'browser' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
       matrix:
         seeds: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
@@ -110,8 +119,8 @@ jobs:
         env:
           TM_BOTTLE_AUTOPILOT: '1'
           TM_BOTTLE_AUTOPILOT_SEEDS: ${{ matrix.seeds }}
-          TM_BOTTLE_AUTOPILOT_NAME: ${{ inputs.name }}
-          TM_BOTTLE_AUTOPILOT_DEAL: ${{ inputs.deal || 'rotate' }}
+          TM_BOTTLE_AUTOPILOT_NAME: ${{ needs.plan.outputs.name }}
+          TM_BOTTLE_AUTOPILOT_DEAL: ${{ needs.plan.outputs.deal }}
           NODE_ENV: development
           NODE_OPTIONS: --max-old-space-size=6144
         run: node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts 2>&1 | tee autopilot.log | grep -E '· game |passing|failing|HARNESS' || true
@@ -135,11 +144,12 @@ jobs:
   browser:
     name: Browser · games ${{ matrix.seeds }}
     needs: plan
-    if: ${{ inputs.where != 'bottle' }}
+    if: ${{ needs.plan.outputs.where != 'bottle' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
       matrix:
         seeds: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
@@ -171,8 +181,8 @@ jobs:
         env:
           TM_E2E_AUTOPILOT: '1'
           TM_E2E_AUTOPILOT_GAMES: ${{ matrix.seeds }}
-          TM_E2E_AUTOPILOT_NAME: ${{ inputs.name }}
-          TM_E2E_AUTOPILOT_DEAL: ${{ inputs.deal || 'rotate' }}
+          TM_E2E_AUTOPILOT_NAME: ${{ needs.plan.outputs.name }}
+          TM_E2E_AUTOPILOT_DEAL: ${{ needs.plan.outputs.deal }}
           TM_E2E_COVERAGE: '1'
         run: npx playwright test tests/e2e/console-autopilot.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
       - name: The report
@@ -199,7 +209,7 @@ jobs:
   # see (a class is written there only after the same games in a real browser did not name it), the browser's holds
   # nothing.
   report:
-    name: Report · ${{ inputs.name }} · games ${{ needs.plan.outputs.from }}+${{ inputs.games }}
+    name: Report · ${{ needs.plan.outputs.name }} · games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
     needs: [plan, play, browser]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -225,17 +235,17 @@ jobs:
           path: browser-results
       - name: The bottle's games, as a gate
         id: bottle
-        if: ${{ inputs.where != 'browser' }}
+        if: ${{ needs.plan.outputs.where != 'browser' }}
         run: |
           # (--expect: THE DENOMINATOR — a shard that died, a game whose harness threw or a file cut short is a pass that
           #  is not whole, never a pass that passed: stage M of docs/claude/console/freeze-zero/PLAN.md § 8.)
-          node scripts/monkey-report.mjs bottle-results --against tests/client/bottle/autopilotBaseline.json --out autopilot-bottle.json --gate --expect "${{ inputs.games }}" | tee autopilot-bottle.txt
+          node scripts/monkey-report.mjs bottle-results --against tests/client/bottle/autopilotBaseline.json --out autopilot-bottle.json --gate --expect "${{ needs.plan.outputs.games }}" | tee autopilot-bottle.txt
           exit ${PIPESTATUS[0]}
       - name: The browser's games, as a gate
         id: browser
-        if: ${{ !cancelled() && inputs.where != 'bottle' }}
+        if: ${{ !cancelled() && needs.plan.outputs.where != 'bottle' }}
         run: |
-          node scripts/monkey-report.mjs browser-results --against tests/e2e/autopilotBaseline.json --out autopilot-browser.json --gate --expect "${{ inputs.games }}" | tee autopilot-browser.txt
+          node scripts/monkey-report.mjs browser-results --against tests/e2e/autopilotBaseline.json --out autopilot-browser.json --gate --expect "${{ needs.plan.outputs.games }}" | tee autopilot-browser.txt
           exit ${PIPESTATUS[0]}
       # THE ZERO BAR IS THE REAL PAGE's VERDICT (the owner, 2026-11-25: «0 % ошибок, зависаний и даже ворнингов … на
       # ЛЮБЫХ запусках автопилота»; stage M — the bar was a flag no workflow passed, and no run ever said how far from
@@ -243,7 +253,7 @@ jobs:
       # «nothing at all» — a record of any tier, an answer through the door, a line of the page's log. In the bottle
       # the bar is printed, not yet a failure: its debt is the blind list (jsdom has no layout), paid row by row.
       - name: The browser's games against THE ZERO BAR
-        if: ${{ !cancelled() && inputs.where != 'bottle' }}
+        if: ${{ !cancelled() && needs.plan.outputs.where != 'bottle' }}
         run: |
           node --input-type=module -e '
             import * as fs from "node:fs";
@@ -262,7 +272,7 @@ jobs:
       # its ceiling's expected count three passes in a row is red. WHOLE passes alone (`wholePass` of the baseline): a run
       # of one game is no point of a trend, and a day of such runs would crowd every whole pass out of the history.
       - name: The earlier passes' bottle reports (the blind rows' trend)
-        if: ${{ !cancelled() && inputs.where != 'browser' }}
+        if: ${{ !cancelled() && needs.plan.outputs.where != 'browser' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -282,7 +292,7 @@ jobs:
           done
           echo "earlier passes: $(ls blind-history | tr '\n' ' ')"
       - name: The bottle's blind rows against the browser of the same pass
-        if: ${{ !cancelled() && inputs.where != 'browser' }}
+        if: ${{ !cancelled() && needs.plan.outputs.where != 'browser' }}
         run: |
           [ -f autopilot-bottle.json ] || { echo "no bottle report — nothing to judge"; exit 0; }
           PREVIOUS=""
@@ -294,15 +304,30 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-          CONTEXT: ${{ inputs.name }} · games ${{ needs.plan.outputs.from }}+${{ inputs.games }}
+          CONTEXT: ${{ needs.plan.outputs.name }} · games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
+          WHERE: ${{ needs.plan.outputs.where }}
         run: |
+          # A BAD ASK BY HAND is the asker's own mistake, said by the plan's job. A NIGHT whose plan failed is filed: it
+          # names no world, so both were asked, and neither was played.
+          if [ "${{ needs.plan.result }}" != "success" ] && [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "the plan refused what was asked by hand — nothing was played, nothing is filed"; exit 0
+          fi
+          WHERE="${WHERE:-both}"
           for world in bottle browser; do
-            [ -f "autopilot-$world.json" ] || continue
+            if [ "$WHERE" != both ] && [ "$WHERE" != "$world" ]; then continue; fi
+            # A WORLD THAT WAS ASKED FOR AND LEFT NO REPORT IS SAID (a plan, a build or a download that failed): a red
+            # night with nothing filed would read as a quiet one.
+            if [ ! -f "autopilot-$world.json" ]; then
+              node scripts/ci/findings.mjs broken --source autopilot --context "$world · $CONTEXT" \
+                --what "The pass left no report of this world (the plan, the build, or every shard failed)" --out "ci-findings-$world.json"
+              node scripts/ci/findings.mjs file "ci-findings-$world.json"
+              continue
+            fi
             RED=""
             if [ "$world" = bottle ] && { [ "${{ steps.bottle.outcome }}" != "success" ] || [ "${{ needs.play.result }}" != "success" ]; }; then RED="--gate-red"; fi
             if [ "$world" = browser ] && { [ "${{ steps.browser.outcome }}" != "success" ] || [ "${{ needs.browser.result }}" != "success" ]; }; then RED="--gate-red"; fi
             node scripts/ci/findings.mjs from-monkey "autopilot-$world.json" --source autopilot --context "$world · $CONTEXT" $RED \
-              --repro "gh workflow run Autopilot -f from=<game> -f games=1 -f name=${{ inputs.name }} -f where=$world   # the bottle on a laptop: TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_SEEDS=<game> TM_BOTTLE_AUTOPILOT_DEBUG=1 NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
+              --repro "gh workflow run Autopilot -f from=<game> -f games=1 -f name=${{ needs.plan.outputs.name }} -f where=$world   # the bottle on a laptop: TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_SEEDS=<game> TM_BOTTLE_AUTOPILOT_DEBUG=1 NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
               --out "ci-findings-$world.json"
             node scripts/ci/findings.mjs file "ci-findings-$world.json"
           done
@@ -310,7 +335,7 @@ jobs:
         if: always()
         run: |
           {
-            echo '### Autopilot · `${{ inputs.name }}` · games ${{ needs.plan.outputs.from }}+${{ inputs.games }}'
+            echo '### Autopilot · `${{ needs.plan.outputs.name }}` · games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}'
             for world in bottle browser; do
               [ -f "autopilot-$world.txt" ] || continue
               echo "#### $world"

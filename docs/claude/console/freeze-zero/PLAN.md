@@ -696,7 +696,7 @@ judged by that game reaching its final scoring (the family's root and law: stage
 `start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering; (④ is done:
 «STAGE M, STEP ④»); ⑤ fresh ranges by a committed high-water mark; ⑥ coverage
 per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); (⑦ is done: «STAGE M,
-STEP ⑦»); ⑧ the Autopilot on a schedule, and a lane that plays as a player (a gamepad, the TV profile,
+STEP ⑦»); ⑧ (its schedule is done: «STAGE M, STEP ⑧») a lane that plays as a player (a gamepad, the TV profile,
 motion ×1); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
 
 **STAGE M, STEP ⑤ — A FRESH RANGE BY CONSTRUCTION (2026-11-29).** The stage's number is «K fresh ranges in a row», and
@@ -1622,6 +1622,20 @@ The freeze gate 46351974225 (`9d430ec2ca`, four seeds): all four walked the 635 
 today's 636 they are red for one, `payment-keeps-cell`, which came later (so an old pass is judged with its own commit's
 fixtures). *Not shown:* a red on a live pass. *The lesson:* **a denominator is a list of names. A count can be met by the
 wrong things.**
+
+**STAGE M, STEP ⑧, THE FIRST HALF — THE AUTOPILOT PLAYS EVERY NIGHT (2026-11-30).** The workflow was started by hand
+alone, because «a pass is hours of runners». Measured on 46144276012 (48 games of both worlds, 8 + 8 jobs): 617
+job-minutes of the browser, 176 of the bottle, 1 h 51 min from start to end. *The night is half of it:* 24 fresh games,
+each world on 8 shards and at most four of its jobs at a time, so eight runners in all, like every scheduled run. *A
+run on a schedule has no inputs:* GitHub gives them empty, whatever their defaults say, and each job read them itself
+(the games, the name, the deal, the worlds). They would have been empty, and the pass would have been judged by no
+number of games. So every value is decided in one place, `scripts/ci/autopilot-plan.mjs` (`planOf`), and the jobs
+read `needs.plan.outputs.*` alone. It refuses what cannot be a pass: a number out of its range, an unknown world or
+deal, a name that is not a plain word. *A world that was asked for and left no report is filed* (a plan, a build or a
+download that failed): the old loop skipped it without a word. A bad ask by hand is its asker's own mistake and files
+nothing. *Red first:* 6 tests (`tests/ci/autopilotPlan.spec.ts`) failed on the workflow as it stood; they read the
+workflow too, so an input read anywhere but in the plan is red. @@PROOF@@ *Open of ⑧:* the lane that plays as a player
+(a gamepad, the TV profile, motion ×1).
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
