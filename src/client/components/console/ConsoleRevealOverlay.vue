@@ -832,7 +832,14 @@ const focusIdx = ref(0);
  * never scattered booleans: every guard reads these two.
  */
 const takingIdx = ref<number | undefined>(undefined);
-const collecting = ref(false);
+/**
+ * THE COLLECTION BELONGS TO ITS BATCH (`collecting` is derived from it, below `drawnEvent`). `collecting` swallows
+ * every press, and this instance outlives a batch: when nothing flies into the hand (no dock, «Меньше движения»), no
+ * exit holds the queue back and the next batch takes the stage in the same flush. A bare flag, raised by the first
+ * collection and lowered by nobody, left that batch deaf for good. `committed` — a batch that GROWS after it was
+ * collected comes back under its own id (`reconcileDrawnCards`), and its new card is still to be taken.
+ */
+const collection = ref<{batch: number, committed: boolean} | undefined>(undefined);
 /**
  * A FLIGHT TAKE IS STAGING — the per-card intake's half of `takingIdx` (the dock-reachable grammar). From the
  * press to the intake's commit (`commitAt: 'staged'` — the proxy standing over the card) the card is still
@@ -871,7 +878,7 @@ const dockReachable = ref(false);
  * same: the final turn records itself HERE (which is all the row needs
  * to keep the card face-down) and the batch commits at that same seam.
  */
-const turnedIdx = ref<number | undefined>(undefined);
+const turnedCard = ref<{batch: number, index: number} | undefined>(undefined);
 /**
  * THE BATCH THIS SURFACE HAS SEEN A WORKSPACE OWN (`revealKey`; '' = none).
  *
@@ -947,6 +954,22 @@ const drawnEvent = computed((): DrawnCardEntry | undefined => {
   // A PARKED table presents no batch — even one that already exists (the next cycle's, held by the shell
   // until the stage is back): painting it here would open the card under the hand.
   return props.mode === 'drawn' && !props.parked ? currentRevealEvent() : undefined;
+});
+/**
+ * The batch on stage is being collected — or the stage is empty behind the one that was (it is leaving). Only of a
+ * DRAWN stage: a verdict or the viewer on the same instance has no batch either, and nothing of it is being collected
+ * (its d-pad was swallowed there).
+ */
+const collecting = computed((): boolean => {
+  const run = collection.value;
+  const now = drawnEvent.value;
+  return run !== undefined && props.mode === 'drawn' && !props.parked &&
+    (now === undefined || (now.id === run.batch && !run.committed));
+});
+/** The last card of the batch on stage: turned over, not committed yet (`turnedCard`). */
+const turnedIdx = computed((): number | undefined => {
+  const turned = turnedCard.value;
+  return turned !== undefined && turned.batch === drawnEvent.value?.id ? turned.index : undefined;
 });
 // ── THE SETTLEMENT TABLE (colony polish 1 — `colonyTrade/settlementTable.ts`) ──────────────────────────────
 /**
@@ -3177,7 +3200,7 @@ function commitTakeInPlace(index: number): void {
   // the batch commits inside the intake's staged seam — which is exactly
   // what «Взять всё» has always done.
   if (drawnUntaken.value.length === 1) {
-    turnedIdx.value = index;
+    turnedCard.value = {batch: e.id, index};
     collectTaken();
     return;
   }
@@ -3202,7 +3225,7 @@ function collectTaken(): void {
   if (e === undefined) {
     return;
   }
-  collecting.value = true;
+  collection.value = {batch: e.id, committed: false};
   const entries = e.cards.map((card, index) => ({
     name: card.name,
     el: exitSlotFor(`${card.name}#${index}`) ?? undefined,
@@ -3216,6 +3239,7 @@ function collectTaken(): void {
     commitAt: 'staged', // see takeFocused — the cards must not blink out
     commit: () => {
       closeAndReleaseEvent(props.playerView.id, e.id, () => markAllTaken(e.id));
+      collection.value = {batch: e.id, committed: true};
       emit('drawn-complete');
     },
     onStaged: () => {
@@ -3512,6 +3536,12 @@ onMounted(() => {
   // the same flush the workspace opens in.
   refreshDockReachable();
   void nextTick(() => refreshDockReachable());
+  // A TURN OWED BEFORE ITS WATCHER STOOD. A stage that mounts onto a table whose place is already dealt owes the turn
+  // in its own set-up (`acceptTableBatch`), before the watcher of that edge (`turnReadyPlace`) stands — and `placeTurnBusy`
+  // swallows every press until somebody turns the card. Started here, with the place in the DOM.
+  if (turnReadyPlace.value !== 0) {
+    void runPlaceTurn(turnReadyPlace.value);
+  }
   if (singleCardNeedsFullscreen.value) {
     openSingleCardFullscreen();
   }

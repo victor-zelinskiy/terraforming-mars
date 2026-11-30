@@ -1345,6 +1345,14 @@ viewer; `show()` is still called in the touchdown's own task (the one-frame hand
 sequence and the same cure. Four tests red before (three in the shell's viewer, one in the menu's). *Not seen in a game;
 its flights are not yet declared.*
 
+**THE NEXT BATCH IS NEVER DEAF (2026-11-30).** Two states of the reveal's gate nobody ended, each shown on the mounted
+overlay. (1) `collecting`, raised by the collection of a batch taken in place and lowered by nobody: with nothing to fly
+into the hand, the next batch took the same instance and every press was swallowed; a turned card of the old batch lay
+face down in the new one; a collected batch that grew came back deaf. Both belong to their batch's id now, and only a
+DRAWN stage is ever collecting: the same instance going on as the viewer swallowed its d-pad. (2) A place's turn owed in
+the surface's set-up, before the watcher that starts it stood: it is started when the surface mounts. *Not shown:*
+either one in the real shell.
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR
