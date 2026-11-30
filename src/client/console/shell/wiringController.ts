@@ -54,7 +54,7 @@ import {LEAVE_WAITS_TOKENS_ATTR} from '@/client/console/surfaceMotion/leaveAfter
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {currentRevealEvent, drawnCardsState, registerRevealQueuePark, revealPresented} from '@/client/components/drawnCards/drawnCardsState';
 import {generationSceneState, registerGenerationSceneHandoff} from '@/client/console/generationScene/generationScene';
-import {ConsoleTask, taskFor, SHELL_SECTION_KINDS, corpFirstActionInStartFlow} from '@/client/console/consoleTaskRouter';
+import {ConsoleTask, taskFor, SHELL_SECTION_KINDS, corpFirstActionInStartFlow, firstActionPassedOver} from '@/client/console/consoleTaskRouter';
 import {registerScreenCureExecutor, registerScreenShadowContext, screenShadowStanding, startConsoleLeakDetector, setConsoleTaskHandoffPending} from '@/client/console/consoleLeakDetector';
 import {resetScreenShadowLog, screenCureArming, screenCureArmingFor, screenCurePlanText, screenPromptShape, screenShadowLog} from '@/client/console/screenDirector';
 import {barRungNow, registerOwnerNowProbe, servingOwnerLog} from '@/client/console/servingOwnerMeasure';
@@ -865,8 +865,9 @@ export function createWiringController(shell: WiringPort) {
       // (…and so is the opening WITH THE STEP standing on it — the frames above the start's root are its own steps, and
       // they end with it: CI's autopilot on `4d74b4f9a0`, game 561 — solo Colonies, the setup's «Убрать плитку» answered
       // inside the start, the opening minimized in the answer's beat, «dropped start, colonies (parked)» said as news.)
+      // (…the pass is read off the ledger too: the one that ended the generation is on no list, `firstActionPassedOver`.)
       const passedOpening = home === 'parked' && kinds[0] === 'start' &&
-        (viewerHasPassed(shell.playerView) || !firstActionOwed(shell.playerView));
+        (viewerHasPassed(shell.playerView) || firstActionPassedOver(shell.playerView) || !firstActionOwed(shell.playerView));
       // (…and a parked frame of the TURN dropped because the turn is over — the pass, the phase's end — is that end's own
       // consequence: `turnAnchorsDead`, issues #180 / #191. NEVER one made over a question still asked: that is a way
       // back taken from the player, and silence over it hid CI #224 — five strands whose park went without a word.)

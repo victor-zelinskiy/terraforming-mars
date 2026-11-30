@@ -2,7 +2,7 @@ import {test, expect, Page, APIRequestContext} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-  bootFixtureSeats, closeZoomViewer, commitFocusedSpace, crumbText, fetchPlayerModel, focusCard, openConsole, placementState, press, pressUntil,
+  bootFixtureSeats, closeZoomViewer, commitFocusedSpace, crumbText, fetchPlayerModel, focusCard, openConsole, placementState, press, pressUntil, pressUntilGone,
   settle, walkToSpace,
 } from './consoleStart';
 import {armLeakWitness, enterSittingByPass, inspectWinningBill, mandatoryPlate, parliament, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
@@ -52,10 +52,14 @@ type Wire = {
   thisPlayer: {color: string, megacredits: number, terraformRating: number},
   cardsInHand?: Array<{name: string, calculatedCost?: number}>,
   game: {
+    generation: number,
+    phase: string,
+    passedPlayers: Array<string>,
     oceans: number,
     spaces: Array<{id: string, tileType?: number}>,
     parliament?: {phase?: {step: string, pending?: {player: string, key: string, input?: string}, outcomes?: Array<Outcome>}, lastPhase?: {outcomes?: Array<Outcome>}},
   },
+  pendingInitialActions?: Array<string>,
   waitingFor?: {type?: string, parliamentPhasePrompt?: {early?: boolean}, spaces?: Array<string>, placementType?: string, placementEffect?: string, placementContext?: {source?: {kind: string, resolution?: string}}},
 };
 const wireOf = async (request: APIRequestContext, id: string): Promise<Wire> => await fetchPlayerModel(request, id) as unknown as Wire;
@@ -67,8 +71,10 @@ const wireOf = async (request: APIRequestContext, id: string): Promise<Wire> => 
  * the ocean art, and what the HUD's ocean readout SAYS. THE LIFT IS A TRANSIENT (380 ms — on CI's starved renderer a
  * 40 ms sampler once stalled through all of it, CI 2026-11-01): the recorder takes the proxy's birth and the cell's
  * repaint in the very task the product writes them, and a frame tick for the rest. `t` / `wall` are the page's clock.
+ * It also says whether the START is on screen: the observer passed over its first action, so it never may be (a live
+ * look would miss a start that rose and left).
  */
-type Sample = {t: number, wall: number, parl: boolean, depart: boolean, cellOcean: boolean, oceans: string, board: boolean, holds: string, sit: string};
+type Sample = {t: number, wall: number, parl: boolean, start: boolean, depart: boolean, cellOcean: boolean, oceans: string, board: boolean, holds: string, sit: string};
 type Probe = {samples: Array<Sample>};
 /** One recorded state — the sample without its clocks (the recording stamps the page's time). */
 type Seen = Omit<Sample, 't' | 'wall'>;
@@ -87,6 +93,7 @@ async function armProbe(page: Page, spaceId: string): Promise<void> {
       const ready = (window as unknown as {__conReady?: () => {holds?: Array<string>, wsDepth?: number, wsYielded?: boolean}}).__conReady?.();
       return {
         parl: document.querySelector('.con-parl') !== null,
+        start: document.querySelector('.con-start') !== null,
         depart: document.querySelector('.con-tileplace__tile--depart') !== null,
         cellOcean: cell !== null && /board-space-tile--ocean(\s|$)/.test(cell.className),
         oceans: oceanText(),
@@ -115,7 +122,7 @@ function transitions(samples: ReadonlyArray<Sample>): string {
   const out: Array<string> = [];
   let last = '';
   for (const s of samples) {
-    const key = `${s.parl ? 'P' : '-'}${s.board ? 'B' : '-'}${s.depart ? 'D' : '-'}${s.cellOcean ? 'O' : '-'} oceans=${s.oceans || '?'} holds=${s.holds} sit=[${s.sit}]`;
+    const key = `${s.start ? 'S' : '-'}${s.parl ? 'P' : '-'}${s.board ? 'B' : '-'}${s.depart ? 'D' : '-'}${s.cellOcean ? 'O' : '-'} oceans=${s.oceans || '?'} holds=${s.holds} sit=[${s.sit}]`;
     if (key !== last) {
       out.push(`${s.t}: ${key}`);
       last = key;
@@ -167,24 +174,22 @@ function writeFrameAt(frames: ReadonlyArray<CastFrame>, wall: number, name: stri
 }
 
 /**
- * THE OBSERVER ENTERS THE SITTING. Its own client lands inside the start
- * workspace (its corporation's first action waits behind the political phase),
- * where the sitting's announce is a beacon chip and the plate stands on the
- * board home: B steps out of the stage, A on the plate opens the sitting. The
- * removal is a beat of the SITTING for an observer — its walk yields the frame
- * to the board for the world's move — so «seen by the observer» means seen
- * from there, not from a screen that never shows the planet.
+ * THE OBSERVER ENTERS THE SITTING. It passed over its corporation's first action, so the opening is behind it and its
+ * client stands on the board (the opening used to come back here, once the server had cleared the passes, and the
+ * sitting could only be reached past it — `replayOpeningAfterPass`): A on the sitting's plate opens the sitting, and
+ * only there — a press past the plate would land on whatever stands then. The removal is a beat of the SITTING for an
+ * observer — its walk yields the frame to the board for the world's move — so «seen by the observer» means seen from
+ * there, not from a screen that never shows the planet.
  */
 async function enterSittingAs(page: Page): Promise<void> {
-  for (let i = 0; i < 10; i++) {
-    if (await parliament(page).count() > 0) {
-      return;
+  await expect.poll(async () => {
+    if ((await readProbe(page)).samples.some((s) => s.start)) {
+      return 'the opening it passed over came back';
     }
-    if (await mandatoryPlate(page).count() > 0) {
-      await press(page, 'Enter', 1200);
-      continue;
-    }
-    await press(page, 'Escape', 1200);
+    return await parliament(page).count() + await mandatoryPlate(page).count() > 0 ? 'offered' : 'not offered yet';
+  }, {timeout: 30_000, message: 'the sitting is offered to the observer, and no start has stood on its screen'}).toBe('offered');
+  if (await parliament(page).count() === 0) {
+    expect(await pressUntilGone(page, 'Enter', '.con-mandatory', {tries: 4, settleMs: 1500}), 'A on the plate takes it').toBe(true);
   }
   await expect(parliament(page), "the observer's client stands in the sitting").toHaveCount(1, {timeout: 20_000});
 }
@@ -255,6 +260,11 @@ test.describe(`Water Export · ${PRESET.id}`, () => {
     redPage.on('pageerror', (e) => console.log('[red pageerror]', e.message));
     await openConsole(redPage, red, PRESET.query);
     await settle(redPage, {timeoutMs: 20_000});
+    // The observer's case: generation 1, the seat passed over its first action — and no start is on its screen.
+    const passed = await wireOf(request, red);
+    expect({generation: passed.game.generation, phase: passed.game.phase, passed: passed.game.passedPlayers, owed: passed.pendingInitialActions?.length})
+      .toEqual({generation: 1, phase: 'action', passed: [passed.thisPlayer.color], owed: 1});
+    await expect(redPage.locator('.con-start'), 'the opening is behind the observer').toHaveCount(0);
     await armProbe(page, oceanId);
     await armProbe(redPage, oceanId);
 
@@ -353,6 +363,8 @@ test.describe(`Water Export · ${PRESET.id}`, () => {
       message: 'the observer\'s cell is bare after the lift'}).toBe(true);
     expectVisibleDeparture((await readProbe(page)).samples, 'the chooser');
     expectVisibleDeparture((await readProbe(redPage)).samples, 'the observer');
+    const startSeen = (await readProbe(redPage)).samples.filter((s) => s.start);
+    expect(startSeen.length, `the opening the observer passed over never comes back (first at ${startSeen[0]?.t})`).toBe(0);
     await page.bringToFront();
     await shoot(page, '05-bare-hex');
 

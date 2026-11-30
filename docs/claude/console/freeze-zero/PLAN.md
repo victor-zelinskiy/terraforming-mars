@@ -128,11 +128,12 @@ booked «1 capped», nothing was filed (audit A1).
   on CI is clean (46335219035) — 5 of its walks reached the state, 0 stranded, where 18 of 18 did before. #216 is not
   shown to move its rate.
 - *2026-11-30, the stabilization of CI* (the owner: the two sessions split the open issues; the stages after it). Closed,
-  each with its evidence and its limits: #116 #153 #181 #200 #216 #224 #225 #233 – #247. E2E 46351136676 on
-  `9d430ec2ca`: 1 892 tests, 0 flaky, 0 failed. OPEN: #226 – #232 (the support's: gates 9 · 14 · 3, the law of the
-  absorbers, 120 walks with them and 120 without) and #248 (the program's: what a payment leaves must still play the
-  card). *The bar of «stable»:* every issue closed, or saying what cannot be reproduced; then TWO whole cycles in a row
-  on ONE pinned commit (Freeze gate, engine fuzz, reactive census, whole E2E with no retries and no flake, Monkey with
+  each with its evidence and its limits: #116 #153 #181 #200 #216 #224 – #247 (#226 – #232 by the support's
+  gates and the law of the input gates: 45 of 120 walks stalled without them, 0 of 120 with them). #248, the last one, is
+  cured in §8 (what a payment leaves must still play what it pays for). E2E 46351136676 on `9d430ec2ca`: 1 892 tests,
+  0 flaky, 0 failed. Under green tests the RECORDS of the whole runs still held two defects, both cured in §8: the opening
+  that came back (that run too) and the Hydronetwork's clock (another run, and the box). *The bar of «stable»:* every
+  issue closed, or saying what cannot be reproduced; then TWO whole cycles in a row on ONE pinned commit (Freeze gate, engine fuzz, reactive census, whole E2E with no retries and no flake, Monkey with
   its perturbations — the second with the matrix of 24 cells — and Autopilot over fresh games): 0 new defects, MISS /
   EXTRA 0, the browser's zero bar, the blind ledger. Anything red is cured and both cycles start again on a new pin.
 - *Next, in this order:* that bar · the zero bar over a SERIES of fresh ranges · the one-owner queue
@@ -1212,6 +1213,30 @@ red, `no count (exit 134)`; `bottleReplays.spec`. *The whole
 set through it (2026-11-30, the laptop, one file at a time):* 191 passing in 15 files, 0 failing (2 tests pending: the `autopilot` and `monkey` files), about 27 minutes, no process out of heap. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
 
+**A SEAT THAT PASSED OVER ITS FIRST ACTION HAS LEFT THE OPENING FOR THE WHOLE GENERATION (2026-11-30;
+`mandatory-gate/loan-returned/parliament` under a green `console-parliament-water`: in all three whole E2E runs since
+the line exists, and in the one box run of that spec without the fix).** The opening is
+«generation 1, and the seat has not passed» (game 333). The server clears the passes when the action phase ends, and
+generation 1 still has its sitting to come. From there to generation 2 the seat read as in its opening again: the start
+stood up over the first sitting with «Play now» on a first action nobody asks, and only B led out of it. *The law:* the
+opening ends with the seat's pass OR with the turns of the generation (`actionTurnsOver`, every phase answering for
+itself), in the one function every rule of the start reads (`corpFirstActionInStartFlow`). *This root had been worked
+around before:* `yieldStackToBoard` learned to step aside as a whole for [start, parliament], and the spec
+`console-parliament-water` described the start coming back as the way into the sitting. The stack's rule stays (it is
+true of any stack); the spec now fails if the start comes back. *Red → green:* a check of every phase in
+`consoleCorpFirstAction.spec`, and `replayOpeningAfterPass` on the product's shell and server (before: the start
+stands through the sitting, and it takes a B to get out; after: never, and A alone opens the sitting). *Read from CI's
+trail and the code, not replayed:* the rest of that record. There the sitting stood OVER the start, so when generation 2
+made the start's anchor dead, the cut at the first dead frame took the sitting as well, and its plate had to bring it
+back. *The second reader of the cleared list* (the support's review, from the records of five whole runs): a pass that
+ENDS the generation is on no list at all. The page's own pass over the first action, with the opening minimized, was
+told as «finished where this page could not see it» (`start-stage/folded`), with its frame's end beside it. What
+outlives the list is the first action's LEDGER: a pass leaves it, an action taken elsewhere drains it
+(`firstActionPassedOver`). Both lines were reproduced word for word in the bottle and are gone; the real «elsewhere» is
+still said once (`classReplays`), and a parked opening dropped while its first action can still be taken is said as
+before. *Open:* that cut takes whatever stands above a dead frame, another phase's live root included. No road to such
+a stack is known now.
+
 **THE PLAYER AT A STOP AND THE HYDRONETWORK's OWN MOTION HAVE A CLOCK EACH (2026-11-30; the support session's runs of
 `console-hydro-stage-bound-repeat`).** The table's answer waits for the Hydronetwork's story, and that is two waits in
 turn: the marker's own motion (past 12 s a defect) and the player at a stop of the traversal (past 12 s planned). Both
@@ -1270,8 +1295,8 @@ counted on money the play itself brings is refused; the offer never counted it, 
 payment that is taken. *Seen while checking the page:* the payment's column moved by a fraction of a pixel at the
 first press — its pin was rounded, and a centred block stands on a fraction (0.3px at 4K before this work as well, 0.5px
 at 1080p with the new line). It is pinned where it stands (`settledColumn.spec`, red before;
-`console-payment-keeps` reads the boxes unrounded). *Found while closing it:* what a placement owes
-(Ares), the next entry.
+`console-payment-keeps` reads the boxes unrounded). *Found while closing it:* what a placement owes (Ares), the next
+entry.
 
 **ARES — WHAT A PLACEMENT OWES IS OWED FROM THAT MOMENT (2026-11-30; found closing #248).** A tile beside Nuclear Zone
 costs its seat 2 M€ and a tile beside a hazard costs production. Both debts were queued when the tile landed, behind

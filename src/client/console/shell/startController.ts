@@ -25,7 +25,7 @@ import {bonusActionInStartFlow, bonusActionOnBoard, bonusActionOwed} from '@/cli
 import {firstActionOwed} from '@/client/console/startFirstAction';
 import {isInSurfaceResourceTransferActive, isResourceTransferActive} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
-import {ConsoleTask, taskFor, promptOutranksStartScene, SCENE_KINDS, corpFirstActionInStartFlow, startStepDiscardOf, startPlacementOrderOf, AGENDA_WALK_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, firstActionPartyStep} from '@/client/console/consoleTaskRouter';
+import {ConsoleTask, taskFor, promptOutranksStartScene, SCENE_KINDS, corpFirstActionInStartFlow, firstActionPassedOver, startStepDiscardOf, startPlacementOrderOf, AGENDA_WALK_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, firstActionPartyStep} from '@/client/console/consoleTaskRouter';
 import {ConsoleTaskSummary} from '@/client/console/consoleTaskSummary';
 import {sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
 import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
@@ -847,8 +847,9 @@ export function createStartController(shell: StartPort) {
         const stood = foldStartActStages();
         // (…A SEAT THAT PASSED ended its opening ITSELF — the pass closes the generation and, in the first, the opening
         // with it (`corpFirstActionInStartFlow`): the parked stage folding then is the pass's own end, never news from
-        // elsewhere. CI's autopilot on `4f01936956`, game 407: B on the first action, LT, the pass.)
-        if (viewerHasPassed(shell.playerView)) {
+        // elsewhere. CI's autopilot on `4f01936956`, game 407: B on the first action, LT, the pass. …And a pass the
+        // server's list no longer holds — the one that ended the generation — by the ledger: `replayOpeningAfterPass`.)
+        if (viewerHasPassed(shell.playerView) || firstActionPassedOver(shell.playerView)) {
           return;
         }
         // (…and A FIRST ACTION THE PLAYER SUBMITTED, finished while they kept the opening folded — B over its follow-up,

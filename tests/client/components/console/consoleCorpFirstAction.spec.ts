@@ -1,11 +1,12 @@
 import {expect} from 'chai';
-import {taskFor, SHELL_SECTION_KINDS, NATIVE_KINDS, taskServedByHost, corpFirstActionInStartFlow} from '@/client/console/consoleTaskRouter';
+import {taskFor, SHELL_SECTION_KINDS, NATIVE_KINDS, taskServedByHost, corpFirstActionInStartFlow, firstActionPassedOver} from '@/client/console/consoleTaskRouter';
 import {runLeakDetection, leakDetectorState, stopConsoleLeakDetector} from '@/client/console/consoleLeakDetector';
 import {beginAnimationHold, expireActiveAnimationHolds, isAnimationHoldActive, resetAnimationHoldsForTest} from '@/client/components/presentation/animationHold';
 import {setMandatoryGateHeld, resetMandatoryGate} from '@/client/console/consoleMandatoryGate';
 import {resetGovScaleFocus} from '@/client/console/consoleGovScaleFocus';
 import {resetConsoleHandPick} from '@/client/console/consoleHandPick';
 import {resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {Phase} from '@/common/Phase';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 
 /**
@@ -24,7 +25,7 @@ function corpActionView(opts: {generation: number}): PlayerViewModel {
   return {
     id: 'p1',
     cardsInHand: [],
-    game: {generation: opts.generation},
+    game: {generation: opts.generation, phase: Phase.ACTION},
     thisPlayer: {
       color: 'red',
       tableau: [{name: 'Tharsis Republic'}],
@@ -108,6 +109,39 @@ describe('corporation first action (console routing)', () => {
     const other = startFlowView();
     (other.game as unknown as {passedPlayers: Array<string>}).passedPlayers = ['blue'];
     expect(corpFirstActionInStartFlow(other), "another seat's pass is not this one's").to.be.true;
+  });
+
+  // The server clears the passes when the action phase ends, and generation 1 goes on to its sitting: the same seat read
+  // as still in its opening, and the start's frame stood up again under the sitting (`console-parliament-water` on CI).
+  it('…and the opening does not come back when the server clears the passes: generation 1 past its turns is not it', () => {
+    const at = (phase: Phase, act?: object): boolean => {
+      const view = startFlowView();
+      Object.assign(view.game, {phase, passedPlayers: [], worldGovernmentAct: act});
+      return corpFirstActionInStartFlow(view);
+    };
+    const inOpening = [Phase.INITIALDRAFTING, Phase.RESEARCH, Phase.DRAFTING, Phase.PRELUDES, Phase.CEOS, Phase.ACTION];
+    for (const phase of Object.values(Phase)) {
+      expect(at(phase), phase).to.equal(inOpening.includes(phase));
+    }
+    expect(at(Phase.SOLAR, {player: 'red'}), 'a SOLAR borrowed in the middle of an action').to.be.true;
+  });
+
+  // What says «this seat passed over its first action» once the list of passes is cleared — the ledger. A first action
+  // taken where this page could not see it has drained it, and that stays news.
+  it('a first action still owed once the opening is over was PASSED OVER — with the pass on the list, or cleared off it', () => {
+    const passedOver = (game: object, owed: Array<string>): boolean => {
+      const view = startFlowView();
+      Object.assign(view.game, game);
+      Object.assign(view, {pendingInitialActions: owed});
+      return firstActionPassedOver(view);
+    };
+    const owed = ['Tharsis Republic'];
+    expect(passedOver({phase: Phase.ACTION}, owed), 'the opening: the seat may still take it').to.be.false;
+    expect(passedOver({phase: Phase.ACTION, passedPlayers: ['red']}, owed), 'passed, and the list says so').to.be.true;
+    expect(passedOver({phase: Phase.PARLIAMENT, passedPlayers: []}, owed), 'the turns are over, the list is cleared').to.be.true;
+    expect(passedOver({phase: Phase.ACTION, generation: 2, passedPlayers: []}, owed), 'a later generation').to.be.true;
+    expect(passedOver({phase: Phase.ACTION, generation: 2, passedPlayers: []}, []), 'taken elsewhere: the ledger is drained').to.be.false;
+    expect(passedOver({phase: Phase.PARLIAMENT, passedPlayers: []}, []), '…before the generation turns, too').to.be.false;
   });
 
   it('inside the start flow the GAME START WORKSPACE is the serving surface (never the modal)', () => {

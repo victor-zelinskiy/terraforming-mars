@@ -20,6 +20,7 @@ import {Phase} from '@/common/Phase';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {viewerHasPassed} from '@/client/console/offTurnReason';
+import {actionTurnsOver} from '@/common/game/generationPhase';
 import {CardType} from '@/common/cards/CardType';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {inputTitleText} from '@/client/console/turnIntents';
@@ -635,9 +636,30 @@ export function taskMinimizable(kind: TaskKind): boolean {
  * generation and into the next: the draft opened OVER the start's frame and
  * the start director cured it by level. Past the pass the first action is
  * the next generation's menu, never the opening's last stage.
+ *
+ * …FOR THE WHOLE OF GENERATION 1, AND THE LIST OF PASSES IS NOT: the server
+ * clears it when the action phase ends (`Game.gotoProductionPhase`), so from
+ * there to generation 2 that seat read as still in its opening. The start's
+ * frame stood up again under the first sitting; at generation 2 its anchor was
+ * dead, and the stack's cut at its first dead frame took the sitting with it
+ * (`mandatory-gate/loan-returned/parliament`, `console-parliament-water`).
+ * The turns being over (`actionTurnsOver`) ends the opening too, for any seat.
  */
 export function corpFirstActionInStartFlow(view: PlayerViewModel): boolean {
-  return view.game.generation === 1 && !viewerHasPassed(view);
+  return view.game.generation === 1 && !viewerHasPassed(view) && !actionTurnsOver(view.game);
+}
+
+/**
+ * THE SEAT PASSED OVER ITS FIRST ACTION — read off the LEDGER, which outlives
+ * the list of passes: a pass that ends the generation is cleared in the very
+ * answer that brings it, so no view ever lists it (a solo seat's always is).
+ * The opening ends for a seat only by its pass or with the turns, the turns end
+ * only when every seat has passed, and a pass leaves the ledger as it is. So a
+ * first action still owed once the opening is over was passed over. One taken
+ * where this page could not see it has drained the ledger: that is the news.
+ */
+export function firstActionPassedOver(view: PlayerViewModel): boolean {
+  return (view.pendingInitialActions ?? []).length > 0 && !corpFirstActionInStartFlow(view);
 }
 
 /**

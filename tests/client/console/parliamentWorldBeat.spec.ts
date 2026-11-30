@@ -109,7 +109,7 @@ describe('parliamentWorldBeat — the sitting steps aside for the planet', () =>
     expect(await runWorldMoveBeat('3:1'), 'nothing owed — nothing happens').is.false;
   });
 
-  it('RUN over a SURVIVING PHASE ROOT ([start, parliament] — a seat whose first action waits behind the phase): the WHOLE stack steps aside and comes back at depth 2', async () => {
+  it('RUN over a SURVIVING PHASE ROOT ([start, parliament] — by state: nothing stands the start up in this phase any more, `replayOpeningAfterPass`): the WHOLE stack steps aside and comes back at depth 2', async () => {
     enterWorkspace('start', {anchor: {type: 'phase', phase: 'start'}});
     enterWorkspace('parliament');
     expect(workspaceStackState.frames.map((f) => f.kind), 'the sitting stands OVER the start root').deep.eq(['start', 'parliament']);

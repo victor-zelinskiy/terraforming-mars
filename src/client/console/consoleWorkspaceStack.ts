@@ -1954,10 +1954,11 @@ const boardYielded: Array<WorkspaceFrame> = reactive([]);
  * let the caller finish the flow the way it always has.
  *
  * …AND A YIELDING FLOW STANDING OVER A SURVIVING PHASE ROOT YIELDS AS A WHOLE.
- * `enterWorkspace` is lateral and never nests, so the sitting of generation 1
- * stands OVER the start workspace of a seat whose corporation's first action
- * still waits behind the political phase — the stack reads [start, parliament]
- * and the root's word alone said «no». For the winner's TILE that «no» tore the
+ * `enterWorkspace` is lateral and never nests, so a sitting can stand OVER
+ * another phase's root — the stack read [start, parliament] for a seat that had
+ * passed over its first action (the start stood up again after its pass; gone
+ * since, `replayOpeningAfterPass`) — and the root's word alone said «no». For
+ * the winner's TILE that «no» tore the
  * sitting down (`goBoardHome`) and the gate re-entered it fresh after the
  * landing; for a WORLD move (Water Export's ocean leaving the board) there is
  * no re-entry — the story played to a covered board, the walk stood still on
