@@ -557,7 +557,8 @@ function fromMonkey() {
  * THE ENGINE FUZZ (FREEZE ZERO, stage 5): random legal games on the real engine, each answer judged by the server's
  * invariants — and, with the reload check on, every save loaded and held against the live table. A class the
  * baseline does not hold is a finding BY ITS SEED: the game replays whole on a laptop
- * (`TM_FUZZ_REPLAY=<seed> npm run fuzz:engine`), and its proof is that very seed played again.
+ * (`TM_FUZZ_SPACE=<version> TM_FUZZ_REPLAY=<seed> npm run fuzz:engine`), and its proof is that very seed of that very version
+ * played again.
  */
 function fromFuzz() {
   const source = flag('source', 'engine-fuzz');
@@ -572,18 +573,23 @@ function fromFuzz() {
   const report = JSON.parse(fs.readFileSync(positional[0], 'utf8'));
   const baselineFile = flag('baseline', '');
   const known = baselineFile !== '' && fs.existsSync(baselineFile) ? (JSON.parse(fs.readFileSync(baselineFile, 'utf8')).classes ?? {}) : {};
+  // (A seed names a table in ONE version of the fuzz's config space — `FuzzSpace`; a report from before the versions is
+  // of the first. Replayed in another version it is another game.)
+  const space = String(report.space ?? 1);
   const findings = [];
   for (const entry of report.classes ?? []) {
     if (known[entry.key] !== undefined) {
       continue;
     }
     const seed = String(entry.firstSeed ?? '');
-    const reload = String(entry.invariant ?? '').startsWith('R');
-    const replay = `${reload ? 'TM_FUZZ_RELOAD=1 ' : ''}TM_FUZZ_REPLAY=${seed} npm run fuzz:engine`;
+    // (The reload's classes, and the pages' reads — which are read off the copies it loads.)
+    const reload = /^[RP]/.test(String(entry.invariant ?? ''));
+    const shrunk = entry.shrunk;
+    const replay = `${reload ? 'TM_FUZZ_RELOAD=1 ' : ''}TM_FUZZ_SPACE=${space} TM_FUZZ_REPLAY=${seed} npm run fuzz:engine`;
     findings.push({
       key: `${source}|class|${entry.key}`,
       kind: 'new-class',
-      ...(/^[0-9]+$/.test(seed) ? {proof: {workflow: 'Engine fuzz', inputs: {seed, games: '1', minutes: '0', reload: reload ? '1' : '0'}}} : {}),
+      ...(/^[0-9]+$/.test(seed) ? {proof: {workflow: 'Engine fuzz', inputs: {seed, space, games: '1', minutes: '0', reload: reload ? '1' : '0'}}} : {}),
       title: `[${source}] new class: ${entry.key}`.slice(0, 240),
       body: [
         `**A class of the engine fuzz no baseline holds**${context === '' ? '' : ` (${context})`} — \`tests/fuzz/engineFuzzBaseline.json\`.`,
@@ -595,8 +601,34 @@ function fromFuzz() {
         '',
         '**Repeat it** (the whole game, deterministic by its seed — prints the violation with the answers before it):',
         fence(replay),
+        ...(shrunk === undefined ? [] : [
+          '',
+          `**Its smallest game** (\`tests/fuzz/shrink.ts\`): ${shrunk.answers} answer(s), from ${shrunk.from} · ${shrunk.humans} human seat(s) · ` +
+            `the rules it needs: ${Object.entries(shrunk.rules ?? {}).map(([rule, value]) => `\`${rule}\`: ${typeof value === 'object' ? JSON.stringify(value) : value}`).join(', ')}`,
+          fence((shrunk.trace ?? []).slice(0, 40).join('\n').slice(0, 6000)),
+          'Played again from the run\'s report (the `engine-fuzz-…` artifact of this run):',
+          fence('TM_FUZZ_CASE=<the report>.json npm run fuzz:engine'),
+        ]),
         '',
         'A class is CLOSED in the engine (with a spec of the defect itself and the seed added to `engineFuzz.spec`), or it is a law the judge does not know yet — written as the law. A baseline row is the last resort, with its reason.',
+      ].join('\n'),
+    });
+  }
+  // THE NIGHT'S GATE (scripts/ci/fuzz-gate.mjs): what the night was short of — a shard, its volume, a check that judged
+  // nothing, a card nobody played. Its classes are the findings above, each by its own seed. No proof: a narrowed run
+  // is held to none of it, so only a whole night answers.
+  for (const {kind, what} of report.gate?.reasons ?? []) {
+    if (kind === 'classes') {
+      continue;
+    }
+    findings.push({
+      key: `${source}|gate|${kind}`,
+      kind: 'fuzz-gate',
+      title: `[${source}] the night was short of what it is held to: ${kind}`,
+      body: [
+        `**The engine fuzz's night was short of something it is held to**${context === '' ? '' : ` (${context})`} — \`scripts/ci/fuzz-gate.mjs\`, reason \`${kind}\` (its header says what each is).`,
+        '',
+        `- ${String(what).slice(0, 3000)}`,
       ].join('\n'),
     });
   }

@@ -1,0 +1,9 @@
+{
+  "what": "names of the engine fuzz's coverage (tests/fuzz/fuzzCoverage.ts, scripts/ci/fuzz-gate.mjs) that a night may not play, each `<axis>:<name>` with its reason — a name that is not here and that a whole night never played turns the night red",
+  "names": {
+    "question:delegate": "asked only by classic Turmoil's Banned Delegate, which its Redux replacement took the place of — it is on no Redux table",
+    "question:globalEvent": "asked only by Executive Order, a community card — out of the premium scope",
+    "question:claimedUndergroundToken": "asked only by the cards and tiles of Underworld — out of the premium scope",
+    "milestones:Martian": "printed on Arabia Terra alone (its random pool needs Pathfinders), and four Mars tags come only from Turmoil Redux's cards: a table of Arabia Terra with the Parliament and its printed row, and four of those cards played — none in 1800 games, and few of a night's"
+  }
+}

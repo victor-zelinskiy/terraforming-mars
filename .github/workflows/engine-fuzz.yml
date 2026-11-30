@@ -1,14 +1,17 @@
 name: Engine fuzz
 
 # THE ENGINE FUZZ ON CI (docs/claude/console/freeze-zero/PLAN.md § 8, stage 5; tests/fuzz/): random LEGAL games on the
-# real engine — every in-scope expansion, every board, one to three seats, with and without MarsBot — each answer
-# judged by the server's own invariants (the table is alive, no question nobody can answer, nothing left queued, no
-# crash, the server says nothing), and every save LOADED and held against the live table (reload equivalence). No
-# browser and no client: deterministic by its seed, so a class named here replays whole on a laptop
-# (`TM_FUZZ_REPLAY=<seed> npm run fuzz:engine`).
+# real engine — every table the product's own creator can make, with and without MarsBot (paced as the server paces
+# it) — each answer judged by the server's own invariants (the table is alive, no question nobody can answer, nothing
+# left queued, no crash, the server says nothing, the seat's whole view can be built), and every save LOADED and held
+# against the live table (reload equivalence). No browser and no client: deterministic by its seed and the version of
+# its table, so a class named here replays whole on a laptop (`TM_FUZZ_SPACE=<version> TM_FUZZ_REPLAY=<seed> npm run
+# fuzz:engine`).
 #
-# NIGHTLY (docs/claude/ci-findings.md): a range of seeds nobody has played — the day's own. A class the baseline
-# (tests/fuzz/engineFuzzBaseline.json) does not hold is FILED, one issue per class (scripts/ci/findings.mjs from-fuzz).
+# NIGHTLY (docs/claude/ci-findings.md): several shards, each over a range of seeds nobody has played — the day's own —
+# and THE GATE (scripts/ci/fuzz-gate.mjs) over all of them together: a night is held to its VOLUME, to every check
+# having judged something, and to everything there is in the game having been played. What the night was short of, and
+# a class the baseline (tests/fuzz/engineFuzzBaseline.json) does not hold, is FILED (scripts/ci/findings.mjs from-fuzz).
 on:
   schedule:
     # 22:43 UTC — before the freeze gate and the e2e suite take the runners; never on the hour or the half hour.
@@ -16,21 +19,33 @@ on:
   workflow_dispatch:
     inputs:
       seed:
-        description: 'The first seed (game i plays seed + i). Empty — the day''s own range.'
+        description: 'The first seed (shard k plays from seed + k × 10 000). Empty — the day''s own range.'
+        required: false
+        default: ''
+      space:
+        description: 'The version of the tables (tests/fuzz/engineFuzz.ts, FuzzSpace). A given seed must name it; with no seed — 2.'
+        required: false
+        default: ''
+      shards:
+        description: 'How many shards. Empty — 6 at night, 1 by hand.'
         required: false
         default: ''
       games:
-        description: 'How many games at the most'
+        description: 'How many games at the most, in each shard'
         required: false
-        default: '100000'
+        default: '10000'
       minutes:
         description: 'Stop starting new games after this many minutes (0 — play every game asked for)'
         required: false
-        default: '40'
+        default: '60'
       reload:
         description: 'Reload equivalence: load the save of one saving answer in N (0 — off)'
         required: false
-        default: '2'
+        default: '1'
+      answers:
+        description: 'Hold the run to a night''s volume: this many answers, and everything the gate asks of one. Empty — the night''s own at night, none by hand.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -40,12 +55,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  fuzz:
-    name: Fuzz
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     outputs:
       seed: ${{ steps.plan.outputs.seed }}
+      space: ${{ steps.plan.outputs.space }}
+      count: ${{ steps.plan.outputs.count }}
+      shards: ${{ steps.plan.outputs.shards }}
+      answers: ${{ steps.plan.outputs.answers }}
+    steps:
+      - id: plan
+        env:
+          GIVEN_SEED: ${{ inputs.seed }}
+          GIVEN_SPACE: ${{ inputs.space }}
+          GIVEN_SHARDS: ${{ inputs.shards }}
+          GIVEN_ANSWERS: ${{ inputs.answers }}
+          NIGHT: ${{ github.event_name == 'schedule' && 'yes' || 'no' }}
+        run: |
+          # The day's own range: the day number × 100 000 — a night's games never meet another night's, and a shard's
+          # ten thousand never meet the next one's.
+          SEED="${GIVEN_SEED:-$(( $(date -u +%s) / 86400 * 100000 ))}"
+          case "$SEED" in ''|*[!0-9]*) echo "the seed must be a number, got '$SEED'"; exit 1;; esac
+          # A SEED NAMES A TABLE IN ONE VERSION OF THEM. Guessed wrong, a replay is another game — and proves a fix on a
+          # table that never had the defect.
+          if [ -n "$GIVEN_SPACE" ]; then SPACE="$GIVEN_SPACE"
+          elif [ -n "$GIVEN_SEED" ]; then echo "a seed names a table in one version of them: say which (space)"; exit 1
+          else SPACE=2; fi
+          case "$SPACE" in 1|2) ;; *) echo "there is no version '$SPACE' of the tables"; exit 1;; esac
+          if [ "$NIGHT" = yes ]; then COUNT="${GIVEN_SHARDS:-6}"; ANSWERS="${GIVEN_ANSWERS:-1500000}"
+          else COUNT="${GIVEN_SHARDS:-1}"; ANSWERS="${GIVEN_ANSWERS:-0}"; fi
+          case "$COUNT" in [1-9]|10) ;; *) echo "one to ten shards, got '$COUNT'"; exit 1;; esac
+          case "$ANSWERS" in ''|*[!0-9]*) echo "the floor of answers must be a number, got '$ANSWERS'"; exit 1;; esac
+          {
+            echo "seed=$SEED"
+            echo "space=$SPACE"
+            echo "count=$COUNT"
+            echo "answers=$ANSWERS"
+            echo "shards=[$(seq -s, 0 $(( COUNT - 1 )))]"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  fuzz:
+    name: Fuzz (shard ${{ matrix.shard }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -54,30 +112,60 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run make:static
-      - id: plan
+      - name: The engine fuzz (version ${{ needs.plan.outputs.space }}, shard ${{ matrix.shard }} of seed ${{ needs.plan.outputs.seed }})
         env:
-          GIVEN: ${{ inputs.seed }}
+          SEED: ${{ needs.plan.outputs.seed }}
+          SHARD: ${{ matrix.shard }}
+          TM_FUZZ_SPACE: ${{ needs.plan.outputs.space }}
+          TM_FUZZ_GAMES: ${{ inputs.games || '10000' }}
+          TM_FUZZ_MINUTES: ${{ inputs.minutes || '60' }}
+          # EVERY ANSWER IS JUDGED BY EVERY CHECK: each save loaded, each seat's whole view built.
+          TM_FUZZ_RELOAD: ${{ inputs.reload || '1' }}
+          TM_FUZZ_VIEW_EVERY: '1'
         run: |
-          # The day's own range: the day number × 100 000 — a night's games never meet another night's.
-          SEED="${GIVEN:-$(( $(date -u +%s) / 86400 * 100000 ))}"
-          case "$SEED" in ''|*[!0-9]*) echo "the seed must be a number, got '$SEED'"; exit 1;; esac
-          echo "seed=$SEED" >> "$GITHUB_OUTPUT"
-      - name: The engine fuzz (seed ${{ steps.plan.outputs.seed }})
-        env:
-          TM_FUZZ_SEED: ${{ steps.plan.outputs.seed }}
-          TM_FUZZ_GAMES: ${{ inputs.games || '100000' }}
-          TM_FUZZ_MINUTES: ${{ inputs.minutes || '40' }}
-          TM_FUZZ_RELOAD: ${{ inputs.reload || '2' }}
-          TM_FUZZ_OUT: fuzz-report/engine-fuzz.json
-        run: npm run fuzz:engine
+          export TM_FUZZ_SEED=$(( SEED + SHARD * 10000 ))
+          export TM_FUZZ_OUT="fuzz-report/engine-fuzz-$SHARD.json"
+          # (The long run alone: the smoke, the controls and the held seeds are the suite's own.)
+          npm run fuzz:engine -- -g "THE LONG RUN"
+      - name: Upload the shard's report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: engine-fuzz-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: fuzz-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+  gate:
+    name: The gate of the night
+    needs: [plan, fuzz]
+    # (Never skipped for a shard's red: a shard that died is exactly what the gate says.)
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: engine-fuzz-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: shards
+          merge-multiple: true
+      - name: The shards together — a class, and what the night was short of
+        id: gate
+        run: |
+          mkdir -p shards fuzz-report
+          node scripts/ci/fuzz-gate.mjs shards --shards ${{ needs.plan.outputs.count }} --answers ${{ needs.plan.outputs.answers }} \
+            --baseline tests/fuzz/engineFuzzBaseline.json --unplayed tests/fuzz/engineFuzzUnplayed.json --out fuzz-report/engine-fuzz.json
       # WHAT THE RUN FOUND, in the one shape every workflow speaks (scripts/ci/findings.mjs): a class the baseline does
-      # not hold — or, when the fuzz died before its report, the run's own failure.
+      # not hold, and what the night was short of — or, when the gate could not judge, the run's own failure.
       - name: Findings
         if: ${{ !cancelled() }}
         run: |
           mkdir -p ci-findings
           node scripts/ci/findings.mjs from-fuzz fuzz-report/engine-fuzz.json --baseline tests/fuzz/engineFuzzBaseline.json \
-            --context "seed ${{ steps.plan.outputs.seed }}" --out ci-findings/engine-fuzz.json
+            --context "seed ${{ needs.plan.outputs.seed }}, version ${{ needs.plan.outputs.space }}" --out ci-findings/engine-fuzz.json
       - name: Upload the findings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v5
@@ -86,7 +174,7 @@ jobs:
           path: ci-findings/
           if-no-files-found: ignore
           retention-days: 14
-      - name: Upload the fuzz's report
+      - name: Upload the night's report
         if: always()
         uses: actions/upload-artifact@v5
         with:
@@ -97,7 +185,7 @@ jobs:
 
   file:
     name: File the findings
-    needs: fuzz
+    needs: gate
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:

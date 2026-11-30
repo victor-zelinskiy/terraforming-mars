@@ -88,7 +88,7 @@ describe('ci findings: a finding names its proof', function() {
    */
   it('a class of the engine fuzz is a finding by its seed — replayable, and proven by the same game', () => {
     const fuzzReport = {
-      games: 381, firstSeed: 90000,
+      games: 381, firstSeed: 90000, space: 2,
       classes: [
         {key: 'R|solar|seat|(nothing)|or «Take your first action»', invariant: 'R', count: 1, games: 1, firstSeed: 90013, first: {step: 309, what: 'the save, loaded, asks the seat something else'}},
         {key: 'I3|known|row', invariant: 'I3', count: 2, games: 2, firstSeed: 90001, first: {step: 4, what: 'by design'}},
@@ -100,11 +100,59 @@ describe('ci findings: a finding names its proof', function() {
     const findings = findingsOf('from-fuzz', fuzzReport, '--baseline', baseline, '--context', 'seed 90000');
     expect(findings.map((finding) => finding.key), 'the baseline\'s row is no finding').to.deep.eq([
       'engine-fuzz|class|R|solar|seat|(nothing)|or «Take your first action»', 'engine-fuzz|class|I4|or|x|TypeError: boom']);
-    expect(findings[0].proof).to.deep.eq({workflow: 'Engine fuzz', inputs: {seed: '90013', games: '1', minutes: '0', reload: '1'}});
-    expect(findings[0].body).to.include('TM_FUZZ_RELOAD=1 TM_FUZZ_REPLAY=90013 npm run fuzz:engine');
+    expect(findings[0].proof).to.deep.eq({workflow: 'Engine fuzz', inputs: {seed: '90013', space: '2', games: '1', minutes: '0', reload: '1'}});
+    expect(findings[0].body).to.include('TM_FUZZ_RELOAD=1 TM_FUZZ_SPACE=2 TM_FUZZ_REPLAY=90013 npm run fuzz:engine');
     expect(findings[1].proof?.inputs.reload).to.eq('0');
-    expect(findings[1].body).to.include('TM_FUZZ_REPLAY=90077 npm run fuzz:engine');
+    expect(findings[1].body).to.include('TM_FUZZ_SPACE=2 TM_FUZZ_REPLAY=90077 npm run fuzz:engine');
     expect(findings[1].body).to.include('TypeError: boom');
+  });
+
+  // …AND BY ITS SMALLEST GAME (`tests/fuzz/shrink.ts`): the table's rules it needs, and every answer that leads to it.
+  it('a class that was shrunk shows its smallest game — the table, the answers, and how to play it again', () => {
+    const [finding] = findingsOf('from-fuzz', {
+      games: 1, firstSeed: 7, space: 2,
+      classes: [{
+        key: 'I1|or|action-menu', invariant: 'I1', count: 3, games: 2, firstSeed: 7, first: {step: 212, what: 'the table stands dead'},
+        shrunk: {
+          answers: 4, from: 212, runs: 180, humans: 1, rules: {boardName: 'tharsis', venusNextExtension: true},
+          trace: ['0 blue research/1 initialCards « » [start:initialCards] accepted: {"type":"initialCards"}', '3 blue action/1 or «Take your first action» [action-menu] accepted: {"type":"or"}'],
+        },
+      }],
+    });
+    expect(finding.body).to.include('4 answer(s), from 212').and.to.include('`boardName`: tharsis').and.to.include('`venusNextExtension`: true');
+    expect(finding.body).to.include('3 blue action/1 or');
+    expect(finding.body, 'a shrunk game is played again from the run\'s report').to.include('TM_FUZZ_CASE=');
+  });
+
+  // A SEED NAMES A TABLE IN ONE VERSION OF THE CONFIG SPACE: played in another one it is another game, and the proof of
+  // a fix would be green on a table that never had the defect. A report from before the versions is of the first.
+  it('…by its seed AND the version of the tables — a report that names none is of version 1', () => {
+    const [finding] = findingsOf('from-fuzz', {
+      games: 1, firstSeed: 7,
+      classes: [{key: 'I1|old', invariant: 'I1', count: 1, games: 1, firstSeed: 7, first: {step: 1, what: 'a table that asks nobody'}}],
+    });
+    expect(finding.proof?.inputs.space).to.eq('1');
+    expect(finding.body).to.include('TM_FUZZ_SPACE=1 TM_FUZZ_REPLAY=7 npm run fuzz:engine');
+  });
+
+  // THE NIGHT'S GATE (scripts/ci/fuzz-gate.mjs) names what the night was short of; each is a finding of its own, filed
+  // once — never as «red with nothing named». Its classes are filed by their seeds, above: the gate only counts them.
+  it('what the gate of a night says it was short of is filed, a reason each — its classes by their own seeds', () => {
+    const findings = findingsOf('from-fuzz', {
+      games: 900, steps: 1_000, space: 2, firstSeed: 1000,
+      classes: [{key: 'I1|new', invariant: 'I1', count: 1, games: 1, firstSeed: 1003, first: {step: 2, what: 'a table that asks nobody'}}],
+      gate: {floor: 1_500_000, reasons: [
+        {kind: 'volume', what: '1000 answers — a night is held to 1500000'},
+        {kind: 'unplayed', what: '1 name(s) nobody played in any shard, and no reason says why: milestones:Martian'},
+        {kind: 'classes', what: '1 violation class(es) the baseline does not hold: I1|new (seed 1003)'},
+      ]},
+    }, '--context', 'a night');
+    expect(findings.map((finding) => finding.key)).to.deep.eq(['engine-fuzz|class|I1|new', 'engine-fuzz|gate|volume', 'engine-fuzz|gate|unplayed']);
+    const [, volume, unplayed] = findings;
+    expect([volume.kind, volume.proof], 'a narrowed run could not prove it').to.deep.eq(['fuzz-gate', undefined]);
+    expect(volume.body).to.include('1000 answers — a night is held to 1500000');
+    expect(unplayed.body).to.include('milestones:Martian');
+    expect(findingsOf('from-fuzz', {games: 1, classes: [], gate: {floor: 0, reasons: []}})).to.deep.eq([]);
   });
 
   /*

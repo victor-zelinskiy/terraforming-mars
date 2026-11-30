@@ -128,11 +128,17 @@ issues (needs `GH_TOKEN`, `issues: write`).
 - **Seen again → the same issue is TOUCHED** — a counter and «last seen» in its body, never a comment a night.
 - **Closed and seen again → REOPENED**, labelled `regression`, back to `triage:needed`.
 - **THE ENGINE FUZZ FILES BY SEED** (`src:engine-fuzz`, key `engine-fuzz|class|<class>`, `.github/workflows/engine-fuzz.yml`
-  — nightly, a fresh range of seeds every night, the reload check on): random legal games on the real engine, each
-  answer judged by the server's invariants and every save loaded and held against the live table
-  (`tests/fuzz/engineFuzz.ts`). A class `tests/fuzz/engineFuzzBaseline.json` does not hold is one finding, with the
-  seed that replays the whole game on a laptop (`TM_FUZZ_REPLAY=<seed> npm run fuzz:engine`); its proof is that seed
-  played again. No browser and no client: a finding here is the ENGINE's.
+  — nightly, six shards over a fresh range of seeds every night, every check on every answer): random legal games on
+  the real engine, on the tables the product's own creator can make, each answer judged by the server's invariants and
+  every save loaded and held against the live table (`tests/fuzz/engineFuzz.ts`). A class
+  `tests/fuzz/engineFuzzBaseline.json` does not hold is one finding, with the seed AND the version of its table that
+  replay the whole game on a laptop (`TM_FUZZ_SPACE=<version> TM_FUZZ_REPLAY=<seed> npm run fuzz:engine` — a seed names
+  a table in ONE version, `FuzzSpace`); its proof is that seed of that version played again. No browser and no client: a
+  finding here is the ENGINE's.
+- **…AND THE NIGHT IS HELD TO ITS VOLUME** (`engine-fuzz|gate|<reason>`, kind `fuzz-gate`, `scripts/ci/fuzz-gate.mjs` over
+  all the shards together): a shard that never came or was cut off, fewer answers than the floor, a check that judged
+  nothing, a name of a coverage axis nobody played (`tests/fuzz/fuzzCoverage.ts`: cards, corporations, laws, colonies,
+  milestones…) without a reason in `tests/fuzz/engineFuzzUnplayed.json`. It has no proof: only a whole night answers it.
 - **THE ONE-OWNER LAW HAS A KIND OF ITS OWN** (`owner-law`, key `<source>|owner-law|<verdict>`): the gate is red by
   it when a press, a surface or the bar parts from the function's word (`monkey-report.ownerLawBroken`). It is no
   cause class — the report's «new classes» never hold it — and its first red was filed as «nothing named» (#84). The

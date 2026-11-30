@@ -1,8 +1,11 @@
 import {expect} from 'chai';
+import {createHash} from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {Phase} from '../../src/common/Phase';
+import {RandomMAOptionType} from '../../src/common/ma/RandomMAOptionType';
 import {TileType} from '../../src/common/TileType';
+import {Game} from '../../src/server/Game';
 import {IGame} from '../../src/server/IGame';
 import {PlayerInput} from '../../src/server/PlayerInput';
 import {SimpleDeferredAction} from '../../src/server/deferredActions/DeferredAction';
@@ -10,12 +13,15 @@ import {reportServerError} from '../../src/server/diagnostics/serverDiagnostics'
 import {InputError} from '../../src/server/inputs/InputError';
 import {SelectPlayer} from '../../src/server/inputs/SelectPlayer';
 import {TestPlayer} from '../TestPlayer';
-import {addToReport, FuzzReport, fuzzConfig, newReport, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
+import {addToReport, addTwin, FuzzConfig, FuzzReport, fuzzConfig, judgeReads, FUZZ_SPACES, FuzzSpace, newGame, newReport, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
+import {batchTwin} from './batchTwin';
+import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
+import {describeShrunk, shrink, ShrinkLimits} from './shrink';
 
 /**
  * THE ENGINE FUZZ (FREEZE ZERO, stage 5 — `tests/fuzz/engineFuzz.ts`).
  *
- * IN THE SUITE — a SMOKE: two dozen short games across the config space, and CONTROLS: a defect planted into a real
+ * IN THE SUITE — a SMOKE: three dozen short games across both config spaces, and CONTROLS: a defect planted into a real
  * game for each invariant, which its judge must name. The smoke proves the instrument (the same config plays the
  * same game; answers are taken; games move through their phases) and holds the classes it names against THE BASELINE (`engineFuzzBaseline.json` — class key → why it may stand, the first seed that named it):
  * a class that is not on it fails the spec with what replays it. The idiom is the freeze gate's
@@ -31,10 +37,12 @@ import {addToReport, FuzzReport, fuzzConfig, newReport, replayFuzzGame, runFuzzG
  *   TM_FUZZ_VIEW_EVERY  build the seat's WHOLE view before every n-th answer only (default 5; the suite's smoke: 2)
  *   TM_FUZZ_RELOAD   reload equivalence: load the save of one saving answer in n and hold the copy against the live
  *                    table (default: off in the long run — it costs a second game; the smoke judges every one)
+ *   TM_FUZZ_SPACE    the config space's version (default 1; the nightly run plays 2 — `FuzzSpace`)
+ *   TM_FUZZ_CASE     a run's report: play the shrunk cases in it again (TM_FUZZ_KEY — one class's)
  *   TM_FUZZ_OUT      a JSON report: the totals, the coverage, every refusal class, every violation with its replay
  *
- * TO STAND ONE FINDING UP AGAIN: `TM_FUZZ_REPLAY=<seed> [TM_FUZZ_STEPS=…] [TM_FUZZ_TRACE=<steps shown>] npm run
- * fuzz:engine` prints that game's violations with the answers before them; in code —
+ * TO STAND ONE FINDING UP AGAIN: `TM_FUZZ_REPLAY=<seed> TM_FUZZ_SPACE=<the report's space> [TM_FUZZ_STEPS=…]
+ * [TM_FUZZ_TRACE=<steps shown>] npm run fuzz:engine` prints that game's violations with the answers before them; in code —
  * `replayFuzzGame(fuzzConfig(<seed>, {maxSteps: <TM_FUZZ_STEPS>}), <step>)` (a seed's config is a function of the seed).
  */
 
@@ -48,6 +56,25 @@ const BASELINE = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8')) as Baseline;
 
 // (Kept short — the suite pays for it on every run: ~2 000 answered questions, every second one with the whole view.)
 const SMOKE = {games: 24, firstSeed: 1, steps: 80, viewEvery: 2};
+/** A long run shrinks so many of the classes its baseline does not hold, each in so many candidates and so long. */
+const SHRUNK_CLASSES = 4;
+const SHRINK_LIMITS: ShrinkLimits = {runs: 500, ms: 120_000};
+/** A long run plays one game in so many again in batches (`batchTwin.ts`) — with the reload check on. */
+const TWIN_EVERY = 10;
+/** How many of its loaded copies a game of a long run keeps for the pages' reads (`judgeReads`). */
+const SNAPSHOTS = 2;
+/** …and a dozen of the second space: the product's own table (`FuzzSpace`). */
+const SMOKE_PRODUCT = {games: 12, firstSeed: 1};
+
+/** The space a run or a replay was asked for: a value that is no version is an error, never version 1 in silence. */
+function askedSpace(): FuzzSpace {
+  const asked = Number(process.env.TM_FUZZ_SPACE ?? 1);
+  const space = FUZZ_SPACES.find((version) => version === asked);
+  if (space === undefined) {
+    throw new Error(`TM_FUZZ_SPACE=${process.env.TM_FUZZ_SPACE} is no version of the config space (${FUZZ_SPACES.join(', ')})`);
+  }
+  return space;
+}
 
 function unknownClasses(report: FuzzReport): Array<string> {
   return report.classes
@@ -62,6 +89,13 @@ function summary(report: FuzzReport): string {
     `never answered: ${report.neverAnswered.join(', ') || '—'}`,
     `modes: ${Object.entries(report.coverage.modes).map(([mode, n]) => `${mode} ${n}`).join(' · ')}`,
     `distinct cards named by a menu answer: ${report.coverage.distinctCards}`,
+    `batches: ${report.batches.games} games played again, ${report.batches.pairs} pairs posted — ${report.batches.landed} landed whole, ${report.batches.waited} waited for their question`,
+    `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
+    `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged}`,
+    ...FUZZ_AXES.map((axis) => {
+      const {of, covered, missing, outside} = coverageOf(report.coverage.played)[axis];
+      return `played — ${axis}: ${covered} of ${of}${missing.length === 0 ? '' : ` (not yet: ${missing.slice(0, 12).join(', ')}${missing.length > 12 ? ` … +${missing.length - 12}` : ''})`}${outside.length === 0 ? '' : ` · IN NO LIST: ${outside.join(', ')}`}`;
+    }),
     `classes: ${report.classes.length}`,
     ...report.classes.map((entry) => `  ${BASELINE.classes[entry.key] === undefined ? 'NEW  ' : 'known'} ${entry.key} — ${entry.count}× in ${entry.games} game(s), first seed ${entry.firstSeed}`),
   ];
@@ -77,6 +111,9 @@ describe('engineFuzz — random legal games on the real engine', () => {
       for (let i = 0; i < SMOKE.games; i++) {
         // (With the reload check on every saving answer — `FuzzHooks.reload`: the classes it names are the smoke's.)
         addToReport(played, runFuzzGame(fuzzConfig(SMOKE.firstSeed + i, {maxSteps: SMOKE.steps, viewEvery: SMOKE.viewEvery}), {reload: {every: 1}}));
+      }
+      for (let i = 0; i < SMOKE_PRODUCT.games; i++) {
+        addToReport(played, runFuzzGame(fuzzConfig(SMOKE_PRODUCT.firstSeed + i, {space: 2, maxSteps: SMOKE.steps, viewEvery: SMOKE.viewEvery}), {reload: {every: 1}}));
       }
     }
     return played;
@@ -111,13 +148,72 @@ describe('engineFuzz — random legal games on the real engine', () => {
     expect(replay.trace?.filter((step) => step.outcome === 'accepted')).to.have.length(10);
   }).timeout(30_000);
 
+  // A seed is how a finding is held, so its table may never move: every closed find, and every game of the Autopilot
+  // (`bootPilotTable`), is a seed of version 1. A NEW OPTION GOES INTO A NEW VERSION, never into the draws of this one.
+  it('a seed keeps its table — version 1 is frozen, and a later version only adds to it', () => {
+    const seeds = [...Array.from({length: 500}, (_, i) => i + 1), ...Array.from({length: 100}, (_, i) => 1_500_000_000 + i)];
+    const digests = {1: createHash('sha256'), 2: createHash('sha256')};
+    /** The table without what version 2 draws (or sets) itself. */
+    const shared = (config: FuzzConfig) => {
+      const {space: _space, humans: _humans, handicaps: _handicaps, options, ...rest} = config;
+      const {
+        randomMA: _randomMA, shuffleMapOption: _shuffle, showOtherPlayersVP: _vp, testMode: _test,
+        initialDraftVariant: _initial, preludeDraftVariant: _preludes, solarPhaseOption: _solar,
+        customProjectCards: _projects, customCorporationsList: _corporations, customPreludes: _dealt, ...kept
+      } = options;
+      return {...rest, options: kept};
+    };
+    for (const seed of seeds) {
+      const first = fuzzConfig(seed);
+      const second = fuzzConfig(seed, {space: 2});
+      expect([first.space, second.space]).to.deep.eq([1, 2]);
+      const {space: _one, ...table1} = first;
+      const {space: _two, ...table2} = second;
+      digests[1].update(JSON.stringify(table1));
+      // (Of the cards a table is dealt, only THAT it is: which ones is the scope's own list, and grows with it — as
+      // the deck does, whatever the seed.)
+      const {customProjectCards, customCorporationsList: _c, customPreludes: _p, ...options2} = table2.options;
+      digests[2].update(JSON.stringify({...table2, options: {...options2, dealt: customProjectCards !== undefined}}));
+      expect(shared(second), `seed ${seed}: what version 2 does not draw itself is version 1's`).to.deep.eq(shared(first));
+    }
+    // (Version 1 was counted on f752c8ecd1, before the space had versions.)
+    expect({1: digests[1].digest('hex').slice(0, 16), 2: digests[2].digest('hex').slice(0, 16)})
+      .to.deep.eq({1: '35e39a01ddca3188', 2: '5a0b8d4e3b76d552'});
+  });
+
+  it('the rules version 2 adds reach the game itself', () => {
+    const layout = (game: IGame) => game.board.spaces.map((space) => `${space.spaceType}:${space.bonus.join(',')}`).join('|');
+    const goals = (game: IGame) => [...game.milestones, ...game.awards].map((goal) => goal.name).sort().join('|');
+    let tables = 0;
+    let dealt = 0;
+    for (let seed = 1; tables < 6; seed++) {
+      const config = fuzzConfig(seed, {space: 2});
+      // (A table of one seat has no milestones to draw — `Game.newInstance`.)
+      if (config.options.randomMA !== RandomMAOptionType.ALL || config.options.shuffleMapOption !== true ||
+          (config.humans === 1 && config.options.automa === undefined)) {
+        continue;
+      }
+      tables++;
+      const [printed, game] = [newGame(fuzzConfig(seed)), newGame(config)];
+      expect(layout(game), `seed ${seed}: the board's tiles`).to.not.eq(layout(printed));
+      dealt += goals(game) !== goals(printed) ? 1 : 0;
+    }
+    expect(dealt, 'tables whose milestones and awards are not the printed ones').to.be.at.least(5);
+  });
+
   it('the instrument works — answers are taken and games move through their phases', () => {
     const smoke = smokeReport();
-    expect(smoke.games).to.eq(SMOKE.games);
+    const games = SMOKE.games + SMOKE_PRODUCT.games;
+    expect(smoke.games).to.eq(games);
+    expect(smoke.coverage.expansions.randomMA, 'tables of the product: random milestones and awards').to.be.greaterThan(2);
+    expect(smoke.coverage.expansions.shuffleMapOption, '…and shuffled tiles').to.be.greaterThan(2);
     // (A game stopped by a finding answers fewer; the smoke as a whole plays most of what it was given.)
-    expect(smoke.steps).to.be.greaterThan(SMOKE.games * SMOKE.steps * 0.7);
+    expect(smoke.steps).to.be.greaterThan(games * SMOKE.steps * 0.7);
     expect(smoke.refused).to.be.lessThan(smoke.steps * 0.2);
-    expect(smoke.coverage.phases[Phase.ACTION]).to.be.greaterThan(SMOKE.games * 0.7);
+    expect(smoke.coverage.phases[Phase.ACTION]).to.be.greaterThan(games * 0.7);
+    // (A check that judged nothing is no check: what it did judge is counted.)
+    expect(smoke.reload.judged, 'saves loaded and judged').to.be.greaterThan(smoke.steps * 0.2);
+    expect(smoke.views, 'whole views built').to.be.greaterThan(smoke.steps * 0.4);
     expect(Object.keys(smoke.coverage.phases).length).to.be.greaterThan(3);
     for (const type of ['or', 'option', 'card', 'initialCards', 'projectCard', 'space', 'payment'] as const) {
       expect(smoke.answered[type], `no «${type}» question was answered`).to.be.greaterThan(0);
@@ -240,10 +336,16 @@ describe('engineFuzz — random legal games on the real engine', () => {
     });
 
     // Every seat's next answer is refused once: by an answer that has touched the table first, or by one that has not.
+    // (A draw batch stands OPEN on every screen meanwhile: an answer closes them before it is applied, and a refused
+    // one must leave them open — the batch route did not.)
     function refuseOnce(touch: (game: IGame) => void) {
       return invariantsOf((game, step) => {
         if (step === 4) {
           for (const player of game.players) {
+            if (!player.isMarsBot) {
+              player.drawCard(1);
+              expect(player.cardDrawReveals.some((reveal) => reveal.sealed !== true), 'a batch stands open').to.eq(true);
+            }
             player.process = () => {
               for (const seat of game.players) {
                 delete (seat as unknown as {process?: unknown}).process; // (the class's own method answers from here on)
@@ -263,6 +365,10 @@ describe('engineFuzz — random legal games on the real engine', () => {
         }],
         ['a card out of a hand', (game) => {
           game.players.find((player) => player.cardsInHand.length > 0)?.cardsInHand.pop();
+        }],
+        ['a draw batch on a seat\'s screen', (game) => {
+          const seat = game.players.find((player) => player.cardDrawReveals.length > 0);
+          seat?.cardDrawReveals.push({...seat.cardDrawReveals[0]});
         }],
         ['a tile on the board', (game) => {
           const free = game.board.spaces.filter((space) => space.tile === undefined)[0];
@@ -398,6 +504,59 @@ describe('engineFuzz — random legal games on the real engine', () => {
     }).timeout(120_000);
   }
 
+  /*
+   * MARSBOT'S TURNS ARE PACED ON THE PRODUCT'S TABLES, as the server paces them: each answer before one returns with
+   * the turn PENDING and saved so. The pace is never the game's — the same seed plays the same game to its end — and
+   * what it adds is states no inline game stands in: a save with a turn pending, and the save the server takes AFTER
+   * a turn. That one held a real defect: a turn that ended the generation was saved with the next research already
+   * dealt, and a load threw the cards away and dealt others (960001 — `PacedResearchReload.spec`).
+   */
+  it('a paced game is the same game as an inline one — and its pending saves are judged', () => {
+    const tables = Array.from({length: 12}, (_, i) => fuzzConfig(970000 + i, {space: 2, viewEvery: 50}))
+      .filter((config) => config.options.automa !== undefined).slice(0, 3);
+    expect(tables).to.have.length(3);
+    for (const config of tables) {
+      const paced = runFuzzGame(config, {reload: {every: 1}});
+      const inline = runFuzzGame(config, {paced: false});
+      expect(paced.digest, `seed ${config.seed}`).to.eq(inline.digest);
+      expect(paced.botTurns, `seed ${config.seed}: turns taken by themselves`).to.be.greaterThan(20);
+      expect(inline.botTurns, `seed ${config.seed}: inline, none`).to.eq(0);
+      expect(paced.reload?.pending, `seed ${config.seed}: pending saves loaded and judged`).to.be.greaterThan(20);
+      expect(paced.violations.map((violation) => violation.key), `seed ${config.seed}`).to.deep.eq([]);
+    }
+    expect(runFuzzGame({...fuzzConfig(7, {maxSteps: 60})}).botTurns, 'version 1 is inline, as it always was').to.eq(0);
+  }).timeout(60_000);
+
+  it('R-pending — a pending save whose load does not take the turn', () => {
+    const proto = Game.prototype as unknown as {resolveBotTurnOnLoad: () => void};
+    const real = proto.resolveBotTurnOnLoad;
+    const config = fuzzConfig(970000, {space: 2, maxSteps: 80, viewEvery: 50});
+    expect(config.options.automa, 'MarsBot sits at this table').not.to.eq(undefined);
+    proto.resolveBotTurnOnLoad = () => {};
+    try {
+      const result = runFuzzGame(config, {reload: {every: 1}});
+      expect(result.reload?.pending, 'pending saves were judged').to.be.greaterThan(0);
+      expect(result.violations.map((violation) => violation.invariant)).to.include('R-pending');
+    } finally {
+      proto.resolveBotTurnOnLoad = real;
+    }
+  }).timeout(30_000);
+
+  it('the paced run\'s find stays closed — seed 960001 of version 2 (a generation MarsBot ends deals its research once)', () => {
+    const result = runFuzzGame(fuzzConfig(960001, {space: 2, maxSteps: 4000}), {reload: {every: 1}});
+    expect(result.end).to.eq('ended');
+    expect(result.reload?.judged, 'saves were judged').to.be.greaterThan(50);
+    expect(result.violations.map((violation) => violation.key)).to.deep.eq([]);
+  }).timeout(60_000);
+
+  // (Version 2's first find: five seats of the test mode, 8 corporations each — the last two were dealt none and never
+  // asked, and the table stood dead from its first minute. The defect is held by `tests/server/OpeningDeal.spec.ts`.)
+  it('the first find of version 2 stays closed — seed 950170 (a seat dealt no corporation is never asked)', () => {
+    const result = runFuzzGame(fuzzConfig(950170, {space: 2, maxSteps: 4000}), {reload: {every: 1}});
+    expect(result.end).to.eq('ended');
+    expect(result.violations.map((violation) => violation.key)).to.deep.eq([]);
+  }).timeout(60_000);
+
   it('every baseline row says why it may stand', () => {
     for (const [key, row] of Object.entries(BASELINE.classes)) {
       expect(row.why, key).to.be.a('string').and.not.eq('');
@@ -409,11 +568,14 @@ describe('engineFuzz — random legal games on the real engine', () => {
   // named — each violation with the answer that produced it and the steps before it.
   const replaySeed = process.env.TM_FUZZ_REPLAY;
   // (Both are DEFINED only when asked for: the suite's own run must not carry two tests that are pending for ever.)
-  const replayOneSeed = () => {
+  const replayOneSeed = async () => {
     // (With `TM_FUZZ_RELOAD` the replay judges the saves too — a class of the reload check is named only with it on.)
     const reloadEvery = Number(process.env.TM_FUZZ_RELOAD ?? 0);
-    const result = runFuzzGame(fuzzConfig(Number(replaySeed), {maxSteps: Number(process.env.TM_FUZZ_STEPS ?? 4000)}),
-      reloadEvery > 0 ? {reload: {every: reloadEvery}} : {});
+    const result = runFuzzGame(fuzzConfig(Number(replaySeed), {space: askedSpace(), maxSteps: Number(process.env.TM_FUZZ_STEPS ?? 4000)}),
+      reloadEvery > 0 ? {reload: {every: reloadEvery}, snapshots: SNAPSHOTS} : {});
+    // (…and the pages' reads, off the copies it loads: a class of theirs is named with it on.)
+    await judgeReads(result);
+    delete result.snapshots;
     const {violations, config, ...rest} = result;
     console.log(JSON.stringify({config, ...rest, refusals: undefined}, null, 1));
     for (const violation of violations) {
@@ -427,6 +589,23 @@ describe('engineFuzz — random legal games on the real engine', () => {
     it('REPLAY ONE SEED (TM_FUZZ_REPLAY)', replayOneSeed).timeout(0);
   }
 
+  // A SHRUNK CASE AGAIN, off a run's report: `TM_FUZZ_CASE=<report>.json [TM_FUZZ_KEY=<class>] npm run fuzz:engine`
+  // plays the smallest game of the class (or of every class that has one) and prints it, with what it named.
+  const caseFile = process.env.TM_FUZZ_CASE;
+  if (caseFile !== undefined) {
+    it('REPLAY THE SHRUNK CASES OF A REPORT (TM_FUZZ_CASE / TM_FUZZ_KEY)', () => {
+      const report = JSON.parse(fs.readFileSync(caseFile, 'utf8')) as FuzzReport;
+      const cases = report.classes.flatMap((entry) => (entry.shrunk === undefined || (process.env.TM_FUZZ_KEY ?? entry.key) !== entry.key ? [] : [entry.shrunk]));
+      expect(cases.length, 'shrunk cases in the report').to.be.greaterThan(0);
+      for (const {case: {key, config, tape}, trace} of cases) {
+        const result = runFuzzGame(config, {tape, reload: {every: 1}});
+        const named = result.violations.map((violation) => violation.key);
+        console.log(`\n── ${key} — ${named.includes(key) ? 'NAMED AGAIN' : `not named (${named.join(', ') || 'nothing'})`}`);
+        console.log(trace.map((line) => `   ${line}`).join('\n'));
+      }
+    }).timeout(0);
+  }
+
   const theLongRun = async () => {
     const games = Number(process.env.TM_FUZZ_GAMES ?? 200);
     const firstSeed = Number(process.env.TM_FUZZ_SEED ?? 1000);
@@ -435,19 +614,29 @@ describe('engineFuzz — random legal games on the real engine', () => {
     const viewEvery = Number(process.env.TM_FUZZ_VIEW_EVERY ?? 5);
     const reloadEvery = Number(process.env.TM_FUZZ_RELOAD ?? 0);
     const out = process.env.TM_FUZZ_OUT;
+    const space = askedSpace();
     const started = Date.now();
     const report = newReport();
-    const write = () => {
+    // (`complete` — written once the last game is over: a report without it is a run that was stopped, and the gate
+    // of the night says so — scripts/ci/fuzz-gate.mjs.)
+    const write = (complete: boolean = false) => {
       if (out !== undefined && out !== '') {
         fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
-        fs.writeFileSync(out, JSON.stringify({at: new Date().toISOString(), firstSeed, maxSteps, viewEvery, wallSeconds: Math.round((Date.now() - started) / 1000), ...report}, null, 2));
+        fs.writeFileSync(out, JSON.stringify({at: new Date().toISOString(), firstSeed, space, maxSteps, viewEvery, reloadEvery, complete, wallSeconds: Math.round((Date.now() - started) / 1000), ...report}, null, 2));
       }
     };
     for (let i = 0; i < games; i++) {
       if (minutes > 0 && Date.now() - started > minutes * 60_000) {
         break;
       }
-      addToReport(report, runFuzzGame(fuzzConfig(firstSeed + i, {maxSteps, viewEvery}), reloadEvery > 0 ? {reload: {every: reloadEvery}} : {}));
+      const result = runFuzzGame(fuzzConfig(firstSeed + i, {space, maxSteps, viewEvery}),
+        reloadEvery > 0 ? {reload: {every: reloadEvery}, snapshots: SNAPSHOTS} : {});
+      await judgeReads(result);
+      // (One game in ten again, in batches: a twin plays its game twice.)
+      if (reloadEvery > 0 && i % TWIN_EVERY === 0) {
+        addTwin(report, result, batchTwin(fuzzConfig(firstSeed + i, {space, maxSteps, viewEvery: 1_000_000})));
+      }
+      addToReport(report, result);
       // (The engine's saves and broadcasts settle as promises: let them go between games, or they pile up.)
       await new Promise((resolve) => setImmediate(resolve));
       if ((i + 1) % 25 === 0) {
@@ -455,7 +644,15 @@ describe('engineFuzz — random legal games on the real engine', () => {
         console.log(`    … ${report.games} games, ${report.steps} steps, ${report.classes.length} class(es), ${Math.round((Date.now() - started) / 1000)} s`);
       }
     }
-    write();
+    // THE SMALLEST GAME OF EACH NEW CLASS (`shrink.ts`) — a read's has no tape to shrink.
+    for (const entry of report.classes.filter((one) => BASELINE.classes[one.key] === undefined && !one.invariant.startsWith('P-')).slice(0, SHRUNK_CLASSES)) {
+      const shrunk = shrink(fuzzConfig(entry.firstSeed, {space, maxSteps, viewEvery}), entry.key, reloadEvery > 0 ? {reload: {every: 1}} : {}, SHRINK_LIMITS);
+      if (shrunk !== undefined) {
+        entry.shrunk = describeShrunk(shrunk);
+        console.log(`    shrunk — ${entry.key}: ${shrunk.answers} answer(s), from ${shrunk.from}, in ${shrunk.runs} games`);
+      }
+    }
+    write(true);
     console.log(summary(report).split('\n').map((line) => `    ${line}`).join('\n'));
     const unknown = unknownClasses(report);
     expect(unknown, `the long run named ${unknown.length} class(es) that are not in engineFuzzBaseline.json:\n    ${unknown.join('\n    ')}\n`).to.deep.eq([]);
