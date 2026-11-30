@@ -57,7 +57,9 @@ describe('the pilot\'s hands — the keys as they were, or a pad the page reads'
     const said: Array<string> = [];
     const page: HandsPage = {
       keyboard: {
-        press: async (key) => void said.push(`press ${key}`), down: async (key) => void said.push(`down ${key}`), up: async (key) => void said.push(`up ${key}`),
+        press: async (key: string) => void said.push(`press ${key}`),
+        down: async (key: string) => void said.push(`down ${key}`),
+        up: async (key: string) => void said.push(`up ${key}`),
       },
       evaluate: async () => {
         throw new Error('the keys never ask the page');

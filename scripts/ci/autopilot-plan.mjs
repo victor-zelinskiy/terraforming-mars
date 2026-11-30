@@ -3,7 +3,7 @@
  * WHAT ONE PASS OF THE AUTOPILOT IS — decided here and nowhere else (`.github/workflows/autopilot.yml`, the job `plan`;
  * FREEZE ZERO, stage M ⑧). A run on a schedule has NO inputs: GitHub gives each of them empty, whatever its default
  * says. A job that read one by itself would play nothing, or be judged by another number of games than it played. So
- * the jobs read this script's outputs: `shards from games name deal where parallel`.
+ * the jobs read this script's outputs: `shards pages from games players name deal worlds parallel`.
  *
  *   EVENT RUN FROM GAMES SHARDS NAME DEAL WHERE (env) → $GITHUB_OUTPUT
  *
@@ -12,17 +12,23 @@
  * the very games the baselines were written from). `fresh` is this run's own thousand: 100000 + 1000 × the workflow's
  * run number (unique, never reused; a pass is at most 400 games). A NUMBER replays a game, as a finding's repro line
  * names one.
+ *
+ * THE WORLDS: the BOTTLE (`shards`); the BROWSER and the PLAYER, one job (`pages`, each entry its world and its games).
+ * The PLAYER plays the browser's own first games: the same tables and the same stream of presses, but by a GAMEPAD, on
+ * the TV profile, at the product's own pace (`tests/testing/padHands.ts`; ⑧'s second half). `where`: `both` is the
+ * bottle and the browser, `all` is the three (a night's).
  */
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
 /**
  * THE NIGHT's OWN PASS. Measured on 46144276012 (48 games of both worlds, 8 + 8 jobs): 617 job-minutes of the browser,
- * 176 of the bottle, 1 h 51 min from start to end. Half of that, four jobs of a world at a time (a night takes at most
- * eight runners, as every scheduled run does: `docs/claude/ci-findings.md`).
+ * 176 of the bottle, 1 h 51 min from start to end. Half of that, four jobs of the bottle and four of the pages (the
+ * browser's and the player's together) at a time: a night takes at most eight runners, as every scheduled run does
+ * (`docs/claude/ci-findings.md`). The player's games are few: at the product's own pace each is longer.
  */
-export const NIGHT = {games: 24, shards: 8, parallel: 4};
-const WORLDS = ['both', 'bottle', 'browser'];
+export const NIGHT = {games: 24, shards: 8, parallel: 4, players: 6};
+const WHERE = {both: ['bottle', 'browser'], bottle: ['bottle'], browser: ['browser'], player: ['player'], all: ['bottle', 'browser', 'player']};
 const DEALS = ['rotate', 'missing', 'random'];
 
 const count = (what, value, most) => {
@@ -45,15 +51,23 @@ export function planOf({event = 'workflow_dispatch', run, from = '', games = '',
   const first = from === '' || from === 'fresh' ? 100_000 + 1_000 * count('the run number', run, 1e6) : count('from', from, 1e9);
   const n = count('games', games === '' ? NIGHT.games : games, 400);
   const cut = Math.min(count('shards', shards === '' ? NIGHT.shards : shards, 400), n);
+  const worlds = WHERE[oneOf('where', where === '' ? (night ? 'all' : 'both') : where, Object.keys(WHERE))];
+  // Game numbers dealt round-robin: shard k plays FROM+k, FROM+k+SHARDS, … — as comma lists the spec takes.
+  const lists = Array.from({length: cut}, (_, k) => Array.from({length: n}, (_, i) => first + i).filter((_, i) => i % cut === k).join(','));
+  // The player lane alone plays what was asked; beside the others, the first games of the pass. A game is a job.
+  const players = !worlds.includes('player') ? 0 : worlds.length === 1 ? n : Math.min(n, NIGHT.players);
   if (name !== '' && !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) {
     throw new Error(`the pass's name is letters, digits, dots, dashes and underscores, got '${name}'`);
   }
   return {
-    // Game numbers dealt round-robin: shard k plays FROM+k, FROM+k+SHARDS, … — as comma lists the spec takes.
-    shards: Array.from({length: cut}, (_, k) => Array.from({length: n}, (_, i) => first + i).filter((_, i) => i % cut === k).join(',')),
-    from: first, games: n, name: name === '' ? 'ap0' : name,
+    shards: worlds.includes('bottle') ? lists : [],
+    pages: [
+      ...(worlds.includes('browser') ? lists.map((seeds) => ({world: 'browser', seeds})) : []),
+      ...Array.from({length: players}, (_, i) => ({world: 'player', seeds: String(first + i)})),
+    ],
+    from: first, games: n, players, name: name === '' ? 'ap0' : name,
     deal: oneOf('deal', deal === '' ? 'rotate' : deal, DEALS),
-    where: oneOf('where', where === '' ? 'both' : where, WORLDS),
+    worlds: worlds.join(' '),
     parallel: night ? NIGHT.parallel : cut,
   };
 }
