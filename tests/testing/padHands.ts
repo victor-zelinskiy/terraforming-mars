@@ -103,9 +103,10 @@ export type PilotPad = {
 };
 
 /**
- * THE PAD ITSELF. It goes into the page as TEXT (`padPageScript`), so it must not reach anything outside of it. Only a
- * read of `buttons` is a read of the pad: a look at `connected` or `id` (the product asks «is there a pad?») takes
- * nothing away from a press.
+ * THE PAD ITSELF. It goes into the page as TEXT (`padPageScript`), so it must not reach anything outside of it. ONLY A
+ * READ OF THE BUTTON'S OWN STATE IS A READ. A look at `connected` or `id` («is there a pad?») and at the number of
+ * buttons (the product's line of a connected pad) takes nothing away from a press: counted as reads, they let the press
+ * go before the first poll of a slow page.
  */
 export function createPilotPad(id: string, now: () => number): PilotPad {
   const COUNT = 17;
@@ -123,11 +124,18 @@ export function createPilotPad(id: string, now: () => number): PilotPad {
         up = true;
         stamp++;
       }
-      const down = press === undefined ? -1 : press.button;
-      if (press !== undefined) {
-        press.seen = true;
-      }
-      return Array.from({length: COUNT}, (_, i) => ({pressed: i === down, touched: i === down, value: i === down ? 1 : 0}));
+      const held = press;
+      const down = held === undefined ? -1 : held.button;
+      return Array.from({length: COUNT}, (_, i) => ({
+        get pressed() {
+          if (held !== undefined && i === down) {
+            held.seen = true;
+          }
+          return i === down;
+        },
+        touched: i === down,
+        value: i === down ? 1 : 0,
+      }));
     },
     press(button: number, ms: number) {
       if (press !== undefined || !up) {

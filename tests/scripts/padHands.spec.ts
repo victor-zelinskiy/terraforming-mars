@@ -146,6 +146,24 @@ describe('the pilot\'s hands — the keys as they were, or a pad the page reads'
     expect(pad.buttons[0].pressed, 'and the next one sees it let go').to.eq(false);
   });
 
+  it('ASKING HOW MANY BUTTONS IT HAS is no read of them: the product\'s own line of a connected pad does that, long before its first poll', () => {
+    // (CI 46526321651, a page starved ×6: 5 of 5. `gamepadCore.describePad` writes `buttons=17` into the line of the
+    // connection, inside the very event of the first press. That was counted as «seen», the first poll came later than a
+    // tap is long, found the button let go, and the press was lost.)
+    for (const frameMs of [16, 100, 300, 1_000]) {
+      let t = 0;
+      const pad = createPilotPad('x', () => t);
+      pad.press(padButtonOf('Comma'), PAD_TAP_MS);
+      expect([pad.buttons.length, [pad].map((p) => p.buttons.length)[0]], 'the line of the connection').to.deep.eq([PAD_BUTTONS, PAD_BUTTONS]);
+      const reads: Array<{at: number, buttons: GamepadSnapshot['buttons']}> = [];
+      for (t = frameMs; t <= 5_000; t += frameMs) {
+        reads.push({at: t, buttons: pad.buttons.map((b) => ({pressed: b.pressed, value: b.value}))});
+      }
+      expect(intentsOf(reads).filter((i) => i.kind === 'press'), `at ${frameMs} ms a frame`).to.deep.eq([{kind: 'press', button: 'triggerL'}]);
+      expect(pad.idle()).to.eq(true);
+    }
+  });
+
   it('a HOLD stays down as long as it was asked to, and is let go by itself', () => {
     const at: Array<number> = [];
     let t = 0;
@@ -168,11 +186,11 @@ describe('the pilot\'s hands — the keys as they were, or a pad the page reads'
     pad.press(0, PAD_TAP_MS);
     expect(pad.idle()).to.eq(false);
     t = 20;
-    void pad.buttons;
+    expect(pad.buttons[0].pressed).to.eq(true);
     expect(pad.idle(), 'read while down').to.eq(false);
     t = 200;
     expect(pad.idle(), 'time alone lets nothing go').to.eq(false);
-    void pad.buttons;
+    expect(pad.buttons[0].pressed).to.eq(false);
     expect(pad.idle(), 'read as let go').to.eq(true);
     pad.press(1, PAD_TAP_MS);
     expect(() => pad.press(2, PAD_TAP_MS), 'one press at a time').to.throw();
