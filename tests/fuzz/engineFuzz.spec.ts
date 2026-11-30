@@ -380,16 +380,23 @@ describe('engineFuzz — random legal games on the real engine', () => {
    * while the first player still chose the World Government's step — and the load fell through to «the action phase»:
    * the step was never asked again (90013). A load re-asks it, as it does a draft's pick (`ReloadSolarPhase.spec`).
    */
-  it('a save, loaded, asks every seat the live question — seeds 113 · 118 · 177 (a queue\'s question under the sitting\'s save)', () => {
-    // (…90013 — the Solar phase; 2077900043, the first night on CI — the chairmanship's save over a trade's colony
-    // bonus still QUEUED: the law holds a save while the chain has work left, asked or not.)
-    for (const seed of [113, 118, 177, 90013, 2077900043]) {
+  // (A test each: one bound for all five was under twice what they take, and a slow machine ran into it.)
+  const LIVE_QUESTION_SEEDS: ReadonlyArray<readonly [number, string]> = [
+    [113, 'a queue\'s question under the sitting\'s save'],
+    [118, 'a queue\'s question under the sitting\'s save'],
+    [177, 'a queue\'s question under the sitting\'s save'],
+    [90013, 'the Solar phase'],
+    // (The first night on CI: the law holds a save while the chain has work left, asked or not.)
+    [2077900043, 'the chairmanship\'s save over a trade\'s colony bonus still queued'],
+  ];
+  for (const [seed, what] of LIVE_QUESTION_SEEDS) {
+    it(`a save, loaded, asks every seat the live question — seed ${seed} (${what})`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {maxSteps: 4000}), {reload: {every: 1}});
       expect(result.end, `seed ${seed}`).to.eq('ended');
       expect(result.reload?.judged, `seed ${seed}: saves were judged`).to.be.greaterThan(50);
       expect(result.violations.map((violation) => violation.key), `seed ${seed}`).to.deep.eq([]);
-    }
-  }).timeout(120_000);
+    }).timeout(120_000);
+  }
 
   it('every baseline row says why it may stand', () => {
     for (const [key, row] of Object.entries(BASELINE.classes)) {
