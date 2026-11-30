@@ -137,6 +137,32 @@ booked «1 capped», nothing was filed (audit A1).
   engine fuzz, reactive census, whole E2E with no retries and no flake, Monkey with its perturbations — the second with
   the matrix of 24 cells — and Autopilot over fresh games): 0 new defects, MISS / EXTRA 0, the browser's zero bar, the
   blind ledger. Anything red is cured and both cycles start again on a new pin.
+- *2026-11-30, 19:50 — THE OWNER: a release only when EVERY stage is at 100 % by its own number of §8*, measured on the
+  final code by an instrument that can be wrong in no silent way; first the stages that can be closed now. The order: 5
+  and M (tests, tools, CI — no risk to the game) · then 2 · 3 · 4 (the product's code) · then 9 · 8 · and 1 · 6 · 7,
+  the numbers of the big runs and the owner's own games. The plan given with it (an estimate): best 20 January, plan
+  15 February, worst mid-March. The whole cycles of the «stable» bar are played on the FINAL commit; before them comes
+  ONE SEARCH PASS on a pinned commit (the program's gates, then E2E, Autopilot, Monkey): it counts as no cycle, its
+  reds are cured on main and it goes on.
+- *The owner, the same evening:* the milestone Martian on Arabia Terra (out of reach without Redux) stays as it is, to be
+  mended by the adaptation of Pathfinders; and the checks on the box may run while the game is running — the timing ones
+  too. The wrapper still refuses those beside the game: the support session changes its rule (an exclusive run of one
+  worker, holding every token; no 4K storyboards), and it lands with the rest below. A timing green beside the game
+  counts; a red is run again, without the game if it can be, before it is called a defect; no number of such a run is
+  quoted, and the minutes of the game are written beside it (both sessions' reading, not the owner's words).
+- *The two sessions' split (agreed 2026-11-30):* the support — stage M ⑦ ④ ⑥ ⑧, stage 3's input gates and the rest of
+  the poll worklists, the by-kind reads of `supervisorController` and `outcomeController` (`frameServesLiveQuestion`),
+  CI and the first look at new findings; the program — stage 5, M ③ ⑨, the rest of stage 2, stage 3's denominator of
+  the waits, stage 4. The support's session stopped at about 20:45 and went on from 22:30, on the owner's own word to
+  it. *The order both agreed:* `16b4ccc621` (a record file for every attempt — on main, green) → stage 5's commits →
+  the pin at that head once its CI is green → the search pass. After the pin's run has started: ⑦ (the e2e gate on
+  defect records), ④, the first half of ⑧ (a nightly Autopilot), gate 14 of stage 3 and the wrapper's rule — none of
+  them on main yet.
+- *Two lines owed:* (1) the box runs of 2026-11-30 that read the records of their tests had fewer record files than
+  tests (92 for 104 in one of them — the naming hole `testOutputName` closed): what they say of DEFECTS rests on the
+  tests' own annotations, which nothing writes over; «no planned or info record» is said only of the files that were
+  left. (2) `console-sitting-pick-collapse-restore` always ends by `workspace-conclusion/level-door/parliament`. The
+  door is the conclusion's owner acting, so the record is explained; why this flow always leaves its ending to it is not.
 - *Next, in this order:* that bar · the zero bar over a SERIES of fresh ranges · the one-owner queue
   (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
   blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
@@ -1231,7 +1257,8 @@ rival moves until one event is shown and another waits, then thinks; before, tha
 answers in `startServing.spec` (with no question asked, the claim equals what the witness counts as served). The replay
 also reads the claim itself: none while the seat waits, back at the first look (frame by frame) that holds the question,
 and kept over a start that serves nothing while one is live. Two breaks are each caught: the old rule, and one that
-ignores the question. *Not shown:* the order inside the one flush that brings a question; a flow-holding card on screen
+ignores the question. *On the box, after the fix:* `console-start-held-placement` ×10, 0 of 10 with the record — ten record files for ten
+attempts, in each of the three sets (without the fix: 6 of 10 and 8 of 10). *Not shown:* the order inside the one flush that brings a question; a flow-holding card on screen
 at that moment is the place to look. *What it says about the cycles:* CI does not show every defect the Steam Machine does, and that is the owner's machine.
 
 **A SEAT THAT PASSED OVER ITS FIRST ACTION HAS LEFT THE OPENING FOR THE WHOLE GENERATION (2026-11-30;
@@ -1521,6 +1548,109 @@ other surface by its kind, a parked table as nothing), not when something rises;
 keeps the old signal. *Red → green:* `replayPayoutStageAfterDiscard` (the first card is the control); the e2e spec now
 holds what the player sees. *The lesson:* **a screenshot nobody asserts on is not a check — read the frames of a run
 before calling its surface right.**
+
+**STAGE 5 — THE FUZZ PLAYS THE TABLE THE PRODUCT MAKES, AND JUDGES EVERY SAVE, READ AND BATCH OF IT (2026-11-30;
+branch `fz/stage5`).** The audit's question of stage 5 was not «is it green» but «green over what»: the nights were
+0.22 – 0.36 M answers on a table no player is dealt, and «0 violations» could not be told from «nothing was judged».
+*The table:* the fuzz's configs have VERSIONS (`FuzzSpace`). Version 1 is frozen, so every held seed and every game of
+the Autopilot stays the table it was: a digest of 600 tables is the same on `f752c8ecd1` and now. Version 2 is what the
+console's creator can send: random milestones and awards and shuffled tiles (both ON by default there — never played
+before), up to six seats (four beside MarsBot), the rating boost, the live points, the test mode, the Solar Phase only
+with Venus and without MarsBot, no draft before the game; half of its tables deal the scope's cards in turn.
+`fuzzCreator.spec` is a ledger typed by the creator's own state, so a new field does not compile until it is drawn, or
+says why not. *The checks:* a save loaded, and saved again, is the same save (`R-save`); MarsBot's turns are paced as
+the server paces them (16 games of 16 the same game as inline) and the saves taken with one pending are judged (556, no
+difference); **of the saves the game had gone on from, one in four is loaded alone and must be a table somebody can play
+(`R-alive`) — a restart comes back to exactly those**; 13 of the console's reads of the game page go through the
+server's handlers, against loaded copies of judged saves, and must answer, change nothing and report nothing (1,586 in
+the first sample; each route had a body); one game in ten is played again in batches (606 pairs: 578 landed whole, 28
+waited for their own question); whole campaigns are played through `CampaignManager`, their choices between missions
+with them, on a server of their own that is started anew before every mission. Judging a save no longer takes half the
+run: the same eight games, 73 → 164 answers a second, the same 1,052 saves, 132 moved and 463 judged. Each judge has its
+control. *The coverage* (`fuzzCoverage.ts`): what the games PLAYED, over nine axes whose lists are read off the game's
+own code — and what was played and is in no list, which is how the first lists' gap (eight milestones and awards) was
+found. Over 1,800 games of version 2: every name but the milestone Martian (Arabia Terra with the Parliament: four Mars
+tags exist only in Redux's cards; in the ledger with that reason). *A finding is shrunk* (`shrink.ts`): a game is played
+by its tape of draws, and what it can do without — rules, seats, questions — is taken out (not a page read's class, nor
+a campaign's). *The night* (`engine-fuzz.yml`, `fuzz-gate.mjs`): six shards of ninety minutes over the day's own seeds, every check on
+every answer, then the gate over all of them together. It is red for a shard that never came or was cut off, two shards
+on one seed, two versions, a class the baseline does not hold; and, for a run held to a night's volume, for too few
+answers (the floor is 1.5 M — an estimate until a night gives its own number), a check that judged nothing, or a name
+nobody played without a reason. Each reason has its red test and is filed. A scheduled night that leaves NO findings
+file — its plan failed, or its gate never spoke (the support's review) — is filed as a broken run
+(`findings.mjs file --none-is-broken`), under one key for every night: the day's seed was in it. The `file` job runs for
+`main` and for a pin (`fz/pin-…`: what the search pass finds must not be lost), never for a proof on a branch.
+*What it found — eight defects of the server, each red first.* From reading the code of the two input routes: **(1)** a
+refused batch left the draw batches closed on the seat's screen, and **(2)** a batch that answered a standing question
+left the answer parked for it alive, so it landed on the card's NEXT question (both routes now apply an answer by one
+function, `applySeatAnswer.ts`, and so does the fuzz; a guard keeps a second copy out). From the save check: **(3)** a
+load of a sitting waiting on a law's question wrote its event a second time. From the paced games: **(4)** after a
+restart, a player could choose from OTHER research cards: a turn of MarsBot's that ends a generation saves the game
+after the next research is dealt, and outside the Parliament's tables a load went back to the phase's start. From the
+search: **(5)** a table stood dead from its first minute when the deck ran out of corporations (six seats with no
+expansion, in the ORDINARY mode: 2, 2, 2, 2, 2, 0). From the campaigns' first games: **(6)** the end of a game waited on
+the write of its statistics: a failed write, and it never ended. From `R-alive`, in a held seed every other check had
+called clean (90013): **(7)** THE SAVE A SITTING LEAVES BEHIND IT. `ParliamentPhase.finish` saves in the Parliament's
+phase with the sitting already gone; what follows may be asked with no save of its own — the World Government's step,
+of a first player who closed the sitting early. A restart came back to that save, and the load took it for the action
+phase: an ordinary turn in the middle of the generation's end, over another seat's confirmation, and the World
+Government never acted. (In the specs it throws; in production it was a warning in the log.) *The law:* **a load goes on
+from a save as the live table did — a sitting that is over goes on to what follows it
+(`continueAfterParliamentPhase`), never to «the action phase»** (`ReloadSolarPhase.spec` plays a real sitting and loads
+the server's own last save). From the first search with it: **(8)** MARSBOT'S TURN BEGAN ON A QUEUE THAT WAS NOT DRAINED.
+A player's turn runs what is queued before it asks; a turn of MarsBot's was made due at once. Where MarsBot opened a
+generation, its Before-Action-Phase box (Spire's city) set off a seat's Tharsis Republic, which stood queued under the
+bot's PENDING turn: paid only after it — and no save was taken in that pause (no save can keep a queued action), so a
+restart there comes back to before the seats bought their research. *The law:* **the bot's turn is made due on a
+drained queue, whatever began it; what asks a seat is answered first** (`startActionsForPlayer`;
+`MarsBotTurnQueue.spec`; seed 970176 held, shrunk from 89 answers to 28). (4), (5) and (6) were then seen on the built server, through its API: on `f752c8ecd1` each
+defect, on this branch none. (7): the game's own save out of seed 90013, put on the disk of a built server as a restart
+finds it — on `f752c8ecd1` and on this branch before the cure the seat that owed its confirmation was asked «Take your first action» in
+generation 10 and the first player nothing (the server said «Overwriting waitingFor»); with the cure, the confirmation
+and the World Government's question. (8) likewise, over the save before the two last answers: before, the production
+stays 6 and nothing is saved while the bot's turn is pending; with the cure, 7 at once, and that turn is saved. How
+often a real game stands in (7) or (8) is not measured, and no restart inside (8)'s pause was played through.
+*What the whole server suite found, and no check of the fuzz can:* (4)'s cure took away the save a load of research made,
+and `GameLoader.restoreGameAt` came back one save late. It counts the saves to take back by `lastSaveId` — the next
+save's number while a game is played, the number of the save it came from once it is loaded. The load saves again, what
+it loaded over itself, at every table: at the Parliament's it never had, and the same restore was one save late there
+on main before this branch (its own test is red on main's `Game.ts`). **The fuzz cannot see this kind**: its loaded
+copies save nothing, and `lastSaveId` is left out of its comparisons. *Open:* in every other phase the number still has
+its two meanings. That no player meets it is from reading the callers, not from a run: `restoreGameAt` serves undo alone,
+which the creator always turns off, and the administrator's rollback counts the saves themselves. A cure for all phases
+is its own work (SQLite counts behind the answer).
+*The harness's own defect:* the in-memory database purged EVERY game at the end of every mission, whatever its age, and
+one loader served all the specs; the same campaign played twice in one process was refused at its first launch («This
+game no longer exists»). **The campaigns played before 2026-11-30, 22:58 ran on it and count for nothing.** Since: 94
+whole campaigns of the tenders mode (70 and 24, up to four missions, without the reload check), every one to its finale
+and none with a finding; one of them activated a legacy tender — its seed is held (1500301). And
+13 more in the two searches below, with the reload check: each to its finale, no class of a campaign's
+(1 was refused when it was made — nothing to play).
+*The search:* before `R-alive`, 1,800 games and 475,631 answers of version 2 (113,731 saves judged): only (5), whose class
+the earlier runs found, was named, and the last pair — 500 games, whole views, every save, paced turns, the reads —
+named none. With `R-alive`, after the cure of (7): 239 games of version 2 from seed 970000, 64,184 answers, 29,970 saves judged and 695 of the 2,540 the game had gone on from loaded alone — one class, (8). After it, on
+the code the whole suites ran on (only the workflow's filing condition came after it): 314 games of version 2 from seed 985000, 85,116 answers, 39,850 saves judged and 927 of the 3,257 the game had gone on from loaded alone — no class. In both, the ordinary games built the
+seat's whole view before one answer in five (`TM_FUZZ_VIEW_EVERY=5`) and so did every campaign: their saves were all
+judged, their views were not.
+*The night, proven on CI by a rule written before its runs* (branch `fz/s5-proof`). P1: a seed without its version is
+refused by the plan, with its own message, and nothing else runs. P2: two shards of three minutes are green. P3: the
+same, asked for 100 M answers, is red by `volume`, with none of the run's own defects among its reasons and the finding
+in its file. No issue changed. **Round 1 (`ddabb2621c`: 46527216175, 46527234058, 46527250486) was NOT proven, though
+P2 was green on GitHub:** the view was built before 20,907 of 22,771 answers. A campaign's missions had one view in five
+written into their draw, whatever their run asked — a night is held to a view before every answer (the gate's `views`),
+so every night would have been red for the harness. A campaign takes its run's own now, and every answer's when nothing
+is asked (red first: 31 views of 152 answers); **no campaign answer played before that counts as fully checked.** Round
+2 (`d435a6f6d6`: 46530231158, 46530251778, 46530274516) holds on every point: 29,594 views of 29,594 answers, 31,220 of
+31,220. *The volume:* round 1's shards answered 57 – 76 times a second by their wall time, and the floor, 1.5 M over
+six shards of SIXTY minutes, asked 69: the speed of a runner would have turned a night red. The floor is not lowered —
+a shard plays ninety minutes (about 104 of its job's 150 at the worst), and the floor asks 46. P4 (46530293578, two
+shards of fifteen minutes, a view before every answer) measured 67.6 and 112.9 a second, and named nothing in 596 games and
+162,815 answers (76,518 saves judged, 1,760 more loaded alone). *Not shown:* a
+night's volume and its schedule; the filing on `main`, and a shard that never came or was cut off (each has its tests
+alone); a browser for any of the eight. *What stays open for the number:* two whole nights of the new
+gate on the final commit.
+*The lesson:* **a save is judged by what it LOADS into, not only by whether it loads the same: the saves nobody stands
+at any more are the ones a restart comes back to.**
 
 **#249 — A CLAIM ON AN UNSEEDED DEAL IS A BET; THE DECKS ARE COUNTED (2026-11-30; the flake of the full E2E run
 46387281239 on `47b43a395a`).** `console-prelude2-inclusion` D launches a bot table through the creator and wanted one
