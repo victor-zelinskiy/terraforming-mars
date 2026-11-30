@@ -61,6 +61,7 @@ import {unanswerableInput} from '../../src/server/liveness/UnanswerablePrompt';
 import {Server} from '../../src/server/models/ServerModel';
 import {AppError} from '../../src/server/server/AppError';
 import {TestPlayer} from '../TestPlayer';
+import {engineSeatFacts} from './engineSeatFacts';
 import {cardNamedBy, DEFAULT_KNOBS, FuzzKnobs, MODEL_TYPES, NoLegalAnswer, randomAnswer} from './randomAnswer';
 
 /** The option flags a fuzz game is created with — plain data, so a config prints and replays as JSON. */
@@ -458,7 +459,8 @@ function watchQueue(game: IGame): QueueWatch {
 
 const HUMAN_COLORS: ReadonlyArray<Color> = ['blue', 'red', 'green'];
 
-function newGame(config: FuzzConfig): IGame {
+/** The table of `config`, its opening asked — what every game of it starts from (`runFuzzGame`, the wired table's — `wireTable.ts`). */
+export function newGame(config: FuzzConfig): IGame {
   const humans = HUMAN_COLORS.slice(0, config.humans).map((color, i) => new TestPlayer(color, {name: `fuzz${i + 1}`}));
   // (A copy: `Game.newInstance` writes `expansions` into the object it is given, and the config must replay as is.)
   const options: Partial<GameOptions> = {...config.options, ...(config.options.automa !== undefined ? {automa: {...config.options.automa}} : {})};
@@ -712,7 +714,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
         const visited: Array<PlayerInputModel['type']> = [];
         let answer: InputResponse;
         try {
-          answer = randomAnswer(model, {player, input: standing, top: true, knobs: config.knobs, visited}, rng);
+          answer = randomAnswer(model, {facts: engineSeatFacts(player, standing), top: true, knobs: config.knobs, visited}, rng);
         } catch (err) {
           const error = err as Error;
           if (error instanceof NoLegalAnswer) {

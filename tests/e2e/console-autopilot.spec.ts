@@ -1,6 +1,6 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import * as fs from 'node:fs';
-import {answerPrompt, cinematicBeat, fetchPlayerModel, loadFixtureSeats, NO_PAYMENT, openConsole, reloadConsole, seedGameOverApi, sendPlayerInput, soloGameConfig, syncClient} from './consoleStart';
+import {answerPrompt, cinematicBeat, fetchPlayerModel, loadFixtureSeats, openConsole, reloadConsole, seedGameOverApi, sendPlayerInput, soloGameConfig, syncClient} from './consoleStart';
 import {AutopilotScenario, dealFor, LEDGER_CARDS, SCENARIO_TARGETS, scenarioFor, ScopeCard, SCOPE_CARDS} from '../testing/autopilotDeal';
 import {createDoorRun} from '../testing/autopilotDoor';
 import {
@@ -10,8 +10,13 @@ import {
 import translations from '../../src/genfiles/translations.json';
 import {campaignConfig, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
 import {awayFromConsole, installPageAway} from './pageAway';
+import {connectionWasReset} from './replaySafe';
+import {answerSeat, passOf, replyOf, rivalSteering, SeatDoor, TERRAFORMING_SP} from '../testing/rivalSeat';
+import {SeatView} from '../fuzz/wireSeatFacts';
 import {TENDER_IDS} from '../../src/common/campaign/tenders';
+import {InputResponse} from '../../src/common/inputs/InputResponse';
 import {LogMessageDataType} from '../../src/common/logs/LogMessageDataType';
+import {SeededRandom} from '../../src/common/utils/Random';
 
 /**
  * THE AUTOPILOT — A WHOLE GAME THROUGH THE REAL CONSOLE, IN A REAL BROWSER (FREEZE ZERO, stage 6 — «whole games and
@@ -313,16 +318,8 @@ type Wire = {
   } & Record<string, unknown>,
 };
 
-/**
- * THE STANDARD PROJECTS THAT TERRAFORM — what the rival seat plays when it can afford one: a duo table whose rival
- * only took the menu's first branch or passed did not terraform, and stood for 28 generations until the press budget
- * capped it (CI's autopilot, game 52). The table must reach its end for the walk to see the whole game.
- */
-const TERRAFORMING_SP: ReadonlyArray<string> = ['Asteroid:SP', 'Aquifer', 'Greenery', 'Air Scrapping'];
 /** The cards that are a TRADE's destination — a fleet dock in the trading grid (Turmoil Redux TR06 / TR26 / TR27). */
 const DOCK_CARDS: ReadonlyArray<string> = ['Water Hauling', 'UNMI Liner', 'Aurora Station'];
-/** The card ACTIONS a rival seat takes now and then — a move another console must SEE (Mars Nomads: the camp moved by another seat). */
-const RIVAL_ACTIONS: ReadonlySet<string> = new Set(['Mars Nomads']);
 
 /** The keys of the pad as the key bridge maps them — by the glyph the bar prints. */
 const GLYPH_KEY: Readonly<Record<string, string>> = {
@@ -714,11 +711,37 @@ function logKey(type: string, text: string): string {
 }
 
 /**
+ * ANOTHER HUMAN SEAT's OWN DOOR (`tests/testing/rivalSeat.ts`): its view, and its answer stamped with the number of the
+ * question it was made for. A reset connection says nothing of the answer — the seat is read before another one is sent
+ * (`replaySafe.ts`: an input the server may already have taken is never sent twice).
+ */
+function seatDoor(request: APIRequestContext, seat: string): SeatDoor {
+  return {
+    read: async () => await fetchPlayerModel(request, seat) as unknown as SeatView,
+    send: async (answer, promptId) => {
+      try {
+        const res = await request.post(`/player/input?id=${seat}`, {data: {...answer, promptId}});
+        return replyOf(res.status(), await res.text());
+      } catch (err) {
+        if (connectionWasReset(err)) {
+          return {kind: 'lost'};
+        }
+        throw err;
+      }
+    },
+  };
+}
+
+/**
  * THE OPENING OF ANOTHER HUMAN SEAT (a duo table): its corporation, preludes and research answered over the API, until
  * nothing is asked of it in the action phase — its first turn comes after the viewer's (the shared seeder waits for
- * the seat's own action menu, which here only the viewer's pilot can bring).
+ * the seat's own action menu, which here only the viewer's pilot can bring). The opening hand is the drivers' own (a
+ * calm corporation, two cards — `answerPrompt`); what follows it — a prelude's question, «Фора»'s bonus menu — is the
+ * seat's answerer's, as in the game (CI #238), and one that no answer is taken for fails the test in its words.
  */
-async function seedRivalOpening(request: APIRequestContext, rival: string): Promise<void> {
+async function seedRivalOpening(request: APIRequestContext, rival: string, seed: string): Promise<void> {
+  const door = seatDoor(request, rival);
+  const answers = new SeededRandom(rng(`${seed}:rival-opening`)());
   for (let round = 0; round < 40; round++) {
     let model = await fetchPlayerModel(request, rival) as unknown as Wire;
     for (let waited = 0; model.waitingFor === undefined && model.game.phase !== 'action' && waited < 120; waited++) {
@@ -729,7 +752,9 @@ async function seedRivalOpening(request: APIRequestContext, rival: string): Prom
     if (asked === undefined || asked.options?.some((o) => o.type === 'option' && o.warnings?.includes('pass') === true) === true) {
       return;
     }
-    await sendPlayerInput(request, rival, {...answerPrompt(asked as never, {buy: 2}), promptId: asked.promptId} as never);
+    const move = await answerSeat(door, (view) => view.waitingFor?.type !== 'initialCards' ? [] :
+      [{answer: answerPrompt(view.waitingFor as never, {buy: 2}) as unknown as InputResponse, word: 'the opening hand'}], answers);
+    expect(move.kind === 'unanswered' ? move.why : '', 'the opening of another human seat').toBe('');
   }
 }
 
@@ -738,55 +763,9 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     awayAt: number, awayDone: boolean, awayMs: number, awayHidden: boolean},
   dealt: ReadonlyArray<string> = []): Promise<Played> {
   const g = rng(`${seed}:pilot`);
-  const rivalRng = rng(`${seed}:rival`);
-  /**
-   * THE OTHER HUMAN SEATS (a duo table): each answered over the API whenever it is asked — a pass now and then, else the
-   * answer the harness knows for its question (`answerPrompt`), the pass when it knows none; a few in a row (a follow-up
-   * asks the same seat again). Its moves reach this console as another player's: the foreign classes of the console.
-   */
-  const rivalStuck = new Set<number>();
-  /** The seat's stock, as a payment reads it. */
-  type Purse = {megacredits: number, heat: number, steel: number, titanium: number, steelValue?: number, titaniumValue?: number};
-  const purseOf = async (seat: string): Promise<Purse> => (await fetchPlayerModel(request, seat) as unknown as {thisPlayer: Purse}).thisPlayer;
-  /**
-   * A PAYMENT FROM THE SEAT's OWN STOCK — M€ first, then what the prompt lets it spend (heat, steel, titanium) — and
-   * its variants: the plain M€-first one, and the metals FIRST (a card a seat pays with steel it holds, M€ for the rest).
-   * One builder for a payment prompt, a project's play and a standard project — each its own answers the server weighs.
-   */
-  const paymentsFor = (purse: Purse, amount: number, can: Record<string, boolean | undefined>): Array<Record<string, number>> => {
-    const out: Array<Record<string, number>> = [];
-    for (const metalsFirst of [false, true]) {
-      let owed = amount;
-      const pay: Record<string, number> = {...NO_PAYMENT};
-      const metals = (): void => {
-        for (const [unit, value] of [['steel', purse.steelValue ?? 2], ['titanium', purse.titaniumValue ?? 3]] as const) {
-          if (owed > 0 && can[unit] === true) {
-            const n = Math.min(purse[unit], Math.ceil(owed / value));
-            pay[unit] = n;
-            owed = Math.max(0, owed - n * value);
-          }
-        }
-      };
-      if (metalsFirst) {
-        metals();
-      }
-      pay.megacredits = Math.min(purse.megacredits, owed);
-      owed -= pay.megacredits;
-      if (owed > 0 && can.heat === true) {
-        pay.heat = Math.min(purse.heat, owed);
-        owed -= pay.heat;
-      }
-      if (!metalsFirst) {
-        metals();
-      }
-      if (!out.some((seen) => JSON.stringify(seen) === JSON.stringify(pay))) {
-        out.push(pay);
-      }
-    }
-    return out;
-  };
-  /** The rival's project tries (the response object → the project's name), and the projects whose refusal was named. */
-  const spTries = new Map<unknown, string>();
+  /** The other seats' own stream: where they go (`rivalSteering`) and what they answer. */
+  const rivalRng = new SeededRandom(rng(`${seed}:rival`)());
+  /** The standard projects a refusal was named for (`[RIVAL-SP-REFUSED …]` — once a project). */
   const spRefusedNamed = new Set<string>();
   /**
    * WHAT THE SECOND SEAT DID (the box's count on `b9254000a8`: five duo tables on the cap, the oceans at 1 – 7 for
@@ -796,137 +775,46 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
    */
   let rivalDid: Array<string> = [];
   const spSeenGen = new Set<number>();
-  const rivalsMove = async (): Promise<number> => {
+  /**
+   * THE OTHER HUMAN SEATS (a duo table): each answered over the API whenever it is asked — where the steering sends it
+   * first (`rivalSteering`), else the one generator's answers over its page's facts, the pass last (`answerSeat`); a few
+   * in a row (a follow-up asks the same seat again). Its moves reach this console as another player's: the foreign
+   * classes of the console.
+   * `stood` — NO answer to a seat's question was taken, and the table waits for that seat: the game ends here, `stuck`,
+   * with what was observed (CI #238's game 159005 found it out ten minutes later, from a table nobody moved).
+   */
+  const rivalsMove = async (): Promise<'stood' | 'moved' | 'still'> => {
     let moves = 0;
     rivalDid = [];
     for (const rival of rivals) {
+      const door = seatDoor(request, rival);
       for (let i = 0; i < 6; i++) {
-        const asked = (await fetchPlayerModel(request, rival) as unknown as Wire).waitingFor;
-        if (asked === undefined) {
+        const move = await answerSeat(door, (view) => {
+          const asked = view.waitingFor;
+          if (asked?.type === 'or' && passOf(asked) >= 0 && !spSeenGen.has(view.game.generation)) {
+            spSeenGen.add(view.game.generation);
+            const shown = asked.options.flatMap((o) => o.type !== 'projectCard' ? [] :
+              o.cards.filter((c) => TERRAFORMING_SP.includes(c.name)).map((c) => `${c.name}${c.isDisabled === true ? '✗' : '✓'}`));
+            log.push(`[RIVAL-MENU g${view.game.generation}: ${shown.length > 0 ? shown.join(' ') : 'no terraforming project'} · ${asked.options.map((o) => o.type).join(',')}]`);
+          }
+          return rivalSteering(view, rivalRng);
+        }, rivalRng);
+        for (const refusal of move.refused) {
+          if (refusal.word.startsWith('sp:') && !spRefusedNamed.has(refusal.word)) {
+            spRefusedNamed.add(refusal.word);
+            log.push(`[RIVAL-SP-REFUSED ${refusal.word.slice('sp:'.length)}: ${refusal.said.slice(0, 160)}]`);
+          }
+        }
+        if (move.kind === 'unanswered') {
+          played.end = 'stuck';
+          played.stuckWhy = move.why;
+          log.push(...(moves > 0 ? [`[RIVAL×${moves} ${rivalDid.join(',')}]`] : []), `[RIVAL-STUCK ${move.why}]`);
+          return 'stood';
+        }
+        if (move.kind === 'idle') {
           break;
         }
-        const options = asked.type === 'or' ? asked.options ?? [] : [];
-        const pass = options.findIndex((o) => o.type === 'option' && o.warnings?.includes('pass') === true);
-        // The answers to try, in order: a pass now and then, the harness's own answer, and — for a menu — every plain
-        // option of it (an «end», a «skip», a «do nothing»): a seat must never stand on a question it cannot answer.
-        const tries: Array<unknown> = [];
-        // (A seat that can terraform mostly does — the table goes on to its end.)
-        // (…EVERY terraforming project it can afford, in the server's order — a refused one is followed by the next, never
-        // by a pass: the night count's duo tables stood on the cap with the oceans at 1 – 4 for forty generations, the
-        // seat's one project try refused and its pass taken instead. The price is paid from its own stock, M€ first, and
-        // a refusal is named once per project — `[RIVAL-SP-REFUSED …]`.)
-        // (…and only a project that TERRAFORMS: the box's replay of game 2125 named the five capped duos' cause — the
-        // seat bought «Астероид» every turn at +8 °C, the server's order putting it first, and its M€ never reached
-        // the oceans. A project whose whole result is a maxed step is `standardProjectPreview.futile`; the seat takes
-        // the others, in an order of its own.)
-        const terraforms = (c: {name: string, isDisabled?: boolean, standardProjectPreview?: {futile?: unknown}}): boolean =>
-          TERRAFORMING_SP.includes(c.name) && c.isDisabled !== true && c.standardProjectPreview?.futile === undefined;
-        // (…and A CARD's ACTION of its own that another console must SEE — stage 6, `scene:nomad-move-remote`: the
-        // rival's camp moved, the viewer's board telling the hop. Taken now and then, BEFORE a project; the move's cell
-        // follows as the seat's next question, answered like any other.)
-        const rivalAction = (c: {name: string, isDisabled?: boolean}): boolean => RIVAL_ACTIONS.has(c.name) && c.isDisabled !== true;
-        const acting = options.findIndex((o) => o.type === 'card' && (o.cards ?? []).some(rivalAction));
-        if (acting >= 0 && rivalRng() < 0.5) {
-          const card = (options[acting].cards ?? []).find(rivalAction);
-          if (card !== undefined) {
-            tries.push({type: 'or', index: acting, response: {type: 'card', cards: [card.name]}});
-          }
-        }
-        const projects = options.findIndex((o) => o.type === 'projectCard' && (o.cards ?? []).some(terraforms));
-        const menuGen = pass >= 0 ? ((await fetchPlayerModel(request, rival)) as unknown as {game?: {generation?: number}}).game?.generation ?? 0 : 0;
-        if (pass >= 0 && !spSeenGen.has(menuGen)) {
-          spSeenGen.add(menuGen);
-          const shown = options.flatMap((o) => (o.cards ?? []).filter((c) => TERRAFORMING_SP.includes(c.name)).map((c) => `${c.name}${c.isDisabled === true ? '✗' : '✓'}`));
-          log.push(`[RIVAL-MENU g${menuGen}: ${shown.length > 0 ? shown.join(' ') : 'no terraforming project'} · ${options.map((o) => o.type).join(',')}]`);
-        }
-        if (projects >= 0 && rivalRng() < 0.8) {
-          const purse = await purseOf(rival);
-          const can = (options[projects] as {paymentOptions?: Record<string, boolean | undefined>}).paymentOptions ?? {};
-          for (const project of (options[projects].cards ?? []).filter(terraforms).sort(() => rivalRng() - 0.5)) {
-            for (const payment of paymentsFor(purse, project.calculatedCost ?? 0, can)) {
-              const response = {type: 'or', index: projects, response: {type: 'projectCard', card: project.name, payment}};
-              spTries.set(response, project.name);
-              tries.push(response);
-            }
-          }
-        }
-        if (pass >= 0 && rivalRng() < 0.3) {
-          tries.push({type: 'or', index: pass, response: {type: 'option'}});
-        }
-        // DELTA PROJECT's ADVANCE (CI's autopilot on `a3c1a4cd33`, games 209 and 246 — STUCK, the seat ten minutes on
-        // it): the step's budget is energy PLUS a 1:1 steel substitute (Delta Works, and the steel on Modular Floodgates), and the harness's one answer paid it all in
-        // energy — refused once the energy was short, and the seat had no other. Every legal step count, the steel
-        // share from none up: one of them is the payment the server takes.
-        if (asked.type === 'deltaProject') {
-          for (const amount of (asked as {validSteps?: Array<number>}).validSteps ?? []) {
-            for (let steel = 0; steel <= amount; steel++) {
-              // (…and the steel on Modular Floodgates — the budget counts it too.)
-              for (let cardSteel = 0; steel + cardSteel <= amount; cardSteel++) {
-                tries.push({type: 'deltaProject', amount, steel, cardSteel, waiveReward: true});
-              }
-            }
-          }
-        }
-        // A PAYMENT the seat cannot make in M€ alone (CI's game 246 replayed on the box — «Select how to pay N M€ for the
-        // trade fleet», refused at M€ 8: the seat had fewer): its own stock, M€ first, then what the prompt lets it spend.
-        if (asked.type === 'payment') {
-          const can = (asked as {paymentOptions?: Record<string, boolean | undefined>}).paymentOptions ?? {};
-          for (const payment of paymentsFor(await purseOf(rival), (asked as {amount?: number}).amount ?? 0, can)) {
-            tries.push({type: 'payment', payment});
-          }
-        }
-        // A CARD TO PLAY that the prompt itself asks for (CI's game 2123 on the box — STUCK: «Play a card ignoring its
-        // global requirements (Live Experiments)», the harness's one answer refused): every card it offers, each paid
-        // from the seat's stock in both orders, until the server takes one.
-        if (asked.type === 'projectCard') {
-          const purse = await purseOf(rival);
-          const can = (asked as {paymentOptions?: Record<string, boolean | undefined>}).paymentOptions ?? {};
-          for (const card of ((asked as {cards?: Array<{name: string, isDisabled?: boolean, calculatedCost?: number}>}).cards ?? []).filter((c) => c.isDisabled !== true)) {
-            for (const payment of paymentsFor(purse, card.calculatedCost ?? 0, {...can, steel: true, titanium: true})) {
-              tries.push({type: 'projectCard', card: card.name, payment});
-            }
-          }
-        }
-        try {
-          tries.push(answerPrompt(asked as never, {}));
-        } catch {
-          // (no answer the harness knows — the plain options below)
-        }
-        options.forEach((o, index) => {
-          if (o.type === 'option') {
-            tries.push({type: 'or', index, response: {type: 'option'}});
-          }
-        });
-        let answered = false;
-        let refused = '';
-        for (const response of tries) {
-          try {
-            await sendPlayerInput(request, rival, {...(response as object), promptId: asked.promptId} as never);
-            answered = true;
-            const r = response as {type?: string, index?: number};
-            rivalDid.push(spTries.has(response) ? `sp:${spTries.get(response)}` :
-              r.type === 'or' && r.index === pass ? 'pass' :
-                `${asked.type}${r.type === 'or' && r.index !== undefined ? `#${r.index}` : ''}`);
-            break;
-          } catch (e) {
-            // the server refused this one — the next (its word kept: a stuck seat names why)
-            // (…the server's own word — what follows the payload: «… : 400 {"message": …}».)
-            const said = String((e as Error).message ?? e).split('\n').find((line) => /rejected/.test(line)) ?? '';
-            refused = (/: (\d{3} .*)$/.exec(said)?.[1] ?? said).slice(0, 220);
-            const sp = spTries.get(response);
-            if (sp !== undefined && !spRefusedNamed.has(sp)) {
-              spRefusedNamed.add(sp);
-              log.push(`[RIVAL-SP-REFUSED ${sp}: ${refused.replace(/^.*?: (\d{3})/, '$1').slice(0, 160)}]`);
-            }
-          }
-        }
-        if (!answered) {
-          if (asked.promptId !== undefined && !rivalStuck.has(asked.promptId)) {
-            rivalStuck.add(asked.promptId);
-            log.push(`[RIVAL-STUCK ${asked.type} «${typeof asked.title === 'string' ? asked.title : (asked.title as {message?: string} | undefined)?.message ?? ''}» options ${options.map((o) => o.type).join(',')} · ${tries.length} tried · last refusal: ${refused}]`);
-          }
-          break;
-        }
+        rivalDid.push(move.word);
         moves++;
       }
     }
@@ -939,8 +827,9 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       await syncClient(page, request, viewer, {timeoutMs: 5_000}).catch(() => {
         log.push('[PAGE-BEHIND]');
       });
+      log.push(`[RIVAL×${moves} ${rivalDid.join(',')}]`);
     }
-    return moves;
+    return moves > 0 ? 'moved' : 'still';
   };
   const started = Date.now();
   const played: Played = {end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, passes: {ui: 0, api: 0}, doors: [], tookMs: 0, soak: [], spells: [], shapes: {},
@@ -1152,9 +1041,11 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       }
       // (A duo table: the other human's turn — it moves, and the pilot looks on at what it did.)
       if (rivals.length > 0) {
-        const moves = await rivalsMove();
-        if (moves > 0) {
-          log.push(`[RIVAL×${moves} ${rivalDid.join(',')}]`);
+        const theirs = await rivalsMove();
+        if (theirs === 'stood') {
+          break;
+        }
+        if (theirs === 'moved') {
           continue;
         }
       }
@@ -1385,9 +1276,11 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // (A duo table in a SIMULTANEOUS phase — the draft, the research: the other human is asked while this question
     // stands; a repick waits on it. It moves every few presses, as a player at the next seat would.)
     if (rivals.length > 0 && standing.presses % 4 === 0) {
-      const moves = await rivalsMove();
-      if (moves > 0) {
-        log.push(`[RIVAL×${moves} ${rivalDid.join(',')}]`);
+      const theirs = await rivalsMove();
+      if (theirs === 'stood') {
+        break;
+      }
+      if (theirs === 'moved') {
         continue;
       }
     }
@@ -1958,7 +1851,7 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
           corporation: dealt.find(is(SCOPE_CARDS.corporations)),
           preludes: dealt.filter(is(SCOPE_CARDS.preludes)),
         })]),
-        ...rivals.map((rival) => seedRivalOpening(request, rival))]);
+        ...rivals.map((rival, index) => seedRivalOpening(request, rival, `${seed}:${index}`))]);
       const log: Array<string> = [];
       if (uiOpening) {
         test.info().annotations.push({type: 'autopilot-opening', description: 'through the screen'});

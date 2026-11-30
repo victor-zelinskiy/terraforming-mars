@@ -1160,6 +1160,23 @@ merged tree, the turn rule and the reversal included. *Not shown:* a rule road t
 place» and the loan's hold read a home by its KIND, not by its mode (a standard project opened unannounced beside a
 hand — a probe, not traced).
 
+**#238 — THE SEAT NOBODY PRESSES FOR HAS ONE ANSWERER, THE FUZZ's (2026-11-30; `reports/R7-rival-seat.md`).** CI's
+browser game 159005 stood ten minutes on the second seat's «Фора» menu. *It was the harness:* the rival's driver knew one
+answer to that menu (its first branch, in M€ alone), the server refused it, and nothing else was tried — on the same
+menu, rebuilt by the same steps, the server takes an answer through each of its four branches. (That game's own stream
+was not kept; its hand is not known.) *The law:* the generator (`randomAnswer`, total by its type) asks what a question does not carry of ONE port, `SeatFacts` — the engine's
+(the fuzz, the bottle) or the page's own (the browser's other seats, `wireSeatFacts`: the page's payment functions over
+the JSON of `/api/player`). The driver keeps what serves the coverage (where the seat goes) and loses the special cases
+of one stuck game each. Up to 24 distinct answers, an OR's untried branches first, then the pass; a stale prompt is a
+re-read. Nothing taken ends the game AT ONCE, red, with what was observed and no verdict on whose fault it is. *The
+proof:* the engine's answers unchanged — 42 games, 12 764 questions, byte for byte; a seat played from its wire model
+alone — 440 whole games, 45 642 questions, 1 refused attempt (a true rule), 0 unanswered. Red on the old driver's
+code, its line the same as CI's. *Not shown:* the driver in a browser (the box is next); five of the 23 kinds
+never came up (`delegate`, `globalEvent`, `claimedUndergroundToken`, `deltaStageReward`, `deltaBlockade`). **⚠ An old
+game's number no longer replays its rival's moves.** *Found, not changed:* `checkPaymentAndPlayCard` throws a plain
+`Error` over a wrong payment (the player gets a 400, the server's log an engine failure); `build:test` does not read
+`bottleServerHost.ts` (13 type errors there, as before).
+
 **STAGE M ③ — AN EXCUSED CLASS IS COUNTED BY ITS LINES TOO: A LOOP IS ONE RECORD (2026-11-30).** CI's Autopilot
 46328549190 (`7b057fb7b3`), the bottle's game 159018 — stuck (#233 · #236 · #237, the same game as #116): the support read
 in its log that the board's card-bonus scene armed itself again after every abort, and each time waited out the same

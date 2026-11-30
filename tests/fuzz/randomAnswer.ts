@@ -6,10 +6,13 @@
  * exhaustive: a new model type does not compile until it has one).
  *
  * THE MODEL IS THE SOURCE wherever it carries enough: which option is live, which card is enabled, which cell is
- * legal, the bounds of an amount. WHERE IT DOES NOT, the engine's own objects are read (`ctx.player`, `ctx.input` —
- * the engine's node behind this model node), and every such read says so at its spot. They are two: a payment's
- * split (the page derives it from the card's tags in its own manifest and the seat's stock) and the opening hand's
- * budget (the page reads the picked corporation off its manifest).
+ * legal, the bounds of an amount. WHAT IT DOES NOT CARRY is asked of ONE port, `SeatFacts` (`ctx.facts`): what the seat
+ * holds and what a unit of it is worth on a bill, the ways a card may be paid for, the stocks of a Hydronetwork
+ * advance, the opening hand's budget. The port has two implementations — and the generator stays one:
+ *   · `engineSeatFacts.ts` — the engine's own objects (the engine fuzz, the bottle's seats);
+ *   · `wireSeatFacts.ts` — what the seat's PAGE has, read the way the page reads it (the browser autopilot's second
+ *     seat, which is answered over HTTP).
+ * This module imports nothing of the server: a Playwright spec loads it (`rivalSeat.spec.ts` holds that).
  *
  * EVERY DRAW IS FROM `rng` — no `Math.random`, no clock: the same model and the same generator state give the same
  * answer, which is what makes a violation replayable by its seed.
@@ -22,7 +25,7 @@ import {ColorWithNeutral} from '../../src/common/Color';
 import {AresGlobalParametersResponse} from '../../src/common/inputs/AresGlobalParametersResponse';
 import {InputResponse} from '../../src/common/inputs/InputResponse';
 import {Payment, PaymentOptions} from '../../src/common/inputs/Payment';
-import {SPENDABLE_CARD_RESOURCES, SPENDABLE_RESOURCES, SpendableResource} from '../../src/common/inputs/Spendable';
+import {SPENDABLE_RESOURCES, SPENDABLE_STANDARD_RESOURCES, SpendableResource} from '../../src/common/inputs/Spendable';
 import {CardModel} from '../../src/common/models/CardModel';
 import {
   AndOptionsModel, OrOptionsModel, PlayerInputModel, SelectAmountModel, SelectCardModel, SelectColonyModel,
@@ -30,11 +33,6 @@ import {
 } from '../../src/common/models/PlayerInputModel';
 import {Units} from '../../src/common/Units';
 import {Random} from '../../src/common/utils/Random';
-import {IPlayer} from '../../src/server/IPlayer';
-import {PlayerInput} from '../../src/server/PlayerInput';
-import {IProjectCard} from '../../src/server/cards/IProjectCard';
-import {isIStandardProjectCard, IStandardProjectCard} from '../../src/server/cards/IStandardProjectCard';
-import {ICorporationCard} from '../../src/server/cards/corporation/ICorporationCard';
 
 /** The model offers nothing this generator can answer (a dead question — or a hole in the generator: the fuzz says which it believes). */
 export class NoLegalAnswer extends Error {
@@ -66,11 +64,31 @@ export const DEFAULT_KNOBS: FuzzKnobs = {
   minimal: 0.55,
 };
 
+/**
+ * WHAT THE QUESTION's MODEL DOES NOT CARRY (see the header) — a seat's facts, read at one node of the question.
+ * PURE: asking draws nothing from the generator's stream, so two implementations that agree give the same answers.
+ */
+export interface SeatFacts {
+  /** What the seat holds of every spendable resource — the units a bill may take, before the bill's own reserve. */
+  holdings(): Payment;
+  /** What ONE unit of `resource` is worth on a bill that takes `options` (0 — it does not pay there). */
+  worth(resource: SpendableResource, options: Partial<PaymentOptions>): number;
+  /** The ways `card` — one of the cards this question offers to play — may be paid for. */
+  waysToPay(model: SelectProjectCardToPlayModel, card: CardModel): Partial<PaymentOptions>;
+  /** The stocks a Hydronetwork advance's steps are paid from, 1:1. */
+  hydroPools(): {energy: number, steel: number, cardSteel: number};
+  /**
+   * THE OPENING's BUDGET: which part of it buys the project cards, and how many of them the corporation picked in
+   * `responses` pays for. `undefined` — nothing to hold the purchase to (or nothing known: the server says).
+   */
+  openingLimit(model: SelectInitialCardsModel, responses: ReadonlyArray<InputResponse>): {part: number, cards: number} | undefined;
+  /** The same seat, read at option `index` of this question. */
+  at(index: number): SeatFacts;
+}
+
 export type AnswerContext = {
-  /** The engine's seat. Read ONLY where the wire model cannot carry the answer (see the header). */
-  player: IPlayer;
-  /** The engine's input behind this node of the model (the same reason; `undefined` when the walk lost it). */
-  input?: PlayerInput;
+  /** What the model does not carry, at this node of it (see the header). */
+  facts: SeatFacts;
   /** This model IS the seat's standing question (not a part of one) — a CANCEL is an answer to the standing question only. */
   top: boolean;
   knobs: FuzzKnobs;
@@ -101,19 +119,13 @@ function between(rng: Random, min: number, max: number): number {
   return max <= min ? min : min + rng.nextInt(max - min + 1);
 }
 
-function shuffled<T>(rng: Random, list: ReadonlyArray<T>): Array<T> {
+export function shuffled<T>(rng: Random, list: ReadonlyArray<T>): Array<T> {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
     const j = rng.nextInt(i + 1);
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
-}
-
-/** The engine's child input behind option `idx` of an OR / an AND / the opening (they serialize 1:1). */
-function childInput(input: PlayerInput | undefined, idx: number): PlayerInput | undefined {
-  const options = (input as unknown as {options?: ReadonlyArray<PlayerInput>} | undefined)?.options;
-  return options?.[idx];
 }
 
 /**
@@ -142,12 +154,8 @@ function distribute(rng: Random, total: number, bounds: ReadonlyArray<{min: numb
 }
 
 /**
- * A PAYMENT worth at least `cost`, or `undefined` when the seat cannot pay it.
- *
- * READS THE ENGINE'S SEAT (the header's first exception): what the seat holds (`megaCredits`, `steel`, …,
- * `getSpendable`) and what a unit of each resource is worth HERE (`payingAmount` — the engine's own arithmetic:
- * the live steel / titanium value, Luna Trade Federation's titanium, a unit that is not usable on this bill is
- * worth 0). The page computes the same from the public player model and its card manifest.
+ * A PAYMENT worth at least `cost`, or `undefined` when the seat cannot pay it. What the seat holds and what a unit of
+ * each resource is worth HERE are the facts' (a unit this bill does not take is worth 0).
  */
 function randomPayment(
   rng: Random,
@@ -156,19 +164,11 @@ function randomPayment(
   options: Partial<PaymentOptions>,
   reserve: Readonly<Units> | undefined,
 ): Payment | undefined {
-  const player = ctx.player;
-  const available: Payment = {
-    ...Payment.EMPTY,
-    megacredits: player.megaCredits - (reserve?.megacredits ?? 0),
-    steel: player.steel - (reserve?.steel ?? 0),
-    titanium: player.titanium - (reserve?.titanium ?? 0),
-    plants: player.plants - (reserve?.plants ?? 0),
-    heat: player.availableHeat() - (reserve?.heat ?? 0),
-  };
-  for (const resource of SPENDABLE_CARD_RESOURCES) {
-    available[resource] = player.getSpendable(resource);
+  const available: Payment = {...ctx.facts.holdings()};
+  for (const resource of SPENDABLE_STANDARD_RESOURCES) {
+    available[resource] -= reserve?.[resource] ?? 0;
   }
-  const worth = (resource: SpendableResource) => player.payingAmount({...Payment.EMPTY, [resource]: 1}, options);
+  const worth = (resource: SpendableResource) => ctx.facts.worth(resource, options);
   const others = shuffled(rng, SPENDABLE_RESOURCES.filter((resource) => resource !== 'megacredits' && available[resource] > 0 && worth(resource) > 0));
   const payment: Payment = {...Payment.EMPTY};
   let left = cost;
@@ -237,7 +237,7 @@ function answerOr(model: OrOptionsModel, ctx: AnswerContext, rng: Random): Input
   for (const index of order) {
     const mark = ctx.visited.length;
     try {
-      const response = randomAnswer(model.options[index], {...ctx, top: false, input: childInput(ctx.input, index)}, rng);
+      const response = randomAnswer(model.options[index], {...ctx, top: false, facts: ctx.facts.at(index)}, rng);
       return {type: 'or', index, response};
     } catch (err) {
       if (!(err instanceof NoLegalAnswer)) {
@@ -294,27 +294,17 @@ function answerAnd(model: AndOptionsModel, ctx: AnswerContext, rng: Random): Inp
   }
   return {
     type: 'and',
-    responses: parts.map((part, idx) => randomAnswer(part, {...ctx, top: false, input: childInput(ctx.input, idx)}, rng)),
+    responses: parts.map((part, idx) => randomAnswer(part, {...ctx, top: false, facts: ctx.facts.at(idx)}, rng)),
   };
 }
 
 function answerInitialCards(model: SelectInitialCardsModel, ctx: AnswerContext, rng: Random): InputResponse {
-  const responses = model.options.map((part, idx) => randomAnswer(part, {...ctx, top: false, input: childInput(ctx.input, idx)}, rng));
-  // THE OPENING'S BUDGET. READS THE ENGINE (the header's second exception): the picked corporation's starting M€ and
-  // card price are on the corporation's own object — the page reads them off its card manifest.
-  const engine = ctx.input as unknown as {options: ReadonlyArray<PlayerInput>, inputs?: {corp?: PlayerInput, project?: PlayerInput}} | undefined;
-  const corpIdx = engine?.inputs?.corp === undefined ? -1 : engine.options.indexOf(engine.inputs.corp);
-  const projectIdx = engine?.inputs?.project === undefined ? -1 : engine.options.indexOf(engine.inputs.project);
-  const corpResponse = responses[corpIdx];
-  const projectResponse = responses[projectIdx];
-  if (corpResponse?.type === 'card' && projectResponse?.type === 'card') {
-    const corps = (engine?.inputs?.corp as unknown as {cards: ReadonlyArray<ICorporationCard>}).cards;
-    const corp = corps.find((card) => card.name === corpResponse.cards[0]);
-    if (corp !== undefined) {
-      const price = corp.cardCost ?? ctx.player.cardCost;
-      const affordable = price <= 0 ? projectResponse.cards.length : Math.floor(corp.startingMegaCredits / price);
-      projectResponse.cards = projectResponse.cards.slice(0, Math.max(0, affordable));
-    }
+  const responses = model.options.map((part, idx) => randomAnswer(part, {...ctx, top: false, facts: ctx.facts.at(idx)}, rng));
+  // THE OPENING'S BUDGET: no more project cards than the picked corporation pays for (the facts').
+  const limit = ctx.facts.openingLimit(model, responses);
+  const projects = limit === undefined ? undefined : responses[limit.part];
+  if (limit !== undefined && projects?.type === 'card') {
+    projects.cards = projects.cards.slice(0, Math.max(0, limit.cards));
   }
   return {type: 'initialCards', responses};
 }
@@ -330,27 +320,10 @@ function answerCard(model: SelectCardModel, ctx: AnswerContext, rng: Random): In
 }
 
 function answerProjectCard(model: SelectProjectCardToPlayModel, ctx: AnswerContext, rng: Random): InputResponse {
-  // READS THE ENGINE (the header's first exception): which resources may pay for THIS card is a function of the
-  // card's tags (`paymentOptionsForCard`) / of the standard project (`canPayWith`) — the page reads both off its
-  // card manifest. The card, its price and whether it is enabled come from the model.
-  const engine = ctx.input as unknown as {cards?: ReadonlyArray<IProjectCard | IStandardProjectCard>} | undefined;
-  const player = ctx.player;
+  // The card, its price and whether it is enabled come from the model; which resources may pay for THIS card — its
+  // tags, the standard project it is — is the facts'.
   for (const card of shuffled(rng, enabledCards(model.cards))) {
-    const real = engine?.cards?.find((candidate) => candidate.name === card.name);
-    let options: Partial<PaymentOptions> = model.paymentOptions;
-    if (real !== undefined && isIStandardProjectCard(real)) {
-      const canPayWith = real.canPayWith(player);
-      options = {
-        heat: player.canUseHeatAsMegaCredits,
-        steel: canPayWith.steel,
-        titanium: canPayWith.titanium,
-        seeds: canPayWith.seeds,
-        lunaTradeFederationTitanium: player.canUseTitaniumAsMegacredits,
-      };
-    } else if (real !== undefined) {
-      options = player.paymentOptionsForCard(real);
-    }
-    const payment = randomPayment(rng, ctx, card.calculatedCost ?? 0, options, card.reserveUnits);
+    const payment = randomPayment(rng, ctx, card.calculatedCost ?? 0, ctx.facts.waysToPay(model, card), card.reserveUnits);
     if (payment !== undefined) {
       return {type: 'projectCard', card: card.name, payment};
     }
@@ -428,18 +401,15 @@ function answerParty(model: SelectPartyModel, rng: Random): InputResponse {
 /**
  * A Hydronetwork advance of `amount` steps WITH ITS MIX. The model names the step counts only; who pays them —
  * energy, and under Delta Works steel from the stock and steel on Modular Floodgates, 1:1 — is the answer's to say
- * (the menu's door always passes a mix on: an answer naming none is read as «all energy»).
- *
- * READS THE ENGINE'S SEAT (the payment exception of the header): the three stocks the mix is drawn from — the page
- * reads the same off the public player model and the track's own preview.
+ * (the menu's door always passes a mix on: an answer naming none is read as «all energy»). The three stocks the mix is
+ * drawn from are the facts'.
  */
 function answerDeltaProject(amount: number, ctx: AnswerContext, rng: Random): InputResponse {
-  const player = ctx.player;
-  const works = player.tableau.has(CardName.DELTA_WORKS);
+  const stocks = ctx.facts.hydroPools();
   const pools: Array<['energy' | 'steel' | 'cardSteel', number]> = [
-    ['energy', player.energy],
-    ['steel', works ? player.steel : 0],
-    ['cardSteel', works ? player.getSpendable('floodgateSteel') : 0],
+    ['energy', stocks.energy],
+    ['steel', stocks.steel],
+    ['cardSteel', stocks.cardSteel],
   ];
   // Energy first as a rule; sometimes steel first, so the substitution is walked too.
   const order = chance(rng, ctx.knobs.frugal) ? pools : shuffled(rng, pools);

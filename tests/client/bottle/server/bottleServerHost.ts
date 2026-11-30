@@ -51,6 +51,7 @@ import type {PlayerInput} from '../../../../src/server/PlayerInput';
 import {Server} from '../../../../src/server/models/ServerModel';
 import {TestPlayer} from '../../../TestPlayer';
 import {fuzzConfig} from '../../../fuzz/engineFuzz';
+import {engineSeatFacts} from '../../../fuzz/engineSeatFacts';
 import {DEFAULT_KNOBS, NoLegalAnswer, randomAnswer} from '../../../fuzz/randomAnswer';
 import {dealFor, modulesOfOptions, DealSource} from '../../../testing/autopilotDeal';
 
@@ -392,7 +393,7 @@ export async function seatAnswersRandomly(playerId: string, seed: number, passCh
     const model = Server.getWaitingFor(player, input);
     let response: InputResponse;
     try {
-      response = randomAnswer(model, {player, input, top: true, knobs: {...DEFAULT_KNOBS, pass: passChance}, visited: []}, rng);
+      response = randomAnswer(model, {facts: engineSeatFacts(player, input), top: true, knobs: {...DEFAULT_KNOBS, pass: passChance}, visited: []}, rng);
     } catch (err) {
       if (!(err instanceof NoLegalAnswer)) {
         throw err;
