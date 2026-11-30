@@ -939,7 +939,7 @@ function fromSentry() {
  * night for the same trouble. (The title and the «seen» line still say the whole context.)
  */
 function keyContext(context) {
-  return String(context).split(' · ').filter((part) => !/^(seed|games)\s/.test(part)).join(' · ');
+  return String(context).split(' · ').filter((part) => part.trim() !== '' && !/^(seed|games)\s/.test(part)).join(' · ');
 }
 
 function asOneStory(doc) {
