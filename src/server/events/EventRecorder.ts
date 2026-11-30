@@ -453,6 +453,23 @@ export class EventRecorder {
   }
 
   /**
+   * RE-OPEN an action recorded earlier, by its event — a step that ASKED, asked again by a load. Nothing is emitted:
+   * what follows is recorded under that event, in its chain. `false` (and nothing opened) when the stream holds no
+   * such action — the caller begins one, as a save from before this was kept does. Closed with `endScope()`.
+   */
+  public reopenAction(actionId: number, player: IPlayer | undefined, source: EventSource | undefined, category: JournalActionCategory): boolean {
+    const action = this.events.find((event) => event.id === actionId && event.type === 'action');
+    if (action === undefined) {
+      return false;
+    }
+    this.stack.push({
+      rootId: action.correlationId ?? action.id, parentId: action.id, source, playerColor: player?.color,
+      kind: 'action', trigger: undefined, triggerEmitted: true, rootLogEmitted: true, category,
+    });
+    return true;
+  }
+
+  /**
    * Begin a copied/repeated action (VIRON, Project Inspection). Emits an eager
    * `copied-action` marker (we know the corp is acting and which card it
    * copies) and roots the copied impact at it — so corp-impact aggregation

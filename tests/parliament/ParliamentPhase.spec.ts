@@ -357,6 +357,31 @@ describe('ParliamentPhase', () => {
       return [game, p1, p2, parliament];
     }
 
+    /*
+     * A LOAD WRITES NOTHING. The step that asked left its `action` event in the stream; a load asks the question again
+     * by running the step, and used to write a second event — one more for every load of one standing question.
+     */
+    it('a load inside a question writes nothing into the stream, and the answer is recorded under the step that asked', () => {
+      const [game, p1] = stage();
+      endGeneration(game);
+      const asked = game.events.events.filter((event) => event.type === 'action' && event.source?.kind === 'resolution' && event.player === p1.color);
+      const step = asked[asked.length - 1];
+      let live: IGame = game;
+      for (let load = 1; load <= 2; load++) {
+        live = Game.deserialize(structuredClone(live.serialize()));
+        expect(live.events.events.length, `events after load ${load}`).eq(game.events.events.length);
+        expect(live.events.sequence, `the stream's number after load ${load}`).eq(game.events.sequence);
+        expect(live.gameLog.length, `log lines after load ${load}`).eq(game.gameLog.length);
+      }
+      const before = live.events.sequence;
+      const one = live.getPlayerById(p1.id);
+      one.process({type: 'or', index: 0, response: {type: 'option'}});
+      expect(one.plants).eq(1);
+      const gain = live.events.events.find((event) => event.id > before && event.parentId === step.id);
+      expect(gain, 'what the answer gave is recorded under the step that asked').is.not.undefined;
+      expect(gain?.correlationId, 'in the one chain of the sitting').eq(step.correlationId);
+    });
+
     it('mutates, asks, mutates, asks — player by player — and survives a reload inside every question without paying twice', () => {
       const [game, p1, p2] = stage();
       // The production phase pays TR + M€ production first; the parliament's rewards come on top.

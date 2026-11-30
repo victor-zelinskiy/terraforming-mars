@@ -810,6 +810,20 @@ export class ParliamentPhase {
   }
 
   /**
+   * A STEP'S SCOPE — opened, or RE-OPENED when a load asks the pending question again. The step that asked left its
+   * `action` event in the stream; every load of that question used to add one more (the engine fuzz: a save, loaded
+   * and saved again, was another save).
+   */
+  private openStep(seat: IPlayer, key: string, player: IPlayer | undefined, source: EnactContext['source']): void {
+    const events = this.game.events;
+    const cursor = this.progress.effects;
+    const asked = cursor?.pending?.player === seat.id && cursor.pending.key === key ? cursor.pendingAction : undefined;
+    if (asked === undefined || !events.reopenAction(asked, player, source, 'political-phase')) {
+      events.beginAction(player, source, {category: 'political-phase'});
+    }
+  }
+
+  /**
    * ONE STEP OF ONE SEAT (the seat's own part, or the winner's). Returns
    * `waiting` when the step ASKED — the caller stops the walk there.
    */
@@ -849,7 +863,7 @@ export class ParliamentPhase {
     if (cursor.scan?.player !== player.id || cursor.scan.key !== step.key) {
       cursor.scan = {player: player.id, key: step.key, part, sinceEvent: events.sequence};
     }
-    events.beginAction(player, ctx.source, {category: 'political-phase'});
+    this.openStep(player, step.key, player, ctx.source);
     try {
       const prompt = step.run(ctx);
       if (prompt === undefined) {
@@ -862,9 +876,11 @@ export class ParliamentPhase {
       // resolution's chain, and the game is saved so a reload rebuilds
       // exactly this question.
       cursor.pending = {player: player.id, key: step.key};
+      cursor.pendingAction = events.captureContext()?.parentId;
       player.setWaitingFor(prompt, () => {
         this.markSeatApplied(player.id, key);
         cursor.pending = undefined;
+        cursor.pendingAction = undefined;
         this.readReactions();
         this.continue();
       });
@@ -910,7 +926,7 @@ export class ParliamentPhase {
       report: (outcome) => this.recordWorldOutcome(step.key, outcome),
     };
     const events = this.game.events;
-    events.beginAction(undefined, ctx.source, {category: 'political-phase'});
+    this.openStep(handle, step.key, undefined, ctx.source);
     try {
       const prompt = step.run(ctx);
       if (prompt === undefined) {
@@ -928,9 +944,11 @@ export class ParliamentPhase {
       // exactly this question for exactly this seat.
       const cursor = p.effects ?? (p.effects = {playerIndex: 0});
       cursor.pending = {player: handle.id, key: step.key};
+      cursor.pendingAction = events.captureContext()?.parentId;
       handle.setWaitingFor(prompt, () => {
         this.markApplied(key);
         cursor.pending = undefined;
+        cursor.pendingAction = undefined;
         this.continue();
       });
     } finally {

@@ -356,6 +356,7 @@ describe('WaterExport', () => {
       endGenerationThroughParliament(game);
       const live = reload(game);
       const copy = live.getPlayerById(p1.id);
+      expect(live.events.events.length, 'a load writes nothing into the stream').eq(game.events.events.length);
       const rebuilt = removalPromptOf(copy);
       expect(rebuilt, 'the question stands on the copy').is.not.undefined;
       expect(rebuilt?.spaces.map((s) => s.id)).deep.eq([ocean.id]);

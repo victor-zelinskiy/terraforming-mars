@@ -499,9 +499,10 @@ export type SerializedPhaseProgress = {
    * window of the step last run — the ruling party's answers are read off the
    * recorder's events from `sinceEvent` (an event id, stable across a reload)
    * and folded into the step's outcome record; the window advances as it is
-   * read, so nothing is counted twice.
+   * read, so nothing is counted twice. `pendingAction` — the pending step's own `action` event: a load asks the step
+   * again UNDER it (`EventRecorder.reopenAction`), it never writes a second one. Absent on older saves.
    */
-  effects?: {playerIndex: number; pending?: {player: PlayerId; key: string}; scan?: {player: PlayerId; key: string; part: EnactOutcomePart; sinceEvent: number}};
+  effects?: {playerIndex: number; pending?: {player: PlayerId; key: string}; pendingAction?: number; scan?: {player: PlayerId; key: string; part: EnactOutcomePart; sinceEvent: number}};
   /** Free-form resumable state a resolution's multi-step effect keeps between its steps, per player. */
   effectState?: Record<PlayerId, Record<string, unknown>>;
   /** …and the same for the enactment's WORLD steps, which belong to no seat (`worldSteps`). */
