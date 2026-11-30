@@ -46,25 +46,32 @@ test('probe: the open and the close of the card viewer are judged by their own f
   for (let i = 0; i < 3 && await page.locator('.con-played').count() === 0; i++) {
     await press(page, 'KeyX', 1200);
   }
+  await expect(page.locator('.con-played'), 'THE WALK: the table stands').toHaveCount(1);
+  await settle(page).catch(() => undefined);
+  // (A opens the category's scene, as `console-played-zoom-return` walks it; X there opens the viewer. The first probe
+  // pressed X on the table and never reached the viewer, so its two runs said nothing: 46527091017, 46527096437.)
+  await press(page, 'Enter', 1400);
+  await expect(page.locator('.con-played-cat--framed'), 'THE WALK: the scene of the category').toHaveCount(1, {timeout: 15_000});
   await settle(page).catch(() => undefined);
 
-  // OPEN: X on the focused card of the table opens the viewer.
+  // OPEN: X in the scene opens the viewer.
   const opening = pressThrough(page, 4_000);
   await page.keyboard.press('KeyX');
   const opened = await opening;
   console.log('ZOOM PROBE open', JSON.stringify(opened));
   await settle(page).catch(() => undefined);
-  const viewerOpen = await page.locator('.con-zoom').count();
-  console.log('ZOOM PROBE viewer on screen after the open:', viewerOpen);
+  await expect(page.locator('.con-zoom__prov'), 'THE WALK: the viewer stands after the open').toHaveCount(1, {timeout: 15_000});
 
   // CLOSE: B flies the card home.
   const closing = pressThrough(page, 4_000);
   await page.keyboard.press('Escape');
   const closed = await closing;
   console.log('ZOOM PROBE close', JSON.stringify(closed));
-  console.log('ZOOM PROBE viewer on screen after the close:', await page.locator('.con-zoom').count());
+  await expect(page.locator('.con-zoom__prov'), 'THE WALK: the viewer is gone after the close').toHaveCount(0, {timeout: 15_000});
 
-  expect(opened.taken + closed.taken, 'the flights took presses at all — otherwise the probe proves nothing').toBeGreaterThan(0);
+  // (Each flight by itself: one that took no press says nothing of its gate.)
+  expect(opened.taken, 'the OPEN took a press — otherwise the probe proves nothing of it').toBeGreaterThan(0);
+  expect(closed.taken, 'the CLOSE took a press — otherwise the probe proves nothing of it').toBeGreaterThan(0);
   expect(opened.still + closed.still, 'none of them judged «nothing moves»').toBe(0);
   expect(opened.unproven + closed.unproven, 'and none of them unread').toBe(0);
 });
