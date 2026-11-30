@@ -181,11 +181,11 @@ describe('the gate of the engine fuzz — what a night is short of is named', fu
   });
 
   // (What the filer does with it is `findingsProof.spec`: here, that the workflow asks for it.)
-  it('the workflow files for main alone — a proof on a branch opens no issue — after every job, and a night nobody judged is said', () => {
+  it('the workflow files for main and for a pin — a proof on another branch opens no issue — after every job, and a night nobody judged is said', () => {
     const workflow = readFileSync('.github/workflows/engine-fuzz.yml', 'utf8').replace(/\r\n/g, '\n');
     const file = workflow.slice(workflow.indexOf('\n  file:\n'));
     expect(file).to.match(/\n {4}needs: \[plan, fuzz, gate\]\n/);
-    expect(file).to.match(/\n {4}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' \}\}\n/);
+    expect(file).to.match(/\n {4}if: \$\{\{ !cancelled\(\) && \(github\.ref == 'refs\/heads\/main' \|\| startsWith\(github\.ref, 'refs\/heads\/fz\/pin-'\)\) \}\}\n/);
     expect(file).to.include('NIGHT: ${{ github.event_name == \'schedule\' && \'--none-is-broken engine-fuzz\' || \'\' }}');
     expect(file).to.include('node scripts/ci/findings.mjs file $NIGHT ci-findings/*.json');
   });

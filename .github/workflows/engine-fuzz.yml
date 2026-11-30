@@ -187,9 +187,10 @@ jobs:
     name: File the findings
     # (Whatever became of them: a plan that failed leaves nobody else to say it.)
     needs: [plan, fuzz, gate]
-    # THE FINDINGS OF main ALONE ARE FILED: a run on a branch is somebody's proof — its red is read there, and its
-    # findings stay with it as an artifact.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    # FILED FOR main AND FOR A PIN (the search pass and the exit cycles run on `fz/pin-…`: what they find must not be
+    # lost). A run on any other branch is somebody's proof — its red is read there, and its findings stay with it as an
+    # artifact.
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fz/pin-')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
