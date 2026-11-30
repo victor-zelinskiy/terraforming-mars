@@ -106,7 +106,7 @@
     "test:postgresql": "mocha --import=tsx \"tests/integration/PostgreSQL.spec.ts\"",
     "test:client": "cross-env NODE_ENV=development node scripts/run-tests.mjs --label client --min 9500 -- node scripts/client-tests.mts \"tests/client/**/*.spec.ts\"",
     "test:client:one": "cross-env NODE_ENV=development node scripts/client-tests.mts",
-    "test:bottle": "cross-env NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/*.bottle.ts",
+    "test:bottle": "node scripts/bottle-replays.mjs",
     "gate:freeze": "node scripts/freeze-gate.mjs",
     "fuzz:engine": "cross-env TM_FUZZ=1 node ./node_modules/mocha/bin/mocha.js --import=tsx --require tests/testing/setup.ts --no-timeouts tests/fuzz/engineFuzz.spec.ts",
     "test:e2e": "playwright test",

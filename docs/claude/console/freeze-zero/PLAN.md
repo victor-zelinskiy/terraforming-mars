@@ -1160,6 +1160,16 @@ merged tree, the turn rule and the reversal included. *Not shown:* a rule road t
 place» and the loan's hold read a home by its KIND, not by its mode (a standard project opened unannounced beside a
 hand — a probe, not traced).
 
+**STAGE M — THE BOTTLE's REPLAYS RUN A PROCESS A FILE (2026-11-30).** `test:bottle` ran every replay in ONE process,
+and a process keeps a part of every page it has stood: with the 4 GB heap of a plain run it died at its 125th test — an
+abort (exit 134), no count. The freeze gate gives it 6 GB, where all 182 pass in 21 minutes (its header still said «2
+min»); the next batches of replays would have met that end on CI. The monkey's pass was cut into processes for this
+long ago. *Now* (`scripts/bottle-replays.mjs`, both doors): a process a file, however many there come to be; a process
+that died without a count is red with its exit, a file that collected nothing is red, and all the files together clear
+a floor. Each `--parallel` lane is a file (the freeze gate's two). *Shown:* a slice green; a run with a 250 MB heap —
+red, `no count (exit 134)`; `bottleReplays.spec`. *Not shown:* the whole set through it yet. *Open:* WHAT a process
+keeps from page to page — the cut bounds it, it does not cure it.
+
 **THE START's LAUNCH IS A PRESS, AND IT FALLS WITH ITS SUBMIT (2026-11-30; gate 5 of the stall work of #226 – #232).**
 «Начать партию» raised `flow: 'committing'` — the summary frozen under its snapshot, every button absorbed — and only an
 accepted answer or a safety 20 s later let it go: the refusal edge beside it (`start-tender`) unwinds the tender and

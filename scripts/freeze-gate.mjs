@@ -17,8 +17,9 @@
  *
  * WHAT IT RUNS, in this order (the first red stops it):
  *   1. THE REPLAYS — `npm run test:bottle`: every freeze class the program closed, stood up again in the bottle by
- *      the presses that produced it and held to the property its fix established (2 min). A class that comes back
- *      is red under its own name.
+ *      the presses that produced it and held to the property its fix established (≈ 20 min one at a time, 2026-11-30). A class that comes back
+ *      is red under its own name. A process a file (`scripts/bottle-replays.mjs`): the replays in one process ran
+ *      out of its heap (2026-11-30). As many at once as `--parallel` says; each file's output: `replays/<file>.log`.
  *   2. THE MONKEY IN THE BOTTLE — the box monkey's own walk (the same fixtures, the same seed → the same presses)
  *      over EVERY table, on the manual clock, deterministic (`tests/client/bottle/monkey.bottle.ts`).
  *   3. THE REPORT, as a gate — `scripts/monkey-report.mjs --against tests/client/bottle/monkeyBaseline.json --gate`:
@@ -105,7 +106,8 @@ async function main() {
   if (!reportOnly && !flag('skip-replays')) {
     console.log('[freeze-gate] 1/3 the replays of the closed classes (npm run test:bottle) …');
     const log = path.join(OUT, 'replays.log');
-    const code = await run('the replays', node, [runner, 'tests/client/bottle/*.bottle.ts'], bottleEnv, log);
+    const code = await run('the replays', node,
+      [path.join(ROOT, 'scripts', 'bottle-replays.mjs'), '--parallel', String(parallel), '--log', path.join(OUT, 'replays')], bottleEnv, log);
     if (code !== 0) {
       console.error(tail(log, 40));
       console.error(`[freeze-gate] RED — a closed class came back, or the bottle itself is broken (exit ${code}; ${path.relative(ROOT, log)})`);
