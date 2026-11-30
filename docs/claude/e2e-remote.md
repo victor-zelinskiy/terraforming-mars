@@ -46,7 +46,7 @@ What it does, in order:
    when that snapshot exists, else the shared `build/` — minus `build/tests` and the source maps
    (190 MB nobody opens in a run). Extraneous files under those roots are deleted. `node_modules` is
    never touched; it is re-installed inside the container only when `package-lock.json`'s hash changed.
-3. **run** — holding as many **WORKER TOKENS** as it runs workers, out of a **BUDGET of 8 — 6 while the game runs on the box** (the owner, 2026-11-07; `--exclusive` always takes all 8)
+3. **run** — holding as many **WORKER TOKENS** as it runs workers, out of a **BUDGET of 8 — 6 while the game runs on the box** (the owner, 2026-11-07; `--exclusive` always takes all 8; 3 of a shared run while the owner plays Enshrouded)
    (`~/tm-e2e/slots/<i>`, one `flock` each; `TM_E2E_BUDGET` overrides; 2026-10-25): three default runs
    of two workers go SIDE BY SIDE, a one-worker storyboard costs one token, and a run that cannot get its
    tokens waits (all-or-nothing, never sitting on a partial grab; up to 30 min, and says so).
@@ -68,13 +68,28 @@ What it does, in order:
 
 **Exit codes.** 0 / 1 are Playwright's own. **2 / 3 / 4 mean the run did NOT happen**: 2 = the host is
 unreachable, no mirror, no build, a sync failure, or Playwright never started; 3 = not its tokens (or, for
-`--exclusive`, not the whole box) in 30 min; 4 = the owner set `DO_NOT_DISTURB`. On any of them an
-agent STOPS and ASKS the owner — never a silent fallback to a laptop run.
+`--exclusive`, not the whole box) in 30 min; 4 = the owner set `DO_NOT_DISTURB`, or an `--exclusive` run asked
+for more than it may take beside Enshrouded (below: the wrapper says what to change). On any of them an agent
+STOPS and ASKS the owner (but for that last one, which it fixes itself) — never a silent fallback to a laptop run.
 
 **A running game is NOT a refusal** (the owner, 2026-10-23: «можно гонять e2e на steam machine даже когда
 игра запущена»). The preflight still detects it and the run goes beside it with one log line; it shares
 the GPU with the game, so a TIMING taken then (an `--exclusive` run warns) must say so beside its numbers.
 `TM_E2E_BESIDE_GAME` (the old per-case override of the refusal) is gone with the refusal.
+
+**While the owner plays (Enshrouded) the box is used GENTLY, and everything may run** (the owner, 2026-11-25:
+«гонять можно даже если запущен enshrouded, просто более щадяще, чем когда он не запущен»; 2026-11-30: the checks
+need not wait for the game's end, the timing ones included). The rule and its numbers are one function,
+`scripts/e2e-box-budget.mjs` § `boxShare` (`tests/scripts/e2eBoxBudget.spec.ts`):
+- a shared run: at most THREE worker tokens on the box in all;
+- an `--exclusive` (timing) run: exactly ONE worker, and EVERY token — all 8, never the gentle three: a run from
+  before the game may still hold a higher token, and a timing run stands beside no other run;
+- still refused beside the game (exit 4): an exclusive run with more workers or with a count the wrapper cannot
+  read, and a 4K storyboard (`TM_E2E_STORYBOARD=1`).
+
+A timing result taken beside the game says for how many minutes the game was seen. Green counts; a red one is run
+again, without the game if possible, before it is called a defect; no number of it is quoted. (Two things to judge
+by the spec: sharing the GPU makes an UPPER limit harder to meet, but says nothing certain of an order or a ratio.)
 
 Product edits still need a fresh build (`npm run build` + `npm run e2e:snapshot <task>`) before the run:
 the sync mirrors what is on disk. Spec edits sync by themselves (`tests/` is in the mirror).

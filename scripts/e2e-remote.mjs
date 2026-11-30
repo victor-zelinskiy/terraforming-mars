@@ -50,7 +50,8 @@
  *      laptop's `screenshots/` (the same paths a local run writes).
  *
  * The exit code is Playwright's. A host that cannot be reached exits 2, no
- * tokens obtained in 30 min exits 3, the owner's DO_NOT_DISTURB exits 4 — each
+ * tokens obtained in 30 min exits 3, the owner's DO_NOT_DISTURB (or an
+ * `--exclusive` run that asks too much beside their game) exits 4 — each
  * says so in one line. THE RULE FOR AN AGENT: never fall back to a local run
  * silently on 2/3/4 — ask the owner (memory `e2e-only-on-steam-machine`).
  *
@@ -75,6 +76,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {boxShare} from './e2e-box-budget.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = process.env.TM_E2E_REMOTE_HOST ?? 'steam-machine';
@@ -126,41 +128,15 @@ if (!pwArgs.some((a) => a.startsWith('--workers'))) {
  */
 const twoPasses = !pwArgs.some((a) => a === '--project' || a.startsWith('--project=') || a === '--list');
 /**
- * THE BOX'S WORKER BUDGET: a run holds as many TOKENS as it runs workers (`--workers=N` / `-j N`), so the default
- * runs of two go side by side and a one-worker storyboard costs one. 12 threads: 4 workers measured load 3–12
+ * THE BOX'S WORKER BUDGET (the rule and its numbers: `e2e-box-budget.mjs`): a run holds as many TOKENS as it runs
+ * workers (`--workers=N` / `-j N`), so the default runs of two go side by side and a one-worker storyboard costs one. 12 threads: 4 workers measured load 3–12
  * (2026-10-22), 8 measured load 23 — past the knee. The budget is 6 while the GAME runs on the box (it holds the GPU and
  * ~2 GB) and 8 when it does not (the owner, 2026-11-07: «a powerful machine must carry parallel runs when the game is
  * not running»); an EXCLUSIVE run always takes the larger set, so no shared run can stand beside it. `TM_E2E_BUDGET`
  * overrides. A worker count the wrapper cannot read (a percentage) takes the whole budget. Decided after the preflight.
  */
-const BUDGET_WITH_GAME = 6;
-const BUDGET_FREE = 8;
-/**
- * THE OWNER PLAYS ON THE BOX — the GENTLE mode (the owner, 2026-11-25: «гонять можно даже если запущен enshrouded,
- * просто более щадяще, чем когда он не запущен»). It replaces the refusal of 2026-11-14: at most THREE tokens on the
- * box in all (the token pool is numbered, so a run started now takes only the first three; a run that already holds a
- * higher token keeps it to its end — the lanes shrink as their batches end), and no timing run beside the game.
- */
-const BUDGET_OWNER_PLAYS = 3;
-let BUDGET = BUDGET_FREE;
+let BUDGET = 0;
 let NEED = 1;
-function decideBudget(gameRunning, ownerPlays = false) {
-  const env = Number(process.env.TM_E2E_BUDGET);
-  BUDGET = ownerPlays ? Math.min(env > 0 ? env : BUDGET_OWNER_PLAYS, BUDGET_OWNER_PLAYS) :
-    env > 0 ? env : exclusive || !gameRunning ? BUDGET_FREE : BUDGET_WITH_GAME;
-  const workersAsked = (() => {
-    for (let i = 0; i < pwArgs.length; i++) {
-      const a = pwArgs[i];
-      const m = /^(?:--workers|-j)=(.+)$/.exec(a);
-      const v = m ? m[1] : (a === '--workers' || a === '-j') ? pwArgs[i + 1] : undefined;
-      if (v !== undefined) {
-        return /^\d+$/.test(v) ? Number(v) : BUDGET;
-      }
-    }
-    return BUDGET;
-  })();
-  NEED = Math.min(BUDGET, Math.max(1, workersAsked));
-}
 /** This task's own build + output + report dirs on the host — never shared with another session's run. */
 const TASK_DIR = `${REMOTE_BUILDS}/${task}`;
 
@@ -202,19 +178,25 @@ if (flags.has('DND')) {
   log(`${HOST} carries ${REMOTE_HOME}/DO_NOT_DISTURB — the owner asked for quiet; ask before running`);
   process.exit(4);
 }
-// THE OWNER IS PLAYING ON THE BOX — the GENTLE mode (see `BUDGET_OWNER_PLAYS`): the run goes beside the game with at
-// most three tokens on the box in all; a TIMING run (exclusive — it takes the whole box) does not run beside it, exit 4.
+// THE OWNER IS PLAYING ON THE BOX — the GENTLE mode (`e2e-box-budget.mjs` § `BUDGET_OWNER_PLAYS`): a shared run goes beside
+// the game with at most three tokens on the box in all, and a TIMING run with one worker and every token. What the rule
+// still refuses beside the game (more workers, a 4K storyboard) exits 4.
 const ownerPlays = flags.has('OWNER-PLAYS');
-if (ownerPlays && exclusive) {
-  log(`the owner is playing on ${HOST} (Enshrouded is running) — a TIMING run takes the whole box and does not run beside the game; wait for the box`);
+const share = boxShare({
+  exclusive, args: pwArgs, gameRunning: flags.has('GAME-RUNNING'), ownerPlays,
+  envBudget: Number(process.env.TM_E2E_BUDGET), storyboard: process.env.TM_E2E_STORYBOARD === '1',
+});
+if (share.refused !== undefined) {
+  log(`the owner is playing on ${HOST} (Enshrouded is running) — ${share.refused}`);
   process.exit(4);
 }
 // A running game is NOT a refusal (the owner, 2026-10-23: «можно гонять e2e на steam machine даже когда игра
 // запущена»): the run goes beside it. It shares the GPU with the game, so whoever reports a TIMING taken now
 // must say so beside its numbers; the owner's one opt-out is the DO_NOT_DISTURB marker above.
-decideBudget(flags.has('GAME-RUNNING'), ownerPlays);
+BUDGET = share.budget;
+NEED = share.need;
 if (ownerPlays) {
-  log(`the owner is playing on ${HOST} (Enshrouded is running) — the GENTLE mode: at most ${BUDGET} worker tokens on the box in all (this run takes ${NEED}); timing numbers taken now share the GPU`);
+  log(`the owner is playing on ${HOST} (Enshrouded is running) — the GENTLE mode: ${exclusive ? 'this TIMING run goes beside the game with ONE worker and holds every token' : `at most ${BUDGET} worker tokens on the box in all (this run takes ${NEED})`}; numbers taken now share the GPU with the game`);
 }
 if (flags.has('GAME-RUNNING')) {
   log(`the game is RUNNING on ${HOST} — running beside it${exclusive ? '; this TIMING shares the GPU with the game — say so with its numbers' : ''}`);
