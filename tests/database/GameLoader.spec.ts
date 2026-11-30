@@ -10,6 +10,7 @@ import {restoreTestDatabase, restoreTestGameLoader, setTestDatabase, setTestGame
 import {sleep} from '../TestingUtils';
 import {InMemoryDatabase} from '../testing/InMemoryDatabase';
 import {FakeClock} from '../common/FakeClock';
+import {Phase} from '../../src/common/Phase';
 
 class TestDatabase extends InMemoryDatabase {
   public failure: 'getGameIds' | 'getParticipants' | undefined = undefined;
@@ -452,6 +453,29 @@ describe('GameLoader', () => {
     // incremented at the end of save(). It loads #2, and increments.
     expect(newGame.lastSaveId).eq(3);
     expect(await database.getSaveIds(game.id)).deep.eq([0, 1, 2]);
+  });
+
+  // The saves to take back are counted by the game's own `lastSaveId`: the next save's number while the game is
+  // played, the number of the save it came from once it is loaded — until it saves. A research phase picked up by a
+  // load saves itself, at every table: without that this restore took back one save too few (here, none) and came
+  // up with the save AFTER the one that was asked for.
+  it('restoreGameAt — the research of a table with the Parliament', async () => {
+    const seats = [TestPlayer.GREEN.newPlayer(), TestPlayer.YELLOW.newPlayer()];
+    const table = Game.newInstance('gparliament', seats, seats[0], 'spectatorid2', {coloniesExtension: true, turmoilReduxExpansion: true});
+    instance.resetForTesting();
+    for (const generation of [12, 13, 14]) {
+      table.generation = generation;
+      table.save();
+    }
+    expect(table.parliament, 'a table with the Parliament').is.not.undefined;
+    expect(table.phase).eq(Phase.RESEARCH);
+    expect(await database.getSaveIds(table.id)).deep.eq([0, 1, 2, 3]);
+
+    const restored = await instance.restoreGameAt(table.id, 2);
+
+    expect(restored.generation).eq(13);
+    expect(restored.lastSaveId, 'what it saves next is a save of its own').eq(3);
+    expect(await database.getSaveIds(table.id)).deep.eq([0, 1, 2]);
   });
 
   it('saveGame', async () => {

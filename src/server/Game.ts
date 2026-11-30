@@ -3736,6 +3736,15 @@ export class Game implements IGame, Logger {
       ParliamentHandler.resumePhase(game, (final) => game.continueAfterParliamentPhase(final));
     } else if (game.phase === Phase.PARLIAMENT && sittingIsBarrier(game.parliament?.sittingAcks)) {
       // The barrier of the game's LAST sitting: its confirmations stand (re-issued above); the last one moves on.
+    } else if (game.phase === Phase.PARLIAMENT && game.parliament !== undefined) {
+      // THE SITTING IS OVER, AND WHAT FOLLOWS IT HAS NOT SAVED SINCE (`ParliamentPhase.finish` saves at the sitting's
+      // end, in its phase): the World Government's step, asked of a first player who closed the sitting early, saves
+      // nothing. The live table goes on from that save, and so does a load — the same step, once; the confirmations
+      // still owed stand (re-issued above). It fell through to «the action phase»: an ordinary turn in the middle of
+      // the generation's end, over a confirmation that stood there (the engine fuzz, FREEZE ZERO stage 5 — seed 90013).
+      // (Whether it was the LAST sitting is its own record's; one that named a card since retired is gone, and then
+      // the game says it.)
+      game.continueAfterParliamentPhase(game.parliament.lastPhase?.final ?? game.gameIsOver());
     } else if (game.phase === Phase.SOLAR && game.parliament?.sittingAcks?.owedWorldStep === true) {
       // The World Government's step is owed to the first player's confirmation — or asked, if it already came.
       game.admitToGeneration(game.first);
@@ -3784,6 +3793,10 @@ export class Game implements IGame, Logger {
       // the game after itself — the next generation's research already dealt, when that turn ended this one. Only the
       // Parliament's tables picked it up until 2026-11-30: on any other, a restart threw the dealt cards away (into no
       // pile), dealt others, and built the bot's deck again.
+      // It is SAVED first, what was loaded over itself: a loaded game's `lastSaveId` is the number of the save it came
+      // from, a saved one's the next — `GameLoader.restoreGameAt` counts by it. Restarting the phase saved it; the
+      // Parliament's tables, which were picked up, did not, and a restore there came back one save late.
+      game.save();
       game.runResearchPhase();
     } else if (game.phase === Phase.PRODUCTION) {
       if (game.gameIsOver() && game.isDoneWithFinalProduction()) {
