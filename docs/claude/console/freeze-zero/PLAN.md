@@ -1382,6 +1382,17 @@ module's header. *Not shown:* a stall named by the law in a game; what the 12 un
 with a red test first, the card viewer's next (its flight is a GSAP tween under a `guarantee`, the same blind spot).
 *The lesson:* **a law about a component is proven on a component, not only on the kernel's own objects.**
 
+**A PAYOUT's NEXT CARD HAS THE COLUMN LIKE ITS FIRST (2026-11-30).** Habitat Science, Pluto's second pair: the card
+turned in place on its settlement table, and the composer's own surface showed through under it («Будет списано»,
+«Выполняется…»), with the crumb at «Бонусы колоний». The same frame of `console-draw-one-batch-sealed-ledger` shows it
+on runs since 2026-11-10; nothing had looked at it. The take re-arms the claim (`awaiting`), and it presented again only
+when `workspaceOutcomeEmbedded` ROSE — a table that parks and comes back never leaves its zone, so nothing rose. *The
+law:* a claim presents when WHAT stands in its zone changes (`workspaceOutcomeOnStage`: a drawn batch by its id, any
+other surface by its kind, a parked table as nothing), not when something rises; the fall, which may release a claim,
+keeps the old signal. *Red → green:* `replayPayoutStageAfterDiscard` (the first card is the control); the e2e spec now
+holds what the player sees. *The lesson:* **a screenshot nobody asserts on is not a check — read the frames of a run
+before calling its surface right.**
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

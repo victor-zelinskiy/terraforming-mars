@@ -146,6 +146,10 @@ test.describe('the sealed place in the ledger — Pluto\'s two pairs are one tab
     await expect.poll(() => page.locator(`${zone} .con-reveal[data-settlement-table]`).getAttribute('data-settlement-table'), {message: 'ONE table instance'}).toBe(nonce);
     await expect(page.locator(place(1)), 'place 1 is done').toHaveAttribute('data-settlement-paint', 'done');
     await cinematicBeat(page, 1000, 'the turned card settles');
+    // THE SECOND CARD HAS THE COLUMN LIKE THE FIRST: the composer's own surface is parked under it, and the crumb names
+    // the draw (it showed through the second card, and the crumb said «Бонусы колоний»).
+    await expect(page.locator(`${composer} .con-composer__actright > .con-composer__surface`).first(), 'the composer lets go under the second card').toBeHidden();
+    await expect.poll(() => crumbText(page), {message: 'the step is the draw\'s', timeout: 10_000}).toContain('Добор карт');
     await shoot(page, 'C3-pair2-turned');
 
     // ④ the second take and discard end the payout.

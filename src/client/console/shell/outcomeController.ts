@@ -4,7 +4,7 @@
  * THE OUTCOME CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
 import type {UnwrapRef} from 'vue';
-import {computed, ref, onBeforeUnmount, onMounted} from 'vue';
+import {computed, ref, onBeforeUnmount, onMounted, watch} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {conclusionDoorInit, freeTurnConclusionCandidate, observeConclusionDoor} from '@/client/console/supervisor/staleFreeTurnClock';
@@ -142,6 +142,7 @@ export type OutcomePort = {
   rawDrawnRevealPending: UnwrapRef<RevealController['rawDrawnRevealPending']>,
   releaseColoniesLeave: UnwrapRef<ColonyController['releaseColoniesLeave']>,
   releasePlayComposerUnderStep(): Promise<void>,
+  consoleRevealMode: UnwrapRef<RevealController['consoleRevealMode']>,
   revealEmbedTarget: UnwrapRef<RevealController['revealEmbedTarget']>,
   revealOverlayMode: UnwrapRef<RevealController['revealOverlayMode']>,
   revealParliamentLatch: UnwrapRef<ParliamentController['revealParliamentLatch']>,
@@ -206,6 +207,24 @@ export function createOutcomeController(shell: OutcomePort) {
       shell.effectDecisionEmbedTarget !== undefined ||
       // …and the alternative Venus board's BONUS the press's step earned (P89 · EE) — an outcome claim's only.
       (shell.venusBonusEmbedTarget !== undefined && !shell.stdpHostsVenusBonus && !shell.sittingHostsVenusBonus);
+  });
+
+  /**
+   * WHAT STANDS IN THE CLAIM'S ZONE ON STAGE, by its identity (`''` — nothing does). A drawn batch is its own; any other
+   * surface is its kind (a new question on the same surface is no new surface). A settlement table PARKED under the step
+   * it waits for keeps its zone, so `workspaceOutcomeEmbedded` stays true for it — and it is not on stage.
+   */
+  const workspaceOutcomeOnStage = computed((): string => {
+    const batch = currentRevealEvent();
+    const reveal = shell.revealEmbedTarget === undefined || shell.revealEmbedTarget === PARLIAMENT_DRAW_ZONE ? '' :
+      shell.consoleRevealMode === 'drawn' ? (batch === undefined ? '' : `drawn:${batch.id}`) : shell.consoleRevealMode ?? '';
+    return [
+      reveal,
+      shell.taskEmbedTarget !== undefined ? 'task' : '',
+      shell.deckPickEmbedTarget !== undefined ? 'deckPick' : '',
+      shell.effectDecisionEmbedTarget !== undefined ? 'effect' : '',
+      shell.venusBonusEmbedTarget !== undefined && !shell.stdpHostsVenusBonus && !shell.sittingHostsVenusBonus ? 'venus' : '',
+    ].filter((subject) => subject !== '').join('+');
   });
 
   /**
@@ -1720,6 +1739,18 @@ export function createOutcomeController(shell: OutcomePort) {
   // ── lifecycle ────────────────────────────────────────────────────────────────────────────────────────────────────
   // THE OWED CONCLUSION'S RUN asks THIS controller how an ending is decided and made (`workspaceConclusionOwe.ts`).
   onMounted(() => {
+    // WHAT THE CLAIM SHOWS WAS REPLACED IN ITS ZONE — the chain's next batch, or the same table back from under its step.
+    // Re-armed for that batch (`retainWorkspaceOutcomeForNextBatch`) the claim stands `awaiting`, and nothing ROSE (the
+    // zone was never empty), so the edge of `workspaceOutcomeEmbedded` has nothing to say: the claim stayed `awaiting`
+    // under the card on screen (Pluto's second pair: the composer's own surface showed through it, the crumb named the
+    // wrong step). PRESENTING says nothing to a claim that already presents. The claim's stage is NOT in the key: the
+    // re-arm itself would change it, and present again the very batch just taken. The controller's own watcher, never a
+    // row of the table: its place in the tick does not matter. (Here, not above: the port is read, and it stands only now.)
+    watch(workspaceOutcomeOnStage, (subject) => {
+      if (subject !== '') {
+        markWorkspaceOutcomePresenting();
+      }
+    });
     registerConclusionOwePort({
       facts: conclusionFactsKey,
       reask: reaskConclusion,
@@ -1969,6 +2000,7 @@ export function createOutcomeController(shell: OutcomePort) {
     hostedStepDeclaredCard,
     commitHolding,
     workspaceOutcomeEmbedded,
+    workspaceOutcomeOnStage,
     handOutcomeLive,
     workspaceOutcomeAnswerArrived,
     workspaceOutcomePromptServed,
