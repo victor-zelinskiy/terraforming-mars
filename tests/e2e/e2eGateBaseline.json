@@ -10,8 +10,11 @@
     "console-story-guard.spec.ts": "the story guard's own controls: untold and unbalanced stories on purpose"
   },
   "guards": [
-    {"guard": "page-errors", "spec": "console-diagnostics.spec.ts", "why": "throws a real TypeError on purpose: the developer's notice is what it asserts"},
-    {"guard": "page-errors", "spec": "console-view-delivery.spec.ts", "why": "a view whose apply throws, on purpose: the page rebuilt by it is what it asserts"}
+    {
+      "guard": "page-errors",
+      "spec": "console-view-delivery.spec.ts",
+      "why": "a view whose apply throws, on purpose: the page rebuilt by it is what it asserts"
+    }
   ],
   "excused": [
     {
