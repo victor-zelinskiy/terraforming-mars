@@ -1209,6 +1209,11 @@ Autopilot 46335271026 (`31706cf38a`) with the loop's lines are the only four of 
 same end, press count, defects and hover lines: what else changed on main cures none of them. The fix arm — the same 24
 games on this commit — judges each game on its own; one that still fails has another cause.
 
+**THE HERO'S WAIT FOR ITS REWARD PLACE IS A ROW OF THE KERNEL'S TABLE (2026-11-30).** It polled a wall clock of its own;
+now it is `polled` in the hero's run, bounded by the same `motionCeilingMs(HERO_PLACE_PAINT_MAX_MS)`, over at once when
+the scene is over. `wallPollBaseline.json`: that row falls to 0. The box, on `7b057fb7b3` plus this change: 30 of 30
+(seven specs). *Not shown:* no spec ends the scene under the wait.
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

@@ -78,7 +78,7 @@ import {TOUCHDOWN_TICK_GAP_MS, TransferEnd, TransferEndLike, railRowKey} from '@
 import {bareWildIcons, centreEndOf, iconNeedlesFor, resolveActionCommitAnchors, resolvePlayGainIconEnds, resolveSpendIconEnds, wildChosen} from '@/client/console/consoleActionCommitMotion';
 import type {PlayCardPrice} from '@/client/console/consoleActionCommit';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
-import {probeTick} from '@/client/console/probeTick';
+import {polled} from '@/client/console/kernel/flowScope';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
 import {Tag} from '@/common/cards/Tag';
 import {VpShare} from '@/common/game/vpAttribution';
@@ -3218,24 +3218,27 @@ async function heroPlaceStill(): Promise<void> {
   }, Promise.all(motions.map((motion) => motion.finished.then(() => undefined, () => undefined))));
 }
 
-/** Resolves once the landed card's reward place is PAINTED (`heroRewardPlace`), or at the bound; never rejects. */
-function heroPlacePainted(card: string): Promise<void> {
+/**
+ * Resolves once the landed card's reward place is PAINTED (`heroRewardPlace`), or at the bound; never rejects.
+ *
+ * A ROW OF THE WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick poll on a wall
+ * deadline of its own. «Painted» is a measure of the DOM — no reactive edge announces it — so the kernel re-reads it on
+ * the clock (`polled`, a frame), bounded on the kernel's clock. THE HERO'S RUN OWNS IT (`playedHeroState.active` is that
+ * run's flag): its end ends the wait at once. Owned by the session, an abort was seen only at the next look, and by then
+ * a NEW hero may have raised the flag again. (With no run the session owns it, and the flag is what ends it.)
+ */
+async function heroPlacePainted(card: string): Promise<void> {
   if (typeof document === 'undefined' || card === '' || heroRewardPlace(card) !== undefined) {
-    return Promise.resolve();
+    return;
   }
-  const deadline = Date.now() + motionCeilingMs(HERO_PLACE_PAINT_MAX_MS);
-  return new Promise((resolve) => {
-    const poll = () => {
-      if (!playedHeroState.active || heroRewardPlace(card) !== undefined || Date.now() >= deadline) {
-        noteTransferTrail('hero:place', {card, painted: heroRewardPlace(card) !== undefined});
-        resolve();
-        return;
-      }
-      probeTick(poll);
-    };
-    probeTick(poll);
-  });
+  await (heroRun.scope ?? consoleSessionScope()).wait(
+    polled('the landed card\'s reward place painted — or the scene over', () => !playedHeroState.active || heroRewardPlace(card) !== undefined, HERO_PLACE_LOOK_MS),
+    {bound: {ms: motionCeilingMs(HERO_PLACE_PAINT_MAX_MS), quiet: 'past it the reward goes on without the painted place — the transfer trail notes it'}});
+  noteTransferTrail('hero:place', {card, painted: heroRewardPlace(card) !== undefined});
 }
+
+/** How often the reward place's paint is re-read (a frame). */
+const HERO_PLACE_LOOK_MS = 16;
 
 function skippablePause(ms: number): Promise<void> {
   return new Promise((resolve) => {
