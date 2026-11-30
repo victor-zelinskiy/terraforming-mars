@@ -81,12 +81,14 @@ export function repeatOfFileName(name) {
  * tests (the records, the stories, the whole games). A retry replaces the earlier attempt of ITS OWN run; a REPEAT
  * (`--repeat-each`) is another run, never an attempt of this one. Keyed by the file and the title alone, sixteen walks
  * of one table were one: CI's Monkey 46320192470 (a cure's proof, ×16) filed `stranded-prompt/projectcard` in twelve
- * files and read «1 walk(s), records 0 · of them defects 0» — a proof by repeats was clean over a live defect.
+ * files and read «1 walk(s), records 0 · of them defects 0» — a proof by repeats was clean over a live defect. And the
+ * profiles of one test are one title in one file: a test is its own `id` (Playwright's, of its whole path — the harvest
+ * writes it since 2026-11-30); an artifact of before it is keyed by the file and the title, as it always was.
  */
 export function lastAttempts(files) {
   const last = new Map();
   for (const f of files) {
-    const key = `${f.file}::${f.title}::${f.repeat ?? 0}`;
+    const key = `${f.id === undefined ? `${f.file}::${f.title}` : `id:${f.id}`}::${f.repeat ?? 0}`;
     const known = last.get(key);
     if (known === undefined || (f.retry ?? 0) >= (known.retry ?? 0)) {
       last.set(key, f);

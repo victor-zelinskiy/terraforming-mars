@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {BrowserContext, Page, TestInfo} from '@playwright/test';
 import {DiagJournal} from '../../src/common/diagnostics/journal';
+import {testOutputName} from './testOutputName';
 
 /**
  * THE CAUSE HARVEST — every test files the CAUSE CLASSES its pages named (docs/claude/console/freeze-zero/PLAN.md §2.1;
@@ -12,7 +13,8 @@ import {DiagJournal} from '../../src/common/diagnostics/journal';
  * `DiagJournal`, fed the console's warnings and errors exactly as the page's interceptor feeds it — and what it made of
  * them (records, episodes with their outcomes, what spoke inside them) is written per test:
  *
- *   <outputDir>/cause-classes/<spec>--<title>-r<retry>.json     · annotation `cause-class` (the DEFECT classes)
+ *   <outputDir>/cause-classes/<spec>--<title>-<id>-r<retry>.json   · annotation `cause-class` (the DEFECT classes)
+ *   (named by `testOutputName` — the title alone is shared by a test's profiles)
  *
  * A red spec finds its field cases by that key (`npm run diag -- class <key>`), a field case finds the spec that
  * reproduces it (`npm run diag -- class` greps these files), and the monkey's report is the same records summed
@@ -139,11 +141,11 @@ export function fileCauseRecords(testInfo: TestInfo, records: ReadonlyArray<Caus
   }
   const out = path.join(testInfo.project.outputDir, 'cause-classes');
   fs.mkdirSync(out, {recursive: true});
-  const slug = `${path.basename(testInfo.file, '.spec.ts')}--${testInfo.title}`.replace(/[^\w.-]+/g, '-').slice(0, 150);
-  // (A test repeated for its frequency — `--repeat-each` — files each run apart: one file a run, never the last one alone.
-  // The run is a FIELD too: the report judges every run — `scripts/monkey-report.mjs` § `lastAttempts`.)
-  const repeat = testInfo.repeatEachIndex > 0 ? `-x${testInfo.repeatEachIndex}` : '';
-  fs.writeFileSync(path.join(out, `${slug}-r${testInfo.retry}${repeat}.json`), JSON.stringify({
-    file: path.basename(testInfo.file), title: testInfo.title, retry: testInfo.retry, repeat: testInfo.repeatEachIndex, status: testInfo.status, ...extra, records,
+  // (One file a test, an attempt and a run — `testOutputName`. The same is in FIELDS: the report tells the tests apart by
+  // the id and judges every run of a repeated one — `scripts/monkey-report.mjs` § `lastAttempts`.)
+  fs.writeFileSync(path.join(out, testOutputName(testInfo)), JSON.stringify({
+    file: path.basename(testInfo.file), title: testInfo.title, id: testInfo.testId, project: testInfo.project.name,
+    path: testInfo.titlePath.slice(1, -1), retry: testInfo.retry, repeat: testInfo.repeatEachIndex, status: testInfo.status,
+    ...extra, records,
   }, null, 1));
 }
