@@ -35,6 +35,7 @@ import {ActionEffect} from '../../common/models/ActionPreviewModel';
 import {EffectForecast} from '../../common/models/EffectForecastModel';
 import {rewardReactionForecast} from '../models/effectForecast';
 import {recordSkippedEffect} from '../deferredActions/skippedEffect';
+import {InputError} from '../inputs/InputError';
 
 /**
  * The ordered tags for each track position (1-indexed).
@@ -674,14 +675,14 @@ export class DeltaProjectExpansion {
     // the authoritative check happens HERE, at commit, never at prompt time.
     const valid = DeltaProjectExpansion.getValidAdvanceSteps(player, options);
     if (!valid.includes(steps)) {
-      throw new Error(`Invalid Delta Project advance: ${String(steps)} step(s) (valid: ${valid.join(', ')})`);
+      throw new InputError(`Invalid Delta Project advance: ${String(steps)} step(s) (valid: ${valid.join(', ')})`);
     }
     // The toll is the waiver's price and is charged ONCE for the whole move.
     // Checked before anything mutates, so an unaffordable toll cannot leave a
     // half-applied move behind.
     const energyToll = options?.energyToll ?? 0;
     if (energyToll > player.energy) {
-      throw new Error(`Not enough energy for the Delta Project toll: ${String(energyToll)}`);
+      throw new InputError(`Not enough energy for the Delta Project toll: ${String(energyToll)}`);
     }
     // The actual {energy, steel} the move is paid with — fully validated HERE,
     // before any mutation, so a stale/impossible mix rejects atomically.
@@ -1247,22 +1248,22 @@ export class DeltaProjectExpansion {
       const cardSteel = requested.cardSteel ?? 0;
       if (!Number.isInteger(energy) || !Number.isInteger(steel) || !Number.isInteger(cardSteel) ||
           energy < 0 || steel < 0 || cardSteel < 0) {
-        throw new Error('Invalid Hydronetwork payment: amounts must be non-negative integers');
+        throw new InputError('Invalid Hydronetwork payment: amounts must be non-negative integers');
       }
       if (energy + steel + cardSteel !== steps) {
-        throw new Error(`Invalid Hydronetwork payment: ${String(energy)} energy + ${String(steel)} steel + ${String(cardSteel)} card steel does not equal ${String(steps)} step(s)`);
+        throw new InputError(`Invalid Hydronetwork payment: ${String(energy)} energy + ${String(steel)} steel + ${String(cardSteel)} card steel does not equal ${String(steps)} step(s)`);
       }
       if ((steel > 0 || cardSteel > 0) && !player.tableau.has(CardName.DELTA_WORKS)) {
-        throw new Error('Steel cannot pay for Hydronetwork steps without Delta Works');
+        throw new InputError('Steel cannot pay for Hydronetwork steps without Delta Works');
       }
       if (steel > substitute) {
-        throw new Error('Not enough steel for the Hydronetwork advance');
+        throw new InputError('Not enough steel for the Hydronetwork advance');
       }
       if (cardSteel > floodgateSubstitute) {
-        throw new Error('Not enough steel on Modular Floodgates for the Hydronetwork advance');
+        throw new InputError('Not enough steel on Modular Floodgates for the Hydronetwork advance');
       }
       if (energy > player.energy) {
-        throw new Error('Not enough energy for the Hydronetwork advance');
+        throw new InputError('Not enough energy for the Hydronetwork advance');
       }
       return {energy, steel, cardSteel};
     }
@@ -1272,7 +1273,7 @@ export class DeltaProjectExpansion {
     const steel = Math.min(Math.max(0, steps - player.energy), substitute);
     const energy = steps - steel;
     if (energy > player.energy) {
-      throw new Error('Not enough energy for the Hydronetwork advance');
+      throw new InputError('Not enough energy for the Hydronetwork advance');
     }
     return {energy, steel, cardSteel: 0};
   }

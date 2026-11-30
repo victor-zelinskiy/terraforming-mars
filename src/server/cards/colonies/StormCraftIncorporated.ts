@@ -11,6 +11,7 @@ import {PlayerInput} from '../../PlayerInput';
 import {Resource} from '../../../common/Resource';
 import {message} from '../../logs/MessageBuilder';
 import {cardEffect} from '../../inputs/choiceContext';
+import {InputError} from '../../inputs/InputError';
 
 export class StormCraftIncorporated extends ActiveCorporationCard {
   constructor() {
@@ -65,13 +66,13 @@ export class StormCraftIncorporated extends ActiveCorporationCard {
           return undefined;
         })).andThen(() => {
       if (heatAmount + (floaterAmount * 2) < targetAmount) {
-        throw new Error(`Need to pay ${targetAmount} heat`);
+        throw new InputError(`Need to pay ${targetAmount} heat`);
       }
       if (heatAmount > 0 && heatAmount - 1 + (floaterAmount * 2) >= targetAmount) {
-        throw new Error('You cannot overspend heat');
+        throw new InputError('You cannot overspend heat');
       }
       if (floaterAmount > 0 && heatAmount + ((floaterAmount - 1) * 2) >= targetAmount) {
-        throw new Error('You cannot overspend floaters');
+        throw new InputError('You cannot overspend floaters');
       }
       player.removeResourceFrom(this, floaterAmount);
       player.stock.deduct(Resource.HEAT, heatAmount);

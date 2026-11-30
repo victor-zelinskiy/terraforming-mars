@@ -1571,7 +1571,7 @@ export class Player implements IPlayer {
     const reserved = MoonExpansion.adjustedReserveCosts(this, selectedCard);
 
     if (!this.canSpend(payment, reserved)) {
-      throw new Error('You do not have that many resources to spend');
+      throw new InputError('You do not have that many resources to spend');
     }
 
     // THE CARD's OWN PRICE IN A RESOURCE IT IS BEING PAID WITH (Stratospheric Birds' floater, Soil Enrichment's
@@ -1601,7 +1601,7 @@ export class Player implements IPlayer {
     const totalToPay = this.payingAmount(payment, this.paymentOptionsForCard(selectedCard));
 
     if (totalToPay < cardCost) {
-      throw new Error('Did not spend enough to pay for card');
+      throw new InputError('Did not spend enough to pay for card');
     }
 
     const deductCardResources = (amt: number | undefined, cardName: CardName) => {

@@ -13,6 +13,7 @@ import * as actionPreviews from '../actionPreviews';
 import {ActionPreview} from '../../../common/models/ActionPreviewModel';
 import {DeltaProjectExpansion} from '../../delta/DeltaProjectExpansion';
 import {DeltaStageRewardInput} from '../../delta/DeltaStageRewardInput';
+import {InputError} from '../../inputs/InputError';
 
 /** The action's fixed price — asked for in full BEFORE the reward resolves,
  *  so energy the claimed stage pays out can never fund its own claim. */
@@ -133,7 +134,7 @@ export class DutchMountains extends Card implements IProjectCard {
     const input = new DeltaStageRewardInput(claimable);
     return input.andThen((position) => {
       if (player.energy < DP08_ENERGY_COST) {
-        throw new Error(`Not enough energy for ${this.name}`);
+        throw new InputError(`Not enough energy for ${this.name}`);
       }
       player.stock.deduct(Resource.ENERGY, DP08_ENERGY_COST, {log: true, from: {card: this.name}});
       DeltaProjectExpansion.grantStageReward(player, position, {source: this.name, answer: input.answer});
