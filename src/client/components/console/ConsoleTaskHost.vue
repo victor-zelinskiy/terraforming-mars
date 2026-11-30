@@ -762,9 +762,9 @@ import {
 import {CardModel} from '@/common/models/CardModel';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {
-  buildPaymentView, editableRows, initialCounts, dialLaneCount, paymentCovers,
-  paymentFromCounts, PaymentLane, paymentLanes, PaymentView,
-  projectCardPaymentPrompt,
+  billKeep, buildPaymentView, editableRows, initialCounts, dialLaneCount, paymentCovers,
+  payableMegacredits, paymentFromCounts, PaymentLane, paymentLanes, PaymentPromptLike, PaymentView,
+  playKeep, projectCardPaymentPrompt,
 } from '@/client/console/paymentPlan';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {resolutionZoomEntry} from '@/client/components/card/cardZoomTypes';
@@ -2166,6 +2166,10 @@ const payLanes = computed((): Array<PaymentLane> => {
   }
   return paymentLanes(model, props.playerView.thisPlayer);
 });
+/** The M€ this bill may take — less what it keeps back (its reserve). */
+const payMegacredits = computed((): number => {
+  return paymentModel.value === undefined ? megacreditsOnHand.value : payableMegacredits(paymentModel.value, props.playerView.thisPlayer);
+});
 /** The SHARED payment presentation model — the same one the card-play and
  *  blue-action composers render, so this standalone prompt speaks the
  *  identical language (rows, order, verdict, geometry). */
@@ -2178,7 +2182,8 @@ const paymentView = computed((): PaymentView | undefined => {
     cost: model.amount,
     lanes: payLanes.value,
     counts: payCounts.value,
-    mcAvailable: megacreditsOnHand.value,
+    mcAvailable: payMegacredits.value,
+    keep: billKeep(model.reserveUnits),
   });
 });
 /** The unit the cursor sits on — the lane list and the panel's editable
@@ -2189,7 +2194,7 @@ const payFocusUnit = computed((): string | undefined => {
 });
 const paymentReady = computed((): boolean => {
   return activeTask.value.kind !== 'payment' ||
-    paymentCovers(paymentCost.value, payLanes.value, payCounts.value, megacreditsOnHand.value);
+    paymentCovers(paymentCost.value, payLanes.value, payCounts.value, payMegacredits.value);
 });
 // ── projectCard (generic — desktop-removal wave 2) ─────────────────
 // The fallback the legacy MandatoryInputModal used to serve: candidates
@@ -2224,17 +2229,23 @@ const pcCost = computed((): number => {
   }
   return card.calculatedCost ?? getCard(card.name)?.cost ?? 0;
 });
-const pcLanes = computed((): Array<PaymentLane> => {
+const pcPrompt = computed((): PaymentPromptLike | undefined => {
   const card = pcPicked.value;
   const model = pcModel.value;
   if (card === undefined || model === undefined) {
-    return [];
+    return undefined;
   }
   const tags = getCard(card.name)?.tags ?? [];
-  const prompt = projectCardPaymentPrompt(
+  return projectCardPaymentPrompt(
     pcCost.value, tags, model.paymentOptions ?? {},
     props.playerView.thisPlayer.lastCardPlayed, card.reserveUnits);
-  return paymentLanes(prompt, props.playerView.thisPlayer);
+});
+const pcLanes = computed((): Array<PaymentLane> => {
+  return pcPrompt.value === undefined ? [] : paymentLanes(pcPrompt.value, props.playerView.thisPlayer);
+});
+/** The M€ the picked card's payment may take — less what its play owes after the price. */
+const pcMegacredits = computed((): number => {
+  return pcPrompt.value === undefined ? megacreditsOnHand.value : payableMegacredits(pcPrompt.value, props.playerView.thisPlayer);
 });
 const pcPaymentView = computed((): PaymentView | undefined => {
   if (pcPicked.value === undefined) {
@@ -2244,7 +2255,8 @@ const pcPaymentView = computed((): PaymentView | undefined => {
     cost: pcCost.value,
     lanes: pcLanes.value,
     counts: payCounts.value,
-    mcAvailable: megacreditsOnHand.value,
+    mcAvailable: pcMegacredits.value,
+    keep: playKeep(pcPicked.value),
   });
 });
 const pcFocusUnit = computed((): string | undefined => {
@@ -2253,7 +2265,7 @@ const pcFocusUnit = computed((): string | undefined => {
 });
 const pcReady = computed((): boolean => {
   return pcPicked.value !== undefined &&
-    paymentCovers(pcCost.value, pcLanes.value, payCounts.value, megacreditsOnHand.value);
+    paymentCovers(pcCost.value, pcLanes.value, payCounts.value, pcMegacredits.value);
 });
 const pcGrid = computed((): boolean => {
   return pcEntries.value.length > 6;
@@ -2608,7 +2620,7 @@ function resetState(): void {
   submitting.value = false;
   // Payment opens on the SAME optimal default mix the desktop form uses.
   payCounts.value = activeTask.value.kind === 'payment' ?
-    initialCounts(paymentCost.value, payLanes.value, megacreditsOnHand.value) : {};
+    initialCounts(paymentCost.value, payLanes.value, payMegacredits.value) : {};
   // A CONVERSION opens at the SAFE floor (0 — «не преобразовывать») even
   // when the server marks maxByDefault: converting is a deliberate opt-in
   // and the commit verb names the refusal explicitly, so nothing can be
@@ -3845,7 +3857,7 @@ function onConfirm(): void {
   }
   case 'payment':
     submitResponse( paymentResponse(
-      paymentFromCounts(paymentCost.value, payLanes.value, payCounts.value, megacreditsOnHand.value)));
+      paymentFromCounts(paymentCost.value, payLanes.value, payCounts.value, payMegacredits.value)));
     return;
   case 'projectCard': {
     if (pcStage.value === 'pick') {
@@ -3858,7 +3870,7 @@ function onConfirm(): void {
     }
     // Byte-parity with the desktop SelectProjectCardToPlay submit.
     submitResponse(projectCardResponse(
-      card, paymentFromCounts(pcCost.value, pcLanes.value, payCounts.value, megacreditsOnHand.value)));
+      card, paymentFromCounts(pcCost.value, pcLanes.value, payCounts.value, pcMegacredits.value)));
     return;
   }
   default:
@@ -3876,7 +3888,7 @@ function pcSelectFocused(): void {
   pcStage.value = 'pay';
   // The payment opens on the same optimal default mix every payment
   // surface seeds (initialCounts) — M€ auto-derives.
-  payCounts.value = initialCounts(pcCost.value, pcLanes.value, megacreditsOnHand.value);
+  payCounts.value = initialCounts(pcCost.value, pcLanes.value, pcMegacredits.value);
   focusIdx.value = 0;
   armed.value = false;
 }

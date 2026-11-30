@@ -3848,7 +3848,9 @@ export type FixtureName = 'solo-actions' | 'astra-mechanica-return' | 'nomads-re
   // TR65 «СТОЛ — ЭТО СТОЛ»: blue's FIFTY-card table (the shelf album's pages), red with five cards.
   'played-table-50' |
   // MarsBot's portfolio with its dividend GOALS reached: Tharsis Republic both, Ecoline the first.
-  'bot-portfolio-dividends';
+  'bot-portfolio-dividends' |
+  // #248: Industrial Center on 9 M€ + 12 steel, every cell beside the one city a hazard — 8 M€ of money, kept back.
+  'payment-keeps-cell';
 
 export async function bootFixture(
   page: Page,

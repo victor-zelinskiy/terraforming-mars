@@ -953,7 +953,7 @@ import {useResizeObserver} from '@vueuse/core';
 import {gameStateVersion} from '@/client/console/gameStateVersion';
 import {
   buildPaymentView, PaymentDensity, PaymentView, PaymentSourceRow, editableRows, quickAdjustRow, paymentLineEligible,
-  initialCounts, dialLaneCount, megacreditsAvailable,
+  initialCounts, dialLaneCount, payableMegacredits, playKeep,
   paymentCovers, paymentFromCounts, PaymentLane, paymentLanes, projectCardPaymentPrompt,
 } from '@/client/console/paymentPlan';
 import {consolePlayCardUi, setConsolePlayCardCommands, resetConsolePlayCardUi, setPlayComposerHostedStep, takePlayComposerStagedDraft} from '@/client/console/consolePlayCardUi';
@@ -1437,7 +1437,7 @@ const payLanes = computed((): Array<PaymentLane> => {
 const megacreditsOnHand = computed((): number => {
   // A play THROUGH A LAW (RX36 — the play pick bridge): the law's bill is paid out of the same M€ FIRST, so the
   // card's payment reads the rail less it (the bill asks no payment of its own here — the promise says so).
-  return Math.max(0, megacreditsAvailable(thisPlayer.value) - activePlayPickReserve());
+  return Math.max(0, payableMegacredits(paymentPrompt.value, thisPlayer.value) - activePlayPickReserve());
 });
 /**
  * FREE — the server's price is ZERO (a printed zero, or discounts that ate
@@ -1461,6 +1461,7 @@ const paymentView = computed((): PaymentView => {
     lanes: payLanes.value,
     counts: payCounts.value,
     mcAvailable: megacreditsOnHand.value,
+    keep: playKeep(card.value),
   });
 });
 /** The single row LB/RB (and RT МАКС.) drive on the COMPACT screen. */

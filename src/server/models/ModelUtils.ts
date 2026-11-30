@@ -138,7 +138,7 @@ export function cardsToModel(
       model.additionalProjectCosts = card.additionalProjectCosts;
     }
 
-    const reserveUnits = playCardMetadata?.reserveUnits;
+    const reserveUnits = playCardMetadata?.kept ?? playCardMetadata?.reserveUnits;
     if (reserveUnits !== undefined) {
       model.reserveUnits = reserveUnits;
     }

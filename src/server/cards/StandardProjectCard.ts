@@ -6,6 +6,7 @@ import {CardName} from '../../common/cards/CardName';
 import {Card} from './Card';
 import {MoonExpansion} from '../moon/MoonExpansion';
 import {Units} from '../../common/Units';
+import {reserveWithPayment} from '../player/paymentReserve';
 import {IStandardProjectCard} from './IStandardProjectCard';
 import {sum} from '../../common/utils/utils';
 import {Payment} from '../../common/inputs/Payment';
@@ -102,20 +103,40 @@ export abstract class StandardProjectCard extends Card implements IStandardProje
    * Reds tax on it is reserved too; `Board.canAfford` adds the space's TR to it.
    */
   protected placementCanAffordOptions(player: IPlayer, payment: Payment): CanAffordOptions {
-    const reserved = MoonExpansion.adjustedReserveCosts(player, this);
     return {
       // Not a second charge: the project's own cost IS `payment`, reserved below.
       cost: 0,
       tr: this.tr,
-      reserveUnits: Units.of({
-        megacredits: reserved.megacredits + payment.megacredits,
-        steel: reserved.steel + payment.steel,
-        titanium: reserved.titanium + payment.titanium,
-        plants: reserved.plants + payment.plants,
-        energy: reserved.energy,
-        heat: reserved.heat + payment.heat,
-      }),
+      reserveUnits: reserveWithPayment(MoonExpansion.adjustedReserveCosts(player, this), payment),
     };
+  }
+
+  /**
+   * Is there something for the project to act on with `options` — a cell its tile can be paid for? ONE predicate, two
+   * moments: the offer asks it with the project's own price (`canAct`), the payment with what it leaves
+   * (`playStandsAfter`). A project with no target of its own: yes.
+   */
+  protected hasTarget(_player: IPlayer, _options: CanAffordOptions): boolean {
+    return true;
+  }
+
+  /**
+   * WHAT A PAYMENT LEAVES MUST STILL PLAY THE PROJECT — the law of a card's payment (`Player.playStandsAfter`), before
+   * anything is taken. Without it an asteroid paid for with the M€ its Reds' tax needed raised no TR, silently, and a
+   * city paid for with the M€ of its cell was cancelled with no word (both had substitutes to pay with). Read-only.
+   */
+  public playStandsAfter(player: IPlayer, payment: Payment): boolean {
+    const options = this.placementCanAffordOptions(player, payment);
+    return player.canAfford(options) && this.hasTarget(player, options);
+  }
+
+  /** The same, said to the page before the payment is chosen (`Player.playReserve`'s twin). Read-only. */
+  public playReserve(player: IPlayer): Units {
+    const reserved = MoonExpansion.adjustedReserveCosts(player, this);
+    return player.reserveToStand(reserved, (bill) => {
+      const options: CanAffordOptions = {cost: bill, tr: this.tr, reserveUnits: reserved};
+      return player.canAfford(options) && this.hasTarget(player, options);
+    });
   }
 
   public canPayWith(_player: IPlayer): StandardProjectCanPayWith {

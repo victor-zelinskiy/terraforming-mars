@@ -271,6 +271,8 @@ export abstract class Board {
     if (additionalCosts.megacredits > 0) {
       const plan: CanAffordOptions = canAffordOptions !== undefined ? {...canAffordOptions} : {cost: 0, tr: {}};
       plan.cost += additionalCosts.megacredits;
+      // The cell is paid for apart from the card, with money alone: the card's steel never reaches it.
+      plan.moneyOnly = (plan.moneyOnly ?? 0) + additionalCosts.megacredits;
       // SUM, never replace: the caller's TR (the card / standard project about to
       // terraform) and the space's TR (clearing its hazard) are both owed, and the
       // Reds tax is charged on the total. Dropping the caller's half approves a
@@ -279,6 +281,7 @@ export abstract class Board {
 
       if (space.undergroundResources === 'place6mc') {
         plan.cost -= 6;
+        plan.moneyOnly = Math.max(0, plan.moneyOnly - 6);
       }
 
       const afford = player.canAfford(plan);

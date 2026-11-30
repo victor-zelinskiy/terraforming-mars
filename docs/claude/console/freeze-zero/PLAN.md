@@ -1212,6 +1212,40 @@ red, `no count (exit 134)`; `bottleReplays.spec`. *The whole
 set through it (2026-11-30, the laptop, one file at a time):* 191 passing in 15 files, 0 failing (2 tests pending: the `autopilot` and `monkey` files), about 27 minutes, no process out of heap. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
 
+**#248 — WHAT A PAYMENT LEAVES MUST STILL PLAY WHAT IT PAYS FOR (2026-11-30; the engine fuzz's seed 2078700509).** A play
+owes money AFTER its price: the cell its tile goes to (an Ares hazard, a neighbour's charge) and the Reds' tax on its
+TR. The offer asked the whole sum, and the payment was then taken with no question about what it left. *One root, four
+faces:* a card half-played and the turn dead («No available spaces», then «already exists»); under the Reds the TR
+silently not raised, for a card and for a standard project alike; a city cancelled with no word; an aquifer offered
+with no cell it could pay for. The placing projects' cells were filtered by what the payment leaves already
+(`placementCanAffordOptions`); nothing refused the payment itself. *The law:* the offer's question asked again at the
+payment, before anything is taken, with the payment out of the purse and no substitute (`playStandsAfter`, a card's and
+a project's; a project's target is one predicate, `hasTarget`), else an `InputError` and nothing has happened. A debt
+after the price is money's alone (`CanAffordOptions.moneyOnly`): the offer let steel cover a cell. It is a PART of the
+sum, never more than the whole: MarsBot asks about a hex it cannot pay for with the price rebated, and the cell's share
+stood apart from the rebate, so the hex was no longer legal for the bot (five MarsBot tests; the whole server suite
+found it, my own runs had not). *The page* is told
+the least money to keep (`playReserve` — M€, then heat, then titanium where they are money) and offers no mix that takes
+it, saying how much and, for a card, what for; the server does not hold a payment to those units, it asks whether the
+play stands. A BILL's reserve was only flagged (the old desktop form's reading) while the server refuses a payment that
+touches it: never offered now, and the test that pinned the flag pins this. *Found on the way:* the aquifer's prompt
+charged an ocean for a hazard beside it, which the rules never do — with no production to give, an allowed aquifer was
+cancelled in silence. *The instrument:* the fuzz's I5-atomic — a refused answer may not change the table
+(`tableFacts`, around every answer); it named this find at its cause. 250 games with it before the fix: this seed alone,
+as I5-atomic and I4. *Red → green:* `paymentLeavesThePlay.spec` (17; the two controls never needed the fix; four, of the
+card's reserve, could not have passed before — what they ask for did not exist), the three planted half-refusals and
+the clean one, the seed held closed. *⚠ Not evidence:* the first red of both aquifer tests was a board with no ocean
+cell; redone on Tharsis, where the second stays red with the offer alone fixed. *Cost:* the reserve of 88 playable
+cards under the Reds and 25 hazards, 8.9 ms beside 18 ms for the playable list. *The price of the law:* a payment that
+counted on money the play itself brings is refused; the offer never counted it, and an offered play always has a
+payment that is taken. *Seen while checking the page:* the payment's column moved by a fraction of a pixel at the
+first press — its pin was rounded, and a centred block stands on a fraction (0.3px at 4K before this work as well, 0.5px
+at 1080p with the new line). It is pinned where it stands (`settledColumn.spec`, red before;
+`console-payment-keeps` reads the boxes unrounded). *Open, its own work next:* a CARD's ocean
+lists its cells with no such filter. Probed on the engine (a neighbour given a charge of 2 M€, a seat with none): all
+12 cells are offered, and picking the dear one throws a plain `Error` («Placing here costs 2 M€») — the table
+unchanged, the server filing a failure of its own. Not shown by a whole game.
+
 **STAGE M — THE BLIND LEDGER: A SHARE IS JUDGED OVER A WHOLE PASS, AND EVERY GAME BY ITSELF (2026-11-30).** A share of
 the ledger is measured over passes of 24 games and more and was applied to a pass of any size. Most games never reach
 a class, and one that does names it several times at once: a clean single game was red (CI 46359476892 — 8 lines of

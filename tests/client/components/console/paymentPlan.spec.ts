@@ -5,7 +5,7 @@ import {
   paymentCovers, paymentFromCounts, PaymentLane,
   paymentLanes, paymentOverpay, paymentTotal, PaymentPromptLike, projectCardPaymentOptions,
   projectCardPaymentPrompt, paymentUnitIcon, paymentUnitLabel, paymentLaneLabel, paymentLaneSource, buildPaymentView,
-  rateFor,
+  billKeep, payableMegacredits, playKeep, rateFor,
 } from '@/client/console/paymentPlan';
 import {buildStandardProjectPaymentOptions, GENERIC_PAYMENT_ORDER} from '@/client/components/payment/paymentModelUtils';
 import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SPENDABLE_RESOURCES} from '@/common/inputs/Spendable';
@@ -74,11 +74,14 @@ describe('paymentPlan (T3 native payment math)', () => {
     expect(both.find((l) => l.unit === 'titanium')?.rate).to.eq(3);
   });
 
-  it('reserved flag mirrors reserveUnits (display-only, desktop parity)', () => {
+  // (The desktop form only FLAGGED a bill's reserve, and this pinned it. The server holds a bill to it —
+  // `SelectPayment.process`: `canSpend(payment, reserveUnits)` — so the panel offered mixes the server refuses.)
+  it('a bill\'s reserve is never offered, as a card\'s is not — and the row still says why it stops', () => {
     const reserve: Units = {megacredits: 0, steel: 2, titanium: 0, plants: 0, energy: 0, heat: 0};
     const lanes = paymentLanes(prompt(10, {steel: true, heat: true}, reserve), player());
-    expect(lanes.find((l) => l.unit === 'steel')?.reserved).to.eq(true);
-    expect(lanes.find((l) => l.unit === 'heat')?.reserved).to.eq(false);
+    expect(lanes.find((l) => l.unit === 'steel')).to.deep.include({available: 2, reserved: true}); // 4 − 2
+    expect(lanes.find((l) => l.unit === 'heat')).to.deep.include({available: 6, reserved: false});
+    expect(paymentLanes(prompt(10, {steel: true}, {...reserve, steel: 4}), player()), 'all of it reserved — no lane').to.deep.eq([]);
   });
 
   /**
@@ -641,6 +644,61 @@ describe('paymentPlan (T3 native payment math)', () => {
     // Fully-reserved → the lane disappears (nothing spendable).
     const p2 = projectCardPaymentPrompt(10, [Tag.BUILDING], {}, undefined, {...reserve, steel: 4});
     expect(paymentLanes(p2, player({steel: 4})).find((l) => l.unit === 'steel')).to.eq(undefined);
+  });
+
+  // ── what the play owes AFTER its price (#248) ────────────────────────────
+  //
+  // The tile's cell and the Reds' tax are paid after the card, with money alone. The server says how much the payment
+  // must leave (`Player.playReserve`) and refuses one that leaves less, so no mix the panel offers may take it.
+  describe('the M€ a play keeps back', () => {
+    const keeps = (megacredits: number): Units => ({...Units.EMPTY, megacredits});
+    // The engine fuzz's own table (seed 2078700509): 9 M€, 12 steel, a building of 4, a cell of 8.
+    const rich = player({megacredits: 9, steel: 12});
+
+    it('the auto M€ lane stops at what is left: taking steel off makes the mix SHORT, never a payment the server refuses', () => {
+      const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, keeps(8));
+      const lanes = paymentLanes(p, rich);
+      const mc = payableMegacredits(p, rich);
+      expect(mc).to.eq(1);
+      expect(initialCounts(4, lanes, mc)).to.deep.eq({steel: 2});
+      expect(paymentCovers(4, lanes, {steel: 2}, mc)).to.eq(true);
+      expect(paymentCovers(4, lanes, {steel: 1}, mc), '1 steel + 1 M€ = 3: the 8 M€ are not this payment\'s').to.eq(false);
+      expect(paymentFromCounts(4, lanes, {steel: 2}, mc).megacredits).to.eq(0);
+    });
+
+    it('the M€ row reads the whole WALLET («9 → 9»), the keep is said beside it', () => {
+      const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, keeps(8));
+      const keep = {amount: 8, labelKey: 'to place its tile'};
+      const v = buildPaymentView({cost: 4, lanes: paymentLanes(p, rich), counts: {steel: 2}, mcAvailable: payableMegacredits(p, rich), keep});
+      expect(v.rows.at(-1)).to.deep.include({unit: 'megacredits', available: 9, used: 0, remaining: 9});
+      expect(v.keep).to.deep.eq(keep);
+      expect(v.status.kind).to.eq('exact');
+    });
+
+    it('nothing kept — every number is what it was', () => {
+      for (const reserve of [undefined, keeps(0)]) {
+        const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, reserve);
+        expect(payableMegacredits(p, rich)).to.eq(9);
+        const v = buildPaymentView({cost: 4, lanes: paymentLanes(p, rich), counts: {steel: 1}, mcAvailable: 9, keep: playKeep({reserveUnits: reserve})});
+        expect(v.rows.at(-1)).to.deep.include({unit: 'megacredits', available: 9, used: 2, remaining: 7});
+        expect(v).to.not.have.property('keep');
+      }
+    });
+
+    it('a bill keeps its M€ back too (a standard project\'s price), and says how many', () => {
+      expect(payableMegacredits(prompt(4, {steel: true}, keeps(8)), rich)).to.eq(1);
+      expect(billKeep(keeps(8))).to.deep.eq({amount: 8, labelKey: 'for what comes after this payment'});
+      expect(billKeep(keeps(0))).to.eq(undefined);
+      expect(billKeep(undefined)).to.eq(undefined);
+    });
+
+    it('what it is kept for: the tile, the Reds\' tax, or both — the server\'s own numbers', () => {
+      expect(playKeep(undefined)).to.eq(undefined);
+      expect(playKeep({reserveUnits: keeps(8)})).to.deep.eq({amount: 8, labelKey: 'to place its tile'});
+      expect(playKeep({reserveUnits: keeps(3), additionalProjectCosts: {redsCost: 3}})).to.deep.eq({amount: 3, labelKey: 'to pay the Reds for the TR'});
+      expect(playKeep({reserveUnits: keeps(11), additionalProjectCosts: {redsCost: 3}}))
+        .to.deep.eq({amount: 11, labelKey: 'to place its tile and pay the Reds'});
+    });
   });
 
   // ── every spendable resource must REACH the panel ────────────────────────

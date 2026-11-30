@@ -1,4 +1,4 @@
-import {IPlayer} from '../../../IPlayer';
+import {CanAffordOptions, IPlayer} from '../../../IPlayer';
 import {CardName} from '../../../../common/cards/CardName';
 import {CardRenderer} from '../../render/CardRenderer';
 import {PlaceOceanTile} from '../../../deferredActions/PlaceOceanTile';
@@ -7,6 +7,8 @@ import {Priority} from '../../../deferredActions/Priority';
 import {StandardProjectCard} from '../../StandardProjectCard';
 import {Payment} from '../../../../common/inputs/Payment';
 import * as divertedGate from '../../../parliament/divertedTerraformingGate';
+import {UnplayableReason} from '../../../../common/cards/UnplayableReason';
+import * as actionReason from '../../actionReasons';
 
 export class AquiferStandardProject extends StandardProjectCard {
   constructor() {
@@ -37,7 +39,22 @@ export class AquiferStandardProject extends StandardProjectCard {
     if (!player.game.canAddOcean() && !divertedGate.divertsTerraforming(player)) {
       this.addWarning('maxoceans');
     }
-    return super.canAct(player);
+    return this.hasTarget(player, this.canPlayOptions(player)) && super.canAct(player);
+  }
+
+  /** A cell the ocean can be paid for (a neighbour's charge; never a hazard beside it) — where it asks for one at all. */
+  protected override hasTarget(player: IPlayer, options: CanAffordOptions): boolean {
+    const board = player.game.board;
+    return this.standardProjectTarget(player) === undefined ||
+      board.getAvailableSpacesForOcean(player).some((space) => board.canAfford(player, space, options, false));
+  }
+
+  // Co-located with canAct so the reason can't drift when the gate changes.
+  public actionUnavailableReason(player: IPlayer): UnplayableReason | undefined {
+    if (!this.hasTarget(player, this.canPlayOptions(player))) {
+      return actionReason.placementReason('No ocean space you can pay for');
+    }
+    return undefined;
   }
 
   // Legacy committed path.

@@ -24,6 +24,7 @@ import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SpendableCardReso
 import {Units} from '@/common/Units';
 import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {newDefaultLedger} from '@/client/components/PaymentLedger';
 import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
@@ -37,13 +38,13 @@ import {
 export type PaymentPromptLike = {
   amount: number,
   paymentOptions: Partial<PaymentOptions>,
-  reserveUnits?: Readonly<Units>,
   /**
-   * The PROJECT-CARD payment semantic (desktop SelectProjectCardToPlay):
-   * the reserved units are SUBTRACTED from what's spendable (the card
-   * itself needs them). The SelectPayment flow only FLAGS them (default).
+   * What the payment may NOT take — never offered: the server refuses a payment that touches it, a card's
+   * (`SelectCardToPlay`) and a bill's (`SelectPayment.process` · `canSpend`) alike. The bill's was only FLAGGED here
+   * (the desktop form's reading), and the panel offered a mix the server refuses. Its M€ are kept back, never
+   * subtracted from the wallet the panel shows (`PaymentKeep`).
    */
-  subtractReserve?: boolean,
+  reserveUnits?: Readonly<Units>,
 };
 
 export type PaymentLane = {
@@ -98,8 +99,7 @@ export function paymentLanes(prompt: PaymentPromptLike, player: PublicPlayerMode
     }
     let amount = available[unit] ?? 0;
     const reservedHere = reserve !== undefined && isStandardUnit(unit) && reserve[unit] > 0;
-    if (prompt.subtractReserve === true && reservedHere && reserve !== undefined && isStandardUnit(unit)) {
-      // Project-card semantic: the card's own reserve is NOT spendable.
+    if (reservedHere && reserve !== undefined && isStandardUnit(unit)) {
       amount = Math.max(amount - reserve[unit], 0);
     }
     if (amount <= 0) {
@@ -118,6 +118,33 @@ export function paymentLanes(prompt: PaymentPromptLike, player: PublicPlayerMode
 /** Player M€ on hand (the auto lane's ceiling). */
 export function megacreditsAvailable(player: PublicPlayerModel): number {
   return player.megacredits ?? 0;
+}
+
+/**
+ * The M€ a payment may TAKE: what is on hand less the M€ of the prompt's reserve — for a card or a standard project,
+ * what its play owes after its price (`Player.playReserve` · `IStandardProjectCard.playReserve`).
+ */
+export function payableMegacredits(prompt: PaymentPromptLike, player: PublicPlayerModel): number {
+  return Math.max(0, megacreditsAvailable(player) - (prompt.reserveUnits?.megacredits ?? 0));
+}
+
+/** What a card's play still owes after its price, in M€ — and for what. Constant for the card's whole payment. */
+export type PaymentKeep = {amount: number, labelKey: string};
+
+/**
+ * The M€ the play of `card` keeps back, read off the server's own numbers: its reserve (the cheapest cell its tile can
+ * go to, and the Reds' tax) and the tax alone. `undefined` — nothing is kept.
+ */
+export function playKeep(card: Pick<CardModel, 'reserveUnits' | 'additionalProjectCosts'> | undefined): PaymentKeep | undefined {
+  const amount = card?.reserveUnits?.megacredits ?? 0;
+  if (amount <= 0) {
+    return undefined;
+  }
+  const tax = card?.additionalProjectCosts?.redsCost ?? 0;
+  return {
+    amount,
+    labelKey: tax <= 0 ? 'to place its tile' : amount > tax ? 'to place its tile and pay the Reds' : 'to pay the Reds for the TR',
+  };
 }
 
 /**
@@ -178,8 +205,13 @@ export function projectCardPaymentPrompt(
     amount: cost,
     paymentOptions: projectCardPaymentOptions(tags, inputOptions, lastCardPlayed),
     reserveUnits,
-    subtractReserve: true,
   };
+}
+
+/** A bill's kept M€ (a standard project's price): the server says how many, not what for. */
+export function billKeep(reserveUnits: Readonly<Units> | undefined): PaymentKeep | undefined {
+  const amount = reserveUnits?.megacredits ?? 0;
+  return amount > 0 ? {amount, labelKey: 'for what comes after this payment'} : undefined;
 }
 
 /**
@@ -582,6 +614,8 @@ export type PaymentView = {
   overpay: number;
   /** The price's denomination (see PaymentStatus.costUnit). Absent = M€. */
   costUnit?: PaymentPanelUnit;
+  /** The M€ no payment may take: the play owes them after the price. The M€ row's stock still reads the whole wallet. */
+  keep?: PaymentKeep;
 };
 
 /**
@@ -630,9 +664,13 @@ export function buildPaymentView(args: {
   cost: number,
   lanes: ReadonlyArray<PaymentLane>,
   counts: Partial<Record<SpendableResource, number>>,
+  /** The M€ this payment may take (`payableMegacredits`) — the wallet less `keep`. */
   mcAvailable: number,
+  keep?: PaymentKeep,
 }): PaymentView {
-  const {cost, lanes, counts, mcAvailable} = args;
+  const {cost, lanes, counts, mcAvailable, keep} = args;
+  // The WALLET: what is kept back is not spent, so the row's «было → стало» still counts it.
+  const mcInWallet = mcAvailable + (keep?.amount ?? 0);
   const mcSpent = autoMegacredits(cost, lanes, counts, mcAvailable);
   const paymentValid = paymentCovers(cost, lanes, counts, mcAvailable);
   const configurable = lanes.length > 0;
@@ -682,9 +720,9 @@ export function buildPaymentView(args: {
     unit: 'megacredits',
     labelKey: paymentUnitLabel('megacredits'),
     rate: 1,
-    available: mcAvailable,
+    available: mcInWallet,
     used: mcSpent,
-    remaining: Math.max(0, mcAvailable - mcSpent),
+    remaining: Math.max(0, mcInWallet - mcSpent),
     contribution: mcSpent,
     auto: true,
     editable: false,
@@ -710,6 +748,7 @@ export function buildPaymentView(args: {
     paymentValid,
     deficit,
     overpay,
+    ...(keep !== undefined ? {keep} : {}),
   };
 }
 

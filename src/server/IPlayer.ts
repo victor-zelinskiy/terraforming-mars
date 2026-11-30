@@ -69,6 +69,21 @@ export type CanAffordOptions = Partial<PaymentOptions> & {
   tr?: TRSource,
   /** Represents when the action rewards the tile space more than once. */
   bonusMultiplier?: number,
+  /**
+   * The part of `cost` only MONEY pays (M€, and what stands for M€ everywhere: Helion's heat, Luna Trade Federation's
+   * titanium) — a debt of the play that is settled apart from the card's own price, like the cell its tile goes to.
+   * Steel and the other substitutes of the card never count toward it. The Reds' tax is the same debt, derived from
+   * `tr`. A PART of `cost`, so it is never read as more than the whole ({@link moneyOnlyShare}).
+   */
+  moneyOnly?: number,
+}
+
+/**
+ * What of `options.cost` money alone pays — never more than the whole. A caller may ask with a REBATE (a negative cost:
+ * MarsBot's hex without rewards, `AutomaPlacementBonus`), and the rebate comes off the cell's price too.
+ */
+export function moneyOnlyShare(options: CanAffordOptions): number {
+  return Math.max(0, Math.min(options.moneyOnly ?? 0, options.cost));
 }
 
 /**
@@ -740,6 +755,12 @@ export interface IPlayer {
   /** Return then amount of spendable units of a given card resource */
   getSpendable(resource: SpendableCardResource): number;
   checkPaymentAndPlayCard(selectedCard: IProjectCard, payment: Payment, cardAction?: CardAction): void;
+  /** Whether the card can still be played with what `payment` leaves in the purse. Read-only. */
+  playStandsAfter(card: IProjectCard, payment: Payment): boolean;
+  /** The units a payment for `card` may not touch: its own reserve, and the money the play owes after it. Read-only. */
+  playReserve(card: IProjectCard): Units;
+  /** `reserved` plus the least money to keep so that `stands` holds with nothing more owed. Read-only. */
+  reserveToStand(reserved: Units, stands: (bill: number) => boolean): Units;
   pay(payment: Payment): void;
   /** Record the plants a greenery-discount effect (EcoLine) saved on a conversion. */
   recordGreeneryDiscount(): void;

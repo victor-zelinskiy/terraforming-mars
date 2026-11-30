@@ -42,6 +42,10 @@ export interface IStandardProjectCard extends ICard {
   divertedTerraformingUnit?(player: IPlayer): TerraformingUnit;
   /** Whether the player meets all prerequisites to use this standard project. */
   canAct(player: IPlayer): boolean;
+  /** Whether the project still stands with what `payment` leaves: its Reds' tax, and a cell for its tile. Read-only. */
+  playStandsAfter(player: IPlayer, payment: Payment): boolean;
+  /** What a payment may not touch: the project's own reserve, and the money it owes after its price. Read-only. */
+  playReserve(player: IPlayer): Units;
   /** Which non-megacredit resources (steel, titanium, seeds, etc.) are accepted as payment for this project. */
   canPayWith(player: IPlayer): StandardProjectCanPayWith;
   /** Base cost minus any applicable discounts. */

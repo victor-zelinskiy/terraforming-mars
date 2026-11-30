@@ -36,6 +36,7 @@ import {AICentral} from '../../../src/server/cards/base/AICentral';
 import {Research} from '../../../src/server/cards/base/Research';
 import {ReleaseOfInertGases} from '../../../src/server/cards/base/ReleaseOfInertGases';
 import {TitaniumMine} from '../../../src/server/cards/base/TitaniumMine';
+import {IndustrialCenterAres} from '../../../src/server/cards/ares/IndustrialCenterAres';
 import {Mohole} from '../../../src/server/cards/prelude/Mohole';
 import {MartianIndustries} from '../../../src/server/cards/prelude/MartianIndustries';
 import {PROTEUS_ACTION_DATA, Proteus} from '../../../src/server/cards/turmoilRedux/Proteus';
@@ -1472,6 +1473,49 @@ finaleRichFixture('finale-rich-2p', 2);
   player.cardsInHand.push(new NuclearZone());
   runAllActions(game);
   write('staged-hazard', game);
+}
+
+// ── payment-keeps-cell: what a payment leaves must still play the card (#248,
+//    the engine fuzz's seed 2078700509). Industrial Center (4 M€, a building)
+//    in hand on 9 M€ and 12 steel, and cities whose every free neighbour is
+//    a mild hazard: its tile goes beside a city, so its cell costs 8 M€ —
+//    money alone — wherever it goes. The sheet must keep those 8 M€ back and pay
+//    with steel. (Production to spare: a tile beside hazards loses some, and
+//    here money alone must decide.) For console-payment-keeps.spec.ts. ──
+{
+  const [game, player] = testGame(1, {skipInitialCardSelection: false, aresExtension: true, aresHazards: false});
+  const wf = player.getWaitingFor();
+  if (!(wf instanceof SelectInitialCards)) {
+    throw new Error(`expected SelectInitialCards, got ${wf?.constructor.name}`);
+  }
+  answerStartFlow(game, [player]);
+  const land = game.board.getAvailableSpacesOnLand(player);
+  const city = land.find((space) => {
+    const around = game.board.getAdjacentSpaces(space);
+    return around.length === 6 && around.every((s) => land.includes(s) && s.tile === undefined);
+  });
+  if (city === undefined) {
+    throw new Error('payment-keeps-cell: no land cell with six free land neighbours');
+  }
+  addCity(player, city.id);
+  // (A solo table opens with two NEUTRAL cities: the cells beside them cost the same.)
+  for (const each of game.board.getCitiesOnMars()) {
+    game.board.getAdjacentSpaces(each).filter((space) => space.tile === undefined && space.spaceType === SpaceType.LAND)
+      .forEach((space) => AresHazards.putHazardAt(game, space, TileType.DUST_STORM_MILD));
+  }
+  runAllActions(game);
+  player.popWaitingFor();
+  player.production.override({megacredits: 20});
+  player.stock.override({megacredits: 9, steel: 12});
+  const card = new IndustrialCenterAres();
+  player.cardsInHand.push(card);
+  player.takeAction(true);
+  const keeps = player.playReserve(card).megacredits;
+  if (!player.canPlay(card) || keeps !== 8 || player.megaCredits !== 9 || player.steel !== 12) {
+    throw new Error(`the payment-keeps-cell fixture expected Industrial Center playable on 9 M€ + 12 steel and 8 M€ kept back — got playable=${player.canPlay(card)} kept=${keeps} mc=${player.megaCredits} steel=${player.steel}`);
+  }
+  runAllActions(game);
+  write('payment-keeps-cell', game);
 }
 
 // ── hydro-terminal: a solo delta game on the THRESHOLD of the finish slots —

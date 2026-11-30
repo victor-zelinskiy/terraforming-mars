@@ -25,7 +25,7 @@ import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {SPENDABLE_CARD_RESOURCES, SpendableCardResource} from '@/common/inputs/Spendable';
 import {Tag} from '@/common/cards/Tag';
 import {getCard} from '@/client/cards/ClientCardManifest';
-import {initialCounts, megacreditsAvailable, paymentLanes, projectCardPaymentPrompt} from '@/client/console/paymentPlan';
+import {initialCounts, payableMegacredits, paymentLanes, projectCardPaymentPrompt} from '@/client/console/paymentPlan';
 
 /** One card-bound unit the opening mix spends on this card, how many, and the M€ they are worth there (count × rate). */
 export type HandTenderItem = {unit: SpendableCardResource, count: number, megacredits: number};
@@ -38,8 +38,7 @@ export type HandTenderItem = {unit: SpendableCardResource, count: number, megacr
  */
 export function handTenderItems(card: CardModel, player: PublicPlayerModel): ReadonlyArray<HandTenderItem> {
   const cost = card.calculatedCost ?? 0;
-  const mc = megacreditsAvailable(player);
-  if (cost <= 0 || mc >= cost) {
+  if (cost <= 0) {
     return [];
   }
   let tags: ReadonlyArray<Tag> = [];
@@ -56,6 +55,11 @@ export function handTenderItems(card: CardModel, player: PublicPlayerModel): Rea
     plants: player.canUsePlantsAsMegacredits === true,
   };
   const prompt = projectCardPaymentPrompt(cost, tags, grants, player.lastCardPlayed, card.reserveUnits);
+  // (What the play keeps back for after its price is no M€ this mix has.)
+  const mc = payableMegacredits(prompt, player);
+  if (mc >= cost) {
+    return [];
+  }
   const lanes = paymentLanes(prompt, player);
   if (!lanes.some((lane) => (SPENDABLE_CARD_RESOURCES as ReadonlyArray<string>).includes(lane.unit))) {
     return [];

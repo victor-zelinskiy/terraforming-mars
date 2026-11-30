@@ -558,6 +558,32 @@ function loadedCopy(saved: SerializedGame): Game {
   }
 }
 
+/**
+ * WHAT A REFUSED ANSWER MAY NOT HAVE TOUCHED (I5) — the facts of the table a player can count: each seat's stocks,
+ * productions, rating, cards (in hand, played, and what lies on them) and actions taken; the board's tiles; the tracks;
+ * the decks; the log. Cheap on purpose: it is read before EVERY answer. A fact that differs after a refusal is a move
+ * made half-way (#248: a card paid for and put on the table, and then «No available spaces»).
+ */
+export function tableFacts(game: IGame): Record<string, string> {
+  const facts: Record<string, string> = {
+    tracks: [game.getTemperature(), game.getOxygenLevel(), game.getVenusScaleLevel()].join('/'),
+    tiles: game.board.spaces.filter((space) => space.tile !== undefined).map((space) => `${space.id}:${space.tile?.tileType}`).join(','),
+    decks: [game.projectDeck.drawPile.length, game.projectDeck.discardPile.length].join('/'),
+    log: String(game.gameLog.length),
+  };
+  for (const player of game.players) {
+    const {production} = player;
+    facts[player.color] = [
+      'stock', player.megaCredits, player.steel, player.titanium, player.plants, player.energy, player.heat,
+      'production', production.megacredits, production.steel, production.titanium, production.plants, production.energy, production.heat,
+      'rating', player.terraformRating, 'hand', player.cardsInHand.length, player.preludeCardsInHand.length,
+      'played', player.tableau.length, 'resources', [...player.tableau].reduce((total, card) => total + card.resourceCount, 0),
+      'actions', player.actionsTakenThisRound, player.actionsThisGeneration.size,
+    ].join(' ');
+  }
+  return facts;
+}
+
 export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResult {
   const keepTrace = hooks.keepTrace === true;
   const started = Date.now();
@@ -736,6 +762,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
           subject = cardNamedBy(answer) ?? 'action-menu';
         }
         const queuedBefore = table.deferredActions.length;
+        const factsBefore = tableFacts(table);
         const stepStarted = Date.now();
         const step: TraceStep = {
           step: result.steps, seat: player.color, phase: table.phase, generation: table.generation,
@@ -781,6 +808,15 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
             violate('I3-refusal', [type, subject, reason],
               `a refused answer left ${table.deferredActions.length - queuedBefore} deferred action(s) queued behind the restored question`,
               {seat: player.color, promptType: type, title, source: subject, answer, error: step.error});
+          }
+          if (refusal) {
+            const factsAfter = tableFacts(table);
+            const moved = Object.keys(factsAfter).filter((fact) => factsAfter[fact] !== factsBefore[fact]);
+            if (moved.length > 0) {
+              violate('I5-atomic', [type, subject, reason],
+                `a refused answer changed the table — ${moved.map((fact) => `${fact}: ${factsBefore[fact].slice(0, 160)} → ${factsAfter[fact].slice(0, 160)}`).join(' · ')}`,
+                {seat: player.color, promptType: type, title, source: subject, answer, error: step.error, stack: error.stack});
+            }
           }
         }
         digest.update(`${step.seat}|${step.type}|${step.answer}|${step.outcome}\n`);

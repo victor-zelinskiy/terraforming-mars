@@ -101,7 +101,8 @@ export class SettledColumn {
       return;
     }
     const top = block.getBoundingClientRect().top - column.getBoundingClientRect().top - column.clientTop - padTop(column);
-    this.pinned = Math.max(0, Math.round(top));
+    // (Never rounded: a centred block stands on a fraction, and a rounded pin moves it by that much at the first press.)
+    this.pinned = Math.max(0, top);
     this.frame = {w: column.clientWidth, h: this.roomOf(column)};
     this.apply(column, this.pinned);
   }

@@ -41,6 +41,11 @@ describe('handTenderPlate — what pays for a card M€ alone cannot (К-H1)', (
     expect(initialCounts(8, lanes, 0)).to.deep.include({supercomputerData: 2, steel: 2});
   });
 
+  it('the M€ the play keeps back are no M€ of this mix: with them covering the price, the data still pay', () => {
+    const card = {...hand(STARTUPS, 8), reserveUnits: {megacredits: 8, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}};
+    expect(handTenderItems(card, payer({megacredits: 9}))).to.deep.eq([{unit: 'supercomputerData', count: 4, megacredits: 8}]);
+  });
+
   it('M€ alone covers the price: no plate (the plate is about a card that would otherwise NOT be paid)', () => {
     expect(handTenderItems(hand(STARTUPS, 8), payer({megacredits: 8}))).to.deep.eq([]);
   });

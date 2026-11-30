@@ -52,10 +52,17 @@ export class StandardProjectPlacement extends DeferredAction<undefined> {
     super(player, opts.priority ?? Priority.DEFAULT);
   }
 
-  /** Targets whose own placement cost survives paying for the project itself. */
+  /**
+   * Does the cell's own placement cost survive paying for the project itself? An OCEAN pays no production for a hazard
+   * beside it, as the commit charges it: asked as any tile, its cells were filtered out of a list the rule allows (and
+   * with none left the project was cancelled in silence).
+   */
+  private affordable(space: Space): boolean {
+    return this.player.game.board.canAfford(this.player, space, this.opts.canAffordOptions, this.opts.placementType !== 'ocean');
+  }
+
   private affordableSpaces(): ReadonlyArray<Space> {
-    const board = this.player.game.board;
-    return this.opts.spaces.filter((space) => board.canAfford(this.player, space, this.opts.canAffordOptions));
+    return this.opts.spaces.filter((space) => this.affordable(space));
   }
 
   public execute() {
@@ -91,7 +98,7 @@ export class StandardProjectPlacement extends DeferredAction<undefined> {
       // A commit that fails halfway is the worst outcome available — the tile is
       // seated, the hazard cleared, the money gone and the cost unpayable — so a
       // target that no longer survives the check is refused whole.
-      if (!this.player.game.board.canAfford(this.player, space, this.opts.canAffordOptions)) {
+      if (!this.affordable(space)) {
         throw new InputError('You can no longer afford to place here');
       }
       this.opts.commit(space);

@@ -50,9 +50,9 @@ describe('settledColumn', () => {
 
   describe('stop — the unmount writes NOTHING to the column (the leave keeps it painted)', () => {
     // A column and its block, faked to the few members the pin touches: the block stands 240 px into a 1000 px column.
-    function stand(): {column: FakeEl, block: FakeEl} {
+    function stand(top = 240): {column: FakeEl, block: FakeEl} {
       const column = new FakeEl({top: 0, height: 1000});
-      const block = new FakeEl({top: 240, height: 400});
+      const block = new FakeEl({top, height: 400});
       block.parentElement = column;
       return {column, block};
     }
@@ -107,6 +107,21 @@ describe('settledColumn', () => {
       expect(column.style.paddingTop, 'never un-pinned by the unmount').eq('240px');
       expect(column.style.justifyContent).eq('flex-start');
       expect(column.attrs.has('data-settled')).is.true;
+    });
+
+    // A centred block stands on a FRACTION whenever the room around it is odd. Rounded, the pin moved the whole sheet at
+    // the first press (0.5 px at 1080p, 0.3 px at 4K — `console-payment-keeps` read every box unrounded).
+    it('…to the fraction: the first press moves nothing', () => {
+      for (const top of [33.5, 240.703, 0.25]) {
+        const {column, block} = stand(top);
+        const settled = new SettledColumn({
+          column: () => column as unknown as HTMLElement,
+          block: () => block as unknown as HTMLElement,
+          active: () => true,
+        });
+        settled.pin();
+        expect(Number.parseFloat(column.style.paddingTop), `a block that stands at ${top}`).to.equal(top);
+      }
     });
 
     it('back from a step (TR56): the pin is re-clamped against the block that RETURNS, after the patch — never the step that left', async () => {

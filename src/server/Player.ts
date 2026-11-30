@@ -67,6 +67,7 @@ import {Tags} from './player/Tags';
 import {Colonies} from './player/Colonies';
 import {Production} from './player/Production';
 import {Stock} from './player/Stock';
+import {reserveWithPayment} from './player/paymentReserve';
 import {getBehaviorExecutor} from './behavior/BehaviorExecutor';
 import {CeoExtension} from './CeoExtension';
 import {ICeoCard, isCeoCard} from './cards/ceos/ICeoCard';
@@ -81,7 +82,7 @@ import {fromToEventSource} from './events/fromToEventSource';
 import {oneShotEffectsOf} from './cards/armedPlayEffects';
 import {recordRatingSkipped} from './cards/prelude2/preservationProgramSkip';
 import {Supercapacitors} from './cards/promo/Supercapacitors';
-import {CanAffordOptions, CardAction, CardDrawReveal, CardIntakeSegmentLive, IPlayer, PendingCardIntake, PlayabilityOptions, RevealedCard, CardDrawSearchOutcome, RequirementBonusEntry, GlobalWaiverProbe, CardCostDiscount} from './IPlayer';
+import {CanAffordOptions, CardAction, CardDrawReveal, CardIntakeSegmentLive, IPlayer, PendingCardIntake, PlayabilityOptions, RevealedCard, CardDrawSearchOutcome, RequirementBonusEntry, GlobalWaiverProbe, CardCostDiscount, moneyOnlyShare} from './IPlayer';
 import {IPreludeCard} from './cards/prelude/IPreludeCard';
 import {copyAndClear, inplaceRemove, sum, toName} from '../common/utils/utils';
 import {PreludesExpansion} from './preludes/PreludesExpansion';
@@ -1604,6 +1605,11 @@ export class Player implements IPlayer {
       throw new InputError('Did not spend enough to pay for card');
     }
 
+    // (Before anything is taken: the tile's cell and the Reds' tax are paid after the card, out of what this leaves.)
+    if (!this.playStandsAfter(selectedCard, payment)) {
+      throw new InputError('Not enough money left for what this play still has to pay');
+    }
+
     const deductCardResources = (amt: number | undefined, cardName: CardName) => {
       if (amt !== undefined && amt > 0) {
         const card = this.playedCards.get(cardName);
@@ -2821,6 +2827,81 @@ export class Player implements IPlayer {
   }
 
   /**
+   * The offer's question, asked of what stands AFTER the card's price: `reserveUnits` are out of the purse, and `bill`
+   * more of money is owed. The card's own substitutes are deliberately not here — nothing that is paid after the card
+   * takes its steel (`StandardProjectCard.placementCanAffordOptions` asks a standard project the same). Its
+   * requirements are not asked again: they are met before the card is paid for. Read-only.
+   */
+  private playStandsWith(card: IProjectCard, reserveUnits: Units, bill = 0): boolean {
+    const options: CanAffordOptions = {cost: bill, tr: this.affordOptionsForCard(card).tr, reserveUnits};
+    const warnings = [...card.warnings];
+    try {
+      return this.canAffordInternal(options).canAfford && card.canPlayPostRequirements(this, options);
+    } finally {
+      card.clearWarnings();
+      warnings.forEach((warning) => card.addWarning(warning));
+    }
+  }
+
+  /**
+   * WHAT A PAYMENT LEAVES MUST STILL PLAY THE CARD. The offer vets the whole sum at once — the card's price, the cell
+   * its tile goes to, the Reds' tax — and a payment then chooses what of the purse is left for the last two. One that
+   * leaves too little money is refused before anything is taken: played anyway, the card stood on the table with no
+   * cell for its tile and the turn was dead (#248), or its TR was silently not raised. Read-only.
+   */
+  public playStandsAfter(card: IProjectCard, payment: Payment): boolean {
+    return this.playStandsWith(card, reserveWithPayment(MoonExpansion.adjustedReserveCosts(this, card), payment));
+  }
+
+  /**
+   * The same, said BEFORE the payment is chosen: the card's own reserve and the money the play owes after its price —
+   * the least that keeps `playStandsAfter` true, whatever the rest of the purse pays. The money is kept in the order
+   * it costs the card's price least: M€, then heat that is money, then titanium that is money. Read-only.
+   */
+  public playReserve(card: IProjectCard): Units {
+    const reserved = MoonExpansion.adjustedReserveCosts(this, card);
+    return this.reserveToStand(reserved, (bill) => this.playStandsWith(card, reserved, bill));
+  }
+
+  /**
+   * `reserved`, and the least money to keep for what comes after a price: `stands(bill)` — does it still stand with
+   * `bill` more of money owed (asked with `reserved` out of the purse; more owed never helps it). Read-only.
+   */
+  public reserveToStand(reserved: Units, stands: (bill: number) => boolean): Units {
+    const purse = this.maxSpendable(reserved);
+    const money = this.payingAmount(purse, {});
+    if (money <= 0 || stands(money) || !stands(0)) {
+      return reserved; // nothing is owed after the price (or it does not stand at all: nothing to keep it standing)
+    }
+    // The largest bill it stands beside (`low` stands, `high` does not) — what is left of the money is what it owes.
+    let low = 0;
+    let high = money;
+    while (high - low > 1) {
+      const bill = Math.floor((low + high) / 2);
+      if (stands(bill)) {
+        low = bill;
+      } else {
+        high = bill;
+      }
+    }
+    let owed = money - low;
+    const kept = {...reserved};
+    const keep = (unit: 'megacredits' | 'heat' | 'titanium', rate: number) => {
+      const units = Math.min(Math.max(purse[unit], 0), Math.ceil(Math.max(owed, 0) / rate));
+      kept[unit] += units;
+      owed -= units * rate;
+    };
+    keep('megacredits', 1);
+    if (this.canUseHeatAsMegaCredits) {
+      keep('heat', 1);
+    }
+    if (this.canUseTitaniumAsMegacredits) {
+      keep('titanium', this.getTitaniumValue() - 1);
+    }
+    return kept;
+  }
+
+  /**
    * Returns the most you can spend if the given reserved units are excluded.
    */
   private maxSpendable(reserveUnits: Units = Units.EMPTY): Payment {
@@ -2933,11 +3014,9 @@ export class Player implements IPlayer {
 
     const maxPayable = this.maxSpendable(reserveUnits);
     const redsCost = TurmoilHandler.computeTerraformRatingBump(this, options.tr) * REDS_RULING_POLICY_COST;
-    if (redsCost > 0) {
-      const usableForRedsCost = this.payingAmount(maxPayable, {});
-      if (usableForRedsCost < redsCost) {
-        return Player.CANNOT_AFFORD;
-      }
+    const moneyOnly = redsCost + moneyOnlyShare(options);
+    if (moneyOnly > 0 && this.payingAmount(maxPayable, {}) < moneyOnly) {
+      return Player.CANNOT_AFFORD;
     }
 
     const usable = this.payingAmount(maxPayable, options);
@@ -2975,7 +3054,10 @@ export class Player implements IPlayer {
     const maxPayable = this.maxSpendable(reserveUnits);
     const redsCost = TurmoilHandler.computeTerraformRatingBump(this, options.tr) * REDS_RULING_POLICY_COST;
     const usable = this.payingAmount(maxPayable, options);
-    return Math.max(0, (options.cost + redsCost) - usable);
+    // (What only money pays may be short by more than the whole sum is — steel fills the sum, never that part.)
+    const moneyOnly = redsCost + moneyOnlyShare(options);
+    const moneyShort = moneyOnly > 0 ? moneyOnly - this.payingAmount(maxPayable, {}) : 0;
+    return Math.max(0, (options.cost + redsCost) - usable, moneyShort);
   }
 
   /**

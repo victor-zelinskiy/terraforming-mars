@@ -2,10 +2,12 @@ import {expect} from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {Phase} from '../../src/common/Phase';
+import {TileType} from '../../src/common/TileType';
 import {IGame} from '../../src/server/IGame';
 import {PlayerInput} from '../../src/server/PlayerInput';
 import {SimpleDeferredAction} from '../../src/server/deferredActions/DeferredAction';
 import {reportServerError} from '../../src/server/diagnostics/serverDiagnostics';
+import {InputError} from '../../src/server/inputs/InputError';
 import {SelectPlayer} from '../../src/server/inputs/SelectPlayer';
 import {TestPlayer} from '../TestPlayer';
 import {addToReport, FuzzReport, fuzzConfig, newReport, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
@@ -237,6 +239,50 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(result.end).to.eq('stuck');
     });
 
+    // Every seat's next answer is refused once: by an answer that has touched the table first, or by one that has not.
+    function refuseOnce(touch: (game: IGame) => void) {
+      return invariantsOf((game, step) => {
+        if (step === 4) {
+          for (const player of game.players) {
+            player.process = () => {
+              for (const seat of game.players) {
+                delete (seat as unknown as {process?: unknown}).process; // (the class's own method answers from here on)
+              }
+              touch(game);
+              throw new InputError('a planted refusal');
+            };
+          }
+        }
+      });
+    }
+
+    it('I5-atomic — a refused answer that had changed the table', () => {
+      const touches: ReadonlyArray<[string, (game: IGame) => void]> = [
+        ['a seat\'s money', (game) => {
+          game.players[0].megaCredits += 1;
+        }],
+        ['a card out of a hand', (game) => {
+          game.players.find((player) => player.cardsInHand.length > 0)?.cardsInHand.pop();
+        }],
+        ['a tile on the board', (game) => {
+          const free = game.board.spaces.filter((space) => space.tile === undefined)[0];
+          game.simpleAddTile(game.players[0], free, {tileType: TileType.GREENERY});
+        }],
+      ];
+      for (const [what, touch] of touches) {
+        const {result, invariants} = refuseOnce(touch);
+        expect(Object.keys(result.refusals).join(' · '), `${what}: it was taken as a refusal`).to.include('a planted refusal');
+        expect(invariants, what).to.include('I5-atomic');
+        expect(result.violations.find((violation) => violation.invariant === 'I5-atomic')?.key, what).to.include('a planted refusal');
+      }
+    });
+
+    it('…and one that had touched nothing is no finding', () => {
+      const {result, invariants} = refuseOnce(() => undefined);
+      expect(Object.keys(result.refusals).join(' · '), 'it was taken as a refusal').to.include('a planted refusal');
+      expect(invariants).not.to.include('I5-atomic');
+    });
+
     it('S — what the server says while it answers', () => {
       const {invariants} = invariantsOf((_game, step) => {
         if (step === 4) {
@@ -310,9 +356,14 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *    building next to it offered all the same: the pick made the engine throw «Placing here costs 2 M€». A cover
    *    of an ocean is offered only where the player can pay to place it, like every land placement
    *    (`MarsBoard.affordableTops`; `OceanFarm.spec` holds the card itself).
+   * …and THE NIGHT OF 2026-11-30 (finding #248):
+   *  · 2078700509 — Industrial Center (Ares) paid for with M€ where its steel would have done, and no money left for
+   *    any cell beside the city (a hazard's price): the card was played, then its placement threw «No available
+   *    spaces», and the next answer met «already exists». A payment that leaves too little money for the rest of the
+   *    play is refused before anything is taken (`Player.playStandsAfter`; `paymentLeavesThePlay.spec`).
    */
   it('the second run\'s finds stay closed — seeds 55496 (a bill nobody can pay) · 50337 (a question over the sitting\'s confirmation) · 51456 (a bonus action nobody can take) · 50926 (an ocean with no cell) · 50072 · 51755 (the research phase drains per seat) · 2078000753 (an action judged on a hand it will not have)', () => {
-    for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324]) {
+    for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
       const result = runFuzzGame(fuzzConfig(seed, {maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');
       expect(result.violations.map((violation) => violation.key), `seed ${seed}`).to.deep.eq([]);

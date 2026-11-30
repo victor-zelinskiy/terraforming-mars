@@ -21,6 +21,12 @@ export class SelectStandardProjectToPlay extends SelectCardToPlay<IStandardProje
     }) {
     super(player, cards, config);
     this.buttonLabel = config?.buttonLabel ?? 'Play Standard Project';
+    cards.forEach((card, index) => {
+      const extras = this.extras.get(card.name);
+      if (extras !== undefined && config?.enabled?.[index] !== false) {
+        extras.kept = card.playReserve(player);
+      }
+    });
   }
 
   public validate(card: IStandardProjectCard, input: SelectProjectCardToPlayResponse, details: PlayCardMetadata) {
@@ -58,6 +64,10 @@ export class SelectStandardProjectToPlay extends SelectCardToPlay<IStandardProje
     const requiredCost = details.overriddenCost ?? card.getAdjustedCost(this.player);
     if (amountPaid < requiredCost) {
       throw new InputError('Did not spend enough to pay for standard project');
+    }
+    // (Before anything is taken: the tile's cell and the Reds' tax are paid after the project, out of what this leaves.)
+    if (!card.playStandsAfter(this.player, input.payment)) {
+      throw new InputError('Not enough money left for what this play still has to pay');
     }
     return undefined;
   }

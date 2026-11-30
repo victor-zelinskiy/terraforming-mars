@@ -1,4 +1,4 @@
-import {IPlayer} from '../../../IPlayer';
+import {CanAffordOptions, IPlayer} from '../../../IPlayer';
 import {CardName} from '../../../../common/cards/CardName';
 import {CardRenderer} from '../../render/CardRenderer';
 import {StandardProjectCard} from '../../StandardProjectCard';
@@ -41,17 +41,17 @@ export class GreeneryStandardProject extends StandardProjectCard {
   public override canAct(player: IPlayer): boolean {
     // This is pricey because it forces calling canPlayOptions twice. Under a law that REPLACES the greenery (RX35)
     // no cell is needed: the tile is never seated (decision Р5).
-    if (!divertedGate.divertsTerraforming(player) &&
-        player.game.board.getAvailableSpacesForGreenery(player, this.canPlayOptions(player)).length === 0) {
-      return false;
-    }
-    return super.canAct(player);
+    return this.hasTarget(player, this.canPlayOptions(player)) && super.canAct(player);
+  }
+
+  protected override hasTarget(player: IPlayer, options: CanAffordOptions): boolean {
+    return divertedGate.divertsTerraforming(player) ||
+      player.game.board.getAvailableSpacesForGreenery(player, options).length > 0;
   }
 
   // Co-located with canAct so the reason can't drift when the gate changes.
   public actionUnavailableReason(player: IPlayer): UnplayableReason | undefined {
-    if (!divertedGate.divertsTerraforming(player) &&
-        player.game.board.getAvailableSpacesForGreenery(player, this.canPlayOptions(player)).length === 0) {
+    if (!this.hasTarget(player, this.canPlayOptions(player))) {
       return actionReason.placementReason('No space left for a greenery tile');
     }
     return undefined;

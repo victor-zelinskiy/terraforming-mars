@@ -1157,7 +1157,7 @@ the desktop-gamepad mode are untouched throughout.
   alternates [steel=building, titanium/graphene=space, microbes/seeds=
   plant, floaters=venus, lunaArchives=moon, plants=building+server flag],
   the Last Resort Ingenuity exception, LTF-only titanium at −1 rate, and
-  the project-card `subtractReserve` semantic — reserveUnits are
+  the reserve (the server refuses a payment that touches it) — reserveUnits are
   SUBTRACTED from the spendable pool, mirroring the desktop; all pinned
   by paymentPlan.spec). Grammar: ↑/↓ lanes · ←/→ & LB/RB ±1 · Y MAX ·
   A/X play (coverage-gated) · B cancel. **The submit is the bare

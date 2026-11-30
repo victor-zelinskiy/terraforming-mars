@@ -13,7 +13,14 @@ import {InputError} from './InputError';
 import {Message} from '../../common/logs/Message';
 
 export type PlayCardMetadata = {
+  /** What the card itself consumes: the server holds every payment to it. */
   reserveUnits: Readonly<Units>;
+  /**
+   * …and the money the play owes after its price: what the PAGE keeps back, so that it offers no payment that would be
+   * refused. The server asks the payment itself (`playStandsAfter`) — kept units are one way to leave enough, not the
+   * only one (a Helion pays for a cell with heat as well as with M€).
+   */
+  kept?: Readonly<Units>;
   overriddenCost?: number;
 };
 

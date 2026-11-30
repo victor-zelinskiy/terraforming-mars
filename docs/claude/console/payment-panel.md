@@ -40,7 +40,7 @@ PaymentSourceRow = {
   unit, labelKey, rate,          // what it is and what one unit buys
   available, used, remaining,    // the stock story  (available → remaining)
   contribution,                  // used * rate — its share of the price, in M€
-  auto, editable, reserved,      // M€ self-balances; reserve is display-only
+  auto, editable, reserved,      // M€ self-balances; reserved units are NOT in `available`
   min, max, canDecrease, canIncrease,
   quickAdjust,                   // owns the bumpers on the COMPACT screen
 }

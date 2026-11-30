@@ -699,11 +699,14 @@ export class MarsBoard extends Board {
     // Mirror `canAfford`'s combined plan — the caller's own still-unpaid price
     // (`canAffordOptions.cost`, a staged card play) PLUS the space's cost — with
     // the caller's payment substitutes riding along: the CARD half of that plan
-    // is payable with its steel/seeds, so an M€-only gap would over-report it.
+    // is payable with its steel/seeds, so an M€-only gap would over-report it — and
+    // the SPACE half is money's alone (`moneyOnly`): a gap steel seems to close is
+    // a gap all the same.
     // The figure stays an honest lower bound (`tr: {}` — the Reds tax stays
     // omitted, see above; substitutes can only shrink the gap, never inflate it).
     const gap = (cost: number) => player.affordabilityDeficitFor(
-      {...(canAffordOptions ?? {}), cost: cost + (canAffordOptions?.cost ?? 0), tr: {}});
+      {...(canAffordOptions ?? {}), cost: cost + (canAffordOptions?.cost ?? 0),
+        moneyOnly: cost + (canAffordOptions?.moneyOnly ?? 0), tr: {}});
     if (reason === 'cannot-afford') {
       const costs = this.computeAdditionalCosts(space, player.game.gameOptions.aresExtension, canAffordOptions?.bonusMultiplier, {game: player.game});
       let cost = costs.megacredits;

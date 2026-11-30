@@ -25,6 +25,7 @@ export class SelectProjectCardToPlay extends SelectCardToPlay<IProjectCard> {
             reserveUnits: card.reserveUnits ?
               MoonExpansion.adjustedReserveCosts(player, card) :
               Units.EMPTY,
+            kept: player.playReserve(card),
           },
         ];
       }));

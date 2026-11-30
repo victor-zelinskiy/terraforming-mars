@@ -36,6 +36,20 @@ describe('ConsolePaymentPanel — one panel, two densities', () => {
     expect(w.find('.con-pay--compact').exists()).to.be.true;
   });
 
+  /** #248: why the M€ row stops short of the wallet. One line, in both densities, whatever the mix. */
+  it('the M€ kept back for after the price is SAID, once, and the mix never moves it', () => {
+    const keep = {amount: 8, labelKey: 'to place its tile'};
+    for (const mode of ['compact', 'expanded']) {
+      for (const steel of [0, 1, 2]) {
+        const w = mountPanel(view({cost: 4, counts: {steel}, mcAvailable: 1, keep}), {mode, focusUnit: 'steel'});
+        const kept = w.findAll('[data-pay-kept]');
+        expect(kept.length, `${mode}, ${steel} steel`).to.equal(1);
+        expect(kept[0].text()).to.contain('8').and.to.contain('to place its tile');
+      }
+    }
+    expect(mountPanel(view()).find('[data-pay-kept]').exists(), 'nothing kept, nothing said').to.be.false;
+  });
+
   /** The whole point: the LT switch changes DENSITY, not the content. */
   it('expanded renders the IDENTICAL rows, in the identical order', () => {
     const v = view({cost: 21, lanes: [STEEL, TITANIUM], counts: {steel: 2, titanium: 1}, mcAvailable: 30});
