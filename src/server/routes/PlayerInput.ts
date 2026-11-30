@@ -13,9 +13,8 @@ import {runId} from '../utils/server-ids';
 import {AppError} from '../server/AppError';
 import {InputError} from '../inputs/InputError';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
-import {isIProjectCard} from '../cards/IProjectCard';
 import {INVALID_RUN_ID} from '../../common/app/AppErrorId';
-import {drainBatchTail, expireSupersededStagedTail} from '../inputs/deferredInputBatch';
+import {applySeatAnswer} from '../inputs/applySeatAnswer';
 import {validatePromptId} from './promptStaleness';
 
 export class PlayerInput extends Handler {
@@ -85,13 +84,6 @@ export class PlayerInput extends Handler {
   }
 
   private processInput(req: Request, res: Response, ctx: Context, player: IPlayer): Promise<void> {
-    // TODO(kberg): Find a better place for this optimization.
-    for (const card of player.tableau) {
-      card.clearWarnings();
-      if (isIProjectCard(card)) {
-        card.additionalProjectCosts = undefined;
-      }
-    }
     return new Promise((resolve) => {
       let body = '';
       req.on('data', (data) => {
@@ -108,42 +100,9 @@ export class PlayerInput extends Handler {
           if (this.isWaitingForUndo(player, entity)) {
             await this.performUndo(req, res, ctx, player);
           } else {
-            // A parked STAGED cell whose own prompt is the one standing is
-            // superseded by this manual answer (the queue advanced past our
-            // drain window inside another player's request) — expire it, or
-            // the drain below would land it on the same card's NEXT prompt.
-            expireSupersededStagedTail(player);
-            // THE CARD-INTAKE LAW'S SEAL (R3): the player's own LIVE answer
-            // stands between every batch already on their screen and whatever
-            // this answer draws — those batches close here, structurally.
-            // …and only an answer the server ACCEPTS seals them (FREEZE ZERO — a refused answer changes nothing: the
-            // console's leaving Parliament posted thirteen invalid ones, each sealing the batches of the seat).
-            const seals = player.cardDrawReveals.map((reveal) => [reveal, reveal.sealed] as const);
-            player.sealCardDrawReveals();
-            try {
-              player.process(entity);
-            } catch (error) {
-              for (const [reveal, sealed] of seals) {
-                reveal.sealed = sealed;
-              }
-              throw error;
-            }
-            // A prompt that jumped AHEAD of a pre-collected batch response
-            // (Olympus Conference on the science tag of the card being played)
-            // has just been answered — so the answer the player already gave in
-            // the play modal gets its turn now, instead of being asked again.
-            // See `inputs/deferredInputBatch.ts`.
-            drainBatchTail(player);
-            // THE REQUEST IS OBSERVABLE THE MOMENT IT RETURNS (PL-301). An answer
-            // routinely hands a prompt to ANOTHER seat without passing through
-            // `takeAction` — the final greenery loop (`takeActionForFinalGreenery`)
-            // defers Philares' pick to its owner, and that owner's answer puts the
-            // greenery prompt back on the first seat. Neither hop saved nor bumped
-            // the cursor, so no WebSocket invalidation went out and the other seat
-            // learned of its prompt only from the stretched fallback poll (≈20 s
-            // in the field). One broadcast per processed request, after the state
-            // has settled; the client coalesces it with the save's own.
-            player.game.notifyStateChange();
+            // Every step around the engine's `process` is the one function the batch route shares — and the engine
+            // fuzz, which judges it (`inputs/applySeatAnswer.ts`).
+            applySeatAnswer(player, entity);
             responses.writeJson(res, ctx, Server.getPlayerModel(player));
           }
           resolve();

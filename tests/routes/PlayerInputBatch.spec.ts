@@ -1,5 +1,14 @@
 import {expect} from 'chai';
-import {reconcileBatchResponse} from '../../src/server/routes/PlayerInputBatch';
+import {PlayerInputBatch, reconcileBatchResponse} from '../../src/server/routes/PlayerInputBatch';
+import {MockRequest, MockResponse} from './HttpMocks';
+import {RouteTestScaffolding} from './RouteTestScaffolding';
+import {TestPlayer} from '../TestPlayer';
+import {statusCode} from '../../src/common/http/statusCode';
+import {Payment} from '../../src/common/inputs/Payment';
+import {GiantIceAsteroid} from '../../src/server/cards/base/GiantIceAsteroid';
+import {parkedBatchTailLength} from '../../src/server/inputs/deferredInputBatch';
+import {setTemperature} from '../TestingUtils';
+import {IGame} from '../../src/server/IGame';
 import {OrOptions} from '../../src/server/inputs/OrOptions';
 import {SelectOption} from '../../src/server/inputs/SelectOption';
 import {InputResponse, isSelectColonyResponse, isSelectSpaceResponse} from '../../src/common/inputs/InputResponse';
@@ -15,6 +24,100 @@ import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {ColonyName} from '../../src/common/colonies/ColonyName';
 import {Luna} from '../../src/server/colonies/Luna';
 import {Ceres} from '../../src/server/colonies/Ceres';
+
+/*
+ * THE ROUTE ITSELF: an answer is applied by the same steps as the single-input route's (`applySeatAnswer`). Until
+ * 2026-11-30 each route kept its own copy of them, and the batch's copy lacked two laws the single one had.
+ */
+describe('PlayerInputBatch — the route', () => {
+  /** POST `batch` to the route for `player`, as the console does. */
+  async function post(game: IGame, player: TestPlayer, batch: ReadonlyArray<InputResponse>): Promise<MockResponse> {
+    const req = new MockRequest();
+    const res = new MockResponse();
+    const scaffolding = new RouteTestScaffolding(req);
+    scaffolding.url = '/player/input/batch?id=' + player.id;
+    await scaffolding.ctx.gameLoader.add(game);
+    const posted = scaffolding.post(PlayerInputBatch.INSTANCE, res);
+    const emitted = Promise.resolve().then(() => {
+      req.emitter.emit('data', JSON.stringify({responses: batch}));
+      req.emitter.emit('end');
+    });
+    await Promise.all([emitted, posted]);
+    return res;
+  }
+
+  /** A menu answer that plays `card`, and what the composer collected behind it. */
+  function playOf(player: TestPlayer, card: GiantIceAsteroid, tail: ReadonlyArray<InputResponse>): Array<InputResponse> {
+    const menu = cast(player.getWaitingFor(), OrOptions);
+    const index = menu.options.findIndex((option) => option.type === 'projectCard');
+    return [
+      {type: 'or', index, response: {type: 'projectCard', card: card.name, payment: Payment.of({megacredits: player.getCardCost(card)})}},
+      ...tail,
+    ];
+  }
+
+  it('a batch whose FIRST answer is refused changes nothing — the batches on the seat\'s screen stay open', async () => {
+    const [game, player] = testGame(2);
+    player.takeAction();
+    player.drawCard(1);
+    expect(player.cardDrawReveals.length, 'a batch stands on the seat\'s screen').to.be.greaterThan(0);
+    const openBefore = player.cardDrawReveals.map((reveal) => reveal.sealed === true);
+    const menu = cast(player.getWaitingFor(), OrOptions);
+    menu.options.push(new SelectOption('Throw').andThen(() => {
+      throw new Error('You cannot overspend heat');
+    }));
+
+    const res = await post(game, player, [{type: 'or', index: menu.options.length - 1, response: {type: 'option'}}]);
+
+    expect(res.statusCode).eq(statusCode.badRequest);
+    expect(JSON.parse(res.content)).deep.include({message: 'You cannot overspend heat'});
+    expect(player.cardDrawReveals.map((reveal) => reveal.sealed === true), 'nothing was sealed by a refused batch').deep.eq(openBefore);
+  });
+
+  it('an ACCEPTED batch closes them: what it draws is a batch of its own', async () => {
+    const [game, player] = testGame(2);
+    player.takeAction();
+    player.drawCard(1);
+    const open = player.cardDrawReveals[player.cardDrawReveals.length - 1];
+    expect(open.sealed === true).is.false;
+    const menu = cast(player.getWaitingFor(), OrOptions);
+    menu.options.push(new SelectOption('Nothing at all'));
+
+    const res = await post(game, player, [{type: 'or', index: menu.options.length - 1, response: {type: 'option'}}]);
+
+    expect(res.statusCode, res.content.slice(0, 200)).eq(statusCode.ok);
+    expect(open.sealed).is.true;
+  });
+
+  // (The console answers a STANDING question with a batch too: a colony to build on, with what its bonus asks behind it.)
+  it('a batch that answers a standing question SUPERSEDES the answer parked for it — the parked one never lands on the next', async () => {
+    const [game, player, opponent] = testGame(2);
+    setTemperature(game, -2);
+    opponent.plants = 0;
+    const asteroid = new GiantIceAsteroid();
+    player.cardsInHand = [asteroid];
+    player.megaCredits = 50;
+    player.takeAction();
+    const oceans = game.board.getAvailableSpacesForOcean(player);
+    const pin = oceans[0].id;
+    await post(game, player, playOf(player, asteroid, [{type: 'space', spaceId: pin, stagedFor: asteroid.name}]));
+    expect(parkedBatchTailLength(player), 'the pinned cell waits behind the bonus ocean').eq(1);
+
+    // The bonus ocean is answered outside the seat's own route (another seat's request), so the card's first ocean
+    // stands live with the pinned cell still parked — and the player answers it with a batch.
+    player.process({type: 'space', spaceId: oceans[1].id});
+    const first = cast(player.getWaitingFor(), SelectSpace);
+    expect(first.sourceCard).eq(asteroid.name);
+    const chosen = first.spaces.find((space) => space.id !== pin)!;
+    const res = await post(game, player, [{type: 'space', spaceId: chosen.id}]);
+
+    expect(res.statusCode, res.content.slice(0, 200)).eq(statusCode.ok);
+    expect(game.board.getSpaceOrThrow(chosen.id).tile, 'the player\'s own choice stands').is.not.undefined;
+    expect(game.board.getSpaceOrThrow(pin).tile, 'the superseded cell never landed').is.undefined;
+    expect(cast(player.getWaitingFor(), SelectSpace).sourceCard, 'the second ocean is asked').eq(asteroid.name);
+    expect(parkedBatchTailLength(player)).eq(0);
+  });
+});
 
 describe('PlayerInputBatch.reconcileBatchResponse', () => {
   const orWrap: InputResponse = {type: 'or', index: 1, response: {type: 'option'}};

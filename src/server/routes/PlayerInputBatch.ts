@@ -12,9 +12,8 @@ import {AppError} from '../server/AppError';
 import {statusCode} from '../../common/http/statusCode';
 import {InputError} from '../inputs/InputError';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
-import {isIProjectCard} from '../cards/IProjectCard';
 import {AppErrorResponse, INVALID_RUN_ID} from '../../common/app/AppErrorId';
-import {replayBatch} from '../inputs/deferredInputBatch';
+import {applySeatBatch} from '../inputs/applySeatAnswer';
 import {validatePromptId} from './promptStaleness';
 
 /**
@@ -75,13 +74,6 @@ export class PlayerInputBatch extends Handler {
   }
 
   private processBatch(req: Request, res: Response, ctx: Context, player: IPlayer): Promise<void> {
-    // Same per-request reset as PlayerInput.processInput.
-    for (const card of player.tableau) {
-      card.clearWarnings();
-      if (isIProjectCard(card)) {
-        card.additionalProjectCosts = undefined;
-      }
-    }
     return new Promise((resolve) => {
       let body = '';
       req.on('data', (data) => {
@@ -96,15 +88,9 @@ export class PlayerInputBatch extends Handler {
           // when that prompt is no longer the one the client composed against.
           validatePromptId(entity, player);
           const inputResponses: ReadonlyArray<InputResponse> = Array.isArray(entity.responses) ? entity.responses : [];
-          // The card-intake law's seal (R3): the batch's HEAD is the player's
-          // live answer to the standing prompt — every batch already on their
-          // screen closes. The pre-collected answers behind the head land
-          // without a pause and seal nothing (they merge).
-          player.sealCardDrawReveals();
-          replayBatch(player, inputResponses);
-          // Same law as `PlayerInput` (PL-301): the batch may have handed a prompt
-          // to another seat off the `takeAction` path — broadcast once it settled.
-          player.game.notifyStateChange();
+          // The batch's HEAD is the player's live answer to the standing prompt: the same steps as `PlayerInput`'s,
+          // from the one function both share (`inputs/applySeatAnswer.ts`).
+          applySeatBatch(player, inputResponses);
           responses.writeJson(res, ctx, Server.getPlayerModel(player));
           resolve();
         } catch (e) {

@@ -432,7 +432,7 @@ function stagedParkStale(player: IPlayer, response: InputResponse): boolean {
  * same-shaped prompt (a two-ocean card's second ocean). Only an answer whose
  * address names THIS prompt as its own (`own`) is superseded — never one the
  * address cannot judge (an anonymous prompt), never an unaddressed one.
- * Called by the single-input route BEFORE processing.
+ * Called BEFORE the answer is applied, whichever route it came by (`applySeatAnswer.ts`).
  */
 export function expireSupersededStagedTail(player: IPlayer): void {
   const tail = parkedTails.get(player);
