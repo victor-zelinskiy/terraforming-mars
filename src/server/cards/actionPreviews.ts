@@ -620,8 +620,14 @@ export function stagedActionPlacement(player: IPlayer, opts: {
   /** Mirror of the live prompt's declaration (`'bonus-only'` / `'marker'`). */
   placementEffect?: PlacementEffect,
   followUpPlacements?: ReadonlyArray<{tileType?: TileType}>,
+  /**
+   * The action's own price, not paid yet: the cell is picked BEFORE it, and the live prompt judges the cells by what it
+   * leaves. Pass it to the `spaces` derivation too.
+   */
+  canAffordOptions?: CanAffordOptions,
 }): StagedPlacementModel | undefined {
   return stagedMarsSelectSpace(player, {
+    canAffordOptions: opts.canAffordOptions,
     title: opts.title,
     on: opts.on ?? opts.placementType,
     spaces: opts.spaces,
@@ -1012,6 +1018,8 @@ export const SKIP_REASON = {
   oceansMaxed: 'All oceans are on the board',
   // The ceiling is not reached and no cell is free (`PlaceOceanTile` — the floor under `MarsBoard.seaKeepsItsCells`).
   noOceanSpace: 'No free ocean space on the board',
+  // Cells are free, and each costs its seat more than it has (Ares — a neighbour's charge).
+  noPayableOceanSpace: 'No ocean space you can pay for',
 } as const;
 
 /**

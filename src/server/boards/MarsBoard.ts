@@ -178,7 +178,8 @@ export class MarsBoard extends Board {
   public getAvailableSpacesForType(player: IPlayer, type: PlacementType, canAffordOptions?: CanAffordOptions | undefined): ReadonlyArray<Space> {
     switch (type) {
     case 'land': return this.getAvailableSpacesOnLand(player, canAffordOptions);
-    case 'ocean': return this.getAvailableSpacesForOcean(player);
+    // …and only the cells its seat can pay for, as every land type is filtered (`payableOceans`).
+    case 'ocean': return this.payableOceans(player, this.getAvailableSpacesForOcean(player), canAffordOptions);
     case 'greenery': return this.getAvailableSpacesForGreenery(player, canAffordOptions);
     case 'city': return this.getAvailableSpacesForCity(player, canAffordOptions);
     case 'away-from-cities': return this.getSpacesAwayFromCities(player, canAffordOptions);
@@ -353,6 +354,16 @@ export class MarsBoard extends Board {
   }
 
   /**
+   * The cells of `spaces` an ocean for `payer` may take: those whose neighbours' charge (Ares) they can pay. `addOcean`
+   * charges the seat the ocean is FOR, whoever chooses (Icy Impactors); offered all the same, a dear cell made the
+   * engine throw at the pick («Placing here costs 2 M€»). An ocean never pays for a hazard beside it.
+   */
+  public payableOceans(payer: IPlayer, spaces: ReadonlyArray<Space>, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {
+    return AresHandler.placementCostsWaived(payer.game) ? spaces :
+      spaces.filter((space) => this.canAfford(payer, space, canAffordOptions, false));
+  }
+
+  /**
    * THE SEA KEEPS ROOM FOR ITS OCEANS — true while every free ocean-reserved cell is owed to an ocean still to be
    * placed (free cells ≤ oceans left), so a tile that is NO ocean may not take one.
    *
@@ -379,7 +390,9 @@ export class MarsBoard extends Board {
     if (type === 'ocean' && this.seaKeepsItsCells(player)) {
       return [];
     }
-    return this.getAvailableSpacesForType(player, type, canAffordOptions);
+    const spaces = this.getAvailableSpacesForType(player, type, canAffordOptions);
+    // (The sea's cells are listed as an OCEAN's, which never pays for a hazard beside it — the tile asked about here does.)
+    return type === 'ocean' ? spaces.filter((space) => this.canAfford(player, space, canAffordOptions)) : spaces;
   }
 
   /**
@@ -837,10 +850,14 @@ export class MarsBoard extends Board {
         // Placing an ocean on a non-ocean (land) cell.
         return 'needs-ocean-space';
       }
+      // (A neighbour's charge — Ares; an ocean never pays for a hazard beside it.)
+      if (!this.canAfford(player, space, canAffordOptions, false)) {
+        return 'cannot-afford';
+      }
       if (!MarsBoard.canAffordPlacementBonuses(player, space)) {
         return 'cannot-afford-bonus';
       }
-      // Empty + ocean-type + correct owner + affordable bonus → must be
+      // Empty + ocean-type + correct owner + affordable cell and bonus → must be
       // excluded for a reason we can't easily classify (e.g. board
       // variant restriction).
       return 'unavailable';

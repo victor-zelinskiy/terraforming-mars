@@ -58,7 +58,8 @@ export class WaterImportFromEuropa extends Card implements IActionCard, IProject
       tileType: TileType.OCEAN,
       staged: actionPreviews.stagedActionPlacement(player, {
         title: SELECT_OCEAN_SPACE_TITLE,
-        spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean') : [],
+        spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean', {cost: ACTION_COST, titanium: true}) : [],
+        canAffordOptions: {cost: ACTION_COST, titanium: true},
         placementType: 'ocean',
         tileType: TileType.OCEAN,
         sourceCard: this.name,

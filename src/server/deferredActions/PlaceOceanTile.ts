@@ -80,14 +80,16 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
     // own pre-derived list keeps the generic occupancy rule.
     let derive: (() => ReadonlyArray<Space>) | undefined;
     if (this.options.spaces !== undefined) {
-      availableSpaces = this.options.spaces;
+      availableSpaces = this.payable(this.options.spaces);
       placementType = this.options.on;
     } else {
       const on = this.options?.on || 'ocean';
       // Oceans aren't subject to Ares hazard adjacency costs (upstream 2815fd6882).
-      derive = () => on === 'land' ?
+      derive = () => this.payable(on === 'land' ?
         this.player.game.board.getAvailableSpacesOnLand(this.player, undefined, false) :
-        this.player.game.board.getAvailableSpacesForType(this.player, on);
+        on === 'ocean' ?
+          this.player.game.board.getAvailableSpacesForOcean(this.player) :
+          this.player.game.board.getAvailableSpacesForType(this.player, on));
       availableSpaces = derive();
       title = this.options?.title ?? this.getTitle(on);
       placementType = on;
@@ -117,8 +119,13 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
     // nine). The chain continues as for «no ocean». A placement the seat may still CANCEL keeps the refusal: nothing
     // was paid yet (the Aquifer standard project pays on commit).
     if (availableSpaces.length === 0 && this.options.placementContext?.cancellable !== true) {
+      const free = this.options.spaces ?? this.player.game.board.getAvailableSpacesForOcean(this.player);
       if (this.options.sourceCard !== undefined) {
-        recordSkippedEffect(this.creditedPlayer, SKIP_REASON.noOceanSpace, skippedOcean(1));
+        recordSkippedEffect(this.creditedPlayer,
+          free.length > 0 ? SKIP_REASON.noPayableOceanSpace : SKIP_REASON.noOceanSpace, skippedOcean(1));
+      } else if (free.length > 0) {
+        // (No story of the engine's own oceans — a bonus, a colony, an event — knows that its seat could not pay.)
+        this.player.game.log('0 can pay for no ocean space: the ocean is skipped', (b) => b.player(this.creditedPlayer));
       }
       this.player.defer(this.cb(undefined));
       return undefined;
@@ -132,7 +139,7 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
       // the preview always reads the ocean parameter + TR bump.
       tileType: TileType.OCEAN,
       sourceCard: this.options.sourceCard,
-      customReasoner: this.options.customReasoner,
+      customReasoner: this.creditedPlayer === this.player ? this.options.customReasoner : (space) => this.payersReason(space),
       placementContext: this.options.placementContext,
       onCancel: this.options.onCancel,
       followUpPlacements: this.options.followUpPlacements,
@@ -142,6 +149,17 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
         this.creditedPlayer.defer(this.cb(space));
         return undefined;
       });
+  }
+
+  /** The cells the seat the ocean is FOR can pay for — never the chooser's purse (`MarsBoard.payableOceans`). */
+  private payable(spaces: ReadonlyArray<Space>): ReadonlyArray<Space> {
+    return this.player.game.board.payableOceans(this.creditedPlayer, spaces);
+  }
+
+  /** Chosen by another seat, a cell the payer cannot pay for says so (the generic reasons read the chooser's purse). */
+  private payersReason(space: Space): PlacementIllegalReason | undefined {
+    const free = space.tile === undefined && this.player.game.board.getAvailableSpacesForOcean(this.player).includes(space);
+    return this.options.customReasoner?.(space) ?? (free && this.payable([space]).length === 0 ? 'cannot-afford' : undefined);
   }
 
   /** Who asks for the tile, as the prompt would name it (the card; else the placement's own source). */

@@ -122,6 +122,11 @@ const OCEAN_STEP: EnactStep = {
       ctx.report({kind: 'skipped', reason: 'No space can take an ocean'});
       return undefined;
     }
+    if (game.board.getAvailableSpacesForType(player, 'ocean').length === 0) {
+      game.log('No ocean space can be paid for — the winner\'s ocean from ${0} is skipped', (b) => b.resolution(AQUIFER_CONTEST_ID));
+      ctx.report({kind: 'skipped', reason: 'No ocean space you can pay for'});
+      return undefined;
+    }
     // THE STANDARD PLACEMENT: the console's board flow with the cell dossier,
     // the tile's own bonuses and follow-ups, `addOcean` → TR (the phase is
     // PARLIAMENT, never SOLAR, so the TR is paid and the Greens react through

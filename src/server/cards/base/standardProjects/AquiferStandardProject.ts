@@ -44,9 +44,8 @@ export class AquiferStandardProject extends StandardProjectCard {
 
   /** A cell the ocean can be paid for (a neighbour's charge; never a hazard beside it) — where it asks for one at all. */
   protected override hasTarget(player: IPlayer, options: CanAffordOptions): boolean {
-    const board = player.game.board;
     return this.standardProjectTarget(player) === undefined ||
-      board.getAvailableSpacesForOcean(player).some((space) => board.canAfford(player, space, options, false));
+      player.game.board.getAvailableSpacesForType(player, 'ocean', options).length > 0;
   }
 
   // Co-located with canAct so the reason can't drift when the gate changes.

@@ -82,8 +82,8 @@ export class Flooding extends Card implements IProjectCard {
       // Mirrors `PlaceOceanTile.execute`: skip when oceans are maxed (the play
       // then produces no placement prompt), else the plain ocean-reserved set.
       staged: {
-        spaces: () => player.game.canAddOcean() ?
-          player.game.board.getAvailableSpacesForType(player, 'ocean') : [],
+        spaces: (canAffordOptions) => player.game.canAddOcean() ?
+          player.game.board.getAvailableSpacesForType(player, 'ocean', canAffordOptions) : [],
         placementType: 'ocean',
       },
     });

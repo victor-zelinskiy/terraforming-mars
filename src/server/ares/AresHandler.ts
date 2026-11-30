@@ -14,8 +14,10 @@ import {
 import {AdjacencyCost} from './AdjacencyCost';
 import {MultiSet} from 'mnemonist';
 import {Phase} from '../../common/Phase';
+import {Priority} from '../deferredActions/Priority';
 import {SelectPaymentDeferred} from '../deferredActions/SelectPaymentDeferred';
 import {SelectProductionToLoseDeferred} from '../deferredActions/SelectProductionToLoseDeferred';
+import {sum} from '../../common/utils/utils';
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
 import {recordSkippedEffect} from '../deferredActions/skippedEffect';
 import {SKIP_REASON, skippedAddToCard} from '../cards/actionPreviews';
@@ -399,6 +401,17 @@ export class AresHandler {
     return {megacredits: megaCreditCost, production: productionCost, tr};
   }
 
+  /**
+   * THE PRODUCTION A SEAT ALREADY OWES: the reductions its earlier placements queued (`payAdjacencyAndHazardCosts`). They
+   * are paid late, after what the play still gives (and the player chooses which), so every placement before that
+   * counts them as gone. Two tiles on one unit ended in a question no answer satisfies: `SelectProductionToLose` takes
+   * exactly what it asks for.
+   */
+  public static owedProduction(player: IPlayer): number {
+    return sum(player.game.deferredActions.queuedFor(player)
+      .map((action) => action instanceof SelectProductionToLoseDeferred ? action.unitsToLose : 0));
+  }
+
   public static assertCanPay(player: IPlayer, space: Space, subjectToHazardAdjacency: boolean): AdjacencyCost {
     if (AresHandler.placementCostsWaived(player.game)) {
       return {megacredits: 0, production: 0, tr: 0};
@@ -413,7 +426,8 @@ export class AresHandler {
             player.production.titanium +
             player.production.plants +
             player.production.energy +
-            player.production.heat;
+            player.production.heat -
+            AresHandler.owedProduction(player);
 
     // MarsBot has no production — its hazard-adjacency cost is the random
     // tag-track regression house rule (see AutomaAres), so the production
@@ -462,7 +476,11 @@ export class AresHandler {
       player.game.log('${0} placing a tile here costs ${1} M€', (b) => b.player(player).number(cost.megacredits));
       // The honest source is the Ares RULE (the cost aggregates over possibly
       // several adjacent tiles), so the dock shows the game-rule plate.
-      player.game.defer(new SelectPaymentDeferred(player, cost.megacredits, {title: 'Select how to pay additional placement costs.', cause: {kind: 'system'}}));
+      // SETTLED FIRST (as the Reds' tax is): nothing asked after this tile — the next ocean of its card, a purchase — may
+      // count on this money. Queued behind them, two oceans were placed on one sum and the second could not be paid.
+      player.game.defer(
+        new SelectPaymentDeferred(player, cost.megacredits, {title: 'Select how to pay additional placement costs.', cause: {kind: 'system'}}),
+        Priority.COST);
     }
   }
 

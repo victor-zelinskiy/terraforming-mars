@@ -301,7 +301,8 @@ export abstract class Board {
       // CHARGES this. Demanding one unit more hid a cell the rule allows (shed
       // EXACTLY everything you have), and an option removed with no way to ask
       // why is worse than one shown and refused with a reason.
-      const availableProduction = sum(Units.values(player.production)) + 5;
+      // …and what its earlier placements of this chain already owe is spoken for.
+      const availableProduction = sum(Units.values(player.production)) + 5 - AresHandler.owedProduction(player);
       return availableProduction >= additionalCosts.production;
     }
     return true;

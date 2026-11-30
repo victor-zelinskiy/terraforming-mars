@@ -359,6 +359,7 @@
   "No card can hold animals": "Нет карты, принимающей животных",
   "No ocean tile is left": "Тайлов океана не осталось",
   "No space can take an ocean": "Нет клетки под океан",
+  "No ocean space can be paid for — the winner's ocean from ${0} is skipped": "${0}: океан победителя пропущен — ни за одну клетку не хватает M€",
   "Winner of the vote": "Победитель голосования",
   "By your current influence": "По вашему текущему влиянию",
   "If you win the vote": "Если вы победите в голосовании",

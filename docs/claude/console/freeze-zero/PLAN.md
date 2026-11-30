@@ -1241,10 +1241,26 @@ counted on money the play itself brings is refused; the offer never counted it, 
 payment that is taken. *Seen while checking the page:* the payment's column moved by a fraction of a pixel at the
 first press — its pin was rounded, and a centred block stands on a fraction (0.3px at 4K before this work as well, 0.5px
 at 1080p with the new line). It is pinned where it stands (`settledColumn.spec`, red before;
-`console-payment-keeps` reads the boxes unrounded). *Open, its own work next:* a CARD's ocean
-lists its cells with no such filter. Probed on the engine (a neighbour given a charge of 2 M€, a seat with none): all
-12 cells are offered, and picking the dear one throws a plain `Error` («Placing here costs 2 M€») — the table
-unchanged, the server filing a failure of its own. Not shown by a whole game.
+`console-payment-keeps` reads the boxes unrounded). *Found while closing it:* what a placement owes
+(Ares), the next entry.
+
+**ARES — WHAT A PLACEMENT OWES IS OWED FROM THAT MOMENT (2026-11-30; found closing #248).** A tile beside Nuclear Zone
+costs its seat 2 M€ and a tile beside a hazard costs production. Both debts were queued when the tile landed, behind
+the next placement of the same chain, so that placement was judged by a purse they had not left yet. *Probed on the
+engine, charges and hazards put there by hand:* two oceans on one sum of 2 M€ — both placed, then a plain «Player does
+not have 2 M€» from the queue; two cities on one unit of production — each owes one, and after the first loss nothing
+is left to give while `SelectProductionToLose` takes exactly what it asks for (a frozen table; the probe stopped at the
+first question, the dead end is read off the validator); and a card's ocean offered on a cell its seat cannot pay for,
+the pick a plain «Placing here costs 2 M€». *The law:* the M€ are settled FIRST (`Priority.COST`, as the Reds' tax is);
+a production loss stays after what the play gives (its choice is the player's), and every placement counts the queued
+ones as spent (`AresHandler.owedProduction` — in the offer and in `assertCanPay`); the sea's cells are filtered by
+price, like every land type, with the unpaid price of the card or action (`MarsBoard.payableOceans`), by the PAYER's
+purse and never the chooser's (Icy Impactors); a tile on the sea that is no ocean (Mohole Area) owes for a hazard too.
+A dear cell says «cannot afford» and its gap; with none to pay for, the ocean is skipped and the skip is named. The
+aquifer project's target is the same derivation. *Red → green:* `placementDebts.spec` (8: six red on main; Mohole
+Area red before its part), and removing each of the four parts turns its own test red. *Not shown:* a whole game that
+reaches any of these; the aquifer vote's new skip has no test of its own. *Not touched:* the pay-to-use placement
+bonuses, queued late — each is skipped and named when it cannot be paid.
 
 **STAGE M — THE BLIND LEDGER: A SHARE IS JUDGED OVER A WHOLE PASS, AND EVERY GAME BY ITSELF (2026-11-30).** A share of
 the ledger is measured over passes of 24 games and more and was applied to a pass of any size. Most games never reach

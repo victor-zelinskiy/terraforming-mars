@@ -60,7 +60,8 @@ export class AquiferPumping extends Card implements IActionCard, IProjectCard {
       tileType: TileType.OCEAN,
       staged: actionPreviews.stagedActionPlacement(player, {
         title: SELECT_OCEAN_SPACE_TITLE,
-        spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean') : [],
+        spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean', {cost: OCEAN_COST, steel: true}) : [],
+        canAffordOptions: {cost: OCEAN_COST, steel: true},
         placementType: 'ocean',
         tileType: TileType.OCEAN,
         sourceCard: this.name,

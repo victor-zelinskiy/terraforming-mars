@@ -1432,6 +1432,7 @@
     "The order of the placements is yours.": "Очерёдность размещений — на ваш выбор.",
     "All oceans are on the board": "Все океаны уже на поле",
     "No free ocean space on the board": "На поле не осталось свободных океанских клеток",
+    "${0} can pay for no ocean space: the ocean is skipped": "${0}: не хватает M€ ни на одну океанскую клетку, океан пропущен",
     "${0}: M€ production is already at −5": "${0}: производство M€ уже −5",
     "Opponents": "Соперники",
     "No opponents — only the +10 M€": "Соперников нет — только +10 M€",
