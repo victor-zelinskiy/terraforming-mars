@@ -33,12 +33,14 @@ describe('the bottle\'s blind border carries its evidence', () => {
   });
 
   it('the Autopilot\'s blind ratchet holds only classes the border excuses — a ceiling never outlives its row', () => {
-    const baseline = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotBlindBaseline.json'), 'utf8')) as {classes: Record<string, {per1000: number}>};
+    const baseline = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotBlindBaseline.json'), 'utf8')) as {classes: Record<string, {per1000: number, linesPer1000: number}>};
     const patterns = rows.map((row) => new RegExp(row.cls.slice(1, row.cls.lastIndexOf('/'))));
     const stray = Object.keys(baseline.classes).filter((cls) => !patterns.some((p) => p.test(cls)));
     expect(stray, 'a ceiling with no row of LAYOUT_BLIND').to.deep.eq([]);
     for (const [cls, row] of Object.entries(baseline.classes)) {
       expect(row.per1000, `${cls}: a share of a pass`).to.be.a('number').and.to.be.at.least(0);
+      // A record folds its repeats, so its lines are never fewer: a ceiling of the lines below the records' was not measured.
+      expect(row.linesPer1000, `${cls}: the share of its lines`).to.be.a('number').and.to.be.at.least(row.per1000);
     }
   });
 });

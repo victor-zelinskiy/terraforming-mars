@@ -1121,6 +1121,21 @@ law alone cures it, both off are red again. *Open:* no road of the product was f
 the question. **#200 may have raised the rate** (a dead start root is no longer kept under a screen): 13 of 16 walks
 on `7b057fb7b3`, which carries it, against 5 of 16 on `029e224419` — different hours, not a controlled comparison.
 
+**STAGE M ③ — AN EXCUSED CLASS IS COUNTED BY ITS LINES TOO: A LOOP IS ONE RECORD (2026-11-30).** CI's Autopilot
+46328549190 (`7b057fb7b3`), the bottle's game 159018 — stuck (#233 · #236 · #237, the same game as #116): the support read
+in its log that the board's card-bonus scene armed itself again after every abort, and each time waited out the same
+excused ceiling, `board-card-bonus:hover` (268 lines in one game; its cure is the support's). **The blind ledger said
+«ok, 0.104 / 1000» over it.** *Why:* the page's journal folds a repeated line into ONE record with a count, and the
+ratchet — written so that «an exploding blind class is red» — counted records: 3 of them, 355 lines. In the thirteen
+other bottle reports kept here the class's lines never passed 11 (the ids differ; some may cover the same games).
+*The rule:* each excused class has a ceiling of its records AND one of its lines, each falling only to its own worst;
+a class with lines that were not counted is red. Nothing is looser: the line ceilings come from the same seven passes
+whose records reproduce every record ceiling exactly; those seven pass, this one fails on that class alone. *The
+lesson is the repeats' again:* **a count taken where repeats are folded is not a count — what is judged is the number
+of times it happened.** *Not shown:* that this loop is all that holds 159018. *Open:* no bound PER GAME (one game's
+lines read against a whole pass); `start:reactor-face` is still named by the bottle after B2 (2 games, 4 lines in this
+pass), so its row falls only with a cure of that wait in a world with no layout, never by its deletion alone.
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR
