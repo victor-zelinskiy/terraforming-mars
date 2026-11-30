@@ -309,6 +309,7 @@ describe('ci findings: a finding names its proof', function() {
     expect(broken('seed d20261130 · perturb none').key).to.eq('monkey|broken-run|perturb none');
     expect(broken('seed d20261201 · perturb none').title, 'the run it was seen in is still said').to.contain('seed d20261201');
     expect(broken('the nightly asking').key, 'words that are not a run\'s numbers stay').to.eq('monkey|broken-run|the nightly asking');
+    expect(broken('bottle ·  · games +').key, 'a pass whose plan failed has an empty name and no games').to.eq('monkey|broken-run|bottle');
     // A FLOOD is one story of a run: its key holds no number of the run either (`file --dry` prints the keys).
     const flood = (context: string) => {
       const doc = join(dir, 'flood.json');
