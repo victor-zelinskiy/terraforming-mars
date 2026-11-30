@@ -35,6 +35,7 @@ import {colonyFocusState, openColonyFocus} from '@/client/console/consoleColonie
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {ConsoleTask, taskFor, taskMinimizable, SHELL_SECTION_KINDS, corpFirstActionInStartFlow} from '@/client/console/consoleTaskRouter';
+import {frameAnswering} from '@/client/console/questionHome';
 import {promptSourceResolution} from '@/client/console/promptSource';
 import {sittingReactionOf} from '@/client/console/parliament/agendaReaction';
 import {ConsoleTaskSummary} from '@/client/console/consoleTaskSummary';
@@ -306,12 +307,12 @@ export function createMandatoryController(shell: MandatoryPort) {
   });
 
   /**
-   * THE QUESTION's OWN HOME ON STAGE — the frame that serves the asked kind (`frameServing`), its scene the one showing:
-   * the kind, or `undefined`. What the edge (`flowBeatInPlace`) and the plate's door (`yieldAnnounceInCycle`) both read.
+   * THE QUESTION's OWN HOME ON STAGE — the frame that can ANSWER it (`questionHome.frameAnswering`: its kind and its
+   * mode), its scene the one showing: the kind, or `undefined`. What the edge (`flowBeatInPlace`) and the plate's door
+   * (`yieldAnnounceInCycle`) both read.
    */
   const questionHomeOnStage = computed((): WorkspaceFrameKind | undefined => {
-    const task = taskFor(shell.playerView);
-    const home = task === undefined ? undefined : frameServing(task.kind);
+    const home = frameAnswering(taskFor(shell.playerView));
     return home !== undefined && workspaceSceneOnStage(home.kind) ? home.kind : undefined;
   });
 

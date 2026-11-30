@@ -1047,10 +1047,11 @@ export function yieldedStackServes(kind: TaskKind): boolean {
 }
 
 /** Which frame serves `kind`, if any (for routing a prompt to its host) —
- *  including a PARKED one, which is still that prompt's home. */
-export function frameServing(kind: TaskKind): WorkspaceFrame | undefined {
-  return workspaceStackState.frames.find((f) => f.serves.includes(kind)) ??
-    workspaceStackState.parked.find((f) => f.serves.includes(kind));
+ *  including a PARKED one, which is still that prompt's home. `answers` — and can answer it: a kind may be served in
+ *  several MODES (`consoleTaskRouter.screenAnswersTask`). */
+export function frameServing(kind: TaskKind, answers: (frame: WorkspaceFrameKind) => boolean = () => true): WorkspaceFrame | undefined {
+  const home = (f: WorkspaceFrame): boolean => f.serves.includes(kind) && answers(f.kind);
+  return workspaceStackState.frames.find(home) ?? workspaceStackState.parked.find(home);
 }
 
 /**

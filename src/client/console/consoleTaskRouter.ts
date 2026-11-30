@@ -321,6 +321,24 @@ export function shellTaskOnSurface(task: ConsoleTask | undefined, ctx: ShellSurf
 }
 
 /**
+ * CAN THIS SCREEN ANSWER THIS TASK — by its MODE, never by its kind alone. Two workspaces serve the kind `projectCard`:
+ * the hand plays a card from it, the Standard Projects choose a project, and neither answers for the other (a generic
+ * one is the task host's, no workspace's). Read by the kind, a standard project asked while the player looked at their
+ * hand was «served in place» by the hand: no plate, and the Standard Projects opened in place of what they looked at.
+ * The same truth as `shellTaskOnSurface`, asked of a frame instead of the axes. PURE.
+ */
+export function screenAnswersTask(frame: string, task: ConsoleTask): boolean {
+  if (task.kind !== 'projectCard') {
+    return true;
+  }
+  switch (task.mode) {
+  case 'standardProject': return frame === 'standard-projects';
+  case 'playFromHand': return frame !== 'standard-projects';
+  default: return false;
+  }
+}
+
+/**
  * A FOLLOW-UP STEP — the prompt kinds whose surface opens as a STEP INSIDE the
  * flow that produced it, together with the crumb tail that step carries.
  *

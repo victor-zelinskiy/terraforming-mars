@@ -1160,6 +1160,25 @@ merged tree, the turn rule and the reversal included. *Not shown:* a rule road t
 place» and the loan's hold read a home by its KIND, not by its mode (a standard project opened unannounced beside a
 hand — a probe, not traced).
 
+**THE HOME OF A QUESTION IS THE SCREEN THAT CAN ANSWER IT (2026-11-30).** Two workspaces serve the kind `projectCard`:
+the hand plays a card, the Standard Projects choose a project. #216's «served in place» read the kind alone: a standard
+project asked while the player looked at their HAND was acknowledged with no plate, and the Standard Projects took the
+hand's place. Cured there alone, the wait graph — the kind again: «the hand waits for that question» — named a cycle of
+the plate behind it after six seconds. *The law:* one function (`questionHome.frameAnswering` — the kind AND the mode,
+`screenAnswersTask`), read by the plate's in-place rule and by the graph's two edges. *Red → green:*
+`replayWrongHomePlate` — red on `9d430ec2ca`; with the cure the hand stands past every net's window with no line, B
+brings the plate, its A the Standard Projects; the control (a card to play over the hand) is served in place before and
+after. *Not shown:* a rule road (the question comes through an engine seam); the mirror, a card to play asked over the
+Standard Projects (off-turn the wheel does not open them; the predicate's spec holds it); a browser. The
+graph's source guard (`waitGraphClaimHold.spec`) now holds both edges to that one function. *Open:* 12 reads still find
+a home by the kind alone (`tests/console/questionHome.spec.ts` counts them and only falls). Seven of them were READ on
+`36715a5d68` by the support — read only, no red test, no rule road shown: `supervisorController` 868 / 878
+(`reopenOrphanQuestion` — a frame of the kind in another mode reads as «already answered») and `outcomeController` 401
+(`followUpStepOwed`) · 959 (`frameServesLiveQuestion`) are candidates, each with a red test first (the support's);
+`supervisorController` 410 and 1287 decide nothing (the evidence, a test control); `outcomeController` 494 asks who
+EARNED the prompt, another question. Not read yet: `mandatoryController` × 2, `routerController` × 2,
+`ConsoleParliamentSection` × 1; the task loan's hold reads the kind too.
+
 **STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
 Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
 proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors

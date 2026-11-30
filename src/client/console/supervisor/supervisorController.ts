@@ -51,6 +51,7 @@ import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEch
 import {ANIMATION_STALL_GRACE_MS} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
 import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {frameAnswering} from '@/client/console/questionHome';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
 import {isPlayedHeroActive} from '@/client/console/played/consolePlayedHero';
@@ -1034,7 +1035,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       // the beat (the Hydronetwork's ceremony under the free turn — two green tests of the whole suite, CI run
       // 45093794154: «the screen takes no press: held by beat»). The frame's own node carries the beat's bound.
       const beatHoldsQuestion = top !== undefined && judgedTransientBeat() !== undefined &&
-        !(task !== undefined && frameServing(task.kind)?.kind === top.kind) ? `surface:${top.kind}` : undefined;
+        frameAnswering(task)?.kind !== top.kind ? `surface:${top.kind}` : undefined;
       const held = announceId ?? deferredId ?? admission(task?.kind === 'space' ? 'placement' : 'host') ?? claimHoldsQuestion ?? beatHoldsQuestion;
       out.push({
         id: questionId, family: 'question', owner: 'server',
@@ -1092,7 +1093,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       const targets: Array<WaitTarget> = owedNow.some((o) => o.kind === top.kind) ? [{kind: 'node', id: `conclusion:${top.kind}`}] :
         revealOverBeat ? [{kind: 'player', what: 'take the revealed cards', accepts: true}] :
           inBeat ? [{kind: 'motion', what: `${top.kind}:${beatPhase}`}] :
-            questionId !== undefined && task !== undefined && frameServing(task.kind)?.kind === top.kind ? [{kind: 'node', id: questionId}] :
+            questionId !== undefined && frameAnswering(task)?.kind === top.kind ? [{kind: 'node', id: questionId}] :
               reversible ? [{kind: 'player', what: 'the player browses — B leaves'}] :
                 [{kind: 'player', what: 'B collapses / A continues'}];
       // The node's age is the age of THIS PHASE of the frame, never of the frame (a hand that stood `committed` and then
