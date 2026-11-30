@@ -693,7 +693,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
       addToReport(report, result);
       // (…and one game in forty is the first of a whole campaign: `campaignFuzz.ts` — the same seed.)
       if (reloadEvery > 0 && i % CAMPAIGN_EVERY === 0) {
-        addCampaign(report, await playCampaign(firstSeed + i, {maxSteps, reload: reloadEvery}));
+        addCampaign(report, await playCampaign(firstSeed + i, {maxSteps, reload: reloadEvery, viewEvery}));
       }
       // (The engine's saves and broadcasts settle as promises: let them go between games, or they pile up.)
       await new Promise((resolve) => setImmediate(resolve));

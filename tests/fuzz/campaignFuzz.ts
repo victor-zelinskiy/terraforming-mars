@@ -112,8 +112,8 @@ const settle = async () => {
  * THE CAMPAIGN OF SEED `seed`: the table the creator would make (version 2) and the campaign's own choices. `rng` is
  * left where those ended, so the campaign is played on from it — what it draws later can't change what was drawn here.
  */
-export function campaignDraw(seed: number, maxSteps: number = 4000): {table: FuzzConfig, options: CampaignCreateOptions, rng: SeededRandom} {
-  const table = fuzzConfig(seed, {space: 2, maxSteps, viewEvery: 5});
+export function campaignDraw(seed: number, maxSteps: number = 4000, viewEvery: number = 1): {table: FuzzConfig, options: CampaignCreateOptions, rng: SeededRandom} {
+  const table = fuzzConfig(seed, {space: 2, maxSteps, viewEvery});
   const rng = new SeededRandom((Math.imul(seed + 1, 2654435761) >>> 0) / 4294967296);
   const choose = <T>(list: ReadonlyArray<T>): T => list[rng.nextInt(list.length)];
   return {table, rng, options: {
@@ -124,8 +124,9 @@ export function campaignDraw(seed: number, maxSteps: number = 4000): {table: Fuz
   }};
 }
 
-export async function playCampaign(seed: number, limits: {maxSteps?: number, reload?: number} = {}): Promise<CampaignResult> {
-  const {table, options, rng} = campaignDraw(seed, limits.maxSteps ?? 4000);
+/** (`viewEvery` — as a game's own (`FuzzConfig`): the seat's whole view is built before every answer, unless the run asks for less.) */
+export async function playCampaign(seed: number, limits: {maxSteps?: number, reload?: number, viewEvery?: number} = {}): Promise<CampaignResult> {
+  const {table, options, rng} = campaignDraw(seed, limits.maxSteps ?? 4000, limits.viewEvery ?? 1);
   const choose = <T>(list: ReadonlyArray<T>): T => list[rng.nextInt(list.length)];
   const out: CampaignResult = {
     seed, humans: table.humans,

@@ -1,4 +1,6 @@
 import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
 import {CampaignManager} from '../../src/server/campaign/CampaignManager';
 import {SerializedCampaign} from '../../src/server/campaign/Campaign';
 import {addCampaign, newReport, silenceEvictionNotes} from './engineFuzz';
@@ -9,6 +11,9 @@ import {campaignDraw, CampaignResult, playCampaign} from './campaignFuzz';
  * is chosen at random by the rules, and each judge of the campaign is shown the defect it is for.
  */
 describe('campaignFuzz — a campaign is played whole, and what stands between its missions is judged', () => {
+  /** (This spec's campaigns build every fifth view: what they are about is not the views.) */
+  const play = (seed: number, limits: Parameters<typeof playCampaign>[1]) => playCampaign(seed, {viewEvery: 5, ...limits});
+
   let unsilence = () => {};
   const log = console.log;
   before(() => {
@@ -32,7 +37,7 @@ describe('campaignFuzz — a campaign is played whole, and what stands between i
     // (One campaign of each mode: the first of these seeds with the shortest route, and two people to bid for tenders.)
     const shortest = (rewardMode: 'titles' | 'tenders') => Array.from({length: 60}, (_, i) => campaignDraw(1200000 + i))
       .find(({table, options}) => options.rewardMode === rewardMode && options.missionCount === 3 && table.humans === 2)!.table.seed;
-    played = [await playCampaign(shortest('titles'), {reload: 2}), await playCampaign(shortest('tenders'), {reload: 2})];
+    played = [await play(shortest('titles'), {reload: 2}), await play(shortest('tenders'), {reload: 2})];
     for (const campaign of played) {
       const told = `seed ${campaign.seed}: ${JSON.stringify(campaign.violations)} · ${JSON.stringify(campaign.refusals)}`;
       expect(campaign.violations, told).to.deep.eq([]);
@@ -47,6 +52,34 @@ describe('campaignFuzz — a campaign is played whole, and what stands between i
     expect(played.some((campaign) => campaign.choices.cards > 0), 'cards were carried over').to.eq(true);
   }).timeout(120_000);
 
+  /*
+   * A CAMPAIGN IS JUDGED AS CLOSELY AS ITS RUN ASKS (the proof of the night on CI, 46527234058 and 46527250486): its
+   * missions built one view in five whatever the run asked, and the gate, which asks a night for the view before EVERY
+   * answer, would have been red for it every night — while what it was asked to judge there was not judged.
+   */
+  it('a campaign builds the seat\'s whole view as often as its run asks — before every answer, when nothing is asked', async () => {
+    const closely = async (viewEvery?: number) => {
+      const campaign = await playCampaign(1200002, viewEvery === undefined ? {} : {viewEvery});
+      return campaign.missions.map((mission) => [mission.views, mission.steps] as const);
+    };
+    for (const missions of [await closely(1), await closely()]) {
+      expect(missions).to.have.length(5);
+      for (const [views, steps] of missions) {
+        expect(views, `${steps} answers`).to.eq(steps);
+      }
+    }
+    for (const [views, steps] of await closely(5)) {
+      expect(views).to.be.lessThan(steps / 4);
+    }
+  }).timeout(120_000);
+
+  it('…and the long run, and the replay of its classes, ask their own of it', () => {
+    const longRun = fs.readFileSync(path.join(__dirname, 'engineFuzz.spec.ts'), 'utf8');
+    expect(longRun).to.contain('playCampaign(firstSeed + i, {maxSteps, reload: reloadEvery, viewEvery})');
+    expect(longRun).to.match(/playCampaign\(Number\(campaignSeed\), \{reload: [^}]*\}\)/);
+    expect(longRun.split('playCampaign(').length - 1, 'every call is one of the two').to.eq(2);
+  });
+
   it('a report counts a campaign with its missions — and a class of one says it is a campaign\'s', () => {
     const report = newReport();
     const broken: CampaignResult = {...played[1], violations: [{key: 'K-launch|planted', invariant: 'K-launch', what: 'planted', mission: 1}]};
@@ -59,20 +92,20 @@ describe('campaignFuzz — a campaign is played whole, and what stands between i
 
   it('a campaign the manager refuses to make is a refusal with nothing played — and the longest route reaches its finale', async () => {
     // (The first of these seeds whose table has too few corporations for its route, and one of six missions.)
-    const refused = await playCampaign(1300006, {});
+    const refused = await play(1300006, {});
     expect([refused.refused, refused.missions.length, refused.violations]).to.deep.eq([true, 0, []]);
     expect(Object.keys(refused.refusals).join(' · ')).to.include('the creation: Not enough unique corporations');
 
     const longest = Array.from({length: 60}, (_, i) => campaignDraw(1300000 + i))
       .find(({table, options}) => options.missionCount === 6 && table.humans === 2 && table.options.automa === undefined)!.table.seed;
-    const six = await playCampaign(longest, {});
+    const six = await play(longest, {});
     expect([six.missions.length, six.finished, six.violations], `seed ${longest}`).to.deep.eq([6, true, []]);
   }).timeout(120_000);
 
   it('a legacy tender is activated on the step before the finale, and its campaign reaches it', async () => {
     // (Seldom: the seat has to win one, and to come to that step with a card — or a played prelude — its place could
     // take. One campaign in seventy of the tenders mode, 2026-11-30. A draw that changes this one needs another seed.)
-    const campaign = await playCampaign(1500301, {});
+    const campaign = await play(1500301, {});
     expect([campaign.choices.tenders, campaign.finished, campaign.violations, campaign.missions.length]).to.deep.eq([1, true, [], 4]);
   }).timeout(60_000);
 
@@ -85,9 +118,9 @@ describe('campaignFuzz — a campaign is played whole, and what stands between i
       missions: campaign.missions.map((mission) => [mission.steps, mission.end]), choices: campaign.choices,
       refusals: campaign.refusals, finished: campaign.finished, violations: campaign.violations,
     });
-    const first = told(await playCampaign(1200002, {}));
+    const first = told(await play(1200002, {}));
     expect(first.finished).to.eq(true);
-    expect(told(await playCampaign(1200002, {}))).to.deep.eq(first);
+    expect(told(await play(1200002, {}))).to.deep.eq(first);
   }).timeout(60_000);
 
   describe('controls — a planted defect of the campaign is named', () => {
@@ -96,7 +129,7 @@ describe('campaignFuzz — a campaign is played whole, and what stands between i
       const real = manager[name];
       manager[name] = defect(real);
       try {
-        return await playCampaign(seed, {});
+        return await play(seed, {});
       } finally {
         manager[name] = real;
       }
