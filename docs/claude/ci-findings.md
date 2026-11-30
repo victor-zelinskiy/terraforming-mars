@@ -16,10 +16,10 @@ a workflow run ──► findings (one JSON shape) ──► scripts/ci/findings
 
 | Workflow | When (UTC) | What it files |
 | --- | --- | --- |
-| `Freeze gate` (`freeze-gate.yml`) — the bottle | 23:17 nightly: seeds `fz0 fz1 fz3` + the seed of the day `d<date>` | a NEW cause class · a stall never cured · a run with no verdict |
+| `Freeze gate` (`freeze-gate.yml`) — the bottle | 23:17 nightly: seeds `fz0 fz1 fz3` + the seed of the day `d<date>` | a NEW cause class · a stall never cured · a table it was asked for and nobody walked, by name · a run with no verdict |
 | `Playwright E2E` (`playwright-e2e.yml`) — the whole suite | 00:47 nightly | a FAILED test · a FLAKY test (one issue per test) · what THE GATE ON RECORDS turned red for (§ 2): a defect class nobody planted, a guard's finding (an uncaught error of the page), records that are not whole |
 | `Playwright E2E` — THE WEEKLY HUNT (`tests.md` law 10) | Saturday 06:17: the whole suite ×3, no retry, 20 shards (10 at once) | a test red in SOME repeats: a FLAKY test with its rate («2 of 3 repeats red»), proven by the hunt (`repeat_each=20`); red in every repeat: a FAILED test |
-| `Monkey` (`monkey.yml`) — the real-browser monkey | 03:13 nightly (plain, the seed of the day) · Sunday 07:13 / 10:13 / 13:13 / 16:13 / 19:13: `cpu4` · `net400` · `reload` · `duo` · `hidden` | a NEW cause class · a stall never cured · a run with no verdict |
+| `Monkey` (`monkey.yml`) — the real-browser monkey | 03:13 nightly (plain, the seed of the day) · Sunday 07:13 / 10:13 / 13:13 / 16:13 / 19:13: `cpu4` · `net400` · `reload` · `duo` · `hidden` | a NEW cause class · a stall never cured · a table it was asked for and nobody walked, by name · a run with no verdict |
 | `Autopilot` (`autopilot.yml`) — WHOLE GAMES through the real console: the bottle (a table from its first press to the final scoring, minutes a game) and a real browser (solo against MarsBot, 10 – 20 min a game) | by hand for now (`-f from= -f games= -f where=both\|bottle\|browser`) — a pass is hours of runners | a NEW cause class against the world's baseline (`tests/client/bottle/autopilotBaseline.json` — what the bottle cannot see; `tests/e2e/autopilotBaseline.json` — none) · a whole game STUCK · the last line taken (a rebuild) · the one-owner / beat law not at zero; source `autopilot`, repeated by the GAME's number |
 | `CI` (`main.yml`) · `Release Electron App` (`release.yml`) | every push — watched by `CI findings` (`ci-findings.yml`, a `workflow_run` AFTER the run ended; a cancelled run is not a finding) | a RED run: one issue per failed JOB |
 | `Reactive census` (`reactive-census.yml`) | 01:41 UTC nightly · by hand — a tour of the console's screens between two heap snapshots (`TM_E2E_REACTIVE_CENSUS=gate`); watched by `CI findings` like a push's run | a RED job: one issue (`src:reactive-census`) — a getter whose unwatched computeds grow at every visit, named by its source line in the job's log and in `reactive-census.txt` |
@@ -120,9 +120,11 @@ issues (needs `GH_TOKEN`, `issues: write`).
 
 - **ONE ISSUE PER KEY, FOR GOOD.** The key is stable: `freeze-gate|class|<cause class>` · `monkey|class|<cause class>` ·
   `monkey|walk|<table>` (a walk the harness itself failed) · `e2e|test|<spec>|<title>|<project>` ·
-  `ci|job|<workflow>|<job>` · `<source>|broken-run|<context>`. It rides the issue's body as a hidden marker.
+  `ci|job|<workflow>|<job>` · `<source>|broken-run|<what the pass is>` · `<source>|not-whole|<what the pass is>`. A key holds
+  what the pass IS (its world, perturbation, the pilot's name), never the numbers of one run (the seed of the day, the
+  games' range: `keyContext`), or the same trouble opens an issue every night. It rides the issue's body as a hidden marker.
 - **A FLOOD IS ONE ISSUE.** More than 25 findings from one run are one cause (a broken build reads as 571 red tests):
-  they are filed as ONE issue that lists them (`<source>|flood|<context>`), never a hundred issues a night.
+  they are filed as ONE issue that lists them (`<source>|flood|<what the pass is>`), never a hundred issues a night.
 - **RED WITH NOTHING NAMED IS SAID TOO** (`broken-run`): a gate that died before its report, a shard that vanished, a
   suite with no merged report — a red night with nothing filed would read as a quiet one.
 - **Seen again → the same issue is TOUCHED** — a counter and «last seen» in its body, never a comment a night.

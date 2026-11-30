@@ -433,9 +433,12 @@ function fromMonkey() {
   const unreadable = report.unreadable ?? [];
   // (Stage 8: a test that left a file and no story tally read measured nothing of what it promised — never a zero.)
   const unread = report.stories?.unread ?? [];
-  if (short || tests === 0 || thrown.length > 0 || unreadable.length > 0 || unread.length > 0) {
+  // (Stage M ④: the tables the monkey was asked to walk and did not, by name; a pass that asked for none walked none.)
+  const notWalked = report.tables?.notWalked ?? [];
+  const askedNone = report.tables?.asked === 0;
+  if (short || tests === 0 || thrown.length > 0 || unreadable.length > 0 || unread.length > 0 || notWalked.length > 0 || askedNone) {
     findings.push({
-      key: `${source}|not-whole|${context}`,
+      key: `${source}|not-whole|${keyContext(context)}`,
       kind: 'broken-run',
       title: `[${source}] the pass is not whole${context === '' ? '' : ` (${context})`}`.slice(0, 240),
       body: [
@@ -443,6 +446,9 @@ function fromMonkey() {
         '',
         ...(tests === 0 ? ['- no test left a file'] : []),
         ...(short ? [`- ${tests} of the ${report.expect} test(s) the pass asked for left a file (a shard that died, a job that never started)`] : []),
+        ...(askedNone ? ['- the pass asked for no table (its cut names none of the fixtures)'] : []),
+        ...(notWalked.length > 0 ? [`- ${notWalked.length} of the ${report.tables.asked} table(s) the pass asked for were not walked: ` +
+          `${notWalked.slice(0, 40).join(', ')}${notWalked.length > 40 ? ` … and ${notWalked.length - 40} more` : ''}`] : []),
         ...(thrown.length > 0 ? [`- the harness threw in ${thrown.length} test(s): ${thrown.slice(0, 12).join(', ')}`] : []),
         ...(unreadable.length > 0 ? [`- ${unreadable.length} file(s) could not be read: ${unreadable.slice(0, 12).join(', ')}`] : []),
         ...(unread.length > 0 ? [`- ${unread.length} test(s) left a file and no story tally read: ${unread.slice(0, 12).join(', ')}`] : []),
@@ -545,7 +551,7 @@ function fromMonkey() {
   // filed would read as a quiet one.
   if (rest.includes('--gate-red') && findings.length === 0) {
     findings.push({
-      key: `${source}|broken-run|${context}`,
+      key: `${source}|broken-run|${keyContext(context)}`,
       kind: 'broken-run',
       title: `[${source}] red with nothing named${context === '' ? '' : ` (${context})`}`,
       body: '**The run was red and its report names no new class and no uncured stall** — a shard that died, a replay of a closed class that failed, or a walk that failed with no trace. Read the log of the run.',
@@ -887,6 +893,15 @@ function fromSentry() {
   emit({source: 'sentry', context: `the last ${since}`, run: runInfo(), findings});
 }
 
+/**
+ * WHAT A PASS IS, WITHOUT THE NUMBERS OF ONE RUN — the part of a context that may stand in a key. One issue per key, for
+ * good: the seed of the day and the games' range are new every night, and a key with them opened one more issue each
+ * night for the same trouble. (The title and the «seen» line still say the whole context.)
+ */
+function keyContext(context) {
+  return String(context).split(' · ').filter((part) => !/^(seed|games)\s/.test(part)).join(' · ');
+}
+
 function asOneStory(doc) {
   if (doc.findings.length <= MASS) {
     return doc;
@@ -896,7 +911,7 @@ function asOneStory(doc) {
     kinds[finding.kind] = (kinds[finding.kind] ?? 0) + 1;
   }
   return {...doc, findings: [{
-    key: `${doc.source}|flood|${doc.context}`,
+    key: `${doc.source}|flood|${keyContext(doc.context)}`,
     kind: 'broken-run',
     title: `[${doc.source}] ${doc.findings.length} findings in one run${doc.context === '' ? '' : ` (${doc.context})`}`,
     body: [
@@ -965,7 +980,7 @@ function file() {
       if (issue === undefined) {
         const body = `${finding.body}\n\n${seenBlock(1, doc)}\n\n${mark}${PROOF(finding.proof)}`;
         if (dry) {
-          console.log(`  OPEN  ${finding.title}`);
+          console.log(`  OPEN  ${finding.title}   [${finding.key}]`);
         } else {
           const url = gh(['issue', 'create', '--repo', repo, '--title', finding.title, '--body-file', '-',
             '--label', 'ci-finding', '--label', `src:${doc.source}`, '--label', `kind:${finding.kind}`, '--label', 'triage:needed'], body).trim();
@@ -1108,7 +1123,7 @@ if (command === 'sentry-open') {
   const context = flag('context', '');
   const what = flag('what', 'the run did not produce a report');
   emit({source, context, run: runInfo(), findings: [{
-    key: `${source}|broken-run|${context}`, kind: 'broken-run', title: `[${source}] the run produced no verdict${context === '' ? '' : ` (${context})`}`,
+    key: `${source}|broken-run|${keyContext(context)}`, kind: 'broken-run', title: `[${source}] the run produced no verdict${context === '' ? '' : ` (${context})`}`,
     body: `**${what}** — the workflow ended before it could judge anything. Read the run's log; this is the run's own failure (a build, a dependency, a runner), not a finding of the game.`,
   }]});
 } else if (command === 'red-run') {

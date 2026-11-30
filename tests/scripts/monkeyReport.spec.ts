@@ -1,5 +1,7 @@
 import {expect} from 'chai';
+import {spawnSync} from 'node:child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import {pathToFileURL} from 'url';
 
@@ -10,7 +12,7 @@ import {pathToFileURL} from 'url';
  */
 type Episode = {outcome: string, stoodS: number, cure: string, nets: Array<{cls: string, tier: string, n: number}>};
 type Rec = {cls: string, shape: string, tier: string, family: string, page: number, count: number, lines: number, atMs: number, title: string, dims: Record<string, string>, episode?: Episode};
-type File = {file: string, title: string, retry: number, repeat?: number, status?: string, monkey?: {seed: string, presses: number}, records: Array<Rec>, autopilot?: Pilot};
+type File = {file: string, title: string, retry: number, repeat?: number, status?: string, monkey?: {seed: string, presses: number, fixture?: string}, records: Array<Rec>, autopilot?: Pilot};
 type ClassRow = {tier: string, shape: string, tests: number, records: number, lines: number, inGame: {records: number, lines: number, titles: {records: string, lines: string}}, outcomes: Record<string, number>, worstStoodS: number, first?: {file: string, title: string, seed?: string}};
 type Report = {
   owner?: {verdicts: Record<string, number>, spans?: Record<string, {n: number, ms: number, max: number, tables: Array<string>}>, walks?: number, looks?: number, rows?: object, open?: object, disagreements?: Array<never>},
@@ -24,6 +26,8 @@ type Lib = {
   aggregateCauseFiles: (files: Array<File>) => Report,
   compareReports: (now: Report, before: Report | undefined) => Diff,
   gateVerdict: (report: Report, diff?: Diff, opts?: {zero?: boolean, expect?: number}) => {pass: boolean, reasons: Array<string>},
+  tablesAsked: (dir: string, only?: string) => Array<string>,
+  tablesNotWalked: (files: Array<File>, tables: Array<string>, repeat?: number) => Array<string>,
   beatLawBroken: (report: Pick<Report, 'owner'>) => Array<[string, number, number, Array<string>]>,
   BEAT_LAW_QUIET_MS: number,
   renderOwner: (owner: Report['owner']) => string,
@@ -38,7 +42,8 @@ type Lib = {
 type Pilot = {end: string, generation: number, phase: string, presses: number, byUi: Record<string, number>, byApi: Record<string, number>, passes: {ui: number, api: number}, tookMs: number, rebuilds?: number, doors?: Array<string>};
 type Whole = {games: number, finished: number, capped: Array<string>, stuck: Array<string>, rebuilds: number, presses: number, byUi: number, byApi: number, passes: {ui: number, api: number}, playMin: number, doors: Array<{where: string, n: number, games: number}>};
 
-const load = (): Promise<Lib> => import(pathToFileURL(path.join(__dirname, '..', '..', 'scripts', 'monkey-report.mjs')).href) as Promise<Lib>;
+const ROOT = path.join(__dirname, '..', '..');
+const load = (): Promise<Lib> => import(pathToFileURL(path.join(ROOT, 'scripts', 'monkey-report.mjs')).href) as Promise<Lib>;
 
 const rec = (cls: string, tier: string, episode?: Episode): Rec => ({
   cls, shape: cls.split('/').slice(0, 2).join('/'), tier, family: cls.split('/')[0], page: 0, count: 1, lines: episode === undefined ? 1 : 3,
@@ -423,6 +428,98 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       expect((await judged([])).reasons).to.deep.eq(['no test left a file — nothing was measured']);
       expect((await judged(three, {}, {unreadable: ['cause-classes/game-9-r0.json']})).reasons)
         .to.deep.eq(['1 file(s) of the pass could not be read (cut short, or not a report): cause-classes/game-9-r0.json']);
+    });
+
+    /*
+     * THE TABLES, BY NAME (④). The Monkey and the freeze gate walk every fixture, and neither said which ones it was
+     * asked for: a shard killed with no word of its own left a part of the tables unwalked, and the pass read «pass».
+     * A count is not enough: one table walked twice, or a walk that pressed nothing, makes up for a missing one.
+     */
+    describe('a pass of the monkey names every table it was asked for and did not walk', () => {
+      const walked = (fixture: string, extra: Record<string, unknown> = {}, presses = 60): File => ({
+        file: 'console-monkey.spec.ts', title: `monkey · ${fixture}`, retry: 0, monkey: {seed: `fz0:${fixture}`, fixture, presses}, records: [], ...extra,
+      } as File);
+
+      it('by name, and never by a count: a stranger, a second walk of one table and a walk that pressed nothing make up for nothing', async () => {
+        const {tablesNotWalked} = await load();
+        expect(tablesNotWalked([walked('a'), walked('b'), walked('c')], ['a', 'b', 'c'])).to.deep.eq([]);
+        expect(tablesNotWalked([walked('a'), walked('b'), walked('z')], ['a', 'b', 'c']), 'a stranger').to.deep.eq(['c']);
+        expect(tablesNotWalked([walked('a'), walked('b'), walked('b', {repeat: 1})], ['a', 'b', 'c']), 'a second walk of b').to.deep.eq(['c']);
+        expect(tablesNotWalked([walked('a'), walked('b', {}, 0)], ['a', 'b']), 'no press at all').to.deep.eq(['b']);
+        expect(tablesNotWalked([walked('a'), {...walked('b'), monkey: undefined}], ['a', 'b']), 'a test that never began its walk').to.deep.eq(['b']);
+      });
+
+      it('a repeated pass owes every repeat: each is a run of its own, and a retry is none', async () => {
+        const {tablesNotWalked} = await load();
+        const twice = [walked('a', {id: 'a0'}), walked('a', {id: 'a1', repeat: 1})];
+        expect(tablesNotWalked([...twice, walked('b', {id: 'b0'})], ['a', 'b'], 2)).to.deep.eq(['b (1 of 2)']);
+        expect(tablesNotWalked([walked('a', {id: 'a0'}), walked('a', {id: 'a0', retry: 1})], ['a'], 2), 'a retry is the same run').to.deep.eq(['a (1 of 2)']);
+      });
+
+      it('a walk whose harness threw is named by its own reason, never twice', async () => {
+        const {tablesNotWalked} = await load();
+        expect(tablesNotWalked([walked('a', {status: 'harness'}, 0)], ['a'])).to.deep.eq([]);
+      });
+
+      it('THE GATE fails by their names; a pass that asked for no table at all is red too', async () => {
+        const {gateVerdict, aggregateCauseFiles} = await load();
+        const sum = aggregateCauseFiles([walked('a')]);
+        expect(gateVerdict({...sum, tables: {asked: 3, repeat: 1, notWalked: ['b', 'c']}} as Report).reasons)
+          .to.deep.eq(['the pass is not whole — 2 of the 3 table(s) it asked for were not walked: b, c']);
+        expect(gateVerdict({...sum, tables: {asked: 1, repeat: 1, notWalked: []}} as Report).pass).to.eq(true);
+        expect(gateVerdict({...sum, tables: {asked: 0, repeat: 1, notWalked: []}} as Report).reasons)
+          .to.deep.eq(['the pass asked for no table — `--only` names none of the fixtures']);
+      });
+
+      it('the tables are the fixtures of the folder, cut as the walkers cut them', async () => {
+        const {tablesAsked} = await load();
+        const dir = path.join(ROOT, 'tests', 'e2e', 'fixtures');
+        const every = fs.readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length)).sort();
+        expect(every.length).to.be.greaterThan(500);
+        expect(tablesAsked(dir)).to.deep.eq(every);
+        expect(tablesAsked(dir, ''), 'a workflow\'s empty input is no cut').to.deep.eq(every);
+        expect(tablesAsked(dir, `^${every[7]}$`)).to.deep.eq([every[7]]);
+        expect(tablesAsked(dir, '^no such table$')).to.deep.eq([]);
+      });
+
+      it('the script says it: `--tables` judges the pass, names what is missing, and keeps it in the report', function() {
+        // Six processes of the script: a budget for that, never a timing.
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(60_000);
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-monkey-tables-'));
+        try {
+          const fixtures = path.join(tmp, 'fixtures');
+          const classes = path.join(tmp, 'pass', 'cause-classes');
+          fs.mkdirSync(fixtures, {recursive: true});
+          fs.mkdirSync(classes, {recursive: true});
+          ['alpha', 'beta', 'gamma'].forEach((name) => fs.writeFileSync(path.join(fixtures, `${name}.json`), '{}'));
+          const stories = {read: 1, unread: 0, unreadWhy: [], tally: {}, open: {}, openAtEnd: {}, world: {layout: true}, unbalanced: []};
+          ['alpha', 'gamma'].forEach((name) => fs.writeFileSync(path.join(classes, `${name}-r0.json`), JSON.stringify({...walked(name), stories})));
+          const run = (...flags: Array<string>) => {
+            const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'monkey-report.mjs'), path.join(tmp, 'pass'), '--gate', '--tables', fixtures, ...flags], {encoding: 'utf8'});
+            return {code: r.status, out: `${r.stdout}${r.stderr}`};
+          };
+          const all = run();
+          expect(all.code, all.out.slice(-600)).to.eq(3);
+          expect(all.out).to.contain('1 of the 3 table(s) it asked for were not walked: beta');
+          expect(JSON.parse(fs.readFileSync(path.join(tmp, 'pass', 'monkey-report.json'), 'utf8')).tables).to.deep.eq({asked: 3, repeat: 1, notWalked: ['beta']});
+          expect(run('--only', '^(alpha|gamma)$').code, 'a narrowed pass is judged by what it asked for').to.eq(0);
+          expect(run('--only', '', '--repeat', '2').out).to.contain('3 of the 3 table(s) it asked for were not walked: alpha (1 of 2), beta (0 of 2), gamma (1 of 2)');
+          expect(run('--only', '^nothing$').code, 'no table asked for').to.eq(3);
+          expect(run('--only', '(').code, 'not a regex').to.eq(2);
+          expect(run('--repeat', 'x').code, 'not a number').to.eq(2);
+        } finally {
+          fs.rmSync(tmp, {recursive: true, force: true});
+        }
+      });
+
+      it('both passes ask for it: the Monkey\'s workflow and the freeze gate pass the fixtures\' folder and their own cut', () => {
+        const monkey = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'monkey.yml'), 'utf8');
+        const gateStep = /node scripts\/monkey-report\.mjs monkey-results.*/.exec(monkey)?.[0] ?? '';
+        expect(gateStep).to.contain('--tables tests/e2e/fixtures').and.to.contain('--only "$ONLY"').and.to.contain('--repeat "$REPEAT"');
+        const freeze = fs.readFileSync(path.join(ROOT, 'scripts', 'freeze-gate.mjs'), 'utf8');
+        expect(freeze).to.contain('\'--tables\', FIXTURES').and.to.contain('[\'--only\', only]');
+      });
     });
   });
 

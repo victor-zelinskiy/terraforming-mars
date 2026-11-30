@@ -693,8 +693,8 @@ judged by that game reaching its final scoring (the family's root and law: stage
 
 *Open of stage M:* ③ the excuses — every
 `LAYOUT_BLIND` / baseline row with its browser evidence, the two rows a browser already named (`start:reactor-face`,
-`start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering; ④ `--expect` for the Monkey
-and the freeze gate (the count of tables from the fixtures); ⑤ fresh ranges by a committed high-water mark; ⑥ coverage
+`start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering; (④ is done:
+«STAGE M, STEP ④»); ⑤ fresh ranges by a committed high-water mark; ⑥ coverage
 per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); (⑦ is done: «STAGE M,
 STEP ⑦»); ⑧ the Autopilot on a schedule, and a lane that plays as a player (a gamepad, the TV profile,
 motion ×1); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
@@ -1597,6 +1597,31 @@ list of unused rows was added after that proof. Run by hand over both downloads,
 verdicts. *Not shown:* the filing on a live run; a missing shard in a live whole suite (tried by hand and in the unit
 tests). Planned and info records are counted by class and spec, and not judged yet. *The lesson:* **an excuse goes by
 what was planted, never by who planted it: a name on a list must not cover what it does not say.**
+
+**STAGE M, STEP ④ — A PASS OF THE MONKEY NAMES EVERY TABLE IT WAS ASKED FOR AND DID NOT WALK (2026-11-30).** Step 1 gave
+the whole games a denominator (`--expect`). The Monkey and the freeze gate had none, though each walks every fixture. A
+pass without one shard's walks read «GATE: pass»; a red job of that shard was all that told of it. The freeze gate named a
+dead shard only by the heap's own words in its log, so one killed without a word was not. *The measure is the tables by
+name, never their count:* `monkey-report.mjs --tables <the fixtures' folder> [--only <regex>] [--repeat <n>]` asks for
+every fixture (cut as the walkers cut them) and names each one with too few walks, `table (1 of 2)` in a repeated pass. A
+walk counts when it says which table it walked and pressed at least once. A count would let a stranger's file, a second
+walk of one table or a walk that pressed nothing make up for a missing table. A walk whose harness threw keeps its own
+reason, a retry is no second run, and a cut that names no fixture is red. `monkey.yml` and `freeze-gate.mjs` pass it, with
+their own `--only` (and the Monkey its `--repeat`), so a narrowed pass is judged by what it asked for; `--report-only`
+over a slice takes the same `--only`. The filer names the tables in the one «the pass is not whole» issue.
+*One issue, not one a night:* the keys of that issue, of «no verdict», of «red with nothing named» and of a flood held the
+whole context. It has the seed of the day or the games' range, so a trouble that lasted some nights would have
+opened an issue on each. (Found by the program in its fuzz, and then here.) A key now holds what the pass is and no
+number of one run (`keyContext`); the title and the «seen» line still have the whole context. The fuzz's own
+no-report key is the program's.
+*Red first:* 7 new tests of the report and 1 of the filer failed on the scripts as they stood; for the keys, 4 (1 new,
+3 with the new keys). *On real artefacts:* the
+Monkey 46428913693: 636 asked, 636 walked. *The control*, the same artefact without shard 5: the script on main reads
+«GATE: pass» over the 596 walks left, the new one is red for the 40 missing and the filer makes one «not whole» finding.
+The freeze gate 46351974225 (`9d430ec2ca`, four seeds): all four walked the 635 fixtures of their own commit. Against
+today's 636 they are red for one, `payment-keeps-cell`, which came later (so an old pass is judged with its own commit's
+fixtures). *Not shown:* a red on a live pass. *The lesson:* **a denominator is a list of names. A count can be met by the
+wrong things.**
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it

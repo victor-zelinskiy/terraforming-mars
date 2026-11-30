@@ -155,12 +155,22 @@ describe('ci findings: a finding names its proof', function() {
     expect(findings.map((finding) => [finding.key, finding.kind])).to.deep.eq([
       [`autopilot|unanswerable-screen|${bar}`, 'failed'],
       ['autopilot|capped', 'failed'],
-      ['autopilot|not-whole|browser · ap0 · games 585+48', 'broken-run'],
+      ['autopilot|not-whole|browser · ap0', 'broken-run'],
     ]);
     expect(findings[0].title).to.eq(`[autopilot] a screen that could not be answered: ${bar}`);
     expect(findings[0].body, 'both games stood on it — one finding, the first game to repeat').to.contain('game 640').and.to.contain('gh workflow run Autopilot -f from=632 -f games=1');
     expect(findings[1].body).to.contain('game 632 (ap0:632) — generation 8, drafting, 3200 presses');
     expect(findings[2].body).to.contain('46 of the 48').and.to.contain('game 9').and.to.contain('game-11-r0.json');
+  });
+
+  it('a pass of the monkey that did not walk its tables is one finding that names them — and so is a pass that asked for none', () => {
+    const report = {totals: {notCured: 0, tests: 634}, classes: {}, diff: {newClasses: []}, tables: {asked: 636, repeat: 1, notWalked: ['ares-desert', 'zeppelin']}};
+    const [finding, ...more] = findingsOf('from-monkey', report, '--source', 'monkey', '--context', 'seed fz0');
+    expect(more).to.deep.eq([]);
+    expect([finding.key, finding.kind]).to.deep.eq(['monkey|not-whole|', 'broken-run']);
+    expect(finding.body).to.contain('2 of the 636 table(s)').and.to.contain('ares-desert, zeppelin');
+    expect(findingsOf('from-monkey', {...report, tables: {asked: 0, repeat: 1, notWalked: []}}, '--source', 'monkey')[0].body).to.contain('asked for no table');
+    expect(findingsOf('from-monkey', {...report, tables: {asked: 636, repeat: 1, notWalked: []}}, '--source', 'monkey')).to.deep.eq([]);
   });
 
   /*
@@ -268,13 +278,46 @@ describe('ci findings: a finding names its proof', function() {
       ['autopilot|story-unbalanced|token:start-bonus', 'story-book'],
       ['autopilot|story-open|card:deal', 'story-book'],
       ['autopilot|story-blind|token:start-bonus', 'story-book'],
-      ['autopilot|not-whole|browser · ap0 · games 585+48', 'broken-run'],
+      ['autopilot|not-whole|browser · ap0', 'broken-run'],
     ]);
     expect(findings[0].body).to.contain('opened 2 ≠ ended 1 + open 0').and.to.contain('autopilot · game 3');
     expect(findings[1].body).to.contain('autopilot · game 7').and.to.contain('gh workflow run Autopilot -f from=7 -f games=1');
     expect(findings[3].body).to.contain('1 test(s) left a file and no story tally read').and.to.contain('autopilot · game 9 (no tally)');
     // …and the gate red by the book alone is never «red with nothing named».
     expect(findingsOf('from-monkey', report, '--source', 'autopilot', '--gate-red').some((finding) => finding.kind === 'broken-run' && finding.key.includes('|broken-run|'))).to.eq(false);
+  });
+
+  /*
+   * ONE ISSUE PER KEY, FOR GOOD — so a key holds what the pass IS (its world, its perturbation, the pilot's name), never
+   * the numbers of one run: the seed of the day and the games' range are new every night, and the same broken night
+   * after night opened an issue each time instead of touching one (2026-11-30; found by the program's review of its own
+   * fuzz, which had it too).
+   */
+  it('the numbers of one run are no part of a key: the same trouble on another night touches the same issue', () => {
+    const short = {totals: {notCured: 0, tests: 634}, classes: {}, diff: {newClasses: []}, tables: {asked: 636, repeat: 1, notWalked: ['a', 'b']}};
+    const red = {totals: {notCured: 0}, classes: {}, diff: {newClasses: []}};
+    const keyOf = (report: unknown, source: string, context: string, ...flags: Array<string>) =>
+      findingsOf('from-monkey', report, '--source', source, '--context', context, ...flags).map((finding) => finding.key);
+    expect(keyOf(short, 'monkey', 'seed d20261130 · perturb none')).to.deep.eq(['monkey|not-whole|perturb none']);
+    expect(keyOf(short, 'monkey', 'seed d20261201 · perturb none'), 'the next night').to.deep.eq(['monkey|not-whole|perturb none']);
+    expect(keyOf(short, 'monkey', 'seed fz0 · perturb cpu4'), 'another kind of pass is its own issue').to.deep.eq(['monkey|not-whole|perturb cpu4']);
+    expect(keyOf(short, 'freeze-gate', 'seed d20261201')).to.deep.eq(['freeze-gate|not-whole|']);
+    expect(keyOf(short, 'autopilot', 'bottle · ap0 · games 137000+24')).to.deep.eq(['autopilot|not-whole|bottle · ap0']);
+    expect(keyOf(red, 'freeze-gate', 'seed d20261201', '--gate-red')).to.deep.eq(['freeze-gate|broken-run|']);
+    const broken = (context: string) => JSON.parse(execFileSync(process.execPath,
+      ['scripts/ci/findings.mjs', 'broken', '--source', 'monkey', '--context', context, '--what', 'no report'], {encoding: 'utf8'})).findings[0] as Finding;
+    expect(broken('seed d20261130 · perturb none').key).to.eq('monkey|broken-run|perturb none');
+    expect(broken('seed d20261201 · perturb none').title, 'the run it was seen in is still said').to.contain('seed d20261201');
+    expect(broken('the nightly asking').key, 'words that are not a run\'s numbers stay').to.eq('monkey|broken-run|the nightly asking');
+    // A FLOOD is one story of a run: its key holds no number of the run either (`file --dry` prints the keys).
+    const flood = (context: string) => {
+      const doc = join(dir, 'flood.json');
+      writeFileSync(doc, JSON.stringify({source: 'monkey', context, run: {id: '', url: '', sha: ''},
+        findings: Array.from({length: 40}, (_, i) => ({key: `monkey|class|c${i}`, kind: 'new-class', title: `c${i}`, body: ''}))}));
+      return execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'file', doc, '--dry'], {encoding: 'utf8'});
+    };
+    expect(flood('seed d20261130 · perturb cpu4')).to.contain('monkey|flood|perturb cpu4');
+    expect(flood('seed d20261201 · perturb cpu4')).to.contain('monkey|flood|perturb cpu4');
   });
 
   it('a class of the monkey is proven by the monkey on its table, seed and perturbation', () => {
