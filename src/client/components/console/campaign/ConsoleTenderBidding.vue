@@ -360,7 +360,7 @@ if (yourTurn.value && !focusedOpen.value) {
 }
 
 onMounted(() => {
-  absorbOff = registerInputAbsorber(REVEAL_ABSORBER, () => revealing.value);
+  absorbOff = registerInputAbsorber(REVEAL_ABSORBER, () => revealing.value, {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}});
 });
 onBeforeUnmount(() => {
   absorbOff?.();

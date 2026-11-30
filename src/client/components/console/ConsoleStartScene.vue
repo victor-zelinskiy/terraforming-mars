@@ -11522,11 +11522,14 @@ onMounted(() => {
   // render, never a flush later: the leak detector's look and the shell's strand read the mirror, not the computed.)
   sceneUp.value = true;
   consoleStartState.serves = servesNow.value;
-  absorbOff = registerInputAbsorber(START_PRESS_ABSORBER, () => pressBlockedNow.value !== undefined);
+  absorbOff = registerInputAbsorber(START_PRESS_ABSORBER, () => pressBlockedNow.value !== undefined,
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}});
   // Every button, the d-pad too (`handleIntent` returns on ANY intent while the director moves) — a deal in flight is the
   // skip's, not a swallow.
-  flowAbsorbOff = registerInputAbsorber(START_FLOW_ABSORBER, () => startFlowBusy() && !deal.value.state.active, {scope: 'all'});
-  tenderAbsorbOff = registerInputAbsorber(TENDER_DOOR_ABSORBER, () => tenderDoorMoving.value, {scope: 'all'});
+  flowAbsorbOff = registerInputAbsorber(START_FLOW_ABSORBER, () => startFlowBusy() && !deal.value.state.active,
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
+  tenderAbsorbOff = registerInputAbsorber(TENDER_DOOR_ABSORBER, () => tenderDoorMoving.value,
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   nextTick(() => observeQueueBox());
   // THE START IS A REACTOR'S PLACE (PL-1098 — TR84 Titan Holdings answers its OWN play): a corporation the ceremony
   // carries (the queue → the shelf «РАЗЫГРАНО» → the seat «Источник») may be in no painted place at the very moment its

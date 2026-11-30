@@ -1160,7 +1160,8 @@ watch(() => barFacts.value, (now: CarryoverBarFacts): void => {
 
 onMounted(() => {
   absorbOff = registerInputAbsorber(CARRY_TENDER_ABSORBER,
-    () => stageMoving.value || props.tenderBusy !== undefined || (sheet.value !== undefined && sheet.value.phase !== 'open'), {scope: 'all'});
+    () => stageMoving.value || props.tenderBusy !== undefined || (sheet.value !== undefined && sheet.value.phase !== 'open'),
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   registerStartDockLayer(flightLayer.value ?? undefined);
 });
 onBeforeUnmount(() => {

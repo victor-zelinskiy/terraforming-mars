@@ -2677,7 +2677,8 @@ export function createPadRouterController(shell: PadRouterPort) {
   // the gate (`handleIntent`), so the router registers it, for the shell's mounted life.
   let seriesAbsorbOff: (() => void) | undefined;
   onMounted(() => {
-    seriesAbsorbOff = registerInputAbsorber(SERIES_VISIT_ABSORBER, () => shell.seriesHeld !== undefined, {scope: 'all'});
+    seriesAbsorbOff = registerInputAbsorber(SERIES_VISIT_ABSORBER, () => shell.seriesHeld !== undefined,
+      {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   });
   onBeforeUnmount(() => {
     seriesAbsorbOff?.();

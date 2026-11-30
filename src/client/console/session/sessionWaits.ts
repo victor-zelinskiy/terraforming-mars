@@ -16,7 +16,7 @@
  * session otherwise. Neither ever rejects, neither ever hangs.
  */
 import {gsap} from 'gsap';
-import {FlowScope, frames} from '@/client/console/kernel/flowScope';
+import {beat, FlowScope, frames} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 
 /**
@@ -27,9 +27,12 @@ export function whenPainted(count = 2, boundMs = 400, owner: FlowScope = console
   return owner.wait(frames(count), {bound: {ms: boundMs, quiet: 'a frame that did not paint — the flow goes on'}}).then(() => undefined);
 }
 
-/** A beat of `ms` in the owner's life: resolves when it has passed, or at once when the owner ended first. */
+/**
+ * A beat of `ms` in the owner's life: resolves when it has passed, or at once when the owner ended first. DECLARED as a
+ * beat (`beat`), unlike a bare `sleep`: it may stand for a motion under an input gate, briefly (`motionUnder`).
+ */
 export function span(ms: number, owner: FlowScope = consoleSessionScope()): Promise<void> {
-  return owner.sleep(ms).then(() => undefined);
+  return owner.wait(beat(ms), {bound: {ms: ms + 60_000, quiet: 'a beat ends on its own timer'}}).then(() => undefined);
 }
 
 /*

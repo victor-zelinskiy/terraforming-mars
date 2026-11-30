@@ -1094,7 +1094,8 @@ export function createViewerController(shell: ViewerPort) {
   let zoomFlightAbsorbOff: (() => void) | undefined;
   onMounted(() => {
     zoomFlightAbsorbOff = registerInputAbsorber(ZOOM_FLIGHT_ABSORBER,
-      () => consoleCardZoom.card !== undefined && (zoomClosing.value || zoomOpening.value), {scope: 'all'});
+      () => consoleCardZoom.card !== undefined && (zoomClosing.value || zoomOpening.value),
+      {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   });
   onBeforeUnmount(() => {
     zoomFlightAbsorbOff?.();

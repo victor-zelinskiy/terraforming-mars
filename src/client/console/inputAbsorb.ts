@@ -26,6 +26,7 @@
  */
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {invariantBroken} from '@/client/diagnostics/invariant';
+import type {FlowScope} from '@/client/console/kernel/flowScope';
 
 /** The semantic buttons a press can carry (`SemanticButton` — repeated here to stay dependency-free) plus `nav`. */
 export type AbsorbButton = string;
@@ -45,22 +46,39 @@ export function absorbScopeCovers(scope: AbsorbScope, button: AbsorbButton | und
   return scope === 'verbs' && button === 'back';
 }
 
+/**
+ * WHAT MOVES WHILE THE GATE SWALLOWS — asked of every gate at its registration, and read at every press it takes
+ * (`inputGateLaw.ts`).
+ *  · `run` — the flow run whose MOTION the gate stands over (`motionUnder`: a sleep is no motion, a declared beat is one
+ *    briefly). The preferred answer: a typed scope cannot go stale the way a label can.
+ *  · `pause` — a pause somebody wrote on purpose, with the bound a player can wait out.
+ *  · `unproven` — nobody has read this gate yet (`inputGateUnprovenBaseline.json` — the number only falls).
+ * Never the gate's own predicate under another name — a stuck flag would be its own proof — and never a hold: a hold's
+ * ceiling counts PAINTED time, and at one frame a second it would excuse a stuck gate for minutes.
+ */
+export type AbsorberMoves =
+  | {by: 'run', scope: () => FlowScope | undefined}
+  | {by: 'pause', why: string, maxMs: number}
+  | {by: 'unproven', why: string};
+
 export type InputAbsorberOptions = {
+  /** What moves while the gate swallows — REQUIRED: a gate nobody can answer for says so (`unproven`). */
+  moves: AbsorberMoves;
   /** Which presses the gate swallows (default `deciding`). */
   scope?: AbsorbScope;
   /** The gate stands in front of EVERY surface — a driver waits it out before sending (default false). */
   global?: boolean;
 };
 
-type Absorber = {name: string, active: () => boolean, scope: AbsorbScope, global: boolean};
+type Absorber = {name: string, active: () => boolean, moves: AbsorberMoves, scope: AbsorbScope, global: boolean};
 
 const absorbers = new Map<number, Absorber>();
 let nextId = 1;
 
 /** Declare a gate's live predicate. Returns the unregister (a component calls it in `beforeUnmount`). */
-export function registerInputAbsorber(name: string, active: () => boolean, opts: InputAbsorberOptions = {}): () => void {
+export function registerInputAbsorber(name: string, active: () => boolean, opts: InputAbsorberOptions): () => void {
   const id = nextId++;
-  absorbers.set(id, {name, active, scope: opts.scope ?? 'deciding', global: opts.global === true});
+  absorbers.set(id, {name, active, moves: opts.moves, scope: opts.scope ?? 'deciding', global: opts.global === true});
   return () => {
     absorbers.delete(id);
   };
@@ -98,6 +116,13 @@ export function absorbersStillActive(names: ReadonlyArray<string>, button?: Abso
     }
   }
   return [...out];
+}
+
+/** What the gate `name` says moves under it — its instances that are shut answer; none shut, all of them do. */
+export function absorberMoves(name: string): ReadonlyArray<AbsorberMoves> {
+  const mine = [...absorbers.values()].filter((a) => a.name === name);
+  const shut = mine.filter(isActive);
+  return (shut.length > 0 ? shut : mine).map((a) => a.moves);
 }
 
 export type AbsorbRecord = {name: string, at: number};

@@ -150,16 +150,20 @@ export function createSupervisorController(shell: SupervisorPort) {
    * a third of a second each, with no node of their own in the graph: three of them over a quarter of a minute of one
    * unchanged board were «three presses with no effect» on the gate's seed `fz0`, `backroom-deal`). The standing
    * gates are part of the PICTURE too (`signature`): a gate closing or opening is the screen changing state.
+   *
+   * …OF THE GATES NOBODY HAS READ YET. A gate that says what moves under it is judged AT EACH PRESS it takes
+   * (`inputGateLaw.ts`): with nothing of its own moving the press counts, whatever this look would see; with its own
+   * motion in the air it never does. Both halves are one count.
    */
-  let absorbedSeen = 0;
-  let absorbedOverNothing = 0;
+  let unprovenSeen = 0;
+  let unprovenOverNothing = 0;
   function quietAbsorbed(): number {
-    const now = inputEchoSnapshot().verbAbsorbed;
-    if (now > absorbedSeen && inputAbsorbSnapshot().active.length > 0 && flightsInTheAir() === '') {
-      absorbedOverNothing += now - absorbedSeen;
+    const echo = inputEchoSnapshot();
+    if (echo.verbAbsorbedUnproven > unprovenSeen && inputAbsorbSnapshot().active.length > 0 && flightsInTheAir() === '') {
+      unprovenOverNothing += echo.verbAbsorbedUnproven - unprovenSeen;
     }
-    absorbedSeen = now;
-    return absorbedOverNothing;
+    unprovenSeen = echo.verbAbsorbedUnproven;
+    return unprovenOverNothing + echo.verbAbsorbedStill;
   }
   /** The LIVENESS ARBITER's 1 Hz sampler (`consoleLiveness.ts`; the beat stall guard is one of its witnesses). */
   /** The sampler's stop — the tick is an owned tick of the SESSION (it cannot go on sampling a game screen that left). */

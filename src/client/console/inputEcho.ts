@@ -72,6 +72,10 @@ export type InputEchoSnapshot = {
    * reveal's take turn waiting for an `animationend` that did not come — stage 6, the autopilot's sixth game).
    */
   verbAbsorbed: number;
+  /** …of those, the ones a gate took with nothing of its own moving (`inputGateLaw.judgeSwallow`): each one counts. */
+  verbAbsorbedStill: number;
+  /** …and the ones taken under a gate nobody has read yet: the arbiter's look judges them. */
+  verbAbsorbedUnproven: number;
   consumed: number;
   system: number;
   unconsumed: number;
@@ -93,6 +97,8 @@ const state: InputEchoSnapshot = {
   backTaken: 0,
   backUnmoved: 0,
   verbAbsorbed: 0,
+  verbAbsorbedStill: 0,
+  verbAbsorbedUnproven: 0,
   consumed: 0,
   system: 0,
   unconsumed: 0,
@@ -184,9 +190,17 @@ export function recordVerbPress(taken: boolean, back = false, before?: string): 
   }
 }
 
-/** A / B was swallowed by a deliberate gate (the router's bracket named it) — see `verbAbsorbed`. */
-export function recordVerbAbsorbed(): void {
+/**
+ * A / B was swallowed by a deliberate gate (the router's bracket named it) — see `verbAbsorbed`. `verdict` — what moved
+ * under that gate at the press (`inputGateLaw.judgeSwallow`).
+ */
+export function recordVerbAbsorbed(verdict: 'moving' | 'still' | 'unproven'): void {
   state.verbAbsorbed++;
+  if (verdict === 'still') {
+    state.verbAbsorbedStill++;
+  } else if (verdict === 'unproven') {
+    state.verbAbsorbedUnproven++;
+  }
 }
 
 /**
@@ -251,6 +265,9 @@ export function resetInputEchoForTest(): void {
   state.verbDropped = 0;
   state.backTaken = 0;
   state.backUnmoved = 0;
+  state.verbAbsorbed = 0;
+  state.verbAbsorbedStill = 0;
+  state.verbAbsorbedUnproven = 0;
   state.consumed = 0;
   state.system = 0;
   state.unconsumed = 0;

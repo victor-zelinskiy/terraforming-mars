@@ -9,7 +9,8 @@
  * The judge here is the product's own: the arbiter (`observeLiveness`), fed the count `quietAbsorbed` would feed it —
  * a press swallowed since the last look, a gate still shut, and `flightsInTheAir()` empty (the supervisor's condition
  * is pinned word for word by `consoleLiveness.spec`). GSAP never ticks in these tests (they wait only on microtasks):
- * that IS the starved page, where every flight ends on its own bound.
+ * that IS the starved page, where every flight ends on its own bound. Beside it stands THE LAW OF THE GATES
+ * (`inputGateLaw`), which judges the same presses at the swallow by the gate's own scope.
  */
 import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
@@ -19,6 +20,7 @@ import ConsolePlayedCategoryView from '@/client/components/console/played/Consol
 import {initialLivenessState, LIVENESS_PRESSED_GRACE_MS, observeLiveness} from '@/client/console/consoleLiveness';
 import {resetConsolePlayedUi} from '@/client/console/consolePlayedUi';
 import {inputAbsorbSnapshot} from '@/client/console/inputAbsorb';
+import {judgeSwallow, notePressGotThrough, resetInputGateLawForTest, SwallowVerdict} from '@/client/console/inputGateLaw';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {resetCategoryDirector} from '@/client/console/played/playedCategoryDirector';
 import {playedCategoryState, resetPlayedCategoryView} from '@/client/console/played/playedCategoryView';
@@ -69,6 +71,7 @@ describe('«Разыграно» · the gate over the category\'s flight stands 
     expect(leftover.filter((name) => name.includes('category')), 'nothing of THIS view is ever taken for a leftover').to.deep.eq([]);
     page(16);
     overNothingAt = [];
+    resetInputGateLawForTest();
     reducedWas = reduceMotionOverrideState.enabled;
     reduceMotionOverrideState.enabled = false;
     // JSDOM lays nothing out: every box is given one size, so the flight has where to leave from and where to land.
@@ -136,20 +139,33 @@ describe('«Разыграно» · the gate over the category\'s flight stands 
 
   /**
    * THE SUPERVISOR'S SECOND, over `seconds`: the player presses A twice, then one look — the count a gate swallowed
-   * over nothing, and the arbiter's verdict. The picture never changes: that is the case (#226–#232).
+   * over nothing, and the arbiter's verdict. The picture never changes: that is the case (#226–#232). `law` — every
+   * verdict the law gave at a swallow, and `lawStalled` — the arbiter fed the presses the law calls `still`.
    */
   async function judged(wrapper: ReturnType<typeof make>, seconds: number, at?: (second: number) => void) {
     let state = initialLivenessState(clock.now());
+    let lawState = initialLivenessState(clock.now());
     let seen = inputAbsorbSnapshot().absorbed;
     let overNothing = 0;
+    let still = 0;
     let presses = 0;
     const looks: Array<{shut: boolean, flights: string}> = [];
+    const law = new Set<SwallowVerdict>();
     let stalled = false;
+    let lawStalled = false;
     for (let s = 1; s <= seconds; s++) {
       at?.(s);
       for (let half = 0; half < 2; half++) {
+        const before = inputAbsorbSnapshot().absorbed;
         wrapper.vm.handleIntent(press('confirm'));
         presses++;
+        if (inputAbsorbSnapshot().absorbed > before) {
+          const judgedAtSwallow = judgeSwallow([GATE]);
+          law.add(judgedAtSwallow);
+          still += judgedAtSwallow === 'still' ? 1 : 0;
+        } else {
+          notePressGotThrough();
+        }
         await pass(500);
       }
       const now = inputAbsorbSnapshot().absorbed;
@@ -159,19 +175,24 @@ describe('«Разыграно» · the gate over the category\'s flight stands 
         overNothing += now - seen;
       }
       seen = now;
-      const verdict = observeLiveness(state, {
-        now: clock.now(), promptLive: true, accepting: true, inFlight: [], presses, dropped: 0, absorbed: overNothing, signature: 'the same picture',
+      const asSeen = (counted: number) => ({
+        now: clock.now(), promptLive: true, accepting: true, inFlight: [], presses, dropped: 0, absorbed: counted, signature: 'the same picture',
       });
+      const verdict = observeLiveness(state, asSeen(overNothing));
       state = verdict.state;
       stalled = stalled || verdict.verdict.stalled;
+      const lawVerdict = observeLiveness(lawState, asSeen(still));
+      lawState = lawVerdict.state;
+      lawStalled = lawStalled || lawVerdict.verdict.stalled;
     }
-    return {looks, overNothing, stalled, shutFor: looks.filter((l) => l.shut).length};
+    return {looks, overNothing, stalled, law: [...law], lawStalled, shutFor: looks.filter((l) => l.shut).length};
   }
 
   it('one frame a second: an opening longer than the arbiter\'s patience is a flight at every look, never a stall', async () => {
     page(1000);
     const wrapper = make('opening');
     const start = pendingFloor(wrapper);
+    await settle(); // (a press is a task of its own: never inside the one that mounts the view)
     // The floor starts three seconds in; nothing the page paints ever moves the cards (GSAP's clock stands still).
     const verdict = await judged(wrapper, 12, (second) => {
       if (second === 4) {
@@ -181,6 +202,8 @@ describe('«Разыграно» · the gate over the category\'s flight stands 
     expect(verdict.shutFor * 1000, 'the gate stood longer than the patience — the case is the one that was named')
       .to.be.greaterThan(LIVENESS_PRESSED_GRACE_MS);
     expect(verdict.stalled, 'a working flight is not a stall').to.be.false;
+    expect(verdict.law, 'the law: every press it took was over its own motion').to.deep.eq(['moving']);
+    expect(verdict.lawStalled, '…so by the law it is no stall either').to.be.false;
     expect(verdict.looks.filter((l) => l.shut && l.flights === ''), 'the gate never stood over nothing').to.deep.eq([]);
     expect(overNothingAt, '…not for one moment between the looks').to.deep.eq([]);
     expect(playedCategoryState.phase, '…and it ended by itself').to.eq('open');
@@ -195,6 +218,7 @@ describe('«Разыграно» · the gate over the category\'s flight stands 
     expect(playedCategoryState.phase).to.eq('closing');
     const verdict = await judged(wrapper, 5);
     expect(verdict.shutFor, 'the close flew').to.be.greaterThan(0);
+    expect(verdict.law, 'the law: every press it took was over its own motion').to.deep.eq(['moving']);
     expect(verdict.looks.filter((l) => l.shut && l.flights === '')).to.deep.eq([]);
     expect(overNothingAt).to.deep.eq([]);
     expect(wrapper.emitted('settled-closed')).to.have.length(1);
@@ -223,12 +247,14 @@ describe('«Разыграно» · the gate over the category\'s flight stands 
     it(`CONTROL — a phase nothing moves any more is still named, on a page ${name}`, async () => {
       page(frameMs);
       const wrapper = make('open');
-      await settle();
+      await pass(500); // (the album's strip waits for its first frame — a motion of the view's own)
       playedCategoryState.phase = 'opening'; // a flag left up by nobody's flight
       await settle();
       const verdict = await judged(wrapper, 8);
       expect(verdict.looks.every((l) => l.shut && l.flights === ''), 'the gate stands over nothing').to.be.true;
       expect(verdict.stalled, 'a gate that will never open is a stall').to.be.true;
+      expect(verdict.law, 'the law: it stands over nothing at every press, whoever else is in the air').to.deep.eq(['still']);
+      expect(verdict.lawStalled, '…and by the law it is a stall too').to.be.true;
     });
   }
 

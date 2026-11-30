@@ -3528,7 +3528,7 @@ watch(() => resultEmbedPhase.value, (on: boolean): void => {
 onMounted(() => {
   absorbOff = registerInputAbsorber(REVEAL_BUSY_ABSORBER, () => props.mode === 'drawn' &&
     (arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value || props.parked),
-  {scope: 'all'});
+  {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   // The take grammar is decided by WHERE THE CARDS CAN GO, so it is sampled
   // the moment this batch has a surface (and again per batch — see the
   // revealKey watcher). `nextTick` because an embedded host may still be

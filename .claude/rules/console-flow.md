@@ -133,7 +133,7 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
   component that already has a `flow` (its module's flow state — the Parliament section, the deck pick, the hydro
   section) names the key `flowScope`; the ledger fails on a collision. **The scope is LAZY** — opened by the first
   thing asked of it — so a leaf component with hundreds of instances (a board cell, a card's art, a journal chip)
-  costs nothing and writes nothing to the flow trace until one of them actually waits. **It is bound to the caller's
+  costs nothing and writes nothing to the flow trace until one of them actually waits. **What you hold is its HANDLE, never the scope itself**: compare scopes only through the kernel (`motionUnder`, `wait` look behind a handle — `SCOPE_BEHIND`), never by `===` or as a key of your own. **It is bound to the caller's
   EFFECT SCOPE and the injection context — never to a component instance** (Vue 3.6: `getCurrentInstance()` is `null`
   inside a Vapor component), so the same call serves a virtual-DOM component, a Vapor one and a composable run in a bare
   `effectScope()` (a controller under a spec, no mount): it ends on the component's `unmounted` edge, with the scope's

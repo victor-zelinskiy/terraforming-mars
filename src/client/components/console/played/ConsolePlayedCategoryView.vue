@@ -1195,8 +1195,11 @@ onMounted(() => {
   }
   measure();
   // THE FLIGHT'S SWALLOW IS DECLARED (animations.md § SLOW FRAME, law 5): X / the d-pad / LB·RB pressed while the
-  // cards are in the air wait out the beat — a press it took is pressed again once the view stands.
-  absorbOff = registerInputAbsorber(CATEGORY_FLIGHT_ABSORBER, () => busy.value, {scope: 'all'});
+  // cards are in the air wait out the beat — a press it took is pressed again once the view stands. WHAT MOVES under it
+  // is in this view's own scope: the frames, the floor's start, the frame's beat, and the transition's run with the
+  // cards' flight in it.
+  absorbOff = registerInputAbsorber(CATEGORY_FLIGHT_ABSORBER, () => busy.value,
+    {moves: {by: 'run', scope: () => flow}, scope: 'all'});
   // The OPEN flight starts once the grid has laid out (held-invisible).
   beginOpenFlight();
   // The album's strip arms its slide once the view stands on its page.

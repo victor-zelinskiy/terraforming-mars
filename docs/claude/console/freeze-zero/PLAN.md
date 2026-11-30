@@ -1363,6 +1363,25 @@ remembers the gates that read shut. Not judged: a swallow outside a dispatch, an
 a dispatch with 14 gates. *Its limit:* a gate that reads shut at one of the two moments is not named, whatever its
 swallow asked. *Not shown:* any gate named in a game.
 
+**THE LAW OF THE INPUT GATES — A SWALLOWED PRESS IS JUDGED AT THE SWALLOW (2026-11-30; the stall work of #226 – #232).**
+The arbiter's look is wrong in both directions: it comes once a second and asks whether ANYTHING is in the air, so
+another scene's motion excuses a stuck gate, and a gate whose own motion it cannot see is called stuck while it works.
+*The law* (`inputGateLaw.ts`): a gate says what moves under it when it registers (the type requires it), and every press
+it takes is judged in the press's own task. By its RUN: a scope's own motion (`motionUnder`), never a neighbour's, never
+the gate's own predicate, never a hold (a hold's ceiling counts PAINTED time). By a declared PAUSE with a bound (the
+settle window alone, 1.1 s). Or UNPROVEN: the old look judges it — 12 gates, a number that only falls
+(`inputGateUnprovenBaseline.json`); «Разыграно» names its run. A declared beat excuses while its wait stands, for a
+second at most; a plain sleep never; and one clock per gate for all its beats, so a LOOP of them buys nothing (a looping
+`span` was never named without it — red, then cured). *⚠ A component's scope is a HANDLE, and the kernel could not see
+through it:* `useFlowScope` hands out a lazy proxy, the kernel compares scopes by identity, and every press in a working
+flight of «Разыграно» was judged «nothing moves» — this law would have shipped as a false stall in every component. Its
+own component test found it; the kernel's specs only knew scopes opened by hand. On main the same hole kept the kernel
+from refusing a wait for a component to leave that could never end (nobody asks one today). One `implOf` looks through
+the handle for both (`componentScopeHandle.spec`, 4 of 6 red before). The differences from the old look are in the
+module's header. *Not shown:* a stall named by the law in a game; what the 12 unread gates stand over — each is read
+with a red test first, the card viewer's next (its flight is a GSAP tween under a `guarantee`, the same blind spot).
+*The lesson:* **a law about a component is proven on a component, not only on the kernel's own objects.**
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

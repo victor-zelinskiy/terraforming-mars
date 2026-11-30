@@ -45,7 +45,7 @@
  */
 import {getCurrentScope, hasInjectionContext, markRaw, nextTick, onScopeDispose, onUnmounted} from 'vue';
 import {FlowKind} from '@/client/console/kernel/flowKinds';
-import {FlowScope} from '@/client/console/kernel/flowScope';
+import {FlowScope, SCOPE_BEHIND} from '@/client/console/kernel/flowScope';
 import {componentSessionScope} from '@/client/console/session/consoleSession';
 
 const UNMOUNTED = {how: 'cancelled', reason: 'its component was unmounted'} as const;
@@ -85,6 +85,9 @@ export function useFlowScope(label: string, kind: FlowKind = 'surface'): FlowSco
   // Raw: a scope is an owner, not state — it must never be walked by a reactive proxy if it lands in `data()`.
   return markRaw(new Proxy({} as FlowScope, {
     get(target, key) {
+      if (key === SCOPE_BEHIND) {
+        return scope(); // the kernel compares scopes by identity: it asks for the one behind this handle
+      }
       if (own(key)) {
         return Reflect.get(target, key);
       }

@@ -2,10 +2,13 @@ import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  absorbersStillActive, activeInputAbsorbers, beginInputDispatch, endInputDispatch, inputAbsorbSnapshot,
+  AbsorberMoves, absorbersStillActive, activeInputAbsorbers, beginInputDispatch, endInputDispatch, inputAbsorbSnapshot,
   lastDispatchAbsorbedBy, noteInputAbsorbed, registerInputAbsorber, resetInputAbsorbForTest,
 } from '../../src/client/console/inputAbsorb';
 import {inputEchoSnapshot, recordInputEcho, resetInputEchoForTest} from '../../src/client/console/inputEcho';
+
+/** What these gates would say moves under them — this spec is about the ledger, not the law (`inputGateLaw.spec`). */
+const ANY: AbsorberMoves = {by: 'unproven', why: 'a gate of this spec'};
 
 /**
  * THE INPUT-ABSORB LEDGER (the e2e flake architecture, CLASS 1): a deliberate swallow is a NAMED fact — the gate says so
@@ -20,7 +23,7 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
 
   it('a gate claims its scope of presses only while its predicate holds', () => {
     let busy = true;
-    registerInputAbsorber('stage', () => busy, {scope: 'deciding'});
+    registerInputAbsorber('stage', () => busy, {moves: ANY, scope: 'deciding'});
     expect(activeInputAbsorbers('confirm')).to.deep.equal(['stage']);
     expect(activeInputAbsorbers('back'), 'a deciding gate never holds B').to.deep.equal([]);
     expect(activeInputAbsorbers('nav')).to.deep.equal([]);
@@ -29,25 +32,25 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
   });
 
   it('`verbs` adds B, `all` takes the d-pad too', () => {
-    registerInputAbsorber('beat', () => true, {scope: 'verbs'});
-    registerInputAbsorber('curtain', () => true, {scope: 'all'});
+    registerInputAbsorber('beat', () => true, {moves: ANY, scope: 'verbs'});
+    registerInputAbsorber('curtain', () => true, {moves: ANY, scope: 'all'});
     expect(activeInputAbsorbers('back')).to.have.members(['beat', 'curtain']);
     expect(activeInputAbsorbers('nav')).to.deep.equal(['curtain']);
   });
 
   it('only a GLOBAL gate is waited out before a press is sent', () => {
-    registerInputAbsorber('instance', () => true);
-    registerInputAbsorber('settle', () => true, {global: true});
+    registerInputAbsorber('instance', () => true, {moves: ANY});
+    registerInputAbsorber('settle', () => true, {moves: ANY, global: true});
     expect(activeInputAbsorbers('confirm', true)).to.deep.equal(['settle']);
     expect(inputAbsorbSnapshot('confirm').activeGlobal).to.deep.equal(['settle']);
     expect(inputAbsorbSnapshot('confirm').active).to.have.members(['instance', 'settle']);
   });
 
   it('an unregistered gate (its surface gone) is open; a throwing predicate is open', () => {
-    const off = registerInputAbsorber('stage', () => true);
+    const off = registerInputAbsorber('stage', () => true, {moves: ANY});
     registerInputAbsorber('broken', () => {
       throw new Error('torn down');
-    });
+    }, {moves: ANY});
     expect(absorbersStillActive(['stage', 'broken'], 'confirm')).to.deep.equal(['stage']);
     off();
     expect(absorbersStillActive(['stage'], 'confirm')).to.deep.equal([]);
@@ -77,7 +80,7 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
     }
 
     it('the gate is named, once — however many presses it takes that way', () => {
-      registerInputAbsorber('two-minds', () => false, {scope: 'all'});
+      registerInputAbsorber('two-minds', () => false, {moves: ANY, scope: 'all'});
       swallow('two-minds');
       swallow('two-minds');
       expect(lines).to.have.length(1);
@@ -85,9 +88,9 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
     });
 
     it('a gate that reads SHUT is its own word — any instance of the name is enough', () => {
-      registerInputAbsorber('shut', () => true);
-      registerInputAbsorber('mine', () => false); // another instance of the same surface, at rest
-      registerInputAbsorber('mine', () => true);
+      registerInputAbsorber('shut', () => true, {moves: ANY});
+      registerInputAbsorber('mine', () => false, {moves: ANY}); // another instance of the same surface, at rest
+      registerInputAbsorber('mine', () => true, {moves: ANY});
       swallow('shut');
       swallow('mine');
       expect(lines).to.deep.eq([]);
@@ -96,7 +99,7 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
     it('A WINDOW THAT ENDED WHILE THE PRESS WAS HANDLED is no second condition: it was shut when the press came', () => {
       // (The commit row's arrival and the settle window read the clock: the swallow reads it a moment before this check.)
       let left = 1;
-      registerInputAbsorber('window', () => left > 0);
+      registerInputAbsorber('window', () => left > 0, {moves: ANY});
       swallow('window', () => {
         left = 0;
       });
@@ -104,7 +107,7 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
     });
 
     it('a swallow outside any dispatch, and a name nobody registered (its surface has gone), are not judged', () => {
-      registerInputAbsorber('two-minds', () => false);
+      registerInputAbsorber('two-minds', () => false, {moves: ANY});
       noteInputAbsorbed('two-minds');
       swallow('gone');
       expect(lines).to.deep.eq([]);
@@ -115,7 +118,7 @@ describe('inputAbsorb — the console names its deliberate swallows', () => {
       registerInputAbsorber('torn-down', () => {
         asked++;
         throw new Error('torn down');
-      });
+      }, {moves: ANY});
       const errorWas = console.error;
       let said = 0;
       console.error = () => {

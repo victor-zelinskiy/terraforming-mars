@@ -20,6 +20,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {AlbumFilter, HandTagFilter} from '@/client/components/console/consoleHandFilter';
 import {loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
 import {pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
+import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
 import {beginInputDispatch, endInputDispatch, noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {
   registerWorkspaceTaskSetAside,
@@ -320,8 +321,13 @@ export function dispatchConsoleIntent(intent: GamepadIntent): boolean {
     const absorbedBy = endInputDispatch();
     // A VERB A GATE SWALLOWED is the arbiter's to count (`inputEcho.verbAbsorbed`): «taken» by the surface's own
     // handler, and answered with nothing — by contract, for as long as the gate's motion plays; for ever, if it never ends.
-    if (absorbedBy.length > 0 && intent.kind === 'press' && (intent.button === 'confirm' || intent.button === 'back')) {
-      recordVerbAbsorbed();
+    // Judged HERE, at the press (`inputGateLaw.ts`): what moved under the gate that took it.
+    if (intent.kind === 'press' && (intent.button === 'confirm' || intent.button === 'back')) {
+      if (absorbedBy.length > 0) {
+        recordVerbAbsorbed(judgeSwallow(absorbedBy));
+      } else if (outcome.received) {
+        notePressGotThrough();
+      }
     }
     // THE TRAIL (`inputEcho.ts`): every press edge and direction of any device, with what became of it — what a
     // defect's evidence prints as «the presses that led here». (A held direction's repeats are one press.)
@@ -380,4 +386,4 @@ function dispatchConsoleIntentInner(intent: GamepadIntent): DispatchOutcome {
 /** The scene curtain absorbs every gameplay intent while it owns the frame — a gate in front of every surface. */
 const SCENE_CURTAIN_ABSORBER = 'scene-curtain';
 registerInputAbsorber(SCENE_CURTAIN_ABSORBER, () => sceneTransitionInputLocked() && !loadingScreenState.fullscreenLost,
-  {scope: 'all', global: true});
+  {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all', global: true});

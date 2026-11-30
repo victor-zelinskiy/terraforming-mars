@@ -984,7 +984,8 @@ watch(() => entries.value.length, (): void => {
 });
 
 onMounted((): void => {
-  absorbOff = registerInputAbsorber(EXTERNAL_DRAW_ABSORBER, () => !unmounting.value && !interactive.value, {scope: 'all'});
+  absorbOff = registerInputAbsorber(EXTERNAL_DRAW_ABSORBER, () => !unmounting.value && !interactive.value,
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   scheduleFit();
   const box = root.value?.parentElement ??
     (frameEl.value ?? undefined);

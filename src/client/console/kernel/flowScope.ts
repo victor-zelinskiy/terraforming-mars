@@ -101,9 +101,14 @@ export type WaitTarget<T, K extends FlowKind = never> = {
   readonly join?: boolean,
   /** The phantom (never read). */
   readonly onKind?: K,
+  /** It is TIME passing, not something moving (`delay`) — `beat`: a beat somebody declared (`span`). See `motionUnder`. */
+  readonly pause?: WaitPause,
   /** Start listening; call `met` when it came (synchronously if it already has). Returns the stop. */
   arm(met: (value: T) => void): () => void,
 };
+
+/** A wait that is only time: its length, and whether it is a DECLARED beat (`beat`, the `span` of a flow). */
+export type WaitPause = {readonly ms: number, readonly beat: boolean};
 
 export type RunOutcome<T> =
   | {status: 'done', value: T}
@@ -208,6 +213,7 @@ type WaitRow = {
   on: ScopeImpl | undefined,
   since: number,
   boundMs: number | undefined,
+  pause?: WaitPause,
 };
 
 const table = new Map<number, WaitRow>();
@@ -225,6 +231,18 @@ function nextSeq(kind: string): number {
   const n = (sequences.get(kind) ?? 0) + 1;
   sequences.set(kind, n);
   return n;
+}
+
+/**
+ * THE SCOPE BEHIND A HANDLE. A component never holds its scope itself but a lazy handle of it (`useFlowScope`), and the
+ * kernel compares scopes by identity: a handle asked of it is inside nothing. The law of the input gates read «nothing
+ * moves» under every component, and a wait for a component to leave was never refused. So every scope that comes in from
+ * outside goes through `implOf`, and a handle answers this key with the scope it stands for.
+ */
+export const SCOPE_BEHIND: unique symbol = Symbol('the scope behind a handle');
+
+function implOf(scope: FlowScope): ScopeImpl {
+  return scope instanceof ScopeImpl ? scope : (scope as unknown as {readonly [SCOPE_BEHIND]: ScopeImpl})[SCOPE_BEHIND];
 }
 
 function isWithin(scope: ScopeImpl | undefined, ancestor: ScopeImpl): boolean {
@@ -462,7 +480,7 @@ class ScopeImpl implements FlowScope {
     if (this.result !== undefined) {
       return Promise.resolve(told({status: 'cancelled', reason: `${this.id} had ended`}));
     }
-    const on = target.on as ScopeImpl | undefined;
+    const on = target.on === undefined ? undefined : implOf(target.on);
     if (on !== undefined && on.ended === undefined) {
       const refused = this.refusal(target, on);
       if (refused !== undefined) {
@@ -470,7 +488,7 @@ class ScopeImpl implements FlowScope {
       }
     }
     const boundMs = options.bound === 'player' ? undefined : options.bound.ms;
-    const row: WaitRow = {id: nextWaitId++, owner: this, family: target.family, what: target.what, on, since, boundMs};
+    const row: WaitRow = {id: nextWaitId++, owner: this, family: target.family, what: target.what, on, since, boundMs, pause: target.pause};
     table.set(row.id, row);
     if (on !== undefined) {
       edges.add(row);
@@ -971,12 +989,21 @@ export function motion(what: string, animation: GsapLike | WaapiLike): WaitTarge
 export function delay(ms: number): WaitTarget<true> {
   return {
     family: 'motion',
+    pause: {ms, beat: false},
     what: `${ms}ms`,
     arm: (met) => {
       const timer = flowClock().setTimeout(() => met(true), ms);
       return () => flowClock().clearTimeout(timer);
     },
   };
+}
+
+/**
+ * The same span, DECLARED as a beat of the flow (`sessionWaits.span`): the one kind of time that may stand for a
+ * motion while a gate swallows presses over it — see `motionUnder`.
+ */
+export function beat(ms: number): WaitTarget<true> {
+  return {...delay(ms), pause: {ms, beat: true}};
 }
 
 /**
@@ -1051,6 +1078,45 @@ export type WaitTableRow = {
   since: number,
   boundMs?: number,
 };
+
+/**
+ * A DECLARED BEAT MAY EXCUSE A GATE FOR AT MOST THIS LONG. A second is the arbiter's own look (it samples once a
+ * second): a beat that outlasts a whole look is no longer a beat between two motions but a screen standing still, and
+ * a gate over it has to name what moves. (The one beat a gate stands over today is «Разыграно»'s frame, 220 ms; the
+ * opening's seeded deck slept 15 s in the session's scope and hid every gate at once.)
+ */
+export const BEAT_EXCUSE_MAX_MS = 1_000;
+
+/** What moves under a scope (`motionUnder`): `motion` — something does; `beat` — only a declared pause stands. */
+export type MotionUnder = {by: 'motion' | 'beat', what: string};
+
+/**
+ * WHAT MOVES UNDER `scope` NOW: a wait of family `motion` of its own or of anything opened in it — never of a
+ * neighbour or of the parent. Time alone is no motion: a plain sleep (`sleep`, `delay`) never counts. A declared beat
+ * (`span`) is said AS a beat, and only when nothing of the scope really moves: while its wait stands, for
+ * `BEAT_EXCUSE_MAX_MS` at most from its start. Its wait, not its due time: a page whose timers run once a second ends
+ * it late, and presses in that gap are not a stall (a model of «Разыграно»'s opening counted three of them and the
+ * arbiter named a false one). Nothing more is promised for a LOOP of beats: each one is new, and whoever asks keeps one
+ * clock for them all (`inputGateLaw`). `undefined`: nothing moves (or the scope has ended).
+ */
+export function motionUnder(scope: FlowScope): MotionUnder | undefined {
+  const now = flowClock().now();
+  const asked = implOf(scope);
+  let beat: MotionUnder | undefined;
+  for (const row of table.values()) {
+    if (row.family !== 'motion' || !isWithin(row.owner, asked)) {
+      continue;
+    }
+    const what = `${row.owner.id} «${row.what}»`;
+    if (row.pause === undefined) {
+      return {by: 'motion', what};
+    }
+    if (row.pause.beat && now - row.since < BEAT_EXCUSE_MAX_MS) {
+      beat ??= {by: 'beat', what};
+    }
+  }
+  return beat;
+}
 
 /** Every wait standing now — the wait graph, exact. */
 export function waitTable(): Array<WaitTableRow> {

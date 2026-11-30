@@ -4108,7 +4108,8 @@ onMounted(() => {
   stopResize = useEventListener(window, 'resize', scheduleFit);
   // The batch arrival absorbs every verb (see `handleIntent`): the gate's live predicate, for a driver that was
   // told its press was absorbed and waits for exactly this to open.
-  absorbOff = registerInputAbsorber(TASK_HOST_ARRIVAL_ABSORBER, () => arrivalPending.value, {scope: 'all'});
+  absorbOff = registerInputAbsorber(TASK_HOST_ARRIVAL_ABSORBER, () => arrivalPending.value,
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
 });
 onBeforeUnmount(() => {
   absorbOff?.();

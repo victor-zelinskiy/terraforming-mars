@@ -173,4 +173,4 @@ export function commitArrivalDiag(): {leftMs: number, armed: boolean} {
 if (typeof window !== 'undefined') {
   (window as unknown as {__conCommitArrival?: typeof commitArrivalDiag}).__conCommitArrival = commitArrivalDiag;
 }
-registerInputAbsorber(COMMIT_ARRIVAL_ABSORBER, () => commitArrivalDiag().leftMs > 0, {scope: 'deciding', global: true});
+registerInputAbsorber(COMMIT_ARRIVAL_ABSORBER, () => commitArrivalDiag().leftMs > 0, {moves: {by: 'unproven', why: 'nobody has read yet what moves under it — it waits for the cursor to arrive'}, scope: 'deciding', global: true});

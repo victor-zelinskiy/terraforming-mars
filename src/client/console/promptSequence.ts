@@ -258,8 +258,10 @@ export function promptSettleAbsorbs(intent: GamepadIntent): boolean {
 
 /** The settle is ONE gate in front of every prompt surface (the input-absorb ledger, `inputAbsorb.ts`). */
 const PROMPT_SETTLE_ABSORBER = 'prompt-settle';
-registerInputAbsorber(PROMPT_SETTLE_ABSORBER, () => promptSequenceState.current !== undefined && settleUntil > now(),
-  {scope: 'deciding', global: true});
+registerInputAbsorber(PROMPT_SETTLE_ABSORBER, () => promptSequenceState.current !== undefined && settleUntil > now(), {
+  moves: {by: 'pause', why: 'a decision is never answered by the rhythm of the last one', maxMs: SETTLE_SHIFT_MS},
+  scope: 'deciding', global: true,
+});
 
 /** The probe's read (`__conPromptSequence()` on the window) — the chain, the decision on screen and the window. */
 export function promptSequenceDiag(): {chain: PromptChain, current: PromptPresentation | undefined, settleLeftMs: number} {
