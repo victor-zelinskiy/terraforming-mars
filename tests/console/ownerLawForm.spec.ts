@@ -146,7 +146,8 @@ describe('THE ONE-OWNER LAW — the guard of the form', () => {
     const writers = fieldWrites(stack).filter((write) => write.field === 'anchor').map((write) => enclosingFunction(stack, write.at));
     expect(writers.length, 'the stack\'s writers are read').to.be.at.least(ANCHOR_VERBS.length);
     expect(writers.filter((name) => !ANCHOR_VERBS.includes(name)), 'an anchor written in the stack outside its verbs').to.deep.equal([]);
-  });
+    // (It reads the whole client, half of mocha's two seconds on a quiet machine: a bound for a hang, not for a machine.)
+  }).timeout(20_000);
 
   it('L1 — `setWorkspaceFrameServes(` outside the stack is a counted row that only falls (a new site goes through the adoption verb)', () => {
     const counts: Record<string, number> = {};
