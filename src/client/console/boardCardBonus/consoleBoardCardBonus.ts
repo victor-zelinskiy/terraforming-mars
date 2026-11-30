@@ -30,6 +30,7 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {CardSceneEnd, endBatchScene, resetBatchSceneRecord} from '@/client/console/cardScene/batchSceneRecord';
 
 /**
  * WHERE the lifting cover comes from. `board-cell` carries the placed
@@ -184,6 +185,8 @@ export const boardCardBonusState = reactive({
 
 let handle: BoardCardBonusHandle | undefined;
 let zoomOriginResolver: (() => HTMLElement | null) | undefined;
+/** The abort of a scene whose game screen left: nothing is decided about its batch (`CardSceneEnd` `left`). */
+const SCREEN_LEFT = 'the game screen left';
 /**
  * THE SCENE'S RUN (architecture v2 — PLAN §10 · C4): `scene:board-card-bonus#n` in the session, from the arm to the
  * scene's end (clean, aborted, reset). It owns the arm's safety — taken back when the scene ends, on every path — and
@@ -194,7 +197,7 @@ const run = createFlowRun('board-card-bonus', {
   flag: (up) => {
     boardCardBonusState.active = up;
   },
-  orphaned: () => abortBoardCardBonus('instant', 'the game screen left'),
+  orphaned: () => abortBoardCardBonus('instant', SCREEN_LEFT),
 });
 
 /**
@@ -243,7 +246,7 @@ registerAnimationHoldSupplier('board-card-bonus', isBoardCardBonusActive, {
     console.warn('[consoleBoardCardBonus] board card-bonus scene: outlived its ceiling — ended');
     // (Whatever the recovery throws, the run is over with it: the flag falls in the `finally`.)
     try {
-      abortBoardCardBonus('instant', 'hold ceiling');
+      abortBoardCardBonus('instant', 'hold-ceiling');
     } finally {
       run.end({how: 'expired', bound: 'its hold outlived the ceiling'});
     }
@@ -284,7 +287,7 @@ export function armBoardCardBonus(source: BonusCoverSource): void {
   // (The run begins where the scene goes live — its flag with it.)
   run.begin(source.kind);
   boardCardBonusState.nonce++;
-  run.after(ARM_SAFETY_MS, 'the arm\'s safety (no reveal was staged, or the scene never finished)', () => abortBoardCardBonus('instant'));
+  run.after(ARM_SAFETY_MS, 'the arm\'s safety (no reveal was staged, or the scene never finished)', () => abortBoardCardBonus('instant', 'arm-safety'));
 }
 
 /** Phase transitions only apply to a LIVE scene (zombie-safe). */
@@ -335,14 +338,15 @@ export function markBonusZoomEntryReady(): void {
 }
 
 /**
- * Clean finish. `stagedEventId` is deliberately KEPT (see its doc) so the
- * overlay's bonus-mode persists for the batch's on-screen life.
+ * The scene is over with its cards on screen. `stagedEventId` is deliberately KEPT (see its doc) so the overlay's
+ * bonus-mode persists for the batch's on-screen life. `end` — `played`, or `given-up` for a scene that had to show
+ * its batch without its flight (the layer's honest degrade).
  */
-export function endBoardCardBonus(): void {
+export function endBoardCardBonus(end: CardSceneEnd = {kind: 'played'}): void {
   if (!boardCardBonusState.active) {
     return;
   }
-  run.end();
+  endBatchScene('board-card-bonus', boardCardBonusState.stagedEventId, end, () => run.end());
   boardCardBonusState.phase = 'done';
   handle = undefined;
   zoomOriginResolver = undefined;
@@ -368,12 +372,14 @@ export function boardCardBonusDiag(): {active: boolean; phase: BoardCardBonusPha
   };
 }
 
-export function abortBoardCardBonus(mode: BoardCardBonusAbortMode = 'instant', why = 'abort'): void {
+export function abortBoardCardBonus(mode: BoardCardBonusAbortMode = 'instant', why = 'aborted'): void {
   if (!boardCardBonusState.active) {
     return;
   }
   lastAbort = {source: boardCardBonusState.source, mode, why, at: Date.now()};
-  run.end({how: 'cancelled', reason: `aborted (${why})`});
+  // (The outcome is written before the run ends and before the staging that names the batch is cleared.)
+  endBatchScene('board-card-bonus', boardCardBonusState.stagedEventId, why === SCREEN_LEFT ? {kind: 'left'} : {kind: 'given-up', why},
+    () => run.end({how: 'cancelled', reason: `aborted (${why})`}));
   const h = handle;
   handle = undefined;
   zoomOriginResolver = undefined;
@@ -394,12 +400,13 @@ export function resetBoardCardBonus(): void {
   boardCardBonusState.stagedEventId = undefined;
   boardCardBonusState.stagedCount = 0;
   boardCardBonusState.zoomEntryReady = false;
+  resetBatchSceneRecord();
 }
 
 // THE GAME SCREEN LEAVES: this state goes with it — declared here, taken down by the session's ordered pass
 // (architecture v2 — PLAN §10 · C5; the number is its place in that pass — `leaveConsoleSession`).
 // Recall any in-flight bonus cover (zombie-safe)
-sessionState('board-card-bonus', () => abortBoardCardBonus('instant'), 530);
+sessionState('board-card-bonus', () => abortBoardCardBonus('instant', SCREEN_LEFT), 530);
 
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).

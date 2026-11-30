@@ -920,7 +920,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
    * cleared the one thing that said «this batch has had its scene». So the batch was claimed again: the reveal band up
    * for a quarter of a second of every second or two, the deck counter flipping with it, until the last line rebuilt
    * the page. The law: a batch's arrival is decided ONCE — claimed, somebody else's, or GIVEN UP
-   * (`consoleDeckDraw.gaveUp`); and the loop is counted on the picture's own edges, so no phase of a look hides it.
+   * (`cardScene/batchSceneRecord.ts`); and the loop is counted on the picture's own edges, so no phase of a look hides it.
    *
    * (The whole walk of the gate, on the gate's seed — the loop needs its sixty presses' state, not three of them.)
    */

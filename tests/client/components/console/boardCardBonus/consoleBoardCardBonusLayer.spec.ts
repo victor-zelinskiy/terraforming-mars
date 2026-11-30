@@ -26,7 +26,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {currentRevealEvent, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {
-  armBoardCardBonus, boardCardBonusDiag, boardCardBonusState, bonusHoldingSingleZoom, endBoardCardBonus, isBonusRevealStaged,
+  abortBoardCardBonus, armBoardCardBonus, boardCardBonusDiag, boardCardBonusState, bonusHoldingSingleZoom, endBoardCardBonus, isBonusRevealStaged,
   resetBoardCardBonus,
 } from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
@@ -203,6 +203,66 @@ describe('ConsoleBoardCardBonusLayer — the stage of the cell\'s card bonus', (
       expect(boardCardBonusState.active, 'no second cover for the same batch').to.eq(false);
       expect(boardCardBonusState.nonce).to.eq(armedAt);
       expect(isBonusRevealStaged(35), 'the batch keeps its staging for its on-screen life').to.eq(true);
+    });
+
+    /*
+     * …AND A BATCH THE SCENE GAVE UP IS NOT TRIED AGAIN (the autopilot's game ap0:159018, issues #233 / #236 / #237). An
+     * abort lets the overlay show the batch, so it clears the staging — and the rule above read «already handled» off
+     * that very staging. Aborted, a self-armed scene armed the same untaken batch again, for ever: the game's log
+     * says 268 times «ceiling board-card-bonus:hover», the batch never opened, and the draft's plate waited behind it.
+     */
+    it('a batch the scene GAVE UP (aborted) is shown and never armed again while it stands untaken', async () => {
+      layer();
+      reconcileDrawnCards([batch(36, [CardName.ANTS], {source: {type: 'tile', spaceId: BARE}})]);
+      await nextTick();
+      expect(boardCardBonusState.active).to.eq(true);
+      const armedAt = boardCardBonusState.nonce;
+
+      abortBoardCardBonus('instant', 'no-stable-rect');
+      await nextTick();
+      await nextTick();
+      expect(currentRevealEvent()?.id, 'the batch is still the one to show').to.eq(36);
+      expect(boardCardBonusState.active, 'no second scene for a batch the first one gave up').to.eq(false);
+      expect(boardCardBonusState.nonce).to.eq(armedAt);
+      expect(isBonusRevealStaged(36), 'and nothing veils it: the overlay shows it').to.eq(false);
+      expect(bonusHoldingSingleZoom(36), 'nor holds the viewer').to.eq(false);
+    });
+
+    it('control — the NEXT batch still raises its own cover after one was given up', async () => {
+      layer();
+      reconcileDrawnCards([batch(37, [CardName.ANTS], {source: {type: 'tile', spaceId: BARE}})]);
+      await nextTick();
+      abortBoardCardBonus('instant', 'no-stable-rect');
+      await nextTick();
+      reconcileDrawnCards([batch(38, [CardName.BIRDS], {source: {type: 'tile', spaceId: BARE}})]);
+      await nextTick();
+      expect(currentRevealEvent()?.id).to.eq(38);
+      expect(boardCardBonusState.active).to.eq(true);
+      expect(isBonusRevealStaged(38)).to.eq(true);
+    });
+
+    it('THE REAL SCENE over a place it cannot measure (no such hex on screen): one attempt, one abort — never a loop', async () => {
+      // The scene begins only on a page with frames; its probes run on the kernel's clock either way.
+      const g = globalThis as unknown as {requestAnimationFrame?: unknown, cancelAnimationFrame?: unknown};
+      g.requestAnimationFrame = (): number => 0;
+      g.cancelAnimationFrame = (): void => undefined;
+      try {
+        layer();
+        reconcileDrawnCards([batch(39, [CardName.ANTS, CardName.BIRDS], {source: {type: 'tile', spaceId: TILED}})]);
+        await nextTick();
+        const armedAt = boardCardBonusState.nonce;
+        for (let i = 0; i < 200; i++) {
+          clock.advance(PROBE_TICK_FALLBACK_MS);
+          await flushPromises();
+        }
+        expect(boardCardBonusDiag().lastAbort?.why, 'the scene could not measure its place').to.eq('no-stable-rect');
+        expect(boardCardBonusState.nonce - armedAt, 'scenes armed again for the same batch').to.eq(0);
+        expect(boardCardBonusState.active).to.eq(false);
+        expect(isBonusRevealStaged(39), 'the batch is free to be shown').to.eq(false);
+      } finally {
+        delete g.requestAnimationFrame;
+        delete g.cancelAnimationFrame;
+      }
     });
   });
 

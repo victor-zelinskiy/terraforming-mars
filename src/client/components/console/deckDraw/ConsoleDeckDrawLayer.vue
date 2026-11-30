@@ -87,6 +87,7 @@ import {
   markDeckDrawStageReady, markDeckDrawZoomReady, noteDeckDrawForeign, registerDeckDrawHandle, registerDeckDrawZoomOrigin,
   markDiscardStreaming, registerDiscardStreamPlayer, setDeckDrawPhase,
 } from '@/client/console/deckDraw/consoleDeckDraw';
+import {noteBatchStood} from '@/client/console/cardScene/batchSceneRecord';
 import {tickDeckDisplay} from '@/client/console/consoleDeckDisplay';
 import {createDeckTickPacer} from '@/client/console/deckDraw/deckTickPacer';
 import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
@@ -534,7 +535,7 @@ async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boole
     // No believable deck anchor (an unmounted HUD, JSDOM): abort, which
     // releases every gate — the stock modal shows at once. Never a
     // withheld reveal because a cinematic couldn't find its stage.
-    abortDeckDraw();
+    abortDeckDraw({kind: 'given-up', why: 'no-deck-anchor'});
     return;
   }
   const preDraw = deckDrawState.preDrawSize;
@@ -1410,8 +1411,10 @@ onMounted(() => {
   // A batch already on screen at mount (a reload straight into a reveal) is
   // deliberately NOT animated: the cards are already the player's, and a
   // cinematic replayed on refresh would be a lie.
-  if (currentRevealEvent() !== undefined) {
-    deckDrawState.stagedEventId = currentRevealEvent()?.id;
+  const standing = currentRevealEvent();
+  if (standing !== undefined) {
+    deckDrawState.stagedEventId = standing.id;
+    noteBatchStood('deck-draw', standing.id);
   }
 });
 onBeforeUnmount(() => {

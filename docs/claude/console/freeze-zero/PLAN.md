@@ -1192,6 +1192,23 @@ of times it happened.** *Not shown:* that this loop is all that holds 159018. *O
 lines read against a whole pass); `start:reactor-face` is still named by the bottle after B2 (2 games, 4 lines in this
 pass), so its row falls only with a cure of that wait in a world with no layout, never by its deletion alone.
 
+**A CARD SCENE THAT GAVE UP IS NOT STAGED AGAIN (#233 – #237, 2026-11-30).** CI's Autopilot 46328549190 (`7b057fb7b3`),
+the bottle's games 159018 (stuck, 506 presses) and 159006 (the finale's two hand-over ceilings). The board's card-bonus
+scene asked for a rect that never came still, gave the batch up — and armed itself again for the SAME batch, whose
+overlay stayed veiled: 576 arms and 576 aborts of one batch in 159018, 133 and 133 in 159006 (132 of one batch). *Why:*
+«this batch was staged» was cleared by the abort, so the memory that should have said «it was tried» was gone with the
+try. *The rule:* what became of a batch's scene is ONE record (`cardScene/batchSceneRecord.ts`): played · given up, with
+its reason · left. It is written BEFORE the run ends, the first decision stands, a give-up is said once
+(`[net-ended] card-scene:…`), and nobody arms a scene for a batch the record already knows. *Red → green, the same
+games with and without it:* 159018 finishes generation 9 with no defect (1 board arm, 1 abort, no hover line); 159006,
+the same press count (3 034), no defect. A probed rerun of 159018: each give-up said once, the batch uncovered, then
+acknowledged. *Not shown:* how often a real browser gives a scene up (jsdom has no layout); the loop's logic is older
+than the wait conversions, and whether those changed how often it is met. *Pending:* the four games of
+Autopilot 46335271026 (`31706cf38a`) with the loop's lines are the only four of its 24 with a defect (160001 · 160006 ·
+160018 · 160022: #241 – #247 · #181 · #116). A control arm on `9d430ec2ca`, WITHOUT this fix, plays all four to the
+same end, press count, defects and hover lines: what else changed on main cures none of them. The fix arm — the same 24
+games on this commit — judges each game on its own; one that still fails has another cause.
+
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
 was cut. *The law, by construction:* a run is a kernel scope and every function of the chain that waits is a GENERATOR

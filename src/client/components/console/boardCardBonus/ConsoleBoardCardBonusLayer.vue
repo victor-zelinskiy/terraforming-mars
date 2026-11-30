@@ -47,6 +47,7 @@ import {
   markBonusZoomEntryReady, registerBoardCardBonusHandle, registerBonusZoomOrigin, revealMatchesSource,
   setBoardCardBonusPhase, stageBoardCardBonusReveal, BoardCardBonusAbortMode,
 } from '@/client/console/boardCardBonus/consoleBoardCardBonus';
+import {batchHadItsScene} from '@/client/console/cardScene/batchSceneRecord';
 import {
   bonusSceneTimings, concurrentBonusSceneTimings, gatherPoint, presentationTarget,
   reducedBonusSceneTimings, BonusSceneTimings, RectLike,
@@ -164,6 +165,13 @@ const revealToProcess = computed((): DrawnCardEntry | undefined => {
     return undefined;
   }
   const s = boardCardBonusState;
+  // WHAT BECAME OF THIS BATCH's SCENE — played or given up, by this scene or another — is the shared record's
+  // (`cardScene/batchSceneRecord.ts`): the first decision stands, and no scene takes the batch again. The staged id
+  // below says only what is staged NOW (an abort clears it). Without this the reveal, untaken while the fullscreen is
+  // open, would re-match every time the scene ends and re-arm in an endless loop, keeping the input gate locked.
+  if (batchHadItsScene(e.id)) {
+    return undefined;
+  }
   if (s.active) {
     if (s.stagedEventId !== undefined || (s.phase !== 'lift' && s.phase !== 'hover')) {
       return undefined;
@@ -171,14 +179,6 @@ const revealToProcess = computed((): DrawnCardEntry | undefined => {
     return revealMatchesSource(e.source, s.source) ? e : undefined;
   }
   // No scene → a reveal that NAMES its physical source SELF-ARMS.
-  // CRUCIAL: never re-arm the batch this scene ALREADY handled
-  // (`stagedEventId` persists after the scene ends). Without this, the
-  // reveal — untaken while the fullscreen is open — would re-match every
-  // time the scene ends and re-arm in an endless loop, keeping the input
-  // gate locked so the take never fires.
-  if (e.id === s.stagedEventId) {
-    return undefined;
-  }
   // A MERGED batch («ОДНО ДЕЙСТВИЕ — ОДИН ЗАБОР» — several causes) with no scene armed is the ASSEMBLY scene's:
   // every run starts from its own place there (a visible cell's included). Only a scene armed at the submit
   // (the cover already lifted) keeps a merged batch, and then it flies the cell's run and hands the rest over.
@@ -480,7 +480,7 @@ async function startSingle(e: DrawnCardEntry): Promise<void> {
   const flip = flipEls()[0];
   const from = takeOverCover();
   if (proxy === undefined || flip === undefined || from === undefined) {
-    degradeToInstant();
+    degradeToInstant('no-cover-or-proxy');
     return;
   }
   noticeColonyLiftOff();
@@ -607,13 +607,13 @@ async function startMulti(e: DrawnCardEntry): Promise<void> {
     // The overlay never produced stable slots (a different batch is on
     // screen / edge layout) — honest degrade: no flight, instant reveal.
     noteTransferTrail('cell-bonus:degrade', {why: 'slots', resolved: resolved.length, keys: keys.length, proxies: proxies.length});
-    degradeToInstant();
+    degradeToInstant('no-slots');
     return;
   }
   const from = takeOverCover();
   if (from === undefined) {
     noteTransferTrail('cell-bonus:degrade', {why: 'cover'});
-    degradeToInstant();
+    degradeToInstant('no-cover');
     return;
   }
   // A COLONY payout lets its stage know the cards are on the move (the
@@ -666,7 +666,7 @@ async function startMulti(e: DrawnCardEntry): Promise<void> {
  * release everything so the standard reveal shows instantly — an
  * honest degrade, never a stranded invisible UI.
  */
-function degradeToInstant(): void {
+function degradeToInstant(why: string): void {
   const coverNow = cover.value ?? undefined;
   const els = [...(coverNow !== undefined && coverNow !== null ? [coverNow] : []), ...proxyEls()];
   ctx.abortHandle = runBonusAbortVisual({
@@ -677,7 +677,7 @@ function degradeToInstant(): void {
     onDone: () => clearSceneDom(),
   });
   restoreLifted();
-  endBoardCardBonus();
+  endBoardCardBonus({kind: 'given-up', why});
 }
 /** THE PAYOUT LIFTED OFF — for a COLONY source only (a board cell / the
  *  Venus scale have no colony stage to dissolve). */
