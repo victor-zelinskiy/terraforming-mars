@@ -165,7 +165,7 @@ jobs:
         run: |
           mkdir -p ci-findings
           node scripts/ci/findings.mjs from-fuzz fuzz-report/engine-fuzz.json --baseline tests/fuzz/engineFuzzBaseline.json \
-            --context "seed ${{ needs.plan.outputs.seed }}, version ${{ needs.plan.outputs.space }}" --out ci-findings/engine-fuzz.json
+            --context "seed ${{ needs.plan.outputs.seed }} · version ${{ needs.plan.outputs.space }}" --out ci-findings/engine-fuzz.json
       - name: Upload the findings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v5
@@ -185,8 +185,11 @@ jobs:
 
   file:
     name: File the findings
-    needs: gate
-    if: ${{ !cancelled() }}
+    # (Whatever became of them: a plan that failed leaves nobody else to say it.)
+    needs: [plan, fuzz, gate]
+    # THE FINDINGS OF main ALONE ARE FILED: a run on a branch is somebody's proof — its red is read there, and its
+    # findings stay with it as an artifact.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -201,6 +204,8 @@ jobs:
       - name: One issue per finding — opened, touched or reopened
         env:
           GH_TOKEN: ${{ github.token }}
+          # A NIGHT that left no findings file at all is a broken run, and is said so. By hand, whoever started it reads it.
+          NIGHT: ${{ github.event_name == 'schedule' && '--none-is-broken engine-fuzz' || '' }}
         run: |
           shopt -s nullglob
-          node scripts/ci/findings.mjs file ci-findings/*.json
+          node scripts/ci/findings.mjs file $NIGHT ci-findings/*.json

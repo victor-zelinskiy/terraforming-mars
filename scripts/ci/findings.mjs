@@ -23,6 +23,9 @@
  * `from-monkey` also takes `--failed-walks <dir>` (a walk the harness itself failed — one finding per walk) and
  * `--gate-red` (the gate was red and the report names nothing: said as a `broken-run`, never a quiet night).
  *
+ * `file --none-is-broken <source>` (a night's filing): NO findings file at all is a broken run of that source — a
+ * plan that failed, a gate that never spoke. A night that was judged leaves a file, empty or not.
+ *
  * `from-*` print the findings file to stdout (`--out <file>` writes it). A findings file:
  *   {source, context, run: {id, url, sha}, findings: [{key, kind, title, body, proof?}]}
  *
@@ -39,6 +42,7 @@
  * named» — issue #84) · `beat-law` (the gate red by the BEAT LAW: a frame in a transient beat stood with nothing in
  * flight under it past the doors' bar — a stall, or a pause nobody declared; named by the beat) · `story-untold` (stage 8:
  * a presentation promised and not told on a painted page — one per story and reason, whatever line said it) ·
+ * `fuzz-gate` (what a night of the engine fuzz was short of — scripts/ci/fuzz-gate.mjs, one per reason) ·
  * `story-book` (the story book itself out of its law: a class out of balance, a story open at a game's final scoring,
  * a measured story booked blind where the page had a layout).
  *
@@ -564,9 +568,10 @@ function fromFuzz() {
   const source = flag('source', 'engine-fuzz');
   const context = flag('context', '');
   if (positional[0] === undefined || !fs.existsSync(positional[0]) || fs.statSync(positional[0]).size === 0) {
+    // (Its context names the day's own seed: in the key, one broken run would be a new issue every night.)
     emit({source, context, run: runInfo(), findings: [{
-      key: `${source}|broken-run|${context}`, kind: 'broken-run', title: `[${source}] the run produced no verdict${context === '' ? '' : ` (${context})`}`,
-      body: '**The fuzz left no report** — it ended before its first game was judged. Read the log of the run; this is the failure of the run itself, not a finding of the engine.',
+      key: `${source}|broken-run|`, kind: 'broken-run', title: `[${source}] the run produced no verdict`,
+      body: `**The fuzz left no report**${context === '' ? '' : ` (${context})`} — it ended before its first game was judged. Read the log of the run; this is the failure of the run itself, not a finding of the engine.`,
     }]});
     return;
   }
@@ -876,6 +881,15 @@ function file() {
     process.exit(2);
   }
   const docs = files.filter((f) => fs.existsSync(f)).map((f) => asOneStory(JSON.parse(fs.readFileSync(f, 'utf8'))));
+  // A NIGHT THAT LEFT NO FINDINGS FILE NAMED NOTHING — its plan failed, or its gate never spoke; filed as nothing, a red
+  // night read as a quiet one. (The same key as the run's own `broken`, so it is one issue however it broke.)
+  const silent = flag('none-is-broken', undefined);
+  if (docs.length === 0 && silent !== undefined) {
+    docs.push({source: silent, context: '', run: runInfo(), findings: [{
+      key: `${silent}|broken-run|`, kind: 'broken-run', title: `[${silent}] the run produced no verdict`,
+      body: '**No job of the run left a findings file** — its plan failed, or what judges it never spoke. Read the log of the run; this is the failure of the run itself, not a finding of the game.',
+    }]});
+  }
   const total = docs.reduce((n, doc) => n + doc.findings.length, 0);
   console.log(`[findings] ${docs.length} file(s), ${total} finding(s)`);
   if (total === 0) {

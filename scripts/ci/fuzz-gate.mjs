@@ -14,7 +14,7 @@
  *   · `classes` — a violation class the baseline does not hold;
  * and, when the run is held to a NIGHT's volume (`--answers`), also:
  *   · `volume` — fewer answers than that; `views` — answers whose seat's whole view was never built; `reload` — saves
- *     never loaded and judged; `pending` — not one save of a pending turn of MarsBot's was; `reads` — a read of the
+ *     never loaded and judged; `rolled-back` — not one of the saves a restart comes back to, where the game went on; `pending` — not one save of a pending turn of MarsBot's was; `reads` — a read of the
  *     console's that never once had a body to read (`pageReads.ts`); `batches` — no game played again in batches
  *     (`batchTwin.ts`), or not one batch whose second answer waited for its own question; `campaigns` — no campaign
  *     played to its finale, or none of them carried a card over or took a bid (`campaignFuzz.ts`);
@@ -83,7 +83,7 @@ const merged = {
   at: new Date().toISOString(),
   space: reports[0]?.space ?? null, firstSeed: Math.min(...reports.map((report) => report.firstSeed)), shards: reports.length,
   games: 0, steps: 0, views: 0, botTurns: 0, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0,
-  reload: {saved: 0, moved: 0, judged: 0, pending: 0},
+  reload: {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0},
   campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0},
   reads: {}, batches: {games: 0, pairs: 0, landed: 0, waited: 0}, answered: {}, neverAnswered: inEvery(reports.map((report) => report.neverAnswered ?? [])), refusals: {},
   coverage: {played: {}, missing: {}, outside: {}, boards: {}, modes: {}, phases: {}, expansions: {}, endedAtGeneration: {}, cards: {}},
@@ -157,6 +157,9 @@ if (floor > 0) {
   }
   if (share(merged.reload.judged, merged.reload.saved - merged.reload.moved) < 0.95) {
     reason('reload', `${merged.reload.judged} of the ${merged.reload.saved - merged.reload.moved} saves the game stood still after were loaded and judged`);
+  }
+  if (merged.reload.moved > 0 && merged.reload.rolledBack === 0) {
+    reason('rolled-back', `the game went on after ${merged.reload.moved} saves, and not one of those a restart would come back to was loaded`);
   }
   if (merged.botTurns > 0 && merged.reload.pending === 0) {
     reason('pending', `not one save with a turn of MarsBot's pending was loaded and judged (${merged.botTurns} turns were taken)`);

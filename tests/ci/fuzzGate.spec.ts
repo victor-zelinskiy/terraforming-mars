@@ -21,7 +21,7 @@ function shard(over: Partial<Report> = {}): Report {
   return {
     firstSeed: 1000, space: 2, viewEvery: 1, reloadEvery: 1, complete: true,
     games: 10, steps: 3000, views: 3000, botTurns: 40, refused: 1, ended: 10, capped: 0, stuck: 0, ms: 30_000,
-    reload: {saved: 1400, moved: 200, judged: 1200, pending: 300},
+    reload: {saved: 1400, moved: 200, judged: 1200, pending: 300, rolledBack: 50},
     campaigns: {played: 1, finished: 1, missions: 4, bids: 3, tenders: 0, cards: 5, preludes: 0, restarts: 4},
     batches: {games: 1, pairs: 60, landed: 55, waited: 5},
     reads: {'api/player': 20, 'api/card-play-preview': 8, 'api/card-play-preview (no preview)': 30},
@@ -87,7 +87,12 @@ describe('the gate of the engine fuzz — what a night is short of is named', fu
       reports[1].views = 100;
     }, ['--answers', '5000']],
     ['reload', 'saves never loaded and judged', (reports) => {
-      reports[1].reload = {saved: 1400, moved: 200, judged: 200, pending: 300};
+      reports[1].reload = {saved: 1400, moved: 200, judged: 200, pending: 300, rolledBack: 50};
+    }, ['--answers', '5000']],
+    ['rolled-back', 'no save a restart comes back to loaded', (reports) => {
+      for (const report of reports) {
+        (report.reload as {rolledBack: number}).rolledBack = 0;
+      }
     }, ['--answers', '5000']],
     ['pending', 'no save of a pending turn judged', (reports) => {
       for (const report of reports) {
@@ -173,5 +178,15 @@ describe('the gate of the engine fuzz — what a night is short of is named', fu
     const dir = mkdtempSync(join(tmpdir(), 'fuzz-base-'));
     writeFileSync(join(dir, 'base.json'), JSON.stringify({classes: {'I1|known': {why: 'by design', firstSeed: 5}}}));
     expect(kinds(gate([shard({classes: [one]}), shard({firstSeed: 11000})], '--baseline', join(dir, 'base.json')))).to.deep.eq([]);
+  });
+
+  // (What the filer does with it is `findingsProof.spec`: here, that the workflow asks for it.)
+  it('the workflow files for main alone — a proof on a branch opens no issue — after every job, and a night nobody judged is said', () => {
+    const workflow = readFileSync('.github/workflows/engine-fuzz.yml', 'utf8').replace(/\r\n/g, '\n');
+    const file = workflow.slice(workflow.indexOf('\n  file:\n'));
+    expect(file).to.match(/\n {4}needs: \[plan, fuzz, gate\]\n/);
+    expect(file).to.match(/\n {4}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' \}\}\n/);
+    expect(file).to.include('NIGHT: ${{ github.event_name == \'schedule\' && \'--none-is-broken engine-fuzz\' || \'\' }}');
+    expect(file).to.include('node scripts/ci/findings.mjs file $NIGHT ci-findings/*.json');
   });
 });

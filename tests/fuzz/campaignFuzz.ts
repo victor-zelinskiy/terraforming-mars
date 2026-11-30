@@ -19,18 +19,19 @@ import {NewGameConfig} from '../../src/common/game/NewGameConfig';
 import {AutomaOptions} from '../../src/common/automa/AutomaTypes';
 import {CAMPAIGN_MISSION_COUNTS} from '../../src/common/campaign/CampaignTypes';
 import {CAMPAIGN_MODIFIER_CHANCES} from '../../src/common/campaign/missionModifiers';
-import {biddingOpenCards, biddingTurnSeat, CampaignTenderOffer} from '../../src/common/campaign/tenders';
+import {biddingOpenCards, biddingTurnSeat, CampaignTenderOffer, tenderDef} from '../../src/common/campaign/tenders';
 import {Color, PLAYER_COLORS} from '../../src/common/Color';
 import {RandomMAOptionType} from '../../src/common/ma/RandomMAOptionType';
 import {Phase} from '../../src/common/Phase';
-import {CampaignId} from '../../src/common/Types';
+import {Clock} from '../../src/common/Timer';
+import {CampaignId, GameId} from '../../src/common/Types';
 import {SeededRandom} from '../../src/common/utils/Random';
 import {CampaignCreateOptions, CampaignManager, carryoverLimitWithTenders} from '../../src/server/campaign/CampaignManager';
 import {SerializedCampaign} from '../../src/server/campaign/Campaign';
 import {GameLoader} from '../../src/server/database/GameLoader';
 import {IGame} from '../../src/server/IGame';
 import {InMemoryDatabase} from '../testing/InMemoryDatabase';
-import {restoreTestDatabase, setTestDatabase} from '../testing/setup';
+import {restoreTestDatabase, restoreTestGameLoader, setTestDatabase, setTestGameLoader} from '../testing/setup';
 import {firstDifference, FuzzConfig, fuzzConfig, FuzzGameOptions, FuzzHooks, FuzzResult, runFuzzGame} from './engineFuzz';
 
 export type CampaignViolation = {key: string, invariant: string, what: string, mission: number};
@@ -81,10 +82,24 @@ function gameConfig(table: FuzzConfig): NewGameConfig {
   };
 }
 
-/** An in-memory database that keeps no results of a finished game (the statistics are the product's, not the rules'). */
+/**
+ * An in-memory database that keeps no results of a finished game (the statistics are the product's, not the rules') and
+ * PURGES NONE OF ITS GAMES: the product's purge takes old ones, and never a mission of a campaign that goes on — the
+ * in-memory one took every game there was, at the end of every mission.
+ */
 class CampaignDatabase extends InMemoryDatabase {
   public override saveGameResults(): void {
   }
+  public override purgeUnfinishedGames(): Promise<Array<GameId>> {
+    return Promise.resolve([]);
+  }
+}
+
+/** A server that has just started: its games and its campaigns are what the database keeps, and nothing else. */
+function startServer(): CampaignManager {
+  setTestGameLoader(GameLoader.newTestInstance({sleepMillis: 0, evictMillis: 0, idleMillis: 0, sweep: 'manual'}, new Clock()));
+  CampaignManager.resetForTesting();
+  return CampaignManager.getInstance();
 }
 
 const settle = async () => {
@@ -138,11 +153,10 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
   };
 
   setTestDatabase(new CampaignDatabase());
-  CampaignManager.resetForTesting();
   const realRandom = Math.random;
   Math.random = () => rng.next();
   try {
-    let manager = CampaignManager.getInstance();
+    let manager = startServer();
     const id: CampaignId = CampaignManager.campaignIdForKey(`fuzz-campaign-${seed}`);
     // (A campaign can be refused before it begins: a long route needs more corporations than a table with few
     // expansions has. The creator is told why; there is nothing to play.)
@@ -182,7 +196,11 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
           violate('K-choice', mission, `the bidding of mission ${bidding.sourceSlot + 1} waits for seat ${turn} with ${open.length} card(s) on the table`, ['bidding']);
           break;
         }
-        if (!await take('a bid', mission, () => manager.submitBid(id, bearer, choose(open).instance))) {
+        // (A legacy tender is seldom on the table, and the only kind that is ACTIVATED between missions: where one lies,
+        // every other bid is for it.)
+        const legacy = open.filter((card) => tenderDef(card.id).window === 'legacy');
+        const bid = choose(legacy.length > 0 && rng.next() < 0.5 ? legacy : open);
+        if (!await take('a bid', mission, () => manager.submitBid(id, bearer, bid.instance))) {
           break;
         }
         out.choices.bids++;
@@ -227,8 +245,7 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
       // ── A SERVER RESTARTED BETWEEN MISSIONS has the campaign the old one had ─────────────────────────────────────
       document = await campaign();
       const before = JSON.stringify(document);
-      CampaignManager.resetForTesting();
-      manager = CampaignManager.getInstance();
+      manager = startServer();
       const restarted = await campaign();
       out.choices.restarts++;
       if (JSON.stringify(restarted) !== before) {
@@ -288,6 +305,7 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
   } finally {
     Math.random = realRandom;
     CampaignManager.resetForTesting();
+    restoreTestGameLoader();
     restoreTestDatabase();
   }
 }

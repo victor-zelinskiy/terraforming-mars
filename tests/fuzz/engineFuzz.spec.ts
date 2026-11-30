@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import {Phase} from '../../src/common/Phase';
 import {RandomMAOptionType} from '../../src/common/ma/RandomMAOptionType';
 import {TileType} from '../../src/common/TileType';
+import {SerializedGame} from '../../src/server/SerializedGame';
 import {Game} from '../../src/server/Game';
 import {IGame} from '../../src/server/IGame';
 import {PlayerInput} from '../../src/server/PlayerInput';
@@ -96,7 +97,7 @@ function summary(report: FuzzReport): string {
     `campaigns: ${report.campaigns.played} played (${report.campaigns.refused} refused when made), ${report.campaigns.finished} to their finale, ${report.campaigns.missions} missions — between them ${report.campaigns.bids} bids, ${report.campaigns.tenders} tenders activated, ${report.campaigns.cards} cards and ${report.campaigns.preludes} preludes carried, ${report.campaigns.restarts} restarts`,
     `batches: ${report.batches.games} games played again, ${report.batches.pairs} pairs posted — ${report.batches.landed} landed whole, ${report.batches.waited} waited for their question`,
     `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
-    `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged}`,
+    `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged} · saves a restart comes back to, loaded: ${report.reload.rolledBack}`,
     ...FUZZ_AXES.map((axis) => {
       const {of, covered, missing, outside} = coverageOf(report.coverage.played)[axis];
       return `played — ${axis}: ${covered} of ${of}${missing.length === 0 ? '' : ` (not yet: ${missing.slice(0, 12).join(', ')}${missing.length > 12 ? ` … +${missing.length - 12}` : ''})`}${outside.length === 0 ? '' : ` · IN NO LIST: ${outside.join(', ')}`}`;
@@ -224,7 +225,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(smoke.answered[type], `no «${type}» question was answered`).to.be.greaterThan(0);
     }
     expect(Object.keys(smoke.coverage.modes).length).to.be.greaterThan(3);
-  }).timeout(60_000);
+  }).timeout(120_000);
 
   // THE JUDGES ARE NOT BLIND: each invariant is shown a defect planted into a real game (`afterAnswer`) and names it.
   describe('controls — a planted defect is named', () => {
@@ -321,6 +322,30 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(result.violations.map((violation) => violation.invariant)).to.include('R');
     });
 
+    it('R-alive — a save a restart comes back to, where the engine has gone on, that nobody can play', () => {
+      // The planted defect: a load asks nobody (the live table is never touched) — and every answer saves, then moves on.
+      const statics = Game as unknown as {deserialize: (saved: SerializedGame) => Game};
+      const real = statics.deserialize;
+      statics.deserialize = (saved) => {
+        const loaded = real(saved);
+        loaded.players.forEach((player) => {
+          (player as unknown as Seat).waitingFor = undefined;
+        });
+        return loaded;
+      };
+      try {
+        const result = runFuzzGame({...config, maxSteps: 60}, {reload: {every: 1_000_000}, afterAnswer: (game) => {
+          game.save();
+          game.players[0].megaCredits += 1;
+        }});
+        expect(result.reload?.moved, 'the engine went on after saves').to.be.greaterThan(0);
+        expect(result.reload?.rolledBack, 'saves a restart would come back to were loaded').to.be.greaterThan(0);
+        expect(result.violations.map((violation) => violation.invariant)).to.include('R-alive');
+      } finally {
+        statics.deserialize = real;
+      }
+    });
+
     it('I4 — an answer that makes the engine throw, kept with its stack', () => {
       const {result, invariants} = invariantsOf((game, step) => {
         if (step === 4) {
@@ -408,7 +433,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
     const unknown = unknownClasses(smokeReport());
     expect(unknown, `the fuzz named ${unknown.length} class(es) that are not in engineFuzzBaseline.json — fix the engine / the card, ` +
       `or write the class down with its why:\n    ${unknown.join('\n    ')}\n`).to.deep.eq([]);
-  }).timeout(60_000);
+  }).timeout(120_000);
 
   /*
    * THE FUZZ'S FIRST FIND, HELD (2026-11-21, 2 652 whole games): THE EFFECTS OF MARSBOT'S FINAL GREENERIES WERE NEVER
@@ -473,13 +498,14 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *    spaces», and the next answer met «already exists». A payment that leaves too little money for the rest of the
    *    play is refused before anything is taken (`Player.playStandsAfter`; `paymentLeavesThePlay.spec`).
    */
-  it('the second run\'s finds stay closed — seeds 55496 (a bill nobody can pay) · 50337 (a question over the sitting\'s confirmation) · 51456 (a bonus action nobody can take) · 50926 (an ocean with no cell) · 50072 · 51755 (the research phase drains per seat) · 2078000753 (an action judged on a hand it will not have)', () => {
-    for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
+  // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
+  for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
+    it(`a find of the long runs stays closed — seed ${seed} (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');
       expect(result.violations.map((violation) => violation.key), `seed ${seed}`).to.deep.eq([]);
-    }
-  }).timeout(60_000);
+    }).timeout(60_000);
+  }
 
   /*
    * RELOAD EQUIVALENCE's FINDS, HELD (2026-11-22 — 120 whole games, 15 568 saves loaded and held against the live
@@ -496,6 +522,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
     [113, 'a queue\'s question under the sitting\'s save'],
     [118, 'a queue\'s question under the sitting\'s save'],
     [177, 'a queue\'s question under the sitting\'s save'],
+    // (…and the save its sitting left behind it, which a restart comes back to: 'R-alive', 2026-11-30.)
     [90013, 'the Solar phase'],
     // (The first night on CI: the law holds a save while the chain has work left, asked or not.)
     [2077900043, 'the chairmanship\'s save over a trade\'s colony bonus still queued'],

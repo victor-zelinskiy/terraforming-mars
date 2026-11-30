@@ -244,6 +244,8 @@ export type ReloadStats = {
   moved: number;
   /** …and the ones a copy was loaded for and held against the live table. */
   judged: number;
+  /** …of the `moved` ones: the saves a restart would come back to, loaded and found playable. */
+  rolledBack: number;
   /** The saves taken with MarsBot's turn PENDING that were loaded and judged (`playPendingTurns`). */
   pending: number;
 };
@@ -831,7 +833,10 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
     // …and the last one taken with MarsBot's turn pending, whole: it is judged by its own road (`playPendingTurns`).
     let pendingSave: string | undefined;
     let pendingJudged = 0;
-    const reload: ReloadStats | undefined = hooks.reload === undefined ? undefined : {saved: 0, moved: 0, judged: 0, pending: 0};
+    // …and, of one save in four, the last one WHOLE: where the engine goes on after it, a restart comes back to it.
+    let rolledBack: string | undefined;
+    let savesSeen = 0;
+    const reload: ReloadStats | undefined = hooks.reload === undefined ? undefined : {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0};
     if (reload !== undefined) {
       result.reload = reload;
       // (Read where a save REACHES the database — `Game.save` may decline one, and a save not taken is not judged.)
@@ -842,6 +847,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
           const serialized = table.serialize();
           savedInAnswer = stateLine(serialized);
           pendingSave = table.automa?.pendingTurn === true ? JSON.stringify(serialized) : undefined;
+          rolledBack = pendingSave === undefined && savesSeen++ % 4 === 0 ? JSON.stringify(serialized) : undefined;
         }
         return persist(saved);
       };
@@ -928,8 +934,32 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
         reload.saved++;
         const standing = table.serialize();
         if (saved !== stateLine(standing)) {
-          // (The engine went on after its last save — a reload goes back to the save, by design.)
+          // (The engine went on after its last save — a reload goes back to the save, by design. And that save
+          // ALONE has to be a table somebody can play: one in four of them is loaded and looked at.)
           reload.moved++;
+          if (rolledBack !== undefined) {
+            reload.rolledBack++;
+            // (Named by the SAVE's phase: the live table has gone on from it.)
+            const kept = JSON.parse(rolledBack) as SerializedGame;
+            const of = `the save was taken in phase ${kept.phase}${kept.parliament?.phase === undefined ? '' : ', the sitting in progress'}` +
+              `${kept.parliament?.sittingAcks === undefined ? '' : `, its sitting's record ${JSON.stringify(kept.parliament.sittingAcks)}`}`;
+            try {
+              const copy = loadedCopy(kept);
+              const asked = copy.players.filter((seat) => seat.getWaitingFor() !== undefined);
+              const why = tableStandsDead(copy, false) ? 'nobody is asked and nothing is on its way' :
+                asked.map((seat) => unanswerableInput(seat.getWaitingFor() as PlayerInput)).find((reason) => reason !== undefined);
+              if (why !== undefined) {
+                violate('R-alive', [kept.phase, asked.map((seat) => questionHead(questionLine(seat))).join(', ') || 'nobody'],
+                  `the save a restart comes back to is a table nobody can play — ${why}; loaded: phase ${copy.phase}, generation ${copy.generation}; ${of}`,
+                  {seat: player.color, promptType: type, title, source: subject, answer});
+              }
+            } catch (err) {
+              const error = err as Error;
+              violate('R-load', [kept.phase, 'rolled back', `${error.name}: ${normalize(error.message)}`, engineFrame(error.stack)],
+                `the save a restart comes back to could not be loaded — ${error.name}: ${error.message}; ${of}`,
+                {seat: player.color, promptType: type, title, source: subject, answer, error: error.message, stack: error.stack});
+            }
+          }
         } else if (savesJudged++ % Math.max(1, hooks.reload?.every ?? 1) === 0) {
           reload.judged++;
           let copy: Game | undefined;
@@ -1380,7 +1410,7 @@ export function newReport(): FuzzReport {
   return {
     // (Every route, from the start: one that is never read shows as a zero — not as nothing at all.)
     games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), batches: {games: 0, pairs: 0, landed: 0, waited: 0},
-    campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0}, botTurns: 0, reload: {saved: 0, moved: 0, judged: 0, pending: 0}, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0, stepsPerSecond: 0,
+    campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0}, botTurns: 0, reload: {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0}, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0, stepsPerSecond: 0,
     answered: {}, neverAnswered: [], coverage: {expansions: {}, boards: {}, modes: {}, phases: {}, endedAtGeneration: {}, distinctCards: 0, cards: {},
       played: nothingPlayed(), ...listsOf(nothingPlayed())},
     refusals: {}, classes: [],
@@ -1461,6 +1491,7 @@ export function addToReport(report: FuzzReport, result: FuzzResult): void {
     report.reload.moved += result.reload.moved;
     report.reload.judged += result.reload.judged;
     report.reload.pending += result.reload.pending;
+    report.reload.rolledBack += result.reload.rolledBack;
   }
   for (const axis of FUZZ_AXES) {
     for (const [name, count] of Object.entries(result.played[axis])) {

@@ -164,6 +164,30 @@ describe('ci findings: a finding names its proof', function() {
     expect(findingsOf('from-fuzz', {games: 1, classes: [], gate: {floor: 0, reasons: []}})).to.deep.eq([]);
   });
 
+  // A NIGHT NOBODY JUDGED is one finding, whatever its seed: the day's own number in its key would open a new issue
+  // every night for one broken run.
+  it('a fuzz run that left no report is one finding for every night — its seed is in its words, not in its key', () => {
+    const broken = (context: string) => JSON.parse(execFileSync(process.execPath,
+      ['scripts/ci/findings.mjs', 'from-fuzz', join(dir, 'no-such-report.json'), '--context', context], {encoding: 'utf8'})).findings as Array<Finding>;
+    const [tonight] = broken('seed 2078700000 · version 2');
+    const [tomorrow] = broken('seed 2078800000 · version 2');
+    expect([tonight.key, tonight.kind]).to.deep.eq(['engine-fuzz|broken-run|', 'broken-run']);
+    expect(tomorrow.key).to.eq(tonight.key);
+    expect(tonight.body).to.include('seed 2078700000 · version 2');
+  });
+
+  // …and a night whose plan failed, or whose gate never spoke, leaves NO findings file at all: nothing to file was
+  // filed as nothing, and a red night read as a quiet one. A night that was judged leaves a file, empty or not.
+  it('`file --none-is-broken`: no findings file at all is a broken run — an empty one is a quiet night', () => {
+    const filed = (...args: Array<string>) => execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'file', '--dry', ...args], {encoding: 'utf8'});
+    const empty = join(dir, 'empty-findings.json');
+    writeFileSync(empty, JSON.stringify({source: 'engine-fuzz', context: '', run: {id: '', url: '', sha: ''}, findings: []}));
+
+    expect(filed('--none-is-broken', 'engine-fuzz')).to.include('OPEN  [engine-fuzz] the run produced no verdict');
+    expect(filed('--none-is-broken', 'engine-fuzz', empty), 'a judged night').to.include('1 file(s), 0 finding(s)').and.not.include('OPEN');
+    expect(filed(), 'a run by hand: whoever started it reads it').to.include('0 file(s), 0 finding(s)').and.not.include('OPEN');
+  });
+
   /*
    * THE WHOLE GAMES (FREEZE ZERO, stage 6 — the autopilot's pass speaks the monkey's report): a class is repeated by
    * its GAME, and what fails a whole game without being a cause class — a table nobody could move, the last line
