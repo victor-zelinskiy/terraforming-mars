@@ -1,0 +1,126 @@
+import {expect} from 'chai';
+import {CampaignManager} from '../../src/server/campaign/CampaignManager';
+import {addCampaign, newReport, silenceEvictionNotes} from './engineFuzz';
+import {campaignDraw, CampaignResult, playCampaign} from './campaignFuzz';
+
+/*
+ * WHOLE CAMPAIGNS (`campaignFuzz.ts`), from the creator's campaign to its finale: what a player does between missions
+ * is chosen at random by the rules, and each judge of the campaign is shown the defect it is for.
+ */
+describe('campaignFuzz — a campaign is played whole, and what stands between its missions is judged', () => {
+  let unsilence = () => {};
+  const log = console.log;
+  before(() => {
+    unsilence = silenceEvictionNotes();
+    // (A mission's end is marked for eviction by its game's own random id.)
+    console.log = (...args: Array<unknown>) => {
+      if (!String(args[0]).startsWith('Marking g')) {
+        log(...args);
+      }
+    };
+  });
+  after(async () => {
+    await new Promise((resolve) => setImmediate(resolve));
+    console.log = log;
+    unsilence();
+  });
+
+  let played: Array<CampaignResult> = [];
+
+  it('campaigns of both reward modes reach their finale, with every mission judged', async () => {
+    // (One campaign of each mode: the first of these seeds with the shortest route, and two people to bid for tenders.)
+    const shortest = (rewardMode: 'titles' | 'tenders') => Array.from({length: 60}, (_, i) => campaignDraw(1200000 + i))
+      .find(({table, options}) => options.rewardMode === rewardMode && options.missionCount === 3 && table.humans === 2)!.table.seed;
+    played = [await playCampaign(shortest('titles'), {reload: 2}), await playCampaign(shortest('tenders'), {reload: 2})];
+    for (const campaign of played) {
+      const told = `seed ${campaign.seed}: ${JSON.stringify(campaign.violations)} · ${JSON.stringify(campaign.refusals)}`;
+      expect(campaign.violations, told).to.deep.eq([]);
+      expect(campaign.missions.flatMap((mission) => mission.violations.map((violation) => violation.key)), told).to.deep.eq([]);
+      expect(campaign.finished, told).to.eq(true);
+      expect(campaign.missions.length, `${told}: every mission is played`).to.eq(campaign.options.missionCount);
+      expect(campaign.missions.every((mission) => mission.end === 'ended'), told).to.eq(true);
+      expect(campaign.choices.restarts, 'a server restarted before every mission').to.eq(campaign.missions.length);
+    }
+    expect(played.map((campaign) => campaign.options.rewardMode).sort(), 'both reward modes').to.deep.eq(['tenders', 'titles']);
+    expect(played.some((campaign) => campaign.choices.bids > 0), 'a bid was taken').to.eq(true);
+    expect(played.some((campaign) => campaign.choices.cards > 0), 'cards were carried over').to.eq(true);
+  }).timeout(120_000);
+
+  it('a report counts a campaign with its missions — and a class of one says it is a campaign\'s', () => {
+    const report = newReport();
+    const broken: CampaignResult = {...played[1], violations: [{key: 'K-launch|planted', invariant: 'K-launch', what: 'planted', mission: 1}]};
+    addCampaign(report, broken);
+    expect(report.games).to.eq(played[1].missions.length);
+    expect(report.campaigns).to.deep.include({played: 1, finished: 1, missions: played[1].missions.length, restarts: played[1].choices.restarts, bids: played[1].choices.bids});
+    const [found] = report.classes;
+    expect([found.key, found.campaign, found.firstSeed]).to.deep.eq(['K-launch|planted', true, played[1].seed]);
+  });
+
+  it('a campaign the manager refuses to make is a refusal with nothing played — and the longest route reaches its finale', async () => {
+    // (The first of these seeds whose table has too few corporations for its route, and one of six missions.)
+    const refused = await playCampaign(1300006, {});
+    expect([refused.refused, refused.missions.length, refused.violations]).to.deep.eq([true, 0, []]);
+    expect(Object.keys(refused.refusals).join(' · ')).to.include('the creation: Not enough unique corporations');
+
+    const longest = Array.from({length: 60}, (_, i) => campaignDraw(1300000 + i))
+      .find(({table, options}) => options.missionCount === 6 && table.humans === 2 && table.options.automa === undefined)!.table.seed;
+    const six = await playCampaign(longest, {});
+    expect([six.missions.length, six.finished, six.violations], `seed ${longest}`).to.deep.eq([6, true, []]);
+  }).timeout(120_000);
+
+  describe('controls — a planted defect of the campaign is named', () => {
+    const manager = CampaignManager.prototype as unknown as Record<'launchBlockersOf' | 'commitMissionResult' | 'launchMission' | 'load', (...args: Array<never>) => unknown>;
+    async function planted(name: keyof typeof manager, defect: (real: (...args: Array<never>) => unknown) => (this: unknown, ...args: Array<never>) => unknown) {
+      const real = manager[name];
+      manager[name] = defect(real);
+      try {
+        return await playCampaign(1200002, {});
+      } finally {
+        manager[name] = real;
+      }
+    }
+
+    it('K-launch — a mission blocked with every choice made', async () => {
+      const campaign = await planted('launchBlockersOf', () => () => ['A planted block']);
+      expect(campaign.violations.map((violation) => violation.key)).to.deep.eq(['K-launch|A planted block']);
+      expect(campaign.missions).to.have.length(0);
+    }).timeout(30_000);
+
+    it('K-throw — the manager threw a program\'s error; a refusal in its own words is none', async () => {
+      const threw = await planted('launchMission', () => () => Promise.reject(new TypeError('a planted throw')));
+      expect(threw.violations.map((violation) => violation.key)).to.deep.eq(['K-throw|the launch|TypeError']);
+      const refused = await planted('launchMission', () => () => Promise.reject(new Error('Only the campaign creator can launch the mission')));
+      expect(refused.violations.map((violation) => violation.key)).to.deep.eq(['K-launch|refused']);
+    }).timeout(30_000);
+
+    it('K-uncommitted — a mission that is over and never reaches the campaign', async () => {
+      const campaign = await planted('commitMissionResult', () => () => Promise.resolve());
+      expect(campaign.violations.map((violation) => violation.key)).to.deep.eq(['K-uncommitted|missionActive']);
+      expect(campaign.missions, 'the first mission was played').to.have.length(1);
+    }).timeout(60_000);
+
+    it('K-restart — a fresh server has another campaign', async () => {
+      // (The planted defect is of the RESTART alone: the first read after it finds one word more than was kept.)
+      const statics = CampaignManager as unknown as {resetForTesting: () => void};
+      const reset = statics.resetForTesting;
+      let fresh = false;
+      statics.resetForTesting = () => {
+        reset.call(CampaignManager);
+        fresh = true;
+      };
+      try {
+        const campaign = await planted('load', (real) => async function(this: unknown, ...args: Array<never>) {
+          const document = await real.apply(this, args) as object | undefined;
+          if (!fresh || document === undefined) {
+            return document;
+          }
+          fresh = false;
+          return {...document, planted: true};
+        });
+        expect(campaign.violations.map((violation) => violation.key)).to.include('K-restart|.planted');
+      } finally {
+        statics.resetForTesting = reset;
+      }
+    }).timeout(60_000);
+  });
+});

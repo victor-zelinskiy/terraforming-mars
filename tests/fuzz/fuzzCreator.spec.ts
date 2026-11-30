@@ -5,6 +5,10 @@ import {defaultCreateGameModel} from '../../src/client/components/create/default
 import {AUTOMA_SUPPORTED_BOARDS} from '../../src/common/automa/automaCompatibility';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {RandomMAOptionType} from '../../src/common/ma/RandomMAOptionType';
+import {CAMPAIGN_MISSION_COUNTS} from '../../src/common/campaign/CampaignTypes';
+import {CAMPAIGN_MODIFIER_CHANCES} from '../../src/common/campaign/missionModifiers';
+import {CampaignCreateOptions} from '../../src/server/campaign/CampaignManager';
+import {campaignDraw} from './campaignFuzz';
 import {FuzzConfig, fuzzConfig, FuzzGameOptions} from './engineFuzz';
 
 /*
@@ -31,6 +35,11 @@ const flag = (name: keyof FuzzGameOptions, on?: Drawn['on']): Drawn => ({
   of: (config) => config.options[name] === true, values: [true, false], ...(on === undefined ? {} : {on}),
 });
 
+/** A choice of a campaign, read off the campaigns these seeds play (`campaignDraw`). */
+const campaign = (of: (options: CampaignCreateOptions) => unknown, values: ReadonlyArray<unknown>): Drawn => ({
+  of: (config) => of(campaignDraw(config.seed).options), values,
+});
+
 const RULES: Record<keyof PremiumRules, Choice> = {
   draftVariant: flag('draftVariant'),
   randomMilestonesAwards: {of: (config) => config.options.randomMA, values: [RandomMAOptionType.ALL, RandomMAOptionType.NONE]},
@@ -43,7 +52,7 @@ const RULES: Record<keyof PremiumRules, Choice> = {
 };
 
 const STATE: Record<Exclude<keyof PremiumCreateGameState, 'rules'>, Choice> = {
-  sessionMode: {why: 'a campaign is a chain of games made by the campaign itself: its missions are a check of their own, still owed'},
+  sessionMode: {why: 'a game is what is drawn here, and a campaign is played whole by campaignFuzz.ts: its own choices are below'},
   gameMode: {of: marsBot, values: [true, false]},
   botDifficulty: {of: (config) => config.options.automa?.difficulty, values: ['easy', 'normal', 'hard', 'brutal'], on: marsBot},
   botSecondShift: {of: (config) => config.options.automa?.secondShift, values: [true, false], on: marsBot},
@@ -57,11 +66,11 @@ const STATE: Record<Exclude<keyof PremiumCreateGameState, 'rules'>, Choice> = {
   selectedExpansions: {why: 'each expansion is counted by itself, below'},
   mapMode: {why: 'a random map is a map drawn by the server before the game: every map is drawn here'},
   mapId: {why: 'every map is counted by itself, below'},
-  campaignRandomMAChance: {why: 'the campaign (see sessionMode)'},
-  campaignShuffleMapChance: {why: 'the campaign (see sessionMode)'},
-  campaignMissionCount: {why: 'the campaign (see sessionMode)'},
-  campaignRewardMode: {why: 'the campaign (see sessionMode)'},
-  campaignTenderOffer: {why: 'the campaign (see sessionMode)'},
+  campaignRandomMAChance: campaign((options) => options.randomMAChance, CAMPAIGN_MODIFIER_CHANCES),
+  campaignShuffleMapChance: campaign((options) => options.shuffleMapChance, CAMPAIGN_MODIFIER_CHANCES),
+  campaignMissionCount: campaign((options) => options.missionCount, CAMPAIGN_MISSION_COUNTS),
+  campaignRewardMode: campaign((options) => options.rewardMode, ['titles', 'tenders']),
+  campaignTenderOffer: campaign((options) => options.tenderOffer, ['all', 'minusOne', 'minusTwo']),
   // (The creator sends these lists in test mode only. Here one table in two has them: the scope's cards, in turn.)
   guaranteedCards: {of: (config) => config.options.customProjectCards !== undefined, values: [true, false]},
 };

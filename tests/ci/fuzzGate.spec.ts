@@ -22,6 +22,7 @@ function shard(over: Partial<Report> = {}): Report {
     firstSeed: 1000, space: 2, viewEvery: 1, reloadEvery: 1, complete: true,
     games: 10, steps: 3000, views: 3000, botTurns: 40, refused: 1, ended: 10, capped: 0, stuck: 0, ms: 30_000,
     reload: {saved: 1400, moved: 200, judged: 1200, pending: 300},
+    campaigns: {played: 1, finished: 1, missions: 4, bids: 3, tenders: 0, cards: 5, preludes: 0, restarts: 4},
     batches: {games: 1, pairs: 60, landed: 55, waited: 5},
     reads: {'api/player': 20, 'api/card-play-preview': 8, 'api/card-play-preview (no preview)': 30},
     answered: {or: 2000, card: 900}, neverAnswered: ['payment'], refusals: {'or | menu | no': 1},
@@ -96,6 +97,16 @@ describe('the gate of the engine fuzz — what a night is short of is named', fu
     ['reads', 'a read that never had a body, whatever its «no preview»s', (reports) => {
       for (const report of reports) {
         report.reads = {'api/player': 20, 'api/card-play-preview': 0, 'api/card-play-preview (no preview)': 30};
+      }
+    }, ['--answers', '5000']],
+    ['campaigns', 'no campaign played to its finale', (reports) => {
+      for (const report of reports) {
+        report.campaigns = {played: 2, finished: 0, missions: 3, bids: 4, tenders: 0, cards: 6, preludes: 0, restarts: 3};
+      }
+    }, ['--answers', '5000']],
+    ['campaigns', 'campaigns that never carried a card over', (reports) => {
+      for (const report of reports) {
+        report.campaigns = {played: 2, finished: 2, missions: 8, bids: 4, tenders: 0, cards: 0, preludes: 0, restarts: 8};
       }
     }, ['--answers', '5000']],
     ['batches', 'no game played again in batches', (reports) => {

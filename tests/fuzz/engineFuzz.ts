@@ -66,6 +66,7 @@ import {dealFor, modulesOfOptions} from '../testing/autopilotDeal';
 import {engineSeatFacts} from './engineSeatFacts';
 import {READ_ROUTES, readTable} from './pageReads';
 import type {BatchTwin} from './batchTwin';
+import type {CampaignResult} from './campaignFuzz';
 import type {ShrunkReport} from './shrink';
 import {coverageOf, FUZZ_AXES, FuzzAxis, FuzzPlayed, GameContent, nothingPlayed} from './fuzzCoverage';
 import {cardNamedBy, DEFAULT_KNOBS, FuzzKnobs, MODEL_TYPES, NoLegalAnswer, randomAnswer} from './randomAnswer';
@@ -206,6 +207,8 @@ export type FuzzResult = {
 export type FuzzHooks = {
   /** Keep the whole trace in the result (a replay). */
   keepTrace?: boolean;
+  /** Play THIS table (a campaign's mission — `campaignFuzz.ts`) instead of making one of `config`. */
+  game?: () => IGame;
   /** MarsBot's turns are paced as the server paces them (default: on the tables of version 2 and up). */
   paced?: boolean;
   /**
@@ -783,7 +786,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
 
   try {
     try {
-      game = newGame(config);
+      game = hooks.game === undefined ? newGame(config) : hooks.game();
     } catch (err) {
       const error = err as Error;
       violate('SETUP', [normalize(error.message)], `a legal config could not create a game — ${error.message}`, {error: error.message, stack: error.stack});
@@ -1305,6 +1308,8 @@ export type ViolationClass = {
   /** The first seed that named it — `runFuzzGame(fuzzConfig(seed, {maxSteps}))` stands it up again. */
   firstSeed: number;
   first: Violation;
+  /** The class was named in a campaign (`campaignFuzz.ts`) — its seed plays a whole campaign, never one game. */
+  campaign?: boolean;
   /** …and its smallest game (`shrink.ts`) — a long run shrinks what its baseline does not hold. */
   shrunk?: ShrunkReport;
 };
@@ -1316,6 +1321,8 @@ export type FuzzReport = {
   views: number;
   /** Reads of the pages sent to loaded copies (`judgeReads`), by route. */
   reads: Record<string, number>;
+  /** Whole campaigns (`campaignFuzz.ts`): played, finished, their missions, and what stood between them. */
+  campaigns: {played: number, refused: number, finished: number, missions: number, bids: number, tenders: number, cards: number, preludes: number, restarts: number};
   /** Games played again in batches (`batchTwin.ts`), the pairs posted, and how each ended: landed whole, or waited. */
   batches: {games: number, pairs: number, landed: number, waited: number};
   /** MarsBot's turns taken by themselves, paced. */
@@ -1372,7 +1379,8 @@ export function addTwin(report: FuzzReport, result: FuzzResult, twin: BatchTwin)
 export function newReport(): FuzzReport {
   return {
     // (Every route, from the start: one that is never read shows as a zero — not as nothing at all.)
-    games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), batches: {games: 0, pairs: 0, landed: 0, waited: 0}, botTurns: 0, reload: {saved: 0, moved: 0, judged: 0, pending: 0}, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0, stepsPerSecond: 0,
+    games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), batches: {games: 0, pairs: 0, landed: 0, waited: 0},
+    campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0}, botTurns: 0, reload: {saved: 0, moved: 0, judged: 0, pending: 0}, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0, stepsPerSecond: 0,
     answered: {}, neverAnswered: [], coverage: {expansions: {}, boards: {}, modes: {}, phases: {}, endedAtGeneration: {}, distinctCards: 0, cards: {},
       played: nothingPlayed(), ...listsOf(nothingPlayed())},
     refusals: {}, classes: [],
@@ -1395,6 +1403,48 @@ function listsOf(played: FuzzPlayed): Pick<FuzzReport['coverage'], 'missing' | '
   const list = (of: 'missing' | 'outside') =>
     Object.fromEntries(FUZZ_AXES.map((axis) => [axis, coverage[axis][of]])) as Record<FuzzAxis, Array<string>>;
   return {missing: list('missing'), outside: list('outside')};
+}
+
+/**
+ * Fold a campaign into a run's report: each mission as the game it is, the campaign's own count — and its violations
+ * as classes marked `campaign`, since their seed plays a whole campaign and not one game.
+ */
+export function addCampaign(report: FuzzReport, campaign: CampaignResult): void {
+  const {choices} = campaign;
+  report.campaigns.played += campaign.refused === true ? 0 : 1;
+  report.campaigns.refused += campaign.refused === true ? 1 : 0;
+  report.campaigns.finished += campaign.finished ? 1 : 0;
+  report.campaigns.missions += campaign.missions.length;
+  report.campaigns.restarts += choices.restarts;
+  for (const key of ['bids', 'tenders', 'cards', 'preludes'] as const) {
+    report.campaigns[key] += choices[key];
+  }
+  for (const [refusal, count] of Object.entries(campaign.refusals)) {
+    bump(report.refusals, `campaign | ${refusal}`, count);
+  }
+  const known = new Set(report.classes.map((entry) => entry.key));
+  for (const mission of campaign.missions) {
+    addToReport(report, mission);
+  }
+  for (const violation of campaign.violations) {
+    const seen = report.classes.find((entry) => entry.key === violation.key);
+    if (seen !== undefined) {
+      seen.count++;
+      seen.games++;
+    } else {
+      const last = campaign.missions[campaign.missions.length - 1];
+      report.classes.push({
+        key: violation.key, invariant: violation.invariant, count: 1, games: 1, firstSeed: campaign.seed,
+        first: {
+          key: violation.key, invariant: violation.invariant, what: `${violation.what} (mission ${violation.mission + 1})`, count: 1,
+          config: last?.config ?? {} as FuzzConfig, step: 0, phase: last?.phase ?? Phase.RESEARCH, generation: last?.generation ?? 0, trace: [],
+        },
+      });
+    }
+  }
+  for (const entry of report.classes.filter((one) => !known.has(one.key))) {
+    entry.campaign = true;
+  }
 }
 
 /** Fold one game into a run's report. */

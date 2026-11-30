@@ -13,8 +13,9 @@ import {reportServerError} from '../../src/server/diagnostics/serverDiagnostics'
 import {InputError} from '../../src/server/inputs/InputError';
 import {SelectPlayer} from '../../src/server/inputs/SelectPlayer';
 import {TestPlayer} from '../TestPlayer';
-import {addToReport, addTwin, FuzzConfig, FuzzReport, fuzzConfig, judgeReads, FUZZ_SPACES, FuzzSpace, newGame, newReport, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
+import {addCampaign, addToReport, addTwin, FuzzConfig, FuzzReport, fuzzConfig, judgeReads, FUZZ_SPACES, FuzzSpace, newGame, newReport, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
 import {batchTwin} from './batchTwin';
+import {playCampaign} from './campaignFuzz';
 import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
 import {describeShrunk, shrink, ShrinkLimits} from './shrink';
 
@@ -38,6 +39,7 @@ import {describeShrunk, shrink, ShrinkLimits} from './shrink';
  *   TM_FUZZ_RELOAD   reload equivalence: load the save of one saving answer in n and hold the copy against the live
  *                    table (default: off in the long run — it costs a second game; the smoke judges every one)
  *   TM_FUZZ_SPACE    the config space's version (default 1; the nightly run plays 2 — `FuzzSpace`)
+ *   TM_FUZZ_CAMPAIGN a seed: play its whole campaign and print it (a class a campaign named is replayed so)
  *   TM_FUZZ_CASE     a run's report: play the shrunk cases in it again (TM_FUZZ_KEY — one class's)
  *   TM_FUZZ_OUT      a JSON report: the totals, the coverage, every refusal class, every violation with its replay
  *
@@ -59,6 +61,8 @@ const SMOKE = {games: 24, firstSeed: 1, steps: 80, viewEvery: 2};
 /** A long run shrinks so many of the classes its baseline does not hold, each in so many candidates and so long. */
 const SHRUNK_CLASSES = 4;
 const SHRINK_LIMITS: ShrinkLimits = {runs: 500, ms: 120_000};
+/** A long run plays one whole campaign (`campaignFuzz.ts`) for so many games — with the reload check on. */
+const CAMPAIGN_EVERY = 40;
 /** A long run plays one game in so many again in batches (`batchTwin.ts`) — with the reload check on. */
 const TWIN_EVERY = 10;
 /** How many of its loaded copies a game of a long run keeps for the pages' reads (`judgeReads`). */
@@ -89,6 +93,7 @@ function summary(report: FuzzReport): string {
     `never answered: ${report.neverAnswered.join(', ') || '—'}`,
     `modes: ${Object.entries(report.coverage.modes).map(([mode, n]) => `${mode} ${n}`).join(' · ')}`,
     `distinct cards named by a menu answer: ${report.coverage.distinctCards}`,
+    `campaigns: ${report.campaigns.played} played (${report.campaigns.refused} refused when made), ${report.campaigns.finished} to their finale, ${report.campaigns.missions} missions — between them ${report.campaigns.bids} bids, ${report.campaigns.tenders} tenders activated, ${report.campaigns.cards} cards and ${report.campaigns.preludes} preludes carried, ${report.campaigns.restarts} restarts`,
     `batches: ${report.batches.games} games played again, ${report.batches.pairs} pairs posted — ${report.batches.landed} landed whole, ${report.batches.waited} waited for their question`,
     `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
     `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged}`,
@@ -589,6 +594,17 @@ describe('engineFuzz — random legal games on the real engine', () => {
     it('REPLAY ONE SEED (TM_FUZZ_REPLAY)', replayOneSeed).timeout(0);
   }
 
+  // ONE CAMPAIGN AGAIN: `TM_FUZZ_CAMPAIGN=<seed> npm run fuzz:engine` — a class marked `campaign` is replayed by this.
+  const campaignSeed = process.env.TM_FUZZ_CAMPAIGN;
+  if (campaignSeed !== undefined) {
+    it('REPLAY ONE CAMPAIGN (TM_FUZZ_CAMPAIGN)', async () => {
+      const campaign = await playCampaign(Number(campaignSeed), {reload: Number(process.env.TM_FUZZ_RELOAD ?? 1)});
+      const {missions, ...rest} = campaign;
+      console.log(JSON.stringify({...rest, missions: missions.map(({config, violations, steps, end, generation}) =>
+        ({board: config.options.boardName, humans: config.humans, steps, end, generation, violations: violations.map((violation) => violation.what)}))}, null, 1));
+    }).timeout(0);
+  }
+
   // A SHRUNK CASE AGAIN, off a run's report: `TM_FUZZ_CASE=<report>.json [TM_FUZZ_KEY=<class>] npm run fuzz:engine`
   // plays the smallest game of the class (or of every class that has one) and prints it, with what it named.
   const caseFile = process.env.TM_FUZZ_CASE;
@@ -637,6 +653,10 @@ describe('engineFuzz — random legal games on the real engine', () => {
         addTwin(report, result, batchTwin(fuzzConfig(firstSeed + i, {space, maxSteps, viewEvery: 1_000_000})));
       }
       addToReport(report, result);
+      // (…and one game in forty is the first of a whole campaign: `campaignFuzz.ts` — the same seed.)
+      if (reloadEvery > 0 && i % CAMPAIGN_EVERY === 0) {
+        addCampaign(report, await playCampaign(firstSeed + i, {maxSteps, reload: reloadEvery}));
+      }
       // (The engine's saves and broadcasts settle as promises: let them go between games, or they pile up.)
       await new Promise((resolve) => setImmediate(resolve));
       if ((i + 1) % 25 === 0) {

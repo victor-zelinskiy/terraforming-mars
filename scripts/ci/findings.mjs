@@ -585,11 +585,14 @@ function fromFuzz() {
     // (The reload's classes, and the pages' reads — which are read off the copies it loads.)
     const reload = /^[RP]/.test(String(entry.invariant ?? ''));
     const shrunk = entry.shrunk;
-    const replay = `${reload ? 'TM_FUZZ_RELOAD=1 ' : ''}TM_FUZZ_SPACE=${space} TM_FUZZ_REPLAY=${seed} npm run fuzz:engine`;
+    // (A class a campaign named is replayed by its campaign; its proof is the same: a run of one game with the reload
+    // check on plays that seed's campaign beside its game.)
+    const replay = entry.campaign === true ? `TM_FUZZ_CAMPAIGN=${seed} npm run fuzz:engine` :
+      `${reload ? 'TM_FUZZ_RELOAD=1 ' : ''}TM_FUZZ_SPACE=${space} TM_FUZZ_REPLAY=${seed} npm run fuzz:engine`;
     findings.push({
       key: `${source}|class|${entry.key}`,
       kind: 'new-class',
-      ...(/^[0-9]+$/.test(seed) ? {proof: {workflow: 'Engine fuzz', inputs: {seed, space, games: '1', minutes: '0', reload: reload ? '1' : '0'}}} : {}),
+      ...(/^[0-9]+$/.test(seed) ? {proof: {workflow: 'Engine fuzz', inputs: {seed, space, games: '1', minutes: '0', reload: reload || entry.campaign === true ? '1' : '0'}}} : {}),
       title: `[${source}] new class: ${entry.key}`.slice(0, 240),
       body: [
         `**A class of the engine fuzz no baseline holds**${context === '' ? '' : ` (${context})`} — \`tests/fuzz/engineFuzzBaseline.json\`.`,

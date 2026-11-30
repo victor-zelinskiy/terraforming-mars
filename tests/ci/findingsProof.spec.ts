@@ -107,6 +107,15 @@ describe('ci findings: a finding names its proof', function() {
     expect(findings[1].body).to.include('TypeError: boom');
   });
 
+  it('a class a campaign named is replayed by its campaign — and proven by the same seed\'s game and campaign', () => {
+    const [finding] = findingsOf('from-fuzz', {
+      games: 1, firstSeed: 7, space: 2,
+      classes: [{key: 'K-launch|blocked', invariant: 'K-launch', count: 1, games: 1, firstSeed: 1200002, campaign: true, first: {step: 0, what: 'a mission is blocked (mission 2)'}}],
+    });
+    expect(finding.body).to.include('TM_FUZZ_CAMPAIGN=1200002 npm run fuzz:engine').and.not.include('TM_FUZZ_REPLAY');
+    expect(finding.proof?.inputs).to.deep.include({seed: '1200002', games: '1', reload: '1', space: '2'});
+  });
+
   // …AND BY ITS SMALLEST GAME (`tests/fuzz/shrink.ts`): the table's rules it needs, and every answer that leads to it.
   it('a class that was shrunk shows its smallest game — the table, the answers, and how to play it again', () => {
     const [finding] = findingsOf('from-fuzz', {

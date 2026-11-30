@@ -16,7 +16,8 @@
  *   · `volume` — fewer answers than that; `views` — answers whose seat's whole view was never built; `reload` — saves
  *     never loaded and judged; `pending` — not one save of a pending turn of MarsBot's was; `reads` — a read of the
  *     console's that never once had a body to read (`pageReads.ts`); `batches` — no game played again in batches
- *     (`batchTwin.ts`), or not one batch whose second answer waited for its own question;
+ *     (`batchTwin.ts`), or not one batch whose second answer waited for its own question; `campaigns` — no campaign
+ *     played to its finale, or none of them carried a card over or took a bid (`campaignFuzz.ts`);
  *   · `unplayed` — a name of a coverage axis nobody played in any shard (`fuzzCoverage.ts`), and not on the list of
  *     names that have a reason; `outside` — a name that was played and is in no axis' list: the list is wrong.
  *
@@ -83,6 +84,7 @@ const merged = {
   space: reports[0]?.space ?? null, firstSeed: Math.min(...reports.map((report) => report.firstSeed)), shards: reports.length,
   games: 0, steps: 0, views: 0, botTurns: 0, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0,
   reload: {saved: 0, moved: 0, judged: 0, pending: 0},
+  campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0},
   reads: {}, batches: {games: 0, pairs: 0, landed: 0, waited: 0}, answered: {}, neverAnswered: inEvery(reports.map((report) => report.neverAnswered ?? [])), refusals: {},
   coverage: {played: {}, missing: {}, outside: {}, boards: {}, modes: {}, phases: {}, expansions: {}, endedAtGeneration: {}, cards: {}},
   classes: [],
@@ -92,6 +94,7 @@ for (const report of reports) {
   addCounts(merged.reload, report.reload);
   addCounts(merged.reads, report.reads);
   addCounts(merged.batches, report.batches);
+  addCounts(merged.campaigns, report.campaigns);
   addCounts(merged.answered, report.answered);
   addCounts(merged.refusals, report.refusals);
   for (const part of ['played', 'boards', 'modes', 'phases', 'expansions', 'endedAtGeneration', 'cards']) {
@@ -158,6 +161,9 @@ if (floor > 0) {
   if (merged.botTurns > 0 && merged.reload.pending === 0) {
     reason('pending', `not one save with a turn of MarsBot's pending was loaded and judged (${merged.botTurns} turns were taken)`);
   }
+  if (merged.campaigns.finished === 0 || merged.campaigns.cards === 0 || merged.campaigns.bids === 0) {
+    reason('campaigns', `${merged.campaigns.played} campaign(s), ${merged.campaigns.finished} to their finale: ${merged.campaigns.cards} cards carried over, ${merged.campaigns.bids} bids`);
+  }
   const unread = Object.entries(merged.reads).filter(([route, count]) => count === 0 && !route.endsWith('(no preview)')).map(([route]) => route);
   if (Object.keys(merged.reads).length === 0 || unread.length > 0) {
     reason('reads', unread.length === 0 ? 'no read of a page was sent at all' : `read(s) of the console that never once had a body: ${unread.join(' · ')}`);
@@ -185,7 +191,7 @@ if (out !== '') {
   fs.writeFileSync(out, JSON.stringify(merged, null, 2));
 }
 console.log(`${merged.shards} shard(s): ${merged.games} games · ${merged.steps} answers (${merged.stepsPerSecond}/s) · ${merged.views} whole views · ` +
-  `${merged.batches.pairs} pairs in batches · saves ${merged.reload.saved}, judged ${merged.reload.judged}, pending turns' ${merged.reload.pending} · ${merged.botTurns} turns of MarsBot's · ${merged.classes.length} class(es)`);
+  `${merged.campaigns.finished} of ${merged.campaigns.played} campaigns finished · ${merged.batches.pairs} pairs in batches · saves ${merged.reload.saved}, judged ${merged.reload.judged}, pending turns' ${merged.reload.pending} · ${merged.botTurns} turns of MarsBot's · ${merged.classes.length} class(es)`);
 for (const axis of axes) {
   console.log(`  ${axis}: ${Object.keys(merged.coverage.played[axis] ?? {}).length} played${merged.coverage.missing[axis].length === 0 ? '' : `, ${merged.coverage.missing[axis].length} not yet`}`);
 }
