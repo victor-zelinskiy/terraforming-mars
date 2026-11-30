@@ -937,9 +937,24 @@ function seenBlock(count, doc) {
     `${doc.run.url === '' ? '' : ` · [run ${doc.run.id}](${doc.run.url})`}${doc.run.sha === '' ? '' : ` · \`${doc.run.sha.slice(0, 10)}\``}\n<!-- /seen -->`;
 }
 
+/**
+ * ONLY `main` AND A PIN FILE. A proof runs on a branch on purpose, and its control is RED on purpose; the repository is
+ * public, so each would have opened an issue. The search pass runs on a pin (`fz/pin-…`), and its finds are filed. The
+ * whole ref is compared. No ref at all = a hand on this machine, not a run of GitHub.
+ */
+const FILES_FROM = /^refs\/heads\/(main|fz\/pin-[A-Za-z0-9._-]+)$/;
+
 function file() {
   const dry = rest.includes('--dry');
   const files = rest.filter((arg) => !arg.startsWith('--'));
+  const ref = process.env.GITHUB_REF ?? '';
+  if (ref !== '' && !FILES_FROM.test(ref)) {
+    console.log(`[findings] NOT FILED: ${ref} is neither main nor a pin (fz/pin-…). What it would have filed:`);
+    for (const doc of files.filter((f) => fs.existsSync(f)).map((f) => asOneStory(JSON.parse(fs.readFileSync(f, 'utf8'))))) {
+      doc.findings.forEach((finding) => console.log(`  ${finding.title}   [${finding.key}]`));
+    }
+    return;
+  }
   const repo = process.env.GITHUB_REPOSITORY ?? flag('repo', '');
   if (repo === '' && !dry) {
     console.error('[findings] GITHUB_REPOSITORY (or --repo) is not set');

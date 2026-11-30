@@ -315,10 +315,38 @@ describe('ci findings: a finding names its proof', function() {
       const doc = join(dir, 'flood.json');
       writeFileSync(doc, JSON.stringify({source: 'monkey', context, run: {id: '', url: '', sha: ''},
         findings: Array.from({length: 40}, (_, i) => ({key: `monkey|class|c${i}`, kind: 'new-class', title: `c${i}`, body: ''}))}));
-      return execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'file', doc, '--dry'], {encoding: 'utf8'});
+      // (As by hand: in a run of GitHub the ref decides whether anything is filed — its own test.)
+      return execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'file', doc, '--dry'], {encoding: 'utf8', env: {...process.env, GITHUB_REF: ''}});
     };
     expect(flood('seed d20261130 · perturb cpu4')).to.contain('monkey|flood|perturb cpu4');
     expect(flood('seed d20261201 · perturb cpu4')).to.contain('monkey|flood|perturb cpu4');
+  });
+
+  /*
+   * ONLY `main` AND A PIN FILE (2026-12-01). A proof is run on a branch on purpose, its control is RED on purpose, and
+   * the repository is public: any branch's run could open an issue. The rule stands in the one command every workflow
+   * files with, so a new workflow cannot forget it. The search pass runs on `fz/pin-…`, and what it finds is filed.
+   */
+  it('ONLY main AND A PIN FILE: any other ref says what it would have filed, and opens nothing', () => {
+    const doc = join(dir, 'ref.json');
+    writeFileSync(doc, JSON.stringify({source: 'monkey', context: 'seed fz0', run: {id: '', url: '', sha: ''},
+      findings: [{key: 'monkey|class|a/b', kind: 'new-class', title: 'a planted find', body: ''}]}));
+    // (Not a dry run where nothing may be filed: if the rule let it through, it would ask GitHub — of no repository, with
+    // a token that is none — and end red.)
+    const run = (ref: string | undefined, ...flags: Array<string>) => execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'file', doc, ...flags], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      env: {...process.env, GITHUB_REPOSITORY: 'nobody/none', GH_TOKEN: 'none', GITHUB_TOKEN: 'none', ...(ref === undefined ? {GITHUB_REF: ''} : {GITHUB_REF: ref})},
+    });
+    for (const ref of ['refs/heads/fz/proof', 'refs/heads/claude/ci-fix-12', 'refs/heads/main2', 'refs/heads/x/main', 'refs/heads/fz/pin', 'refs/heads/fz/pin-',
+      'refs/heads/x/fz/pin-1201', 'refs/heads/fz/pin-1201/x', 'refs/tags/fz/pin-1201', 'refs/tags/main', 'refs/pull/7/merge']) {
+      const said = run(ref);
+      expect(said, ref).to.contain('NOT FILED').and.to.contain(ref).and.to.contain('a planted find').and.to.contain('monkey|class|a/b');
+      expect(said, ref).not.to.match(/\bopened\b|\bOPEN\b/);
+      expect(run(ref, '--dry'), `${ref}, dry`).to.contain('NOT FILED').and.not.to.match(/\bOPEN\b/);
+    }
+    for (const ref of ['refs/heads/main', 'refs/heads/fz/pin-1201', undefined]) {
+      expect(run(ref, '--dry'), String(ref)).to.contain('OPEN  a planted find').and.not.to.contain('NOT FILED');
+    }
   });
 
   it('a class of the monkey is proven by the monkey on its table, seed and perturbation', () => {
