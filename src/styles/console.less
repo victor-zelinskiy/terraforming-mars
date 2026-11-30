@@ -31295,15 +31295,33 @@ body.con-start-barshold .con-status {
     margin-top: .3rem;
     padding: .35rem .3rem;
     border-top: .05rem solid rgba(120, 155, 190, 0.12);
+    /* ONE LINE THAT ALWAYS FITS ITS FRAME, whatever it holds (a 1280-wide screen — the Steam Deck: five tenders and two
+       corporations ran 99px past it, six with the carried projects 390px, off the screen's edge). It yields in a
+       STRICT order, and only as far as it must:
+         1. the CARDS of a block close into a fan (`__slot` — a block yields by the cards it can fan; the last one
+            stands whole). A slot shrinks, its CARD never does: the card is a flight's measured place;
+         2. on a narrow shelf the decorative title goes (the piles say what they hold);
+         3. with the third block beside them, the gaps tighten and its caption takes two lines.
+       The piles keep their captions: three bare counts say nothing. On a wide shelf nothing here moves anything. */
+    container-type: inline-size;
 
     &__title {
+        flex: none;
         font-size: .66rem;
         font-weight: 700;
         letter-spacing: .12em;
         text-transform: uppercase;
         color: fade(@con-cyan, 72%);
     }
+    &__slot {
+        display: flex;
+        flex: 0 1 auto;
+        min-width: .5rem;
+        > * { flex: none; }
+        &:last-child { flex-shrink: 0; }
+    }
     &__pile {
+        flex: none;
         display: inline-flex;
         align-items: center;
         gap: .55rem;
@@ -31361,8 +31379,12 @@ body.con-start-barshold .con-status {
         align-items: center;
         gap: .8rem;
         margin-left: .2rem;
+        min-width: 0;
+        /* (`--dock-cards` — how many it holds: the last is never fanned, so a block of one yields nothing.) */
+        flex: 0 ~"calc(var(--dock-cards, 1) - 1)" auto;
     }
     &__legacy-divider {
+        flex: none;
         width: .05rem;
         height: 2.6rem;
         background: rgba(214, 178, 106, 0.28);
@@ -31371,8 +31393,11 @@ body.con-start-barshold .con-status {
         display: flex;
         align-items: center;
         gap: .55rem;
+        min-width: 0;
+        flex: 0 1 auto;
     }
     &__legacy-head {
+        flex: none;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -31390,6 +31415,9 @@ body.con-start-barshold .con-status {
         display: flex;
         align-items: center;
         gap: .35rem;
+        flex: 0 1 auto;
+        /* Never below a fan that still shows a strip of every card, and the last one whole. */
+        min-width: ~"calc((var(--dock-cards, 1) - 1) * 1.1rem + 2.3rem)";
     }
     &__legacy-card {
         position: relative;
@@ -31412,6 +31440,15 @@ body.con-start-barshold .con-status {
         &--held {
             visibility: hidden;
         }
+    }
+}
+@container (max-width: 70rem) {
+    .con-startdock__title { display: none; }
+    .con-startdock:has(.con-startdock__legacy--projects) {
+        .con-startdock__pile { gap: .35rem; padding-left: .1rem; padding-right: .1rem; margin-right: -.5rem; }
+        .con-startdock__legacy { gap: .45rem; margin-left: -.3rem; }
+        .con-startdock__legacy-body { gap: .4rem; }
+        .con-startdock__legacy--projects .con-startdock__legacy-cap { width: min-content; white-space: normal; }
     }
 }
 

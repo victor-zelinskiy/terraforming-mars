@@ -61,6 +61,7 @@
          standing in its mode is marked on its miniature (`activeTender`). -->
     <div v-if="tenders.length > 0" class="con-startdock__legacy con-startdock__tenders"
          :class="{'con-startdock__tenders--ready': tenderReady > 0}"
+         :style="{'--dock-cards': tenders.length}"
          data-tender-dock :data-tender-dock-ready="tenderReady">
       <span class="con-startdock__legacy-divider" aria-hidden="true"></span>
       <div class="con-startdock__legacy-body">
@@ -73,17 +74,20 @@
           </span>
         </div>
         <div class="con-startdock__legacy-row">
-          <div v-for="t in tenders" :key="t.instance" class="con-tmini"
-               :class="[`con-tmini--${t.status}`, {
-                 'con-tmini--just-executed': stamped === t.instance,
-                 'con-tmini--aloft': heldTenders.includes(t.instance),
-                 'con-tmini--active': activeTender === t.instance,
-               }]"
-               :data-tender-dock-chip="t.instance" :data-tender-dock-status="t.status"
-               :aria-label="$t(tenderNameKey(t.id))">
-            <!-- Only the certificates that execute on THIS page stand bright in the dock; the rest step back (the face's own
-                 dim — the same one the list and every flight carry). -->
-            <ConsoleTenderCard :id="t.id" size="table" :state="tenderCardStateOf(t.status)" :dim="!readyTenders.includes(t.instance)" />
+          <!-- (A SLOT yields, its card never does — see `.con-startdock__slot`: the card is a flight's measured place.) -->
+          <div v-for="t in tenders" :key="t.instance" class="con-startdock__slot">
+            <div class="con-tmini"
+                 :class="[`con-tmini--${t.status}`, {
+                   'con-tmini--just-executed': stamped === t.instance,
+                   'con-tmini--aloft': heldTenders.includes(t.instance),
+                   'con-tmini--active': activeTender === t.instance,
+                 }]"
+                 :data-tender-dock-chip="t.instance" :data-tender-dock-status="t.status"
+                 :aria-label="$t(tenderNameKey(t.id))">
+              <!-- Only the certificates that execute on THIS page stand bright in the dock; the rest step back (the
+                   face's own dim — the same one the list and every flight carry). -->
+              <ConsoleTenderCard :id="t.id" size="table" :state="tenderCardStateOf(t.status)" :dim="!readyTenders.includes(t.instance)" />
+            </div>
           </div>
         </div>
       </div>
@@ -97,7 +101,7 @@
          OVERVIEW — these very tiles are the flight's physical source, so a
          tile whose card is UP THERE right now is held empty (`heldNames`:
          visibility only — the shelf's geometry never changes). -->
-    <div v-if="lineage.length > 0" class="con-startdock__legacy">
+    <div v-if="lineage.length > 0" class="con-startdock__legacy" :style="{'--dock-cards': lineage.length}">
       <span class="con-startdock__legacy-divider" aria-hidden="true"></span>
       <div class="con-startdock__legacy-body">
         <div class="con-startdock__legacy-head">
@@ -107,15 +111,17 @@
           </span>
         </div>
         <div class="con-startdock__legacy-row">
-          <button v-for="name in lineage" :key="name" type="button"
-                  class="con-startdock__legacy-card"
-                  :class="{'con-startdock__legacy-card--held': isHeld(name)}"
-                  :data-zoom-slot="isHeld(name) ? undefined : name"
-                  :data-legacy-dock="name"
-                  :aria-label="$t(name)"
-                  @click.capture.stop="$emit('inspect-lineage', name)">
-            <Card :card="{name}" :key="name" lightweight />
-          </button>
+          <div v-for="name in lineage" :key="name" class="con-startdock__slot">
+            <button type="button"
+                    class="con-startdock__legacy-card"
+                    :class="{'con-startdock__legacy-card--held': isHeld(name)}"
+                    :data-zoom-slot="isHeld(name) ? undefined : name"
+                    :data-legacy-dock="name"
+                    :aria-label="$t(name)"
+                    @click.capture.stop="$emit('inspect-lineage', name)">
+              <Card :card="{name}" :key="name" lightweight />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -124,22 +130,24 @@
          previous mission — their own block BESIDE the corporations (identity
          matters for the picks being made above: a carried project can change
          what the player buys). Same chassis, same overview door. -->
-    <div v-if="carried.length > 0" class="con-startdock__legacy con-startdock__legacy--projects">
+    <div v-if="carried.length > 0" class="con-startdock__legacy con-startdock__legacy--projects" :style="{'--dock-cards': carried.length}">
       <span class="con-startdock__legacy-divider" aria-hidden="true"></span>
       <div class="con-startdock__legacy-body">
         <div class="con-startdock__legacy-head">
           <span class="con-startdock__legacy-cap">{{ $t('Legacy projects') }}</span>
         </div>
         <div class="con-startdock__legacy-row">
-          <button v-for="name in carried" :key="name" type="button"
-                  class="con-startdock__legacy-card"
-                  :class="{'con-startdock__legacy-card--held': isHeld(name)}"
-                  :data-zoom-slot="isHeld(name) ? undefined : name"
-                  :data-legacy-dock="name"
-                  :aria-label="$t(name)"
-                  @click.capture.stop="$emit('inspect-lineage', name)">
-            <Card :card="{name}" :key="name" lightweight />
-          </button>
+          <div v-for="name in carried" :key="name" class="con-startdock__slot">
+            <button type="button"
+                    class="con-startdock__legacy-card"
+                    :class="{'con-startdock__legacy-card--held': isHeld(name)}"
+                    :data-zoom-slot="isHeld(name) ? undefined : name"
+                    :data-legacy-dock="name"
+                    :aria-label="$t(name)"
+                    @click.capture.stop="$emit('inspect-lineage', name)">
+              <Card :card="{name}" :key="name" lightweight />
+            </button>
+          </div>
         </div>
       </div>
     </div>

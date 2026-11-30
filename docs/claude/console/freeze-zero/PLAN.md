@@ -1212,6 +1212,17 @@ red, `no count (exit 134)`; `bottleReplays.spec`. *The whole
 set through it (2026-11-30, the laptop, one file at a time):* 191 passing in 15 files, 0 failing (2 tests pending: the `autopilot` and `monkey` files), about 27 minutes, no process out of heap. *Open:* WHAT a process
 keeps from page to page — the cut bounds it, it does not cure it.
 
+**THE START's SHELF FITS ITS FRAME, WHATEVER IT HOLDS (2026-11-30; seen on a frame while verifying gate 6).** On a
+1280-wide screen (the Steam Deck, and the e2e default) the one line of the start's shelf was wider than its frame: 99px
+past it with five tenders and two corporations (the last corporation off the screen), 390px with six tenders and two
+carried projects. 1080p and 4K fit. *Now* it yields in a strict order, only as far as it must: the cards of a block
+close into a fan (a SLOT yields, its card never does — the card is a flight's measured place; the last one stands
+whole); a narrow shelf drops its decorative title; with the third block the gaps tighten and its caption takes two
+lines. The piles keep their captions. *Measured first, the rule written before the data.* The first candidate passed
+it and the frames refused it: a card out of its own block's kant, three piles reduced to bare counts. Both are part of
+the rule now. *Red → green:* `console-start-dock-fit` (four screens, a usual shelf and a full one): red on
+`f4df3f5411`'s product code in exactly the four narrow cases (99 and 391px), the wide ones green; 8 of 8 with the fix.
+
 **#248 — WHAT A PAYMENT LEAVES MUST STILL PLAY WHAT IT PAYS FOR (2026-11-30; the engine fuzz's seed 2078700509).** A play
 owes money AFTER its price: the cell its tile goes to (an Ares hazard, a neighbour's charge) and the Reds' tax on its
 TR. The offer asked the whole sum, and the payment was then taken with no question about what it left. *One root, four
