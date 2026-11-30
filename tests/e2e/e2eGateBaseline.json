@@ -20,7 +20,6 @@
       "classes": [
         "console-leak-detector/stranded-prompt/projectcard",
         "flow/anomaly/session:game/the-tick-threw-error:-the-supervisors-pass-is-broken-on-purp",
-        "liveness/oscillating/projectcard/hand:browse",
         "liveness/stall/unserved/projectcard/board/stranded",
         "session-rebuild/page/no-pass",
         "session-rebuild/page/projectcard"
@@ -60,13 +59,17 @@
     {
       "guard": "page-errors",
       "spec": "console-diagnostics.spec.ts",
-      "says": ["TypeError: Cannot read properties of undefined (reading 'cards') @ at eval (eval at evaluate"],
+      "says": [
+        "TypeError: Cannot read properties of undefined (reading 'wallet') @ at eval (eval at evaluate"
+      ],
       "why": "the spec throws this very TypeError out of its own evaluate: the developer's notice is what it asserts"
     },
     {
       "guard": "page-errors",
       "spec": "console-view-delivery.spec.ts",
-      "says": ["caught by the view's apply: TypeError: Cannot read properties of null (reading 'generation')"],
+      "says": [
+        "caught by the view's apply: TypeError: Cannot read properties of null (reading 'generation')"
+      ],
       "why": "a view that can't be applied, on purpose: the page rebuilt by its road is what the spec asserts"
     },
     {
@@ -110,7 +113,9 @@
     {
       "guard": "still-hold",
       "spec": "console-wait-graph-dead-end.spec.ts",
-      "says": ["wait-graph-control:still[blocking] stand "],
+      "says": [
+        "wait-graph-control:still[blocking] stand "
+      ],
       "why": "the blocking hold with nothing moving that the spec stands up and the wait graph ends"
     }
   ],
