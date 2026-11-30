@@ -97,6 +97,38 @@ export function lastAttempts(files) {
   return last;
 }
 
+/**
+ * THE TABLES A PASS OF THE MONKEY ASKS FOR (stage M ④): every fixture of the folder, a new one from the day it exists,
+ * cut by the regex the walkers are cut by (`TM_E2E_MONKEY_ONLY`; an empty one is no cut). The walkers read the same
+ * folder: `tests/e2e/console-monkey.spec.ts`, and the bottle's `fixtureNames`.
+ */
+export function tablesAsked(dir, only = '') {
+  const cut = only === '' ? undefined : new RegExp(only);
+  return fs.readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length))
+    .filter((name) => cut === undefined || cut.test(name)).sort();
+}
+
+/** The harness of this test threw: the gate names it by that reason (`totals.thrown`). */
+const harnessThrew = (f) => f.status === 'harness' || (f.records ?? []).some((r) => /^[a-z-]+\/harness-error(\/|$)/.test(String(r.cls)));
+
+/**
+ * …AND THOSE NOBODY WALKED, BY NAME (`table`, or `table (1 of 2)` in a repeated pass, which owes every repeat). A walk
+ * counts when it says which table it walked and pressed at least once. A count of files is not the measure: a second
+ * walk of one table, or a walk that pressed nothing, would make up for a table whose shard died. (A walk whose harness
+ * threw is named by that reason, never here too.)
+ */
+export function tablesNotWalked(files, tables, repeat = 1) {
+  const runs = new Map();
+  for (const f of lastAttempts(files).values()) {
+    const table = f.monkey?.fixture;
+    if (table !== undefined && (Number(f.monkey.presses ?? 0) > 0 || harnessThrew(f))) {
+      runs.set(table, (runs.get(table) ?? 0) + 1);
+    }
+  }
+  return tables.filter((table) => (runs.get(table) ?? 0) < repeat)
+    .map((table) => repeat === 1 ? table : `${table} (${runs.get(table) ?? 0} of ${repeat})`);
+}
+
 /** An episode that the net did not cure before the walk (or the page) was over. */
 const NOT_CURED = new Set(['unhealed', 'reload', 'rebuilt', 'quit', 'test-ended']);
 
@@ -151,7 +183,7 @@ export function aggregateCauseFiles(files) {
    */
   totals.thrown = [];
   for (const f of [...last.values()].sort((a, b) => `${a.file}${a.title}`.localeCompare(`${b.file}${b.title}`))) {
-    if (f.status === 'harness' || (f.records ?? []).some((r) => /^[a-z-]+\/harness-error(\/|$)/.test(String(r.cls)))) {
+    if (harnessThrew(f)) {
       totals.thrown.push(f.title);
     }
     if (f.monkey !== undefined) {
@@ -1395,6 +1427,14 @@ export function gateVerdict(report, diff, opts = {}) {
   } else if (opts.expect !== undefined && tests !== undefined && tests < opts.expect) {
     reasons.push(`the pass is not whole — ${tests} of the ${opts.expect} test(s) it asked for left a file: a shard that died is not a shard that passed`);
   }
+  // (THE TABLES BY NAME — `--tables`, stage M ④: what the monkey was asked to walk and did not.)
+  if (report.tables?.asked === 0) {
+    reasons.push('the pass asked for no table — `--only` names none of the fixtures');
+  } else if ((report.tables?.notWalked ?? []).length > 0) {
+    const {asked, notWalked} = report.tables;
+    reasons.push(`the pass is not whole — ${notWalked.length} of the ${asked} table(s) it asked for were not walked: ` +
+      `${notWalked.slice(0, 12).join(', ')}${notWalked.length > 12 ? ` … and ${notWalked.length - 12} more` : ''}`);
+  }
   if ((report.unreadable ?? []).length > 0) {
     reasons.push(`${report.unreadable.length} file(s) of the pass could not be read (cut short, or not a report): ${report.unreadable.slice(0, 8).join(', ')}`);
   }
@@ -1529,12 +1569,26 @@ function main(argv) {
     return i < 0 ? undefined : (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[i + 1] : true);
   };
   // (A flag's value is not a positional.)
-  const values = new Set(['against', 'out', 'expect'].map((n) => flag(n)).filter((v) => typeof v === 'string'));
+  const values = new Set(['against', 'out', 'expect', 'tables', 'only', 'repeat'].map((n) => flag(n)).filter((v) => typeof v === 'string'));
   const zero = argv.includes('--zero');
   const dir = positional.find((p) => !values.has(p));
   const expect = typeof flag('expect') === 'string' ? Number(flag('expect')) : undefined;
-  if (dir === undefined || !fs.existsSync(dir) || (expect !== undefined && !(Number.isInteger(expect) && expect > 0))) {
-    console.error('usage: node scripts/monkey-report.mjs <test-results dir> [--against <monkey-report.json>] [--out <file>] [--gate] [--zero] [--expect <tests the pass asked for>]');
+  // THE MONKEY's DENOMINATOR IS ITS TABLES, BY NAME (`tablesNotWalked`); the whole games' is a number (`--expect`).
+  const repeat = flag('repeat') === undefined ? 1 : Number(flag('repeat'));
+  let asked;
+  let badTables = false;
+  if (flag('tables') !== undefined) {
+    try {
+      asked = tablesAsked(flag('tables'), typeof flag('only') === 'string' ? flag('only') : '');
+    } catch (err) {
+      console.error(`the tables could not be read: ${err.message}`);
+      badTables = true;
+    }
+  }
+  if (dir === undefined || !fs.existsSync(dir) || (expect !== undefined && !(Number.isInteger(expect) && expect > 0)) || badTables ||
+      !(Number.isInteger(repeat) && repeat > 0)) {
+    console.error('usage: node scripts/monkey-report.mjs <test-results dir> [--against <monkey-report.json>] [--out <file>] [--gate] [--zero] ' +
+      '[--expect <tests the pass asked for>] [--tables <the fixtures\' folder> [--only <regex>] [--repeat <n>]]');
     return 2;
   }
   // A FILE THAT CANNOT BE READ IS A FILE OF THE PASS (stage M): it was dropped in silence — a report cut short by a
@@ -1559,7 +1613,8 @@ function main(argv) {
   // (THE STORIES are every pass's — a pass whose files carry no tally is a pass whose book nobody read, never «no stories».)
   const stories = aggregateStories(files);
   const report = {at: new Date().toISOString(), dir: path.resolve(dir), ...aggregateCauseFiles(files), ...(coverage !== undefined ? {coverage} : {}), ...(owner !== undefined ? {owner} : {}),
-    ...(autopilot !== undefined ? {autopilot} : {}), stories, ...(unreadable.length > 0 ? {unreadable} : {}), ...(expect !== undefined ? {expect} : {})};
+    ...(autopilot !== undefined ? {autopilot} : {}), stories, ...(unreadable.length > 0 ? {unreadable} : {}), ...(expect !== undefined ? {expect} : {}),
+    ...(asked !== undefined ? {tables: {asked: asked.length, repeat, notWalked: tablesNotWalked(files, asked, repeat)}} : {})};
   const against = flag('against');
   let diff;
   if (typeof against === 'string') {

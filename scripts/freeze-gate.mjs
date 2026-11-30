@@ -23,8 +23,9 @@
  *   2. THE MONKEY IN THE BOTTLE — the box monkey's own walk (the same fixtures, the same seed → the same presses)
  *      over EVERY table, on the manual clock, deterministic (`tests/client/bottle/monkey.bottle.ts`).
  *   3. THE REPORT, as a gate — `scripts/monkey-report.mjs --against tests/client/bottle/monkeyBaseline.json --gate`:
- *      exit 3 when a walk ended with an episode that was never cured, or the pass named a DEFECT class the baseline
- *      does not hold.
+ *      exit 3 when a walk ended with an episode that was never cured, the pass named a DEFECT class the baseline
+ *      does not hold, or a table it was asked for was not walked (`--tables`: by name, so a shard killed without a word
+ *      is red too; `--report-only` over a slice takes the same `--only`).
  *
  * THE BASELINE (`tests/client/bottle/monkeyBaseline.json`) is the list of classes the bottle is KNOWN to name, each
  * with its reason («the bottle has no layout: a wait for a measured end», «a real class — PLAN §4, row …»). It is a
@@ -46,6 +47,8 @@ import {fileURLToPath} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = path.join(ROOT, 'tests', 'client', 'bottle', 'monkeyBaseline.json');
 const OUT = path.join(ROOT, '.e2e-remote', 'bottle-gate');
+/** The tables the monkey walks: every one of them (cut by `--only`) must have left its walk. */
+const FIXTURES = path.join(ROOT, 'tests', 'e2e', 'fixtures');
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -180,7 +183,8 @@ ${tail(path.join(OUT, `shard-${i + 1}.log`), 12)}`));
   // 3. THE REPORT, as a gate.
   console.log(`[freeze-gate] 3/3 the report against ${path.relative(ROOT, BASELINE)} …`);
   const report = path.join(OUT, 'monkey-report.json');
-  const reportArgs = [path.join(ROOT, 'scripts', 'monkey-report.mjs'), OUT, '--out', report, ...(fs.existsSync(BASELINE) ? ['--against', BASELINE] : []), '--gate'];
+  const reportArgs = [path.join(ROOT, 'scripts', 'monkey-report.mjs'), OUT, '--out', report, ...(fs.existsSync(BASELINE) ? ['--against', BASELINE] : []), '--gate',
+    '--tables', FIXTURES, ...(only === undefined ? [] : ['--only', only])];
   const reportLog = path.join(OUT, 'report.log');
   const verdict = await run('the report', node, reportArgs, {}, reportLog);
   console.log(fs.readFileSync(reportLog, 'utf8').split('\n').filter((line) => !line.startsWith('  ') || /NEW|never cured/i.test(line)).slice(0, 80).join('\n'));

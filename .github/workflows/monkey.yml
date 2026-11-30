@@ -186,11 +186,15 @@ jobs:
         with:
           pattern: monkey-${{ github.run_id }}-${{ github.run_attempt }}-shard*
           path: monkey-results
-      # THE GATE: by cause class against the committed baseline — exit 3 on an episode never cured or a NEW defect class.
+      # THE GATE: by cause class against the committed baseline — exit 3 on an episode never cured, a NEW defect class, or
+      # a table the pass was asked for and nobody walked (`--tables`, by name: a lost shard is not a shard that passed).
       - name: The report, as a gate
         id: gate
+        env:
+          ONLY: ${{ inputs.only }}
+          REPEAT: ${{ inputs.repeat || '1' }}
         run: |
-          node scripts/monkey-report.mjs monkey-results --against tests/e2e/monkeyBaseline.json --out monkey-report.json --gate | tee monkey-report.txt
+          node scripts/monkey-report.mjs monkey-results --against tests/e2e/monkeyBaseline.json --out monkey-report.json --gate --tables tests/e2e/fixtures --only "$ONLY" --repeat "$REPEAT" | tee monkey-report.txt
           exit ${PIPESTATUS[0]}
       # WHAT THE PASS FOUND, in the one shape every workflow speaks — and filed: one issue per cause class.
       - name: Findings
