@@ -264,7 +264,7 @@ export function createColonyController(shell: ColonyPort) {
       workspaceFramePushedByPrompt('colonies') && !workspaceFrameHasNested('colonies');
   });
 
-  // ── colony pick (T4 — a server SelectColony) ────────────────────────
+  // ── colony pick (T4 — a server SelectColony): `colonyAsked`, then `colonyPick` ──
   const colonyModel = computed((): SelectColonyModel | undefined => {
     const wf = shell.playerView.waitingFor;
     if (wf?.type === 'colony') {
@@ -276,17 +276,15 @@ export function createColonyController(shell: ColonyPort) {
     return stagedColonyModel.value?.prompt;
   });
 
-  const colonyPick = computed((): ConsoleColonyPick | undefined => {
+  /**
+   * THE PICK THE QUESTION ASKS — its candidates, whether or not it may be SHOWN yet. The cursor LANDS by it (#253): the
+   * colonies' door (`colonyPromptOpenable`) and the pick's own gate (below) are admitted by two policies, so the frame
+   * can open for a question before `colonyPick` stands. A landing read off the gated pick then found nothing to land on
+   * and stood on the rail's first tile, which the pick may refuse.
+   */
+  const colonyAsked = computed((): ConsoleColonyPick | undefined => {
     const model = colonyModel.value;
     if (model === undefined) {
-      return undefined;
-    }
-    // Standalone: only while the shell-section task actually serves (the
-    // admission gate holds it back behind cinematics). EMBEDDED: the host
-    // workspace IS the serving surface — `shellTask` is legitimately gated
-    // under a live scene there (the start), so the raw prompt + the latch
-    // are the truth instead.
-    if (shell.shellTask?.kind !== 'colony' && workspaceFrameHost('colonies') === undefined) {
       return undefined;
     }
     const reasons: Record<string, string> = {};
@@ -343,6 +341,19 @@ export function createColonyController(shell: ColonyPort) {
       // A BOARD CELL asked for this colony (Terra Cimmeria's MSL Curiosity): the head names it — the source plate.
       ...(model.choiceContext?.source.kind === 'space' ? {cellGiver: {source: model.choiceContext.source, boardName: shell.game.gameOptions.boardName}} : {}),
     };
+  });
+
+  /** …AND THE PICK AS IT MAY BE SHOWN NOW (its verbs, its grid, its stage): the question's pick, once it may serve. */
+  const colonyPick = computed((): ConsoleColonyPick | undefined => {
+    // Standalone: only while the shell-section task actually serves (the
+    // admission gate holds it back behind cinematics). EMBEDDED: the host
+    // workspace IS the serving surface — `shellTask` is legitimately gated
+    // under a live scene there (the start), so the raw prompt + the latch
+    // are the truth instead.
+    if (shell.shellTask?.kind !== 'colony' && workspaceFrameHost('colonies') === undefined) {
+      return undefined;
+    }
+    return colonyAsked.value;
   });
 
   /** STAGED COLONY (TR07): the store's fourth target — the colony pick the hand's step serves before the one submit. */
@@ -1192,13 +1203,27 @@ export function createColonyController(shell: ColonyPort) {
     }
     // Land on the first PICKABLE tile so A is meaningful immediately —
     // or on a free DOCK when the pick offers no colony at all (TR06).
-    const pick = colonyPick.value;
+    // By the QUESTION (`colonyAsked`): the pick's own gate may still be shut.
+    const pick = colonyAsked.value;
     const first = pick !== undefined ?
       coloniesForRail.value.findIndex((c) => pick.selectable.includes(c.name)) : -1;
     consoleState.colonyIndex = first !== -1 ? first : 0;
-    landColonyCursorOnTradeable();
+    landColonyCursorOnTradeable(pick);
     noteColonyFirstFocus();
     tellColonyTrackRaise();
+  }
+
+  /** The question the cursor has LANDED for (written by `noteColonyFirstFocus`, the end of every landing). */
+  let landedPromptId: number | undefined;
+  /**
+   * ONE LANDING A QUESTION (#253): the frame can open before its pick is admitted, and the admission calls the landing
+   * again. The player may have walked the grid in between, and the cursor is theirs: it stays where it stands while the
+   * pick takes that tile. (A cursor on a tile the pick refuses, or on a dock, lands anew.)
+   */
+  function colonyCursorHolds(): boolean {
+    const promptId = shell.playerView.waitingFor?.promptId;
+    const at = colonyDockCursor.active ? undefined : coloniesForRail.value[consoleState.colonyIndex]?.name;
+    return promptId !== undefined && promptId === landedPromptId && at !== undefined && colonyAsked.value?.selectable.includes(at) === true;
   }
 
   /**
@@ -1208,11 +1233,12 @@ export function createColonyController(shell: ColonyPort) {
    */
   function noteColonyFirstFocus(): void {
     const promptId = shell.playerView.waitingFor?.promptId;
+    landedPromptId = promptId;
     if (promptId === undefined) {
       return;
     }
     void nextTick(() => {
-      const pick = colonyPick.value;
+      const pick = colonyAsked.value;
       if (pick === undefined || shell.playerView.waitingFor?.promptId !== promptId) {
         return;
       }
@@ -1252,10 +1278,13 @@ export function createColonyController(shell: ColonyPort) {
    * cursor ON the dock, where A is meaningful. Any tradeable colony keeps the
    * cursor on the grid, exactly as before.
    */
-  function landColonyCursorOnTradeable(): void {
+  // `pick`: the pick whose colonies count. A question's own landing hands its question (`colonyAsked`, #253). Every other
+  // door (a card's step, the player's own visit from the wheel) keeps the pick that may be SHOWN: a question set aside
+  // behind the player's own visit has no say in where that visit's cursor lands.
+  function landColonyCursorOnTradeable(pick: ConsoleColonyPick | undefined = colonyPick.value): void {
     resetColonyDockCursor();
     // The live colony set: a card door's bare pick names its own, the main door its trade window's.
-    const liveColonies = colonyPick.value !== undefined ? colonyPick.value.selectable : tradeableColonyNames.value;
+    const liveColonies = pick !== undefined ? pick.selectable : tradeableColonyNames.value;
     if (liveColonies.length > 0) {
       return;
     }
@@ -3056,6 +3085,8 @@ export function createColonyController(shell: ColonyPort) {
     settlementTableParked,
     colonyStepReturnGatesPrompt,
     colonyModel,
+    colonyAsked,
+    colonyCursorHolds,
     colonyPick,
     stagedColonyModel,
     stagedColonyCommitting,

@@ -1261,6 +1261,23 @@ there its rules still run off the right edge (a word of the first one is cut) an
 certificate's foot, as before. It gets a fix of its own. *Not shown:* other widths of the handheld profile, the
 reading magnifier (115 and 130 %), the corporations' and preludes' texts.
 
+**A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
+and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
+admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once
+the section's task does (`admits('section')`). In the bottle's finale (`bootFinaleColony`, #216's table) the frame
+opened for about 1.1 s with no pick, and a temporary trace named the opener: `whenColonyPromptOpenableChanges`, with
+no `shellTask` and no pick. The landing read the missing pick, found nothing to land on, and fell back to the rail's
+first tile. It now lands by `colonyAsked` (the question's own pick, whether or not it may be shown); what may be SHOWN
+is gated as before, and so is the landing in every door that isn't the question's own (a card's step, the player's
+visit from the wheel: a question set aside has no say in it). The trace then showed a second fault: admitting the pick
+lands the cursor AGAIN, over a player who had walked in between. It is one landing a question now: a cursor on a tile
+the pick takes stays. *Red → green* (`replayColonyFirstFocus`): on the old code both tests are red (on Miranda,
+refused; thrown back from Europa to Luna); with only the first half the second test is red; with both they pass. *Not
+shown:* which of the two games met exactly this (the bottle's old first focus was never recorded on the refused tile,
+theirs was). Both games were played twice on the old code (the Steam Machine) and neither was reproduced, so #253
+stays open. *Not cured:* for those 1.1 s the bar holds the trade screen's verbs over the question, and a roster
+question whose rail changes when its pick appears.
+
 **A REPEATED TRADE ENDS ITS ACTION (2026-12-01; #166, the autopilot's browser game 175020).** A freeze a player sees.
 R&D Funding repeats a card's trade, and the SERVER asks for its colony, a step of «Действия карт». Once the trade was
 made and the colonies had left, the workspace stayed: its composer still offered «Confirm action», its frame in the

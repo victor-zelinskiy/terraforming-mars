@@ -33,8 +33,11 @@ describe('a city on a colony tile — the wiring', () => {
 
   describe('the door — one model, one confirm', () => {
     it('the resolver hands the server\'s `tileSite` marker to the grid from the live AND the staged prompt (one model for both doors)', () => {
-      const resolver = memberOf(shell, 'colonyPick');
+      // (The question's own pick, `colonyAsked`; `colonyPick` is that very one behind its gate — #253.)
+      const resolver = memberOf(shell, 'colonyAsked');
       expect(resolver).to.include('model.tileSite !== undefined ? {tileSite: model.tileSite} : {}');
+      expect(memberOf(shell, 'colonyPick'), 'what may be shown is the pick of the question').to.include('return this.colonyAsked;');
+      expect(shell.split('{tileSite: model.tileSite}').length - 1, 'one resolver').to.equal(1);
       // …read off `colonyModel`, which is the live prompt or the staged store's — never a second resolver.
       expect(resolver).to.include('const model = this.colonyModel;');
     });

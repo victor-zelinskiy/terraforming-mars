@@ -104,6 +104,8 @@ export type RouterPort = {
   closeHandWithReveal: UnwrapRef<RevealController['closeHandWithReveal']>,
   collapseWorkspace(): void,
   coloniesForRail: UnwrapRef<ColonyController['coloniesForRail']>,
+  colonyAsked: UnwrapRef<ColonyController['colonyAsked']>,
+  colonyCursorHolds(): boolean,
   colonyPick: UnwrapRef<ColonyController['colonyPick']>,
   colonyStepReturnGatesPrompt: UnwrapRef<ColonyController['colonyStepReturnGatesPrompt']>,
   consoleRevealMode: UnwrapRef<RevealController['consoleRevealMode']>,
@@ -1391,7 +1393,11 @@ export function createRouterController(shell: RouterPort) {
     // have their host's chrome swapped out from under them. Only the cursor
     // lands on the first pickable tile.
     if (task.kind === 'colony' && workspaceFrameMounted('colonies')) {
-      const pick = shell.colonyPick;
+      // (…once a question: the door may have landed it already, and the player may have walked since.)
+      if (shell.colonyCursorHolds()) {
+        return;
+      }
+      const pick = shell.colonyAsked;
       const rail = shell.coloniesForRail;
       const first = pick !== undefined ? rail.findIndex((c) => pick.selectable.includes(c.name)) : -1;
       consoleState.colonyIndex = first !== -1 ? first : 0;

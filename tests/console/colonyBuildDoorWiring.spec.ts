@@ -49,9 +49,17 @@ describe('a colony built by a card — the wiring of the door', () => {
     });
 
     it('the resolver hands the server\'s `buildSites` to the grid from the live AND the staged prompt (one model for both doors)', () => {
-      const resolver = memberOf(shell, 'colonyPick');
+      // (The question's own pick, `colonyAsked`: the cursor lands by it before it may be SHOWN. `colonyPick` is that
+      // very one behind its gate, and there is no second resolver — #253.)
+      const resolver = memberOf(shell, 'colonyAsked');
       expect(resolver).to.include('const model = this.colonyModel;');
       expect(resolver).to.include('buildSites: model.buildSites');
+      expect(memberOf(shell, 'colonyPick'), 'what may be shown is the pick of the question').to.include('return this.colonyAsked;');
+      expect(shell.split('buildSites: model.buildSites').length - 1, 'one resolver').to.equal(1);
+      // Only a question's own landing hands its question on: a question set aside has no say in the player's own visit.
+      expect(shell.match(/landColonyCursorOnTradeable\(pick\)/g), 'the question hands its pick in ONE door').to.have.length(1);
+      expect(memberOf(shell, 'openColoniesForPrompt')).to.include('landColonyCursorOnTradeable(pick)');
+      expect(memberOf(shell, 'landColonyCursorOnTradeable'), 'every other door keeps the pick that may be shown').to.include('= this.colonyPick');
       // The grid's projection is a CARD's door only: the prompt names a card as its giver (staged or re-asked).
       expect(resolver).to.include('model.choiceContext?.source.kind === \'card\' ? {buildProjected: true} : {}');
     });
