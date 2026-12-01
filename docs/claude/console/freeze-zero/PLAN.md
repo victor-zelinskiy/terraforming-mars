@@ -1834,6 +1834,18 @@ instead of 19; the bound of the baseline says why. *Red → green:* a test of `e
 spec's own assertion and holds the row to exactly them (red on the old row). The gate with the new row still passes
 the whole run 46540409682. *Not shown:* a live run where the gate meets `view:nobody`.
 
+**…AND A CLASS CUT AT ITS BOUND IS NAMED (2026-12-01; found by the support and the program together).** Every list of
+excuses is keyed by a defect's class. `causePart` cuts each word of a class at 60 characters and `causeClass` the
+whole at 180. Two defects whose names begin alike can then share a class, and a row that excuses the one excuses the
+other. No such pair is known. `tests/ci/cutClasses.spec.ts` reads every committed list (baselines, ledgers, what is
+unwalked, planned or in quarantine) and holds the classes that stand at a bound to the two there are, each with what
+it is. A new one is red, and so is one that is gone. The bound is read off the code. One of the two excuses a DEFECT:
+`…/animation:deck-draw-lease:mandatory-choice×n-result-modaldra` in the bottle's `monkeyBaseline.json` lists the holds
+that stood together, and the cut hides the ones after it. The program found no record of it on the pin `f3ff215547`
+(three seeds, 1,908 walks) and judges the row under M ③. *Checked:* a new cut class put into a real list, and a known
+row taken out of the guard: each is red and named, and both files were put back exactly. *Not covered:* cuts elsewhere
+(a fuzz key's message at 140 characters, a reader's own), and a list whose file is named otherwise.
+
 **STAGE M, STEP ④ — A PASS OF THE MONKEY NAMES EVERY TABLE IT WAS ASKED FOR AND DID NOT WALK (2026-11-30).** Step 1 gave
 the whole games a denominator (`--expect`). The Monkey and the freeze gate had none, though each walks every fixture. A
 pass without one shard's walks read «GATE: pass»; a red job of that shard was all that told of it. The freeze gate named a
