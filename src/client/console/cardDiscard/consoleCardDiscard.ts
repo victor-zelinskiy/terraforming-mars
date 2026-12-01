@@ -27,7 +27,7 @@ import {registerLivenessRelease} from '@/client/console/consoleLiveness';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {untilCeiling} from '@/client/console/waitGraph/ceilingWait';
-import {frames as paintedFrames} from '@/client/console/kernel/flowScope';
+import {frames} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {
@@ -465,13 +465,13 @@ export function resetCardDiscard(): void {
  * ending it is said (`ceilingWait.ts`).
  */
 async function waitForTray(maxFrames: number): Promise<void> {
-  const frames = Math.max(1, maxFrames);
+  const budget = Math.max(1, maxFrames);
   // The first look is one PAINTED frame from now (the tray was told to stand in this very stretch) — or 50 ms, when
   // nothing paints.
-  await (run.scope ?? consoleSessionScope()).wait(paintedFrames(), {bound: {ms: 50, quiet: 'a frame that did not paint — the look goes on'}});
+  await (run.scope ?? consoleSessionScope()).wait(frames(), {bound: {ms: 50, quiet: 'a frame that did not paint — the look goes on'}});
   await untilCeiling({
-    id: 'card-discard:tray', owner: 'consoleCardDiscard', what: 'the discard tray mounted', maxMs: frames * 16,
-    detail: `${frames} frames, estimated at 16 ms each`,
+    id: 'card-discard:tray', owner: 'consoleCardDiscard', what: 'the discard tray mounted', maxMs: budget * 16,
+    detail: `${budget} frames, estimated at 16 ms each`,
   }, () => discardTrayEl() !== undefined || !cardDiscardTransaction.active, run.scope, 16);
 }
 

@@ -284,7 +284,7 @@ import {
 } from '@/client/console/deckPick/consoleDeckPick';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {flowClock} from '@/client/console/kernel/flowClock';
-import {until as kernelUntil} from '@/client/console/kernel/flowScope';
+import {until} from '@/client/console/kernel/flowScope';
 import {span} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 
@@ -1652,7 +1652,7 @@ async function runPreludeExit(chosen: CardName | undefined): Promise<void> {
     // PL-1469 — THE BURN PAYS FROM THE CARD: the answer's 15 M€ wait on the rail (seeded in the apply block); one
     // token is born on the burnt card's face where it stands, the row ticks on the touchdown; only then does the
     // card follow the others to the discard.
-    await until(() => preludeBurnOwed() || model.value === undefined || promptKey.value !== frozenKey.value, 4000, {id: 'deck-pick:prompt-left', what: 'the server moving off the pick',
+    await waitUntil(() => preludeBurnOwed() || model.value === undefined || promptKey.value !== frozenKey.value, 4000, {id: 'deck-pick:prompt-left', what: 'the server moving off the pick',
       standing: () => `burnt ${chosen} · burn reward ${preludeBurnOwed() ? 'owed' : 'not seeded'} · prompt ${model.value === undefined ? 'gone' : promptKey.value === frozenKey.value ? 'still the pick' : 'moved'}`});
     if (preludeBurnOwed()) {
       const face = slotEl(chosen)?.querySelector<HTMLElement>(':is(.pcard, .card-container)') ?? slotEl(chosen) ?? undefined;
@@ -1668,11 +1668,11 @@ async function runPreludeExit(chosen: CardName | undefined): Promise<void> {
     const heroMoves = () => `${String(playedHeroState.phase)}|${String(playedHeroState.revealed)}`;
     const heroStanding = () => `chosen ${chosen} · hero ${isPlayedHeroActive() ? 'active' : 'idle'} on ${playedHeroState.card ?? 'no card'} · ` +
       `${playedHeroState.host}:${playedHeroState.phase} · ${playedHeroState.revealed ? 'revealed' : 'not revealed'}`;
-    await until(() => playedHeroState.card !== chosen || playedHeroState.revealed || !isPlayedHeroActive(), motionCeilingMs(6000),
+    await waitUntil(() => playedHeroState.card !== chosen || playedHeroState.revealed || !isPlayedHeroActive(), motionCeilingMs(6000),
       {id: 'deck-pick:hero-revealed', what: 'the chosen card revealed by the play scene', standing: heroStanding}, {progress: heroMoves, ceilingMs: motionCeilingMs(15_000)});
     seatedPrelude.value = chosen;
     held.value.add(chosen);
-    await until(() => !isPlayedHeroActive() || playedHeroState.card !== chosen, motionCeilingMs(12000),
+    await waitUntil(() => !isPlayedHeroActive() || playedHeroState.card !== chosen, motionCeilingMs(12000),
       {id: 'deck-pick:hero-done', what: 'the play scene of the chosen card done', standing: heroStanding}, {progress: heroMoves, ceilingMs: motionCeilingMs(20_000)});
   }
 }
@@ -1704,7 +1704,7 @@ async function discardPrelude(name: CardName, delayMs: number): Promise<void> {
  * budget counts from the awaited scene's last change (a phase it moved to), bounded by `ceilingMs` from the start: a
  * scene still moving is never cut short by a clock that started before it did.
  */
-async function until(cond: () => boolean, maxMs: number, wait: {id: string, what: string, standing: () => string},
+async function waitUntil(cond: () => boolean, maxMs: number, wait: {id: string, what: string, standing: () => string},
   moving?: {progress: () => string, ceilingMs: number}): Promise<void> {
   if (cond() || typeof window === 'undefined') {
     return;
@@ -1727,7 +1727,7 @@ async function until(cond: () => boolean, maxMs: number, wait: {id: string, what
       node.ceiling();
       return;
     }
-    const result = await flowScope.wait(kernelUntil(wait.what, () => cond() || (moving !== undefined && moving.progress() !== seen),
+    const result = await flowScope.wait(until(wait.what, () => cond() || (moving !== undefined && moving.progress() !== seen),
       {polledMs: UNTIL_REREAD_MS}), {bound: {ms: left, quiet: 'said by the ceiling line'}});
     if (result.status === 'cancelled' || result.status === 'cycle') {
       node.end(); // the pick left under it: nobody waits any more, nothing is said

@@ -5,7 +5,8 @@
  */
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
-import {computed, nextTick as vueNextTick, ref, watch as vueWatch} from 'vue';
+import {computed, nextTick, ref} from 'vue';
+import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {scopedState} from '@/client/console/session/scopedState';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
@@ -54,7 +55,6 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {ColonyModel} from '@/common/models/ColonyModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
-import {probeTick} from '@/client/console/probeTick';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {offTurnReason} from '@/client/console/offTurnReason';
 import {findTradeColonyContext} from '@/client/console/turnIntents';
@@ -78,6 +78,8 @@ import type {StdProjectsController} from '@/client/console/shell/stdProjectsCont
 import type {StagedController} from '@/client/console/shell/stagedController';
 import type {JournalController} from '@/client/console/shell/journalController';
 import type {NoticeController} from '@/client/console/shell/noticeController';
+import {landingEnd, landingFoldedHome, landingPlayerDone, landingSceneDone, landingSceneOver} from '@/client/console/landingWaits';
+import {beginStepLeave} from '@/client/console/stepLeave';
 import {span} from '@/client/console/session/sessionWaits';
 import {surfaceClear, surfaceHoldsTokens} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {whenPainted} from '@/client/console/session/sessionWaits';
@@ -985,8 +987,12 @@ export function createColonyController(shell: ColonyPort) {
    * the PROMPT pushed hands the screen back to whatever hosted it. Called on the falling edge of `colonyFollowUpLive`
    * and — the one case that edge cannot see — after a yielded stack comes BACK from the board with the follow-up
    * already over (Europa's build ocean inside the sitting: the frame was aside while its chain ended).
+   *
+   * `read` — a landing has just come home and its receipt HAS BEEN READ: the hand-over waits for the build's tokens, and
+   * for no second read. With one, the receipt was down for another 300 ms and the grid offered «A Выбрать» on a step
+   * that was leaving (`replayLandingIsALeave`).
    */
-  function settleColonyFollowUp(): void {
+  function settleColonyFollowUp(read = false): void {
     // A ROSTER change of the player's own ends with its LANDING: the stage folds home into the slot the tile now
     // holds, the grid stands as the receipt, and only then does the frame hand the screen on (this very method,
     // called again by the landing's end).
@@ -1020,7 +1026,7 @@ export function createColonyController(shell: ColonyPort) {
     // player was returned»): the frame waits for the build's tokens and one read of the cube, then pops. The
     // Parliament keeps its own walk (it reads the frame's departure itself).
     if (host !== undefined && host !== 'parliament' && colonySettleDwell !== 'done') {
-      void dwellColonyFollowUp();
+      void dwellColonyFollowUp(read);
       return;
     }
     // …AND INSIDE THE SITTING THE POP IS STILL A FOLD: A SURFACE NEVER FOLDS UNDER ITS OWN TOKEN. The Parliament needs no
@@ -1089,22 +1095,28 @@ export function createColonyController(shell: ColonyPort) {
    * host's own lifetime holds are not this step's story), dwell one read, and settle again — only if the step is
    * still the prompt's and its follow-up still over (a new demand arriving meanwhile keeps the frame).
    */
-  async function dwellColonyFollowUp(): Promise<void> {
+  async function dwellColonyFollowUp(read: boolean): Promise<void> {
     if (colonySettleDwell === 'dwelling') {
       return;
     }
     colonySettleDwell = 'dwelling';
     const alive = () => workspaceFramePushedByPrompt('colonies') && !colonyFollowUpLive.value;
-    const outcome = await waitScreenHandoff('colony-step-return', {only: ['transfer'], alive, maxMs: COLONY_STEP_HANDOFF_MAX_MS});
-    if (outcome !== 'dead') {
-      await span(motionMs(COLONY_STEP_SETTLE_MS));
+    // (The read of a step that has nothing left to ask is its leave — and after a landing, the rest of the same one.)
+    const leave = beginStepLeave('colonies', workspaceFrameScope('colonies') ?? flow);
+    try {
+      const outcome = await waitScreenHandoff('colony-step-return', {only: ['transfer'], alive, maxMs: COLONY_STEP_HANDOFF_MAX_MS});
+      if (outcome !== 'dead' && !read) {
+        await span(motionMs(COLONY_STEP_SETTLE_MS));
+      }
+      if (!alive()) {
+        colonySettleDwell = 'idle';
+        return;
+      }
+      colonySettleDwell = 'done';
+      settleColonyFollowUp();
+    } finally {
+      leave();
     }
-    if (!alive()) {
-      colonySettleDwell = 'idle';
-      return;
-    }
-    colonySettleDwell = 'done';
-    settleColonyFollowUp();
   }
 
   /**
@@ -1195,7 +1207,7 @@ export function createColonyController(shell: ColonyPort) {
     if (promptId === undefined) {
       return;
     }
-    void vueNextTick(() => {
+    void nextTick(() => {
       const pick = colonyPick.value;
       if (pick === undefined || shell.playerView.waitingFor?.promptId !== promptId) {
         return;
@@ -2268,6 +2280,27 @@ export function createColonyController(shell: ColonyPort) {
   }
 
   /**
+   * A LANDING CUT SHORT — its frame left, or a step of it threw (`landingWaits.ts`): its flag and its receipt are let go
+   * (they keep the colonies on screen, and a roster change's keeps the pad), and the staged play it was the last step of
+   * ends with it, as at home: left standing, the play would wait for a landing nobody makes. What follows a live door is
+   * the follow-up's own falling edge. With the game screen gone there is nothing to end.
+   */
+  function endCutLanding(end: () => boolean): void {
+    if (end() && flow.ended === undefined && stagedColonyOf(stagedPlayState.arm) !== undefined) {
+      endStagedColony();
+    }
+  }
+
+  /**
+   * THE COLONIES LEAVE WITH THEIR LANDING (`stepLeave.ts`) where a question or a staged play brought them: the screen
+   * under them is already asked the next one. A visit the player made stays where it is, so it's no leave.
+   */
+  function leaveWithLanding(frame: FlowScope): () => void {
+    const goes = workspaceFramePushedByPrompt('colonies') || stagedColonyOf(stagedPlayState.arm) !== undefined;
+    return goes ? beginStepLeave('colonies', frame) : () => undefined;
+  }
+
+  /**
    * THE LANDING of a roster change the player made — the tile takes its final place. The ceremony played on the
    * stage with the commit held; the build's own beats (the cube, its reward, a follow-up it owes) have finished.
    * Now the rail is the TABLE again: its one fit lands under the parked stage, the fold's home is re-aimed at
@@ -2280,52 +2313,50 @@ export function createColonyController(shell: ColonyPort) {
       return;
     }
     setColonyRosterLanding(true);
-    const settle = (get: () => boolean) => new Promise<void>((resolve) => {
-      if (!get()) {
-        resolve();
+    const frame = workspaceFrameScope('colonies') ?? flow;
+    const end = landingEnd(clearColonyRoster);
+    const leave = leaveWithLanding(frame); // (nothing is left to ask: the result goes home, and is read)
+    try {
+      const frames = () => whenPainted();
+      // (A PAUSE OF THE FLOW IS A WAIT OF THE KERNEL — `span`: a row of the wait table every level door reads,
+      // `flightsInTheAir`. It was a `guarantee` — a NET's timer used as a beat: under it the finished colonies read
+      // «dismiss · QUIET» for half a second, and a door that acts on quiet would have closed the roster's read.)
+      const dwell = (ms: number) => span(motionMs(ms));
+      // The ceremony and the build's own scene first (a staged door's version move can arrive a tick before the
+      // cube's handoff ends).
+      if (!await landingSceneOver(frame, 'the colonies\' roster change played on its stage', () => colonyRosterState.live || isColonyBuildActive())) {
+        return; // (the colonies left under their landing)
+      }
+      const receipt = colonyRosterState.receipt;
+      const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
+      await nextTick();
+      await frames();
+      if (receipt !== undefined && colonyFocusState.open && section !== undefined) {
+        if (receipt.added !== undefined) {
+          // The slot the tile now holds is where the result stands: the fold's «pressed tile» and the receipt's mark.
+          const slot = coloniesForRail.value.findIndex((c) => c.name === receipt.added);
+          if (slot !== -1) {
+            consoleState.colonyIndex = slot;
+            await nextTick();
+          }
+          section.retargetFocusHome(receipt.added);
+        } else {
+          section.releaseFocusInPlace();
+        }
+        closeColonyFocus();
+        await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS);
+      }
+      const staged = stagedColonyOf(stagedPlayState.arm) !== undefined;
+      end();
+      if (staged) {
+        endStagedColony();
         return;
       }
-      const stop = vueWatch(get, (busy) => {
-        if (!busy) {
-          stop();
-          resolve();
-        }
-      });
-    });
-    const frames = () => whenPainted();
-    // (A PAUSE OF THE FLOW IS A WAIT OF THE KERNEL — `span`: a row of the wait table every level door reads,
-    // `flightsInTheAir`. It was a `guarantee` — a NET's timer used as a beat: under it the finished colonies read
-    // «dismiss · QUIET» for half a second, and a door that acts on quiet would have closed the roster's read.)
-    const dwell = (ms: number) => span(motionMs(ms));
-    // The ceremony and the build's own scene first (a staged door's version move can arrive a tick before the
-    // cube's handoff ends).
-    await settle(() => colonyRosterState.live || isColonyBuildActive());
-    const receipt = colonyRosterState.receipt;
-    const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
-    await vueNextTick();
-    await frames();
-    if (receipt !== undefined && colonyFocusState.open && section !== undefined) {
-      if (receipt.added !== undefined) {
-        // The slot the tile now holds is where the result stands: the fold's «pressed tile» and the receipt's mark.
-        const slot = coloniesForRail.value.findIndex((c) => c.name === receipt.added);
-        if (slot !== -1) {
-          consoleState.colonyIndex = slot;
-          await vueNextTick();
-        }
-        section.retargetFocusHome(receipt.added);
-      } else {
-        section.releaseFocusInPlace();
-      }
-      closeColonyFocus();
-      await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS);
+      settleColonyFollowUp(true);
+    } finally {
+      endCutLanding(end);
+      leave();
     }
-    const staged = stagedColonyOf(stagedPlayState.arm) !== undefined;
-    clearColonyRoster();
-    if (staged) {
-      endStagedColony();
-      return;
-    }
-    settleColonyFollowUp();
   }
 
   /**
@@ -2340,31 +2371,41 @@ export function createColonyController(shell: ColonyPort) {
       return;
     }
     setColonyCityHoming(true);
-    const frames = () => whenPainted();
-    // (A PAUSE OF THE FLOW IS A WAIT OF THE KERNEL — `span`: a row of the wait table every level door reads,
-    // `flightsInTheAir`. It was a `guarantee` — a NET's timer used as a beat: under it the finished colonies read
-    // «dismiss · QUIET» for half a second, and a door that acts on quiet would have closed the roster's read.)
-    const dwell = (ms: number) => span(motionMs(ms));
-    // The scene first — through its read (resolved at once when none is playing; it never rejects).
-    await colonyCitySceneDone();
-    const receipt = colonyCityState.receipt;
-    const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
-    await vueNextTick();
-    await frames();
-    if (receipt !== undefined && colonyFocusState.open && section !== undefined) {
-      // The fold's home is the tile the city now lies on — re-measured at rest (a destination is solved before it
-      // is aimed at); a tile that cannot be measured lets the stage go where it stands.
-      section.retargetFocusHome(receipt.colony);
-      closeColonyFocus();
-      await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS);
+    const frame = workspaceFrameScope('colonies') ?? flow;
+    const end = landingEnd(clearColonyCity);
+    const leave = leaveWithLanding(frame); // (as a roster change's)
+    try {
+      const frames = () => whenPainted();
+      // (A PAUSE OF THE FLOW IS A WAIT OF THE KERNEL — `span`: a row of the wait table every level door reads,
+      // `flightsInTheAir`. It was a `guarantee` — a NET's timer used as a beat: under it the finished colonies read
+      // «dismiss · QUIET» for half a second, and a door that acts on quiet would have closed the roster's read.)
+      const dwell = (ms: number) => span(motionMs(ms));
+      // The scene first — through its read (resolved at once when none is playing; it never rejects).
+      if (!await landingSceneDone(frame, 'the city\'s landing played on its stage', colonyCitySceneDone())) {
+        return; // (the colonies left under their landing)
+      }
+      const receipt = colonyCityState.receipt;
+      const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
+      await nextTick();
+      await frames();
+      if (receipt !== undefined && colonyFocusState.open && section !== undefined) {
+        // The fold's home is the tile the city now lies on — re-measured at rest (a destination is solved before it
+        // is aimed at); a tile that cannot be measured lets the stage go where it stands.
+        section.retargetFocusHome(receipt.colony);
+        closeColonyFocus();
+        await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS);
+      }
+      const staged = stagedColonyOf(stagedPlayState.arm) !== undefined;
+      end();
+      if (staged) {
+        endStagedColony();
+        return;
+      }
+      settleColonyFollowUp(true);
+    } finally {
+      endCutLanding(end);
+      leave();
     }
-    const staged = stagedColonyOf(stagedPlayState.arm) !== undefined;
-    clearColonyCity();
-    if (staged) {
-      endStagedColony();
-      return;
-    }
-    settleColonyFollowUp();
   }
 
   /**
@@ -2382,71 +2423,72 @@ export function createColonyController(shell: ColonyPort) {
       return;
     }
     setColonyBuildHoming(true);
-    const settle = (get: () => boolean) => new Promise<void>((resolve) => {
-      if (!get()) {
-        resolve();
+    const frame = workspaceFrameScope('colonies') ?? flow;
+    const end = landingEnd(clearColonyBuildReceipt);
+    // ITS LEAVE BEGINS WHEN THE PLAYER HAS NOTHING MORE TO ANSWER, and stands aside for the Parliament's step that its
+    // delegates pay for: their time is never a leave.
+    let leave: () => void = () => undefined;
+    try {
+      const frames = () => whenPainted();
+      // (A PAUSE OF THE FLOW IS A WAIT OF THE KERNEL — `span`: a row of the wait table every level door reads,
+      // `flightsInTheAir`. It was a `guarantee` — a NET's timer used as a beat: under it the finished colonies read
+      // «dismiss · QUIET» for half a second, and a door that acts on quiet would have closed the roster's read.)
+      const dwell = (ms: number) => span(motionMs(ms));
+      // The cube's own scene first (a version move can arrive a tick before its handoff ends)…
+      if (!await landingSceneOver(frame, 'the built colony\'s scene played on its stage', () => isColonyBuildActive())) {
+        return; // (the colonies left under their landing)
+      }
+      // …one flush for the answer's own follow-up to surface (a claim, a prompt), then all of it.
+      await nextTick();
+      if (!await landingPlayerDone(frame, 'what the built colony\'s bonus still asks inside its stage', () => colonyBuildContinuationOwed.value)) {
         return;
       }
-      const stop = vueWatch(get, (busy) => {
-        if (!busy) {
-          stop();
-          resolve();
-        }
-      });
-    });
-    const frames = () => whenPainted();
-    // (A PAUSE OF THE FLOW IS A WAIT OF THE KERNEL — `span`: a row of the wait table every level door reads,
-    // `flightsInTheAir`. It was a `guarantee` — a NET's timer used as a beat: under it the finished colonies read
-    // «dismiss · QUIET» for half a second, and a door that acts on quiet would have closed the roster's read.)
-    const dwell = (ms: number) => span(motionMs(ms));
-    // The cube's own scene first (a version move can arrive a tick before its handoff ends)…
-    await settle(() => isColonyBuildActive());
-    // …one flush for the answer's own follow-up to surface (a claim, a prompt), then all of it.
-    await vueNextTick();
-    await settle(() => colonyBuildContinuationOwed.value);
-    const receipt = colonyBuildState.receipt;
-    const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
-    await vueNextTick();
-    await frames();
-    if (receipt !== undefined && colonyFocusState.open && section !== undefined) {
-      // The fold's home is the tile the colony now stands on — re-measured at rest (a destination is solved
-      // before it is aimed at); a tile that cannot be measured lets the stage go where it stands.
-      section.retargetFocusHome(receipt.colony);
-      closeColonyFocus();
-      if (colonyBuildGrantPrompt.value) {
-        // THE DELEGATES THE TILE PAYS (the Redux Venus): the stage is home — now the Parliament's vote step takes
-        // the section's central area (its door was held while the stage stood), and the receipt is read after it.
-        // «Home» is a STATE: the stage's own node has left the section (its fold ended), bounded.
-        await new Promise<void>((resolve) => {
-          let left = 80;
-          const look = () => {
-            const stage = section.rootEl?.querySelector('.con-colfocus');
-            if (stage === null || stage === undefined || --left <= 0) {
-              resolve();
-              return;
-            }
-            probeTick(look);
-          };
-          look();
-        });
-        const task = shell.shellTask;
-        if (task !== undefined && task.kind === 'party' && colonyBuildGrantPrompt.value) {
-          shell.openShellTaskSurface(task);
-        }
-        await vueNextTick();
-        await settle(() => colonyBuildSectionStepOwed.value);
-        await vueNextTick();
-        await frames();
+      if (!colonyBuildGrantPrompt.value) {
+        leave = leaveWithLanding(frame);
       }
-      await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS);
+      const receipt = colonyBuildState.receipt;
+      const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
+      await nextTick();
+      await frames();
+      if (receipt !== undefined && colonyFocusState.open && section !== undefined) {
+        // The fold's home is the tile the colony now stands on — re-measured at rest (a destination is solved
+        // before it is aimed at); a tile that cannot be measured lets the stage go where it stands.
+        section.retargetFocusHome(receipt.colony);
+        closeColonyFocus();
+        if (colonyBuildGrantPrompt.value) {
+          // THE DELEGATES THE TILE PAYS (the Redux Venus): the stage is home — now the Parliament's vote step takes
+          // the section's central area (its door was held while the stage stood), and the receipt is read after it.
+          // «Home» is a STATE: the stage's own node has left the section (its fold ended), bounded.
+          const stageGone = () => (section.rootEl?.querySelector('.con-colfocus') ?? undefined) === undefined;
+          if (!await landingFoldedHome(frame, 'the built colony\'s stage folded home', stageGone)) {
+            return;
+          }
+          leave(); // (the grant may have come after the leave had begun)
+          const task = shell.shellTask;
+          if (task !== undefined && task.kind === 'party' && colonyBuildGrantPrompt.value) {
+            shell.openShellTaskSurface(task);
+          }
+          await nextTick();
+          if (!await landingPlayerDone(frame, 'the Parliament\'s step the built colony paid for', () => colonyBuildSectionStepOwed.value)) {
+            return;
+          }
+          leave = leaveWithLanding(frame);
+          await nextTick();
+          await frames();
+        }
+        await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS);
+      }
+      const staged = stagedColonyOf(stagedPlayState.arm) !== undefined;
+      end();
+      if (staged) {
+        endStagedColony();
+        return;
+      }
+      settleColonyFollowUp(true);
+    } finally {
+      endCutLanding(end);
+      leave();
     }
-    const staged = stagedColonyOf(stagedPlayState.arm) !== undefined;
-    clearColonyBuildReceipt();
-    if (staged) {
-      endStagedColony();
-      return;
-    }
-    settleColonyFollowUp();
   }
 
   /**

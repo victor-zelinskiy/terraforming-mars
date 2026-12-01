@@ -192,3 +192,65 @@ describe('the wait graph law — a wait on a reactive condition is a node of the
     expect(found.length).to.be.greaterThan(8);
   });
 });
+
+/*
+ * A PRIMITIVE KEEPS ITS OWN NAME (FREEZE ZERO, stage 3 — «six guards of eight detect by NAME»). Every guard of the
+ * waits reads its source by the names of the primitives: `watch(`, `nextTick(`, `until(`, `.wait(`. One renamed import
+ * takes a wait out of all of them at once: `watch as vueWatch` hid the two waits of the colonies' landings from the
+ * law above — with no owner and no bound, under a flag that keeps the colonies' screen without input. So a name of a
+ * framework is never given another one: not in an import, not through a namespace, not held in a variable.
+ */
+const FRAMEWORKS = /^(?:vue|gsap|@vueuse\/.+|xstate|@\/client\/console\/(?:kernel|session|waitGraph)\/.+)$/;
+const HELD = /\b(?:const|let|var)\s+\w+\s*=\s*(watch|watchEffect|watchPostEffect|watchSyncEffect|nextTick|setTimeout|setInterval|requestAnimationFrame|queueMicrotask)\s*(?:;|\n)/g;
+
+/** Every place in `text` where a framework's name is given another one (pure — the control below plants each). */
+function renamedPrimitives(text: string): Array<string> {
+  const out: Array<string> = [];
+  for (const imported of text.matchAll(/import\s+(type\s+)?(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
+    if (imported[1] !== undefined || !FRAMEWORKS.test(imported[3])) {
+      continue;
+    }
+    for (const part of imported[2].split(',')) {
+      const renamed = /^\s*(\w+)\s+as\s+(\w+)\s*$/.exec(part.replace(/\/\/.*$/gm, ''));
+      if (renamed !== null) { // (a type of its own — `type X as Y` — is no primitive)
+        out.push(`${renamed[1]} as ${renamed[2]} (${imported[3]})`);
+      }
+    }
+  }
+  for (const imported of text.matchAll(/import\s*(?:\w+\s*,\s*)?\*\s*as\s+(\w+)\s*from\s*['"]([^'"]+)['"]/g)) {
+    if (FRAMEWORKS.test(imported[2])) {
+      out.push(`* as ${imported[1]} (${imported[2]})`);
+    }
+  }
+  for (const held of text.matchAll(HELD)) {
+    out.push(held[0].trim());
+  }
+  return out;
+}
+
+describe('the wait graph law — a primitive keeps its own name, or no guard that reads names sees it', () => {
+  it('no framework\'s name is given another one anywhere in the client', () => {
+    const renamed: Array<string> = [];
+    let read = 0;
+    for (const file of clientSources(CLIENT)) {
+      read++;
+      const rel = path.relative(CLIENT, file).split(path.sep).join('/');
+      renamed.push(...renamedPrimitives(fs.readFileSync(file, 'utf8')).map((what) => `${rel} — ${what}`));
+    }
+    expect(read, 'it reads the whole client').to.be.greaterThan(1_000);
+    expect(renamed, 'import it by its own name (rename what it collides with)').to.deep.eq([]);
+  });
+
+  it('control — every form of another name is seen, and an honest import is not', () => {
+    expect(renamedPrimitives('import {computed, nextTick as vueNextTick, ref, watch as vueWatch} from \'vue\';'))
+      .to.deep.eq(['nextTick as vueNextTick (vue)', 'watch as vueWatch (vue)']);
+    expect(renamedPrimitives('import {\n  ref,\n  watch as w, // why\n} from "vue";')).to.deep.eq(['watch as w (vue)']);
+    expect(renamedPrimitives('import {until as kernelUntil} from \'@/client/console/kernel/flowScope\';')).to.have.length(1);
+    expect(renamedPrimitives('import * as Vue from \'vue\';')).to.deep.eq(['* as Vue (vue)']);
+    expect(renamedPrimitives('import Vue, * as All from \'vue\';')).to.deep.eq(['* as All (vue)']);
+    expect(renamedPrimitives('const later = setTimeout;\n')).to.deep.eq(['const later = setTimeout;']);
+    expect(renamedPrimitives('const stop = watch(() => a.value, look);\nconst t = setTimeout(look, 5);')).to.deep.eq([]);
+    expect(renamedPrimitives('import type {Ref as VueRef} from \'vue\';\nimport {type Ref as R, ref} from \'vue\';')).to.deep.eq([]);
+    expect(renamedPrimitives('import {watch} from \'vue\';\nimport {cost as price} from \'@/client/cards\';')).to.deep.eq([]);
+  });
+});

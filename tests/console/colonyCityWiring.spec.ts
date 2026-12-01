@@ -126,8 +126,8 @@ describe('a city on a colony tile — the wiring', () => {
 
     it('HOME waits for the scene, folds the stage into its tile, reads the receipt, then ends the staged play — or hands the screen on', () => {
       const home = memberOf(shell, 'landColonyCity');
-      const order = ['setColonyCityHoming(true)', 'await colonyCitySceneDone()', 'section.retargetFocusHome(receipt.colony)', 'closeColonyFocus()',
-        'await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS)', 'clearColonyCity()', 'this.endStagedColony()', 'this.settleColonyFollowUp()'];
+      const order = ['setColonyCityHoming(true)', 'landingEnd(clearColonyCity)', 'colonyCitySceneDone()', 'section.retargetFocusHome(receipt.colony)', 'closeColonyFocus()',
+        'await dwell(COLONY_ROSTER_LANDING_MS + ROSTER_READ_MS)', 'end();', 'this.endStagedColony()', 'this.settleColonyFollowUp(true)'];
       let from = 0;
       for (const step of order) {
         const at = home.indexOf(step, from);

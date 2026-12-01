@@ -25,11 +25,20 @@ import * as path from 'path';
  * game 3097's own road: `parliamentWorldBeat.handDoorBackOnceStageStands` lowers the extra placement hold of the
  * sitting's world trip on a wall-clock poll that says nothing. The worklist only falls; its cure is this file's model
  * (`until` + a motion-ceiling bound).
+ *
+ * …AND THE SAME FORM THAT ENDS ON A COUNT OF ITS LOOKS (stage 3, 2026-12-01 — the support session's reading). The two
+ * ratchets above ask for a ceiling node or a clock: `if (--left <= 0)` under a `probeTick` has neither, and it ends
+ * without a word on a length nobody wrote down (a look is a frame, or 50 ms with none painting). Found under the build
+ * landing of the colonies (`colonyController.landColonyBuild`, on the kernel since). `countedPollBaseline.json` counts,
+ * per file, every look that re-arms itself and compares a counter it moves with a bound, and every counted `for` whose
+ * body awaits a frame or a timer. A RATCHET: its rows are a WORKLIST, to be read one by one (a row may be honest: a
+ * ceiling named where it ends, a counter of the cadence and not of the end), and no new one joins them.
  */
 const ROOT = path.resolve(__dirname, '..', '..');
 const TREE = path.join(ROOT, 'src', 'client');
 const BASELINE = path.join(__dirname, 'ceilingPollBaseline.json');
 const WALL_BASELINE = path.join(__dirname, 'wallPollBaseline.json');
+const COUNTED_BASELINE = path.join(__dirname, 'countedPollBaseline.json');
 
 /** A top-level declaration: a function, or a `const` / `let` of an arrow (its body runs to the next declaration). */
 const TOP_LEVEL = /^(?:export\s+)?(?:async\s+)?(?:function\s+\w+|(?:const|let)\s+\w+\s*(?::[^=]+)?=)/gm;
@@ -106,10 +115,60 @@ function wallPolls(raw: string): number {
   return count;
 }
 
-/** Per file. */
-function scan(count: (raw: string) => number = polledCeilings): Record<string, number> {
+/** The text from the brace at `open` to the one that closes it. */
+function bodyAt(text: string, open: number): string {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') {
+      depth++;
+    } else if (text[i] === '}' && --depth === 0) {
+      return text.slice(open, i + 1);
+    }
+  }
+  return text.slice(open);
+}
+
+/** A function of its own name, whatever it is called: a look is known by what it does. */
+const NAMED = /(?:const|let)\s+(\w+)\s*(?::[^=;]+)?=\s*(?:async\s*)?\([^()]*\)\s*(?::\s*[\w<>| ]+)?\s*=>\s*\{|\bfunction\s+(\w+)\s*\([^()]*\)\s*(?::\s*[\w<>| ]+)?\s*\{/g;
+/** A frame, a timer or a promise of its own, awaited. */
+const AWAITED_LOOK = /\bawait\s+(?:[\w.]+\.)?(?:nextPaintedFrame|whenPainted|frames?|sleep|span|dwell|probe\w*|painted\w*)\(|\bawait\s+new Promise/;
+
+/** Does `body` move a counter and compare it with a bound (`--left <= 0`, `tries++ < 40`, `tries += n; … tries < MAX`)? */
+function endsOnACount(body: string): boolean {
+  for (const moved of body.matchAll(/(?:\+\+|--)\s*(\w+)|(\w+)\s*(?:\+\+|--)|(\w+)\s*[+-]=/g)) {
+    const name = moved[1] ?? moved[2] ?? moved[3];
+    if (new RegExp(`\\b${name}\\b(?:\\+\\+|--)?\\s*(?:<=?|>=?)\\s*(?:[A-Z][A-Z0-9_]+|\\w+|\\d+)`).test(body)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The hand-written polls of one source that end on a COUNT: a look that re-arms itself, and a counted loop that awaits. */
+function countedPolls(raw: string): number {
+  const source = code(raw.replace(/\r\n/g, '\n'));
+  let count = 0;
+  for (const named of source.matchAll(NAMED)) {
+    const name = named[1] ?? named[2];
+    const body = bodyAt(source, named.index + named[0].length - 1);
+    // It hands ITSELF to a scheduler: `probeTick(look)`, `schedule(50, tick)`, `after(40, '…', () => look())`.
+    const rearms = new RegExp(`\\b(?!${name}\\b)\\w+\\((?:[^()]|\\([^()]*\\))*?(?:\\b${name}\\s*[,)]|\\(\\)\\s*=>\\s*(?:void\\s+)?${name}\\(\\s*\\))`);
+    if (rearms.test(body) && endsOnACount(body)) {
+      count++;
+    }
+  }
+  for (const loop of source.matchAll(/\bfor\s*\(\s*let\s+\w+\s*=\s*\d+\s*;[^;]*<=?[^;]*;[^)]*\)\s*\{/g)) {
+    if (AWAITED_LOOK.test(bodyAt(source, loop.index + loop[0].length - 1))) {
+      count++;
+    }
+  }
+  return count;
+}
+
+/** Per file — `skip` leaves the kernel out: what it counts its frames with IS the primitive. */
+function scan(count: (raw: string) => number = polledCeilings, skip?: RegExp): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const file of files(TREE)) {
+  for (const file of files(TREE).filter((f) => skip === undefined || !skip.test(f.replace(/\\/g, '/')))) {
     const n = count(fs.readFileSync(file, 'utf8'));
     if (n > 0) {
       out[path.relative(ROOT, file).replace(/\\/g, '/')] = n;
@@ -213,6 +272,36 @@ export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
 }
 `;
 
+/** The colonies' build landing as it stood on `f3ff215547`: no clock, no ceiling node, eighty looks and not a word. */
+const THE_COUNTED_LOOK = `
+async function landColonyBuild(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    let left = 80;
+    const look = () => {
+      const stage = section.rootEl?.querySelector('.con-colfocus');
+      if (stage === null || stage === undefined || --left <= 0) {
+        resolve();
+        return;
+      }
+      probeTick(look);
+    };
+    look();
+  });
+}
+`;
+/** …whatever its name, its scheduler and its counter; and the counted loop. */
+const COUNTED_OTHERWISE: ReadonlyArray<string> = [
+  'function seek(): void {\n  if (found() || tries++ > MAX_TRIES) {\n    return;\n  }\n  schedule(50, seek);\n}',
+  'const again = (): void => {\n  spent += cost();\n  if (spent < BUDGET) {\n    scope.after(40, \'the next look\', () => again());\n  }\n};',
+  'async function wait(): Promise<void> {\n  for (let i = 0; i < 30; i++) {\n    if (ready()) {\n      return;\n    }\n    await whenPainted();\n  }\n}',
+];
+/** …and none of these: a loop that waits for nothing, a function that calls itself, a counter that ends nothing. */
+const NOT_COUNTED: ReadonlyArray<string> = [
+  'function each(): void {\n  for (let i = 0; i < cards.length; i++) {\n    show(cards[i]);\n  }\n}',
+  'const walk = (node: Node, depth: number): void => {\n  seen++;\n  node.children.forEach((child) => walk(child, depth + 1));\n};',
+  'const look = (): void => {\n  looks++;\n  if (!ready()) {\n    probeTick(look);\n  }\n};',
+];
+
 describe('a ceiling wait is never a hand-written poll — the rows only fall (a wait is bound to its event)', function() {
   // eslint-disable-next-line no-invalid-this
   this.timeout(20_000);
@@ -247,6 +336,24 @@ describe('a ceiling wait is never a hand-written poll — the rows only fall (a 
     expect(door, '…and its net is said').to.include('beginCeilingWait(');
     ratchet(now, WALL_BASELINE, 'WALL_POLL_BASELINE',
       'wait on the condition\'s own edge — `scope.wait(until(what, read), {bound: motionCeilingMs(…)})` (boardSpaceGeometry is the model)');
+  });
+
+  it('the third detector reads a poll that ends on a COUNT, whatever it is called — and not a loop that waits for nothing', () => {
+    expect(countedPolls(THE_COUNTED_LOOK), 'the look of the build landing').to.eq(1);
+    expect(wallPolls(THE_COUNTED_LOOK) + polledCeilings(THE_COUNTED_LOOK), 'neither ratchet above saw it').to.eq(0);
+    for (const form of COUNTED_OTHERWISE) {
+      expect(countedPolls(form), form).to.eq(1);
+    }
+    for (const form of [...NOT_COUNTED, ON_THE_KERNEL, THE_GLIDE, THE_ARRAY_EVERY]) {
+      expect(countedPolls(form), form).to.eq(0);
+    }
+  });
+
+  it('no file gains a hand-written poll that ends on a count — the worklist only falls', () => {
+    const now = scan(countedPolls, /\/console\/kernel\//);
+    expect(now['src/client/console/shell/colonyController.ts'], 'the build landing looks no more').to.eq(undefined);
+    ratchet(now, COUNTED_BASELINE, 'COUNTED_POLL_BASELINE',
+      'wait on the condition — `scope.wait(until(…) / polled(…), {bound: {ms: motionCeilingMs(…)}})` (`landingWaits.ts` is the model)');
   });
 
   it('the wait for a calm board stands on the kernel — the field\'s own row is at zero and stays there', () => {
