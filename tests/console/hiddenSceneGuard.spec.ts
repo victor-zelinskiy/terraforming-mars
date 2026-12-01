@@ -149,4 +149,37 @@ describe('hidden-scene guard — one answer to «is my scene on stage?»', () =>
     expect(hosted, 'an unanswered pick folds through the door\'s own cancel').to.contain('fold: cancelClientPick');
     expect(hosted, 'an answered pick is told apart').to.contain('answered: pick.answered === true');
   });
+
+  /*
+   * THE THIRD DOOR (#25): the start can stand aside for the board with its frame still on the live stack (a PAINT yield:
+   * only its scene hides, `startSceneVisible`). Its return goes through neither return door, so the RT wheel the player
+   * opened on the board stood over the returned start, whose rung took every press. The board's turn ends on the edge of
+   * ONE fact, «the start stands aside and the board is home», which the board's own stories read too. The road itself is
+   * the bottle's `replayStartReturnsWhole`.
+   */
+  it('⑦ a start that only hid its scene ends the board\'s turn on one edge: its return, or a step pushed onto it — never its own end', () => {
+    const read = (file: string): string =>
+      stripComments(fs.readFileSync(path.join(CLIENT, 'console', file), 'utf8').replace(/\r\n/g, '\n'));
+    const body = (source: string, head: string, end: string): string => {
+      const at = source.indexOf(head);
+      expect(at, head).to.be.greaterThan(-1);
+      return source.slice(at, source.indexOf(end, at));
+    };
+    expect(body(read('consoleWorkspaceStack.ts'), 'export function endBoardHomeTurn(', '\n}\n'), 'it closes what the other two doors close')
+      .to.contain('boardHomeLayersClose();');
+
+    const start = read(path.join('shell', 'startController.ts'));
+    expect(body(start, 'const startAsideForBoard = computed(', '\n  });\n').replace(/\s+/g, ' '), 'its scene hidden, its frame alone on the live stack')
+      .to.contain('return startSceneMounted.value && !startSceneVisible.value && ' +
+        'workspaceStackState.frames.length === 1 && workspaceStackState.frames[0].kind === \'start\';');
+    expect(body(start, 'function whenStartAsideForBoardChanges(', '\n  }\n'), 'its fall, while the start is still there (its own end leaves the board home)')
+      .to.match(/if \(was && !now && startSceneMounted\.value\) \{\s*endBoardHomeTurn\(\);\s*\}/);
+
+    const wiring = read(path.join('shell', 'wiringController.ts'));
+    expect(body(wiring, '\n  function shellMounted(', '\n  }\n'), 'the edge is watched from the shell\'s mount (the fact reads the port)')
+      .to.contain('offStartAside.value = watch(() => shell.startAsideForBoard, (now, was) => shell.whenStartAsideForBoardChanges(now, was));');
+    expect(body(wiring, '\n  function shellLeaving(', '\n  }\n'), 'and let go at its end').to.contain('offStartAside.value?.();');
+    expect(wiring, 'the board\'s stories read the same fact, never a copy of it')
+      .to.contain('registerBoardShownDespiteStack(() => shell.startAsideForBoard);');
+  });
 });

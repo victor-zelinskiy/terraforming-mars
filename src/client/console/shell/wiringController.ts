@@ -231,6 +231,7 @@ export type WiringPort = {
   revealOverlayMode: UnwrapRef<RevealController['revealOverlayMode']>,
   runScreenDirectorCure: UnwrapRef<SupervisorController['runScreenDirectorCure']>,
   showNotice: UnwrapRef<NoticeController['showNotice']>,
+  startAsideForBoard: UnwrapRef<StartController['startAsideForBoard']>,
   startExcursionHolds: UnwrapRef<StartController['startExcursionHolds']>,
   startFrameLive: UnwrapRef<StartController['startFrameLive']>,
   startAnchorDead: UnwrapRef<StartController['startAnchorDead']>,
@@ -243,6 +244,7 @@ export type WiringPort = {
   startSponsorEmbed: UnwrapRef<StartController['startSponsorEmbed']>,
   startSupervisor: UnwrapRef<SupervisorController['startSupervisor']>,
   startTask: UnwrapRef<StartController['startTask']>,
+  whenStartAsideForBoardChanges: UnwrapRef<StartController['whenStartAsideForBoardChanges']>,
   stopSupervisor: UnwrapRef<SupervisorController['stopSupervisor']>,
   readonly surfaces: SurfaceRegistry,
   syncHydroBonusDoor: UnwrapRef<HydroController['syncHydroBonusDoor']>,
@@ -787,6 +789,8 @@ export function createWiringController(shell: WiringPort) {
 
   const offOwnerAudit: {value: (() => void) | undefined} = {value: undefined};
 
+  const offStartAside: {value: (() => void) | undefined} = {value: undefined};
+
   const ownerEdge = {answer: '', facts: ''};
   const offOwnerEdge: {value: (() => void) | undefined} = {value: undefined};
 
@@ -806,8 +810,7 @@ export function createWiringController(shell: WiringPort) {
     // THE CURSOR ARRIVES (TR58): a step or a press during an arrival releases it — input never waits for a ring.
     installCursorArrivalInput();
     // THE START YIELDS ITS SCENE, NOT ITS FRAME (the reliability iteration): while it does, the board is on screen.
-    registerBoardShownDespiteStack(() => shell.startSceneMounted && !shell.startSceneVisible &&
-      workspaceStackState.frames.length === 1 && workspaceStackState.frames[0].kind === 'start');
+    registerBoardShownDespiteStack(() => shell.startAsideForBoard);
     // …AND A SCREEN OF THE PLAYER's OWN THAT IS NO FRAME covers it — the «РАЗЫГРАНО» table, the information screen
     // (the bottle's game 438: the sitting's world beat read the board in plain view under the table).
     registerBoardCoveredByLook(() => shell.playedTableVisible || shell.infoWorkspaceUp);
@@ -853,6 +856,9 @@ export function createWiringController(shell: WiringPort) {
     // closes what the board home opened over itself in the meantime: the quick wheels, the confirm card (the seed
     // `ap0:154036`, issues #218 / #219), a pick the plate hosts going by its own law (read at the moment of the return).
     registerBoardHomeLayers(() => closeBoardHomeLayers(confirmHostedPick()));
+    // …and the same law's THIRD door: a start that only hid its scene (#25). Watched from the mount, not from the
+    // controller's construction: the fact reads the port, which is bound only after the last controller.
+    offStartAside.value = watch(() => shell.startAsideForBoard, (now, was) => shell.whenStartAsideForBoardChanges(now, was));
     // A frame's beat past its own bound (the frame machine's structural net — the arbiter cuts a quiet beat much sooner):
     // the same teardown the arbiter's rung runs.
     registerFrameBeatExpired((kind, phase) => shell.forceRecoverStuckWorkspace(kind, `[workspace-stall] beat «${kind}:${phase}» torn down at the frame's own bound`));
@@ -1515,6 +1521,8 @@ ${ownerEdge.facts}`;
     registerOffStageAnchorDead(undefined);
     registerFlowBeatHolder(undefined);
     registerTaskBeatHome(undefined);
+    offStartAside.value?.();
+    offStartAside.value = undefined;
     registerBoardHomeLayers(undefined);
     registerFrameBeatExpired(undefined);
     registerAnchorDropListener(undefined);

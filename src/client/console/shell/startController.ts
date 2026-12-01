@@ -14,7 +14,7 @@ import {agendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {neutralRallyFlow} from '@/client/console/parliament/neutralRally';
 import {HostedParliamentStepKind, hostedStepLiveIn, hostedStepOwedTo, startHostedStepToEnter, startPreludeGrantOf} from '@/client/console/parliament/hostedParliamentStep';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closeWorkspaceRoot, workspaceFrameIndex, workspaceFrameParked, hostCarriesPlayersLook, hostedStepLeaving, workspaceHostYieldsScene, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, workspaceFrameKnown, workspaceHostForStep, workspaceStackState, stackServes} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, workspaceFrameIndex, workspaceFrameParked, endBoardHomeTurn, hostCarriesPlayersLook, hostedStepLeaving, workspaceHostYieldsScene, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, workspaceFrameKnown, workspaceHostForStep, workspaceStackState, stackServes} from '@/client/console/consoleWorkspaceStack';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
 import {Phase} from '@/common/Phase';
@@ -345,6 +345,16 @@ export function createStartController(shell: StartPort) {
       !startExcursionHolds.value && !workspaceHostYieldsScene('start') &&
       !govScaleFocusState.holding && !consoleState.task.deferred &&
       !shell.standalonePromptSurfaceStands && !ownStartYieldsForHeldPlacement.value && !startStrandYield.value;
+  });
+
+  /**
+   * THE START STANDS ASIDE AND THE BOARD IS HOME: its scene is hidden (whatever hid it — `startSceneVisible` has the list),
+   * its frame is alone on the live stack, so nothing stands over the board. The one reading for the board's own stories
+   * (`registerBoardShownDespiteStack`) and for the end of the board's turn (below).
+   */
+  const startAsideForBoard = computed((): boolean => {
+    return startSceneMounted.value && !startSceneVisible.value &&
+      workspaceStackState.frames.length === 1 && workspaceStackState.frames[0].kind === 'start';
   });
 
   /** See `startSceneVisible` — the board's own wait never stands behind the start scene (`startServing.ts`). */
@@ -1294,7 +1304,19 @@ export function createStartController(shell: StartPort) {
     }
   }
 
+  /**
+   * WATCH `startAsideForBoard` — THE BOARD'S TURN IS OVER (#25): the scene is back, or a step was pushed onto the start
+   * while it was away. What the board home opened over itself goes (`endBoardHomeTurn`). A start that ENDS while it's
+   * away leaves the board home, with its layers as they are.
+   */
+  function whenStartAsideForBoardChanges(now: boolean, was: boolean): void {
+    if (was && !now && startSceneMounted.value) {
+      endBoardHomeTurn();
+    }
+  }
+
   return {
+    startAsideForBoard,
     startStrandYield,
     startStrandPrompt,
     excursionReleaseToken,
@@ -1330,6 +1352,7 @@ export function createStartController(shell: StartPort) {
     whenPlayerViewWaitingForPromptIdChanges,
     whenStartExcursionEngageChanges,
     whenStartExcursionQuietNowChanges,
+    whenStartAsideForBoardChanges,
   };
 }
 

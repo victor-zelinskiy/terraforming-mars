@@ -2052,6 +2052,16 @@ export function registerBoardHomeLayers(close: (() => void) | undefined): void {
   boardHomeLayersClose = close ?? (() => undefined);
 }
 
+/**
+ * THE THIRD DOOR (#25). A workspace can also stand aside for the board without leaving the live stack: only its SCENE
+ * hides, its frame stays (the start's board trip). Its return brings no frame back, so neither door above runs, and what
+ * the board home had open stayed over it: the RT wheel stood over the returned start, whose own rung took every press.
+ * Whoever owns such a hiding says here that the board's turn is over.
+ */
+export function endBoardHomeTurn(): void {
+  boardHomeLayersClose();
+}
+
 /** The board's business is over — take the screen back at the SAME depth (and the board home's layers end with its turn). */
 export function resumeStackFromBoard(): boolean {
   // THE RETURN DOOR ASKS THE ANCHOR (the Parliament field lock of 2026-11-06): a frame that stepped aside for the board

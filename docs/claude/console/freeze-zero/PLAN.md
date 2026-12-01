@@ -1261,6 +1261,39 @@ there its rules still run off the right edge (a word of the first one is cut) an
 certificate's foot, as before. It gets a fix of its own. *Not shown:* other widths of the handheld profile, the
 reading magnifier (115 and 130 %), the corporations' and preludes' texts.
 
+**THE RETURN'S THIRD DOOR: A START THAT ONLY HID ITS SCENE TAKES THE SCREEN BACK WHOLE (2026-12-01; #25, the Monkey's
+`start:reactor-face` on `venus-trade-unity-bonus-2p`, seed `fz-s1`: 5 search passes of 6, 3 repeats of 3 on the Steam
+Machine and one traced walk).** All nine saved frames show one thing: the RT wheel stands over the start at «ПЕРВОЕ
+ДЕЙСТВИЕ», and the bar has the START's verbs. In the traced walk the wheel covered the corporation's face for the
+whole wait, which ended on its 2.4 s budget (the line prints the hard bound, 8,000: to be corrected apart). *Why:* the
+first action's city sends the start aside by a PAINT yield. Its scene hides (`startSceneVisible`), its frame stays on
+the live stack, the board is home, and RT opens its wheel. The law of #218 · #219 closes the board home's layers at
+the stack's two return doors, and this return goes through neither. So the wheel stood over the returned start. A
+trace of the pad's rungs in the bottle showed the start taking the press of B, of ArrowLeft and of A, and the wheel
+only the release. (A notification card takes the first B by design, so the old walks' B can't be told apart from a
+card's.) *The law:* the board's turn ends on the fall of ONE fact, `startAsideForBoard` (the scene hidden, its frame
+alone on the live stack, the fact the board's own stories read too), while the start is still there: when the scene is
+back, or a step was pushed onto it. The stack's third door, `endBoardHomeTurn`, closes what the other two close. A
+start that ENDS while it's away leaves the board home, and its wheel stays. *The plan this replaced:* pausing the
+wait's budget under an overlay of the player's would have kept a scene waiting behind a wheel that takes no presses.
+*Red → green:* `replayStartReturnsWhole` (a synthetic layout; the moment is the board's own offer of the wheel while
+the start is away): on the old code RT and LT are red, and with the law both are green. Four controls: no wheel; a
+wheel over the placement stays, and B closes it; so does one after the opening is over; and the start's frame closed
+by `closePhaseRoot` while it's away (the stack's own verb, no road of a game is known) leaves the wheel.
+`hiddenSceneGuard` ⑦. Seven mutants turned the guard red. The replay is red for four: the door that closes nothing,
+the edge nobody watches, the edge on the rise, and the edge that fires at the start's own end. That the frame must be
+ALONE, that the board's stories read this same fact, and that the watch ends with the shell are held by the guard
+alone. The watch stands in the wiring from the shell's mount to its end, not in the table of reactions: the table may
+only shrink (`shellControllers`, which refused the first draft), and the fact reads the port, so the controller can't
+watch it as it's built. *Read, or seen in a look, not tests:* a start minimised by B is parked, and the park's return
+is one of the two doors. A prelude's oceans take the whole stack aside, and a wheel opened between them is gone when
+the second is asked, the same on both codes. *Not shown:* what hid the start in the saved walks is inferred from this
+road; the other things that hide it (a placement held behind a foreign tile, the government scale, a question's own
+surface, the watchdog's yield) end on the same edge but were not walked, and what the player sees under a question's
+own surface is another question; two placements in one paint yield (no road known); the older sightings of the class,
+`field-start-sbp-triton` among them. The synthetic layout itself files two board classes, so a second record of those
+two would not be seen.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once
