@@ -864,13 +864,18 @@ export function createSupervisorController(shell: SupervisorPort) {
    * arrived), for a live question no frame serves (or only the start's root, which hosts its steps in nested frames),
    * never while the player set it aside (the restore card is theirs) or a staged door owns the screen. Says what now
    * serves it ('' — nothing changed: the caller's net goes on).
+   *
+   * «Serves» is asked of the kind AND the mode (`frameAnswering`): read by the kind alone, a standing hand passed for
+   * the home of a standard project, and the question never got its screen back. A GENERIC one is the task host's, and
+   * the router's door closes the layers for it and opens nothing — so a standing frame of its kind still leaves it alone.
    */
   function reopenOrphanQuestion(): string {
     const task = taskFor(shell.playerView);
     if (task === undefined || consoleState.task.deferred || stagedPlayState.arm !== undefined) {
       return '';
     }
-    const serving = frameServing(task.kind);
+    const generic = task.kind === 'projectCard' && task.mode === 'generic';
+    const serving = generic ? frameServing(task.kind) : frameAnswering(task);
     if (serving !== undefined && serving.kind !== 'start') {
       return '';
     }
@@ -880,7 +885,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       return '';
     }
     shell.openShellTaskSurface(task);
-    const now = frameServing(task.kind);
+    const now = frameAnswering(task);
     return now !== undefined && now.kind !== 'start' ? `reopened the «${task.kind}» question in «${now.kind}»` : '';
   }
 

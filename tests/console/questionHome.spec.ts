@@ -41,7 +41,7 @@ describe('the readers of a question\'s home', () => {
     'src/client/console/shell/mandatoryController.ts': 2,
     'src/client/console/shell/outcomeController.ts': 2,
     'src/client/console/shell/routerController.ts': 2,
-    'src/client/console/supervisor/supervisorController.ts': 4,
+    'src/client/console/supervisor/supervisorController.ts': 3,
   };
 
   function sources(dir: string, out: Array<string> = []): Array<string> {

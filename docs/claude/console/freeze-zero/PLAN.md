@@ -1245,6 +1245,17 @@ scrolled. With this and the next fit fix (below) the check is green on both prof
 scrolls. *Not shown:* other widths of the handheld profile, the reading magnifier (115 and 130 %), the corporations'
 and preludes' texts.
 
+**…AND A QUESTION IS AN ORPHAN WHEN NO SCREEN CAN ANSWER IT (2026-12-01).** The candidate `reopenOrphanQuestion` of
+the same entry, closed. It brings a live question's surface back through the router's one door when nothing serves it
+(the start's cure and the liveness recoveries call it). Read by the kind alone, a standing hand passed for the home of
+a standard project, and the Standard Projects for the home of a card from the hand, and the door was never opened.
+Both reads ask `frameAnswering` now, with one case kept as it was: a GENERIC `projectCard` is the task host's, and the
+router's door closes the layers for it and opens nothing, so a standing frame of its kind still leaves it alone. *Red
+→ green:* `orphanQuestionReadsTheMode.spec` asks the controller with a fake of that door: its own screen, the other
+one, none, and the generic question. 2 of 9 red on `818b9873b3` (the other screen stands), 9 of 9 green. The control,
+the plain replacement of both reads, fails the two generic cases. 10 reads by the kind alone are left, the generic
+case among them. *Not shown:* a game that gets there, the real router's door, a browser.
+
 **STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
 Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
 proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors
