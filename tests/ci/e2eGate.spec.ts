@@ -330,10 +330,22 @@ describe('the e2e gate on records', () => {
       }
     });
 
+    it('the undelivered view\'s stall is planted under every name its spec accepts, and no other', () => {
+      // A class names WHO held the view, and the spec takes two answers (`holder: view:(fetch|nobody)`). Both have come in
+      // green runs: `fetch` on CI (46540409682), `nobody` on the box (2026-12-01). When each comes is not shown. With one
+      // of them in the row, a healthy run is red on the other.
+      const text = fs.readFileSync(path.join(ROOT, 'tests', 'e2e', 'console-view-delivery.spec.ts'), 'utf8');
+      const names = /holder: view:\(([a-z|]+)\)/.exec(text)?.[1].split('|') ?? [];
+      expect(names, 'what the spec asserts').to.have.length.above(1);
+      const stalls = committed().plants['console-view-delivery.spec.ts'].classes.filter((cls) => cls.startsWith('liveness/'));
+      expect(stalls).to.deep.equal(names.map((name) => `liveness/stall/unserved/none/board/view:${name}`).sort());
+    });
+
     it('it holds no more rows than on the day it was written (2026-11-30)', () => {
       const b = committed();
       expect(Object.keys(b.plants).length, 'specs that plant a defect').to.be.at.most(7);
-      expect(Object.values(b.plants).reduce((n, row) => n + row.classes.length, 0), 'the classes they plant').to.be.at.most(19);
+      // (19 on that day. The 20th is the other name of a stall that was there already: the test above.)
+      expect(Object.values(b.plants).reduce((n, row) => n + row.classes.length, 0), 'the classes they plant').to.be.at.most(20);
       expect(b.guards.length, 'guards\' findings caused on purpose').to.be.at.most(7);
       expect(b.guards.reduce((n, row) => n + row.says.length, 0), 'and their words').to.be.at.most(13);
       expect(b.excused.length, 'excused defects').to.be.at.most(1);

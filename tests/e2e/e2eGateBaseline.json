@@ -34,9 +34,10 @@
       ]
     },
     "console-view-delivery.spec.ts": {
-      "why": "the view never arrives (the arbiter's stall on view:fetch; the freshness witness of gameTransport.ts: the server ahead of the view for 3 s with no fetch on the wire — between the attempts the page cuts at their bound) or can't be applied (the page rebuilt by its road) — on purpose, and that is what the spec asserts",
+      "why": "the view never arrives (the arbiter's stall on view:fetch or on view:nobody, and the spec asserts either of the two; the freshness witness of gameTransport.ts: the server ahead of the view for 3 s with no fetch on the wire — between the attempts the page cuts at their bound) or can't be applied (the page rebuilt by its road) — on purpose, and that is what the spec asserts",
       "classes": [
         "liveness/stall/unserved/none/board/view:fetch",
+        "liveness/stall/unserved/none/board/view:nobody",
         "presentation-ledger/witness-heal/view-freshness",
         "session-rebuild/page/view-apply"
       ]

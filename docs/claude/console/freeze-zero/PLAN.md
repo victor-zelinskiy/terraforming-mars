@@ -1775,6 +1775,15 @@ verdicts. *Not shown:* the filing on a live run; a missing shard in a live whole
 tests). Planned and info records are counted by class and spec, and not judged yet. *The lesson:* **an excuse goes by
 what was planted, never by who planted it: a name on a list must not cover what it does not say.**
 
+**…AND A PLANTED STALL IS PLANTED UNDER EVERY NAME ITS SPEC ACCEPTS (2026-12-01; found by the program in its box
+run).** The gate takes a planted defect by its whole class, and a class names WHO held the wait.
+`console-view-delivery` asserts either of two holders (`holder: view:(fetch|nobody)`), and the row had `view:fetch`
+alone, so a healthy run could turn the gate red. Both names have come in green tests: `fetch` on CI (46540409682),
+`nobody` on the box. When each comes is not shown. The row has both now, and nothing wider. That is 20 planted classes
+instead of 19; the bound of the baseline says why. *Red → green:* a test of `e2eGate.spec` reads the names off the
+spec's own assertion and holds the row to exactly them (red on the old row). The gate with the new row still passes
+the whole run 46540409682. *Not shown:* a live run where the gate meets `view:nobody`.
+
 **STAGE M, STEP ④ — A PASS OF THE MONKEY NAMES EVERY TABLE IT WAS ASKED FOR AND DID NOT WALK (2026-11-30).** Step 1 gave
 the whole games a denominator (`--expect`). The Monkey and the freeze gate had none, though each walks every fixture. A
 pass without one shard's walks read «GATE: pass»; a red job of that shard was all that told of it. The freeze gate named a
