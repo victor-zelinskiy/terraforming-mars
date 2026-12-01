@@ -513,8 +513,8 @@ const supportInFlight = computed((): boolean => {
 });
 /**
  * A nested frame (the action workspace) took the scene — this screen yields and waits.
- * A FUNCTION, never a computed: only a PRESS reads it (plain script — no effect, no scope), and in Vue 3.6 a computed
- * read that way stays subscribed to its dependencies for good — every visit left its whole tree behind (the reactive
+ * A FUNCTION, never a computed: only a PRESS reads it (plain script — no effect, no scope), and on Vue 3.6.0-rc.15 a computed
+ * read that way stayed subscribed to its dependencies for good — every visit left its whole tree behind (the reactive
  * census of 2026-11-24, `tests/e2e/console-reactive-census.spec.ts`).
  * Here: the workspace stack's module state kept every vote mode that was ever opened, and with it the whole
  * Parliament section — `section.con-parl` ×5 detached, 9 612 nodes after five visits.

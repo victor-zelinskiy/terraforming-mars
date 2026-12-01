@@ -317,24 +317,32 @@ describe('ONE MUTATION — ONE REACTION (the guard)', function() {
 });
 
 /*
- * ── A COMPUTED NOBODY WATCHES (3.6 — not as 3.5) ─────────────────────────────────────────────────────────────────────
+ * ── A COMPUTED NOBODY WATCHES (3.6 — not as 3.5; rc.17 — not as rc.15) ───────────────────────────────────────────────
  *
- * On 3.5 a computed with no subscriber did not subscribe to anything. On 3.6 (alien-signals) EVERY evaluation links the
+ * On 3.5 a computed with no subscriber did not subscribe to anything. On 3.6 (alien-signals) an evaluation links the
  * computed into its dependencies' lists of subscribers, and what takes it out again is its own last subscriber
- * leaving — an effect that read it, or the EFFECT SCOPE that was active when it was read. A computed whose reads are
- * all plain script OUTSIDE any effect and outside an active scope — an event handler, a timer, a promise's callback,
- * a method a parent calls through a ref — has no such subscriber: it is NEVER released. A dependency that outlives
- * the component (module state, a parent's computed, a prop) then keeps the computed, its closure — the whole
- * `setup` — and every element that closure holds: one detached tree a mount.
+ * leaving — an effect that read it, or an EFFECT SCOPE.
+ *
+ * Measured on rc.15: the scope had to be ACTIVE AT THE READ. A computed read only by plain script (an event handler, a
+ * timer, a promise's callback, a method a parent calls through a ref) was NEVER released, and neither was one read
+ * after its scope had stopped. A dependency that outlives the component (module state, a parent's computed, a prop)
+ * then kept the computed, its closure — the whole `setup` — and every element that closure holds: one detached tree a
+ * mount. Since rc.17 (vuejs/core #16429) a computed remembers the scope it was CREATED in: a plain read that finds it
+ * without a subscriber subscribes that scope, whose stop releases it; a read after the stop is evaluated afresh and
+ * links nothing.
+ *
+ * WHAT IS LEFT: a computed created with NO active scope (at module level, inside a handler, after a plain `await`) has
+ * no scope to leave with — a plain read still keeps it subscribed for good.
  *
  * Found by the soak's census and the heap's retainers (FREEZE ZERO, stage 6, 2026-11-24): the card viewer's
  * `<dialog>` kept a tree a visit — its `loreVisible`, read only by the fit, stayed subscribed to `loreModel`.
  *
  * THE RULE: a derived value that only plain script reads is a FUNCTION, not a computed; and an entry point that can
- * arrive after the unmount (a late fit, a queued event) returns at once on a component that is gone. This file pins
- * the BEHAVIOUR (white-box: a dependency's `subs` list) — a Vue that changes it says so here by name.
+ * arrive after the unmount (a late fit, a queued event) returns at once on a component that is gone. It still stands:
+ * rc.17 closed the component's own case, not the one that is left. This file pins the BEHAVIOUR (white-box: a
+ * dependency's `subs` list) — a Vue that changes it says so here by name (two of its rows went red on rc.17).
  */
-describe('Vue 3.6 — a computed nobody watches stays subscribed (the leak of a derived value only plain script reads)', () => {
+describe('Vue 3.6 — a computed only plain script reads leaves with the scope it was created in', () => {
   /** How many subscribers a ref's dependency holds (the core's own linked list — `subs` → `nextSub`). */
   const subscribersOf = (source: unknown): number => {
     let n = 0;
@@ -344,7 +352,7 @@ describe('Vue 3.6 — a computed nobody watches stays subscribed (the leak of a 
     return n;
   };
 
-  it('read only OUTSIDE its scope (a handler): still subscribed after the scope stops — the closure is kept by the dependency', () => {
+  it('read only OUTSIDE its scope (a handler): released when the scope stops (on rc.15 the dependency kept it)', () => {
     const long = ref(1);
     const scope = effectScope();
     let derived = computed(() => long.value);
@@ -352,8 +360,9 @@ describe('Vue 3.6 — a computed nobody watches stays subscribed (the leak of a 
       derived = computed(() => long.value + 1);
     });
     expect(derived.value, 'a handler reads it — no effect, no active scope').to.equal(2);
+    expect(subscribersOf(long), 'the read subscribed it (so the release below is not vacuous)').to.equal(1);
     scope.stop();
-    expect(subscribersOf(long), 'the dead scope\'s computed is still in the dependency\'s list').to.equal(1);
+    expect(subscribersOf(long), 'the scope it was created in lets it go').to.equal(0);
   });
 
   it('read by an effect of its scope, or inside the scope\'s own run: released when the scope stops', () => {
@@ -378,7 +387,7 @@ describe('Vue 3.6 — a computed nobody watches stays subscribed (the leak of a 
     expect(subscribersOf(long), 'read once with its scope active: the scope is its subscriber, and lets it go').to.equal(0);
   });
 
-  it('a read AFTER the stop subscribes it again, for good — what a late entry point must not do', () => {
+  it('a read AFTER the stop is evaluated afresh and links nothing (on rc.15 it subscribed again, for good)', () => {
     const long = ref(1);
     const scope = effectScope();
     let derived = computed(() => long.value);
@@ -389,6 +398,16 @@ describe('Vue 3.6 — a computed nobody watches stays subscribed (the leak of a 
     scope.stop();
     expect(subscribersOf(long)).to.equal(0);
     expect(derived.value).to.equal(2);
-    expect(subscribersOf(long), 'a late read re-links the dead computed').to.equal(1);
+    expect(subscribersOf(long), 'a late read does not re-link the dead computed').to.equal(0);
+    long.value = 10;
+    expect(derived.value, '…and its value is never frozen: the next read sees the write').to.equal(11);
+    expect(subscribersOf(long)).to.equal(0);
+  });
+
+  it('created with NO active scope and read by plain script: still subscribed, for good — what is left of the leak', () => {
+    const long = ref(1);
+    const derived = computed(() => long.value + 1);
+    expect(derived.value).to.equal(2);
+    expect(subscribersOf(long), 'it has no scope to leave with').to.equal(1);
   });
 });

@@ -3609,8 +3609,8 @@ const ctaIndex = computed((): number => {
 /**
  * The last cursor stop. The commit row DROPS OUT of the ring while a requirement is waiting — that is what keeps
  * focus off a row whose A would do nothing.
- * A FUNCTION, never a computed: only a PRESS reads it (plain script — no effect, no scope), and in Vue 3.6 a computed
- * read that way stays subscribed to its dependencies for good — every visit left its whole tree behind (the reactive
+ * A FUNCTION, never a computed: only a PRESS reads it (plain script — no effect, no scope), and on Vue 3.6.0-rc.15 a computed
+ * read that way stayed subscribed to its dependencies for good — every visit left its whole tree behind (the reactive
  * census of 2026-11-24, `tests/e2e/console-reactive-census.spec.ts`).
  * Here: the composer and the card actions' section detached at every setup opened.
  */

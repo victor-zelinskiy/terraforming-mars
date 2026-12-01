@@ -25,6 +25,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const ELECTRON_NODE: Readonly<Record<string, string>> = {
   '45.3.2': '24.22.2',
   '45.3.3': '24.22.3',
+  '45.5.0': '24.22.3',
 };
 
 const read = (file: string): string => fs.readFileSync(path.join(ROOT, file), 'utf8');

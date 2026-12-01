@@ -2226,8 +2226,8 @@ const ctaPressMeaningful = computed((): boolean => {
 /**
  * The last cursor stop — the commit row drops out only when a real ROW is waiting for the player (the gate's
  * `incomplete` / `stale`).
- * A FUNCTION, never a computed: only a PRESS reads it (plain script — no effect, no scope), and in Vue 3.6 a computed
- * read that way stays subscribed to its dependencies for good — every visit left its whole tree behind (the reactive
+ * A FUNCTION, never a computed: only a PRESS reads it (plain script — no effect, no scope), and on Vue 3.6.0-rc.15 a computed
+ * read that way stayed subscribed to its dependencies for good — every visit left its whole tree behind (the reactive
  * census of 2026-11-24, `tests/e2e/console-reactive-census.spec.ts`).
  * Here: `div.con-composer` detached at every play sheet opened.
  */

@@ -37,7 +37,8 @@
  * THE FORM (V3 step B · B4, 2026-11-13). This was the client's last virtual-DOM component: a render function over the
  * vnode it had returned last, because the four laws read what the previous render had put on screen. On the Vapor
  * teleport they need ONE such fact — «does content stand in place» — and it is read off the DOM between the wrapper's
- * two HOME MARKS (a `ref` on a Vapor `<Teleport>` is `null`, so the wrapper keeps its own handle).
+ * two HOME MARKS (a `ref` on a Vapor `<Teleport>` is never its content — `null` on rc.15, its start node since
+ * rc.16 — so the wrapper keeps its own handle).
  *
  * A MARK IS A COMMENT NODE, NEVER AN ELEMENT. The wrapper stands among its host's own children — the tiles of the
  * parties' grid, the government's dais, the shell's root — and a host must never have to know it is there: an element,

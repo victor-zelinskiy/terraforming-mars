@@ -325,8 +325,8 @@ const eventsByCorrelation = computed((): Map<number, Array<GameEvent>> => {
 });
 /**
  * Focusable = every node except the generation-divider rows. A FUNCTION, never a computed: only a PRESS reads it
- * (plain script — no effect, no scope), and in Vue 3.6 a computed read that way stays subscribed to its dependencies
- * for good — here the journal's module state, which kept every panel that was ever opened (the reactive census of
+ * (plain script — no effect, no scope), and on Vue 3.6.0-rc.15 a computed read that way stayed subscribed to its
+ * dependencies for good — here the journal's module state, which kept every panel that was ever opened (the reactive census of
  * 2026-11-24: `aside.con-journal` ×6 detached, 2 034 nodes — `tests/e2e/console-reactive-census.spec.ts`).
  */
 function focusable(): ReadonlyArray<boolean> {

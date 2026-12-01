@@ -579,7 +579,7 @@ which a template cannot ask; step A kept the render behind `<script setup>` and 
 **Step B (done 2026-11-14) is a REWRITE on the Vapor `<Teleport>`**, specified by its laws (the header of the file)
 and its unit + e2e specs — the record is ROADMAP § 4d. What made it a TEMPLATE:
 - the laws need ONE fact of the old render — «does content stand in place» — and it is read off the DOM between two
-  HOME MARKS the wrapper keeps around its teleport (a `ref` on a Vapor `<Teleport>` is `null`);
+  HOME MARKS the wrapper keeps around its teleport (a `ref` on a Vapor `<Teleport>` is never its content: `null` on rc.15, its start node since rc.16);
 - **a mark is a COMMENT node the component creates itself, mounted by `<component :is="node">`** (the runtime mounts a
   DOM node given to `:is` as it is — a row of the capability table): an ELEMENT mark, even `display: none`, is a child
   the host's scripts count and its sheets select;

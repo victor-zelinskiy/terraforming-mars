@@ -250,8 +250,8 @@ export type ReactiveCensus = {
  *
  * A subscriber is told by its SHAPE, never by a class name the bundler rewrites: an object with a `fn` (the getter /
  * the effect's body) and `flags`; a computed carries a value beside them (`_value`). «Unwatched» is a computed that
- * holds dependencies (`deps`) with no subscriber of its own (`subs` absent) — exactly the state a plain read leaves
- * behind. Each is counted by WHERE ITS GETTER WAS WRITTEN (`#script:line:column`, the bundle's position — read back to
+ * holds dependencies (`deps`) with no subscriber of its own (`subs` absent) — the state a plain read leaves behind
+ * (since Vue rc.17 only for a computed created with no active scope: any other subscribes its own scope). Each is counted by WHERE ITS GETTER WAS WRITTEN (`#script:line:column`, the bundle's position — read back to
  * a source line off the build's maps), so two censuses of the same screens taken some visits apart name the getters
  * whose count GROWS with use.
  */
