@@ -104,7 +104,12 @@ function enclosingFunction(code: string, at: number): string {
   return all.length === 0 ? '' : all[all.length - 1][1];
 }
 
-describe('THE ONE-OWNER LAW — the guard of the form', () => {
+describe('THE ONE-OWNER LAW — the guard of the form', function() {
+  // A bound for a hang, not for a machine. Its slow tests read the whole client: on a quiet laptop (2026-12-01) 951, 238
+  // and 220 ms. The 951 ms one has had this limit since 2026-11-30; the 220 ms one then went over mocha's 2 s in a busy
+  // run, with nothing wrong in it. What slowed that run is not shown.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(20_000);
   const files = sources(SRC);
 
   it('reads a real tree (anti-vacuous)', () => {
@@ -146,8 +151,7 @@ describe('THE ONE-OWNER LAW — the guard of the form', () => {
     const writers = fieldWrites(stack).filter((write) => write.field === 'anchor').map((write) => enclosingFunction(stack, write.at));
     expect(writers.length, 'the stack\'s writers are read').to.be.at.least(ANCHOR_VERBS.length);
     expect(writers.filter((name) => !ANCHOR_VERBS.includes(name)), 'an anchor written in the stack outside its verbs').to.deep.equal([]);
-    // (It reads the whole client, half of mocha's two seconds on a quiet machine: a bound for a hang, not for a machine.)
-  }).timeout(20_000);
+  });
 
   it('L1 — `setWorkspaceFrameServes(` outside the stack is a counted row that only falls (a new site goes through the adoption verb)', () => {
     const counts: Record<string, number> = {};
