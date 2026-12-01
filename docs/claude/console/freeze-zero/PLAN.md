@@ -1261,6 +1261,22 @@ there its rules still run off the right edge (a word of the first one is cut) an
 certificate's foot, as before. It gets a fix of its own. *Not shown:* other widths of the handheld profile, the
 reading magnifier (115 and 130 %), the corporations' and preludes' texts.
 
+**A REPEATED TRADE ENDS ITS ACTION (2026-12-01; #166, the autopilot's browser game 175020).** A freeze a player sees.
+R&D Funding repeats a card's trade, and the SERVER asks for its colony, a step of «Действия карт». Once the trade was
+made and the colonies had left, the workspace stayed: its composer still offered «Confirm action», its frame in the
+executing beat, no claim, nothing flying. In the game it was quiet for 5.7 s, the next A found nothing to answer, and
+the level door then closed the workspace. With no press the liveness arbiter tore it down after about eleven seconds.
+*Cause:* `settleColonyFollowUp` let the host go through `foldWorkspaceAfterResult()` with no host named. It then
+concludes the outcome CLAIM's host, and a repeated trade claims nothing, so nothing was concluded. The host is named
+now, and the one guarded conclusion still decides. *Red → green* (the bottle, `replayRepeatedTradeLeaves`, on the
+fixture `parliament-rdfunding-enacted` edited at its boot, so no new table): on the old code the repeated trade is red
+and so is a repeated trade with Pluto (a draw, then a discard), both at «the workspace left», and the control (the
+same card's other action repeated) is green. With the line all three pass, and on the Pluto road the action never goes
+without its frame while a card is asked. *Not shown:* that game 175020 met exactly this: played twice on the old code
+(the Steam Machine), it was not reproduced, and #166 stays open. Nor are its older sightings explained. *Open:* on
+that road «hand-intake:no-source» is said before the leave on BOTH codes; whether it is this world without a layout or
+a defect isn't judged.
+
 **A SPARK TORN DOWN IN THE AIR IS NOT IN THE AIR (2026-12-01; found by reading #254).** Not shown to be what the
 autopilot's game 175013 met. The enactment's tail waits for the alliance's spark through
 `allianceImpulseState.flying`, a count kept beside the flights: up at the take-off, down only in `onLanded`.

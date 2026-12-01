@@ -1073,8 +1073,12 @@ export function createColonyController(shell: ColonyPort) {
       shell.endPlayCardFlow();
     } else if (host === 'card-actions') {
       // The activation's follow-up is done — the action workspace folds the
-      // way every completed action does.
-      shell.foldWorkspaceAfterResult();
+      // way every completed action does. It is NAMED: with no kind the fold
+      // asks the outcome claim for its host, and a follow-up that claimed
+      // nothing (a trade REPEATED through a law: the server asks its colony)
+      // folded nothing — the composer stood on «Confirm action» over the
+      // free turn until the liveness arbiter tore it down (#166).
+      shell.foldWorkspaceAfterResult('card-actions');
     } else if (host === 'parliament') {
       // THE SITTING'S COLONY STEP IS OVER (Colony Contest): the winner's free
       // colony stands, its build chain (the cube's flight, the tile's own

@@ -199,10 +199,15 @@ export function bootNewGame(seats: number, options: Partial<GameOptions> & {skip
   return tableOf(game);
 }
 
-/** An e2e fixture (`tests/e2e/fixtures/<name>.json`) through `Game.deserialize` — the body of `/api/dev/load-game`. */
-export async function bootFixture(name: string): Promise<BottleTable> {
+/**
+ * An e2e fixture (`tests/e2e/fixtures/<name>.json`) through `Game.deserialize` — the body of `/api/dev/load-game`.
+ * `edit` changes the read JSON first: a replay that needs one more card on a table needs no fixture of its own (each
+ * fixture is one more table of the monkey's).
+ */
+export async function bootFixture(name: string, edit: (game: SerializedGame) => void = () => {}): Promise<BottleTable> {
   const file = path.resolve(process.cwd(), 'tests/e2e/fixtures', name.endsWith('.json') ? name : name + '.json');
   const serialized = JSON.parse(fs.readFileSync(file, 'utf8')) as SerializedGame;
+  edit(serialized);
   const game = await bootFixtureGame(serialized, loader);
   return tableOf(game);
 }
