@@ -17,6 +17,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {PartyAccessModel} from '@/common/models/ParliamentModel';
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {accessRoadOf} from './consoleParliamentModel';
+import {parliamentFlights} from './parliamentFlights';
 
 let seen: Set<ReduxParty> | undefined;
 
@@ -36,8 +37,10 @@ export type AllianceImpulseProspect = 'unmounted' | 'idle' | 'resting' | 'arming
 export const allianceImpulseState = reactive({
   /** Impulses owed to the chamber right now (computed by the chamber when it reads the viewer's access). */
   pending: new Set<ReduxParty>(),
-  /** An impulse in the air. */
-  flying: 0,
+  /** How many impulses are in the air: the flights' own word (`sparksAloft`), never a count kept beside them. */
+  get flying(): number {
+    return parliamentFlights.sparksAloft.length;
+  },
   /** What the chamber knows of the owed impulse's chances right now (written by the chamber's attempt, every tick). */
   prospect: 'unmounted' as AllianceImpulseProspect,
 });
@@ -85,6 +88,6 @@ export function noteAllianceImpulseSeen(party: ReduxParty): void {
 export function resetAllianceImpulse(): void {
   seen = undefined;
   allianceImpulseState.pending = new Set();
-  allianceImpulseState.flying = 0;
+  parliamentFlights.sparksAloft = [];
   allianceImpulseState.prospect = 'unmounted';
 }

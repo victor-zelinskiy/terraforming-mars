@@ -1261,6 +1261,28 @@ there its rules still run off the right edge (a word of the first one is cut) an
 certificate's foot, as before. It gets a fix of its own. *Not shown:* other widths of the handheld profile, the
 reading magnifier (115 and 130 %), the corporations' and preludes' texts.
 
+**A SPARK TORN DOWN IN THE AIR IS NOT IN THE AIR (2026-12-01; found by reading #254).** Not shown to be what the
+autopilot's game 175013 met. The enactment's tail waits for the alliance's spark through
+`allianceImpulseState.flying`, a count kept beside the flights: up at the take-off, down only in `onLanded`.
+`killParliamentFlights()` is the silent teardown and forgets every waiter unfired. Its callers are the section's
+unmount and the sitting director forcing a stage's poses, and the second leaves the chamber standing. The count then
+stayed at 1 until the sitting was seeded again: a later wait could run to its six-second ceiling, and a chamber still
+standing never played its next activation (its «running» flag died with the spark). Now `flying` is read from the
+flights (`parliamentFlights.sparksAloft`: from the take-off to the touchdown, taken off by every ending, the silent
+ones too), and the flag covers only the wait for the seals. A flight that ends with nothing left in the air asks again
+for whoever is owed: a silent teardown never lands, so nobody else would have asked (the first version of this fix
+left a second owed party unplayed under a chamber that stood; the program found it in review. Three cards make
+alliance pairs, so two parties can be owed at once). *Red → green:* `allianceSparkTeardown.spec`: on the old code five
+of seven are red, each for its own reason (after the section goes; after the forced poses; the next activation; the
+second of two owed; after one silent drop), and both controls are green (a spark nobody tore down still counts; a
+landing counts out once). `rulingChangeImpulseClock.spec` raises its spark in that list, and its checks are the same.
+*Not shown:* that the game met this: 175013 was played twice on the old code (the Steam Machine, no game seen there)
+and its line did not come, so it is not reproduced and #254 stays open. Two parties owed at once is shown on the
+mounted chamber only, never in a sitting's own tail (the enactment that waits for the spark). An alliance lost and
+made again while one chamber stands isn't shown either. Not looked at: a spark that stops at one of its two pauses
+(the second candidate), and the issue's other record (175071: the chamber did not show its spark within 1.6 s, with
+nothing flying: another cause).
+
 **…AND A TENDER'S CERTIFICATE STANDS WHOLE IN IT (2026-12-01; left open by the entry above, found by its /verify).**
 Not a freeze. In the Deck's viewer the certificate was 23rem (460 px) wide, and no face is made smaller than its own
 size. So its rules ended at 1342 px of 1280, the command bar (from y 672) covered its foot (y 748), and the archive

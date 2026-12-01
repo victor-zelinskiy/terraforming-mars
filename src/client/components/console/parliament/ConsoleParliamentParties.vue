@@ -126,7 +126,7 @@ const accessLost = ref<ReduxParty | undefined>(undefined);
 const usedPulse = ref<ReduxParty | undefined>(undefined);
 /** THE ALLY's answer (TR62): raised on the ARRIVAL of the impulse from its partner's seal, never with the change. */
 const allyPulse = ref<ReduxParty | undefined>(undefined);
-/** An owed impulse is waiting for its seals / in the air (one at a time). */
+/** An owed impulse is waiting for its seals (in the air it is its own flight — `allianceImpulseState.flying`). */
 const impulseRunning = ref(false);
 /** The tier is still mounted (a wait outliving it gives up — the impulse stays owed). */
 const impulseAlive = ref(true);
@@ -260,7 +260,8 @@ function chamberAtRest(): boolean {
  * it), one party at a time; owed again on the next mount if the chamber leaves first (`allianceImpulse.ts`).
  */
 function playOwedAllianceImpulses(): void {
-  if (impulseRunning.value) {
+  // (One at a time: waiting for its seals, or in the air. A spark torn down in the air frees the next one.)
+  if (impulseRunning.value || allianceImpulseState.flying > 0) {
     return;
   }
   const owed = owedAllianceImpulses(alliedPartiesOf(props.view.viewer?.access));
@@ -308,15 +309,13 @@ function playOwedAllianceImpulses(): void {
       }
       return;
     }
-    allianceImpulseState.flying++;
+    impulseRunning.value = false;
     noteAllianceImpulseSeen(party);
     sendAllianceSpark({
       from: sealRect(partner),
       to: sealRect(party),
       accent: partyAccent(partner),
       onLanded: () => {
-        allianceImpulseState.flying = Math.max(0, allianceImpulseState.flying - 1);
-        impulseRunning.value = false;
         if (impulseAlive.value) {
           allyPulse.value = party;
           playOwedAllianceImpulses();
@@ -403,6 +402,14 @@ watch(() => accessKeyShown.value, (now: string, was: string): void => {
   accessPulse.value = gained;
   accessLost.value = lost;
   if (allied !== undefined) {
+    playOwedAllianceImpulses();
+  }
+});
+// NO SPARK IN THE AIR ANY MORE, however it ended: the next one owed is played. A landing has asked already (`onLanded`:
+// this asks again and finds it running, or nobody owed). A spark torn down silently never lands, and nobody else would
+// have asked: with two owed, the second never left its seal under a chamber that stood.
+watch(() => allianceImpulseState.flying, (now: number, was: number): void => {
+  if (now === 0 && was > 0 && impulseAlive.value) {
     playOwedAllianceImpulses();
   }
 });

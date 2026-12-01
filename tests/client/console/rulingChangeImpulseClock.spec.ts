@@ -8,6 +8,7 @@ import {
 } from '@/client/console/parliament/rulingChangeDraw';
 import {allianceImpulseState, resetAllianceImpulse} from '@/client/console/parliament/allianceImpulse';
 import {resetParliamentDraw} from '@/client/console/parliament/parliamentDraw';
+import {parliamentFlights} from '@/client/console/parliament/parliamentFlights';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /*
@@ -18,6 +19,11 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
  * ceiling over all of it).
  */
 const ruling = {type: 'ruling-change' as const, cardName: CardName.THARSIS_ALLIANCE, party: PartyName.MARS};
+
+/** How many sparks the flights have in the air: where `allianceImpulseState.flying` is read from. */
+function sparksInTheAir(count: number): void {
+  parliamentFlights.sparksAloft = Array.from({length: count}, (_, i) => `ally-spark-${i}`);
+}
 
 async function microtasks(): Promise<void> {
   for (let i = 0; i < 10; i++) {
@@ -44,7 +50,7 @@ describe('rulingChangeDraw — the tail waits for the alliance\'s impulse to LAN
 
   afterEach(async () => {
     // The batch goes (taken) — the tail's wait for the take ends, the tail finishes.
-    allianceImpulseState.flying = 0;
+    sparksInTheAir(0);
     reconcileDrawnCards([]);
     clock.advance(IMPULSE_FLIGHT_MAX_MS * 2);
     await microtasks();
@@ -56,13 +62,13 @@ describe('rulingChangeDraw — the tail waits for the alliance\'s impulse to LAN
   });
 
   it('a spark IN THE AIR past the start bound keeps the card parked — it is handed over once the spark lands', async () => {
-    allianceImpulseState.flying = 1;
+    sparksInTheAir(1);
     tail = deliverRulingChangeDraws();
     clock.advance(IMPULSE_WAIT_MS + 1000);
     await microtasks();
     expect(rulingChangeDrawState.handedOver, 'the spark is still flying: the card waits').is.false;
     // The spark lands (its touchdown takes the party off the owed list too).
-    allianceImpulseState.flying = 0;
+    sparksInTheAir(0);
     allianceImpulseState.pending = new Set();
     clock.advance(100);
     await microtasks();
@@ -74,12 +80,12 @@ describe('rulingChangeDraw — the tail waits for the alliance\'s impulse to LAN
    * after the spark had landed. It waits on the impulse's own fields now: the landing hands the card over with no tick.
    */
   it('the spark LANDING hands the card over on its own edge — no frame, no timer', async () => {
-    allianceImpulseState.flying = 1;
+    sparksInTheAir(1);
     tail = deliverRulingChangeDraws();
     clock.advance(IMPULSE_WAIT_MS + 1000);
     await microtasks();
     expect(rulingChangeDrawState.handedOver, 'in the air: the card waits').is.false;
-    allianceImpulseState.flying = 0;
+    sparksInTheAir(0);
     allianceImpulseState.pending = new Set();
     await microtasks();
     expect(rulingChangeDrawState.handedOver, 'landed: handed over on the edge, the clock never moved').is.true;
@@ -118,7 +124,7 @@ describe('rulingChangeDraw — the tail waits for the alliance\'s impulse to LAN
   }
 
   it('a spark that never lands is bounded by the hard ceiling', async () => {
-    allianceImpulseState.flying = 1;
+    sparksInTheAir(1);
     tail = deliverRulingChangeDraws();
     clock.advance(IMPULSE_FLIGHT_MAX_MS - 100);
     await microtasks();

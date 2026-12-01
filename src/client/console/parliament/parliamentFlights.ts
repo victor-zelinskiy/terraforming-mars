@@ -129,6 +129,13 @@ export const parliamentFlights = reactive({
   tokenFlights: [] as Array<TokenFlightSpec>,
   sparkFlights: [] as Array<SparkFlightSpec>,
   sealFlights: [] as Array<SealFlightSpec>,
+  /**
+   * THE ALLIANCE'S SPARKS IN THE AIR, by flight id: from the take-off to the touchdown (the dissolve after it is no
+   * flight, so a spark's entry in `sparkFlights` outlives it). It is what `allianceImpulseState.flying` says. EVERY
+   * ending takes the spark off it, the SILENT ones too: a teardown forgets its waiter, so a count kept beside the
+   * flights stayed up for good (found by reading #254).
+   */
+  sparksAloft: [] as Array<string>,
 });
 
 /** The proxy elements and the running handles, by flight id (DOM handles — never reactive). */
@@ -341,6 +348,13 @@ export function pushSealFlight(spec: SealFlightSpec): void {
   parliamentFlights.sealFlights.push(spec);
 }
 
+/** The spark `id` is not in the air any more (touched down, dropped, torn down): idempotent. */
+function takeSparkDown(id: string): void {
+  if (parliamentFlights.sparksAloft.includes(id)) {
+    parliamentFlights.sparksAloft = parliamentFlights.sparksAloft.filter((aloft) => aloft !== id);
+  }
+}
+
 /**
  * Drop a flight: its beat, its handle, its proxy. Its WAITER is SETTLED (the caller hears the touchdown it still owes,
  * once) — unless `silent`: the owner is tearing its own run down and settles its state by name (see `flightWaiters`).
@@ -358,6 +372,7 @@ export function dropFlight(id: string, opts: {silent?: boolean} = {}): void {
   parliamentFlights.tokenFlights = parliamentFlights.tokenFlights.filter((f) => f.id !== id);
   parliamentFlights.sparkFlights = parliamentFlights.sparkFlights.filter((f) => f.id !== id);
   parliamentFlights.sealFlights = parliamentFlights.sealFlights.filter((f) => f.id !== id);
+  takeSparkDown(id);
   // The flight is gone from every list BEFORE anybody hears its ending: a continuation that launches the next flight
   // finds no trace of this one. An owner's handle settles its own callbacks (or not, when silent); a waiter here
   // deregisters itself before it runs.
@@ -414,6 +429,7 @@ export function killParliamentFlights(): void {
   parliamentFlights.tokenFlights = [];
   parliamentFlights.sparkFlights = [];
   parliamentFlights.sealFlights = [];
+  parliamentFlights.sparksAloft = [];
 }
 
 /** Whether any proxy is on screen (the section's `--flying` class). */
@@ -440,7 +456,11 @@ export function sendAllianceSpark(args: {from: Rect | undefined, to: Rect | unde
   }
   const id = nextFlightId('ally-spark');
   pushSparkFlight({id, accent: args.accent});
-  const landed = armWaiter(id, args.onLanded);
+  parliamentFlights.sparksAloft.push(id);
+  const landed = armWaiter(id, () => {
+    takeSparkDown(id);
+    args.onLanded();
+  });
   void nextTick(() => {
     const proxy = flightEls[id];
     if (proxy === null || proxy === undefined) {
