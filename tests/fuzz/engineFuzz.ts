@@ -14,6 +14,9 @@
  *       the queue's own drain (its answer resumes it); nothing at all when the game is over or nobody is asked;
  *   I4  an answer is either taken or REFUSED (`InputError` / `AppError` — what the route answers 400 with, the
  *       same question restored); anything else thrown out of `process` is a CRASH, kept with its stack;
+ *   I5  a refused answer left the table as it was — the facts a player can count (`I5-atomic`), and with the `atomic`
+ *       hook the whole state a save holds (`I5-state`: a game with a refusal is played again for it, and must be the
+ *       same game to its last answer, else `I5-replay`). A CRASH that had changed the table first is `I5-half`;
  *   S   whatever the server SAID while answering (`reportServerError` — a bot turn that broke and was contained,
  *       a question refused as unanswerable) and a question written over a standing one are violations too: in the
  *       product they are a line in a log nobody reads.
@@ -234,6 +237,12 @@ export type FuzzHooks = {
    * stands on. `every`: judge one such answer in N (1 — every one).
    */
   reload?: {every: number};
+  /**
+   * THE WHOLE STATE BEFORE EACH ANSWER, so that a refused one is held to all of it (`I5-state`), beside the facts
+   * `I5-atomic` always compares. A copy before every answer costs a game a lot and few answers are refused, so the long
+   * run takes it only where a game HAD a refusal, by playing that game again (`judgeRefusals`).
+   */
+  atomic?: boolean;
 };
 
 /** What the reload check did in one game. */
@@ -712,6 +721,23 @@ export function tableFacts(game: IGame): Record<string, string> {
   return facts;
 }
 
+/**
+ * WHICH FACTS MOVED, each as its difference: what a list lost and gained (the board's tiles run to hundreds of
+ * characters, and the one that moved stood past any cut), and a line of numbers whole.
+ */
+export function movedFacts(before: Readonly<Record<string, string>>, after: Readonly<Record<string, string>>): Array<string> {
+  return Object.keys(after).filter((fact) => after[fact] !== before[fact]).map((fact) => {
+    const [was, now] = [before[fact] ?? '', after[fact]];
+    if (!was.includes(',') && !now.includes(',')) {
+      return `${fact}: ${was} → ${now}`;
+    }
+    const [wasItems, nowItems] = [was.split(','), now.split(',')];
+    const lost = wasItems.filter((item) => !nowItems.includes(item));
+    const gained = nowItems.filter((item) => !wasItems.includes(item));
+    return `${fact}: ${lost.length > 0 ? `−${lost.join(' −')} ` : ''}${gained.length > 0 ? `+${gained.join(' +')}` : ''}`.trim();
+  });
+}
+
 export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResult {
   const keepTrace = hooks.keepTrace === true;
   const started = Date.now();
@@ -1149,6 +1175,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
         }
         const queuedBefore = table.deferredActions.length;
         const factsBefore = tableFacts(table);
+        const stateBefore = hooks.atomic === true ? stateLine(table.serialize()) : undefined;
         const stepStarted = Date.now();
         const step: TraceStep = {
           step: result.steps, seat: player.color, phase: table.phase, generation: table.generation,
@@ -1173,7 +1200,15 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
             violate('I4', [type, subject, `${error.name}: ${reason}`, engineFrame(error.stack)],
               `an answer made the engine throw (not a refusal) — ${error.name}: ${error.message}`,
               {seat: player.color, promptType: type, title, source: subject, answer, error: step.error, stack: error.stack});
-            // (The engine threw half-way through an answer: what it left behind is no longer a table to judge.)
+            // …AND WHAT IT HAD DONE BEFORE IT THREW is a class of its own (`I5-half`): the engine puts the same question back
+            // and undoes nothing, so a half-applied answer is kept, saved, and can be given again (seed 1400020255). The
+            // game ends here either way: a table changed half-way is no longer one to judge.
+            const done = movedFacts(factsBefore, tableFacts(table));
+            if (done.length > 0) {
+              violate('I5-half', [type, subject, `${error.name}: ${reason}`],
+                `an answer that THREW had already changed the table${player.getWaitingFor() === standing ? ', and its question stands again' : ''} — ${done.join(' · ')}`,
+                {seat: player.color, promptType: type, title, source: subject, answer, error: step.error, stack: error.stack});
+            }
             stop = true;
           }
           if (player.getWaitingFor() !== standing) {
@@ -1186,12 +1221,20 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
               {seat: player.color, promptType: type, title, source: subject, answer, error: step.error});
           }
           if (refusal) {
-            const factsAfter = tableFacts(table);
-            const moved = Object.keys(factsAfter).filter((fact) => factsAfter[fact] !== factsBefore[fact]);
+            const moved = movedFacts(factsBefore, tableFacts(table));
             if (moved.length > 0) {
               violate('I5-atomic', [type, subject, reason],
-                `a refused answer changed the table — ${moved.map((fact) => `${fact}: ${factsBefore[fact].slice(0, 160)} → ${factsAfter[fact].slice(0, 160)}`).join(' · ')}`,
+                `a refused answer changed the table — ${moved.join(' · ')}`,
                 {seat: player.color, promptType: type, title, source: subject, answer, error: step.error, stack: error.stack});
+            }
+            if (stateBefore !== undefined) {
+              const stateAfter = stateLine(table.serialize());
+              if (stateAfter !== stateBefore) {
+                const where = firstDifference(JSON.parse(stateBefore), JSON.parse(stateAfter));
+                violate('I5-state', [type, subject, reason, where?.path],
+                  `a refused answer changed the saved state — it parts at «${where?.path}»: before ${where?.live}, after ${where?.loaded}`,
+                  {seat: player.color, promptType: type, title, source: subject, answer, error: step.error, stack: error.stack});
+              }
             }
           }
         }
@@ -1322,6 +1365,30 @@ export async function judgeReads(result: FuzzResult): Promise<void> {
 }
 
 /** The same game again, up to and including answered question `uptoStep`, with its WHOLE trace. */
+/**
+ * EVERY REFUSAL OF A GAME, HELD TO THE WHOLE STATE A SAVE HOLDS (`I5-state`): the game is played AGAIN with that state
+ * copied before each answer. The games are the same game only if their digests are: then what the second found is
+ * the first's, and the copy changed nothing. Else `I5-replay` says so (the copy, or a game that is not a function of
+ * its seed). Cheap where refusals are rare: no views and no reload check, which the digest has to be blind to.
+ */
+export function judgeRefusals(result: FuzzResult, hooks: Pick<FuzzHooks, 'afterAnswer'> = {}): void {
+  if (result.refused === 0) {
+    return;
+  }
+  const again = runFuzzGame({...result.config, viewEvery: 1_000_000}, {...hooks, atomic: true});
+  const step: Pick<Violation, 'config' | 'step' | 'phase' | 'generation' | 'trace' | 'count'> = {
+    config: result.config, step: result.steps, phase: result.phase, generation: result.generation, trace: [], count: 1,
+  };
+  if (again.digest !== result.digest) {
+    result.violations.push({
+      ...step, key: 'I5-replay|the game', invariant: 'I5-replay',
+      what: `a game with a refusal, played again with the state copied before each answer, is another game (${result.steps} and ${again.steps} answers)`,
+    });
+    return;
+  }
+  result.violations.push(...again.violations.filter((violation) => violation.invariant === 'I5-state'));
+}
+
 export function replayFuzzGame(config: FuzzConfig, uptoStep: number): FuzzResult {
   return runFuzzGame({...config, maxSteps: Math.min(config.maxSteps, uptoStep + 1)}, {keepTrace: true});
 }

@@ -14,7 +14,7 @@ import {reportServerError} from '../../src/server/diagnostics/serverDiagnostics'
 import {InputError} from '../../src/server/inputs/InputError';
 import {SelectPlayer} from '../../src/server/inputs/SelectPlayer';
 import {TestPlayer} from '../TestPlayer';
-import {addCampaign, addToReport, addTwin, FuzzConfig, FuzzReport, fuzzConfig, judgeReads, FUZZ_SPACES, FuzzSpace, newGame, newReport, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
+import {addCampaign, addToReport, addTwin, FuzzConfig, FuzzReport, fuzzConfig, judgeReads, FUZZ_SPACES, FuzzSpace, movedFacts, newGame, newReport, judgeRefusals, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
 import {batchTwin} from './batchTwin';
 import {playCampaign} from './campaignFuzz';
 import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
@@ -113,13 +113,18 @@ describe('engineFuzz — random legal games on the real engine', () => {
   let played: FuzzReport | undefined;
   const smokeReport = (): FuzzReport => {
     if (played === undefined) {
-      played = newReport();
+      const report = played = newReport();
+      const addJudged = (config: FuzzConfig): void => {
+        const result = runFuzzGame(config, {reload: {every: 1}});
+        judgeRefusals(result);
+        addToReport(report, result);
+      };
       for (let i = 0; i < SMOKE.games; i++) {
         // (With the reload check on every saving answer — `FuzzHooks.reload`: the classes it names are the smoke's.)
-        addToReport(played, runFuzzGame(fuzzConfig(SMOKE.firstSeed + i, {maxSteps: SMOKE.steps, viewEvery: SMOKE.viewEvery}), {reload: {every: 1}}));
+        addJudged(fuzzConfig(SMOKE.firstSeed + i, {maxSteps: SMOKE.steps, viewEvery: SMOKE.viewEvery}));
       }
       for (let i = 0; i < SMOKE_PRODUCT.games; i++) {
-        addToReport(played, runFuzzGame(fuzzConfig(SMOKE_PRODUCT.firstSeed + i, {space: 2, maxSteps: SMOKE.steps, viewEvery: SMOKE.viewEvery}), {reload: {every: 1}}));
+        addJudged(fuzzConfig(SMOKE_PRODUCT.firstSeed + i, {space: 2, maxSteps: SMOKE.steps, viewEvery: SMOKE.viewEvery}));
       }
     }
     return played;
@@ -231,8 +236,8 @@ describe('engineFuzz — random legal games on the real engine', () => {
   describe('controls — a planted defect is named', () => {
     const config = fuzzConfig(3, {maxSteps: 40});
     type Seat = {waitingFor: PlayerInput | undefined, waitingForCb: (() => void) | undefined};
-    const invariantsOf = (plant: (game: IGame, step: number) => void) => {
-      const result = runFuzzGame(config, {afterAnswer: plant});
+    const invariantsOf = (plant: (game: IGame, step: number) => void, hooks: {atomic?: boolean} = {}) => {
+      const result = runFuzzGame(config, {afterAnswer: plant, ...hooks});
       return {result, invariants: result.violations.map((violation) => violation.invariant)};
     };
 
@@ -368,7 +373,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
     // Every seat's next answer is refused once: by an answer that has touched the table first, or by one that has not.
     // (A draw batch stands OPEN on every screen meanwhile: an answer closes them before it is applied, and a refused
     // one must leave them open — the batch route did not.)
-    function refuseOnce(touch: (game: IGame) => void) {
+    function refuseOnce(touch: (game: IGame) => void, error: Error = new InputError('a planted refusal'), hooks: {atomic?: boolean} = {}) {
       return invariantsOf((game, step) => {
         if (step === 4) {
           for (const player of game.players) {
@@ -381,11 +386,11 @@ describe('engineFuzz — random legal games on the real engine', () => {
                 delete (seat as unknown as {process?: unknown}).process; // (the class's own method answers from here on)
               }
               touch(game);
-              throw new InputError('a planted refusal');
+              throw error;
             };
           }
         }
-      });
+      }, hooks);
     }
 
     it('I5-atomic — a refused answer that had changed the table', () => {
@@ -417,6 +422,107 @@ describe('engineFuzz — random legal games on the real engine', () => {
       const {result, invariants} = refuseOnce(() => undefined);
       expect(Object.keys(result.refusals).join(' · '), 'it was taken as a refusal').to.include('a planted refusal');
       expect(invariants).not.to.include('I5-atomic');
+    });
+
+    // THE WHOLE STATE (the `atomic` hook): what the facts do not count is still what a save holds. A colour the facts
+    // never read, so `I5-atomic` stays silent and `I5-state` alone names the field.
+    it('I5-state — a refused answer that had changed something only the save holds', () => {
+      const touch = (game: IGame) => {
+        game.players[0].oceanBonus += 1;
+      };
+      const on = refuseOnce(touch, undefined, {atomic: true});
+      expect(on.invariants, 'the facts count nothing of it').not.to.include('I5-atomic');
+      expect(on.invariants).to.include('I5-state');
+      expect(on.result.violations.find((violation) => violation.invariant === 'I5-state')?.key, 'it names the field').to.include('oceanBonus');
+      expect(refuseOnce(touch).invariants, 'without the hook nothing is compared').not.to.include('I5-state');
+    });
+
+    it('…and one that had touched nothing of the state is no finding either', () => {
+      const {result, invariants} = refuseOnce(() => undefined, undefined, {atomic: true});
+      expect(Object.keys(result.refusals).join(' · '), 'it was taken as a refusal').to.include('a planted refusal');
+      expect(invariants).not.to.include('I5-state');
+      expect(invariants).not.to.include('I5-atomic');
+    });
+
+    // THE LONG RUN'S WAY TO IT: no copy before every answer. A game that had a refusal is played again with one, and
+    // has to be the same game. What only the second finds is the first game's find.
+    it('judgeRefusals — a game with a refusal, played again: what its state lost is found, and an honest refusal is not', () => {
+      const plantOf = (touch: (game: IGame) => void) => (game: IGame, step: number) => {
+        if (step === 4) {
+          for (const player of game.players) {
+            player.process = () => {
+              for (const seat of game.players) {
+                delete (seat as unknown as {process?: unknown}).process;
+              }
+              touch(game);
+              throw new InputError('a planted refusal');
+            };
+          }
+        }
+      };
+      const judged = (touch: (game: IGame) => void) => {
+        const afterAnswer = plantOf(touch);
+        const result = runFuzzGame(config, {afterAnswer});
+        expect(result.refused, 'the game had a refusal').to.be.greaterThan(0);
+        expect(result.violations.map((violation) => violation.invariant), 'the first game alone sees nothing').not.to.include('I5-state');
+        judgeRefusals(result, {afterAnswer});
+        return result.violations.map((violation) => violation.invariant);
+      };
+      const moved = judged((game) => {
+        game.players[0].oceanBonus += 1;
+      });
+      expect(moved).to.include('I5-state');
+      expect(moved, 'the second game was the first one').not.to.include('I5-replay');
+      expect(judged(() => undefined).filter((invariant) => invariant.startsWith('I5-')), 'an honest refusal').to.deep.eq([]);
+    });
+
+    it('…and a second game that is another game is said, and trusted with nothing', () => {
+      let played = 0;
+      // (Not a function of its seed: the second time round, an answer is refused that the first time was taken.)
+      const afterAnswer = (game: IGame, step: number) => {
+        if (step === 0) {
+          played++;
+        }
+        if (step === (played === 1 ? 4 : 6)) {
+          for (const player of game.players) {
+            player.process = () => {
+              for (const seat of game.players) {
+                delete (seat as unknown as {process?: unknown}).process;
+              }
+              throw new InputError('a planted refusal');
+            };
+          }
+        }
+      };
+      const result = runFuzzGame(config, {afterAnswer});
+      judgeRefusals(result, {afterAnswer});
+      expect(result.violations.map((violation) => violation.invariant)).to.include('I5-replay');
+    });
+
+    // A THROW (anything but a refusal): the engine puts the question back and undoes nothing. The full-map ocean of
+    // seed 1400020255 was one of these, and the report said only that it threw.
+    it('I5-half — an answer that threw after it had changed the table', () => {
+      const {result, invariants} = refuseOnce((game) => {
+        game.players[0].megaCredits += 1;
+      }, new Error('a planted throw'));
+      expect(invariants, 'the throw itself').to.include('I4');
+      expect(invariants, 'and what it left').to.include('I5-half');
+      const half = result.violations.find((violation) => violation.invariant === 'I5-half');
+      expect(half?.key).to.include('a planted throw');
+      expect(half?.what, 'it says what had changed').to.match(/changed the table.*stock/);
+    });
+
+    it('what moved is said as a difference: the tile of a long board, not the list cut before it', () => {
+      const tiles = Array.from({length: 60}, (_, i) => `${i}:0`).join(',');
+      expect(movedFacts({tiles, decks: '10/4'}, {tiles: `${tiles},61:1`, decks: '9/5'})).to.deep.eq(['tiles: +61:1', 'decks: 10/4 → 9/5']);
+      expect(movedFacts({tiles: '1:0,2:0'}, {tiles: '1:0'}), 'a tile lifted').to.deep.eq(['tiles: −2:0']);
+      expect(movedFacts({log: '4'}, {log: '4'}), 'nothing moved').to.deep.eq([]);
+    });
+
+    it('…and a throw that had changed nothing is the throw alone', () => {
+      const {invariants} = refuseOnce(() => undefined, new Error('a planted throw'));
+      expect(invariants).to.include('I4');
+      expect(invariants).not.to.include('I5-half');
     });
 
     it('S — what the server says while it answers', () => {
@@ -697,6 +803,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
       }
       const result = runFuzzGame(fuzzConfig(firstSeed + i, {space, maxSteps, viewEvery}),
         reloadEvery > 0 ? {reload: {every: reloadEvery}, snapshots: SNAPSHOTS} : {});
+      judgeRefusals(result);
       await judgeReads(result);
       // (One game in ten again, in batches: a twin plays its game twice.)
       if (reloadEvery > 0 && i % TWIN_EVERY === 0) {
