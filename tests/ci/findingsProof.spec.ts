@@ -256,6 +256,35 @@ describe('ci findings: a finding names its proof', function() {
     expect(findingsOf('from-monkey', {...report, tables: {asked: 636, repeat: 1, notWalked: []}}, '--source', 'monkey')).to.deep.eq([]);
   });
 
+  // (#257: the gate refuses such a leave whatever its baseline has, so its red must never be «nothing named».)
+  it('a page that left before its game was over is ONE finding, without the leaves a NEW class already names', () => {
+    const walks = ['monkey · aerial-mappers (after 6 presses: server action, page action)', 'monkey · zeppelin (after 9 presses: no phase recorded)'];
+    const game = 'autopilot · game 4 (ap0:4) — generation 3, action, 120 presses: server end, page action';
+    const report = {
+      totals: {notCured: 0, leftMidGame: walks}, classes: {}, diff: {newClasses: [] as Array<string>},
+      autopilot: {games: 1, finished: 0, capped: [], stuck: [], rebuilds: 0, left: [game]},
+    };
+    const flags = ['--source', 'freeze-gate', '--context', 'seed d1', '--repro', 'npm run gate:freeze -- --seed <seed> --only ^<table>$'];
+    const filed = findingsOf('from-monkey', report, ...flags);
+    expect(filed.map((row) => [row.key, row.kind]), 'a red gate files what it refused').to.deep.eq([['freeze-gate|page-left', 'failed']]);
+    const [finding] = filed;
+    for (const where of [...walks, game]) {
+      expect(finding.body).to.contain(`- ${where}`);
+    }
+    expect(finding.body, 'the first of them, to repeat').to.contain('npm run gate:freeze -- --seed d1 --only ^aerial-mappers$');
+
+    const cls = (server: string, page: string) => `bottle/page-left/server:${server}/page:${page}`;
+    const known = {tier: 'defect', tests: 1, records: 1, first: {title: 'monkey · aerial-mappers', seed: 'd1:aerial-mappers', line: 'a line'}};
+    const keys = (newClasses: Array<string>) => findingsOf('from-monkey', {...report, classes: Object.fromEntries(newClasses.map((name) => [name, known])), diff: {newClasses}}, ...flags);
+    const some = keys([cls('action', 'action')]);
+    expect(some.map((row) => row.key)).to.deep.eq([`freeze-gate|class|${cls('action', 'action')}`, 'freeze-gate|page-left']);
+    expect(some[1].body, 'that walk is the new class, filed above').not.to.contain('aerial-mappers (');
+    expect(some[1].body).to.contain(`- ${walks[1]}`).and.to.contain(`- ${game}`);
+    expect(findingsOf('from-monkey', {...report, totals: {notCured: 0, leftMidGame: [walks[0]]}, autopilot: undefined,
+      classes: {[cls('action', 'action')]: known}, diff: {newClasses: [cls('action', 'action')]}}, ...flags).map((row) => row.key), 'never the same leave twice')
+      .to.deep.eq([`freeze-gate|class|${cls('action', 'action')}`]);
+  });
+
   /*
    * STAGE 8 — A STORY UNTOLD IS A FINDING BY ITS STORY (docs/claude/console/freeze-zero/PLAN.md § 8; the report's
    * `stories` — `monkey-report.aggregateStories`). One finding per story and reason, whatever line said it — the

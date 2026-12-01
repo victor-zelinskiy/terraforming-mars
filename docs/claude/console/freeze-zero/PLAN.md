@@ -1294,6 +1294,63 @@ own surface is another question; two placements in one paint yield (no road know
 `field-start-sbp-triton` among them. The synthetic layout itself files two board classes, so a second record of those
 two would not be seen.
 
+**A WALK ENDS WHERE ITS PAGE LEFT, ONLY THE FINAL SCREEN IS A WAY OUT, AND A STUCK CURTAIN ENDS NOTHING (2026-12-01;
+#257, the freeze gate's seed `d20261201`, `finale-diverted-bare`:
+`liveness/stall/presses-no-effect/none/endgame:browse/deaf`).** Not a fault of the game. Press 29 of 60 was A on the
+final screen. It asked the browser to leave (`navigateWithCurtain`: the curtain, then `location.assign`). A browser
+does. The bottle can't navigate, so its curtain stood and absorbed the other 31 presses (`absorbed:scene-curtain`,
+every one), and the arbiter rightly called that screen deaf. The same class came on `152f104d9c` and on
+`a60eeb02df`, so the landing of that day didn't bring it. It is #115 again: that cure gave the autopilot a stop and
+the Monkey none. And its stop read the curtain (`.con-load`), so a curtain that was really stuck would have ended the
+game's finale unseen.
+
+*The law, four parts.* (1) **The page's own REQUEST to navigate ends its walk, never its curtain** (`pageLeft`): the
+Monkey's walk, the replay of its steps (so the shrinker) and the autopilot's whole game. A curtain with no request
+ends nothing: the presses go on and the arbiter files it. (2) **A page's FIRST request counts whenever it is made:** as
+the page boots, in the walk, in its last tick before a reload, or in its last word. A page that has left has no
+last word of its own, because a browser would have no page to judge (`lastWord`). The one exception is the autopilot's
+finished game, which still gets the spell its stories end in (`gameLastWord`). (3) **The one way out is the FINAL
+SCREEN: the game is over on the SERVER and on the PAGE** (`leaveDefect`). Both phases are read inside the page's own
+call (`openPage` → `pageLeaves()`), never later, so a game that ends in the meantime can't make a leave from its
+middle look like the final one. A phase that can't be read is `unknown`, never `end`. Any other leave is a defect,
+`bottle/page-left/server:<phase>/page:<phase>`, filed with where it happened. The shrinker looks for that same
+leave, and the autopilot's game ends `left`, never `finished` or `capped`. (4) **The gate refuses such a walk or
+game by a list of its own** (`totals.leftMidGame`, `autopilot.left`), whatever its baseline has, and a walk that
+recorded no phase too. The filer files it (`<source>|page-left`), unless a new class already names that very leave.
+A walk that left from the final screen is whole, and the report names it: PAGES THAT LEFT, after how many presses,
+with both phases. A crash is still `harness`, and the gate is red on it.
+
+*Four holes, each found before this landed.* The first version had part (1) and nothing else, and any leave ended a
+walk as `[LEFT]` with the gate green; before #257 such a walk was red, because its curtain stood. The review found
+that. Shown with the real gate on that version: `aerial-mappers`, made to leave by the product's own curtain before
+its 6th press, gave exit 0, `GATE: pass` and no record, with 54 presses never made. The law's own first draft then
+left three more: the autopilot filed no leave in its finale (a page that still played there gave `finished`) and
+watched none before it (after a leave it made every press it had); a leave the gate refused but its baseline already had
+opened no issue; and a page that asked to leave in its last word, or before its first press, was not judged. The last
+one was shown with the gate too: a reload put 5 s into the last word gave exit 0 and `GATE: pass`, and the bottle
+counted the request. (The first run of it had no such witness, so it says nothing.) With the law, the same two
+leaves are refused: exit 3, for the leave and for its new class. Both lines were put in for a run and taken out again.
+
+*Red → green:* the gate's own table and seed: RED on both commits, GREEN with the law (29 presses, `[LEFT]`,
+nothing filed). The gate's report over a crash put there on purpose is RED. `monkeyReport.spec`'s new rows were red
+for the weaknesses themselves (the gate passed a mid-game leave, and the report called a game that left «capped»),
+and they refuse a leave whose class the baseline has. `findingsProof.spec` was red with nothing filed.
+`replayPageLeaves` (23 tests) has: the gate's own walk and its replay; for each pilot, the page that asked and a
+stuck curtain nobody asked to leave by; a mid-game leave by the curtain and by the product's own reload
+(`INVALID_RUN_ID`), each again with the game ending in that very call; the server over while the page still plays;
+a phase that can't be read; a request before the first press, in the old page's last tick and in the last word;
+the shrinker; and the autopilot mid-game, on the press that reaches its cap, in its last word, and on the last
+press of its finale. *Mutants:* 36 faults, one at a time on the final code, and each turned a named test red (9 in
+the walk, its replay and the last word, 7 in the phase, the finding and the shrinker, 10 in the autopilot, 10 in
+the report, the gate and the filer). *Not shown:* the autopilot never took the final screen's way out by itself in
+250 presses of six streams, so its tests ask by the product's own verbs. No press of a real walk is known to ask to
+leave mid-game: the tests and the two gate runs make it happen. On the curtain's road a test calls
+`navigateWithCurtain` itself, because no mid-game press does. On the reload's road a test only gives the page
+another run's id. The refusal, the alert and the reload are the game's own. A reload reads the same as a
+navigation (jsdom says one thing for both), so a walk ends at either. (The last line's own rebuild of the page is
+never such a leave: the bottle takes it by its own hook and counts it apart, `rebuildsAsked`, and its line is
+filed before it.) The browser's Monkey has no such stop and was not looked at beyond its code.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

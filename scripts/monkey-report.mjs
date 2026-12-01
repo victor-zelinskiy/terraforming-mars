@@ -108,6 +108,13 @@ export function tablesAsked(dir, only = '') {
     .filter((name) => cut === undefined || cut.test(name)).sort();
 }
 
+/**
+ * A WALK WHOSE PAGE LEFT (#257): the game's phase as it asked, on the server and on the page (`monkey.leave`). Only the
+ * final screen is a way out, so both must say `end`. A file that has no phase, or another one, is not a walk that ended well.
+ */
+const leavePhases = (leave) => (typeof leave?.server === 'string' && typeof leave?.page === 'string' ?
+  `server ${leave.server}, page ${leave.page}` : 'no phase recorded');
+const finalLeave = (leave) => leave?.server === 'end' && leave?.page === 'end';
 /** The harness of this test threw: the gate names it by that reason (`totals.thrown`). */
 const harnessThrew = (f) => f.status === 'harness' || (f.records ?? []).some((r) => /^[a-z-]+\/harness-error(\/|$)/.test(String(r.cls)));
 
@@ -182,6 +189,12 @@ export function aggregateCauseFiles(files) {
    * its line carries — the gate refuses the pass.
    */
   totals.thrown = [];
+  // …AND A WALK WHOSE PAGE LEFT (#257 — `monkeyWalk.pageLeft`: the bottle can't navigate, so its walk ends where the
+  // page asked to). It is a whole walk, never a crash, but it tested nothing after that press: each is named with it.
+  totals.left = [];
+  // …AND OF THEM, the ones that left before the game was over, or don't say: the gate refuses them by this list
+  // alone, whatever its baseline has (`gateVerdict`).
+  totals.leftMidGame = [];
   for (const f of [...last.values()].sort((a, b) => `${a.file}${a.title}`.localeCompare(`${b.file}${b.title}`))) {
     if (harnessThrew(f)) {
       totals.thrown.push(f.title);
@@ -189,6 +202,13 @@ export function aggregateCauseFiles(files) {
     if (f.monkey !== undefined) {
       totals.walks++;
       totals.presses += Number(f.monkey.presses ?? 0);
+      if (f.monkey.left === true && !harnessThrew(f)) {
+        const where = `${f.title} (after ${Number(f.monkey.presses ?? 0)} presses: ${leavePhases(f.monkey.leave)})`;
+        totals.left.push(where);
+        if (!finalLeave(f.monkey.leave)) {
+          totals.leftMidGame.push(where);
+        }
+      }
       // (THE WIRE'S FAULTS a walk TOOK — stage 4's pass: `<fault>@<submit | poll | view>`.)
       for (const fault of f.monkey.faults ?? []) {
         totals.faults ??= {};
@@ -1142,7 +1162,7 @@ export function aggregateAutopilot(files) {
     return undefined;
   }
   const sum = (row) => Object.values(row ?? {}).reduce((a, n) => a + Number(n ?? 0), 0);
-  const out = {games: 0, finished: 0, capped: [], stuck: [], rebuilds: 0, doorStuck: [], presses: 0, byUi: 0, byApi: 0, passes: {ui: 0, api: 0}, playMin: 0, doors: [], log: [],
+  const out = {games: 0, finished: 0, capped: [], stuck: [], left: [], rebuilds: 0, doorStuck: [], presses: 0, byUi: 0, byApi: 0, passes: {ui: 0, api: 0}, playMin: 0, doors: [], log: [],
     cards: [], weather: {games: 0, faults: 0, submits: 0, said: 0}, slow: {games: 0, frames: 0}, shapes: [], types: undefined};
   // THE QUESTIONS' SHAPES the screen answered (a type × the server's markers), summed — and the input TYPES among them
   // against the ones the server declares (`common/input/PlayerInputType.ts` — read from the source, so a new type
@@ -1236,6 +1256,9 @@ export function aggregateAutopilot(files) {
     } else if (a.end === 'stuck') {
       // (A game the pilot ended because its SCREEN stood — a door's run under one screen — says so: `stuckWhy`.)
       out.stuck.push(typeof a.stuckWhy === 'string' ? `${where} — ${a.stuckWhy}` : where);
+    } else if (a.end === 'left') {
+      // (Its page asked to leave, and not from the final screen — #257. From there the game is `finished`.)
+      out.left.push(`${where}: ${leavePhases(a.leave)}`);
     } else {
       out.capped.push(where);
     }
@@ -1373,7 +1396,7 @@ export function renderAutopilot(a) {
     return '';
   }
   const answered = a.byUi + a.byApi;
-  const L = ['', `── THE WHOLE GAMES — ${a.games} game(s): ${a.finished} to the final scoring · ${a.capped.length} capped · ${a.stuck.length} STUCK · rebuilds ${a.rebuilds} ──`];
+  const L = ['', `── THE WHOLE GAMES — ${a.games} game(s): ${a.finished} to the final scoring · ${a.capped.length} capped · ${a.stuck.length} STUCK · rebuilds ${a.rebuilds}${(a.left ?? []).length > 0 ? ` · ${a.left.length} LEFT` : ''} ──`];
   L.push(`   ${a.presses} presses, ${a.playMin} min of play · answered on the screen ${a.byUi} · through the door ${a.byApi}` +
     `${answered > 0 ? ` (${pct(a.byApi, answered)} % of the answers)` : ''} · passes ${a.passes.ui} by the wheel / ${a.passes.api} by the door`);
   if (a.types !== undefined) {
@@ -1393,6 +1416,9 @@ export function renderAutopilot(a) {
   }
   for (const game of a.capped) {
     L.push(`   capped  ${game}`);
+  }
+  for (const game of a.left ?? []) {
+    L.push(`   LEFT    ${game}`);
   }
   for (const game of a.doorStuck ?? []) {
     L.push(`   THE DOOR UNDER ONE SCREEN  ${game}`);
@@ -1441,6 +1467,13 @@ export function gateVerdict(report, diff, opts = {}) {
   if ((report.totals?.thrown ?? []).length > 0) {
     reasons.push(`the harness threw in ${report.totals.thrown.length} test(s) — nothing of them was measured: ${report.totals.thrown.slice(0, 8).join(', ')}`);
   }
+  // A PAGE THAT LEFT BEFORE THE GAME WAS OVER (#257): nothing after that press was walked, so the walk is not whole
+  // and no baseline row can excuse it.
+  const away = report.totals?.leftMidGame ?? [];
+  if (away.length > 0) {
+    reasons.push(`${away.length} walk(s) left the page before the game was over, or don't say when, and nothing after that was walked: ` +
+      `${away.slice(0, 12).join(' · ')}${away.length > 12 ? ` … and ${away.length - 12} more` : ''}`);
+  }
   // THE ZERO BAR (`--zero`): nothing at all — no record of any tier, no door, no routed press, no line in the log.
   if (opts.zero === true) {
     const classes = Object.entries(report.classes ?? {});
@@ -1471,6 +1504,10 @@ export function gateVerdict(report, diff, opts = {}) {
   }
   // THE WHOLE GAMES' OWN BAR (stage 6): a game nobody could move is the freeze itself; a rebuild is the last line
   // taken — in a whole game played by the rules of the screen neither may happen once.
+  // (…and a whole game of the autopilot that ended so: by its own list, whatever the baseline has, as the walks above.)
+  if ((report.autopilot?.left ?? []).length > 0) {
+    reasons.push(`${report.autopilot.left.length} whole game(s) left the page before the game was over: ${report.autopilot.left.join('; ')}`);
+  }
   if (report.autopilot !== undefined && report.autopilot.stuck.length > 0) {
     reasons.push(`${report.autopilot.stuck.length} whole game(s) STUCK: ${report.autopilot.stuck.join('; ')}`);
   }
@@ -1515,6 +1552,10 @@ export function renderReport(report, diff) {
   L.push(`MONKEY REPORT — ${t.tests} test(s) with a file${t.walks > 0 ? `, ${t.walks} walk(s), ${t.presses} presses` : ''}`);
   L.push(`records ${t.records} · of them defects ${t.defects} · episodes ${t.episodes}` +
     `${t.episodes > 0 ? ` (${Object.entries(t.outcomes).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''} · NEVER CURED ${t.notCured}`);
+  if ((t.left ?? []).length > 0) {
+    L.push(`PAGES THAT LEFT — ${t.left.length} walk(s) ended where the page asked to leave: ${t.left.join(' · ')}. ` +
+      'A browser leaves there (or reloads: the bottle reads both alike), and nothing after that press was walked');
+  }
   if (t.faults !== undefined) {
     // THE WIRE BROKE ON PURPOSE (stage 4): what the walks took. The fault's own word is filed `info`; a defect class
     // of this pass is the product not unwinding from a broken request (`fault/standing-screen/…` — a screen left standing).

@@ -50,6 +50,7 @@ import * as consoleMandatoryGate from '@/client/console/consoleMandatoryGate';
 import * as shellFlowState from '@/client/console/shell/shellFlowState';
 import * as presentationFlow from '@/client/components/presentation/presentationFlow';
 import * as consoleDeckPick from '@/client/console/deckPick/consoleDeckPick';
+import * as loadingScreenState from '@/client/console/loadingScreenState';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -58,12 +59,12 @@ import * as consoleDeckPick from '@/client/console/deckPick/consoleDeckPick';
  * (`consoleLiveness` — the arbiter's ladder, its rungs run by name; `setAside` — the question's record;
  * `consoleMandatoryGate` — the plate's acknowledgement, as a door that took it writes it; `shellFlowState` — the
  * entries owed to the screen hand-over; `presentationFlow` — what claims the foreground; `consoleDeckPick` — a pick's
- * own beats.)
+ * own beats; `loadingScreenState` — the curtain, raised with no navigation behind it.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
-  consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick,
+  consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};
@@ -106,7 +107,8 @@ export type BottlePageHandle = {
 type RootPort = {screen: string, playerView: PlayerViewModel | undefined};
 type FieldRecord = {heartbeats: Array<PageBeat>};
 
-export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean): BottlePageHandle {
+/** `onNavigation` is called INSIDE the page's own ask to navigate, so the bottle can read what the game was then. */
+export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean, onNavigation: () => void): BottlePageHandle {
   const previousClock = setFlowClock(clock);
   // THE PAGE HAS NO LAYOUT, AND ITS HARNESS SAYS SO (stage 8 — the story book's world, `storyBook.ts` `setStoryWorld`):
   // jsdom lays nothing out (every rect 0×0, no animation clock; a `synthetic` rect is made up, never measured), so a
@@ -130,6 +132,7 @@ export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean
     if (/Not implemented: navigation/.test(text)) {
       navigationsAsked++;
       lines.push(`bottle: the page asked to navigate (${navigationsAsked})`);
+      onNavigation();
       return;
     }
     lines.push(`${level}: ${text}`);

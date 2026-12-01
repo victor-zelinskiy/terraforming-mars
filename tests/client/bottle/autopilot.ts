@@ -19,9 +19,9 @@
  * The whole run is a function of its seed: the table (`fuzzConfig(seed)`), the engine's rng, the presses, the pauses,
  * the other seats' answers.
  */
-import type {BottleKey, ConsoleBottle} from './consoleBottle';
+import type {BottleKey, ConsoleBottle, PageLeave} from './consoleBottle';
 import {bottleServer} from './bottleNode';
-import {monkeyPick, monkeyRng} from './monkeyWalk';
+import {lastWord, leaveFinding, monkeyPick, monkeyRng, pageLeft} from './monkeyWalk';
 import {createDoorRun} from '../../testing/autopilotDoor';
 import {
   boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotPickSlot, PilotWheelSlot, refusedFirstFocus, refusedPickPress,
@@ -62,8 +62,13 @@ export type AutopilotOptions = {
 };
 
 export type AutopilotResult = {
-  /** `finished` — the server reached END and the finale was walked; `capped` — the press cap; `stuck` — nobody asked and nothing moved. */
-  end: 'finished' | 'capped' | 'stuck',
+  /**
+   * `finished` — the server reached END and the finale was walked; `capped` — the press cap; `stuck` — nobody asked and
+   * nothing moved; `left` — the page asked to leave, and not from the final screen (`leaveFinding`, #257).
+   */
+  end: 'finished' | 'capped' | 'stuck' | 'left',
+  /** The page asked to leave (`pageLeft`), and the game ended there: where it stood as the page asked. */
+  leave?: PageLeave,
   /** Why the game is `stuck` when it was the SCREEN that stood — the door's run under one screen (`autopilotDoor.ts`) — and not the table. */
   stuckWhy?: string,
   presses: number,
@@ -298,6 +303,31 @@ export function createPassGesture(bottle: ConsoleBottle, viewer: string, press: 
   return {walkHome, passByWheel};
 }
 
+/** The game's page has left (`pageLeft`): where it stood, and, if that was not the final screen, the game is `left` and it is a finding. */
+function bookLeave(played: AutopilotResult, leave: PageLeave): void {
+  played.leave = leave;
+  const finding = leaveFinding(leave, `generation ${played.generation}, after ${played.presses} press(es)`);
+  if (finding !== undefined) {
+    played.end = 'left';
+    played.findings.push(finding);
+  }
+}
+
+/**
+ * THE GAME'S LAST WORD (`monkeyWalk.lastWord`): the untouched spell after a game, whatever it left on screen — the finale's
+ * last screen, or where a capped game stood. What the page asks in it is a leave like any other. A page that left before
+ * its game was over has none.
+ */
+export async function gameLastWord(bottle: Pick<ConsoleBottle, 'advance' | 'pageLeaves'>, played: AutopilotResult, ms: number): Promise<void> {
+  if (played.end === 'left') {
+    return;
+  }
+  const leave = await lastWord({bottle, left: undefined}, ms);
+  if (played.leave === undefined && leave !== undefined) {
+    bookLeave(played, leave);
+  }
+}
+
 /**
  * Play the table the bottle stands on to its end. `seats` — the table's seats in order (the viewer is `bottle.seatId`).
  * The caller boots the bottle, and afterwards gives the page its last word and reads the journal — as after a walk.
@@ -418,7 +448,23 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   /** What stands on screen, in a line (the frames, the bar) — read BEFORE the door answers. */
   const standsNow = (): string => `frames ${bottle.frames().join('>') || 'none'} · bar «${bottle.bar().replace(/\s+/g, ' ').slice(0, 160)}»`;
 
-  while (result.presses < maxPresses) {
+  /**
+   * THE PAGE HAS LEFT («to the menu», a rematch — a full reload in a browser): the game ends there. It is read from the
+   * page's own request (`pageLeft` — #115, #257), never from the curtain: a curtain with no request behind it is a
+   * stuck screen, and the presses that follow are how the arbiter files it. The way out is the FINAL SCREEN
+   * (`leaveFinding`). From anywhere else it is a finding, and the game is `left`: the pilot had no page to play on.
+   */
+  const hasLeft = (): boolean => {
+    const leave = result.leave === undefined ? pageLeft(bottle) : undefined;
+    if (leave !== undefined) {
+      result.end = 'finished';
+      result.log.push('[LEFT]');
+      bookLeave(result, leave);
+    }
+    return result.leave !== undefined;
+  };
+
+  while (result.presses < maxPresses && !hasLeft()) {
     const truth = server.seatTruth(viewer);
     result.generation = truth.generation;
     result.phase = truth.phase;
@@ -758,18 +804,15 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     await press(pilotPick(bottle, g, lastKey, !standing.menu && standing.presses >= Math.floor(standing.budget / 2)), pause());
   }
 
-  if (result.phase === 'end') {
-    // THE FINALE: the ceremony's screens are the page's own — pressed through like everything else.
-    for (let i = 0; i < finalePresses && result.presses < maxPresses + finalePresses; i++) {
-      // THE PAGE IS LEAVING (the loading curtain: «to the menu», a rematch — a full reload in a browser): the game's
-      // page ends here. The bottle has no navigation — its curtain would stand for good, absorb the presses that
-      // follow, and the arbiter would rightly call THAT a deaf screen (the gated pass on CI, 45370636119 — game 14).
-      if (sees('.con-load')) {
-        break;
-      }
+  // (Asked again here: the press that reached the cap may have been the one.)
+  if (!hasLeft() && result.phase === 'end') {
+    // THE FINALE: the ceremony's screens are the page's own — pressed through like everything else, until its page leaves.
+    for (let i = 0; i < finalePresses && result.presses < maxPresses + finalePresses && !hasLeft(); i++) {
       await press(pilotPick(bottle, g, lastKey), 700 + Math.round(g() * 1_300));
     }
-    result.end = 'finished';
+    if (!hasLeft()) { // (…and so may its last press.)
+      result.end = 'finished';
+    }
   }
   const last = server.seatTruth(viewer);
   result.generation = last.generation;

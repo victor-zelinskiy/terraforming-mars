@@ -431,6 +431,30 @@ function fromMonkey() {
       ].join('\n'),
     });
   }
+  /*
+   * A PAGE THAT LEFT BEFORE ITS GAME WAS OVER (#257 — `gateVerdict` refuses it whatever the baseline has). While its
+   * class (`bottle/page-left/…`) is NEW, that class's own finding says it. A leave no new class names (one the
+   * baseline has, a file that recorded no phase) is said here: a red gate is never «nothing named».
+   */
+  const namedLeaves = (report.diff?.newClasses ?? []).map((cls) => /^bottle\/page-left\/server:(.+)\/page:(.+)$/.exec(String(cls)))
+    .filter((words) => words !== null).map(([, server, page]) => `: server ${server}, page ${page}`);
+  const leaves = [...(report.totals?.leftMidGame ?? []), ...(report.autopilot?.left ?? [])].map(String)
+    .filter((where) => !namedLeaves.some((words) => where.includes(words)));
+  if (leaves.length > 0) {
+    findings.push({
+      key: `${source}|page-left`,
+      kind: 'failed',
+      title: `[${source}] a page left before its game was over (${leaves.length})`,
+      body: [
+        `**A walk ended where its page asked to leave, and that was not the final screen**${context === '' ? '' : ` (${context})`} — nothing after that press was walked. ` +
+          'Read what asked: a press of the walk (`walk` in its file, up to `[LEFT]`), or the product by itself (a reload).',
+        '',
+        ...leaves.map((where) => `- ${where}`),
+        ...(repro === '' ? [] : ['', '**Repeat it:**', fence(repro.replace(/<table>/g, /^monkey · (\S+)/.exec(leaves[0])?.[1] ?? '<table>')
+          .replace(/<seed>/g, /^seed ([A-Za-z0-9_-]+)$/.exec(context)?.[1] ?? '<seed>').replace(/<game>/g, /game (\d+)/.exec(leaves[0])?.[1] ?? '<n>'))]),
+      ].join('\n'),
+    });
+  }
   const tests = report.totals?.tests;
   const short = report.expect !== undefined && tests !== undefined && tests < report.expect;
   const thrown = report.totals?.thrown ?? [];

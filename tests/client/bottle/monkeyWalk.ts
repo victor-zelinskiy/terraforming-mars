@@ -9,7 +9,7 @@
  *
  * ⚠ If the box spec's generator changes, this changes with it in the same diff: two streams are two different walks.
  */
-import type {BottleKey, ConsoleBottle} from './consoleBottle';
+import type {BottleKey, ConsoleBottle, PageLeave} from './consoleBottle';
 import {WIRE_FAULTS, WireFault} from './bottleNet';
 
 /** mulberry32 — the box monkey's generator (`console-monkey.spec.ts` `rng`). */
@@ -100,9 +100,64 @@ async function waitOutSilence(bottle: ConsoleBottle, takenBefore: number): Promi
   }
 }
 
+/**
+ * HAS THE PAGE LEFT? — its first ask to navigate, or `undefined` (#257, the same as #115). A browser leaves the page there: «to the menu» from the final screen, a rematch, a reload of its own. The bottle has no
+ * navigation. Its curtain stands for good and absorbs every press after it, and the arbiter would rightly call that a
+ * deaf screen of the GAME. So the walk of a page that has left ends there.
+ *
+ * Read from the page's own REQUEST, never from the curtain: a curtain with no request behind it is a stuck screen, so
+ * the walk goes on and the arbiter files it. A page (a boot, a reload) has its own asks, and its FIRST one counts
+ * WHENEVER it's made: as the page boots, in the walk, in its last tick before a reload, in its last word. (The last
+ * line's rebuild of the page is no leave: the bottle takes it by its own hook, `rebuildsAsked`, and counts it apart.)
+ */
+export function pageLeft(bottle: Pick<ConsoleBottle, 'pageLeaves'>): PageLeave | undefined {
+  return bottle.pageLeaves()[0];
+}
+
+/**
+ * THE CLASS OF A LEAVE THAT MUST NOT BE, or `undefined` for the one way out: the FINAL SCREEN, where the game is over on
+ * the SERVER and on the PAGE (a server that has ended says nothing of a page that still plays). Anywhere else the
+ * presses after it are never made, so the walk can't be green. Before #257 the curtain stood there and absorbed
+ * them, and the arbiter's deaf screen was the finding. `unknown` is not `end`.
+ */
+export function leaveDefect(leave: PageLeave | undefined): string | undefined {
+  return leave === undefined || (leave.server === 'end' && leave.page === 'end') ? undefined :
+    `bottle/page-left/server:${leave.server}/page:${leave.page}`;
+}
+
+/** …and the finding it files: that class, and where the page asked (`where` — the table or the generation, the presses made). */
+export function leaveFinding(leave: PageLeave | undefined, where: string): {cls: string, text: string} | undefined {
+  const cls = leaveDefect(leave);
+  return leave === undefined || cls === undefined ? undefined :
+    {cls, text: `the page asked to leave before the game was over: server phase ${leave.server}, page phase ${leave.page}, ${where} — nothing after it was walked`};
+}
+
+/**
+ * THE LAST WORD of a walk or of its replay: the untouched spell its page is judged by. A page that has left has none: a
+ * browser would have no page here to judge. What the page asks IN the spell is a leave like any other.
+ */
+export async function lastWord(end: {bottle: Pick<ConsoleBottle, 'advance' | 'pageLeaves'>, left: PageLeave | undefined}, ms: number):
+Promise<PageLeave | undefined> {
+  if (end.left !== undefined) {
+    return end.left;
+  }
+  await end.bottle.advance(ms);
+  return pageLeft(end.bottle);
+}
+
+/** DOES A REPLAY STILL NAME `target`: its own leave, or a class its page filed? (What the shrinker asks of a shorter walk.) */
+export function replayNames(target: string, left: PageLeave | undefined, classes: ReadonlyArray<string>): boolean {
+  return leaveDefect(left) === target || classes.includes(target);
+}
+
 export type MonkeyWalkResult = {
-  /** `key:echo`, `[seat n] move`, `[RELOAD]`. */
+  /** `key:echo`, `[seat n] move`, `[RELOAD]`, and `[LEFT]` as the last word of a walk whose page has left. */
   log: Array<string>,
+  /**
+   * The page asked to leave (`pageLeft`), and the walk ended there: where the game stood as it asked. What was filed
+   * before it counts, and nothing follows. `leaveDefect` says whether it may.
+   */
+  left: PageLeave | undefined,
   /** The walk as a list of steps — replayed by `replaySteps`, cut down by `shrinkSteps`. */
   steps: Array<MonkeyStep>,
   /** The bottle the walk ENDED on — another one than it began on when a reload replaced the page. */
@@ -172,6 +227,11 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
   const steps: Array<MonkeyStep> = [];
   const carried: Array<MonkeyCarried> = [];
   for (let i = 0; i < presses; i++) {
+    const gone = pageLeft(bottle);
+    if (gone !== undefined) {
+      log.push('[LEFT]');
+      return {log, steps, bottle, carried, carriedCoverage: [...carriedCoverage], left: gone};
+    }
     // THE OTHER SEATS MOVE — every dozen presses, as on the box.
     if (i % 12 === 11) {
       steps.push({do: 'seats'});
@@ -190,7 +250,14 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
       }
       log.push('[RELOAD]');
       steps.push({do: 'reload'});
+      const old = bottle;
       bottle = await bottle.reload();
+      // (A new page has its own asks. What the old one asked in its last tick, or as it went, is the walk's all the same.)
+      const last = pageLeft(old);
+      if (last !== undefined) {
+        log.push('[LEFT]');
+        return {log, steps, bottle, carried, carriedCoverage: [...carriedCoverage], left: last};
+      }
       await bottle.advance(3_000);
       continue;
     }
@@ -221,23 +288,43 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
     await bottle.advance(Math.round(pause));
     await waitOutSilence(bottle, takenBefore);
   }
-  return {log, steps, bottle, carried, carriedCoverage: [...carriedCoverage]};
+  const left = pageLeft(bottle);
+  if (left !== undefined) {
+    log.push('[LEFT]');
+  }
+  return {log, steps, bottle, carried, carriedCoverage: [...carriedCoverage], left};
 }
 
 /**
  * REPLAY a list of steps on a booted bottle of a table with `seats` seats — the same three verbs `monkeyWalk` makes,
  * in the order given. Returns the bottle the replay ended on (a reload replaces it). The caller advances the clock
- * past the nets' graces afterwards and reads the journal, as after a walk.
+ * past the nets' graces afterwards and reads the journal, as after a walk. A page that has left ends the replay too
+ * (`pageLeft`), or the shrinker would cut a walk down to presses nobody could have made.
  */
 export async function replaySteps(start: ConsoleBottle, seats: number, steps: ReadonlyArray<MonkeyStep>): Promise<ConsoleBottle> {
+  return (await replayToLeave(start, seats, steps)).bottle;
+}
+
+/** …and where its page left, if it did: a shrunk walk must still end at the SAME leave (`leaveDefect`). */
+export async function replayToLeave(start: ConsoleBottle, seats: number, steps: ReadonlyArray<MonkeyStep>):
+Promise<{bottle: ConsoleBottle, left: PageLeave | undefined}> {
   let bottle = start;
   for (const step of steps) {
+    const gone = pageLeft(bottle);
+    if (gone !== undefined) {
+      return {bottle, left: gone};
+    }
     if (step.do === 'seats') {
       for (let seat = 1; seat < seats; seat++) {
         await bottle.otherSeatMoves(seat).catch(() => undefined);
       }
     } else if (step.do === 'reload') {
+      const old = bottle;
       bottle = await bottle.reload();
+      const last = pageLeft(old);
+      if (last !== undefined) {
+        return {bottle, left: last};
+      }
       await bottle.advance(3_000);
     } else if (step.do === 'away') {
       await bottle.away(step.ms, step.hidden);
@@ -250,7 +337,7 @@ export async function replaySteps(start: ConsoleBottle, seats: number, steps: Re
       await waitOutSilence(bottle, takenBefore);
     }
   }
-  return bottle;
+  return {bottle, left: pageLeft(bottle)};
 }
 
 /** A step as a line a human reads (and pastes into a replay): `Enter +420ms`, `[seats]`, `[reload]`. */

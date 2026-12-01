@@ -23,9 +23,9 @@
  *   names a matching class is cut down to the steps that make it: `shrink.ts`) · TM_BOTTLE_MONKEY_SHARD (`k/n`) · TM_BOTTLE_MONKEY_OUT (default `.e2e-remote/bottle-monkey` — beside the box monkey's)
  *   · TM_BOTTLE_MONKEY_DEBUG (`1` — every page line of each walk, and its steps as JSON for a replay).
  */
-import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, ConsoleBottle, disposeLiveBottle, PageLeave} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
-import {MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replaySteps, stepLine} from './monkeyWalk';
+import {lastWord, leaveFinding, MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replayNames, replayToLeave, stepLine} from './monkeyWalk';
 import {shrinkSteps} from './shrink';
 import type {StoriesFiled} from '../../testing/storyTally';
 
@@ -134,6 +134,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
       let seats = 1;
       let faults: Array<string> = [];
       let stories: StoriesFiled | undefined;
+      let left: PageLeave | undefined;
       try {
         seedWorld(seed);
         const table = await bottleServer().bootFixture(fixture);
@@ -162,7 +163,14 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         // healthy screen left alone must neither stall nor turn.
         // (A fault still armed at the walk's end waits for nobody: the last word is the page's own, on a healthy wire.)
         // …and a silence the walk's last press took is waited out before the page is judged.
-        await bottle.advance(FAULT_EVERY === undefined ? IDLE_MS : IDLE_MS + 61_000);
+        // …but a page that has LEFT has no last word (`lastWord`).
+        left = await lastWord(walked, FAULT_EVERY === undefined ? IDLE_MS : IDLE_MS + 61_000);
+        const finding = leaveFinding(left, `table ${fixture}, after ${log.filter((line) => !line.startsWith('[')).length} press(es)`);
+        if (finding !== undefined) {
+          // A PAGE THAT LEFT BEFORE ITS GAME WAS OVER: a finding of its own. The gate refuses such a walk whatever its
+          // baseline says (`gateVerdict`), and this is the class a shrink is asked for by.
+          records.push(filed(finding.cls, 'defect', 1, finding.text));
+        }
         const live = bottle.liveness();
         why = live.why;
         faults = bottle.wire.faulted.map((f) => `${f.fault}@${f.method === 'POST' ? 'submit' : f.url.startsWith('/api/waitingfor') ? 'poll' : 'view'}`);
@@ -197,7 +205,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         ...(coverage !== undefined ? {coverage} : {}),
         ...(owner !== undefined ? {owner} : {}),
         ...(stories !== undefined ? {stories} : {}),
-        monkey: {seed, fixture, mode: MODE, layout: LAYOUT, landing: 'boot', duo: false, reload: RELOAD_EVERY !== undefined, hidden: AWAY_EVERY !== undefined, faults, presses: log.filter((l) => !l.startsWith('[')).length, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
+        monkey: {seed, fixture, mode: MODE, layout: LAYOUT, landing: 'boot', duo: false, reload: RELOAD_EVERY !== undefined, hidden: AWAY_EVERY !== undefined, faults, left: left !== undefined, ...(left !== undefined ? {leave: left} : {}), presses: log.filter((l) => !l.startsWith('[')).length, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         walk: log.join(' '),
       }, null, 1));
       const defects = records.filter((record) => record.tier === 'defect');
@@ -215,11 +223,13 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
           let replayed = await bootBottle(table, {layout: LAYOUT});
           try {
             await replayed.advance(3_000);
-            replayed = await replaySteps(replayed, seats, candidate);
-            // (The walk's own last word: a class named late in the untouched spell — a loop needs ten looks — must be named here too.)
-            await replayed.advance(IDLE_MS);
+            const ended = await replayToLeave(replayed, seats, candidate);
+            replayed = ended.bottle;
+            // (The walk's own last word: a class named late in the untouched spell — a loop needs ten looks — must be
+            // named here too. A page that has left has none, as in the walk; its leave must be the same one.)
+            const gone = await lastWord(ended, IDLE_MS);
             const live = replayed.liveness();
-            return [...live.defects, ...live.blind].some((named) => named.cls === target);
+            return replayNames(target, gone, [...live.defects, ...live.blind].map((named) => named.cls));
           } finally {
             await replayed.dispose();
             await disposeLiveBottle();

@@ -343,6 +343,16 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       '1 whole game(s) ended on the pilot\'s cap, not on the final scoring: autopilot · game 3 (ap0:3) — generation 44, action, 4000 presses',
     ]);
 
+    // A game whose PAGE LEFT before its end (#257) is neither finished nor capped: it fails by its own name, once.
+    const away = [game(1, {}), game(4, {end: 'left', generation: 3, phase: 'action', presses: 120, leave: {server: 'end', page: 'action'}} as Partial<Pilot>)];
+    const gone = aggregateAutopilot(away) as Whole & {left: Array<string>};
+    const which = 'autopilot · game 4 (ap0:4) — generation 3, action, 120 presses: server end, page action';
+    expect(gateVerdict({...aggregateCauseFiles(away), autopilot: gone}).reasons)
+      .to.deep.eq([`1 whole game(s) left the page before the game was over: ${which}`]);
+    expect({finished: gone.finished, capped: gone.capped, stuck: gone.stuck, left: gone.left}).to.deep.eq({finished: 1, capped: [], stuck: [], left: [which]});
+    expect(renderAutopilot(gone)).to.contain('0 STUCK · rebuilds 0 · 1 LEFT').and.to.contain(`   LEFT    ${which}`);
+    expect(renderAutopilot(whole), 'no word of it when nobody left').not.to.contain('LEFT');
+
     // A game counts by its LAST run; a stuck game and a rebuild are the freeze and the last line — each fails by name.
     const bad = [game(1, {end: 'stuck', generation: 6, phase: 'action', presses: 410}, 0), game(1, {end: 'stuck', generation: 7, phase: 'research', presses: 480}, 1), game(2, {rebuilds: 2})];
     const broken = aggregateAutopilot(bad) as Whole;
@@ -459,6 +469,64 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       it('a walk whose harness threw is named by its own reason, never twice', async () => {
         const {tablesNotWalked} = await load();
         expect(tablesNotWalked([walked('a', {status: 'harness'}, 0)], ['a'])).to.deep.eq([]);
+      });
+
+      // (#257: the bottle can't navigate, so a walk ends where its page asked to leave. It tested nothing after that.)
+      it('a walk whose PAGE LEFT is a whole walk, and the report says where it ended; one that CRASHED still fails the gate', async () => {
+        const {aggregateCauseFiles, gateVerdict, renderReport, tablesNotWalked} = await load();
+        const away = walked('a', {}, 29);
+        Object.assign(away.monkey as object, {left: true, leave: {server: 'end', page: 'end'}});
+        const leftOnly = [away, walked('b')];
+        const sum = aggregateCauseFiles(leftOnly);
+        expect(tablesNotWalked(leftOnly, ['a', 'b']), 'it was walked').to.deep.eq([]);
+        expect((sum.totals as Report['totals'] & {left: Array<string>}).left).to.deep.eq(['monkey · a (after 29 presses: server end, page end)']);
+        expect(sum.totals.presses, 'the presses it made, not the ones it was asked for').to.eq(89);
+        expect(gateVerdict({...sum, tables: {asked: 2, repeat: 1, notWalked: []}} as Report).pass).to.eq(true);
+        expect(renderReport(sum)).to.contain('PAGES THAT LEFT — 1 walk(s) ended where the page asked to leave: monkey · a (after 29 presses: server end, page end)')
+          .and.to.contain('nothing after that press was walked');
+
+        const crashed = aggregateCauseFiles([away, walked('b', {status: 'harness'}, 12)]);
+        expect((crashed.totals as Report['totals'] & {left: Array<string>}).left, 'a crash is no leave').to.deep.eq(['monkey · a (after 29 presses: server end, page end)']);
+        expect(gateVerdict({...crashed, tables: {asked: 2, repeat: 1, notWalked: []}} as Report).reasons.join(' '))
+          .to.contain('the harness threw in 1 test(s)').and.to.contain('monkey · b');
+        expect(renderReport(aggregateCauseFiles([walked('b')])), 'no word when nobody left').not.to.contain('PAGES THAT LEFT');
+      });
+
+      // (#257's first version let these pass: the presses after such a leave were never made, and the report only said so.)
+      it('A PAGE THAT LEFT BEFORE ITS GAME WAS OVER fails the gate, whatever its baseline has; so does a leave that does not say when', async () => {
+        const {aggregateCauseFiles, compareReports, gateVerdict, renderReport} = await load();
+        type Left = Report['totals'] & {leftMidGame: Array<string>};
+        const whole = {tables: {asked: 2, repeat: 1, notWalked: []}};
+        const leaving = (leave: unknown): File => {
+          const file = walked('a', {}, 29);
+          Object.assign(file.monkey as object, {left: true, ...(leave !== undefined ? {leave} : {})});
+          return file;
+        };
+        for (const [leave, words] of [
+          [{server: 'action', page: 'action'}, 'server action, page action'],
+          [{server: 'end', page: 'action'}, 'server end, page action'],
+          [{server: 'action', page: 'end'}, 'server action, page end'],
+          [{server: 'unknown', page: 'end'}, 'server unknown, page end'],
+          [{server: 'end'}, 'no phase recorded'],
+          [undefined, 'no phase recorded'],
+        ] as const) {
+          const sum = aggregateCauseFiles([leaving(leave), walked('b')]);
+          const verdict = gateVerdict({...sum, ...whole} as Report);
+          expect(verdict.pass, `the gate must refuse it: ${words}`).to.eq(false);
+          expect(verdict.reasons.join(' '), words).to.contain('1 walk(s) left the page before the game was over')
+            .and.to.contain(`monkey · a (after 29 presses: ${words})`);
+          expect((sum.totals as Left).leftMidGame, words).to.deep.eq([`monkey · a (after 29 presses: ${words})`]);
+        }
+
+        // THE BASELINE HAS THE VERY CLASS: nothing is new, and the gate is red all the same.
+        const known = {...leaving({server: 'action', page: 'action'}), records: [rec('bottle/page-left/server:action/page:action', 'defect')]};
+        const now = aggregateCauseFiles([known, walked('b')]);
+        const diff = compareReports(now, aggregateCauseFiles([known]));
+        expect(diff.newClasses, 'the baseline has it').to.deep.eq([]);
+        const verdict = gateVerdict({...now, ...whole} as Report, diff);
+        expect(verdict.pass, 'and it can excuse nothing').to.eq(false);
+        expect(verdict.reasons.join(' ')).to.contain('1 walk(s) left the page before the game was over').and.not.to.contain('NEW defect class');
+        expect(renderReport(now), 'the report says where').to.contain('monkey · a (after 29 presses: server action, page action)');
       });
 
       it('THE GATE fails by their names; a pass that asked for no table at all is red too', async () => {

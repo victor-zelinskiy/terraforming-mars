@@ -555,6 +555,14 @@ export function seatIsAskedNothing(playerId: string): void {
   loader.notifyGameStateChanged(game);
 }
 
+/**
+ * THE GAME IS OVER ON THE SERVER, and no page has been told (the engine's phase, set by hand): a page that left
+ * before it is judged by what the game was as it asked (`consoleBottle.ts` `pageLeaves`).
+ */
+export function gameIsOver(playerId: string): void {
+  seatOf(playerId).game.phase = Phase.END;
+}
+
 /** THE SEAT HAS PASSED the generation (the engine's own record) — the others play on. */
 export function passSeat(playerId: string): void {
   const {game, player} = seatOf(playerId);

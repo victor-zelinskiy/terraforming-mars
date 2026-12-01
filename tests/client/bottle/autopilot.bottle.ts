@@ -21,7 +21,7 @@
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
-import {autopilotGame, AutopilotResult} from './autopilot';
+import {autopilotGame, AutopilotResult, gameLastWord} from './autopilot';
 import type {BottleTable} from './server/bottleServerHost';
 import {dealFor, modulesOfOptions, SCENARIO_TARGETS, scenarioFor, DealSource} from '../../testing/autopilotDeal';
 
@@ -232,8 +232,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
             }
           });
         }
-        // THE LAST WORD: whatever the game left on screen — the finale's last screen, or where a capped game stood.
-        await bottle.advance(IDLE_MS);
+        await gameLastWord(bottle, played, IDLE_MS);
         const live = bottle.liveness();
         why = live.why;
         rebuilds = bottle.rebuildsAsked();
@@ -272,7 +271,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         ...(stories !== undefined ? {stories} : {}),
         monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', layout: LAYOUT, landing: 'boot', duo: false, reload: false, hidden: false, faults: [], presses: played?.presses ?? 0, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         autopilot: played === undefined ? undefined : {
-          end: played.end, stuckWhy: played.stuckWhy, generation: played.generation, phase: played.phase, presses: played.presses, byUi: played.byUi, byApi: played.byApi,
+          end: played.end, stuckWhy: played.stuckWhy, leave: played.leave, generation: played.generation, phase: played.phase, presses: played.presses, byUi: played.byUi, byApi: played.byApi,
           passes: played.passes, seatMoves: played.seatMoves, tookMs: played.tookMs, rebuilds, table: table?.config, doors: played.doors, soak: played.soak,
           // (The cards axis — the viewer's tableau at the game's end and the plays its log names: what the pilot played through the console.)
           cards: table === undefined ? [] : bottleServer().seatPlayed(table.seats[0].id),

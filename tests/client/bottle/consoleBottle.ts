@@ -58,6 +58,9 @@ export const BOTTLE_KEYS = [
 ] as const;
 export type BottleKey = typeof BOTTLE_KEYS[number];
 
+/** WHERE THE GAME STOOD as the page asked to navigate: the server's phase, and the page's own. `unknown`: it couldn't be read. */
+export type PageLeave = {server: string, page: string};
+
 export type BottleOptions = {
   /** Which seat of the table the page is (default: the first). */
   seat?: number,
@@ -228,6 +231,16 @@ export type ConsoleBottle = {
   flow(): {tree: Array<string>, waits: number},
   /** How many times the LAST LINE asked for the page to be replaced — `reload()` is how a test serves the ask. */
   rebuildsAsked(): number,
+  /**
+   * How many times THIS page asked to navigate (the final screen's way out, a rematch, a reload of its own). A browser
+   * would have left it there; the bottle can't, and its curtain stands (`monkeyWalk.ts` § pageLeft).
+   */
+  navigationsAsked(): number,
+  /**
+   * EACH of those asks, in order, with the game's phase as it was made. It is read inside the page's own call, never
+   * later: a game that ends meanwhile must not make a leave from its middle look like the final one (#257).
+   */
+  pageLeaves(): ReadonlyArray<PageLeave>,
   /** A STATE DIGEST of the page for determinism checks: no wall clock, no id — what two equal runs must agree on. */
   digest(): string,
   /** The command bar's text (what the player is offered) — a walk's eyes. */
@@ -315,9 +328,19 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
   const wire = takeWire(server, clock);
   const lines: Array<string> = [];
   const loaded = await loadPage();
+  const leaves: Array<PageLeave> = [];
+  const phase = (read: () => string | undefined): string => {
+    try {
+      return read() ?? 'unknown';
+    } catch {
+      return 'unknown'; // (no such seat, no page yet: what can't be read is never `end`)
+    }
+  };
   let page: BottlePageHandle;
   try {
-    page = loaded.page.openPage(clock, lines, options.echo === true);
+    page = loaded.page.openPage(clock, lines, options.echo === true, () => {
+      leaves.push({server: phase(() => server.seatTruth(seat.id).phase), page: phase(() => page.view()?.game.phase)});
+    });
   } catch (error) {
     loaded.restore();
     wire.giveBack();
@@ -447,6 +470,8 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     },
     flow: () => ({tree: page.tree(), waits: page.waits()}),
     rebuildsAsked: () => page.rebuildsAsked(),
+    navigationsAsked: () => page.navigationsAsked(),
+    pageLeaves: () => [...leaves],
     digest: () => {
       const view = page.view();
       const truth = server.seatTruth(seat.id);
