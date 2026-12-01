@@ -227,7 +227,7 @@ import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {whenPainted} from '@/client/console/session/sessionWaits';
 import {CardName} from '@/common/cards/CardName';
 import {ZoomCard, isBonusZoom, isMarsBotCorpZoom, isPartyEffectZoom, isResolutionZoom, isTenderZoom} from './cardZoomTypes';
-import {naturalCardSizeCache} from './cardZoomModalState';
+import {naturalCardSizes} from './cardZoomModalState';
 import {marsBotCorpInfo} from '@/common/automa/MarsBotCorpData';
 import {LoreModel, buildCardLoreModel} from '@/client/cards/cardLore';
 import {buildPartyLoreModel} from '@/client/cards/partyLore';
@@ -912,14 +912,14 @@ function primeFitCacheFromPreload() {
   const els = dialogNow.querySelectorAll(PRELOAD_CARD_SELECTOR);
   els.forEach((node, i) => {
     const model = rendered[i];
-    if (model === undefined || naturalCardSizeCache.has(model.name)) {
+    if (model === undefined || naturalCardSizes().has(model.name)) {
       return;
     }
     const el = node as HTMLElement;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     if (w > 0 && h > 0) {
-      naturalCardSizeCache.set(model.name, {width: w, height: h});
+      naturalCardSizes().set(model.name, {width: w, height: h});
     }
   });
 }
@@ -983,13 +983,13 @@ function fitCardToViewport(cardRoot?: HTMLElement): void {
     return;
   }
 
-  // The natural (zoom = 1) size is deterministic per card, so measure it AT
-  // MOST ONCE and cache it module-wide. On a cache HIT (every revisit, and —
+  // The natural (zoom = 1) size is deterministic per card and layout, so it
+  // is measured AT MOST ONCE in each and cached module-wide (`naturalCardSizes`). On a cache HIT (every revisit, and —
   // once the neighbours are warmed — the very next step) the fit is a pure
   // calc plus a single style write: no `zoom` reset, no forced reflow. Only
   // a card never seen before pays the one-time measurement.
   const name = activeCard.value.name;
-  let natural = naturalCardSizeCache.get(name);
+  let natural = naturalCardSizes().get(name);
   if (natural === undefined) {
     const previousZoom = cardEl.style.zoom;
     cardEl.style.zoom = '1';
@@ -1006,7 +1006,7 @@ function fitCardToViewport(cardRoot?: HTMLElement): void {
       return;
     }
     natural = {width: w, height: h};
-    naturalCardSizeCache.set(name, natural);
+    naturalCardSizes().set(name, natural);
   }
 
   // Available space. Numbers mirror .card-zoom-container's padding

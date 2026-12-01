@@ -362,7 +362,41 @@ for (const preset of PRESETS) {
       await expect(page.locator('.con-zoom-hold')).toHaveCount(1);
       // The ONE viewer's stage carries the certificate at the reader size (the stage may warm a neighbour too).
       await expect(page.locator('.card-zoom-stage .card-zoom-card--tender .con-tender').first()).toBeVisible();
+      // The certificate between its archive entry and its rules, nothing cut and nothing under the bar — at rest. (On the
+      // Deck it was wider than a card: its rules ran off the screen and the command bar covered its foot.)
+      const held = await readSettled(page, () => page.evaluate(() => {
+        const open = document.querySelector('dialog.con-zoom[open]');
+        const box = (el: Element | null | undefined) => {
+          const r = el?.getBoundingClientRect();
+          return r === undefined ? undefined : {
+            left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom),
+          };
+        };
+        const face = open?.querySelector('.card-zoom-stage .card-zoom-card--tender .con-tender');
+        const body = open?.querySelector('.con-zoom-rules__scroll .con-scroll-area__viewport');
+        return {
+          face: box(face),
+          type: face === null || face === undefined ? 0 : parseFloat(getComputedStyle(face).fontSize),
+          rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+          rules: box(open?.querySelector('.con-zoom-rules')),
+          lore: box(open?.querySelector('.card-zoom-lore')),
+          counter: box(open?.querySelector('.card-zoom-topbar')),
+          bar: box(open?.querySelector('.card-zoom-actions')),
+          scrollBy: body === null || body === undefined ? -1 : Math.max(0, body.scrollHeight - body.clientHeight),
+        };
+      }), {message: 'the certificate in the viewer'});
       await shoot(page, 'info-legacy-tender-zoom');
+      expect(held.face, 'the certificate').toBeTruthy();
+      expect(held.rules, 'its rules').toBeTruthy();
+      expect(held.lore, 'its archive entry').toBeTruthy();
+      expect(held.rules!.right, 'the rules end inside the screen').toBeLessThanOrEqual(preset.viewport.width);
+      expect(held.rules!.left, 'the rules stay clear of the certificate').toBeGreaterThanOrEqual(held.face!.right);
+      expect(held.face!.bottom, 'the certificate ends above the command bar').toBeLessThanOrEqual(held.bar!.top);
+      expect(held.face!.top, 'the certificate starts below the page counter').toBeGreaterThanOrEqual(held.counter!.bottom);
+      expect(held.lore!.right, 'the archive entry stays clear of the certificate').toBeLessThanOrEqual(held.face!.left);
+      expect(held.lore!.left, 'the archive entry starts inside the screen').toBeGreaterThanOrEqual(0);
+      expect(held.scrollBy, 'the rules fit without a scroll').toBe(0);
+      expect(held.type, 'the type is never smaller than on the table\'s certificate (1rem)').toBeGreaterThanOrEqual(held.rem);
       await press(page, 'Escape', 800);
       await expect(page.locator('.con-zoom-hold')).toHaveCount(0);
       // The ring's end: one more step right stays on the last certificate; B walks the layer away.

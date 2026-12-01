@@ -1261,6 +1261,22 @@ there its rules still run off the right edge (a word of the first one is cut) an
 certificate's foot, as before. It gets a fix of its own. *Not shown:* other widths of the handheld profile, the
 reading magnifier (115 and 130 %), the corporations' and preludes' texts.
 
+**…AND A TENDER'S CERTIFICATE STANDS WHOLE IN IT (2026-12-01; left open by the entry above, found by its /verify).**
+Not a freeze. In the Deck's viewer the certificate was 23rem (460 px) wide, and no face is made smaller than its own
+size. So its rules ended at 1342 px of 1280, the command bar (from y 672) covered its foot (y 748), and the archive
+entry began at x −10. On the handheld profile it is a card's own width now (16rem, 320 px). Its type (22.9 px) is
+still larger than on the table's certificate (20 px). The other profiles do not change. *And a trap under it:* the
+viewer measured a face's natural size once for the whole page. A face drawn in rem has another size in another layout
+profile, and the profile can be changed in the settings while the game runs, so a size kept from the old layout would
+fit it for the new one. `naturalCardSizes()` forgets the sizes when the layout profile or the UI scale changes. *Red →
+green:* `cardZoomNaturalSize.spec` (2 of 3 red before; the third is the control: in one layout a face is measured
+once). *In a browser* (the box, no game seen, a rule written before the data): `console-campaign-overview` now
+measures the certificate in the viewer, at rest, on both its profiles. The old build is red on the Deck («the rules
+end inside the screen», 1342 > 1280) and green at 4K. The new one is green on both. On the Deck the certificate spans
+x 480 – 800 and y 146 – 601, its rules end at 1272 and the archive entry starts at 60. At 4K every box it measures is
+the same, to the pixel. The Deck's frame was looked at. *Not shown:* a live change of the profile in a browser, other
+widths of the handheld profile, the reading magnifier.
+
 **…AND A QUESTION IS AN ORPHAN WHEN NO SCREEN CAN ANSWER IT (2026-12-01).** The candidate `reopenOrphanQuestion` of
 the same entry, closed. It brings a live question's surface back through the router's one door when nothing serves it
 (the start's cure and the liveness recoveries call it). Read by the kind alone, a standing hand passed for the home of

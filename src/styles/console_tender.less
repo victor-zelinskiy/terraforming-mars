@@ -394,6 +394,13 @@
   .card-zoom-card--tender > &--reader {
     --tender-w: 23rem;
   }
+  /* …and on the Deck a card's own width (320 px). Nothing in the viewer may be smaller than its natural size, and 23rem
+     (460 px) left 410 px of a 1280 px screen on each side: the rules ran off its edge and the command bar covered the
+     certificate's foot. The type is still larger than on the table's (14rem). The viewer measures a face again in
+     another layout profile (`naturalCardSizes`). */
+  html.con-profile-handheld .card-zoom-card--tender > &--reader {
+    --tender-w: 16rem;
+  }
   /* THE PLAQUE — a seat's crest: the head and the name on the enamel alone. */
   &--plaque {
     --tender-w: 14rem;

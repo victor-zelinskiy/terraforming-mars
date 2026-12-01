@@ -17,7 +17,7 @@ import {globalConfig} from '../getLocalVue';
 import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {CardName} from '@/common/cards/CardName';
 import CardZoomModal from '@/client/components/card/CardZoomModal.vue';
-import {naturalCardSizeCache} from '@/client/components/card/cardZoomModalState';
+import {naturalCardSizes} from '@/client/components/card/cardZoomModalState';
 
 const CARD = CardName.HACKERS;
 /** The card's natural size. */
@@ -38,14 +38,14 @@ describe('CardZoomModal — the gutters it reserves', () => {
 
   beforeEach(() => {
     setFlowClock(createManualClock(0));
-    naturalCardSizeCache.set(CARD, {width: WIDTH, height: HEIGHT});
+    naturalCardSizes().set(CARD, {width: WIDTH, height: HEIGHT});
   });
   afterEach(() => {
     unmount?.();
     unmount = undefined;
     globalThis.getComputedStyle = realStyle;
     resize(realWidth, realHeight);
-    naturalCardSizeCache.delete(CARD);
+    naturalCardSizes().delete(CARD);
     setFlowClock(undefined);
   });
 
