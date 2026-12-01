@@ -972,6 +972,18 @@ moves: only `ELECTRON_NODE` in `tests/stack/nodeSync.spec.ts` gets its row. What
 | `dialog.showMessageBox()` without `response` on an aborted `signal` (45.5.0, [#55967](https://github.com/electron/electron/pull/55967)) | No impact — `showMessageBox` is not used. |
 | `prefers-contrast` ignored the system's contrast setting (45.5.0, [#55986](https://github.com/electron/electron/pull/55986)) | No impact — no style or script of ours reads it. |
 
+**Verified on the bump (2026-12-01, Windows):** `node_modules/electron/dist/version` → `45.5.0`, the binary's own
+`process.versions.node` → `24.22.3` (the `nodeSync` guard, green here and on CI); `npm run build:desktop` (the embedded
+bundle starts and answers `ready`); a boot in HOST mode with a data folder of its own (`--user-data-dir`), LAN off and
+`TM_SERVER_BASE` at a dead local port: the embedded server came up, `/api/desktop/version` 200, `app://bundle/` loaded
+(CDP: Chromium 156.0.8078.109, V8 15.6.75.63), a new game opened on the start scene and an arrow press moved its cursor;
+no error on the page, and none found by a search of the main and embedded logs for error lines. The Linux build was
+packaged by the release and not launched.
+
+**The slow first frame is not new as far as three boots can say:** the same build, booted three times on each Electron
+in turn, let its curtain go after 3.4 – 4.6 s on both; its longest frame was 2.6 – 4.3 s on 45.3.3 and 1.0 – 4.3 s on
+45.5.0. That is no sign of a regression, not proof there is none.
+
 ### 45.3.1 → 45.3.3 — upgrade notes
 
 Two patch releases — no breaking change, no API change. 45.3.3 moves Node 24.22.2 → **24.22.3**, so this time every

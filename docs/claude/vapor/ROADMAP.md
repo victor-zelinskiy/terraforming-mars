@@ -289,6 +289,32 @@ changed under this codebase, read off the packages' own diff:
 | The scheduler ([#16465](https://github.com/vuejs/core/issues/16465)) | an effect's order inside one component is a fraction added to the job's number | a separate number (exact, however long the app runs) | — |
 | A watcher made by a component in a scope that outlives it ([#16437](https://github.com/vuejs/core/issues/16437)) | keeps the unmounted instance | lets it go after the unmount | An error thrown later by such a watcher no longer comes with its component. |
 
+**What ran on it** (`7f6f05c2b4`, v1.2.3695 — with Electron 45.5.0 and #256 in the same commit; main took the very commit
+the runs below had tested):
+- **CI**, on its branch (46668778881) and again on main (46693144007): lint and types, the builds (Linux, Windows, the
+  Docker image), the server suite (24 138: 24 130 passed, 8 pending) and the client suite (10 697 passed). The Docker
+  image was built, never started: SQLite loading inside it was not seen.
+- **The same server suite on a busy laptop had six reds**, each on mocha's 2 s limit. Those tests run alone took
+  0.31 – 0.64 s there (0.32 – 0.73 s on the old packages) and all six pass on CI: the load is the likely cause, it was
+  not measured, and the limit was left alone.
+- **The bottle**: 210 tests in 23 files passed; the two opt-in ones were pending.
+- **The full e2e** (46660035282): 1 881 passed, 25 skipped, no failure, no retry, the records gate passed. Against the
+  last full run known on the old packages (46540409682, `f3ff215547` — 27 commits older than the bump's base): the same
+  skips by name, the same classes and counts of defect (26) and info (13) records. Records were compared by CLASS over
+  every test; the attempts of surfaces that leave and of steps hosted in a workspace were not read one by one.
+- **OPEN — the planned records rose from 13 to 33** (`board-glide:at-target` 11 → 30, `transfer:touchdown` 0 → 1). The
+  gate counts planned records and never judges them. The 32 specs that had either class in either run were run three
+  times each on the old packages (46680690548, `a60eeb02df`) and on the new (46680699149), the rule written before the
+  runs were started: 55 and 33 of 327 attempts had such a record — **no difference seen on these 32 specs** (exact
+  one-sided sign-flip test over 12 shard pairs for «more on the new», p = 0.938). Every attempt ran on its own commit's
+  fresh build; no attempt failed. Two calculators written apart agree. **One departure from the rule:** the second one
+  first said VOID, because it took a test's three repeats for three tests, and how it names a test was changed AFTER
+  it had shown its counts (the change's diff was read: the counting, p and the limits are the same lines). The first
+  calculator ran once, unchanged, and gave the same result — which does not undo the departure. Nobody besides the
+  two who wrote them has reviewed the comparison. This does not prove the rates are equal, fewer records on the
+  new packages is not an improvement (the test looked only for a rise), and **13 → 33 stays unexplained**: the runners
+  and those 27 commits are both possible. The next question is the same 32 specs at `f3ff215547`.
+
 ---
 
 ## 4. V3 — the rework (how it will be run)

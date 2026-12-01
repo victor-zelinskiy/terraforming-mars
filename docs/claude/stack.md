@@ -136,6 +136,15 @@ build bundles is a devDependency.
 `electron-builder` 26.18, `tsx` 4.23.15, `chai` 6.3, `less` 4.9.1, `sharp` 0.35.5, … (`npm outdated` is empty but
 for the rows below).
 
+**2026-12-01, Dependabot's #256** (in one commit with Electron 45.5.0, S9, and Vue rc.17, ROADMAP § 3.9): `vite` 8.4.0
+(`rolldown` 1.3.4), `fast-check` 4.11.0, `@sentry/core` 11.20.0, `@vueuse/core` 15.1.0, `eslint` 10.16.0,
+`typescript-eslint` 8.74.0, `ws` 8.23.1, `chart.js` 4.6.2, `simple-keyboard` 3.8.208, `@types/node` 24.19.4. The web
+build's script and chunk names are those of a build on the old packages from nearly the same sources (S4); against
+it `vendors.js` grew from 334 782 to 339 639 B.
+**A fresh `npm install` with npm 11 may compile `better-sqlite3` and add `"hasInstallScript": true` to it in
+`package-lock.json`:** both happened on this bump. The line was left out of the commit; with the lock as committed,
+`npm ci` passed on CI (Linux, Windows) and in the Docker build.
+
 **Deliberately NOT updated** (`.github/dependabot.yml` mirrors this list as `ignore` rows, plus `electron` itself — S8/S9;
 lifting a hold here removes its row there in the same diff):
 - `jsdom` 31 — its CSS engine changes `getComputedStyle`: 3 red specs and an unknown number of green ones quietly
