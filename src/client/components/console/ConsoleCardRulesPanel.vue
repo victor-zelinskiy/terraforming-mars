@@ -8,7 +8,7 @@
         <span class="con-zoom-rules__title">{{ $t('Rules') }}</span>
       </div>
       <ConsoleScrollArea ref="scroll" class="con-zoom-rules__scroll" axis="y"
-                         @overflow-change="onOverflow">
+                         @measured="onMeasured">
         <div class="con-zoom-rules__body" data-zoom-flank-content>
           <section v-for="group in orderedAnnotations" :key="group.id"
                    class="con-zoom-rules__group"
@@ -50,11 +50,11 @@
  * were redundant chrome). `closing` hides the panel instantly so it never
  * lags the departing card.
  */
-import {computed, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {computed, nextTick, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardAnnotation, CardAnnotationRow} from '@/client/components/cardAnnotations/annotationModel';
 import {cardRuleAnnotations, RulesLengthTier, rulesLengthTier, steppedRulesTier} from '@/client/components/console/consoleCardRules';
-import {probeTick} from '@/client/console/probeTick';
+import {ExposedOf} from '@/client/components/exposedOf';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {actionRuleText} from '@/client/components/actions/actionDescription';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
@@ -119,7 +119,7 @@ const props = defineProps({
 });
 
 const flow = useFlowScope('card-rules-panel');
-const scroll = useTemplateRef<{overflowing?: boolean} & {scrollByPx?: (dy: number) => void}>('scroll');
+const scroll = useTemplateRef<ExposedOf<typeof ConsoleScrollArea>>('scroll');
 const root = useTemplateRef<HTMLElement>('root');
 /** Anchor-measured order (annotation ids); undefined until measured. */
 const measuredOrder = ref<ReadonlyArray<string> | undefined>(undefined);
@@ -178,17 +178,21 @@ const fitKey = computed((): string => {
   return `${baseTier.value}|${annotations.value.map((a) => `${a.id}:${a.rows.length}`).join(',')}`;
 });
 
-/** The scroll area's own verdict: an overflow first steps the reading DENSER, and only the last rung scrolls. */
-function onOverflow(overflowingNow: boolean): void {
+/**
+ * The scroll area's own verdict, after EVERY measure: an overflow steps the reading DENSER, one rung at a time, each rung
+ * measured before the next, and only the last rung scrolls. A CHANGE of the overflow is not enough to hear. It came once
+ * for a reading that needed two rungs, and never for a card browsed to from one that overflowed too.
+ */
+function onMeasured(overflowingNow: boolean): void {
   overflowing.value = overflowingNow;
-  if (overflowingNow) {
-    fitDenser();
+  if (overflowingNow && lengthTier.value !== 'packed') {
+    fitSteps.value++;
+    measureAgain();
   }
 }
-function fitDenser(): void {
-  if (lengthTier.value !== 'packed') {
-    fitSteps.value++;
-  }
+/** …asked for, not only heard: a body whose height did not change says nothing to the area's observers. */
+function measureAgain(): void {
+  void nextTick(() => (scroll.value ?? undefined)?.measure());
 }
 /** The SHARED rule-text formatter (translate → strip the co-located
  *  kind prefix → read as a sentence). The action workspace shows the
@@ -284,14 +288,7 @@ function measure(): void {
 
 watch(() => fitKey.value, () => {
   fitSteps.value = 0;
-  // The scroll area reports only a CHANGE of its overflow, so a reading that overflows exactly like the
-  // one before it would never be heard: re-ask once the new body has been measured.
-  probeTick(() => probeTick(() => {
-    const area = scroll.value ?? undefined;
-    if (area?.overflowing === true) {
-      fitDenser();
-    }
-  }));
+  measureAgain();
 });
 watch(() => props.nonce, () => {
   scheduleMeasure();

@@ -1265,6 +1265,24 @@ neither of them asks a `projectCard`. 9 reads by the kind alone are left: 3 in t
 is the generic case), 1 in the outcome controller (who EARNED the prompt, another question), 2 in the mandatory
 controller, 2 in the router and 1 in the Parliament's section.
 
+**A SECOND VISIBLE FAULT OF THE SAME FRAMES: THE RULES STEP DENSER UNTIL THEY FIT (2026-12-01).** Not a freeze. The
+viewer's rules answer an overflow with a denser rung, and only the last rung may scroll. But the panel heard only a
+CHANGE of its scroll area's overflow: one rung, then silence while the denser body still overflowed, and none for a
+card browsed to from one that overflowed too. On the Deck «Martian Census» after «Aquatic Research Station» stood at
+its own size, 120 px short, with its last block cut. The re-ask meant to cover that (2026-09-30) read `overflowing`
+off the area's ref, which has never exposed it, so it never did anything. It was not the Vapor conversion: the area
+exposed the same five functions before it. Now the area says every measure (`measured`), and the panel steps one rung
+a measure until the body fits or is on the last rung. It asks for the next measure itself, because a body whose height
+did not change says nothing to an observer. No timer stands in for the signal any more. *Red → green:*
+`consoleCardRulesFit.spec`, over the REAL area (the panel's own spec stands a stub there, which is why nobody saw it),
+with an observer that speaks only when a height changed: 5 of 6 red before, 6 of 6 green, the sixth being the control
+(never denser than it must be). *The class:* `handTypedRefs.spec` follows every ref whose type is written by hand (85
+before this, 84 now) to its child's `defineExpose`. With the old panel it named exactly this one. A ref it can't
+follow is red too. *In a browser* (the runs of the column's entry above): «Martian Census» and «Venusian Census»
+scrolled by 120 and 89 px at their own size; they stand one rung denser now, with nothing to scroll. In the column's
+first, too narrow version both took two rungs, which the old code could not do. *Not shown:* a starved page in a
+browser.
+
 **STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
 Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
 proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors

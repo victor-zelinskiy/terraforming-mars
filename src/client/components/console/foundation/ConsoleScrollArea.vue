@@ -84,6 +84,8 @@ const props = defineProps({
 const emit = defineEmits({
   /** Fires when content starts/stops overflowing the viewport. */
   'overflow-change': (_overflowing: boolean) => true,
+  /** EVERY measure, with its verdict — for a host whose own answer to an overflow has to be measured again. */
+  'measured': (_overflowing: boolean) => true,
 });
 
 const viewport = ref<HTMLElement>();
@@ -134,6 +136,7 @@ const measure = (): void => {
     if (was !== overflowing.value) {
       emit('overflow-change', overflowing.value);
     }
+    emit('measured', overflowing.value);
   });
 };
 

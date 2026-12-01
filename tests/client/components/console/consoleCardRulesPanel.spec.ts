@@ -38,15 +38,19 @@ type PanelProps = {
 const scrolled: Array<number> = [];
 
 // The scroll primitive measures layout — its own specs' subject. Here it is the box the body stands in, the source of
-// the `overflow-change` verdict, and — through the panel's ref — `scrollByPx` (one of the five functions the real one
-// exposes; like the real one it exposes no `overflowing`).
+// the verdict of its measures (`measured`), and — through the panel's ref — `scrollByPx` and `measure` (two of the five
+// functions the real one exposes; like the real one it exposes no `overflowing`). Over the REAL area the panel stands in
+// `consoleCardRulesFit.spec`.
 const ScrollStub = defineComponent({
   name: 'ConsoleScrollArea',
   props: {axis: String},
-  emits: ['overflow-change'],
+  emits: ['measured'],
   methods: {
     scrollByPx(dy: number): void {
       scrolled.push(dy);
+    },
+    measure(): void {
+      // (What a measure says, this spec says itself: it emits `measured`.)
     },
   },
   render() {
@@ -217,19 +221,19 @@ describe('ConsoleCardRulesPanel — the card viewer\'s rules surface', () => {
     expect(reach().scrollBody(40), 'nothing to scroll — the caller keeps the stick').to.eq(false);
     expect(scrolled).to.deep.eq([]);
 
-    scroll().vm.$emit('overflow-change', true);
+    scroll().vm.$emit('measured', true);
     await nextTick();
     expect(tier()).to.deep.eq(['regular']);
     expect(reach().scrollBody(40)).to.eq(true);
     expect(scrolled, 'through the panel\'s ref on its scroll area').to.deep.eq([40]);
 
-    scroll().vm.$emit('overflow-change', true);
-    scroll().vm.$emit('overflow-change', true);
-    scroll().vm.$emit('overflow-change', true);
+    scroll().vm.$emit('measured', true);
+    scroll().vm.$emit('measured', true);
+    scroll().vm.$emit('measured', true);
     await nextTick();
     expect(tier(), 'the reading floor is a floor').to.deep.eq(['packed']);
 
-    scroll().vm.$emit('overflow-change', false);
+    scroll().vm.$emit('measured', false);
     await nextTick();
     expect(tier(), 'never back up — a denser rung only fits better').to.deep.eq(['packed']);
     expect(reach().scrollBody(-40)).to.eq(false);
@@ -238,8 +242,8 @@ describe('ConsoleCardRulesPanel — the card viewer\'s rules surface', () => {
 
   it('a NEW reading starts from its own length tier again — the fit steps were measured for the old one', async () => {
     const {props, scroll, tier} = mountUnderHost({annotationsOverride: threeBlocks()});
-    scroll().vm.$emit('overflow-change', true);
-    scroll().vm.$emit('overflow-change', true);
+    scroll().vm.$emit('measured', true);
+    scroll().vm.$emit('measured', true);
     await nextTick();
     expect(tier()).to.deep.eq(['dense']);
 
