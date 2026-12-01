@@ -432,9 +432,12 @@ re-firing, a restore, a refresh mid-stage) never restarts the operation: the
 seat funnel is idempotent on `(owner, card)` — a seat that already holds the
 card, or is flying it, answers the same promise.
 
-**THE SEAT FUNNEL** (`seatTake(owner, card)` / `seatRelease(owner)` /
-`seatSwap(owner, card)` in `ConsoleStartScene`): every emerge / settle of the
-source seat goes through it, and it refuses a foreign owner. Owners:
+**THE SEAT FUNNEL** (`src/client/console/startSeat.ts` — `take(owner, card)` /
+`release(owner)`; the two flights, `emergeFlight` and `settleFlight`, are
+`ConsoleStartScene`'s, which hands them to it and calls neither): every emerge /
+settle of the source seat goes through it, and it refuses a foreign owner. A
+take whose seat holds another card settles that one first, in the same
+operation (the Merger handover). Owners:
 `'effect'` (a queue play's draw — the source card parks in the seat while the
 reveal presents), `'firstAction'` (the corporation of the stage),
 `'bonus'` (the granting card of the «Фора» window). One flight at a time:
@@ -443,19 +446,43 @@ of the same card), and a request for the card already seated is a no-op.
 Every flight carries an episode token; a continuation whose token is stale
 applies NOTHING (it only disposes its own proxies).
 
+**A HAND-OVER IS ONE TURN** (2026-12-01 — the autopilot's `opening-disagree`,
+game 170002). The scene says what it serves from what moves and what stands,
+and a flush between two writes is a reading of it: a stage begun whose card did
+not fly yet, a card landed whose briefing did not stand yet, the same two on
+the way back («Фора»'s sub-stage left with B), and a scene mounted with an
+entry due that its mount had not asked yet each read as «the start serves
+nothing» under a live question. So what takes over is written in
+the turn its predecessor ends:
+- an operation of the seat says it is STARTING (`starting`, counted as motion)
+  in its caller's turn, to the turn its flight starts;
+- its END writes what it means: a landing's `seated` (the stage stands) on
+  every road to the seat — flown, seated without a flight, or held already; a
+  settle's `home` (the sub-stage is gone). Every way the first action comes to
+  its seat is `seatFirstAction`;
+- an end hands over to the operation that waits next;
+- the entry a MOUNT owes is the mount's own beat, to the tick that asks it.
+
+None of it hides a stuck stage. An operation QUEUED behind another says
+nothing (behind one that never ends, its stage has to read as serving nothing),
+and `staging` itself is no motion: the opening's door still ends it by its
+heal. Guards: `tests/console/startSeat.spec.ts` (each hand-over alone, and the
+hung queue), `startSeatOneMover.spec.ts` ⑦ (the shape), the bottle's
+`replayFirstActionEntry` (the whole entry, and a stuck one).
+
 **The stage machine** (`idle → staging → standing → performing → leaving → idle`):
 
 | From | Event (initiator) | Guard | To | Presentation (seat / room) | Pad + bar owner |
 | --- | --- | --- | --- | --- | --- |
-| idle | `firstActionEntryDue` rising (scene watcher / mount) | not nested; owed; a corp is known; no other prompt; not yielded; nothing hosted | staging | `seatTake('firstAction', corp)` — the emerge flight (a RESTORE re-poses instantly, no flight); the room recedes (`stageOwnsRoom`) | scene; input locked (B swallowed) |
+| idle | `firstActionEntryDue` rising (scene watcher / mount) | not nested; owed; a corp is known; no other prompt; not yielded; nothing hosted | staging | `seatFirstAction(corp)` (the funnel's `take('firstAction', corp)`) — the emerge flight (a RESTORE re-poses instantly, no flight); the room recedes (`stageOwnsRoom`) | scene; input locked (B swallowed) |
 | staging | the seat landed | still staging, same corp | standing | the briefing mounts (CSS enter) | scene; A iff actionable; LB/RB cycle the seated corp when ≥2 are live; B = collapse |
 | standing | A (player) | actionable, not submitting | standing + submitting | claim (optimistic), submit | locked (the latch) |
 | standing + submitting | the response (transport) | the prompt is gone → | performing | the seat STAYS with the corp (owned); the room comes back for the follow-ups | the follow-up's owner |
 | standing + submitting | the response | the prompt still names THIS corp (a refusal) | standing | — | scene |
-| standing + submitting | the response | the prompt names ANOTHER owed corp | standing → `seatSwap` | settle A, emerge B — one funnel call | scene |
+| standing + submitting | the response | the prompt names ANOTHER owed corp | standing → staging | `swapFirstActionSeat(next)`: settle A, emerge B — one take | scene |
 | performing | follow-ups (placement yield, embedded reveal / pick, colony…) | — | performing | the seat is UNTOUCHED by the claim's release (`runStartEffectReturn` settles only an `'effect'`-owned seat) | the follow-up |
-| performing | the ledger re-raises a corp (owed ∧ chain quiet, confirmed off-flush) | — | staging (next corp) | `seatSwap('firstAction', next)` | scene |
-| performing | owed = false ∧ chain quiet (confirmed off-flush) | — | leaving | room return, then `seatRelease('firstAction')` — the ONE settle home | scene |
+| performing | the ledger re-raises a corp (owed ∧ chain quiet, confirmed off-flush) | — | staging (next corp) | `swapFirstActionSeat(next)` — the same one take | scene |
+| performing | owed = false ∧ chain quiet (confirmed off-flush) | — | leaving | room return, then the funnel's `release('firstAction')` — the ONE settle home | scene |
 | leaving | the settle landed | — | idle | — | `deploymentSettled` → release |
 | standing / performing | collapse (B) or unmount | not staging / submitting | (module state kept) | on remount: re-pose the seat, no flight | board |
 | any | a refused submit | — | standing (CTA re-armed) | — | scene |

@@ -10,9 +10,10 @@ import {classifyLine, DIAG_FAMILIES} from '../../src/common/diagnostics/classify
  * teleport», a NOTE nobody counted; CI game 594 the same road with Point Luna). The behaviour is the client spec's
  * (`tests/client/components/console/consoleStartScene.spec.ts` § a campaign MERGE that draws); this pins what keeps it
  * from being re-split into copies:
- *  ① every FLIGHT into the seat goes through the FUNNEL — `emergeFlight` is called by `seatTake` alone, so the
- *    effect's take, the first action's and the bonus stage's share its rule, never a copy at a call site (a restore of
- *    a seat that already stood — the heal, a step restored — writes a state; it moves no card);
+ *  ① every FLIGHT of the seat goes through the FUNNEL (`startSeat.ts`) — the scene hands `emergeFlight` and
+ *    `settleFlight` to it and calls neither, and in the funnel a `take` alone asks for a rise — so the effect's take,
+ *    the first action's and the bonus stage's share one rule, never a copy at a call site (a restore of a seat that
+ *    already stood — the heal, a step restored — writes a state; it moves no card);
  *  ② ONE RULE, THREE READERS: the emerge waits for the card's played-hero TRANSACTION to end (`playedHeroOwns` — a
  *    level of the kernel, `until`) before any face, and the stage entries read the same predicate; the face is then
  *    read by ONE bounded wait that asks nothing of the hero, and no bare shelf query is left in the emerge;
@@ -28,10 +29,14 @@ import {classifyLine, DIAG_FAMILIES} from '../../src/common/diagnostics/classify
  *    enters or leaves it is a hand-over under an opaque proxy), and the hero reveals the card in it only once the place
  *    STANDS — its zone's entry ended (`heroPlaceStill`, before the control measure and the reveal). The behaviour is
  *    `consolePlayedHero.spec.ts` «THE HAND-OVER PLACE STANDS»; the paint is the box's (`console-campaign-merge-seat`,
- *    `start-effect-flow-probe` ⑧b — no browser lays CSS out here).
+ *    `start-effect-flow-probe` ⑧b — no browser lays CSS out here);
+ *  ⑦ a stage's HAND-OVERS are written in one turn (`startSeat.spec.ts` has their behaviour, `replayFirstActionEntry`
+ *    the whole entry): the first action STANDS by its landing on every road into its seat, and the reaction that
+ *    enters a stage is the one that mirrors what the scene serves, the mirror last.
  */
 const ROOT = path.resolve(__dirname, '../..');
 const SCENE = fs.readFileSync(path.join(ROOT, 'src/client/components/console/ConsoleStartScene.vue'), 'utf8');
+const FUNNEL = fs.readFileSync(path.join(ROOT, 'src/client/console/startSeat.ts'), 'utf8');
 const HERO = fs.readFileSync(path.join(ROOT, 'src/client/console/played/consolePlayedHero.ts'), 'utf8');
 const STYLES = fs.readFileSync(path.join(ROOT, 'src/styles/console.less'), 'utf8');
 
@@ -72,6 +77,19 @@ function callersOf(text: string, fn: string): Array<string> {
     callers.push(owner?.name ?? '<module>');
   }
   return callers;
+}
+
+/** The function that encloses each place `needle` stands at in `text` (`<module>` — none). */
+function writersOf(text: string, needle: string): Array<string> {
+  const starts = [...text.matchAll(/(?:^|\n)(?:async\s+)?function\s+(\w+)\s*\(/g)].map((m) => ({name: m[1], at: m.index}));
+  const tops = [...text.matchAll(/\n\}/g)].map((m) => m.index);
+  const out: Array<string> = [];
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+    const owner = starts.filter((s) => s.at < at).at(-1);
+    const closed = owner !== undefined && tops.some((end) => end > owner.at && end < at);
+    out.push(owner === undefined || closed ? '<module>' : owner.name);
+  }
+  return out;
 }
 
 /** The text of the computed declared as `const <name> = computed(`, up to the next top-level declaration. */
@@ -127,11 +145,21 @@ function sources(dir: string, out: Array<string> = []): Array<string> {
 }
 
 describe('the start seat has ONE MOVER PER CARD (FREEZE ZERO stage 8 — box game 3021)', () => {
-  it('① every flight into the seat goes through the funnel: `emergeFlight` is called by `seatTake` alone', () => {
-    expect(callersOf(SCENE, 'emergeFlight'), 'the emerge\'s callers').to.deep.eq(['seatTake']);
+  it('① every flight of the seat goes through the funnel: the scene hands it its two flights and calls neither; a `take` alone asks for a rise', () => {
+    for (const [flight, handed] of [['emergeFlight', 'emerge: emergeFlight,'], ['settleFlight', 'settle: settleFlight,']]) {
+      expect(callersOf(SCENE, flight), `the scene's own calls of ${flight}`).to.deep.eq([]);
+      expect(SCENE.split(handed).length - 1, `${flight} is handed to the funnel, once`).to.eq(1);
+      // (Its declaration and its hand-over: no other mention in the code — no second funnel, no call by another name.)
+      const code = SCENE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(code.match(new RegExp(`\\b${flight}\\b`, 'g')) ?? [], `the mentions of ${flight}`).to.have.length(2);
+    }
+    expect(SCENE.split('createStartSeat(').length - 1, 'one funnel').to.eq(1);
+    expect(FUNNEL.split('flights.emerge(').length - 1, 'one place asks for a rise').to.eq(1);
+    const take = FUNNEL.slice(FUNNEL.indexOf('    take: (by, card'), FUNNEL.indexOf('    release: (by)'));
+    expect(take, 'and it is the take').to.contain('flights.emerge(');
     // …and the three owners reach it through the funnel, never around it.
-    const takes = SCENE.match(/seatTake\('(\w+)'/g) ?? [];
-    expect([...new Set(takes.map((t) => t.replace(/seatTake\('|'/g, '')))].sort(), 'the owners that take the seat').to.deep.eq(['bonus', 'effect', 'firstAction']);
+    const takes = SCENE.match(/seat\.take\('(\w+)'/g) ?? [];
+    expect([...new Set(takes.map((t) => t.replace(/seat\.take\('|'/g, '')))].sort(), 'the owners that take the seat').to.deep.eq(['bonus', 'effect', 'firstAction']);
   });
 
   it('② one rule, three readers: the emerge waits on the kernel for the card\'s transaction to END, the stage entries read the same predicate', () => {
@@ -193,6 +221,28 @@ describe('the start seat has ONE MOVER PER CARD (FREEZE ZERO stage 8 — box gam
     const emerge = bodyOf(SCENE, 'async function emergeFlight(');
     expect(emerge, 'the degraded roads name themselves through the door').to.match(/invariantBroken\(`start-emerge:\$\{/);
     expect(emerge, 'a reseat that flew nothing is said').to.match(/if \(flew === 0\) \{[\s\S]*?invariantBroken\('start-emerge:no-geometry'/);
+  });
+
+  it('⑦ a stage hands over in one turn: it stands by its landing on every road, its sub-stage is gone with the free seat, and one reaction enters it and then mirrors the scene', () => {
+    // The stage stands by the seat's word (`seatFirstAction`), or where nothing has to rise: the seat holds the card
+    // already (a re-stand, a swap onto it), or the watchdog's heal has put it there.
+    expect([...new Set(writersOf(SCENE, 'state.firstAct.stage = \'standing\';'))].sort(), 'who makes the first action stand')
+      .to.deep.eq(['healStrand', 'restandFirstAction', 'seatFirstAction', 'swapFirstActionSeat']);
+    expect(bodyOf(SCENE, 'async function seatFirstAction('), 'by the landing').to.match(/seat\.take\('firstAction', corp, \{prepare, seated: stands\}\);/);
+    expect(bodyOf(SCENE, 'async function enterBonusActionStage('), 'the bonus stage too').to.match(/seat\.take\('bonus', source, \{seated: stands\}\);/);
+    expect(bodyOf(SCENE, 'async function exitBonusSubStage('), 'the way back').to.match(/seat\.release\('firstAction', \{home\}\);/);
+    expect(bodyOf(SCENE, 'async function settleFlight('), 'a settle says it has set off with the motion itself').to.match(/embedSourceDeparting\.value = true;\s*say\.flying\(\);/);
+    // One reaction, its order written: the entries, then the mirror. The mount writes the mirror with its first render.
+    expect(SCENE.split('watch([firstActionEntryDue, bonusActionEntryDue, servesNow]').length - 1, 'the one reaction').to.eq(1);
+    const at = SCENE.indexOf('watch([firstActionEntryDue, bonusActionEntryDue, servesNow]');
+    const reaction = SCENE.slice(at, SCENE.indexOf('{immediate: true});', at));
+    const order = ['void enterFirstActionStage();', 'void enterBonusActionStage();', 'consoleStartState.serves = servesNow.value;'].map((line) => reaction.indexOf(line));
+    expect(Math.min(...order), 'it does all three').to.be.greaterThan(-1);
+    expect([...order].sort((a, b) => a - b), 'the mirror is its last word').to.deep.eq(order);
+    expect(SCENE.split('consoleStartState.serves = servesNow.value;').length - 1, 'nobody else publishes it but the mount').to.eq(2);
+    for (const own of ['firstActionEntryDue', 'bonusActionEntryDue', 'servesNow']) {
+      expect(SCENE, `no reaction of its own for ${own}`).to.not.match(new RegExp(`watch\\(\\(\\) => ${own}\\.value,|watch\\(${own},`));
+    }
   });
 
   it('⑥ the seat hands over in ONE picture: its hold snaps, and the hero reveals the card only in a place that stands', () => {

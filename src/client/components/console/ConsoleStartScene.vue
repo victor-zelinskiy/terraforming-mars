@@ -1549,6 +1549,7 @@ import {fetchPreview} from '@/client/utils/previewFetch';
 import {cardsResponse} from '@/client/console/taskResponses';
 import {setConsoleStartCommands, resetConsoleStartUi, startDeliveryInTheAir, startSceneCommands, startPressRefusal, StartCommand} from '@/client/console/consoleStartUi';
 import {startServesOf, StartServes} from '@/client/console/startServing';
+import {createStartSeat, SeatRise, SeatSettle} from '@/client/console/startSeat';
 import {transportRequestInProgress} from '@/client/console/transport/gameTransport';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {applyDiscardExit, runHeroPick} from '@/client/console/cardDeal/cardExitDirector';
@@ -1595,17 +1596,6 @@ function textOf(v: string | Message | undefined): string {
 }
 
 type Focusable = {kind: 'corp' | 'prelude' | 'candidate' | 'pay' | 'bonus' | 'legacy' | 'compensation', name: CardName, disabled: boolean};
-
-/**
- * WHO OWNS THE SOURCE SEAT (docs/claude/console/start-first-action.md § THE
- * SEAT HAS ONE OWNER): the queue play's draw effect (`'effect'` — the source
- * card parks in the seat while its reveal presents), the first-action stage
- * (`'firstAction'` — the corporation of the briefing) or the «Фора» window
- * (`'bonus'` — the granting card). Every emerge / settle goes through the
- * seat funnel, which refuses a foreign owner: the claim's release may settle
- * only what the effect seated, never a stage's card.
- */
-type SeatOwner = 'effect' | 'firstAction' | 'bonus';
 
 /** One physical slot of the deployment queue. */
 type QueueEntry = {
@@ -2107,16 +2097,30 @@ const roomPosed = ref(false);
 const roomSettling = ref(false);
 /** Stale-guard for the stage's confirmed leave (see the watcher). */
 const firstActionLeaveToken = ref(0);
-/** THE SEAT'S OWNER — see `SeatOwner` and the seat funnel below. */
-const seatOwner = ref<SeatOwner | undefined>(undefined);
+/**
+ * THE SEAT'S FUNNEL (`startSeat.ts`; docs/claude/console/start-first-action.md § THE SEAT HAS ONE OWNER) — who owns
+ * the source seat: the queue play's draw effect (`'effect'` — the source card parks in the seat while its reveal
+ * presents), the first-action stage (`'firstAction'` — the corporation of the briefing) or the «Фора» window
+ * (`'bonus'` — the granting card); one operation at a time; and every hand-over of a stage in one turn. The flights
+ * are this scene's. Every emerge / settle goes through it, and it refuses a foreign owner: the claim's release may
+ * settle only what the effect seated, never a stage's card.
+ */
+const seat = createStartSeat({
+  holds: seatHolds,
+  occupied: () => embedSourceShown.value !== undefined || embedSourceIncoming.value !== undefined,
+  emerge: emergeFlight,
+  settle: settleFlight,
+  // A flight that THROWS (a detached node mid-query, a killed timeline) is a visual transition and nothing more: it
+  // is reported and the seat goes on — an exception used to reject the async stage entry between `staging` and
+  // `standing`, which is the «stage stands, body empty» hang.
+  failed: (e) => reportDiagnosticError(pageErrorLine('caught by a start-seat flight — the seat keeps its last consistent state', e), e),
+});
+const seatOwner = seat.owner;
 /** The seat's flight episode: every emerge / settle bumps it, and a
  *  continuation whose token is stale applies NOTHING (it only disposes
  *  its own proxies). A settle that finished after a newer take used to
  *  wipe the seat the take had just filled — the reported loop. */
 const seatFlight = ref(0);
-/** ONE flight at a time: seat requests are serialized on this chain,
- *  so two writers can never fly the same card twice. */
-const seatChain = ref(Promise.resolve() as Promise<void>);
 /** Focus INSIDE a standing stage panel: 0 = the stage's own CTA, 1.. =
  *  the claimable gain rows (Head Start's «получить до или после»). */
 // THE STAGE PANEL'S CURSOR — an index into the panel's own VISUAL
@@ -5327,6 +5331,13 @@ const footHints = computed((): Array<StartCommand> => {
  */
 const sceneUp = ref(false);
 /**
+ * …AND SO IS THE ENTRY A MOUNT OWES. A scene mounted on the first action (or on a bonus window) finds its entry due
+ * already: no edge ever comes, so the mount asks it itself, one tick later (`onMounted`). Up to that tick the scene is
+ * about to begin the stage, and read as serving nothing it was one more strand of such a boot. Lowered by that tick, in
+ * the turn the stage begins: past it, an entry that is due and has not begun is a strand, as ever.
+ */
+const mountOwesEntry = ref(true);
+/**
  * THE QUESTION'S ENTRY (FREEZE ZERO, stage 6 — the opening measure's apart states on the box: `card:preludeSelection ·
  * queue>none`, `option:corporationPay · queue>none`, 14 – 65 ms, each healed by itself a frame later): from a NEW
  * question of the start until the scene has painted twice under it, the scene is MOUNTING it — its pay panel, its
@@ -5361,7 +5372,9 @@ const servesNow = computed((): StartServes => {
     nestedStep: workspaceFrameHasNested('start') || orderStep.value !== undefined,
     flowBeat: state.flow !== 'idle' && state.flow !== 'deploying',
     motion: questionEntering.value || heroState.active || queueArriving.value.size > 0 || deal.value.state.active ||
-      embedSourceArriving.value || embedSourceDeparting.value ||
+      // (…an operation of the seat, starting and flying: the turn one ends is the turn the other begins — `startSeat.ts`.)
+      seat.starting.value || embedSourceArriving.value || embedSourceDeparting.value ||
+      (mountOwesEntry.value && (firstActionEntryDue.value || bonusActionEntryDue.value)) ||
       deckDrawHolds() || isHandDeliveryActive() || currentRevealEvent() !== undefined,
     outcomePresenting: embedPresenting.value,
     stagePanel: firstActionPanelShown.value || bonusActionPanelShown.value,
@@ -9106,7 +9119,7 @@ function actByName(name: CardName): void {
     }
     // The stage HANDS THE SEAT OVER (an explicit release by its owner);
     // the pick's own claim then takes it as the effect's.
-    void seatRelease('firstAction').then(() => submit());
+    void seat.release('firstAction').then(() => submit());
     return;
   }
   submit();
@@ -9252,70 +9265,28 @@ function seatHolds(card: CardName): boolean {
   return embedSourceShown.value === card || embedSourceIncoming.value === card;
 }
 /**
- * Serialize a seat operation behind whatever flight is in the air. A
- * flight that THROWS (a detached node mid-query, a killed timeline) is a
- * visual transition and nothing more: it is reported and the chain goes
- * on — an exception here used to reject the async stage entry between
- * `staging` and `standing`, which is the «stage stands, body empty» hang.
+ * THE CORPORATION RISES INTO ITS SEAT, AND ITS BRIEFING STANDS — in the turn the card lands (`seated`), on every road
+ * to the seat. Asked once more when the take has ended, for a rise something superseded: a stage never stays between
+ * its two beats. Every way the first action comes to its seat is this one.
  */
-function seatQueue(op: () => Promise<void>): Promise<void> {
-  const guardedOp = async () => {
-    try {
-      await op();
-    } catch (e) {
-      reportDiagnosticError(pageErrorLine('caught by a start-seat flight — the seat keeps its last consistent state', e), e);
+async function seatFirstAction(corp: CardName, prepare?: () => Promise<void>): Promise<void> {
+  const stands = (): void => {
+    if (state.firstAct.stage === 'staging' && state.firstAct.corp === corp) {
+      state.firstAct.stage = 'standing';
     }
   };
-  const run = seatChain.value.then(guardedOp, guardedOp);
-  seatChain.value = run;
-  return run;
-}
-/**
- * TAKE the seat for `card` under `owner`. Idempotent: a seat that already
- * holds (or is flying) the card answers at once — an EFFECT's take never
- * overrides a stage's ownership of its own card (the corporation's own
- * draw asks for the seat the stage already gave it). Another card seated
- * YIELDS first (the merger handover, a previous effect's settle lagging
- * the quieted server): settle, then the emerge — one serialized phrase.
- */
-function seatTake(owner: SeatOwner, card: CardName): Promise<void> {
-  return seatQueue(async () => {
-    if (seatHolds(card)) {
-      if (owner !== 'effect' || seatOwner.value === undefined) {
-        seatOwner.value = owner;
-      }
-      return;
-    }
-    if (embedSourceShown.value !== undefined || embedSourceIncoming.value !== undefined) {
-      await settleFlight();
-    }
-    seatOwner.value = owner;
-    await emergeFlight(card);
-  });
-}
-/**
- * RELEASE the seat — settle its card home into «РАЗЫГРАНО». Refused for a
- * foreign owner: the claim's release (`'effect'`) may not settle the
- * corporation a standing stage seated, which is exactly how the card used
- * to fly home under the player's briefing and rise again a beat later.
- */
-function seatRelease(owner: SeatOwner): Promise<void> {
-  return seatQueue(async () => {
-    if (seatOwner.value !== undefined && seatOwner.value !== owner) {
-      return;
-    }
-    await settleFlight();
-    seatOwner.value = undefined;
-  });
+  await seat.take('firstAction', corp, {prepare, seated: stands});
+  stands();
 }
 /**
  * THE SOURCE EMERGE — the card that caused the draw comes physically
  * forward: its dock face steps AWAY (geometry held), a proxy carries the
  * same pixels into the step's source column, the column card reveals on
  * touchdown. The same take/carry/lay grammar as every start transfer.
- * Funnel-internal: callers go through `seatTake`.
+ * Funnel-internal: `seat.take` alone calls it, and is told when the flight
+ * starts and when the card stands in the seat — each in its own turn.
  */
-async function emergeFlight(source: CardName): Promise<void> {
+async function emergeFlight(source: CardName, say: SeatRise): Promise<void> {
   if (embedSourceShown.value !== undefined || embedSourceIncoming.value !== undefined) {
     return;
   }
@@ -9324,6 +9295,7 @@ async function emergeFlight(source: CardName): Promise<void> {
   if (root === undefined) {
     embedSourceShown.value = source;
     embedSourceLanded.value = true;
+    say.seated();
     return;
   }
   const superseded = (): boolean => seatFlight.value !== token || sceneRoot() === undefined;
@@ -9352,6 +9324,7 @@ async function emergeFlight(source: CardName): Promise<void> {
     // (`start:emerge-face`, the stall shape, with why the face was not there). The source still presides over its
     // step: it is shown in its seat with no flight.
     seatWithoutFlight(source);
+    say.seated();
     return;
   }
   // THE ORDER IS THE WHOLE FIX. Setting `embedSourceShown` is what
@@ -9367,6 +9340,7 @@ async function emergeFlight(source: CardName): Promise<void> {
   // under the already-standing proxy, exactly as the discipline says.
   embedSourceIncoming.value = source;
   embedSourceArriving.value = true;
+  say.flying();
   await nextTick();
   if (superseded()) {
     return; // superseded — a newer flight owns the seat
@@ -9382,16 +9356,24 @@ async function emergeFlight(source: CardName): Promise<void> {
         `its face stood on «РАЗЫГРАНО» and left it as the seat mounted (${startFaceWhyNot(source)})` :
         'the seat column did not mount under its incoming card'}`);
     seatWithoutFlight(source);
+    say.seated();
     return;
   }
+  // THE LANDING — once, at the touchdown: the card is shown in its seat, it stands there, and what that means is
+  // written, in one turn. Between them a flush read a landed card with no briefing as a start that serves nothing.
+  let landed = false;
+  const land = (): void => {
+    if (landed || seatFlight.value !== token) {
+      return;
+    }
+    landed = true;
+    embedSourceArriving.value = false;
+    embedSourceLanded.value = true; // the card physically stands in the seat
+    say.seated();
+  };
   // `reseatCards` measures + spawns SYNCHRONOUSLY before its first await —
   // the proxy stands over the live face in this very turn…
-  const flight = reseatCards([{name: source, fromEl: dockFace, toEl: colSlot}],
-    () => {
-      if (seatFlight.value === token) {
-        embedSourceArriving.value = false;
-      }
-    });
+  const flight = reseatCards([{name: source, fromEl: dockFace, toEl: colSlot}], land);
   // …so the face's reactive hide lands in the SAME patch the proxy is
   // already covering it (an imperative class here was wiped by the dock's
   // next patch — the historical duplicate bug).
@@ -9408,8 +9390,7 @@ async function emergeFlight(source: CardName): Promise<void> {
       `«${source}» was seated with no flight — nothing could carry it (its face ${sizeOf(dockFace)}, the seat ` +
       `${sizeOf(colSlot)}: an end of 4 px or less, or no proxy layer)`);
   }
-  embedSourceArriving.value = false;
-  embedSourceLanded.value = true; // the card physically stands in the seat
+  land(); // (a flight its own safety ended before the touchdown)
 }
 /** The source presides over its step with NO flight — the degraded road; its caller has given the account. */
 function seatWithoutFlight(source: CardName): void {
@@ -9603,7 +9584,7 @@ async function runStartEffectReturn(): Promise<void> {
   if (!stageOwnsRoom.value) {
     await Promise.all([runQueueReturn(), runPlayedDockReturn()]);
   }
-  await seatRelease('effect');
+  await seat.release('effect');
 }
 /** The submit died mid-flow: nothing landed anywhere — clear the held
  *  seat with NO ghost flight (unless a STAGE owns it — its card really is
@@ -9630,8 +9611,9 @@ async function abortStartEffectFlow(): Promise<void> {
  *  play's journey); the shelf face turns real the moment the proxy
  *  touches down. A card that never PHYSICALLY reached the seat (an
  *  aborted flow) just clears — a flight of a ghost is worse than none.
- *  Funnel-internal: callers go through `seatRelease` / `seatTake`. */
-async function settleFlight(): Promise<void> {
+ *  Funnel-internal: `seat.release` and `seat.take` alone call it, and are
+ *  told when the card sets off and when the seat is free, each in its turn. */
+async function settleFlight(say: SeatSettle): Promise<void> {
   const source = embedSourceShown.value ?? embedSourceIncoming.value;
   if (source === undefined) {
     return;
@@ -9642,11 +9624,13 @@ async function settleFlight(): Promise<void> {
   // loudest kind of leftover state. Set before anything is measured, so
   // the dissolve overlaps the flight instead of following it.
   embedSourceDeparting.value = true;
+  say.flying();
   if (!embedSourceLanded.value) {
     embedSourceShown.value = undefined;
     embedSourceIncoming.value = undefined;
     embedSourceArriving.value = false;
     embedSourceDeparting.value = false;
+    say.home();
     return;
   }
   const q = sceneRoot();
@@ -9691,6 +9675,7 @@ async function settleFlight(): Promise<void> {
   embedSourceArriving.value = false;
   embedSourceLanded.value = false;
   embedSourceDeparting.value = false;
+  say.home();
 }
 // ── THE FIRST-ACTION STAGE (methods) ─────────────────────────────────
 /**
@@ -9711,8 +9696,8 @@ async function settleFlight(): Promise<void> {
  *    outcome, no stage holding it) — returned;
  *  ② a stage ENTRY that never fired (an edge-triggered watcher missed its edge: the entry turned true while another
  *    beat ran and the `true → true` never re-fired) — entered now;
- *  ③ a stage stuck in `staging` (its seat flight never settled — `seatTake` awaits a chain that a torn-down flight
- *    left unresolved) — the corporation is seated in place and the stage stands.
+ *  ③ a stage stuck in `staging` (its seat never came to it: a take behind an operation that never ended — which says
+ *    nothing of its own, so that this is seen) — the corporation is seated in place and the stage stands.
  */
 /**
  * WHAT THE HEAL WOULD DO NOW — the heal's own conditions, read without acting (the opening's measure, FREEZE ZERO
@@ -9751,7 +9736,7 @@ function healStrand(): string {
   if (state.firstAct.stage === 'staging' && state.firstAct.corp !== undefined && !heroState.active) {
     const corp = state.firstAct.corp;
     seatFlight.value++;
-    seatChain.value = Promise.resolve();
+    seat.reset();
     seatOwner.value = 'firstAction';
     embedSourceShown.value = corp;
     embedSourceIncoming.value = undefined;
@@ -9802,10 +9787,7 @@ async function enterFirstActionStage(): Promise<void> {
   // stayed silent, and when the old card DID settle home the briefing
   // stood over an empty seat. The funnel's take IS the handover: the old
   // occupant settles first, then the corp rises — one serialized phrase.
-  await seatTake('firstAction', corp);
-  if (state.firstAct.stage === 'staging' && state.firstAct.corp === corp) {
-    state.firstAct.stage = 'standing';
-  }
+  await seatFirstAction(corp);
 }
 /**
  * THE ROOM FOLLOWS THE STAGE — ONE derived bit, both phrases.
@@ -9971,12 +9953,16 @@ async function enterBonusActionStage(): Promise<void> {
   // the workspace; seated beside the card that caused it, the same plate is
   // plainly a stage OF the workspace. (The room lets go behind it through
   // `stageOwnsRoom` — one owner for both briefing stages.)
+  // (It stands in the turn its card lands — `seatFirstAction`'s own law.)
+  const stands = (): void => {
+    if (state.bonusAct.stage === 'staging') {
+      state.bonusAct = {...state.bonusAct, stage: 'standing', source};
+    }
+  };
   if (source !== undefined) {
-    await seatTake('bonus', source);
+    await seat.take('bonus', source, {seated: stands});
   }
-  if (state.bonusAct.stage === 'staging') {
-    state.bonusAct = {...state.bonusAct, stage: 'standing', source};
-  }
+  stands();
 }
 /**
  * ENTER THE SUB-STAGE — the player's explicit press on «Перейти к первому
@@ -9999,10 +9985,7 @@ async function enterBonusSubStage(): Promise<void> {
   fetchFirstActionPreview(corp);
   // The handover: the window's card home, the item's card up — the
   // funnel's take settles the occupant first.
-  await seatTake('firstAction', corp);
-  if (state.firstAct.stage === 'staging' && state.firstAct.corp === corp) {
-    state.firstAct.stage = 'standing';
-  }
+  await seatFirstAction(corp);
 }
 /**
  * LEAVE THE SUB-STAGE WITHOUT ACTING (B — one logical level): the corp
@@ -10014,9 +9997,17 @@ async function exitBonusSubStage(): Promise<void> {
     return;
   }
   state.firstAct.stage = 'staging';
-  await seatRelease('firstAction');
-  state.firstAct.stage = 'idle';
-  state.firstAct.corp = undefined;
+  // (The overview stands in the turn the seat comes free — and once the release has ended, if it was refused.)
+  let gone = false;
+  const home = (): void => {
+    if (!gone) {
+      gone = true;
+      state.firstAct.stage = 'idle';
+      state.firstAct.corp = undefined;
+    }
+  };
+  await seat.release('firstAction', {home});
+  home();
   await ensureBonusSeat();
 }
 /** The window's seat must hold «Фора» whenever the OVERVIEW is what the
@@ -10028,7 +10019,7 @@ async function ensureBonusSeat(): Promise<void> {
       state.firstAct.stage !== 'idle') {
     return;
   }
-  await seatTake('bonus', source);
+  await seat.take('bonus', source);
 }
 /**
  * CLAIM one of the window's pending gains («Фора»: the steel / M€ whose
@@ -10275,7 +10266,7 @@ async function runFirstActionLeave(): Promise<void> {
   // The ROOM breathes back first (the shelf is the settle's destination),
   // then the stage RELEASES its seat — the one settle home of the stage.
   await Promise.all([runQueueReturn(), runPlayedDockReturn()]);
-  await seatRelease('firstAction');
+  await seat.release('firstAction');
   state.firstAct.stage = 'idle';
   state.firstAct.corp = undefined;
   state.firstAct.submitting = false;
@@ -10343,12 +10334,9 @@ async function swapFirstActionSeat(next: CardName): Promise<void> {
   fetchFirstActionPreview(next);
   // The settle flies INTO the shelf, so the shelf must be back and
   // measurable first — and it STAYS for the next corp's rise: both halves
-  // of the swap have a visible place to come from and go to.
-  await runPlayedDockReturn();
-  await seatTake('firstAction', next);
-  if (state.firstAct.stage === 'staging' && state.firstAct.corp === next) {
-    state.firstAct.stage = 'standing';
-  }
+  // of the swap have a visible place to come from and go to. (Inside the
+  // take: the card is on its way into the seat from the press on.)
+  await seatFirstAction(next, runPlayedDockReturn);
 }
 /**
  * THE PLAYER'S CHOICE — several corporations owe their opening move at
@@ -10787,10 +10775,6 @@ watch(() => queueCards.value.length, (): void => {
 watch(() => queueHostKey.value, (): void => {
   observeQueueBox();
 }, {flush: 'post'});
-/** The verdict's MIRROR for the shell's start watchdog (module state — the shell cannot read a child's computed). */
-watch(() => servesNow.value, (serves: StartServes): void => {
-  consoleStartState.serves = serves;
-}, {immediate: true});
 /**
  * THE FIRST ACTION'S RAIL HALF IS HELD (seeded in the transport's apply block, TR81): the stage plays it — each
  * printed TR plate of the corporation births its token into the score cell, then the table's answer comes out of
@@ -11171,7 +11155,7 @@ watch(() => revealEventKey.value, (now: string, was: string) => {
     // funnel's emerge waits for that transaction's END (`emergeFlight`, one mover per card; box game 3021 sampled the
     // shelf here and teleported).
     if (outcome.sourceCard !== '') {
-      void seatTake('effect', outcome.sourceCard as CardName);
+      void seat.take('effect', outcome.sourceCard as CardName);
     }
     return;
   }
@@ -11229,13 +11213,9 @@ watch(() => startEffectBeat.value, (now: 'idle' | 'staged' | 'depart' | 'landed'
  * dropping the player onto a board with no explanation is not.
  *
  * ⚠️ Deliberately NOT `immediate` — `onMounted` asks the same question.
- * See the first-action entry below for the failure this cost.
+ * See the first-action entry below for the failure this cost, and for the
+ * one reaction both entries share.
  */
-watch(() => bonusActionEntryDue.value, (due: boolean) => {
-  if (due) {
-    void enterBonusActionStage();
-  }
-});
 /**
  * EXIT — the last bonus action was spent. The stage closes, the chapter is
  * marked as walked (so the rail keeps it, completed), and the excursion
@@ -11306,13 +11286,26 @@ watch(() => bonusActionsOwedNow.value, (owed: boolean): void => {
  * rest of the session — the panel refuses to paint over an unseated corp
  * and the seat-missing self-heal only triggers from `standing`. The mount
  * edge is asked from `onMounted`, the one moment the answer can be acted
- * on (the same law the bonus-gain wave already documents below).
+ * on (the same law the bonus-gain wave already documents below). So the
+ * reaction's own first run (the mirror's, at the set-up) enters nothing: an
+ * entry fires on its rising EDGE, from a `false` this reaction has read.
+ *
+ * …AND THE MIRROR IS THE LAST LINE OF THE SAME REACTION (the module's copy of
+ * what the scene serves, for the shell's start watchdog and its director: the
+ * shell cannot read a child's computed). Two reactions of one mutation run in
+ * no order Vue promises: published by its own watcher, the mirror told the
+ * shell «nothing» in the flush that was about to begin the stage — a strand of
+ * a healthy opening, every time it entered from a scene at rest.
  */
-watch(() => firstActionEntryDue.value, (due: boolean) => {
-  if (due) {
+watch([firstActionEntryDue, bonusActionEntryDue, servesNow], ([first, bonus], was): void => {
+  if (first && was[0] === false) {
     void enterFirstActionStage();
   }
-});
+  if (bonus && was[1] === false) {
+    void enterBonusActionStage();
+  }
+  consoleStartState.serves = servesNow.value;
+}, {immediate: true});
 /**
  * EXIT — the action's whole causal chain resolved (ledger drained, every
  * follow-up answered, every flight home): one leave, at the end.
@@ -11509,12 +11502,7 @@ watch(() => firstActionSeatMissing.value, (now: boolean) => {
     return;
   }
   state.firstAct.stage = 'staging';
-  void (async () => {
-    await seatTake('firstAction', corp);
-    if (state.firstAct.stage === 'staging' && state.firstAct.corp === corp) {
-      state.firstAct.stage = 'standing';
-    }
-  })();
+  void seatFirstAction(corp);
 });
 
 onMounted(() => {
@@ -11593,6 +11581,7 @@ onMounted(() => {
       shown: embedSourceShown.value ?? null,
       incoming: embedSourceIncoming.value ?? null,
       owner: seatOwner.value ?? null,
+      starting: seat.starting.value,
       flight: seatFlight.value,
       presenting: embedPresenting.value,
       active: embedActive.value,
@@ -11723,6 +11712,7 @@ onMounted(() => {
     } else if (deploymentSettled.value) {
       void runSceneRelease();
     }
+    mountOwesEntry.value = false; // (asked: a stage it began is under way from this very turn)
   });
   void nextTick(() => {
     fitCardStrip();
