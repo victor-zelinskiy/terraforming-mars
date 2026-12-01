@@ -1242,8 +1242,15 @@ it names exactly `.con-root`). *In a browser* (the box, no game seen; the rule's
 build the new check of `console-action-focus` is red on the Deck (1302 > 1280) and green at 4K. A throwaway probe of
 the ten project cards with the longest rules, each read by its name, ended at 1302 on all ten, and three of them
 scrolled. With this and the next fit fix (below) the check is green on both profiles, all ten end at 1272 and none
-scrolls. *Not shown:* other widths of the handheld profile, the reading magnifier (115 and 130 %), the corporations'
-and preludes' texts.
+scrolls. The frames of the functional run were compared with those of the build before these changes: 104 of the
+viewer's and its neighbours' frames. 91 are the same, and no frame of the viewer at 1080p or 4K differs by more than 6
+px. The 13 that differ: the Deck's viewer (its column was meant to move, the tender's included), one of them with the
+archive text caught mid-reveal before; three frames of a corporation card landing in its slot (a moment of a flight,
+not of this change); and four differ by 3 to 88 px. *NOT fixed by this, and old:* a TENDER's certificate in this
+viewer on the Deck. It is wider than a card (460 px), and the fit never makes a face smaller than its own size. So
+there its rules still run off the right edge (a word of the first one is cut) and the command bar covers the
+certificate's foot, as before. It gets a fix of its own. *Not shown:* other widths of the handheld profile, the
+reading magnifier (115 and 130 %), the corporations' and preludes' texts.
 
 **…AND A QUESTION IS AN ORPHAN WHEN NO SCREEN CAN ANSWER IT (2026-12-01).** The candidate `reopenOrphanQuestion` of
 the same entry, closed. It brings a live question's surface back through the router's one door when nothing serves it
@@ -1897,9 +1904,12 @@ caught. *In a real browser* (CI's software raster, a rule written before any dat
 every 60 ms of the open and of the close, 5 attempts): with the change 5 of 5 green, 34 presses taken (19 on the open,
 15 on the close, some on each flight of each attempt), every one «moving» (46528498457); the same probe on main 5 of 5
 red, all its 33 presses unread (46528503834). A first pair (46527091017, 46527096437) said nothing: the probe never
-reached the viewer. *Not shown:* the box and 4K; the flights into the play composer and into the hand in a browser
-(unit tests alone, where GSAP never ticks and a flight ends on its bound). Next: the reveal, the task host's arrival,
-the start's two, the external draw — each with a red test first (11 unread).
+reached the viewer. *On the Steam Machine* (2026-12-01; the same probe on a build of that day, seven commits after the
+landing of this gate, no game seen, 1 worker, 5 repeats): 5 of 5, 30 presses taken (15 on the open, 15 on the close,
+some on each flight of each attempt), every one «moving». *Not shown:* the control on the box (it ran on CI alone);
+4K; the flights into the play composer and into the hand in a browser (unit tests alone, where GSAP never ticks and a
+flight ends on its bound). Next: the reveal, the task host's arrival, the start's two, the external draw — each with a
+red test first (11 unread).
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
