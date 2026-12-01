@@ -19,7 +19,13 @@
  * the ladder was written in. (The whole e2e suite's reading, 2026-11-22: all 40 «fallback» presses of 8 354 were this
  * — «free» → the opening, «free» → the draft.)
  *
- * THE FALLBACK IS THE LADDER ITSELF, COUNTED. Where neither names a rung that stands, or the function throws — a
+ * …AND WHERE NEITHER NAMES ONE THAT STANDS, A SURFACE ON ITS OWN OUTGOING BEAT IS THE BEAT (`beatNow` — a deck pick whose
+ * answer is in and whose cards are flying home): it serves nothing, so the function rightly names nobody, and it stands
+ * by a FACT of its own. Asked last: a surface the function names, or the opening under it, takes the press first, since
+ * a beat may not swallow what the next question needs. (The search pass on `f3ff215547`: all 4 fallbacks of 1 908 walks
+ * were this one.)
+ *
+ * THE FALLBACK IS THE LADDER ITSELF, COUNTED. Where none of the three names a rung that stands, or the function throws — a
  * prompt surface that stands takes the press in the ladder's old order, exactly as before the swap, and the press
  * says so (`fellBack`: the row `band-fallback` of `servingOwnerMeasure`). The pad can therefore never do worse than
  * the ladder did; at zero the row is deleted together with the `stands` table.
@@ -38,15 +44,27 @@ export type PromptBand = {
  * @param wordNow  the function's word right now (`bandRungOf` — `own:<rung>` · `step` · `ws` · `held:<kind>` · `free`)
  * @param fellBack told when the ladder's order routed the press (the word the function gave, the rung that took it)
  * @param rootNow  the rung of the topmost workspace ROOT on the live stack that has a rung in the band ('' — none)
+ * @param beatNow  the rung of the surface that stands only as its own outgoing beat ('' — none)
  */
 export function promptBandOf(
   stands: Readonly<Record<string, () => boolean>>,
   wordNow: () => string,
   fellBack: (word: string, rung: string) => void,
   rootNow: () => string = () => '',
+  beatNow: () => string = () => '',
 ): PromptBand {
   let word: string | undefined;
   let chosen = '';
+  /** The rung `now` names, if it stands; a fact that cannot be read names nobody. */
+  const standing = (now: () => string): string => {
+    let rung = '';
+    try {
+      rung = now();
+    } catch {
+      rung = '';
+    }
+    return rung !== '' && stands[rung]?.() === true ? rung : '';
+  };
   return {
     takes(rung: string): boolean {
       if (stands[rung]?.() !== true) {
@@ -61,14 +79,8 @@ export function promptBandOf(
         const named = word.startsWith('own:') ? word.slice('own:'.length) : '';
         chosen = named !== '' && stands[named]?.() === true ? named : '';
         if (chosen === '' && word !== 'error') {
-          // (The function names nobody that stands: the stack's topmost root, if it does.)
-          let root = '';
-          try {
-            root = rootNow();
-          } catch {
-            root = '';
-          }
-          chosen = root !== '' && stands[root]?.() === true ? root : '';
+          // (The function names nobody that stands: the stack's topmost root, if it does — else the beat that stands.)
+          chosen = standing(rootNow) || standing(beatNow);
         }
       }
       if (chosen === rung) {

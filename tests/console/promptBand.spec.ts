@@ -104,4 +104,55 @@ describe('promptBand — who of the pad\'s prompt band takes a press', () => {
       expect(fellBack).to.deep.eq(['error>start']);
     });
   });
+
+  /*
+   * A SURFACE ON ITS OUTGOING BEAT (the search pass on `f3ff215547`: `free>deckPick`, all 4 fallbacks of 1 908 walks):
+   * its answer is in, it serves nothing, and it stands by a fact of its own. Asked LAST: a beat may not swallow what the
+   * next question's surface, or the opening under it, has to take.
+   */
+  describe('where neither the function nor the stack names one that stands: a surface on its outgoing beat takes the press', () => {
+    const RUNGS = ['deckPick', 'draft', 'start', 'effectDecision', 'taskHost'];
+    const leaving = (standing: ReadonlyArray<string>, word: string, root: string, beat: string | (() => string)) => {
+      const fellBack: Array<string> = [];
+      const stands = Object.fromEntries(RUNGS.map((rung) => [rung, () => standing.includes(rung)]));
+      const band = promptBandOf(stands, () => word, (w, rung) => fellBack.push(`${w}>${rung}`), () => root, typeof beat === 'function' ? beat : () => beat);
+      const took = RUNGS.find((rung) => band.takes(rung)) ?? '';
+      return {took, fellBack};
+    };
+
+    it('nobody is named, and its cards are still flying: the press is the beat\'s — no fallback', () => {
+      for (const word of ['free', 'ws', 'step', 'held:admission']) {
+        expect(leaving(['deckPick'], word, '', 'deckPick'), word).to.deep.eq({took: 'deckPick', fellBack: []});
+      }
+      // (…and the function's word for a surface that does not stand names nobody either.)
+      expect(leaving(['deckPick'], 'own:taskHost', '', 'deckPick')).to.deep.eq({took: 'deckPick', fellBack: []});
+    });
+
+    it('it swallows nothing that is somebody else\'s: a surface the function names takes the press, and so does the root', () => {
+      expect(leaving(['deckPick', 'effectDecision'], 'own:effectDecision', '', 'deckPick')).to.deep.eq({took: 'effectDecision', fellBack: []});
+      expect(leaving(['deckPick', 'start'], 'free', 'start', 'deckPick')).to.deep.eq({took: 'start', fellBack: []});
+    });
+
+    it('it names only ITSELF: beside another surface nobody names, the beat takes the press and the other yields', () => {
+      expect(leaving(['deckPick', 'taskHost'], 'free', '', 'deckPick')).to.deep.eq({took: 'deckPick', fellBack: []});
+      expect(leaving(['draft', 'taskHost'], 'free', '', 'taskHost')).to.deep.eq({took: 'taskHost', fellBack: []});
+    });
+
+    it('a beat that does not stand, or whose fact cannot be read, is nobody: the ladder\'s order, counted', () => {
+      expect(leaving(['taskHost'], 'free', '', 'deckPick')).to.deep.eq({took: 'taskHost', fellBack: ['free>taskHost']});
+      expect(leaving(['deckPick'], 'free', '', () => {
+        throw new Error('a fact that could not be read');
+      })).to.deep.eq({took: 'deckPick', fellBack: ['free>deckPick']});
+      expect(leaving(['deckPick'], 'free', '', ''), 'a surface that stands and is on no beat is still counted').to.deep.eq({took: 'deckPick', fellBack: ['free>deckPick']});
+    });
+
+    it('a function that throws reads no beat either: the ladder as it was, counted', () => {
+      const fellBack: Array<string> = [];
+      const band = promptBandOf({deckPick: () => true}, () => {
+        throw new Error('the facts could not be read');
+      }, (w, rung) => fellBack.push(`${w}>${rung}`), () => '', () => 'deckPick');
+      expect(band.takes('deckPick')).to.eq(true);
+      expect(fellBack).to.deep.eq(['error>deckPick']);
+    });
+  });
 });
