@@ -163,6 +163,15 @@ booked «1 capped», nothing was filed (audit A1).
   tests' own annotations, which nothing writes over; «no planned or info record» is said only of the files that were
   left. (2) `console-sitting-pick-collapse-restore` always ends by `workspace-conclusion/level-door/parliament`. The
   door is the conclusion's owner acting, so the record is explained; why this flow always leaves its ending to it is not.
+- *2026-12-01, the night of THE SEARCH PASS on `f3ff215547`* (§8, its entry): the whole E2E, the freeze gate and the
+  reactive census are clean by their own verdicts; **the engine fuzz is red by a real defect of the server** (#250,
+  #251: on a map with no free land the ocean's answer broke off halfway, was kept, and its question came back to be
+  answered again), cured with its seed. The opening's measure, which no gate judges, had 62 rows in the E2E: 61 are gone
+  on the Steam Machine with these changes, one (`game>none`) is open. Autopilot 46565299549 (games 175000 – 175095) is
+  running, and the support's Monkey follows it. *The next pin* holds at least the cured hazard, ⑦'s second name for a
+  planted stall, the opening's cures, and the fuzz's judge of a half-applied answer; the two
+  sessions write its contents down before it is taken. *Open, each to be designed:* a rollback of an answer that throws
+  halfway (`applySeatAnswer`), and the looks that agree between two frames (`stableRect` and others).
 - *Next, in this order:* that bar · the zero bar over a SERIES of fresh ranges · the one-owner queue
   (5214, 5035, the bottle's 761 / 805, B4's links, B8's doors, 5112 / 3002) · `start:reactor-face` out of the bottle's
   blind rows · stage 8's next slices · stage 9's open rows · the matrix of 24 cells, re-run on one commit.
@@ -1910,6 +1919,127 @@ some on each flight of each attempt), every one «moving». *Not shown:* the con
 4K; the flights into the play composer and into the hand in a browser (unit tests alone, where GSAP never ticks and a
 flight ends on its bound). Next: the reveal, the task host's arrival, the start's two, the external draw — each with a
 red test first (11 unread).
+
+**THE SEARCH PASS ON `f3ff215547` — FOUR OF ITS RUNS, READ BY THEIR RECORDS (2026-12-01).** One pass, and no exit
+cycle: it looks for classes on a pin (`fz/pin-1201`) while the fixes go on beside it, and its seeds are its own. *The
+whole E2E* (46540409682): 1 902 tests are the pin's own list, 1 877 as expected, 25 skips all allowed, no flake; no
+record but the planted ones, the Moon's one excused defect and the rows of the list. *The freeze gate* (46540615988):
+three seeds, 636 walks and 196 replays each, nothing but the bottle's blind rows. *The reactive census* (46540620386):
+no getter grew. *The engine fuzz* (46552920175): RED, and the red is the server's (below): 6 of 6 shards whole, 11 428
+games, 3.09 M steps, the floor reached, and one reason in its gate, two classes of ONE game. **What none of these gates judges, and is not zero:** the
+opening's measure, 62 disagreements in the E2E (read off 1 749 of its 1 882 files) and 11 · 14 · 13 in the gate's three
+seeds, and one fallback of the pad's band, on two walks. Each class is below, with what is shown of its cure and what is
+not. The measure of the box is off unless a run is given `TM_E2E_COVERAGE=1`: a box run without it says nothing of these
+rows. *And an acceptance that knew one of two names:* ⑦'s baseline held one holder of the planted stall of
+`console-view-delivery` where the spec allows two; a healthy run with the other would have been red. Found by
+comparing the classes of two green runs; their counts were the same.
+
+**STAGE 5 — A REFUSED ANSWER SUPERSEDES NOTHING (2026-12-01, the support's review).** A live answer supersedes the answer
+parked for its question, and the parked one was dropped BEFORE the live one was applied; a refusal put nothing back, and
+the cell chosen ahead was forgotten. Both routes: the single input always did so, the batch since it shares one way in.
+Now what was superseded comes back with a refusal, and a plan parked since is never written over. *Red → green:* a test
+for each route. The built server was walked over HTTP too, but that walk passes without the cure. *Not shown:* a game of
+players that gets there (three cards tried, not all). **The engine fuzz cannot judge this:** its games answer one
+question at a time and park nothing. *Open, from reading only:* when another seat's question comes between,
+`replayBatch` drops the rest of a plan.
+
+**STAGE 5 — A RANDOM HAZARD WITH NOWHERE TO STAND IS NOT PLACED (2026-12-01; #250, #251 — seed 1400020255 of space 2, the
+one game of 11 428: Vastitas Borealis, Ares, MarsBot, test mode).** An ocean past the erosion threshold places two
+erosions on random free land. With none left the placement THREW in the middle of the ocean: the tile was down, the
+rating paid and a card discarded; the event was never spent, so every later ocean threw again. MarsBot's turn broke off
+twice and then a seat's Aquifer, and the game stood (it was the run's one stuck game: the seed's whole game ends
+«stuck» on the old code). **The engine puts the SAME question back after a throw and undoes nothing.** On the old code,
+three answers to one question gave three oceans and +3 TR; the Aquifer, which charges before it places, took 18 M€ for
+each, and a save made then held all of it. The same over HTTP on a built server: 400, the same prompt id, and a second
+ocean charged for. *The law:* nowhere to stand: not placed, no card drawn, the event spent, and the journal says what
+did not happen; the preview reads the placement's own filter, less the cell its ocean takes (it promised two erosions
+on a full map). The extreme variant's `catch`, which hid every error (#7734), asks by name. *Red → green:* 10 unit
+tests, 10 mutants, the whole game in `engineFuzz.spec`, the built server before and after. The set-up's two roads
+cannot run out (12 boards, 1 – 5 seats: 30 free land cells at least; a test holds 20). *Not shown:* how often a
+table of players gets there (the find is in test mode, where everybody is rich); more than three answers to the one
+question; where the M€ between the Aquifer's charges came from; when the live server saves; what the console shows.
+**OPEN — an answer that throws halfway is kept, whatever threw.** This removes one cause. `applySeatAnswer` says that a
+refusal changes nothing, which is not true of an answer that fails halfway: a rollback (the engine's random numbers, the
+deck, the log, the events, the queue, what other seats were already sent) and what to ask meanwhile are designs of
+their own. Until then the fuzz names it: `I5-half`, a throw that had changed the table, is a class beside `I4`
+(a commit of its own: a refusal is held to the whole state a save holds too, `I5-state`, by playing its game again;
++0.71 % of CPU time over 200 games as the night plays them).
+
+**STAGE 2b — THE START'S SEAT HANDS OVER IN ONE TURN (2026-12-01; the autopilot's game 170002, the bottle's 160018 and
+169000, and 25 rows of the pin's E2E: `or:corporationInitialAction · firstAction>none`).** The first action's entry is
+one phrase (the stage, the corporation's card rising into its seat, the briefing) told as separate writes with an
+asynchronous turn between them, and a flush in such a turn read the start as serving nothing under a live question: the
+state its watchdog and its director cure. *The law:* what takes over is written in the turn its predecessor ends. The
+seat's funnel is a module (`startSeat.ts`): an operation says it is STARTING in its caller's turn, its flight takes
+that over, a landing and a settle write what they mean, an end hands over to the operation that waits. A queued
+operation says nothing, and `staging` is no motion, so a stage stuck behind one still reads as serving nothing and the
+opening's door heals it (a control). The entry a mount owes is that mount's beat, up to the tick that asks it. *Red →
+green:* `replayFirstActionEntry` (three roads and the control; the first is the browser's own two spans word for word);
+16 mutants of the module, one of which first survived and got its test. One reaction for the entries and the mirror is
+HARDENING: no behaviour test fails without it. *In a real browser* (CI's E2E
+46559614919 on the pin plus this change, its rule written before any data, its bonus point corrected before any was
+read): the 12 files that had the two classes on the pin, 17 tests and no skip, all passed. **29 spans on the pin, 0
+with the change**, the first action and the bonus window asked again in every file; the one class it does not cure
+(`game>none`, below) stood 1 and 1, so the measure still sees. The box ran the 60 start specs green (167 attempts),
+with the measure off. *Not shown:* whether a frame is painted in a
+gap; the start's other stages have not been read for this shape.
+
+**STAGE 2b — ONE KEY, TWO STATES: `or:actionMenu · game>none · release` IS OPEN (2026-12-01).** One 4 ms span in the
+whole E2E (`console-bonus-action-handoff`, every gain of «Фора» claimed first): it came while the submit was being
+answered (`busy[transport:…]`). The first explanation (a scene that mounts with its release already due asks for it
+one tick later) got a red replay with the very same key, and the fix did NOT turn it green; the product code went
+back. The replay's gap is another state: between the hero's landing and the gain's story (`busy[story:bonus-gain]`),
+with the gains unclaimed. Both are open, and neither is said gone. Nothing shows that a player saw either.
+
+**STAGE 3 — A PRIMITIVE KEEPS ITS NAME, AND THE COLONIES' LANDINGS WAIT IN THE KERNEL (2026-12-01).** Every guard of the
+waits finds them by the primitives' NAMES, so one renamed import hid a wait from all of them: the row «two unbounded
+waits behind an import alias» of §0. *The law* (`waitGraphLaw.spec`): no framework name is given another one in the
+client, in an import, through a namespace or in a variable. It was red on four places; with the names back the law that
+already stood found the two hidden waits by itself. They were the colonies' roster and build landings, and the city's
+awaited a bare promise: one-shot watchers with no owner or bound under a flag that keeps the colonies up (the roster's
+keeps the pad too). `landingWaits.ts`: every such wait is the colonies frame's and ends with it. A scene's has a bound
+and says so; the player's has no clock and stands while the frame that takes the press does. A landing cut short also
+ends the staged play it was the last step of. *Red → green:* 13 mutants, and the old look put back is red twice. *Not
+shown:* a real game where the frame left under its landing.
+
+**STAGE 3 — THE POLLS THAT COUNT THEIR LOOKS ARE A LIST (2026-12-01).** A look that ends on a COUNT of its looks was seen
+by neither ratchet. `countedPollBaseline.json` freezes the 33 places in 29 files: a worklist, not 33 defects, and it
+does not grow. Five are the same function, `stableRect`, copied into five layers (a flight asks it where its source and
+its destination stand, once they have stopped moving); it becomes one wait of the kernel. **READ, NOT SHOWN — these five
+may call a moving box «at rest»:** two looks agree, and a look is «the next frame, or 50 ms, whichever comes first»
+(`probeTick`). On a page whose frames take 300 ms both can fall between two frames, where nothing has moved yet. The
+copies are not alone: by name at least eight more places agree two looks of `probeTick` (the hand's delivery, which
+reads the tick's kind for its BUDGET only; the surface motion's «two agreeing frames»; the card exits, the reveal, the
+batch arrival, the annotations, two of the colony trade's) — each still has to be read. *The shape of the cure (not
+built):* a box is at rest when nothing can move it — no running tween or animation on it or on what it stands in — and
+two looks agree; while something can, they agree only ACROSS a painted frame. A quiet screen, where nothing moves, waits
+no longer than today. First a red on slow frames with a moving box.
+
+**STAGE 2b — A LANDING IS ITS STEP'S LEAVE (2026-12-01; the gate's 30 walks `option:corporationPay · queue>step`, 1 432
+ms, and 7 + 22 rows of the E2E).** The server asks the next question while the colonies still bring their result home
+and read it, and their frame said `committed` all the way. A landing, and the read after it, report the leave
+(`stepLeave.ts`) where `hostedStepLeaving` reads it: REPORTED, never written to the frame, since a phase there absorbs
+the pad and a question can come back to a step that leaves. The player's own visit stays, a build's leave waits for its
+player and stays off during the Parliament's vote. And a landing already read is not read twice: for 300 ms the grid
+offered «A Выбрать» on a step that was leaving. *Red → green:* `replayLandingIsALeave` (two tables, and the trim
+answered elsewhere, where the read alone is the leave: without it 300 ms, the shape of the E2E's 318 – 326 ms; the
+functional specs run at `?motion=0.5`, and theirs is 166 – 172). *The box* (a build of the stack, the measure on, 79 spec files,
+165 tests, all passed): over the 163 tests measured on the pin too, by id, `opening-disagree` is 62 → 1 (the one left
+is `game>none`, below), and the colonies' 32 rows are 0, with the question asked again in 30 of their 31 tests
+(`console-colony-roster` is not compared). The same machine without the changes: the 12 tests both box runs
+measured had 10 rows, and have 0. The pin is another machine and another commit: no timing is compared. *Open:* a build with no
+landing still shows the grid's verbs for its 300 ms read.
+
+**STAGE 2 ② — THE BAND'S LAST FACT: A SURFACE ON ITS OUTGOING BEAT (2026-12-01; `band:actionMenu ·
+band-fallback:free>deckPick`, all 4 fallbacks of the gate's 1 908 walks, on one table).** A deck pick whose answer is in
+stands while its cards fly home and serves nothing: the function rightly says `free`, and the press reached it by the
+ladder's old order, which is the fallback. The band's third fact (`beatNow`, the router's `deckPickOutgoing`) is asked
+only where neither the function nor the topmost root names a surface that stands, and never when the function threw: a
+beat may not take what the next question needs. What the press does is unchanged: the beat swallows it. *Red → green:*
+`replayPickOutgoing` (the walk's own presses; its control plants a pick stuck in `clearing`: the hold's ceiling ends it
+and says so, and after it the wheel and the card actions open); five tests of the rule; eight mutants red. *The gate's
+two walks:* without the fact, the pin's counts; with it the 1 and the 3 fallbacks became `band-above`, and everything
+else in their records is the same. *Not shown:* the gate has not been run again, so its row is not called zero.
 
 **STAGE 8 — A CUT REACTION RUN NEVER ACTS AGAIN, AND THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE (2026-11-30; the
 box's games 3025 and 599 — `reports/B2-*`, `R3-b2-*`, `R5-599-*`).** 3025: a card reaction's run went on acting after it
