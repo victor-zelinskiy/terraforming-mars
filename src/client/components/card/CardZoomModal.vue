@@ -1032,27 +1032,29 @@ function fitCardToViewport(cardRoot?: HTMLElement): void {
   // the wider gutter overrun the card.
   const s = props.consoleMotion ? conUiScale() : 1;
   // Flank widths resolve from the SAME tokens the CSS consumes
-  // (--con-rules-w / --con-lore-w) plus their breathing margins — the
+  // (--con-rules-w / --con-lore-w), read ON THE DIALOG, where the columns
+  // take them: a value set between it and the page (a scene's own width)
+  // is one the page's element never says. Plus their breathing margins — the
   // TV profile widens the reading columns with the couch type, and a
   // stale 1080-era px constant here would let the widened panel overrun
   // the card. The root font-size already carries the TV scale, so the
   // resolved values are DEVICE px — never multiplied by `s` again.
   // (Desktop instances render no flanks: both stay 0, byte-identical.)
-  const rootVars = (hasSide.value || hasAside.value || loreVisible()) ? getComputedStyle(document.documentElement) : undefined;
+  const flankVars = (hasSide.value || hasAside.value || loreVisible()) ? getComputedStyle(dialogNow ?? document.documentElement) : undefined;
   const remPx = cssLengthPx('1rem', 20);
   // The rules panel on the right and the party column on the left ride
   // the SAME width token, so the symmetric reservation is one number for
   // either or both of them.
-  const sideReserve = (hasSide.value || hasAside.value) && rootVars !== undefined ?
-    cssLengthPx(rootVars.getPropertyValue('--con-rules-w'), 420 * s) + 1.6 * remPx : 0;
+  const sideReserve = (hasSide.value || hasAside.value) && flankVars !== undefined ?
+    cssLengthPx(flankVars.getPropertyValue('--con-rules-w'), 420 * s) + 1.6 * remPx : 0;
   // Column + its 3rem breathing margin + 0.9rem, which is the archive
   // entry's OUTER safe inset: the entry is the wider flank, so whatever is
   // not reserved here is the only thing standing between it and the panel
   // edge. ⚠️ The `520` fallback is `--con-lore-w`'s clamp CAP in px (the
   // base profiles declare a clamp(), which cssLengthPx cannot evaluate) —
   // it must move with that token (console.less).
-  const loreReserve = loreVisible() && rootVars !== undefined ?
-    cssLengthPx(rootVars.getPropertyValue('--con-lore-w'), 520 * s) + 3.9 * remPx : 0;
+  const loreReserve = loreVisible() && flankVars !== undefined ?
+    cssLengthPx(flankVars.getPropertyValue('--con-lore-w'), 520 * s) + 3.9 * remPx : 0;
   const flankReserve = 2 * Math.max(sideReserve, loreReserve);
   // The ACTIONS BAND: the console instance pins it to a FIXED height per scene (console.less —
   // 5.2rem = the 96 + 8 below — for a plain card; the parliament scene's two-row footer stands on

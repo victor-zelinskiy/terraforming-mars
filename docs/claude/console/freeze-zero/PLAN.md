@@ -1228,6 +1228,23 @@ red on `818b9873b3` (each time the first frame had been protected), 6 of 6 green
 host's and protects neither frame now. 11 reads by the kind alone are left (`questionHome.spec` counts them). *Not
 shown:* a game that stands both frames with such a question, the forced teardown itself, a browser.
 
+**A VISIBLE FAULT, FOUND IN THE FRAMES: THE VIEWER'S COLUMN RAN OFF THE DECK'S SCREEN (2026-12-01).** Not a freeze. On
+the handheld profile at 1280×800 the right column of the card viewer ended at 1302 px, with the RB badge of its tabs
+cut in half (a frame of 2026-10-23 has it too). Beside a 320 px card there are 480 px, and the Deck's 24rem took 502
+with its margin. The fit did not know it: it read `--con-rules-w` on the HTML element (21rem), and the 24rem stood on
+`.con-root`. *The cure:* the fit reads the width ON THE DIALOG, where the columns take it, so it sees a scene's own
+width too (the Parliament and the party keep their 21rem). The Deck's column is 23rem, .6rem from the card, with .6rem
+of air at its sides, and on the last rung of the rules the head gives up 11 px. *The first version failed the rule
+written before its data:* 21rem for every column was inside the screen, but the sentences went from 436 px to 376, and
+five of the ten longest rules began to scroll. *Red → green:* `cardZoomFitGutters.spec` (2 of 2 red: the fit read the
+page); `viewerColumnToken.spec` (the token stands on the html level or on the dialog; over the styles of `818b9873b3`
+it names exactly `.con-root`). *In a browser* (the box, no game seen; the rule's bar only got stricter): on the old
+build the new check of `console-action-focus` is red on the Deck (1302 > 1280) and green at 4K. A throwaway probe of
+the ten project cards with the longest rules, each read by its name, ended at 1302 on all ten, and three of them
+scrolled. With this and the next fit fix (below) the check is green on both profiles, all ten end at 1272 and none
+scrolls. *Not shown:* other widths of the handheld profile, the reading magnifier (115 and 130 %), the corporations'
+and preludes' texts.
+
 **STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
 Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
 proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors

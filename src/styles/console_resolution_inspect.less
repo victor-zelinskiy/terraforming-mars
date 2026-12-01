@@ -346,16 +346,16 @@ html.con-reduced-motion .con-zoom__vote-detail--nudge { animation: none; }
 }
 
 /* ── THE RESOLUTION INSPECTOR on the two other profiles ──────────────────
-   Handheld: the scene's columns take the base width (two 24rem columns do
-   not stand beside a 320 px card on a 1280 px screen — and the viewer's fit
-   reserves the html-level token), the plaque compacts, the type keeps the
+   Handheld: the scene's columns keep the base width (two wider ones do
+   not stand beside a 320 px card on a 1280 px screen; the viewer's fit
+   reads it on this dialog), the plaque compacts, the type keeps the
    reading floor. TV: the couch scales, every label at the .8rem type floor. ── */
 html.con-profile-handheld dialog.con-zoom {
     --con-rinspect-formula-zoom: calc(0.66 * var(--con-ui-scale, 1));
 }
 html.con-profile-handheld dialog.con-zoom.con-zoom--parliament { --con-rules-w: 21rem; }
 /* The PARTY inspector's rules column on the Deck — the same budget as a resolution's (registry R-19:
-   with the generic handheld width the column ran past the right edge, «…стоят дв» cut). */
+   with a wider one the column ran past the right edge, «…стоят дв» cut). */
 html.con-profile-handheld dialog.con-zoom.con-zoom--party { --con-rules-w: 21rem; }
 html.con-profile-handheld .con-rinspect-aside {
     &__plaque { margin: .7rem 1.1rem 0; }

@@ -125,7 +125,28 @@ for (const profile of PROFILES) {
       await openActionFocus(page);
       await key(page, 'KeyX', 1600);
       await expect(page.locator('dialog.con-zoom[open]')).toHaveCount(1, {timeout: 8000});
+      // The dossier stands beside the card and INSIDE the screen, to the last badge of its tab bar, on both profiles.
+      // (On the Deck its column was wider than the gutter the viewer's fit had reserved: its right edge and half of the
+      // RB badge stood off the screen. The source of it is guarded by `viewerColumnToken.spec`.)
+      const dossier = await readSettled(page, () => page.evaluate(() => {
+        const edges = (el: Element | null | undefined) => {
+          const r = el?.getBoundingClientRect();
+          return r === undefined ? undefined : {left: Math.round(r.left), right: Math.round(r.right)};
+        };
+        const open = document.querySelector('dialog.con-zoom[open]');
+        return {
+          card: edges(open?.querySelector('.card-zoom-stage .pcard')),
+          box: edges(open?.querySelector('.con-inspect-side__box')),
+          lastBadge: edges([...open?.querySelectorAll('.con-inspect-side__tab-key') ?? []].pop()),
+        };
+      }), {message: 'the dossier beside the card'});
       await shoot(page, `${profile.tag}-04-inspect-from-focus`);
+      expect(dossier.card, 'the card in the viewer').toBeTruthy();
+      expect(dossier.box, 'the dossier\'s box').toBeTruthy();
+      expect(dossier.lastBadge, 'the tab bar\'s last badge').toBeTruthy();
+      expect(dossier.box!.left, 'the dossier stays clear of the card').toBeGreaterThanOrEqual(dossier.card!.right);
+      expect(dossier.box!.right, 'the dossier ends inside the screen').toBeLessThanOrEqual(profile.width);
+      expect(dossier.lastBadge!.right, 'the last badge is whole').toBeLessThanOrEqual(dossier.box!.right);
       await key(page, 'Escape', 1200);
       await expect(page.locator('dialog.con-zoom[open]')).toHaveCount(0);
       // The focus state survived the inspect roundtrip.
