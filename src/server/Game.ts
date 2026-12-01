@@ -1349,13 +1349,13 @@ export class Game implements IGame, Logger {
       const direction = Math.floor(this.rng.nextInt(2)) === 0 ? 'top' : 'bottom';
       const tileType = this.board.getOceanSpaces().length >= 3 ? TileType.EROSION_MILD : TileType.DUST_STORM_MILD;
 
-      try {
-        const space = AresHazards.randomlyPlaceHazard(this, tileType, direction);
+      const space = AresHazards.randomlyPlaceHazard(this, tileType, direction);
+      if (space !== undefined) {
         // The SPACE token is a «show on map» affordance — keep it detached
         // from the sentence (see LogHelper.logBoardTileAction).
         this.log('${0} appeared on the map · ${1}', (b) => b.tileType(tileType).space(space));
-      } catch (e) {
-        // #7734, the map is probably full.
+      } else {
+        // #7734, the map is full (asked by its own name: a `catch` here hid every other error too).
         this.log('The map is full. No random hazard can be placed this generation.');
       }
     }

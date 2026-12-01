@@ -16,12 +16,33 @@ export class AresHazards {
     UnderworldExpansion.onTilePlaced(game, space);
   }
 
-  public static randomlyPlaceHazard(game: IGame, tileType: TileType, direction: 'top' | 'bottom', cardCount: 1 | 2 = 1): Space {
+  /**
+   * The free land a random hazard may land on. READ-ONLY, and the ONE filter: the placement counts over it, and the
+   * ocean's preview promises no more tiles than it has cells.
+   */
+  public static spacesForRandomHazard(game: IGame): ReadonlyArray<Space> {
+    return game.board.availableLandSpaces((space) => this.mayTakeRandomHazard(game, space));
+  }
+
+  private static mayTakeRandomHazard(game: IGame, space: Space): boolean {
+    return game.nomadSpace !== space.id;
+  }
+
+  /**
+   * A hazard on a random free land cell. WITH NO FREE LAND IT IS NOT PLACED (`undefined`), and no card is drawn for it.
+   * This runs inside somebody's placement (an ocean past the threshold), where a throw left the tile down and the rest
+   * of their move undone, and the next ocean threw again (the engine fuzz, seed 1400020255; #250, #251).
+   * The caller says what was not placed.
+   */
+  public static randomlyPlaceHazard(game: IGame, tileType: TileType, direction: 'top' | 'bottom', cardCount: 1 | 2 = 1): Space | undefined {
+    if (this.spacesForRandomHazard(game).length === 0) {
+      return undefined;
+    }
     const cost = game.discardForCost(cardCount, tileType);
     const distance = Math.max(cost - 1, 0); // Some cards cost zero.
     const space = game.board.getNthAvailableLandSpace(
       distance, direction,
-      (space) => game.nomadSpace !== space.id);
+      (space) => this.mayTakeRandomHazard(game, space));
 
     this.putHazardAt(game, space, tileType);
     return space;
@@ -77,7 +98,8 @@ export class AresHazards {
 
   /**
    * Whether the ocean-count threshold may drop new erosions at all — the extra
-   * gate {@link testToPlaceErosionTiles} checks before its constraint.
+   * gate {@link testToPlaceErosionTiles} checks before its constraint. HOW MANY
+   * it drops is the free land's word ({@link spacesForRandomHazard}).
    */
   public static erosionPlacementEnabled(game: IGame): boolean {
     return game.gameOptions.aresHazards !== false;
@@ -140,6 +162,11 @@ export class AresHazards {
       player,
       () => {
         this.planetaryEvent(player, () => {
+          // (No silent loss: an erosion that has nowhere to stand is said, and the event is spent as ever.)
+          if (this.spacesForRandomHazard(player.game).length === 0) {
+            player.game.log('Planetary event: erosions would appear, but the map has no free land.');
+            return;
+          }
           player.game.log('Planetary event: erosions appear on the surface.');
           let type = TileType.EROSION_MILD;
           if (aresData.hazardData.severeErosionTemperature.available !== true) {
@@ -149,8 +176,13 @@ export class AresHazards {
           const space1 = this.randomlyPlaceHazard(player.game, type, 'top');
           const space2 = this.randomlyPlaceHazard(player.game, type, 'bottom');
           [space1, space2].forEach((space) => {
-            LogHelper.logTilePlacement(player, space, type);
+            if (space !== undefined) {
+              LogHelper.logTilePlacement(player, space, type);
+            }
           });
+          if (space2 === undefined) {
+            player.game.log('No free land is left for the second erosion tile.');
+          }
         });
       },
     );

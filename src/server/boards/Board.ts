@@ -344,9 +344,7 @@ export abstract class Board {
     distance: number,
     direction: 'top' | 'bottom',
     predicate: (value: Space) => boolean = (_x) => true): Space {
-    const spaces = this.spaces.filter((space) => {
-      return this.canPlaceTile(space) && space.player === undefined;
-    }).filter(predicate);
+    const spaces = this.availableLandSpaces(predicate);
     if (spaces.length === 0) {
       throw new Error('no spaces available');
     }
@@ -358,6 +356,13 @@ export abstract class Board {
       idx -= spaces.length;
     }
     return spaces[idx];
+  }
+
+  /** The free land cells a random placement counts over (`getNthAvailableLandSpace`) — read-only, in the board's order. */
+  public availableLandSpaces(predicate: (value: Space) => boolean = (_x) => true): ReadonlyArray<Space> {
+    return this.spaces.filter((space) => {
+      return this.canPlaceTile(space) && space.player === undefined;
+    }).filter(predicate);
   }
 
   public canPlaceTile(space: Space): boolean {

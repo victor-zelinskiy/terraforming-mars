@@ -263,6 +263,8 @@
     "${0}'s TR increases 1 step for eliminating dust storms.": "РТ игрока ${0} повышается на 1 за устранение пылевых бурь.",
     "${0}'s TR increases ${1} step(s) for removing ${2}": "РТ игрока ${0} повышается на ${1} за удаление ${2}",
     "Planetary event: erosions appear on the surface.": "Планетарное событие: на поверхности появляются эрозии.",
+    "Planetary event: erosions would appear, but the map has no free land.": "Планетарное событие: должны появиться эрозии, но на карте нет свободных клеток суши.",
+    "No free land is left for the second erosion tile.": "Для второго тайла эрозии не осталось свободной клетки суши.",
     "Planetary event: erosions intensify into severe hazards. Affected: ${0}": "Планетарное событие: эрозии усиливаются до сильных опасных зон. Затронуто: ${0}",
     "Planetary event: dust storms intensify into severe hazards. Affected: ${0}": "Планетарное событие: пылевые бури усиливаются до сильных опасных зон. Затронуто: ${0}",
     "Planetary event: dust storms recede across the surface.": "Планетарное событие: пылевые бури отступают по всей поверхности.",

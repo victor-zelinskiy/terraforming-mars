@@ -222,6 +222,49 @@ describe('BoardInformationEngine — Ares', () => {
       expect(warn!.description).to.eq('Two SEVERE erosion tiles are placed on the map');
     });
 
+    /**
+     * …and NEVER MORE THAN THERE IS FREE LAND FOR: the placement's own filter (`AresHazards.spacesForRandomHazard`), less
+     * the cell this very ocean takes. Where the map is full, the event happens and places nothing (#250, #251).
+     */
+    function fillLand(left: number): ReadonlyArray<Space> {
+      const free = game.board.spaces.filter((s) => game.board.canPlaceTile(s) && s.player === undefined);
+      free.slice(left).forEach((s) => {
+        s.tile = {tileType: TileType.GREENERY};
+        s.player = player;
+      });
+      return free.slice(0, left);
+    }
+    function erosionsPromised(space: Space, kind: Parameters<typeof boardCellPreview>[2], severe: boolean): BoardFact | undefined {
+      game.aresData!.hazardData.erosionOceanCount =
+        {threshold: game.board.getOceanSpaces().length + 1, available: true};
+      game.aresData!.hazardData.severeErosionTemperature = {threshold: 999, available: !severe};
+      return boardCellPreview(player, space, kind, {tileType: TileType.OCEAN}).warningFacts.find((f) => f.id === 'ares-event-erosions-appear');
+    }
+
+    for (const [left, severe, description] of [
+      [2, false, 'Two erosion tiles are placed on the map'],
+      [1, false, 'One erosion tile is placed on the map: no free land is left for the second'],
+      [1, true, 'One SEVERE erosion tile is placed on the map: no free land is left for the second'],
+      [0, false, 'No erosion tile is placed: the map has no free land'],
+      [0, true, 'No erosion tile is placed: the map has no free land'],
+    ] as const) {
+      it(`with ${left} free land cell(s)${severe ? ', the erosions severe' : ''}: «${description}»`, () => {
+        [game, player] = testGame(2, {aresExtension: true});
+        disarmThresholds();
+        fillLand(left);
+        const fact = erosionsPromised(emptyOceanSpace(), 'ocean', severe);
+        expect(fact?.description).to.eq(description);
+        expect(fact?.severity, 'nothing is placed: it is no warning').to.eq(left === 0 ? 'info' : 'warning');
+      });
+    }
+
+    it('the cell this very ocean takes is no free land: an ocean on the LAST land cell promises no erosion', () => {
+      [game, player] = testGame(2, {aresExtension: true});
+      disarmThresholds();
+      const [last] = fillLand(1);
+      expect(erosionsPromised(last, 'land', false)?.description).to.eq('No erosion tile is placed: the map has no free land');
+    });
+
     it('a GREENERY that crosses the oxygen threshold warns that dust storms intensify', () => {
       [game, player] = testGame(2, {aresExtension: true});
       disarmThresholds();

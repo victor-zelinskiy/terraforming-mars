@@ -304,7 +304,7 @@ function boardCellPreviewOf(
     // The water beside the cell still pays (the ocean fact below).
     facts.push(rule('tier-no-bonus', 'placement-effect', 'No placement bonus', 'The cell\'s printed bonus was collected by the first city — a tier does not pay it again. The oceans beside it still pay.', 'neutral'));
   }
-  facts.push(...placementEffectFacts(player, ctx));
+  facts.push(...placementEffectFacts(player, space, ctx));
   facts.push(...greeneryRevisionFacts(player, ctx));
   if (kind === 'city-over-ocean' && legal) {
     // TR44: what tells this placement from an Ocean City's — the ocean under the city is a tile of its own and
@@ -865,7 +865,7 @@ function oceanUnderCityFact(player: IPlayer): BoardFact {
  * card owns any effect — so keying off the exact tile (not `kind === 'ocean'`)
  * also stops the old false "ocean +1" on those.
  */
-function placementEffectFacts(player: IPlayer, ctx: PlacementPreviewContext): Array<BoardFact> {
+function placementEffectFacts(player: IPlayer, space: Space, ctx: PlacementPreviewContext): Array<BoardFact> {
   const game = player.game;
   const out: Array<BoardFact> = [];
   if (ctx.tileType === TileType.GREENERY) {
@@ -878,7 +878,7 @@ function placementEffectFacts(player: IPlayer, ctx: PlacementPreviewContext): Ar
       out.push(...terraformRatingFact(player, 'effect-tr-ocean', 1, 'Oceans'));
       // `onOceanPlaced` tests the count AFTER the tile is down, so the preview
       // asks about the resulting count.
-      out.push(...oceanPlanetaryEventFacts(player, current + 1));
+      out.push(...oceanPlanetaryEventFacts(player, space, current + 1));
     }
   }
   return out;
@@ -1024,8 +1024,23 @@ function hazardDataFor(player: IPlayer): HazardData | undefined {
   return game.aresData?.hazardData;
 }
 
+/** What the erosion event places, with `free` land cells left for it. */
+function erosionsAppearText(free: number, severe: boolean): string {
+  if (free === 0) {
+    return 'No erosion tile is placed: the map has no free land';
+  }
+  if (free === 1) {
+    return severe ?
+      'One SEVERE erosion tile is placed on the map: no free land is left for the second' :
+      'One erosion tile is placed on the map: no free land is left for the second';
+  }
+  return severe ?
+    'Two SEVERE erosion tiles are placed on the map' :
+    'Two erosion tiles are placed on the map';
+}
+
 /** The two events an OCEAN placement can trigger via the ocean COUNT. */
-function oceanPlanetaryEventFacts(player: IPlayer, resultingOceans: number): Array<BoardFact> {
+function oceanPlanetaryEventFacts(player: IPlayer, target: Space, resultingOceans: number): Array<BoardFact> {
   const hazardData = hazardDataFor(player);
   if (hazardData === undefined) {
     return [];
@@ -1059,16 +1074,16 @@ function oceanPlanetaryEventFacts(player: IPlayer, resultingOceans: number): Arr
     // The live rule drops SEVERE erosions once the severe-erosion temperature
     // threshold has already been consumed.
     const severe = hazardData.severeErosionTemperature.available !== true;
+    // …and as many as there is free land for — the placement's own filter, less the cell this very ocean takes.
+    const free = AresHazards.spacesForRandomHazard(game).filter((s) => s.id !== target.id).length;
     out.push({
       id: 'ares-event-erosions-appear',
       category: 'hazard-penalty',
       timing: 'warning',
-      severity: 'warning',
+      severity: free === 0 ? 'info' : 'warning',
       recipient: {kind: 'neutral'},
       title: 'Planetary event: erosions appear',
-      description: severe ?
-        'Two SEVERE erosion tiles are placed on the map' :
-        'Two erosion tiles are placed on the map',
+      description: erosionsAppearText(free, severe),
     });
   }
   return out;
