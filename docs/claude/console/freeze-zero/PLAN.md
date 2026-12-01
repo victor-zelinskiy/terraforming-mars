@@ -1256,6 +1256,15 @@ one, none, and the generic question. 2 of 9 red on `818b9873b3` (the other scree
 the plain replacement of both reads, fails the two generic cases. 10 reads by the kind alone are left, the generic
 case among them. *Not shown:* a game that gets there, the real router's door, a browser.
 
+**…AND THE STEP A FLOW OWES NEVER HAD MODES (2026-12-01).** The third candidate, `followUpStepOwed`, hid no defect: it
+asks only about a step-shaped question, and no step is a `projectCard`, the one kind with modes. It asks
+`frameAnswering` now all the same, and nothing changes. *The proof* (`questionHome.spec`): a `projectCard` has no step
+stage, not by its kind and not as a resolution's ask (the control: the same ask as a card pick is a step), and the one
+marker read before the tables, `agendaWalkPrompt`, is written to the model by two of the server's inputs only, and
+neither of them asks a `projectCard`. 9 reads by the kind alone are left: 3 in the supervisor (two decide nothing, one
+is the generic case), 1 in the outcome controller (who EARNED the prompt, another question), 2 in the mandatory
+controller, 2 in the router and 1 in the Parliament's section.
+
 **STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
 Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
 proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors

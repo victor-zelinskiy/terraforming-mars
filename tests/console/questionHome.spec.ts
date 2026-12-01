@@ -1,7 +1,9 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
-import {ConsoleTask, screenAnswersTask} from '../../src/client/console/consoleTaskRouter';
+import {ConsoleTask, followUpStepStage, screenAnswersTask} from '../../src/client/console/consoleTaskRouter';
+import {sittingAskResolution} from '../../src/client/console/promptSource';
+import {PlayerInputModel} from '../../src/common/models/PlayerInputModel';
 
 /*
  * THE HOME OF A QUESTION IS THE SCREEN THAT CAN ANSWER IT (`questionHome.frameAnswering`) — by its kind AND its mode.
@@ -30,6 +32,25 @@ describe('a screen answers a task by its mode, never by its kind alone', () => {
   });
 });
 
+describe('a follow-up step never has modes', () => {
+  // `outcomeController.followUpStepOwed` asks `frameAnswering` only for a step-shaped question. The one kind with modes
+  // is `projectCard`, and no step is one: the two reads could not differ there, and the swap changed nothing.
+  it('a `projectCard` is nobody\'s step: not by its kind, and not as a resolution\'s ask', () => {
+    expect(followUpStepStage('projectCard')).to.equal(undefined);
+    const ask = {type: 'projectCard', choiceContext: {source: {kind: 'resolution', resolution: 'RX01'}}} as unknown as PlayerInputModel;
+    expect(sittingAskResolution(ask), 'the fixture is asked by a resolution').to.equal('RX01');
+    expect(followUpStepStage('cardSelect', ask), 'the control: the same ask of another kind is a step').to.equal('Choice');
+    expect(followUpStepStage('projectCard', ask)).to.equal(undefined);
+  });
+
+  it('…and the one marker that answers before the tables is never on a `projectCard` (the server\'s inputs)', () => {
+    const inputs = path.join(ROOT, 'src', 'server', 'inputs');
+    const carriers = fs.readdirSync(inputs)
+      .filter((name) => fs.readFileSync(path.join(inputs, name), 'utf8').includes('model.agendaWalkPrompt = '));
+    expect(carriers.sort()).to.deep.equal(['AndOptions.ts', 'SelectCard.ts']);
+  });
+});
+
 describe('the readers of a question\'s home', () => {
   /**
    * `frameServing(task.kind)` — a home found by the KIND alone. NOT REVIEWED YET: some of these ask another question
@@ -39,7 +60,7 @@ describe('the readers of a question\'s home', () => {
   const BY_KIND_ALONE: Readonly<Record<string, number>> = {
     'src/client/components/console/ConsoleParliamentSection.vue': 1,
     'src/client/console/shell/mandatoryController.ts': 2,
-    'src/client/console/shell/outcomeController.ts': 2,
+    'src/client/console/shell/outcomeController.ts': 1,
     'src/client/console/shell/routerController.ts': 2,
     'src/client/console/supervisor/supervisorController.ts': 3,
   };

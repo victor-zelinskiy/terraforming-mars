@@ -410,15 +410,16 @@ export function createOutcomeController(shell: OutcomePort) {
    * fold guard and by the crumb, which names the coming step rather than
    * stepping backwards for the gap.
    *
-   * `frameServing` covers the PARK too: a chain the player set aside already
-   * has a home for this prompt, so nothing is owed.
+   * `frameAnswering` covers the PARK too: a chain the player set aside already
+   * has a home for this prompt, so nothing is owed. (No step is a `projectCard`,
+   * the one kind with modes — `questionHome.spec` holds that.)
    */
   const followUpStepOwed = computed((): boolean => {
     const task = taskFor(shell.playerView);
     // With the prompt itself: a step-shaped follow-up may be one by its
     // MARKER (the delegate grant's `votePrompt`), not only by its kind.
     return task !== undefined && followUpStepStage(task.kind, shell.playerView.waitingFor) !== undefined &&
-      !consoleState.task.deferred && frameServing(task.kind) === undefined &&
+      !consoleState.task.deferred && frameAnswering(task) === undefined &&
       !shell.admits('followUp');
   });
 
