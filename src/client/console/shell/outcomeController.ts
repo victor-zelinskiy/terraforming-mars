@@ -19,6 +19,7 @@ import {ConsoleHandEntry} from '@/client/components/console/consoleHandSectionTy
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {hostedStepLiveIn, hostedStepOwedTo} from '@/client/console/parliament/hostedParliamentStep';
 import {closeWorkspaceRoot, workspaceFrameMounted, stackYieldedToBoard, workspaceStackCollapsed, handFrameToQuestion, frameServing, goBoardHome, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, workspaceFrameDescended, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameStage, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, workspaceHostForStep, workspaceFrameOffStage, workspaceSceneHidden, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceStackState, workspaceFrameSelector, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {frameAnswering} from '@/client/console/questionHome';
 import {workspaceConclusionFor} from '@/client/console/consoleWorkspaceFlow';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
@@ -971,11 +972,15 @@ export function createOutcomeController(shell: OutcomePort) {
     return questionDoorServedKind.value === kind ? 'handed' : 'held';
   }
 
-  /** The frame is the registry home of the live (non-optional) question and the screen accepts input (liveness). */
+  /**
+   * The frame can ANSWER the live (non-optional) question, by its kind and its mode (`frameAnswering`), and the screen
+   * accepts input (liveness). Read by the kind alone, the first frame that serves `projectCard` was protected whatever
+   * was asked, and the only one that could answer was not.
+   */
   function frameServesLiveQuestion(kind: WorkspaceFrameKind): boolean {
     const wf = shell.playerView.waitingFor;
-    const task = taskFor(shell.playerView);
-    return wf !== undefined && wf.optional !== true && task !== undefined && frameServing(task.kind)?.kind === kind && shell.lastLivenessAccepting;
+    return wf !== undefined && wf.optional !== true && frameAnswering(taskFor(shell.playerView))?.kind === kind &&
+      shell.lastLivenessAccepting;
   }
 
   /** Is this anchor PROVABLY over? (registered into the stack — its return doors and prunes ask it). */

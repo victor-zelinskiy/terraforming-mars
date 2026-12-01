@@ -1218,6 +1218,16 @@ a home by the kind alone (`tests/console/questionHome.spec.ts` counts them and o
 EARNED the prompt, another question. Not read yet: `mandatoryController` × 2, `routerController` × 2,
 `ConsoleParliamentSection` × 1; the task loan's hold reads the kind too.
 
+**…AND THE FORCED TEARDOWN SPARES THE SCREEN THAT CAN ANSWER (2026-12-01).** The candidate `frameServesLiveQuestion`
+of the entry above, closed. It is one of the things that keep the ghost test (`stuckWorkspaceIsGhost`) from tearing a
+workspace down: «this frame serves the live question». It read the kind alone, so with the hand and the Standard
+Projects both on the stack, the one that stood first was protected whatever was asked, and the only one that could
+answer was not. It asks `frameAnswering` now. *Red → green:* `ghostTestReadsTheMode.spec` asks the controller's own
+predicate with both frames in both orders, for a standard project, a card from the hand and a generic question: 4 of 6
+red on `818b9873b3` (each time the first frame had been protected), 6 of 6 green with it. A generic one is the task
+host's and protects neither frame now. 11 reads by the kind alone are left (`questionHome.spec` counts them). *Not
+shown:* a game that stands both frames with such a question, the forced teardown itself, a browser.
+
 **STAGE M — EVERY TEST SOURCE IS TYPE-CHECKED (2026-11-30).** Nothing that runs the tests checks a type (tsx, Vite and
 Playwright transpile), and `tests/tsconfig.json` took the specs alone — so the bottle's replays (`*.bottle.ts`, the
 proofs of this program), which no spec imports, and the server side behind them were read by no checker. 25 errors

@@ -39,7 +39,7 @@ describe('the readers of a question\'s home', () => {
   const BY_KIND_ALONE: Readonly<Record<string, number>> = {
     'src/client/components/console/ConsoleParliamentSection.vue': 1,
     'src/client/console/shell/mandatoryController.ts': 2,
-    'src/client/console/shell/outcomeController.ts': 3,
+    'src/client/console/shell/outcomeController.ts': 2,
     'src/client/console/shell/routerController.ts': 2,
     'src/client/console/supervisor/supervisorController.ts': 4,
   };
