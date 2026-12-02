@@ -15,6 +15,7 @@
 import {expect} from 'chai';
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import {refusedFirstFocus} from '../../testing/autopilotHands';
 
 describe('A COLONY QUESTION\'S CURSOR LANDS BY THE QUESTION (#253)', function() {
   // eslint-disable-next-line no-invalid-this
@@ -93,5 +94,51 @@ describe('A COLONY QUESTION\'S CURSOR LANDS BY THE QUESTION (#253)', function() 
     expect(await live.until(() => gridMode() === 'pick', 8_000, 16), `the pick is admitted — ${where(live)}`).to.equal(true);
     await live.advance(500);
     expect(focused(), 'the admission did not throw it back').to.equal(walked);
+  });
+
+  /**
+   * THE DOOR OPENS AFTER THE PLANET HAS COME BACK — the order the field games met (#253, phase 2, 2026-12-02). In both
+   * games the first look with the colonies already had the pick admitted («B Свернуть») and the first focus on a refused
+   * tile, an order the road above never makes here: in this world the planet focus's EXIT hold rises right after the
+   * door, the pick waits for it, and its end lands the cursor again.
+   *
+   * THE ORDER. The colonies' door and the foreground's falling edge (`consoleForegroundBusy`, the same `followUp`
+   * admission) come on ONE edge. The foreground's reaction stands aside while the announce gate holds, and the gate holds
+   * until the door's own frame serves the question. With nothing rising after the door, the frame's push lets the gate go
+   * in the very flush of the landing: the pick is admitted at once, and no second edge lands the cursor again. A landing
+   * that read the GATED pick (none yet) stood on the rail's first tile, and its record read the pick a moment later.
+   *
+   * THE LENT HOLD stands for a beat a browser plays after the placement that outlasts the planet's exit (the field's door
+   * opened at least 1.6 s after the confirm; which beat it was is not known). Here it holds the door from the confirm until
+   * the planet's exit hold has come and gone, and is let go: the door then opens with nothing behind it.
+   */
+  it('the door opens after the planet has come back: the pick stands at the frame\'s first look, on a tile it takes', async () => {
+    const live = await bootBottle(await bottleServer().bootFinaleColony(2), {layout: 'synthetic'});
+    await live.advance(5_000);
+    for (let i = 0; i < 12 && !/Select cell/.test(live.bar()); i++) {
+      await live.press('Enter');
+      await live.advance(1_200);
+    }
+    await live.press('Enter');
+    await live.advance(800);
+    expect(live.bar(), where(live)).to.match(/Confirm placement/);
+    await live.press('Enter');
+    const beat = live.pageModules.animationHold.beginAnimationHold('replay:a beat after the placement still playing', {maxHoldMs: 20_000});
+    const exiting = (): boolean => live.ready().holds.some((hold) => hold.startsWith('planet-focus'));
+    try {
+      expect(await live.until(exiting, 8_000, 16), `the premise: the planet's exit plays behind the held door — ${where(live)}`).to.equal(true);
+      expect(await live.until(() => !exiting(), 8_000, 16), `…and ends — ${where(live)}`).to.equal(true);
+      expect(live.frames().some((frame) => frame.startsWith('colonies:')), `the premise: the door is still shut — ${where(live)}`).to.equal(false);
+    } finally {
+      beat.release();
+    }
+    expect(await live.until(() => takes(live).length > 0 && standing(live), 8_000, 16), `the colonies open — ${where(live)}`).to.equal(true);
+    expect(gridMode(), `the premise: the pick stands at the frame's first look, as in the field — ${where(live)}`).to.equal('pick');
+    expect(takes(live), `the first look stands on a tile the question takes — ${where(live)}`).to.include(focused());
+    await live.advance(100);
+    const promptId = live.view()?.waitingFor?.promptId;
+    const first = live.ready().colonyFirstFocus;
+    expect(first, 'the product says where the cursor first stood').to.include({promptId, taken: true, takes: takes(live).length});
+    expect(refusedFirstFocus(first, promptId), 'the pilots\' row').to.equal(undefined);
   });
 });
