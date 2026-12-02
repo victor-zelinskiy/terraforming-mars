@@ -29,8 +29,9 @@
  * console's own «claimed but not ready» law), and the zone's arrival is itself
  * the change that makes the teleport resolve it.
  *
- * Guard: `tests/console/embedZoneRegistry.spec.ts` — the registry's semantics,
- * and every zone a publisher can name carries the directive.
+ * Guard: `tests/console/embedZoneGuard.spec.ts` — every zone a publisher can
+ * name carries the directive, and so does every other `data-embed-slot`; the
+ * registry itself is `tests/client/components/console/embedZoneRegistry.spec.ts`.
  */
 import {nextTick, ObjectDirective, reactive} from 'vue';
 

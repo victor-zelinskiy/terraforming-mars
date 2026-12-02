@@ -560,7 +560,7 @@
         <!-- P55 · FN — the hand step is a step like the colonies': its zone lives INSIDE the deployment's body below
              and the deployment RELEASES in place (the same nodes come back — never the v-if sibling swap that blinked
              on entry and on return). This outer zone is the fallback for a hand step outside the ceremony only. -->
-        <div v-if="sponsorStep && mode !== 'ceremony'" class="con-start__handstep con-start__handslot" data-embed-slot="start-hand"></div>
+        <div v-if="sponsorStep && mode !== 'ceremony'" v-embed-zone class="con-start__handstep con-start__handslot" data-embed-slot="start-hand"></div>
 
         <!-- THE COLONIES STEP — a prelude's SelectColony (Early Colonization's
              Build Colony …): the COLONY WORKSPACE is teleported into this zone
@@ -578,7 +578,7 @@
              :class="{'con-start__ceremony--hidden': !ceremonyRevealed && !sponsorStep, 'con-start__ceremony--stepped': colonyStep || sponsorStep || orderStep !== undefined}"
              :data-start-step-zone="colonyStep ? 'colonies' : (sponsorStep ? 'hand' : (orderStep !== undefined ? 'order' : undefined))"
              ref="ceremonyBody">
-          <div v-if="colonyStep" class="con-start__handstep con-start__colonystep" data-embed-slot="start-colonies"></div>
+          <div v-if="colonyStep" v-embed-zone class="con-start__handstep con-start__colonystep" data-embed-slot="start-colonies"></div>
           <!-- P58 · FS — «ОЧЕРЁДНОСТЬ»: a prelude that places several tiles in the PLAYER's order asks «which tile next»
                between its placements (the LIVE `OrOptions` — `placementOrderPrompt`). A step of the start like the
                colonies' and the hand's: its zone lives INSIDE the deployment's body and the deployment releases in
@@ -596,7 +596,7 @@
               </div>
             </div>
           </transition>
-          <div v-if="sponsorStep" class="con-start__handstep con-start__handslot" data-embed-slot="start-hand"></div>
+          <div v-if="sponsorStep" v-embed-zone class="con-start__handstep con-start__handslot" data-embed-slot="start-hand"></div>
           <!-- ── THE DEPLOYMENT — one row, three physical places ──
                 · the QUEUE COLUMN (left, the protagonist): every unresolved
                   start card + the bought-projects purchase row; the embedded

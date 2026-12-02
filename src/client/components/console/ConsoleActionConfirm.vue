@@ -43,6 +43,7 @@
              is always present (a `<Teleport>` whose target is missing at mount drops its content); the operation
              row above stays, the picker stands under it, B folds back to the plate. -->
         <div class="con-confirm__step" :class="{'con-confirm__step--up': stepUp}"
+             v-embed-zone
              data-embed-slot="confirm-step" data-outcome-zone></div>
 
         <!-- The one WARNING sentence of the conversion (the temperature's maximum — the step is empty). -->
@@ -97,6 +98,7 @@
  * (PL-394). The SHELL keeps the decision (which verb asks, what A submits, B) and routes the pad here only for the
  * layer — the same split as the standard projects' screen.
  */
+import {vEmbedZone} from '@/client/directives/vDirectives';
 import {computed, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {$t} from '@/client/directives/i18n';

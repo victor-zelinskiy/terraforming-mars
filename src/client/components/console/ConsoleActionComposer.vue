@@ -108,6 +108,7 @@
       <div v-if="colonyStepOn"
            class="con-composer__revealzone con-composer__colonyzone"
            data-outcome-zone
+           v-embed-zone
            data-embed-slot="action-colonies"></div>
 
       <!-- (A LEDGER outcome — «all your colony bonuses», TR23 — is NOT a swap of this column: the configuration
@@ -966,6 +967,7 @@
            a leaving Parliament always has its zone to dissolve in — at the same
            geometry it stood in. -->
       <div class="con-composer__parlzone" :class="{'con-composer__parlzone--on': parliamentStepOn}"
+           v-embed-zone
            data-embed-slot="action-parliament"></div>
       <!-- ── THE HAND STEP — a pick FROM THE HAND (a party's mandatory discard — the Reds; a ledger row's discard —
            TR23's Pluto; a law's card pick) is the hand ALBUM, and the album takes the WHOLE STAGE the way the
@@ -974,6 +976,7 @@
            when the step leaves they come back where they stood (the Reds' payout flies off the plaque's printed icon,
            the ledger resumes its walk). Always rendered, empty and inert outside the step. -->
       <div class="con-composer__handzone" :class="{'con-composer__handzone--on': handStageStepOn}"
+           v-embed-zone
            data-embed-slot="action-hand"></div>
 
       <!-- ── The reveal FLIGHT layer: the face-down card pulled off the HUD

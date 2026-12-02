@@ -1351,6 +1351,29 @@ navigation (jsdom says one thing for both), so a walk ends at either. (The last 
 never such a leave: the bottle takes it by its own hook and counts it apart, `rebuildsAsked`, and its line is
 filed before it.) The browser's Monkey has no such stop and was not looked at beyond its code.
 
+**A STEP THAT COMES BACK IS PAINTED WHERE ITS HOST STANDS (2026-12-01; #110 and #134, one event in the autopilot's
+bottle game 175043).** A freeze a player sees. The vote of «Sponsoring Nation», a Parliament step inside the hand, was
+minimised and brought back: the stack was whole, and the vote was painted nowhere. The hand leaves WITH the vote's zone
+in it, while the Parliament still plays its leave there; a new hand draws a new zone under the same selector.
+`ConsoleTeleport` watched only the zone's PARENT, which does not change, so nobody asked the document again. Two earlier
+readings of the cause (a zone published too early; a stale frame slot) were refuted by a trace. It watches every
+ancestor now, and all fifteen step zones that lacked it carry `v-embed-zone`. *Red → green* (`replayRestoredStepPaints`,
+10 rows): on clean main `152f104d9c` 4 green and 6 red (A 200, 60 and 20 ms after B, with and without a look at the
+source first); with the cure 10. *What the first form of this fix did, found by the records of a browser run and not by
+a check or a review:* four browser tests that end a Parliament step inside the colonies each wrote two planned lines, «…
+is not in the document — the content waits (never mounted into nothing)». In two whole CI runs without this fix, those
+specs' record files have no such line. It is law 1's line, and it is not true of content that stands: the colonies had
+gone with its target while the Parliament still played its own leave. A target lost like that is looked for in silence
+now. Five seconds without one, with the content still mounted, are still named as a strand. Three new rows were red on
+the first form; three controls hold law 1's line for content that stands nowhere, content whose old target still stands,
+and content in its own place (that one was not run on the first form). On the final code the four specs ran again on the
+Steam Machine (7 record files), and they have no record of any tier. Twelve planted faults, one at a time on the final
+code, each turn a test red: ten in the wrapper's 26 tests and two in the guard. The field's own game (175043) was played
+again in the bottle, with the same table, stream and deal. On clean main `19885e78b3` it filed both of its records:
+`console-leak-detector/stranded-prompt/party` (#134) and the one-owner law's MISS «misserved» (#110), in 875 presses.
+With all six commits of this landing it filed no defect and no planned record, and the law has no MISS, EXTRA or LATCH
+(898 presses). The walks differ, so it is that game without the fault, not the same presses answered.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

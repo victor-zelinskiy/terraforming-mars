@@ -163,6 +163,7 @@
              browse layer; the hosted surface (hand / colonies / payment) is
              the SAME shell-mounted instance wearing `embedded`. -->
         <div class="con-stdp__step" :class="{'con-stdp__step--up': stepUp}"
+             v-embed-zone
              data-embed-slot="stdp-step" data-outcome-zone></div>
       </div>
     </div>
@@ -197,6 +198,7 @@
  * flow state lives in consoleStdProjects.ts; input handling (grid nav / A / B)
  * stays in ConsoleShell, like every sheet.
  */
+import {vEmbedZone} from '@/client/directives/vDirectives';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {gsap} from 'gsap';

@@ -23,7 +23,7 @@
     </div>
     <div class="con-tans__zone" :class="{'con-tans__zone--on': zoneOn}" :data-tans-zone-open="zoneOn ? '' : undefined">
       <!-- THE QUESTION's zone: the shell teleports the family's pick / layout here once the stage has ENTERED. -->
-      <div v-if="asking !== undefined" class="con-tans__embed" data-embed-slot="parliament-answer"></div>
+      <div v-if="asking !== undefined" v-embed-zone class="con-tans__embed" data-embed-slot="parliament-answer"></div>
       <!-- THE RECEIPT's row: every recipient but the asker (whose own share lands on the hero), the capsule ticking
            on the touchdown — the sitting's own receipt chassis (`ConsoleTableReceipt`). -->
       <div v-else-if="recipients.length > 0" class="con-tans__row" data-tans-row>
@@ -47,6 +47,7 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
+import {vEmbedZone} from '@/client/directives/vDirectives';
 import {computed, onBeforeUnmount, PropType, watch} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {CardName} from '@/common/cards/CardName';

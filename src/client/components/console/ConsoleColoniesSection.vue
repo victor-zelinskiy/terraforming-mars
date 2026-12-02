@@ -321,7 +321,7 @@
              Колония») — a separate green chip row above it said the same
              thing twice and cost the card grid a whole line (iteration 4). -->
         <div v-if="handStepHosted" class="con-colonies__embed con-colonies__embed--hand">
-          <div class="con-colonies__handhost" data-embed-slot="colonies-hand"></div>
+          <div v-embed-zone class="con-colonies__handhost" data-embed-slot="colonies-hand"></div>
         </div>
 
         <!-- ── THE PARLIAMENT'S VOTE STEP (Turmoil Redux — the Venus tile pays
@@ -334,7 +334,7 @@
              short dissolve (the step's own leave plays inside it). -->
         <transition name="con-colonies-parlstep">
           <div v-if="parliamentStepHosted" class="con-colonies__embed con-colonies__embed--parliament" data-colonies-parliament-step>
-            <div class="con-colonies__parlhost" data-embed-slot="colonies-parliament"></div>
+            <div v-embed-zone class="con-colonies__parlhost" data-embed-slot="colonies-parliament"></div>
           </div>
         </transition>
 

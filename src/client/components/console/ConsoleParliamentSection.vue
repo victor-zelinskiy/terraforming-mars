@@ -181,7 +181,7 @@
                     <ConsoleParliamentDrawStage :source="drawSource" :heroLive="drawHeroModel" />
                   </div>
                 </transition>
-                <div class="con-parl__embed" data-embed-slot="parliament"></div>
+                <div v-embed-zone class="con-parl__embed" data-embed-slot="parliament"></div>
               </div>
             </transition>
           </div>
@@ -245,6 +245,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {vEmbedZone} from '@/client/directives/vDirectives';
 import {computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';

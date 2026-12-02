@@ -523,6 +523,7 @@
       <div v-if="stageOpen"
            class="con-hand__stage"
            data-unfold-surface
+           v-embed-zone
            data-embed-slot="hand-play"></div>
     </transition>
 

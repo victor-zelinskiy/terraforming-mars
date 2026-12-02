@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
 import {defineComponent, nextTick} from 'vue';
 import ConsoleTeleport from '@/client/components/console/foundation/ConsoleTeleport.vue';
+import {registerEmbedZone, unregisterEmbedZone} from '@/client/console/embedZoneRegistry';
 import VaporTeleportHost from '../../vapor/fixtures/VaporTeleportHost.vue';
 
 /*
@@ -178,6 +179,280 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
     expect(second.querySelector('.leaf')?.textContent).to.eq('3');
     w.unmount();
     expect(errors).to.deep.eq([]);
+  });
+
+  /*
+   * THE TARGET GOES WITH ITS HOST (issues #110 and #134). A guest that stays mounted through its own leave (the
+   * Parliament as a step of the hand) keeps its zone's ADDRESS. The stack was put away and brought back inside that
+   * leave: the hand left with the zone IN it, and a new hand drew a new zone under the same selector. Nothing of the
+   * teleport had changed, and only the zone's own parent was watched — so nobody asked again, and the step stayed in a
+   * node that was not in the document any more.
+   */
+  for (const depth of [1, 3]) {
+    it(`law 2 — the target leaves WITH ITS HOST (${depth} level(s) up) and the next host draws it under the same selector: the SAME content moves`, async () => {
+      const hostOf = (): HTMLElement => {
+        const top = document.createElement('section');
+        top.className = 'tp-host';
+        let inner: HTMLElement = top;
+        for (let i = 1; i < depth; i++) {
+          inner = inner.appendChild(document.createElement('div'));
+        }
+        const zone = inner.appendChild(document.createElement('div'));
+        zone.id = 'tp-a';
+        return document.body.appendChild(top);
+      };
+      const first = hostOf();
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      const leaf = first.querySelector('.leaf');
+      expect(leaf, 'it stands in the first host').to.not.eq(null);
+      try {
+        first.remove(); // the host goes, and the zone with it: the zone keeps its own parent
+        await new Promise((r) => setTimeout(r, 30));
+        const second = hostOf();
+        await waitFor(() => second.querySelector('.leaf') !== null);
+        expect(second.querySelector('.leaf'), 'the same node, never a fresh one').to.eq(leaf);
+      } finally {
+        w.unmount();
+        document.querySelectorAll('.tp-host').forEach((el) => el.remove());
+      }
+      expect(errors).to.deep.eq([]);
+    });
+  }
+
+  it('law 2 — …and a DECLARED target that comes back in a LATER task takes the same content in the flush that declares it', async () => {
+    const hostOf = (): {top: HTMLElement, zone: HTMLElement} => {
+      const top = document.createElement('section');
+      top.className = 'tp-host';
+      const zone = top.appendChild(document.createElement('div')).appendChild(document.createElement('div'));
+      zone.id = 'tp-a';
+      document.body.appendChild(top);
+      return {top, zone};
+    };
+    const first = hostOf();
+    registerEmbedZone(first.zone);
+    const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+    const leaf = first.top.querySelector('.leaf');
+    let second: {top: HTMLElement, zone: HTMLElement} | undefined;
+    try {
+      expect(leaf).to.not.eq(null);
+      first.top.remove();
+      unregisterEmbedZone(first.zone);
+      // Past every frame the wait looks on (30 frames), so only the declaration can be what brings it.
+      await new Promise((r) => setTimeout(r, 900));
+      second = hostOf();
+      registerEmbedZone(second.zone);
+      await nextTick();
+      expect(second.zone.querySelector('.leaf'), 'the same node, with no wait').to.eq(leaf);
+    } finally {
+      w.unmount();
+      if (second !== undefined) {
+        unregisterEmbedZone(second.zone);
+      }
+      document.querySelectorAll('.tp-host').forEach((el) => el.remove());
+    }
+    expect(errors).to.deep.eq([]);
+  });
+
+  describe('what watching every ancestor costs', () => {
+    const Real = window.MutationObserver;
+    /** Every observer of the page: how many nodes it observes now, how often it was told to, how often it was called. */
+    const observers: Array<{nodes: number, observed: number, calls: number}> = [];
+    beforeEach(() => {
+      observers.length = 0;
+      class Counting extends Real {
+        private readonly row = {nodes: 0, observed: 0, calls: 0};
+        constructor(callback: ConstructorParameters<typeof Real>[0]) {
+          super((records, observer) => {
+            this.row.calls++;
+            callback(records, observer);
+          });
+          observers.push(this.row);
+        }
+        override observe(node: Node, options?: Parameters<MutationObserver['observe']>[1]): void {
+          this.row.nodes++;
+          this.row.observed++;
+          super.observe(node, options);
+        }
+        override disconnect(): void {
+          this.row.nodes = 0;
+          super.disconnect();
+        }
+      }
+      window.MutationObserver = Counting;
+      globalThis.MutationObserver = Counting;
+    });
+    afterEach(() => {
+      window.MutationObserver = Real;
+      globalThis.MutationObserver = Real;
+    });
+
+    it('a change beside the target is one cheap call: nothing is observed anew, and the document is not asked', async () => {
+      const el = target('tp-a');
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      const standing = observers.filter((row) => row.nodes > 0);
+      expect(standing.length, 'one observer, over the whole chain').to.eq(1);
+      expect(standing[0].nodes, 'body, html and the document at least').to.be.at.least(3);
+      const before = {...standing[0]};
+      const query = document.querySelector.bind(document);
+      let asked = 0;
+      document.querySelector = ((selector: string) => {
+        asked += selector === '#tp-a' ? 1 : 0;
+        return query(selector);
+      }) as typeof document.querySelector;
+      try {
+        for (let i = 0; i < 5; i++) {
+          document.body.appendChild(document.createElement('i')).remove();
+          await new Promise((r) => setTimeout(r, 5));
+        }
+      } finally {
+        document.querySelector = query;
+      }
+      expect(standing[0].calls, 'the changes were heard (the measure is not blind)').to.be.greaterThan(before.calls);
+      expect({observed: standing[0].observed, asked, inPlace: el.querySelector('.leaf') !== null})
+        .to.deep.eq({observed: before.observed, asked: 0, inPlace: true});
+      w.unmount();
+    });
+
+    it('the host of the target MOVED: its new ancestors are watched, and a later leave of them is heard', async () => {
+      // (Everything that happens after the move happens away from the OLD chain — body is in both: a change under it
+      // would be heard with no new watch at all.)
+      const [from, outer, elsewhere] = ['section', 'section', 'section'].map((tag) => {
+        const el = document.body.appendChild(document.createElement(tag));
+        el.className = 'tp-host';
+        return el;
+      });
+      const to = outer.appendChild(document.createElement('div'));
+      const inner = from.appendChild(document.createElement('div'));
+      const zone = inner.appendChild(document.createElement('div'));
+      zone.id = 'tp-a';
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      try {
+        const leaf = zone.querySelector('.leaf');
+        to.appendChild(inner); // (a teleport of the host's own moved it)
+        await new Promise((r) => setTimeout(r, 20));
+        const second = elsewhere.appendChild(document.createElement('div'));
+        second.id = 'tp-a';
+        to.remove();
+        await waitFor(() => second.querySelector('.leaf') !== null);
+        expect(second.querySelector('.leaf')).to.eq(leaf);
+      } finally {
+        w.unmount();
+        document.querySelectorAll('.tp-host').forEach((node) => node.remove());
+      }
+    });
+
+    it('unmounted, it watches nothing', () => {
+      target('tp-a');
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      expect(observers.some((row) => row.nodes > 0), 'it watches while it stands').to.eq(true);
+      w.unmount();
+      expect(observers.filter((row) => row.nodes > 0)).to.deep.eq([]);
+    });
+  });
+
+  /*
+   * WHAT THE WAIT SAYS. «The content waits (never mounted into nothing)» is law 1's line, for content that stands nowhere
+   * yet. A target that LEFT under standing content is another fact (law 3): its host went with it while the guest still
+   * played its own leave, which is how a nested step ends. It is looked for without a word, and five seconds without one
+   * are named. (Found by the records of a browser run: eight planned lines, in four tests that end a Parliament step
+   * inside the colonies.)
+   */
+  describe('what the wait says', () => {
+    let said: Array<string> = [];
+    let warn: typeof console.warn;
+    beforeEach(() => {
+      said = [];
+      warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        if (String(args[0]).startsWith('[teleport]')) {
+          said.push(String(args[0]));
+        } else {
+          warn(...args);
+        }
+      };
+    });
+    afterEach(() => {
+      console.warn = warn;
+    });
+    const WAITS = /^\[teleport\] target «#tp-[ab]» is not in the document — the content waits/;
+    const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+    it('CONTROL — law 1: content that stands nowhere yet says once that it waits', async () => {
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      await pause(60);
+      w.unmount();
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(WAITS);
+    });
+
+    it('CONTROL — law 3, the target still stands: content moved to an address that is not there says once that it waits', async () => {
+      const old = target('tp-a');
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      await w.setProps({to: '#tp-b'});
+      await pause(60);
+      const stands = old.querySelector('.leaf') !== null;
+      w.unmount();
+      expect(stands, 'the content stands where it was').to.eq(true);
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(WAITS);
+    });
+
+    it('CONTROL — law 3, IN PLACE: the target it once had has gone, the content stands in its own place, and enabling it says once that it waits', async () => {
+      const old = target('tp-a');
+      const w = mount(host('console'), {props: {to: '#tp-a', disabled: true}, attachTo: document.body, global: config()});
+      old.remove();
+      await w.setProps({disabled: false});
+      await pause(60);
+      const stands = w.element.querySelector('.leaf') !== null;
+      w.unmount();
+      expect(stands, 'the content stands in its own place, on the screen').to.eq(true);
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(WAITS);
+    });
+
+    for (const declared of [false, true]) {
+      it(`a ${declared ? 'DECLARED ' : ''}target that LEFT with its host is looked for without a word, for as long as the guest plays its leave`, async () => {
+        const top = document.body.appendChild(document.createElement('section'));
+        const zone = top.appendChild(document.createElement('div'));
+        zone.id = 'tp-a';
+        if (declared) {
+          registerEmbedZone(zone);
+        }
+        const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+        const leaf = zone.querySelector('.leaf');
+        expect(leaf, 'it stands in its zone').to.not.eq(null);
+        top.remove();
+        if (declared) {
+          unregisterEmbedZone(zone);
+        }
+        await pause(400); // (longer than the look's thirty frames: it is at its slow cadence)
+        const still = zone.querySelector('.leaf');
+        w.unmount();
+        expect(still, 'the content stands where it was given').to.eq(leaf);
+        expect(said).to.deep.eq([]);
+        expect(errors).to.deep.eq([]);
+      });
+    }
+
+    it('…and five seconds without one, with the content still mounted, are a STRAND: named once', async () => {
+      const el = target('tp-a');
+      const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});
+      el.remove();
+      await pause(60);
+      const now = Date.now;
+      const beforeTheBound = [...said];
+      try {
+        Date.now = () => now() + 5_000;
+        await waitFor(() => said.length > 0);
+        await pause(600); // (two more looks of the slow cadence)
+      } finally {
+        Date.now = now;
+        w.unmount();
+      }
+      expect(beforeTheBound, 'nothing is said before the bound').to.deep.eq([]);
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(/^\[teleport\] stranded — «#tp-a» absent for 5 s/);
+    });
   });
 
   it('a target that goes away under a mounted teleport is survived — patches and unmount stay clean', async () => {

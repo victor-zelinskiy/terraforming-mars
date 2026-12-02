@@ -25,9 +25,12 @@
  *    then at a slow cadence; a wait of 5 s is named once (`[teleport] stranded` — red in every e2e spec).
  * 2. **The target is the resolved ELEMENT.** The Vapor teleport's `to` is reactive: a new element under the same
  *    selector is a changed `to`, and the content MOVES there — the same nodes, never a re-mount. A declared target
- *    says when it leaves; any other is watched through its parent while the content stands in it.
+ *    says when it leaves; any other is watched through ALL its ancestors while the content stands in it.
  * 3. **What stands keeps standing.** Enabling into an absent target leaves content that is ON SCREEN where it is —
  *    in its own place while it was disabled, in the target it was last given — and moves it once the target exists.
+ *    A target that LEFT under standing content is looked for IN SILENCE: nothing waits to be mounted, the content went
+ *    with its host (a guest that plays its own leave when its host is gone already). Five seconds of it with the
+ *    content still mounted are the strand law 1 names.
  * 4. **…and what was not standing yet does not stand up in place.** Content that arrives in the very change that
  *    asks for a missing target (the reveal claimed by a colony stage whose zone renders later) would mount in the
  *    teleport's own place and move a tick later — two insertions, the arrival told twice (CI 2026-11-08,
@@ -110,7 +113,8 @@ function stopWaiting(): void {
   wait.active = false;
 }
 
-function awaitTarget(): void {
+/** Look for a target until one stands. `quiet`: the content's own target left with it (law 3), so law 1's line is not said. */
+function awaitTarget(quiet: boolean): void {
   if (wait.active) {
     return;
   }
@@ -147,7 +151,7 @@ function awaitTarget(): void {
     if (check()) {
       return;
     }
-    if (!wait.warned) {
+    if (!quiet && !wait.warned) {
       wait.warned = true;
       console.warn(`[teleport] target ${typeof props.to === 'string' ? `«${props.to}»` : 'element'} is not in the document — the content waits (never mounted into nothing)`);
     }
@@ -158,25 +162,44 @@ function awaitTarget(): void {
 /*
  * THE TARGET IS WATCHED WHILE THE CONTENT STANDS IN IT. The virtual-DOM wrapper re-resolved its selector on every
  * render of its parent; a Vapor component has no such render. A declared target (`v-embed-zone`) moves the registry's
- * epoch when it leaves; for any other, the element's own parent is observed — its removal re-asks the document.
+ * epoch when it leaves; for any other, every ancestor of the element is observed — its removal re-asks the document.
+ *
+ * EVERY ancestor, never only its parent (issues #110 and #134): a host leaves with its zone IN it, so the zone keeps its
+ * parent and the parent hears nothing. The hand left that way with the vote's zone while the Parliament still played
+ * its leave in it; the hand came back, drew a new zone under the same selector, and nobody looked: the vote stayed in
+ * a node out of the document, with its question on the server.
  */
 let observed: {el: HTMLElement, stop: () => void} | undefined;
+function ancestorsOf(el: HTMLElement): Array<Node> {
+  const out: Array<Node> = [];
+  for (let node: Node | null = el.parentNode; node !== null; node = node.parentNode) {
+    out.push(node);
+  }
+  return out;
+}
 function watchTarget(el: HTMLElement | undefined): void {
   if (observed?.el === el) {
     return;
   }
   observed?.stop();
   observed = undefined;
-  const parent = el?.parentNode ?? null;
-  if (el === undefined || parent === null || typeof MutationObserver === 'undefined') {
+  if (el === undefined || !el.isConnected || typeof MutationObserver === 'undefined') {
     return;
   }
+  let chain: Array<Node> = [];
+  const observe = (): void => {
+    observer.disconnect();
+    chain = ancestorsOf(el);
+    chain.forEach((node) => observer.observe(node, {childList: true}));
+  };
   const observer = new MutationObserver(() => {
     if (!el.isConnected) {
       epoch.value++;
+    } else if (chain.some((node, i) => node.parentNode !== (chain[i + 1] ?? null))) {
+      observe(); // (a host of the target was moved — a teleport of its own: it has other ancestors now)
     }
   });
-  observer.observe(parent, {childList: true});
+  observe();
   observed = {el, stop: () => observer.disconnect()};
 }
 
@@ -196,7 +219,7 @@ function decide(): void {
       plan.mounted = true;
       return;
     }
-    awaitTarget();
+    awaitTarget(live && !wasDisabled && typeof plan.to !== 'string' && !plan.to.isConnected);
     if (!live) {
       return; // LAW 1 — nothing mounts into nothing
     }

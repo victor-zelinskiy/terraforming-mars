@@ -257,7 +257,7 @@
           </transition>
         </div>
         <!-- A paid vote's PAYMENT stands here, inside the mode. -->
-        <div class="con-parl__embed" data-embed-slot="parliament-vote"></div>
+        <div v-embed-zone class="con-parl__embed" data-embed-slot="parliament-vote"></div>
         <!-- THE FOOT — where the delegate leaves from, and the confirm as a PLATE (P77 · DH): one line, the source
              quiet at the left (the cube, «из резерва · 5 M€» / «из лобби · бесплатно» / «×2 из резерва · бесплатно»
              — no «ВАШ ГОЛОС» kicker: the crumb and the bar already say ГОЛОСОВАНИЕ; the words stay the line's

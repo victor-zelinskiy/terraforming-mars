@@ -25,7 +25,7 @@
           <div class="con-sit__card" data-parl-sit-hero v-embed-zone></div>
         </div>
         <div class="con-sit__zone" :class="{'con-sit__zone--on': field, 'con-sit__zone--ledger': ledger !== undefined}" :data-sit-zone-step="stepOpen ? '' : undefined">
-          <div class="con-sit__embed" :class="{'con-sit__embed--on': stepOpen}" data-embed-slot="parliament-stage"></div>
+          <div v-embed-zone class="con-sit__embed" :class="{'con-sit__embed--on': stepOpen}" data-embed-slot="parliament-stage"></div>
           <transition :css="false" @enter="onLedgerEnter" @leave="onLedgerLeave" @enter-cancelled="onLedgerCancelled" @leave-cancelled="onLedgerCancelled">
             <div v-if="ledger !== undefined" v-show="!stepOpen" class="con-sit__ledgerpane" data-sit-ledger>
               <ConsoleColonyLedger :reading="ledger" size="hero" :activeColony="activeColony" :landedColonies="landedColonies" />

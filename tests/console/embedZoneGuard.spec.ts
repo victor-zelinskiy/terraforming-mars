@@ -144,6 +144,23 @@ function tagsFor(selector: string): Array<{file: string, tag: string}> {
   return out;
 }
 
+/** Every opening tag of a template that carries `data-embed-slot` — comments out, whatever the tag is. */
+function slotTags(): Array<{file: string, tag: string}> {
+  const out: Array<{file: string, tag: string}> = [];
+  for (const {file, text} of FILES) {
+    if (!file.endsWith('.vue')) {
+      continue;
+    }
+    const template = text.slice(0, Math.max(0, text.indexOf('<script'))).replace(/<!--[\s\S]*?-->/g, '');
+    for (const m of template.matchAll(/<[a-zA-Z][\w-]*(?:\s+(?:"[^"]*"|'[^']*'|[^"'>])*)?>/g)) {
+      if (/\sdata-embed-slot=/.test(m[0])) {
+        out.push({file: path.relative(SRC, file).replace(/\\/g, '/'), tag: m[0].replace(/\s+/g, ' ')});
+      }
+    }
+  }
+  return out;
+}
+
 describe('embed zones — every zone a publisher can name declares itself', () => {
   const published = publishedSelectors();
 
@@ -169,5 +186,17 @@ describe('embed zones — every zone a publisher can name declares itself', () =
       }
     }
     expect(missing, `zones without v-embed-zone:\n  ${missing.join('\n  ')}`).to.deep.eq([]);
+  });
+
+  it('…and so does every STEP\'s zone: a guest teleported into one hears its host leave and come back (#110, #134)', () => {
+    // (Found by the attribute, not by its publishers: a frame's zone is published in many ways — a literal, a const, a
+    // computed — and a list of those ways is a list somebody forgets to extend.)
+    const all = slotTags();
+    expect(all.length, 'the zones are found (anti-vacuous)').to.be.at.least(20);
+    for (const known of ['hand-play', 'action-hand', 'action-parliament', 'action-colonies', 'colonies-hand', 'colonies-parliament', 'start-hand', 'stdp-step']) {
+      expect(all.some(({tag}) => tag.includes(`data-embed-slot="${known}"`)), `the scan sees «${known}»`).to.equal(true);
+    }
+    const bare = all.filter(({tag}) => !/\sv-embed-zone(?=[\s>/])/.test(tag)).map(({file, tag}) => `${file}: ${tag.slice(0, 140)}`);
+    expect(bare, `step zones without v-embed-zone:\n  ${bare.join('\n  ')}`).to.deep.eq([]);
   });
 });
