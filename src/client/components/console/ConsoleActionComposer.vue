@@ -7828,6 +7828,11 @@ watch(() => parliamentStepOn.value, (on: boolean, was: boolean) => {
 // battery cleared `committing` with the arm standing) gives everything back; the flow's end releases the hold.
 // The watcher is keyed by the STEP'S KIND (the arm's target is a resolution — `stagedVoteOf`), never by the
 // price's icon: data, mechs and fighters take the same road.
+// SYNCHRONOUS, because the commit is armed FOR THE VOTE'S PRESS (`transport/pressUnwind.ts`: what a press arms is armed
+// in the task that makes its submit). `commitStagedTail` marks the play committing and sends the batch in one task; a
+// scheduler job ran after that send, and the commit's arm refused itself as a second press while the first was on its
+// way — the vote landed with no commit and no price off the rail (CI's T07, 2026-12-02; the bottle's
+// `replayStagedVoteCommitArmed`).
 watch(() => stagedVoteCommitMine.value, (now: boolean, was: boolean): void => {
   if (now && !was) {
     stagedVoteSent.value = true;
@@ -7857,7 +7862,7 @@ watch(() => stagedVoteCommitMine.value, (now: boolean, was: boolean): void => {
       submitting.value = false;
     }
   }
-});
+}, {flush: 'sync'});
 watch(() => stagedVotePriceGone.value, (gone: boolean): void => {
   if (gone && stagedVoteSent.value) {
     stagedVoteCapsuleHeld.value = undefined;

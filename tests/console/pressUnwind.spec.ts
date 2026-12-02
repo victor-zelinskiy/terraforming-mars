@@ -182,7 +182,14 @@ describe('press unwind — what was armed for a press that did not land', functi
       await settleTasks();
       expect({plan: fleet.plan(), armed: armed('fleet'), beat: armed('beat'), ran}, 'the first press has its plan and its arm')
         .to.deep.equal({plan: 'Luna', armed: true, beat: false, ran: []});
-      expect(said.filter((line) => line.includes('press-arm:')), 'asking is the rule, so nothing is said').to.deep.equal([]);
+      expect(said.filter((line) => line.includes('press-arm:')), 'asking is the rule: nothing of the RAISE rule is said').to.deep.equal([]);
+      // …AND EACH REFUSAL IS SAID: in the product a door asks `pressMayBeSent()` before its first write, so an arm that
+      // meets the busy funnel is a door that did not ask, or an arm made a task after its own press was sent (CI's T07).
+      expect(said.filter((line) => line.includes('[invariant] press-arm-refused:')).map((line) => /press-arm-refused:(\S+)/.exec(line)?.[1]),
+        'every refused arm is named').to.deep.equal(['spec:fleet', 'spec:beat', 'spec:fleet']);
+      // …with WHO ASKED, so the next instance is found from its record alone: the arm (`arm` of `moduleOf`) in this file.
+      const refusal = said.find((line) => line.includes('press-arm-refused:spec:fleet')) ?? '';
+      expect(/ · from (?:\w+\.)?arm@pressUnwind\.spec\.ts:\d+ < /.test(refusal), `the caller is named: ${refusal.slice(refusal.indexOf(' · from'))}`).to.equal(true);
 
       if (end === 'refused') {
         await refuse(first);
@@ -215,10 +222,11 @@ describe('press unwind — what was armed for a press that did not land', functi
     const claim = arm('adopting', 9_200_033, 'withoutPress');
     claim.raise();
     const submit = press();
+    expect(claim.mayArm(), 'asked while the answer is on its way: no — and a press-less declaration is not a door that forgot').to.equal(false);
     claim.raise();
     expect(armed('adopting')).to.equal(false);
     await refuse(submit);
-    expect({ran, said: said.filter((line) => line.includes('press-arm:'))}).to.deep.equal({ran: [], said: []});
+    expect({ran, said: said.filter((line) => line.includes('press-arm'))}).to.deep.equal({ran: [], said: []});
   });
 
   /*

@@ -59,6 +59,8 @@ import * as pressUnwind from '@/client/console/transport/pressUnwind';
 import * as gameTransport from '@/client/console/transport/gameTransport';
 import * as consoleCardDiscard from '@/client/console/cardDiscard/consoleCardDiscard';
 import * as inputAbsorb from '@/client/console/inputAbsorb';
+import * as consoleActionCommit from '@/client/console/consoleActionCommit';
+import * as stagedPlay from '@/client/console/stagedPlay';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -77,7 +79,7 @@ export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
-  colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb,
+  colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

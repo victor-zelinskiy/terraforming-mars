@@ -40,6 +40,12 @@
  *    module would overwrite the first one's plan long before that refusal: giving the owner back could not bring the
  *    plan back. So every arm asks `mayArm()` BEFORE ITS FIRST WRITE, and the refused ticket (`accepted: false`) has
  *    nothing to undo. Raised all the same, it stays the first press's, and is said;
+ *  · …AND A REFUSED ARM IS SAID (`[invariant] press-arm-refused:<label>`). Every door asks `pressMayBeSent()` before its
+ *    first write (`pressGate.ts`), so a press made while an answer is on its way never reaches an arm. An arm that
+ *    meets a busy funnel is therefore either a door that did not ask, or an arm made a task AFTER its own press was
+ *    sent (a reaction — a `watch` on the press's state): the funnel is busy with THAT press, and the refusal drops what
+ *    it armed for it without a word (CI's T07, 2026-12-02: the staged vote's action commit, armed by a scheduler job
+ *    after the vote's POST — no commit, no price off the rail). Not said of a `{withoutPress: true}` declaration;
  *  · what a press arms for an answer that ANOTHER press will send (a pick answered before its payment step) and what
  *    no press arms at all (a landing ritual) is `disown()`ed: nobody's, until the door that sends it raises it;
  *  · raised with NO submit made in the same task → it is nobody's, and that is said (`[invariant] press-arm:<label>`):
@@ -153,7 +159,16 @@ function declare(entry: PressUnwind): PressArm {
     }
   };
   return {
-    mayArm: pressCanBeTaken,
+    mayArm: () => {
+      if (pressCanBeTaken()) {
+        return true;
+      }
+      if (!entry.withoutPress) {
+        invariantBroken(`press-arm-refused:${entry.label}`, 'asked to arm while a submit is on its way — a door that did not ask first ' +
+          `(\`pressMayBeSent\`), or an arm made a task after its own press was sent: what it would arm for that press is lost · from ${callerOfArm()}`);
+      }
+      return false;
+    },
     raise: () => {
       if (pressCanBeTaken()) {
         own(COMING);
@@ -171,6 +186,20 @@ function declare(entry: PressUnwind): PressArm {
     },
     disown: () => own(undefined),
   };
+}
+
+/**
+ * WHO ASKED — the frames above the arm (its module, the function that called it, and the one before), so a refused arm
+ * is found from its record alone: `armActionCommit@consoleActionCommit.ts:211 < playCommitBeat@ConsoleActionComposer.vue:6654
+ * < …`. Words for a reader only, never part of the invariant's id (the class stays one issue).
+ */
+function callerOfArm(): string {
+  const frames = (new Error().stack ?? '').split('\n').slice(1)
+    .map((line) => /at (?:([^\s(]+) )?\(?(?:.*[\\/])?([^\\/?:()]+)(?:\?[^:]*)?:(\d+):\d+\)?/.exec(line.trim()))
+    .filter((m): m is RegExpExecArray => m !== null && !/^pressUnwind\.[jt]s$/.test(m[2]))
+    .slice(0, 4)
+    .map((m) => `${m[1] ?? '<anonymous>'}@${m[2]}:${m[3]}`);
+  return frames.join(' < ') || 'no stack';
 }
 
 /** A raise with no press: let go at the task's end, and said (see the header). */
