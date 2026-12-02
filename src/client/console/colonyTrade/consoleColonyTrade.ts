@@ -57,7 +57,7 @@ import {
 import {ResourceTransferSpec, TRANSFER_RESIDUAL_PAUSE_MS, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {cardReactionAnswerFlight, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionNet} from '@/client/console/session/sessionWaits';
 import {TradeReceiptBase} from '@/client/console/colonyTrade/colonyTradeReceipt';
 import {settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
@@ -1308,7 +1308,7 @@ export function noteColonyTrackAdvanceGliding(): void {
   }
   const run = tradeRun;
   clearAdvanceSafety();
-  cancelAdvanceSafety = motionAfter(motionCeilingMs(TRACK_ADVANCE_SAFETY_MS), 'the advance leg\'s landing', () => {
+  cancelAdvanceSafety = motionNet(motionCeilingMs(TRACK_ADVANCE_SAFETY_MS), 'the advance leg\'s landing', () => {
     if (isLiveRun(run)) {
       finishColonyTrackAdvance();
     }

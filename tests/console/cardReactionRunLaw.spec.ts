@@ -87,7 +87,7 @@ const HANDED_OUT: Readonly<Record<string, {why: string, calls: ReadonlyArray<str
   },
 };
 /** Kernel waits, timers, frames and motion calls — a delayed continuation the run code may not own by itself. */
-const DELAYED_CALLS = new Set(['motionGuarantee', 'motionAfter', 'motionSpan', 'span', 'whenPainted', 'probeTick', 'setTimeout', 'setInterval',
+const DELAYED_CALLS = new Set(['motionBeatGuarantee', 'motionNetGuarantee', 'motionBeat', 'motionNet', 'motionSpan', 'span', 'whenPainted', 'probeTick', 'setTimeout', 'setInterval',
   'requestAnimationFrame', 'queueMicrotask']);
 /** …and their method forms (a scope's timers, GSAP's delayed call, a promise's continuation, a kernel wait). */
 const DELAYED_METHODS = new Set(['after', 'afterFrame', 'everyFrame', 'sleep', 'delayedCall', 'guarantee', 'then', 'catch', 'finally', 'wait']);
@@ -668,14 +668,14 @@ describe('A CUT RUN NEVER ACTS AGAIN — no continuation of the card-reaction ch
     const stagger = [
       'function finish(run: ReactionRun, faces: Array<Risen>): Promise<Array<void>> {',
       '  return Promise.all(faces.map((r, i) => new Promise<void>((resolve) => {',
-      '    motionGuarantee(60 * i, \'a face recedes in its turn\', () => { void recede(run, r).then(resolve); });',
+      '    motionBeatGuarantee(60 * i, \'a face recedes in its turn\', () => { void recede(run, r).then(resolve); });',
       '  })));',
       '}',
     ].join('\n');
     const refused = runLawVerdict(stagger, DIRECTOR).violations.map((v) => v.split(' — ')[1]);
-    expect(refused).to.include('`motionGuarantee(…)` is a delayed continuation the run does not own (run.later / run.step)');
+    expect(refused).to.include('`motionBeatGuarantee(…)` is a delayed continuation the run does not own (run.later / run.step)');
     expect(refused).to.include('`.then(…)` is a delayed continuation the run does not own (run.later / run.step / run.hook)');
-    expect(refused.some((v) => v.startsWith('a callback handed out of the run (call:motionGuarantee)')), 'the delayed callback itself').eq(true);
+    expect(refused.some((v) => v.startsWith('a callback handed out of the run (call:motionBeatGuarantee)')), 'the delayed callback itself').eq(true);
     const sampled = 'async function waitX(myEpoch: number): Promise<void> { while (epoch === myEpoch) { await nextPaintedFrame(); } }';
     expect(rules(sampled), 'the await, the bare frame, and both hand-kept generations').to.deep.equal(['①', '③', '④', '④']);
     // A kernel wait for another flow.
@@ -892,7 +892,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — no continuation of the card-reaction ch
     expect(first?.getText(sf), 'its first act asks the run').to.match(/^if \(!stands\(\)\) \{\s+leave\(\);\s+return;\s+\}$/);
     expect(resumes.sort(), 'a body is resumed nowhere else').to.deep.equal(['body.next:true', 'body.throw:true']);
     expect(run, 'the run\'s end wakes a waiting body to leave in a turn after the cut').to.match(/owner\.onEnd\(\(\) => \{\s+if \(!woken\) \{\s+woken = true;\s+void Promise\.resolve\(\)\.then\(leave\);/);
-    expect(run, 'run.later rides the motion clock with the run\'s scope as its owner').to.match(/motionAfter\(ms, what, due, owner\);/);
+    expect(run, 'run.later rides the motion clock with the run\'s scope as its owner').to.match(/motionBeat\(ms, what, due, owner\);/);
     expect([...run.matchAll(/\byield\b(?!\*)/g)].length, 'only `step` hands the driver a raw value').eq(1);
     expect([...run.matchAll(/\bcatch \(/g)].length, 'three catches: the driver\'s two (a body\'s own throw), and `play`\'s').eq(3);
     expect(run).to.match(/if \(!\(error instanceof ReactionRunCut\)\) \{\s+throw error;/);

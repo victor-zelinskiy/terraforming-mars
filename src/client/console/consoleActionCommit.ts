@@ -22,7 +22,7 @@
 import {reactive} from 'vue';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
@@ -177,7 +177,7 @@ function commitBeatBackstop(ms: number, what: string, release: () => void, owner
     disarmWall();
     release();
   };
-  disarmMotion = motionGuarantee(ms, what, fire, owner);
+  disarmMotion = motionBeatGuarantee(ms, what, fire, owner);
   disarmWall = owner.guarantee(motionCeilingMs(ms) + COMMIT_BEAT_CEILING_MS, `${what} — its ceiling`, fire);
   return () => {
     owed = false;

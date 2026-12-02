@@ -124,8 +124,12 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
   for ever on a quiet compositor); a poll against a ceiling is `await untilCeiling(spec, read, owner)`; a frame loop
   (a counter's interpolation) is `owner.everyFrame(what, tick)` with a `guarantee` beside it for what must happen
   when no frame comes.
-- **A beat that paces TWEENS rides GSAP's clock, with an owner** — `motionAfter(ms, what, run, owner?)` (pacing) ·
-  `motionGuarantee(ms, what, release, owner?)` (release) · `await motionSpan(ms, owner?)` (`session/sessionWaits.ts`):
+- **A beat that paces TWEENS rides GSAP's clock, with an owner** — `motionBeat(ms, what, run, owner?)` (a pause written
+  on purpose: a DECLARED beat, in flight for every door and the beat law — #166) · `motionNet(ms, what, run, owner?)`
+  (a net: never in flight) · their RELEASES, called at `ms` or at the owner's end, `motionBeatGuarantee` /
+  `motionNetGuarantee(ms, what, release, owner?)` · `await motionSpan(ms, owner?)` (a beat) (`session/sessionWaits.ts`).
+  A pause says WHAT it is — a beat or a net, there is no third kind; every net stands in the guard's list with its
+  reason (`motionPauseGuard.spec`, a ratchet that only shrinks):
   a bare `gsap.delayedCall` has no owner; a wall-clock timer beside a tween fires early on a starved frame (GSAP's lag
   smoothing stretches the tween, not the timer). Never move a `delayedCall` onto `after` / `guarantee` — keep its
   clock, give it an owner.

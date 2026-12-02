@@ -54,11 +54,11 @@ its owner ends. `probeTick(fn)` (`console/probeTick.ts`) stands on the same pair
 fallback. `untilCeiling(spec, read, owner?, everyMs?)` (`waitGraph/ceilingWait.ts`) is a polled condition against a
 ceiling as ONE call — what a `wait ??= beginCeilingWait(…)` + a poll loop + a deadline becomes.
 
-**The motion clock, with an owner** (`session/sessionWaits.ts`): `motionAfter(ms, what, run, owner?)` (pacing) ·
-`motionGuarantee(ms, what, release, owner?)` (release) · `motionSpan(ms, owner?)` — a `gsap.delayedCall` whose row
-(`note`) stands in the owner's table and is taken back / released with it. A beat that paces TWEENS keeps GSAP's
+**The motion clock, with an owner** (`session/sessionWaits.ts`): `motionBeat(ms, what, run, owner?)` (a declared beat, in flight) · `motionNet(ms, what, run, owner?)` (a net, never in flight) ·
+`motionBeatGuarantee` / `motionNetGuarantee(ms, what, release, owner?)` (the releases: at `ms` or at the owner's end) · `motionSpan(ms, owner?)` (a beat) — a `gsap.delayedCall` whose row
+(a beat's `motion` row, a net's `note`) stands in the owner's table and is taken back / released with it. A beat that paces TWEENS keeps GSAP's
 clock (lag smoothing stretches the tween, not a wall-clock timer beside it); what it gains is an owner. The
-Parliament's `scheduleParliamentBeat` is `motionGuarantee` on the session.
+Parliament's `scheduleParliamentBeat` is `motionBeatGuarantee` on the session. A pause says WHAT it is (#166 — `motionPauseGuard.spec`).
 
 **Where a scope comes from** (`console/session/`):
 

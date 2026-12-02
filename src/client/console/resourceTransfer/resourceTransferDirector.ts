@@ -19,7 +19,7 @@ import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {watchFrames} from '@/client/console/kernel/frameWitness';
 import {gsap} from 'gsap';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionBeat} from '@/client/console/session/sessionWaits';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {fullscreenCoverAt} from '@/client/console/resourceTransfer/transferEndVisible';
 import {
@@ -238,7 +238,7 @@ function bornThenFlown(chip: HTMLElement, delayMs: number, fly: () => void, plac
   };
   // PACING on the motion clock, owned by the session: a chip is not born once the game screen has left (its touchdown's
   // promise is `guarded` — released there all the same).
-  const cancelBirth = motionAfter(delayMs, 'a token\'s birth at its source', () => {
+  const cancelBirth = motionBeat(delayMs, 'a token\'s birth at its source', () => {
     if (wave === undefined || waveSlotReady(wave)) {
       born();
       return;

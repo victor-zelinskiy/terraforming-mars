@@ -285,7 +285,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionBeat} from '@/client/console/session/sessionWaits';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {buildPlayedZones} from '@/client/components/console/consolePlayedModel';
 import {botTableauCards} from '@/client/components/marsbot/marsBotView';
@@ -1041,7 +1041,7 @@ function detailZoneEnter(el: Element, done: () => void): void {
     const tl = gsap.timeline({onComplete: () => {
       // The plate dissolves UNDER the revealed rows (a CSS opacity transition), then lets go of the host.
       host.style.setProperty('--con-unfold-plate', '0');
-      motionAfter(motionMs(280), 'the unfold plate dissolves, then lets go of its host', () => {
+      motionBeat(motionMs(280), 'the unfold plate dissolves, then lets go of its host', () => {
         host.classList.remove('con-info__unfolding');
         host.style.removeProperty('--con-unfold-plate');
       }, flow);

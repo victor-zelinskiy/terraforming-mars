@@ -74,7 +74,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {motionAfter, motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeat, motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {EndgameModel} from '@/client/components/endgame/endgameModel';
 import type {ConsoleEndgameVm} from '@/client/console/endgame/consoleEndgameModel';
 import {
@@ -150,7 +150,7 @@ function revealFor(tab: OverviewTabKey): boolean {
 function markRevealedSoon(): void {
   const tab = ui.tab;
   // A mark in the MODULE's memory (it outlives this scene): it lands even when the scene leaves first.
-  motionGuarantee(consoleMotionMs(900), 'the landed tab\'s charts count as revealed', () => {
+  motionBeatGuarantee(consoleMotionMs(900), 'the landed tab\'s charts count as revealed', () => {
     consoleOverviewUi.revealed[tab] = true;
   }, flow);
 }
@@ -166,7 +166,7 @@ function switchTab(dir: 1 | -1): void {
 function beginPaneOut(): void {
   ui.paneStage = 'out';
   paneCall?.();
-  paneCall = motionAfter(consoleMotionMs(OVERVIEW_MS.paneOut), 'the overview pane leaves, then the tabs swap', () => completePaneSwap(), flow);
+  paneCall = motionBeat(consoleMotionMs(OVERVIEW_MS.paneOut), 'the overview pane leaves, then the tabs swap', () => completePaneSwap(), flow);
 }
 function completePaneSwap(): void {
   const uiNow = ui;
@@ -177,7 +177,7 @@ function completePaneSwap(): void {
   uiNow.pendingTab = undefined;
   uiNow.paneStage = 'in';
   paneCall?.();
-  paneCall = motionAfter(consoleMotionMs(OVERVIEW_MS.paneIn), 'the overview pane lands', () => {
+  paneCall = motionBeat(consoleMotionMs(OVERVIEW_MS.paneIn), 'the overview pane lands', () => {
     uiNow.paneStage = 'idle';
     markRevealedSoon();
   }, flow);

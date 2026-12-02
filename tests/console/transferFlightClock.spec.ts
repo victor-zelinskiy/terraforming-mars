@@ -34,8 +34,8 @@ describe('a resource chip is born at its source — the flight starts on the ani
     expect(flight.indexOf('gsap.set(chip, {'), 'the hidden source pose is set at once').to.be.lessThan(deferred);
     const birth = raw.slice(raw.indexOf('function bornThenFlown('), raw.indexOf('function guarded('));
     expect(birth, 'the birth turns the chip visible at its source').to.include('gsap.set(chip, {autoAlpha: TRANSFER_BIRTH_ALPHA});');
-    // …on the MOTION clock, with an owner (`motionAfter` = `gsap.delayedCall` as a row of the session's wait table).
-    expect(birth, 'on a tick, after the wave\'s stagger').to.include('motionAfter(delayMs, ');
+    // …on the MOTION clock, with an owner (`motionBeat` = `gsap.delayedCall` as a row of the session's wait table).
+    expect(birth, 'on a tick, after the wave\'s stagger').to.include('motionBeat(delayMs, ');
     expect(birth, 'the flight waits for a LATER tick (a painted frame between them)').to.include('if (gsap.ticker.frame <= bornFrame) {');
     expect(birth, 'never a wall clock').to.not.match(/setTimeout|requestAnimationFrame/);
   });

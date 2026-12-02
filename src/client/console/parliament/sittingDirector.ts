@@ -73,7 +73,7 @@ import {ParliamentModel, ParliamentPhaseSummaryModel} from '@/common/models/Parl
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionNetGuarantee} from '@/client/console/session/sessionWaits';
 import {resolutionPremiumVmById} from '@/client/components/premiumCard/resolutionPremiumVm';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
@@ -1421,7 +1421,7 @@ function waitUntil(runState: StageRun, ready: () => boolean, maxMs: number, node
     // the functional e2e's `?motion=0.5` and capped to a blink under reduced motion — while what it bounds (the drawn
     // cards reaching the hand, the receipt pane's entrance and leave) takes a machine's frames, not the setting's.
     // `motionCeilingMs` scales up with a slower setting and never down.
-    const cancelBound = motionGuarantee(motionCeilingMs(maxMs), `the sitting's wait — ${node.what} (its ceiling)`, () => {
+    const cancelBound = motionNetGuarantee(motionCeilingMs(maxMs), `the sitting's wait — ${node.what} (its ceiling)`, () => {
       wait.update(node.standing());
       wait.ceiling();
       end(false);

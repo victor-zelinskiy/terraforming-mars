@@ -118,7 +118,7 @@ function sceneProps() {
 }
 
 /**
- * A long beat of the MOTION clock (GSAP's — `motionAfter` / `motionGuarantee` ride it): five seconds, past every beat
+ * A long beat of the MOTION clock (GSAP's — `motionBeat` / `motionBeatGuarantee` ride it): five seconds, past every beat
  * of the pane swap (130 ms out, 230 ms in) and the reveal mark (900 ms) at any motion scale a suite could leave set.
  */
 function passMotionBeat(): void {

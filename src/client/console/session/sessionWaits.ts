@@ -18,6 +18,7 @@
 import {gsap} from 'gsap';
 import {beat, createFlowSignal, FlowScope, frames, signalled} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 /**
  * Resolves once the page has painted `count` times — or `boundMs` have passed without that many frames, or the owner
@@ -40,16 +41,69 @@ export function span(ms: number, owner: FlowScope = consoleSessionScope()): Prom
  * A beat that paces TWEENS rides GSAP's clock (`gsap.delayedCall`), not the wall clock: on a starved frame GSAP's lag
  * smoothing stretches every timeline, and a wall-clock timer beside them fires early relative to the motion it was
  * meant to follow (animations.md § A MOTION IS RIGHT ON A SLOW FRAME). What a bare `delayedCall` lacks is an OWNER: it
- * fires into a surface that left, and nobody can see it standing. These three are `delayedCall` WITH an owner — a row
- * of the wait table, taken back (or released) when the owner ends. The time is in MILLISECONDS, already through the
- * motion scale of the caller (`motionMs(…)`).
+ * fires into a surface that left, and nobody can see it standing. These are `delayedCall` WITH an owner — a row of the
+ * wait table, taken back (or released) when the owner ends. The time is in MILLISECONDS, already through the motion
+ * scale of the caller (`motionMs(…)`). A pause says WHAT it is: a `motionBeat` (a beat, in flight) or a `motionNet`
+ * (a net, never in flight) — there is no third kind (`motionPauseGuard.spec`).
  */
 
+/** The safety over a beat's own ceiling — `span`'s («a beat ends on its own timer»): one rule for every declared beat. */
+export const BEAT_SAFETY_MS = 60_000;
+
 /**
- * PACING on the motion clock: `run` is called `ms` of GSAP time from now — and never after the owner has ended.
- * Returns the cancel (idempotent).
+ * A BEAT ON THE MOTION CLOCK — a pause somebody wrote on purpose (a read, the gap before the next row, a dissolve
+ * before a swap): `run` is called `ms` of GSAP time from now, and never after the owner has ended. Returns the cancel
+ * (idempotent).
+ *
+ * DECLARED as a beat of the flow: a `motion` row with its pause (`beat: true`), the contract of `span` on GSAP's clock.
+ * So every door and the beat law read it as IN FLIGHT while it stands (FREEZE ZERO · #166 — the ledger's one read,
+ * 1.4 s, was a `timer` row the law could not see, and «Действия карт · Выполняется…» stood «QUIET» over it).
+ * Its bound is `motionCeilingMs(ms)` + span's own safety: past it the row is let go and the kernel names it, but the
+ * pacing still fires only from GSAP. A hidden page holds GSAP, and a beat that fired before the motion it paces would
+ * be wrong. The cost, said here so nobody reads the law's silence as proof: on a VISIBLE page whose GSAP is stalled,
+ * a beat hides «quiet» up to that safety, exactly as `span` does.
  */
-export function motionAfter(ms: number, what: string, run: () => void, owner: FlowScope = consoleSessionScope()): () => void {
+export function motionBeat(ms: number, what: string, run: () => void, owner: FlowScope = consoleSessionScope()): () => void {
+  let owed = true;
+  if (owner.ended !== undefined) {
+    return () => {
+      owed = false;
+    };
+  }
+  const over = createFlowSignal();
+  const call = gsap.delayedCall(Math.max(0, ms) / 1000, () => {
+    // The owner's end is read HERE, not only from the wait's settle below: that settle is a microtask, and GSAP time
+    // seeked in the same task as the end (`globalTimeline.time(…)`, a scene's `progress(1)`) would pace a dead surface.
+    if (owed && owner.ended === undefined) {
+      owed = false;
+      over.emit();
+      run();
+    }
+  });
+  void owner.wait({...signalled(what, over, 'motion'), pause: {ms, beat: true}}, {bound: {ms: motionCeilingMs(ms) + BEAT_SAFETY_MS}})
+    .then((result) => {
+      // The owner ended first: the beat dies with it (a dead surface is never paced). Its bound only names it.
+      if (result.status === 'cancelled') {
+        owed = false;
+        call.kill();
+      }
+    });
+  return () => {
+    if (owed) {
+      owed = false;
+      call.kill();
+      over.emit();
+    }
+  };
+}
+
+/**
+ * A NET on the motion clock: `run` is called `ms` of GSAP time from now — and never after the owner has ended — when
+ * what it nets has NOT come (a walk's stall net, a leg's landing safety, a scene's ceiling). A `timer` row: never «in
+ * flight», so a door or the beat law never takes a net for a beat. A pause somebody wrote on purpose is a
+ * `motionBeat`, never this (`motionPauseGuard.spec`). Returns the cancel (idempotent).
+ */
+export function motionNet(ms: number, what: string, run: () => void, owner: FlowScope = consoleSessionScope()): () => void {
   let forget: () => void = () => {};
   const call = gsap.delayedCall(Math.max(0, ms) / 1000, () => {
     forget();
@@ -63,11 +117,58 @@ export function motionAfter(ms: number, what: string, run: () => void, owner: Fl
 }
 
 /**
- * A RELEASE on the motion clock: `release` is called exactly once — at `ms` of GSAP time, OR when the owner ends,
- * whichever comes first — unless the returned `disarm` is called before either. (An owner already gone: a microtask
- * later, never inside this call.)
+ * A BEAT'S RELEASE on the motion clock — a pause somebody wrote on purpose whose end is OWED even when its owner goes
+ * first (a read before the scene is declared over, a flare's flag, a phase that must land): `release` is called exactly
+ * once — at `ms` of GSAP time, OR when the owner ends, whichever comes first — unless the returned `disarm` is called
+ * before either. (An owner already gone: a microtask later, never inside this call.)
+ *
+ * DECLARED as a beat, like `motionBeat`: a `motion` row with its pause (`beat: true`) while it stands — in flight for
+ * every door and the beat law (#166: the same pauses as `timer` rows read «QUIET»). Its bound is the same as
+ * `motionBeat`'s: past it the row is let go and named; the release still comes from GSAP or the owner's end.
  */
-export function motionGuarantee(ms: number, what: string, release: () => void, owner: FlowScope = consoleSessionScope()): () => void {
+export function motionBeatGuarantee(ms: number, what: string, release: () => void, owner: FlowScope = consoleSessionScope()): () => void {
+  let owed = true;
+  const due = (): void => {
+    if (owed) {
+      owed = false;
+      release();
+    }
+  };
+  if (owner.ended !== undefined) {
+    void Promise.resolve().then(due);
+    return () => {
+      owed = false;
+    };
+  }
+  let undefer: () => void = () => {};
+  const cancel = motionBeat(ms, what, () => {
+    undefer();
+    due();
+  }, owner);
+  // The owner ending first is the other way it comes due — in the same task as the end (its cleanups), so no GSAP seek
+  // after the end slips in between; taken back once the beat has passed, so a long-lived owner keeps no stale cleanup.
+  undefer = owner.defer(() => {
+    cancel();
+    due();
+  });
+  return () => {
+    if (owed) {
+      owed = false;
+      undefer();
+      cancel();
+    }
+  };
+}
+
+/**
+ * A NET'S RELEASE on the motion clock — a safety whose `release` lets go of something that should have come (a
+ * backstop over a dissolve's own report, a wait's ceiling, a poll's next look, an intake whose tokens never came):
+ * `release` is called exactly once — at `ms` of GSAP time, OR when the owner ends, whichever comes first — unless the
+ * returned `disarm` is called before either. (An owner already gone: a microtask later, never inside this call.) A
+ * `timer` row: never «in flight». A pause somebody wrote on purpose is a `motionBeatGuarantee`, never this
+ * (`motionPauseGuard.spec`).
+ */
+export function motionNetGuarantee(ms: number, what: string, release: () => void, owner: FlowScope = consoleSessionScope()): () => void {
   let owed = true;
   let call: gsap.core.Tween | undefined = undefined;
   let forget: () => void = () => {};
@@ -125,10 +226,14 @@ export function flightGuarantee(ms: number, what: string, release: () => void, o
   };
 }
 
-/** A beat of `ms` on the motion clock: resolves when it has passed, or at once when the owner ended first. */
+/**
+ * A beat of `ms` on the motion clock: resolves when it has passed, or at once when the owner ended first. A DECLARED
+ * beat (`motionBeat`): in flight while it stands (#166).
+ */
 export function motionSpan(ms: number, owner: FlowScope = consoleSessionScope()): Promise<void> {
   return new Promise<void>((resolve) => {
-    motionGuarantee(ms, `${Math.round(ms)}ms of motion`, resolve, owner);
+    // (The owner's end is the other way a span comes due — resolved, never left hanging.)
+    motionBeatGuarantee(ms, `${Math.round(ms)}ms of motion`, resolve, owner);
   });
 }
 

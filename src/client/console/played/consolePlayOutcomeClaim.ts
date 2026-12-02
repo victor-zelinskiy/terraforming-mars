@@ -55,7 +55,7 @@ import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import type {PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {deckDrawDealing} from '@/client/console/deckDraw/consoleDeckDraw';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionNetGuarantee} from '@/client/console/session/sessionWaits';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {nextTick, reactive} from 'vue';
 
@@ -278,7 +278,7 @@ export function beginPlayLandingRelease(): void {
   if (typeof setTimeout === 'function') {
     // A RELEASE (the flag keeps the scene mounted): lowered at the backstop — on the dissolve's clock, or at the wall's
     // ceiling — or when the game screen leaves.
-    const disarmMotion = motionGuarantee(LANDING_RELEASE_SAFETY_MS, 'the landing scene\'s dissolve reports', () => markPlayLandingReleased());
+    const disarmMotion = motionNetGuarantee(LANDING_RELEASE_SAFETY_MS, 'the landing scene\'s dissolve reports', () => markPlayLandingReleased());
     const disarmWall = consoleSessionScope().guarantee(motionCeilingMs(LANDING_RELEASE_SAFETY_MS) + LANDING_RELEASE_CEILING_MS,
       'the landing scene\'s dissolve reports — its ceiling', () => markPlayLandingReleased());
     disarmReleaseBackstop = () => {

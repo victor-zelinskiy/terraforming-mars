@@ -248,7 +248,7 @@
 
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionBeat} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {useResizeObserver} from '@vueuse/core';
 import {CardName} from '@/common/cards/CardName';
@@ -1346,7 +1346,7 @@ function leaveScene(): void {
 function sceneWait(ms: number, then: () => void): void {
   sceneCall?.kill();
   // PACING on the motion clock, owned by the stage: a stage that left ends its scene itself (`onBeforeUnmount`).
-  const cancel = motionAfter(consoleReducedMotionActive() ? 0 : motionMs(ms), 'a beat of the fleet dock\'s scene', () => {
+  const cancel = motionBeat(consoleReducedMotionActive() ? 0 : motionMs(ms), 'a beat of the fleet dock\'s scene', () => {
     sceneCall = undefined;
     then();
   }, flow);

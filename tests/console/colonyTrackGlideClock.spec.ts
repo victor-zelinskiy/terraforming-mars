@@ -26,9 +26,9 @@ describe('the colony track glide — a birth painted on its cell, a landing afte
     const born = glide.slice(glide.indexOf('const born = (): void => {'));
     expect(born, 'the birth turns the proxy visible where it stands').to.include('gsap.set(marker, {autoAlpha: 1});');
     expect(born, 'the glide waits for a later frame').to.include('laterFrame(glide);');
-    // …on the MOTION clock, with an owner (`motionAfter` = `gsap.delayedCall` as a row of the session's wait table).
-    expect(glide, 'the stagger is the birth\'s, never a delay on the timeline').to.include('motionAfter(s(args.delayMs ?? 0) * 1000, ');
-    expect(glide, 'the birth is the stagger\'s callback').to.match(/motionAfter\(s\(args\.delayMs \?\? 0\) \* 1000, '[^\n]*', born\)/);
+    // …on the MOTION clock, with an owner (`motionBeat` = `gsap.delayedCall` as a row of the session's wait table).
+    expect(glide, 'the stagger is the birth\'s, never a delay on the timeline').to.include('motionBeat(s(args.delayMs ?? 0) * 1000, ');
+    expect(glide, 'the birth is the stagger\'s callback').to.match(/motionBeat\(s\(args\.delayMs \?\? 0\) \* 1000, '[^\n]*', born\)/);
     expect(glide, 'a later frame is counted on the ticker').to.include('if (gsap.ticker.frame <= since) {');
     expect(glide, 'never a wall clock').to.not.match(/setTimeout|requestAnimationFrame/);
   });

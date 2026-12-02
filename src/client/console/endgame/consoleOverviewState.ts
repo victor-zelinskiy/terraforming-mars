@@ -22,7 +22,7 @@
 import {reactive} from 'vue';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {OVERVIEW_TAB_ORDER, OverviewTabKey} from '@/client/console/endgame/consoleOverviewModel';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 
 export type OverviewScenePhase = 'closed' | 'entering' | 'open' | 'leaving';
@@ -106,7 +106,7 @@ export function openEndgameOverview(): void {
   }
   killPhaseCall();
   s.phase = 'entering';
-  disarmPhaseCall = motionGuarantee(consoleMotionMs(OVERVIEW_MS.enter), 'the endgame overview unfolds', () => {
+  disarmPhaseCall = motionBeatGuarantee(consoleMotionMs(OVERVIEW_MS.enter), 'the endgame overview unfolds', () => {
     if (consoleOverviewUi.phase === 'entering') {
       consoleOverviewUi.phase = 'open';
     }
@@ -122,7 +122,7 @@ export function closeEndgameOverview(): void {
   killPhaseCall();
   s.detail = undefined;
   s.phase = 'leaving';
-  disarmPhaseCall = motionGuarantee(consoleMotionMs(OVERVIEW_MS.leave), 'the endgame overview folds', () => {
+  disarmPhaseCall = motionBeatGuarantee(consoleMotionMs(OVERVIEW_MS.leave), 'the endgame overview folds', () => {
     if (consoleOverviewUi.phase === 'leaving') {
       consoleOverviewUi.phase = 'closed';
     }

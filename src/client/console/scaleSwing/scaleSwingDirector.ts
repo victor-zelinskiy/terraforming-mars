@@ -42,7 +42,7 @@
  */
 import {reactive, watch, WatchStopHandle} from 'vue';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
-import {motionAfter, motionSpan} from '@/client/console/session/sessionWaits';
+import {motionNet, motionSpan} from '@/client/console/session/sessionWaits';
 import {Color} from '@/common/Color';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
@@ -297,10 +297,11 @@ function waitUntil(predicate: () => boolean, maxMs: number, myEpoch: number, nod
         resolve(ok);
       }
     };
-    // The ceiling SAYS itself when it fires, so it is PACING on the motion clock (never due at the session's end); the
-    // game screen leaving first lets the wait go silently — its promise is resolved all the same.
+    // The ceiling SAYS itself when it fires, and it is a NET on the motion clock (a `timer` row, never «in flight»: the
+    // swing's own predicate ends the wait, the net only names one that never came); the game screen leaving first lets
+    // the wait go silently — its promise is resolved all the same.
     const owner = consoleSessionScope();
-    const cancelCeiling = motionAfter(Math.max(50, maxMs), `scaleSwingDirector: ${node.what}`, () => {
+    const cancelCeiling = motionNet(Math.max(50, maxMs), `scaleSwingDirector: ${node.what}`, () => {
       wait.update(node.standing());
       wait.ceiling();
       finish(false);

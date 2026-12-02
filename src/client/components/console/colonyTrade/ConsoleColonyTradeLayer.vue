@@ -56,7 +56,7 @@ import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {presentationTarget} from '@/client/console/boardCardBonus/boardCardBonusModel';
 import {probeTick} from '@/client/console/probeTick';
 import {polled, until} from '@/client/console/kernel/flowScope';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
@@ -1018,7 +1018,7 @@ async function runTrackWave(): Promise<void> {
           // the beat's end or when the layer leaves, whichever comes first (the raw `delayedCall` this replaces
           // was never killed either — its `kill` was pushed unbound). It ends only the wave it read.
           const read = colonyTrackWaveState.nonce;
-          motionGuarantee(motionMs(plan.readMs), 'the wave\'s table is read — then the wave is over', () => {
+          motionBeatGuarantee(motionMs(plan.readMs), 'the wave\'s table is read — then the wave is over', () => {
             if (colonyTrackWaveState.nonce === read) {
               finishColonyTrackWave('landed');
             }

@@ -395,7 +395,7 @@ import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {clearPanelCommands, setPanelCommands} from '@/client/console/consolePanelUi';
 import {consoleMotionMs, useConsoleReducedMotion} from '@/client/console/composables/useConsoleReducedMotion';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionBeat} from '@/client/console/session/sessionWaits';
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
 import {playCeremonyBurst, CeremonyBurstHandle} from '@/client/console/ceremony/ceremonyFx';
 import {EndgameModel} from '@/client/components/endgame/endgameModel';
@@ -1533,7 +1533,7 @@ function beginOverviewCommit(): void {
   }
   overviewCommitFx.value = true;
   commitCall.value?.();
-  commitCall.value = motionAfter(consoleMotionMs(OVERVIEW_MS.commit), 'the overview pill\'s commit, then the scene descends', () => {
+  commitCall.value = motionBeat(consoleMotionMs(OVERVIEW_MS.commit), 'the overview pill\'s commit, then the scene descends', () => {
     overviewCommitFx.value = false;
     openEndgameOverview();
   }, flow);

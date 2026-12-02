@@ -30,7 +30,7 @@ The whole architecture in six sentences:
 | LET SOMETHING GO later — a promise somebody awaits, a gate, a hold, a class on a foreign element, a mark | `owner.guarantee(ms, what, release)` → disarm (fires at `ms` OR at the owner's end, once) | a timer that can be taken back; `setTimeout(finish)` + `clearTimeout` |
 | wait for the next painted frame(s) | `owner.afterFrame(what, run, n?)` · `await whenPainted(n, boundMs, owner?)` | `requestAnimationFrame`, an `await` of a bare frame promise |
 | run a frame loop / a periodic tick | `owner.everyFrame(what, tick)` · `owner.every(ms, what, tick)` | a self-re-arming rAF / `setInterval` / VueUse `useIntervalFn` |
-| pace TWEENS (a stagger, a read beat beside GSAP) | `motionAfter` · `motionGuarantee` · `await motionSpan` (`session/sessionWaits.ts`) | a bare `gsap.delayedCall`; a wall-clock timer beside a tween |
+| pace TWEENS (a stagger, a read beat beside GSAP) | `motionBeat` / `motionBeatGuarantee` (a declared beat) · `motionNet` / `motionNetGuarantee` (a net, listed with its reason) · `await motionSpan` (`session/sessionWaits.ts`) | a bare `gsap.delayedCall`; a wall-clock timer beside a tween |
 | await a beat of stillness | `await span(ms, owner?)` / `await run.sleep(ms)` (over at once when the owner ended — re-check your flag) | `new Promise((r) => setTimeout(r, ms))` |
 | wait for a tween / a WAAPI animation | `scope.wait(motion(what, anim), {bound})` — settles on completion AND on interrupt | `await anim.finished` (rejects on cancel, hangs when paused) |
 | wait for a promise / a fetch | `scope.wait(settled(what, promise), {bound})` · `raceCeiling(spec, promise, owner?)` | `Promise.race` against a timer |

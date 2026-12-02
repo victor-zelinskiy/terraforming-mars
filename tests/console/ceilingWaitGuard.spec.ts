@@ -21,7 +21,7 @@ const ON_PRIMITIVE = /\b(beginCeilingWait|raceCeiling|untilCeiling|waitConsoleQu
  * phase of architecture v2 (`scope.after` / `scope.guarantee` / `scope.sleep`, `span`, the motion clock's three) — the
  * raw `setTimeout` stays in the list so a regression is still read as what it is.
  */
-const CEILING = /\b(setTimeout|scheduleParliamentBeat|delayedCall|maxMs|budgetMs|maxFrames|cap)\b|\.(?:after|guarantee|sleep)\(|\b(?:span|motionAfter|motionGuarantee|motionSpan)\(|[A-Z_]+_MS\b/;
+const CEILING = /\b(setTimeout|scheduleParliamentBeat|delayedCall|maxMs|budgetMs|maxFrames|cap)\b|\.(?:after|guarantee|sleep)\(|\b(?:span|motionBeat|motionNet|motionBeatGuarantee|motionNetGuarantee|motionSpan)\(|[A-Z_]+_MS\b/;
 
 /** `file::helper` → why it is not on the primitive. */
 const ALLOW: Readonly<Record<string, string>> = {

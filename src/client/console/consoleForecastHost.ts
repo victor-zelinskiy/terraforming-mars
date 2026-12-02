@@ -23,7 +23,7 @@ import {armForecastDoor, armForecastInstantFold, armForecastRow} from '@/client/
 import {effectStatsFor, ensureEffectStats} from '@/client/console/effectStatsStore';
 import {descendRectOf} from '@/client/console/surfaceMotion/workspaceDescend';
 import {VersionedView} from '@/client/console/gameStateVersion';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 
 /** What the layer component exposes to its host's input path. */
 export type ForecastLayerHandle = {
@@ -100,7 +100,7 @@ export function pulseForecastDoor(set: (on: boolean) => void, previous: {kill: (
   previous?.kill();
   set(true);
   // A RELEASE on the motion clock: the flare's flag is the host's, and it comes down even when the session ends first.
-  const disarm = motionGuarantee(motionMs(FORECAST_DOOR_PULSE_MS), 'the forecast door\'s flare', () => set(false));
+  const disarm = motionBeatGuarantee(motionMs(FORECAST_DOOR_PULSE_MS), 'the forecast door\'s flare', () => set(false));
   return {kill: disarm};
 }
 

@@ -84,7 +84,7 @@ import {Tag} from '@/common/cards/Tag';
 import {VpShare} from '@/common/game/vpAttribution';
 import {claimVpShares, dropVpClaim, flyVpShares, holdsVpShares, releaseVpShares} from '@/client/console/scoreCell/vpShareLedger';
 import {beginCeilingWait, raceCeiling} from '@/client/console/waitGraph/ceilingWait';
-import {motionGuarantee, motionSpan, span, whenPainted} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee, motionNetGuarantee, motionSpan, span, whenPainted} from '@/client/console/session/sessionWaits';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
@@ -3014,7 +3014,7 @@ async function flyHeroCardVp(card: string): Promise<void> {
   if (badge !== undefined) {
     // The badge ANSWERS the birth — one short press (an attribute: the badge's own `:class` never wipes it).
     badge.setAttribute('data-vp-emit', '');
-    motionGuarantee(motionMs(VP_EMIT_PRESS_MS), 'the VP badge\'s press comes off', () => badge.removeAttribute('data-vp-emit'), heroRun.scope ?? consoleSessionScope());
+    motionBeatGuarantee(motionMs(VP_EMIT_PRESS_MS), 'the VP badge\'s press comes off', () => badge.removeAttribute('data-vp-emit'), heroRun.scope ?? consoleSessionScope());
   }
   await flyVpShares(PLAYED_HERO_VP_OWNER, () => heroVpOrigin(card), {filter: own});
 }
@@ -3077,7 +3077,7 @@ function awaitHeroRewardPlace(card: string): Promise<void> {
         return;
       }
       // The next look — a link of the reward's `await`, so a GUARANTEED one, still on the motion clock.
-      motionGuarantee(50, 'the rewards\' source card is painted (the next look)', poll, heroRun.scope ?? consoleSessionScope());
+      motionNetGuarantee(50, 'the rewards\' source card is painted (the next look)', poll, heroRun.scope ?? consoleSessionScope());
     };
     poll();
   });

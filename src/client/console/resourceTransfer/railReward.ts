@@ -63,7 +63,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
 import {SCALE_STEP_RATING_UNIT, claimTeller} from '@/client/console/resourceTransfer/oneTeller';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
 
 /** One printed cause of a card's answer on a played card: the tag that woke it and the share it pays (T06). */
@@ -664,7 +664,7 @@ function answerRailReward(key: string, answer?: RailAnswerFlight): Promise<void>
     };
     // On the motion clock, GUARANTEED (the session's): the answer's promise is somebody's `await` — the beat comes due at
     // its time, or when the game screen leaves first.
-    const disarm = motionGuarantee(motionMs(TOUCHDOWN_TICK_GAP_MS), 'the rail reward\'s answer beat after the touchdown', () => {
+    const disarm = motionBeatGuarantee(motionMs(TOUCHDOWN_TICK_GAP_MS), 'the rail reward\'s answer beat after the touchdown', () => {
       reactionCalls.delete(key);
       if (entryOf(key) === undefined) {
         settle();

@@ -22,7 +22,7 @@
  *     first press into a hurry (PL-1799), the place asked twice on the 3025 road itself. And whatever a body hands a
  *     step is evaluated in that same resumed turn: a settle, a lift, a seat is STARTED only while the run stands;
  *   · `yield* run.later(ms, what, () => body)` is the one delayed turn — a call on the motion clock OWNED by the run's
- *     scope (`motionAfter`): the cut takes it back, the body never starts;
+ *     scope (`motionBeat`): the cut takes it back, the body never starts;
  *   · `yield* run.all(bodies)` plays bodies of the run side by side — each driven by the same law;
  *   · `run.hook(fn)` is a callback handed to another module (a token's touchdown, a degrade) — it acts only while the
  *     run stands;
@@ -34,7 +34,7 @@
  */
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionBeat} from '@/client/console/session/sessionWaits';
 
 /** The rejection a body of a run that no longer stands ends with — the run's own END, caught by `play`, never an error. */
 class ReactionRunCut extends Error {}
@@ -207,7 +207,7 @@ export function reactionRuns(options: ReactionRunsOptions = {}): ReactionRuns {
         // (Owned by the run's scope: the cut takes the call back — the body never starts for a run that ended.)
         yield* run.step(new Promise<void>((due) => {
           if (owner !== undefined) {
-            motionAfter(ms, what, due, owner);
+            motionBeat(ms, what, due, owner);
           }
         }));
         return yield* task();

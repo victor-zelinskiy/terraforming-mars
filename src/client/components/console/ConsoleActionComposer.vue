@@ -1241,7 +1241,7 @@ import {IntakeTriggerFace, planAssemblyFor} from '@/client/console/cardIntake/in
 import {composerAssemblyInFlight, killComposerAssembly, playComposerAssembly} from '@/client/components/console/consoleActionComposerState';
 import {probeTick} from '@/client/console/probeTick';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {motionAfter} from '@/client/console/session/sessionWaits';
+import {motionBeat, motionNet} from '@/client/console/session/sessionWaits';
 import {netEnded} from '@/client/diagnostics/netEnded';
 import {resolveCardArrivalMode} from '@/client/console/consoleCardArrival';
 import {wsStageLayout, wsStageLayoutStyle} from '@/client/console/consoleWsStageLayout';
@@ -6413,7 +6413,7 @@ function ledgerFacts(): PayoutFacts {
 /** The next step, one row gap later — on the animation clock, never a wall clock. */
 function queueLedgerAdvance(): void {
   ledgerGap?.();
-  ledgerGap = motionAfter(consoleMotionMs(LEDGER_ROW_GAP_MS), 'the ledger walk\'s next row', () => {
+  ledgerGap = motionBeat(consoleMotionMs(LEDGER_ROW_GAP_MS), 'the ledger walk\'s next row', () => {
     ledgerGap = undefined;
     advanceLedgerPayout();
   }, flow);
@@ -6427,7 +6427,7 @@ function queueLedgerAdvance(): void {
  */
 function armLedgerStall(): void {
   ledgerStall?.();
-  ledgerStall = motionAfter(LEDGER_STALL_MS, 'the ledger walk\'s stall net', () => {
+  ledgerStall = motionNet(LEDGER_STALL_MS, 'the ledger walk\'s stall net', () => {
     ledgerStall = undefined;
     if (!ledgerPaying.value || colonyBonusPayout.done) {
       return;
@@ -6541,7 +6541,7 @@ function beginLedgerRead(): void {
   ledgerStall = undefined;
   colonyBonusPayout.active = '';
   colonyBonusPayout.reading = true;
-  motionAfter(consoleMotionMs(LEDGER_READ_MS), 'the ledger stands for its one read', () => {
+  motionBeat(consoleMotionMs(LEDGER_READ_MS), 'the ledger stands for its one read', () => {
     colonyBonusPayout.reading = false;
     colonyBonusPayout.done = true;
     emit('ledger-done');

@@ -23,7 +23,7 @@ import {ResourceTransferSpec, TransferEnd} from '@/client/console/resourceTransf
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {polled} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {motionGuarantee} from '@/client/console/session/sessionWaits';
+import {motionBeatGuarantee, motionNetGuarantee} from '@/client/console/session/sessionWaits';
 
 /** What the intake reads of a token: its resource, its amount and whether it is PRODUCTION (the spec's channel). */
 export type IntakeToken = Pick<ResourceTransferSpec, 'resource' | 'amount'> & Partial<Pick<ResourceTransferSpec, 'channel'>>;
@@ -127,7 +127,7 @@ export function openSeatIntake(seat: Color, specs: ReadonlyArray<IntakeToken>): 
     return Promise.resolve();
   }
   cancelFold(seat);
-  folds.set(seat, motionGuarantee(motionCeilingMs(INTAKE_SAFETY_MS), 'a seat intake whose tokens never came', () => foldSeatIntake(seat)));
+  folds.set(seat, motionNetGuarantee(motionCeilingMs(INTAKE_SAFETY_MS), 'a seat intake whose tokens never came', () => foldSeatIntake(seat)));
   const standing = intakeOf(seat);
   if (standing !== undefined) {
     standing.items = mergeIntakeItems(standing.items, specs);
@@ -217,7 +217,7 @@ export function acceptSeatIntake(seat: Color, spec: IntakeToken): void {
   }
   intake.phase = 'received';
   cancelFold(seat);
-  folds.set(seat, motionGuarantee(motionMs(INTAKE_READ_MS), 'the read of a received seat intake', () => foldSeatIntake(seat)));
+  folds.set(seat, motionBeatGuarantee(motionMs(INTAKE_READ_MS), 'the read of a received seat intake', () => foldSeatIntake(seat)));
 }
 
 /** Fold the seat's plaque back into its chip (the strip's leave transition plays it). */
