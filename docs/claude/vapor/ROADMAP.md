@@ -302,8 +302,10 @@ the runs below had tested):
   last full run known on the old packages (46540409682, `f3ff215547` — 27 commits older than the bump's base): the same
   skips by name, the same classes and counts of defect (26) and info (13) records. Records were compared by CLASS over
   every test; the attempts of surfaces that leave and of steps hosted in a workspace were not read one by one.
-- **OPEN — the planned records rose from 13 to 33** (`board-glide:at-target` 11 → 30, `transfer:touchdown` 0 → 1). The
-  gate counts planned records and never judges them. The 32 specs that had either class in either run were run three
+- **OPEN — the planned records: 13 in the older full run, 33 in this one** (`board-glide:at-target` 11 → 30,
+  `transfer:touchdown` 0 → 1). **Neither a rise nor «no rise» is shown:** the older run (46540409682) has no records gate
+  of its own — its commit had none — so by the rule agreed before the count it is not a comparable baseline (its 13 is
+  only a minimum). The gate counts planned records and never judges them. The 32 specs that had either class in either run were run three
   times each on the old packages (46680690548, `a60eeb02df`) and on the new (46680699149), the rule written before the
   runs were started: 55 and 33 of 327 attempts had such a record — **no difference seen on these 32 specs** (exact
   one-sided sign-flip test over 12 shard pairs for «more on the new», p = 0.938). Every attempt ran on its own commit's
@@ -311,9 +313,11 @@ the runs below had tested):
   first said VOID, because it took a test's three repeats for three tests, and how it names a test was changed AFTER
   it had shown its counts (the change's diff was read: the counting, p and the limits are the same lines). The first
   calculator ran once, unchanged, and gave the same result — which does not undo the departure. Nobody besides the
-  two who wrote them has reviewed the comparison. This does not prove the rates are equal, fewer records on the
-  new packages is not an improvement (the test looked only for a rise), and **13 → 33 stays unexplained**: the runners
-  and those 27 commits are both possible. The next question is the same 32 specs at `f3ff215547`.
+  two who wrote them has reviewed the comparison. This does not prove the rates are equal, and fewer records on
+  the new packages is not an improvement (the test looked only for a rise). Whether 33 is the same code's ordinary
+  spread was to be read off this run beside the nightly on the same commit (46694382832); that count was not done. What
+  stays open: whether the planned ceilings grew at all, and if so from what — the runners, the 27 commits before the
+  bump's base, or the bump.
 
 ---
 
