@@ -1281,7 +1281,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
-import {HydroCommitRecord, HydroTraversalSegmentRecord, closeHydroStep, hydroDraftFresh, hydroFlowIsOwnedByCurrentFrame, hydroFlowSetAside, hydroFlowState, hydroWorkspacePhase, hydroWorkspaceRestorePlan, markHydroCeremonyPlayed, noteHydroDraftTouched, openHydroStep, registerHydroCeremonyStarter, resetHydroFlow, resolutionKindFor, setHydroCeremonyActive} from '@/client/console/hydroFlow/consoleHydroFlow';
+import {HydroCommitRecord, HydroTraversalSegmentRecord, closeHydroStep, hydroDraftFresh, hydroFlowIsOwnedByCurrentFrame, hydroFlowSetAside, hydroFlowState, hydroOfferSent, hydroWorkspacePhase, hydroWorkspaceRestorePlan, markHydroCeremonyPlayed, noteHydroDraftTouched, openHydroStep, registerHydroCeremonyStarter, resetHydroFlow, resolutionKindFor, setHydroCeremonyActive} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {hydroActiveStepSourceCard, hydroParkedForeignStop, hydroTraversalPending, noteHydroLandPresence} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {buildHydroTargetModel, hydroPresentedTargetModel} from '@/client/console/hydroFlow/hydroTargetStep';
 import {HydroCeremonyHandle, armHydroSceneOrigin, hydroSceneCancelledHook, hydroSceneEnterHook, hydroSceneLeaveHook, playHydroBridgeReturn, runHydroCeremony} from '@/client/console/hydroFlow/consoleHydroFlowMotion';
@@ -1528,8 +1528,8 @@ const sceneFocus = ref('track' as HydroSceneFocus);
  * embedded follow-up — and its own warning says exactly that.
  */
 const pickWarned = ref(false);
-/** The bonus answer is in flight — both CTAs are inert until the server replies. */
-const bonusSubmitting = ref(false);
+/** The offer's answer is on its way — both CTAs are inert. The shell says so as it SENDS it (`noteHydroOfferSent`). */
+const bonusSubmitting = computed((): boolean => hydroOfferSent(props.playerView.waitingFor?.promptId));
 /** The reward picker's focused option (pos 1/2). */
 const choiceFocus = ref(0);
 /** The TRAVERSAL stage the reward-choice step is editing (a rail
@@ -2731,7 +2731,9 @@ const bonusStageKey = computed((): string => {
 /** The offer's IDENTITY — a new offer is a new decision. */
 const bonusIdentity = computed((): string => {
   const o = advanceOffer.value;
-  return o === undefined ? '' : [offerOrigin.value, o.source, o.fromPosition, o.toPosition, o.energyCost].join('|');
+  // (…and the QUESTION that asks it: after «Пропустить» the next offer can be the same in every other word.)
+  const question = offerOrigin.value === 'prompt' ? props.playerView.waitingFor?.promptId : undefined;
+  return o === undefined ? '' : [offerOrigin.value, question, o.source, o.fromPosition, o.toPosition, o.energyCost].join('|');
 });
 /** The landing stage itself — the ONE object the facts are read from. */
 const bonusStage = computed((): HydroStage | undefined => {
@@ -4507,7 +4509,6 @@ function submitBonus(take: boolean, index: number, rewardChoice: number | undefi
   if (offer === undefined || bonusSubmitting.value) {
     return;
   }
-  bonusSubmitting.value = true;
   armSceneFromCta();
   if (!take) {
     emit('bonus-answer', {take: false, index, rewardChoice: undefined});
@@ -4577,7 +4578,6 @@ function submitCardAdvance(rewardChoice: number | undefined): void {
     emit('notice', translateText('The track position has changed — reopen the action'));
     return;
   }
-  bonusSubmitting.value = true;
   armSceneFromCta();
   const view = bonusRewardView.value;
   const repeat = model.value.needsCardSelect === 'reuse-action' ? chosenRepeat.value : undefined;
@@ -5671,13 +5671,11 @@ watch(() => ghostLinkSpec.value, (): void => {
   scheduleGhostLinkMeasure();
 });
 /**
- * A NEW offer seats the cursor on its CONFIRM and clears the in-flight
- * latch. Keyed on the offer's identity, so a second ocean's offer arriving
- * after the first is answered starts clean — and the latch can never
- * survive into a state where both CTAs would stay dead.
+ * A NEW offer seats the cursor on its CONFIRM. Keyed on the offer's identity
+ * — its question with it, so a second ocean's offer starts clean after the
+ * first is skipped, though every other word of it is the same.
  */
 watch(() => bonusIdentity.value, (now: string): void => {
-  bonusSubmitting.value = false;
   pickWarned.value = false;
   if (now !== '' && seatPlanOnOffer()) {
     // THE CURSOR STARTS ON THE QUESTION — but only the PREVIEW knows
@@ -5690,17 +5688,7 @@ watch(() => bonusIdentity.value, (now: string): void => {
     sceneFocus.value = 'track';
   }
 }, {immediate: true});
-/**
- * THE SERVER REFUSED — the move did not happen (`rollbackHydroCommit`), so
- * the answer's in-flight latch must die with it or BOTH answers stay inert
- * and the zone becomes a dead end. The falling edge of the commit record is
- * the ONE honest signal: a rejected batch and a network failure unwind
- * through the same battery.
- */
 watch(() => hydroFlowState.commit, (now: unknown, prev: unknown): void => {
-  if (now === undefined && prev !== undefined && advanceOffer.value !== undefined) {
-    bonusSubmitting.value = false;
-  }
   // The ceremony one-shot belongs to ONE commit — a rollback (server
   // refusal) or a finished flow must re-arm it for the next resolution;
   // a stale latch would silently skip the next terminal culmination.

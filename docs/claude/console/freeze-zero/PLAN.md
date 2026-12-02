@@ -1461,6 +1461,38 @@ payment that is taken back; and a pick that leaves unsent takes its receive scen
 the final code each turn a row red. *Not shown:* a recorded game. The fixture's seat is given heat-as-M€ before it
 boots.
 
+**AN OFFER OF THE HYDRONETWORK IS LOCKED ONLY WHILE ITS ANSWER IS ON ITS WAY (2026-12-01; found by the review of #255:
+the scan of the doors did not know a lock called `bonusSubmitting`).** A freeze a player sees, with nothing wrong on the
+wire and nothing filed. «Динамический океанский барьер» offers a step for every ocean, and «Ледяной астероид» puts two
+down, so two offers come one right after the other. After «Пропустить» on the first, both buttons of the second stood
+locked: A did nothing, B only put the screen away. The lock was the section's own. It rose at the press and fell when
+the offer CHANGED or a move's scene ended; the offer was known by its card, its stops and its price, and «Пропустить»
+changes none of them and plays no scene. A refused or lost «Пропустить» did the same to its own offer. The lock says
+SENT now, with the question it was sent to (`noteHydroOfferSent`, a `pressState`). The door that sends raises it in the
+task of its send, so a press the shell does not take locks nothing; it belongs to that press, and holds only that
+question. The question is part of the offer's identity (the second offer's cursor starts on «Продвинуться»). The scan
+knows a lock by the end of its name now, set to anything but a resting value; what is no press's lock was read and has
+its reason, and a lock by a name that is not on its list is still invisible to it. From the server's code, every
+top-level question has a number. *Red → green* (`replayHydroOfferAnswered`; the table's cards are added by the test, the
+offers are reached by the server's own answers, then the player's keys): on clean main `a60eeb02df` the two rows of two
+offers and the five lost or refused «Пропустить» are red, and the controls and the four lost or refused «Продвинуться»
+still in the file are green; with the cure, 15 of 15, two of which lend a busy funnel (no road by keys is known). Eight
+planted faults on the final code each turn a test red: six in the unit specs, and two only in the guard that reads the
+source. *Not shown:* the card's own way in (Storm Surge Barrier) was not played through, nor the shell's refusals for a
+marker still moving and a menu that has moved on. A move still standing has no offer on the screen (a unit test at the
+section); a marker that outlives its move's record could refuse A over a live-looking button (by reading; no road by
+keys is known). *Open, found beside it:* «Продвинуться» × no answer at all files
+`presentation-ledger/witness-heal/hydro-flow-stuck` on clean main too: the witness takes a move back without asking
+whether its answer is still on its way. Traced on clean main `15121e40e2` (this offered step, its answer held 20 and 50
+s): the marker stops at 10 s, and 3 s later the witness takes the move back, though the move is made, once. That the
+marker's ten-second clock stopped it fits the time, but no stack names it. A direct move and a route lose their record
+the same way, and leave the screen open. It is one of a CLASS, by reading: the scenes a press arms wait for its answer
+by their own clocks (6 to 15 s, and the first action 20 s), while the wire waits a minute. That law, «the server's
+silence is the transport's to bound», stands only in the awaiting hand-off (`cardActionsController`). On clean main
+`15121e40e2`, in the bottle, a late answer was played for the tile, the Hydronetwork and the discard the server asks
+for: each move is sent and made once, its scene does not play, and only the Hydronetwork files a line. The other scenes
+were not played.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

@@ -47,6 +47,7 @@ import {DiscardCards} from '../../../../src/server/deferredActions/DiscardCards'
 import {PlayProjectCard} from '../../../../src/server/deferredActions/PlayProjectCard';
 import {maxOutOceans, setOxygenLevel, setTemperature} from '../../../TestingUtils';
 import {DynamicOceanBarrier} from '../../../../src/server/cards/delta/DynamicOceanBarrier';
+import {IceAsteroid} from '../../../../src/server/cards/base/IceAsteroid';
 import type {PlayerInput} from '../../../../src/server/PlayerInput';
 import {Server} from '../../../../src/server/models/ServerModel';
 import {TestPlayer} from '../../../TestPlayer';
@@ -465,8 +466,12 @@ export async function seatTerraforms(playerId: string, seed: number): Promise<st
  * seat's tableau, the seat buys «Водоносный слой» off its action menu and puts the ocean on the first cell it is
  * offered — the barrier's `onTilePlaced` queues the bonus move, and the server asks it (`deltaBonusPrompt`). Returns the
  * type of the question that stands after the ocean (`or` — the offer), or undefined when the road refused a step.
+ *
+ * `oceans: 2` — TWO OFFERS IN A ROW: the seat plays «Ледяной астероид» instead. Each of its oceans queues an offer at
+ * the back of the line, so the second offer is asked as soon as the first one is answered.
  */
-export async function seatAsksHydroBonus(playerId: string): Promise<string | undefined> {
+export async function seatAsksHydroBonus(playerId: string, oceans: 1 | 2 = 1): Promise<string | undefined> {
+  const by = oceans === 1 ? {card: CardName.AQUIFER_STANDARD_PROJECT, cost: 18} : {card: CardName.ICE_ASTEROID, cost: 23};
   const player = [...loader.games.values()].flatMap((game) => game.players).find((candidate) => candidate.id === playerId);
   const menu = player?.getWaitingFor();
   if (player === undefined || menu === undefined || player.deltaProjectData === undefined) {
@@ -474,31 +479,35 @@ export async function seatAsksHydroBonus(playerId: string): Promise<string | und
   }
   player.playedCards.push(new DynamicOceanBarrier());
   player.megaCredits += 30;
-  const aquiferIn = (input: PlayerInput): number => {
+  if (oceans === 2) {
+    player.cardsInHand.push(new IceAsteroid());
+  }
+  const oceanIn = (input: PlayerInput): number => {
     const model = Server.getWaitingFor(player, input);
     return model?.type !== 'or' ? -1 :
-      model.options.findIndex((o) => o.type === 'projectCard' && o.cards.some((c) => c.name === CardName.AQUIFER_STANDARD_PROJECT));
+      model.options.findIndex((o) => o.type === 'projectCard' && o.cards.some((c) => c.name === by.card));
   };
   // A corporation's first action stands before the menu (the fixture's Inventrix): taken first, as the seat would.
-  if (aquiferIn(menu) < 0 && player.pendingInitialActions.length > 0 &&
+  if (oceanIn(menu) < 0 && player.pendingInitialActions.length > 0 &&
       (await answerAs(playerId, {type: 'or', index: 0, response: {type: 'option'}} as InputResponse)).status !== 200) {
     return undefined;
   }
   const actions = player.getWaitingFor();
-  const index = actions === undefined ? -1 : aquiferIn(actions);
+  const index = actions === undefined ? -1 : oceanIn(actions);
   if (index < 0) {
     return undefined;
   }
-  const payment = {...Payment.EMPTY, megacredits: 18};
-  const bought = await answerAs(playerId, {type: 'or', index, response: {type: 'projectCard', card: CardName.AQUIFER_STANDARD_PROJECT, payment}} as InputResponse);
-  const cell = player.getWaitingFor();
-  if (bought.status !== 200 || cell === undefined) {
+  const payment = {...Payment.EMPTY, megacredits: by.cost};
+  const bought = await answerAs(playerId, {type: 'or', index, response: {type: 'projectCard', card: by.card, payment}} as InputResponse);
+  if (bought.status !== 200) {
     return undefined;
   }
-  const cells = Server.getWaitingFor(player, cell);
-  const spaceId = cells?.type === 'space' ? cells.spaces[0] : undefined;
-  if (spaceId === undefined || (await answerAs(playerId, {type: 'space', spaceId} as InputResponse)).status !== 200) {
-    return undefined;
+  for (let placed = 0; placed < oceans; placed++) {
+    const cells = Server.getWaitingFor(player, player.getWaitingFor());
+    const spaceId = cells?.type === 'space' ? cells.spaces[0] : undefined;
+    if (spaceId === undefined || (await answerAs(playerId, {type: 'space', spaceId} as InputResponse)).status !== 200) {
+      return undefined;
+    }
   }
   const asked = player.getWaitingFor();
   return Server.getWaitingFor(player, asked)?.type;

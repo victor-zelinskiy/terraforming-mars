@@ -13,7 +13,7 @@ import * as ts from 'typescript';
  *  · `send` — a call of the transport (`shell.submit`, `shell.submitBatch`, `submitInput`, …) or a surface's own
  *    `emit('submit' | 'submit-batch')`;
  *  · `arm` — a call of an exported function that raises a press arm (`onPressUnlanded` — `transport/pressUnwind.ts`);
- *  · `lock` — a surface's own «sent» lock (`submitting` / `committing` set to true).
+ *  · `lock` — a surface's own «sent» lock: a name that says one (`LOCK`), set to anything but its resting value.
  *
  * HOW A POINT IS READ. What runs before it, by the lexical path: the statements that stand before it in its own block,
  * and before that block in every block around it, up to the function's start. The question is asked when one of them is
@@ -26,7 +26,8 @@ import * as ts from 'typescript';
  *  · that what a quiet statement CALLS writes nothing (a `const`'s value, the condition of an `if` that returns). Every
  *    such name is collected (`reads`), and the spec holds the list, read once by hand. The same name in another file is
  *    the same row;
- *  · that a lock by ANOTHER name is none: only `submitting` and `committing`, set to true, are read;
+ *  · that a lock by ANOTHER name is none: `LOCK` is a list of names. The Hydronetwork's was `bonusSubmitting`, and the
+ *    first pattern knew `submitting` only as a whole name;
  *  · that a child's own event is a send. Only `submit` and `submit-batch` are; any other (`confirm`, `pick`,
  *    `bonus-answer`, …) is a send at the shell's handler. What the child writes before such an event is not read, unless
  *    it is a lock by name. So a child never locks for an answer its shell can still refuse: the shell says it as it sends.
@@ -156,7 +157,10 @@ const SENDERS: ReadonlySet<string> = new Set(['submitInput', 'submitBatch', 'can
 /** A bare `submitInput(` is the transport's only where it is imported from it (a cell's own `cancelPlacement` is not). */
 const fromTransport = (script: Script, name: string): boolean =>
   new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '@/client/console/transport/gameTransport'`).test(script.text);
-const LOCK = /^(?:[\w.]+\.)?(?:submitting|committing)(?:\.value)?$/;
+/** The names a «sent» lock goes by, at the end of the whole name (`bonusSubmitting`, `state.tenderBusy`, `orderSealed`). */
+const LOCK = /(?:[sS]ubmitting|[cC]ommitting|[sS]ending|[sS]ealed|[bB]usy|Sent|[cC]laimPending|[lL]aunchPending)(?:\.value)?$/;
+/** …and the values that lower one. */
+const RESTS = new Set(['false', 'undefined', 'null', '\'\'', '0']);
 
 /** Read `scripts` — the whole client by default, or a spec's own examples. */
 export function pressPointsOf(scripts: ReadonlyArray<Script> = clientScripts()): {
@@ -183,7 +187,7 @@ export function pressPointsOf(scripts: ReadonlyArray<Script> = clientScripts()):
         }
       }
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-          LOCK.test(node.left.getText(source)) && node.right.kind === ts.SyntaxKind.TrueKeyword) {
+          LOCK.test(node.left.getText(source)) && !RESTS.has(node.right.getText(source))) {
         locks.push({script, node, fn: namedAround(node, source)});
       }
       ts.forEachChild(node, visit);

@@ -46,6 +46,7 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
     'no press goes out: the law\'s card lands on its stack and can be taken back; the ritual disowns its arm (`ritual: true`)',
   [`${V}ConsoleActionComposer.vue · (top) · lock submitting.value`]:
     'no press: the vote\'s own commit (asked in `commitStagedVote`) locks this composer, and a restored payout locks it at its mount',
+  [`${V}ConsoleActionComposer.vue · (top) · lock stagedVoteSent.value`]: 'the same reaction to a staged vote\'s commit (asked in `commitStagedVote`)',
   [`${V}ConsoleActionComposer.vue · playCommitBeat · arm armActionCommit`]:
     'two callers: the composer\'s `submit`, which asks, and the reaction to a staged VOTE\'s commit. That commit has one door, ' +
     '`commitStagedVote` (the only one that commits a staged vote), and it asks',
@@ -64,6 +65,8 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
     'the pick is resolved by `onHydroBlockadePicked`, which asks',
   // ── the door asks another way ──────────────────────────────────────────────────────────────────────────────────────
   [`${V}ConsoleStartScene.vue · onOrderPick · send emit submit`]: START,
+  [`${V}ConsoleStartScene.vue · onOrderPick · lock orderSealed.value`]: START,
+  [`${V}ConsoleStartScene.vue · onVariantPick · lock variantSealed.value`]: START + '; the seal is taken back at once when the press is refused',
   [`${V}ConsoleStartScene.vue · actByName · send emit submit`]: START,
   [`${V}ConsoleStartScene.vue · submit · send emit submit`]: START,
   [`${V}ConsoleStartScene.vue · submit · send emit submit-batch`]: START,
@@ -90,6 +93,19 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
   [`${V}parliament/ConsoleParliamentSeatPick.vue · submit · send emit submit`]: 'an event to its section, which sends it through `send`',
   [`${V}menu/adminRollbackState.ts · performAdminRollback · lock adminRollbackState.submitting`]: 'another request, with its own lock',
   ['src/client/components/rematch/rematchState.ts · submitRematch · lock rematchState.submitting']: 'another request, with its own lock',
+  [`${V}campaign/ConsoleCampaignMap.vue · executeTender · lock tenderBusy.value`]: 'another request (the campaign\'s), with its own lock',
+  ['src/client/components/desktop/steamShortcutState.ts · addToSteam · lock steamShortcutState.busy']: 'another request (the desktop shell\'s), with its own lock',
+  // ── a name like a lock's, and no press behind it ───────────────────────────────────────────────────────────────────
+  [`${V}ConsoleTaskHost.vue · (top) · lock submitting.value`]: 'the port through which the host\'s own logic writes its lock; each write there is a point of its own',
+  [`${V}ConsoleStartScene.vue · advanceWithCollect · lock dockBusy.value`]: 'a step of the draft is turned: its cards fly, nothing is answered',
+  [`${V}ConsoleStartScene.vue · backWithReturn · lock dockBusy.value`]: 'a step of the draft is turned back: its cards fly, nothing is answered',
+  [`${V}played/ConsolePlayedOverlay.vue · (top) · lock consolePlayedUi.categoryBusy`]: 'what the bar reads: a category is opening or closing',
+  ['src/client/components/drawnCards/drawnCardsState.ts · reconcileDrawnCards · lock existing.sealed']: 'the server\'s own word about a drawn batch',
+  [`${C}colonyFleet/consoleTradeFleet.ts · setTradeFleetLaunchPending · lock launchPending`]: 'the fleet\'s layer is measuring its launch',
+  [`${C}colonyTrade/settlementTable.ts · noteSettlementFocusSealed · lock settlementTable.focusSealed`]: 'the place the cursor stands on, sealed or not',
+  [`${C}preludeVariant/preludeVariantModel.ts · placementOrderStepOf · lock row.sealed`]: 'a row whose tile already stands: read, never pressed',
+  ['src/client/diagnostics/diagnosticsContext.ts · publishDiagContext · lock lastSent']: 'the last context the journal was given',
+  ['src/client/gamepad/gamepadCore.ts · syncNativePadsWanted · lock nativePadsWantedSent']: 'the last word the desktop shell was given',
 };
 
 /**
@@ -174,6 +190,15 @@ describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the 
       expect(handPickSends({leaving} as never), String(leaving)).to.eq(true);
     }
     expect(handPickSends(undefined)).to.eq(true);
+  });
+
+  it('THE HYDRONETWORK\'s OFFER is locked by the door that sends its answer, right before it sends', () => {
+    const doors = fs.readFileSync(path.resolve(__dirname, '../..', C, 'shell/hydroController.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const said = doors.split('noteHydroOfferSent(shell.playerView.waitingFor?.promptId);\n').slice(1);
+    expect(said.map((next) => /^ {4}(?:if \(responses\.length === 1\) \{\n {6}submitInput\(|shell\.submitBatch\()/.test(next)),
+      'the offer\'s door and the card\'s').to.deep.eq([true, true]);
+    const section = fs.readFileSync(path.resolve(__dirname, '../..', V, 'ConsoleHydroSection.vue'), 'utf8');
+    expect(section, 'never by the section').to.not.match(/bonusSubmitting\.value\s*=[^=]|noteHydroOfferSent\(/);
   });
 
   it('an automatic answer goes out only when nothing is on its way', () => {
@@ -298,6 +323,12 @@ describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the 
     });
     it('a lock, an event and an arm are points; a cell\'s own function of the same name is not', () => {
       expect(read('function door() {\n  submitting.value = true;\n  emit(\'submit\', 1);\n}')).to.deep.eq(['lock submitting.value false', 'send emit submit false']);
+      for (const lock of ['bonusSubmitting.value = true', 'state.tenderBusy = instance', 'orderSealed.value = !free', 'offerSent.value = {question}']) {
+        expect(read(`function door() {\n  ${lock};\n}`), lock).to.deep.eq([`lock ${lock.slice(0, lock.indexOf(' ='))} false`]);
+      }
+      for (const rest of ['bonusSubmitting.value = false', 'state.tenderBusy = undefined', 'state.sent = null', 'label = busyWord']) {
+        expect(read(`function door() {\n  ${rest};\n}`), rest).to.deep.eq([]);
+      }
       expect(read('const arm = onPressUnlanded(\'x\', undo, 1);\nexport function armIt() {\n  arm.raise();\n}\nfunction door() {\n  armIt();\n}'))
         .to.deep.eq(['arm armIt false']);
       expect(read('function door() {\n  submitting.value = false;\n  emit(\'close\');\n  cancelPlacement();\n}')).to.deep.eq([]);

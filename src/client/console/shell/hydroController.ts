@@ -27,7 +27,7 @@ import {ConsoleTask, TaskKind} from '@/client/console/consoleTaskRouter';
 import {promptSourceView} from '@/client/console/promptSource';
 import {orOptionResponse} from '@/client/console/taskResponses';
 import {armHydroMarker, armHydroMarkerTraversal, abortHydroMarker, resetHydroMarker, isHydroMarkerActive, hydroMarkerState, hydroRewardHoldOwed, hydroRewardWaveActive, HydroMarkerLegPlan, hydroActiveStepSourceCard, hydroPlanDeclaresSource, hydroStepQueuedFor, hydroTraversalPaused, hydroTraversalPending, resumeHydroMarkerTraversal, hydroParkedForeignStop} from '@/client/console/hydroMarker/consoleHydroMarker';
-import {HydroResolutionKind, HydroTraversalSegmentRecord, advanceHydroCommitPhase, beginHydroCommit, hydroCeremonyOwed, hydroFlowSetAside, hydroFlowState, recordHydroFlowEvent, hydroResolutionBusyOf, hydroWorkspacePhase, isHydroCeremonyActive, resetHydroFlow, resolutionKindFor, rollbackHydroCommit, setHydroRepeatBridge} from '@/client/console/hydroFlow/consoleHydroFlow';
+import {HydroResolutionKind, HydroTraversalSegmentRecord, advanceHydroCommitPhase, beginHydroCommit, hydroCeremonyOwed, hydroFlowSetAside, hydroFlowState, recordHydroFlowEvent, hydroResolutionBusyOf, hydroWorkspacePhase, isHydroCeremonyActive, noteHydroOfferSent, resetHydroFlow, resolutionKindFor, rollbackHydroCommit, setHydroRepeatBridge} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {ShellTaskDestination} from '@/client/console/shellTaskSurface';
 import {workspaceClaimsRevealSource, workspaceOutcomeClaimed, claimWorkspaceOutcome, markWorkspaceOutcomeBeatDone, releaseWorkspaceOutcome, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import type {WorkspaceOutcomeKind, WorkspaceOutcomeScope} from '@/client/console/consoleWorkspaceOutcome';
@@ -843,6 +843,7 @@ export function createHydroController(shell: HydroPort) {
         repeat: payload.repeat,
       });
     }
+    noteHydroOfferSent(shell.playerView.waitingFor?.promptId);
     if (responses.length === 1) {
       submitInput(responses[0] as InputResponse);
     } else {
@@ -958,6 +959,7 @@ export function createHydroController(shell: HydroPort) {
       claimDraw: plan.claimsDraw ? plan.drawCount : 0,
       repeat: payload.repeat,
     });
+    noteHydroOfferSent(shell.playerView.waitingFor?.promptId);
     shell.submitBatch(responses);
   }
 

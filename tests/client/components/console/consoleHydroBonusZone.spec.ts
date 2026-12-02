@@ -6,6 +6,7 @@ import type {DeltaBonusPromptMeta} from '@/common/models/DeltaBonusPromptModel';
 import {resetHydroFlow, beginHydroCommit, hydroFlowState} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {hydroNetworkState} from '@/client/components/hydronetwork/hydroNetworkState';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
+import {sendHydroOffer} from '../../testing/hydroOfferSend';
 
 /**
  * THE BONUS OFFER'S WORKING ZONE — the bottom of the Hydronetwork workspace,
@@ -91,9 +92,12 @@ function mountSection(offer: DeltaBonusPromptMeta | undefined, opts: {
   /** The server is offering the advance ACTION (the plan layer's own commit
    *  needs it — an offer never does). */
   actionAvailable?: boolean,
+  /** What the shell does with the answer (by default nothing: it did not take the press). */
+  onBonusAnswer?: () => void,
 } = {}) {
   return mount(ConsoleHydroSection, {
     props: {
+      onBonusAnswer: opts.onBonusAnswer,
       playerView: {
         thisPlayer: viewerPlayer(),
         players: [viewerPlayer()],
@@ -364,8 +368,11 @@ describe('the Hydronetwork bonus zone', () => {
     });
 
     // A double press is impossible BY STATE, not by a guard at one call site.
-    it('a second press cannot exist while the answer is in flight', () => {
-      const w = mountSection(OFFER);
+    it('a second press cannot exist while the answer is in flight', async () => {
+      let sent: ReturnType<typeof sendHydroOffer> | undefined;
+      const w = mountSection(OFFER, {onBonusAnswer: () => {
+        sent = sendHydroOffer(undefined);
+      }});
       const vm = w.vm as unknown as Vm;
       vm.answerBonus(true);
       vm.answerBonus(true);
@@ -373,6 +380,7 @@ describe('the Hydronetwork bonus zone', () => {
       expect(w.emitted('bonus-answer')).to.have.length(1);
       expect(vm.bonusSubmitting).is.true;
       expect(vm.bonusAnswerable).is.false;
+      await sent?.end('applied');
       w.unmount();
     });
   });
@@ -1085,8 +1093,11 @@ describe('the Hydronetwork bonus zone', () => {
     });
 
     // A bar that EMPTIES mid-press reads as the surface having gone away.
-    it('disables its ANSWERS while one is in flight, never removes them', () => {
-      const w = mountSection(OFFER);
+    it('disables its ANSWERS while one is in flight, never removes them', async () => {
+      let sent: ReturnType<typeof sendHydroOffer> | undefined;
+      const w = mountSection(OFFER, {onBonusAnswer: () => {
+        sent = sendHydroOffer(undefined);
+      }});
       const vm = w.vm as unknown as Vm;
       vm.answerBonus(true);
       const cmds = vm.footCommands;
@@ -1097,6 +1108,7 @@ describe('the Hydronetwork bonus zone', () => {
       // …and COLLAPSE survives it: parking a submitted answer is harmless, and
       // the flow comes back to its own result.
       expect(cmds.find((c) => c.control === 'back')?.enabled, 'back').to.not.eq(false);
+      await sent?.end('applied');
       w.unmount();
     });
   });

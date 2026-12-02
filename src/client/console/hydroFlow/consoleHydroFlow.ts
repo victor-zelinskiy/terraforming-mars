@@ -43,6 +43,7 @@ import type {DeltaMovementBonusProjection} from '@/common/models/DeltaTrackPrevi
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {sessionState} from '@/client/console/session/consoleSession';
+import {pressState} from '@/client/console/session/pressState';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 
 /** An embedded pre-select step standing INSIDE the workspace scene.
@@ -409,6 +410,30 @@ export function rollbackHydroCommit(): void {
   hydroFlowState.commit = undefined;
   hydroFlowState.ceremonyActive = false;
   hydroFlowState.ceremonyPlayed = false;
+}
+
+/**
+ * THE OFFER WHOSE ANSWER IS ON ITS WAY (FREEZE ZERO — issue #255), by the question it answers. Both answers stand
+ * locked meanwhile, and the lock says SENT: the door that sends raises it right before its send, so a press the shell
+ * does not take locks nothing.
+ *
+ *  · It is that PRESS's (`pressState`): an answer that was refused or lost lets go of it, whichever answer it was.
+ *    («Пропустить» has no scene, so there is no commit whose end could.)
+ *  · It holds only ITS question (the server numbers every top-level one: `ServerModel.getWaitingFor`). After
+ *    «Пропустить» the next offer can be the very same one (two oceans), and an answer whose view comes another way (a
+ *    bot's turn) leaves its latch up.
+ *  · It is down while a move still plays: the move's own record owns the screen from the press to the end
+ *    (`hydroZoneState`), so there is no offer to press.
+ */
+const offerSent = pressState<{question: number | undefined} | undefined>('hydro-offer-sent', undefined);
+
+export function noteHydroOfferSent(question: number | undefined): void {
+  offerSent.value = undefined; // (one that an earlier answer left up: from here the latch is THIS press's)
+  offerSent.value = {question};
+}
+
+export function hydroOfferSent(question: number | undefined): boolean {
+  return offerSent.value !== undefined && offerSent.value.question === question;
 }
 
 /** The flow is over (result read / workspace closing) — full reset. */

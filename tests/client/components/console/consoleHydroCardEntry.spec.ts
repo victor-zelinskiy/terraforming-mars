@@ -3,9 +3,10 @@ import {mount} from '@vue/test-utils';
 import ConsoleHydroSection from '@/client/components/console/ConsoleHydroSection.vue';
 import {CardName} from '@/common/cards/CardName';
 import type {DeltaAdvanceOffer, DeltaBonusPromptMeta} from '@/common/models/DeltaBonusPromptModel';
-import {resetHydroFlow} from '@/client/console/hydroFlow/consoleHydroFlow';
+import {advanceHydroCommitPhase, beginHydroCommit, resetHydroFlow} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {hydroNetworkState} from '@/client/components/hydronetwork/hydroNetworkState';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
+import {sendHydroOffer} from '../../testing/hydroOfferSend';
 
 /**
  * A HYDRONETWORK MOVE ENTERED FROM A CARD ACTION (Storm Surge Barrier).
@@ -58,6 +59,7 @@ type Vm = {
   footCommands: ReadonlyArray<{control: string, label: string}>,
   answerBonus(take: boolean): void,
   confirmChoiceStep(): void,
+  handleIntent(intent: unknown): void,
   navBonus(dir: string): void,
   rewardChoice: number | undefined,
   model: {usedThisGeneration: boolean},
@@ -81,10 +83,13 @@ function mountSection(opts: {
   waitingFor?: unknown,
   /** Where the viewer's marker actually stands (default: the fixture's 2). */
   position?: number,
+  /** What the shell does with the card's move (by default nothing: it did not take the press). */
+  onCardAdvance?: () => void,
 } = {}) {
   const at = opts.position ?? 2;
   return mount(ConsoleHydroSection, {
     props: {
+      onCardAdvance: opts.onCardAdvance,
       playerView: {
         thisPlayer: viewerPlayer(at),
         players: [viewerPlayer(at)],
@@ -187,6 +192,24 @@ describe('the Hydronetwork card-action entry', () => {
     w.unmount();
   });
 
+  it('WHILE THE MOVE IS UNDER WAY there is no offer to press: its own record owns the screen, and A sends nothing', () => {
+    seatPreview();
+    const w = mountSection({cardOffer: CARD_OFFER, waitingFor: ACTION_MENU});
+    const vm = w.vm as unknown as Vm;
+    expect(vm.sceneKey).to.eq('bonus');
+    beginHydroCommit({
+      fromPosition: 2, toPosition: 3, spend: 1, stageNameKey: '', kind: 'plain', rewards: [], resultLines: [], vp: undefined,
+    } as never);
+    for (const [phase, scene] of [['moving', 'commit'], ['resolving', 'commit'], ['result', 'result']] as const) {
+      advanceHydroCommitPhase(phase);
+      expect([vm.sceneKey, vm.bonusSubmitting], `${phase}: the submit is over, and the latch is down`).to.deep.equal([scene, false]);
+      vm.handleIntent({kind: 'press', button: 'confirm'});
+      vm.answerBonus(true);
+      expect(w.emitted('card-advance'), phase).is.undefined;
+    }
+    w.unmount();
+  });
+
   it('B is ONE logical level back onto the card variant', () => {
     const w = mountSection({cardOffer: CARD_OFFER, waitingFor: ACTION_MENU});
     const vm = w.vm as unknown as Vm;
@@ -241,15 +264,30 @@ describe('the Hydronetwork card-action entry', () => {
     w.unmount();
   });
 
-  it('a second press cannot exist', () => {
+  it('a press the shell does not take locks nothing: the next one asks it again', () => {
     seatPreview();
     const w = mountSection({cardOffer: CARD_OFFER, waitingFor: ACTION_MENU});
+    const vm = w.vm as unknown as Vm;
+    vm.answerBonus(true);
+    expect([vm.bonusSubmitting, vm.bonusAnswerable]).to.deep.equal([false, true]);
+    vm.answerBonus(true);
+    expect(w.emitted('card-advance')).to.have.length(2);
+    w.unmount();
+  });
+
+  it('a second press cannot exist', async () => {
+    seatPreview();
+    let sent: ReturnType<typeof sendHydroOffer> | undefined;
+    const w = mountSection({cardOffer: CARD_OFFER, waitingFor: ACTION_MENU, onCardAdvance: () => {
+      sent = sendHydroOffer(undefined);
+    }});
     const vm = w.vm as unknown as Vm;
     vm.answerBonus(true);
     expect(vm.bonusSubmitting).is.true;
     expect(vm.bonusAnswerable).is.false;
     vm.answerBonus(true);
     expect(w.emitted('card-advance')).to.have.length(1);
+    await sent?.end('applied');
     w.unmount();
   });
 
