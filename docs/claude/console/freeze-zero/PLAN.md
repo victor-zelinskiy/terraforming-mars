@@ -1493,6 +1493,24 @@ silence is the transport's to bound», stands only in the awaiting hand-off (`ca
 for: each move is sent and made once, its scene does not play, and only the Hydronetwork files a line. The other scenes
 were not played.
 
+**THE PLANTS' PICK FOLLOWS THE MENU THAT STANDS (2026-12-01; one of the open findings of #255).** An error on a lawful
+move, on clean main too. The plant conversion's cell is chosen before anything is sent, and the pick kept the place in
+the action menu it was opened from. The heat conversion's answer, held on the wire meanwhile, made a milestone
+claimable; the milestones stand before the plants, so the press answered them, and the server refused it. (By reading,
+no other action can be made this way: an answer with a cell fits no other entry.) At every applied view the pick takes
+the menu's own entry now, whole (`convertController.reconcileConvertPlants`): its place, its cells, why the others are
+refused, its title. The chosen cell stays locked while it is still offered, because the board compares the cells, never
+the question's object. A conversion that is gone, or that a law has made an option with no cells, drops the pick. *Red →
+green:* `replayPressWhileAnswering` § «moves the menu under the pick» (the seat's rating is set to 28 before it boots):
+red on clean main `a60eeb02df` and on the stack without the cure, in the same way (two answers sent, the plants still
+there, the alert up); with the cure the replay's five rows are green, and every row that places the cell checks that it
+is the one the player chose. `convertPlantsFollowsMenu.spec`: five planted faults on the final code each turn it red.
+Its row «the same cells, another question» (a new title and a new price) was red on the cure's first form, which kept
+the old question while its cells were the same. *Not shown:* a changed price in a real game or in the replay, and what
+`cellController` then shows. *By reading:* the other doors take their place in the menu at the press. RX35's «where» on
+a confirm plate keeps its place, and a question is told apart by its kind and title, not by its number; its door does
+not open while an answer is on its way, so no road to a moved menu is known there.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

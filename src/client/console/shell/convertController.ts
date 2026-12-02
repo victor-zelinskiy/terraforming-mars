@@ -62,11 +62,20 @@ export function createConvertController(shell: ConvertPort) {
     return p !== undefined && p.type === 'space' ? p : undefined;
   });
 
-  /** A resolved convert-plants prompt (the server moved on) drops the local picker — asked by the view-apply reaction. */
+  /**
+   * THE PICK FOLLOWS THE MENU THAT STANDS — asked by the view-apply reaction. While the player chooses a cell, another
+   * answer may move the menu under the pick: a milestone that became claimable stands BEFORE the plants, and a press
+   * sent to the place the pick was opened from answered the milestones. So at every view the pick takes the menu's own
+   * entry, WHOLE: its place, its cells, why the others are refused (a price the player no longer has), its title. The
+   * chosen cell stays locked while it is still offered: the board compares the cells, never the question's object. A
+   * conversion the server no longer offers drops the pick, and so does one with no cells (an option, under a law).
+   */
   function reconcileConvertPlants(view: PlayerViewModel, canConvert: boolean): void {
-    if (convertPlantsPending.value !== undefined && findConvertPlantsOption(view.waitingFor, canConvert) === undefined) {
-      convertPlantsPending.value = undefined;
+    if (convertPlantsPending.value === undefined) {
+      return;
     }
+    const live = findConvertPlantsOption(view.waitingFor, canConvert);
+    convertPlantsPending.value = live?.spacePrompt === undefined ? undefined : live;
   }
 
   return {

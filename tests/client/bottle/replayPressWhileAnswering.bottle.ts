@@ -10,6 +10,7 @@
  * lends one thing more, named there.
  */
 import {expect} from 'chai';
+import type {SerializedGame} from '@/server/SerializedGame';
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
@@ -53,10 +54,10 @@ describe('A PLACEMENT CONFIRMED WHILE ANOTHER ANSWER IS ON ITS WAY — the plant
   }
 
   /** The wheel, its heat conversion (the plate answered when one stands), its request held; then the plants' cell pick. */
-  async function pickWhileTheHeatIsHeld(): Promise<{
+  async function pickWhileTheHeatIsHeld(edit: (game: SerializedGame) => void = () => {}): Promise<{
     live: ConsoleBottle, release: () => void, chosen: string | undefined,
   }> {
-    const live = await bootBottle(await bottleServer().bootFixture('price-fold-bot'));
+    const live = await bootBottle(await bottleServer().bootFixture('price-fold-bot', edit));
     await live.advance(5_000);
     expect([me(live)?.heat, me(live)?.plants], `the fixture's stock · ${told(live)}`).to.deep.equal([16, 8]);
     const release = live.wire.hold((method, url) => method === 'POST' && url.includes('/player/input'));
@@ -116,6 +117,30 @@ describe('A PLACEMENT CONFIRMED WHILE ANOTHER ANSWER IS ON ITS WAY — the plant
       await theNextPressPlaces(live, chosen);
     });
   }
+
+  /*
+   * THE CELL THAT WAITED IS SENT TO THE MENU THAT STANDS. The pick keeps its cell through the heat's answer, and that
+   * answer may move the menu: here it makes a milestone claimable, and the milestones stand BEFORE the plants. The pick
+   * kept the place it was opened from, so its press answered the milestones: the server refused it.
+   */
+  it('the heat\'s answer moves the menu under the pick (a milestone becomes claimable): the cell is still placed', async () => {
+    const {live, release, chosen} = await pickWhileTheHeatIsHeld((game) => {
+      const me = game.players.find((player) => player.color === 'blue');
+      expect(me?.terraformRating, 'the fixture\'s rating').to.equal(20);
+      if (me !== undefined) {
+        me.terraformRating = 28; // (the table's «Terraformer» asks 29: the conversion's own step gives it)
+      }
+    });
+    const first = (): string => {
+      const wf = live.view()?.waitingFor;
+      return wf?.type === 'or' ? wf.options[0].type : `${wf?.type}`;
+    };
+    expect(first(), `the plants stand first in the menu · ${told(live)}`).to.equal('space');
+    release();
+    expect(await live.until(() => !busy(live) && me(live)?.heat === 8, 60_000, 100), `the heat conversion is made · ${told(live)}`).to.equal(true);
+    expect(first(), `and now the milestones do · ${told(live)}`).to.equal('or');
+    await theNextPressPlaces(live, chosen);
+  });
 
   /*
    * THE GATE THAT TAKES THESE PRESSES EXCUSES NOTHING THAT STANDS. A press it takes is excused only while something moves
