@@ -29,6 +29,7 @@ type Verdict = {
 type Lib = {
   GUARDS: Array<string>,
   readShard: (name: string) => {feed: (event: unknown) => void, end: () => Shard},
+  shardsOf: (dir: string) => Promise<Array<Shard>>,
   recordFilesOf: (dir: string) => {files: Array<RecordFile>, unreadable: Array<string>},
   classesOfAnnotation: (text: string) => Array<string>,
   findingsOfAnnotation: (text: string) => Array<string> | undefined,
@@ -263,6 +264,30 @@ describe('the e2e gate on records', () => {
     const read = lib.readShard('report-2.zip');
     read.feed({method: 'onProject', params: {project: {name: 'chromium', suites: []}}});
     expect(read.end().cut, 'a report with no end').to.eq(true);
+  });
+
+  /*
+   * THE SHARDS' REPORTS ARE THE `report*.zip` FILES, NEVER AN ATTACHMENT (#259 — e2e 46816266765: one test failed, its retry's
+   * trace came along as `all-blobs/resources/<sha>.zip`, the gate unzipped it for a `report.jsonl` it never had, `unzip` exited
+   * 11, and the gate gave no verdict). A run with a red test is exactly the run whose verdict must not be lost.
+   */
+  it('reads only the shards\' report zips: an attachment\'s zip beside them is no report, and a report it can\'t read stays an error', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-gate-blobs-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'resources'));
+      fs.writeFileSync(path.join(dir, 'resources', '8ddefa2503ec92503cdccae0a5c4f92656230d57.zip'), 'a trace, not a report');
+      expect(await lib.shardsOf(dir), 'no report zip: no shard, and no error').to.deep.equal([]);
+      fs.writeFileSync(path.join(dir, 'report-1.zip'), 'not a zip at all');
+      let failed = '';
+      try {
+        await lib.shardsOf(dir);
+      } catch (error) {
+        failed = String(error);
+      }
+      expect(failed, 'a report zip that can\'t be read is still an error, by its name').to.contain('report-1.zip');
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true});
+    }
   });
 
   it('what leaves the records NOT WHOLE is a list of its own — the filer never reads it off the words', () => {

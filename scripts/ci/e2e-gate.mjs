@@ -92,15 +92,21 @@ export function readShard(name) {
   };
 }
 
-/** The blob reports (`report*.zip`) under a directory, each streamed through `unzip` — a shard's steps are gigabytes of it. */
+/**
+ * The blob reports (`report*.zip`) under a directory, each streamed through `unzip` — a shard's steps are gigabytes of it.
+ * ONLY those: an attachment's zip beside them (a retry's trace, `resources/<sha>.zip`) is no report (#259 — the gate
+ * unzipped one for a `report.jsonl` it never had and gave no verdict on the very run that had a red test).
+ */
 export async function shardsOf(dir) {
   const zips = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, {withFileTypes: true})) {
       const f = path.join(d, e.name);
       if (e.isDirectory()) {
-        walk(f);
-      } else if (e.name.endsWith('.zip')) {
+        if (e.name !== 'resources') {
+          walk(f);
+        }
+      } else if (/^report.*\.zip$/.test(e.name)) {
         zips.push(f);
       }
     }
