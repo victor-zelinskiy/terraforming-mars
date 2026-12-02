@@ -104,10 +104,23 @@ export type RevealPair = {
   visual?: RevealVisual,
 };
 
+/**
+ * WHAT THE FLIGHT ASKS OF THE SHELL. A FLIGHT BELONGS TO ONE STAND OF THE HAND (issue #252): it may open only a hand
+ * that stands, and it may take away only the hand it flew for. A flight home lasts half a second, and in it the player
+ * can put the hand away and bring it back: its end took down the hand that had just come back, with its question
+ * unanswered; and one turned back out opened the album of a hand nobody had stood up.
+ */
 export type RevealHooks = {
-  setSection: (s: 'hand' | 'board') => void,
+  /** Stand the hand up: its park restored, or a new stand. A no-op while it stands. */
+  standUp: () => void,
+  /** The hand's stand of this moment (`workspaceFrameStand`); 0 while none stands. */
+  stand: () => number,
+  /** Take the hand away — that stand of it and no other: void once it is over, whoever ended it. */
+  leave: (stand: number) => void,
   restoreScroll: (px: number) => void,
 };
+
+export type HandFlightHeading = 'out' | 'home';
 
 export type StageBounds = {left: number, right: number};
 
@@ -131,7 +144,10 @@ let episode: Episode | undefined;
 let hooks: RevealHooks | undefined;
 let buildingKind: Episode['kind'] | undefined;
 let building = false;
+/** A flight being built goes the other way than its kind (it turns as it is installed). */
 let pendingReverse = false;
+/** The stand of the hand the standing flight is for (0 — none): what its end takes away, and what it stays with. */
+let flightStand = 0;
 /** Build epoch — a reset mid-build must not install a dead episode. */
 let buildSeq = 0;
 
@@ -463,6 +479,7 @@ export async function runHandOpenEpisode(allPairs: ReadonlyArray<RevealPair>, st
     handRevealState.chrome = 'all';
     return;
   }
+  flightStand = hooks?.stand() ?? 0;
   building = true;
   markEpisodeEdge();
   buildingKind = 'open';
@@ -562,7 +579,7 @@ function finalizeOpenReverse(): void {
   handRevealState.holdSlots = false;
   handRevealState.stageClip = undefined;
   releaseBodies(ep, () => 'docked');
-  hooks?.setSection('board');
+  hooks?.leave(flightStand);
   teardown();
   // The pack pose may have moved on while the cancel flew — heal softly.
   handBodiesOracle()?.reconcile();
@@ -570,7 +587,24 @@ function finalizeOpenReverse(): void {
 
 /* ── CLOSE: album → pack ────────────────────────────────────────────── */
 
+/**
+ * A close says «the hand goes away» ONE TICK LATE, by contract: `collapseWithHandGather` starts the close and THEN parks
+ * the stack, and this exit must find that stand over (void). Said at once, it popped the hosted hand BEFORE the park, so
+ * the parked start came back without its step («the hand came back OUTSIDE the workspace»). It names the stand the close
+ * BEGAN with, read before that park, so a hand that has come back by now is left standing (#252).
+ */
+function leaveOnTheNextTick(stand: number, still: () => boolean = () => true): void {
+  void nextTick().then(() => {
+    if (still()) {
+      hooks?.leave(stand);
+    }
+  });
+}
+
 export async function runHandCloseEpisode(allPairs: ReadonlyArray<RevealPair>, scrollTop: number, stage?: StageBounds): Promise<void> {
+  // (Read HERE, before the caller parks the stack: the stand this flight is for.)
+  flightStand = hooks?.stand() ?? 0;
+  const stand = flightStand;
   const oracle = handBodiesOracle();
   if (allPairs.length === 0 || consoleReducedMotionActive() || oracle === undefined) {
     handRevealState.phase = 'docked';
@@ -588,7 +622,7 @@ export async function runHandCloseEpisode(allPairs: ReadonlyArray<RevealPair>, s
         }
       }
     }
-    void nextTick().then(() => hooks?.setSection('board'));
+    leaveOnTheNextTick(stand);
     oracle?.reconcile();
     return;
   }
@@ -624,15 +658,11 @@ export async function runHandCloseEpisode(allPairs: ReadonlyArray<RevealPair>, s
       gsap.set(flip, {rotationY: 0}); // the album holds every card face-up
     }
   });
-  // The board is the backdrop of the gather from the first flight frame —
-  // and the hook fires ONE TICK LATE by contract: `collapseWithHandGather`
-  // starts the episode and THEN parks the stack, relying on the exit verb
-  // resolving against the already-empty live stack (a no-op). Synchronous,
-  // the hook popped the hosted hand frame BEFORE the park, so the parked
-  // start came back without its step («the hand came back OUTSIDE the
-  // workspace»). The first painted flight frame is still later than this
-  // (settledPaint gates ignition), so the backdrop contract holds.
-  void nextTick().then(() => hooks?.setSection('board'));
+  // The board is the backdrop of the gather from the first flight frame. The
+  // exit is a tick late, and the first painted flight frame is later still
+  // (settledPaint gates ignition), so the backdrop contract holds. (A close
+  // turned back out meanwhile does not leave.)
+  leaveOnTheNextTick(stand, () => handFlightHeading() !== 'out');
 
   const s = (ms: number) => motionMs(ms) / 1000;
   const spread = spreadMs(allPairs.length) * 0.6;
@@ -907,8 +937,9 @@ function installEpisode(kind: Episode['kind'], tl: gsap.core.Timeline, els: Arra
   markEpisodeEdge();
   buildingKind = undefined;
   if (pendingReverse) {
+    // (The turn's own hooks ran when the player made it.)
     pendingReverse = false;
-    reverseHandReveal();
+    turnTimeline(ep);
   }
   startEpisodeDriver(ep);
 }
@@ -931,38 +962,78 @@ export function finishInstant(): void {
   }
 }
 
-/**
- * Flip the running episode's direction from its CURRENT progress — the
- * `B`-mid-opening / reopen-mid-closing contract.
- */
-export function reverseHandReveal(): boolean {
+/** WHICH WAY the hand's cards fly — or are about to, while the flight is being built. `undefined`: no flight. */
+export function handFlightHeading(): HandFlightHeading | undefined {
   const ep = episode;
-  if (ep === undefined || ep.finished) {
-    if (building && buildingKind !== 'filter') {
-      pendingReverse = true;
-      return true;
-    }
-    return false;
+  if (ep !== undefined && !ep.finished) {
+    return ep.kind === 'filter' ? undefined : (ep.kind === 'open') !== ep.tl.reversed() ? 'out' : 'home';
   }
-  if (ep.kind === 'filter') {
-    return false;
+  if (!building || buildingKind === undefined || buildingKind === 'filter') {
+    return undefined;
   }
+  return (buildingKind === 'open') !== pendingReverse ? 'out' : 'home';
+}
+
+/** The timeline turns round where it stands, and the phase says which way it goes. */
+function turnTimeline(ep: Episode): void {
   const nowReversed = !ep.tl.reversed();
   ep.tl.reversed(nowReversed);
-  if (ep.kind === 'open') {
-    handRevealState.phase = nowReversed ? 'closing' : 'opening';
-    // The episode's own lease covers BOTH directions now (installed with it) — a reversed open still flies to the dock.
-    ep.accentRelease ??= beginDockIntakeAccent('hand-open-cancel');
+  handRevealState.phase = (ep.kind === 'open') !== nowReversed ? 'opening' : 'closing';
+  // The episode's own lease covers BOTH directions (installed with it) — a reversed open still flies to the dock.
+  ep.accentRelease ??= beginDockIntakeAccent('hand-open-cancel');
+}
+
+/**
+ * TURN THE FLIGHT, from its CURRENT progress — the `B`-mid-opening / reopen-mid-closing contract. A no-op when there is
+ * no flight or it already goes that way (so whoever asks twice turns it once).
+ *
+ * OUT: the hand it opens for stands up FIRST (its park restored, or a new stand): an album never opens over a board
+ * with no hand on it. HOME: an open turned back leaves at its end, with its cards; a close whose reopening was taken
+ * back leaves at once, as a close does. Turned either way, the flight is for the hand that stands NOW.
+ */
+export function turnHandFlight(to: HandFlightHeading): boolean {
+  const heading = handFlightHeading();
+  if (heading === undefined || heading === to) {
+    return false;
+  }
+  const ep = episode !== undefined && !episode.finished ? episode : undefined;
+  const kind = ep?.kind ?? buildingKind;
+  if (ep !== undefined) {
+    turnTimeline(ep);
   } else {
-    handRevealState.phase = nowReversed ? 'opening' : 'closing';
-    if (nowReversed) {
-      hooks?.setSection('hand');
-      void nextTick().then(() => hooks?.restoreScroll(ep.scrollTop));
-    } else {
-      hooks?.setSection('board');
-    }
+    pendingReverse = !pendingReverse;
+  }
+  if (to === 'out') {
+    hooks?.standUp();
+  }
+  flightStand = hooks?.stand() ?? 0;
+  if (to === 'home' && kind === 'close') {
+    hooks?.leave(flightStand);
+  } else if (to === 'out' && ep !== undefined && ep.kind === 'close') {
+    void nextTick().then(() => hooks?.restoreScroll(ep.scrollTop));
   }
   return true;
+}
+
+/**
+ * THE FLIGHT FOLLOWS ITS HAND, whichever door moved it (said when what the screen shows has changed). A hand that left
+ * takes its cards home. One that came back while they still flew home takes them out again, from where they are — but
+ * only ANOTHER stand does: over the same one the player's own B is what turned them, and a screen that covered the hand
+ * and left has not brought it back.
+ */
+export function followHandStand(albumShown: boolean): void {
+  const stand = hooks?.stand() ?? 0;
+  if (stand === 0) {
+    turnHandFlight('home');
+  } else if (albumShown && stand !== flightStand) {
+    turnHandFlight('out');
+  }
+}
+
+/** Flip the running flight's direction (`turnHandFlight` — the other way than it goes). */
+export function reverseHandReveal(): boolean {
+  const heading = handFlightHeading();
+  return heading !== undefined && turnHandFlight(heading === 'out' ? 'home' : 'out');
 }
 
 /** Clear every album-level presentation fact (the shared half of the two
@@ -991,6 +1062,7 @@ function clearAlbumPresentation(): void {
  */
 export function resetHandReveal(): void {
   finishInstant();
+  flightStand = 0;
   releaseCursor(handCursor);
   buildSeq++;
   building = false;

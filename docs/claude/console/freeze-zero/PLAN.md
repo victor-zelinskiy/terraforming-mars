@@ -1374,6 +1374,29 @@ again in the bottle, with the same table, stream and deal. On clean main `19885e
 With all six commits of this landing it filed no defect and no planned record, and the law has no MISS, EXTRA or LATCH
 (898 presses). The walks differ, so it is that game without the fault, not the same presses answered.
 
+**A FLIGHT OF THE HAND TAKES AWAY ONLY ITS OWN HAND (2026-12-01; #252, the autopilot's bottle game 175017).** A freeze a
+player sees: the Reds' discard, minimised with B while its cards flew out and brought back with A half a second later,
+was taken away by the end of the first flight. The server still asked, and no home of the question stood. Every stretch
+a frame spends on the live stack has a number now (`workspaceFrameStand`); a flight is for one stand, its end names it,
+and the shell does nothing once that stand is over. ANOTHER stand of the hand turns the flying cards round where they
+are, and the hand stands before its album opens; the player's own B is never undone by a screen that only covered the
+hand. *Red → green:* `replayRedsDiscardHandStays`, the field's own question by the player's keys: on clean main
+`152f104d9c` the control is green and all five class rows are red, each filing `mandatory-gate/loan-returned/handselect`
+and `wait-graph/dead-end/conclusion:card-actions`. In the one row whose trail was read, the stack restores the hand and
+pops it 30 ms later. `replayRestoredHandStays`: the same road on Pluto's discard (on clean main, control green and five
+red; there the album ended open with no hand). One row is at the stack's own verbs, not by keys: a hand that comes back
+with its album put aside turns no flight, and the flight that ends at home must leave it standing. *A hole this fix
+made, found before it landed by a guard and not by a review* (`moduleStateGuard`): the stand a flight is for was not put
+back when the game screen leaves. `resetHandReveal` puts it back now. By reading, a stale number could not match a new
+stand, because the numbers only grow; only the guard holds this. Eighteen planted faults on the final code each turn a
+test red: thirteen in `handFlightStand.spec`, three in `replayRestoredHandStays` and two in
+`replayRedsDiscardHandStays`. *Not shown by any keys:* the shell's check that the stand is the flight's own. I know of
+no road where a flight ends at home over a hand that came back and did not turn it. The field's own game (175017) was
+played again in the bottle, with the same table, stream and deal. On clean main `19885e78b3` it filed
+`mandatory-gate/loan-returned/handselect` five times, as in the field, in 781 presses. With all six commits of this
+landing it filed no defect and no planned record (820 presses). The walks differ, so it is that game without the fault,
+not the same presses answered. (In both, the pilot answered one hand discard through the door, as in the field's game.)
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

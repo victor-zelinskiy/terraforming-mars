@@ -951,9 +951,8 @@ export function createHandController(shell: HandPort) {
   /**
    * COLLAPSE WITH THE HAND'S GATHER: measure the live grid while it still
    * stands, start the standard close episode, and only then park — the
-   * proxies fly over the board (the park is this path's `setSection`, one
-   * tick before the episode's own hook fires against an already-empty live
-   * stack, where it is a no-op). The section watcher can't reset the
+   * proxies fly over the board (the park is this path's `leave`, one tick
+   * before the flight's own, which finds that stand over and does nothing). The section watcher can't reset the
    * presentation mid-flight: the episode registers synchronously.
    */
   async function collapseWithHandGather(): Promise<void> {
@@ -1103,7 +1102,7 @@ export function createHandController(shell: HandPort) {
   /**
    * WHAT LEAVING THE HAND MEANS RIGHT NOW — ONE answer, for the two sites
    * that ask it: the answer path above and the close episode's own director
-   * (`setHandRevealHooks.setSection`).
+   * (`setHandRevealHooks.leave`).
    *
    * Both used to spell the law out for themselves, and both were wrong in the
    * same way at different times. A HOSTED hand pops ONE level — spelled

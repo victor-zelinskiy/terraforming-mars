@@ -29,7 +29,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
-import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind, stackServes, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceFrameStand, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind, stackServes, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -1358,14 +1358,16 @@ ${ownerEdge.facts}`;
     // the module can never hold an object reference itself).
     offPlanetFocusParams.value = registerBoardBeatLiveParams(
       () => captureGlobalParams(shell.playerView.game));
-    // The hand-reveal director owns WHEN the section switches during its
-    // episodes (and re-seats the grid scroll on a mid-close reopen).
+    // The hand-reveal director owns WHEN the hand appears / goes home during a flight
+    // (and re-seats the grid scroll on a mid-close reopen); it asks in the shell's
+    // vocabulary, and the shell answers with the verb.
     setHandRevealHooks({
-      // The director owns WHEN the hand appears / goes home during an episode;
-      // it asks in the shell's vocabulary, and the shell answers with the verb.
-      setSection: (s) => {
-        if (s === 'hand') {
-          shell.openHandWorkspace();
+      standUp: () => shell.openHandWorkspace(),
+      stand: () => workspaceFrameStand('hand'),
+      leave: (stand) => {
+        // THAT STAND IS OVER (parked, popped, come back since): what stands now is another one, with its own flight and
+        // its own question, and this exit is not about it (#252).
+        if (stand === 0 || workspaceFrameStand('hand') !== stand) {
           return;
         }
         // THE SHARED LAW (`handExitVerb`): a HOSTED hand pops ONE level (the

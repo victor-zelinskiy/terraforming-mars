@@ -23,7 +23,7 @@ import {colonyRevealSourceOf, colonyResolutionUi, remoteColonyBonusParksReveal} 
 import {handRevealState, RevealVisual} from '@/client/console/handDock/handRevealState';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {beginDockIntakeAccent} from '@/client/console/handDock/consoleDockAccent';
-import {isHandRevealEpisodeRunning, reverseHandReveal, runHandCloseEpisode, runHandOpenEpisode, settleHandHome, settledPaint, RevealPair} from '@/client/console/handDock/handRevealDirector';
+import {isHandRevealEpisodeRunning, runHandCloseEpisode, runHandOpenEpisode, settleHandHome, settledPaint, turnHandFlight, RevealPair} from '@/client/console/handDock/handRevealDirector';
 import {externalDrawHolding, externalDrawResolutionOf, externalDrawTakeOf, resetExternalDraw} from '@/client/console/externalDraw/consoleExternalDraw';
 import {consoleActionComposerUi, resetConsoleActionRevealClaim} from '@/client/console/consoleActionComposerUi';
 import {currentRevealEvent, drawnCardsState, markRevealPresented, revealPresented} from '@/client/components/drawnCards/drawnCardsState';
@@ -589,9 +589,7 @@ export function createRevealController(shell: RevealPort) {
    */
   async function openHandWithReveal(opts?: {keepTask?: boolean, overlay?: boolean}): Promise<void> {
     if (isHandRevealEpisodeRunning()) {
-      if (handRevealState.phase === 'closing') {
-        reverseHandReveal(); // reopen mid-close: same timeline, back to open
-      }
+      turnHandFlight('out'); // reopen mid-close: same timeline, back to open — with the hand it opens for stood up first
       return;
     }
     if (consoleState.section === 'hand') {
@@ -661,7 +659,7 @@ export function createRevealController(shell: RevealPort) {
     // (see `handCardsBelongToDock`), and it has usually already run.
     if (shell.handAlbumParked) {
       settleHandHome(exclude);
-      shell.leaveHandAfterAnswer(); // the episode's own `setSection` hook, spelled out
+      shell.leaveHandAfterAnswer(); // the flight's own `leave` hook, spelled out
       return;
     }
     // THE LANDING POSE IS THE FULL POSE — the accent begins BEFORE anything

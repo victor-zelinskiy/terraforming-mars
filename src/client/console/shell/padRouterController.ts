@@ -2391,7 +2391,7 @@ export function createPadRouterController(shell: PadRouterPort) {
         // server's `projectCard` asked of nobody, no restore card, no new prompt edge to re-open it — the monkey's wg2
         // table `field-start-sbp-triton` (3/3, a B 150 ms after the step opened; inventory R15). The park comes in the
         // press's own task, as in `collapseWithHandGather`: the bodies fly home over the board, and the flight's own
-        // `setSection('board')` finds no hand on the stack. (It used to be a SNAP: the pack jumped from mid-flight onto
+        // `leave` finds that stand of the hand over, whatever has come back since (#252). (It used to be a SNAP: the pack jumped from mid-flight onto
         // the grid for one frame, only to be gathered from it again.)
         reverseHandReveal();
       } else if (handRevealState.phase === 'opening' && shell.shellTaskActive && shell.shellTaskOnSurface) {

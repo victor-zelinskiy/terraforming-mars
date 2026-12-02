@@ -26,7 +26,7 @@ import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSi
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {armSettlementTable, clearSettlementTable, settlementPairOf, settlementStageText, settlementTable} from '@/client/console/colonyTrade/settlementTable';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
-import {isHandRevealEpisodeRunning, resetHandReveal, settledPaint} from '@/client/console/handDock/handRevealDirector';
+import {followHandStand, isHandRevealEpisodeRunning, resetHandReveal, settledPaint} from '@/client/console/handDock/handRevealDirector';
 import {armTradeFleet, isTradeFleetActive, tradeFleetState} from '@/client/console/colonyFleet/consoleTradeFleet';
 import {armColonyTrade, colonyTradeClaimsReveal, colonyTradeState, notifyColonyTradeTrackCommitted} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {ColonyTradeTargets} from '@/client/console/colonyTrade/colonyTradeModel';
@@ -3015,6 +3015,9 @@ export function createColonyController(shell: ColonyPort) {
         // for the rest of the game.
         resetHandReveal();
       }
+    } else {
+      // A flight is under way: it follows ITS hand — the stand it is for, never the screen's name (#252).
+      followHandStand(section === 'hand' && !shell.handAlbumParked);
     }
   }
 

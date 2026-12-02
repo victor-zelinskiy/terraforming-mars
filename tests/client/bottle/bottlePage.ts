@@ -51,6 +51,7 @@ import * as shellFlowState from '@/client/console/shell/shellFlowState';
 import * as presentationFlow from '@/client/components/presentation/presentationFlow';
 import * as consoleDeckPick from '@/client/console/deckPick/consoleDeckPick';
 import * as loadingScreenState from '@/client/console/loadingScreenState';
+import * as handRevealState from '@/client/console/handDock/handRevealState';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -59,12 +60,13 @@ import * as loadingScreenState from '@/client/console/loadingScreenState';
  * (`consoleLiveness` — the arbiter's ladder, its rungs run by name; `setAside` — the question's record;
  * `consoleMandatoryGate` — the plate's acknowledgement, as a door that took it writes it; `shellFlowState` — the
  * entries owed to the screen hand-over; `presentationFlow` — what claims the foreground; `consoleDeckPick` — a pick's
- * own beats; `loadingScreenState` — the curtain, raised with no navigation behind it.)
+ * own beats; `loadingScreenState` — the curtain, raised with no navigation behind it; `handRevealState` — where the
+ * hand's flight stands.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
-  consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState,
+  consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

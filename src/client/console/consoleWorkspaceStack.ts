@@ -2520,6 +2520,8 @@ export function resetWorkspaceStack(): void {
 type FrameRuntime = {
   /** The reactive record (the machine's mirror is written through it). */
   frame: WorkspaceFrame,
+  /** Which stretch this is of the ones the frame spends on the live stack and away (`workspaceFrameStand`). */
+  stand: number,
   scope: FlowScope<'frame'>,
   flow: FlowActor<typeof frameMachine>,
   /** The synchronous stretch the standing beat was entered in (see § the beat's lease). */
@@ -2533,6 +2535,8 @@ const frameRuntimes = new Map<object, FrameRuntime>();
  * between a frame's push and its scope's opening would otherwise never wake.
  */
 const lifetimesEpoch = shallowRef(0);
+/** The numbers given so far: a new frame takes the next one, and so does one that leaves the live stack or comes back to it. */
+let standsGiven = 0;
 let stackScope: FlowScope<'chain'> | undefined;
 
 function stackRootScope(): FlowScope<'chain'> {
@@ -2549,7 +2553,7 @@ export function registerFrameBeatExpired(handler: ((kind: WorkspaceFrameKind, ph
 function openFrameRuntime(frame: WorkspaceFrame, parent: FlowScope, away: boolean): FrameRuntime {
   const scope = parent.open('frame', frame.kind);
   const flow = startFlowActor(scope, frameMachine, {input: {kind: frame.kind, phase: frame.phase, away}, endScopeOnDone: false});
-  const runtime: FrameRuntime = {frame, scope, flow, beatStretch: isBeatPhase(frame.phase) ? currentStretch() : -1};
+  const runtime: FrameRuntime = {frame, stand: ++standsGiven, scope, flow, beatStretch: isBeatPhase(frame.phase) ? currentStretch() : -1};
   // THE MIRROR: whatever moves the machine (a verb here, its own bound) writes the record — one writer.
   flow.actor.subscribe((snapshot) => {
     if (frame.phase !== snapshot.context.phase) {
@@ -2571,6 +2575,7 @@ function openFrameRuntime(frame: WorkspaceFrame, parent: FlowScope, away: boolea
 function syncFrameLifetimes(): void {
   const present = new Set<object>();
   let opened = false;
+  let moved = false;
   const homes: ReadonlyArray<{frames: ReadonlyArray<WorkspaceFrame>, away: boolean}> = [
     {frames: workspaceStackState.frames, away: false},
     {frames: workspaceStackState.parked, away: true},
@@ -2588,6 +2593,8 @@ function syncFrameLifetimes(): void {
         opened = true;
       } else if (runtime.flow.snapshot.value.context.away !== home.away) {
         runtime.flow.send({type: home.away ? 'AWAY' : 'BACK'});
+        runtime.stand = ++standsGiven; // (gone or back: either way the stretch it stood in is over)
+        moved = true;
       }
       parent = runtime.scope;
     }
@@ -2600,7 +2607,7 @@ function syncFrameLifetimes(): void {
       runtime.scope.end({how: 'cancelled', reason: 'the frame left the stack'});
     }
   }
-  if (changed || opened) {
+  if (changed || opened || moved) {
     lifetimesEpoch.value++;
   }
 }
@@ -2649,6 +2656,23 @@ export function workspaceFrameScope(kind: WorkspaceFrameKind): FlowScope<'frame'
   const frame = frameAnywhere(kind);
   const runtime = frame === undefined ? undefined : frameRuntimes.get(toRaw(frame));
   return runtime !== undefined && runtime.scope.ended === undefined ? runtime.scope : undefined;
+}
+
+/**
+ * WHICH STAND OF A FRAME IS THIS? — every stretch a frame of `kind` spends on the LIVE stack has a number of its own:
+ * a push begins one, and so does each return from the park or from the board. 0 while no frame of the kind stands
+ * there. REACTIVE.
+ *
+ * Narrower than the epoch (`workspaceFrameEpoch`), on purpose: a frame parked and restored is the SAME frame with the
+ * same records, and yet what was started for its earlier stretch — a flight's own «the hand goes away», half a second
+ * later — is not about this one. A verb that runs LATER than it was decided names the stand it was decided for, and
+ * is void when that stand is over (issue #252: it took down the hand the player had just brought back).
+ */
+export function workspaceFrameStand(kind: WorkspaceFrameKind): number {
+  void lifetimesEpoch.value;
+  const depth = workspaceFrameIndex(kind);
+  const runtime = depth === -1 ? undefined : frameRuntimes.get(toRaw(workspaceStackState.frames[depth]));
+  return runtime !== undefined && runtime.scope.ended === undefined ? runtime.stand : 0;
 }
 
 /*
