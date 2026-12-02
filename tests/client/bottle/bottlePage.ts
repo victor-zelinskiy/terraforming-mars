@@ -62,6 +62,8 @@ import * as inputAbsorb from '@/client/console/inputAbsorb';
 import * as consoleActionCommit from '@/client/console/consoleActionCommit';
 import * as stagedPlay from '@/client/console/stagedPlay';
 import * as flowScope from '@/client/console/kernel/flowScope';
+import * as parliamentDisplayHolds from '@/client/console/parliament/parliamentDisplayHolds';
+import * as allianceImpulse from '@/client/console/parliament/allianceImpulse';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -74,13 +76,15 @@ import * as flowScope from '@/client/console/kernel/flowScope';
  * hand's flight stands; `colonyBonusPayout` — the payout an accepted press
  * began; `placementFlow` — the cell a press has locked; `promptReceive` — a pick's answer sealed; `pressUnwind` — the
  * one busy check; `gameTransport` — an answer's presentation, lent a scene that never ends; `consoleCardDiscard` — the
- * card a discard's scene is armed with.)
+ * card a discard's scene is armed with; `parliamentDisplayHolds` / `allianceImpulse` — the chamber's rest and the alliance it
+ * owes, read by `replayRulerFlipOwed`.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
+  parliamentDisplayHolds, allianceImpulse,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

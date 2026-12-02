@@ -1561,6 +1561,23 @@ way, and a `.ceiling(` in a helper outside the function that has the limits (its
 waits give the node `maxMs`, while their timer is `motionCeilingMs(maxMs)`. On a slower motion setting the node's bound
 could be shorter than the real one, and the graph could call such a wait overdue. Neither was seen.
 
+**WORK THAT IS DECIDED IS IN FLIGHT FROM THE DECISION, NOT FROM ITS START (2026-12-02, #254).** The Monkey's walk on
+`eden-alliance-enact-remote` filed `wait-graph/ceiling/ruling-change:alliance-impulse` in 10 walks of 10 on `main`: the
+enactment's tail waited for the alliance's impulse, and the chamber, which shows it only at rest, never came to rest.
+*Why:* the sitting's beat (4) decided the plaques' FLIP, kept the leaving ruler's state on its tile (`rulerSettling`) and
+hopped to the next tick to start it; the flip was counted in the run's `pending` only once it started. In that one hop
+the run read nothing in flight, its timeline was over, and it settled; the hop found the run finished and started
+nothing, so nothing ever cleared the pose. *The law:* a beat that defers work across a hop counts it in flight before
+the hop, and the work's own end gives the count back; a hop that finds its run finished releases what the decision set.
+*Red → green:* `replayRulerFlipOwed` (the Monkey's own walk in the bottle, synthetic layout): no FLIP on `main`, the pose
+standing 6.5 s; the FLIP played and the pose only while the tile travels with the cure; the count taken back out, red the
+same way. On the Steam Machine the walk ×10: 10 of 10 with the class on `main`'s build, 0 of 10 with the cure. *Not
+shown:* the impulse itself in the bottle (jsdom has no `document.elementsFromPoint`), and the hop's release for a run cut
+inside that one tick. *Read, not changed:* the sitting's other three hops (the winner's move into the government, the deal,
+the results' cascade) can meet a finished run too, typically when the player hurries the sitting, and then skip their
+motion; but each releases what it set (the move's own `settle`, the deal's landing, the results' early return), so none
+leaves a pose behind. Only beat (4)'s hop set state and did nothing when it found the run finished.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

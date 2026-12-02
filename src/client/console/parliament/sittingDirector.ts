@@ -788,7 +788,7 @@ function flipPlaques(runState: StageRun, root: HTMLElement, before: Map<string, 
     gsap.set(itemsOf(root, '.con-parl__party[data-party]'), {clearProps: 'transform,transformOrigin'});
     settlePose();
   });
-  runState.pending++;
+  // (Counted in flight by the beat that decided it, before its hop — #254; given back here, at its end.)
   tl.eventCallback('onComplete', () => {
     runState.pending = Math.max(0, runState.pending - 1);
     settlePose();
@@ -928,8 +928,16 @@ function beatEnactMove(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: n
     // (`rulerSettling`), while `rulerBefore` has to go now — the FLIP measures them in their new places.
     holds.rulerSettling = holds.rulerBefore;
     holds.rulerBefore = undefined;
+    // THE FLIP IS OWED FROM HERE (#254): counted in flight before the hop, so the run cannot settle in it. It was counted
+    // only once it started: in this one hop the run read nothing in flight, its timeline was over, and it settled; the hop
+    // then started nothing, nobody cleared `rulerSettling`, the chamber never came to rest and its alliance's impulse was
+    // never shown. The flip's own end gives the count back; a run cut before the flip could start releases the pose here.
+    runState.pending++;
     void nextTick().then(() => {
       if (runState.finished) {
+        runState.pending = Math.max(0, runState.pending - 1);
+        holds.rulerSettling = undefined;
+        holds.rulerBeforeByCard = undefined;
         return;
       }
       flipPlaques(runState, root, before, k);
