@@ -4,7 +4,6 @@
  * THE STDPROJECTS CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
-import {notePromptReceiveSent} from '@/client/console/cardReceive/promptReceive';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
@@ -58,6 +57,7 @@ export type StdProjectsPort = {
   game: UnwrapRef<SeatController['game']>,
   readonly handEntries: ReadonlyArray<ConsoleHandEntry>,
   myTurn: UnwrapRef<SeatController['myTurn']>,
+  noteClientPickSent(): void,
   openHandWithReveal(opts?: {keepTask?: boolean, overlay?: boolean}): Promise<void>,
   /** WRITTEN here. */ pendingClientPayment: PendingClientPayment | undefined,
   /** WRITTEN here. */ pendingClientPick: PendingClientPick | undefined,
@@ -78,7 +78,9 @@ export function createStdProjectsController(shell: StdProjectsPort) {
   const stdpVenusStep = ref(false);
   /** The standard project's captured «where» answer, waiting for the project's own submit. */
   // A latch of the QUESTION (session/questionScope.ts): the pick's response answers the prompt it was built for.
-  const stdProjectPickResponse = scopedState('std-project-pick-response', undefined as InputResponse | undefined, questionScope);
+  // …and its project's: another project is never sent with it.
+  const stdProjectPickResponse = scopedState('std-project-pick-response',
+    undefined as {card: CardName, response: InputResponse} | undefined, questionScope);
 
   // ── derived ──────────────────────────────────────────────────────────────────────────────────────────────────────
   /**
@@ -281,7 +283,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     // A REPLACED UNIT'S «WHERE» (RX35): the project's preview promised a pick — the shared picker stands up in the
     // workspace's own step zone («› ВЫБОР»), its answer waits for the project's submit and rides its batch.
     const where = (card.standardProjectPreview?.steps ?? []).find((s) => s.kind === 'input' && s.input.type === 'card');
-    if (where !== undefined && where.kind === 'input' && stdProjectPickResponse.value === undefined) {
+    if (where !== undefined && where.kind === 'input' && stdProjectPickResponse.value?.card !== cardName) {
       if (workspaceFrameMounted('standard-projects')) {
         armStdpStepOrigin();
         setWorkspaceFrameSubject('standard-projects', cardName);
@@ -294,7 +296,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
         address: where.for,
         zone: '.con-stdp [data-embed-slot="stdp-step"]',
         onAnswer: (response) => {
-          stdProjectPickResponse.value = response;
+          stdProjectPickResponse.value = {card: cardName, response};
           useStandardProject(cardName);
         },
         onCancel: () => {
@@ -363,11 +365,11 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     }
     // The project's own response — and, after it, the «where» its preview pre-collected (RX35): ONE batch.
     const head = wrapPath(action.path, {type: 'projectCard' as const, card: cardName, payment});
-    const tail = stdProjectPickResponse.value;
+    const where = stdProjectPickResponse.value;
     stdProjectPickResponse.value = undefined;
-    if (tail !== undefined) {
-      notePromptReceiveSent(); // (its «where» was picked before this press — and before its payment)
-      shell.submitBatch([head, tail]);
+    if (where?.card === cardName) {
+      shell.noteClientPickSent(); // (its «where» was picked before this press — and before its payment)
+      shell.submitBatch([head, where.response]);
     } else {
       shell.submit(head);
     }
@@ -396,6 +398,22 @@ export function createStdProjectsController(shell: StdProjectsPort) {
    *  owns the rect; a stale/missing arm degrades to a plain surface). */
   function armStdpStepOrigin(): void {
     (shell.surfaces.at<ExposedOf<typeof ConsoleStdProjectsScreen>>('stdpScreen'))?.armStepOrigin();
+  }
+
+  /**
+   * B ON THE PAYMENT STEP: the whole project is taken back to its row. Nothing was sent, so what was collected for it
+   * belongs to no press: the «where» its pick answered goes too (RX35), and the pick that still stood sealed under the
+   * payment. The project asks again, and another one is never sent with somebody else's answer.
+   */
+  function cancelStdProjectPayment(why: string): void {
+    shell.pendingClientPayment = undefined;
+    stdProjectPickResponse.value = undefined;
+    if (shell.pendingClientPick?.host === 'standard-projects') {
+      shell.pendingClientPick = undefined; // (unsent — its receive goes with it: `playCardController` watches the pick)
+    }
+    if (workspaceFrameMounted('standard-projects')) {
+      rollbackStdProjectFlow(why);
+    }
   }
 
   /**
@@ -766,6 +784,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
   return {
     stdpVenusStep,
     stdProjectPickResponse,
+    cancelStdProjectPayment,
     stdpHostsVenusBonus,
     standardProjectsAction,
     saleSellableNames,

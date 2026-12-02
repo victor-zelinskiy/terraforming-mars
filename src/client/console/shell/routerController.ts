@@ -101,6 +101,7 @@ const SITTING_STAGE_ZONE = '.con-parl [data-embed-slot="parliament-stage"]';
 export type RouterPort = {
   boardStoryBeforePlacement: UnwrapRef<PlacementController['boardStoryBeforePlacement']>,
   cancelClientPick(): void,
+  cancelStdProjectPayment(why: string): void,
   chainPlacementOrderEmbedded: UnwrapRef<PlacementController['chainPlacementOrderEmbedded']>,
   closeHandWithReveal: UnwrapRef<RevealController['closeHandWithReveal']>,
   collapseWorkspace(): void,
@@ -1236,6 +1237,18 @@ export function createRouterController(shell: RouterPort) {
     if (!pressMayBeSent()) {
       return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
+    // The CLIENT payment resolves into the std-project response (T3). BEFORE the pick: it is the step on screen
+    // (`hostTask` paints it over the pick it follows — RX35's «where», then the price). Read after it, the payment
+    // was taken for another «where» and asked again: the project could be neither paid for nor left.
+    if (shell.pendingClientPayment !== undefined) {
+      const cardName = shell.pendingClientPayment.cardName;
+      shell.pendingClientPayment = undefined;
+      const payment = (response as {payment?: Payment}).payment;
+      if (payment !== undefined) {
+        shell.submitStandardProjectPayment(cardName, payment);
+      }
+      return;
+    }
     // A CLIENT-HOSTED PICK (RX35's «where») resolves into the door's own batch — the door's callback.
     if (shell.pendingClientPick !== undefined) {
       const pick = shell.pendingClientPick;
@@ -1244,23 +1257,12 @@ export function createRouterController(shell: RouterPort) {
       // transport holds the commit and plays the data onto the chosen card inside the door's plate; the door closes
       // only when the scene has let go (`clientPickSceneLive`'s falling edge) — never under the token.
       if (promptReceiveArmed() && promptReceiveState.card !== undefined) {
-        pick.answered = true;
-        pick.onAnswer(answer);
+        pick.onAnswer(answer); // (ANSWERED once its door sends it — `noteClientPickSent`: a payment may stand first)
         return;
       }
       shell.pendingClientPick = undefined;
       pick.onAnswer(answer);
       pick.onSettled?.();
-      return;
-    }
-    // The CLIENT payment resolves into the std-project response (T3).
-    if (shell.pendingClientPayment !== undefined) {
-      const cardName = shell.pendingClientPayment.cardName;
-      shell.pendingClientPayment = undefined;
-      const payment = (response as {payment?: Payment}).payment;
-      if (payment !== undefined) {
-        shell.submitStandardProjectPayment(cardName, payment);
-      }
       return;
     }
     // (The starting-cards DELIVERY is armed + fired entirely inside
@@ -1330,17 +1332,12 @@ export function createRouterController(shell: RouterPort) {
 
   /** B in the host: defer a SERVER task; CANCEL a client payment / a client-hosted pick. */
   function onTaskDefer(): void {
-    if (shell.pendingClientPick !== undefined) {
-      shell.cancelClientPick();
-      return;
-    }
-    if (shell.pendingClientPayment !== undefined) {
+    if (shell.pendingClientPayment !== undefined) { // (the step on screen — before the pick it follows)
       // Nothing committed — the payment step folds ONE level back to the
       // browse layer of the workspace that hosts it (the frame never
       // closed, so the row, focus and preview are exactly where they were).
-      shell.pendingClientPayment = undefined;
+      shell.cancelStdProjectPayment('host-defer-payment');
       if (workspaceFrameMounted('standard-projects')) {
-        shell.rollbackStdProjectFlow('host-defer-payment');
         return;
       }
       // Legacy fallback (no workspace standing): reopen the task surface.
@@ -1348,6 +1345,10 @@ export function createRouterController(shell: RouterPort) {
       if (task?.kind === 'projectCard' && task.mode === 'standardProject') {
         openShellTaskSurface(task);
       }
+      return;
+    }
+    if (shell.pendingClientPick !== undefined) {
+      shell.cancelClientPick();
       return;
     }
     // An EMBEDDED task's «Свернуть» folds the WHOLE workspace that hosts it —

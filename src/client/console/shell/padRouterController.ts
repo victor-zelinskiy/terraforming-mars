@@ -169,6 +169,7 @@ export type PadRouterPort = {
   beginFinalGreeneryFinish: UnwrapRef<PlacementController['beginFinalGreeneryFinish']>,
   botAttackActive: UnwrapRef<RouterController['botAttackActive']>,
   cancelClientPick(): void,
+  cancelStdProjectPayment(why: string): void,
   cancelPlacement: UnwrapRef<PlacementController['cancelPlacement']>,
   cancelStagedPlay: UnwrapRef<StagedController['cancelStagedPlay']>,
   cardDiscardHolds: UnwrapRef<HandSelectController['cardDiscardHolds']>,
@@ -1859,8 +1860,7 @@ export function createPadRouterController(shell: PadRouterPort) {
           // The EMBEDDED PAYMENT step folds one level (nothing committed) —
           // otherwise B closes the browse layer, exactly as before.
           if (shell.pendingClientPayment !== undefined) {
-            shell.pendingClientPayment = undefined;
-            shell.rollbackStdProjectFlow('pad-back-payment');
+            shell.cancelStdProjectPayment('pad-back-payment');
             return;
           }
           if (shell.pendingClientPick?.host === 'standard-projects') {

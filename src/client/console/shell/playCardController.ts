@@ -6,7 +6,7 @@
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {Ref, UnwrapRef} from 'vue';
 import type {PreselectAddress} from '@/common/inputs/preselectAddress';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
@@ -70,7 +70,7 @@ import type {WheelController} from '@/client/console/shell/wheelController';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {playComposerOutlived} from '@/client/console/played/playComposerLifetime';
 import {questionScope} from '@/client/console/session/questionScope';
-import {notePromptReceiveSent, promptReceiveState} from '@/client/console/cardReceive/promptReceive';
+import {dropPromptReceiveNotSent, notePromptReceiveSent, promptReceiveState} from '@/client/console/cardReceive/promptReceive';
 
 /** A staged PLAY's locked receipt — the card's price in M€ as the composer settled it (TR03 / TR07). */
 function playReceiptOf(pending: PendingPlayCard): StagedReceipt | undefined {
@@ -310,6 +310,26 @@ export function createPlayCardController(shell: PlayCardPort) {
     return q === undefined ? '' : `${translateText(q.key)}: ${q.count ?? ''}`;
   });
 
+  // ── the client-hosted pick ───────────────────────────────────────────────────────────────────────────────────────
+  /**
+   * THE DOOR SENDS ITS PICK'S ANSWER NOW (RX35). From here the pick is ANSWERED — it stands sealed, and B is absorbed,
+   * until its scene lets go — and its receive is this press's. Never earlier: a payment may stand between the pick and
+   * the press (a standard project's price), and B there takes the whole project back.
+   */
+  function noteClientPickSent(): void {
+    if (pendingClientPick.value !== undefined) {
+      pendingClientPick.value.answered = true;
+    }
+    notePromptReceiveSent();
+  }
+
+  /** A pick that left UNSENT (B, its payment taken back, its question gone) takes its receive along: no press will play it. */
+  watch(pendingClientPick, (now, was) => {
+    if (was !== undefined && now !== was && was.answered !== true) {
+      dropPromptReceiveNotSent();
+    }
+  });
+
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
   function acceptConfirm(): void {
     const kind = consoleState.confirm;
@@ -341,7 +361,7 @@ export function createPlayCardController(shell: PlayCardPort) {
         address: step.for,
         zone: '.con-confirm [data-embed-slot="confirm-step"]',
         onAnswer: (response) => {
-          notePromptReceiveSent(); // (its «where» is sent with the plate's press)
+          noteClientPickSent(); // (its «where» is sent with the plate's press)
           shell.submitBatch([optionResponseForPath(path), response]);
         },
         // The plate closes once the data has landed on the chosen card (the answer's scene plays INSIDE it).
@@ -943,6 +963,7 @@ export function createPlayCardController(shell: PlayCardPort) {
     departingPlayCard,
     pendingClientPayment,
     pendingClientPick,
+    noteClientPickSent,
     playAction,
     playComposerReleasable,
     departingPlayCardGone,

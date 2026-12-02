@@ -75,7 +75,8 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
   [`${V}ConsoleParliamentSection.vue · emitSubmit · send emit submit`]:
     'THE SITTING PARKS ITS PRESS instead: the answer goes out once nothing is on its way, and its wait is bounded (`parkedSubmit`)',
   [`${C}shell/parliamentController.ts · submitParliament · send submitInput`]: 'what the sitting sends (`emitSubmit`) — nothing is written before it',
-  [`${C}shell/playCardController.ts · onAnswer · arm notePromptReceiveSent`]: 'the plate\'s «where» is answered through `onTaskSubmit`, which asks',
+  [`${C}shell/playCardController.ts · noteClientPickSent · arm notePromptReceiveSent`]:
+    'said at two sends whose doors ask: the plate\'s «where» (`onTaskSubmit`) and a standard project (`submitStandardProjectPayment`)',
   [`${C}shell/playCardController.ts · onAnswer · send submitBatch`]: 'the plate\'s «where» is answered through `onTaskSubmit`, which asks',
   [`${C}shell/routerController.ts · onTaskHandPick · arm markDecisionPickAnswered`]: ALBUM,
   [`${C}shell/routerController.ts · onTaskHandPick · send submit`]: ALBUM,

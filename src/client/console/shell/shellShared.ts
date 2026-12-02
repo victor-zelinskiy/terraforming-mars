@@ -52,7 +52,7 @@ export type PendingClientPick = {
   onCancel: () => void;
   /** The door's own close, once the answer's scene has let go (`clientPickSceneLive`'s falling edge) — or at once when no scene was armed. */
   onSettled?: () => void;
-  /** ANSWERED: the batch is on the wire and the receive scene is owed — the pick stands sealed, input absorbed, until the scene ends. */
+  /** ANSWERED = SENT (`noteClientPickSent`): the batch is on the wire and the receive scene is owed — the pick stands sealed, input absorbed, until the scene ends. */
   answered?: true;
 };
 

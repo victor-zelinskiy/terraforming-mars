@@ -205,6 +205,16 @@ export function notePromptReceiveSent(): void {
   }
 }
 
+/**
+ * THE PRESS THE PICK WAS ANSWERED FOR WILL NOT BE MADE (its payment taken back, its question gone): its scene goes with
+ * it. Asked only of a pick that was never sent — a sent one is its press's, and that press's end lets it go.
+ */
+export function dropPromptReceiveNotSent(): void {
+  if (armed?.client === true) {
+    disarmPromptReceive();
+  }
+}
+
 /** The answer's evidence the gate plays on. */
 export type PromptReceiveEvent = {
   armed: Armed;

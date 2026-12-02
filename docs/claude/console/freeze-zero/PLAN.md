@@ -1451,6 +1451,16 @@ draft's purchase ask again as they send. *Open, found beside it:* a refused draf
 the six-second safety (read, not played). (The plant conversion kept the menu's path it was opened with; that is cured
 on its own: «the plants' pick follows the menu that stands».)
 
+**A PAYMENT AFTER «WHERE» CAN BE PAID, AND LEFT (2026-12-01; found while testing the entry above).** A freeze, by the
+rules alone: under «Diverted Research» (RX35) a standard project asks «on which card?» first, and a seat that may pay
+with heat is asked how to pay next. The screen showed the payment (`hostTask` reads it first) while a press and B were
+given to the pick under it: X sent nothing and asked again, B did nothing. Now both go to the step on screen; `answered`
+means SENT (`noteClientPickSent`, said by the door that sends); the collected answer is its project's, and goes with the
+payment that is taken back; and a pick that leaves unsent takes its receive scene with it. *Red → green*
+(`replayCollectedWhere`, 8 rows): on clean main `152f104d9c` 3 green and 5 red; with the cure 8. Eight planted faults on
+the final code each turn a row red. *Not shown:* a recorded game. The fixture's seat is given heat-as-M€ before it
+boots.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once
