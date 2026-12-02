@@ -51,6 +51,7 @@ import {armHungPageWatch} from './hungPageWatch';
 import {armCauseHarvest, CauseRecord, fileCauseRecords} from './causeHarvest';
 import {testOutputName} from './testOutputName';
 import {replaySafeRequest} from './replaySafe';
+import {ServerBindFailed, waitForOwnServer} from '../testing/workerServerReady';
 import {
   declaredUntold, fileStories, isStoryRead, storiesSettled, STORY_DOCS_KEY, STORY_SETTLE_MS, StoryDoc, storyGuardVerdict, StoryLine, storyLineOf,
 } from '../testing/storyTally';
@@ -167,20 +168,6 @@ function httpOk(url: string): Promise<boolean> {
       resolve(false);
     });
   });
-}
-
-async function waitForServer(url: string, child: ChildProcess, logFile: string, timeoutMs: number): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      throw new Error(`worker server exited with ${child.exitCode} before answering — see ${logFile}`);
-    }
-    if (await httpOk(url)) {
-      return;
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`worker server never answered at ${url} in ${timeoutMs} ms — see ${logFile}`);
 }
 
 /**
@@ -1396,10 +1383,9 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
       await use({baseURL});
       return;
     }
-    const port = process.env.TM_E2E_PORT_BASE !== undefined ?
-      Number(process.env.TM_E2E_PORT_BASE) + workerInfo.workerIndex :
-      await freePort();
-    const baseURL = `http://localhost:${port}`;
+    const fixedPort = process.env.TM_E2E_PORT_BASE !== undefined;
+    let port = fixedPort ? Number(process.env.TM_E2E_PORT_BASE) + workerInfo.workerIndex : await freePort();
+    let baseURL = `http://localhost:${port}`;
     const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), `tm-e2e-w${workerInfo.workerIndex}-`));
     // Beside the SERVED build: two sessions on one clone each run a worker 0, and one shared folder had them
     // appending into the same worker-0.log (a private snapshot keeps its own; the default root is unchanged).
@@ -1410,21 +1396,49 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     if (!fs.existsSync(SERVER_ENTRY)) {
       throw new Error(`no built server at ${SERVER_ENTRY} — run \`npm run build\` (and \`npm run e2e:snapshot <name>\` for a private copy)`);
     }
-    fs.appendFileSync(logFile, `\n[e2e worker ${workerInfo.workerIndex}] ${buildStamp()} · port ${port}\n`);
-    const child = spawn(process.execPath, [SERVER_ENTRY], {
-      cwd: SERVE_ROOT,
-      env: {
-        ...process.env,
-        PORT: String(port),
-        TM_DB_FOLDER: dbDir,
-        // The worker server is private to this run — never announce it on the
-        // LAN or take part in discovery side-effects.
-        TM_E2E_WORKER: String(workerInfo.workerIndex),
-      },
-      stdio: ['ignore', log, log],
-    });
+    // THE WORKER's OWN SERVER (`tests/testing/workerServerReady.ts`): ready by its OWN log since its spawn AND an answer on the port —
+    // never a neighbour's server that took the port between the free-port probe and our listen (2026-12-02: two runs on the box, a
+    // swallowed EADDRINUSE, a worker that tested a foreign build). A bind failure is retried on a fresh port.
+    const spawnServer = (): {child: ChildProcess, from: number} => {
+      fs.appendFileSync(logFile, `\n[e2e worker ${workerInfo.workerIndex}] ${buildStamp()} · port ${port}\n`);
+      const from = fs.statSync(logFile).size;
+      return {from, child: spawn(process.execPath, [SERVER_ENTRY], {
+        cwd: SERVE_ROOT,
+        env: {
+          ...process.env,
+          PORT: String(port),
+          TM_DB_FOLDER: dbDir,
+          // The worker server is private to this run — never announce it on the
+          // LAN or take part in discovery side-effects.
+          TM_E2E_WORKER: String(workerInfo.workerIndex),
+        },
+        stdio: ['ignore', log, log],
+      })};
+    };
+    let {child, from} = spawnServer();
     try {
-      await waitForServer(baseURL + '/', child, logFile, 90_000);
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const own = child;
+          const since = from;
+          await waitForOwnServer({
+            answers: () => httpOk(baseURL + '/'),
+            exited: () => own.exitCode,
+            logSince: () => fs.readFileSync(logFile, 'utf8').slice(since),
+            timeoutMs: 90_000,
+            describe: `${baseURL} — see ${logFile}`,
+          });
+          break;
+        } catch (error) {
+          if (!(error instanceof ServerBindFailed) || fixedPort || attempt >= 3) {
+            throw error;
+          }
+          child.kill();
+          port = await freePort();
+          baseURL = `http://localhost:${port}`;
+          ({child, from} = spawnServer());
+        }
+      }
       process.env.TM_E2E_BASE_URL = baseURL;
       await use({baseURL});
     } finally {
