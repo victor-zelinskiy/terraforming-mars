@@ -186,6 +186,23 @@ describe('diagnostics cause — the journal files by it', () => {
     expect(j.entries().length).to.eq(2);
   });
 
+  it('ONE CAUSE — ONE RECORD, whatever time a ceiling says: endings of different lengths are one record (#25)', () => {
+    // (Since #25 a ceiling line says the time the wait really stood and the limit that ended it, so two endings of one
+    // wait no longer read the same. The journal joins by the class. A reader that joined by the text would split them.)
+    const j = journal();
+    const head = '[wait-graph] ceiling start:reactor-face (ConsoleStartScene) — «the face of the corporation» did not come in ';
+    const budget = 'the wait ended on its ceiling: its budget of 2400 ms from the last sign of it; its bound is 8000 ms';
+    const first = j.ingest({at: 1_000, level: 'warn', text: `${head}2450 ms — ${budget}`});
+    const longer = j.ingest({at: 9_000, level: 'warn', text: `${head}5450 ms — ${budget}`});
+    const bound = j.ingest({at: 20_000, level: 'warn', text: `${head}8000 ms — the wait ended on its ceiling`});
+    expect(first.change).to.eq('new');
+    expect([longer.change, longer.entry.id]).to.deep.eq(['update', first.entry.id]);
+    expect([bound.change, bound.entry.id]).to.deep.eq(['update', first.entry.id]);
+    expect(first.entry.count, 'the hard bound\'s line is one more of the same record').to.eq(3);
+    expect(first.entry.cause).to.deep.include({cls: 'wait-graph/ceiling/start:reactor-face', tier: 'defect'});
+    expect(j.entries().length).to.eq(1);
+  });
+
   it('a defect keeps what stood when it was named; a planned wait and a breadcrumb keep nothing', () => {
     const j = journal();
     const defect = j.ingest({at: 1_000, level: 'warn', text: '[workspace-stall] beat «colonies:executing» torn down at the frame\'s own bound', evidence: evidence()});

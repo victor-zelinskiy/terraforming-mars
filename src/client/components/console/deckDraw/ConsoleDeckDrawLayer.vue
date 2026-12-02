@@ -105,7 +105,7 @@ import {colonyTradeClaimsReveal, isColonyTradeRevealStaged, isPresentedTradeReve
 import {colonyResolutionUi, remoteColonyBonusHold} from '@/client/console/colonyTrade/colonyResolution';
 import {adoptSettlementDeck, settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
 import {probeTick} from '@/client/console/probeTick';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {until} from '@/client/console/kernel/flowScope';
 import {hydroStepQueuedFor} from '@/client/console/hydroMarker/consoleHydroMarker';
@@ -503,7 +503,7 @@ function waitForStage(): Promise<void> {
             wait.met();
           } else {
             wait.update(standing());
-            wait.ceiling();
+            wait.ceiling(undefined, endedByBudget(budget, now - started, {deadline, hard}));
           }
           done();
           return;

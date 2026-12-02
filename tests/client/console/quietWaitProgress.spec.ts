@@ -81,6 +81,61 @@ describe('waitConsoleQuiet — the cap counts from the story\'s last progress', 
     expect(quiet).to.eq(true);
   });
 
+  /*
+   * …AND ITS LINE SAYS WHICH OF THE TWO ENDED IT (#25, 2026-12-02): the cap from the story's last step, or the ceiling.
+   * It named the ceiling either way: a story that stood still for six seconds read «did not come in 15000 ms».
+   */
+  describe('what its ceiling line says', () => {
+    let said: Array<string> = [];
+    let warn: typeof console.warn;
+    beforeEach(() => {
+      said = [];
+      warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+    });
+    afterEach(() => {
+      console.warn = warn;
+    });
+    const line = (): string => said.filter((text) => text.startsWith('[wait-graph] ceiling quiet:spec ')).join(' | ');
+    const saidMs = (): number => Number(/did not come in (\d+) ms/.exec(line())?.[1]);
+
+    it('the story moved, then stood still: the cap ended it, with the time it really stood and the ceiling beside it', async () => {
+      let phase = 'landing';
+      void waitConsoleQuiet(() => true, {maxMs: 6_000, ceilingMs: 15_000, progress: () => phase, who: 'spec'});
+      await step(4_000);
+      phase = 'focus-exit';
+      await step(6_300);
+      expect(line(), line()).to.match(/the wait ended on its ceiling: its budget of 6000 ms from the last sign of it; its bound is 15000 ms$/);
+      expect(saidMs(), line()).to.be.within(10_000, 10_300);
+    });
+
+    it('a minute of the PLAYER\'s time is not counted: the line says the wait\'s own six seconds', async () => {
+      let covered = true;
+      void waitConsoleQuiet(() => true, {
+        maxMs: 6_000, ceilingMs: 15_000, progress: () => 'stuck', who: 'spec',
+        heldByPlayer: () => covered ? 'the player keeps the board covered' : undefined,
+      });
+      await step(60_000);
+      covered = false;
+      await step(6_300);
+      expect(line(), line()).to.match(/the wait ended on its ceiling: its budget of 6000 ms from the last sign of it; its bound is 15000 ms$/);
+      expect(saidMs(), line()).to.be.within(6_000, 6_300);
+    });
+
+    it('the ceiling ended it, or there is only one limit: the line is the one it always was', async () => {
+      let tick = 0;
+      void waitConsoleQuiet(() => true, {maxMs: 6_000, ceilingMs: 15_000, progress: () => String(Math.floor(tick++ / 20)), who: 'spec'});
+      await step(15_100);
+      expect(line(), line()).to.match(/did not come in 15000 ms — the wait ended on its ceiling$/);
+      said = [];
+      void waitConsoleQuiet(() => true, {maxMs: 6_000, who: 'spec'});
+      await step(6_100);
+      expect(line(), line()).to.match(/did not come in 6000 ms — the wait ended on its ceiling$/);
+    });
+  });
+
   it('with no `progress` the cap counts from the call, unchanged', async () => {
     let quiet = false;
     void waitConsoleQuiet(() => true, {who: 'spec'}).then(() => quiet = true);

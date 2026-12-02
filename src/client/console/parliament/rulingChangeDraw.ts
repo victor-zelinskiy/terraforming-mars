@@ -411,7 +411,8 @@ async function waitAllianceImpulseLanded(): Promise<void> {
     }
     if (wait !== undefined && !flying && elapsed >= startMs) {
       // Not a lost signal: the chamber did not show the impulse now (covered, not at rest) — it stays owed.
-      wait.ceiling('the chamber did not show the impulse in time — it stays owed to the next time the seals are seen');
+      wait.ceiling('the chamber did not show the impulse in time — it stays owed to the next time the seals are seen',
+        {limit: `its ${startMs} ms for the impulse to start`, afterMs: Math.round(elapsed)});
       return;
     }
     // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).

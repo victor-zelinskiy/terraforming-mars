@@ -1529,6 +1529,38 @@ one ended in the test's last line, one announced outside any test, a refused pre
 not waited for (a test ends what it announced before it ends). *By reading, not run:* a bottle's page has its own copy of
 the app's modules, so its tickets don't reach the suite's ledger.
 
+**A CEILING LINE NAMES THE LIMIT THAT ENDED THE WAIT (2026-12-02; found while reading #25).** The line of a wait that
+ended on its ceiling named the wait's hard bound, even when another limit had ended it. In the traced walk of #25,
+`start:reactor-face` ended on its 2.4 s budget, and the line said «did not come in 8000 ms». Its reader looks for
+eight seconds that never were. *Why:* seven waits have two limits: a budget that restarts at every sign of the thing,
+inside a hard bound. The graph's node has only the hard bound, and the line reads the node's. They are
+`start:reactor-face` and `card-reaction:place-arrival` (`awaitArrivingFace`; `start:emerge-face` gives it one limit
+twice, so its line is the same as before), `quiet:*` (`waitQuiet`, where it is given its story's progress),
+`parliament-world:story-quiet`, `resource-transfer:visible-destination`, `colony-trade:cause`, `deck-draw:stage`, and
+the deck pick's waits for its hero (`waitUntil`). An eighth wait, `ruling-change:alliance-impulse`, gives the impulse a
+time to start and bounds its flight with a longer one. *The law:* a wait that its shorter limit ended says that limit,
+the time the wait really stood on its OWN clock, and its bound beside them: «did not come in 2450 ms — the wait ended
+on its ceiling: its budget of 2400 ms from the last sign of it; its bound is 8000 ms». The player's time isn't counted
+(`waitQuiet`, the world beat). The bound only stands beside the limit: after one late frame both may have passed. The
+first version said «before its bound of 8000 ms» after 10,000 ms. `endedByBudget` gives the first seven this from one
+place; the impulse says its own limit. Where the bound is the only limit, or the one that ended it, the line is the
+same as before. Nothing ends earlier or later. The node, the class, the tier and the closing `(planned: …)` don't
+change. Repeats are joined by the class, never by the text (the journal's key), so the changing time splits no count; a
+joined record keeps its FIRST line. *Red → green:* on the code without this, `awaitArrivingFace` said 8000 for 2,450
+and for 5,450 ms, the quiet wait said 15,000 for its six-second cap with and without a minute of the player's time,
+and the lines of the world beat and the impulse did not name their limit. The late-frame row was red on the first version of this change;
+it was never run on the old code. The primitive's row was written after the fix and then was red on the old
+module. The journal's row (three endings of one wait, one record of three) can't be red on the old code, because the
+journal hasn't changed; its control is a mutant that joins by the whole text. Fourteen mutants of the final version
+were red, and so was that one. `ceilingWaitGuard` finds the seven by the code they share, and it named exactly these
+seven before they were given the shared end. *Not shown:* for the token, the colony, the draw and the deck pick, only
+the guard checks that the shared end is called. No test runs those lines, and that the times they pass are right was
+only read. A wait whose shorter limit is of another kind isn't found by the guard: the impulse was found by reading,
+and the list of the other callers was read by their end calls, not one by one. The guard can also miss the same idiom written another
+way, and a `.ceiling(` in a helper outside the function that has the limits (its comment says so). *Seen and not changed:* the sitting's
+waits give the node `maxMs`, while their timer is `motionCeilingMs(maxMs)`. On a slower motion setting the node's bound
+could be shorter than the real one, and the graph could call such a wait overdue. Neither was seen.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

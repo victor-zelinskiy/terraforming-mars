@@ -75,7 +75,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RailAnswerFlight} from '@/client/console/resourceTransfer/railReward';
 import {waitRewardPayoutQuiet} from '@/client/console/rewardPayoutQuiet';
-import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {ReactionRun, RunBody, reactionRuns} from '@/client/console/cardReaction/reactionRun';
@@ -1754,7 +1754,9 @@ export async function awaitArrivingFace<T>(spec: ArrivingFaceWait<T>): Promise<{
       deadline = Math.min(hard, Math.max(deadline, now + spec.budgetMs));
     }
     if (now > deadline) {
-      wait?.ceiling();
+      // (The budget was to end first: the line says that budget, and how long the wait really stood. After one late
+      // frame the hard bound may have passed as well.)
+      wait?.ceiling(undefined, endedByBudget(spec.budgetMs, now - start, {deadline, hard}));
       return {face: undefined, waited, late: true};
     }
     waited = true;

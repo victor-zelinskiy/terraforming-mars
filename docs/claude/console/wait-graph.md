@@ -104,6 +104,17 @@ of qualifies (a foreign tile / a nomad's move waiting for a board the viewer kee
 `remote-placement:watchable-board`, `nomad-move:watchable-board`); every other ceiling line stays a defect upstream,
 filed under `wait-graph/ceiling/<the wait's id>`.
 
+**N is the wait's own bound, unless the caller says otherwise** (#25, 2026-12-02). Seven waits have TWO limits: a budget that
+restarts at every sign of the thing they wait for, inside a hard bound (the node's own). The line named the hard bound even
+when the budget had ended the wait: «did not come in 8000 ms» after 2.4 s, so its reader looked for eight seconds that never
+were. Such a wait ends with `ceiling(planned?, endedByBudget(budgetMs, stoodMs, {deadline, hard}))`, and the line says the time
+the wait really stood on its OWN clock (never the player's time), the limit, and the bound beside them: `… did not come in
+2450 ms — the wait ended on its ceiling: its budget of 2400 ms from the last sign of it; its bound is 8000 ms`. Guard:
+`ceilingWaitGuard.spec`, read off the idiom `deadline = Math.min(hard, Math.max(deadline, …))`. A wait with a part-bound of
+another kind says it itself (`ruling-change:alliance-impulse`: the time the impulse has to start); no guard reads that kind. The
+class, the tier and the closing `(planned: …)` don't change, and repeats are joined by the class, never by the text (a joined
+record keeps its FIRST line).
+
 ## 2c. `dead-end` is ARMED (2026-11-09)
 
 A question the server asks with nothing on screen accepting, nothing holding it (no plate, no «set aside», no admission

@@ -2,6 +2,8 @@ import {expect} from 'chai';
 import {flushPromises} from '@vue/test-utils';
 import {awaitArrivingFace} from '@/client/console/cardReaction/cardReactionDirector';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {resetCeilingStats} from '@/client/console/waitGraph/ceilingWait';
+import {causeOf} from '@/common/diagnostics/cause';
 
 /**
  * A REACTOR'S FACE THAT IS ARRIVING (PL-1098) is waited for while its arrival is LIVE — a deal still carrying it in, an
@@ -85,6 +87,63 @@ describe('awaitArrivingFace — the budget counts from the last moment the arriv
     expect(result).to.eq(undefined);
     await step(200);
     expect(result?.late, 'a hold nobody lets go never keeps the reactor waiting for ever').to.eq(true);
+  });
+
+  /*
+   * THE LINE SAYS WHAT REALLY ENDED THE WAIT (#25, 2026-12-01). It printed the hard bound, «did not come in 8000 ms»,
+   * over a wait that its 2.4 s budget had ended. Whoever read the journal looked for eight seconds that never were.
+   */
+  describe('what the ceiling line says', () => {
+    let said: Array<string> = [];
+    let warn: typeof console.warn;
+    beforeEach(() => {
+      said = [];
+      warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      resetCeilingStats();
+    });
+    afterEach(() => {
+      console.warn = warn;
+      resetCeilingStats();
+    });
+    const line = (): string => said.filter((text) => text.startsWith('[wait-graph] ceiling ')).join(' | ');
+    const CLASS = {cls: 'wait-graph/ceiling/spec:arriving-face', shape: 'wait-graph/ceiling', tier: 'defect'};
+
+    it('the BUDGET ended it: the time it really stood and that budget, with the hard bound beside them, and the same class', async () => {
+      void awaitArrivingFace({find: () => undefined, live: () => false, over: () => false, budgetMs: 2_400, ceilingMs: 8_000, node: NODE});
+      await step(2_500);
+      expect(line(), line()).to.match(/«a face arriving» did not come in 2450 ms — the wait ended on its ceiling: its budget of 2400 ms from the last sign of it; its bound is 8000 ms$/);
+      expect(causeOf(line(), 'warn')).to.deep.include(CLASS);
+    });
+
+    it('an arrival live for three seconds, and then gone: the time counts them, and the budget runs from the last sign', async () => {
+      let dealing = true;
+      void awaitArrivingFace({find: () => undefined, live: () => dealing, over: () => false, budgetMs: 2_400, ceilingMs: 8_000, node: NODE});
+      await step(3_000);
+      dealing = false;
+      await step(2_500);
+      expect(line(), line()).to.match(/did not come in 5450 ms — the wait ended on its ceiling: its budget of 2400 ms from the last sign of it; its bound is 8000 ms$/);
+      expect(causeOf(line(), 'warn')).to.deep.include(CLASS);
+    });
+
+    it('a frame that comes late: the budget was the first to end, and the line never says it ended before a bound that had passed too', async () => {
+      void awaitArrivingFace({find: () => undefined, live: () => false, over: () => false, budgetMs: 2_400, ceilingMs: 8_000, node: NODE});
+      await flushPromises();
+      clock.advance(10_000.4); // one late frame: nothing reads the clock in between (a page's clock has fractions too)
+      await flushPromises();
+      expect(line(), line()).to.match(/did not come in 10000 ms — the wait ended on its ceiling: its budget of 2400 ms from the last sign of it; its bound is 8000 ms$/);
+      expect(line(), line()).not.to.contain('before its bound');
+      expect(causeOf(line(), 'warn')).to.deep.include(CLASS);
+    });
+
+    it('the hard bound ended it: the line is the one it always was', async () => {
+      void awaitArrivingFace({find: () => undefined, live: () => true, over: () => false, budgetMs: 2_400, ceilingMs: 8_000, node: NODE});
+      await step(8_100);
+      expect(line(), line()).to.match(/did not come in 8000 ms — the wait ended on its ceiling$/);
+      expect(causeOf(line(), 'warn')).to.deep.include(CLASS);
+    });
   });
 
   it('`over` ends it at once, with no face and no lateness (the chain moved on / nothing arrives any more)', async () => {

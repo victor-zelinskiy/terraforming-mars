@@ -58,7 +58,7 @@ import {probeTick} from '@/client/console/probeTick';
 import {polled, until} from '@/client/console/kernel/flowScope';
 import {motionGuarantee} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {currentRevealEvent, DrawnCardEntry} from '@/client/components/drawnCards/drawnCardsState';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
@@ -494,7 +494,7 @@ function waitForCause(): Promise<void> {
             wait.met();
           } else {
             wait.update(standing());
-            wait.ceiling();
+            wait.ceiling(undefined, endedByBudget(budget, now - started, {deadline, hard}));
           }
           done();
           return;

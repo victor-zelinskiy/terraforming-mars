@@ -192,6 +192,24 @@ describe('parliamentWorldBeat — the story wait counts from the story\'s progre
       expect(ceilingLine()).to.contain('in plain view for');
     });
 
+    it('…and the line says the limit that ended it: the budget, with the wait\'s own time, never the twenty seconds behind the Colonies (#25)', async () => {
+      remotePlacementState.waitingForBoard = true;
+      remotePlacementState.queued = 1;
+      const run = runWorldMoveBeat('3:1');
+      await microtasks();
+      enterWorkspace('colonies');
+      await microtasks();
+      clock.advance(20_000);
+      await microtasks();
+      leaveWorkspace();
+      await microtasks();
+      clock.advance(WORLD_STORY_MAX_MS + 100);
+      expect(await run).is.true;
+      const line = ceilingLine() ?? '';
+      expect(line).to.contain(`: its budget of ${WORLD_STORY_MAX_MS} ms from the last sign of it; its bound is ${WORLD_STORY_HARD_MAX_MS} ms`);
+      expect(Number(/did not come in (\d+) ms/.exec(line)?.[1]), line).to.be.within(WORLD_STORY_MAX_MS, WORLD_STORY_MAX_MS + 1_000);
+    });
+
     it('the trip is over when its frame no longer stands aside (the sitting closed under it): the wait ends, silently', async () => {
       remotePlacementState.waitingForBoard = true;
       remotePlacementState.queued = 1;

@@ -102,7 +102,7 @@ import {
 } from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {consoleParliamentUi} from './consoleParliamentFlow';
 import {holdColonyTracks, releaseColonyTracks, requestColonyTrackWave} from '@/client/console/colonyTrade/consoleColonyTrade';
-import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {BOARD_OFF_SCREEN_TERM, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 
 /**
@@ -381,7 +381,8 @@ async function waitForStoryQuiet(sitting: string): Promise<void> {
       // the cover left, and still did not fall quiet is the story's own defect.
       const inPlainView = clearSince !== undefined && (!everCoveredInView || stood - clearSince >= budget);
       wait?.update(inPlainView ? `in plain view for ${Math.round((stood - (clearSince ?? stood)) / 1000)} s` : verdict.detail);
-      wait?.ceiling(inPlainView || verdict.planned === undefined ? undefined : `${verdict.planned} — the sitting goes on without the board's telling`);
+      wait?.ceiling(inPlainView || verdict.planned === undefined ? undefined : `${verdict.planned} — the sitting goes on without the board's telling`,
+        endedByBudget(budget, stood, {deadline, hard}));
       return;
     }
     // A wait that has to wait is a node of the wait graph; its ceiling ending it is said (`ceilingWait.ts`).

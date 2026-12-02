@@ -53,7 +53,7 @@ import {
 } from '@/client/console/resourceTransfer/resourceTransferDirector';
 import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
   effectiveOpacity, firstVisibleEnd, fullscreenOverlayOf, TRANSFER_END_MIN_OPACITY, TransferEndOptions, TransferEndVerdict, transferEndVerdict,
@@ -1669,7 +1669,7 @@ async function awaitVisibleDestination(spec: ResourceTransferSpec, budgetMs: num
     const left = deadline - clock.now();
     if (left <= 0) {
       wait.update(standing());
-      wait.ceiling();
+      wait.ceiling(undefined, endedByBudget(budgetMs, clock.now() - start, {deadline, hard}));
       return undefined;
     }
     const result = await consoleSessionScope().wait(polled('a painted and settled destination of the token', probe, DESTINATION_LOOK_MS),

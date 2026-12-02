@@ -219,7 +219,7 @@
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {probeTick} from '@/client/console/probeTick';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import Card from '@/client/components/card/CardFace.vue';
 import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.vue';
 import ConsoleWsStageHead from '@/client/components/console/foundation/ConsoleWsStageHead.vue';
@@ -1728,7 +1728,7 @@ async function waitUntil(cond: () => boolean, maxMs: number, wait: {id: string, 
     const left = Math.min(deadline, hard) - clock.now();
     if (left <= 0) {
       node.update(wait.standing());
-      node.ceiling();
+      node.ceiling(undefined, endedByBudget(maxMs, clock.now() - start, {deadline, hard}));
       return;
     }
     const result = await flowScope.wait(until(wait.what, () => cond() || (moving !== undefined && moving.progress() !== seen),

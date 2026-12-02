@@ -5,7 +5,9 @@
  * played hero waited for a pay-back whose commit waited for the hero; 8 s of a still card until `PAYBACK_WAIT_MAX_MS`
  * broke it). Such a wait is a node of the wait graph for as long as it stands (owner, what it waits for, its ceiling as
  * the bound) — and when the CEILING ends it rather than the thing it waited for, that is said once:
- * `[wait-graph] ceiling <id> (<owner>) — «<what>» did not come in N ms`. A ceiling is a safety, never a schedule: every
+ * `[wait-graph] ceiling <id> (<owner>) — «<what>» did not come in N ms`. N is the wait's own bound. When a SHORTER limit
+ * of the caller's ended it, the caller says which one and after how long (`CeilingWait.ceiling`), and the line says
+ * both beside the bound. A ceiling is a safety, never a schedule: every
  * line is a hidden mutual wait or a lost signal upstream — harvested per e2e test and per monkey walk as the worklist
  * (docs/claude/console/wait-graph.md § CEILINGS; `ceilingWaitGuard.spec` keeps new ceilings on this primitive).
  */
@@ -38,6 +40,20 @@ export type CeilingWaitSpec = {
   planned?: string,
 };
 
+/** A shorter limit of the caller's that ended its wait, and how long the wait had stood by then, on its OWN clock. */
+export type CeilingEnd = {limit: string, afterMs: number};
+
+/**
+ * WHICH OF TWO LIMITS ENDED THE WAIT: a budget that restarts at every sign of the thing (`deadline`), kept inside a hard
+ * bound from the start (`hard`, the node's own bound). The two are read on one clock, and `stoodMs` is the wait's own
+ * time: never the player's. `undefined` = the hard bound ended it, and the line says that bound
+ * (guard: `ceilingWaitGuard.spec`).
+ */
+export function endedByBudget(budgetMs: number, stoodMs: number, limits: {deadline: number, hard: number}): CeilingEnd | undefined {
+  return limits.deadline < limits.hard ?
+    {limit: `its budget of ${budgetMs} ms from the last sign of it`, afterMs: Math.round(stoodMs)} : undefined;
+}
+
 export type CeilingWait = {
   /** The awaited thing came — the node ends. */
   met: () => void,
@@ -46,8 +62,12 @@ export type CeilingWait = {
    * when only the moment of the ceiling can say (the spec's own `planned` is for a wait that is honest by its nature):
    * a story's wait for its stage is a defect when the stage stood in plain view and the story never came — and the
    * player's own time when THEY kept the stage covered. The caller reads the fact and says it; `undefined` = a defect.
+   * `endedBy` — the limit that really ended it, when it was a shorter one of the caller's own (`endedByBudget`, or the
+   * bound of a part of the wait). The line then names its time and that limit, and the wait's bound beside them.
+   * Without it the line says the bound, which is right only when the bound ended it (#25: it said «did not come in
+   * 8000 ms» over a wait its 2.4 s budget had ended).
    */
-  ceiling: (planned?: string) => void,
+  ceiling: (planned?: string, endedBy?: CeilingEnd) => void,
   /** The wait was abandoned (its run is gone) — the node ends, nothing is said. */
   end: () => void,
   /** What holds it right now — on the node, and named by the ceiling line if it comes. */
@@ -103,7 +123,7 @@ export function beginCeilingWait(spec: CeilingWaitSpec, now: number = Date.now()
         node.end();
       }
     },
-    ceiling: (plannedNow?: string) => {
+    ceiling: (plannedNow?: string, endedBy?: CeilingEnd) => {
       if (!open) {
         return;
       }
@@ -122,8 +142,12 @@ export function beginCeilingWait(spec: CeilingWaitSpec, now: number = Date.now()
       // (The owner's word stands inside the line's own brackets: a bracket of its own — a card's name, a selector —
       // would end them early for every reader of the line, so it is said without.)
       const said = detail?.replace(/[()]/g, '');
+      // (The shape reads the line only up to «did not come in», so the time and the limit change no class. A limit's own
+      // bracket would end the `(planned: …)` early, so it is said without. The bound only stands beside it: after one
+      // late frame both may have passed, so the line never says «before its bound».)
+      const limit = endedBy === undefined ? '' : `: ${endedBy.limit.replace(/[()]/g, '')}; its bound is ${boundMs} ms`;
       console.warn(`[wait-graph] ceiling ${spec.id} (${spec.owner}${said !== undefined && said !== '' ? `: ${said}` : ''}) — ` +
-        `«${spec.what}» did not come in ${boundMs} ms — the wait ended on its ceiling${planned !== undefined ? ` (planned: ${planned})` : ''}`);
+        `«${spec.what}» did not come in ${endedBy?.afterMs ?? boundMs} ms — the wait ended on its ceiling${limit}${planned !== undefined ? ` (planned: ${planned})` : ''}`);
     },
     end: () => {
       if (open) {

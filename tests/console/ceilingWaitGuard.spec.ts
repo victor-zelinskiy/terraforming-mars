@@ -77,6 +77,38 @@ describe('ceilingWaitGuard — a wait whose only way out is a ceiling stands on 
     expect(offenders, 'race through `raceCeiling` (console/waitGraph/ceilingWait.ts)').to.deep.eq([]);
   });
 
+  /*
+   * A WAIT WITH TWO LIMITS SAYS WHICH ONE ENDED IT (#25, 2026-12-02). A budget that runs from the last sign of the thing,
+   * inside a hard bound: the node carries the hard bound, and the line named it for every wait its budget had ended
+   * («did not come in 8000 ms» after 2.4 s). Read off the idiom itself, so a new wait of this kind is asked too.
+   * WHAT IT CAN MISS: a wait that writes the same thing another way (other names, the limits in another order), and one
+   * whose `.ceiling(` stands in a helper outside the function that has the limits. A function with the idiom and no
+   * `.ceiling(` in it is taken for a wait that is no node. And it reads only that `endedByBudget` is passed, never
+   * whether its arguments are right.
+   */
+  it('a wait whose budget restarts inside a hard bound says which of the two ended it (`endedByBudget`)', () => {
+    const found: Array<string> = [];
+    const silent: Array<string> = [];
+    for (const [f, s] of sources) {
+      for (const chunk of s.split(/^(?=(?:export )?(?:async )?function\*? )/m)) {
+        if (!/deadline = Math\.min\(hard, Math\.max\(deadline, /.test(chunk)) {
+          continue;
+        }
+        const says = [...chunk.matchAll(/\.ceiling\(/g)].map((m) => chunk.slice(m.index, chunk.indexOf(';', m.index)));
+        if (says.length === 0) {
+          continue; // (its own line, or none: not a node of the graph)
+        }
+        const name = `${rel(f)}::${/function\*? (\w+)/.exec(chunk)?.[1] ?? '?'}`;
+        found.push(name);
+        if (!says.every((call) => call.includes('endedByBudget('))) {
+          silent.push(name);
+        }
+      }
+    }
+    expect(silent, 'pass `endedByBudget(budgetMs, stoodMs, {deadline, hard})` as the second argument of `ceiling()`').to.deep.eq([]);
+    expect(found.length, `the idiom is still found where it stands: ${found.join(', ')}`).to.be.at.least(7);
+  });
+
   it('every ceiling-bearing wait helper reaches the primitive (or is ALLOWed with its reason); no stale ALLOW row', () => {
     const offenders: Array<string> = [];
     const seen = new Set<string>();

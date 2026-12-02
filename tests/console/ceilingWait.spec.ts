@@ -137,6 +137,27 @@ describe('ceilingWait — a ceiling is a node, and a ceiling hit is said', () =>
   });
 
   /*
+   * A SHORTER LIMIT OF THE CALLER'S ENDED IT (#25): the line says the time the wait really stood and that limit, with the
+   * wait's own bound beside them. (The line printed the bound for a wait its 2.4 s budget had ended: «did not come in
+   * 8000 ms».) The class and its tier stay what they were: the shape reads the line only up to «did not come in».
+   */
+  it('a shorter limit of the caller that ended it is said with its time, the bound beside it: same class, same tier, `planned` still at the end', () => {
+    const face = () => beginCeilingWait({id: 'start:reactor-face', owner: 'ConsoleStartScene', what: 'the face of the corporation', maxMs: 8_000});
+    face().ceiling(undefined, {limit: 'its budget of 2400 ms', afterMs: 2_450});
+    expect(warns[0]).to.eq('[wait-graph] ceiling start:reactor-face (ConsoleStartScene) — «the face of the corporation» did not come in 2450 ms — ' +
+      'the wait ended on its ceiling: its budget of 2400 ms; its bound is 8000 ms');
+    expect(causeOf(warns[0], 'warn')).to.deep.include({cls: 'wait-graph/ceiling/start:reactor-face', shape: 'wait-graph/ceiling', tier: 'defect'});
+    // …the bound ended it: the line is the one it always was.
+    face().ceiling();
+    expect(warns[1]).to.eq('[wait-graph] ceiling start:reactor-face (ConsoleStartScene) — «the face of the corporation» did not come in 8000 ms — the wait ended on its ceiling');
+    expect(causeOf(warns[1], 'warn')).to.deep.include({cls: causeOf(warns[0], 'warn')?.cls, tier: 'defect'});
+    // …honest at its end, and a bracket inside the limit ends no reason early: the tier is still read off the line's own last word.
+    face().ceiling('the page did not paint', {limit: 'its budget (2400 ms)', afterMs: 2_450});
+    expect(warns[2]).to.match(/did not come in 2450 ms — the wait ended on its ceiling: its budget 2400 ms; its bound is 8000 ms \(planned: the page did not paint\)$/);
+    expect(causeOf(warns[2], 'warn')).to.deep.include({cls: 'wait-graph/ceiling/start:reactor-face', tier: 'planned'});
+  });
+
+  /*
    * THE OWNER's WORD NEVER BREAKS THE LINE (the freeze gate, CI run 45083901169 — eleven records of a class that did
    * not exist: `wait-graph/unshaped`). A detail said what its wait stood on with brackets of its own — «the arm's own
    * seat «[data-embed-source-slot]» (0 in the DOM)» — and the line's reader took the first `)` for the end of the

@@ -41,7 +41,7 @@
  * cycle); the LAYER is the consumer.
  */
 
-import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {until} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {flowClock} from '@/client/console/kernel/flowClock';
@@ -212,7 +212,8 @@ async function waitQuiet(settling: () => boolean, what: string, opts?: QuietWait
   const alive = opts?.alive ?? (() => true);
   const clock = flowClock();
   const started = clock.now();
-  let hard = started + Math.max(cap, opts?.progress !== undefined ? opts.ceilingMs ?? cap : cap);
+  const hardMs = Math.max(cap, opts?.progress !== undefined ? opts.ceilingMs ?? cap : cap);
+  let hard = started + hardMs;
   let deadline = started + cap;
   let seen = opts?.progress?.();
   let node: CeilingWait | undefined;
@@ -261,7 +262,8 @@ async function waitQuiet(settling: () => boolean, what: string, opts?: QuietWait
       deadline = Math.min(hard, Math.max(deadline, now + cap));
     }
     if (now >= deadline) {
-      node?.ceiling();
+      // (The player's time moved `hard` on with it, so what `hard` still has left is what the wait itself has not stood.)
+      node?.ceiling(undefined, endedByBudget(cap, hardMs - (hard - now), {deadline, hard}));
       return;
     }
     node ??= beginCeilingWait({id: `quiet:${opts?.who ?? 'unnamed'}`, owner: opts?.who ?? 'rewardPayoutQuiet', what, maxMs: hard - started});

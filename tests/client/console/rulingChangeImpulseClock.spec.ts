@@ -91,6 +91,24 @@ describe('rulingChangeDraw — the tail waits for the alliance\'s impulse to LAN
     expect(rulingChangeDrawState.handedOver, 'landed: handed over on the edge, the clock never moved').is.true;
   });
 
+  it('…and its line says THAT limit and its time, the flight\'s bound beside it, its reason still last (#25)', async () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      tail = deliverRulingChangeDraws();
+      clock.advance(IMPULSE_WAIT_MS + 100);
+      await microtasks();
+    } finally {
+      console.warn = warn;
+    }
+    const line = said.find((text) => text.includes('ceiling ruling-change:alliance-impulse')) ?? '';
+    expect(line).to.contain(`: its ${IMPULSE_WAIT_MS} ms for the impulse to start; its bound is ${IMPULSE_FLIGHT_MAX_MS} ms (planned: `);
+    expect(Number(/did not come in (\d+) ms/.exec(line)?.[1]), line).to.eq(IMPULSE_WAIT_MS + 100);
+  });
+
   it('an impulse that never STARTS lets the card go at the start bound, as before', async () => {
     tail = deliverRulingChangeDraws();
     clock.advance(IMPULSE_WAIT_MS - 100);
