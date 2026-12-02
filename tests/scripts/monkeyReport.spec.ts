@@ -21,7 +21,9 @@ type Report = {
   classes: Record<string, ClassRow>,
   nets: Record<string, {tier: string, records: number, lines: number, tests: number, per1000Presses: number | null}>,
 };
-type Diff = {newClasses: Array<string>, goneClasses: Array<string>, kept: Array<string>};
+type Diff = {newClasses: Array<string>, goneClasses: Array<string>, kept: Array<string>, newOnTables?: Array<{cls: string, tables: Array<string>, known: Array<string>}>};
+/** A baseline's row (the freeze gate's `first: 'seed:table'`, the autopilot's `games`) — not a report's: handed over as one. */
+const baselineOf = (classes: Record<string, object>): Report => ({classes} as unknown as Report);
 type Lib = {
   aggregateCauseFiles: (files: Array<File>) => Report,
   compareReports: (now: Report, before: Report | undefined) => Diff,
@@ -218,12 +220,44 @@ describe('the monkey\'s report — a run summed by cause class', () => {
     });
   });
 
+  it('A KNOWN CLASS ON A TABLE ITS ROW DOES NOT NAME IS NEW (#257): a baseline row speaks for the tables it names, never for the others', async () => {
+    const {aggregateCauseFiles, compareReports, gateVerdict, renderReport} = await load();
+    // The freeze gate 46758739040: the Reds' overdue discard, known on `red-lawyers` (seed fz0) for the bottle's missing layout, named on
+    // `reprocessing-plant-locked`, and the gate passed — it compared the class's NAME alone.
+    const REDS = 'mandatory-gate/overdue/task:card-select-$n-cards-to-discard-reds';
+    const baseline = baselineOf({[REDS]: {tier: 'defect', tables: 1, first: 'fz0:red-lawyers', why: 'the bottle has no layout to measure'}});
+    const there = aggregateCauseFiles([walk('red-lawyers', [rec(REDS, 'defect')])]);
+    expect((there.classes[REDS] as unknown as {onTables: Array<string>}).onTables, 'the report says which tables named a defect class').to.deep.eq(['red-lawyers']);
+    const same = compareReports(there, baseline);
+    expect(same).to.deep.include({newClasses: [], kept: [REDS], newOnTables: []});
+    expect(gateVerdict(there, same).pass, 'the class on the very table its row names').to.eq(true);
+
+    const elsewhere = aggregateCauseFiles([walk('red-lawyers', [rec(REDS, 'defect')]), walk('reprocessing-plant-locked', [rec(REDS, 'defect')])]);
+    const diff = compareReports(elsewhere, baseline);
+    expect(diff.newClasses, 'the class itself is known').to.deep.eq([]);
+    expect(diff.newOnTables).to.deep.eq([{cls: REDS, tables: ['reprocessing-plant-locked'], known: ['red-lawyers']}]);
+    const verdict = gateVerdict(elsewhere, diff);
+    expect(verdict.pass).to.eq(false);
+    expect(verdict.reasons.join('\n')).to.contain(`${REDS} on reprocessing-plant-locked`);
+    expect(renderReport(elsewhere, diff)).to.contain(`${REDS} — on a table its row doesn't name: reprocessing-plant-locked`);
+
+    // An earlier REPORT speaks with its own list; a row that knows only its first table of several says nothing about the others.
+    expect(compareReports(elsewhere, elsewhere).newOnTables, 'the same report').to.deep.eq([]);
+    const vague = baselineOf({[REDS]: {tier: 'defect', tables: 3, first: 'fz0:red-lawyers', why: ''}});
+    expect(compareReports(elsewhere, vague).newOnTables, 'three tables, one named: the others are not known').to.deep.eq([]);
+    // A whole GAME of the autopilot is no table: its class is judged by its name, as before.
+    const game = {...walk('game-12', [rec(REDS, 'defect')]), monkey: {seed: 'ap0:12', presses: 100, fixture: 'game-12', mode: 'autopilot'}};
+    const games = aggregateCauseFiles([game as never]);
+    expect((games.classes[REDS] as unknown as {onTables?: Array<string>}).onTables ?? [], 'no table is read off a game').to.deep.eq([]);
+    expect(compareReports(games, baselineOf({[REDS]: {tier: 'defect', games: 1, first: 'ap0:3', why: ''}})).newOnTables).to.deep.eq([]);
+  });
+
   it('THE GATE: an episode never cured fails it; a NEW defect class against the earlier run fails it; a planned wait never does', async () => {
     const {aggregateCauseFiles, compareReports, gateVerdict, renderReport} = await load();
     const before = aggregateCauseFiles([walk('a', [rec(STALL, 'defect', {outcome: 'healed', stoodS: 12, cure: 'x', nets: []})])]);
     const same = aggregateCauseFiles([walk('a', [rec(STALL, 'defect', {outcome: 'healed', stoodS: 11, cure: 'x', nets: []}), rec(CEILING, 'planned')])]);
     const diffSame = compareReports(same, before);
-    expect(diffSame).to.deep.eq({newClasses: [], goneClasses: [], kept: [STALL]});
+    expect(diffSame).to.deep.eq({newClasses: [], goneClasses: [], kept: [STALL], newOnTables: []});
     expect(gateVerdict(same, diffSame).pass, 'the same defect class, healed, and a new PLANNED wait').to.eq(true);
 
     const fresh = aggregateCauseFiles([walk('a', [rec('wait-graph/dead-end/question:card', 'defect')])]);

@@ -149,6 +149,12 @@ issues (needs `GH_TOKEN`, `issues: write`).
   cause class — the report's «new classes» never hold it — and its first red was filed as «nothing named» (#84). The
   finding names the verdict, the tables that walked it and the facts the function was asked with, and proves by the
   gate on the first table and the run's seed.
+- **A KNOWN CLASS ON A NEW TABLE HAS ONE TOO** (`new-table`, key `<source>|class-table|<class>|<table>` — #257): a
+  baseline row speaks for the tables it names (`monkey-report.knownTablesOf`: a report's own `onTables`, or a row of one
+  table named by its `first`), so the class on any other table is new (`compareReports` · `newOnTables`) and the gate is
+  red by it. It is no new class, so «new classes» never hold it. The freeze gate 46758739040 passed the Reds' overdue
+  discard on `reprocessing-plant-locked` because its row was about `red-lawyers`. A whole game of the autopilot is no
+  table (`tableOfWalk`): its classes are judged by name alone. Proves by the gate on that table and the run's seed.
 - **THE BEAT LAW HAS ONE TOO** (`beat-law`, key `<source>|beat-law|<kind>:<beat>` — `monkey-report.beatLawBroken`,
   FREEZE ZERO stage 3): a frame in a transient beat stood with NOTHING IN FLIGHT under it for the doors' bar (250 ms)
   — a stall, or a pause written as a net's timer / a controller's clock instead of a `span` or a ceiling wait. The
@@ -162,7 +168,7 @@ issues (needs `GH_TOKEN`, `issues: write`).
   `e2e|records-not-whole|` (`broken-run`: a missing or cut shard report, an attempt with no file, a file with no id or
   unreadable, two files of one attempt) · `e2e|gate-no-verdict|`. The first two prove by the first test alone, twenty
   times with no retry: the gate judges that run as well. A run narrowed by `grep`, or a hunt, is judged but not filed.
-- **Labels:** `ci-finding` · `src:<source>` · `kind:new-class | never-cured | failed | flaky | broken-run | owner-law | beat-law | guard-finding` ·
+- **Labels:** `ci-finding` · `src:<source>` · `kind:new-class | new-table | never-cured | failed | flaky | broken-run | owner-law | beat-law | guard-finding` ·
   `triage:needed` (no verdict yet).
 - **WHOSE MOVE IT IS, read from the labels of an OPEN issue** — never guessed:
 

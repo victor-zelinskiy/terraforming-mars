@@ -177,6 +177,15 @@ export function aggregateCauseFiles(files) {
     c.tiers[tier] = (c.tiers[tier] ?? 0) + 1;
     return c;
   };
+  // THE TABLES THAT NAMED EACH DEFECT CLASS (#257), sorted: what a later run is compared with (`compareReports` ·
+  // `newOnTables`). A whole game of the autopilot names no table (`tableOfWalk`), so its classes carry no list.
+  const onTable = (c, f) => {
+    const table = tableOfWalk(f);
+    if (table !== undefined && !(c.onTables ??= []).includes(table)) {
+      c.onTables.push(table);
+      c.onTables.sort();
+    }
+  };
   const net = (shape, tier) => {
     const n = nets[shape] ?? (nets[shape] = {tier, records: 0, lines: 0, tests: 0});
     raised(n, tier);
@@ -238,6 +247,9 @@ export function aggregateCauseFiles(files) {
       if (r.tier === c.tier) {
         c.first ??= {file: f.file, title: f.title, seed: f.monkey?.seed, atMs: r.atMs, line: r.line ?? r.title, dims: r.dims};
       }
+      if (r.tier === 'defect') {
+        onTable(c, f);
+      }
       const n = net(r.shape ?? shapeOfClass(r.cls), r.tier);
       n.records++;
       n.lines += r.lines ?? 1;
@@ -262,6 +274,9 @@ export function aggregateCauseFiles(files) {
           const ic = row(inner.cls, inner.tier);
           ic.records++;
           ic.lines += inner.n;
+          if (inner.tier === 'defect') {
+            onTable(ic, f);
+          }
           named(inner.cls, inner.n);
           const inet = net(shapeOfClass(inner.cls), inner.tier);
           inet.records++;
@@ -1041,16 +1056,53 @@ export function renderStories(s, diff) {
  * net's issue and the story's (`monkeyReport.spec` · `findingsProof.spec`). (A run whose report carries no `stories` is
  * compared as it always was.)
  */
+/**
+ * THE TABLE A WALK WALKED (#257): a monkey's fixture (`monkey.fixture`, else the seed's tail — `fz0:red-lawyers`). A whole
+ * game of the autopilot is no table: its class is judged by its name alone. `undefined` — the walk names none.
+ */
+export function tableOfWalk(f) {
+  if (f?.monkey === undefined || f.monkey.mode === 'autopilot') {
+    return undefined;
+  }
+  const seed = String(f.monkey.seed ?? '');
+  const table = f.monkey.fixture ?? (seed.includes(':') ? seed.slice(seed.indexOf(':') + 1) : '');
+  return table === '' ? undefined : table;
+}
+
+/**
+ * EVERY TABLE an earlier run's row names (#257), or `undefined` when it doesn't say them all: a report's own list
+ * (`onTables`), or a row of ONE table named by its `first` (the freeze baseline: `first: 'fz0:red-lawyers'`, `tables: 1`).
+ * A row of several tables that names only its first says nothing about the others — it is never read as «only that one».
+ */
+export function knownTablesOf(row) {
+  if (Array.isArray(row?.onTables)) {
+    return row.onTables;
+  }
+  const first = typeof row?.first === 'string' ? row.first : row?.first?.seed;
+  const table = typeof first === 'string' && first.includes(':') ? first.slice(first.indexOf(':') + 1) : '';
+  return (row?.tables ?? row?.tests) === 1 && table !== '' ? [table] : undefined;
+}
+
 export function compareReports(now, before) {
   const storied = now?.stories !== undefined;
   const isStory = (cls) => String(cls).startsWith(`${STORY_UNTOLD}/`);
   const defects = (report) => new Set(Object.entries(report?.classes ?? {}).filter(([cls, c]) => c.tier === 'defect' && !(storied && isStory(cls))).map(([cls]) => cls));
   const a = defects(now);
   const b = defects(before);
+  const kept = [...a].filter((cls) => b.has(cls)).sort();
   const diff = {
     newClasses: [...a].filter((cls) => !b.has(cls)).sort(),
     goneClasses: [...b].filter((cls) => !a.has(cls)).sort(),
-    kept: [...a].filter((cls) => b.has(cls)).sort(),
+    kept,
+    // A KNOWN CLASS ON A TABLE ITS ROW DOESN'T NAME (#257 — the freeze gate 46758739040: the Reds' overdue discard, known
+    // on `red-lawyers` for the bottle's missing layout, named on `reprocessing-plant-locked`, and the gate passed). A row's
+    // reason is about the tables it names; on any other the class is NEW. Read only where the earlier run says ALL its
+    // tables (`knownTablesOf`) and the run names tables at all (`tableOfWalk`: never a whole game of the autopilot).
+    newOnTables: kept.flatMap((cls) => {
+      const known = knownTablesOf(before?.classes?.[cls]);
+      const tables = (now?.classes?.[cls]?.onTables ?? []).filter((table) => known !== undefined && !known.includes(table));
+      return tables.length === 0 ? [] : [{cls, tables, known}];
+    }),
   };
   if (!storied) {
     return diff;
@@ -1526,6 +1578,11 @@ export function gateVerdict(report, diff, opts = {}) {
   if (diff !== undefined && diff.newClasses.length > 0) {
     reasons.push(`${diff.newClasses.length} NEW defect class(es): ${diff.newClasses.join(', ')}`);
   }
+  // (#257 — a known class on a table its row doesn't name: the row's reason is about its own tables, never the others'.)
+  if (diff !== undefined && (diff.newOnTables ?? []).length > 0) {
+    reasons.push(`${diff.newOnTables.length} known defect class(es) on a table the earlier run doesn't name: ` +
+      diff.newOnTables.map((row) => `${row.cls} on ${row.tables.join(', ')} (known on ${row.known.join(', ')})`).join('; '));
+  }
   // THE STORY BOOK (stage 8): a story untold on a painted page is a class BY ITS STORY — a NEW one fails the gate even
   // when the line that said it is a net's whose class the earlier run held (the bottle's baseline holds
   // `presentation-ledger/story-due/*` rows: keyed by `cls` alone, the story such a net cut is never new) — and the book itself is held:
@@ -1598,6 +1655,9 @@ export function renderReport(report, diff) {
     }
     for (const cls of diff.goneClasses) {
       L.push(`  gone  ${cls}`);
+    }
+    for (const row of diff.newOnTables ?? []) {
+      L.push(`  NEW   ${row.cls} — on a table its row doesn't name: ${row.tables.join(', ')} (known on ${row.known.join(', ')})`);
     }
   }
   return L.join('\n');

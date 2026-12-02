@@ -50,6 +50,25 @@ describe('ci findings: a finding names its proof', function() {
   });
 
   /*
+   * A KNOWN CLASS ON A TABLE ITS ROW DOESN'T NAME IS NAMED (#257): the gate is red by it (`monkey-report.newOnTables`),
+   * and the class is no new one, so `newClasses` never holds it. One finding per class and table, proven on that table.
+   */
+  it('the gate red by a known class on another table files that class and table — never «nothing named»', () => {
+    const REDS = 'mandatory-gate/overdue/task:card-select-$n-cards-to-discard-reds';
+    const report = {
+      totals: {notCured: 0},
+      classes: {[REDS]: {tier: 'defect', tests: 2, records: 2, onTables: ['red-lawyers', 'reprocessing-plant-locked'],
+        first: {title: 'monkey · red-lawyers', seed: 'd20261201:red-lawyers', line: 'the first presentation … did not come in its bound'}}},
+      diff: {newClasses: [], newOnTables: [{cls: REDS, tables: ['reprocessing-plant-locked'], known: ['red-lawyers']}]},
+    };
+    const findings = findingsOf('from-monkey', report, '--source', 'freeze-gate', '--context', 'seed d20261201', '--gate-red');
+    expect(findings.map((finding) => [finding.key, finding.kind])).to.deep.eq([[`freeze-gate|class-table|${REDS}|reprocessing-plant-locked`, 'new-table']]);
+    expect(findings[0].title).to.eq(`[freeze-gate] a known class on a new table: ${REDS} (reprocessing-plant-locked)`);
+    expect(findings[0].proof).to.deep.eq({workflow: 'Freeze gate', inputs: {seeds: 'd20261201', only: '^reprocessing-plant-locked$'}});
+    expect(findings[0].body).to.include('known on: `red-lawyers`');
+  });
+
+  /*
    * THE ONE-OWNER LAW, BROKEN, IS NAMED (issue #84): the gate's red by the law carried no cause class, so the night
    * it first failed was filed as «red with nothing named». The finding is the verdict, its tables and its proof.
    */

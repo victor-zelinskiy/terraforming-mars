@@ -35,7 +35,8 @@
  * (scripts/ci/land.mjs) starts exactly that run on a fix's branch — so what proves a fix is named by the run that
  * FOUND the defect, never by whoever fixes it.
  *
- * KINDS: `new-class` (a cause class no baseline holds) · `never-cured` (a stall nobody ended) · `failed` (a test red on
+ * KINDS: `new-class` (a cause class no baseline holds) · `new-table` (a known class on a table its baseline row doesn't
+ * name — #257: the row's reason is about its own tables) · `never-cured` (a stall nobody ended) · `failed` (a test red on
  * every attempt) · `flaky` (red, then green on a retry) · `broken-run` (the run itself did not produce a verdict) ·
  * `field` (a defect a real session reported to Sentry — the box, a player's machine) · `owner-law` (the gate red by
  * the ONE-OWNER LAW: a press, a surface or the bar parted from the function's word — named by its verdict, with the
@@ -272,6 +273,34 @@ function fromMonkey() {
           .replace(/<game>/g, /game (\d+)/.exec(String(first.title ?? ''))?.[1] ?? '<n>'))]),
       ].join('\n'),
     });
+  }
+  /*
+   * A KNOWN CLASS ON A TABLE ITS ROW DOESN'T NAME IS A FINDING BY CLASS AND TABLE (#257 — `monkey-report.newOnTables`):
+   * the gate is red by it, and the class is no new one, so `newClasses` never holds it. Proven on that table and seed.
+   */
+  for (const row of report.diff?.newOnTables ?? []) {
+    const info = report.classes?.[row.cls] ?? {};
+    const seed = /^seed ([A-Za-z0-9_-]+)$/.exec(context)?.[1] ?? String(info.first?.seed ?? '').split(':')[0];
+    for (const table of row.tables ?? []) {
+      const named = /^[A-Za-z0-9_-]+$/.test(table) && /^[A-Za-z0-9_-]+$/.test(seed);
+      findings.push({
+        key: `${source}|class-table|${row.cls}|${table}`,
+        kind: 'new-table',
+        ...(named ? {proof: source === 'freeze-gate' ?
+          {workflow: 'Freeze gate', inputs: {seeds: seed, only: `^${table}$`}} :
+          {workflow: 'Monkey', inputs: {seed, only: `^${table}$`, shards: '1', perturb: flag('perturb', 'none')}}} : {}),
+        title: `[${source}] a known class on a new table: ${row.cls} (${table})`.slice(0, 240),
+        body: [
+          `**A known cause class on a table its baseline row doesn't name** — named by \`${source}\`${context === '' ? '' : ` (${context})`}.`,
+          'The row\'s reason is about the tables it names, so on this one the class is new.',
+          '',
+          `- class: \`${row.cls}\` (tier \`${info.tier ?? '?'}\`)`,
+          `- table: \`${table}\``,
+          `- known on: ${(row.known ?? []).map((name) => `\`${name}\``).join(' · ') || '?'}`,
+          ...startHere(row.cls),
+        ].join('\n'),
+      });
+    }
   }
   /*
    * A STORY UNTOLD ON A PAINTED PAGE IS A FINDING BY ITS STORY (stage 8 — `monkey-report.aggregateStories`): one per

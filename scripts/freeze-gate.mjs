@@ -207,7 +207,8 @@ ${tail(path.join(OUT, `shard-${i + 1}.log`), 12)}`));
       if (row.tier !== 'defect' || classes[cls] !== undefined) {
         continue;
       }
-      classes[cls] = {tier: 'defect', tables: row.tests, first: row.first?.seed ?? '', why: ''};
+      // (Its TABLES by name: the row's reason is about them, and the class on any other is new — #257, `knownTablesOf`.)
+      classes[cls] = {tier: 'defect', tables: row.tests, first: row.first?.seed ?? '', ...(Array.isArray(row.onTables) ? {onTables: row.onTables} : {}), why: ''};
       added++;
     }
     const seeds = [...new Set([...(before.seeds ?? (before.seed === undefined ? [] : [before.seed])), seed])];
