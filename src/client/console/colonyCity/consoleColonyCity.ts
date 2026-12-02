@@ -548,7 +548,11 @@ async function playCube(landing: ColonyCityLanding, profile: ColonyCityProfile):
 
 /** ARM (A on the stage, BEFORE the POST). */
 export function armColonyCity(arm: ColonyCityArm): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   colonyCityState.armed = arm;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts; another seat's landing is no press of ours)
   colonyCityState.receipt = undefined;
   colonyCityState.counted = false;
   colonyCityState.degraded = '';
@@ -714,4 +718,4 @@ export function resetColonyCity(): void {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A city on a colony tile (TR22): the answer was refused — no arm, no landing, the door stands as it was.
-onPressUnlanded('colony-city', disarmColonyCity, 180);
+const pressArm = onPressUnlanded('colony-city', disarmColonyCity, 180);

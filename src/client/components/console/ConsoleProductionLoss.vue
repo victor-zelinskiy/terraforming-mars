@@ -93,6 +93,7 @@
  * For a cost-1 loss the whole thing is single-pick: A on another row simply
  * MOVES the single −1 there.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {RootElHolder} from '@/client/components/rootEl';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -360,6 +361,9 @@ function zoomSource(): void {
 function confirm(): void {
   if (!ready.value || submitting.value) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   emit('submit', productionToLoseResponse(units.value));

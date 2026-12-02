@@ -155,8 +155,8 @@ export function promptReceiveLandedOn(card: string): number {
 export function armPromptReceive(wf: PlayerInputModel | undefined, card: CardName, opts: {client?: boolean} = {}): boolean {
   const family = promptReceiveFamily(wf);
   noteTransferTrail('prompt-receive:arm', {card, family, reduced: consoleReducedMotionActive()});
-  if (family === undefined || consoleReducedMotionActive()) {
-    return false;
+  if (family === undefined || consoleReducedMotionActive() || !pressArm.mayArm()) {
+    return false; // (…nor a press while another is on its way: it arms — and overwrites — nothing)
   }
   const pick = wf as SelectCardModel;
   const model = pick.cards.find((c) => c.name === card);
@@ -185,7 +185,24 @@ export function armPromptReceive(wf: PlayerInputModel | undefined, card: CardNam
   promptReceiveState.board = false;
   promptReceiveState.homing = false;
   promptReceiveState.landed = {};
+  if (opts.client === true) {
+    // A pick answered BEFORE its press (RX35's «where»): a payment step may stand between them, so this is the
+    // press's only once its answer is SENT (`notePromptReceiveSent`).
+    pressArm.disown();
+  } else {
+    pressArm.raise(); // (for THIS press — pressUnwind.ts)
+  }
   return true;
+}
+
+/**
+ * THE ANSWER THE PICK COLLECTED IS SENT NOW — said by the door that puts it in its batch, whatever stood between the
+ * pick and that press: from here its refusal puts the pick's scene back. A no-op when no such scene stands.
+ */
+export function notePromptReceiveSent(): void {
+  if (armed?.client === true && pressArm.mayArm()) {
+    pressArm.raise(); // (for THIS press — pressUnwind.ts)
+  }
 }
 
 /** The answer's evidence the gate plays on. */
@@ -483,4 +500,4 @@ export function promptReceiveArmed(): boolean {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A live pick's answer: the server refused it — the candidates stand as they were (no seal, no recede).
-onPressUnlanded('prompt-receive', disarmPromptReceive, 90);
+const pressArm = onPressUnlanded('prompt-receive', disarmPromptReceive, 90);

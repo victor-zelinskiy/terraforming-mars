@@ -3,6 +3,7 @@
  *
  * THE PARLIAMENT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder} from '@/client/components/rootEl';
@@ -936,6 +937,9 @@ export function createParliamentController(shell: ParliamentPort) {
    * is what shows while the panel dismisses.
    */
   function onGovSupportLeafConfirm(payload: {response: unknown, param: string}): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     goBoardHome();
     closeConsoleLayers();
     takeUpQuestion('answered');
@@ -1103,6 +1107,9 @@ export function createParliamentController(shell: ParliamentPort) {
    * armed: the landing ritual was the play's, and it has already been seen.
    */
   function commitStagedVote(response: InputResponse): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     // A SUPPORT-AREA pick (TR12): the area this press empties is PROMISED — its cubes are held on the plaque and
     // out of the pool by the apply block's seed, and the mode plays them off on the stage it was confirmed on.
     const staged = stagedVoteOf(stagedPlayState.arm);

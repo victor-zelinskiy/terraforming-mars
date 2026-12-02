@@ -274,9 +274,9 @@ export function bonusZoomOriginEl(): HTMLElement | null {
  * (venus-scale). Synchronous `active` so the input gate closes at once (no
  * double confirm). One scene at a time.
  */
-export function armBoardCardBonus(source: BonusCoverSource): void {
-  if (boardCardBonusState.active) {
-    return;
+export function armBoardCardBonus(source: BonusCoverSource, by: 'press' | 'answer' | 'scene' = 'scene'): void {
+  if (boardCardBonusState.active || (by === 'press' && !pressArm.mayArm())) {
+    return; // (…nor for a press while another is on its way: the funnel refuses it)
   }
   // A new scene supersedes the previous batch's staging memory.
   boardCardBonusState.stagedEventId = undefined;
@@ -287,6 +287,13 @@ export function armBoardCardBonus(source: BonusCoverSource): void {
   // (The run begins where the scene goes live — its flag with it.)
   run.begin(source.kind);
   boardCardBonusState.nonce++;
+  if (by === 'press') {
+    pressArm.raise(); // (for THIS press — pressUnwind.ts; a scene of its own is nobody's press)
+  } else if (by === 'answer') {
+    pressArm.raiseForAnswer();
+  } else {
+    pressArm.disown();
+  }
   run.after(ARM_SAFETY_MS, 'the arm\'s safety (no reveal was staged, or the scene never finished)', () => abortBoardCardBonus('instant', 'arm-safety'));
 }
 
@@ -410,4 +417,4 @@ sessionState('board-card-bonus', () => abortBoardCardBonus('instant', SCREEN_LEF
 
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
-onPressUnlanded('board-card-bonus', () => abortBoardCardBonus('return'), 50);
+const pressArm = onPressUnlanded('board-card-bonus', () => abortBoardCardBonus('return'), 50);

@@ -1,0 +1,311 @@
+import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
+import {beginInputDispatch, endInputDispatch} from '@/client/console/inputAbsorb';
+import {handPickSends} from '@/client/console/consoleHandPick';
+import {computed, shallowRef} from 'vue';
+import type {FlowScope} from '@/client/console/kernel/flowScope';
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressCanBeTaken, pressesCanBeMade, runKeepingPressesBack} from '@/client/console/transport/pressUnwind';
+import {startPressRefusal} from '@/client/console/consoleStartUi';
+import {pressPointsOf, PressPoint, questionsOf, scriptOf} from './pressDoors';
+
+/*
+ * EVERY PRESS THAT ANSWERS THE SERVER ASKS FIRST (FREEZE ZERO — issue #255).
+ *
+ * The funnel refuses a press made while another answer is on its way (it is busy until that answer is PRESENTED). The
+ * arms ask before their first write (`pressUnwind.spec`), and that was not enough: their DOORS write too, and earlier.
+ * A placement confirmed in that stretch took the handlers off every cell and dimmed the board, the arm said no, the
+ * submit was refused — and nobody wired the board again: no cell could be chosen, and nothing else on the screen asked.
+ *
+ * `pressDoors.ts` finds every point by the syntax: a send, an arm, a surface's own «sent» lock. Each one has asked
+ * `pressMayBeSent()` before anything was written — in its own function, or in every door that calls it. What has not is
+ * named here, with the reason; a name that no longer stands is an error too.
+ */
+const V = 'src/client/components/console/';
+const C = 'src/client/console/';
+const START = 'THE START ASKS BY ITS OWN RULE: `startPressRefusal` reads the transport\'s own mirror of it (`requestInProgress`), names the press ' +
+  '(`start-press-refusal`) and dims A for it — before the press writes anything (checked below). Outside the ceremony it refuses ' +
+  'nothing, and nothing can be pressed there: no row is focusable, and no order step stands';
+const SCENE = 'no press: a scene raises its own cover as it plays an answer (`armBoardCardBonus(…, \'scene\')`)';
+const AUTO = 'no press: an automatic answer. Nobody would press it again, so it goes out only when nothing is on its way — ' +
+  'what triggers it reads `pressCanBeTaken()` (checked below)';
+const LATE = 'the press asked (`commitSinglePick`, `commitPickSet`, `confirmPurchase`). A drafted card goes out as it lifts and is not ' +
+  'asked about again (an open point — pressGate.ts); the purchase asks again at its send (`submitPurchase`)';
+const ADOPT = 'no press: a claim adopted for an answer already in, or for a step that stands (`withoutPress`)';
+const ALBUM = 'the album\'s press resolves it, and asks before the album lets its pick go (`handSelectExecuteSingle`, ' +
+  '`confirmHandSelect`, the pad\'s RT)';
+
+const NOT_ASKED: Readonly<Record<string, string>> = {
+  // ── no press at all ────────────────────────────────────────────────────────────────────────────────────────────────
+  [`${V}boardCardBonus/ConsoleBoardCardBonusLayer.vue · (top) · arm armBoardCardBonus`]: SCENE,
+  [`${C}colonyBuild/consoleColonyBuild.ts · startBonusExit · arm armBoardCardBonus`]: SCENE,
+  [`${C}nomads/consoleNomadMove.ts · executeHop · arm armBoardCardBonus`]: SCENE,
+  [`${C}parliament/agendaWalkDirector.ts · deliverAgendaCardStep · arm armBoardCardBonus`]: SCENE,
+  [`${C}shell/stagedController.ts · beginStagedLawLanding · arm armPlayedHero`]:
+    'no press goes out: the law\'s card lands on its stack and can be taken back; the ritual disowns its arm (`ritual: true`)',
+  [`${V}ConsoleActionComposer.vue · (top) · lock submitting.value`]:
+    'no press: the vote\'s own commit (asked in `commitStagedVote`) locks this composer, and a restored payout locks it at its mount',
+  [`${V}ConsoleActionComposer.vue · playCommitBeat · arm armActionCommit`]:
+    'two callers: the composer\'s `submit`, which asks, and the reaction to a staged VOTE\'s commit. That commit has one door, ' +
+    '`commitStagedVote` (the only one that commits a staged vote), and it asks',
+  [`${V}ConsoleStartScene.vue · adoptOrphanStep · arm claimWorkspaceOutcome`]: ADOPT,
+  [`${C}consoleOutcomeAdoption.ts · applyOutcomeAdoption · arm claimWorkspaceOutcome`]: ADOPT,
+  [`${C}shell/colonyController.ts · whenTradePayoutIncomingChanges · arm claimWorkspaceOutcome`]: ADOPT,
+  [`${C}supervisor/supervisorController.ts · registerLivenessRungs · arm claimWorkspaceOutcome`]: ADOPT,
+  // ── the automatic answers ──────────────────────────────────────────────────────────────────────────────────────────
+  [`${C}shell/colonyController.ts · enterColonyBonusStage · arm claimWorkspaceOutcome`]:
+    'the stage of a payout that is already owed; its collect goes out only when nothing is on its way (`openColonyBonusCollect`)',
+  [`${C}shell/colonyController.ts · openColonyBonusCollect · send submit`]: AUTO,
+  [`${C}shell/colonyController.ts · whenColonyBonusAutoCollectChanges · send submit`]: AUTO,
+  [`${C}shell/hydroController.ts · whenEspionagePromptDoorSignalChanges · send submitInput`]:
+    AUTO + '; the pick with a target is resolved by `onHydroEspionagePicked`, which asks',
+  [`${C}shell/hydroController.ts · whenBlockadePromptDoorSignalChanges · send submitInput`]:
+    'the pick is resolved by `onHydroBlockadePicked`, which asks',
+  // ── the door asks another way ──────────────────────────────────────────────────────────────────────────────────────
+  [`${V}ConsoleStartScene.vue · onOrderPick · send emit submit`]: START,
+  [`${V}ConsoleStartScene.vue · actByName · send emit submit`]: START,
+  [`${V}ConsoleStartScene.vue · submit · send emit submit`]: START,
+  [`${V}ConsoleStartScene.vue · submit · send emit submit-batch`]: START,
+  [`${V}ConsoleStartScene.vue · armStartHero · arm armPlayedHero`]: START,
+  [`${C}played/consolePlayOutcomeClaim.ts · claimPlayOutcome · arm claimWorkspaceOutcome`]:
+    'its callers ask: the play\'s confirm, the staged commit, the start (`startPressRefusal`); `routerController` adopts one with no press',
+  [`${C}shell/placementController.ts · armBoardBonusIfCardCell · arm armBoardCardBonus`]:
+    'its callers ask; the pad\'s (`handleSectionConfirm`) asks right before it, after a running hand filter was brought to its end',
+  [`${V}ConsoleParliamentSection.vue · emitSubmit · send emit submit`]:
+    'THE SITTING PARKS ITS PRESS instead: the answer goes out once nothing is on its way, and its wait is bounded (`parkedSubmit`)',
+  [`${C}shell/parliamentController.ts · submitParliament · send submitInput`]: 'what the sitting sends (`emitSubmit`) — nothing is written before it',
+  [`${C}shell/playCardController.ts · onAnswer · arm notePromptReceiveSent`]: 'the plate\'s «where» is answered through `onTaskSubmit`, which asks',
+  [`${C}shell/playCardController.ts · onAnswer · send submitBatch`]: 'the plate\'s «where» is answered through `onTaskSubmit`, which asks',
+  [`${C}shell/routerController.ts · onTaskHandPick · arm markDecisionPickAnswered`]: ALBUM,
+  [`${C}shell/routerController.ts · onTaskHandPick · send submit`]: ALBUM,
+  [`${C}shell/handSelectController.ts · armDiscardScene · arm armCardDiscard`]:
+    'its callers ask: both album confirms, and the composer whose commit arms a pre-selected discard (`registerPreselectedDiscardArm`)',
+  [`${V}draft/ConsoleDraftWorkspace.vue · submitCards · lock submitting.value`]: LATE,
+  [`${V}draft/ConsoleDraftWorkspace.vue · submitCards · send emit submit`]: LATE,
+  // ── not a door of the funnel ───────────────────────────────────────────────────────────────────────────────────────
+  [`${V}ConsoleBoardBinder.vue · submit · send submitInput`]: 'the board input\'s `onTileSelected` and its dialog ask before they touch the board',
+  [`${C}shell/wiringController.ts · submit · send submitInput`]: 'the shell\'s own way into the funnel (`shell.submit`) — its callers are the doors',
+  [`${V}parliament/ConsoleParliamentSeatPick.vue · submit · send emit submit`]: 'an event to its section, which sends it through `send`',
+  [`${V}menu/adminRollbackState.ts · performAdminRollback · lock adminRollbackState.submitting`]: 'another request, with its own lock',
+  ['src/client/components/rematch/rematchState.ts · submitRematch · lock rematchState.submitting']: 'another request, with its own lock',
+};
+
+/**
+ * WHAT A QUIET STATEMENT CALLS before a question (`pressDoors.ts` § `reads`), each read once by hand: none of them writes.
+ * (`guardBusy` may show its notice, and only on the branch that ends the press.) A new name is red until it has been read.
+ */
+const READ_BEFORE_A_QUESTION = [
+  'botAttackPressIntent', 'burns', 'cardDeltaAdvanceCard', 'colonyRosterPending', 'commitRedirectTarget', 'consoleActionOf',
+  'corpActionOptionIndexFor', 'decisionPressIntent', 'find', 'findAwardOptionPath', 'findConvertHeatOption', 'findEndTurnPath',
+  'findHydroActionPath', 'findIndex', 'findMilestoneOptionPath', 'findPerformActionCard', 'findSellPatentsAction', 'getAttribute',
+  'guardBusy', 'handPickSends', 'includes', 'inputTitleText', 'isCardDiscardActive', 'isColonyBuildActive', 'isHydroMarkerActive',
+  'isPatentSaleActive', 'isPlayedHeroActive', 'isTradeFleetActive', 'maFocusCommitArmed', 'maPayFromCounts', 'maPayMcAvailable',
+  'mayArm', 'placementCommitReady', 'placementMoveLevel', 'preludeVariantOf', 'some', 'stagedColonyOf', 'stagedPlacementOf',
+  'stagedPlayActive', 'startFlowCorpPrompt',
+];
+
+const keyOf = (point: PressPoint): string => `${point.file} · ${point.fn === '' ? '(top)' : point.fn} · ${point.kind} ${point.what}`;
+
+describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the press can be sent', () => {
+  const {arms, points, reads} = pressPointsOf();
+
+  it('the points are found: sends, arms and locks', () => {
+    for (const kind of ['send', 'arm', 'lock'] as const) {
+      expect(points.filter((point) => point.kind === kind).length, kind).to.be.greaterThan(20);
+    }
+    expect(arms, 'the arms').to.include.members(['armPlayedHero', 'armColonyTrade', 'armBoardCardBonus', 'claimWorkspaceOutcome', 'beginPlacementCommit']);
+  });
+
+  it('every point has asked before its first write — or is named here with its reason', () => {
+    const open = points.filter((point) => !point.asked && NOT_ASKED[keyOf(point)] === undefined)
+      .map((point) => `${point.file}:${point.line} ${point.fn || '(top)'} · ${point.kind} ${point.what} — before it: ${point.wroteBefore || '(nothing, and it never asks)'}`);
+    expect(open, 'ask `pressMayBeSent()` before the first write (transport/pressGate.ts)').to.deep.eq([]);
+  });
+
+  it('…and every name still stands', () => {
+    const standing = new Set(points.filter((point) => !point.asked).map(keyOf));
+    expect(Object.keys(NOT_ASKED).filter((key) => !standing.has(key)), 'asked now, or gone: take its row out').to.deep.eq([]);
+  });
+
+  it('what stands before a question only reads: every function it calls has been read by hand', () => {
+    expect(reads, 'read a new one before its row is added; take out a row that is gone').to.deep.eq(READ_BEFORE_A_QUESTION);
+  });
+
+  it('THE START\'s own rule reads the transport at every press of its own, and refuses the one that would be refused', () => {
+    const scene = fs.readFileSync(path.resolve(__dirname, '../..', V, 'ConsoleStartScene.vue'), 'utf8').replace(/\r\n/g, '\n');
+    const asked = scene.split('startPressRefusal(').slice(1).map((rest) => rest.slice(0, rest.indexOf('});')));
+    expect(asked.map((args) => args.includes('requestInProgress: transportRequestInProgress(),')),
+      'the order\'s row, the bar\'s word, the press').to.deep.eq([true, true, true]);
+    const free = {
+      ceremony: true, shellRevealed: true, embedPresenting: false, queueArriving: false, heroActive: false, requestInProgress: false,
+      deliveryPending: false,
+    };
+    expect(startPressRefusal('prelude', free)).to.eq(undefined);
+    expect(startPressRefusal('prelude', {...free, requestInProgress: true})).to.eq('request');
+  });
+
+  it('…and every door a reason names asks: the reason is checked, never taken at its word', () => {
+    const NAMED: ReadonlyArray<readonly [string, string, number]> = [
+      [`${V}draft/ConsoleDraftWorkspace.vue`, 'commitSinglePick', 1],
+      [`${V}draft/ConsoleDraftWorkspace.vue`, 'commitPickSet', 1],
+      [`${V}draft/ConsoleDraftWorkspace.vue`, 'confirmPurchase', 1],
+      [`${V}ConsoleActionComposer.vue`, 'submit', 1],
+      [`${V}ConsoleBoardInput.vue`, 'onTileSelected', 2],
+      [`${V}ConsoleBoardInput.vue`, 'acceptDialog', 1],
+      [`${C}shell/parliamentController.ts`, 'commitStagedVote', 1],
+      [`${C}shell/handSelectController.ts`, 'handSelectExecuteSingle', 1],
+      [`${C}shell/handSelectController.ts`, 'confirmHandSelect', 2], // (a composer's own pick, and the server's question)
+      [`${C}shell/hydroController.ts`, 'onHydroEspionagePicked', 1],
+      [`${C}shell/hydroController.ts`, 'onHydroBlockadePicked', 1],
+      [`${C}shell/routerController.ts`, 'onTaskSubmit', 1],
+      [`${C}shell/stdProjectsController.ts`, 'submitStandardProjectPayment', 1],
+      [`${C}shell/padRouterController.ts`, 'handleSectionConfirm', 1],
+    ];
+    expect(NAMED.filter(([file, fn, asks]) => questionsOf(file, fn) !== asks).map(([file, fn]) => `${file} ${fn}: ${questionsOf(file, fn)}`)).to.deep.eq([]);
+    // (The album's refusal is written the other way round: a pre-select's sends nothing; any other is asked, then let go.)
+    const pad = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/shell/padRouterController.ts'), 'utf8').replace(/\r\n/g, '\n');
+    expect(pad.split('declineConsoleHandPick();').length - 1, 'one way to refuse in the album').to.eq(1);
+    expect(pad).to.contain('if (!handPickSends(consoleHandPickState.request) || pressMayBeSent()) {\n              declineConsoleHandPick();\n');
+    // (Only a composer's pre-select sends nothing.)
+    expect(handPickSends({leaving: 'none'} as never)).to.eq(false);
+    for (const leaving of [undefined, 'discard', 'sale']) {
+      expect(handPickSends({leaving} as never), String(leaving)).to.eq(true);
+    }
+    expect(handPickSends(undefined)).to.eq(true);
+  });
+
+  it('an automatic answer goes out only when nothing is on its way', () => {
+    const src = path.resolve(__dirname, '../../src/client/console/shell');
+    const body = (file: string, from: string, to: string): string => {
+      const text = fs.readFileSync(path.join(src, file), 'utf8').replace(/\r\n/g, '\n');
+      const at = text.indexOf(from);
+      expect(at, `${file}: ${from}`).to.be.greaterThan(-1);
+      return text.slice(at, text.indexOf(to, at));
+    };
+    expect(body('colonyController.ts', 'const colonyBonusAutoCollect = computed(', '\n  });')).to.contain('!pressCanBeTaken()');
+    expect(body('hydroController.ts', 'const espionagePromptDoorSignal = computed(', '\n  });')).to.contain('!pressCanBeTaken()');
+    const door = body('colonyController.ts', 'function openColonyBonusCollect(', '\n  }\n');
+    expect(door.indexOf('if (!pressCanBeTaken()) {\n      return;'), 'the door waits before it reads the cube as collected')
+      .to.be.within(0, door.indexOf('colonyBonusCollected.value ='));
+  });
+
+  it('a press is asked of the funnel\'s own check, and the gate that takes it reads the same one', () => {
+    const transport = path.resolve(__dirname, '../../src/client/console/transport');
+    const gate = fs.readFileSync(path.join(transport, 'pressGate.ts'), 'utf8');
+    expect(gate).to.match(/export function pressMayBeSent\(\): boolean \{\s+if \(pressCanBeTaken\(\)\) \{\s+return true;/);
+    expect(gate).to.contain('registerInputAbsorber(PRESS_GATE_ABSORBER, () => !pressCanBeTaken(),');
+    expect(fs.readFileSync(path.join(transport, 'gameTransport.ts'), 'utf8'), 'the transport lends its one check, and the run that keeps it busy')
+      .to.contain('pressesCanBeMade(() => liveSubmit.value === undefined, () => liveSubmit.value?.scope);');
+  });
+
+  describe('the gate', () => {
+    afterEach(() => pressesCanBeMade(undefined));
+    /** One press of the pad: what its door was told, and who is said to have taken it. */
+    const pressed = (): {sent: boolean, absorbedBy: ReadonlyArray<string>} => {
+      beginInputDispatch();
+      const sent = pressMayBeSent();
+      return {sent, absorbedBy: endInputDispatch()};
+    };
+
+    it('takes a press only while another answer is on its way, and says its name', () => {
+      let free = true;
+      pressesCanBeMade(() => free);
+      expect(pressed()).to.deep.eq({sent: true, absorbedBy: []});
+      free = false;
+      expect(pressed()).to.deep.eq({sent: false, absorbedBy: ['answer-on-its-way']});
+      free = true;
+      expect(pressed(), 'free again: the very next press goes').to.deep.eq({sent: true, absorbedBy: []});
+    });
+
+    it('is heard by an automatic answer that asked before the transport stood, and after it stopped', () => {
+      pressesCanBeMade(undefined);
+      const free = shallowRef(true);
+      const automatic = computed(() => pressCanBeTaken());
+      expect(automatic.value, 'nothing is on its way').to.eq(true);
+      pressesCanBeMade(() => free.value);
+      free.value = false;
+      expect(automatic.value).to.eq(false);
+      free.value = true;
+      expect(automatic.value).to.eq(true);
+      free.value = false;
+      pressesCanBeMade(undefined);
+      expect(automatic.value).to.eq(true);
+    });
+
+    it('with no transport standing nothing is on its way', () => {
+      pressesCanBeMade(undefined);
+      expect(pressed()).to.deep.eq({sent: true, absorbedBy: []});
+      expect(runKeepingPressesBack()).to.eq(undefined);
+    });
+
+    it('what moves under it is the submit that keeps the transport busy — and nothing once it stops', () => {
+      const submit = {id: 'submit#1'} as unknown as FlowScope;
+      pressesCanBeMade(() => false, () => submit);
+      expect(runKeepingPressesBack()).to.eq(submit);
+      pressesCanBeMade(undefined);
+      expect(runKeepingPressesBack()).to.eq(undefined);
+    });
+  });
+
+  /** One script of a spec's own, read as a controller's file. */
+  const read = (text: string, name = 'door.ts'): Array<string> => {
+    const script = scriptOf(path.resolve(__dirname, '../..', name), text);
+    return pressPointsOf(script === undefined ? [] : [script]).points.map((point) => `${point.kind} ${point.what} ${point.asked}`);
+  };
+
+  describe('how a point is read', () => {
+    it('the question before the first write; a `const` and an `if` that returns may stand before it', () => {
+      expect(read('function door() {\n  const a = read();\n  if (a === 0) {\n    return;\n  }\n  if (!pressMayBeSent()) {\n    return;\n  }\n  close();\n  shell.submit(a);\n}'))
+        .to.deep.eq(['send submit true']);
+    });
+    it('a write before the question is a write before it', () => {
+      expect(read('function door() {\n  close();\n  if (!pressMayBeSent()) {\n    return;\n  }\n  shell.submit(1);\n}')).to.deep.eq(['send submit false']);
+    });
+    it('a `let`, an assignment, or an `if` that goes on is not quiet', () => {
+      for (const write of ['let a = 1;', 'x.value = 1;', 'if (a) {\n    close();\n  }', 'if (a) {\n    return;\n  } else {\n    close();\n  }']) {
+        expect(read(`function door() {\n  ${write}\n  if (!pressMayBeSent()) {\n    return;\n  }\n  shell.submit(1);\n}`), write).to.deep.eq(['send submit false']);
+      }
+    });
+    it('an answer nobody reads is no question', () => {
+      for (const asked of ['pressMayBeSent();', 'const free = pressMayBeSent();', 'if (pressMayBeSent()) {\n    return;\n  }',
+        'if (!pressMayBeSent()) {\n    close();\n  }', 'if (!pressMayBeSent() && busy) {\n    return;\n  }']) {
+        expect(read(`function door() {\n  ${asked}\n  shell.submit(1);\n}`), asked).to.deep.eq(['send submit false']);
+      }
+    });
+    it('what a quiet statement calls is collected: a const\'s value and an early return\'s condition, a callback passed on — never its branch', () => {
+      const script = scriptOf(path.resolve(__dirname, '../..', 'door.ts'), 'function door() {\n  const a = first(list.find((x) => second(x)));\n' +
+        '  const later = () => third();\n  if (fourth(a)) {\n    fifth();\n    return;\n  }\n  if (!pressMayBeSent()) {\n    return;\n  }\n  sixth();\n  shell.submit(a);\n}');
+      expect(pressPointsOf(script === undefined ? [] : [script]).reads).to.deep.eq(['find', 'first', 'fourth', 'second']);
+    });
+    it('a question in ANOTHER branch does not cover this one; one in its own block does', () => {
+      expect(read('function door(a) {\n  if (a) {\n    if (!pressMayBeSent()) {\n      return;\n    }\n    open();\n  }\n  shell.submit(1);\n}'))
+        .to.deep.eq(['send submit false']);
+      expect(read('function door(a) {\n  switch (a) {\n  case 1:\n    if (!pressMayBeSent()) {\n      return;\n    }\n    lock();\n    shell.submit(1);\n    return;\n  case 2:\n    shell.submitBatch([1]);\n  }\n}'))
+        .to.deep.eq(['send submit true', 'send submitBatch false']);
+    });
+    it('a helper is covered by its callers — all of them, or none', () => {
+      const helper = 'function helper() {\n  close();\n  shell.submit(1);\n}\n';
+      const asks = 'function one() {\n  if (!pressMayBeSent()) {\n    return;\n  }\n  helper();\n}\n';
+      expect(read(helper + asks)).to.deep.eq(['send submit true']);
+      expect(read(helper + asks + 'function two() {\n  helper();\n}\n')).to.deep.eq(['send submit false']);
+      expect(read(helper), 'nobody calls it: a template does, it is the door').to.deep.eq(['send submit false']);
+      expect(read(helper + 'helper();\n'), 'called at the script\'s own level').to.deep.eq(['send submit false']);
+    });
+    it('…and a helper that only calls itself is covered by nobody', () => {
+      expect(read('function a() {\n  b();\n}\nfunction b() {\n  a();\n  shell.submit(1);\n}')).to.deep.eq(['send submit false']);
+    });
+    it('a lock, an event and an arm are points; a cell\'s own function of the same name is not', () => {
+      expect(read('function door() {\n  submitting.value = true;\n  emit(\'submit\', 1);\n}')).to.deep.eq(['lock submitting.value false', 'send emit submit false']);
+      expect(read('const arm = onPressUnlanded(\'x\', undo, 1);\nexport function armIt() {\n  arm.raise();\n}\nfunction door() {\n  armIt();\n}'))
+        .to.deep.eq(['arm armIt false']);
+      expect(read('function door() {\n  submitting.value = false;\n  emit(\'close\');\n  cancelPlacement();\n}')).to.deep.eq([]);
+      expect(read('import {cancelPlacement} from \'@/client/console/transport/gameTransport\';\nfunction door() {\n  cancelPlacement();\n}'))
+        .to.deep.eq(['send cancelPlacement false']);
+    });
+    it('a component\'s script is read as one', () => {
+      expect(read('<template><i /></template>\n<script setup vapor lang="ts">\nfunction door() {\n  emit(\'submit-batch\', []);\n}\n</script>', 'door.vue'))
+        .to.deep.eq(['send emit submit-batch false']);
+    });
+  });
+});

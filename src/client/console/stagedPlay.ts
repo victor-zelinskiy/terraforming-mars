@@ -252,7 +252,11 @@ export function armStagedPlay(arm: StagedPlayArm): void {
 }
 
 export function markStagedPlayCommitting(): void {
+  if (!commitArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   stagedPlayState.committing = true;
+  commitArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 /** A refused/lost submit — the placement rolls back to its locked cell and the
@@ -348,6 +352,9 @@ export function resolveStagedPinDropped(): void {
 
 /** Called at the cell confirm, BEFORE the submit — the wave's plan. */
 export function armStagedSeal(spaceId: string): void {
+  if (!commitArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   const specs = (stagedPlayState.arm?.rewards ?? []).filter((s) => s.amount > 0);
   const card = stagedPlayState.arm?.cardName;
   // THE CARD'S PRINTED POINTS ride the seal too (TR55): claimed at the confirm, held by the ledger in the apply
@@ -356,6 +363,7 @@ export function armStagedSeal(spaceId: string): void {
     claimVpShares(STAGED_PLAY_VP_OWNER, (share) => share.source.kind === 'card' && share.source.card === card, STAGED_PLAY_VP_RANK);
   }
   pendingSeal = specs.length > 0 || card !== undefined ? {spaceId, specs} : undefined;
+  commitArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 /** Transport seed block (synchronous with the commit — see seedRewardHolds). */
@@ -415,4 +423,4 @@ export function stagedSealPending(): boolean {
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A STAGED play's commit: the batch never landed, so the staged play is simply «not yet sent» again — still
 // cancellable, still retryable.
-onPressUnlanded('staged-play-commit', abortStagedPlayCommit, 150);
+const commitArm = onPressUnlanded('staged-play-commit', abortStagedPlayCommit, 151);

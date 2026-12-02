@@ -247,6 +247,9 @@ export function isRemoteNomadMoveActive(): boolean {
  * server proves the camp moved onto the armed space.
  */
 export function armNomadMove(opts: {toSpaceId: string}): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   // A confirm mid-Planet-Focus-growth settles the board FIRST — the detect
   // measures both hexes right after the response (same rule as the tile arm).
   snapPlanetFocusSettled();
@@ -269,6 +272,7 @@ export function armNomadMove(opts: {toSpaceId: string}): void {
   nomadMoveState.toId = opts.toSpaceId;
   nomadMoveState.bonusProxies = [];
   nomadMoveState.reducedMotion = consoleReducedMotionActive();
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   cancelArmSafety = nomadRun.after(NOMAD_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortNomadMove());
 }
 
@@ -366,7 +370,7 @@ async function executeHop(
     // announce the bonus, the printed icons never leave the field.
     if (cardBonusPending) {
       cardBonusPending = false;
-      armBoardCardBonus({kind: 'board-cell', spaceId: diff.toId});
+      armBoardCardBonus({kind: 'board-cell', spaceId: diff.toId}, 'answer');
     }
     paintRealMove();
     nomadMoveState.phase = 'landed';
@@ -386,7 +390,7 @@ async function executeHop(
   if (els === undefined || !placeNomadProxy(els, {from, to, sizePx, uiScale: ui})) {
     if (cardBonusPending) {
       cardBonusPending = false;
-      armBoardCardBonus({kind: 'board-cell', spaceId: diff.toId});
+      armBoardCardBonus({kind: 'board-cell', spaceId: diff.toId}, 'answer');
     }
     paintRealMove();
     nomadMoveState.phase = 'landed';
@@ -408,7 +412,7 @@ async function executeHop(
     }
     if (cardBonusPending) {
       cardBonusPending = false;
-      armBoardCardBonus({kind: 'board-cell', spaceId: diff.toId});
+      armBoardCardBonus({kind: 'board-cell', spaceId: diff.toId}, 'answer');
     }
     const liveEls = stage?.els();
     if (liveEls !== undefined && liveEls.bonusIcons.length > 0) {
@@ -1079,4 +1083,4 @@ sessionState('nomad-move', abortNomadMove, 600);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The nomad move: the camp never lifts off, nothing is collected.
-onPressUnlanded('nomad-move', abortNomadMove, 190);
+const pressArm = onPressUnlanded('nomad-move', abortNomadMove, 190);

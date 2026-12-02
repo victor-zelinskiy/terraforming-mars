@@ -217,9 +217,13 @@ export function placementPressAllowed(): boolean {
  * From here to the server's answer the phase absorbs all board input.
  */
 export function beginPlacementCommit(spaceId: SpaceId): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   clearCommitSafety();
   placementFlowState.phase = 'committing';
   placementFlowState.lockedSpaceId = spaceId;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   // An ABORT-style safety, PACING of the session: it recalls a commit nobody answered — never into a game that left.
   cancelCommitSafety = consoleSessionScope().after(COMMIT_ROLLBACK_SAFETY_MS, 'the placement commit\'s answer (its rollback safety)', () => {
     cancelCommitSafety = () => {};
@@ -290,4 +294,4 @@ export function __resetPlacementFlowForTest(): void {
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The two-phase placement flow: the refused commit returns the player to their LOCKED cell (context intact) and
 // re-arms the board wiring the submit funnel tore down. No-op unless a placement commit was in flight.
-onPressUnlanded('placement-commit', rollbackPlacementCommit, 140);
+const pressArm = onPressUnlanded('placement-commit', rollbackPlacementCommit, 140);

@@ -357,11 +357,15 @@ export function setHydroRepeatBridge(on: boolean): void {
 
 /** The commit boundary: freeze the draft into the record, phase = moving. */
 export function beginHydroCommit(rec: Omit<HydroCommitRecord, 'phase'>): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   hydroFlowState.step = undefined;
   hydroFlowState.repeatBridge = false;
   ceremonyHealAttempts = 0; // a fresh commit gets the witness's full patience
   recordHydroFlowEvent(`commit:${rec.kind}:${rec.fromPosition}->${rec.toPosition}`);
   hydroFlowState.commit = {...rec, phase: 'moving'};
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   // WHOSE FLOW THIS IS. Taken at the press, when the frame that is making the
   // move is by definition the live one.
   hydroFlowState.frameEpoch = workspaceFrameEpoch('hydro');
@@ -811,4 +815,4 @@ sessionState('hydro-flow', resetHydroFlow, 510);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The refused advance did not happen — the draft returns
-onPressUnlanded('hydro-commit', rollbackHydroCommit, 40);
+const pressArm = onPressUnlanded('hydro-commit', rollbackHydroCommit, 40);

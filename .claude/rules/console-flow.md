@@ -69,9 +69,16 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
 - **«Set aside» is a record with two verbs** — `setQuestionAside(what)` · `takeUpQuestion(why)`
   (`console/setAside.ts`); `consoleState.task.deferred` is its read-only projection (an assignment is a compile
   error). Parked ⇒ set aside is the record's own rule.
-- **What a module ARMS for a press declares its unwind** — `onPressUnlanded('<label>', abortX, <at>)` at module
-  scope (`console/transport/pressUnwind.ts`); the transport's refusal / lost-answer path runs ONE ordered pass
-  (`unwindUnlandedPress()`) and holds no list of modules (`pressUnwind.spec`). **What holds a finished workspace open**
+- **What a module ARMS for a press declares its unwind, and an unwind undoes only its OWN press** —
+  `const arm = onPressUnlanded('<label>', abortX, <at>)` at module scope (`console/transport/pressUnwind.ts`). Every
+  arm asks `arm.mayArm()` BEFORE its first write and says `arm.raise()` in the task that submits (`raiseForAnswer()`
+  for what the answer arms, `disown()` for what no press of this task sends). The transport's refusal / lost-answer
+  path runs ONE ordered pass over the arms of THAT submit and holds no list of modules (`pressUnwind.spec`; issue
+  #255: a refused discard undid the payout an earlier, accepted press had begun).
+- **A press DOOR asks `pressMayBeSent()`** (`console/transport/pressGate.ts`) — after its own guards, before its first
+  write. While another answer is on its way the press would be refused, so it changes nothing and is named as
+  absorbed. An AUTOMATIC answer reads `pressCanBeTaken()` in what triggers it. Guard: `pressDoors.spec` finds every
+  send, arm and «sent» lock by the syntax; what does not ask is a row there with its reason. **What holds a finished workspace open**
   (beyond a nested frame, its claim, a prompt it serves) is ONE row of `FRAME_HOLDS` (`shell/outcomeController.ts`)
   — read by the conclusion AND by the ghost test; the row says whether a phantom can hide behind it
   (`workspaceHolds.spec`). Never a list of other modules kept in somebody else's file.

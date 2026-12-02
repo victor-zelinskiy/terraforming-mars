@@ -9,6 +9,7 @@
  * PLAN.md §5 · S2): the members are verbatim, every `this.` rewritten — own members are locals, the rest of the shell
  * is the PORT below. The template blocks (the two workspaces) still live in the shell and read these members by name.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {claimMaVp, dropMaVp, flyMaVp} from '@/client/console/scoreCell/maVp';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {addressed, AddressableInput, promptAddressOf} from '@/common/inputs/preselectAddress';
@@ -484,6 +485,9 @@ export function createMaController(shell: MaPort) {
     }
     const payment = bill === undefined || maFocusState.pay === undefined ? undefined :
       maPayFromCounts(maPayCost.value, maPayLaneList.value, maFocusState.pay.counts, maPayMcAvailable(shell.thisPlayer));
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     // THE PRICE LEAVES THE RAIL FIRST (PL-1621): armed at the press as PAID — the M€ (or the composed payment's rows),
     // held from the view that pays it and flown into the detail's printed price before the ceremony.
     armMaPrice(item.name, view.free ? {} : payment !== undefined ?

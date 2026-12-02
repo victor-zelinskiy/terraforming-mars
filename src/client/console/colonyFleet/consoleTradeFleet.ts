@@ -224,6 +224,9 @@ function clearArmSafety(): void {
  * confirms (see the abort timer).
  */
 export function armTradeFleet(destination: TradeFleetTarget | ColonyName, color: Color): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   const target = normalizeTarget(destination);
   run.begin(); // a flight still standing ends here — its timers with it
   claimed = false;
@@ -234,6 +237,7 @@ export function armTradeFleet(destination: TradeFleetTarget | ColonyName, color:
   tradeFleetState.color = color;
   tradeFleetState.reducedMotion = consoleReducedMotionActive();
   tradeFleetState.nonce++;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   // If no server response confirms the trade within a generous window (a
   // dropped/errored submit that never reached the WaitingFor detect), recall
   // the fleet gracefully so the UI can't strand in "in transit forever".
@@ -390,4 +394,4 @@ sessionState('trade-fleet', abortTradeFleet, 480);
 
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
-onPressUnlanded('trade-fleet', abortTradeFleet, 10);
+const pressArm = onPressUnlanded('trade-fleet', abortTradeFleet, 10);

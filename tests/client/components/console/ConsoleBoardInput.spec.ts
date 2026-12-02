@@ -17,6 +17,7 @@ import {
   __advancePlacementDwellForTest, __resetPlacementFlowForTest, beginPlacementCommit, LOCK_COMMIT_DWELL_MS, placementFlowState,
   rollbackPlacementCommit,
 } from '@/client/console/tilePlacement/placementFlow';
+import {pressesCanBeMade} from '@/client/console/transport/pressUnwind';
 
 /*
  * The console board-input binder (the successor of the upstream
@@ -232,6 +233,89 @@ describe('ConsoleBoardInput', () => {
     cell('03').click();
     expect(saved).to.deep.eq([{type: 'space', spaceId: '03'}]);
     expect(placementFlowState.phase).to.eq('committing');
+  });
+
+  /*
+   * ANOTHER ANSWER IS STILL ON ITS WAY (FREEZE ZERO — issue #255): the funnel would refuse this placement, and the board
+   * used to be taken down for it first. Nothing wired it again: no cell could be chosen until the prompt changed.
+   */
+  describe('a confirm while another answer is on its way changes nothing, and the next one places', () => {
+    let free = false;
+    beforeEach(() => {
+      free = false;
+      pressesCanBeMade(() => free);
+    });
+    afterEach(() => pressesCanBeMade(undefined));
+
+    /** The whole board as the player can use it: the marks and the click of every cell. */
+    const board34 = () => [wiringOf('03'), wiringOf('04')];
+
+    it('two-phase confirm: the lock stands and every cell can still be chosen', () => {
+      standBoard(['03', '04']);
+      const saved: Array<SelectSpaceResponse> = [];
+      binderOf(promptOf({spaces: ['03', '04']}), saved);
+      clock.advance(consoleMotionMs(WAVE_MS));
+      cell('04').click();
+      __advancePlacementDwellForTest(LOCK_COMMIT_DWELL_MS);
+      const before = {board: board34(), phase: placementFlowState.phase, locked: placementFlowState.lockedSpaceId};
+      expect(before).to.deep.include({phase: 'locked', locked: '04'});
+
+      cell('04').click();
+      expect({board: board34(), phase: placementFlowState.phase, locked: placementFlowState.lockedSpaceId}).to.deep.eq(before);
+      expect(placementRenderState.highlightActive, 'the grid is still lit').to.eq(true);
+      expect(saved).to.deep.eq([]);
+
+      // The answer is in: another cell can be chosen, and the same one places.
+      free = true;
+      cell('03').click();
+      expect([placementFlowState.phase, placementFlowState.lockedSpaceId]).to.deep.eq(['locked', '03']);
+      __advancePlacementDwellForTest(LOCK_COMMIT_DWELL_MS);
+      cell('03').click();
+      expect(saved).to.deep.eq([{type: 'space', spaceId: '03'}]);
+    });
+
+    it('one press, with the confirmation off', () => {
+      placementFlowState.twoStep = false;
+      standBoard(['03', '04']);
+      const saved: Array<SelectSpaceResponse> = [];
+      binderOf(promptOf({spaces: ['03', '04']}), saved);
+      clock.advance(consoleMotionMs(WAVE_MS));
+      const before = board34();
+
+      cell('03').click();
+      expect({board: board34(), phase: placementFlowState.phase, saved}).to.deep.eq({board: before, phase: 'navigate', saved: []});
+
+      free = true;
+      cell('03').click();
+      expect(saved).to.deep.eq([{type: 'space', spaceId: '03'}]);
+    });
+
+    it('one press, with the dialog: its «yes» puts back the board the click had taken down', async () => {
+      placementFlowState.twoStep = false;
+      PreferencesManager.INSTANCE.set('hide_tile_confirmation', false);
+      standBoard(['03', '04']);
+      const saved: Array<SelectSpaceResponse> = [];
+      const wrapper = mount(ConsoleBoardInput, {
+        ...globalConfig,
+        global: {...globalConfig.global, stubs: {PlacementReasonPopover: true, BoardPlacementPreviewPopover: true, BoardPlacementPreviewContent: true}},
+        props: {playerView: {} as PlayerViewModel, playerinput: promptOf({spaces: ['03', '04']}), onsave: (out: SelectSpaceResponse) => saved.push(out)},
+      });
+      (wrapper.find('dialog').element as HTMLDialogElement).showModal = () => {};
+      const [yes] = wrapper.findAll('menu.dialog-menu > button');
+      clock.advance(consoleMotionMs(WAVE_MS));
+
+      free = true; // (the click opened the dialog; the other answer left for the server while it stood open)
+      cell('03').click();
+      free = false;
+      await yes.trigger('click');
+      expect({phase: placementFlowState.phase, saved}).to.deep.eq({phase: 'navigate', saved: []});
+      expect(board34().map((w) => [w.marks.includes('board-space--available'), w.click])).to.deep.eq([[true, true], [true, true]]);
+
+      free = true;
+      cell('03').click();
+      await yes.trigger('click');
+      expect(saved).to.deep.eq([{type: 'space', spaceId: '03'}]);
+    });
   });
 
   it('re-hangs the wiring when the legal set changes under it (a move prompt\'s level), and the reasons follow the prompt', async () => {

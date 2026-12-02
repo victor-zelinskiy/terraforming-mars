@@ -816,6 +816,7 @@
  * payment = `buildPaymentView` (all rules there — the component never re-derives
  * payment math).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder, rootElOf} from '@/client/components/rootEl';
@@ -5707,6 +5708,9 @@ function submit(): void {
   const b = selectedBranch.value;
   if (b === undefined || !canConfirm.value || submitting.value) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   // The prompt this commit answers — once the server holds another, the answer was taken (`composerReArms`).

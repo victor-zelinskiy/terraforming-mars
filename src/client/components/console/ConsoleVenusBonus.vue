@@ -184,6 +184,7 @@
  * server-shape decision — which `and` holds the amounts for the chosen branch,
  * what the response looks like — lives in the pure `compositePrompts` adapter.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import ConsolePlayedTargetStep from '@/client/components/console/played/ConsolePlayedTargetStep.vue';
@@ -664,6 +665,9 @@ function maxOnto(): void {
 function collect(): void {
   if (!ready.value || submitting.value || meta.value === undefined) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   // THE PROMISE of the cell beat (P89 · EE, PL-1436): what this answer pays — the rows (the wild taken as a standard

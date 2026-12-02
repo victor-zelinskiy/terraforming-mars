@@ -3,6 +3,7 @@
  *
  * THE DRAFT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardModel} from '@/common/models/CardModel';
@@ -116,6 +117,9 @@ export function createDraftController(shell: DraftPort) {
    *  the workspace IS the layer and deliberately outlives its own prompt
    *  (the pick beat / purchase flights play past the answer). */
   function onDraftSubmit(response: unknown): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     takeUpQuestion('answered');
     shell.submit(response);
   }

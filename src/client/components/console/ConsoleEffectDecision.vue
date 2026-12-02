@@ -111,6 +111,7 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {choiceSeriesOf} from '@/client/console/promptSeries';
 /**
  * The decision SCREEN. It owns focus, the pad contract and the submit — and
@@ -305,6 +306,9 @@ function handleIntent(intent: GamepadIntent): void {
     inspectSource(press.card);
     return;
   case 'decline':
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     // RT — the deliberate refusal. Nothing follows it, so an embedded stage hands on an EMPTY tail.
     rememberDecisionFocus(focusIdx.value);
     submitting.value = true;
@@ -329,6 +333,9 @@ function handleIntent(intent: GamepadIntent): void {
     return;
   case 'submit':
   default:
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     rememberDecisionFocus(focusIdx.value);
     submitting.value = true;
     armed.value = true;

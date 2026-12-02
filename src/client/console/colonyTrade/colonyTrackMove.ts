@@ -75,8 +75,12 @@ export function registerColonyTrackMoveHost(probe: ((colony: ColonyName) => bool
 
 /** A: the pick is on the wire. */
 export function promiseColonyTrackMove(promise: ColonyTrackMovePromise): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   colonyTrackMoveFlow.promised = promise;
   colonyTrackMoveFlow.degraded = '';
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 function trackOf(view: PlayerViewModel | undefined, colony: ColonyName): number | undefined {
@@ -165,4 +169,4 @@ export function clearColonyTrackMove(): void {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A chosen colony track's move (TR07): the answer was refused, nothing moved — no promise, no hold.
-onPressUnlanded('colony-track-move', clearColonyTrackMove, 160);
+const pressArm = onPressUnlanded('colony-track-move', clearColonyTrackMove, 160);

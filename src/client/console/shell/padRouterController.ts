@@ -3,6 +3,7 @@
  *
  * THE PADROUTER CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -92,7 +93,7 @@ import {wheelControlState} from '@/client/console/quickWheel/wheelControlMode';
 import {wheelHandoffSpecFor, CONFIRM_HANDOFF} from '@/client/console/quickWheel/wheelHandoffModel';
 import {pulseWheelAnchors} from '@/client/console/quickWheel/wheelPulse';
 import {pinQuickWheelBox} from '@/client/console/surfaceMotion/surfaceMotionDirector';
-import {cancelConsoleHandPick, declineConsoleHandPick, deferConsoleHandPick} from '@/client/console/consoleHandPick';
+import {cancelConsoleHandPick, declineConsoleHandPick, deferConsoleHandPick, consoleHandPickState, handPickSends} from '@/client/console/consoleHandPick';
 import {cancelConsolePlayPick} from '@/client/console/consolePlayPick';
 import {isDeltaRewardPickActive} from '@/client/console/hydroFlow/deltaRewardEntry';
 import {isDeltaEspionagePickActive} from '@/client/console/hydroFlow/deltaEspionageEntry';
@@ -1754,6 +1755,9 @@ export function createPadRouterController(shell: PadRouterPort) {
       }
       const path = findEndTurnPath(wf);
       if (path !== undefined) {
+        if (!pressMayBeSent()) {
+          return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+        }
         closeConsoleLayers();
         shell.submit(optionResponseForPath(path));
       }
@@ -1787,6 +1791,9 @@ export function createPadRouterController(shell: PadRouterPort) {
         retargetWheelEcho(CONFIRM_HANDOFF.echo);
         consoleState.confirm = 'convertHeat';
       } else {
+        if (!pressMayBeSent()) {
+          return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+        }
         shell.submit(optionResponseForPath(found.path));
       }
       break;
@@ -2104,7 +2111,10 @@ export function createPadRouterController(shell: PadRouterPort) {
           // the console's «finish this choice» with nothing chosen (the
           // owner's decision 2026-10-13; never B, never a row).
           if (shell.handPickDeclineLive) {
-            declineConsoleHandPick();
+            // (A pre-select's refusal sends nothing. Any other is asked BEFORE the album lets its pick go.)
+            if (!handPickSends(consoleHandPickState.request) || pressMayBeSent()) {
+              declineConsoleHandPick();
+            }
           } else if (!shell.handSelectSingle) {
             shell.confirmHandSelect();
           }
@@ -2321,6 +2331,9 @@ export function createPadRouterController(shell: PadRouterPort) {
             return;
           }
         }
+        if (!pressMayBeSent()) {
+          return; // (another answer is on its way: the lock stands, the next press places — pressGate.ts)
+        }
         // Card-bonus cell: ARM the lift BEFORE activating — the click
         // submits synchronously through the headless SelectSpace, and the
         // cover must separate at submit time (never after the response).
@@ -2368,6 +2381,21 @@ export function createPadRouterController(shell: PadRouterPort) {
       return;
     }
     shell.openPlayCardFromHand(entry.card.name);
+  }
+
+  /**
+   * B on a cancellable colony pick — the CANCEL is an answer of its own. Inside the std-projects flow its response is
+   * what folds the colony step back to the same browse row (the flow's reconciler): marked, so the fold is a
+   * return, never a close.
+   */
+  function cancelColonyStep(): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
+    if (stdProjectsFlowLive()) {
+      requestStdProjectCancel();
+    }
+    shell.submit(cancelResponse());
   }
 
   /** B: one calm step toward the console home (never destructive). */
@@ -2491,13 +2519,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     // (pay-on-commit Build Colony), else DEFER to inspect the board.
     if (shell.shellTaskActive) {
       if (shell.shellTask?.kind === 'colony' && shell.colonyCancellable) {
-        // Inside the std-projects flow the response to this cancel is what
-        // folds the colony step back to the same browse row (the flow's
-        // reconciler) — mark it so the fold is a return, never a close.
-        if (stdProjectsFlowLive()) {
-          requestStdProjectCancel();
-        }
-        shell.submit(cancelResponse());
+        cancelColonyStep();
         return;
       }
       // A LATERAL SCREEN OVER THE FLOW THAT ASKS (`workspaceLateralBackTarget` — the Colonies opened over a sitting):

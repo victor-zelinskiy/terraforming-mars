@@ -125,10 +125,14 @@ function clearHoldTimer(): void {
  * phrase started.
  */
 export function armStdProjectCommit(card: string): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   clearHoldTimer();
   resolvePending(); // defensive: a new press must never inherit a hung gate
   stdProjectCommitState.phase = 'press';
   stdProjectCommitState.card = card;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 /** Is a terminal commit armed for this response? (`WaitingFor`'s detect.) */
@@ -227,4 +231,4 @@ sessionState('std-project-commit', resetStdProjectCommit, 660);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The terminal standard project: the press pose unwinds, the gold NEVER plays and nothing is credited.
-onPressUnlanded('std-project-commit', abortStdProjectCommit, 110);
+const pressArm = onPressUnlanded('std-project-commit', abortStdProjectCommit, 110);

@@ -1397,6 +1397,60 @@ played again in the bottle, with the same table, stream and deal. On clean main 
 landing it filed no defect and no planned record (820 presses). The walks differ, so it is that game without the fault,
 not the same presses answered. (In both, the pilot answered one hand discard through the door, as in the field's game.)
 
+**A PRESS THAT DID NOT LAND UNDOES ONLY WHAT IT ARMED ITSELF (2026-12-01; #255, the autopilot's storm game 175065).** A
+freeze a player sees. Habitat Science's payout, begun by an accepted action, stood at its discard. The discard's answer
+got a 503, and the pass over the unlanded press ran EVERY armed unwind: the payout was reset, the hand closed over a
+question the server still asked, and the composer offered a finished action. Now an arm belongs to the submit its press
+makes (`transport/pressUnwind.ts`: `mayArm` before the first write, `raise` in the task that submits; `raiseForAnswer`
+for what an answer arms, `disown` for what no press of this task sends). An arm raised with no submit is nobody's, and
+that is said. While another answer is on its way, nothing arms. THE DOORS ASK TOO (`transport/pressGate.ts`,
+`pressMayBeSent`, after a door's own guards and before its first write), because a door changes the screen before its
+arm does. With the heat conversion's answer held on the wire, a plant conversion confirmed on the board sent nothing on
+main, and its cell pick was silently gone. `pressDoors.spec` finds every send, every arm, and every lock named
+`submitting` or `committing`, by the syntax; what does not ask is a row there, with its reason, and what a door calls
+before its question is an exact list, read by hand (40 functions; not all of theirs). A pick that only goes back into
+its composer sends nothing, and asks nobody. The gate excuses nothing that stands: with a presentation that never ends
+(lent, in the transport's own gate), A pressed once a second is taken by the gate every time, and the stall is filed
+before the scene's 45 s bound; with the gate declared a pause, or unread, only the wait graph's overdue submit is. *Not
+shown:* that no honest scene whose motion runs in its own module can raise this alarm; nor that no presentation waits
+for a press (17 gates' awaits were listed and the doubtful ones read: none was found, and that is a search, not a
+proof). An automatic answer (a colony bonus, an espionage with no target) reads `pressCanBeTaken()` in what triggers it.
+*Red → green:* `replayRefusedAnswerKeepsFlow` (12 rows): on clean main `152f104d9c`, 5 controls green and 7 rows red,
+with the field's class. `replayPressWhileAnswering`: on clean main, the control green and 2 red.
+`replayDiscardWhileAnswering` (2 rows; a discard asked off-turn, its answer held): on clean main `15121e40e2` the
+control is green and the other row is red. The funnel refused A on another card, but the discard's scene was already
+armed with that card, though the server discards only the first. That row does not show, and this does not cure, two
+faults beside it: the same question offered again while its answer is on its way, and the hand left open after that
+answer. `replayCollectWaits`, 3 rows; it is not run on main, and replaces the one check the transport lends, because no
+keys of the player's make the funnel busy there. `pressUnwindModules.spec` and the draft workspace's spec hold the six
+modules whose flow outlives its press, each through its own arm: its own refusal, a later press's refusal, and an arm
+made while another answer is on its way. Where the unwinds' own guard reads what stands before the question, it takes a
+`const`, an early return or the flights' trail, as `pressDoors` does. *A hole this fix made, found before it landed by a
+guard and not by a review* (`moduleStateGuard`): nothing put back its state when the game screen leaves. Two tests, red
+first: the arm of a submit still on its way stayed armed after its game, and a press being made as the screen left went
+to the next game's submit. The first test stopped there, so that the old submit itself also stayed live was not seen in
+the red run. A planted fault that keeps only that submit alive turns the test red at its next check: what the next game
+arms is the old submit's. All of it goes with the game now (`sessionState` «press-unwind»). *Not shown:* a game where
+this was visible. Of 81 planted faults on the final code, 78 turn a test of their own set red. Three do not. «The
+draft's purchase does not ask» is caught only by the guard that reads the source (`pressDoors`), not by a test of what
+it does. «An arm is kept past its landing» (under a name that is no submit's) is caught by nothing; by reading, such an
+arm undoes nothing. «A later press takes an arm another submit still owns» is caught by nothing either, and no road to
+it is known: the transport takes one submit at a time. The field's own game (175065, a browser game with a storm on the
+wire) is played as a pair, on a clean build and on this one, in turns, by a rule written before the first game. Its
+result was not known when this entry was written. It stands in the commit's message, and it can say nothing if no clean
+game meets the 503 at that discard. *Open: AN ANSWER THAT LEAVES LATER* is asked about at its press, not at its send. It
+is refused as busy if another submit takes the funnel in between, and stamped with the current prompt if the question
+has changed by itself; this is as main does it. What each has already changed by its send is named from reading the
+code, and none was played. The task host's chosen or drafted card: the rejected ones have begun to leave and the flying
+copy is made (for a draft, the tray's pending state too, with its table view unless motion is reduced). The draft
+workspace's pick: the packet is frozen, the pass exit has begun, the tray's state stands. A start candidate: the
+rejected ones have begun to leave and the copy is made; its hero and claim are armed only in the send. The start's seat
+given back: it has been released, and the first action's stage may be «performing». The government support's scale: its
+lock is up, the layers are closed, the question is marked answered, its closing state stands. The bot's attack and the
+draft's purchase ask again as they send. *Open, found beside it:* a refused draft pick leaves its card in the tray until
+the six-second safety (read, not played). (The plant conversion kept the menu's path it was opened with; that is cured
+on its own: «the plants' pick follows the menu that stands».)
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

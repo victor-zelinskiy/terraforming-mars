@@ -3,6 +3,7 @@
  *
  * THE HANDSELECT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
@@ -35,7 +36,7 @@ import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale'
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {consoleState, ConsoleSection} from '@/client/console/consoleRouter';
 import {setPickSuppressed} from '@/client/console/surfaceMotion/surfaceMotionState';
-import {consoleHandPickState, handPickArmsDiscardTray, resolveConsoleHandPick} from '@/client/console/consoleHandPick';
+import {consoleHandPickState, handPickArmsDiscardTray, resolveConsoleHandPick, handPickSends} from '@/client/console/consoleHandPick';
 import {consoleRepeatPickState, cancelConsoleRepeatPick} from '@/client/console/consoleRepeatPick';
 import {consolePlayPickState} from '@/client/console/consolePlayPick';
 import {translateMessage, translateText} from '@/client/directives/i18n';
@@ -800,6 +801,13 @@ export function createHandSelectController(shell: HandSelectPort) {
     if (isCardDiscardActive()) {
       return; // the answer is already in flight (fullscreen A / double press)
     }
+    if (handPickActive.value && !handPickSends(consoleHandPickState.request)) {
+      resolveConsoleHandPick([name as CardName]); // (a composer's pre-select: it sends nothing, and asks nobody)
+      return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     if (handPickActive.value) {
       // A client pick leaves through the tray only when it LEAVES at all — a
       // sale's terminal takes its cards, a composer's PRE-SELECT keeps them
@@ -955,6 +963,13 @@ export function createHandSelectController(shell: HandSelectPort) {
       if (req === undefined || picked.length < req.min || picked.length > req.max) {
         return;
       }
+      if (!handPickSends(req)) {
+        resolveConsoleHandPick([...picked]); // (a composer's pre-select: it sends nothing, and asks nobody)
+        return;
+      }
+      if (!pressMayBeSent()) {
+        return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+      }
       // A pick that leaves through the trade terminal (the resolution action's
       // sale) arms the sale's own scene in its resolve — the discard tray's
       // scene would fight it over the same cards; a PRE-SELECT leaves nothing.
@@ -971,6 +986,9 @@ export function createHandSelectController(shell: HandSelectPort) {
     const picked = consoleState.select.selected;
     if (picked.length < model.min || picked.length > model.max) {
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     // A MULTI discard leaves through the same cinematic as a single one (the Reds' «any number»): armed here,
     // synchronously, while the picked cards still stand in the album — the single path's `handSelectExecuteSingle` does

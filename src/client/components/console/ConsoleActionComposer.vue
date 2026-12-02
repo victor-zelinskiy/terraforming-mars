@@ -1065,6 +1065,7 @@
  * the parent assembles the byte-identical batch. A Viron repeat-action step
  * hands off via `repeat-pick`.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder, rootElOf} from '@/client/components/rootEl';
@@ -6730,6 +6731,9 @@ function submit(): void {
   }
   if (branch === undefined || !commitReady.value || ctaBusy.value || props.preview === undefined) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   // The press went: the commit's arrival (and its breath) is over.
   leaveCommit(commitArrival.value);

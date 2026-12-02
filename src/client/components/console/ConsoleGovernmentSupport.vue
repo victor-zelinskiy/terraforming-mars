@@ -92,6 +92,7 @@
  *   D-pad / L-stick = navigate the 2×2 · A / X = apply the focused action
  *   (ocean → go to board placement) · B = minimize (inspect the board).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, PropType, ref, watch} from 'vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -238,6 +239,9 @@ function apply(): void {
   }
   if (submitting.value) {
     return; // guard rapid A presses — no double submit
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   const response = orOptionResponse(card.optionIndex);

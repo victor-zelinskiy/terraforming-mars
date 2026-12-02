@@ -23,6 +23,8 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {draftWorkspaceState, observeDraftWorkspace, resetDraftWorkspace} from '@/client/console/draft/consoleDraftFlow';
 import {consoleDraftUi, resetConsoleDraftUi} from '@/client/console/draft/consoleDraftUi';
 import {resetDraftTray, resolveTraySlot} from '@/client/console/cardDeal/consoleDraftTray';
+import {pressesCanBeMade, unwindUnlandedPress} from '@/client/console/transport/pressUnwind';
+import {announceSubmitTicket, SubmitSettle} from '@/client/console/transport/submitTicket';
 
 // The children are their own specs' subjects; this one reads what the workspace HANDS them. (Render functions, not
 // template strings: the runtime compiler is not in this build.)
@@ -97,17 +99,17 @@ function pickView(): PlayerViewModel {
   } as unknown as PlayerViewModel;
 }
 
-function mountWorkspace(playerView: PlayerViewModel) {
+function mountWorkspace(playerView: PlayerViewModel, listeners: {onSubmit?: () => void} = {}) {
   return mount(ConsoleDraftWorkspace, {
     ...globalConfig,
-    props: {playerView},
+    props: {playerView, ...listeners},
     global: {...globalConfig.global, stubs: STUBS},
   });
 }
 
 type Pad = {handleIntent(intent: GamepadIntent): void};
 const padOf = (wrapper: {vm: unknown}) => wrapper.vm as Pad;
-const press = (button: 'confirm' | 'back' | 'triggerL'): GamepadIntent => ({kind: 'press', button});
+const press = (button: 'confirm' | 'back' | 'triggerL' | 'triggerR'): GamepadIntent => ({kind: 'press', button});
 const barLabels = () => consoleDraftUi.commands.map((c) => c.label);
 const shown = (wrapper: ReturnType<typeof mountWorkspace>, stage: string) =>
   (wrapper.find(`.con-draftws__stage--${stage}`).element as HTMLElement).style.display !== 'none';
@@ -263,5 +265,75 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
     expect(['pick', 'wait', 'buy', 'inspect', 'done'].filter((stage) => shown(wrapper, stage))).to.deep.eq(['pick']);
     expect(shelf.find('[data-tray-slot]').classes()).to.not.contain('con-deal-hold');
     expect(barLabels()).to.deep.eq(['Take', 'Inspect', 'Drafted', 'Minimize']);
+  });
+
+  /*
+   * THE PURCHASE BEGINS AT ITS PRESS (its completion plays at once) and is taken back by the refusal of THAT submit
+   * alone. A payment the server asks for it is another press, made when the purchase has landed (issue #255).
+   */
+  describe('the purchase is taken back only by its own press', () => {
+    let free = true;
+    let serial = 0;
+    let sent: Array<{id: string, lands: () => Promise<void>, end: (status: SubmitSettle['status']) => void}> = [];
+
+    /** What the transport says of a press: its ticket in the press's own task, and its end. */
+    function goesOut(): void {
+      const id = `submit:draft#${++serial}`;
+      let settle: (result: SubmitSettle) => void = () => {};
+      const settled = new Promise<SubmitSettle>((resolve) => {
+        settle = resolve;
+      });
+      announceSubmitTicket({accepted: true, id, settled});
+      sent.push({id, end: (status) => settle({id, status}), lands: async () => {
+        settle({id, status: 'applied'});
+        await settled;
+        await Promise.resolve();
+      }});
+    }
+
+    beforeEach(() => {
+      free = true;
+      sent = [];
+      pressesCanBeMade(() => free);
+    });
+    // Every ticket the row announced is ENDED with it, as the transport ends a press that did not land (it unwinds,
+    // then settles; a settle only lets go). The submits on the wire are module state, and the suite is one bundle: a
+    // ticket left open would stay «on the wire» for every later spec.
+    afterEach(async () => {
+      sent.forEach((ticket) => ticket.end('refused'));
+      await Promise.resolve();
+      pressesCanBeMade(undefined);
+    });
+
+    it('it did not land: the buy stands again', () => {
+      const wrapper = mountWorkspace(buyView(), {onSubmit: goesOut});
+      padOf(wrapper).handleIntent(press('triggerR'));
+      expect({sent: sent.length, completion: draftWorkspaceState.completion}, 'RT bought, and its completion plays')
+        .to.deep.eq({sent: 1, completion: 'flights'});
+      unwindUnlandedPress({submit: sent[0].id, answered: false});
+      expect(draftWorkspaceState.completion).to.eq('none');
+      wrapper.unmount();
+    });
+
+    it('it landed, and a LATER press (its payment) did not: the completion goes on', async () => {
+      const wrapper = mountWorkspace(buyView(), {onSubmit: goesOut});
+      padOf(wrapper).handleIntent(press('triggerR'));
+      await sent[0].lands();
+      goesOut();
+      unwindUnlandedPress({submit: sent[1].id, answered: false});
+      expect(draftWorkspaceState.completion).to.not.eq('none');
+      wrapper.unmount();
+    });
+
+    it('RT while another answer is on its way changes nothing; the next one buys', () => {
+      const wrapper = mountWorkspace(buyView(), {onSubmit: goesOut});
+      free = false;
+      padOf(wrapper).handleIntent(press('triggerR'));
+      expect({sent: sent.length, completion: draftWorkspaceState.completion}).to.deep.eq({sent: 0, completion: 'none'});
+      free = true;
+      padOf(wrapper).handleIntent(press('triggerR'));
+      expect({sent: sent.length, completion: draftWorkspaceState.completion}).to.deep.eq({sent: 1, completion: 'flights'});
+      wrapper.unmount();
+    });
   });
 });

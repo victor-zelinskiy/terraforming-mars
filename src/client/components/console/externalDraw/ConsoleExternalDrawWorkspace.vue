@@ -134,6 +134,7 @@
  * double press cannot take twice; each server response re-arms the submission
  * (the decision-surface-rearm contract).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {gsap} from 'gsap';
 import Card from '@/client/components/card/CardFace.vue';
@@ -686,6 +687,9 @@ function takeAll(): void {
 function take(names: ReadonlyArray<CardName>): void {
   if (submitting.value || !interactive.value) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   // Synchronous with the submit — no frame exists in which the prompt has

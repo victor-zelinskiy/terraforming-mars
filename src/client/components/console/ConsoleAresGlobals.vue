@@ -85,6 +85,7 @@
  * how a step maps onto its parameter live in the pure `compositePrompts`
  * adapter, so the rules are unit-tested without mounting this component.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, PropType, ref, watch} from 'vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -199,6 +200,9 @@ function step(delta: number): void {
 function apply(): void {
   if (submitting.value) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   emit('submit', aresResponse(deltas.value));

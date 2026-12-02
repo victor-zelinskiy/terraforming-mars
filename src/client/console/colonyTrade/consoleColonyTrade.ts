@@ -760,9 +760,13 @@ export function armColonyTrade(
    *  advance is skipped rather than guessed. */
   trackPosition?: number,
 ): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   releasePreviousRun();
   const run = ++tradeRun;
   tradeFlow.begin(colonyName); // the previous run's scope ends here — whatever it still had armed goes with it
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   ctx.manifest = undefined;
   ctx.targets = targets;
   ctx.claimed = false;
@@ -1768,4 +1772,4 @@ sessionState('colony-trade', abortColonyTrade, 490);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The whole trade-reward transaction with it
-onPressUnlanded('colony-trade', abortColonyTrade, 20);
+const pressArm = onPressUnlanded('colony-trade', abortColonyTrade, 20);

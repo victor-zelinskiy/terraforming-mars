@@ -3,6 +3,7 @@
  *
  * THE CARDACTIONS CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {computed} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
@@ -56,6 +57,9 @@ export function createCardActionsController(shell: CardActionsPort) {
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
   function onCardActionsSubmitBatch(responses: ReadonlyArray<unknown>, lawPlay?: LawPlayDetail): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     // A LAW'S PLAY (RX36) composed in the card composer: its card's landing is armed before the batch.
     shell.armLawPlayLanding(lawPlay);
     // A DEPLOY (Modular Floodgates variant B) in the batch: remember whom,

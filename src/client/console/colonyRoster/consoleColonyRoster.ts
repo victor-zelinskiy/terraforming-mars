@@ -236,7 +236,11 @@ function end(): void {
 
 /** ARM (A on the stage, BEFORE the POST). */
 export function armColonyRosterChange(arm: ColonyRosterArm): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   colonyRosterState.armed = arm;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   colonyRosterState.seatGone = false;
   colonyRosterState.docked = false;
   colonyRosterState.receipt = undefined;
@@ -480,4 +484,4 @@ export function resetColonyRoster(): void {
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A colony ROSTER change (TR10, Aridor, the solo trim): the answer was refused — no arm, no ceremony; the draft of
 // the leaving tile stays (the player is still choosing).
-onPressUnlanded('colony-roster', disarmColonyRoster, 170);
+const pressArm = onPressUnlanded('colony-roster', disarmColonyRoster, 170);

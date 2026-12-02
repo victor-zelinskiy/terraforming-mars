@@ -538,6 +538,9 @@ function clearArmSafety(): void {
 export function armHydroMarker(
   fromPosition: number, toPosition: number, color: Color,
   rewards: ReadonlyArray<ResourceTransferSpec> = [], answers: ReadonlyArray<ResourceTransferSpec> = []): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   clearArmSafety();
   claimed = false;
   pendingRewards = rewards;
@@ -546,6 +549,7 @@ export function armHydroMarker(
   hydroMarkerState.rewardHoldOwed = false;
   glide.begin();
   hydroMarkerState.phase = 'charge';
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   hydroMarkerState.fromPosition = fromPosition;
   hydroMarkerState.toPosition = toPosition;
   hydroMarkerState.color = color;
@@ -568,8 +572,8 @@ export function armHydroMarker(
  */
 export function armHydroMarkerTraversal(
   fromPosition: number, legs: ReadonlyArray<HydroMarkerLegPlan>, color: Color): void {
-  if (legs.length === 0) {
-    return;
+  if (legs.length === 0 || !pressArm.mayArm()) {
+    return; // (…nor a press while another is on its way: it arms — and overwrites — nothing)
   }
   clearArmSafety();
   claimed = false;
@@ -597,6 +601,7 @@ export function armHydroMarkerTraversal(
   hydroMarkerState.rewardHoldOwed = false;
   glide.begin();
   hydroMarkerState.phase = 'charge';
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   hydroMarkerState.fromPosition = firstFrom;
   hydroMarkerState.toPosition = legs[0].position;
   hydroMarkerState.color = legs[0].color ?? color;
@@ -1237,4 +1242,4 @@ sessionState('hydro-marker', abortHydroMarker, 500);
 
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
-onPressUnlanded('hydro-marker', abortHydroMarker, 30);
+const pressArm = onPressUnlanded('hydro-marker', abortHydroMarker, 30);

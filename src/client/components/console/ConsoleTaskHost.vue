@@ -660,6 +660,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder} from '@/client/components/rootEl';
@@ -3304,6 +3305,9 @@ function commitSingleCard(name: CardName): void {
     commit(); // onConfirm self-guards
     return;
   }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   // A PAYOUT the console flies ONTO the chosen card (an enacted
   // resolution's resources — `consoleResolutionPayout`): the recipient
   // stays where it is, picked, while the chip lands on its capsule; the
@@ -3966,6 +3970,9 @@ function submitDecline(): void {
   if (decline === undefined || submitting.value) {
     return;
   }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   submitting.value = true;
   if (props.embedded) {
     emit('result-detached');
@@ -3985,6 +3992,9 @@ function exitNested(): void {
 function submitResponse(response: unknown): void {
   if (submitting.value) {
     return; // guard rapid double-presses — no duplicate action (req §8)
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   // THE ONE FUNNEL every committed decision passes through — so the

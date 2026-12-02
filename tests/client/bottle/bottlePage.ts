@@ -52,6 +52,12 @@ import * as presentationFlow from '@/client/components/presentation/presentation
 import * as consoleDeckPick from '@/client/console/deckPick/consoleDeckPick';
 import * as loadingScreenState from '@/client/console/loadingScreenState';
 import * as handRevealState from '@/client/console/handDock/handRevealState';
+import * as colonyBonusPayout from '@/client/console/colonyLedger/colonyBonusPayout';
+import * as placementFlow from '@/client/console/tilePlacement/placementFlow';
+import * as promptReceive from '@/client/console/cardReceive/promptReceive';
+import * as pressUnwind from '@/client/console/transport/pressUnwind';
+import * as gameTransport from '@/client/console/transport/gameTransport';
+import * as consoleCardDiscard from '@/client/console/cardDiscard/consoleCardDiscard';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -61,12 +67,16 @@ import * as handRevealState from '@/client/console/handDock/handRevealState';
  * `consoleMandatoryGate` — the plate's acknowledgement, as a door that took it writes it; `shellFlowState` — the
  * entries owed to the screen hand-over; `presentationFlow` — what claims the foreground; `consoleDeckPick` — a pick's
  * own beats; `loadingScreenState` — the curtain, raised with no navigation behind it; `handRevealState` — where the
- * hand's flight stands.)
+ * hand's flight stands; `colonyBonusPayout` — the payout an accepted press
+ * began; `placementFlow` — the cell a press has locked; `promptReceive` — a pick's answer sealed; `pressUnwind` — the
+ * one busy check; `gameTransport` — an answer's presentation, lent a scene that never ends; `consoleCardDiscard` — the
+ * card a discard's scene is armed with.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
+  colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

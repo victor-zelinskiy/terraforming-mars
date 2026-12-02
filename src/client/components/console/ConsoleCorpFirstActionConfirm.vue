@@ -103,6 +103,7 @@
  * B = defer to the amber chip (mandatory — never a dismissal) · Y stays the
  * global Information Mode (handled by the shell).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, PropType, ref, useTemplateRef, watch} from 'vue';
 import Card from '@/client/components/card/CardFace.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -329,6 +330,9 @@ function confirm(): void {
   const name = currentName.value;
   if (name === undefined || submitting.value) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   emit('confirm', name);

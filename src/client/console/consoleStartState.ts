@@ -267,6 +267,9 @@ export function foldStartActStages(): {first: string, bonus: string} {
 let pendingRedealRestore: {corp?: CardName, preludes: Array<CardName>, ceo?: CardName, projects: Array<CardName>, stepIdx: number, signature: string} | undefined;
 
 export function armStartRedealRestore(): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   pendingRedealRestore = {
     corp: consoleStartState.corp,
     preludes: [...consoleStartState.preludes],
@@ -275,6 +278,7 @@ export function armStartRedealRestore(): void {
     stepIdx: consoleStartState.stepIdx,
     signature: consoleStartState.signature,
   };
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 export function startRedealRestoreArmed(): boolean {
@@ -330,7 +334,11 @@ function clearFirstActSubmitSafety(): void {
  * the transport's refusal battery (`abortStartTender`), or — bounded — by its own safety. Returns the submit's id.
  */
 export function beginFirstActSubmit(safetyMs: number = FIRST_ACT_SUBMIT_SAFETY_MS): number {
+  if (!pressArm.mayArm()) {
+    return firstActSubmitSeq; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   consoleStartState.firstAct.submitting = true;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   const seq = ++firstActSubmitSeq;
   clearFirstActSubmitSafety();
   // PACING, not a guarantee: the safety WARNS when it fires, so it must not come due when the game screen leaves —
@@ -1421,4 +1429,4 @@ export function startParticipants(
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A campaign tender answered from the start's «НАСЛЕДИЕ» stage: the busy instance, the opening restructuring and the
 // armed pick restore let go
-onPressUnlanded('start-tender', abortStartTender, 240);
+const pressArm = onPressUnlanded('start-tender', abortStartTender, 240);

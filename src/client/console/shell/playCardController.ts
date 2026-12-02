@@ -3,6 +3,7 @@
  *
  * THE PLAYCARD CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {Ref, UnwrapRef} from 'vue';
 import type {PreselectAddress} from '@/common/inputs/preselectAddress';
 import {computed, ref} from 'vue';
@@ -69,7 +70,7 @@ import type {WheelController} from '@/client/console/shell/wheelController';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {playComposerOutlived} from '@/client/console/played/playComposerLifetime';
 import {questionScope} from '@/client/console/session/questionScope';
-import {promptReceiveState} from '@/client/console/cardReceive/promptReceive';
+import {notePromptReceiveSent, promptReceiveState} from '@/client/console/cardReceive/promptReceive';
 
 /** A staged PLAY's locked receipt — the card's price in M€ as the composer settled it (TR03 / TR07). */
 function playReceiptOf(pending: PendingPlayCard): StagedReceipt | undefined {
@@ -312,6 +313,9 @@ export function createPlayCardController(shell: PlayCardPort) {
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
   function acceptConfirm(): void {
     const kind = consoleState.confirm;
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     if (kind === 'pass') {
       consoleState.confirm = undefined;
       const path = findPassPath(shell.playerView.waitingFor);
@@ -337,6 +341,7 @@ export function createPlayCardController(shell: PlayCardPort) {
         address: step.for,
         zone: '.con-confirm [data-embed-slot="confirm-step"]',
         onAnswer: (response) => {
+          notePromptReceiveSent(); // (its «where» is sent with the plate's press)
           shell.submitBatch([optionResponseForPath(path), response]);
         },
         // The plate closes once the data has landed on the chosen card (the answer's scene plays INSIDE it).
@@ -523,6 +528,9 @@ export function createPlayCardController(shell: PlayCardPort) {
     // both here and by the composer's own submit latch.
     if (isPlayedHeroActive()) {
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     const isEvent = getCard(pending.cardName)?.type === CardType.EVENT;
     const batch = buildPlayCardBatch({
@@ -758,6 +766,9 @@ export function createPlayCardController(shell: PlayCardPort) {
     if (innerIdx === -1) {
       shell.showNotice('Unavailable right now');
       return false;
+    }
+    if (!pressMayBeSent()) {
+      return false; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     closeConsoleLayers();
     shell.submit(wrapPath([...found.path, innerIdx], {type: 'option' as const}));

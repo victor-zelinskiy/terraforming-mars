@@ -167,7 +167,7 @@ import {consoleAppScope, sessionChild, sessionState} from '@/client/console/sess
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
 import {submitMachine, SubmitStatus} from '@/client/console/transport/submitMachine';
 import {announceSubmitTicket, SubmitSettle, SubmitTicket} from '@/client/console/transport/submitTicket';
-import {unwindUnlandedPress} from '@/client/console/transport/pressUnwind';
+import {pressesCanBeMade, UnlandedPress, unwindUnlandedPress} from '@/client/console/transport/pressUnwind';
 import {
   applyHazardTileSwap,
   detectHazardCleanup,
@@ -513,6 +513,7 @@ function currentWaitingFor(): PlayerInputModel | undefined {
  */
 export function startGameTransport(transportRoot: TransportRoot): void {
   root = transportRoot;
+  pressesCanBeMade(() => liveSubmit.value === undefined, () => liveSubmit.value?.scope);
   pollStopped = false;
   // A fresh game (or a game switch) starts with no decision CHAIN — an idle view by definition. Only the chain: a
   // decision modal may already be standing (its head mounts BEFORE this binder in the shell's template), and wiping
@@ -598,6 +599,7 @@ export function undeliveredQuestionSince(): number {
 
 /** Stop the transport (leaving the game screen / END). Detaches everything. */
 export function stopGameTransport(): void {
+  pressesCanBeMade(undefined);
   askedBeyondView = undefined;
   if (freshnessWitnessOff !== undefined) {
     freshnessWitnessOff();
@@ -1802,7 +1804,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
       // the action did not happen. No-op when none armed.
       // Named in the flights' trail (`__conReady().transfer`): every module that unwinds after it says what it lost to.
       noteTransferTrail('transport:unwind', {why: `refused ${refusedWhy}: ${refusal?.message ?? ''}`.slice(0, 200)});
-      abortAllConsoleTransactions(false);
+      abortAllConsoleTransactions({submit: scope.id, answered: false});
       const showAlert = r.showAlert.bind(r);
       if (refusal !== undefined) {
         const resp = refusal;
@@ -1860,7 +1862,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
       // Network failure — same full unwind as a refusal: no ghost card, no
       // ghost cube, no gold, no credit; every composer CTA re-arms.
       noteTransferTrail('transport:unwind', {why: `failed: ${String(e).slice(0, 160)}`});
-      abortAllConsoleTransactions(answered);
+      abortAllConsoleTransactions({submit: scope.id, answered});
       if (silent) {
         // THE SERVER NEVER ANSWERED: say exactly that, and let the next view tell whether the move landed anyway.
         r.showAlert(SERVER_NOT_RESPONDING_TITLE, SERVER_NOT_RESPONDING, () => waitForUpdate(true));
@@ -1890,13 +1892,13 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
 }
 
 /**
- * THE PRESS DID NOT LAND — a refusal, a lost answer. Everything that was armed for it unwinds, in the documented
+ * THE PRESS DID NOT LAND — a refusal, a lost answer. Everything ITS SUBMIT armed unwinds, in the documented
  * order: each module DECLARES its unwind beside its own arm (`onPressUnlanded(label, unwind, at)` —
  * `transport/pressUnwind.ts`) and this is the one pass over them. It used to be a battery of twenty-five calls
  * here; a scene module that was not on the list kept its arm after a refusal (architecture v2 — PLAN §5 · L1).
  * The transport's own holds fall first: an unwind never runs under a gate the funnel still holds.
  */
-function abortAllConsoleTransactions(answered: boolean): void {
+function abortAllConsoleTransactions(press: UnlandedPress): void {
   transportHolds.tradeFleet = false;
   transportHolds.hydroMarker = false;
   transportHolds.playedHero = false;
@@ -1911,7 +1913,7 @@ function abortAllConsoleTransactions(answered: boolean): void {
   transportHolds.colonyCity = false;
   transportHolds.nomadMove = false;
   transportHolds.colonyBuild = false;
-  unwindUnlandedPress({answered});
+  unwindUnlandedPress(press);
 }
 
 /** Apply a fresh view: structural sharing + the transient-UI reset epoch. */

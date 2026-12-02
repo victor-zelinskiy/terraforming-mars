@@ -42,7 +42,11 @@ export function decisionPromptStamp(view: PlayerViewModel): string {
 }
 
 export function markDecisionPickAnswered(stamp: string): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   effectDecisionState.pickAnsweredAt = stamp;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 export function clearDecisionPickAnswered(): void {
@@ -61,4 +65,4 @@ export function resetDecisionFocus(): void {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // An album that IS a decision: the answer was refused, the album re-opens
-onPressUnlanded('decision-pick-answered', clearDecisionPickAnswered, 250);
+const pressArm = onPressUnlanded('decision-pick-answered', clearDecisionPickAnswered, 250);

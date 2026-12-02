@@ -944,6 +944,8 @@ registerAnimationHoldSupplier('played-hero', playedHeroHolding, {
  */
 export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   manualTableOpen: boolean,
+  /** A staged play's landing ritual: nothing is sent, so no press's refusal may undo it. */
+  ritual?: true,
   sourceSelector?: string,
   targetSelector?: string,
   /**
@@ -982,7 +984,15 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
    *  face — `thumb` tier over the committed tableau model). */
   landingFace?: HeroLandingFaceSpec,
 }): void {
+  if (opts.ritual !== true && !pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   heroRun.begin(card); // a run still standing ends here — its timers with it
+  if (opts.ritual !== true) {
+    pressArm.raise(); // (for THIS press — pressUnwind.ts)
+  } else {
+    pressArm.disown();
+  }
   claimed = false;
   followUpPending = false;
   pendingRewards = opts.rewards ?? [];
@@ -3268,4 +3278,4 @@ sessionState('played-hero', abortPlayedHero, 550);
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The played-card hero: the play did NOT happen — the armed transaction unwinds with zero visual trace (the composer
 // stays open, its CTA re-arms via the shell's 'failed' watcher).
-onPressUnlanded('played-hero', abortPlayedHero, 60);
+const pressArm = onPressUnlanded('played-hero', abortPlayedHero, 60);

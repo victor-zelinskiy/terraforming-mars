@@ -251,11 +251,15 @@ export function armPatentSale(opts: {
   /** A receiver card's capsule at arm (its stored resources on the viewer's table). */
   capsuleOf?: (card: CardName) => number,
 }): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   run.begin(); // a run still standing ends here — its timers with it
   claimed = false;
   capturedSources = captureSources(opts.cards);
   patentSaleState.phase = 'gathering';
   patentSaleState.nonce++;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   patentSaleState.cards = [...opts.cards];
   patentSaleState.payout = opts.payoutPerCard * opts.cards.length;
   patentSaleState.source = opts.source ?? 'standard-project';
@@ -726,4 +730,4 @@ sessionState('patent-sale', abortPatentSale, 560);
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The patent sale: the terminal swallows nothing — the cards return to the hand (un-blanked) and no chip is ever
 // dispensed.
-onPressUnlanded('patent-sale', abortPatentSale, 100);
+const pressArm = onPressUnlanded('patent-sale', abortPatentSale, 100);

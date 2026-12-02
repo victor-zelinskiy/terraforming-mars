@@ -535,12 +535,16 @@ export function armTilePlacement(opts: {
    *  the price leaves its row for this cell before the tile grows out of it. */
   price?: PlacementPrice,
 }): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   // A confirm that lands while Planet Focus is still GROWING the board
   // snaps the transition to its settled state NOW — the detect measures the
   // target hex right after the response, and the flight must never aim at
   // a board that is still moving. No-op outside the enter transition.
   snapPlanetFocusSettled();
   placementRun.begin(opts.spaceId); // a run still standing ends here — its timers with it
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   claimed = false;
   pendingBonuses = [];
   pendingBonusRepeats = 1;
@@ -2222,4 +2226,4 @@ sessionState('tile-placement', abortTilePlacement, 570);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The tile-placement hero: no tile flies, no bonus is collected.
-onPressUnlanded('tile-placement', abortTilePlacement, 130);
+const pressArm = onPressUnlanded('tile-placement', abortTilePlacement, 130);

@@ -406,6 +406,7 @@
  *   on the CTA row) · X = inspect the SOURCE card · B = back to browse
  *   (until the commit — after it, input is absorbed).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, onMounted, onUpdated, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import type {PreselectAddress} from '@/common/inputs/preselectAddress';
@@ -683,11 +684,11 @@ const sentPromptId = ref<number | undefined>(undefined);
 // the setup, to try again), or the action spent (the move was made — `composerCardWithdrawn` concludes it). Kept, the
 // moved prompt read as «sent, the server moved on» — a «Выполнение» beat nobody would ever end (the box's game 2907,
 // a storm game: the arbiter tore it down at ten seconds).
-onPressUnanswered(props.repeat ? 'card-actions-sent:repeat' : 'card-actions-sent', () => {
+const sentArm = onPressUnanswered(props.repeat ? 'card-actions-sent:repeat' : 'card-actions-sent', () => {
   if (outcomeFlow.value === undefined) {
     sentPromptId.value = undefined;
   }
-}, 214);
+}, props.repeat ? 213 : 214);
 /** The tile briefly shaken on an unavailable A press. */
 const shakeKey = ref('');
 /** The slot the player just DESCENDED into (the commit pulse rides it
@@ -2063,9 +2064,6 @@ function onComposerConfirm(payload: {branchIndex: number, branchFor?: PreselectA
   if (comp === undefined) {
     return;
   }
-  if (!props.repeat) {
-    sentPromptId.value = props.playerView.waitingFor?.promptId;
-  }
   // REPEAT MODE: this composer is the CHOSEN action's — capture its composed
   // responses and hand them back to the SOURCE (ProjectInspection play /
   // Viron action) via the bridge; the source draws the button + owns the
@@ -2092,6 +2090,9 @@ function onComposerConfirm(payload: {branchIndex: number, branchFor?: PreselectA
       stageReward: payload.stageReward,
     });
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   if (comp.party !== undefined) {
     confirmPoliticalAction(comp, payload);
@@ -2209,7 +2210,7 @@ function onComposerConfirm(payload: {branchIndex: number, branchFor?: PreselectA
     const stageRepeat = payload.stageReward?.repeat;
     if (branch?.reveal === undefined && kinds.includes('deck-check') && stageRepeat !== undefined) {
       beginRepeatReveal(stageRepeat.chosenCard, stageRepeat.nodeIndex);
-      emit('submit-batch', batch);
+      sendCommitted(batch);
       return;
     }
     if (kinds.length > 0) {
@@ -2252,7 +2253,20 @@ function onComposerConfirm(payload: {branchIndex: number, branchFor?: PreselectA
   // phase; anything else dismisses / phase-swaps as before. Closing the
   // composer here used to blank the stage for the whole round-trip — the
   // "confirm → bare board → reveal" gap. The shell resolves + closes.
-  emit('submit-batch', batch);
+  sendCommitted(batch);
+}
+/**
+ * A COMMITTED BATCH IS SENT HERE, for every branch of the confirm: the «sent» mark is written here and is THIS
+ * submit's (`sentArm`), and falls with it when it does not land. A confirm that sends nothing (the card no longer
+ * offered, an empty batch, a composed repeat handed back) never comes here, and marks nothing as sent: marked, the
+ * next prompt to move read as «Выполнение» of a press nobody had made.
+ */
+function sendCommitted(batch: ReadonlyArray<unknown>, detail?: ReturnType<typeof lawPlayDetailOf>): void {
+  if (sentArm.mayArm()) {
+    sentPromptId.value = props.playerView.waitingFor?.promptId;
+    sentArm.raise(); // (for THIS press — pressUnwind.ts)
+  }
+  emit('submit-batch', batch, detail);
 }
 /**
  * THE COMMIT OF A POLITICAL ACTION in the card composer (Turmoil Redux «один фреймворк»): the menu's own option,
@@ -2305,7 +2319,7 @@ function confirmPoliticalAction(comp: ComposerContext, payload: PoliticalConfirm
     outcomeFlow.value = {kind: 'law-play'};
   }
   // A LAW THAT PLAYS A CARD (RX36): the host arms the card's landing in this stage off the slot it stands in.
-  emit('submit-batch', batch, lawPlayDetailOf(comp, payload));
+  sendCommitted(batch, lawPlayDetailOf(comp, payload));
 }
 /**
  * THE ONE BATCH of a political commit: the menu's own option (found by the server's marker — the prompt bridge,

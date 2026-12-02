@@ -11,6 +11,7 @@
  * The module-level helpers those bodies call (`textOf`, `directNestedOf`, `handNamesOf`, `nestedTaskFor` /
  * `nestedTaskOf`, the `ChoiceEntry` row) live here with them — a `.ts` module cannot import them from the `.vue`.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
 import {PreludeVariant, placementOrderPromptOf, placementOrderStepOf} from '@/client/console/preludeVariant/preludeVariantModel';
 import {VariantChoiceOption} from '@/client/console/variantChoiceModel';
@@ -539,6 +540,9 @@ export function submitBuyBatch(
 ): void {
   if (self.submitting) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   self.submitting = true;
   if (self.embedded) {

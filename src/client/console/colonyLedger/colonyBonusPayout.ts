@@ -176,11 +176,15 @@ export function colonyBonusPayoutOf(card: string): boolean {
 
 /** THE PRESS: freeze the ledger as the player read it. */
 export function armColonyBonusPayout(sourceCard: string, rows: ReadonlyArray<PayoutRow>, spent = 0, model?: AllColonyBonusesModel): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   resetColonyBonusPayout();
   colonyBonusPayout.sourceCard = sourceCard;
   colonyBonusPayout.model = model;
   colonyBonusPayout.spent = spent;
   colonyBonusPayout.rows = rows.map((row) => ({...row, specs: [...row.specs]}));
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 /** Release every hold a row still keeps (a refusal, an abort, the stall net) — the rail snaps to the truth, nothing is lost. */
@@ -416,4 +420,4 @@ registerAnimationHoldSupplier('colony-bonus-payout', () => colonyBonusPayout.fly
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The ledger payout that press armed (TR23): the activation never happened — nothing is owed, nothing is held.
-onPressUnlanded('colony-bonus-payout', resetColonyBonusPayout, 220);
+const pressArm = onPressUnlanded('colony-bonus-payout', resetColonyBonusPayout, 220);

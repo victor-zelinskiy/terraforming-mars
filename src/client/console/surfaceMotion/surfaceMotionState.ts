@@ -283,12 +283,16 @@ export function holdCarriedAnchors(root: Element | null | undefined): void {
 // ── the awaiting handoff ────────────────────────────────────────────────────
 
 export function beginAwaitingHandoff(from: SurfaceMotionId, fingerprint: {gameAge: number, undoCount: number}): void {
+  if (!handoffArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   surfaceMotionState.awaiting = {
     from,
     startedAt: now(),
     gameAge: fingerprint.gameAge,
     undoCount: fingerprint.undoCount,
   };
+  handoffArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
 export function clearAwaitingHandoff(): void {
@@ -305,7 +309,7 @@ export function clearAwaitingHandoff(): void {
 // …NEVER when the answer arrived and could not be read (`answered`): the move was made, the re-fetched view is the
 // answer by another road, and it resolves the hand-off as any answer does — cleared here, the stage stood «Выполнение»
 // with nobody left to fold it.
-onPressUnanswered('awaiting-handoff', clearAwaitingHandoff, 215);
+const handoffArm = onPressUnanswered('awaiting-handoff', clearAwaitingHandoff, 215);
 
 /** The shell's input gate: while a committed submit is in flight the pad is
  *  inert (B can't cancel an applied action, A can't double-fire). */

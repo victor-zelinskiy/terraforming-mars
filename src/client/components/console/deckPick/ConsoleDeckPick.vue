@@ -216,6 +216,7 @@
  * card played from hand.
  *
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
@@ -1403,6 +1404,9 @@ function confirm(): void {
   if (verdictPayment.value !== undefined && played !== undefined && !payStage.value) {
     enterPay();
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   // The payment is read FIRST — the price's bill (armed below, with the hero) flies the rows it was paid from.

@@ -3,6 +3,7 @@
  *
  * THE STAGED CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {computed} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
@@ -163,6 +164,7 @@ export function createStagedController(shell: StagedPort) {
     // The one-play class (TR49): what this play spends rides the ritual — drawn out of the dock into the card.
     stageArmedSpends(arm.armedSpends ?? []);
     armPlayedHero(pending.cardName, isEvent, {
+      ritual: true,
       manualTableOpen: shell.playedOpen,
       host: 'workspace',
       sourceFace: {lightweight: false, card: pending.input.cards.find((c) => c.name === pending.cardName)},
@@ -264,6 +266,9 @@ export function createStagedController(shell: StagedPort) {
     if (arm === undefined || placement === undefined || stagedPlayState.committing) {
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     markStagedPlayCommitting();
     // The card-seal wave's plan: the card's own gains will fly FROM the
     // placed tile after the hero's beats (stagedPlay.ts; play flow only —
@@ -300,6 +305,7 @@ export function createStagedController(shell: StagedPort) {
     stageArmedSpends(arm.armedSpends ?? []);
     beginLawPlayLanding({card: arm.cardName, resolution: law});
     armPlayedHero(arm.cardName, arm.isEvent, {
+      ritual: true,
       manualTableOpen: shell.playedOpen,
       host: 'workspace',
       sourceSelector: '[data-law-play-face]',

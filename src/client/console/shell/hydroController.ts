@@ -3,6 +3,7 @@
  *
  * THE HYDRO CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref, watch} from 'vue';
@@ -11,7 +12,8 @@ import type {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
-import {submitInput, SubmitTicket, transportState} from '@/client/console/transport/gameTransport';
+import {submitInput, SubmitTicket} from '@/client/console/transport/gameTransport';
+import {pressCanBeTaken} from '@/client/console/transport/pressUnwind';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {deckPickState} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
@@ -527,6 +529,11 @@ export function createHydroController(shell: HydroPort) {
     if (espionagePromptRaw.value === undefined || isDeltaEspionagePickActive()) {
       return false;
     }
+    // (With no legal target the door ANSWERS by itself: while another answer is on its way the funnel would refuse
+    // it, and nobody presses it again.)
+    if (!espionagePromptRaw.value.projection.hasLegalTarget && !pressCanBeTaken()) {
+      return false;
+    }
     // Openable now: no hydro presentation stands — or the one standing is
     // the espionage's OWN refused optimistic execution (rolled back by the
     // handler). An unrelated live flow keeps the door shut until it ends,
@@ -773,8 +780,11 @@ export function createHydroController(shell: HydroPort) {
     // because the double-submit it prevents is identical.
     // (…and an answer still ON THE WIRE: the funnel refuses a second one, and a commit begun over it is a beat for a
     // press that is never sent — the bottle's game 18, `workspace/beat-rollback/hydro/executing/configure`.)
-    if (isHydroMarkerActive() || hydroFlowState.commit !== undefined || transportState.requestInProgress) {
+    if (isHydroMarkerActive() || hydroFlowState.commit !== undefined) {
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     // ONE batch, and literally the SAME TAIL the standard advance sends
     // (`hydroAdvanceTail`): the offer's own answer, then everything the
@@ -897,6 +907,9 @@ export function createHydroController(shell: HydroPort) {
       // Say so and leave the entry standing — the player's own B is the exit.
       shell.showNotice(offTurnReason(shell.awaitingInput, shell.viewerPassed));
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     const responses = hydroAdvanceBatch(
       deltaAdvancePrefix(perform.path, card, deltaAdvanceEntryState.branchIndex),
@@ -1298,8 +1311,11 @@ export function createHydroController(shell: HydroPort) {
     // (A double confirm, the flow owning the moment — and an answer still on the wire: the funnel would refuse this
     // one, and the commit begun for it would roll back over a press that was never sent — the bottle's game 18,
     // `workspace/beat-rollback/hydro/executing/configure`.)
-    if (path === undefined || isHydroMarkerActive() || hydroFlowState.commit !== undefined || transportState.requestInProgress) {
+    if (path === undefined || isHydroMarkerActive() || hydroFlowState.commit !== undefined) {
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     const responses = hydroAdvanceResponses(optionResponseForPath(path), payload);
     const kind: HydroResolutionKind = payload.kind ?? 'plain';
@@ -1451,10 +1467,24 @@ export function createHydroController(shell: HydroPort) {
   }
 
   function onHydroEspionagePicked(draft: DeltaEspionageDraft): void {
+    if (deltaEspionagePickState.request?.mandatory !== true) {
+      resolveDeltaEspionagePick(draft); // (a composer's own pick: it sends nothing, and asks nobody)
+      return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     resolveDeltaEspionagePick(draft);
   }
 
   function onHydroBlockadePicked(draft: DeltaBlockadeDraft): void {
+    if (deltaBlockadePickState.request?.mandatory !== true) {
+      resolveDeltaBlockadePick(draft); // (a composer's own pick: it sends nothing, and asks nobody)
+      return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     resolveDeltaBlockadePick(draft);
   }
 

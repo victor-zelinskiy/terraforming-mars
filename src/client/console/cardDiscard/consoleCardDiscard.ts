@@ -207,11 +207,12 @@ export function cardDiscardAskedBy(): string | undefined {
  * there is no disposal to show.
  */
 export function armCardDiscard(arm: CardDiscardArm): void {
-  if (arm.names.length === 0) {
-    return;
+  if (arm.names.length === 0 || !pressArm.mayArm()) {
+    return; // (…nor a press while another is on its way: it arms — and overwrites — nothing)
   }
   abortCardDiscard();
   armed = arm;
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   // Warm the art NOW: the proxies mount a premium face, and a face that mounts
   // on a not-yet-decoded webp shows a BLACK body — glaring on the turn beat,
   // where the card holds still. The server round-trip pays for the decode.
@@ -483,4 +484,4 @@ sessionState('card-discard', resetCardDiscard, 320);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The card discard: the server kept the cards — nothing is seized.
-onPressUnlanded('card-discard', abortCardDiscard, 120);
+const pressArm = onPressUnlanded('card-discard', abortCardDiscard, 120);

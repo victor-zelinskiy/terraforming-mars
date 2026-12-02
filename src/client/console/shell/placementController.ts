@@ -3,6 +3,7 @@
  *
  * THE PLACEMENT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, nextTick, ref} from 'vue';
@@ -829,6 +830,9 @@ export function createPlacementController(shell: PlacementPort) {
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
   function onConvertPlantsSpacePicked(spaceResponse: {type: 'space', spaceId: string}): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     const found = shell.convertPlantsPending;
     shell.convertPlantsPending = undefined;
     if (found === undefined || found.path.length === 0) {
@@ -872,7 +876,7 @@ export function createPlacementController(shell: PlacementPort) {
     if (icon === null) {
       return;
     }
-    armBoardCardBonus({kind: 'board-cell', spaceId});
+    armBoardCardBonus({kind: 'board-cell', spaceId}, 'press');
   }
 
   function ownCancelPlacement(): void {
@@ -895,6 +899,9 @@ export function createPlacementController(shell: PlacementPort) {
       // STAGED PLAY: nothing committed — restore the composer whole.
       shell.cancelStagedPlay();
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     // A placement raised by the STD-PROJECTS flow: the cancel's response is
     // what REOPENS the folded workspace on the very row the player left
@@ -1106,10 +1113,14 @@ export function createPlacementController(shell: PlacementPort) {
   function convertFinalGreenery(): void {
     const vm = finalGreeneryVm.value;
     const wf = shell.playerView.waitingFor;
-    if (vm?.diverted === undefined || wf?.type !== 'or' || finalGreeneryCommitting.value) {
+    if (vm?.diverted === undefined || wf?.type !== 'or' || finalGreeneryCommitting.value || !finalOfferArm.mayArm()) {
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     finaleOfferCommit = wf.promptId;
+    finalOfferArm.raise(); // (for THIS press — pressUnwind.ts)
     finalGreeneryCommitting.value = true;
     takeUpQuestion('answered');
     shell.submit(orOptionResponse(vm.placeIndex));
@@ -1140,6 +1151,9 @@ export function createPlacementController(shell: PlacementPort) {
     if (vm === undefined) {
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     taskSpacePending.value = undefined;
     finalGreeneryPickPending.value = false;
     finalGreeneryCommitting.value = true;
@@ -1147,13 +1161,20 @@ export function createPlacementController(shell: PlacementPort) {
   }
 
   function onTaskSpacePicked(spaceResponse: {type: 'space', spaceId: string}): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     const pending = taskSpacePending.value;
+    if (!taskSpaceArm.mayArm()) {
+      return; // (a press while another is on its way: the pick stays out, and nothing of it is overwritten)
+    }
     taskSpacePending.value = undefined;
     if (pending === undefined) {
       return;
     }
     // (…kept for the press's unwind — a refused or lost commit puts the pick back out, see `task-space-commit`.)
     taskSpaceCommit = {pending, finale: finalGreeneryPickPending.value, promptId: shell.playerView.waitingFor?.promptId};
+    taskSpaceArm.raise(); // (for THIS press — pressUnwind.ts)
     // Committed: hold the finale down until the answer lands (and the
     // placement hero has taken the foreground).
     finalGreeneryCommitting.value = finalGreeneryPickPending.value;
@@ -1626,7 +1647,7 @@ export function createPlacementController(shell: PlacementPort) {
    * question has moved on).
    */
   // …and the finale's EXCHANGE (RX35's offer) whose press did not land: the offer stands again on the same question.
-  onPressUnlanded('final-offer-commit', () => {
+  const finalOfferArm = onPressUnlanded('final-offer-commit', () => {
     const promptId = finaleOfferCommit;
     finaleOfferCommit = undefined;
     if (promptId === undefined || shell.playerView.waitingFor?.promptId !== promptId) {
@@ -1635,7 +1656,7 @@ export function createPlacementController(shell: PlacementPort) {
     finalGreeneryCommitting.value = false;
   }, 145);
 
-  onPressUnlanded('task-space-commit', () => {
+  const taskSpaceArm = onPressUnlanded('task-space-commit', () => {
     const commit = taskSpaceCommit;
     taskSpaceCommit = undefined;
     if (commit === undefined || shell.playerView.waitingFor?.promptId !== commit.promptId) {
@@ -1644,7 +1665,7 @@ export function createPlacementController(shell: PlacementPort) {
     finalGreeneryCommitting.value = false;
     finalGreeneryPickPending.value = commit.finale;
     taskSpacePending.value = commit.pending;
-  }, 145);
+  }, 146);
 
   return {
     releaseFinaleCommitAfterAnswer,

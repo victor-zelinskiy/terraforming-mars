@@ -31,7 +31,7 @@ the always-mounted board:
         message="Place your tile here?"
         :enableDontShowAgainCheckbox="true"
         ref="confirmation"
-        v-on:accept="confirmPlacement"
+        v-on:accept="acceptDialog"
         v-on:dismiss="cancelPlacement"
         v-on:hide="hideDialog">
       <board-placement-preview-content
@@ -50,6 +50,7 @@ the always-mounted board:
 </template>
 
 <script setup vapor lang="ts">
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -345,6 +346,14 @@ function cancelPlacement() {
   animateSpaces(tiles);
   applyIllegalTooltips(tiles);
 }
+/** The dialog's «yes». The click took the board down for the dialog: a press that cannot be sent now puts it back. */
+function acceptDialog() {
+  if (!pressMayBeSent()) {
+    cancelPlacement();
+    return; // (another answer is on its way — pressGate.ts)
+  }
+  confirmPlacement();
+}
 function confirmPlacement() {
   confirmPreview.value = undefined;
   confirmToken.value++;
@@ -471,11 +480,17 @@ function onTileSelected(tile: HTMLElement) {
       lockPlacementCell(spaceId);
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: the lock stands, the board stays wired, the next press places — pressGate.ts)
+    }
     selectedTile = tile;
     disableAnimation();
     clearHover();
     confirmPlacement();
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: the board stays wired, the next click places — pressGate.ts)
   }
   selectedTile = tile;
   disableAnimation();

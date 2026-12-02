@@ -202,6 +202,7 @@ const PAYOUT_READ_MS = 260;
  * leaves).
  */
 export async function runResolutionPayout(event: ResolutionPayoutEvent): Promise<void> {
+  pressArm.raiseForAnswer(); // (the answer being presented — pressUnwind.ts)
   resetCardResourceLandings();
   pickPayoutLanding.landed = {};
   // `runResourceTransfers` never rejects (its own wave safety releases every
@@ -239,4 +240,4 @@ export function endResolutionPayout(): void {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The resolution payout: nothing was recorded, nothing flies.
-onPressUnlanded('resolution-payout', endResolutionPayout, 70);
+const pressArm = onPressUnlanded('resolution-payout', endResolutionPayout, 70);

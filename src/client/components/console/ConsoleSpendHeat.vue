@@ -97,6 +97,7 @@
  * distribution screens can never drift, and the rules are unit-tested without
  * mounting anything.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {RootElHolder} from '@/client/components/rootEl';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -321,6 +322,9 @@ function maxOnto(): void {
 function confirm(): void {
   if (!ready.value || submitting.value) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   submitting.value = true;
   emit('submit', spendHeatResponse(lanes.value, picks.value));

@@ -621,6 +621,7 @@ export function claimWorkspaceOutcome(
   workspaceOutcomeState.arrivalBy = 'host';
   workspaceOutcomeState.answerIn = false;
   workspaceOutcomeState.lastRelease = '';
+  claimArm.raise(); // (for THIS press, when a press makes it — pressUnwind.ts)
   // A new claim is a new RUN (`startClaim`): its execution beat starts owing its minimum time from the confirm — not
   // from when the answer happens to land, or a fast server would shorten the very beat that explains what the action
   // is doing; its «claimed and nothing came» safety starts now; and its input gate starts shut only for a CARD
@@ -864,7 +865,8 @@ export function unwindUnlandedClaim(): boolean {
 // (After the commit's own rollback and the hand-off's wait — `consoleActionCommit` 210, `awaiting-handoff` 215: the
 // composer is editable again by the time the claim's fall reaches its host. And never for an answer that arrived
 // unreadable — the move was made, the re-fetched view brings the claimed artifact by its own road.)
-onPressUnanswered('workspace-outcome-claim', unwindUnlandedClaim, 216);
+// (Many claims are made with no press: adopted from a view, taken as a bonus is entered.)
+const claimArm = onPressUnanswered('workspace-outcome-claim', unwindUnlandedClaim, 216, {withoutPress: true});
 
 /** The kinds a claim holds for a QUESTION the press's chain may still ask — never an artifact already on its way. */
 const CHAIN_QUESTION_KINDS: ReadonlySet<WorkspaceOutcomeKind> = new Set<WorkspaceOutcomeKind>(['pick', 'effect', 'venus-bonus']);

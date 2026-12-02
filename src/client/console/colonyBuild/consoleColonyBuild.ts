@@ -203,6 +203,9 @@ function expireColonyBuild(): void {
  *  (Titan's floaters) — the chip then flies onto that exact card instead of
  *  the bonus arriving as a detached prompt after the cube. */
 export function armColonyBuild(colonyName: string, slotIndex: number, color: Color, targetCard?: CardName, door: ColonyBuildDoor = 'live'): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   run.begin(); // a run still standing ends here — its timers with it; the build is live from here (its flag)
   claimed = false;
   colonyBuildState.degraded = false;
@@ -223,6 +226,7 @@ export function armColonyBuild(colonyName: string, slotIndex: number, color: Col
   colonyBuildState.slotRect = undefined;
   colonyBuildState.cubeFactor = CUBE_SLOT_F;
   colonyBuildState.reducedMotion = consoleReducedMotionActive();
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   cancelArmSafety = run.after(ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortColonyBuild());
 }
 
@@ -340,7 +344,7 @@ function startBonusExit(): void {
   const mode = colonyBuildState.mode;
   const slot = colonyBuildState.slotRect;
   if (mode === 'card') {
-    armBoardCardBonus({kind: 'colony-cell', colonyName: colonyBuildState.colonyName, slotIndex: colonyBuildState.slotIndex});
+    armBoardCardBonus({kind: 'colony-cell', colonyName: colonyBuildState.colonyName, slotIndex: colonyBuildState.slotIndex}, 'answer');
     return;
   }
   blankSlotGlyph(); // 1:1 takeover / vacate — the glyph is gone before the cube arrives
@@ -641,4 +645,4 @@ sessionState('colony-build', abortColonyBuild, 620);
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The colony-build hero: no cube drops, no bonus is collected.
-onPressUnlanded('colony-build', abortColonyBuild, 200);
+const pressArm = onPressUnlanded('colony-build', abortColonyBuild, 200);

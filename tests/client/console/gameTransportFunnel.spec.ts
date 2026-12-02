@@ -6,6 +6,7 @@ import {
   startGameTransport, stopGameTransport, submitBatch, submitInput, SubmitSettle, transportHolds, transportRequestInProgress,
   TransportRoot, transportState,
 } from '@/client/console/transport/gameTransport';
+import {onPressUnanswered, onPressUnlanded, pressCanBeTaken} from '@/client/console/transport/pressUnwind';
 import {SUBMIT_NO_RESPONSE_MS, SUBMIT_PRESENT_MAX_MS} from '@/client/console/transport/submitMachine';
 import {ViewModel} from '@/common/models/PlayerModel';
 import {UNANSWERABLE_QUESTION, UNANSWERABLE_QUESTION_TEXT} from '@/common/app/AppErrorId';
@@ -380,6 +381,74 @@ describe('the submit funnel', () => {
     expect(transportRequestInProgress()).to.eq(false);
     expect(dumpFlowTree().some((line) => /submit#|transport#/.test(line)), 'the transport\'s scope and its submit are gone').to.eq(false);
     expect(clock.pending()).to.eq(0);
+  });
+
+  /*
+   * WHAT A SUBMIT ARMED, THROUGH THE TRANSPORT'S OWN CHAIN (issue #255): the ticket, the answer, and the presentation
+   * that throws. `pressUnwind.spec` says these words itself; here the transport does. The presentation is a fake one,
+   * because the real one needs a whole game on screen: what is real is everything around it.
+   */
+  describe('the arms of a submit', () => {
+    const ran: Array<string> = [];
+    const own = onPressUnlanded('funnel-spec:own', () => ran.push('own'), 9_400_010);
+    const waits = onPressUnanswered('funnel-spec:waits', () => ran.push('waits'), 9_400_020);
+    const earlier = onPressUnlanded('funnel-spec:earlier', () => ran.push('earlier'), 9_400_030);
+    beforeEach(() => {
+      ran.length = 0;
+    });
+
+    /** An earlier press that landed: whatever flow it began still stands. */
+    async function anEarlierPressLands(): Promise<void> {
+      earlier.raise();
+      const ticket = submitInput({type: 'option'});
+      fetches[fetches.length - 1].resolve(ok());
+      expect((await ticket.settled).status).to.eq('applied');
+    }
+
+    for (const side of ['before', 'after'] as const) {
+      it(`its presentation throws ${side} the answer is applied: only its own go, and what waits for the answer stays`, async () => {
+        await anEarlierPressLands();
+        const updates = root.updates;
+        __setTransportPresenterForTesting(async (newView) => {
+          if (side === 'after') {
+            root.playerView = newView;
+          }
+          throw new Error('the presentation threw');
+        });
+        own.raise();
+        waits.raise();
+        const ticket = submitInput({type: 'option'});
+        expect(pressCanBeTaken(), 'on its way').to.eq(false);
+        fetches[fetches.length - 1].resolve(ok({id: 'p-answered'}));
+        expect((await ticket.settled).status).to.eq('failed');
+        expect({ran, applied: (root.playerView as {id?: string}).id}).to.deep.eq({ran: ['own'], applied: side === 'after' ? 'p-answered' : 'p-viewer'});
+        expect({free: pressCanBeTaken(), refetched: root.updates > updates}, 'the next press is taken, and the truth is fetched again')
+          .to.deep.eq({free: true, refetched: true});
+      });
+    }
+
+    it('it was refused, after an earlier press had landed: its own go, what waited for it too — nothing of the earlier one', async () => {
+      await anEarlierPressLands();
+      own.raise();
+      waits.raise();
+      const ticket = submitInput({type: 'option'});
+      fetches[fetches.length - 1].resolve({ok: false, status: 503, statusText: 'unavailable', json: () => Promise.resolve({})});
+      expect((await ticket.settled).status).to.eq('refused');
+      expect(ran).to.deep.eq(['own', 'waits']);
+    });
+
+    it('a press made in the task its submit ends is taken, and armed; one made before that is not', async () => {
+      let seen: Array<boolean> = [];
+      const off = onSubmitSettled(() => {
+        seen.push(pressCanBeTaken(), own.mayArm());
+      });
+      const ticket = submitInput({type: 'option'});
+      seen = [pressCanBeTaken(), own.mayArm()];
+      fetches[fetches.length - 1].resolve(ok());
+      await ticket.settled;
+      off();
+      expect(seen, 'while it is on its way: no, no — in the task it ends: yes, yes').to.deep.eq([false, false, true, true]);
+    });
   });
 
   it('the batch carries the prompt it was composed for', () => {

@@ -3,6 +3,7 @@
  *
  * THE REVEAL CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {RouterController} from '@/client/console/shell/routerController';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -700,6 +701,9 @@ export function createRevealController(shell: RevealPort) {
   /** A TAKE from the external-draw workspace — the ordinary submit funnel.
    *  (No defer counterpart exists on purpose: the workspace is locked.) */
   function onExternalDrawSubmit(response: unknown): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     shell.submit(response);
   }
 

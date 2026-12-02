@@ -33,6 +33,18 @@ export function abortBotAttackCommit(): void {
   botAttackState.abortNonce++;
 }
 
+/**
+ * THE BEAT IS OVER AND THE ANSWER GOES NOW: asked where it is sent, never at the press the beat began with. `false` —
+ * another submit is on its way and this one would be refused: the modal takes its beat back instead.
+ */
+export function botAttackMaySend(): boolean {
+  if (!pressArm.mayArm()) {
+    return false;
+  }
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
+  return true;
+}
+
 /** Test hook — module state is bundle-shared in mochapack. */
 export function resetBotAttackStateForTest(): void {
   botAttackState.abortNonce = 0;
@@ -41,4 +53,4 @@ export function resetBotAttackStateForTest(): void {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The MarsBot attack — the commit row re-opens
-onPressUnlanded('bot-attack-commit', abortBotAttackCommit, 230);
+const pressArm = onPressUnlanded('bot-attack-commit', abortBotAttackCommit, 230);

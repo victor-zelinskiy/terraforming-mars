@@ -1358,6 +1358,8 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {transportRequestInProgress} from '@/client/console/transport/gameTransport';
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
@@ -1550,7 +1552,6 @@ import {cardsResponse} from '@/client/console/taskResponses';
 import {setConsoleStartCommands, resetConsoleStartUi, startDeliveryInTheAir, startSceneCommands, startPressRefusal, StartCommand} from '@/client/console/consoleStartUi';
 import {startServesOf, StartServes} from '@/client/console/startServing';
 import {createStartSeat, SeatRise, SeatSettle} from '@/client/console/startSeat';
-import {transportRequestInProgress} from '@/client/console/transport/gameTransport';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {applyDiscardExit, runHeroPick} from '@/client/console/cardDeal/cardExitDirector';
 import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence';
@@ -6563,6 +6564,9 @@ function handleLegacyViewIntent(intent: GamepadIntent): void {
 // ── CAMPAIGN «ТЕНДЕРЫ» — THE DOOR's list, a tender's MODE on its page, the commit's scenes (§19) ──
 /** ONE door for every tender answer: the picks are armed to survive the redeal, the instance goes busy. */
 function submitTender(response: TenderResponse): void {
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   armStartRedealRestore();
   state.tenderBusy = response.instance;
   emit('submit', response);
@@ -8774,6 +8778,9 @@ function onContinue(): void {
     }
     return;
   }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   // Withhold the bought cards from the dock BEFORE the submit brings them
   // into `cardsInHand`, so they never flash in the hand on the way into
   // the ceremony (the reactive watcher re-affirms the SAME hold once in
@@ -10037,6 +10044,9 @@ function claimStageGain(gain: BonusGainRow): void {
   if (gainClaimPending.value) {
     return;
   }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   gainClaimPending.value = true;
   // THE GAIN IS A REWARD, so it arrives like every other one: a chip out of
   // the thing that produced it, onto its row in the panel, its delta chip
@@ -10120,6 +10130,9 @@ function performFirstAction(): void {
   const index = corpActionOptionIndexFor(prompt, corp as CardName);
   if (prompt === undefined || index === -1) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   beginFirstActSubmit();
   // THE RAIL HALF (TR81): the action's own rail gains and the table's answer to them, armed off the briefing's own

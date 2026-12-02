@@ -3,6 +3,7 @@
  *
  * THE ROUTER CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {addressed} from '@/common/inputs/preselectAddress';
 import {computed, ref, shallowRef} from 'vue';
@@ -1232,6 +1233,9 @@ export function createRouterController(shell: RouterPort) {
 
   // ── CTS task host (T1–T3) ────────────────────────────────────────────
   function onTaskSubmit(response: unknown): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     // A CLIENT-HOSTED PICK (RX35's «where») resolves into the door's own batch — the door's callback.
     if (shell.pendingClientPick !== undefined) {
       const pick = shell.pendingClientPick;
@@ -1314,6 +1318,9 @@ export function createRouterController(shell: RouterPort) {
    * it stay, the deferred flag drops.
    */
   function onTaskSubmitBatch(responses: ReadonlyArray<unknown>): void {
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     if (!taskBelongsToWorkspace.value && effectDecisionEmbedTarget.value === undefined && venusBonusEmbedTarget.value === undefined) {
       closeConsoleLayers();
     }

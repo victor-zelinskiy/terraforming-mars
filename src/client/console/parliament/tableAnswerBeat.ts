@@ -583,6 +583,7 @@ const PAYOUT_READ_MS = 260;
  * rejects. The answer is TOLD to the seed: the record that follows is attributed, never flown again.
  */
 export async function runTableAnswerPayout(event: TableAnswerPayoutEvent): Promise<void> {
+  pressArm.raiseForAnswer(); // (the answer being presented — pressUnwind.ts)
   resetCardResourceLandings();
   pickPayoutLanding.landed = {};
   const specs: Array<ResourceTransferSpec> = event.targets.map((t) => ({channel: 'card-resource', resource: t.resource, amount: t.amount, targetCard: t.card}));
@@ -628,4 +629,4 @@ registerAnimationHoldSupplier('parliament-table-answer', claimsForeground, {
 // A PRESS THAT DID NOT LAND (refused, lost): what this module armed for it unwinds — declared here, run by the
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A walk's layout answered on the answer stage (TR78): the same.
-onPressUnlanded('table-answer-payout', endTableAnswerPayout, 80);
+const pressArm = onPressUnlanded('table-answer-payout', endTableAnswerPayout, 80);

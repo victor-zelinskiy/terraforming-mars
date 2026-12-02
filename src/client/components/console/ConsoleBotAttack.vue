@@ -133,6 +133,7 @@
  *  · `consoleCommitGate` — the one authority on «may this be confirmed yet»,
  *    which is what keeps the CTA from ever showing a live Ⓐ it would refuse.
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import ConsolePlayedTargetStep from '@/client/components/console/played/ConsolePlayedTargetStep.vue';
@@ -152,7 +153,7 @@ import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {clearPanelCommands, setPanelCommands} from '@/client/console/consolePanelUi';
 import {openConsoleCardZoom} from '@/client/console/consoleCardZoom';
 import {commitAllowed, computeCommitGate} from '@/client/console/consoleCommitGate';
-import {botAttackState} from '@/client/console/botAttack/botAttackState';
+import {botAttackMaySend, botAttackState} from '@/client/console/botAttack/botAttackState';
 import {
   buildPlayedTargetModel, findPlayedTargetFocus, planPlayedTargetLayout,
   playedTargetAt, reseatPlayedTargetFocus, stepPlayedTargetFocusVia,
@@ -379,6 +380,9 @@ function handleIntent(intent: GamepadIntent): void {
     zone.value = 'commit';
     return;
   case 'skip':
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     submitting.value = true;
     emit('submit', {type: 'card', cards: []});
     return;
@@ -425,10 +429,17 @@ function navigate(dir: 'up' | 'down' | 'left' | 'right'): void {
  * ordering.
  */
 function runCommit(card: CardName): void {
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   committing.value = true;
   submitting.value = true;
   beat = flow.after(Math.max(1, consoleMotionMs(COMMIT_BEAT_MS)), 'the attack\'s commit beat, then the answer is sent', () => {
     beat = undefined;
+    if (!botAttackMaySend()) {
+      resetSubmitting();
+      return;
+    }
     emit('submit', {type: 'card', cards: [card]});
   });
 }

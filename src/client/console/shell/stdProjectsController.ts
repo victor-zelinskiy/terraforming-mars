@@ -3,6 +3,8 @@
  *
  * THE STDPROJECTS CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {notePromptReceiveSent} from '@/client/console/cardReceive/promptReceive';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
@@ -338,6 +340,9 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     if (action === undefined) {
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     if (workspaceFrameMounted('standard-projects')) {
       beginStdProjectSubmit(cardName, stdProjectItems.value, consoleState.sheetIndex,
         `${shell.game.gameAge}|${shell.game.undoCount}`, shell.playerView.waitingFor?.promptId);
@@ -361,6 +366,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     const tail = stdProjectPickResponse.value;
     stdProjectPickResponse.value = undefined;
     if (tail !== undefined) {
+      notePromptReceiveSent(); // (its «where» was picked before this press — and before its payment)
       shell.submitBatch([head, tail]);
     } else {
       shell.submit(head);
@@ -646,6 +652,9 @@ export function createStdProjectsController(shell: StdProjectsPort) {
     if (action === undefined) {
       shell.showNotice(offTurnReason(shell.awaitingInput, shell.viewerPassed));
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     const cards = [...picked] as Array<CardName>;
     // PREMIUM PATENT SALE: ARM the trade-terminal scene FIRST — the sold

@@ -3,6 +3,7 @@
  *
  * THE COLONY CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, nextTick, ref} from 'vue';
@@ -14,6 +15,7 @@ import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyBonusCollectMeta, ColonyBonusDiscardMeta, SelectColonyModel} from '@/common/models/PlayerInputModel';
 import {SubmitTicket} from '@/client/console/transport/gameTransport';
+import {pressCanBeTaken} from '@/client/console/transport/pressUnwind';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {displayNameForColor, participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
@@ -783,7 +785,9 @@ export function createColonyController(shell: ColonyPort) {
     if (collect === undefined ||
         colonyBonusEntry.colonyName !== collect.colonyName ||
         !workspaceFrameMounted('colonies') ||
-        currentRevealEvent() !== undefined) {
+        currentRevealEvent() !== undefined ||
+        // (An answer on its way: the funnel would refuse this one, and nobody presses it again.)
+        !pressCanBeTaken()) {
       return '';
     }
     return colonyBonusCollectKey(collect);
@@ -1449,6 +1453,12 @@ export function createColonyController(shell: ColonyPort) {
    */
   function openColonyBonusCollect(meta: ColonyBonusCollectMeta): void {
     enterColonyBonusStage(meta.colonyName, meta.trader);
+    // THE FUNNEL IS BUSY (an answer on its way): this one would be refused, and a cube read as collected is never
+    // collected again — the server kept asking with nothing left to answer it. The stage stands, and the
+    // auto-collect answers the cube once the funnel is free.
+    if (!pressCanBeTaken()) {
+      return;
+    }
     // ONE COLLECT, ONE SUBMIT (CI's autopilot, games 330 and the box's 2624 — `transport/refused-busy/sending`): the
     // stage this door stands up is exactly what the next cube's auto-collect waits for (its colony, an empty table),
     // so the auto-collect answered the SAME cube a frame later and the transport refused it. The door's answer is the
@@ -1700,6 +1710,9 @@ export function createColonyController(shell: ColonyPort) {
       onColonyRosterConfirm();
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     // THE STAGED DOOR (a card that builds by being played — TR25 Exclusive Colony): A on the stage is the PLAY's
     // one POST. The build itself is committed by the SAME body as the live door's (`armColonyBuildCommit`) —
     // only the address differs: the tile rides the parked play batch as its ADDRESSED tail, and the build
@@ -1810,6 +1823,9 @@ export function createColonyController(shell: ColonyPort) {
     if (pick.roster !== undefined) {
       onColonyRosterConfirm();
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     // A STAGED COLONY (TR07): A on the stage is the PLAY's one submit — the parked batch with this tile as its
     // ADDRESSED tail. Nothing of the live pick's path applies (there is no live prompt to answer).
@@ -2011,6 +2027,9 @@ export function createColonyController(shell: ColonyPort) {
         isTradeFleetActive() || colonyTradeState.active) {
       return;
     }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+    }
     const batch = buildTradeBatch({
       tradePath: ctx.path,
       paymentIndex: payload.paymentIndex,
@@ -2110,6 +2129,9 @@ export function createColonyController(shell: ColonyPort) {
     const offer = (ctx?.docks ?? colonyModel.value?.fleetDocks ?? []).find((d) => d.card === card);
     if (offer === undefined || !offer.available) {
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
     if (ctx === undefined && pick?.buttonLabel === 'trade') {
@@ -2257,6 +2279,9 @@ export function createColonyController(shell: ColonyPort) {
     const staged = pick.staged === true ? stagedColonyOf(stagedPlayState.arm) : undefined;
     if (pick.staged === true && (staged === undefined || stagedPlayState.committing)) {
       return;
+    }
+    if (!pressMayBeSent()) {
+      return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
     const build = kind === 'replace' ? rosterIncomingOf(roster.prompt, name)?.build : undefined;
     const builds = rosterBuildLands(build);

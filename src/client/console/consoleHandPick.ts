@@ -156,6 +156,14 @@ export function handPickArmsDiscardTray(request: ConsoleHandPickRequest | undefi
   return request?.leaving !== 'sale' && request?.leaving !== 'none';
 }
 
+/**
+ * DOES ANSWERING THIS PICK SEND AN ANSWER? A composer's pre-select (`leaving: 'none'`) only goes back into its composer,
+ * so nobody is asked whether it may be sent. Every other client pick is sent as it is answered.
+ */
+export function handPickSends(request: ConsoleHandPickRequest | undefined): boolean {
+  return request?.leaving !== 'none';
+}
+
 /** Open the hand section as a client-side card picker. The shell reacts to
  *  `active` (hides the composer, opens the hand, routes input). */
 export function enterConsoleHandPick(

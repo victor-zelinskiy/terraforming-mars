@@ -208,10 +208,14 @@ function clearSettleTimer(settled = false): void {
 
 /** Arm the commit at submit (synchronous — before the response can land). */
 export function armActionCommit(plan: ActionCommitPlan): void {
+  if (!pressArm.mayArm()) {
+    return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
   // (The previous commit's settle is disarmed BEFORE its run ends — a guarantee comes due at its run's end; the new
   // run then begins where the commit goes live, its flag with it.)
   clearSettleTimer();
   run.begin(plan.sourceCard);
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
   actionCommitState.settled = false;
   actionCommitState.plan = plan;
   // THE MINIMUM BEAT IS A FLIGHT, AND SAYS SO: from the arm to its settle the source card's impulse is playing — a GSAP
@@ -1386,4 +1390,4 @@ sessionState('console-action-commit', abortConsoleActionCommit, 630);
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // The blue-action COMMIT: the activation was rejected — the beat tears down, the composer's CTA unlocks (abortNonce),
 // the captures stay.
-onPressUnlanded('console-action-commit', abortConsoleActionCommit, 210);
+const pressArm = onPressUnlanded('console-action-commit', abortConsoleActionCommit, 210);

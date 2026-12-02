@@ -293,6 +293,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {useResizeObserver} from '@vueuse/core';
@@ -913,6 +914,9 @@ function commitSinglePick(name: CardName): void {
   if (submitting.value || pickBeat.value) {
     return;
   }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   picks.value = [name];
   launchPickBeat([name]);
 }
@@ -924,6 +928,9 @@ function commitPickSet(): void {
   const need = pickInput.value?.min ?? 1;
   if (picks.value.length !== need) {
     return;
+  }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   launchPickBeat([...picks.value]);
 }
@@ -965,6 +972,18 @@ function submitCards(names: ReadonlyArray<CardName>): void {
   }
   submitting.value = true;
   emit('submit', cardsResponse([...names]));
+}
+/** THE PURCHASE IS SENT NOW (its completion began at the press): this submit's refusal is what takes it back. */
+function submitPurchase(names: ReadonlyArray<CardName>): void {
+  if (submitting.value) {
+    return;
+  }
+  if (!purchaseArm.mayArm()) {
+    unwindRefusedPurchase(); // (another submit is on its way by now: this one would be refused — it is taken back)
+    return;
+  }
+  purchaseArm.raise(); // (for THIS press — pressUnwind.ts; the payment after it is another)
+  submitCards(names);
 }
 // ── the pass exit (leftovers leave toward the neighbor) ─────────────
 function beginPassExit(names: ReadonlyArray<CardName>): void {
@@ -1283,6 +1302,9 @@ function confirmPurchase(): void {
   if (submitting.value || !buyAffordable.value || beatActive.value) {
     return;
   }
+  if (!pressMayBeSent()) {
+    return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
+  }
   const bought = [...picks.value];
   const rest = buyEntries.value.filter((e) => !bought.includes(e.name));
   discardsSettled.value = false;
@@ -1314,7 +1336,7 @@ function confirmPurchase(): void {
     });
   }
   if (bought.length === 0) {
-    submitCards([]);
+    submitPurchase([]);
     // No intake flight to ride on this path — the gate is the discard
     // exit's read window. A wait of the FRAME's scope, not of this instance's: the flip is the flow's (module state),
     // and an instance unmounted inside the window («свернуть») must not take it along — the frame's end does.
@@ -1329,7 +1351,7 @@ function confirmPurchase(): void {
     .filter((e) => e.el !== undefined);
   void runHandIntake(entries, {
     mode: 'stack',
-    commit: () => submitCards(bought),
+    commit: () => submitPurchase(bought),
   }).then(() => markDraftCompletionFlightsDone());
 }
 /**
@@ -1357,7 +1379,7 @@ function unwindRefusedPurchase(): void {
   finishDraftCompletion();
   submitting.value = false;
 }
-onPressUnlanded('draft-purchase', unwindRefusedPurchase, 150);
+const purchaseArm = onPressUnlanded('draft-purchase', unwindRefusedPurchase, 150);
 /**
  * The terminal beat: a readable window AFTER the delivery — the frame may
  * release only once the bought cards have actually landed in the dock
