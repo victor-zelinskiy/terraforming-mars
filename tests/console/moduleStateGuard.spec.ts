@@ -74,6 +74,10 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
     shutAtStart: 'the gates that read shut as ONE press came — rewritten at the start of every dispatch and read only inside it, like the bracket beside it',
     openGatesNamed: 'a gate and its swallow deciding by two conditions is a defect of the code, not of a game: said once for the page, never again in the next game',
   },
+  'src/client/components/console/consoleRevealOverlayState.ts': {
+    takeOffers: 'the mounted reveals\' own words on the take they offer: each instance registers at its mount and withdraws at its unmount — the component\'s own life reaches every entry, and the session\'s end unmounts them all',
+    nextTakeOffer: 'an id counter that only grows — no entry is ever looked up by an old id',
+  },
   'src/client/console/parliament/startHostedHold.ts': {
     holder: 'an injected answer (this module stands below the supervisor): registered by the console\'s supervisor at its start and withdrawn at its stop — the supervisor\'s own life is what reaches it',
   },

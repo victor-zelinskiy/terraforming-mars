@@ -22,6 +22,9 @@ import {FINALE_KICKER, FINALE_RETURN, FINALE_TITLE} from '@/client/console/final
 import {restoreFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {PromptTone, promptToneOf} from '@/client/console/promptTone';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
+import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
+import {presentationHeldByThePlayerFrom} from '@/client/console/announceWhoseTime';
+import {activeInputAbsorbers} from '@/client/console/inputAbsorb';
 import {frameServing, questionSurfaceAbsent, workspaceFrameFoldedAway, workspaceHostForStep, workspaceKindSpec, restoreWorkspaceStack, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFramePushedByPrompt, workspaceFrameKnownPhase, workspaceFrameParked, workspaceStackCollapsed, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import type {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {isCardDiscardActive} from '@/client/console/cardDiscard/consoleCardDiscard';
@@ -785,16 +788,20 @@ export function createMandatoryController(shell: MandatoryPort) {
    * defect of the gate. No parenthesis in the words: the line prints them as `(planned: …)`.)
    */
   function presentationHeldByThePlayer(): string {
-    const holds = blockingAnimationHoldCount() > 0;
-    const review = isMandatoryPromptsHeldByScreen() && !holds;
-    const reveal = shell.consoleRevealMode !== undefined;
-    if (!review && !reveal) {
-      return '';
-    }
-    if (holds || !notificationFeedReadForDecision() || shell.rawDrawnRevealPending || shell.playedHeroHolds || shell.tilePlacementHolds || shell.nomadMoveHolds) {
-      return '';
-    }
-    return [review ? 'the player keeps the turn review open' : '', reveal ? 'a reveal waits for the player to take it' : ''].filter((word) => word !== '').join(' + ');
+    // (The decision is pure — `announceWhoseTime.ts`, one rule per fact: a drawn reveal is the player's only while it
+    // takes a press, by its own word; its batch's pending flag is the game's only before it presents.)
+    return presentationHeldByThePlayerFrom({
+      reviewHeld: isMandatoryPromptsHeldByScreen(),
+      revealMode: shell.consoleRevealMode,
+      drawnRevealOffersTake: drawnRevealOffersTake(),
+      blockingHolds: blockingAnimationHoldCount(),
+      feedRead: notificationFeedReadForDecision(),
+      rawDrawnRevealPending: shell.rawDrawnRevealPending,
+      playedHeroHolds: shell.playedHeroHolds,
+      tilePlacementHolds: shell.tilePlacementHolds,
+      nomadMoveHolds: shell.nomadMoveHolds,
+      globalGates: activeInputAbsorbers(undefined, true).length,
+    });
   }
 
   function presentationWaitsFor(): string {

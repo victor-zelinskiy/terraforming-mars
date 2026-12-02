@@ -685,7 +685,7 @@ import {claimNotificationCorner} from '@/client/components/notifications/notific
 import {cardDiscardAskedBy, cardDiscardSettlementPair} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import type {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {placeBodies, placeTurns} from '@/client/components/console/consoleRevealOverlayState';
+import {placeBodies, placeTurns, registerRevealTakeOffer} from '@/client/components/console/consoleRevealOverlayState';
 
 export type {ConsoleRevealMode};
 
@@ -852,6 +852,8 @@ const collection = ref<{batch: number, committed: boolean} | undefined>(undefine
 const stagingTake = ref(false);
 /** The input-absorb ledger's registration of this surface's busy gate (`inputAbsorb.ts`). */
 let absorbOff: (() => void) | undefined;
+/** This instance's word on whether it takes a press now (`registerRevealTakeOffer`). */
+let takeOfferOff: (() => void) | undefined;
 /**
  * IS THE HAND DOCK REACHABLE for this batch (sampled once per batch —
  * see `refreshDockReachable`)? It picks the take grammar (per-card
@@ -3529,6 +3531,12 @@ onMounted(() => {
   absorbOff = registerInputAbsorber(REVEAL_BUSY_ABSORBER, () => props.mode === 'drawn' &&
     (arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value || props.parked),
   {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
+  // THE TAKE THIS REVEAL OFFERS, said where only the player's time may be excused (a first presentation's bound —
+  // `announceWhoseTime.ts`): its own `takeState` is `ready` and a card is still to take.
+  takeOfferOff = registerRevealTakeOffer(() => {
+    const e = drawnEvent.value;
+    return takeState.value === 'ready' && e !== undefined && e.cards.length - e.takenIndices.size > 0;
+  });
   // The take grammar is decided by WHERE THE CARDS CAN GO, so it is sampled
   // the moment this batch has a surface (and again per batch — see the
   // revealKey watcher). `nextTick` because an embedded host may still be
@@ -3567,6 +3575,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   absorbOff?.();
+  takeOfferOff?.();
   // A take turn in the air leaves with the instance: its wait ends (the timer is the scope's), the take was not made.
   takeTurnWait?.end();
   takeTurnWait = undefined;
