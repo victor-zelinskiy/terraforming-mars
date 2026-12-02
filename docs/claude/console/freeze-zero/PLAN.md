@@ -1511,6 +1511,24 @@ the old question while its cells were the same. *Not shown:* a changed price in 
 a confirm plate keeps its place, and a question is told apart by its kind and title, not by its number; its door does
 not open while an answer is on its way, so no road to a moved menu is known there.
 
+**A UNIT TEST ENDS EVERY SUBMIT IT ANNOUNCED (2026-12-02; found by the whole client suite on this landing).** The six
+commits' first whole client suite had sixteen reds, all in `screenShadow.spec`: each row read «held: submit» where it
+expected its own reason. The product was not involved. A submit is on the wire until its ticket's promise ends, the
+counts of it are module state (`pressState.submitInFlight()` — the leak detector holds a question by it — and
+`pressUnwind`'s live submit), and the suite is one bundle: three new tests of the landing announced tickets and never
+ended them (a row of `hydroOfferSent.spec`, three rows of the draft workspace's spec, fifteen of
+`pressUnwindModules.spec`). They are fixed in their own commits (each ends what it announced, as the transport does).
+**The class guard** is the in-bundle setup's ledger (`tests/client/testing/submitTicketLedger.ts`, wired in
+`tests/client/components/bundleSetup.ts`): at the end of every test it names each ticket still open, with the test that
+announced it, or with where it was announced outside any test, and the run fails at its end. It names; it does not
+isolate. *Red → green:* with the guard and without the fixes, the whole client suite named exactly the 20 tickets of the
+list written before the run, in 20 tests, and nothing else; `screenShadow` stayed red. With the fixes: 10,764 passing,
+nothing named. With the hydro row's fix undone, the guard named exactly its two tickets and nothing else, the run failed
+at its end, and `screenShadow` was red again (16 rows). The ledger's own spec (five rows) covers a ticket named once,
+one ended in the test's last line, one announced outside any test, a refused press, and the run's list. *Not shown:* a ticket that ends only on a timer is
+not waited for (a test ends what it announced before it ends). *By reading, not run:* a bottle's page has its own copy of
+the app's modules, so its tickets don't reach the suite's ledger.
+
 **A COLONY QUESTION'S CURSOR LANDS BY THE QUESTION, AND ONCE (2026-12-01; #253, the autopilot's browser games 175053
 and 175076).** In both games the colony asked after the last final greenery opened on a tile its pick refuses. Two
 admissions answer for one question: the colonies' DOOR opens on `admits('followUp')`, while the PICK stands only once

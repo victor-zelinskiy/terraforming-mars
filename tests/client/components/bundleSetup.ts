@@ -32,6 +32,8 @@ import {config, disableAutoUnmount, enableAutoUnmount} from '@vue/test-utils';
 import {vaporInteropPlugin} from 'vue';
 import {auditReactivity} from '@/client/components/presentation/reactivityWitness';
 import {flowCoverage, installFlowCoverage} from '@/client/console/kernel/flowCoverage';
+import {onSubmitTicket} from '@/client/console/transport/submitTicket';
+import {createTicketLedger} from '../testing/submitTicketLedger';
 
 /**
  * Teardown failures collected during the run, so ONE of them cannot take the
@@ -129,6 +131,31 @@ afterEach(function(this: HookContext) {
 });
 
 /*
+ * ── EVERY TEST ENDS THE SUBMITS IT ANNOUNCED ───────────────────────────────
+ *
+ * A submit ticket is on the wire until its promise ends, and what counts the submits on the wire is module state
+ * (`pressState.submitInFlight()`, `pressUnwind`'s live submit): a ticket a test leaves open stays on the wire for every
+ * later test of this bundle (2026-12-02: sixteen rows of `screenShadow.spec` read «held: submit»). The ledger
+ * (`tests/client/testing/submitTicketLedger.ts` — the law, and what counts as «outside any test») names every ticket
+ * still open at the end of a test, with the test or with where it was announced, and the run fails at the end (a
+ * failing root hook would be fatal — see the teardown net above). It NAMES; it does not isolate: the module state isn't
+ * reset from here, so a later row may still fail, and the first line of the failure is the one who left the ticket.
+ */
+const ticketLedger = createTicketLedger();
+onSubmitTicket((ticket) => ticketLedger.announce(ticket));
+
+beforeEach(function(this: HookContext) {
+  ticketLedger.testBegins(this.currentTest?.fullTitle() ?? '(unknown test)');
+});
+
+afterEach(async function(this: HookContext) {
+  const title = this.currentTest?.fullTitle() ?? '(unknown test)';
+  for (const line of await ticketLedger.testEnds(title)) {
+    console.error(`\n  ⚠ A SUBMIT LEFT ON THE WIRE: ${line}\n`);
+  }
+});
+
+/*
  * ── THE UNIT SUITE AS A CORPUS OF THE KERNEL's STATE SPACE (FREEZE ZERO, stage 4 — «walked or declared») ──────────
  *
  * Asked for by the runner (`TM_UNIT_COVERAGE=<dir>` → `scripts/client-tests.mts` lends `__TM_UNIT_COVERAGE__`): every
@@ -151,6 +178,12 @@ if (fileUnitCoverage !== undefined) {
 }
 
 after(function() {
+  const ticketsLeftOpen = ticketLedger.named();
+  if (ticketsLeftOpen.length > 0) {
+    throw new Error(
+      `${ticketsLeftOpen.length} submit ticket(s) left on the wire — module state every later test reads as a submit in ` +
+      'flight; end every ticket a test announces (settle its promise):\n  ' + ticketsLeftOpen.join('\n  '));
+  }
   if (reactivityFailures.length > 0) {
     throw new Error(
       `${reactivityFailures.length} reactivity latch(es) — a predicate that caches read changed without a reactive ` +
