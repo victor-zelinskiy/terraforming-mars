@@ -49,9 +49,14 @@ export const QUEUE_HARD_MIN_ZOOM = 0.34;
 /** THE SHELF «РАЗЫГРАНО»: its face zoom by design, and the floor it may yield to on a low screen (both × uiScale). */
 export const SHELF_ZOOM = 0.42;
 export const SHELF_MIN_ZOOM = 0.26;
-/** Depth strips a yielding shelf keeps room for (a second Prelude under the first) — its height then never changes
- *  under the queue while the start is played. */
-export const SHELF_TIGHT_STRIPS = 1;
+/**
+ * DEPTH STRIPS THE SHELF KEEPS ROOM FOR, from its first frame (a second Prelude under the first). The shelf arms its
+ * landing place AT THE PRESS; a family that already held a card then grew by a strip, the shelf grew with it, the
+ * queue's box shrank — and the card under the player's thumb was re-solved 13 % smaller in ONE frame (808 → 701 px at
+ * 4K), its flying copy born over the shrunk card (the motion-continuity witness, 2026-12-03). The room is kept inside
+ * the stack the shelf was drawn with: its box does not change, its card is what leaves the strip its room.
+ */
+export const SHELF_STRIPS_KEPT = 1;
 
 export type StartQueueBox = {
   /** The queue's own box (`.con-start__queue` — the column minus the risk stage, which is absolute). */
@@ -115,26 +120,38 @@ export type StartShelfBox = {
 
 export type StartShelfLayout = {
   zoom: number;
-  /** The shelf YIELDED (its zoom is under the design's): its stack keeps room for `SHELF_TIGHT_STRIPS` strips. */
+  /** The shelf YIELDED to a low screen (its zoom is under the design's). */
   tight: boolean;
 };
 
+/** The shelf's face zoom BY DESIGN: the stack it was drawn with (a card at `SHELF_ZOOM × uiScale`) holds a card and
+ *  the room of `SHELF_STRIPS_KEPT` strips. */
+export function shelfDesignZoom(uiScale: number, cardNaturalH: number, stripNaturalH: number): number {
+  const s = uiScale > 0 ? uiScale : 1;
+  return SHELF_ZOOM * s * cardNaturalH / (cardNaturalH + SHELF_STRIPS_KEPT * stripNaturalH);
+}
+
+/** The height of the shelf's stack at `zoom`, as the shelf rounds it (a card and its kept strips, each to the pixel). */
+export function shelfStackHeight(zoom: number, cardNaturalH: number, stripNaturalH: number): number {
+  return Math.round(cardNaturalH * zoom) + SHELF_STRIPS_KEPT * Math.round(stripNaturalH * zoom);
+}
+
 /**
- * THE SHELF «РАЗЫГРАНО» YIELDS FIRST. Its face zoom is the design's (`SHELF_ZOOM × uiScale`) wherever the deployment
- * holds the queue at its floor card beside it — every screen it was drawn for keeps every pixel. On a lower screen the
- * shelf takes what is left after the queue's floor (never under `SHELF_MIN_ZOOM × uiScale`): the queue is the decision
- * the player reads, the shelf is where a card lands.
+ * THE SHELF «РАЗЫГРАНО» YIELDS FIRST. Its face zoom is the design's (`shelfDesignZoom`) wherever the deployment holds
+ * the queue at its floor card beside it — every screen it was drawn for keeps its shelf's BOX to the pixel. On a lower
+ * screen the shelf takes what is left after the queue's floor (never under `SHELF_MIN_ZOOM × uiScale`): the queue is
+ * the decision the player reads, the shelf is where a card lands.
  *
  * It depends on the DEPLOYMENT's height only — never on the queue's box (which follows the shelf): one pass, no loop.
  */
 export function startShelfLayout(box: StartShelfBox, queueRows: number, remPx: number, uiScale: number): StartShelfLayout {
   const s = uiScale > 0 ? uiScale : 1;
-  const design = SHELF_ZOOM * s;
+  const design = shelfDesignZoom(uiScale, box.cardNaturalH, box.stripNaturalH);
+  const stack = box.cardNaturalH + SHELF_STRIPS_KEPT * box.stripNaturalH;
   const room = box.deployHeight - box.gap - startQueueFloorHeight(queueRows, remPx, uiScale) - box.chrome;
-  if (room >= box.cardNaturalH * design) {
+  if (room >= stack * design) {
     return {zoom: design, tight: false};
   }
-  const stack = box.cardNaturalH + SHELF_TIGHT_STRIPS * box.stripNaturalH;
   return {zoom: Math.max(SHELF_MIN_ZOOM * s, Math.min(design, room / stack)), tight: true};
 }
 
