@@ -20,8 +20,9 @@ import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {whenPainted} from '@/client/console/session/sessionWaits';
 import {
   HeroRect, HeroPathPlan, heroPoint, heroProgressAt, heroScaleAt, heroTiltAt, heroFlipAt,
-  HERO_LIFT_SCALE, HERO_RETARGET_AT, HERO_SHADE_OUT_FROM, heroRetargetWeight,
+  HERO_LIFT_SCALE, HERO_RETARGET_AT, HERO_SHADE_OUT_FROM,
 } from '@/client/console/played/playedHeroModel';
+import {followPlace, newFlightBend} from '@/client/console/cardFlight/finalApproach';
 
 export type HeroStageEls = {
   proxy: HTMLElement,
@@ -187,9 +188,8 @@ export function playHeroFlight(els: HeroStageEls, plan: HeroPathPlan, opts: Hero
   const flightSec = opts.durationMs / 1000;
   let sweepFired = false;
   let apexFired = false;
-  // The retarget correction (centre offset + scale delta), ramped over the
-  // path progress past the read.
-  const corr = {x: 0, y: 0, scale: 0, from: -1};
+  // The retarget correction (centre offset + scale delta) — the follower of `cardFlight/finalApproach.ts`.
+  const corr = newFlightBend();
   // The arc takes the card over from the lift's tail (see HERO_LIFT_HANDOFF):
   // the plan started from the live rect, so the lift's remainder is already
   // inside the path — its tween must not keep writing y/scale underneath.
@@ -206,29 +206,29 @@ export function playHeroFlight(els: HeroStageEls, plan: HeroPathPlan, opts: Hero
       ease: 'none',
       onUpdate: () => {
         const p = heroProgressAt(prog.q);
-        // The slot is read on EVERY frame past the mark that can read it — the ramp starts at the first
-        // readable frame, and the correction follows the slot wherever it is NOW: a stage still finishing
-        // its own emergence under the arc moved the slot after a one-shot read, and the card touched down
-        // 1.6–3 px off it (CI 2026-11-09, `console-play-landing-geometry` fhd) before the commit glided it
-        // the rest. An unreadable look is asked again on the next frame; a read on the touchdown frame is
-        // applied whole (`heroRetargetWeight`), so the last painted pose IS the live slot.
+        // The slot is looked at on EVERY frame past the mark that can read it and FOLLOWED (`followPlace`): the
+        // bend opens at the first readable frame, and a slot that moves again only adds to what is left to cover —
+        // a stage still finishing its own emergence under the arc moved the slot after a one-shot read, and the
+        // card touched down 1.6–3 px off it (CI 2026-11-09, `console-play-landing-geometry` fhd) before the commit
+        // glided it the rest. An unreadable look is asked again on the next frame; at the touchdown nothing is
+        // left, so the last painted pose IS the live slot.
+        let place: HeroRect | undefined;
         if (prog.q >= HERO_RETARGET_AT && opts.retarget !== undefined) {
           const live = opts.retarget();
           if (live !== undefined && live.w > 4 && live.h > 4) {
-            if (corr.from < 0) {
-              corr.from = p;
-            }
-            corr.x = live.x + live.w / 2 - plan.p1.x;
-            corr.y = live.y + live.h / 2 - plan.p1.y;
-            corr.scale = live.w / Math.max(1, g.restRect.w) - plan.targetScale;
+            place = live;
           }
         }
-        const cw = heroRetargetWeight(corr.from, p);
-        const sc = g.baseScale * (heroScaleAt(p, plan) + corr.scale * cw);
+        const bent = followPlace(corr, p, place === undefined ? undefined : {
+          x: place.x + place.w / 2 - plan.p1.x,
+          y: place.y + place.h / 2 - plan.p1.y,
+          scale: place.w / Math.max(1, g.restRect.w) - plan.targetScale,
+        });
+        const sc = g.baseScale * (heroScaleAt(p, plan) + bent.scale);
         const at = heroPoint(plan, p);
         gsap.set(els.proxy, {
-          x: at.x + corr.x * cw - CARD_NATURAL_W / 2,
-          y: at.y + corr.y * cw - g.naturalH / 2,
+          x: at.x + bent.x - CARD_NATURAL_W / 2,
+          y: at.y + bent.y - g.naturalH / 2,
           scale: sc,
           rotation: heroTiltAt(p, plan.peakTilt),
         });

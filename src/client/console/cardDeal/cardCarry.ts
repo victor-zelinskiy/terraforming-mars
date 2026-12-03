@@ -18,14 +18,17 @@
  * the path the eye expects (the deck cinematic's «centre-anchored peel»
  * lesson, applied to travel).
  *
- * Landing truth: an optional `retarget` re-reads the LIVE destination past
- * RETARGET_AT and ramps the difference in over the final stretch — the
- * final-approach discipline (a keep-2 shelf re-fits when the first card
- * lands; a row re-centres when a sibling arrives).
+ * Landing truth: an optional `retarget` re-reads the LIVE destination on
+ * every frame past RETARGET_AT of the PATH and bends the rest of the arc
+ * onto it — the final-approach law (`cardFlight/finalApproach.ts`: the
+ * weight is 0 at the frame of the first read; a keep-2 shelf re-fits when
+ * the first card lands, a row re-centres when a sibling arrives).
  */
 
 import {gsap} from 'gsap';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
+import {followPlace, newFlightBend, tiltLeft} from '@/client/console/cardFlight/finalApproach';
+import {watchPlace} from '@/client/console/cardFlight/placeReads';
 
 export type CarryPose = {x: number, y: number, scale: number};
 
@@ -59,7 +62,7 @@ export type CarryArgs = {
   ease?: string,
 };
 
-/** Where the live re-read happens (fraction of the carry). */
+/** From where the live destination is read (a share of the carry's PATH — its eased progress, never its time). */
 export const CARRY_RETARGET_AT = 0.8;
 
 const centreOf = (p: CarryPose, naturalH: number) => ({
@@ -84,7 +87,13 @@ export function addCardCarry(tl: gsap.core.Timeline, position: number, el: HTMLE
   const sT = args.to.scale;
   const rotFrom = args.rotFrom ?? 0;
   const tilt = args.tilt ?? 0;
-  const corr = {x: 0, y: 0, s: 0};
+  // THE FINAL APPROACH (`cardFlight/finalApproach.ts` — one law for every card flight): past the mark of the PATH the
+  // live destination is read on every frame, and the bend is weighed from the frame of the first read — 0 there, 1 at
+  // the touchdown. (It was one read at 80 % of the TIME under a ramp «from 0.8» of the eased progress: 0.92 by then on
+  // `power2.inOut`, 0.96 on an arrival's `power2.out` — most of the correction arrived in one frame.)
+  // …and the reads of a whole deal are ONE phase of the frame, before any pose is written (`placeReads.ts`).
+  const corr = newFlightBend();
+  const place = args.retarget === undefined ? undefined : watchPlace(args.retarget);
   const drive = {q: 0};
   tl.to(drive, {
     q: 1,
@@ -94,28 +103,24 @@ export function addCardCarry(tl: gsap.core.Timeline, position: number, el: HTMLE
       const p = drive.q;
       const inv = 1 - p;
       const k = p * p * (3 - 2 * p); // smoothstep growth over the whole approach
-      const cw = p <= CARRY_RETARGET_AT ? 0 : (p - CARRY_RETARGET_AT) / (1 - CARRY_RETARGET_AT);
-      const sc = sF + (sT - sF) * k + corr.s * cw;
-      const cx = inv * inv * fc.x + 2 * inv * p * c.x + p * p * tc.x + corr.x * cw;
-      const cy = inv * inv * fc.y + 2 * inv * p * c.y + p * p * tc.y + corr.y * cw;
+      // (The touchdown frame reads the place as it stands in this very frame.)
+      const live = p >= CARRY_RETARGET_AT && place !== undefined ? place.now(p >= 1) : undefined;
+      let diff: {x: number, y: number, scale: number} | undefined;
+      if (live !== undefined && live.width > 8) {
+        const liveScale = live.width / CARD_NATURAL_W;
+        const lc = centreOf({x: live.left, y: live.top, scale: liveScale}, naturalH);
+        diff = {x: lc.x - tc.x, y: lc.y - tc.y, scale: liveScale - sT};
+      }
+      const bent = followPlace(corr, p, diff);
+      const sc = sF + (sT - sF) * k + bent.scale;
+      const cx = inv * inv * fc.x + 2 * inv * p * c.x + p * p * tc.x + bent.x;
+      const cy = inv * inv * fc.y + 2 * inv * p * c.y + p * p * tc.y + bent.y;
       gsap.set(el, {
         x: cx - (CARD_NATURAL_W * sc) / 2,
         y: cy - (naturalH * sc) / 2,
         scale: sc,
-        rotation: rotFrom * (p < 0.85 ? Math.cos(p * Math.PI * 0.5) : 0) + tilt * Math.sin(Math.PI * p),
+        rotation: rotFrom * tiltLeft(p) + tilt * Math.sin(Math.PI * p),
       });
     },
   }, position);
-  if (args.retarget !== undefined) {
-    tl.call(() => {
-      const live = args.retarget?.();
-      if (live !== undefined && live.width > 8) {
-        const liveScale = live.width / CARD_NATURAL_W;
-        const lc = centreOf({x: live.left, y: live.top, scale: liveScale}, naturalH);
-        corr.x = lc.x - tc.x;
-        corr.y = lc.y - tc.y;
-        corr.s = liveScale - sT;
-      }
-    }, undefined, position + duration * CARRY_RETARGET_AT);
-  }
 }
