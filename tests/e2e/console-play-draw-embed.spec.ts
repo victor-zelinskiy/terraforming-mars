@@ -245,6 +245,8 @@ test.describe('a play\'s DRAW presents inside the workspace the play was made in
       start: boolean, reveal: boolean, embedded: boolean, viewer: boolean, standalone: boolean,
       /** Point Luna's effect-source seat (its box), painted or held; the hero's proxy in the air; the painted tokens' centres. */
       seat: {x: number, y: number, w: number, h: number} | null, seatPainted: boolean, heroInAir: boolean, chips: Array<{x: number, y: number}>,
+      /** The chapters of the deployment on the workspace's rail, in order ('' — no rail on the page). */
+      chapters: string,
     };
     const draw = await armWitness<StartDrawSeen>(page, 'pointluna-draw', () => {
       const start = document.querySelector('.con-start');
@@ -270,6 +272,8 @@ test.describe('a play\'s DRAW presents inside the workspace the play was made in
           const b = el.getBoundingClientRect();
           return {x: b.left + b.width / 2, y: b.top + b.height / 2};
         }),
+        chapters: Array.from(document.querySelectorAll('.con-jrail [data-phase="deployment"] [data-item]'))
+          .map((el) => el.getAttribute('data-item') ?? '').join(','),
       };
     }, {settled: true});
     // A = play the queued corporation, then take the drawn card — until the start lets go.
@@ -319,6 +323,16 @@ test.describe('a play\'s DRAW presents inside the workspace the play was made in
       c.x >= seat.x - 12 && c.x <= seat.x + seat.w + 12 && c.y >= seat.y - 12 && c.y <= seat.y + seat.h + 12;
     expect(born !== undefined && born.seatPainted && born.chips.every((c) => inSeat(c, born.seat)),
       `the first tokens are born inside the painted seat: ${JSON.stringify(born)}`).toBeTruthy();
+    // THE RAIL TELLS NO HISTORY THAT DID NOT HAPPEN. Nothing was bought here, and Point Luna's drawn card is in the hand
+    // from the answer on: read off the hand, «ПРОЕКТЫ ✓» joined the deployment's chapters as work already done — and
+    // the chapters after it stood a chapter further on in one frame (`projectsChapterExists`: a purchase, never a hand).
+    const rails = recorded.map((r) => r.v.chapters).filter((chapters) => chapters !== '');
+    expect(rails.length, 'the rail of the deployment stood in the record').toBeGreaterThan(0);
+    expect([...new Set(rails)].filter((chapters) => chapters.split(',').includes('pay')),
+      'compositions of the rail with a «ПРОЕКТЫ» chapter — no project was bought').toEqual([]);
+    // …and a chapter the player has seen never leaves: every composition holds the one before it.
+    const shrunk = rails.filter((chapters, i) => i > 0 && !rails[i - 1].split(',').every((id) => chapters.split(',').includes(id)));
+    expect(shrunk, 'compositions that lost a chapter the rail had shown').toEqual([]);
     // …and the card really did reach the hand (the flow completed, not stalled).
     await expect(page.locator('.con-start')).toHaveCount(0, {timeout: 60_000});
   });
