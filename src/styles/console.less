@@ -29566,8 +29566,9 @@ body.con-start-barshold .con-status {
        pixels in the second frame on the film; centred by layout — 0.00 %, as
        on the shelf), and the seat's art stood soft at rest. Auto margins
        between the two insets centre the same box with no transform at all.
-       (The thin ring of the FIRST frame is not this: it is the card's own
-       hairline and shadow below, which arrive with the card.) */
+       (The thin ring of the FIRST frame was not this: it was the seat's
+       hairline and shadow, which stood on the card and arrived with it —
+       they are the place's own element now, `&__embedsource-ring` below.) */
     &__embedsource {
         position: absolute;
         left: .4rem;
@@ -29595,11 +29596,35 @@ body.con-start-barshold .con-status {
         text-transform: uppercase;
         color: fade(@con-cyan, 80%);
     }
+    /* THE PLACE (the card and what the place wears share this box). */
+    &__embedsource-place {
+        position: relative;
+    }
+    /* WHAT THE PLACE WEARS IS THE PLACE'S, never the card's. The seat's hairline and shadow stand OUTSIDE the card's
+       box — where no flying copy covers them — and they stood on the card, which a hand-over hides and shows by a
+       SNAP (`.con-deal-hold`): the ring was first seen in the frame the landed copy went (1.5 % of the seat's pixels in
+       one frame on the film) and went in one frame under a departing copy. They are this element now — the card's next
+       sibling, the same box — seen while a card is SEATED (not held, the seat not departing) and fading by the seat's
+       own exchange time. The snap hides and shows only what a copy covers. */
+    &__embedsource-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: .45rem;
+        box-shadow: 0 .7rem 1.6rem rgba(0, 0, 0, 0.45), 0 0 0 .06rem fade(@con-cyan, 30%);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity calc(240ms * var(--motion-scale, 1)) @con-ease-standard;
+    }
+    &__embedsource-card:not(.con-deal-hold) + &__embedsource-ring {
+        opacity: 1;
+    }
+    &__embedsource--departing &__embedsource-card + &__embedsource-ring {
+        opacity: 0;
+    }
     &__embedsource-card {
         position: relative;
         width: calc(320px * 0.42 * var(--con-ui-scale, 1));
         border-radius: .45rem;
-        box-shadow: 0 .7rem 1.6rem rgba(0, 0, 0, 0.45), 0 0 0 .06rem fade(@con-cyan, 30%);
         /* NO opacity transition — deliberately (the shelf's `.con-cards__slot` law). Every way a card enters or leaves
            this seat is a HAND-OVER under an opaque proxy: the hero's landing (its proxy goes two painted frames after
            the reveal), the emerge's and the settle's reseat. Releasing / taking `.con-deal-hold` SNAPS the seat card
@@ -29666,11 +29691,16 @@ body.con-start-barshold .con-status {
     &__embed--bonusact &__embedsource-card {
         width: var(--con-fa-seat-w);
         border-radius: .6rem;
+
+        > * { zoom: calc(0.92 * var(--con-ui-scale, 1)); }
+    }
+    /* (The larger seat wears a deeper shadow — on the place's own element, like the small one.) */
+    &__embed--firstact &__embedsource-ring,
+    &__embed--bonusact &__embedsource-ring {
+        border-radius: .6rem;
         box-shadow:
             0 1.1rem 2.6rem rgba(0, 0, 0, 0.55),
             0 0 0 .07rem fade(@con-cyan, 38%);
-
-        > * { zoom: calc(0.92 * var(--con-ui-scale, 1)); }
     }
     &__embed--firstact &__embedsource,
     &__embed--bonusact &__embedsource { gap: .5rem; }
