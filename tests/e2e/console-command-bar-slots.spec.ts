@@ -13,8 +13,9 @@ import {armWitness} from './witness';
  * ① THE SPINE STANDS — a CONTRACT of the product (`consoleCommandModel.spineOrder` · `labelReserve` · `commandKeys`),
  *   judged on every composition the bar shows while the start's wizard is walked: the face buttons stand at the right
  *   edge in ONE order (Y · X · A · B — A beside B), A never crosses the bay into the left zone, A's cell never shrinks
- *   while its screen lasts, and nothing but A's own reserve or B's own label ever moves A's glyph — a hint that comes or
- *   goes stands to the LEFT of the verbs. The bar is RECORDED from before the first press (`armWitness`), so the claim
+ *   while its screen lasts (unless the bar SAYS it gave the reserve up for a command — `data-reserve-yielded`), and
+ *   nothing but A's own reserve or B's own label ever moves A's glyph — a hint that comes or goes stands to the LEFT of
+ *   the verbs. The bar is RECORDED from before the first press (`armWitness`), so the claim
  *   is about every state a task left, never about the states a poll happened to meet.
  *
  * ② A CENSUS of one evening, taken on demand (`TM_E2E_BAR_CENSUS=1`). It asserts nothing of the product:
@@ -51,7 +52,9 @@ const PRELUDES: [string, string] = ['Biolab', 'Mohole'];
 /** `cut`: what of the cell the player cannot read — its label ellipsized, its label painted past its own cell, or the
  *  cell standing outside its zone's box. */
 type BarCell = {control: string, label: string, offered: boolean, zone: 'left' | 'right', x: number, w: number, cut: '' | 'label' | 'cell' | 'zone'};
-type BarSeen = {context: string, cells: Array<BarCell>, presses: number};
+/** `yielded`: the bar says A's reserve was GIVEN UP for this composition (`data-reserve-yielded` — keeping it would
+ *  have cost an offered command its place in the bar). */
+type BarSeen = {context: string, cells: Array<BarCell>, presses: number, yielded: boolean};
 
 /** What the bar shows right now (serialized into the page). */
 function readBar(): BarSeen {
@@ -81,7 +84,10 @@ function readBar(): BarSeen {
       cut: labelCut ? 'label' : cellCut ? 'cell' : zoneCut ? 'zone' : '',
     };
   });
-  return {context: (bar?.querySelector('.con-cmdbar__context')?.textContent ?? '').trim(), cells, presses: ears.__tmBarPresses ?? 0};
+  return {
+    context: (bar?.querySelector('.con-cmdbar__context')?.textContent ?? '').trim(), cells, presses: ears.__tmBarPresses ?? 0,
+    yielded: bar?.hasAttribute('data-reserve-yielded') === true,
+  };
 }
 
 /** The spine's verbs, left → right — the product's `COMMAND_SPINE`. */
@@ -125,7 +131,9 @@ function judgeSpine(samples: ReadonlyArray<BarSeen>): SpineVerdict {
     if (a0.label !== a1.label) {
       verdict.relabels++;
     }
-    if (a1.w < a0.w - 1) {
+    // (A reserve the bar SAYS it gave up — a command would have paid for it — is no broken law: the cell is then as
+    // wide as its word, and the bar names the state.)
+    if (a1.w < a0.w - 1 && !v.yielded) {
       verdict.shrinks.push(`A «${a0.label}» ${a0.w} px → «${a1.label}» ${a1.w} px`);
     }
     const [b0, b1] = [cellOf(before, 'back'), cellOf(v, 'back')];

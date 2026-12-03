@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  COMMAND_SPINE, commandKeys, labelReserve, planCommandRun, defaultDropPriority, CommandFitEntry, commandKeeps, ConsoleCommand, spineOrder,
+  COMMAND_SPINE, commandKeys, labelReserve, planCommandRun, planCommandRunWithReserve, defaultDropPriority, CommandFitEntry, commandKeeps, ConsoleCommand, spineOrder,
 } from '@/client/console/consoleCommandModel';
 import {multiPickConfirmCommand} from '@/client/components/console/consoleHandSelectModel';
 
@@ -126,6 +126,32 @@ describe('consoleCommandModel — the spine stands', () => {
     const right = plan.kept.slice(plan.splitIndex).map((i) => ordered[i].control);
     expect(right.slice(-3), 'the verbs stand in the right zone, at its edge').to.deep.equal(['secondary', 'confirm', 'back']);
     expect(left.every((control) => !COMMAND_SPINE.includes(control)), `only hints flow left: ${left.join(' ')}`).to.equal(true);
+  });
+
+  /*
+   * A RESERVE IS ROOM THE BAR HAS — NEVER ROOM A COMMAND PAYS FOR. The full e2e of the spine found it in the start's
+   * tender exchange (2026-12-03): with A reserving the wizard's widest word, the page's own commit — «RT Заменить
+   * отмеченные» — was dropped from the bar.
+   */
+  it('a reserve that would cost a command its place is GIVEN UP — the run is drawn as wide as its words, whole', () => {
+    // RT (a hint of 9) · X (6) · A (5 by its word, 11 by its reserve) · B (6), the two zones hold 28 between them.
+    const entry = (width: number, control: string) => ({width, keep: commandKeeps({control}), dropPriority: defaultDropPriority(control)});
+    const bare = [entry(9, 'triggerR'), entry(6, 'secondary'), entry(5, 'confirm'), entry(6, 'back')];
+    const reserved = [entry(9, 'triggerR'), entry(6, 'secondary'), entry(11, 'confirm'), entry(6, 'back')];
+    // CONTROL — the plan as it was made: counted by the reserve alone, the hint is dropped.
+    expect(planCommandRun(reserved, 14, 14).dropped, 'by the reserve alone a command pays for it').to.deep.equal([0]);
+    const plan = planCommandRunWithReserve(reserved, bare, 14, 14);
+    expect([plan.dropped, plan.reserve], 'nothing dropped; the reserve is given up').to.deep.equal([[], false]);
+    // A table that holds the reserve keeps it…
+    expect(planCommandRunWithReserve(reserved, bare, 20, 14).reserve, 'room for the reserve').to.equal(true);
+    // …and a run that does not fit even by its words keeps the reserve too: giving it up would save nobody.
+    const tight = planCommandRunWithReserve(reserved, bare, 6, 7);
+    expect(tight.dropped, 'both droppable commands go either way').to.deep.equal([0, 1]);
+    expect(planCommandRun(bare, 6, 7).dropped).to.deep.equal(tight.dropped);
+    expect(tight.reserve).to.equal(true);
+    // (…while a table on which the reserve costs ONE of them gives it up for that one.)
+    const one = planCommandRunWithReserve(reserved, bare, 6, 12);
+    expect([one.dropped, one.reserve]).to.deep.equal([[0], false]);
   });
 
   it('A\'s reserve only grows while its screen lasts, and is given back when the screen changes', () => {
