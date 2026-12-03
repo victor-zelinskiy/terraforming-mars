@@ -305,6 +305,7 @@ import {
 } from '@/client/console/parliament/consoleParliamentModel';
 import {influenceReadingOf} from '@/client/console/parliament/influenceReading';
 import {sittingRiseStood} from '@/client/console/parliament/sittingRise';
+import {noteSittingWalkAtEnd, sittingKeyOf} from '@/client/console/parliament/sittingWalkOwed';
 import {
   armDelegatePickFlow, armGrantVoteFlow, rememberGrantCursor, rememberedGrantCursor, armSupportPickFlow, armBannerPickFlow, parliamentBannerUp, parliamentDelegateUp, consoleParliamentUi, notePlayedSittingStage, parliamentSupportUp, parliamentCrumbCommitted, parliamentCrumbStage, parliamentCrumbSubject, WALK_SEAT_STAGE_KEY, ParliamentStage,
   parliamentFlow, parliamentSittingUp, parliamentStageKind, parliamentVoteInFlight, parliamentVoteUp, pulseParliamentChair, resetParliamentFlow,
@@ -1032,8 +1033,7 @@ const sittingTail = computed((): string => {
 });
 /** The sitting's identity for the session's memory of played stages (`generation:seq`). */
 const sittingKey = computed((): string => {
-  const phase = model.value?.phase;
-  return phase === undefined ? '' : `${phase.generation}:${phase.summary?.seq ?? phase.generation}`;
+  return sittingKeyOf(model.value?.phase);
 });
 /** The Agenda step the enactment lights — the winner's new position, once the marker has reached it. */
 const sittingStep = computed((): number | undefined => {
@@ -2985,6 +2985,8 @@ function planOpening(position: SittingPosition): void {
     for (const stage of position.pages) {
       notePlayedSittingStage(key, stage);
     }
+    // (Nothing will play: the walk stands at its end — nothing of this sitting is owed to a chain after it, #260.)
+    noteSittingWalkAtEnd(key, position.pages.length);
     // …and the results card is simply STANDING for a sitting re-read at its final poses: nothing will play,
     // so nothing will reveal it, and `resultsHidden` (which keeps the panel off the table while the renewal
     // moves) must not hold it hidden for ever.
@@ -3287,6 +3289,12 @@ async function runWalk(): Promise<void> {
         }
         parliamentFlow.sittingPage = idx + 1;
         continue;
+      }
+      // THE WALK STOPS. On the LAST page of the position, with its beats played, it has played everything this position
+      // owes the screen — what comes after the sitting's story may come now (`sittingWalkOwed.ts`, #260). A stop on an
+      // earlier page (a beat still landing, a question) is not an end.
+      if (idx === now.pages.length - 1 && sittingStagePlayed(key, stage)) {
+        noteSittingWalkAtEnd(key, now.pages.length);
       }
       break;
     }
