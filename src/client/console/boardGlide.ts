@@ -38,7 +38,10 @@
  *    (the Moon's two boards — they stood for the whole game before, PLAN's frontier entry; now they cost one named
  *    bound per glide). A page that painted fewer — hidden, behind another window, starved — gave the transform no
  *    frames to judge: its bound ends the glide QUIETLY (every bound is measured on the clock of the thing it bounds —
- *    `kernel/frameWitness.ts`; the pass it owes is a frame callback, it waits for the paint by itself);
+ *    `kernel/frameWitness.ts`; the pass it owes is a frame callback, it waits for the paint by itself). What is counted
+ *    is the looks that MISSED: a page that painted the board AT its target and then no confirming look before the
+ *    bound gave the confirmation no frame — a look that read the target is the board at rest, never the look's defect
+ *    (the box's run of 2026-12-02: `2 looks, 2 past the transform's time, 1 at target`, said as «did not come»);
  *  · what the end owes (a calibration pass at rest) is asked BEFORE the flag falls, so a waiter on the calm verdict
  *    never reads a calm between the glide's end and the pass it starts — and the flag falls whatever that ask does
  *    (an owner that throws ends the glide all the same: the flag is the scope's life, never the callback's).
@@ -102,8 +105,10 @@ export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
   const current = shallowRef<FlowScope | undefined>(undefined);
   let atTarget = 0;
   let looks = 0;
-  /** Looks taken once the transform has had its whole time since the last write — what the bound is counted in. */
+  /** Looks taken once the transform has had its whole time since the last write. */
   let looksPast = 0;
+  /** …of them, the looks that did NOT read the target — what the bound's line is counted in. */
+  let missesPast = 0;
   let armedAt = 0;
   let last = 'none yet';
   let ended = 'none yet';
@@ -119,12 +124,13 @@ export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
     node = undefined;
     if (end === 'at-target') {
       told?.met();
-    } else if (end === 'bound' && looksPast >= BOARD_GLIDE_STABLE_LOOKS) {
-      // The page painted the looks the bound is counted in, and none read the target: the look's own defect — said.
-      told?.update(`${looks} looks, ${looksPast} past the transform's time, ${atTarget} at target, last: ${last}`);
+    } else if (end === 'bound' && missesPast >= BOARD_GLIDE_STABLE_LOOKS) {
+      // The page painted the looks the bound is counted in, and they MISSED the target: the look's own defect — said.
+      told?.update(`${looks} looks, ${looksPast} past the transform's time, ${missesPast} of them off target, ${atTarget} at target, last: ${last}`);
       told?.ceiling();
     } else {
-      // (…a bound on a page that did not paint those looks owes no line: it gave the transform no frames to judge.)
+      // (…a bound on a page that did not paint those looks owes no line: it gave the transform no frames to judge — nor
+      // one that painted the board AT its target with no frame left to confirm it.)
       told?.end();
     }
     // WHAT THE REST OWES IS ASKED WHILE THE BOARD STILL READS «MOVING» — then the flag falls with the scope, whatever
@@ -142,6 +148,7 @@ export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
     node?.end();
     armedAt = flowClock().now();
     looksPast = 0;
+    missesPast = 0;
     node = beginCeilingWait({
       id: 'board-glide:at-target', owner: 'ConsoleBoardSection', what: 'the board transform painted at its target', maxMs,
       detail: `the planet glides to a new framing · look ${looks}`,
@@ -162,13 +169,17 @@ export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
       throw error;
     }
     looks++;
-    if (flowClock().now() - armedAt >= motionMs(BOARD_LONGEST_TRANSFORM_MS)) {
+    const past = flowClock().now() - armedAt >= motionMs(BOARD_LONGEST_TRANSFORM_MS);
+    if (past) {
       looksPast++;
     }
     last = seen.words;
     if (seen.kind !== 'painted') {
       finish(scope, seen.kind, seen.words);
       return false;
+    }
+    if (past && !seen.atTarget) {
+      missesPast++;
     }
     atTarget = seen.atTarget ? atTarget + 1 : 0;
     if (atTarget >= BOARD_GLIDE_STABLE_LOOKS) {

@@ -226,6 +226,32 @@ describe('the board glide — an owner that ends it, on every road', () => {
     expect(ceilingStats.recent.map((hit) => hit.id), 'said').deep.eq(['board-glide:at-target']);
   });
 
+  it('a bound whose page painted the board AT its target, one look short of confirming it, ends QUIETLY — the line counts the looks that MISSED', () => {
+    // The box's run of 2026-12-02 (console-modular-floodgates, a starved page: 2 looks in the glide's whole bound): the
+    // last look read the board at its target, the confirming look never came — and the line said «did not come»
+    // (`2 looks, 2 past the transform's time, 1 at target`). The law (`boardGlide.ts`): the line is said when the page
+    // painted, past the transform's time, at least BOARD_GLIDE_STABLE_LOOKS looks that did NOT read the target.
+    const page: Page = {kind: 'painted', atTarget: false};
+    const {glide, ends} = make(page);
+    const bound = motionCeilingMs(BOARD_GLIDE_MAX_MS);
+    glide.arm();
+    clock.longFrame(BOARD_LONGEST_TRANSFORM_MS + 40); // a look inside the transform's time, then one past it — off target
+    page.atTarget = true;
+    clock.longFrame(bound); // one look AT the target, then the page paints no more until past the bound
+    expect(ends.map((e) => e.end)).deep.eq(['bound']);
+    expect(glide.standing(), 'the last look read the target').to.match(/bound: .*at target/);
+    expect(ceilingStats.hits, 'ONE look past the transform\'s time missed: the page gave the confirmation no frame — no line').eq(0);
+    // The control: the same road with TWO looks past the transform's time that missed — the look's own defect, said.
+    page.atTarget = false;
+    glide.arm();
+    clock.longFrame(BOARD_LONGEST_TRANSFORM_MS + 40);
+    clock.longFrame(200);
+    page.atTarget = true;
+    clock.longFrame(bound);
+    expect(ends.map((e) => e.end)).deep.eq(['bound', 'bound']);
+    expect(ceilingStats.recent.map((hit) => hit.id), 'two misses past the transform\'s time: said').deep.eq(['board-glide:at-target']);
+  });
+
   for (const seed of [1, 7, 42, 3097, 630, 198]) {
     it(`the property over a random walk — seed ${seed}: a standing glide is looked at, no glide outlives its bound, every end told once before the flag falls`, () => {
       const random = rng(seed);
