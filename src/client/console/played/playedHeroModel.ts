@@ -254,19 +254,34 @@ function easeInOut(k: number): number {
 //
 // The apex is the apex of a CONTINUOUS trajectory, never a stop: the card
 // approaches briskly, glides THROUGH the top with a short cinematic slowdown
-// (velocity dips, never zero), accelerates out decisively, and lands soft —
-// the last ~20% of the path is markedly calmer than the cruise. Implemented
-// as two monotone Hermite segments over linear time q ∈ [0,1] → path
-// progress p ∈ [0,1]; GSAP drives q linearly and the director maps through
-// this profile, so the WHOLE choreography (position, scale, tilt, flip)
-// shares one speed curve.
+// (velocity dips, never zero), accelerates out decisively, and COMES TO REST
+// on its place. Implemented as three monotone Hermite segments over linear
+// time q ∈ [0,1] → path progress p ∈ [0,1]; GSAP drives q linearly and the
+// director maps through this profile, so the WHOLE choreography (position,
+// scale, tilt, flip) shares one speed curve.
+//
+// THE LANDING IS A REST, NOT A STOP (2026-12-03). The profile ended at a
+// velocity above zero, still decelerating hard: the last frame of the flight
+// covered 0.8 % of the path — 12 px of a 4K flight at 60 frames a second, 25 px
+// at 30 — and then nothing. And the touchdown frame is the heaviest of the
+// play (the real card is revealed in it): when it ran long, the card stood
+// short of its place for that frame and took all that was left in one step —
+// «at the very end the card hops onto its place», on film a stall of 60–80 ms
+// 25 px above the shelf. The settle is now a segment of its own: by 85 % of
+// the time the card has 1.2 % of its path left and covers it down to zero
+// speed — the last 33 ms move under 0.1 % of the path (2 px at 4K), so a
+// touchdown frame of any length has nothing left to show as a hop.
 
 /** Time share at which the arc apex (p = 0.5) is reached. */
 const APEX_TIME = 0.42;
-/** Path velocities (dp/dq) at the profile knots — all > 0 (no stops). */
+/** Time share at which the SETTLE begins, and the path progress the card has by then. */
+const SETTLE_TIME = 0.85;
+const SETTLE_PROGRESS = 0.988;
+/** Path velocities (dp/dq) at the profile knots — above zero in the air (no stops), ZERO at the touchdown (a rest). */
 const V_START = 0.55;
 const V_APEX = 0.5;
-const V_LAND = 0.06;
+const V_SETTLE = 0.2;
+const V_LAND = 0;
 
 function hermite(p0: number, p1: number, m0: number, m1: number, t: number): number {
   const t2 = t * t;
@@ -287,7 +302,10 @@ export function heroProgressAt(q: number): number {
     // Tangents are dp/dq scaled by the segment's dq span.
     return hermite(0, 0.5, V_START * APEX_TIME, V_APEX * APEX_TIME, t);
   }
-  const span = 1 - APEX_TIME;
-  const t = (k - APEX_TIME) / span;
-  return hermite(0.5, 1, V_APEX * span, V_LAND * span, t);
+  if (k <= SETTLE_TIME) {
+    const span = SETTLE_TIME - APEX_TIME;
+    return hermite(0.5, SETTLE_PROGRESS, V_APEX * span, V_SETTLE * span, (k - APEX_TIME) / span);
+  }
+  const span = 1 - SETTLE_TIME;
+  return hermite(SETTLE_PROGRESS, 1, V_SETTLE * span, V_LAND * span, (k - SETTLE_TIME) / span);
 }
