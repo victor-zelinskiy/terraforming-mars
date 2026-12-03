@@ -9,8 +9,8 @@
  * called a stall, and its ladder's foreground rung ended the hand's opening a few milliseconds old.
  *
  * Two timers decide whether the two fall in one pass: the leak detector's tick (which latches «stranded») and the
- * supervisor's. In a browser they run a few milliseconds apart and drift; a strand that lands between them is seen by
- * the supervisor one pass before the detector, and that is the pass where the door and the grace meet. Here the
+ * supervisor's. Each re-arms after its own tick, so the gap between them wanders in a browser. When the supervisor's
+ * look sees the strand before the detector's tick does, the door and the grace meet in one pass, every time. Here the
  * detector's tick is set half a second ahead of the supervisor's, and the strand is put on either side of it: before
  * both ticks (the control — the door acts a pass before the grace) and between them (the case). The road is the e2e's:
  * WG Project played from the hand, Ecology Experts picked, its play from the hand served by the hand in the same flow.
@@ -94,11 +94,16 @@ describe('THE ARBITER JUDGES THE SCREEN AS THE DOORS LEFT IT — a door acting i
     return live;
   }
 
+  type DoorPass = {quietMs: number, stranded: string | undefined, unjudged: boolean};
+  const cures = (): Array<{at: number}> => (win() as unknown as {__conWaitGraph?: () => {cures: Array<{at: number}>}}).__conWaitGraph?.().cures ?? [];
+
   /**
    * The leak detector's tick is set `ahead` ms before the supervisor's, and the hand is taken `strandAfter` ms after a
-   * supervisor's pass; then twelve seconds pass.
+   * supervisor's pass; then twelve seconds pass. Returns what the arbiter stood on in the pass the door acted in, read
+   * at once (before the next pass): how long the screen had stood still, the detector's latch, and whether the pass
+   * was left unjudged.
    */
-  async function strand(live: ConsoleBottle, ahead: number, strandAfter: number): Promise<void> {
+  async function strand(live: ConsoleBottle, ahead: number, strandAfter: number): Promise<DoorPass | undefined> {
     const before = lastPassAt();
     expect(before, 'the supervisor\'s passes are stamped').to.not.equal(undefined);
     expect(await live.until(() => lastPassAt() !== before, 2_000, 1), 'a supervisor\'s pass is seen').to.equal(true);
@@ -112,19 +117,39 @@ describe('THE ARBITER JUDGES THE SCREEN AS THE DOORS LEFT IT — a door acting i
     await live.advance(pass + 1_000 + strandAfter - Date.now());
     const stack = live.pageModules.consoleWorkspaceStack;
     expect(stack.workspaceStackTop()?.kind, told(live)).to.equal('hand');
+    const curedBefore = cures().length;
     stack.popWorkspaceFrame();
-    await live.advance(12_000);
+    let door: DoorPass | undefined;
+    for (let ms = 0; ms < 12_000; ms += 50) {
+      await live.advance(50);
+      if (door === undefined && cures().length > curedBefore) {
+        const arbiter = live.pageModules.consoleLiveness.livenessStateSnapshot();
+        door = {quietMs: (cures().at(-1)?.at ?? 0) - arbiter.progressAt, stranded: live.pageModules.consoleLeakDetector.leakDetectorState.stranded?.inputType, unjudged: arbiter.unjudged};
+      }
+    }
+    return door;
   }
 
   const cured = (live: ConsoleBottle): Array<string> => live.lines().filter((l) => /\[wait-graph\] cure dead-end at question:projectCard#\d+ through «question-open» — reopened/.test(l));
-  const stalls = (live: ConsoleBottle): Array<string> => live.lines().filter((l) => l.startsWith('[liveness] stall') || l.includes('expired animation:hand-open'));
+  const stalls = (live: ConsoleBottle): Array<string> => live.lines().filter((l) => l.includes('[liveness] stall') || l.includes('expired animation:hand-open'));
+  const GRACE_MS = 4_000;
 
-  for (const [name, strandAfter] of [['the control: the strand before both ticks', 300], ['the case: the strand between the detector\'s tick and the supervisor\'s', 700]] as const) {
+  for (const [name, strandAfter, meets] of [
+    ['the control: the strand before both ticks', 300, false],
+    ['the case: the strand between the detector\'s tick and the supervisor\'s', 700, true],
+  ] as const) {
     it(`${name} — the door stands the hand again, its opening plays, nothing is filed`, async () => {
       const live = await handServesTheQuestion();
-      await strand(live, 500, strandAfter);
+      expect(live.pageModules.consoleLiveness.LIVENESS_STRANDED_GRACE_MS, 'the grace this replay is timed on').to.equal(GRACE_MS);
+      const door = await strand(live, 500, strandAfter);
       expect(cured(live), `the dead end is cured once, through its door · ${told(live)}`).to.have.length(1);
+      // THE WITNESS THAT THE DANGEROUS PASS HAPPENED (or, in the control, did not): in the case the door acts in the very
+      // pass the stranded question's grace runs out, the detector's latch set; in the control it acts a pass before.
+      // (On this clock the case meets the grace exactly — a replay that drifted off it would pass on main's order too.)
+      expect(door !== undefined && door.quietMs >= GRACE_MS && door.stranded === 'projectCard', `the door's pass meets the grace with the latch set: ${JSON.stringify(door)}`)
+        .to.equal(meets);
       expect(stalls(live), 'the arbiter calls no stall, and no rung ends the opening').to.deep.equal([]);
+      expect(door?.unjudged, 'the door\'s pass is left unjudged exactly when a stall was due in it').to.equal(meets);
       expect(live.frames().map((f) => f.split(':')[0]), `the hand stands for the question · ${told(live)}`).to.deep.equal(['hand']);
       // (The strand is planted, and the leak detector says so: that word is the plant's, not a defect of the cure.)
       expect(live.liveness().defects.map((d) => d.cls), 'beside the strand\'s own word nothing is filed').to.deep.equal(['console-leak-detector/stranded-prompt/projectcard']);
