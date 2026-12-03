@@ -17495,6 +17495,12 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
             flex-shrink: 1;
             min-width: 0;
         }
+        /* A cell that HOLDS A RESERVE (A — `labelReserve`, the label's `min-width`) never
+           compresses: a cell shrunk under a label that keeps its width would let that label
+           paint over the next cell. The hints give way first. */
+        .con-cmdbar__cmd--held {
+            flex-shrink: 0;
+        }
         .con-cmdbar__label {
             overflow: hidden;
             text-overflow: ellipsis;
