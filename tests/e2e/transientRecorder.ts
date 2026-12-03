@@ -195,11 +195,16 @@ export async function recordTransient<A, T>(page: Page, key: string, reader: (ar
   opts: {args?: A, max?: number, rafTick?: boolean, /** the state a task LEAVES — for a coexistence / order claim; `'task'` — what a PRESS can meet */ settled?: SettledMode,
     /** A TIMER tick too (ms) — only for a TIMING witness that must tell a still screen from a stalled main thread. */ tickMs?: number} = {}): Promise<void> {
   const state = stateOf(page);
-  await state.bound;
   state.recs.set(key, {samples: [], stopped: false, max: opts.max ?? 4000});
   const install: InstallArgs = {key, src: reader.toString(), args: opts.args ?? null, rafTick: opts.rafTick ?? true, settled: opts.settled ?? false,
     tickMs: opts.tickMs ?? 0};
-  await page.addInitScript(installTransient, install);
+  // THE BINDING AND THE INIT SCRIPT LEAVE BACK TO BACK, in the caller's own task: a navigation the caller starts after
+  // this call is then BEHIND both on the wire. With an `await` between them a `goto` sent in the gap could commit its
+  // document before the init script was registered — a recorder armed on a page it never read (seen from a fixture
+  // that arms on the context's `page` event: «armed, saw nothing»). The installer never needed the binding to stand
+  // first: it pushes only once `__tmTransientPush` is there.
+  const scripted = page.addInitScript(installTransient, install);
+  await Promise.all([state.bound, scripted]);
   await page.evaluate(installTransient, install).catch(() => undefined); // a navigating page: the init script covers it
 }
 
