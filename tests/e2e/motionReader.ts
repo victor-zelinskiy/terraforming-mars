@@ -1,0 +1,371 @@
+import type {MotionObservation} from './motionContinuityJudge';
+
+/**
+ * THE PAGE'S READER of the motion-continuity witness (`motionContinuity.ts` arms it; the judge is
+ * `motionContinuityJudge.ts`). It stands in a module of its own, with NO import of the e2e runner, so its logic — who is
+ * followed, when a mover that stopped goes under the cheap watch, what is said the frame it moves again — is pinned by
+ * a unit spec on a document with scripted boxes (`tests/client/motionReaderWatch.spec.ts`), not only by the planted
+ * controls in a browser.
+ *
+ * ⚠ SELF-CONTAINED: the function is SERIALIZED into the page. It may use nothing from this module's scope — no
+ * helper, no constant; every name it needs is declared inside it.
+ */
+
+export type MotionWitnessConfig = {
+  /** Movers followed at once (more are dropped, and the drop is counted). */
+  maxLive: number,
+  /** A mover that stood this many frames leaves the full read for the cheap watch (its box, once per frame). */
+  stillFrames: number,
+  /** Movers kept under the cheap watch at once — past it the OLDEST is let go, and that is said (`q`). */
+  maxRest: number,
+  /** A receiver is followed this many frames after it took over. */
+  recvFrames: number,
+  /** A mover smaller than this (px, both sides) is a particle, not an object. */
+  minSize: number,
+  /** A cut is asked «what took its place» only from this size (px, the shorter side) and opacity. */
+  cutMinSize: number,
+  cutOpacity: number,
+  /** The least overlap (intersection over union) that makes an element a receiver. */
+  minIou: number,
+  /**
+   * The witness SLEEPS while an element matching this selector stands ('' — never): the caller's own word for «the
+   * page is not the product's yet» (a boot veil). The witness itself still knows no selector of the product.
+   */
+  dormantWhile: string,
+};
+
+export const MOTION_WITNESS_DEFAULTS: MotionWitnessConfig = {
+  maxLive: 256, stillFrames: 30, maxRest: 320, recvFrames: 30, minSize: 16, cutMinSize: 24, cutOpacity: 0.5, minIou: 0.6, dormantWhile: '',
+};
+
+/** The reader — self-contained (it is serialized). Returns what CHANGED since its last call, `null` while all stands. */
+export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null {
+  /** `[x, y, w, h, opacity, painted]` — a pose without its mover's id. */
+  type PoseT = [number, number, number, number, number, 0 | 1];
+  type Live = {el: Element, id: number, last: string, seen: PoseT | undefined, changedAt: number, until: number, css: boolean};
+  /** A mover under the cheap watch: the box it was last SEEN standing in (`undefined` — it is not painted), and when. */
+  type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number};
+  type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number]}>};
+  type State = {
+    frame: number, ft: number, seq: number, ids: WeakMap<Element, number>, live: Map<number, Live>, dirty: Set<Element>,
+    mo: MutationObserver, shifts: Array<ShiftT>, marks: Array<string>, animFrame: number, vpSent: boolean, dropped: number,
+    /** The cheap watch (in the order its movers stopped), the frame it last looked, and the time of the frame before this one. */
+    rest: Map<number, Rest>, restFrame: number, prevFt: number,
+    /** Movers the witness stopped looking at with no observation to say it in (it fell asleep) — said in the next one. */
+    unsaid: Array<number>,
+  };
+  const W = window as unknown as {__tmMotion?: State};
+  const GEOMETRY = ['transform', 'translate', 'scale', 'rotate', 'left', 'top', 'right', 'bottom', 'width', 'height', 'opacity', 'visibility'];
+  const sigOf = (el: Element): string => {
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => c !== '').slice(0, 2) : [];
+    return `${el.tagName.toLowerCase()}${cls.map((c) => `.${c}`).join('')}`;
+  };
+  let st = W.__tmMotion;
+  if (st === undefined) {
+    const fresh: State = {
+      frame: 0, ft: 0, seq: 0, ids: new WeakMap(), live: new Map(), dirty: new Set(),
+      mo: new MutationObserver((records) => {
+        for (const r of records) {
+          fresh.dirty.add(r.target as Element);
+        }
+      }),
+      shifts: [], marks: [], animFrame: -1, vpSent: false, dropped: 0,
+      rest: new Map(), restFrame: -1, prevFt: 0, unsaid: [],
+    };
+    fresh.mo.observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['style']});
+    try {
+      new PerformanceObserver((list) => {
+        for (const raw of list.getEntries()) {
+          const e = raw as unknown as {
+            startTime: number, value: number, hadRecentInput: boolean,
+            sources?: Array<{node: Node | null, previousRect: DOMRectReadOnly, currentRect: DOMRectReadOnly}>,
+          };
+          const rect = (r: DOMRectReadOnly): [number, number, number, number] => [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+          fresh.shifts.push({
+            ft: Math.round(e.startTime * 10) / 10, value: Math.round(e.value * 100000) / 100000, input: e.hadRecentInput,
+            sources: (e.sources ?? []).slice(0, 6).map((s) => ({
+              sig: s.node instanceof Element ? sigOf(s.node) : (s.node?.parentElement !== null && s.node?.parentElement !== undefined ? `#text<${sigOf(s.node.parentElement)}` : '?'),
+              from: rect(s.previousRect), to: rect(s.currentRect),
+            })),
+          });
+        }
+      }).observe({type: 'layout-shift', buffered: false});
+    } catch {
+      // no Layout Instability in this engine — the shifts stay empty
+    }
+    st = W.__tmMotion = fresh;
+  }
+  const s = st;
+  // THE FRAME STAMP (see the head of the file): the frame this read belongs to is the timeline's, never a callback's turn.
+  const timelineNow = document.timeline?.currentTime;
+  const frameTime = typeof timelineNow === 'number' ? timelineNow : performance.now();
+  if (frameTime !== s.ft) {
+    s.frame++;
+    s.prevFt = s.ft;
+    s.ft = frameTime;
+  }
+  for (const r of s.mo.takeRecords()) {
+    s.dirty.add(r.target as Element);
+  }
+  if (cfg.dormantWhile !== '' && document.querySelector(cfg.dormantWhile) !== null) {
+    // ASLEEP: nothing is followed and nothing recorded under the caller's veil — what stands when it lifts starts fresh
+    // (and every mover it was looking at is owed the word «nobody looked from here»: no step is read across the sleep).
+    s.unsaid.push(...s.live.keys(), ...s.rest.keys());
+    s.dirty.clear();
+    s.live.clear();
+    s.rest.clear();
+    s.shifts.length = 0;
+    return null;
+  }
+  const out: MotionObservation = {f: s.frame, ft: Math.round(s.ft * 10) / 10};
+  if (s.unsaid.length > 0) {
+    out.q = s.unsaid.splice(0, s.unsaid.length);
+  }
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const visible = (el: Element): boolean => {
+    const check = (el as unknown as {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
+    return check === undefined ? true : check.call(el, {opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true});
+  };
+  // THE OPACITY A MOVER IS SEEN THROUGH — its own times every ancestor's (a card inside a zone that is fading out is
+  // as faint as the zone: read by its own opacity alone, its removal at the end of that fade was «a full-opacity
+  // vanish»). One walk per read of the page, shared by every mover of it — never kept across reads (a write between
+  // two reads of one frame would be missed).
+  const through = new Map<Element, number>();
+  const seenThrough = (el: Element | null): number => {
+    if (el === null || el === document.documentElement) {
+      return 1;
+    }
+    const known = through.get(el);
+    if (known !== undefined) {
+      return known;
+    }
+    const value = Number(getComputedStyle(el).opacity) * seenThrough(el.parentElement);
+    through.set(el, value);
+    return value;
+  };
+  const poseOf = (el: Element): PoseT => {
+    const r = el.getBoundingClientRect();
+    const painted: 0 | 1 = r.width > 0 && r.height > 0 && visible(el) ? 1 : 0;
+    return [r1(r.left), r1(r.top), r1(r.width), r1(r.height), Math.round(seenThrough(el) * 100) / 100, painted];
+  };
+  const labelOf = (el: Element): string => Array.from(el.attributes)
+    // (a scoped-style marker — `v-…` behind the prefix — names a stylesheet, not the object)
+    .filter((a) => a.name.startsWith('data-') && a.name.slice(5, 7) !== 'v-' && a.value.length <= 40)
+    .slice(0, 3).map((a) => (a.value === '' ? a.name.slice(5) : `${a.name.slice(5)}=${a.value}`)).join(' ');
+  const idOf = (el: Element): number => {
+    let id = s.ids.get(el);
+    if (id === undefined) {
+      id = ++s.seq;
+      s.ids.set(el, id);
+      (out.n ??= []).push([id, sigOf(el), labelOf(el)]);
+    }
+    return id;
+  };
+  // ── the cheap watch ──
+  /** «It stood in this box through the frame before this one» — or, with no box to vouch for, «nobody looked». */
+  const wake = (id: number, stood: Rest, own: 0 | 1): void => {
+    if (stood.box === undefined) {
+      (out.q ??= []).push(id);
+      return;
+    }
+    // (A look of THIS frame window vouches for the frame before it: the box had not changed since that frame's look.)
+    const sameFrame = stood.at >= s.frame;
+    const [x, y, w, h] = stood.box;
+    (out.p ??= []).push([id, sameFrame ? s.frame - 1 : stood.at, r1(sameFrame ? s.prevFt : stood.atT), x, y, w, h, Math.round(seenThrough(stood.el) * 100) / 100, own]);
+  };
+  const follow = (el: Element, css: boolean, until = 0): Live | undefined => {
+    const known = s.ids.get(el);
+    if (known !== undefined) {
+      const live = s.live.get(known);
+      if (live !== undefined) {
+        live.until = Math.max(live.until, until);
+        return live;
+      }
+    }
+    if (s.live.size >= cfg.maxLive) {
+      s.dropped++;
+      return undefined;
+    }
+    const live: Live = {el, id: idOf(el), last: '', seen: undefined, changedAt: s.frame, until, css};
+    // IT STOOD UNDER THE WATCH and moves by a motion of its own again: where it stood the frame before goes first.
+    const stood = s.rest.get(live.id);
+    if (stood !== undefined) {
+      s.rest.delete(live.id);
+      wake(live.id, stood, 1);
+    }
+    s.live.set(live.id, live);
+    return live;
+  };
+  // ── who moves: the inline geometry the product wrote since the last call … ──
+  for (const el of s.dirty) {
+    if (!el.isConnected || !(el instanceof HTMLElement || el instanceof SVGElement)) {
+      continue;
+    }
+    const style = el.style;
+    if (GEOMETRY.some((p) => style.getPropertyValue(p) !== '')) {
+      follow(el, false);
+    }
+  }
+  s.dirty.clear();
+  // … and the targets of the CSS transitions / animations running in this frame (asked once per frame).
+  if (s.animFrame !== s.frame && typeof document.getAnimations === 'function') {
+    s.animFrame = s.frame;
+    try {
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null;
+        const target = effect?.target ?? null;
+        if (target === null || a.playState !== 'running' || effect === null || effect.getComputedTiming().iterations === Infinity) {
+          continue;
+        }
+        const prop = (a as unknown as {transitionProperty?: string}).transitionProperty;
+        if (prop !== undefined && !GEOMETRY.includes(prop) && prop !== 'all' && !prop.startsWith('margin') && !prop.startsWith('inset')) {
+          continue;
+        }
+        follow(target, true);
+      }
+    } catch {
+      // an engine without the Web Animations reads — the inline movers stand alone
+    }
+  }
+  // ── what took a cut mover's place ──
+  const receiverOf = (mover: Element, at: PoseT): {el: Element, box: [number, number, number, number], iou: number} | undefined => {
+    const [x, y, w, h] = at;
+    const area = w * h;
+    let best: {el: Element, box: [number, number, number, number], iou: number} | undefined;
+    let bar = cfg.minIou;
+    for (const el of Array.from(document.body.querySelectorAll('*'))) {
+      if (el === mover || mover.contains(el) || el.contains(mover)) {
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < w * 0.5 || r.width > w * 2 || r.height < h * 0.5 || r.height > h * 2) {
+        continue;
+      }
+      const ix = Math.min(x + w, r.right) - Math.max(x, r.left);
+      const iy = Math.min(y + h, r.bottom) - Math.max(y, r.top);
+      if (ix <= 0 || iy <= 0) {
+        continue;
+      }
+      const iou = (ix * iy) / (area + r.width * r.height - ix * iy);
+      if (iou > bar && visible(el)) {
+        bar = iou;
+        best = {el, box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], iou: Math.round(iou * 1000) / 1000};
+      }
+    }
+    return best;
+  };
+  const cut = (live: Live, by: 'hidden' | 'removed', written: PoseT | undefined): void => {
+    const seen = live.seen;
+    if (seen === undefined || seen[4] < cfg.cutOpacity) {
+      return;
+    }
+    const from = written !== undefined && written[2] > 0 && written[3] > 0 ? written : seen;
+    if (Math.min(from[2], from[3]) < cfg.cutMinSize) {
+      return;
+    }
+    const got = receiverOf(live.el, from);
+    if (got === undefined) {
+      (out.h ??= []).push({of: live.id, to: 0, from: [from[0], from[1], from[2], from[3]], o: seen[4], by});
+      return;
+    }
+    const receiver = follow(got.el, false, s.frame + cfg.recvFrames);
+    (out.h ??= []).push({of: live.id, to: receiver?.id ?? idOf(got.el), from: [from[0], from[1], from[2], from[3]], o: seen[4], at: got.box, iou: got.iou, by});
+  };
+  // ── the watch's look: once per frame window, every mover that stands ──
+  if (s.restFrame !== s.frame) {
+    s.restFrame = s.frame;
+    for (const [id, stood] of Array.from(s.rest.entries())) {
+      if (!stood.el.isConnected) {
+        s.rest.delete(id);
+        continue;
+      }
+      const r = stood.el.getBoundingClientRect();
+      const box: [number, number, number, number] = [r1(r.left), r1(r.top), r1(r.width), r1(r.height)];
+      const painted = r.width > 0 && r.height > 0 && visible(stood.el);
+      const was = stood.box;
+      if (!painted) {
+        // HIDDEN WHILE IT STOOD: where it is shown next is no step of its own — the watch says it stopped looking.
+        if (was !== undefined) {
+          stood.box = undefined;
+          (out.q ??= []).push(id);
+        }
+      } else if (was === undefined) {
+        stood.box = box; // shown again: it stands HERE from now (the stretch before was closed when it hid)
+      } else if (box[0] !== was[0] || box[1] !== was[1] || box[2] !== was[2] || box[3] !== was[3]) {
+        // DISPLACED: nothing of its own moved it (that would have woken it above) and its box is another.
+        s.rest.delete(id);
+        if (s.live.size >= cfg.maxLive) {
+          s.dropped++;
+          (out.q ??= []).push(id);
+          s.rest.set(id, {el: stood.el, box, at: s.frame, atT: s.ft});
+          continue;
+        }
+        wake(id, stood, 0);
+        s.live.set(id, {el: stood.el, id, last: '', seen: undefined, changedAt: s.frame, until: 0, css: false});
+        continue;
+      }
+      stood.at = s.frame;
+      stood.atT = s.ft;
+    }
+  }
+  // ── the poses ──
+  for (const live of Array.from(s.live.values())) {
+    if (!live.el.isConnected) {
+      (out.g ??= []).push(live.id);
+      cut(live, 'removed', undefined);
+      s.live.delete(live.id);
+      continue;
+    }
+    const pose = poseOf(live.el);
+    const key = pose.join(',');
+    if (key !== live.last) {
+      const first = live.last === '';
+      if (first && pose[2] < cfg.minSize && pose[3] < cfg.minSize) {
+        s.live.delete(live.id);
+        continue;
+      }
+      live.last = key;
+      live.changedAt = s.frame;
+      (out.m ??= []).push([live.id, pose[0], pose[1], pose[2], pose[3], pose[4], pose[5]]);
+      if (pose[5] === 1) {
+        live.seen = pose;
+      } else if (live.seen !== undefined) {
+        cut(live, 'hidden', pose);
+        live.seen = undefined;
+      }
+    } else if (s.frame - live.changedAt > cfg.stillFrames && s.frame > live.until) {
+      // IT STANDS: from the full read to the cheap watch — never out of sight while it is in the document.
+      s.live.delete(live.id);
+      s.rest.set(live.id, {el: live.el, box: pose[5] === 1 ? [pose[0], pose[1], pose[2], pose[3]] : undefined, at: s.frame, atT: s.ft});
+      if (pose[5] !== 1) {
+        (out.q ??= []).push(live.id);
+      }
+      if (s.rest.size > cfg.maxRest) {
+        const oldest = s.rest.keys().next().value;
+        if (oldest !== undefined) {
+          s.rest.delete(oldest);
+          (out.q ??= []).push(oldest);
+        }
+      }
+    }
+  }
+  if (s.shifts.length > 0) {
+    out.s = s.shifts.splice(0, s.shifts.length);
+  }
+  if (s.marks.length > 0) {
+    out.k = s.marks.splice(0, s.marks.length);
+  }
+  if (s.dropped > 0) {
+    out.d = s.dropped;
+    s.dropped = 0;
+  }
+  if (out.m === undefined && out.n === undefined && out.g === undefined && out.h === undefined && out.s === undefined && out.k === undefined && out.d === undefined &&
+      out.p === undefined && out.q === undefined) {
+    return null;
+  }
+  if (!s.vpSent) {
+    s.vpSent = true;
+    out.vp = [window.innerWidth, window.innerHeight];
+  }
+  return out;
+}
