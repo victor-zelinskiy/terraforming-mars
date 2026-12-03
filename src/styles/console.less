@@ -11015,14 +11015,33 @@ html.console-mode {
        «Выбрано: 8 · +8 M€ · 23 → 31». Amber capsules (the sale accent);
        the gain/total capsules read dim until the first pick. Numbers are
        tabular so a growing pick never jitters the row. */
+    /* THE HEAD'S TIERS ARE THE MODE'S, NEVER THE TEXT'S. The bar was an inline member of the head's WRAPPING line:
+       at zero picks its «per card» labels made it too long for the filters' line (two tiers), the first pick took
+       the labels away and the bar moved up beside the filters (one tier) — the album below gained a tier's height in
+       that very frame, every card 7.6 % larger and 100 px higher under the thumb that had just pressed it (TV 4K,
+       a sale with two table answers); the last un-pick took it back. A member with a FULL basis cannot share a line:
+       the head of a mode is the filters' line and the bar's own row from the mode's first frame to its last,
+       whatever the bar says. A bar that outgrows its row yields INSIDE it — its answers' source names by an
+       ellipsis in their own box — never by a wrap (guard: `console-hand-head-tiers.spec`, with the old layout
+       planted as its control). ⚠ The law is the HEAD's: the bar's own class is also a summary on a one-line question
+       row (the campaign's carryover picker), where a full basis would take the whole line from the question beside
+       it — so the row is claimed only as a DIRECT member of the head's line (the shared header's browse layer, the
+       embedded toolbar). */
     &__salebar {
         display: inline-flex;
         align-items: center;
         gap: .5rem;
         white-space: nowrap;
     }
+    .con-wshead__layer > &__salebar,
+    &__toolbar > &__salebar {
+        display: flex;
+        flex: 1 0 100%;
+        min-width: 0;
+    }
     &__salebar-item {
         display: inline-flex;
+        flex: 0 0 auto;
         align-items: center;
         gap: .3rem;
         padding: .2rem .65rem;
@@ -11041,6 +11060,9 @@ html.console-mode {
            project's own «+N M€» — a quieter glass, the ⚡ of the forecast
            family and the answering card's NAME (the number has a cause). */
         &--answer {
+            /* (the one member that yields width — see the bar) */
+            flex: 0 1 auto;
+            min-width: 4.5rem;
             background: linear-gradient(180deg, fade(@con-amber, 15%), fade(@con-amber, 5%)), rgba(14, 22, 33, 0.6);
             box-shadow: inset 0 0 0 .05rem fade(@con-amber, 62%);
             color: #ffe9c4;
@@ -11056,10 +11078,14 @@ html.console-mode {
         font-size: .75rem;
     }
     &__salebar-source {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         font-weight: 700;
         letter-spacing: .02rem;
     }
     &__salebar-rate {
+        flex-shrink: 0;
         font-size: .7rem;
         color: @con-text-dim;
     }
