@@ -147,6 +147,30 @@ export function planCommandRun(
 }
 
 /**
+ * A RESERVE IS ROOM THE BAR HAS — NEVER ROOM A COMMAND PAYS FOR. A cell may keep more room than its word needs now (the
+ * widest word its screen has shown — `labelReserve`), and the fit must count that room or the cell is clipped. But
+ * the reserve is a COMFORT: when the run fits without it and not with it, the reserve is given up — the cell is as
+ * wide as its word, as it always was — and no command is dropped for it. (The start's tender exchange, 2026-12-03:
+ * with A reserving the wizard's widest word, the page's own commit «RT Заменить отмеченные» was dropped from the bar —
+ * `console-campaign-tenders`, the full e2e of the change.)
+ *
+ * `reserved` and `bare` are the same run measured with and without the reserves. `reserve` says which was drawn.
+ */
+export function planCommandRunWithReserve(
+  reserved: ReadonlyArray<CommandFitEntry>,
+  bare: ReadonlyArray<CommandFitEntry>,
+  zoneLeftRem: number,
+  zoneRightRem: number,
+): CommandRunPlan & {reserve: boolean} {
+  const withReserve = planCommandRun(reserved, zoneLeftRem, zoneRightRem);
+  if (withReserve.dropped.length === 0) {
+    return {...withReserve, reserve: true};
+  }
+  const without = planCommandRun(bare, zoneLeftRem, zoneRightRem);
+  return without.dropped.length < withReserve.dropped.length ? {...without, reserve: false} : {...withReserve, reserve: true};
+}
+
+/**
  * NEVER DROPPED: A and B — and a command whose priority is ZERO, the surface's own COMMIT on another glyph (a multi
  * pick's RT «Сбросить», a deck pick's «Разыграть сейчас», a distribution's LB / RB, an explorer's «Закрыть»): a verb
  * with no other home. It used to drop LAST — but drop: on a narrow bar (CI's bottle, 2026-11-27: Pluto's «draw 1,
