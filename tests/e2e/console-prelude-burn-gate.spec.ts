@@ -358,12 +358,14 @@ test.describe('console — the prelude ORDER GATE', () => {
     await press(page, 'Enter', 120);
     await press(page, 'Enter', 400);
     const mashed = await gate(page);
+    // WALKS PILOT-RULE press-rhythm
     expect(mashed.queue, 'a reflex double tap must not reach the commit').toContain(WAITING);
     expect(mashed.effectLost).toBeFalsy();
 
     // ── B GOES BACK, and does not minimize the deployment ─────────────────
     await press(page, 'Escape', 800);
     const back = await gate(page);
+    // WALKS PILOT-RULE no-effect-prelude
     expect(back.armed, 'B left the risk stage').toBe('');
     expect(back.stageUp).toBeFalsy();
     await expect.poll(() => page.locator('.con-start__queue').isVisible(), {message: 'B went back to CHOOSING, it did not minimize the workspace'}).toBeTruthy();
@@ -437,10 +439,12 @@ test.describe('console — the prelude ORDER GATE', () => {
     // commit, had the release made one, would be in flight or landed by then (the transport and the play's holds).
     await holdConfirm(page, 200);
     await settle(page).catch(() => undefined);
+    // WALKS PILOT-RULE hold-full
     expect((await gate(page)).queue, 'an interrupted hold commits nothing').toContain(WAITING);
 
     // …and the full hold does commit, through the ORDINARY play animation — read once the play has LANDED: the card
     // gone from the queue and the console quiet again (the server's answer applied, the play's holds released).
+    // WALKS PILOT-RULE bottle-tap
     await holdConfirm(page, 1100);
     await expect.poll(async () => (await gate(page)).queue, {timeout: 10_000}).not.toContain(WAITING).catch(() => undefined);
     await settle(page).catch(() => undefined);

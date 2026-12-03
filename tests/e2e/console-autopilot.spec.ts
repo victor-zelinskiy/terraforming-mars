@@ -192,11 +192,13 @@ async function campaignMission(request: APIRequestContext, n: number, table: {co
   });
   // (A key of its own every run — the creator is idempotent by key, and a worker's server may outlive a run.)
   const key = `autopilot-${NAME}-${n}-${Math.floor(Math.random() * 1e9)}`;
+  // PILOT-RULE campaign-shape
   const created = await request.post('/api/campaign/create', {data: {key, name: 'Alice', config, options: {rewardMode: 'tenders', missionCount: 3}}});
   expect(created.ok(), `the campaign was not created: ${await created.text()}`).toBeTruthy();
   const id = String((await created.json() as {id: string}).id);
   await launchMission(request, id);
   const granted = [0, 1, 2].map((k) => TENDER_IDS[(n * 3 + k) % TENDER_IDS.length]);
+  // PILOT-RULE mission-one-api
   await devCommit(request, id, [0, 1], {lineages: {0: ['Ecoline'], 1: ['Helion']}, tenders: {0: granted}});
   const {yourPlayerId} = await launchMission(request, id);
   expect(yourPlayerId, 'the second mission seats the viewer').toBeTruthy();
@@ -262,6 +264,7 @@ function rng(seed: string): () => number {
  */
 const DEAL = process.env.TM_E2E_AUTOPILOT_DEAL ?? 'rotate';
 /** The boards MarsBot plays on (`common/automa/automaCompatibility.ts`), by the names the creator sends. */
+// PILOT-RULE amazonis-planitia
 const BOARDS = ['tharsis', 'hellas', 'elysium', 'utopia planitia', 'terra cimmeria nova', 'vastitas borealis nova', 'vastitas borealis',
   'amazonis p.', 't. cimmeria', 'arabia terra', 'Hollandia'] as const;
 
@@ -293,6 +296,7 @@ function tableOf(n: number): {config: Record<string, unknown>, word: string, duo
       {name: 'Rival', color: 'blue', beginner: false, handicap: 0, first: false},
     ]} : {}),
     expansions, board, seed: r(), testMode: false, draftVariant: draft, solarPhaseOption: venus && !bot, altVenusBoard: venus && flip(0.4),
+    // PILOT-RULE brutal-bot
     ...(bot ? {automa: {difficulty: (['easy', 'normal', 'hard'] as const)[Math.floor(r() * 3)], secondShift: flip(0.6), extraCorporations: flip(0.5)}} : {}),
   });
   const on = Object.entries(expansions).filter(([, v]) => v).map(([k]) => k);
@@ -301,6 +305,7 @@ function tableOf(n: number): {config: Record<string, unknown>, word: string, duo
   // (Not a module list of the scope — the TABLE's: the expansions it seats, and the two every table plays.)
   const modules = new Set<string>(on);
   modules.add('base');
+  // PILOT-RULE corporate-era
   modules.add('corpera');
   const deal = DEAL === 'rotate' || DEAL === 'missing' ? dealFor(n, modules, prelude, DEAL === 'missing' ? 'unplayed' : 'scope') : {projects: [], corporations: [], preludes: []};
   // THE RULES THE CREATOR SETS (stage 6, total coverage — `create/premium/buildCreateGamePayload.ts`: the random
@@ -320,6 +325,7 @@ function tableOf(n: number): {config: Record<string, unknown>, word: string, duo
   // seats one to four humans against the bot and up to five without it. A third seat is a foreign turn between two of
   // the viewer's, a second human beside the bot is the bot's attacks shared.)
   const seated = config.players as Array<Record<string, unknown>>;
+  // PILOT-RULE human-cap
   if ((duo || bot) && rules() < 0.2) {
     seated.push({name: duo ? 'Rival2' : 'Rival', color: duo ? 'green' : 'blue', beginner: false, handicap: 0, first: false});
   }
@@ -362,6 +368,7 @@ function ruText(key: string): string {
   return (translations as Record<string, {ru?: string} | undefined>)[key]?.ru ?? key;
 }
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
+// PILOT-RULE unused-keys
 const ANY = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Enter', 'Enter', 'Escape', 'KeyX', 'KeyY', 'KeyQ', 'KeyE', 'Comma', 'Period', 'KeyC', 'KeyV', 'KeyR'] as const;
 /** The keys that open a LOOK — a player reads it and closes it; a pilot that is going somewhere seldom opens one. */
 const LOOK_KEYS: ReadonlySet<string> = new Set(['KeyX', 'KeyR', 'KeyC', 'KeyV']);
@@ -648,21 +655,25 @@ async function look(page: Page): Promise<Screen> {
  * door answered questions whose way back stood on the bar the whole time.
  */
 function pilotPick(screen: Screen, g: () => number, last: string | undefined, toTheQuestion: boolean = false): string {
+  // PILOT-RULE look-key-close
   if (last !== undefined && LOOK_KEYS.has(last) && g() < 0.75) {
     return 'Escape';
   }
   // A LOOK STANDS OPEN (the fullscreen viewer — it covers the bar, whose words under it are another screen's): a
   // player reads it, turns a page or two, and CLOSES it. (The same games: X at the sitting's results, then eleven
   // presses of A inside the viewer while the bar under it read «A К исследованию» — and the door answered.)
+  // PILOT-RULE viewer-keys
   if (screen.zoom) {
     return toTheQuestion || g() < 0.5 ? 'Escape' : ARROWS[Math.floor(g() * ARROWS.length)];
   }
   // …AND SO IS EVERY OTHER LOOK OF THE PLAYER's OWN (pilot 2): the information screen closes by Y, the journal and the
   // «Разыграно» table by B. A pilot that is answering leaves it at once; one that is wandering reads on for a while.
   if (PILOT >= 2 && screen.look !== '' && (toTheQuestion || g() < 0.35)) {
+    // PILOT-RULE own-look-close
     return screen.look === 'info' ? 'KeyY' : 'Escape';
   }
   const offersA = screen.offered.some((o) => o.key === 'Enter');
+  // PILOT-RULE answer-mode
   if (toTheQuestion && offersA && screen.frames.length === 0 && !screen.quick) {
     return 'Enter';
   }
@@ -804,6 +815,7 @@ async function seedRivalOpening(request: APIRequestContext, rival: string, seed:
     if (asked === undefined || asked.options?.some((o) => o.type === 'option' && o.warnings?.includes('pass') === true) === true) {
       return;
     }
+    // PILOT-RULE rivals-api
     const move = await answerSeat(door, (view) => view.waitingFor?.type !== 'initialCards' ? [] :
       [{answer: answerPrompt(view.waitingFor as never, {buy: 2}) as unknown as InputResponse, word: 'the opening hand'}], answers);
     expect(move.kind === 'unanswered' ? move.why : '', 'the opening of another human seat').toBe('');
@@ -844,6 +856,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     for (const rival of rivals) {
       const door = seatDoor(request, rival);
       for (let i = 0; i < 6; i++) {
+        // PILOT-RULE rivals-api
         const move = await answerSeat(door, (view) => {
           const asked = view.waitingFor;
           if (asked?.type === 'or' && passOf(asked) >= 0 && !spSeenGen.has(view.game.generation)) {
@@ -879,6 +892,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // not press inside the other's network round trip on every move; the harness made that the rule. Bounded: a page
     // still behind after it is named (`[PAGE-BEHIND]`) — a view held behind a story is the product's question.
     if (moves > 0) {
+      // PILOT-RULE rival-sync
       await syncClient(page, request, viewer, {timeoutMs: 5_000}).catch(() => {
         log.push('[PAGE-BEHIND]');
       });
@@ -926,8 +940,10 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       .map((glyph) => glyphs[(glyph.textContent ?? '').trim()]).filter((k): k is string => k !== undefined), barWords.glyphs).catch(() => [] as Array<string>);
     if (holds.includes(key)) {
       log.push('[HOLD]');
+      // PILOT-RULE hold-full
       await hands.hold(key, 1_400);
     } else {
+      // PILOT-RULE no-dpad-repeat
       await hands.tap(key);
     }
     lastKey = key;
@@ -936,6 +952,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
   };
   const pause = (): number => {
     const roll = g();
+    // PILOT-RULE press-rhythm
     return Math.round(roll < 0.75 ? 150 + g() * 350 : roll < 0.97 ? 600 + g() * 1200 : 2500 + g() * 3000);
   };
   const truth = async (): Promise<Wire> => await fetchPlayerModel(request, viewer) as unknown as Wire;
@@ -958,6 +975,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       }
       // (A MODE OF THE BOARD is left by its own exit — `autopilotHands.boardModeExitKey`: box game 3094 pressed B eight
       //  times in the scale inspection, and B there brings a set-aside question back for the next B to fold again.)
+      // PILOT-RULE mode-exit
       const modeExit = !s.zoom && !s.quick ? boardModeExitKey(s.frames, stickExitsOfBar(s.bar)) : undefined;
       await press(modeExit ?? (offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY'), 600);
     }
@@ -1102,6 +1120,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
           continue;
         }
       }
+      // PILOT-RULE nobody-asks
       await press(g() < 0.5 ? pilotPick(await look(page), g, lastKey) : 'ArrowDown', 500 + Math.round(g() * 700));
       continue;
     }
@@ -1129,6 +1148,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       // sitting or the generation closes: a menu with one of the game's cards playable in the hand always has an intent,
       // is never passed at once and stands at least the way to the card and its composer — the window shut on half the
       // hand of menus gone by.)
+      // PILOT-RULE opening-menu
       const handOwed = PILOT >= 3 && menu && !opening && dealtIntents(wf.options, dealt, []).includes(INTENTS.findIndex((i) => i.name === 'hand'));
       const intentful = PILOT >= 2 && (bonus || (menu && !opening && (g() < 0.75 || handOwed)));
       // (…each in turn when the game's cards ask several roads — the hand, an action, the dock.)
@@ -1137,6 +1157,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       const intentAt = ownCards ?? menus++ % INTENTS.length;
       const intent = intentful ? [...INTENTS[intentAt].keys] : [];
       // (…and the start's own menu is never passed at once: its first action is what the opening is for.)
+      // PILOT-RULE menu-budget
       const budget = bonus ? 60 : opening ? 30 : menu ? (g() < (handOwed ? 0 : intentful ? 0.05 : 0.18) ? 0 :
         Math.max(handOwed ? 45 : 0, (intentful ? 9 : 4) + Math.floor(g() * 23))) : 45;
       standing = {promptId: wf.promptId, type: wf.type, menu, bonus, presses: 0, budget, byApi: false, intent: budget > 0 ? intent : [], intentful: intentful && budget > 0, still: 0, lastStood: '', heldAway: 0, collapsed: false, startTargetTries: 0,
@@ -1269,6 +1290,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
               }
               // (…a set-aside decision is taken up AT HOME only: no frame, no look, no wheel — a walk home that ran out of
               //  presses short of it has no way back into anything to offer.)
+              // PILOT-RULE unfinished-first
               const next = unfinishedPress(s.quick, s.commands, s.frames.length === 0 && !s.zoom && !s.quick && s.look === '');
               // (…a decision taken up ONCE a question: one that comes back to a grey pass again is the door's.)
               if (next === undefined || (next.does === 'resume' && resumedOn === wf.promptId)) {
@@ -1283,6 +1305,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
             }
             continue;
           }
+          // PILOT-RULE turn-end-wheel
           await press('ArrowDown', 500);
           await expect.poll(async () => (await look(page)).confirm, {timeout: 3_000}).toBe(true).catch(() => undefined);
           await press('Enter', 800);
@@ -1302,6 +1325,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
           if (doorStood()) {
             break;
           }
+          // PILOT-RULE pass-door
           await byDoor(wf);
           played.passes.api++;
           log.push('[PASS-BY-DOOR]');
@@ -1312,6 +1336,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
         if (doorStood()) {
           break;
         }
+        // PILOT-RULE question-door
         const answered = await byDoor(wf);
         log.push(`[BY-DOOR ${wf.type}${answered ? '' : ' REFUSED'}]`);
         if (answered) {
@@ -1342,11 +1367,13 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // 2026-11-24: the pilot browsed the Parliament's delegate stage for four questions in a row, and the door
     // answered each — a habit of the pilot, never a place of the product. What the door answers after this walk is
     // a question the HOME could not serve either.)
+    // PILOT-RULE half-budget-home
     if (!standing.menu && !standing.bonus && standing.presses === Math.floor(standing.budget / 2)) {
       await walkHome(false);
     }
     // (…and a bonus action that found nothing to do where it went goes SOMEWHERE ELSE — a new section every quarter of
     // its budget: four of them before the door acts.)
+    // PILOT-RULE bonus-rotation
     if (standing.bonus && standing.presses > 1 && standing.presses % Math.max(1, Math.floor(standing.budget / 4)) === 0) {
       await walkHome(false);
       standing.intent = [...INTENTS[menus++ % INTENTS.length].keys];
@@ -1364,6 +1391,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     }
     // THE SYSTEM ALERT (a press the network or the server let down — the weather's, or a defect's in clear weather):
     // a player reads it and presses A. Named in the walk, so a clear game's alert is a line to read.
+    // PILOT-RULE alert-A
     if (seen.alert !== undefined) {
       log.push(`[ALERT ${seen.alert}${seen.alertBody !== '' ? ` — ${seen.alertBody}` : ''}]`);
       await press('Enter', 600 + Math.round(g() * 900));
@@ -1377,6 +1405,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       if (standing.presses === 1) {
         await walkHome(false);
       }
+      // PILOT-RULE section-intent
       await press(standing.intent.shift() as string, 500 + Math.round(g() * 400));
       continue;
     }
@@ -1384,6 +1413,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // 2403, toggled the cards on and off and stepped BACK with LT until the door answered): a card under the cursor
     // not yet taken is taken (A «Выбрать»); a taken one is passed by, or the step is done (RT «След. шаг», lit) —
     // a player takes one card or a few; a lone verb on the bar (the summary's launch, «Пропустить») is pressed. Never
+    // PILOT-RULE start-forward
     // LT (the step before) nor B: an opening goes forward.
     if (PILOT >= 3 && wf.type === 'initialCards' && /^start:/.test(seen.frames[seen.frames.length - 1] ?? '') && seen.look === '' && !seen.zoom) {
       // THE CARDS THE GAME IS FOR ARE BOUGHT FIRST (the bottle's rule, stage 6 — the cards axis): on the projects step a
@@ -1410,6 +1440,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       if (dealt.length > 0 && standing.startTargetTries < 40) {
         // (THE PILOT's HANDS — `tests/testing/autopilotHands.ts`: the walk goes to the nearest owed card BY INDEX, both
         //  ways — box games 3030 · 3036 walked → only, the corporation to the left, until the door.)
+        // PILOT-RULE start-wanted
         const toTarget = startTargetPress(startRow.slots, startRow.focused, target);
         if (toTarget !== undefined) {
           standing.startTargetTries++;
@@ -1434,6 +1465,8 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       const roll = g();
       const move = roll < 0.55 ? 'ArrowRight' : roll < 0.85 ? 'ArrowLeft' : roll < 0.93 ? 'ArrowDown' : 'ArrowUp';
       const key: string = taken ? (nextLit ? (g() < 0.6 ? 'Period' : move) : (g() < 0.2 ? 'Enter' : move)) :
+        // PILOT-RULE start-no-swap
+        // PILOT-RULE start-no-retake
         seen.bar.includes('AВыбрать') ? (startTrimmed || displaces ? (nextLit && displaces ? 'Period' : move) : 'Enter') :
           nextLit ? 'Period' : seen.offered.some((o) => o.key === 'Enter') ? 'Enter' : move;
       startTrimmed = taken && key === 'Enter';
@@ -1450,6 +1483,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       if (standing.dockSteps === 1) {
         log.push('[DOCK]');
       }
+      // PILOT-RULE dock-first
       await press(seen.dock.focused ? 'Enter' : 'ArrowRight', pause());
       if (seen.dock.focused) {
         standing.dockSteps = 14;
@@ -1470,6 +1504,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
         const futile = grid.cards.filter((c) => c.go && c.futile).map((c) => c.name);
         // (…the game's own projects FIRST — a scenario's `dealt`: the one its law answers.)
         const rotation = [...SP_ROTATION.filter((name) => dealt.includes(name)), ...SP_ROTATION.filter((name) => !dealt.includes(name))];
+        // PILOT-RULE project-target
         const order = [...rotation.filter((name) => lit.includes(name)), ...lit.filter((name) => !SP_ROTATION.includes(name)), ...futile.slice(0, 1)];
         standing.stdpTarget = order.length === 0 ? undefined : order[stdpVisits++ % order.length];
         if (standing.stdpTarget !== undefined) {
@@ -1496,6 +1531,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     if (PILOT >= 3 && (standing.menu || standing.bonus) && seen.hand !== undefined && seen.look === '' && !seen.zoom && seen.hand.focused >= 0 &&
         /^hand:browse/.test(seen.frames[seen.frames.length - 1] ?? '')) {
       const album = seen.hand;
+      // PILOT-RULE hand-target
       const playable = album.cards.filter((c) => c.playable).map((c) => c.name);
       if (standing.handTarget === undefined || (standing.handTarget !== '' && !playable.includes(standing.handTarget))) {
         handSteps = 0;
@@ -1524,6 +1560,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // (along the grid, turning at a wall, bounded) and presses A.
     if (PILOT >= 3 && (standing.menu || standing.bonus) && seen.actions !== undefined && seen.look === '' && !seen.zoom && seen.actions.focused !== '' &&
         /^card-actions:browse/.test(seen.frames[seen.frames.length - 1] ?? '')) {
+      // PILOT-RULE action-target
       const lit = seen.actions.tiles.filter((tile) => tile.go).map((tile) => tile.name);
       if (standing.actionTarget === undefined || (standing.actionTarget !== '' && !lit.includes(standing.actionTarget))) {
         actionSteps = 0;
@@ -1561,6 +1598,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     if (PILOT >= 3 && seen.variants !== undefined && seen.look === '' && !seen.zoom && seen.variants.focused >= 0 && !standing.variantChosen) {
       const live = seen.variants.live.map((on, i) => (on ? i : -1)).filter((i) => i >= 0);
       if (standing.variantTarget === undefined) {
+        // PILOT-RULE variant-turn
         standing.variantTarget = live.length === 0 ? -1 : live[variantVisits++ % live.length];
         variantSteps = 0;
       }
@@ -1583,6 +1621,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // to it by its plate («A Вернуться»). Once a question, on one in four of those that offer it past the commit.
     if (PILOT >= 3 && !standing.collapsed && seen.look === '' && !seen.zoom && seen.bar.includes('BСвернуть') &&
         seen.frames.some((f) => /:(committed|completing|executing)/.test(f)) && g() < 0.25) {
+      // PILOT-RULE collapse-once
       standing.collapsed = true;
       log.push('[COLLAPSE]');
       await press('Escape', pause());
@@ -1591,6 +1630,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // THE LAYOUT OF A LOSS (pilot 2): a unit off the focused row, another, the next row, and «Принять убыток» — until
     // the server has the answer.
     if (PILOT >= 2 && wf.type === 'productionToLose' && seen.prodLoss && seen.look === '' && !seen.zoom) {
+      // PILOT-RULE loss-cycle
       await press((['Enter', 'Enter', 'ArrowDown', 'KeyX'] as const)[standing.presses % 4], pause());
       continue;
     }
@@ -1599,6 +1639,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // the next row, a step back, and the apply — a player trying the thresholds, then committing. (On its own screen
     // only: at home, with the question set aside, X is the table's «Разыграно».)
     if (PILOT >= 3 && wf.type === 'aresGlobalParameters' && seen.bar.includes('Применить') && seen.look === '' && !seen.zoom) {
+      // PILOT-RULE threshold-cycle
       await press((['KeyE', 'ArrowDown', 'KeyQ', 'KeyX'] as const)[standing.presses % 4], pause());
       continue;
     }
@@ -1645,6 +1686,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
           target = (room.find((x) => x.u !== undefined && x.u <= -over) ?? room.find((x) => x.u === undefined) ?? room[0])?.i ?? -1;
         }
         if (target >= 0) {
+          // PILOT-RULE bill-meter
           await press(target === at ? (over > 0 ? 'KeyQ' : 'KeyE') : target > at ? 'ArrowDown' : 'ArrowUp', pause());
           continue;
         }
@@ -1661,6 +1703,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // картах», a resolution's effect, «LB/RB Раздача −1 / +1 · A Сохранить», A grey until all are placed): what is left
     // onto the focused card (RT «Остаток сюда»), +1 where it fits, the next card — and A once it is lit.
     if (PILOT >= 3 && /Раздача\s*−1\s*\/\s*\+1/.test(seen.bar) && seen.look === '' && !seen.zoom && !seen.quick) {
+      // PILOT-RULE card-spread
       await press(seen.offered.some((o) => o.key === 'Enter') ? 'Enter' : (['Period', 'KeyE', 'ArrowDown'] as const)[standing.presses % 3], pause());
       continue;
     }
@@ -1668,6 +1711,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // adds), the next row, another — and the take.
     if (PILOT >= 3 && wf.type === 'resources' && seen.bar.startsWith('Распределение ресурсов') && seen.look === '' && !seen.zoom) {
       const add = seen.offered.some((o) => o.key === 'KeyE') ? 'KeyE' : 'Enter';
+      // PILOT-RULE resource-split
       await press(([add, 'ArrowDown', add, 'KeyX'] as const)[standing.presses % 4], pause());
       continue;
     }
@@ -1678,6 +1722,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     if (PILOT >= 3 && wf.type === 'space' && seen.look === '' && !seen.zoom && !seen.quick && seen.greyed.includes('Enter') &&
         seen.offered.some((o) => o.key === 'KeyV') && seen.bar.includes('Только доступные')) {
       log.push('[LEGAL-CELLS]');
+      // PILOT-RULE legal-cells
       await press('KeyV', pause());
       continue;
     }
@@ -1687,6 +1732,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // its commit off the bar by the server's word (`buttonLabel`, as the bar prints it — RU): X lit — X; grey — an amount
     // the bar offers lit first.
     const layoutKey = PILOT >= 3 && !standing.menu && !standing.bonus && seen.meter === undefined && seen.look === '' && !seen.zoom && !seen.quick ?
+      // PILOT-RULE stepped-commit
       steppedLayoutPress(seen.commands, standing.presses, [typeof wf.buttonLabel === 'string' ? wf.buttonLabel : '', ...LAYOUT_COMMIT_KEYS].filter((key) => key !== '').map(ruText)) : undefined;
     if (layoutKey !== undefined) {
       await press(layoutKey, pause());
@@ -1698,6 +1744,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // the pick takes, by index. (Where the cursor stood when the grid landed is the product's — filed above.)
     if (PILOT >= 3 && wf.type === 'colony' && seen.colonies !== undefined && seen.colonies.focused >= 0 && seen.look === '' && !seen.zoom && !seen.quick) {
       const grid = seen.colonies;
+      // PILOT-RULE refused-tile
       const toTaken = refusedPickPress(grid.slots, grid.focused, grid.parked, seen.commands);
       if (toTaken !== undefined) {
         await press(toTaken, pause());
@@ -1730,6 +1777,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       const heldAway = (seen.frames.length > 0 || seen.quick) && (/ held (aside:|admission:announce-gate)/.test(owner) ||
         (claim !== undefined && !seen.frames.some((f) => f.startsWith(`${claim}:`))));
       standing.heldAway = heldAway ? standing.heldAway + 1 : 0;
+      // PILOT-RULE held-home
       if (heldAway && (standing.still >= 6 || standing.heldAway >= 4)) {
         standing.still = 0;
         standing.heldAway = 0;
@@ -1743,12 +1791,14 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       // that was the PILOT's (the sixth count, games 1631 and 1673 — both right after a door).
       if (seen.frames.length === 0 && !seen.quick && seen.offered.some((o) => o.key === 'Enter') &&
           / held (aside:|admission:announce-gate|claim:)/.test(await ownerNow())) {
+        // PILOT-RULE way-back
         log.push('[WAY-BACK]');
         await press('Enter', pause());
         continue;
       }
       // (…but a MODE of the board is not home: its own exit first — the plate stands only on the board itself; box game
       //  3094 nudged the stick round the scale inspection's ring until the door answered.)
+      // PILOT-RULE mode-exit
       const modeExit = !seen.quick ? boardModeExitKey(seen.frames, stickExitsOfBar(seen.bar)) : undefined;
       if (modeExit !== undefined && standing.presses >= Math.floor(standing.budget / 4)) {
         log.push('[MODE-EXIT]');
@@ -1756,6 +1806,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
         continue;
       }
       if (seen.frames.length === 0 && !seen.quick && !seen.offered.some((o) => o.key === 'Enter') && standing.presses >= Math.floor(standing.budget / 2)) {
+        // PILOT-RULE home-arrows
         await press(ARROWS[Math.floor(g() * ARROWS.length)], pause());
         continue;
       }
@@ -1771,6 +1822,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // walked past; an untaken one is taken; the lit commit is pressed.)
     if (PILOT >= 3 && wf.type === 'card' && !standing.menu && standing.presses >= Math.floor(standing.budget / 3) && seen.look === '' && !seen.zoom && !seen.quick &&
         seen.offered.some((o) => o.key === 'Enter') && (seen.offered.some((o) => o.key === 'Period') || seen.greyed.includes('Period'))) {
+      // PILOT-RULE rt-card-commit
       const key = seen.offered.some((o) => o.key === 'Period') ? 'Period' :
         !seen.focusTaken ? 'Enter' : (['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'] as const)[standing.presses % 4];
       await press(key, pause());
@@ -1782,6 +1834,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // puts «Все» back: on the chip row of a question of cards, ◄ to «Все» and A.
     if (PILOT >= 3 && wf.type === 'card' && seen.look === '' && !seen.zoom && !seen.quick && seen.bar.includes('Применить фильтр')) {
       const onAll = await page.evaluate(() => document.querySelector('.con-hand__filter--focused')?.getAttribute('data-hand-filter') === 'all');
+      // PILOT-RULE filter-reset
       await press(onAll ? 'Enter' : 'ArrowLeft', pause());
       continue;
     }
@@ -1792,6 +1845,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     if (PILOT >= 3 && wf.type === 'card' && seen.look === '' && !seen.zoom && !seen.quick && seen.offered.some((o) => o.key === 'Enter') &&
         seen.bar.includes('Разыграть без эффекта')) {
       standing.noEffect = (standing.noEffect ?? 0) + 1;
+      // PILOT-RULE no-effect-prelude
       await press(standing.noEffect >= 2 || g() < 0.5 ? 'Enter' : 'ArrowRight', pause());
       continue;
     }
@@ -1800,6 +1854,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     // the question takes. The pilot thumbed the bar around it until the door answered (the box's game 1676).
     if (PILOT >= 3 && wf.type === 'card' && !standing.menu && (wf.max ?? 1) === 1 && standing.presses >= Math.floor(standing.budget / 3) &&
         seen.look === '' && !seen.zoom && !seen.quick && seen.offered.some((o) => o.key === 'Enter') && !seen.offered.some((o) => o.key === 'Period')) {
+      // PILOT-RULE single-pick
       await press((['Enter', 'ArrowRight'] as const)[standing.presses % 2], pause());
       continue;
     }
@@ -1814,9 +1869,11 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     const rematchOf = async (seat: string): Promise<string> =>
       ((await (await request.get(`/api/game/rematch?id=${seat}`)).json()) as {status?: string}).status ?? '';
     let rematchOwed = rivals.length > 0;
+    // PILOT-RULE finale-cut
     for (let i = 0; i < (rematchOwed ? 90 : 40) && !page.isClosed(); i++) {
       if (rematchOwed && await page.locator('.con-eg__action[data-eg-action="rematch-offer"], .con-eg__action[data-eg-action="rematch-cancel"]').count() > 0) {
         if (await rematchOf(viewer) === 'offered') {
+          // PILOT-RULE rematch-api
           const declined = await request.post(`/api/game/rematch?id=${rivals[0]}&action=decline`);
           log.push(`[REMATCH-DECLINED${declined.ok() ? '' : ` REFUSED ${declined.status()}`}]`);
           rematchOwed = false;
@@ -1878,6 +1935,7 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
       } else {
         expect(created.ok(), `create-game refused the table (${table.word}): ${created.status()}`).toBeTruthy();
         const {players} = await created.json() as {players: Array<{id: string, name: string}>};
+        // PILOT-RULE first-seat
         viewer = (players.find((p) => !/marsbot/i.test(p.name)) ?? players[0]).id;
         rivals = players.filter((p) => p.id !== viewer && !/marsbot/i.test(p.name)).map((p) => p.id);
       }
@@ -1898,6 +1956,7 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
       const ledgerPrelude = LEDGER_CARDS.preludes.some((card) => dealt.includes(card));
       const uiOpening = OPENING === 'ui' || (OPENING === 'auto' && n % 8 === 2) || ledgerPrelude || mission !== undefined || scenario !== undefined;
       await Promise.all([
+        // PILOT-RULE opening-api
         ...(uiOpening ? [] : [seedGameOverApi(request, viewer, {
           buy: 4,
           cards: dealt.filter(is(SCOPE_CARDS.projects)),

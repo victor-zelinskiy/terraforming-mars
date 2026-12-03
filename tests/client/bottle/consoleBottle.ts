@@ -52,6 +52,7 @@ import type {ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 
 /** The keys of the console key bridge (`CONSOLE_KEY_NAV` / `CONSOLE_KEY_BUTTON`) — the pad's verbs as the monkey presses them. */
+// PILOT-RULE unused-keys
 export const BOTTLE_KEYS = [
   'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
   'KeyQ', 'KeyE', 'Comma', 'Period', 'KeyX', 'KeyY', 'KeyR', 'KeyC', 'KeyV',
@@ -391,6 +392,8 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       window.dispatchEvent(new KeyEvent('keydown', {code: key, key, bubbles: true, cancelable: true}));
       // The DOWN edge's echo is the press's (a nav key has no press edge of its own; the release is a second event).
       const down = page.echo();
+      // PILOT-RULE bottle-tap
+      // PILOT-RULE no-dpad-repeat
       window.dispatchEvent(new KeyEvent('keyup', {code: key, key, bubbles: true, cancelable: true}));
       await clock.drain();
       const seen = down.last;

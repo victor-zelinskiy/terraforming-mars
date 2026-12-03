@@ -294,6 +294,7 @@ for (const preset of PRESETS) {
       // Each step is verified by ITS effect (the cursor moved — act → verify → retry, an edge simply stays), and the
       // player READS the cell it lands on: the step waits for that cell's dossier to load (class F) before the next.
       const motionProbe = await armMotionProbe(page);
+      // WALKS PILOT-RULE look-key-close
       for (const k of ['ArrowLeft', 'ArrowUp', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
         const at = await focusedSpaceId(page);
         await pressUntil(page, k, async () => await focusedSpaceId(page) !== at, {tries: 2, settleMs: 450});

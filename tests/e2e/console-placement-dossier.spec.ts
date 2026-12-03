@@ -369,6 +369,7 @@ test.describe('console placement dossier · 4K TV', () => {
     // ── 3 · An ILLEGAL cell: R3 opens the whole board («ВСЕ КЛЕТКИ»), so the
     //        cursor can reach a cell the placement refuses.
     await key(page, 'KeyV', 1200); // R3 — inspect all cells
+    // WALKS PILOT-RULE legal-cells
     const illegal = await walkUntil(page, (_text, cell) => cell.id !== '' && !cell.legal);
     expect(illegal, 'no illegal cell surfaced a refusal').not.toBe('');
     await settle(page);

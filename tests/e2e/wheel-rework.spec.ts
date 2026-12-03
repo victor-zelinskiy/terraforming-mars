@@ -289,6 +289,7 @@ test.describe('quick-wheel rework', () => {
     await expect(page.locator('.con-confirm [data-wheel-anchor="confirm"]')).toHaveCount(1);
     await shoot(page, '10-pass-confirm');
     await key(page, 'Escape', 900); // cancel — nothing submitted
+    // WALKS PILOT-RULE turn-end-wheel
     await expect.poll(() => page.locator('.con-confirm').count()).toBe(0);
 
     // ── 11 · Plant conversion continues into greenery placement; B cancels

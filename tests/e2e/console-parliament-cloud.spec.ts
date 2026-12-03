@@ -300,6 +300,7 @@ for (const preset of PARLIAMENT_PRESETS) {
           inputRequests++;
         }
       });
+      // WALKS PILOT-RULE card-spread
       await press(page, 'Enter', 1200);
       await settle(page, {timeoutMs: 15_000});
       expect(inputRequests, 'A on an incomplete layout produced no request').toBe(0);

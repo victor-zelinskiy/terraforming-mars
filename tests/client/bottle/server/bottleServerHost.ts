@@ -376,6 +376,7 @@ export async function seatQuestion(playerId: string): Promise<{type: string, pro
     // …AND NOT THE OPENING's: while the corporation's first action is owed the menu carries a pass the SCREEN does not
     // offer (the start stands on «Выполнить первое действие» and the wheel refuses the pass) — a pilot that took it
     // through the door skipped a step no player can skip, and the start it left behind covered the next question.
+    // PILOT-RULE first-action-kept
     menu = model?.type === 'or' && model.startGamePrompt?.kind !== 'corporationInitialAction' &&
       model.options.some((option) => option.type === 'option' && option.warnings?.includes('pass') === true);
   }

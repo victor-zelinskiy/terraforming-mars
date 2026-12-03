@@ -1,0 +1,815 @@
+{
+  "$comment": "STAGE M ⑨ — every pilot rule that restricts the thumb names the test that walks what it avoids (tests/console/pilotRuleLedger.spec.ts). A row is walkedBy (the test carries `// WALKS PILOT-RULE <id>` inside its body) or a debt that says what is missing; a rule taken out of a pilot keeps its row as `retired`. Never a weaker «walks» to close a debt.",
+  "rules": [
+    {
+      "id": "turn-end-wheel",
+      "restricts": "Never cancels the pass confirm",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/wheel-rework.spec.ts",
+          "title": "press→release, flights, trading rename, conversions"
+        }
+      ]
+    },
+    {
+      "id": "unfinished-first",
+      "restricts": "Cancels a staged act or resumes a decision before ending the turn",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayGreyPassBesideHeld.bottle.ts",
+          "title": "its discard held aside — LT, ↓ onto the grey pass"
+        }
+      ]
+    },
+    {
+      "id": "section-intent",
+      "restricts": "Takes a fixed route; none leads to milestones/awards",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayMilestonesRoute.bottle.ts",
+          "title": "LB to the milestones, a walk, RB to the awards, a walk, B home"
+        }
+      ]
+    },
+    {
+      "id": "bonus-rotation",
+      "restricts": "Changes section every 15 presses",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayBonusTurnLongStay.bottle.ts",
+          "title": "Head Start's two actions: the trip, the standard projects read for twenty presses"
+        }
+      ]
+    },
+    {
+      "id": "start-forward",
+      "restricts": "No LT, B or looks in this branch",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayOpeningStepsBack.bottle.ts",
+          "title": "a fresh table: forward to the summary, LT back to the first step, forward again"
+        }
+      ]
+    },
+    {
+      "id": "start-wanted",
+      "restricts": "Takes wanted cards first (40 tries)",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayOpeningSwapAndRetake.bottle.ts",
+          "title": "the projects' step passed with nothing bought (RT at zero)"
+        }
+      ]
+    },
+    {
+      "id": "start-no-swap",
+      "restricts": "Never swaps out a wanted pick",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayOpeningSwapAndRetake.bottle.ts",
+          "title": "the corporation's step: one taken, → A takes the next"
+        }
+      ]
+    },
+    {
+      "id": "start-no-retake",
+      "restricts": "Takes nothing straight after giving a card back",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayOpeningSwapAndRetake.bottle.ts",
+          "title": "the projects' step: a card taken, given back, taken again at once"
+        }
+      ]
+    },
+    {
+      "id": "dock-first",
+      "restricts": "Chooses a wanted dock over a colony",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayColonyTradedBesideDock.bottle.ts",
+          "title": "Water Hauling's table: the trading grid with its free dock, A on a colony"
+        }
+      ]
+    },
+    {
+      "id": "project-target",
+      "restricts": "Skips grey and extra futile projects (12 steps)",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPressOnTheRefused.bottle.ts",
+          "title": "the standard projects: A on a project it does not offer sends nothing"
+        }
+      ]
+    },
+    {
+      "id": "hand-target",
+      "restricts": "Skips refused cards, looks and filters (16 steps)",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPressOnTheRefused.bottle.ts",
+          "title": "the hand's album: A on a card it cannot play sends nothing"
+        }
+      ]
+    },
+    {
+      "id": "action-target",
+      "restricts": "Skips blocked actions, looks and filters (20 steps)",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPressOnTheRefused.bottle.ts",
+          "title": "«Действия карт»: A on an action that may not run sends nothing"
+        }
+      ]
+    },
+    {
+      "id": "variant-turn",
+      "restricts": "Rotation picks the first variant",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayVariantRechosenAndRefused.bottle.ts",
+          "title": "both options open: A on the animal option, then up, → and A on the microbe option"
+        },
+        {
+          "spec": "tests/client/bottle/replayVariantRechosenAndRefused.bottle.ts",
+          "title": "the microbe option refused: the cursor onto it and A"
+        }
+      ]
+    },
+    {
+      "id": "collapse-once",
+      "restricts": "Replaces a random press with one forced B per question",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayCollapseTwicePastCommit.bottle.ts",
+          "title": "Habitat Science's payout: B folds it, A brings it back, B folds it AGAIN, A again"
+        }
+      ]
+    },
+    {
+      "id": "loss-cycle",
+      "restricts": "No LB, B or L3",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLossLayoutKeys.bottle.ts",
+          "title": "the staged-hazard table: Nuclear Zone beside the storm, then −1, LB, −1, B, back, X"
+        }
+      ]
+    },
+    {
+      "id": "threshold-cycle",
+      "restricts": "No B or ◀",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayThresholdsStepBack.bottle.ts",
+          "title": "the staged-hazard table: Butterfly Effect, then RB, ◀, RB, ↓ LB, B, back, X"
+        }
+      ]
+    },
+    {
+      "id": "bill-meter",
+      "restricts": "Steers to the exact bill and pays once lit",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayBillRearranged.bottle.ts",
+          "title": "Helion claims Terraformer: LB off the heat — short, A refused"
+        }
+      ]
+    },
+    {
+      "id": "card-spread",
+      "restricts": "Commits once lit; never B or L3",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-parliament-cloud.spec.ts",
+          "title": "the enactment: the LAYOUT inside the sitting"
+        },
+        {
+          "spec": "tests/client/bottle/replaySpreadTakeBackAndBack.bottle.ts",
+          "title": "the cloud resolution's layout: RB, LB, RT, B, back by the plate, A"
+        }
+      ]
+    },
+    {
+      "id": "resource-split",
+      "restricts": "No LB or B",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayDistributionStepBack.bottle.ts",
+          "title": "Philares' payout: ↓ A, LB, A, B, back, X"
+        }
+      ]
+    },
+    {
+      "id": "stepped-commit",
+      "restricts": "Commits once lit; no LB or B",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPaymentLanesStepBack.bottle.ts",
+          "title": "Helion pays Galilean Mining's 5 M€: LB, B, back, the lit commit"
+        }
+      ]
+    },
+    {
+      "id": "legal-cells",
+      "restricts": "Leaves all-cells view when A is grey",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-placement-dossier.spec.ts",
+          "title": "greenery: a plain cell, a taxed cell, and an illegal cell"
+        }
+      ]
+    },
+    {
+      "id": "refused-tile",
+      "restricts": "Leaves refused colonies",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/classReplays.bottle.ts",
+          "title": "law pin: the start's colony build after the trim, the collapse and the way back opens on a tile it takes"
+        }
+      ]
+    },
+    {
+      "id": "rt-card-commit",
+      "restricts": "From ⅓ budget, commits once lit and never un-takes",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPickUntakenThenRetaken.bottle.ts",
+          "title": "the Reds' discard of two: A takes, A gives back"
+        }
+      ]
+    },
+    {
+      "id": "filter-reset",
+      "restricts": "Always restores «Все»",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPickUnderTagFilter.bottle.ts",
+          "title": "Habitat Science's payout: the discard made under a tag filter"
+        }
+      ]
+    },
+    {
+      "id": "no-effect-prelude",
+      "restricts": "A or →, then only A",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-prelude-burn-gate.spec.ts",
+          "title": "a fixable prelude explains the ORDER instead of offering a confirm"
+        }
+      ]
+    },
+    {
+      "id": "single-pick",
+      "restricts": "From ⅓ budget, only A/→",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPickUnderTagFilter.bottle.ts",
+          "title": "Habitat Science's payout: the discard made under a tag filter"
+        }
+      ]
+    },
+    {
+      "id": "alert-A",
+      "restricts": "With a question standing, never closes an alert with B",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayAlertBesideTheQuestion.bottle.ts",
+          "title": "the pass lost on the wire: the alert stands over the menu, B puts it away"
+        }
+      ]
+    },
+    {
+      "id": "hold-full",
+      "restricts": "Never releases a hold early",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-prelude-burn-gate.spec.ts",
+          "title": "the loss is committed only by a HOLD, and names itself afterwards"
+        }
+      ]
+    },
+    {
+      "id": "answer-mode",
+      "restricts": "Forces A at home; cuts B/LT/Y/looks to weight 0.1 (carrying or hot verbs, and X, weigh more)",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayAnswerModeDetours.bottle.ts",
+          "title": "Habitat Science's payout: its discard held aside — LT, Y and X at home"
+        }
+      ]
+    },
+    {
+      "id": "viewer-keys",
+      "restricts": "The general picker uses only B/arrows there",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayViewerKeysInside.bottle.ts",
+          "title": "the hand's album: X opens the viewer, → turns a page, RB · LB · Y inside it"
+        }
+      ]
+    },
+    {
+      "id": "no-look-reopen",
+      "restricts": "Offered looks get weight 0 after B",
+      "pilots": [
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLookReopenedAtOnce.bottle.ts",
+          "title": "«Действия карт»: X · B · X · B · X · B on the focused card"
+        }
+      ]
+    },
+    {
+      "id": "opening-menu",
+      "restricts": "No intent or instant pass",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-first-action-pass.spec.ts",
+          "title": "at the opening: the pass over the first action ends the opening"
+        }
+      ]
+    },
+    {
+      "id": "first-action-kept",
+      "restricts": "Never runs the pass gesture over an owed first action",
+      "pilots": [
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-first-action-pass.spec.ts",
+          "title": "the plate opened, read and minimized: the wheel still offers the pass, and it is taken"
+        }
+      ]
+    },
+    {
+      "id": "unused-keys",
+      "restricts": "Four bridge keys are never pressed",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayUnusedKeysAndModeExit.bottle.ts",
+          "title": "NumpadEnter, [ , ] and M — each does what its button does"
+        }
+      ]
+    },
+    {
+      "id": "bottle-tap",
+      "restricts": "No time passes between key down and up, so holds cannot complete",
+      "pilots": [
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-prelude-burn-gate.spec.ts",
+          "title": "the loss is committed only by a HOLD, and names itself afterwards"
+        }
+      ]
+    },
+    {
+      "id": "no-dpad-repeat",
+      "restricts": "Never holds the d-pad to repeat",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayDpadHeldRepeats.bottle.ts",
+          "title": "a held → walks the cursor along the cards, a held ← brings it back"
+        }
+      ]
+    },
+    {
+      "id": "press-rhythm",
+      "restricts": "Waits at least 150 ms after each press",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-prelude-burn-gate.spec.ts",
+          "title": "a fixable prelude explains the ORDER instead of offering a confirm"
+        }
+      ]
+    },
+    {
+      "id": "question-door",
+      "restricts": "API answers after browser 45 (bonus 60), bottle 45 (opening 180). If refused, the browser gets 90 more",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLongWalkOnOneQuestion.bottle.ts",
+          "title": "the action menu: fifty presses that commit nothing"
+        }
+      ]
+    },
+    {
+      "id": "pass-door",
+      "restricts": "API passes if up to three wheel attempts fail",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLongWalkOnOneQuestion.bottle.ts",
+          "title": "the pass: its wheel gesture opened and taken back four times"
+        }
+      ]
+    },
+    {
+      "id": "opening-api",
+      "restricts": "Skips the start, except in `ui` mode, auto `n % 8 === 2`, and ledger-prelude, campaign or scenario games",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-start-hold-param-leave.spec.ts",
+          "title": "the whole opening → the last prelude raises the temperature → the menu"
+        }
+      ]
+    },
+    {
+      "id": "rivals-api",
+      "restricts": "Other humans never use a console",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-two-consoles.spec.ts",
+          "title": "two humans, two consoles, one table"
+        }
+      ]
+    },
+    {
+      "id": "rematch-api",
+      "restricts": "Steers to an offer; a rival declines by API",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayRematchCancelAndJoin.bottle.ts",
+          "title": "the rich table of two at its end: offer, cancel, the rival offers, join"
+        }
+      ]
+    },
+    {
+      "id": "mission-one-api",
+      "restricts": "Skips mission 1 and its bidding",
+      "pilots": [
+        "browser"
+      ],
+      "debt": "mission 1 is never PLAYED by keys (the pilot commits it by the dev door; console-campaign-bidding reaches its end through the API) — needs the campaign's configuration in a module the bottle can import (campaignFixtures.ts sits beside Playwright), then a whole mission 1 by the bottle's pilot and its bidding by keys"
+    },
+    {
+      "id": "menu-budget",
+      "restricts": "Ends the menu after 0–31 presses (bottle 0–26), even mid-flow; at least 45 if a wanted card is playable",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLongWalkOnOneQuestion.bottle.ts",
+          "title": "the action menu: fifty presses that commit nothing"
+        }
+      ]
+    },
+    {
+      "id": "half-budget-home",
+      "restricts": "Leaves non-menu questions; browser exempts bonus, bottle exempts the opening",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLongWalkOnOneQuestion.bottle.ts",
+          "title": "discard step (a question that is not the menu): fifty presses along the album"
+        }
+      ]
+    },
+    {
+      "id": "held-home",
+      "restricts": "Leaves side screens while a question is held",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayLingerBesideHeldQuestion.bottle.ts",
+          "title": "Habitat Science's payout: its discard held aside, eight presses"
+        }
+      ]
+    },
+    {
+      "id": "way-back",
+      "restricts": "Forces A at home for a held question",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-look-beside-park.spec.ts",
+          "title": "the Reds' discard set aside, «Действия карт» from the wheel"
+        }
+      ]
+    },
+    {
+      "id": "mode-exit",
+      "restricts": "Exits board inspection by stick when answering or going home",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayUnusedKeysAndModeExit.bottle.ts",
+          "title": "L3's inspection and R3's all cells, each left by B"
+        }
+      ]
+    },
+    {
+      "id": "home-arrows",
+      "restricts": "From ½ budget, only arrows at home without A",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPressesInTheRivalsTurn.bottle.ts",
+          "title": "two humans: the viewer passes, then presses at home through the rival's turns"
+        }
+      ]
+    },
+    {
+      "id": "own-look-close",
+      "restricts": "Closes info, journal or played: always when answering, else 35%",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayAnswerModeDetours.bottle.ts",
+          "title": "its discard held aside — presses INSIDE the information screen and the journal"
+        }
+      ]
+    },
+    {
+      "id": "look-key-close",
+      "restricts": "Presses B 75% of the time after X/View/L3/R3",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-cell-dossier.spec.ts",
+          "title": "A · L3 — every kind of cell on one chassis"
+        }
+      ]
+    },
+    {
+      "id": "nobody-asks",
+      "restricts": "Half the time presses ↓ (browser) or nothing (bottle)",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/e2e/console-bot-turn-latency.spec.ts",
+          "title": "passing and browsing does not hold the player behind the bot's cards"
+        }
+      ]
+    },
+    {
+      "id": "rival-sync",
+      "restricts": "Waits up to 5 s before pressing after rival moves",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayPressesInTheRivalsTurn.bottle.ts",
+          "title": "two humans: the viewer passes, then presses at home through the rival's turns"
+        }
+      ]
+    },
+    {
+      "id": "finale-cut",
+      "restricts": "Stops at 40 presses (browser 90 with rivals); bottle also stops at the loading curtain",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayFinaleLongWalk.bottle.ts",
+          "title": "the rich table of two brought to its end: a hundred presses through the finale"
+        }
+      ]
+    },
+    {
+      "id": "corporate-era",
+      "restricts": "Always on",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayTablesNeverDealt.bottle.ts",
+          "title": "no Corporate Era: the opening walked to the founding"
+        }
+      ]
+    },
+    {
+      "id": "brutal-bot",
+      "restricts": "Never `brutal`",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayTablesNeverDealt.bottle.ts",
+          "title": "a brutal MarsBot: the opening walked to the founding beside it"
+        }
+      ]
+    },
+    {
+      "id": "amazonis-planitia",
+      "restricts": "Never this board",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayTablesNeverDealt.bottle.ts",
+          "title": "Amazonis Planitia: the opening walked to the founding on that board"
+        }
+      ]
+    },
+    {
+      "id": "first-seat",
+      "restricts": "On plain tables, always the starting human",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayTablesNeverDealt.bottle.ts",
+          "title": "the second human seat: its opening walked while the first seat answers by the door"
+        }
+      ]
+    },
+    {
+      "id": "human-cap",
+      "restricts": "Max 3 humans, or 2 with MarsBot",
+      "pilots": [
+        "browser"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayTablesNeverDealt.bottle.ts",
+          "title": "four humans (the pilot seats three at most)"
+        }
+      ]
+    },
+    {
+      "id": "campaign-shape",
+      "restricts": "Only two humans, tenders, 3 missions and mission 2",
+      "pilots": [
+        "browser"
+      ],
+      "debt": "the campaign's other shapes are never played (three humans, titles instead of tenders, another mission count, a mission other than 2) — the same shared configuration, then each shape's opening walked by keys"
+    }
+  ]
+}

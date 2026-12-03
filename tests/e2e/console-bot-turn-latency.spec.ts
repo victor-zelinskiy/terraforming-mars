@@ -343,6 +343,7 @@ test.describe('MarsBot turn latency · a RUN watched from a workspace', () => {
     const age0 = await appliedAge(page);
     await page.keyboard.press('Enter');
     await press(page, 'Period', 400); // RT → the quick wheel
+    // WALKS PILOT-RULE nobody-asks
     await press(page, 'Enter', 600); // centre → «КАРТЫ»
 
     // Sample who is holding the screen while we wait for control to return.

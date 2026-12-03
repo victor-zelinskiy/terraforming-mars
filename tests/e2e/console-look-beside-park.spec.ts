@@ -97,6 +97,7 @@ test.describe('a look beside its own park owns no flow', () => {
 
     // RT → ↑ «Действия карт»: a LOOK — a fresh browse beside the parked flow, the discard nowhere in it.
     await openQuickWheel(page);
+    // WALKS PILOT-RULE way-back
     expect(await pressUntil(page, 'ArrowUp', async () => (await frames(page)).startsWith('card-actions:browse'), {tries: 3, settleMs: 1500}),
       'the wheel opens a fresh look of the card actions').toBe(true);
     await expect(page.locator(DISCARD), 'the look carries no step').toHaveCount(0);

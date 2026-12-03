@@ -1753,6 +1753,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     // THE WALK's OWN ◀ — the cursor the PILOT moved — and the pilot's own hand off it.
     expect(await live.press('ArrowLeft')).to.equal('consumed');
     await live.advance(600);
+    // WALKS PILOT-RULE refused-tile
     expect(grid(), 'the walk\'s ◀ lands on the refused tile').to.equal('Miranda ✕ ← · Pluto Redux · Vesta');
     expect(await live.press('Enter')).to.equal('consumed');
     await live.advance(1_500);

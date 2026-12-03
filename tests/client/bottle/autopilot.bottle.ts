@@ -125,6 +125,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         bottle = await bootBottle(table, {query: 'coverage=1', layout: LAYOUT});
         await bottle.advance(3_000);
         const page = bottle;
+        // PILOT-RULE first-seat
         const viewer = table.seats[0].id;
         let dumps = 0;
         played = await autopilotGame(bottle, table.seats, seed, {

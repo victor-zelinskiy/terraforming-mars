@@ -69,6 +69,7 @@ test('the whole opening → the last prelude raises the temperature → the menu
   await openConsole(page, playerId, '&consoleProfile=tv');
 
   // ── THE WIZARD on the real UI, and its summary submit — the press that arms the lifetime hold. ──
+  // WALKS PILOT-RULE opening-api
   await walkToSummary(page, {
     onStep: async (p, kind) => {
       if (kind === 'corporation') {

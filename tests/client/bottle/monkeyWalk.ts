@@ -30,6 +30,7 @@ export function monkeyRng(seed: string): () => number {
 }
 
 /** The pad, weighted like a player's thumb — the box monkey's table (`KEYS`). */
+// PILOT-RULE unused-keys
 export const MONKEY_KEYS: ReadonlyArray<[BottleKey, number]> = [
   ['ArrowUp', 9], ['ArrowDown', 9], ['ArrowLeft', 9], ['ArrowRight', 9],
   ['Enter', 26], ['Escape', 12],

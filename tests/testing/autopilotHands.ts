@@ -19,6 +19,7 @@ export type PilotStepSlot = {name: string, picked: boolean, dim: boolean};
  * answered). The press that brings the cursor to the NEAREST card the game is for that is not taken yet — and A on it.
  * `undefined`: nothing of the step is owed.
  */
+// PILOT-RULE start-wanted
 export function startTargetPress(slots: ReadonlyArray<PilotStepSlot>, focused: number, isTarget: (name: string) => boolean): 'Enter' | 'ArrowLeft' | 'ArrowRight' | undefined {
   const owed = slots.map((slot, i) => ({slot, i})).filter((x) => isTarget(x.slot.name) && !x.slot.picked);
   if (owed.length === 0) {
@@ -37,6 +38,7 @@ export function startTargetPress(slots: ReadonlyArray<PilotStepSlot>, focused: n
  * door). A step at its max dims its unpicked cards (`con-cards__slot--dim`), and A on a dimmed card replaces a pick:
  * while a card the game is for stands taken there, the pilot never presses it.
  */
+// PILOT-RULE start-no-swap
 export function startPickDisplacesTarget(slots: ReadonlyArray<PilotStepSlot>, focused: number, isTarget: (name: string) => boolean): boolean {
   const here = slots[focused];
   return here !== undefined && !here.picked && here.dim && slots.some((slot) => slot.picked && isTarget(slot.name));
@@ -49,6 +51,7 @@ export function startPickDisplacesTarget(slots: ReadonlyArray<PilotStepSlot>, fo
  * key, never pressed). With no frame standing, a bar that offers a stick's «Exit» is a MODE of the board: that key is
  * the way home. The offers as `{key, label}` — the bottle's own; the browser's are read off its bar's text.
  */
+// PILOT-RULE mode-exit
 export function boardModeExitKey(frames: ReadonlyArray<string>, offers: ReadonlyArray<{key: string, label: string}>): 'KeyV' | 'KeyC' | undefined {
   if (frames.length > 0) {
     return undefined;
@@ -111,6 +114,7 @@ export const LAYOUT_COMMIT_KEYS: ReadonlyArray<string> = ['Pay', 'Collect', 'Sav
  * «МАКС.»), else RB; then the next lane (↓) where the bar walks lanes (a lit «✚» / «▼»), in turn by `n`. `undefined`:
  * no stepped layout with a commit on X stands, or nothing lit to press before it — the other rules read the screen.
  */
+// PILOT-RULE stepped-commit
 export function steppedLayoutPress(commands: ReadonlyArray<PilotCommand>, n: number, commitWords: ReadonlyArray<string>): 'KeyX' | 'Period' | 'KeyE' | 'ArrowDown' | undefined {
   const steps = commands.some((c) => c.key === 'KeyQ' && /−1/.test(c.label)) && commands.some((c) => c.key === 'KeyE' && /\+1/.test(c.label));
   const x = commands.find((c) => c.key === 'KeyX');
@@ -135,6 +139,7 @@ export type PilotWheelSlot = 'lit' | 'grey' | 'none';
  * pass is grey and it is lit — a pass is a turn's FIRST action only. `undefined` — neither is open: something of the
  * player's own stands unfinished (`unfinishedPress`), and a ↓ there is a press the wheel refuses.
  */
+// PILOT-RULE turn-end-wheel
 export function turnEndKey(pass: PilotWheelSlot, skip: PilotWheelSlot): 'ArrowDown' | 'ArrowUp' | undefined {
   return pass === 'lit' ? 'ArrowDown' : pass === 'grey' && skip === 'lit' ? 'ArrowUp' : undefined;
 }
@@ -154,6 +159,7 @@ const CANCEL_WORDS = /^(Cancel placement|Cancel construction|Отменить р
  * opening minimized with a rally owed to it — `resume`: the turn's question stands again, the pass waits for it).
  * Every press is a verb the bar offers lit. `undefined` — nothing the bar names is unfinished.
  */
+// PILOT-RULE unfinished-first
 export function unfinishedPress(wheelOpen: boolean, commands: ReadonlyArray<PilotCommand>, atHome: boolean): {key: 'Escape' | 'Enter', does: 'close-wheel' | 'cancel' | 'resume'} | undefined {
   if (wheelOpen) {
     return lit(commands, 'Escape') ? {key: 'Escape', does: 'close-wheel'} : undefined;
@@ -181,6 +187,7 @@ export type PilotPickSlot = {name: string, refused: boolean};
  * the cursor stood when the grid LANDED is the product's, never this hand's (`refusedFirstFocus`). `undefined` — the
  * focused candidate is taken, the pick takes none, or the stage offers no B.
  */
+// PILOT-RULE refused-tile
 export function refusedPickPress(slots: ReadonlyArray<PilotPickSlot>, focused: number, stageOpen: boolean, commands: ReadonlyArray<PilotCommand>): 'Escape' | 'ArrowLeft' | 'ArrowRight' | undefined {
   const here = slots[focused];
   if (here === undefined || !here.refused) {

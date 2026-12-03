@@ -115,6 +115,7 @@ const TARGET_MENU_PRESSES = 45;
  * press, as a player closes it).
  */
 function pilotPick(bottle: ConsoleBottle, g: () => number, last: BottleKey | undefined, toTheQuestion: boolean = false): BottleKey {
+  // PILOT-RULE look-key-close
   if (last !== undefined && LOOK_KEYS.has(last) && g() < 0.75) {
     return 'Escape';
   }
@@ -128,12 +129,14 @@ function pilotPick(bottle: ConsoleBottle, g: () => number, last: BottleKey | und
   // A LOOK STANDS OPEN (the fullscreen viewer — it covers the bar, whose words under it are another screen's): a
   // player reads it, turns a page or two, and CLOSES it. (The same games: X at the sitting's results, then eleven
   // presses of A inside the viewer while the bar under it read «A К исследованию» — and the door answered.)
+  // PILOT-RULE viewer-keys
   if (sees('dialog.con-zoom[open]')) {
     return toTheQuestion || g() < 0.5 ? 'Escape' : ARROWS[Math.floor(g() * ARROWS.length)];
   }
   // …AND EVERY OTHER LOOK OF THE PLAYER's OWN (the browser pilot's rule — CI's bottle on `4d74b4f9a0`: the door over
   // «Information · X Inspect · B Back · Y Close» standing on the draft, B only walking back inside the screen): the
   // information screen closes by Y, the journal and the «Played» table by B. Answering, at once; wandering, now and then.
+  // PILOT-RULE own-look-close
   if (sees('.con-info') && (toTheQuestion || g() < 0.35)) {
     return 'KeyY';
   }
@@ -146,10 +149,12 @@ function pilotPick(bottle: ConsoleBottle, g: () => number, last: BottleKey | und
   const onTaskHost = sees('.con-task-host');
   // (…and a MODE of the board is not home: answering, its own exit first — the plate stands only on the board itself;
   //  the box's game 3094 nudged the stick round the scale inspection's ring until the door answered.)
+  // PILOT-RULE mode-exit
   const modeExit = toTheQuestion && !sees('.con-quick') ? boardModeExitKey(bottle.frames(), offered) : undefined;
   if (modeExit !== undefined) {
     return modeExit;
   }
+  // PILOT-RULE answer-mode
   if (toTheQuestion && offered.some((o) => o.key === 'Enter') && bottle.frames().length === 0 && !sees('.con-quick') && !onTaskHost) {
     return 'Enter';
   }
@@ -161,6 +166,7 @@ function pilotPick(bottle: ConsoleBottle, g: () => number, last: BottleKey | und
   const reopens = (o: {key: BottleKey}): boolean => last === 'Escape' && LOOK_KEYS.has(o.key);
   if (roll < (toTheQuestion ? 0.8 : 0.7) && offered.length > 0) {
     const carries = (o: {key: BottleKey, hot: boolean}): number => (o.hot ? 8 : 0) + (o.key === 'Enter' ? 6 : o.key === 'Period' ? 4 : 0);
+    // PILOT-RULE no-look-reopen
     const weight = (o: {key: BottleKey, hot: boolean}): number => reopens(o) ? 0 : (toTheQuestion ?
       (carries(o) > 0 ? carries(o) + 4 : o.key === 'KeyX' ? (onTaskHost ? 8 : 2) : LOOK_KEYS.has(o.key) || o.key === 'Escape' || o.key === 'Comma' || o.key === 'KeyY' ? 0.1 : 1) :
       (LOOK_KEYS.has(o.key) ? 0.5 : (o.hot ? 8 : 0) + (o.key === 'Enter' ? 6 : o.key === 'Period' ? 4 : o.key === 'Escape' ? 0.5 : 2)));
@@ -239,11 +245,13 @@ export function createPassGesture(bottle: ConsoleBottle, viewer: string, press: 
       const offered = bottle.offered();
       const offers = (key: BottleKey): boolean => offered.some((o) => o.key === key);
       // (…the pass in sight is home enough only where the wheel would END the turn — `autopilotHands.turnEndKey`.)
+      // PILOT-RULE turn-end-wheel
       if ((orPass && turnEndKey(pageWheelSlot('pass'), pageWheelSlot('skipTurn')) !== undefined) ||
           (bottle.frames().length === 0 && !pageSees('dialog.con-zoom[open]') && !pageSees('.con-quick') && offers('Comma') && !offers('Escape'))) {
         break;
       }
       // (A MODE OF THE BOARD is left by its own exit — `autopilotHands.boardModeExitKey`, the browser pilot's rule.)
+      // PILOT-RULE mode-exit
       const modeExit = !pageSees('dialog.con-zoom[open]') && !pageSees('.con-quick') ? boardModeExitKey(bottle.frames(), offered) : undefined;
       await press(modeExit ?? (offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY'), 600);
     }
@@ -279,6 +287,7 @@ export function createPassGesture(bottle: ConsoleBottle, viewer: string, press: 
           if (turnEndKey(pageWheelSlot('pass'), pageWheelSlot('skipTurn')) !== undefined) {
             break;
           }
+          // PILOT-RULE unfinished-first
           const next = unfinishedPress(pageSees('.con-quick'), pageBarCommands(), atHome());
           if (next === undefined || (next.does === 'resume' && resumedOn === promptId)) {
             break;
@@ -339,6 +348,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   const [menuMin, menuMax] = options.menuBudget ?? [4, 26];
   const passAtOnce = options.passAtOnce ?? 0.18;
   const stuckAfterMs = (options.stuckAfterS ?? 180) * 1000;
+  // PILOT-RULE finale-cut
   const finalePresses = options.finalePresses ?? 40;
   const g = monkeyRng(`${seed}:pilot`);
   const seatRng = monkeyRng(`${seed}:seats`);
@@ -376,6 +386,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   /** A player's rhythm, a little brisker than the monkey's: the pilot is playing, not poking. */
   const pause = (): number => {
     const roll = g();
+    // PILOT-RULE press-rhythm
     return Math.round(roll < 0.75 ? 150 + g() * 350 : roll < 0.97 ? 600 + g() * 1200 : 2500 + g() * 3000);
   };
 
@@ -400,6 +411,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
           await bottle.clock.drain();
           continue;
         }
+        // PILOT-RULE rivals-api
         const moved = await server.seatAnswersRandomly(seat, seatRng());
         if (moved === undefined) {
           break;
@@ -481,6 +493,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       standing !== undefined && standing.promptId === truth.promptId ? {type: standing.type, promptId: standing.promptId, menu: standing.menu} :
         await server.seatQuestion(viewer);
     if (asked === undefined) {
+      // PILOT-RULE nobody-asks
       // NOBODY ASKS THE VIEWER: another seat's turn, the bot's timer, a scene of the page's own. The clock moves it —
       // and a press may be owed all the same (a reveal's take, a plate, a result's acknowledge): the pilot looks on.
       if (standing !== undefined) {
@@ -521,6 +534,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       // card, and the window shut on half the hand. A menu with a target playable in the hand stands at least the way
       // to it — the wheel, the album's walk, A — and its composer's steps.)
       const owed = asked.menu && targets.size > 0 && (bottle.view()?.cardsInHand ?? []).some((c) => targets.has(c.name) && c.isDisabled !== true);
+      // PILOT-RULE menu-budget
       const onMenu = asked.menu ? (g() < passAtOnce ? 0 : menuMin + Math.floor(g() * (menuMax - menuMin + 1))) : 0;
       const budget = asked.menu ? (owed ? Math.max(TARGET_MENU_PRESSES, onMenu) : onMenu) :
         asked.type === 'initialCards' ? questionBudget * 4 : questionBudget;
@@ -557,6 +571,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
           // (The menu went by the pilot's own pass, not by an action: it is no row of `byUi`.)
           standing = undefined;
         } else {
+          // PILOT-RULE pass-door
           const moved = await server.otherSeatMoves(viewer);
           await bottle.clock.drain();
           result.passes.api++;
@@ -575,6 +590,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
           break;
         }
         // (A question that is not the menu is never «passed»: the answer the door gives is a move, as the screen's would be.)
+        // PILOT-RULE question-door
         const moved = await server.seatAnswersRandomly(viewer, seatRng(), 0);
         await bottle.clock.drain();
         standing.byApi = true;
@@ -600,12 +616,14 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // 2026-11-24: the pilot browsed the Parliament's delegate stage for four questions in a row, and the door
     // answered each — a row of «where the door answered» that named a habit of the pilot, never a place of the
     // product. What the door answers after this walk is a question the HOME could not serve either.)
+    // PILOT-RULE half-budget-home
     if (!standing.menu && standing.type !== 'initialCards' && standing.presses === Math.floor(standing.budget / 2)) {
       await walkHome(false);
     }
     // THE START SCENE, WALKED AS A PLAYER WALKS IT (the browser pilot's rule — the bottle's games gave the opening to
     // the door every time, `by the door: initialCards 1`): a card under the cursor not yet taken is taken, a taken one
     // passed by or the step done (RT, lit), a lone verb pressed (the summary's launch, «Skip»); never LT nor B.
+    // PILOT-RULE start-forward
     if (asked.type === 'initialCards' && /^start:/.test(bottle.frames()[bottle.frames().length - 1] ?? '')) {
       // THE CARDS THE GAME IS FOR ARE BOUGHT FIRST (stage 6, the cards axis — the `missing` deal: the projects step's RT
       // is lit at zero cards, and the walk below took one card, advanced, and the dealt cards never reached the hand:
@@ -627,6 +645,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       const isTarget = (name: string): boolean => startTargets.has(name);
       if (onDealingStep && startTargets.size > 0 && standing.startTargetTries < 40) {
         // (THE PILOT's HANDS — `tests/testing/autopilotHands.ts`: to the nearest owed card BY INDEX, both ways.)
+        // PILOT-RULE start-wanted
         const toTarget = startTargetPress(slots, focusedAt, isTarget);
         if (toTarget !== undefined) {
           standing.startTargetTries++;
@@ -651,6 +670,8 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       const roll = g();
       const move: BottleKey = roll < 0.55 ? 'ArrowRight' : roll < 0.85 ? 'ArrowLeft' : roll < 0.93 ? 'ArrowDown' : 'ArrowUp';
       const key: BottleKey = taken ? (nextLit ? (g() < 0.6 ? 'Period' : move) : (g() < 0.2 ? 'Enter' : move)) :
+        // PILOT-RULE start-no-swap
+        // PILOT-RULE start-no-retake
         /^(Select|Choose|Pick)$/.test(a) ? (startTrimmed || displaces ? (nextLit && displaces ? 'Period' : move) : 'Enter') :
           nextLit ? 'Period' : a !== '' ? 'Enter' : move;
       startTrimmed = taken && key === 'Enter';
@@ -663,6 +684,8 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // centre (the hand), and in the album the cursor walks to a playable target (a page, a row, along it) and A plays
     // it — the composer and its steps are the pilot's as for any card. Twice a menu at most; a target not reached in
     // sixteen steps is let go.
+    // PILOT-RULE hand-target
+    // PILOT-RULE section-intent
     if (standing.menu && targets.size > 0 && !sees('dialog.con-zoom[open]')) {
       const top = bottle.frames()[bottle.frames().length - 1] ?? '';
       const hand = album();
@@ -712,6 +735,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       // card on and off until the door answered (the Reds' «discard 2», CI's bottle on `4d74b4f9a0`, game 538).)
       const focusTaken = sees('.con-hand__slot--selected.con-hand__slot--select-picked, .con-hand__slot--selected.con-hand__slot--select-disabled, ' +
         '.con-cards__slot--focused.con-cards__slot--picked');
+      // PILOT-RULE rt-card-commit
       const key: BottleKey = rtCommits ? 'Period' :
         !focusTaken && !/^(Unpick|Deselect|Unselect)/.test(aNow) ? 'Enter' : (['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'] as const)[standing.presses % 4];
       await press(key, pause());
@@ -728,6 +752,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // bottle's game 11 of the night pass stepped the stick over it until the door applied them.)
     // (…the commit read as the browser pilot reads it — `autopilotHands.steppedLayoutPress`: X whose word is the question's
     //  own `buttonLabel` or one of the layouts' commit words, a positive list; the bottle's bar is English.)
+    // PILOT-RULE stepped-commit
     const layoutKey = steppedLayoutPress(barCommands(), standing.presses, [bottle.view()?.waitingFor?.buttonLabel ?? '', ...LAYOUT_COMMIT_KEYS]);
     const commitX = layoutKey === 'KeyX';
     if ((/Distribute\s*−1\s*\/\s*\+1/.test(bottle.bar()) || /LB\s*−1\s*RB\s*\+1/.test(bottle.bar().replace(/\s+/g, ' '))) &&
@@ -760,11 +785,13 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
           target = (room.find((x) => x.u !== undefined && x.u <= -over) ?? room.find((x) => x.u === undefined) ?? room[0])?.i ?? -1;
         }
         if (target >= 0) {
+          // PILOT-RULE bill-meter
           await press(target === at ? (over > 0 ? 'KeyQ' : 'KeyE') : target > at ? 'ArrowDown' : 'ArrowUp', pause());
           continue;
         }
       }
       const key: BottleKey = offeredNow.some((o) => o.key === 'Enter') ? 'Enter' :
+        // PILOT-RULE card-spread
         layoutKey ?? (['Period', 'KeyE', 'ArrowDown', 'Period', 'KeyE', 'ArrowUp'] as const)[standing.presses % 6];
       await press(key, pause());
       continue;
@@ -772,6 +799,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // THE LAYOUT OF A LOSS (the browser pilot's rule — CI's bottle on `4d74b4f9a0`: the door on «Board · A −1 · X Accept
     // the loss · B Minimize»): a unit off the focused row, another, the next row, and «Accept the loss».
     if (asked.type === 'productionToLose' && sees('.con-prodloss') && !sees('dialog.con-zoom[open]') && !sees('.con-quick')) {
+      // PILOT-RULE loss-cycle
       await press((['Enter', 'Enter', 'ArrowDown', 'KeyX'] as const)[standing.presses % 4], pause());
       continue;
     }
@@ -781,6 +809,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     if (asked.type === 'resources' && bottle.frames().length === 0 && !sees('dialog.con-zoom[open]') && !sees('.con-quick') &&
         bottle.bar().replace(/\s+/g, ' ').trim().startsWith('Distribute resources')) {
       const add: BottleKey = offeredNow.some((o) => o.key === 'KeyE') ? 'KeyE' : 'Enter';
+      // PILOT-RULE resource-split
       await press(([add, 'ArrowDown', add, 'KeyX'] as const)[standing.presses % 4], pause());
       continue;
     }
@@ -790,12 +819,14 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     if (asked.type === 'space' && bottle.frames().length === 0 && !sees('dialog.con-zoom[open]') && !sees('.con-quick') &&
         barGreys('A') && offeredNow.some((o) => o.key === 'KeyV' && o.label === 'Available only')) {
       result.log.push('[LEGAL-CELLS]');
+      // PILOT-RULE legal-cells
       await press('KeyV', pause());
       continue;
     }
     // A PICK's CURSOR ON A TILE THE PICK REFUSES — a cursor the pilot moved there (`autopilotHands.refusedPickPress` — box
     // game 5114, the browser pilot's hand): the stage's lit B, then the nearest tile the pick takes, by index.
     const grid = asked.type === 'colony' && !sees('dialog.con-zoom[open]') && !sees('.con-quick') ? pageColonyGrid() : undefined;
+    // PILOT-RULE refused-tile
     const toTaken = grid !== undefined && grid.focused >= 0 ? refusedPickPress(grid.slots, grid.focused, grid.parked, barCommands()) : undefined;
     if (toTaken !== undefined) {
       await press(toTaken, pause());

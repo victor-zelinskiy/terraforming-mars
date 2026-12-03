@@ -53,6 +53,7 @@ test.describe('a first action still owed — and the pass over it', () => {
       .toHaveClass(/con-quick__slot--disabled/);
 
     // THE PASS: the direction IS the activation; the confirm; A — «done» is the server's word (a solo pass ends the generation).
+    // WALKS PILOT-RULE first-action-kept
     expect(await pressUntil(page, 'ArrowDown', async () => await page.locator('.con-confirm').count() > 0, {tries: 3, settleMs: 900}), '↓ asks to confirm the pass').toBe(true);
     for (let tries = 0; tries < 3 && (await wire(request, viewer)).game.generation === generation && await page.locator('.con-confirm').count() > 0; tries++) {
       await press(page, 'Enter', 1200);
@@ -92,6 +93,7 @@ test.describe('a first action still owed — and the pass over it', () => {
     }
     expect(offered, 'the basic actions offer the pass over the owed first action').toBe(true);
     await expect(page.locator(PASS), 'the pass is offered').not.toHaveClass(/con-quick__slot--disabled/, {timeout: 15_000});
+    // WALKS PILOT-RULE opening-menu
     expect(await pressUntil(page, 'ArrowDown', async () => await page.locator('.con-confirm').count() > 0, {tries: 3, settleMs: 900}), '↓ asks to confirm the pass').toBe(true);
     for (let tries = 0; tries < 3 && (await wire(request, viewer)).game.generation === 1 && await page.locator('.con-confirm').count() > 0; tries++) {
       await press(page, 'Enter', 1200);
