@@ -63,6 +63,8 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {restingRectOf} from '@/client/console/cardFlight/landingRect';
+import {approachWeight, bendOnto, newFlightBend, tiltLeft} from '@/client/console/cardFlight/finalApproach';
+import {resetPlaceReads, watchPlace} from '@/client/console/cardFlight/placeReads';
 import {
   addCard3DTurn, buildCard3DInner, Card3DInner, CARD3D_SHADOW, FACE_UP_DEG,
   readCard3DInner, setCard3DFace,
@@ -470,12 +472,15 @@ function addFlight(tl: gsap.core.Timeline, card: Card3DInner, from: Rect, to: Re
     };
   };
 
-  // THE LATE RE-READ. One rect read per card, at 80% of the carry, applied as
-  // a correction that ramps 0 → 1 over the remaining fifth: the path stays
-  // continuous (no jump at the moment of reading) and the LANDING is exact
-  // even if the destination re-flowed after the flight was planned.
-  const corr = {x: 0, y: 0, scale: 0};
+  // THE FINAL APPROACH (`cardFlight/finalApproach.ts` — one law for every card flight). Past 80 % of the PATH the
+  // destination is read on every frame and the rest of the path bends onto it: the weight is 0 at the frame of the
+  // first read and 1 at the touchdown, so the path stays continuous and the LANDING is exact even if the destination
+  // re-flowed after the flight was planned. (It was one read at 80 % of the carry's TIME under a ramp «from 0.8» of its
+  // eased progress — 0.92 by then: sixty per cent of the correction arrived in one frame, the hop at the end.)
+  // …and the reads of a whole convoy are ONE phase of the frame, before any pose is written (`placeReads.ts`).
+  const corr = newFlightBend();
   const RETARGET_AT = 0.8;
+  const place = opts.retarget === undefined ? undefined : watchPlace(opts.retarget);
 
   // 1) TAKE — toward the viewer, in place (the grip is readable at the source).
   // `overwrite: 'auto'` so a press/lift the host already started (the impulse
@@ -512,31 +517,27 @@ function addFlight(tl: gsap.core.Timeline, card: Card3DInner, from: Rect, to: Re
       const scale = takeScale + (targetScale - takeScale) * k;
       // The residual take-lift blends out over the first third.
       const liftBlend = p >= 0.33 ? 0 : 1 - p / 0.33;
-      // The correction ramps in only over the final fifth.
-      const cw = p <= RETARGET_AT ? 0 : (p - RETARGET_AT) / (1 - RETARGET_AT);
+      // The live destination, read on every frame past the mark (an unreadable look is asked again on the next).
+      if (p >= RETARGET_AT && place !== undefined) {
+        // (The touchdown frame reads the place as it stands in this very frame.)
+        const live = place.now(p >= 1);
+        bendOnto(corr, p, live === undefined ? undefined : {
+          x: live.x + live.w / 2 - t.x,
+          y: live.y + live.h / 2 - t.y,
+          scale: live.w / Math.max(1, from.w) - targetScale,
+        });
+      }
+      const cw = approachWeight(corr.from, p);
       gsap.set(proxy, {
         x: pt.x - from.w / 2 + corr.x * cw,
         y: pt.y - from.h / 2 + liftBlend * (liftedY - from.y) + corr.y * cw,
         scale: scale + corr.scale * cw,
-        // The tilt breathes through the middle and squares out by 85%.
-        rotationZ: tilt * (p < 0.85 ? Math.cos(p * Math.PI * 0.5) : 0),
+        // The tilt squares out by 85 % of the path — continuously (`tiltLeft`: the formula before it still held 23 % of
+        // the tilt at the switch and dropped it in one frame).
+        rotationZ: tilt * tiltLeft(p),
       });
     },
   }, at + take);
-
-  if (opts.retarget !== undefined) {
-    const retarget = opts.retarget;
-    tl.call(() => {
-      const live = retarget();
-      if (live === undefined) {
-        return;
-      }
-      const lt = {x: live.x + live.w / 2, y: live.y + live.h / 2};
-      corr.x = lt.x - t.x;
-      corr.y = lt.y - t.y;
-      corr.scale = live.w / Math.max(1, from.w) - targetScale;
-    }, undefined, at + take + carry * RETARGET_AT);
-  }
 
   // THE TURN — `Card3DInner` owns it, and it rides the HEART of the carry
   // (28% → 76%): the card leaves face-first, passes through its own edge in
@@ -994,7 +995,8 @@ export async function slideIntoLayout(pairs: ReadonlyArray<GlidePair>, onLanded?
       const dist = Math.hypot(t.x - s.x, t.y - s.y);
       const dur = flightMs(560 * Math.max(0.85, Math.min(1.2, 0.8 + dist / (1400 * ui)))) / 1000;
       const ts = m.to.w / Math.max(1, m.from.w);
-      const corr = {x: 0, y: 0, scale: 0};
+      const corr = newFlightBend();
+      const place = watchPlace(() => cardRectOf(m.toEl));
       const drive = {q: 0};
       const at = fade + stagger * i;
       tl.to(drive, {
@@ -1003,7 +1005,18 @@ export async function slideIntoLayout(pairs: ReadonlyArray<GlidePair>, onLanded?
         ease: 'power3.inOut',
         onUpdate: () => {
           const q = drive.q;
-          const cw = q <= 0.75 ? 0 : (q - 0.75) / 0.25;
+          // THE FINAL APPROACH (`cardFlight/finalApproach.ts`): the page may still have been settling its un-park when
+          // the slide was planned — past three quarters of the PATH the place is read on every frame and the slide
+          // bends onto it from the frame of the first read: the path stays continuous, the landing exact.
+          if (q >= 0.75) {
+            const live = place.now(q >= 1);
+            bendOnto(corr, q, live === undefined ? undefined : {
+              x: live.x + live.w / 2 - t.x,
+              y: live.y + live.h / 2 - t.y,
+              scale: live.w / Math.max(1, m.from.w) - ts,
+            });
+          }
+          const cw = approachWeight(corr.from, q);
           gsap.set(outer, {
             x: s.x + (t.x - s.x) * q - m.from.w / 2 + corr.x * cw,
             y: s.y + (t.y - s.y) * q - m.from.h / 2 + corr.y * cw,
@@ -1011,16 +1024,6 @@ export async function slideIntoLayout(pairs: ReadonlyArray<GlidePair>, onLanded?
           });
         },
       }, at);
-      // THE LATE RE-READ at three quarters (the page may still have been settling its un-park when the slide was
-      // planned): the correction ramps in over the last quarter — the path stays continuous, the landing exact.
-      tl.call(() => {
-        const live = cardRectOf(m.toEl);
-        if (live !== undefined) {
-          corr.x = live.x + live.w / 2 - t.x;
-          corr.y = live.y + live.h / 2 - t.y;
-          corr.scale = live.w / Math.max(1, m.from.w) - ts;
-        }
-      }, undefined, at + dur * 0.75);
       tl.call(() => handoff(outer, () => onLanded?.(m.name)), undefined, at + dur);
       latest = Math.max(latest, at + dur);
     });
@@ -1232,6 +1235,7 @@ export function faceProxy(card: Card3DInner, faceUp: boolean): void {
 
 /** Abort/unmount: drop every proxy on the layer (idempotent). */
 export function resetStartDockMotion(): void {
+  resetPlaceReads();
   if (layerEl !== undefined) {
     layerEl.querySelectorAll<HTMLElement>('.con-startdock-proxy').forEach((el) => {
       gsap.killTweensOf(el);

@@ -18,6 +18,8 @@
  * transaction lifecycle in consolePlayedHero.
  */
 
+import {approachWeight} from '@/client/console/cardFlight/finalApproach';
+
 export type HeroRect = {
   x: number,
   y: number,
@@ -98,13 +100,8 @@ export const HERO_RETARGET_AT = 0.78;
  * `console-play-landing-geometry` — 47 px at 4K). Pure.
  */
 export function heroRetargetWeight(from: number, p: number): number {
-  if (from < 0) {
-    return 0;
-  }
-  if (from >= 1) {
-    return 1;
-  }
-  return Math.min(1, Math.max(0, (p - from) / (1 - from)));
+  // ONE law for every card flight (`cardFlight/finalApproach.ts`) — the hero's was its first statement.
+  return approachWeight(from, p);
 }
 /** The airborne ground shade lands at ZERO before contact: from this path
  *  progress on it fades out, so the touchdown frame carries no extra paint
