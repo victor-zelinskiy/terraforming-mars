@@ -1561,6 +1561,36 @@ way, and a `.ceiling(` in a helper outside the function that has the limits (its
 waits give the node `maxMs`, while their timer is `motionCeilingMs(maxMs)`. On a slower motion setting the node's bound
 could be shorter than the real one, and the graph could call such a wait overdue. Neither was seen.
 
+**A WAIT IS BOUNDED ON THE CLOCK OF WHAT IT WAITS FOR — A SUCCESSION OF SCENES IS PROGRESS, A SITTING IS ITS WALK (2026-12-03, #260).**
+The nightly E2E filed `wait-graph/ceiling/card-reaction:blocking-quiet` in `console-terraforming-deal` (D), the timing
+project: Terraforming Deal's +4 for the winner's two rating steps rides the sitting's own response, and a hunt on `main`
+gave the class in 5 of 20 attempts, every test green. *Why:* two waits of the card-reaction chain measured the wrong
+thing. Its generic blocking wait counted 12 s from its start while the sitting's own scenes (its stages, its reward
+transfer, the board's scale story) stood back to back for 12.1 s without a gap. And its sitting wait read the stages'
+hold LABELS, which stand only while a stage plays: between two stages and through the sitting's trip to the board none
+stands, so the chain passed in such a gap and told the +4 under the returning sitting's reward and results (the test
+checks the birth and the landing, not the order). *The laws:* (1) a bound over a SUCCESSION of different scenes runs from
+the last change of what plays, under a hard bound; one set unchanged for the whole budget is said, naming it. (2) A
+reaction the sitting CAUSED (its record's root is the political phase) waits for the sitting's WALK
+(`parliament/sittingWalkOwed.ts`: owed from the applied view that carries the sitting until its walk has played the last
+page of that position, or while the planet still owes it a move or a read) — never its labels — and is asked BEFORE the
+generic wait. A run serves ONE kind: one whose queue holds any record the sitting did not cause serves those without
+waiting for the walk, the sitting's own records wait for a run of their own; the run that waits yields to such a record,
+at most three times in a row with nothing played (then it keeps its place — no run yields for good). The sitting wait's
+clock counts the sitting's own time from the walk's last step (a stage begun, the trip to the board left or come back, the
+end said) and stands still while the sitting waits for the PLAYER and the player can answer — the server asks this seat
+(a decision in its stage, the winner's tile, stage up or aside for the board), a card it drew stands for the take, its
+plate, a question it does not host, its stage folded. A hold with a word of its own in the present tense
+(`heldForPlayer`) is the player's only by that word; one without is taken on its declaration (`waitsFor: 'player'`),
+which costs at most the chain's own clock for that hold's life; the planet's trip is the sitting's own time. In the player's time the wait is
+theirs (`waitingOnPlayer`; the feed is not held) and the chain still waits on another, so no `table-answer` block stands
+on it; its hard bound counts own time only. (3) A hold covering several `motionCeilingMs` waits carries their sum at the
+largest motion scale the page accepts. *Shown:* `reactionWaitsSitting.spec` (21 rows; each law planted out turns its own
+rows red); `replaySittingWalkOwed.bottle` on the (D) table (the chain rises after the carrying position's last page; on
+`main`'s director it rose 2944 ms before it); CI hunts of the (D) test after the cure, every one 0 of 40 with the class.
+*Not shown:* a player aiming the winner's tile in a real browser (a unit drives it); the reach of the new ceiling lines in
+the field.
+
 **WORK THAT IS DECIDED IS IN FLIGHT FROM THE DECISION, NOT FROM ITS START (2026-12-02, #254).** The Monkey's walk on
 `eden-alliance-enact-remote` filed `wait-graph/ceiling/ruling-change:alliance-impulse` in 10 walks of 10 on `main`: the
 enactment's tail waited for the alliance's impulse, and the chamber, which shows it only at rest, never came to rest.

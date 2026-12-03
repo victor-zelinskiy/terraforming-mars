@@ -315,6 +315,9 @@ const RECORDS: Readonly<Partial<Record<WorkspaceFrameKind, Readonly<Record<strin
     'sittingDirector.ts': {sittingMotion: WHY.instance},
     'sittingPayoutDetailsState.ts': {sittingPayoutDetails: WHY.instance},
     'sittingRise.ts': {sittingRiseState: WHY.answer},
+    // (The walk a sitting's view owes, keyed by its own unit — the sitting's generation and serial: a new sitting never
+    //  reads an old walk; the view is the applied one an answer brought — both reset with the session, #260.)
+    'sittingWalkOwed.ts': {sittingWalkState: WHY.answer, sittingView: WHY.answer},
     'supportDiscard.ts': {supportDiscardFlow: WHY.answer},
     'tableAnswerBeat.ts': {tableAnswerState: WHY.answer},
     'tableReceiptBeat.ts': {tableReceiptState: WHY.answer},
