@@ -31319,13 +31319,18 @@ body.con-start-barshold .con-status {
    that appeared after the rail's initial composition carries `--arrived`
    for one entrance beat — the node scales in, its connector DRAWS in from
    the left — so the new chapter materializes instead of popping. The
-   initial mount stays silent (the marker is set only by the phases diff). */
+   initial mount stays silent (the marker is set only by the phases diff).
+   ITS PLACE OPENS FIRST: the chapters it displaces glide out of that place
+   (`surfaceMotion/layoutGlide`, the component's phases reaction — 280ms,
+   most of the way in its first third), and the newcomer surfaces a beat
+   later, into room that is already there — never through the label that
+   stood in it. `backwards` holds it unseen through the delay. */
 .con-jrail__item--arrived {
-    animation: con-jrail-node-in calc(340ms * var(--motion-scale, 1)) @con-ease-enter backwards;
+    animation: con-jrail-node-in calc(340ms * var(--motion-scale, 1)) @con-ease-enter calc(110ms * var(--motion-scale, 1)) backwards;
 }
 .con-jrail__connector--arrived {
     transform-origin: left center;
-    animation: con-jrail-connector-in calc(300ms * var(--motion-scale, 1)) @con-ease-enter backwards;
+    animation: con-jrail-connector-in calc(300ms * var(--motion-scale, 1)) @con-ease-enter calc(110ms * var(--motion-scale, 1)) backwards;
 }
 @keyframes con-jrail-node-in {
     from { opacity: 0; transform: scale(.82); }

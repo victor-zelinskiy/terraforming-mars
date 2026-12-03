@@ -219,6 +219,9 @@ export const consoleStartState = reactive({
    *  the journey when it becomes known and must never leave it (the rail may
    *  not shrink a chapter the player walked). */
   legacySeen: false,
+  /** The «ПРОЕКТЫ» chapter has stood this game (`projectsChapterExists`) — a chapter the player has seen never
+   *  leaves the rail, whatever the hand holds later. */
+  projectsChapterSeen: false,
   /**
    * WHAT THE MOUNTED SCENE SERVES RIGHT NOW (`startServesOf`, the reliability iteration of 2026-10-28) — written by the
    * scene, read by the shell's start watchdog. `undefined` while no scene is mounted.
@@ -504,6 +507,7 @@ export function ensureStartWizard(
   consoleStartState.bonusAct = {stage: 'idle', source: undefined, corpDone: false};
   consoleStartState.bonusActionSeen = false;
   consoleStartState.legacySeen = false;
+  consoleStartState.projectsChapterSeen = false;
   consoleStartState.tenderBusy = undefined;
   consoleStartState.restructureOpening = undefined;
   consoleStartState.tenderMode = undefined;
@@ -966,6 +970,33 @@ export function committedStartJourneyItems(
     ...stepIds.map((id) => ({id, label: journeyLabelOf(id), state: 'completed' as const})),
     {id: 'summary', label: 'Summary', state: 'completed' as const},
   ];
+}
+
+/**
+ * THE «ПРОЕКТЫ» CHAPTER IS A PURCHASE — NEVER A HAND.
+ *
+ * The chapter stands for the projects the player BOUGHT at the start. What says so: the wizard's own picks (the
+ * explicit intent), or — a reload with no picks left in memory — cards in the hand WHILE THE PURCHASE IS STILL AHEAD
+ * of / at the player (at that point the hand is exactly the bought projects: the corporation's and the preludes'
+ * effects have not run yet). A hand read with no such window is not evidence: a prelude that DRAWS fills it, and the
+ * rail then gained «ПРОЕКТЫ ✓» for a purchase that never happened — a chapter joining as work already done, 239 px
+ * of the rail displaced in one frame, and the same step back when the scene completed (the motion-continuity
+ * witness on the box, 2026-12-03: `motion/shift/…con-jrail__item-node`, three scenes of three).
+ *
+ * And a chapter that has stood never leaves (`seen` — the rail's own law for every conditional chapter): the reload
+ * case keeps it after the bill is paid, and through the completing composition.
+ */
+export function projectsChapterExists(signals: {
+  /** The wizard's picks of this game. */
+  picked: number,
+  /** The purchase is still ahead of / at the player (the corporation's play … the bill). */
+  purchaseAhead: boolean,
+  /** The cards in the hand right now. */
+  hand: number,
+  /** The chapter has stood this game. */
+  seen: boolean,
+}): boolean {
+  return signals.picked > 0 || signals.seen || (signals.purchaseAhead && signals.hand > 0);
 }
 
 /**

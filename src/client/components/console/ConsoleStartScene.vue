@@ -1420,7 +1420,7 @@ import {
   buildInitialCardsResponse, campaignWizardExtra, clearDockDrift, committedStartJourneyItems, consoleStartState, deploymentCrumb, deploymentJourneyItems,
   driftDockPile, ensureStartWizard, holdStartScene, initialCardsInputOf, initialCardsSignature,
   markStartDeploymentBegun, setStartCampaignCorpStage, startAwaitingOthers, startDeploymentBegun,
-  picksForStep, releaseStartScene, setStartHeroPlaying, StartCrewMate, StartCrumb, StartDockPileModel, startFlowBusy,
+  picksForStep, projectsChapterExists, releaseStartScene, setStartHeroPlaying, StartCrewMate, StartCrumb, StartDockPileModel, startFlowBusy,
   StartLaunchState, StartParticipant, startDockPiles, startJourneyItems, startLaunchState, startRailCommitted,
   sponsorCrumb, startCardAvailability, startParticipants, StartWizardStep, stepComplete,
   stepShowsAvailability, wizardCrumb, wizardSteps,
@@ -2499,7 +2499,7 @@ const deploymentJourneyItemsView = computed((): ReadonlyArray<JourneyItem> => {
       mergePending: false,
       hasLegacy: state.legacySeen,
       legacyPending: false,
-      boughtCards: state.projects.length > 0,
+      boughtCards: projectsChapterKnown.value,
       preludesLeft: 0,
       hasPreludes: state.preludes.length > 0 || playedPreludes.value.length > 0,
       hasBonusActions: state.bonusActionSeen,
@@ -2556,7 +2556,8 @@ const deploymentJourneyItemsView = computed((): ReadonlyArray<JourneyItem> => {
     mergePending: deploymentFlowStage.value === 'merge',
     hasLegacy: legacyChapterExists.value,
     legacyPending: deploymentFlowStage.value === 'legacy',
-    boughtCards: ceremonyBoughtNames.value.length > 0,
+    // A PURCHASE, never a hand: a prelude that draws fills the hand and bought nothing (`projectsChapterExists`).
+    boughtCards: projectsChapterStands.value,
     // HONEST WHATEVER OWNS THE FLOW STAGE. A bonus action does not finish
     // the prelude chapter — the player's remaining prelude is still there,
     // waiting behind the bonuses — and a rail that ticks «ПРОЛОГИ ✓» and
@@ -4934,6 +4935,20 @@ const prePaymentStage = computed((): boolean => {
     // `hand-intake:no-source` — and the purchase row vanished until the bill came).
     (mode.value === 'ceremony' && props.playerView.cardPaymentOwed !== undefined);
 });
+/** THE «ПРОЕКТЫ» CHAPTER of the deployment's rail (`projectsChapterExists` — a purchase, never a hand): what the
+ *  ceremony can say right now, and what is KNOWN whatever the stage (the picks, or a chapter that has stood). */
+const projectsChapterStands = computed((): boolean => mode.value === 'ceremony' && projectsChapterExists({
+  picked: state.projects.length,
+  purchaseAhead: prePaymentStage.value,
+  hand: props.playerView.cardsInHand.length,
+  seen: state.projectsChapterSeen,
+}));
+const projectsChapterKnown = computed((): boolean => projectsChapterExists({
+  picked: state.projects.length,
+  purchaseAhead: false,
+  hand: 0,
+  seen: state.projectsChapterSeen,
+}));
 /** The bought projects standing in the QUEUE's purchase row — from the
  *  first deployment frame until the payment resolves them into the hand
  *  (they are withheld from the dock the whole time; the pay confirm is
@@ -11539,6 +11554,13 @@ watch(() => legacyChapterExists.value, (now: boolean) => {
     state.legacySeen = true;
   }
 });
+/** The «ПРОЕКТЫ» chapter latches the moment it stands — read at once too: a reload INSIDE the purchase window finds
+ *  it standing from the first frame, and the bill's payment must not take it off the rail. */
+watch(() => projectsChapterStands.value, (now: boolean) => {
+  if (now) {
+    state.projectsChapterSeen = true;
+  }
+}, {immediate: true});
 watch(() => firstActionSeatMissing.value, (now: boolean) => {
   if (!now) {
     return;
