@@ -101,7 +101,7 @@
   &__rail {
     transition:
       opacity calc(280ms * var(--motion-scale, 1)) ease,
-      transform calc(280ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+      transform calc(280ms * var(--motion-scale, 1)) @con-ease-standard;
   }
   &--carry-open &__head,
   &--carry-open &__route,
@@ -128,7 +128,7 @@
     bottom: 0;
     background: linear-gradient(90deg, rgba(214, 178, 106, 0.9), rgba(240, 208, 130, 0.95));
     border-radius: 0.1rem;
-    transition: width calc(700ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: width calc(700ms * var(--motion-scale, 1)) @con-ease-standard;
   }
   &__route {
     position: relative;
@@ -183,7 +183,7 @@
     text-align: inherit;
     cursor: pointer;
     display: block;
-    transition: transform calc(480ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform calc(480ms * var(--motion-scale, 1)) @con-ease-standard;
 
     > .ccard { width: 100%; }
 
@@ -360,7 +360,7 @@
     padding: 0 0 0.55rem;
     margin-bottom: 0.3rem;
     border-bottom: 1px solid rgba(154, 176, 202, 0.22);
-    animation: cmap-wait-rise calc(320ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+    animation: cmap-wait-rise calc(320ms * var(--motion-scale, 1)) @con-ease-standard backwards;
   }
   /* The working spinner — transform-only loop; the 'spin' substring keeps
      it on the reduced-motion allowlist (information, not decoration). */
@@ -450,7 +450,7 @@
   &--reveal &__node {
     opacity: 0;
     transform: translateY(0.8rem) scale(0.96);
-    animation: cmap-node-reveal calc(460ms * var(--motion-scale, 1)) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: cmap-node-reveal calc(460ms * var(--motion-scale, 1)) @con-ease-enter forwards;
     animation-delay: var(--cmap-reveal-delay, 0ms);
   }
   &--reveal &__lane-fill {
@@ -896,7 +896,7 @@
     flex-direction: column;
     gap: 0.8rem;
     transition:
-      transform calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
+      transform calc(180ms * var(--motion-scale, 1)) @con-ease-standard,
       box-shadow calc(180ms * var(--motion-scale, 1)) ease;
 
     &--cursor {
@@ -1111,9 +1111,9 @@
 .cm-routestop-leave-active {
   transition:
     opacity calc(200ms * var(--motion-scale, 1)) ease,
-    transform calc(200ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform calc(200ms * var(--motion-scale, 1)) @con-ease-standard;
 }
-.cm-routestop-move { transition: transform calc(200ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1); }
+.cm-routestop-move { transition: transform calc(200ms * var(--motion-scale, 1)) @con-ease-standard; }
 .cm-routestop-leave-active { position: absolute; }
 .cm-routestop-enter-from,
 .cm-routestop-leave-to { opacity: 0; transform: scale(0.85); }

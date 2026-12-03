@@ -369,7 +369,7 @@
     .mbr-edge__glyph { font-size: 17px; }
   }
 }
-.mbr-edge-enter-active { animation: mbr-edge-pop 200ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.mbr-edge-enter-active { animation: mbr-edge-pop 200ms @con-ease-standard; }
 .mbr-edge-leave-active { animation: mbr-edge-pop 160ms ease-in reverse; }
 @keyframes mbr-edge-pop {
   from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.96); }
