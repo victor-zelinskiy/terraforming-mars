@@ -169,7 +169,7 @@ export function observedStartQueueBox(): HTMLElement | undefined {
  * CHROME — its height that is not a card stack (its padding, its captions). `undefined` where the shelf does not stand
  * (the wizard, a scene with no deployment). Reads only — the rule is pure.
  */
-export function measureStartDeploy(queueBox: HTMLElement): {deployHeight: number, gap: number, chrome: number, shelfHeight: number} | undefined {
+export function measureStartDeploy(queueBox: HTMLElement): {deployHeight: number, gap: number, chrome: number, shelfHeight: number, stack: number} | undefined {
   const deploy = queueBox.closest<HTMLElement>('.con-start__deploy');
   const shelf = deploy?.querySelector<HTMLElement>(':scope > .con-splayed') ?? null;
   if (deploy === null || deploy === undefined || shelf === null || shelf.offsetHeight === 0) {
@@ -191,6 +191,8 @@ export function measureStartDeploy(queueBox: HTMLElement): {deployHeight: number
     gap: parseFloat(getComputedStyle(deploy).rowGap) || 0,
     chrome: shelf.offsetHeight - Math.max(...stacks),
     shelfHeight: shelf.offsetHeight,
+    // The tallest stack as it stands in this frame (a card, its kept strip's room — and any strip past that room).
+    stack: Math.max(...stacks),
   };
 }
 

@@ -129,19 +129,45 @@ async function recordRatingStory(page: Page, key: string, scale: string): Promis
   }, {args: scale});
 }
 
-type Birth = {id: string, t: number, x: number, y: number, icon: number, icons: number};
-/** Each rating token's FIRST painted pose, with the printed scale icon (index by left edge) it stood on then (−1: none). */
+type Birth = {id: string, t: number, x: number, y: number, icon: number, icons: number, at: number};
+/**
+ * Each rating token's FIRST painted pose, with the printed scale icon it stood on then: `icon` — its index by left
+ * edge (−1: on none), `at` — that icon's own centre x (the icon's identity as a PLACE).
+ *
+ * BY GEOMETRY, never by a list's order. Icons printed side by side TOUCH, so their padded boxes overlap: «the first
+ * box that holds the token» named the left neighbour once the shelf's cards became smaller (a pitch of 20 px against
+ * the 10 px pad) — three tokens born on three icons read as two. The token's icon is the NEAREST of those it is on.
+ * And a place is counted ONCE: the flying copy and the card it lands on stand in one place for a few frames (two rects
+ * of one icon) — an index into a list that held both is not the index into a list that held one, so «each on its own
+ * icon» is asked of the icons' PLACES (`at`).
+ */
 function birthsOf(poses: ReadonlyArray<{t: number, v: RatingPose}>): Array<Birth> {
   const seen = new Map<string, Birth>();
+  const centre = ([l, t, r, b]: [number, number, number, number]): [number, number] => [(l + r) / 2, (t + b) / 2];
   for (const s of poses) {
-    const icons = [...s.v.icons].sort((a, b) => a[0] - b[0]);
+    const places: Array<[number, number, number, number]> = [];
+    for (const icon of [...s.v.icons].sort((a, b) => a[0] - b[0])) {
+      const [x, y] = centre(icon);
+      if (!places.some((p) => Math.abs(centre(p)[0] - x) <= 3 && Math.abs(centre(p)[1] - y) <= 3)) {
+        places.push(icon);
+      }
+    }
     for (const c of s.v.chips) {
       if (seen.has(c.id)) {
         continue;
       }
       const pad = 10;
-      const icon = icons.findIndex(([l, t, r, b]) => c.x >= l - pad && c.x <= r + pad && c.y >= t - pad && c.y <= b + pad);
-      seen.set(c.id, {id: c.id, t: s.t, x: c.x, y: c.y, icon, icons: icons.length});
+      let icon = -1;
+      let nearest = Infinity;
+      places.forEach((place, i) => {
+        const [l, t, r, b] = place;
+        const d = Math.hypot(c.x - centre(place)[0], c.y - centre(place)[1]);
+        if (c.x >= l - pad && c.x <= r + pad && c.y >= t - pad && c.y <= b + pad && d < nearest) {
+          nearest = d;
+          icon = i;
+        }
+      });
+      seen.set(c.id, {id: c.id, t: s.t, x: c.x, y: c.y, icon, icons: places.length, at: icon < 0 ? -1 : Math.round(centre(places[icon])[0])});
     }
   }
   return [...seen.values()];
@@ -166,7 +192,7 @@ function expectToldByTheHero(poses: ReadonlyArray<{t: number, v: RatingPose}>, s
   expect(births.length, `${label}: ${steps} rating tokens — one per scale step (${dump})`).toBe(steps);
   expect(births.every((b) => b.icon >= 0), `${label}: every token born ON a printed scale icon (${dump})`).toBe(true);
   if (distinct) {
-    expect(new Set(births.map((b) => b.icon)).size, `${label}: the k-th token on the k-th icon — ${steps} icons, ${steps} sources (${dump})`).toBe(steps);
+    expect(new Set(births.map((b) => b.at)).size, `${label}: the k-th token on the k-th icon — ${steps} icons, ${steps} sources (${dump})`).toBe(steps);
   }
   expect(tr.length, `${label}: the cell ticks once per step (${dump})`).toBe(steps + 1);
   expect(tr.every((x, i) => i === 0 || x.v === tr[i - 1].v + 1), `${label}: +1 on each touchdown (${dump})`).toBe(true);
