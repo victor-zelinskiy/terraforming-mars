@@ -55,7 +55,9 @@ export type MotionShift = {
   value: number,
   /** The browser saw a discrete input within 500 ms before it. */
   input: boolean,
-  sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number]}>,
+  /** `o` — how much of the source could be seen as the entry was delivered (its effective opacity, 0 when not
+   *  visible); absent in a record taken before the reader said it. */
+  sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number], o?: number}>,
 };
 
 /** One call of the page's reader — what CHANGED since the call before it. */
@@ -349,6 +351,13 @@ const DISPLACED_SIZE_TOL_PX = 1;
  *  frames wider than the clock's bound — their frame numbers still stand next to each other.) */
 const DISPLACED_RUN_FRAMES = 2;
 const DISPLACED_RUN_MS = 120;
+/**
+ * WHAT CANNOT BE SEEN IS NOT DISPLACED. The browser's record is of layout; the claim is of what was SEEN. A source
+ * below this effective opacity when its entry was delivered (a stage in the first transparent frames of its entrance,
+ * re-laid a frame after it was shown) is not named — it still counts as an entry of its signature, so the seen part of
+ * a travel that began unseen is a travel. A record that does not say (`o` absent) assumes nothing unseen.
+ */
+export const DISPLACED_UNSEEN_OPACITY = 0.05;
 
 /**
  * DISPLACED — what the BROWSER's own record holds (Layout Instability, the reader's `s`), judged.
@@ -374,7 +383,7 @@ const DISPLACED_RUN_MS = 120;
  * named here and answered by its tracks (a glide).
  */
 function displacedOf(record: MotionRecord, rule: MotionRule, inWindow: (f: number) => boolean): Array<MotionFinding> {
-  type Step = {entry: number, f: number, ft: number, sig: string, d: number, from: Box, to: Box, input: boolean, sameSize: boolean};
+  type Step = {entry: number, f: number, ft: number, sig: string, d: number, from: Box, to: Box, input: boolean, sameSize: boolean, o: number};
   const steps: Array<Step> = [];
   /** Every entry a signature appears in: `[entry, frame, the entry's own time]`. */
   const entriesOf = new Map<string, Array<[number, number, number]>>();
@@ -385,6 +394,7 @@ function displacedOf(record: MotionRecord, rule: MotionRule, inWindow: (f: numbe
       steps.push({
         entry, f: shift.f, ft: shift.ft, sig: source.sig, d: edgeStep(from, to), from, to, input: shift.input,
         sameSize: Math.abs(from.w - to.w) <= DISPLACED_SIZE_TOL_PX && Math.abs(from.h - to.h) <= DISPLACED_SIZE_TOL_PX,
+        o: source.o ?? 1,
       });
       const entries = entriesOf.get(source.sig) ?? [];
       entries.push([entry, shift.f, shift.ft]);
@@ -393,7 +403,7 @@ function displacedOf(record: MotionRecord, rule: MotionRule, inWindow: (f: numbe
   });
   const named = new Map<string, MotionFinding>();
   for (const step of steps) {
-    if (!inWindow(step.f) || !step.sameSize || step.d < rule.jumpMinPx) {
+    if (!inWindow(step.f) || !step.sameSize || step.d < rule.jumpMinPx || step.o < DISPLACED_UNSEEN_OPACITY) {
       continue;
     }
     const travel = (entriesOf.get(step.sig) ?? []).some(([entry, f, ft]) => entry !== step.entry &&
@@ -409,7 +419,7 @@ function displacedOf(record: MotionRecord, rule: MotionRule, inWindow: (f: numbe
     named.set(key, {
       cls: `motion/displaced/${step.sig}`, kind: 'displaced', track: '', sig: step.sig, label: step.input ? 'at a press' : '', f: step.f, ft: step.ft, px: r1(step.d),
       detail: `${fmtBox(step.from)} → ${fmtBox(step.to)} in one frame — the same box, elsewhere, with no entry of its signature in the frames around it ` +
-        `(the browser's layout-shift record${step.input ? '; an input came within 500 ms before it' : ''})`,
+        `(the browser's layout-shift record${step.input ? '; an input came within 500 ms before it' : ''}${step.o < 1 ? `; seen at opacity ${step.o}` : ''})`,
     });
   }
   return [...named.values()];
