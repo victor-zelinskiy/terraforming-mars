@@ -97,6 +97,11 @@ export const cardReactionState = reactive({
   degraded: undefined as string | undefined,
   /** How many scenes played since load (a probe's liveness witness). */
   runs: 0,
+  /**
+   * How many runs in a row YIELDED to a record the sitting did not cause with nothing played since (#260) — bounded, so a
+   * run that yields to a record which itself waits behind the sitting can never yield for good.
+   */
+  sittingYields: 0,
 });
 
 /*
