@@ -697,7 +697,7 @@ export type CauseHarvestHandle = {
   file: (cls: string, text: string) => void,
 };
 
-export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle, storyGuard: void}, {workerServer: WorkerServer, workerBuild: string}>({
+export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, visualCensus: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle, storyGuard: void}, {workerServer: WorkerServer, workerBuild: string}>({
   /**
    * CI's STARVED RENDERER ON DEMAND (`TM_E2E_CPU_THROTTLE=<rate>`, e.g. 4): every page of the test's context runs under
    * CDP CPU throttling. CI's 4K software raster on a shared runner starves the main thread for hundreds of ms — the
@@ -724,6 +724,108 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     await Promise.all(context.pages().map(throttle));
     context.on('page', (page) => void throttle(page));
     await use();
+  }, {auto: true}],
+
+  /**
+   * THE VISUAL CENSUS, ON DEMAND (`TM_E2E_VISUAL_CENSUS=1`) — every test of a pass leaves ONE file of what the visual
+   * witnesses saw on its page: the motion-continuity verdict (`motionContinuity.ts` — a jump, a handoff that misses, a
+   * landed object that moves, a mover cut into nothing; by class) and the layout-honesty audit of the screen the test
+   * ended on (`layoutAudit.ts` — text cut, text off-screen, a page that scrolls). A pass of the suite is then a MAP of
+   * the product's visual defects at no run time of its own.
+   *
+   * A CENSUS, NEVER A VERDICT: without the flag there is no code on the test's path; with it every error of the census
+   * is caught and written INTO its file, every read of its teardown has a ceiling (a hung page costs the census its
+   * answer, never the test its timeout), and no annotation is pushed (the gates read annotations). What it DOES cost:
+   * the witness reads the poses of what moves on every frame — forced layout the product's own frames pay for — so the
+   * flag is never set in a run that gives a push or a timing verdict (`.claude/rules/tests.md`). It sleeps under the boot veil (`dormantWhile`) —
+   * the loader's own motion is not the product's. The context's FIRST page only, armed as it appears (a second console
+   * of a test is not read; the fixture asks for no page, so a test that opens none gets none).
+   * Files: `test-results/census/<testOutputName>` — one per test, per attempt, per repeat; written even when no witness
+   * could be armed (`armed: false` and its `errors`), so «armed, saw nothing» is never mistaken for «never armed» —
+   * and `motion.documents` / `motion.live` say which documents the observations came from and whether the reader
+   * stood in the one the test ended on («armed, but not in the page that was played» is said, not guessed).
+   */
+  visualCensus: [async ({context}, use, testInfo) => {
+    if (process.env.TM_E2E_VISUAL_CENSUS !== '1') {
+      await use();
+      return;
+    }
+    const errors: Array<string> = [];
+    const said = (where: string, e: unknown) => errors.push(`${where}: ${String(e).slice(0, 600)}`);
+    // THE FIRST PAGE OF THE CONTEXT, as it appears — the fixture asks for no page of its own (a test that opens none
+    // gets none). The witness's module is loaded HERE, before the test: the arm's first command then leaves in the very
+    // task the page is born in, ahead of the test's own navigation.
+    let page: Page | undefined;
+    let witness: import('./motionContinuity').MotionWitness | undefined;
+    /** A read of the teardown, bounded: a page that does not answer costs the census this answer, never the test its timeout. */
+    const within = <T>(what: string, read: Promise<T>, ms = 8_000): Promise<T> => Promise.race([
+      read,
+      new Promise<T>((_resolve, reject) => setTimeout(() => reject(new Error(`${what}: the page did not answer in ${ms} ms`)), ms)),
+    ]);
+    const arming: Array<Promise<void>> = [];
+    try {
+      const {armMotionWitness} = await import('./motionContinuity');
+      const arm = (born: Page): void => {
+        if (page !== undefined) {
+          return;
+        }
+        page = born;
+        arming.push(armMotionWitness(born, {dormantWhile: '.boot-loader, .con-load'}).then((w) => {
+          witness = w;
+        }, (e) => {
+          said('arm', e);
+        }));
+      };
+      context.pages().forEach(arm);
+      context.on('page', arm);
+    } catch (e) {
+      said('arm', e);
+    }
+    await use();
+    await Promise.all(arming);
+    const census: Record<string, unknown> = {
+      file: path.basename(testInfo.file), title: testInfo.title, id: testInfo.testId, project: testInfo.project.name,
+      path: testInfo.titlePath.slice(1, -1), retry: testInfo.retry, repeat: testInfo.repeatEachIndex, status: testInfo.status,
+      // «armed, saw nothing» is told from «never armed»: `armed` says whether a witness stood, `errors` why not.
+      armed: witness !== undefined, page: page !== undefined,
+    };
+    try {
+      if (witness !== undefined && page !== undefined) {
+        const {judgeMotion, motionRuleFor} = await import('./motionContinuityJudge');
+        const live = page.isClosed() ? false : await within('live', witness.live()).catch(() => false);
+        const documents = await within('documents', witness.documents()).catch(() => [] as Array<string>);
+        const record = await within('stop', witness.stop());
+        const width = record.viewport?.w ?? page.viewportSize()?.width ?? 1920;
+        const verdict = judgeMotion(record, motionRuleFor(width));
+        census.viewport = record.viewport ?? page.viewportSize();
+        census.motion = {
+          live, documents,
+          movers: record.tracks.length, cuts: record.handoffs.length, dropped: record.dropped,
+          judged: verdict.judged, unmeasured: verdict.unmeasured, findings: verdict.findings,
+          shifts: record.shifts.filter((s) => !s.input).sort((a, b) => b.value - a.value).slice(0, 8),
+          shiftCount: record.shifts.filter((s) => !s.input).length,
+        };
+      }
+    } catch (e) {
+      said('motion', e);
+    }
+    try {
+      if (page !== undefined && !page.isClosed()) {
+        const {auditLayout} = await import('./layoutAudit');
+        const audit = await auditLayout(page, 'the screen the test ended on', {settle: false, timeoutMs: 4000});
+        census.layout = {texts: audit.read.texts.length, skipped: audit.read.skipped, viewport: audit.read.viewport, findings: audit.findings};
+      }
+    } catch (e) {
+      said('layout', e);
+    }
+    try {
+      census.errors = errors;
+      const out = path.join(testInfo.project.outputDir, 'census');
+      fs.mkdirSync(out, {recursive: true});
+      fs.writeFileSync(path.join(out, testOutputName(testInfo)), JSON.stringify(census));
+    } catch {
+      // a census that cannot be written is a census that was not taken — never the test's red
+    }
   }, {auto: true}],
 
   // THE API CONTEXT DOES NOT FAIL ON A STALE SOCKET (`replaySafe.ts` — FLAKE ZERO, the «socket hang up» class): a
