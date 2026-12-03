@@ -109,6 +109,28 @@ describe('ceilingWaitGuard — a wait whose only way out is a ceiling stands on 
     expect(found.length, `the idiom is still found where it stands: ${found.join(', ')}`).to.be.at.least(7);
   });
 
+  /*
+   * THE NODE's BOUND IS THE CEILING THE WAIT REALLY ARMS (2026-12-02, seen while landing the ceiling line). A wait that arms its
+   * ceiling with `motionCeilingMs(X)` — scaled UP on a slower motion setting, never down — and gives its node the bare `X` tells the
+   * graph a shorter bound than the one it keeps: the line says «did not come in X ms» after it waited longer, and the graph could
+   * call a wait overdue that its own ceiling had not yet ended. Read in each function: a node's `maxMs: X` beside a
+   * `motionCeilingMs(X)` of the same name. WHAT IT CAN MISS: the bound written another way (a renamed copy, an expression).
+   */
+  it('a wait whose ceiling is `motionCeilingMs(X)` gives its node the same bound, never the bare `X`', () => {
+    const bare: Array<string> = [];
+    for (const [f, s] of sources) {
+      for (const chunk of s.split(/^(?=(?:export )?(?:async )?function\*? )/m)) {
+        for (const node of chunk.matchAll(/beginCeilingWait\(\{[^}]*?\bmaxMs(?::\s*([A-Za-z_]\w*))?\s*[,}]/g)) {
+          const name = node[1] ?? 'maxMs';
+          if (new RegExp(`motionCeilingMs\\(${name}\\)`).test(chunk)) {
+            bare.push(`${rel(f)}::${/function\*? (\w+)/.exec(chunk)?.[1] ?? '?'} (maxMs: ${name})`);
+          }
+        }
+      }
+    }
+    expect(bare, 'give the node `maxMs: motionCeilingMs(X)`, the bound its ceiling really keeps').to.deep.eq([]);
+  });
+
   it('every ceiling-bearing wait helper reaches the primitive (or is ALLOWed with its reason); no stale ALLOW row', () => {
     const offenders: Array<string> = [];
     const seen = new Set<string>();
