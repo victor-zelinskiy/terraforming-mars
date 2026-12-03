@@ -810,7 +810,7 @@
                  flight ever aims at it (`runPlayedDockReturn` is awaited ahead
                  of the settle). Recede/return, the same phrase the queue uses;
                  never a hide, never a `v-if`. -->
-            <ConsoleStartPlayedDock ref="playedDockEl" :playerView="playerView" :awayCard="embedSourceShown" />
+            <ConsoleStartPlayedDock ref="playedDockEl" :playerView="playerView" :awayCard="embedSourceShown" :fit="shelfFit" />
 
             <!-- EMBEDDED FOLLOW-UP: the shared reveal / the draw & select
                  surface teleports HERE (claim 'start') as an overlay LAYER of
@@ -1529,9 +1529,10 @@ import {
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
 import {buriedUnderAnotherCard, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
-  observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standStartReactorPlace,
+  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standStartReactorPlace,
   startOffersReactorPlace, startReactorPlace,
 } from '@/client/components/console/consoleStartSceneState';
+import {PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL} from '@/client/components/console/consolePlayedModel';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
@@ -1556,7 +1557,9 @@ import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZ
 import {applyDiscardExit, runHeroPick} from '@/client/console/cardDeal/cardExitDirector';
 import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {StartQueueFxLane, StartQueueReading, startQueueFxLane, startQueueLayout, startQueueReading} from '@/client/console/startQueueLayout';
+import {
+  QUEUE_ROW_CAPACITY, SHELF_TIGHT_STRIPS, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
+} from '@/client/console/startQueueLayout';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
 import ConsoleTenderCard from '@/client/components/console/campaign/ConsoleTenderCard.vue';
@@ -1862,6 +1865,9 @@ const playRails = new Map<CardName, RailReward>();
 const playForecasts = ref(new Map<CardName, EffectForecast>());
 /** THE QUEUE CARD'S ZOOM solved from the queue's box (TRP0 · DE — `startQueueLayout`); undefined until measured. */
 const queueZoom = ref<number | undefined>(undefined);
+/** THE SHELF'S FIT (`startShelfLayout`) — the design's size wherever the deployment holds the queue beside it; on a
+ *  low screen the shelf yields first. `undefined` until measured (the shelf stands at the design's size). */
+const shelfFit = ref<StartShelfLayout | undefined>(undefined);
 /** Per pressable card: how many cards its play DRAWS (from the same
  *  preview branch) — the embed claim's `expectedCards`. */
 const drawExpected = new Map<CardName, number>();
@@ -5458,12 +5464,33 @@ function solveQueueZoom(): void {
   }
   const others = Array.from(el.querySelectorAll<HTMLElement>(':scope > .con-start__queue-row > :not(.con-start__qcard)'));
   const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const count = queueCards.value.length;
+  // THE DEPLOYMENT'S HEIGHT IS SHARED BY ONE RULE, from the deployment's OWN box — never from a box another part of
+  // it moves: the shelf's fit first (it yields on a low screen), then the queue's height as what the shelf leaves.
+  let height = el.clientHeight;
+  const deploy = measureStartDeploy(el);
+  if (deploy !== undefined) {
+    const fit = startShelfLayout({
+      deployHeight: deploy.deployHeight, gap: deploy.gap, chrome: deploy.chrome,
+      cardNaturalH: PLAYED_CARD_NATURAL_H, stripNaturalH: PLAYED_PEEK_NATURAL,
+    }, count <= QUEUE_ROW_CAPACITY ? 1 : 2, remPx, conUiScale());
+    const rounded = {zoom: Math.round(fit.zoom * 1000) / 1000, tight: fit.tight};
+    if (rounded.zoom !== shelfFit.value?.zoom || rounded.tight !== shelfFit.value?.tight) {
+      shelfFit.value = rounded;
+    }
+    if (fit.tight) {
+      // The yielding shelf's height is a constant of this screen (its stack keeps room for its strips): the queue is
+      // solved against it at once — not against the box of this frame, which still holds the shelf at its old size.
+      // (The shelf rounds its card and its strip to whole pixels — a pixel of the queue's height is left to that.)
+      height = deploy.deployHeight - deploy.gap - deploy.chrome - (PLAYED_CARD_NATURAL_H + SHELF_TIGHT_STRIPS * PLAYED_PEEK_NATURAL) * rounded.zoom - 1;
+    }
+  }
   const plan = startQueueLayout({
     width: el.clientWidth,
-    height: el.clientHeight,
+    height,
     othersWidth: others.reduce((sum, o) => sum + o.getBoundingClientRect().width, 0),
     others: others.length,
-  }, queueCards.value.length, remPx, conUiScale());
+  }, count, remPx, conUiScale());
   const zoom = Math.round(plan.zoom * 1000) / 1000;
   if (zoom !== queueZoom.value) {
     queueZoom.value = zoom;
