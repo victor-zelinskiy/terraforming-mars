@@ -77,6 +77,8 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {createDockRespread} from '@/client/console/handDock/dockRespread';
+import {birthFrame} from '@/client/console/cardFlight/birthFrame';
 import {$t} from '@/client/directives/i18n';
 
 /* ── THE SILENT RETURN's motion (resettleBodies) — the tray's own arrival
@@ -238,12 +240,31 @@ function dockedPoseOfIncoming(rank: number, incoming: number): {x: number, y: nu
  *    snap, never a full-budget crawl over 2px.
  *  - no `ride` (composition re-spread / episode-end reconcile): the
  *    legacy 340ms power2.out response — a reaction to an event (a card
- *    landed, a flight let go), not a posture change.
+ *    landed, a flight let go), not a posture change. It is ASKED here and
+ *    BUILT on its birth frame (`handDock/dockRespread`): the ask usually
+ *    comes from the task that tears an album down, and a tween created
+ *    there had spent that whole task by its first painted frame — the
+ *    pack hopped to its new spread and crawled the last two pixels.
  *
  * A fresh body (no transform yet) always SEATS instantly and pops in
  * from the tray — never slides in from (0,0). Reduced motion: the poses
  * still apply (they carry meaning), only their travel stops.
  */
+/** The re-spread's response time (a reaction to an event — a card landed, a flight let go). */
+const RESPREAD_MS = 340;
+type RespreadTarget = {el: HTMLElement, flip: HTMLElement | null, pose: BodyPose};
+const respread = createDockRespread<RespreadTarget>({
+  // (The wait is the LAYER's own: it ends with the layer, in the scope every other wait of this component stands in.)
+  born: (what) => birthFrame(what, flow),
+  docked: (name) => handBodyMode(name) === 'docked',
+  tween: ({target}) => {
+    gsap.killTweensOf(target.el);
+    gsap.to(target.el, {...target.pose, autoAlpha: 1, duration: motionMs(RESPREAD_MS) / 1000, ease: 'power2.out', overwrite: 'auto'});
+    if (target.flip !== null) {
+      gsap.to(target.flip, {rotationY: dockFaceRotation(), duration: motionMs(RESPREAD_MS) / 1000, ease: 'power2.inOut', overwrite: 'auto'});
+    }
+  },
+});
 function applyDockedPoses(animate: boolean, ride?: {spec: PoseRide, from: PackPose}): void {
   const a = anchor();
   if (a === undefined) {
@@ -258,6 +279,9 @@ function applyDockedPoses(animate: boolean, ride?: {spec: PoseRide, from: PackPo
     return;
   }
   anchorRetries.value = 0;
+  // THE PACK IS POSED BY ITS LAST WORD: whatever this call writes, a re-spread still waiting for its birth frame no
+  // longer applies.
+  respread.supersede();
   const n = props.cards.length;
   const reduced = consoleReducedMotionActive();
   const mid = (n - 1) / 2;
@@ -290,11 +314,20 @@ function applyDockedPoses(animate: boolean, ride?: {spec: PoseRide, from: PackPo
       name: c.name,
     });
   });
-  const baseMs = ride === undefined ? 340 :
+  const baseMs = ride === undefined ? RESPREAD_MS :
     rideDurationForRemainder(ride.spec.durationMs, maxRemaining, maxCanonical);
   const durS = motionMs(baseMs) / 1000;
   const ease = ride === undefined ? 'power2.out' : ride.spec.ease;
+  // A RE-SPREAD (animated, no ride) of a body that already stands is asked now and built on its birth frame — the
+  // body keeps whatever it was doing until then.
+  const later = seats.filter((seat) => animate && !reduced && ride === undefined && !seat.fresh);
+  if (later.length > 0) {
+    respread.ask(later.map((seat) => ({name: seat.name, target: {el: seat.el, flip: seat.flip, pose: seat.pose}})));
+  }
   seats.forEach(({el, flip, pose, fresh, norm, name}) => {
+    if (later.some((seat) => seat.el === el)) {
+      return;
+    }
     gsap.killTweensOf(el);
     // A DOCKED card rests in the chosen presentation («Рубашкой» /
     // «Лицом») — fresh seats state it, and re-poses self-heal any
@@ -458,5 +491,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize);
   setHandBodiesOracle(undefined);
+  respread.supersede();
 });
 </script>
