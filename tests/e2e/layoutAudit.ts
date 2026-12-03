@@ -8,7 +8,7 @@ import {judgeLayout, LayoutFinding, LayoutRead} from './layoutAuditJudge';
  * A screen AT REST is asked one question of every run of text it paints: is all of it there? The read knows no
  * selector of the product — it walks the painted text of the document and measures, for each run, the box the text
  * takes (the union of its line boxes — what the glyphs need) against the box its clipping ancestors leave it (every
- * ancestor whose overflow is not `visible`) and against the viewport.
+ * ancestor on its containing-block chain whose overflow is not `visible`) and against the viewport.
  *
  * Read through `readSettled` (two reads a frame apart that agree): a box read once is wherever the machine had got to.
  */
@@ -76,8 +76,24 @@ function layoutRead(max: number): LayoutRead {
     let clipBy: string | undefined;
     let scrollable = false;
     let ellipsis = false;
+    // ONLY THE CONTAINING-BLOCK CHAIN CLIPS. An ancestor with `overflow: hidden` clips what it CONTAINS: a fixed box
+    // escapes every ancestor up to one that makes a containing block for it (a transform, a filter, `contain`), an
+    // absolute one escapes a static ancestor between it and its containing block. (The console's whole shell is a
+    // fixed layer under a zero-height `overflow: hidden` container — walked by parents, every word of it read «cut».)
+    let followed = getComputedStyle(el).position;
     for (let a: Element | null = el; a !== null && a !== document.documentElement; a = a.parentElement) {
       const cs = getComputedStyle(a);
+      if (a !== el) {
+        const containsFixed = cs.transform !== 'none' || cs.perspective !== 'none' || cs.filter !== 'none' ||
+          /paint|layout|strict|content/.test(cs.contain) || /transform|perspective|filter/.test(cs.willChange);
+        if (followed === 'fixed' && !containsFixed) {
+          continue;
+        }
+        if (followed === 'absolute' && cs.position === 'static' && !containsFixed) {
+          continue;
+        }
+        followed = cs.position;
+      }
       if (cs.display === 'inline') {
         continue;
       }

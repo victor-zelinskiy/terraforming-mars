@@ -119,6 +119,20 @@ describe('e2e motion-continuity judge', () => {
       expect(kinds(flight(xs, {frameMs}))).to.deep.equal([]);
     });
 
+    it('a smooth ease read on a page that alternates 16 ms and 33 ms frames is not a jump (the first product run, 2026-12-03)', () => {
+      // The queue card's re-centre at TV 4K as it was recorded: its steps and the frame times they were stamped with.
+      const steps: Array<[number, number]> = [[38.3, 16.7], [70.9, 16.7], [30.5, 33.3], [26.2, 16.7], [22.1, 16.7], [33.9, 16.6], [12.8, 33.3], [19.3, 16.7], [7.1, 33.4],
+        [5.8, 16.6], [8.4, 16.7], [2.8, 33.3], [3.6, 16.7], [1.0, 33.3], [0.4, 16.7]];
+      let x = 2451.1;
+      const xs = [x, ...steps.map(([d]) => (x -= d))];
+      const frames = [16.7, ...steps.map(([, dt]) => dt)];
+      const samples = flight(xs.map((v) => Math.round(v * 10) / 10), {frameMs: (i) => frames[i]});
+      expect(judgeMotion(foldMotion(samples), motionRuleFor(3840)).findings).to.deep.equal([]);
+      // …and a real hop on the same uneven page is still one: 2 px steps, then 24 px in a frame, then rest.
+      const hop = flight([100, 102, 104, 128, null, null], {frameMs: (i) => (i % 2 === 0 ? 16.7 : 33.3)});
+      expect(judgeMotion(foldMotion(hop), FHD).findings.map((f) => f.kind)).to.deep.equal(['jump']);
+    });
+
     it('a resize is a move of its edges: a scale that snaps is a jump too', () => {
       const samples: Array<{t: number, v: MotionObservation | null, doc: string}> = [];
       const widths = [...easeOut(20, 60, 200), 280];
@@ -161,6 +175,14 @@ describe('e2e motion-continuity judge', () => {
     it('CONTROL: a receiver that moves after it took over is a settle — ONE finding (the jump law saw the same step); one that stands is silent', () => {
       expect(kinds(handoff([600, 100, 320, 448], [[2, 606]]))).to.deep.equal(['settle']);
       expect(kinds(handoff([600, 100, 320, 448], [[2, 601]]))).to.deep.equal([]);
+    });
+
+    it('a receiver that DEPARTS is a flight born on the place, never a settle (a proxy born over its source, then flown)', () => {
+      // The cut source's «receiver» is the proxy standing exactly over it; two frames later it is half a screen away.
+      const born = handoff([600, 100, 320, 448], [[1, 640], [2, 720], [3, 860]]);
+      expect(judgeMotion(foldMotion(born), FHD).findings.map((f) => f.kind)).to.not.include('settle');
+      // …while a nudge of a few pixels within the place still is one.
+      expect(kinds(handoff([600, 100, 320, 448], [[2, 606]]))).to.deep.equal(['settle']);
     });
 
     it('a receiver that moves long after the landing is another story (the next scene), never a settle', () => {

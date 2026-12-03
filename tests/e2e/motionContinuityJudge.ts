@@ -156,8 +156,10 @@ export type MotionRule = {
   handoffTolPx: number,
   /** A receiver may move at most this far after it took over (px)… */
   settleTolPx: number,
-  /** …within this many frames of the handoff. */
+  /** …within this many frames of the handoff… */
   settleFrames: number,
+  /** …and stays within this share of its own shorter side: farther is a DEPARTURE (a flight born on the place), not a settle. */
+  settleReach: number,
   /** A one-frame step is a jump only from this size (px)… */
   jumpMinPx: number,
   /** …and only when it is this many times FASTER than the faster of its two neighbours. */
@@ -176,11 +178,18 @@ export type MotionRule = {
  * THE RULE, per viewport — written before the first run and not tuned to it. A step the eye catches grows with the
  * raster: 2 px of a 1920-wide frame is 4 px of a 3840-wide one. A jump must be twice a handoff's tolerance — it is
  * judged against moving neighbours, where a rounding step is not a defect.
+ *
+ * ONE CALIBRATION, SAID: the first run on the product (2026-12-03, the start's landings at TV 4K) read every proxy born
+ * over its source as «a landed object that moved 600 px» — the source's receiver IS the proxy, and it flies. `settleReach`
+ * was added there (a settle is a nudge near the place; a departure is a flight). And a smooth CSS ease read on a page
+ * that alternated 16 ms and 33 ms frames was named a 19 px jump by SPEED alone (1.2 px/ms between 0.4 and 0.2) while
+ * its steps were 12.8 · 19.3 · 7.1 px — the jump law now asks for a step that is also `jumpRatio` times LONGER than both
+ * neighbours (it can only name less). The handoff law stands as written before that run.
  */
 export function motionRuleFor(viewportW: number): MotionRule {
   const unit = Math.max(2, viewportW / 960);
   return {
-    handoffTolPx: unit, settleTolPx: unit, settleFrames: 24,
+    handoffTolPx: unit, settleTolPx: unit, settleFrames: 24, settleReach: 0.5,
     jumpMinPx: unit * 2, jumpRatio: 3, denseFrameMs: 50, seenOpacity: 0.3,
     vanishMinPx: 48, vanishOpacity: 0.5,
   };
@@ -236,8 +245,8 @@ function stepsOf(t: MotionTrack, rule: MotionRule): Array<Step> {
 /**
  * JUDGE a recording. `from` / `to` bound the frames judged (a phase between two marks).
  *
- * A JUMP — a seen one-frame step of at least `jumpMinPx` that is `jumpRatio` times faster than BOTH its neighbours
- * (rest counts as zero). So: the first step of an ease-out (its fastest, the next nearly as fast) is not one; the last
+ * A JUMP — a seen one-frame step of at least `jumpMinPx` that is `jumpRatio` times faster AND longer than BOTH its
+ * neighbours (rest counts as zero). So: the first step of an ease-out (its fastest, the next nearly as fast) is not one; the last
  * step of an ease-in is not one; a flight that eases to a crawl and then covers its last pixels in one frame IS one —
  * and so is an object that changes place in one frame with no motion at all.
  */
@@ -266,7 +275,11 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
       }
       judged++;
       const around = Math.max(prev?.v ?? 0, next?.v ?? 0);
-      if (s.v >= rule.jumpRatio * around) {
+      // FASTER and LONGER than both neighbours. The speed alone is not enough: a page that alternates 16 ms and 33 ms
+      // frames stamps a smooth eased motion with a speed that swings threefold from step to step (the pose of a long
+      // frame is read before its clock has advanced, the next frame catches up) — the steps themselves stay ordered.
+      const aroundPx = Math.max(prev?.d ?? 0, next?.d ?? 0);
+      if (s.v >= rule.jumpRatio * around && s.d >= rule.jumpRatio * aroundPx) {
         const before = t.poses[s.i - 1];
         findings.push({
           cls: `motion/jump/${t.sig}`, kind: 'jump', track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),
@@ -313,7 +326,10 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
           worst = {d, pose};
         }
       }
-      if (worst !== undefined && worst.d > rule.settleTolPx) {
+      // A SETTLE IS A NUDGE NEAR THE PLACE. A receiver that travels away is a DEPARTURE — a proxy born exactly over its
+      // source (the cut source's «receiver») and then flown is the product's own flight grammar, judged as a mover
+      // (its jumps) and at its own end (its handoff), never as «a landed object that moved».
+      if (worst !== undefined && worst.d > rule.settleTolPx && worst.d <= rule.settleReach * Math.min(h.at.w, h.at.h)) {
         findings.push({
           cls: `motion/settle/${receiver.sig}`, kind: 'settle', track: receiver.key, sig: receiver.sig, label: receiver.label,
           f: worst.pose.f, ft: worst.pose.ft, px: r1(worst.d),
