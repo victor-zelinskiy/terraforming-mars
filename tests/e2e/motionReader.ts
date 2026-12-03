@@ -45,7 +45,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
   type Live = {el: Element, id: number, last: string, seen: PoseT | undefined, changedAt: number, until: number, css: boolean};
   /** A mover under the cheap watch: the box it was last SEEN standing in (`undefined` — it is not painted), and when. */
   type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number};
-  type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number]}>};
+  type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number], o: number}>};
   type State = {
     frame: number, ft: number, seq: number, ids: WeakMap<Element, number>, live: Map<number, Live>, dirty: Set<Element>,
     mo: MutationObserver, shifts: Array<ShiftT>, marks: Array<string>, animFrame: number, vpSent: boolean, dropped: number,
@@ -81,11 +81,29 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
             sources?: Array<{node: Node | null, previousRect: DOMRectReadOnly, currentRect: DOMRectReadOnly}>,
           };
           const rect = (r: DOMRectReadOnly): [number, number, number, number] => [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+          // HOW MUCH OF IT COULD BE SEEN as the entry is delivered: the product of the opacities up its ancestors, 0 when
+          // it is not visible. The browser's record is of LAYOUT — it carries boxes, never this — and a box displaced
+          // under an entrance's first transparent frames is no jerk. Unknown (a node already gone) is never «unseen».
+          const seen = (node: Node | null): number => {
+            let el: Element | null = node instanceof Element ? node : node?.parentElement ?? null;
+            if (el === null || !el.isConnected) {
+              return 1;
+            }
+            if (getComputedStyle(el).visibility !== 'visible') {
+              return 0;
+            }
+            let o = 1;
+            for (; el !== null && o > 0; el = el.parentElement) {
+              const own = Number(getComputedStyle(el).opacity);
+              o *= isFinite(own) ? own : 1;
+            }
+            return Math.round(o * 100) / 100;
+          };
           fresh.shifts.push({
             ft: Math.round(e.startTime * 10) / 10, value: Math.round(e.value * 100000) / 100000, input: e.hadRecentInput,
             sources: (e.sources ?? []).slice(0, 6).map((s) => ({
               sig: s.node instanceof Element ? sigOf(s.node) : (s.node?.parentElement !== null && s.node?.parentElement !== undefined ? `#text<${sigOf(s.node.parentElement)}` : '?'),
-              from: rect(s.previousRect), to: rect(s.currentRect),
+              from: rect(s.previousRect), to: rect(s.currentRect), o: seen(s.node),
             })),
           });
         }
