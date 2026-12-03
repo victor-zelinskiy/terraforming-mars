@@ -1,0 +1,351 @@
+import {expect} from 'chai';
+import {
+  edgeStep, foldMotion, judgeMotion, MotionObservation, MotionPoseTuple, motionRuleFor, phaseWindow, trackLine,
+} from '../e2e/motionContinuityJudge';
+
+/**
+ * The pure half of the motion-continuity witness (`tests/e2e/motionContinuity.ts`): what «a jump», «a handoff that
+ * misses», «a landed object that moves» and «not measured» MEAN is decided here, once, and pinned — the page half only
+ * feeds it poses. Every law has its planted control: a guard that finds nothing proves nothing.
+ */
+describe('e2e motion-continuity judge', () => {
+  const DOC = 'd';
+  const FHD = motionRuleFor(1920);
+  const FRAME = 16.7;
+
+  /** A recording of ONE mover (id 1) from a list of x positions, one per frame (`null` — the mover stood that frame). */
+  const flight = (xs: ReadonlyArray<number | null>, opts: {frameMs?: number | ((i: number) => number), y?: number, o?: number, painted?: 0 | 1} = {}) => {
+    const samples: Array<{t: number, v: MotionObservation | null, doc: string}> = [];
+    let ft = 1000;
+    xs.forEach((x, i) => {
+      ft += typeof opts.frameMs === 'function' ? opts.frameMs(i) : (opts.frameMs ?? FRAME);
+      if (x === null) {
+        return;
+      }
+      const pose: MotionPoseTuple = [1, x, opts.y ?? 100, 320, 448, opts.o ?? 1, opts.painted ?? 1];
+      samples.push({t: ft, doc: DOC, v: {f: i + 1, ft, m: [pose], ...(i === 0 ? {n: [[1, 'div.proxy', 'card=Mohole']], vp: [1920, 1080]} : {})} as MotionObservation});
+    });
+    return samples;
+  };
+  const easeOut = (n: number, span: number, from = 0): Array<number> =>
+    Array.from({length: n}, (_, i) => Math.round((from + span * (1 - Math.pow(1 - (i + 1) / n, 3))) * 10) / 10);
+  const kinds = (samples: ReturnType<typeof flight>, rule = FHD) => judgeMotion(foldMotion(samples), rule).findings.map((f) => f.kind);
+
+  describe('the rule grows with the raster', () => {
+    it('2 px of a 1920-wide frame is 4 px of a 3840-wide one; a jump is twice a handoff', () => {
+      expect(motionRuleFor(1920).handoffTolPx).to.equal(2);
+      expect(motionRuleFor(3840).handoffTolPx).to.equal(4);
+      expect(motionRuleFor(1280).handoffTolPx).to.equal(2);
+      expect(motionRuleFor(3840).jumpMinPx).to.equal(8);
+    });
+  });
+
+  describe('the fold', () => {
+    it('several samples of one frame collapse to the last — a state between two writes is never painted', () => {
+      const record = foldMotion([
+        {t: 1, doc: DOC, v: {f: 5, ft: 80, n: [[1, 'div.proxy', '']], m: [[1, 10, 10, 320, 448, 1, 1]]}},
+        {t: 2, doc: DOC, v: {f: 5, ft: 80, m: [[1, 400, 10, 320, 448, 1, 1]]}},
+        {t: 3, doc: DOC, v: {f: 6, ft: 96, m: [[1, 410, 10, 320, 448, 1, 1]]}},
+      ]);
+      expect(record.tracks).to.have.length(1);
+      expect(record.tracks[0].poses.map((p) => [p.f, p.x])).to.deep.equal([[5, 400], [6, 410]]);
+    });
+
+    it('two documents of one recording never share a track; marks bound a phase', () => {
+      const record = foldMotion([
+        {t: 1, doc: 'a', v: {f: 1, ft: 16, n: [[1, 'div.x', '']], m: [[1, 0, 0, 100, 100, 1, 1]], k: ['one']}},
+        {t: 2, doc: 'b', v: {f: 1, ft: 16, n: [[1, 'div.y', '']], m: [[1, 0, 0, 100, 100, 1, 1]]}},
+        {t: 3, doc: 'b', v: {f: 9, ft: 150, k: ['two']}},
+      ]);
+      expect(record.tracks.map((t) => t.key)).to.deep.equal(['a:1', 'b:1']);
+      expect(phaseWindow(record, 'one')).to.deep.equal({from: 1, to: 9});
+      expect(phaseWindow(record, 'two')).to.deep.equal({from: 9, to: Infinity});
+      expect(phaseWindow(record, 'three')).to.equal(undefined);
+    });
+
+    it('a null sample (nothing changed) is nothing', () => {
+      expect(foldMotion([{t: 1, doc: DOC, v: null}]).tracks).to.deep.equal([]);
+    });
+  });
+
+  describe('a JUMP — one frame faster than both its neighbours', () => {
+    it('a flight that eases to its end is silent', () => {
+      expect(kinds(flight(easeOut(36, 600)))).to.deep.equal([]);
+    });
+
+    it('CONTROL: a flight that eases 12 px short and covers them in its last frame is a jump', () => {
+      const xs = easeOut(35, 588);
+      const verdict = judgeMotion(foldMotion(flight([...xs, 600])), FHD);
+      expect(verdict.findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['jump', 'motion/jump/div.proxy', 12]]);
+      expect(verdict.findings[0].label).to.equal('card=Mohole');
+    });
+
+    it('CONTROL: an object that changes place in one frame with no motion at all is a jump', () => {
+      expect(kinds(flight([100, null, null, null, 160, null, null]))).to.deep.equal(['jump']);
+    });
+
+    it('a jump carries its RAW NUMBERS — the two frames, their times and the steps that followed (a first step that ate its own start reads off them)', () => {
+      // A lift whose first painted frame is already most of the way: 60 px at once, then 6 · 5 · 4 px a frame.
+      const verdict = judgeMotion(foldMotion(flight([100, 160, 166, 171, 175, null, null])), FHD);
+      expect(verdict.findings.map((f) => [f.kind, f.f, f.px])).to.deep.equal([['jump', 2, 60]]);
+      expect(verdict.findings[0].detail).to.contain('frames 1→2 at 1016.7→1033.4 ms').and.to.contain('then 6 px / 16.7 ms, 5 px / 16.7 ms, 4 px / 16.7 ms');
+      // …and a hop with nothing after it says so.
+      const hop = judgeMotion(foldMotion(flight([100, null, null, null, 160, null, null])), FHD);
+      expect(hop.findings[0].detail).to.contain('frames 1→5').and.to.contain('then nothing');
+    });
+
+    it('the first step of an ease-out is its fastest and is not a jump; the last step of an ease-in is not one either', () => {
+      expect(kinds(flight([0, ...easeOut(30, 600)]))).to.deep.equal([]);
+      const easeIn = Array.from({length: 30}, (_, i) => Math.round(600 * Math.pow((i + 1) / 30, 3) * 10) / 10);
+      expect(kinds(flight([0, ...easeIn, null, null, null]))).to.deep.equal([]);
+    });
+
+    it('a snap under the visible size is not named (a rounding step is not a defect)', () => {
+      expect(kinds(flight([...easeOut(35, 597), 600]))).to.deep.equal([]);
+    });
+
+    it('a move nobody watched is not a jump — hidden, or under the seen opacity', () => {
+      expect(kinds(flight([100, null, null, 700, null], {painted: 0}))).to.deep.equal([]);
+      expect(kinds(flight([100, null, null, 700, null], {o: 0.1}))).to.deep.equal([]);
+    });
+
+    it('a STARVED frame is «not measured», never a verdict — and it is counted', () => {
+      const xs = [...easeOut(35, 588), 600];
+      const verdict = judgeMotion(foldMotion(flight(xs, {frameMs: 220})), FHD);
+      expect(verdict.findings).to.deep.equal([]);
+      expect(verdict.unmeasured).to.be.greaterThan(0);
+    });
+
+    it('one long frame in a healthy flight hides no jump elsewhere and invents none', () => {
+      // Frame 12 took 300 ms: the flight carried on by its clock (a longer step over a longer frame — the same speed).
+      const n = 36;
+      let t = 0;
+      const xs: Array<number> = [];
+      const frameMs = (i: number) => (i === 12 ? 300 : FRAME);
+      for (let i = 0; i < n; i++) {
+        t += frameMs(i);
+        xs.push(Math.round(600 * (1 - Math.pow(1 - Math.min(1, t / (n * FRAME + 283.3)), 3)) * 10) / 10);
+      }
+      expect(kinds(flight(xs, {frameMs}))).to.deep.equal([]);
+    });
+
+    it('a smooth ease read on a page that alternates 16 ms and 33 ms frames is not a jump (the first product run, 2026-12-03)', () => {
+      // The queue card's re-centre at TV 4K as it was recorded: its steps and the frame times they were stamped with —
+      // by a stamp that lagged a frame (the long frame's step stands beside the SHORT frame's time: the witness's own
+      // error, fixed since). Kept as the shape «longer but not faster / faster but not longer is no jump».
+      const steps: Array<[number, number]> = [[38.3, 16.7], [70.9, 16.7], [30.5, 33.3], [26.2, 16.7], [22.1, 16.7], [33.9, 16.6], [12.8, 33.3], [19.3, 16.7], [7.1, 33.4],
+        [5.8, 16.6], [8.4, 16.7], [2.8, 33.3], [3.6, 16.7], [1.0, 33.3], [0.4, 16.7]];
+      let x = 2451.1;
+      const xs = [x, ...steps.map(([d]) => (x -= d))];
+      const frames = [16.7, ...steps.map(([, dt]) => dt)];
+      const samples = flight(xs.map((v) => Math.round(v * 10) / 10), {frameMs: (i) => frames[i]});
+      expect(judgeMotion(foldMotion(samples), motionRuleFor(3840)).findings).to.deep.equal([]);
+      // …and a real hop on the same uneven page is still one: 2 px steps, then 24 px in a frame, then rest.
+      const hop = flight([100, 102, 104, 128, null, null], {frameMs: (i) => (i % 2 === 0 ? 16.7 : 33.3)});
+      expect(judgeMotion(foldMotion(hop), FHD).findings.map((f) => f.kind)).to.deep.equal(['jump']);
+    });
+
+    it('a resize is a move of its edges: a scale that snaps is a jump too', () => {
+      const samples: Array<{t: number, v: MotionObservation | null, doc: string}> = [];
+      const widths = [...easeOut(20, 60, 200), 280];
+      widths.forEach((w, i) => samples.push({t: i, doc: DOC, v: {f: i + 1, ft: 1000 + i * FRAME, m: [[1, 500 - w / 2, 100, w, w * 1.4, 1, 1]], ...(i === 0 ? {n: [[1, 'div.card', '']]} : {})} as MotionObservation}));
+      expect(judgeMotion(foldMotion(samples), FHD).findings.map((f) => f.kind)).to.deep.equal(['jump']);
+    });
+  });
+
+  describe('a mover that STOOD — the watch, the SHIFT, and what the witness did not look at', () => {
+    type Obs = {t: number, v: MotionObservation | null, doc: string};
+    const at = (f: number) => 1000 + f * FRAME;
+    const pose = (f: number, x: number, y = 100, o = 1): Obs => ({t: f, doc: DOC, v: {f, ft: at(f), m: [[1, x, y, 320, 448, o, 1]], ...(f === 1 ? {n: [[1, 'div.card', 'card=Comet']]} : {})} as MotionObservation});
+    /** The mover's own short motion (frames 1…3), which made the witness follow it; it stands at x 104 after. */
+    const born = (): Array<Obs> => [pose(1, 100), pose(2, 102), pose(3, 104)];
+    /** «It stood at (x, y) through frame f − 1 — and at frame f it is at (toX, toY)»: `own` 1 — by its own motion. */
+    const wakes = (f: number, from: [number, number], to: [number, number], own: 0 | 1, o = 1): Obs => ({t: f, doc: DOC, v: {
+      f, ft: at(f), p: [[1, f - 1, at(f - 1), from[0], from[1], 320, 448, o, own]], m: [[1, to[0], to[1], 320, 448, o, 1]],
+    }});
+    const found = (samples: Array<Obs>, rule = FHD) => judgeMotion(foldMotion(samples), rule).findings.map((f) => [f.kind, f.f, f.px]);
+
+    it('the fold: where it stood is a pose of the frame BEFORE the move, and it comes before that observation\'s own poses', () => {
+      const record = foldMotion([...born(), wakes(120, [104, 100], [104, 0], 0)]);
+      expect(record.tracks[0].poses.map((p) => [p.f, p.y, p.stood ?? '', p.start ?? false])).to.deep.equal([
+        [1, 100, '', false], [2, 100, '', false], [3, 100, '', false], [119, 100, 'displaced', false], [120, 0, '', false],
+      ]);
+    });
+
+    it('CONTROL: seen standing, found 100 px away one frame later with no motion of its own — a SHIFT, at THAT frame', () => {
+      const verdict = judgeMotion(foldMotion([...born(), wakes(120, [104, 100], [104, 0], 0)]), FHD);
+      expect(verdict.findings.map((f) => [f.kind, f.cls, f.f, f.px])).to.deep.equal([['shift', 'motion/shift/div.card', 120, 100]]);
+      expect(verdict.findings[0].detail).to.contain('no motion of its own').and.to.contain('rest before');
+    });
+
+    it('the same step made by a motion of its OWN is a jump — another cause, another name', () => {
+      expect(found([...born(), wakes(120, [104, 100], [104, 0], 1)])).to.deep.equal([['jump', 120, 100]]);
+    });
+
+    it('an object CARRIED by a neighbour\'s glide moves on after its first step — silent, shifted or not', () => {
+      // (Frame 120 — the glide's first step, its longest; 121… — the next ones, frame after frame.)
+      const glide = easeOut(12, 100);
+      const ride = glide.slice(1).map((d, i) => pose(121 + i, 104, 100 - d));
+      for (const own of [0, 1] as const) {
+        expect(found([...born(), wakes(120, [104, 100], [104, 100 - glide[0]], own), ...ride]), `own ${own}`).to.deep.equal([]);
+      }
+    });
+
+    it('a shift under the visible size, or of an object nobody could see, is not named', () => {
+      expect(found([...born(), wakes(120, [104, 100], [104, 97], 0)])).to.deep.equal([]);
+      expect(found([...born(), wakes(120, [104, 100], [104, 0], 0, 0.1)])).to.deep.equal([]);
+    });
+
+    it('CONTROL (the witness\'s own error, 2026-12-03): NO step is read across a stretch it did not look at', () => {
+      // The mover stood, the watch ended (`q` — hidden at rest / past the cap), and 100 frames later it is followed
+      // again elsewhere. Where it went meanwhile, and in how many frames, nobody looked: no jump, and nothing judged.
+      const unwatched: Obs = {t: 40, doc: DOC, v: {f: 40, ft: at(40), q: [1]}};
+      const verdict = judgeMotion(foldMotion([...born(), unwatched, pose(140, 700), pose(141, 701)]), FHD);
+      expect(verdict.findings).to.deep.equal([]);
+      // …while the same poses WITHOUT the «not looked» word are what they were: a mover that stood and changed place.
+      expect(found([...born(), pose(140, 700), pose(141, 701)])).to.deep.equal([['jump', 140, 596]]);
+    });
+
+    it('where it stood AFTER an unwatched stretch starts the new stretch — only the step from there is read', () => {
+      const unwatched: Obs = {t: 40, doc: DOC, v: {f: 40, ft: at(40), q: [1]}};
+      // Hidden at x 104, shown again at x 400 (nobody looked between), stood there — and THEN displaced by 12 px.
+      expect(found([...born(), unwatched, wakes(120, [400, 100], [400, 88], 0)])).to.deep.equal([['shift', 120, 12]]);
+    });
+
+    it('a stretch\'s first step has no neighbour before it — the step before the break is not its «before»', () => {
+      // A fast flight (30 px a frame), the watch ends, a new stretch: stands, hops 12 px, stands. Judged against the
+      // flight's speed the hop would hide (12 < 3 × 30); its own stretch has only rest around it.
+      const flightBefore = Array.from({length: 8}, (_, i) => pose(i + 1, 100 + i * 30));
+      const unwatched: Obs = {t: 40, doc: DOC, v: {f: 40, ft: at(40), q: [1]}};
+      expect(found([...flightBefore, unwatched, pose(50, 1000), pose(51, 1012)])).to.deep.equal([['jump', 51, 12]]);
+    });
+  });
+
+  describe('a HANDOFF — the mover\'s last written box against what took its place', () => {
+    const handoff = (at: [number, number, number, number] | undefined, later: Array<[number, number]> = []) => {
+      const samples = flight(easeOut(20, 600));
+      const f = 30;
+      samples.push({t: 0, doc: DOC, v: {
+        f, ft: 1000 + f * FRAME,
+        n: [[2, 'div.real', 'played-key=Mohole']],
+        m: at === undefined ? [[1, 600, 100, 320, 448, 1, 0]] : [[1, 600, 100, 320, 448, 1, 0], [2, at[0], at[1], at[2], at[3], 1, 1]],
+        h: [at === undefined ? {of: 1, to: 0, from: [600, 100, 320, 448], o: 1, by: 'hidden'} : {of: 1, to: 2, from: [600, 100, 320, 448], o: 1, at, iou: 0.95, by: 'hidden'}],
+      }});
+      for (const [df, x] of later) {
+        samples.push({t: 0, doc: DOC, v: {f: f + df, ft: 1000 + (f + df) * FRAME, m: [[2, x, at![1], at![2], at![3], 1, 1]]}});
+      }
+      return samples;
+    };
+
+    it('the real one exactly under the flight\'s end is silent', () => {
+      expect(kinds(handoff([600, 100, 320, 448]))).to.deep.equal([]);
+      expect(kinds(handoff([601.5, 100, 320, 448]))).to.deep.equal([]);
+    });
+
+    it('CONTROL: the real one 9 px off the flight\'s end is a handoff that misses — on any frame rate', () => {
+      const verdict = judgeMotion(foldMotion(handoff([609, 100, 320, 448])), FHD);
+      expect(verdict.findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['handoff', 'motion/handoff/div.proxy', 9]]);
+      expect(verdict.findings[0].detail).to.contain('dx 9');
+    });
+
+    it('CONTROL: a real one of another SIZE is a handoff that misses (the far edge moved)', () => {
+      expect(judgeMotion(foldMotion(handoff([600, 100, 308, 431.2])), FHD).findings.map((f) => [f.kind, f.px])).to.deep.equal([['handoff', 16.8]]);
+    });
+
+    it('CONTROL: a receiver that moves after it took over is a settle — ONE finding (the jump law saw the same step); one that stands is silent', () => {
+      expect(kinds(handoff([600, 100, 320, 448], [[2, 606]]))).to.deep.equal(['settle']);
+      expect(kinds(handoff([600, 100, 320, 448], [[2, 601]]))).to.deep.equal([]);
+    });
+
+    it('a receiver that DEPARTS is a flight born on the place, never a settle (a proxy born over its source, then flown)', () => {
+      // The cut source's «receiver» is the proxy standing exactly over it; two frames later it is half a screen away.
+      const born = handoff([600, 100, 320, 448], [[1, 640], [2, 720], [3, 860]]);
+      expect(judgeMotion(foldMotion(born), FHD).findings.map((f) => f.kind)).to.not.include('settle');
+      // …while a nudge of a few pixels within the place still is one.
+      expect(kinds(handoff([600, 100, 320, 448], [[2, 606]]))).to.deep.equal(['settle']);
+    });
+
+    it('a receiver that moves long after the landing is another story (the next scene), never a settle', () => {
+      // (That it changed place in one frame is the jump law's to say — the same law as for any other object.)
+      expect(kinds(handoff([600, 100, 320, 448], [[FHD.settleFrames + 1, 900]]))).to.deep.equal(['jump']);
+    });
+
+    it('CONTROL: a painted mover cut with nothing in its place is a vanish; a small or faded one left by its own motion', () => {
+      expect(kinds(handoff(undefined))).to.deep.equal(['vanish']);
+      const faded = handoff(undefined);
+      faded[faded.length - 1].v!.h![0].o = 0.2;
+      expect(kinds(faded)).to.deep.equal([]);
+      const small = handoff(undefined);
+      small[small.length - 1].v!.h![0].from = [600, 100, 40, 40];
+      expect(kinds(small)).to.deep.equal([]);
+    });
+  });
+
+  describe('a VANISH — removed at a STANDING opacity, in dense frames', () => {
+    /** The mover flies (20 frames), then is cut with nothing in its place: `fade` — the opacities of its last frames
+     *  before the cut; `cutAfterMs` — how long after its last frame the cut's frame came. */
+    const cutAfter = (fade: ReadonlyArray<number>, cutAfterMs = FRAME) => {
+      const samples = flight(easeOut(20, 600));
+      let f = 20;
+      let ft = 1000 + f * FRAME;
+      for (const o of fade) {
+        f++;
+        ft += FRAME;
+        samples.push({t: 0, doc: DOC, v: {f, ft, m: [[1, 600, 100, 320, 448, o, 1]]}});
+      }
+      f++;
+      ft += cutAfterMs;
+      samples.push({t: 0, doc: DOC, v: {f, ft, m: [[1, 600, 100, 320, 448, fade[fade.length - 1] ?? 1, 0]],
+        h: [{of: 1, to: 0, from: [600, 100, 320, 448], o: fade[fade.length - 1] ?? 1, by: 'hidden'}]}});
+      return judgeMotion(foldMotion(samples), FHD);
+    };
+
+    it('CONTROL: cut at full opacity one frame after it stood — a vanish, and it says how it was last seen', () => {
+      const verdict = cutAfter([]);
+      expect(verdict.findings.map((f) => f.kind)).to.deep.equal(['vanish']);
+      expect(verdict.findings[0].detail).to.contain('last seen at opacity').and.to.contain('came 16.7 ms after the frame before it');
+    });
+
+    it('a mover whose opacity was FALLING left by its own motion — a fade the sampler saw two frames of is no vanish', () => {
+      expect(cutAfter([0.8, 0.6]).findings, '1 → 0.8 → 0.6, cut').to.deep.equal([]);
+      // …while one that stood at 0.6 (a dimmed object, not a fade) and was cut is one.
+      expect(cutAfter([0.6, 0.6]).findings.map((f) => f.kind), 'standing at 0.6').to.deep.equal(['vanish']);
+    });
+
+    it('a cut on a STARVED frame is «not measured» — counted, never a verdict', () => {
+      const verdict = cutAfter([], 120);
+      expect(verdict.findings).to.deep.equal([]);
+      expect(verdict.unmeasured, 'said').to.equal(1);
+      // (the dense cut of the control is not counted there)
+      expect(cutAfter([]).unmeasured).to.equal(0);
+    });
+
+    it('a page that STOOD before the cut is not starved: frames with nothing to say are the mean of the gap', () => {
+      // The mover stands 10 frames (no observation at all), then is cut — the control of the handoff section.
+      const samples = flight(easeOut(20, 600));
+      samples.push({t: 0, doc: DOC, v: {f: 30, ft: 1000 + 30 * FRAME, m: [[1, 600, 100, 320, 448, 1, 0]], h: [{of: 1, to: 0, from: [600, 100, 320, 448], o: 1, by: 'hidden'}]}});
+      expect(judgeMotion(foldMotion(samples), FHD).findings.map((f) => f.kind)).to.deep.equal(['vanish']);
+    });
+  });
+
+  describe('a phase is judged by its own frames', () => {
+    it('a finding outside the window is another phase\'s', () => {
+      const record = foldMotion(flight([...easeOut(35, 588), 600]));
+      expect(judgeMotion(record, FHD, {from: 1, to: 30}).findings).to.deep.equal([]);
+      expect(judgeMotion(record, FHD, {from: 30, to: 99}).findings.map((f) => f.kind)).to.deep.equal(['jump']);
+    });
+  });
+
+  describe('the helpers', () => {
+    it('edgeStep is the farthest edge', () => {
+      expect(edgeStep({x: 0, y: 0, w: 100, h: 100}, {x: 3, y: 0, w: 100, h: 100})).to.equal(3);
+      expect(edgeStep({x: 0, y: 0, w: 100, h: 100}, {x: 0, y: 0, w: 110, h: 100})).to.equal(10);
+      expect(edgeStep({x: 0, y: 0, w: 100, h: 100}, {x: -5, y: 0, w: 110, h: 100})).to.equal(5);
+    });
+
+    it('a track reads as one line', () => {
+      const line = trackLine(foldMotion(flight(easeOut(10, 600))).tracks[0]);
+      expect(line).to.contain('div.proxy').and.to.contain('card=Mohole').and.to.contain('10 painted');
+    });
+  });
+});
