@@ -1558,7 +1558,7 @@ import {applyDiscardExit, runHeroPick} from '@/client/console/cardDeal/cardExitD
 import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {
-  QUEUE_ROW_CAPACITY, SHELF_TIGHT_STRIPS, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
+  QUEUE_ROW_CAPACITY, shelfStackHeight, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
@@ -5475,15 +5475,21 @@ function solveQueueZoom(): void {
       cardNaturalH: PLAYED_CARD_NATURAL_H, stripNaturalH: PLAYED_PEEK_NATURAL,
     }, count <= QUEUE_ROW_CAPACITY ? 1 : 2, remPx, conUiScale());
     const rounded = {zoom: Math.round(fit.zoom * 1000) / 1000, tight: fit.tight};
+    const stands = shelfFit.value === undefined ? !rounded.tight : rounded.zoom === shelfFit.value.zoom;
     if (rounded.zoom !== shelfFit.value?.zoom || rounded.tight !== shelfFit.value?.tight) {
       shelfFit.value = rounded;
     }
-    if (fit.tight) {
-      // The yielding shelf's height is a constant of this screen (its stack keeps room for its strips): the queue is
-      // solved against it at once — not against the box of this frame, which still holds the shelf at its old size.
-      // (The shelf rounds its card and its strip to whole pixels — a pixel of the queue's height is left to that.)
-      height = deploy.deployHeight - deploy.gap - deploy.chrome - (PLAYED_CARD_NATURAL_H + SHELF_TIGHT_STRIPS * PLAYED_PEEK_NATURAL) * rounded.zoom - 1;
-    }
+    // THE QUEUE'S HEIGHT IS WHAT THE SHELF LEAVES AT REST — never what it leaves in the frame it arms a landing place.
+    // The shelf's stack keeps a strip's room (`SHELF_STRIPS_KEPT`), so its height is a constant of this screen; a strip
+    // PAST that room (a family's third card) is given back to the queue's arithmetic, so the queue card is the same
+    // size before the first press and before the last.
+    const kept = shelfStackHeight(rounded.zoom, PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL);
+    height = stands ?
+      // The shelf already stands at this fit: the queue's own box, plus whatever the stack holds past its kept room.
+      el.clientHeight + Math.max(0, deploy.stack - kept) :
+      // The fit changes in this pass (a low screen's first measure): the box of this frame still holds the shelf at
+      // its old size — the shelf's own arithmetic says what it will leave.
+      deploy.deployHeight - deploy.gap - deploy.chrome - kept;
   }
   const plan = startQueueLayout({
     width: el.clientWidth,
