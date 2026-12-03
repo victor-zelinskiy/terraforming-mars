@@ -305,7 +305,7 @@ import {
 } from '@/client/console/parliament/consoleParliamentModel';
 import {influenceReadingOf} from '@/client/console/parliament/influenceReading';
 import {sittingRiseStood} from '@/client/console/parliament/sittingRise';
-import {noteSittingWalkAtEnd, sittingKeyOf} from '@/client/console/parliament/sittingWalkOwed';
+import {noteSittingWalkAtEnd, noteSittingWalkStep, sittingKeyOf} from '@/client/console/parliament/sittingWalkOwed';
 import {
   armDelegatePickFlow, armGrantVoteFlow, rememberGrantCursor, rememberedGrantCursor, armSupportPickFlow, armBannerPickFlow, parliamentBannerUp, parliamentDelegateUp, consoleParliamentUi, notePlayedSittingStage, parliamentSupportUp, parliamentCrumbCommitted, parliamentCrumbStage, parliamentCrumbSubject, WALK_SEAT_STAGE_KEY, ParliamentStage,
   parliamentFlow, parliamentSittingUp, parliamentStageKind, parliamentVoteInFlight, parliamentVoteUp, pulseParliamentChair, resetParliamentFlow,
@@ -3196,6 +3196,8 @@ async function runWalk(): Promise<void> {
       const careerResume = stage === 'enact' && careerResumeOwed(key, model.value?.phase);
       if (!sittingStagePlayed(key, stage) || receipt || ledgerRead || worldRead || careerResume || (stage === 'reward' && (rewardPending.value || tableReceiptOwed.value))) {
         notePlayedSittingStage(key, stage);
+        // (The walk moves — a wait for the sitting's story counts its budget from here, #260.)
+        noteSittingWalkStep(key);
         if (await playSittingStage(stage, sittingBeatList.value, ctx, {compact: false}) === 'killed') {
           // THE PLAY WAS CUT (a close, the phase's end, a newer play — wait graph R4): it RESOLVED, so this walk
           // ends here and its `finally` lowers `walking`; whoever cut it owns what comes next (`walkOwed` re-queues).

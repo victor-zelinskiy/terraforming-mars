@@ -10,7 +10,7 @@ import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage
 import {resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
 import {resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
-import {noteSittingWalkAtEnd, resetSittingWalkOwed, sittingKeyOf} from '@/client/console/parliament/sittingWalkOwed';
+import {noteSittingWalkAtEnd, noteSittingWalkStep, resetSittingWalkOwed, sittingKeyOf, sittingStillOwesBeats, sittingWalkState} from '@/client/console/parliament/sittingWalkOwed';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
 
@@ -21,37 +21,43 @@ import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
  * and its sitting wait, reading the stages' hold LABELS, was passed in the gap of the sitting's trip to the board — the
  * card's +4 was told under the returning sitting's reward and results.
  *
- * Two laws, each read here on the real director (a real chain, the page's clock and the kernel's frames driven by hand):
+ * Read here on the real director (a real chain, the page's clock and the kernel's frames driven by hand):
  *   (A) the generic wait's budget runs from the last CHANGE of the blocking scenes — a succession is progress; one set
- *       unchanged for the whole budget is said, and a succession that never stops ends on the hard bound;
- *   (B) a reaction owed after the sitting waits for the sitting's WALK (`parliament/sittingWalkOwed.ts`) — never its
- *       labels — and that wait falls with its owner.
+ *       unchanged for the whole budget is said, naming that set; a succession that never stops ends on the hard bound;
+ *   (B) a reaction THE SITTING CAUSED waits for the sitting's WALK (`parliament/sittingWalkOwed.ts`) — never its labels —
+ *       BEFORE the generic wait; its own clock stands still while the sitting waits for the PLAYER, and its budget runs
+ *       from the walk's last step; a reaction whose cause came before the sitting is told at once; the wait falls with
+ *       its owner (the phase, the seat, the session).
  */
 const BLUE = 'blue';
 
-function record(seq: number): CardReactionRecord {
-  return {seq, root: {}, owner: BLUE, kind: 'card', card: CardName.TERRAFORMING_DEAL, channel: 'card-played', printedEffect: 0,
-    impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: 2, to: BLUE}]};
+/** A record the sitting caused (its root is the political phase) — or, `caused: false`, one whose cause came before it. */
+function record(seq: number, caused = true): CardReactionRecord {
+  return {seq, root: caused ? {category: 'political-phase'} : {}, owner: BLUE, kind: 'card', card: CardName.TERRAFORMING_DEAL, channel: 'card-played',
+    printedEffect: 0, impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: 2, to: BLUE}]};
 }
 
 /** A political phase at its end (`done` — the renewal and the results are pages), this seat sitting in it. */
-const PHASE = {generation: 5, final: false, step: 'done', summary: {seq: 3}, closed: [], outcomes: []};
+const PHASE = {generation: 5, final: false, step: 'done', summary: {seq: 3}, closed: [] as Array<string>, outcomes: []};
 /** The sitting's key, by the one derivation the walk uses. */
 const SITTING = sittingKeyOf(PHASE as unknown as ParliamentPhaseModel);
 
-function view(reactions: ReadonlyArray<CardReactionRecord>, sitting: boolean): PlayerViewModel {
-  const parliament = sitting ? {players: [{color: BLUE, participates: true}], phase: PHASE} : undefined;
+function view(reactions: ReadonlyArray<CardReactionRecord>, sitting: boolean | 'closed'): PlayerViewModel {
+  const phase = sitting === 'closed' ? {...PHASE, closed: [BLUE]} : PHASE;
+  const parliament = sitting === false ? undefined : {players: [{color: BLUE, participates: true}], phase};
   return {id: 'p-viewer', thisPlayer: {color: BLUE, tableau: []}, game: {cardReactions: reactions, parliament}} as unknown as PlayerViewModel;
 }
 
 describe('the chain\'s waits before a card\'s answer — a succession is progress, the sitting is read by its walk (#260)', function() {
-  // (Forty-odd seconds of the page's clock, driven a quarter second to a frame.)
+  // (A hundred-odd seconds of the page's clock, driven a quarter second to a frame.)
   // eslint-disable-next-line no-invalid-this
-  this.timeout(30_000);
+  this.timeout(60_000);
   const realNow = performance.now;
+  const realWarn = console.warn;
   let clock: ManualFlowClock;
   let ahead = 0;
   let hitsBefore = 0;
+  let warned: Array<string> = [];
   const holds: Array<AnimationHold> = [];
 
   /** `seconds` of the page's clock, a quarter second to a frame. */
@@ -71,9 +77,11 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
   };
   const ended = (): Array<string> => ceilingStats.recent.slice(ceilingStats.recent.length - (ceilingStats.hits - hitsBefore))
     .map((hit) => hit.id).filter((id) => id.startsWith('card-reaction:'));
-  /** The chain stands in its waits (the generic wait says nothing more; the sitting's wait says it waits on another). */
+  /** The chain stands in its waits. */
   const blocked = (): boolean => cardReactionState.phase === 'waiting';
-  const waiting = (): boolean => blocked() && cardReactionState.waitingOnOther;
+  /** …waiting on another's story (the sitting moving) — or on the player. */
+  const onOther = (): boolean => blocked() && cardReactionState.waitingOnOther;
+  const onPlayer = (): boolean => blocked() && cardReactionState.waitingOnPlayer !== '';
   const hold = (label: string): AnimationHold => {
     const h = beginAnimationHold(label);
     holds.push(h);
@@ -89,9 +97,14 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
     performance.now = () => base + ahead;
     ceilingStats.recent.splice(0);
     hitsBefore = ceilingStats.hits;
+    warned = [];
+    console.warn = (...args: Array<unknown>) => {
+      warned.push(args.map(String).join(' '));
+    };
   });
 
   afterEach(() => {
+    console.warn = realWarn;
     holds.splice(0).forEach((h) => h.release());
     performance.now = realNow;
     resetCardReactions();
@@ -102,8 +115,8 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
     setFlowClock(undefined);
   });
 
-  async function seed(seq: number, sitting: boolean): Promise<void> {
-    seedCardReactionHolds(view([], sitting), view([record(seq)], sitting), snapshotRailHolds());
+  async function seed(seq: number, sitting: boolean | 'closed', caused = true): Promise<void> {
+    seedCardReactionHolds(view([], sitting), view([record(seq, caused)], sitting), snapshotRailHolds());
     expect(await frames(() => cardReactionState.phase === 'waiting'), `the chain waits (phase ${cardReactionState.phase})`).eq(true);
   }
 
@@ -126,13 +139,15 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
     expect(ended(), 'no wait ended on a bound').deep.eq([]);
   });
 
-  it('(A, control) one scene standing unchanged past the budget is said, naming it', async () => {
+  it('(A, control) one scene standing unchanged past the budget is said — the line NAMES the set that stood', async () => {
     hold('stuck-scene-test');
     await seed(802, false);
     await pass(11);
     expect(ended(), 'inside the budget').deep.eq([]);
     await pass(2);
     expect(ended(), 'past the budget').deep.eq(['card-reaction:blocking-quiet']);
+    const line = warned.find((w) => w.includes('ceiling card-reaction:blocking-quiet')) ?? '';
+    expect(line, 'the set that stood unchanged, and the budget that ended it').to.include('stuck-scene-test').and.include('its budget of 12000 ms');
   });
 
   it('(A, control) a succession that never stops ends on the hard bound, never before', async () => {
@@ -156,24 +171,102 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
 
   // ── (B) the sitting, by its walk ──────────────────────────────────────────────────────────────────────────────────
 
-  it('(B) the sitting stands with no stage label (its trip to the board): the chain waits, and goes on once the walk has played its last page', async () => {
+  it('(B) the sitting stands with no stage label: the chain waits, and goes on only once the walk has played the LAST page', async () => {
     await seed(811, true);
     await pass(8);
-    expect(waiting(), 'the walk has not played its last page — the chain waits, whatever the labels').eq(true);
+    expect(onOther() || onPlayer(), 'the walk has not played its last page — the chain waits, whatever the labels').eq(true);
     noteSittingWalkAtEnd(SITTING, 4);
     await pass(1);
-    expect(waiting(), 'one page short of the end is not the end').eq(true);
+    expect(blocked(), 'one page short of the end is not the end').eq(true);
     noteSittingWalkAtEnd(SITTING, 5);
-    expect(await frames(() => !waiting()), 'the walk is at its end — the chain goes on').eq(true);
+    expect(await frames(() => !blocked()), 'the walk is at its end — the chain goes on').eq(true);
     expect(ended(), 'no wait ended on a bound').deep.eq([]);
   });
 
-  it('(B) the wait falls with its owner: the phase gone, the chain goes on (no latch)', async () => {
+  it('(B) THE ORDER: the sitting is waited for BEFORE the generic wait — its own scenes never spend that wait\'s budget', async () => {
+    // One scene of the sitting stands unchanged for 14 s (its reward page, say) while the walk moves on under it.
+    const scene = hold('sitting-scene-test');
     await seed(812, true);
-    await pass(3);
-    expect(waiting()).eq(true);
-    seedCardReactionHolds(view([record(812)], true), view([record(812)], false), snapshotRailHolds());
-    expect(await frames(() => !waiting()), 'no sitting stands — nothing is owed').eq(true);
+    for (let i = 0; i < 7; i++) {
+      await pass(2);
+      noteSittingWalkStep(SITTING);
+    }
+    noteSittingWalkAtEnd(SITTING, 5);
+    scene.release();
+    expect(await frames(() => !blocked()), 'the chain goes on').eq(true);
+    expect(ended(), 'the generic wait never stood over the sitting\'s own scene').deep.eq([]);
+  });
+
+  it('(B) THE PLAYER\'S TIME: the sitting waits for the player (its plate, its stage folded) — 100 s, nothing said, the feed not held', async () => {
+    await seed(813, true);
+    await pass(100);
+    expect(onPlayer(), `the chain waits ON THE PLAYER (waitingOnPlayer «${cardReactionState.waitingOnPlayer}»)`).eq(true);
+    expect(ended(), 'the player\'s time is never a ceiling').deep.eq([]);
+    noteSittingWalkAtEnd(SITTING, 5);
+    expect(await frames(() => !blocked()), 'the walk is at its end — the chain goes on').eq(true);
+  });
+
+  it('(B) the budget runs from the WALK\'s last step: a stage label that changes keeps it; one that stands past it is said', async () => {
+    let label = hold('parliament-sitting:verdict');
+    await seed(814, true);
+    for (const next of ['enact/agenda', 'enact/support', 'enact/enact', 'reward']) {
+      await pass(10);
+      const h = hold(`parliament-sitting:${next}`);
+      label.release();
+      label = h;
+    }
+    await pass(29);
+    expect(ended(), '40 s of a walk that moved, then 29 s on one stage').deep.eq([]);
+    await pass(4);
+    label.release();
+    expect(ended(), 'one stage standing past the budget').deep.eq(['card-reaction:sitting-quiet']);
+    const line = warned.find((w) => w.includes('ceiling card-reaction:sitting-quiet')) ?? '';
+    expect(line, 'the line names the stage that stood, and the budget that ended it').to.include('parliament-sitting:reward').and.include('its budget of 30000 ms');
+  });
+
+  it('(B, control) a walk that moves forever ends on the hard bound of the chain\'s own time, never before', async () => {
+    let label = hold('parliament-sitting:step-0');
+    await seed(818, true);
+    for (let i = 1; i <= 8; i++) {
+      await pass(10);
+      const h = hold(`parliament-sitting:step-${i}`);
+      label.release();
+      label = h;
+    }
+    expect(ended(), '80 s of a walk that moves').deep.eq([]);
+    await pass(11);
+    label.release();
+    expect(ended(), 'past the hard bound').deep.eq(['card-reaction:sitting-quiet']);
+  });
+
+  it('(B) a reaction whose cause came BEFORE the sitting (delivered in its response) is told at once — never held behind the walk', async () => {
+    seedCardReactionHolds(view([], true), view([record(815, false)], true), snapshotRailHolds());
+    expect(await frames(() => cardReactionState.phase !== 'idle' && !blocked()), `the chain goes on (phase ${cardReactionState.phase})`).eq(true);
     expect(ended()).deep.eq([]);
+  });
+
+  it('(B) the wait falls with its owner: the phase gone, the chain goes on (no latch)', async () => {
+    await seed(816, true);
+    await pass(3);
+    expect(blocked()).eq(true);
+    seedCardReactionHolds(view([record(816)], true), view([record(816)], false), snapshotRailHolds());
+    expect(await frames(() => !blocked()), 'no sitting stands — nothing is owed').eq(true);
+    expect(ended()).deep.eq([]);
+  });
+
+  it('(B) a seat that CLOSED its sitting owes nothing; the session\'s end resets the walk', () => {
+    seedCardReactionHolds(undefined, view([], 'closed'), snapshotRailHolds());
+    expect(sittingStillOwesBeats(), 'a closed seat stands in no sitting').eq(false);
+    seedCardReactionHolds(undefined, view([], true), snapshotRailHolds());
+    noteSittingWalkStep(SITTING);
+    expect(sittingStillOwesBeats(), 'an open sitting owes beats').eq(true);
+    resetSittingWalkOwed();
+    expect({owes: sittingStillOwesBeats(), steps: sittingWalkState.steps, sitting: sittingWalkState.sitting}, 'the session left').deep.eq({owes: false, steps: 0, sitting: ''});
+  });
+
+  it('(B) a STAGED turn\'s partial seed never notes its buffered view — the sitting is judged on the applied one', () => {
+    seedCardReactionHolds(undefined, view([], false), snapshotRailHolds());
+    seedCardReactionHolds(view([], false), view([record(817)], true), snapshotRailHolds(), {only: () => true});
+    expect(sittingStillOwesBeats(), 'the buffered view (a sitting) is not on screen yet').eq(false);
   });
 });

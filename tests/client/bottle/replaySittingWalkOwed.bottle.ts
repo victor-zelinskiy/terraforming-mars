@@ -15,6 +15,7 @@
 import {expect} from 'chai';
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import {sittingPagesOf} from '@/client/console/parliament/consoleSittingFlow';
 
 type PageWindow = {document: {querySelector(q: string): unknown}};
 const pageWindow = (): PageWindow => (globalThis as unknown as {window: PageWindow}).window;
@@ -46,12 +47,26 @@ describe('A CARD\'S ANSWER TO THE SITTING IS TOLD AFTER THE SITTING\'S WALK (#26
     const {sittingWalkState} = live.pageModules.sittingWalkOwed;
     const phases: Array<{phase: string, at: number}> = [];
     const walkEnds: Array<{pages: number, at: number}> = [];
+    // THE POSITION THAT CARRIED THE REACTION — its pages, read off the view applied when the chain began to wait: the end
+    // the chain must wait for is THAT position's last page (a pure reading — the suite's own instance is the same function).
+    // (Read at the first edge after the chain began to wait at which the view carries the phase: the seed runs in the apply
+    // block, a beat before the view it carries is the page's.)
+    let carried = 0;
+    const readCarried = (): void => {
+      const phaseNow = live.view()?.game.parliament?.phase;
+      if (carried === 0 && phases.some((p) => p.phase === 'waiting') && phaseNow !== undefined) {
+        carried = sittingPagesOf(phaseNow.step, phaseNow.final).length;
+      }
+    };
     const stopPhase = live.pageModules.vue.watch(() => cardReactionState.phase, (phase) => {
       phases.push({phase, at: Date.now()});
+      readCarried();
     }, {flush: 'sync'});
     const stopWalk = live.pageModules.vue.watch(() => sittingWalkState.endOfPages, (pages) => {
+      readCarried();
       walkEnds.push({pages, at: Date.now()});
     }, {flush: 'sync'});
+    const stopSteps = live.pageModules.vue.watch(() => sittingWalkState.steps, () => readCarried(), {flush: 'sync'});
     // THE VIEWER PASSES (the soft gates: the pass carries the sitting).
     // (The e2e's own road — `parliamentDrive.passOnScreen`: the Parliament's overview steps aside, then the basic wheel's ↓.)
     for (let i = 0; i < 4 && sees('.con-parl'); i++) {
@@ -74,10 +89,11 @@ describe('A CARD\'S ANSWER TO THE SITTING IS TOLD AFTER THE SITTING\'S WALK (#26
     await live.advance(5_000);
     stopPhase();
     stopWalk();
+    stopSteps();
     const rose = phases.find((p) => p.phase === 'rising');
-    const ended = walkEnds.find((w) => w.pages > 0);
+    const ended = walkEnds.find((w) => carried > 0 && w.pages >= carried);
     const lines = live.lines();
-    expect(ended, `the premise: the walk played the sitting's last page — the chain's phases ${JSON.stringify(phases)}`).to.not.equal(undefined);
+    expect(ended, `the premise: the walk played the last page of the position that carried the reaction (${carried} pages) — the chain's phases ${JSON.stringify(phases)}, the walk ${JSON.stringify(walkEnds)}`).to.not.equal(undefined);
     expect(rose, `the premise: the card's chain rose — the walk ${JSON.stringify(walkEnds)}`).to.not.equal(undefined);
     expect(rose!.at, `the chain rose ${ended!.at - rose!.at} ms BEFORE the walk's last page — phases ${JSON.stringify(phases)}, walk ${JSON.stringify(walkEnds)}`)
       .to.be.at.least(ended!.at);

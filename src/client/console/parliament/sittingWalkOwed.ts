@@ -22,7 +22,14 @@
  *
  * Every term is reactive at its source (the walk's record and the applied view here, the world beat's state, the stack's
  * park), and the predicate is declared through the reactivity witness (`sittingStillOwesBeats` — invariant 17). The view
- * is every applied one (`noteSittingView`, from the card-reaction seeder, which runs in every apply block).
+ * is the APPLIED one (`noteSittingView`, from the card-reaction seeder's full seed in every apply block — never a staged
+ * turn's buffered view, which is not on screen yet).
+ *
+ * WHO OWNS THE TIME (#260's review): the sitting waits for the PLAYER while its stage is not up and nothing of it plays —
+ * its plate (opened by A), a question it does not host, its stage folded (`sittingAwaitsPlayer`); a reader bounding its
+ * wait on a motion clock does not count that time. And the WALK says when it moves (`sittingWalkState.steps`), so a
+ * reader's budget runs from the walk's last step, never from its own start. «It falls with its owner» covers a phase that
+ * ends, a seat that closes, a session that leaves; a walk that never says its end is caught by the reader's hard bound.
  */
 import {reactive, shallowRef} from 'vue';
 import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
@@ -31,6 +38,7 @@ import type {ParliamentPhaseModel} from '@/common/models/ParliamentModel';
 import {sittingPositionOf} from '@/client/console/parliament/consoleSittingFlow';
 import {worldMoveOwed, worldReceiptOwed} from '@/client/console/parliament/parliamentWorldBeat';
 import {workspaceFrameParked} from '@/client/console/consoleWorkspaceStack';
+import {parliamentSittingUp} from '@/client/console/parliament/consoleParliamentFlow';
 import {sessionState} from '@/client/console/session/consoleSession';
 
 /** The sitting's identity (`generation:seq`) — the ONE derivation the section's walk and this record share. */
@@ -43,7 +51,21 @@ export const sittingWalkState = reactive({
   sitting: '',
   /** The length of the position whose LAST page has played (0 — the walk has not reached an end of this sitting). */
   endOfPages: 0,
+  /** The walk's steps (a stage's beats begun) — a reader's budget restarts on each: the walk is moving. */
+  steps: 0,
 });
+
+/** THE WALK MOVED — a stage of `sitting` begins its beats (the section's walk). */
+export function noteSittingWalkStep(sitting: string): void {
+  if (sitting === '') {
+    return;
+  }
+  if (sittingWalkState.sitting !== sitting) {
+    sittingWalkState.sitting = sitting;
+    sittingWalkState.endOfPages = 0;
+  }
+  sittingWalkState.steps++;
+}
 
 /**
  * THE WALK HAS PLAYED THE LAST PAGE of a position `pages` long (the section's walk, at its stop: the page's beats have
@@ -92,9 +114,27 @@ export function sittingOwesBeats(view: PlayerViewModel | undefined): boolean {
 /** THE SITTING STILL OWES BEATS, as the applied view stands — the one predicate its readers ask. */
 export const sittingStillOwesBeats = reactivePredicate('sitting-owes-beats', () => sittingOwesBeats(sittingView.value));
 
+/**
+ * THE SITTING WAITS FOR THE PLAYER — it owes beats, its stage is not up and the planet owes it nothing: its plate stands
+ * (opened by A), it yielded its stage to a question it does not host, or its stage was folded to the overview. The reason,
+ * or `undefined`. (A reader asks it only while nothing of the sitting plays — a scene still moving is not the player's time.)
+ */
+export function sittingAwaitsPlayer(): string | undefined {
+  const view = sittingView.value;
+  if (!sittingStillOwesBeats() || parliamentSittingUp()) {
+    return undefined;
+  }
+  const sitting = sittingKeyOf(view?.game?.parliament?.phase);
+  if (worldMoveOwed(sitting) || worldReceiptOwed(sitting)) {
+    return undefined;
+  }
+  return 'the sitting waits for the player — its plate, a question it does not host, or its stage folded';
+}
+
 export function resetSittingWalkOwed(): void {
   sittingWalkState.sitting = '';
   sittingWalkState.endOfPages = 0;
+  sittingWalkState.steps = 0;
   sittingView.value = undefined;
 }
 

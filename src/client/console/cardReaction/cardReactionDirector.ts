@@ -56,8 +56,8 @@ import {CardModel} from '@/common/models/CardModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import {DEFAULT_MAX_HOLD_MS, activeAnimationHoldLabels, blockingHoldsPlaying, registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
-import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
-import {noteSittingView, sittingStillOwesBeats} from '@/client/console/parliament/sittingWalkOwed';
+import {MOTION_SCALE_SLOWEST, motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {noteSittingView, sittingAwaitsPlayer, sittingStillOwesBeats, sittingWalkState} from '@/client/console/parliament/sittingWalkOwed';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {cssLengthPx} from '@/client/console/cssUnits';
@@ -245,8 +245,13 @@ let viewerSeat: Color | undefined;
 const BLOCKING_QUIET_MAX_MS = 12000;
 /** …and the hard bound over a succession that never ends. */
 const BLOCKING_QUIET_HARD_MS = 40000;
-/** The sitting's beats are each bounded by their own ceiling — a longer wait on them than the generic one is safe. */
-const SITTING_QUIET_MAX_MS = 40000;
+/**
+ * The sitting's beats are each bounded by their own ceiling — a longer wait on them than the generic one is safe: the
+ * budget from the walk's last step (the longest stage's own ceiling — the receipt's, 24 s — with room), and the hard bound
+ * of the chain's own time over the whole sitting.
+ */
+const SITTING_STEP_MAX_MS = 30000;
+const SITTING_QUIET_MAX_MS = 90000;
 /** …and after a DECISION standing at the centre (a drawn card to take, a deck pick) — a reactor never covers a card the player is choosing; bounded. */
 const DECISION_WAIT_MAX_MS = 6000;
 /**
@@ -336,8 +341,10 @@ export function rivalSpecsOf(group: CardReactionGroup): Array<ResourceTransferSp
  * `console-atmospheric-enhancers` E — `phase: waiting`, the Greens, WG Project's prelude pick covering the rating's
  * stage). The sum of the waits' bounds, and the default above it for the chain's own play.
  */
-const CARD_REACTION_HOLD_MAX_MS = 4 * BLOCKING_QUIET_MAX_MS + SITTING_QUIET_MAX_MS + SCALE_STEP_STAGE_DUE_MS + BLOCKING_QUIET_MAX_MS +
-  DECISION_WAIT_MAX_MS + DEFAULT_MAX_HOLD_MS;
+// (#260: the generic blocking wait stands to its HARD bound now, and the waits are `motionCeilingMs` — longer on a slower
+// setting — so the sum is taken at the slowest preset.)
+const CARD_REACTION_HOLD_MAX_MS = Math.ceil((3 * BLOCKING_QUIET_MAX_MS + BLOCKING_QUIET_HARD_MS + SITTING_QUIET_MAX_MS + SCALE_STEP_STAGE_DUE_MS +
+  BLOCKING_QUIET_MAX_MS + DECISION_WAIT_MAX_MS) * MOTION_SCALE_SLOWEST) + DEFAULT_MAX_HOLD_MS;
 
 /** The chain waits on the PLAYER (their screen over the stage, their decision) — the reason, or `undefined`. */
 function cardReactionWaitsOnPlayer(): string | undefined {
@@ -392,8 +399,11 @@ export function seedCardReactionHolds(
   if (after === undefined) {
     return;
   }
-  // (The sitting's walk is judged against every applied view — #260, `parliament/sittingWalkOwed.ts`.)
-  noteSittingView(after);
+  // (The sitting's walk is judged against the APPLIED view — #260, `parliament/sittingWalkOwed.ts`. A PARTIAL seed is a staged
+  // turn's delivery: its `after` is the buffered view, not on screen yet.)
+  if (opts?.only === undefined) {
+    noteSittingView(after);
+  }
   const viewer = after.thisPlayer?.color;
   viewerSeat = viewer;
   const sameSeat = before !== undefined && before.thisPlayer?.color === viewer;
@@ -1500,28 +1510,62 @@ function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
  * gap and told its answer under the returning sitting's reward and results. «The sitting still owes beats» is the walk's
  * own answer (`parliament/sittingWalkOwed.ts`), from the response that carries the sitting to its last page played; a
  * stage label playing still counts. And it is asked BEFORE the generic blocking wait, so that wait's budget is never
- * spent on the sitting — every stage of which is bounded by its own ceiling; bounded here too.
+ * spent on the sitting. Only a chain the sitting CAUSED waits (its records' root is the political phase). Its budget runs
+ * from the walk's last step on its own clock, which stands still while the sitting waits for the PLAYER (the wait is then
+ * theirs: the hold claims no feed, the node says who holds it); a walk that never says its end ends on the hard bound.
  */
 function* waitSittingQuiet(run: ReactionRun): RunBody<void> {
-  const started = typeof performance === 'undefined' ? 0 : performance.now();
-  const bound = motionCeilingMs(SITTING_QUIET_MAX_MS);
+  // (Only a chain the SITTING caused waits for its story — a reaction whose cause came before it, delivered in the same
+  // response, is told at once: the review of #260.)
+  if (![...standaloneQueue, ...rivalQueue].some((entry) => entry.group.record.root?.category === 'political-phase')) {
+    return;
+  }
+  const now = (): number => typeof performance === 'undefined' ? 0 : performance.now();
+  // ITS OWN CLOCK RUNS ONLY WHILE THE SITTING MOVES OR SHOULD: the player's time (the plate, a question it does not host,
+  // its stage folded — `sittingAwaitsPlayer`, asked only while nothing plays) is the player's. The budget runs from the
+  // walk's last step (a stage begun, a label set, the end said), under a hard bound of its own time.
+  const budgetMs = motionCeilingMs(SITTING_STEP_MAX_MS);
+  const hard = motionCeilingMs(SITTING_QUIET_MAX_MS);
+  let ownMs = 0;
+  let deadline = budgetMs;
+  let last = now();
+  let step = '';
   let wait: CeilingWait | undefined;
   const sittingLabels = (): Array<string> => activeAnimationHoldLabels().filter((label) => label.startsWith('parliament-sitting:'));
   const sittingPlays = (): boolean => sittingStillOwesBeats() || sittingLabels().length > 0;
   try {
     while (sittingPlays()) {
-      if (typeof performance !== 'undefined' && performance.now() - started > bound) {
-        wait?.ceiling();
+      const at = now();
+      const labels = sittingLabels();
+      const players = labels.length === 0 && blockingHoldsPlaying().length === 0 ? sittingAwaitsPlayer() : undefined;
+      if (players === undefined) {
+        ownMs += at - last;
+      }
+      last = at;
+      const moved = `${labels.slice().sort().join('+')}|${sittingWalkState.steps}|${sittingWalkState.endOfPages}`;
+      const detail = labels.join('+') || (players ?? 'the walk has not played its last page');
+      if (moved !== step) {
+        step = moved;
+        deadline = Math.min(hard, Math.max(deadline, ownMs + budgetMs));
+        wait?.update(detail);
+      }
+      if (typeof performance !== 'undefined' && ownMs > deadline) {
+        wait?.ceiling(undefined, endedByBudget(budgetMs, ownMs, {deadline, hard}));
         return;
       }
-      cardReactionState.waitingOnOther = true;
+      cardReactionState.waitingOnPlayer = players ?? '';
+      cardReactionState.waitingOnOther = players === undefined;
       wait ??= beginCeilingWait({
-        id: 'card-reaction:sitting-quiet', owner: 'cardReactionDirector', what: 'the beats of the sitting played', maxMs: bound,
-        detail: sittingLabels().join('+') || 'the walk has not played its last page',
+        id: 'card-reaction:sitting-quiet', owner: 'cardReactionDirector', what: 'the beats of the sitting played', maxMs: hard,
+        detail,
       });
+      wait.heldByPlayer(players);
       yield* run.step(nextPaintedFrame());
     }
   } finally {
+    // (The next wait starts from the same state as before this one — the table's answer is told while nothing else waits.)
+    cardReactionState.waitingOnOther = false;
+    cardReactionState.waitingOnPlayer = '';
     closeReactionWait(wait, run);
   }
 }

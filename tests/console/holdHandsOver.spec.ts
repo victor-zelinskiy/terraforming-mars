@@ -32,15 +32,19 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
     const num = (name: string): number => Number((new RegExp(`const ${name} = ([0-9_]+);`).exec(director) ?? [])[1]?.replace(/_/g, ''));
     const blocking = num('BLOCKING_QUIET_MAX_MS');
     const sitting = num('SITTING_QUIET_MAX_MS');
+    // (#260: the generic blocking wait now stands to its HARD bound — its budget restarts on a change of the scenes.)
+    const blockingHard = num('BLOCKING_QUIET_HARD_MS');
     const decision = num('DECISION_WAIT_MAX_MS');
     const stageDue = Number((/export const SCALE_STEP_STAGE_DUE_MS = ([0-9_]+);/.exec(read('console/scaleStepReward/scaleStepRewardModel.ts')) ?? [])[1]?.replace(/_/g, ''));
     const defaultMax = Number((/export const DEFAULT_MAX_HOLD_MS = ([0-9_]+);/.exec(read('components/presentation/animationHold.ts')) ?? [])[1]?.replace(/_/g, ''));
-    expect([blocking, sitting, decision, stageDue, defaultMax].every((n) => Number.isFinite(n) && n > 0), 'the bounds are read').is.true;
-    // The ceiling is written as the sum of the waits' bounds with the default above it — never a bare number.
-    expect(director).to.contain('const CARD_REACTION_HOLD_MAX_MS = 4 * BLOCKING_QUIET_MAX_MS + SITTING_QUIET_MAX_MS + SCALE_STEP_STAGE_DUE_MS + BLOCKING_QUIET_MAX_MS +');
+    expect([blocking, blockingHard, sitting, decision, stageDue, defaultMax].every((n) => Number.isFinite(n) && n > 0), 'the bounds are read').is.true;
+    // The ceiling is written as the sum of the waits' bounds — at the slowest motion preset, every wait being a
+    // `motionCeilingMs` — with the default above it; never a bare number.
+    expect(director).to.contain('const CARD_REACTION_HOLD_MAX_MS = Math.ceil((3 * BLOCKING_QUIET_MAX_MS + BLOCKING_QUIET_HARD_MS + SITTING_QUIET_MAX_MS + SCALE_STEP_STAGE_DUE_MS +');
+    expect(director).to.contain('* MOTION_SCALE_SLOWEST) + DEFAULT_MAX_HOLD_MS;');
     expect(director).to.match(/registerAnimationHoldSupplier\('card-reaction'[\s\S]{0,200}maxHoldMs: CARD_REACTION_HOLD_MAX_MS,/);
     // The longest single wait it stands through (the rating's story on a covered stage) is below the hold's ceiling.
-    expect(stageDue + blocking, 'the covered rating\'s wait').to.be.lessThan(4 * blocking + sitting + stageDue + blocking + decision + defaultMax);
+    expect(stageDue + blocking, 'the covered rating\'s wait').to.be.lessThan(3 * blocking + blockingHard + sitting + stageDue + blocking + decision + defaultMax);
     expect(stageDue + blocking, '…which the DEFAULT ceiling did not clear — the class').to.be.greaterThan(defaultMax);
     // …and the hold says whose time a wait on the player is — and holds no feed through it (the player's time is
     // nobody's motion: the score's shares, the scales' rating, the chain — one law).

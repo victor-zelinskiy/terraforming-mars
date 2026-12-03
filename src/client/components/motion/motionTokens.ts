@@ -42,6 +42,9 @@ const SPEED_MULTIPLIER: Record<MotionSpeedPreset, number> = {
   swift: 0.65,
 };
 
+/** The slowest preset's multiplier — what a bound covering several `motionCeilingMs` waits is scaled by (`cardReactionDirector`'s hold). */
+export const MOTION_SCALE_SLOWEST = Math.max(...Object.values(SPEED_MULTIPLIER));
+
 const SPEED_STORAGE_KEY = 'tm_motion_speed';
 const FPS_STORAGE_KEY = 'tm_motion_fps';
 
