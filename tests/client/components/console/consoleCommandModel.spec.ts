@@ -97,6 +97,19 @@ describe('consoleCommandModel — the spine stands', () => {
     expect(twice.map((c) => c.label)).to.deep.equal(['hint', 'one', 'two']);
   });
 
+  it('a surface\'s own commit on another glyph (priority 0 — never dropped) stands NEXT to the face buttons: the last of the others to cross the bay', () => {
+    // «RT Сбросить» of a multi-pick is a verb by its role. As a plain hint it would stand at the HEAD of the run…
+    const commit = {control: 'triggerR', label: 'Discard', priority: 0};
+    const composed = [{control: 'confirm', label: 'Select'}, commit, {control: 'stickL', label: 'Scroll'}, {control: 'triggerL', label: 'Filter'}, {control: 'back', label: 'Back'}];
+    expect(spineOrder(composed).map((c) => c.label)).to.deep.equal(['Scroll', 'Filter', 'Discard', 'Select', 'Back']);
+    // …and when the right zone holds only three cells, the commit is one of them: the two hints flow left.
+    const ordered = spineOrder(composed);
+    const plan = planCommandRun(ordered.map((c) => ({width: 6, keep: commandKeeps(c), dropPriority: defaultDropPriority(c.control)})), 30, 18);
+    expect(plan.kept.slice(plan.splitIndex).map((i) => ordered[i].label), 'the right zone').to.deep.equal(['Discard', 'Select', 'Back']);
+    // (…the control of the row: the same command WITHOUT its priority is a hint among hints, in the order given.)
+    expect(spineOrder(composed.map((c) => ({control: c.control, label: c.label}))).map((c) => c.label)).to.deep.equal(['Discard', 'Scroll', 'Filter', 'Select', 'Back']);
+  });
+
   it('CONTROL — the run as it was composed puts A at the far end of everything that comes and goes', () => {
     // (What the bar drew: the same four commands, A first — one hint leaving moved A by that hint's width.)
     const asComposed = run('confirm', 'secondary', 'triggerR', 'back').map((c) => c.control);
