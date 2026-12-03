@@ -27,7 +27,7 @@
 }
 /* The one-shot SETTLE when a glide has just locked its real disc in — the handoff from the proxy to the track. */
 .con-track-marker-settle() {
-    animation: con-track-marker-settle calc(680ms * var(--motion-scale, 1)) cubic-bezier(0.16, 1, 0.3, 1);
+    animation: con-track-marker-settle calc(680ms * var(--motion-scale, 1)) @con-ease-enter;
 }
 @keyframes con-track-marker-settle {
     0% { transform: scale(1.5); box-shadow: 0 0 0 .1rem @con-track-ring, @con-track-shade, 0 0 0 .2rem rgba(var(--con-track-accent), .9), 0 0 .9rem rgba(var(--con-track-accent), .9); }
