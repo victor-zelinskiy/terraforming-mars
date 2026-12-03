@@ -254,7 +254,11 @@ export function playHeroFlight(els: HeroStageEls, plan: HeroPathPlan, opts: Hero
             place = live;
           }
         }
-        const bent = followPlace(corr, p, place === undefined ? undefined : {
+        // ON THE FLIGHT'S CLOCK (`prog.q`), never on its path (`p`): the arc comes to REST before its place — by 85 %
+        // of the time 1.2 % of the path is left — so a remainder decaying over the PATH left would arrive almost
+        // whole in the three frames between the mark and the settle (two thirds of it in one frame at 30 fps: the very
+        // hop the follower exists to prevent). Over the TIME left it is spread to the touchdown, and ends at rest.
+        const bent = followPlace(corr, prog.q, place === undefined ? undefined : {
           x: place.x + place.w / 2 - plan.p1.x,
           y: place.y + place.h / 2 - plan.p1.y,
           scale: place.w / Math.max(1, g.restRect.w) - plan.targetScale,
