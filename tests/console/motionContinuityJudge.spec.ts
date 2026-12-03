@@ -328,6 +328,98 @@ describe('e2e motion-continuity judge', () => {
     });
   });
 
+  describe('DISPLACED — the shift record of the browser itself, judged: the same box, elsewhere, alone in time', () => {
+    type Box4 = [number, number, number, number];
+    /** A recording of the browser's layout-shift entries alone: `[frame, signature, from, to, input?]`. */
+    const shifts = (entries: ReadonlyArray<[number, string, Box4, Box4, boolean?]>) => foldMotion(entries.map(([f, sig, from, to, input]) => ({
+      t: f, doc: DOC, v: {f, ft: 1000 + f * FRAME, ...(f === entries[0][0] ? {vp: [1920, 1080]} : {}), s: [{ft: 1000 + f * FRAME, value: 0.001, input: input === true, sources: [{sig, from, to}]}]} as MotionObservation,
+    })));
+    const named = (record: ReturnType<typeof foldMotion>, rule = FHD) => judgeMotion(record, rule).findings.map((f) => `${f.kind} ${f.sig} ${f.px}${f.label === '' ? '' : ' · ' + f.label}`);
+    const CELL: Box4 = [1400, 1040, 165, 30];
+    const moved = (b: Box4, dx: number, dw = 0): Box4 => [b[0] + dx, b[1], b[2] + dw, b[3]];
+
+    it('CONTROL: a cell that never moved by itself stands 120 px away one frame later — named, though no track ever held it', () => {
+      const record = shifts([[40, 'span.cell', CELL, moved(CELL, 120)]]);
+      expect(record.tracks, 'the watch never followed it').to.have.length(0);
+      expect(named(record)).to.deep.equal(['displaced span.cell 120']);
+      const [finding] = judgeMotion(record, FHD).findings;
+      expect(finding.cls).to.equal('motion/displaced/span.cell');
+      expect(finding.detail).to.contain('1400,1040 165×30 → 1520,1040 165×30');
+    });
+
+    it('it says when a press came just before it', () => {
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, 120), true]]))).to.deep.equal(['displaced span.cell 120 · at a press']);
+    });
+
+    it('a box whose SIZE changed is its own content re-laid — a text swap, a counter, a zoom — and is not this kind', () => {
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, -101, 101)]]))).to.deep.equal([]);
+      // (…the control of the filter: the very same step with the size kept IS named.)
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, -101)]]))).to.deep.equal(['displaced span.cell 101']);
+      // A pixel of rounding in the size is the same box.
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, -101, 1)]]))).to.have.length(1);
+    });
+
+    it('a layout that moves over a RUN of frames is a travel of the product — its steps are judged by the tracks', () => {
+      const travel = shifts([40, 41, 42, 43].map((f, i): [number, string, Box4, Box4] => [f, 'span.swap', moved(CELL, i * 30), moved(CELL, (i + 1) * 30)]));
+      expect(named(travel)).to.deep.equal([]);
+      // (…the control of the filter: its middle frame alone IS a hop.)
+      expect(named(shifts([[42, 'span.swap', moved(CELL, 60), moved(CELL, 90)]]))).to.deep.equal(['displaced span.swap 30']);
+      // Two frames apart is still one travel (a frame with nothing to report between two steps); far apart is two hops.
+      expect(named(shifts([[40, 'span.swap', CELL, moved(CELL, 30)], [42, 'span.swap', moved(CELL, 30), moved(CELL, 60)]]))).to.deep.equal([]);
+      expect(named(shifts([[40, 'span.swap', CELL, moved(CELL, 30)], [60, 'span.swap', moved(CELL, 30), moved(CELL, 60)]]))).to.have.length(2);
+    });
+
+    it('a travel whose entries the browser handed over in ONE batch is still a travel — the entries keep their own time', () => {
+      // Three frames of a travel reach the reader in one observation (one frame number), 33 ms apart on their own clock.
+      const batch = foldMotion([{t: 1, doc: DOC, v: {f: 44, ft: 1800, vp: [1920, 1080], s: [0, 1, 2].map((i) => (
+        {ft: 1700 + i * 33, value: 0.001, input: false, sources: [{sig: 'span.swap', from: moved(CELL, i * 30), to: moved(CELL, (i + 1) * 30)}]}
+      ))} as MotionObservation}]);
+      expect(named(batch)).to.deep.equal([]);
+    });
+
+    it('a slow renderer spaces a travel wider than the clock bound — the frame numbers still stand side by side', () => {
+      const slow = foldMotion([40, 41, 42].map((f, i) => ({t: f, doc: DOC, v: {f, ft: 1000 + i * 180, ...(i === 0 ? {vp: [1920, 1080]} : {}), s: [
+        {ft: 1000 + i * 180, value: 0.001, input: false, sources: [{sig: 'span.swap', from: moved(CELL, i * 30), to: moved(CELL, (i + 1) * 30)}]},
+      ]} as MotionObservation})));
+      expect(named(slow)).to.deep.equal([]);
+    });
+
+    it('a travel of ANOTHER signature beside it hides nothing', () => {
+      const record = shifts([
+        [40, 'span.swap', CELL, moved(CELL, 30)], [41, 'span.swap', moved(CELL, 30), moved(CELL, 60)],
+        [41, 'span.cell', CELL, moved(CELL, 120)],
+      ]);
+      expect(named(record)).to.deep.equal(['displaced span.cell 120']);
+    });
+
+    it('under the floor of a jump it is not named — and the floor grows with the raster', () => {
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, 3)]]))).to.deep.equal([]);
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, 6)]]))).to.have.length(1);
+      expect(named(shifts([[40, 'span.cell', CELL, moved(CELL, 6)]]), motionRuleFor(3840)), '6 px of a 4K frame is under its floor of 8').to.deep.equal([]);
+    });
+
+    it('several cells of one signature in one entry are ONE finding — the largest step', () => {
+      const record = foldMotion([{t: 1, doc: DOC, v: {f: 40, ft: 1700, vp: [1920, 1080], s: [{ft: 1700, value: 0.002, input: true, sources: [
+        {sig: 'span.cell', from: CELL, to: moved(CELL, 168)},
+        {sig: 'span.cell', from: moved(CELL, 180), to: moved(CELL, 348)},
+        {sig: 'span.cell', from: moved(CELL, -120), to: moved(CELL, 105)},
+      ]}]} as MotionObservation}]);
+      expect(named(record)).to.deep.equal(['displaced span.cell 225 · at a press']);
+    });
+
+    it('a step outside the window belongs to another phase', () => {
+      const record = shifts([[40, 'span.cell', CELL, moved(CELL, 120)]]);
+      expect(judgeMotion(record, FHD, {from: 1, to: 40}).findings).to.deep.equal([]);
+      expect(judgeMotion(record, FHD, {from: 40, to: 99}).findings).to.have.length(1);
+    });
+
+    it('it is filed BESIDE the findings of the tracks, never instead of them', () => {
+      const samples = flight([...easeOut(35, 588), 600]);
+      samples.push({t: 0, doc: DOC, v: {f: 60, ft: 1000 + 60 * FRAME, s: [{ft: 1000 + 60 * FRAME, value: 0.001, input: false, sources: [{sig: 'span.cell', from: CELL, to: moved(CELL, 120)}]}]}});
+      expect(judgeMotion(foldMotion(samples), FHD).findings.map((f) => f.kind)).to.deep.equal(['jump', 'displaced']);
+    });
+  });
+
   describe('a phase is judged by its own frames', () => {
     it('a finding outside the window is another phase\'s', () => {
       const record = foldMotion(flight([...easeOut(35, 588), 600]));

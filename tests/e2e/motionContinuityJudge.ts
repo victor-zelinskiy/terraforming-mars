@@ -260,7 +260,7 @@ export function motionRuleFor(viewportW: number): MotionRule {
   };
 }
 
-export type MotionFindingKind = 'jump' | 'shift' | 'handoff' | 'settle' | 'vanish';
+export type MotionFindingKind = 'jump' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced';
 export type MotionFinding = {
   /** `motion/<kind>/<signature>` — the class a report counts by. */
   cls: string,
@@ -341,6 +341,80 @@ function followedBy(steps: ReadonlyArray<Step>, k: number): string {
   return out.join(', ');
 }
 
+/** A displaced source keeps its SIZE to this (px): a box whose size changed is its own content re-laid, not a hop. */
+const DISPLACED_SIZE_TOL_PX = 1;
+/** A step with another ENTRY of its signature this near — in frames or in the entries' own time, either side — is one
+ *  frame of a TRAVEL, not a hop. (Both: the browser hands its entries over in batches, so two frames of a travel can
+ *  reach the reader in one observation — their own times still tell them apart; and a slow renderer spaces a travel's
+ *  frames wider than the clock's bound — their frame numbers still stand next to each other.) */
+const DISPLACED_RUN_FRAMES = 2;
+const DISPLACED_RUN_MS = 120;
+
+/**
+ * DISPLACED — what the BROWSER's own record holds (Layout Instability, the reader's `s`), judged.
+ *
+ * The witness's SHIFT names a standing object displaced in one frame only when that object was once a mover: the
+ * watch knows what it has followed. A row of plain cells that never moved steps in silence — and the browser reports
+ * exactly that step itself. A source of a layout-shift entry is named when it is
+ *
+ *  · THE SAME BOX, ELSEWHERE — its size kept (to a pixel), its place changed by the jump's own floor or more. A box
+ *    whose SIZE changed is its own content re-laid (a text swap, a counter growing, a card under its hold changing
+ *    zoom): not a hop of standing content, and not this kind;
+ *  · ALONE IN TIME — no other entry of the same signature within two frames (or 120 ms of the entries' own clock)
+ *    before or after. A layout that moves over several frames is the product's own travel (a `width` transition);
+ *    its steps are the tracks' to judge.
+ *
+ * ONE finding per signature and frame (its largest step); `label` says «at a press» when the browser saw an input
+ * within half a second before it.
+ *
+ * WHAT THE RECORD CANNOT SAY, and so this kind does not claim: that the source was PAINTED (the browser reports a box
+ * in the viewport, also under `opacity: 0`), and WHICH element it was (a signature is not an identity: cells keyed by
+ * their index read as «the same cell, elsewhere» when their content moved a slot — which is what the eye sees). And
+ * its blind side: a row that makes room by a TRANSFORM (`surfaceMotion/layoutGlide`) still steps in LAYOUT — it is
+ * named here and answered by its tracks (a glide).
+ */
+function displacedOf(record: MotionRecord, rule: MotionRule, inWindow: (f: number) => boolean): Array<MotionFinding> {
+  type Step = {entry: number, f: number, ft: number, sig: string, d: number, from: Box, to: Box, input: boolean, sameSize: boolean};
+  const steps: Array<Step> = [];
+  /** Every entry a signature appears in: `[entry, frame, the entry's own time]`. */
+  const entriesOf = new Map<string, Array<[number, number, number]>>();
+  record.shifts.forEach((shift, entry) => {
+    for (const source of shift.sources) {
+      const from = box(source.from);
+      const to = box(source.to);
+      steps.push({
+        entry, f: shift.f, ft: shift.ft, sig: source.sig, d: edgeStep(from, to), from, to, input: shift.input,
+        sameSize: Math.abs(from.w - to.w) <= DISPLACED_SIZE_TOL_PX && Math.abs(from.h - to.h) <= DISPLACED_SIZE_TOL_PX,
+      });
+      const entries = entriesOf.get(source.sig) ?? [];
+      entries.push([entry, shift.f, shift.ft]);
+      entriesOf.set(source.sig, entries);
+    }
+  });
+  const named = new Map<string, MotionFinding>();
+  for (const step of steps) {
+    if (!inWindow(step.f) || !step.sameSize || step.d < rule.jumpMinPx) {
+      continue;
+    }
+    const travel = (entriesOf.get(step.sig) ?? []).some(([entry, f, ft]) => entry !== step.entry &&
+      (Math.abs(f - step.f) <= DISPLACED_RUN_FRAMES || Math.abs(ft - step.ft) <= DISPLACED_RUN_MS));
+    if (travel) {
+      continue;
+    }
+    const key = `${step.sig}@${step.f}`;
+    const had = named.get(key);
+    if (had !== undefined && had.px >= r1(step.d)) {
+      continue;
+    }
+    named.set(key, {
+      cls: `motion/displaced/${step.sig}`, kind: 'displaced', track: '', sig: step.sig, label: step.input ? 'at a press' : '', f: step.f, ft: step.ft, px: r1(step.d),
+      detail: `${fmtBox(step.from)} → ${fmtBox(step.to)} in one frame — the same box, elsewhere, with no entry of its signature in the frames around it ` +
+        `(the browser's layout-shift record${step.input ? '; an input came within 500 ms before it' : ''})`,
+    });
+  }
+  return [...named.values()];
+}
+
 /**
  * JUDGE a recording. `from` / `to` bound the frames judged (a phase between two marks).
  *
@@ -352,6 +426,9 @@ function followedBy(steps: ReadonlyArray<Step>, k: number): string {
  * A SHIFT — that very step, made by an object that was seen STANDING with no motion of its own (`stood: 'displaced'`):
  * the same law, another cause, so another name. An object carried by a neighbour's glide moves ON after its first
  * step — steps of one order — and is not one.
+ *
+ * DISPLACED — the same step again, read off the BROWSER's own record for whatever the watch never followed
+ * (`displacedOf`).
  */
 export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {from?: number, to?: number} = {}): MotionVerdict {
   const from = window.from ?? -Infinity;
@@ -468,7 +545,7 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
   // ONE DEFECT, ONE FINDING: a receiver that hops right after it took over is a settle — the jump law saw the same step.
   const settles = findings.filter((f) => f.kind === 'settle');
   const named = (f: MotionFinding) => (f.kind === 'jump' || f.kind === 'shift') && settles.some((s) => s.track === f.track && f.f <= s.f && s.f - f.f <= rule.settleFrames);
-  return {findings: findings.filter((f) => !named(f)), unmeasured, judged};
+  return {findings: [...findings.filter((f) => !named(f)), ...displacedOf(record, rule, inWindow)], unmeasured, judged};
 }
 
 /** The frames of a phase: from the mark `name` to the next mark (or the recording's end). */
