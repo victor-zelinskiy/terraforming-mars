@@ -22,6 +22,7 @@ import {
   HeroRect, HeroPathPlan, heroPoint, heroProgressAt, heroScaleAt, heroTiltAt, heroFlipAt,
   HERO_LIFT_SCALE, HERO_RETARGET_AT, HERO_SHADE_OUT_FROM,
 } from '@/client/console/played/playedHeroModel';
+import {birthFrame} from '@/client/console/cardFlight/birthFrame';
 import {followPlace, newFlightBend} from '@/client/console/cardFlight/finalApproach';
 
 export type HeroStageEls = {
@@ -168,10 +169,21 @@ const HERO_LIFT_HANDOFF = 0.7;
  * springy (power2.out, no overshoot). Resolves at the HANDOFF point (see
  * above), not at the tween's end.
  */
-export function playHeroLift(els: HeroStageEls, durationMs: number): Promise<void> {
+export async function playHeroLift(els: HeroStageEls, durationMs: number, still: () => boolean = () => true): Promise<void> {
+  if (geometry === undefined) {
+    return;
+  }
+  // BORN, THEN FLOWN (`cardFlight/birthFrame.ts`): the copy was mounted and laid over its card in this very task (its
+  // face is a real card — tens of ms of script at 4K), and a timeline built here is already that task long at the first
+  // frame the player sees: the 150 ms lift showed 55–75 % of its way in ONE frame (the motion witness on the start's
+  // plays, 2026-12-03: `motion/jump/…con-played-hero__proxy`, 23–36 px from rest in 11 lifts of 15). The copy stands
+  // for one painted frame and the lift is built on THAT frame's clock. Nothing waits for this but the lift itself — the
+  // composer's close, the target's wait and every hold started where they start; `still` is the scene's own «mine»
+  // (an abort that lands in the wait builds no lift).
+  await birthFrame('the birth frame of the played hero\'s lift');
   const g = geometry;
-  if (g === undefined) {
-    return Promise.resolve();
+  if (g === undefined || !still()) {
+    return;
   }
   return guarded((done) => {
     const tl = gsap.timeline({onComplete: done});

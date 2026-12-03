@@ -47,6 +47,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
+import {BIRTH_FRAME_BOUND_MS} from '@/client/console/cardFlight/birthFrame';
 import {liveMotionsOf, restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {taskFor} from '@/client/console/consoleTaskRouter';
@@ -125,15 +126,15 @@ const HERO_FLIGHT_SLACK_MS = 1000;
 
 /**
  * THE BOUND OF THE CARD'S FLIGHT — from the lift's preparation to the touchdown — is the SUM OF ITS OWN INNER BOUNDS
- * (FLAKE ZERO · class N): the source poll, the lift (its guard) beside the target's wait, the arc and landing (its
- * guard), and a slack. It was the motion's length + 3 s, shorter than those bounds together: on a slow renderer the
+ * (FLAKE ZERO · class N): the source poll, the lift (the copy's birth frame, then its guard) beside the target's wait,
+ * the arc and landing (its guard), and a slack. It was the motion's length + 3 s, shorter than those bounds together: on a slow renderer the
  * commit gate opened (`runPlayedHero`'s scene safety) or the pay-back's commit half ran (`endPlayedHero`) while the
  * proxy was still in the air — the real card revealed under it. Every inner beat catches its own motion up (law 1), so
  * a bound past all of them can only cut a flight that never ended. Never motion-scaled down.
  */
 export function playedHeroFlightBoundMs(): number {
   return HERO_SOURCE_POLL_MAX_MS +
-    Math.max(motionCeilingMs(HERO_LIFT_MS) + HERO_BEAT_GUARD_MS, TARGET_WAIT_BUDGET_MS) +
+    Math.max(BIRTH_FRAME_BOUND_MS + motionCeilingMs(HERO_LIFT_MS) + HERO_BEAT_GUARD_MS, TARGET_WAIT_BUDGET_MS) +
     motionCeilingMs(HERO_FLIGHT_MS + HERO_LAND_MS) + HERO_BEAT_GUARD_MS +
     HERO_FLIGHT_SLACK_MS;
 }
@@ -1433,7 +1434,7 @@ async function executeFlight(): Promise<void> {
     return r;
   });
   if (hasProxy && els !== undefined && !reduced) {
-    await playHeroLift(els, motionMs(HERO_LIFT_MS));
+    await playHeroLift(els, motionMs(HERO_LIFT_MS), mine);
   }
   if (!targetSettled && mine()) {
     playedHeroState.awaitingTarget = true;

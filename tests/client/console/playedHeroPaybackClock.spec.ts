@@ -12,14 +12,18 @@
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
+import {BIRTH_FRAME_BOUND_MS} from '@/client/console/cardFlight/birthFrame';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {
   abortPlayedHero, armPlayedHero, detectPlayedHero, endPlayedHero, playedHeroFlightBoundMs, playedHeroState, runPlayedHero,
 } from '@/client/console/played/consolePlayedHero';
 import {HERO_FLIGHT_MS, HERO_LAND_MS, HERO_LIFT_MS} from '@/client/console/played/playedHeroModel';
 import {dropTransferEnds, registerTransferEnds, resetTransferEnds} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {
+  ResourceTransferSpec, TRANSFER_BEAT_MS, transferFlightBudgetMs, transferWaveDelayMs,
+} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {motionMs, motionSpeedPreset, setMotionSpeedPreset} from '@/client/components/motion/motionTokens';
+import {DEFAULT_MAX_HOLD_MS} from '@/client/components/presentation/animationHold';
 
 function seat(tableau: Array<CardName>): PlayerViewModel {
   return {id: 'p-blue', thisPlayer: {megacredits: 10, tableau: tableau.map((n) => ({name: n}))}, waitingFor: undefined} as unknown as PlayerViewModel;
@@ -85,11 +89,37 @@ describe('the played hero · its bounds count from the event they wait for', () 
 
   describe('② the flight\'s bound is the sum of its inner bounds', () => {
     it('it never runs out before the flight\'s own guarded beats, the target\'s wait and the source poll', () => {
-      const guardedLift = motionMs(HERO_LIFT_MS) + 1200;
+      // (The lift waits for its copy's birth frame first — bounded — and is then guarded.)
+      const guardedLift = BIRTH_FRAME_BOUND_MS + motionMs(HERO_LIFT_MS) + 1200;
       const guardedArc = motionMs(HERO_FLIGHT_MS + HERO_LAND_MS) + 1200;
       const targetWait = 1600;
       const sourcePoll = 26 * 50;
       expect(playedHeroFlightBoundMs()).to.be.greaterThan(sourcePoll + Math.max(guardedLift, targetWait) + guardedArc);
+    });
+
+    /*
+     * THE HOLD'S CEILING STANDS ABOVE THE SCENE'S LONGEST WAIT (`animationHold`: «keep it ABOVE the flow's own safety
+     * timer»). The scene's safety is the flight's bound plus every wave the play can owe before its lift — the spend
+     * and the bill (a shipment + 1 s each), the discard's departure (4 s), the one-play arm (two shipments + 1 s) —
+     * as `runPlayedHero` sums it. A bound that grows (the copy's birth frame joined the lift's term, 2026-12-03) is
+     * read against the ceiling here, at the slowest preset a player can choose. (At the URL's largest scale, ×2 — the
+     * e2e's own knob — the same sum is 23 460 ms of the ceiling's 35 000; the function is linear in the scale.)
+     */
+    it('the played hero\'s hold ceiling stands above the scene\'s longest safety — at the slowest preset too', () => {
+      const longest = (): number => {
+        const shipment = motionMs(transferFlightBudgetMs() + transferWaveDelayMs(1, 2) + TRANSFER_BEAT_MS);
+        return playedHeroFlightBoundMs() + 2 * (shipment + 1000) + 4000 + (2 * shipment + 1000);
+      };
+      const preset = motionSpeedPreset();
+      try {
+        setMotionSpeedPreset('standard');
+        expect(longest(), 'at ×1').to.be.lessThan(DEFAULT_MAX_HOLD_MS);
+        setMotionSpeedPreset('calm');
+        expect(longest(), 'at the calm preset').to.be.lessThan(DEFAULT_MAX_HOLD_MS);
+        expect(longest(), 'the calm preset is the slower one (the row reads a real scale)').to.be.greaterThan(17_780);
+      } finally {
+        setMotionSpeedPreset(preset);
+      }
     });
   });
 });
