@@ -29135,6 +29135,11 @@ body.con-start-barshold .con-status {
         position: relative;
         flex: 1;
         min-width: 0;
+        /* THE COLUMN TAKES THE ROOM THE DEPLOYMENT LEAVES IT — never its content's height. Without this its automatic
+           minimum was the queue card itself: on a screen too low for it the column pushed the shelf out of the
+           deployment's foot and its own card out of the head (1280 × 720, 2026-12-03). The card is SOLVED into the
+           room (`startQueueLayout`), so the room has to be the true one. */
+        min-height: 0;
         display: flex;
         flex-direction: column;
     }
@@ -30497,6 +30502,11 @@ body.con-start-barshold .con-status {
     &__cap-count {
         color: #dfe9f2;
         font-size: .72rem;
+        /* THE COUNT NEVER MAKES ITS CAPTION TALLER: it is set larger than the label on one baseline, and its own line
+           box raised the caption row — the whole shelf grew (4 px at 1080, 7 px at 4K) in the frame a family's first
+           card landed and its count appeared, and the queue's box shrank by as much. A line of no height keeps the
+           glyphs on the label's baseline and the row at the label's height. */
+        line-height: 0;
         font-variant-numeric: tabular-nums;
         animation: con-splayed-tick calc(300ms * var(--motion-scale, 1)) ease-out;
     }
