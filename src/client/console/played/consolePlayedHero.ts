@@ -2592,6 +2592,11 @@ let sourceSelector: string = COMPOSER_SOURCE_SELECTOR;
 /** An arm-scoped LANDING override (undefined → the registered tableau
  *  anchor). The start scene points a draw-effect play at its source column. */
 let targetSelectorOverride: string | undefined;
+/** A landing place given by a selector marks itself with this when it lays its card out by a zoom of its own width over
+ *  the natural face (the start's effect-source seat). */
+export const LANDING_LAID_ATTR = 'data-landing-laid';
+/** The natural width of a card's face (px at zoom 1). */
+const HERO_FACE_NATURAL_W = 320;
 /** The arm's question to the ANSWER about its landing place (`landingByAnswer` — asked once, in `runPlayedHero`). */
 let answerLanding: ((answer: PlayerViewModel, before: PlayerViewModel | undefined) => string | undefined) | undefined;
 /** The faces of the current transaction (set at arm — see `HeroFace`). */
@@ -3114,7 +3119,11 @@ function peekTargetRect(): HeroRect | undefined {
     for (const el of document.querySelectorAll<HTMLElement>(override)) {
       const r = restingRectOf(el);
       if (r.width >= 10 && r.height >= 10) {
-        return {x: r.left, y: r.top, w: r.width, h: r.height};
+        // A SEAT THAT LAYS ITS CARD OUT BY A ZOOM SAYS SO (`data-landing-laid`: the card inside is the natural face
+        // under a CSS zoom of «my width over the natural width») — the touchdown is then laid out the same way
+        // (`playedHeroDirector.layHeroProxyAs`): a scaled copy over a zoom-laid card is two pictures of one card.
+        const zoom = el.hasAttribute(LANDING_LAID_ATTR) ? r.width / HERO_FACE_NATURAL_W : undefined;
+        return {x: r.left, y: r.top, w: r.width, h: r.height, zoom};
       }
     }
     return undefined;
