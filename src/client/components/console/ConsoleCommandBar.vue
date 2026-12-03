@@ -1,5 +1,6 @@
 <template>
-  <div ref="root" class="con-cmdbar" :class="{'con-cmdbar--bay': bay}" aria-hidden="true">
+  <div ref="root" class="con-cmdbar" :class="{'con-cmdbar--bay': bay}" aria-hidden="true"
+       :data-reserve-yielded="runPlan.reserve ? undefined : ''">
     <div class="con-cmdbar__zone-left">
       <div class="con-cmdbar__context">{{ $t(context) }}</div>
       <div v-if="bay && cmdsLeft.length > 0" class="con-cmdbar__cmds con-cmdbar__cmds--left">
@@ -95,7 +96,7 @@ import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
 import {commandWidthRem, contextWidthRem, handDockBayRem} from '@/client/console/consoleHandDock';
 import {
-  commandKeeps, commandKeys, ConsoleCommand, defaultDropPriority, labelReserve, LabelReserve, planCommandRun, spineOrder,
+  commandKeeps, commandKeys, ConsoleCommand, defaultDropPriority, labelReserve, LabelReserve, planCommandRunWithReserve, spineOrder,
 } from '@/client/console/consoleCommandModel';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {holdConfirmState} from '@/client/console/consoleHoldConfirm';
@@ -169,13 +170,14 @@ function aReservePx(): number | undefined {
   return held === undefined || held.px <= 0 ? undefined : Math.ceil(held.px * 1.02);
 }
 function reserveOf(cmd: ConsoleCommand): {minWidth: string} | undefined {
-  const px = cmd.control === 'confirm' ? aReservePx() : undefined;
+  // (A reserve that would cost an offered command its place is GIVEN UP for this composition — `runPlan`.)
+  const px = cmd.control === 'confirm' && runPlan.value.reserve ? aReservePx() : undefined;
   return px === undefined ? undefined : {minWidth: `${px}px`};
 }
-const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number} => {
+const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, reserve: boolean} => {
   const all = run.value.map((_, i) => i);
   if (!props.bay || run.value.length === 0) {
-    return {kept: all, splitIndex: 0};
+    return {kept: all, splitIndex: 0, reserve: true};
   }
   const remPx = 20 * (uiScale.value || 1);
   const wRem = vpWidth.value / remPx;
@@ -214,14 +216,14 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number} =
   const zoneLeft = halfRem - (contextMeasured === undefined ?
     contextWidthRem(contextText) * wScale :
     contextWidthRem('', 0) * wScale + contextMeasured);
-  const entries = run.value.map((c) => ({
+  const entries = (withReserve: boolean) => run.value.map((c) => ({
     // The estimate measures the RENDERED text — params included, or a
     // parameterised label under-counts and truncates on 4K.
     width: ((): number => {
       const text = cmdLabel(c);
       const opts = {badge: c.badge !== undefined && c.badge > 0, twoGlyphs: c.control2 !== undefined};
       // (A is measured by its RESERVE: the room its cell keeps is the room the plan must count.)
-      const reserved = c.control === 'confirm' ? aReservePx() : undefined;
+      const reserved = withReserve && c.control === 'confirm' ? aReservePx() : undefined;
       const own = labelRem(text, labelFont.value);
       const measured = own === undefined || reserved === undefined ? own : Math.max(own, reserved / remPx);
       return measured === undefined ?
@@ -231,8 +233,9 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number} =
     keep: commandKeeps(c),
     dropPriority: c.priority ?? defaultDropPriority(c.control),
   }));
-  const plan = planCommandRun(entries, zoneLeft, halfRem);
-  return {kept: plan.kept, splitIndex: plan.splitIndex};
+  // A RESERVE IS ROOM THE BAR HAS, NEVER ROOM A COMMAND PAYS FOR (`planCommandRunWithReserve`).
+  const plan = planCommandRunWithReserve(entries(true), entries(false), zoneLeft, halfRem);
+  return {kept: plan.kept, splitIndex: plan.splitIndex, reserve: plan.reserve};
 });
 const cmdsLeft = computed((): ReadonlyArray<ConsoleCommand> => {
   const {kept, splitIndex} = runPlan.value;
