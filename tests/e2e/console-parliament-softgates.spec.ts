@@ -150,7 +150,8 @@ test.describe(`the soft gates · ${TV.id}`, () => {
     expect(stillRed.waitingFor?.parliamentPhasePrompt?.stage, 'red still reads its sitting — nobody waited for it').toBe('close');
     await shoot(page, '04-blue-admitted-red-in-sitting');
     // Blue's own strip names where red IS — still in its sitting, never the phase-derived «Покупка карт».
-    await expect(page.locator('.con-status__player[data-color="red"] .con-status__pstatus'), 'red reads ЗАСЕДАНИЕ on the strip of blue').toContainText(/заседание/i, {timeout: 10_000});
+    // (The FACE of the pill — what the seat shows; the pill also holds invisible sizers, every label of the phase among them.)
+    await expect(page.locator('.con-status__player[data-color="red"] .con-status__pstatus-face'), 'red reads ЗАСЕДАНИЕ on the strip of blue').toContainText(/заседание/i, {timeout: 10_000});
 
     // ── THE SECOND CLIENT: red opens its console NOW — it lands on its own sitting's RESULTS (the server's step for it is
     // `done`), while blue's screen is in the next generation's research. Both frames side by side are the soft gates.

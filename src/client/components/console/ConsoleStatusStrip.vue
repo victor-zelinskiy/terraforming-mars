@@ -26,10 +26,25 @@
         <span :class="'con-status__dot player_bg_color_' + p.color"></span>
         <span class="con-status__pname">{{ displayName(p) }}</span>
         <span class="con-status__pstatus" :class="'con-status__pstatus--' + presentation(p).category">
-          <span class="con-status__pstatus-glyph" aria-hidden="true">{{ statusGlyph(p) }}</span>
-          <!-- A crowded table (R-20): a WAITING seat's word gives way to its dot so the name stays whole («play…» ×4 at five seats); the active seat keeps its word and counter. -->
-          <span v-if="presentation(p).textKey !== '' && !(denseSeats && presentation(p).category === 'waiting')" class="con-status__pstatus-text">{{ $t(presentation(p).textKey) }}</span>
-          <b v-if="presentation(p).showCounter" class="con-status__pstatus-counter">{{ actionCounter(p) }}</b>
+          <span class="con-status__pstatus-face">
+            <span class="con-status__pstatus-glyph" aria-hidden="true">{{ statusGlyph(p) }}</span>
+            <!-- A crowded table (R-20): a WAITING seat's word gives way to its dot so the name stays whole («play…» ×4 at five seats); the active seat keeps its word and counter. -->
+            <span v-if="presentation(p).textKey !== '' && !(denseSeats && presentation(p).category === 'waiting')" class="con-status__pstatus-text">{{ $t(presentation(p).textKey) }}</span>
+            <b v-if="presentation(p).showCounter" class="con-status__pstatus-counter">{{ actionCounter(p) }}</b>
+          </span>
+          <!-- THE PILL STANDS WHILE A PHASE LASTS (`console/statusPillSizers.ts`): invisible sizers — every label a seat
+               alternates with in this phase — lie in the pill's one cell, so it is as wide as the widest of them in the
+               player's own language and a turn flip moves no chip. (None on a crowded table: there a waiting seat's
+               word already yields to its dot.) Its members wear classes of their OWN — the face's are the e2e hooks. -->
+          <span v-for="sizer in pillSizers"
+                :key="sizer.key"
+                class="con-status__pstatus-sizer"
+                aria-hidden="true"
+                data-status-sizer>
+            <span class="con-status__pstatus-sizer-glyph">{{ GLYPH_CHARS[sizer.glyph] }}</span>
+            <span>{{ $t(sizer.textKey) }}</span>
+            <b v-if="sizer.showCounter" class="con-status__pstatus-sizer-counter">{{ SIZER_COUNTER_TEXT }}</b>
+          </span>
         </span>
         <!-- Attention beacon: a mandatory decision awaits the VIEWER, is
              ANSWERABLE NOW (the same `active` status this chip's own pill
@@ -252,6 +267,7 @@ import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import ConsoleProjectDeck from '@/client/components/console/ConsoleProjectDeck.vue';
 import {boardBeatParkState} from '@/client/console/boardBeatPark';
 import {createChipConveyor} from '@/client/console/statusChipConveyor';
+import {SIZER_COUNTER_TEXT, statusPillSizers, StatusPillSizer} from '@/client/console/statusPillSizers';
 import {noteGenerationFlipEnd} from '@/client/console/generationScene/generationScene';
 import {SeatIntake, SeatIntakeItem, intakeItemText, statusIntakeState} from '@/client/console/statusIntake';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
@@ -393,6 +409,13 @@ const denseSeats = computed((): boolean => {
 });
 const players = computed((): ReadonlyArray<PublicPlayerModel> => {
   return props.playerView.players;
+});
+/** The sizers every status pill carries (`statusPillSizers`) — none on a crowded ribbon, whose pills are content-wide on purpose. */
+const pillSizers = computed((): ReadonlyArray<StatusPillSizer> => {
+  if (denseSeats.value) {
+    return [];
+  }
+  return statusPillSizers(players.value.map((p) => ({label: actionLabel(p), bot: p.isMarsBot === true})));
 });
 const thisPlayerColor = computed((): Color => {
   return props.playerView.thisPlayer.color;
