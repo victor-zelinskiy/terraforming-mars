@@ -193,7 +193,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await settle(page, {timeoutMs: 30_000});
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
-    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'vanish', 'shift', 'carried'];
+    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'vanish', 'shift', 'carried', 'unseen'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -284,6 +284,21 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(ride.some((p) => p.stood === 'displaced'), 'the watch SAW the card standing, then carried').toBe(true);
     expect(ride.filter((p) => p.stood === undefined).length, 'the ride was read frame by frame (its poses)').toBeGreaterThanOrEqual(6);
     expect(Math.max(...ride.map((p) => p.y)) - Math.min(...ride.map((p) => p.y)), 'the ride was followed over its path (px)').toBeGreaterThan(77);
+    // … and DISPLACED WHILE UNSEEN — the very step of the shift scene, made after the scene has faded out: nothing is
+    // named (what cannot be seen is not displaced). The browser's record is of LAYOUT, so it may still hold the entry:
+    // then the entry says the card was unseen (`o` below the judge's threshold) — «displaced, and unseen», never
+    // «nothing was recorded». An engine that records no shift of a transparent box says so (the judge's rule is then
+    // proven by its unit rows alone).
+    expect(own('unseen'), `a card displaced by 12 px while nobody could see it is silent · ${said('unseen')}`).toEqual([]);
+    const unseenWindow = phaseWindow(record, 'unseen')!;
+    const unseenEntries = ownRecord.shifts
+      .filter((shift) => shift.f >= unseenWindow.from && shift.f < unseenWindow.to)
+      .flatMap((shift) => shift.sources.filter((source) => source.sig === 'div.tm-motion-control__stander'));
+    if (unseenEntries.length === 0) {
+      testInfo.annotations.push({type: 'unseen', description: 'the browser recorded no layout shift of the transparent card — the unseen rule was not exercised by this scene'});
+    } else {
+      expect(unseenEntries.map((source) => source.o), 'every entry of the transparent card says it was unseen').toEqual(unseenEntries.map(() => 0));
+    }
   });
 
   /*
