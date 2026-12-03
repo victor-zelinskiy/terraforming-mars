@@ -29550,12 +29550,23 @@ body.con-start-barshold .con-status {
     /* THE SOURCE COLUMN — the card that caused the draw, kept in the step
        (it physically emerged from the dock stack and returns there). */
     /* THE SOURCE SEAT — absolutely placed, so it costs the step no width: it
-       is CONTEXT, and context must not shrink the thing it is context for. */
+       is CONTEXT, and context must not shrink the thing it is context for.
+       CENTRED BY LAYOUT, NEVER BY A TRANSFORM: this seat is a LANDING PLACE
+       (`data-landing-laid` — the played hero hands its card over here), and
+       a place rests where the browser can snap it. Under `top: 50%;
+       transform: translateY(-50%)` its card was painted at a fraction of a
+       pixel (y 926.8 at 4K) — re-sampled — while the flying copy stood on a
+       whole one: the hand-over re-drew the art's edges (1.5 % + 2.2 % of the
+       card's pixels in two frames on the film; the shelf, snapped by layout,
+       shows 0.00 %), and the seat's art stood soft at rest. Auto margins
+       between the two insets centre the same box with no transform at all. */
     &__embedsource {
         position: absolute;
         left: .4rem;
-        top: 50%;
-        transform: translateY(-50%);
+        top: 0;
+        bottom: 0;
+        height: fit-content;
+        margin-block: auto;
         z-index: 2;
         display: flex;
         flex-direction: column;
