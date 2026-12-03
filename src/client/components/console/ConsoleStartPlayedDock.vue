@@ -326,7 +326,9 @@ function peekFrontAnchor(): HeroRect | undefined {
     return undefined;
   }
   const r = restingRectOf(el);
-  return r.width > 4 && r.height > 4 ? {x: r.left, y: r.top, w: r.width, h: r.height} : undefined;
+  // …and HOW the shelf lays its card out: the face's own zoom — the hero lays its proxy out the same way on the
+  // touchdown frame, so the handoff is one picture drawn by one pipeline (`playedHeroDirector.layHeroProxyAs`).
+  return r.width > 4 && r.height > 4 ? {x: r.left, y: r.top, w: r.width, h: r.height, zoom: plan.value.zoom} : undefined;
 }
 /** The front anchor's settled rect — stability-looped so the arc lands on
  *  final geometry only (the expansion has finished shaping the shelf). */
