@@ -117,6 +117,7 @@ import ConsolePromptOutcome, {PromptOutcomeItem} from '@/client/components/conso
 import {PromptTone, promptCommitLabelKey, promptToneOf} from '@/client/console/promptTone';
 import {promptSequenceKey} from '@/client/console/promptSequence';
 import {promptIdentityKey} from '@/client/console/turnIntents';
+import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 // `console-source-dock` is the LAZY binding of `asyncComponents` — deliberately not a
 // static import of the `.vue`: the dock renders the real card face, and that import chain
 // zeroes this file's unit spec (the known baseline class, same reason
@@ -200,6 +201,8 @@ const outcomeItems = computed((): Array<PromptOutcomeItem> => {
 const promptKey = computed((): string => {
   return `${textOf(model.value?.title)}|${cost.value}`;
 });
+/** The question the layout belongs to — what a set-aside keeps it under (`promptDraft.ts`). */
+const draftQuestion = computed((): string => promptDraftQuestion(props.playerView.id, model.value, promptKey.value));
 /** The live command contract — published to the shell's ONE bottom
  *  command bar through consolePanelUi (the footCommands watch below). */
 const footCommands = computed((): Array<ConsoleCommand> => {
@@ -250,12 +253,14 @@ function noteFor(row: ProductionLossRow): string {
   return '';
 }
 function resetSelection(): void {
-  units.value = {};
+  // The marks laid out before the question was set aside, when it is THIS question coming back (`promptDraft.ts`).
+  const kept = recallPromptDraft<Partial<Record<keyof Units, number>>>('productionLoss', draftQuestion.value);
+  units.value = kept ?? {};
   focusIdx.value = firstSelectableIndex(rows.value);
   submitting.value = false;
   // A lone forced option (one reducible production, lose 1) reads as a
   // confirmation — pre-select it so the player just presses X.
-  if (cost.value === 1) {
+  if (kept === undefined && cost.value === 1) {
     const selectable = rows.value.filter((r) => !r.disabled);
     if (selectable.length === 1) {
       units.value = {[selectable[0].unit]: 1};
@@ -376,6 +381,10 @@ watch(() => promptKey.value, () => {
 watch(() => props.playerView, () => {
   submitting.value = false;
 });
+// A SET-ASIDE UNMOUNTS THIS SURFACE (its `v-if` in the shell): what the player laid out is kept as it changes.
+watch(() => units.value, (now) => {
+  rememberPromptDraft('productionLoss', draftQuestion.value, now);
+}, {deep: true});
 /** Publish the CONTEXTUAL command contract to the shell's ONE bottom
  *  command bar (consolePanelUi) — hints live only there, never in a
  *  panel-local footer (CONSOLE_TV_PREMIUM_PLAN §3.2). */

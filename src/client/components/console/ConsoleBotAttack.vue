@@ -167,6 +167,7 @@ import {
 import ConsolePromptHead from '@/client/components/console/foundation/ConsolePromptHead.vue';
 import {promptSequenceKey} from '@/client/console/promptSequence';
 import {promptIdentityKey} from '@/client/console/turnIntents';
+import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 // `console-source-dock` is the lazy binding of `asyncComponents.ts` (async on purpose) — see the note there.
 import {ConsoleSourceDock} from '@/client/components/asyncComponents';
@@ -214,6 +215,12 @@ const prompt = computed((): SelectCardModel | undefined => {
   const wf = props.playerView.waitingFor;
   return wf?.type === 'card' ? (wf as SelectCardModel) : undefined;
 });
+/** The question the choice belongs to — what a set-aside keeps it under (`promptDraft.ts`). */
+const draftQuestion = computed((): string => promptDraftQuestion(props.playerView.id, prompt.value, (prompt.value?.cards ?? []).map((card) => card.name).join(',')));
+// The target chosen before the question was set aside, when it is THIS question coming back — the player's own
+// choice, never a seed (one that stopped being legal meanwhile is never sent: the gate refuses the confirm, and its
+// watcher below drops it on the next change of the table).
+selected.value = recallPromptDraft<CardName>('botAttack', draftQuestion.value);
 /**
  * THE ACTOR'S VISIBLE NAME — the one existing resolver, never a literal.
  * `displayNameForColor` routes the bot seat through the `'MarsBot'` i18n
@@ -457,6 +464,10 @@ function resetSubmitting(): void {
 watch(() => footCommands.value, (cmds: ReadonlyArray<ConsoleCommand>): void => {
   setPanelCommands('botAttack', cmds);
 }, {immediate: true, deep: true});
+// A SET-ASIDE UNMOUNTS THIS SURFACE (its `v-if` in the shell): the player's choice is kept as it changes.
+watch(() => selected.value, (now): void => {
+  rememberPromptDraft('botAttack', draftQuestion.value, now);
+});
 /**
  * A SELECTION THAT STOPPED BEING LEGAL is dropped, and the cursor goes
  * back to the targets. The realtime path can move the table under the

@@ -120,6 +120,7 @@ import ConsolePromptOutcome, {PromptOutcomeItem} from '@/client/components/conso
 import {PromptTone, promptToneOf} from '@/client/console/promptTone';
 import {promptSequenceKey} from '@/client/console/promptSequence';
 import {promptIdentityKey} from '@/client/console/turnIntents';
+import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 import {spendHeatLanes, spendHeatResponse} from '@/client/console/compositePrompts';
 import {
   BudgetLane, BudgetRule, BudgetState, budgetBlockedKey, budgetSingleStep, budgetTotal, budgetValid,
@@ -216,6 +217,8 @@ const sourceCard = computed((): CardName | undefined => {
 const promptKey = computed((): string => {
   return `${target.value}|${lanes.value.map((l) => l.max).join(',')}`;
 });
+/** The question the layout belongs to — what a set-aside keeps it under (`promptDraft.ts`). */
+const draftQuestion = computed((): string => promptDraftQuestion(props.playerView.id, model.value, promptKey.value));
 const footCommands = computed((): Array<ConsoleCommand> => {
   // One step covers the bill → one verb, and the confirm right beside it.
   const cmds: Array<ConsoleCommand> = singleStep.value ? [
@@ -246,9 +249,10 @@ function paysOf(lane: BudgetLane): number {
 function reset(): void {
   submitting.value = false;
   focusIdx.value = 0;
-  // Only ONE way to pay → it is a confirmation, not a puzzle. Same rule the
-  // production-loss surface applies to a lone reducible row.
-  picks.value = forcedAllocation(lanes.value, rule.value) ?? {};
+  // The lanes laid out before the question was set aside, when it is THIS question coming back (`promptDraft.ts`).
+  // Else: only ONE way to pay → it is a confirmation, not a puzzle. Same rule the production-loss surface applies to a
+  // lone reducible row.
+  picks.value = recallPromptDraft<BudgetState>('spendHeat', draftQuestion.value) ?? forcedAllocation(lanes.value, rule.value) ?? {};
 }
 function handleIntent(intent: GamepadIntent): void {
   if (intent.kind === 'nav') {
@@ -353,6 +357,10 @@ watch(() => promptKey.value, () => {
 watch(() => props.playerView, () => {
   submitting.value = false;
 });
+// A SET-ASIDE UNMOUNTS THIS SURFACE (its `v-if` in the shell): what the player laid out is kept as it changes.
+watch(() => picks.value, (now) => {
+  rememberPromptDraft('spendHeat', draftQuestion.value, now);
+}, {deep: true});
 watch(() => footCommands.value, (cmds: ReadonlyArray<ConsoleCommand>) => {
   setPanelCommands('spendHeat', cmds);
 }, {immediate: true, deep: true});

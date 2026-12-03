@@ -735,6 +735,7 @@ import {wsStageLayout, wsStageLayoutStyle} from '@/client/console/consoleWsStage
 import ConsoleWsStageHead from '@/client/components/console/foundation/ConsoleWsStageHead.vue';
 import ConsoleAmountOperation from '@/client/components/console/foundation/ConsoleAmountOperation.vue';
 import {rememberCardBrowserPicks, recallCardBrowserPicks, clearCardBrowserPicks} from '@/client/console/consoleRouter';
+import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 import {consoleTaskSummary} from '@/client/console/consoleTaskSummary';
 import {promptSourceView, PromptSourceView} from '@/client/console/promptSource';
 import {setWorkspaceOutcomePhase, workspaceOutcomeArrivalPending, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
@@ -1134,6 +1135,14 @@ const resetKey = computed((): string => {
   }
   return `${taskKey.value}|c${cardEntries.value.map((e) => e.card.name).join(',')}`;
 });
+/**
+ * The question the host's LAYOUT belongs to — the served prompt's serial and the reset epoch (`promptDraft.ts`): a
+ * distribution's units, a payment's mix and a stepper's value outlive a set-aside like the card picks always did.
+ */
+const draftQuestion = computed((): string =>
+  promptDraftQuestion(props.playerView.id, props.promptOverride ?? props.heldPrompt ?? props.playerView.waitingFor, resetKey.value));
+/** What the player has laid out on the host besides its card picks (those keep their own store). */
+type TaskHostDraft = {units: Partial<Record<keyof Units, number>>, payCounts: Partial<Record<SpendableResource, number>>, value: number};
 const titleText = computed((): string => {
   // A recognised CONVERSION leads with its compact headline
   // («Преобразование энергии») — the server ask moves to the subtext.
@@ -2604,7 +2613,9 @@ function impactText(imp: PlayedTargetImpact): string {
 function resetState(): void {
   focusIdx.value = 0;
   armed.value = false;
-  units.value = {};
+  // What was laid out before the question was set aside, when it is THIS question coming back (`promptDraft.ts`).
+  const kept = recallPromptDraft<TaskHostDraft>('taskHost', draftQuestion.value);
+  units.value = kept?.units ?? {};
   // Card-browser picks survive a minimize→restore: seed from the
   // defer-durable module store when the reset key matches (same prompt +
   // card set, e.g. a re-expanded modal), otherwise start empty (a
@@ -2619,9 +2630,9 @@ function resetState(): void {
   pcPick.value = undefined;
   buyStage.value = 'pick';
   submitting.value = false;
-  // Payment opens on the SAME optimal default mix the desktop form uses.
-  payCounts.value = activeTask.value.kind === 'payment' ?
-    initialCounts(paymentCost.value, payLanes.value, payMegacredits.value) : {};
+  // Payment opens on the SAME optimal default mix the desktop form uses — or on the mix the player had laid out.
+  payCounts.value = kept?.payCounts ?? (activeTask.value.kind === 'payment' ?
+    initialCounts(paymentCost.value, payLanes.value, payMegacredits.value) : {});
   // A CONVERSION opens at the SAFE floor (0 — «не преобразовывать») even
   // when the server marks maxByDefault: converting is a deliberate opt-in
   // and the commit verb names the refusal explicitly, so nothing can be
@@ -2633,7 +2644,11 @@ function resetState(): void {
     // The Hydronetwork move stepper opens at the SAFE floor — the fewest
     // legal steps to buy; spending more energy is a deliberate dial-up.
     (wf.value?.type === 'deltaProject' ? amountMin.value : amountMax.value);
-  value.value = init;
+  // …and a SAFE FLOOR is never undone by a draft: a conversion and the Hydronetwork move re-open at it after a
+  // set-aside too (a dialed spend is never carried into a resume — `console-energy-conversion-prompt`). Only a bare
+  // amount gets the player's dial back.
+  const safeFloor = amountModel?.conversion !== undefined || wf.value?.type === 'deltaProject';
+  value.value = (safeFloor ? undefined : kept?.value) ?? init;
 }
 /** The shell routes every intent here while the host is active. */
 function handleIntent(intent: GamepadIntent): void {
@@ -4042,6 +4057,10 @@ watch(() => resetKey.value, () => {
   void nextTick(() => fitCardStrip());
   scheduleSettleFit();
 }, {immediate: true});
+// A SET-ASIDE UNMOUNTS THE HOST (`consoleRouter.ts` · `task.deferred`): what the player laid out is kept as it changes.
+watch((): TaskHostDraft => ({units: units.value, payCounts: payCounts.value, value: value.value}), (now) => {
+  rememberPromptDraft('taskHost', draftQuestion.value, now);
+}, {deep: true});
 /** A genuinely NEW server prompt discards an open nested step — or opens the one it IS (`directNestedOf`). */
 watch(() => baseKey.value, () => {
   nested.value = directNested.value;

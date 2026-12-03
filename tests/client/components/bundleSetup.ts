@@ -34,6 +34,7 @@ import {auditReactivity} from '@/client/components/presentation/reactivityWitnes
 import {flowCoverage, installFlowCoverage} from '@/client/console/kernel/flowCoverage';
 import {onSubmitTicket} from '@/client/console/transport/submitTicket';
 import {createTicketLedger} from '../testing/submitTicketLedger';
+import {resetPromptDrafts} from '@/client/console/promptDraft';
 
 /**
  * Teardown failures collected during the run, so ONE of them cannot take the
@@ -153,6 +154,19 @@ afterEach(async function(this: HookContext) {
   for (const line of await ticketLedger.testEnds(title)) {
     console.error(`\n  ⚠ A SUBMIT LEFT ON THE WIRE: ${line}\n`);
   }
+});
+
+/*
+ * ── A UNIT ROW IS A GAME, AND THE PROMPT DRAFTS DIE WITH IT (`src/client/console/promptDraft.ts`) ────────────────
+ *
+ * The store of what a player laid out on a set-aside question is reset when the game screen leaves (a declared session
+ * state). A unit row never leaves a game screen: rows that mount the SAME numbered question (one seat, one `promptId`)
+ * would carry one row's layout into the next — the thresholds' spec did, on the store's first run. Each row ends its
+ * «game» here, the store with it. (This isolates one store whose life IS the game's; the module state at large is
+ * still not reset from here — see above.)
+ */
+afterEach(() => {
+  resetPromptDrafts();
 });
 
 /*

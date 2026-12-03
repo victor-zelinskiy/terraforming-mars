@@ -101,6 +101,7 @@ import {
 import ConsolePromptHead from '@/client/components/console/foundation/ConsolePromptHead.vue';
 import {promptSequenceKey} from '@/client/console/promptSequence';
 import {promptIdentityKey} from '@/client/console/turnIntents';
+import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 
 const OPTIONS: ReadonlyArray<AresDelta> = [-1, 0, 1];
 
@@ -134,6 +135,8 @@ const sequenceKey = computed((): string => {
 const promptKey = computed((): string => {
   return rows.value.map((r) => `${r.key}:${r.threshold}`).join('|');
 });
+/** The question the layout belongs to — what a set-aside keeps it under (`promptDraft.ts`). */
+const draftQuestion = computed((): string => promptDraftQuestion(props.playerView.id, model.value, promptKey.value));
 const footCommands = computed((): Array<ConsoleCommand> => {
   return [
     {control: 'dpad', label: 'Navigate'},
@@ -158,7 +161,8 @@ function segLabel(opt: AresDelta): string {
 function reset(): void {
   submitting.value = false;
   focusIdx.value = 0;
-  deltas.value = {};
+  // The steps laid out before the question was set aside, when it is THIS question coming back (`promptDraft.ts`).
+  deltas.value = recallPromptDraft<Partial<Record<AresDeltaKey, AresDelta>>>('aresGlobals', draftQuestion.value) ?? {};
 }
 function handleIntent(intent: GamepadIntent): void {
   if (intent.kind === 'nav') {
@@ -214,6 +218,10 @@ watch(() => promptKey.value, () => {
 watch(() => props.playerView, () => {
   submitting.value = false;
 });
+// A SET-ASIDE UNMOUNTS THIS SURFACE (its `v-if` in the shell): what the player laid out is kept as it changes.
+watch(() => deltas.value, (now) => {
+  rememberPromptDraft('aresGlobals', draftQuestion.value, now);
+}, {deep: true});
 watch(() => footCommands.value, (cmds: ReadonlyArray<ConsoleCommand>) => {
   setPanelCommands('aresGlobals', cmds);
 }, {immediate: true, deep: true});

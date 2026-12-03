@@ -200,6 +200,7 @@ import ConsolePromptHead from '@/client/components/console/foundation/ConsolePro
 import ConsolePromptOutcome, {PromptOutcomeItem} from '@/client/components/console/foundation/ConsolePromptOutcome.vue';
 import {promptSequenceKey} from '@/client/console/promptSequence';
 import {promptIdentityKey} from '@/client/console/turnIntents';
+import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import type {ConsoleCommand} from '@/client/console/consoleCommandModel';
@@ -454,6 +455,10 @@ const wildRecapText = computed((): string => {
 const promptKey = computed((): string => {
   return `${meta.value?.kind ?? ''}|${meta.value?.baseCount ?? 0}|${wildTargets.value.join(',')}`;
 });
+/** The question the layout belongs to — what a set-aside keeps it under (`promptDraft.ts`). */
+const draftQuestion = computed((): string => promptDraftQuestion(props.playerView.id, props.playerView.waitingFor, promptKey.value));
+/** What the player has laid out here: the lanes, the wild's answer and its card. */
+type VenusDraft = {picks: BudgetState, wild?: VenusWildChoice, wildCard?: CardName};
 /**
  * WHAT B DOES HERE — one function, so the label can never disagree with the
  * press. There is somewhere to go back TO exactly while the final step's
@@ -517,9 +522,11 @@ function reset(): void {
   submitting.value = false;
   focusIdx.value = 0;
   wildIdx.value = 0;
-  picks.value = {};
-  wild.value = undefined;
-  wildCard.value = undefined;
+  // What was laid out before the question was set aside, when it is THIS question coming back (`promptDraft.ts`).
+  const kept = recallPromptDraft<VenusDraft>('venusBonus', draftQuestion.value);
+  picks.value = kept?.picks ?? {};
+  wild.value = kept?.wild;
+  wildCard.value = kept?.wildCard;
   wildCardOpen.value = false;
   wildFocusRaw.value = undefined;
 }
@@ -766,6 +773,10 @@ watch(() => target.value, () => {
 watch(() => props.playerView, () => {
   submitting.value = false;
 });
+// A SET-ASIDE UNMOUNTS THIS SURFACE (its `v-if` in the shell): what the player laid out is kept as it changes.
+watch((): VenusDraft => ({picks: picks.value, wild: wild.value, wildCard: wildCard.value}), (now) => {
+  rememberPromptDraft('venusBonus', draftQuestion.value, now);
+}, {deep: true});
 watch(() => footCommands.value, (cmds: ReadonlyArray<ConsoleCommand>) => {
   setPanelCommands('venusBonus', cmds);
 }, {immediate: true, deep: true});
