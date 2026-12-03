@@ -65,6 +65,11 @@ describe('one family of motion — the stylesheets move by named curves on the o
       expect(keys('.a { transition: opacity @fade-ms; }')).to.deep.equal([]);
     });
 
+    it('a token with a fallback is the token — the fallback is never what the product moves by', () => {
+      expect(keys('.a { transition: opacity var(--con-cursor-ring-ms, var(--con-cursor-ms, 140ms)) var(--con-cursor-ease, ease); }')).to.deep.equal([]);
+      expect(keys('.a { transition: opacity var(--x, 140ms) ease; }')).to.deep.equal(['offFamilyEase']);
+    });
+
     it('a comment about a curve is not a curve; `none` moves nothing', () => {
       expect(keys('/* transition: opacity 200ms ease */ .a { color: red; }')).to.deep.equal([]);
       expect(keys('.a { transition: none; animation: none; }')).to.deep.equal([]);

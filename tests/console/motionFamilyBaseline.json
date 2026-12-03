@@ -1,14 +1,14 @@
 {
   "//": "Per-stylesheet counts of motion OUTSIDE the one family (tests/console/motionFamilyScan.ts). Counts may only FALL. `live` is what the waves bring to zero; the `frozen` sheets are desktop-only and leave with their code. Regenerate with: tsx tests/console/motionFamilyScan.ts --write",
   "totals": {
-    "offFamilyEase": 1152,
+    "offFamilyEase": 1151,
     "implicitEase": 6,
-    "rawDuration": 339
+    "rawDuration": 328
   },
   "live": {
-    "offFamilyEase": 1048,
+    "offFamilyEase": 1047,
     "implicitEase": 5,
-    "rawDuration": 232
+    "rawDuration": 221
   },
   "frozen": [
     "additional_resources.less",
@@ -88,7 +88,7 @@
     },
     "console_campaign.less": {
       "offFamilyEase": 12,
-      "rawDuration": 2
+      "rawDuration": 1
     },
     "console_campaign_overview.less": {
       "offFamilyEase": 6
@@ -103,8 +103,7 @@
       "offFamilyEase": 6
     },
     "console_card_reaction.less": {
-      "offFamilyEase": 2,
-      "rawDuration": 1
+      "offFamilyEase": 2
     },
     "console_colony_berths.less": {
       "offFamilyEase": 8
@@ -134,7 +133,7 @@
     },
     "console_endgame.less": {
       "offFamilyEase": 35,
-      "rawDuration": 4
+      "rawDuration": 3
     },
     "console_endgame_overview.less": {
       "offFamilyEase": 36,
@@ -181,8 +180,7 @@
       "offFamilyEase": 8
     },
     "console_played.less": {
-      "offFamilyEase": 14,
-      "rawDuration": 1
+      "offFamilyEase": 13
     },
     "console_scale_swing.less": {
       "offFamilyEase": 3
@@ -192,7 +190,7 @@
     },
     "console_tender.less": {
       "offFamilyEase": 3,
-      "rawDuration": 2
+      "rawDuration": 1
     },
     "console_tile_placement.less": {
       "offFamilyEase": 2
@@ -243,7 +241,6 @@
       "rawDuration": 7
     },
     "nomad_token.less": {
-      "rawDuration": 6,
       "offFamilyEase": 10
     },
     "notifications.less": {

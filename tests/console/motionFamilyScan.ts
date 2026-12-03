@@ -20,6 +20,7 @@
  * Usage:
  *   tsx tests/console/motionFamilyScan.ts            — print the totals and the heaviest sheets (dry run)
  *   tsx tests/console/motionFamilyScan.ts --write    — regenerate `motionFamilyBaseline.json`
+ *   tsx tests/console/motionFamilyScan.ts --hits <sheet.less>   — every line of one stylesheet that stands outside
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -123,6 +124,19 @@ function withoutScaled(layer: string): string {
   return out;
 }
 
+/** `var(--x, <fallback>)` → `var(--x)`, innermost first, until none is left. */
+function withoutFallbacks(layer: string): string {
+  let out = layer;
+  for (let i = 0; i < 6; i++) {
+    const next = out.replace(/var\(\s*(--[\w-]+)\s*,[^()]*(?:\([^()]*\)[^()]*)*\)/g, 'var($1)');
+    if (next === out) {
+      break;
+    }
+    out = next;
+  }
+  return out;
+}
+
 /** Every hit of a stylesheet's text, with its line. */
 export function scanMotionFamily(source: string): Array<MotionFamilyHit> {
   const text = stripStyleComments(source);
@@ -136,8 +150,11 @@ export function scanMotionFamily(source: string): Array<MotionFamilyHit> {
     }
     const line = lineOf((m.index ?? 0) + m[0].indexOf(prop));
     const shorthand = prop === 'transition' || prop === 'animation';
-    for (const layer of splitLayers(value)) {
-      const show = `${prop}: ${layer}`.replace(/\s+/g, ' ').slice(0, 140);
+    for (const written of splitLayers(value)) {
+      const show = `${prop}: ${written}`.replace(/\s+/g, ' ').slice(0, 140);
+      // A token with a FALLBACK is the token (`var(--con-cursor-ease, ease)` moves by the cursor's curve — the fallback
+      // is what a page without the token would do, and no page of the product is one).
+      const layer = withoutFallbacks(written);
       if (prop !== 'transition-duration' && prop !== 'animation-duration' && prop !== 'transition-delay' && prop !== 'animation-delay') {
         const off = (layer.match(OFF_FAMILY_KEYWORD)?.length ?? 0) + (layer.match(RAW_BEZIER)?.length ?? 0);
         for (let k = 0; k < off; k++) {
@@ -207,7 +224,12 @@ export function baselineOf(scan: ReadonlyMap<string, MotionFamilyCounts>): Motio
 
 if (require.main === module) {
   const baseline = baselineOf(scanStyles());
-  if (process.argv.includes('--write')) {
+  const sheet = process.argv.includes('--hits') ? process.argv[process.argv.indexOf('--hits') + 1] : undefined;
+  if (sheet !== undefined) {
+    for (const hit of scanMotionFamily(fs.readFileSync(path.join(STYLES_DIR, sheet), 'utf8'))) {
+      console.log(`${String(hit.line).padStart(6)}  ${hit.key.padEnd(14)} ${hit.text}`);
+    }
+  } else if (process.argv.includes('--write')) {
     fs.writeFileSync(MOTION_FAMILY_BASELINE, JSON.stringify({
       '//': 'Per-stylesheet counts of motion OUTSIDE the one family (tests/console/motionFamilyScan.ts). Counts may only FALL. `live` is what the waves bring to zero; the `frozen` sheets are desktop-only and leave with their code. Regenerate with: tsx tests/console/motionFamilyScan.ts --write',
       ...baseline,
