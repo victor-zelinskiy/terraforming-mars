@@ -265,6 +265,9 @@ describe('e2e driver guard', function() {
         'an opt-in TIMER tick (`tickMs`) lets a TIMING witness tell a still screen from a stalled main thread',
       'settledRead.ts': 'readSettled: the gap between two reads is two frames (or 100 ms of a still page)',
       'pageAway.ts': 'awayFromConsole: the monkey\'s `hidden` perturbation HOLDS the page\'s frame queue (it is the perturbation — never a sampler, never a wait)',
+      'motionContinuity.ts': 'the motion-continuity witness: its PLANTED CONTROL scenes only (a flight the witness must name, written ' +
+        'frame by frame as a tween writes it, and a standing object that layout displaces — each scene is the subject, never a ' +
+        'sampler); every read rides the recorder, and a frame is stamped by the time of the document timeline, never by a tick of its own',
       // (FLAKE ZERO, 2026-11-16: the WORKLIST is EMPTY — the campaign / trade-door / endgame / parliament-v2 helpers
       // and the beat / focus / reaction witnesses all record on the replace-proof recorder now. A new row here is a
       // PRIMITIVE with its reason, never a worklist.)
