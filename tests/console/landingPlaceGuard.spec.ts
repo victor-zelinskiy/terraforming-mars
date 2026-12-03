@@ -90,16 +90,17 @@ describe('what a place wears is the place\'s, never the card\'s', () => {
     expect(ring).to.match(/\bbox-shadow\s*:/);
     expect(ring).to.match(/opacity:\s*0;/);
     expect(ring, 'the ring fades on its own clock, scaled by the motion setting').to.match(/transition:\s*opacity\s+calc\(\d+ms \* var\(--motion-scale, 1\)\)/);
-    const seated = less.indexOf('&__embedsource-card:not(.con-deal-hold) + &__embedsource-ring {');
-    const departing = less.indexOf('&__embedsource--departing &__embedsource-card + &__embedsource-ring {');
-    expect(seated, 'the ring is seen beside a card that is NOT held').to.be.greaterThan(-1);
+    const seated = less.indexOf('&__embedsource-place:has(> &__embedsource-card:not(.con-deal-hold)) > &__embedsource-ring {');
+    const departing = less.indexOf('&__embedsource--departing &__embedsource-place:has(> &__embedsource-card) > &__embedsource-ring {');
+    expect(seated, 'the ring is seen in a place whose card is NOT held').to.be.greaterThan(-1);
     expect(departing, 'a departing seat puts it out — declared AFTER the seated rule (equal weight: the later wins)').to.be.greaterThan(seated);
     expect(less.slice(seated, less.indexOf('}', seated))).to.match(/opacity:\s*1;/);
     expect(less.slice(departing, less.indexOf('}', departing))).to.match(/opacity:\s*0;/);
   });
 
-  it('in the scene the ring is the held card\'s NEXT SIBLING (the stylesheet\'s `+` reads the card\'s own hold)', () => {
-    expect(scene).to.match(/data-embed-source-slot data-landing-laid>[\s\S]{0,700}?<\/div>\s*<i class="con-start__embedsource-ring" aria-hidden="true"><\/i>/);
-    expect(scene.match(/con-start__embedsource-ring/g)?.length, 'one ring, one seat').to.eq(1);
+  it('in the scene the ring is the card\'s sibling in the place, and stands BEFORE it — painted under the card, as a box\'s own shadow is', () => {
+    // (After the card it would be painted OVER whatever of the card leaves its box — a lifted card under its seat's hairline.)
+    expect(scene).to.match(/<div class="con-start__embedsource-place">\s*<i class="con-start__embedsource-ring" aria-hidden="true"><\/i>\s*<div class="con-start__embedsource-card"/);
+    expect(scene.match(/class="con-start__embedsource-ring"/g)?.length, 'one ring, one seat').to.eq(1);
   });
 });

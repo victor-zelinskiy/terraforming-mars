@@ -29603,10 +29603,12 @@ body.con-start-barshold .con-status {
     /* WHAT THE PLACE WEARS IS THE PLACE'S, never the card's. The seat's hairline and shadow stand OUTSIDE the card's
        box — where no flying copy covers them — and they stood on the card, which a hand-over hides and shows by a
        SNAP (`.con-deal-hold`): the ring was first seen in the frame the landed copy went (1.5 % of the seat's pixels in
-       one frame on the film) and went in one frame under a departing copy. They are this element now — the card's next
-       sibling, the same box — seen while a card is SEATED (not held, the seat not departing) and fading by the seat's
-       own exchange time. The snap hides and shows only what a copy covers. (`linear`: a pure crossfade of a hairline —
-       an eased one puts a third of the ring into its first frame, which is the step this element exists to remove.) */
+       one frame on the film) and went in one frame under a departing copy. They are this element now — a sibling in
+       the same box, BEFORE the card in the tree, so it is painted UNDER it as a box's own shadow is (a card that lifts
+       out of its box never passes under its own seat's hairline) — seen while a card is SEATED (not held, the seat not
+       departing) and fading by the seat's own exchange time. The snap hides and shows only what a copy covers.
+       (`linear`: a pure crossfade of a hairline — an eased one puts a third of the ring into its first frame, which is
+       the step this element exists to remove.) */
     &__embedsource-ring {
         position: absolute;
         inset: 0;
@@ -29616,10 +29618,10 @@ body.con-start-barshold .con-status {
         opacity: 0;
         transition: opacity calc(240ms * var(--motion-scale, 1)) linear;
     }
-    &__embedsource-card:not(.con-deal-hold) + &__embedsource-ring {
+    &__embedsource-place:has(> &__embedsource-card:not(.con-deal-hold)) > &__embedsource-ring {
         opacity: 1;
     }
-    &__embedsource--departing &__embedsource-card + &__embedsource-ring {
+    &__embedsource--departing &__embedsource-place:has(> &__embedsource-card) > &__embedsource-ring {
         opacity: 0;
     }
     &__embedsource-card {
