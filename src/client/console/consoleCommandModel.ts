@@ -180,3 +180,58 @@ export function defaultDropPriority(control: string): number {
     return 3; // view / stick / dpad hints — visible or global affordances
   }
 }
+
+/**
+ * THE SPINE STANDS — the bar's ORDER is the verbs', never the run's.
+ *
+ * The bar packs its run from the right edge, and a run composed «A · X · hints · B» put the one cell the thumb looks
+ * for — A — at the far end of everything that comes and goes: a hint that joined moved it, a run that outgrew the
+ * right zone carried it across the bay (a census of one ordinary evening on the Steam Machine, 2026-12-03: the glyph
+ * of A moved 16 times in 40 changes of the bar, up to 1 671 px at 1080p and 3 314 px at 4K, fifteen of them inside
+ * ONE screen). The face buttons are the legend's spine: they stand at the edge in ONE order — Y · X · A · B, A beside
+ * B (the pair the thumb looks for; B's label is the near-constant one, so A's place depends on nothing that changes) —
+ * and every other hint stands to their LEFT, in the order the surface gave it. What does not fit the right zone flows
+ * to the left zone from the HEAD of the run: hints, never a verb.
+ *
+ * Pure and stable: commands of one class keep the order they were given in.
+ */
+export const COMMAND_SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'confirm', 'back'];
+
+export function spineOrder<T extends {control: string}>(commands: ReadonlyArray<T>): Array<T> {
+  const place = (c: T): number => COMMAND_SPINE.indexOf(c.control);
+  const hints = commands.filter((c) => place(c) < 0);
+  const verbs = commands
+    .map((c, i) => ({c, i}))
+    .filter(({c}) => place(c) >= 0)
+    .sort((a, b) => place(a.c) - place(b.c) || a.i - b.i)
+    .map(({c}) => c);
+  return [...hints, ...verbs];
+}
+
+/**
+ * A's CELL KEEPS ITS WIDEST WORD WHILE A SCREEN LASTS. A's label is the one that changes length under the thumb
+ * («Взять» is half of «Начать партию»), and in a run packed from the right a cell's glyph stands at its LEFT edge: the
+ * glyph moved by its own words. So the cell reserves the widest label its screen has shown so far — a reserve that
+ * only grows while the screen (the bar's `context`) lasts and is given back when the screen changes.
+ */
+export type LabelReserve = {context: string, px: number};
+
+export function labelReserve(held: LabelReserve | undefined, context: string, labelPx: number | undefined): LabelReserve {
+  const px = labelPx === undefined || !isFinite(labelPx) ? 0 : Math.max(0, labelPx);
+  if (held === undefined || held.context !== context) {
+    return {context, px};
+  }
+  return px > held.px ? {context, px} : held;
+}
+
+/** The identity of a bar's cell: its control(s), and which of the run's cells of that control it is — never its index
+ *  in the run (a control that stays must be the SAME element wherever the run puts it). */
+export function commandKeys(commands: ReadonlyArray<{control: string, control2?: string}>): Array<string> {
+  const seen = new Map<string, number>();
+  return commands.map((c) => {
+    const base = c.control2 === undefined ? c.control : `${c.control}+${c.control2}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n === 0 ? base : `${base}#${n}`;
+  });
+}
