@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {readFileSync} from 'fs';
 import {resolve} from 'path';
-import {heroRetargetWeight} from '../../src/client/console/played/playedHeroModel';
+import {approachWeight} from '../../src/client/console/cardFlight/finalApproach';
 
 /**
  * THE FINAL-APPROACH CORRECTION survives a starved frame (CI 2026-11-08,
@@ -9,21 +9,24 @@ import {heroRetargetWeight} from '../../src/client/console/played/playedHeroMode
  * catch-up — that jumps the flight from before the read straight to its end
  * takes the read ON the touchdown, and the correction must then land WHOLE,
  * never be weighed at zero by a ramp of no length.
+ *
+ * (The hero's own `heroRetargetWeight` was the law's first statement; it is ONE law for every card flight now —
+ * `cardFlight/finalApproach.ts`, whose share-covered function is asked here.)
  */
-describe('heroRetargetWeight', () => {
+describe('the share of a final approach covered (approachWeight — the played hero stated it first)', () => {
   it('no read yet → no correction', () => {
-    expect(heroRetargetWeight(-1, 0.5)).to.eq(0);
-    expect(heroRetargetWeight(-1, 1)).to.eq(0);
+    expect(approachWeight(-1, 0.5)).to.eq(0);
+    expect(approachWeight(-1, 1)).to.eq(0);
   });
 
   it('ramps from the read to the touchdown', () => {
-    expect(heroRetargetWeight(0.8, 0.8)).to.eq(0);
-    expect(heroRetargetWeight(0.8, 0.9)).to.be.closeTo(0.5, 1e-9);
-    expect(heroRetargetWeight(0.8, 1)).to.eq(1);
+    expect(approachWeight(0.8, 0.8)).to.eq(0);
+    expect(approachWeight(0.8, 0.9)).to.be.closeTo(0.5, 1e-9);
+    expect(approachWeight(0.8, 1)).to.eq(1);
   });
 
   it('a read taken ON the touchdown frame applies whole', () => {
-    expect(heroRetargetWeight(1, 1)).to.eq(1);
+    expect(approachWeight(1, 1)).to.eq(1);
   });
 });
 
