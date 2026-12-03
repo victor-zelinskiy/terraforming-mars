@@ -467,8 +467,8 @@
         opacity: 1;
         transform: translateX(0);
         transition:
-            opacity calc(250ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
-            transform calc(250ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
+            opacity calc(250ms * var(--motion-scale, 1)) @con-ease-standard,
+            transform calc(250ms * var(--motion-scale, 1)) @con-ease-standard,
             filter calc(250ms * var(--motion-scale, 1)) ease;
     }
     .card-zoom-lore__quote {
