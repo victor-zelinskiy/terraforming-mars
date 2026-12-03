@@ -125,10 +125,8 @@ const deepSet = computed((): Set<string> => {
   return out;
 });
 const naturalW = CARD_NATURAL_W;
-const naturalH = computed((): number => {
-  const a = anchor();
-  return a === undefined ? CARD_NATURAL_W * 1.4 : bodyNaturalH(a);
-});
+/** The body's natural box is the card's own (`bodyNaturalH` — never the dock anchor's aspect). */
+const naturalH = bodyNaturalH();
 const stageStyle = computed((): Record<string, string> => {
   const c = handRevealState.stageClip;
   if (c === undefined) {
