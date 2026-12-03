@@ -121,4 +121,13 @@ describe('the final approach of a flight is ONE law (cardFlight/finalApproach.ts
     expect(uses(path.join('cardDeal', 'cardCarry.ts')), 'the shared card carry').to.equal(true);
     expect(uses(path.join('played', 'playedHeroDirector.ts')), 'the played hero (the law\'s first statement)').to.equal(true);
   });
+
+  it('the played hero follows its place on the flight\'s CLOCK — its arc rests before the place, so «the path left» is no clock', () => {
+    // (The numbers: `playedHeroModel.spec` § «FOLLOWED ON THE CLOCK» — over the path the rest profile packs the bend
+    // into three frames. This is the wiring: the director hands the follower the time fraction it drives, not the
+    // eased progress it draws by.)
+    const director = fs.readFileSync(path.join(CONSOLE, 'played', 'playedHeroDirector.ts'), 'utf8');
+    expect(/\bfollowPlace\(corr, prog\.q,/.test(director), 'followPlace(corr, prog.q, …)').to.equal(true);
+    expect(/\bfollowPlace\(corr, p,/.test(director), 'never the path progress').to.equal(false);
+  });
 });
