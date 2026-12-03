@@ -1139,17 +1139,17 @@
 	> [class*="board-space-tile--"] {
 		transform: translateY(1px) scale(@stack-scale);
 		transform-origin: 50% 50%;
-		transition: transform calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+		transition: transform calc(220ms * var(--motion-scale, 1)) @con-ease-standard;
 	}
 	&::before {
 		transform: scale(0.965);
-		transition: transform calc(200ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+		transition: transform calc(200ms * var(--motion-scale, 1)) @con-ease-standard !important;
 	}
 }
 .board-space--stack-contact {
-	animation: board-stack-jolt calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) 1;
+	animation: board-stack-jolt calc(180ms * var(--motion-scale, 1)) @con-ease-standard 1;
 	> .board-stack__count {
-		animation: board-stack-tick calc(240ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) 1;
+		animation: board-stack-tick calc(240ms * var(--motion-scale, 1)) @con-ease-standard 1;
 	}
 }
 @keyframes board-stack-jolt {
@@ -1177,13 +1177,13 @@
    scale to the full hex. A stack that stays a stack moves nothing — its remaining tiers stand exactly
    where they were painted. One-shot keyframes, compositor-only; reduced motion keeps the number. */
 .board-space--stack-release > .board-stack__count {
-	animation: board-stack-tick calc(240ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) 1;
+	animation: board-stack-tick calc(240ms * var(--motion-scale, 1)) @con-ease-standard 1;
 }
 .board-space--stack-release:not(.board-space--stack) > .board-stack__count {
-	animation: board-stack-untick calc(460ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) 1 both;
+	animation: board-stack-untick calc(460ms * var(--motion-scale, 1)) @con-ease-standard 1 both;
 }
 .board-space--stack-unloading:not(.board-space--stack) > [class*="board-space-tile--"] {
-	animation: board-stack-unload calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) 1 both;
+	animation: board-stack-unload calc(220ms * var(--motion-scale, 1)) @con-ease-standard 1 both;
 	transform-origin: 50% 50%;
 }
 /* THE WATER LEFT FROM UNDER THE CITY (TR44 — TR39 out from under, RX33 / the Reds from under; `cityStackScene`
@@ -1191,7 +1191,7 @@
    pile's lift onto the ground — one short descent from the tier's pose to the full hex, the mirror of its landing.
    A stack over the water keeps its own poses (it is still a stack) — only a cell that stopped being a pile settles. */
 .board-space--dried:not(.board-space--stack) > [class*="board-space-tile--"] {
-	animation: board-stack-dry calc(260ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) 1 both;
+	animation: board-stack-dry calc(260ms * var(--motion-scale, 1)) @con-ease-standard 1 both;
 	transform-origin: 50% 50%;
 }
 @keyframes board-stack-dry {
