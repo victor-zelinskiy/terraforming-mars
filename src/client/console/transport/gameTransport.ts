@@ -352,7 +352,8 @@ registerBotTurnApplied((presented, latest, turn) => {
   if (root === undefined) {
     return;
   }
-  seedCardReactionHolds(presented as PlayerViewModel, latest as PlayerViewModel, snapshotRailHolds(), {only: (r) => r.root.actionId === root});
+  // (`buffered`: the staged turn's view is not on screen yet — the sitting's walk is judged on the applied one, #260.)
+  seedCardReactionHolds(presented as PlayerViewModel, latest as PlayerViewModel, snapshotRailHolds(), {only: (r) => r.root.actionId === root, buffered: true});
 });
 
 /**

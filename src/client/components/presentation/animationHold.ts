@@ -813,6 +813,26 @@ export function playerOwnedHolds(): string | undefined {
 }
 
 /**
+ * IS THIS ONE STANDING HOLD THE PLAYER'S RIGHT NOW? Only its own word in the present tense (`heldForPlayer`) — never the
+ * static declaration (`waitsFor: 'player'` means «never judged as a still motion», not «the player's now»: a hold so
+ * declared also stands while its tokens fly). For a reader that must tell the player's time from a motion (#260).
+ */
+export function holdHeldForPlayerNow(label: string): string | undefined {
+  if (!playerCanAnswerNow()) {
+    return undefined;
+  }
+  const entry = suppliers.get(label);
+  if (entry === undefined) {
+    return undefined;
+  }
+  try {
+    return entry.heldForPlayer?.()?.replace(/[()]/g, '');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * DOES THIS ONE STANDING HOLD WAIT ON THE PLAYER? Its reason — its own word (`heldForPlayer`) or its declaration
  * (`waitsFor: 'player'`) — or `undefined`. The single-hold form of `playerOwnedHolds`, for a reader that judges the
  * holds one by one (the feed's starvation: an old hold that waits for the player beside young scenes).
