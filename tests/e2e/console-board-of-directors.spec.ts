@@ -294,18 +294,28 @@ test.describe(`P45 Board of Directors · the verdict after the reveal · ${PRESE
       const shown = (el: Element | null): boolean => el !== null && (el as HTMLElement).offsetParent !== null;
       return shown(document.querySelector('.con-deckpick [data-deckpick-slot]')) && shown(document.querySelector('.con-reveal [data-zoom-slot]'));
     });
+    // WHAT SOIL BACTERIA DRAWS IS SHOWN — RECORDED from before the press, as in K2 below: B on the drawn reveal is
+    // «take all», and on a page slow enough that the reveal opens before the second B, that B takes the cards — the
+    // reveal WAS shown and is gone, and a read after the presses would see nothing.
+    await armWitness<boolean>(page, 'p45-k-drawn-shown', () => {
+      const el = document.querySelector('.con-reveal [data-zoom-slot]');
+      return el !== null && (el as HTMLElement).offsetParent !== null;
+    });
     await commitOnce(page, posts, posts.length, 'the play');
-    // The pilot's road: B on the «Разыграно» beat, and again.
-    await press(page, 'Escape', 600);
-    await press(page, 'Escape', 600);
+    // The pilot's road: B on the «Разыграно» beat, and again — the beat's B only, so never once the reveal stands.
+    for (let i = 0; i < 2 && await page.locator('.con-reveal [data-zoom-slot]').count() === 0; i++) {
+      await press(page, 'Escape', 600);
+    }
     await expect.poll(async () => onTable(await wireOf(request, id), 'Soil Bacteria'), {timeout: 30_000, message: 'Soil Bacteria played'}).toBe(true);
-    await expect(page.locator('.con-reveal [data-zoom-slot]').first(), 'what Soil Bacteria drew is shown').toBeVisible({timeout: 40_000});
+    await expect.poll(async () => (await witnessOf<boolean>(page, 'p45-k-drawn-shown').values()).some((shown) => shown),
+      {timeout: 40_000, message: 'what Soil Bacteria drew is shown'}).toBe(true);
     expect((await witnessOf<boolean>(page, 'p45-one-batch').values()).some((both) => both), 'never the verdict AND the reveal at once').toBe(false);
     // …and the cards are taken: the draw's own end.
     for (let i = 0; i < 8 && await page.locator('.con-reveal [data-zoom-slot]').count() > 0; i++) {
       await press(page, 'Enter', 700);
     }
     await settle(page, {timeoutMs: 40_000});
+    await expect(page.locator('.con-reveal [data-zoom-slot]'), 'the drawn cards were taken — the reveal let go').toHaveCount(0);
     expect((await witnessOf<boolean>(page, 'p45-one-batch').values()).some((both) => both), 'never the verdict AND the reveal at once').toBe(false);
   });
 
@@ -524,17 +534,29 @@ test.describe(`P45 Board of Directors · what a played prelude draws · deck`, (
       const shown = (el: Element | null): boolean => el !== null && (el as HTMLElement).offsetParent !== null;
       return shown(document.querySelector('.con-deckpick [data-deckpick-slot]')) && shown(document.querySelector('.con-reveal [data-zoom-slot]'));
     });
+    // WHAT SOIL BACTERIA DRAWS IS SHOWN — RECORDED from before the press (tests.md § КАК ПИСАТЬ E2E-ПРОВЕРКУ: a transient is
+    // recorded, never read once later). B on the drawn reveal is «take all» (`ConsoleRevealOverlay`, mode `drawn`): on a
+    // page slow enough that the reveal opens before the player's last B, that B takes the cards — the reveal WAS shown
+    // and is gone again. A read after the presses saw nothing (the box at six workers, 2026-12-02: one red; alone it
+    // passed five times; under the starved renderer the old check failed 4 of 4).
+    await armWitness<boolean>(page, 'p45-k2-drawn-shown', () => {
+      const el = document.querySelector('.con-reveal [data-zoom-slot]');
+      return el !== null && (el as HTMLElement).offsetParent !== null;
+    });
     await commitOnce(page, posts, posts.length, 'the play');
-    // (B while the played prelude is on its way — the beat — at a player's quick pace, four times.)
-    for (let i = 0; i < 4; i++) {
+    // (B while the played prelude is on its way — the beat — at a player's quick pace, up to four times: the beat's B
+    // only, so never once the reveal it leads to stands.)
+    for (let i = 0; i < 4 && await page.locator('.con-reveal [data-zoom-slot]').count() === 0; i++) {
       await press(page, 'Escape', 250);
     }
     await expect.poll(async () => onTable(await wireOf(request, id), 'Soil Bacteria'), {timeout: 30_000, message: 'Soil Bacteria played'}).toBe(true);
-    await expect(page.locator('.con-reveal [data-zoom-slot]').first(), 'what Soil Bacteria drew is shown').toBeVisible({timeout: 40_000});
+    await expect.poll(async () => (await witnessOf<boolean>(page, 'p45-k2-drawn-shown').values()).some((shown) => shown),
+      {timeout: 40_000, message: 'what Soil Bacteria drew is shown'}).toBe(true);
     for (let i = 0; i < 8 && await page.locator('.con-reveal [data-zoom-slot]').count() > 0; i++) {
       await press(page, 'Enter', 700);
     }
     await settle(page, {timeoutMs: 40_000});
+    await expect(page.locator('.con-reveal [data-zoom-slot]'), 'the drawn cards were taken — the reveal let go').toHaveCount(0);
     expect((await witnessOf<boolean>(page, 'p45-one-batch-deck').values()).some((both) => both), 'never the verdict AND the reveal at once').toBe(false);
   });
 
