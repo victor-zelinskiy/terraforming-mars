@@ -186,6 +186,9 @@ export const TIMING_SPECS: ReadonlySet<string> = new Set([
   'start-effect-flow-probe.spec.ts',
   'start-flow-polish-probe.spec.ts',
   'trade-fleet-probe.spec.ts',
+  // The motion-continuity witness (2026-12-03): its controls are planted flights judged frame by frame (a jump is
+  // judged only between frames at most 50 ms apart), its scenes film the start's landings — motion is the subject.
+  'console-motion-continuity.spec.ts',
 ]);
 
 /** True for a spec file of the timing class (by its base name). */

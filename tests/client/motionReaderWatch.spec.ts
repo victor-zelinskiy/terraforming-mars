@@ -1,0 +1,242 @@
+import {expect} from 'chai';
+import {MOTION_WITNESS_DEFAULTS, motionReader, MotionWitnessConfig} from '../e2e/motionReader';
+import {foldMotion, judgeMotion, MotionObservation, motionRuleFor} from '../e2e/motionContinuityJudge';
+
+/*
+ * THE PAGE HALF OF THE MOTION-CONTINUITY WITNESS, on a document whose boxes are scripted (the browser's own planted
+ * controls are `console-motion-continuity.spec.ts`; what the records MEAN is `tests/console/motionContinuityJudge.spec.ts`).
+ *
+ * THE WATCH. A mover that stops is not let out of sight: it leaves the full read for a cheap watch (its box, once per
+ * frame). The frame it moves again the reader FIRST says where it stood the frame before (`p` — by a motion of its own,
+ * or DISPLACED with nothing of its own moving it), then its new pose; where the watch ended (hidden while it stood, the
+ * cap, the witness asleep) it says so (`q`). Let go outright — as the reader did before — a card displaced with its page
+ * was compared, at the LATER frame its own motion woke it, with the pose it had before the page moved: «a jump in one
+ * frame» at a frame it stood still.
+ */
+describe('the motion witness\'s page reader — a mover that stopped stays under the watch', () => {
+  type Box = [number, number, number, number];
+  type WitnessState = {rest: Map<number, {el: Element}>, live: Map<number, {el: Element}>};
+  const FRAME = 16.7;
+  const CFG: MotionWitnessConfig = {...MOTION_WITNESS_DEFAULTS, stillFrames: 3};
+  const boxes = new Map<Element, Box>();
+  let clock = 1000;
+  let samples: Array<{t: number, v: MotionObservation | null, doc: string}> = [];
+  let realComputed: typeof window.getComputedStyle;
+
+  const state = () => (window as unknown as {__tmMotion?: WitnessState}).__tmMotion;
+  const forget = () => {
+    delete (window as unknown as {__tmMotion?: WitnessState}).__tmMotion;
+  };
+
+  beforeEach(() => {
+    forget();
+    clock = 1000;
+    samples = [];
+    boxes.clear();
+    document.body.innerHTML = '';
+    // THE FRAME CLOCK is the document timeline's (the reader's own stamp) — scripted here, a frame per `frame()`.
+    Object.defineProperty(document, 'timeline', {configurable: true, value: {get currentTime() {
+      return clock;
+    }}});
+    // (jsdom computes no opacity of its own: every element is seen at full opacity, so the judge's «seen» holds.)
+    realComputed = window.getComputedStyle;
+    window.getComputedStyle = (() => ({opacity: '1'})) as unknown as typeof window.getComputedStyle;
+  });
+  afterEach(() => {
+    window.getComputedStyle = realComputed;
+    delete (document as unknown as {timeline?: unknown}).timeline;
+    forget();
+    document.body.innerHTML = '';
+  });
+
+  /** An element whose box is whatever the script says it is. */
+  function card(name: string, box: Box): HTMLElement {
+    const el = document.createElement('div');
+    el.className = name;
+    boxes.set(el, box);
+    el.getBoundingClientRect = () => {
+      const [x, y, w, h] = boxes.get(el)!;
+      return {x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, toJSON: () => ({})} as DOMRect;
+    };
+    document.body.appendChild(el);
+    return el;
+  }
+  /** One read of the page in the CURRENT frame window. */
+  const read = (cfg = CFG): MotionObservation | null => {
+    const v = motionReader(cfg);
+    samples.push({t: clock, v, doc: 'd'});
+    return v;
+  };
+  /** The next frame, and its read. */
+  const frame = (cfg = CFG): MotionObservation | null => {
+    clock += FRAME;
+    return read(cfg);
+  };
+  /** The product MOVES the element by a write of its own (an inline geometry write, as a tween makes) to this box. */
+  const moveItself = (el: HTMLElement, box: Box) => {
+    boxes.set(el, box);
+    el.style.left = `${box[0]}px`;
+  };
+  /** LAYOUT moves the element: its box is another, and nothing was written on it. */
+  const displace = (el: HTMLElement, box: Box) => boxes.set(el, box);
+  /** Frames until the element stands under the watch (bounded: the config lets a mover go after three still frames). */
+  const untilWatched = (el: HTMLElement, cfg = CFG) => {
+    for (let i = 0; i < 12; i++) {
+      if (Array.from(state()?.rest.values() ?? []).some((r) => r.el === el)) {
+        return;
+      }
+      frame(cfg);
+    }
+    throw new Error('the mover never went under the watch');
+  };
+  /** A mover that made a motion of its own and then stood until the watch has it. */
+  const standing = (name: string, box: Box, cfg = CFG): HTMLElement => {
+    const el = card(name, [box[0] - 10, box[1], box[2], box[3]]);
+    moveItself(el, [box[0] - 10, box[1], box[2], box[3]]);
+    frame(cfg);
+    moveItself(el, box);
+    frame(cfg);
+    untilWatched(el, cfg);
+    return el;
+  };
+  const verdict = () => judgeMotion(foldMotion(samples), motionRuleFor(1920));
+
+  it('a mover is followed from its own write; standing, it leaves the full read for the watch — never out of sight', () => {
+    const el = card('mover', [100, 100, 320, 448]);
+    expect(read(), 'armed on a page that stands (a write made BEFORE the witness is armed is not its to see)').to.equal(null);
+    moveItself(el, [100, 100, 320, 448]);
+    const first = frame();
+    expect(first?.n?.map((n) => n[1]), 'named once').to.deep.equal(['div.mover']);
+    expect(first?.m?.map((m) => m.slice(1, 5)), 'its pose').to.deep.equal([[100, 100, 320, 448]]);
+    untilWatched(el);
+    expect(state()!.live.size, 'no longer read in full').to.equal(0);
+    expect(state()!.rest.size, 'watched').to.equal(1);
+    expect(frame(), 'a page that stands writes nothing').to.equal(null);
+  });
+
+  it('CONTROL: DISPLACED while it stood — the reader says where it stood the frame BEFORE, then where it is; the judge names a shift at THAT frame', () => {
+    const el = standing('card', [100, 500, 320, 448]);
+    frame();
+    frame();
+    displace(el, [100, 400, 320, 448]);
+    const seen = frame()!;
+    expect(seen.p, 'where it stood').to.have.length(1);
+    const [, f, ft, x, y, w, h, , own] = seen.p![0];
+    expect([x, y, w, h], 'the box it stood in').to.deep.equal([100, 500, 320, 448]);
+    expect(f, 'a look of the frame before').to.equal(seen.f - 1);
+    expect(seen.ft - ft, 'one frame apart on the frame clock').to.be.closeTo(FRAME, 0.11);
+    expect(own, 'nothing of its own moved it').to.equal(0);
+    expect(seen.m?.map((m) => m.slice(1, 5)), 'its new pose, in the same observation').to.deep.equal([[100, 400, 320, 448]]);
+    expect(state()!.live.size, 'read in full again').to.equal(1);
+    frame();
+    frame();
+    expect(verdict().findings.map((x) => [x.kind, x.f, x.px]), 'a shift, at the frame it happened').to.deep.equal([['shift', seen.f, 100]]);
+  });
+
+  it('the same step by a motion of its OWN is said as its own (and is the jump law\'s) — never «displaced»', () => {
+    const el = standing('card', [100, 500, 320, 448]);
+    frame();
+    moveItself(el, [300, 500, 320, 448]);
+    const seen = frame()!;
+    expect(seen.p?.map((p) => [p[3], p[4], p[8]]), 'it stood at 100,500 — and moves itself').to.deep.equal([[100, 500, 1]]);
+    expect(seen.p![0][1], 'a look of the frame before').to.equal(seen.f - 1);
+    frame();
+    expect(verdict().findings.map((x) => [x.kind, x.px])).to.deep.equal([['jump', 200]]);
+  });
+
+  it('CARRIED by a neighbour\'s glide it is followed frame by frame from the first step — and nothing is named', () => {
+    const el = standing('card', [100, 500, 320, 448]);
+    frame();
+    const glide = Array.from({length: 12}, (_, i) => Math.round(96 * (1 - Math.pow(1 - (i + 1) / 12, 3)) * 10) / 10);
+    const poses: Array<number> = [];
+    for (const d of glide) {
+      displace(el, [100, 500 + d, 320, 448]);
+      const seen = frame()!;
+      poses.push(seen.m![0][2]);
+    }
+    frame();
+    expect(poses, 'every frame of the ride was read').to.deep.equal(glide.map((d) => Math.round((500 + d) * 10) / 10));
+    expect(verdict().findings, 'a ride is no shift').to.deep.equal([]);
+  });
+
+  it('THE STALE POSE (the error this replaces): displaced at one frame, woken by its own motion much later — the shift is named at the frame it HAPPENED, nothing at the later one', () => {
+    const el = standing('card', [100, 500, 320, 448]);
+    frame();
+    displace(el, [100, 400, 320, 448]);
+    const moved = frame()!;
+    for (let i = 0; i < 20; i++) {
+      frame();
+    }
+    // Twenty frames later the product touches the card itself (a pick: a write of its own, the box unchanged).
+    el.style.top = '1px';
+    const touched = frame()!;
+    expect(touched.p?.map((p) => [p[3], p[4], p[8]]), 'it stood where the page had put it — and moves itself now').to.deep.equal([[100, 400, 1]]);
+    frame();
+    expect(touched.f - moved.f, 'the touch came much later').to.be.greaterThan(15);
+    expect(verdict().findings.map((x) => [x.kind, x.f]), 'named once, at the frame the page moved').to.deep.equal([['shift', moved.f]]);
+  });
+
+  it('HIDDEN while it stood: the watch says it stopped looking (once); shown elsewhere is no step — and a later displacement is read from where it was SHOWN', () => {
+    const el = standing('card', [100, 500, 320, 448]);
+    frame();
+    displace(el, [0, 0, 0, 0]);
+    const hid = frame()!;
+    expect(hid.q, 'the watch ended').to.have.length(1);
+    expect(frame(), 'said once').to.equal(null);
+    displace(el, [900, 200, 320, 448]);
+    expect(frame(), 'shown elsewhere: nothing to say (it stands there from now)').to.equal(null);
+    frame();
+    displace(el, [900, 212, 320, 448]);
+    const seen = frame()!;
+    expect(seen.p?.map((p) => [p[3], p[4], p[8]]), 'it stood where it was shown').to.deep.equal([[900, 200, 0]]);
+    frame();
+    expect(verdict().findings.map((x) => [x.kind, x.px]), 'the 12 px — never the 800 px nobody looked across').to.deep.equal([['shift', 12]]);
+  });
+
+  it('PAST THE CAP the oldest is let go — and that is said, so no step is read to its next pose', () => {
+    const cfg: MotionWitnessConfig = {...CFG, maxRest: 1};
+    const old = standing('old', [100, 500, 320, 448], cfg);
+    const let_go: Array<number> = [];
+    const young = card('young', [600, 500, 320, 448]);
+    moveItself(young, [600, 500, 320, 448]);
+    for (let i = 0; i < 8; i++) {
+      let_go.push(...(frame(cfg)?.q ?? []));
+    }
+    expect(Array.from(state()!.rest.values()).map((r) => r.el.className), 'the watch holds the younger one').to.deep.equal(['young']);
+    expect(let_go, 'the older one was let go, said once').to.have.length(1);
+    displace(old, [100, 100, 320, 448]);
+    frame(cfg);
+    moveItself(old, [100, 100, 320, 448]);
+    frame(cfg);
+    frame(cfg);
+    expect(judgeMotion(foldMotion(samples), motionRuleFor(1920)).findings, 'nobody looked: no jump of 400 px').to.deep.equal([]);
+  });
+
+  it('TWO READS OF ONE FRAME: woken in the second, where it stood is still stamped with the frame BEFORE', () => {
+    const el = standing('card', [100, 500, 320, 448]);
+    frame();
+    expect(frame(), 'the first read of this frame window: all stands').to.equal(null);
+    moveItself(el, [300, 500, 320, 448]);
+    const seen = read()!; // the same frame window: the clock did not move
+    expect(seen.p![0][1], 'the frame before this window').to.equal(seen.f - 1);
+    expect(seen.ft - seen.p![0][2], 'a frame apart').to.be.closeTo(FRAME, 0.11);
+    const folded = foldMotion(samples).tracks[0].poses;
+    expect(folded[folded.length - 2].stood, 'the pose it stood in survives the fold of the frame').to.equal('moved');
+  });
+
+  it('ASLEEP under the caller\'s veil everything is let go — and the first observation after says so for every mover', () => {
+    const cfg: MotionWitnessConfig = {...CFG, dormantWhile: '.veil'};
+    const el = standing('card', [100, 500, 320, 448], cfg);
+    const veil = card('veil', [0, 0, 10, 10]);
+    expect(frame(cfg), 'asleep').to.equal(null);
+    displace(el, [100, 100, 320, 448]);
+    frame(cfg);
+    veil.remove();
+    const woke = frame(cfg);
+    expect(woke?.q, 'nobody looked from here').to.have.length(1);
+    moveItself(el, [100, 100, 320, 448]);
+    frame(cfg);
+    frame(cfg);
+    expect(judgeMotion(foldMotion(samples), motionRuleFor(1920)).findings, 'no step across the sleep').to.deep.equal([]);
+  });
+});
