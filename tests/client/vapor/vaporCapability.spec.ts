@@ -27,6 +27,7 @@ import {FlowScope} from '@/client/console/kernel/flowScope';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {consoleAppScope, endConsoleSession, useConsoleSession} from '@/client/console/session/consoleSession';
 import VaporBasics from './fixtures/VaporBasics.vue';
+import VaporSwapHookProbe from './fixtures/VaporSwapHookProbe.vue';
 import VaporTransitionProbe from './fixtures/VaporTransitionProbe.vue';
 import VaporI18nProbe from './fixtures/VaporI18nProbe.vue';
 import SetupI18nProbe from './fixtures/SetupI18nProbe.vue';
@@ -217,6 +218,35 @@ describe('Vapor in the virtual-DOM app — what it takes (vue 3.6.0-rc.15, throu
       await nextTick();
       expect([...wrapper.element.querySelectorAll('.vp-tr__row')].map((el) => el.textContent)).to.deep.equal(['a', 'b']);
       expect(wrapper.element.querySelector('.vp-tr__list')!.tagName, '`<TransitionGroup tag>`').to.equal('UL');
+    });
+
+    /*
+     * What a hook that MEASURES the swap stands on (`console/crumbSwapWidth.ts` — the crumb cell travels from the old
+     * word's width to the new one's): with no `mode` the new word's `enter` hook runs while the old word still stands
+     * in the SAME parent, and the old word's `after-leave` comes when it is out of the document.
+     */
+    it('a keyed swap with no mode: `enter` runs with BOTH words in the parent, `after-leave` when the old one is out', async () => {
+      const state = reactive({word: 'one'});
+      const log: Array<string> = [];
+      const {wrapper} = mountVapor(VaporSwapHookProbe, {state, log});
+      await nextTick();
+      expect(log, 'the first word is not an enter (no `appear`)').to.deep.equal([]);
+
+      state.word = 'two';
+      await nextTick();
+      expect(log.filter((line) => line.startsWith('enter')), 'the new word entered beside the old one').to.have.length(1);
+      // …IN THIS ORDER — the old word first, the new one AFTER it. A stylesheet stands on that order too: a «+N» chip
+      // that leaves is taken out of the flow only while it is NOT the last child (`resource_change_feedback.less`,
+      // `.delta-chip-fade-leave-active:not(:last-child)` — the arriving chip stands after it). A runtime that inserted
+      // the new node BEFORE the leaving one would turn that rule inside out: this row goes red first.
+      expect(log[0], 'the leaving word stands first, the entering one after it').to.equal('enter two: one+two');
+
+      // The leave ends on a frame after the class swap (two frames — `nextFrame`), then the old word is removed.
+      for (let turn = 0; turn < 20 && !log.some((line) => line.startsWith('after-leave')); turn++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      expect(log.filter((line) => line.startsWith('after-leave'))).to.deep.equal(['after-leave one: out']);
+      expect([...wrapper.element.querySelectorAll('.vp-swap__word')].map((el) => el.textContent)).to.deep.equal(['two']);
     });
   });
 

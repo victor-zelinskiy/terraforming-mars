@@ -41,7 +41,7 @@
           <template v-if="subjectText !== ''">
             <span class="con-wshead__sep" aria-hidden="true">›</span>
             <span class="con-wshead__swap">
-              <transition name="con-wshead-swap">
+              <transition name="con-wshead-swap" @enter="crumbWordEntered" @after-leave="crumbWordLeft">
                 <span class="con-wshead__subject" :key="subjectText">{{ subjectLabel }}</span>
               </transition>
             </span>
@@ -52,11 +52,12 @@
                  `mode="out-in"`: out-in empties the slot between the two words,
                  and that gap is a visible blink on the one line whose whole job
                  is to prove the flow never broke. Both words share ONE grid
-                 cell sized to the wider of them, so nothing beside them shifts
-                 mid-swap. The STAGE never yields width: the subject does, by its own
-                 ellipsis (`--stage`, P60 · FX). -->
+                 cell, and the cell TRAVELS from the old word's width to the new
+                 one's with the crossfade (`crumbSwapWidth`): what stands after it
+                 glides, never hops. The STAGE never yields width: the subject does,
+                 by its own ellipsis (`--stage`, P60 · FX). -->
             <span class="con-wshead__swap con-wshead__swap--stage">
-              <transition name="con-wshead-swap">
+              <transition name="con-wshead-swap" @enter="crumbWordEntered" @after-leave="crumbWordLeft">
                 <span class="con-wshead__step"
                       :class="{'con-wshead__step--committed': committed}"
                       :key="stageText">{{ stageLabel }}</span>
@@ -110,6 +111,7 @@
 import {computed, PropType} from 'vue';
 import BarButtonIcon from '@/client/components/overview/BarButtonIcon.vue';
 import {buildWorkspaceHeader, WorkspaceHeaderModel} from '@/client/console/consoleWorkspaceHeader';
+import {crumbWordEntered, crumbWordLeft} from '@/client/console/crumbSwapWidth';
 import {$t, translateText} from '@/client/directives/i18n';
 
 /**
