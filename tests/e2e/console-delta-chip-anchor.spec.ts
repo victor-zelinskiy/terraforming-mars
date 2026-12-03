@@ -19,6 +19,14 @@ import * as path from 'node:path';
  *     contract) — inside the strip's horizontal extent, hanging from its seam;
  *   ④ REM-SCALED — the chip's gap from its number is a rem quantity, the same on
  *     1080 / 4K / the Deck; a px anchor reads three times smaller at 4K.
+ *   ⑤ IT LEAVES FROM WHERE IT STOOD — the frame a chip's fade begins moves nothing:
+ *     a chip that leaves ALONE keeps its box, and a chip that arrives while another
+ *     still fades stands on the anchor, the fading one registered on its top-right
+ *     corner (never a row of two). The leave used to take the chip out of flow at
+ *     once: its host — sized BY the chip — emptied, and under every host not pinned
+ *     by its own top-right corner the chip hopped by its width (the hand dock, an
+ *     aux cell) or half of it (the deck counter) at every expiry. The probe PLANTS
+ *     that old rule too and must see the hop — a probe that cannot is no guard.
  *
  * The subject is the CSS ANCHOR contract, so the probe mounts the shared
  * feedback DOM (`metric-feedback-host--*` + `delta-chip--*`, the very classes the
@@ -85,6 +93,14 @@ type Measure = {
   /** The chip's clearance from its number (px, nearest edges; negative = overlap). */
   gapPx: number;
   remPx: number;
+  /** ⑤ How far the chip's box moves (px, the largest edge) in the frame its leave begins, ALONE in its host. */
+  leaveAloneShift: number;
+  /** ⑤ How far a chip that ARRIVES beside a leaving one stands from the anchor. */
+  arrivalShift: number;
+  /** ⑤ How far the leaving chip's top-right corner is from the arriving one's. */
+  registerShift: number;
+  /** ⑤ THE PLANTED CONTROL: the same first frame under the old rule (out of flow though alone). */
+  plantedShift: number;
 };
 
 /** Every DIGIT readout of the instruments — measured by its INK (a Range over its text), never its reserved box. */
@@ -120,7 +136,8 @@ async function measure(page: Page, consumer: Consumer, keep: boolean): Promise<M
     const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const hostParent = document.querySelector<HTMLElement>(c.host);
     if (hostParent === null) {
-      return {id: c.id, present: false, overNumber: 0, overNeighbours: [], outsideInstrument: 0, gapPx: 0, remPx};
+      return {id: c.id, present: false, overNumber: 0, overNeighbours: [], outsideInstrument: 0, gapPx: 0, remPx,
+        leaveAloneShift: 0, arrivalShift: 0, registerShift: 0, plantedShift: 0};
     }
     const frameEl = hostParent.closest<HTMLElement>(c.frame) ?? hostParent;
     const numberEl = (hostParent.matches(c.number) ? hostParent : frameEl.querySelector<HTMLElement>(c.number)) ?? document.querySelector<HTMLElement>(c.number);
@@ -176,6 +193,27 @@ async function measure(page: Page, consumer: Consumer, keep: boolean): Promise<M
       const over = overlap(chipBox, numberBox);
       gapPx = over > 0 ? -Math.sqrt(over) : Math.hypot(dx, dy);
     }
+    // ⑤ THE FRAME A LEAVE BEGINS, with the classes `<transition name="delta-chip-fade">` puts on the chip in it
+    // (`-leave-from` is the resting pose: nothing transitions, the box is the rule's own).
+    const edges = (a: Box, b: Box): number =>
+      Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right), Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+    chip.classList.add('delta-chip-fade-leave-active', 'delta-chip-fade-leave-from');
+    const leaveAloneShift = edges(chipBox, box(chip));
+    // …and the old rule, planted: out of flow though alone.
+    chip.style.cssText = 'position: absolute; top: 0; right: 0;';
+    const plantedShift = edges(chipBox, box(chip));
+    chip.style.cssText = '';
+    // A chip ARRIVES while this one still fades (a new event after the expiry, a flip of the sign).
+    const arriving = document.createElement('span');
+    arriving.className = chip.className.replace(/ delta-chip-fade-\S+/g, '');
+    arriving.innerHTML = chip.innerHTML;
+    host.appendChild(arriving);
+    const arrivingBox = box(arriving);
+    const leavingBox = box(chip);
+    const arrivalShift = edges(chipBox, arrivingBox);
+    const registerShift = Math.max(Math.abs(leavingBox.right - arrivingBox.right), Math.abs(leavingBox.top - arrivingBox.top));
+    arriving.remove();
+    chip.classList.remove('delta-chip-fade-leave-active', 'delta-chip-fade-leave-from');
     if (!keep) {
       host.remove();
     }
@@ -183,6 +221,7 @@ async function measure(page: Page, consumer: Consumer, keep: boolean): Promise<M
       id: c.id, present: true, chip: chipBox, number: numberBox, frame: frameBox, instrument: instrumentBox,
       overNumber: Math.round(numberBox === undefined ? 0 : overlap(chipBox, numberBox)),
       overNeighbours, outsideInstrument, gapPx, remPx,
+      leaveAloneShift, arrivalShift, registerShift, plantedShift,
     };
   }, {c: consumer, readouts: READOUTS, frames: FRAMES, keep});
 }
@@ -256,7 +295,15 @@ for (const preset of PRESETS) {
           expect.soft(drop, `${tag}: ④ the beam's chip hangs from the seam (${drop.toFixed(2)}rem)`).toBeGreaterThanOrEqual(-0.1);
           expect.soft(drop, `${tag}: ④ …never adrift in the scene (${drop.toFixed(2)}rem)`).toBeLessThanOrEqual(0.35);
         }
+        // ⑤ The frame a leave begins moves NOTHING (half a pixel is the layout's own rounding).
+        expect.soft(m.leaveAloneShift, `${tag}: ⑤ a chip that begins to leave ALONE stands where it stood (px)`).toBeLessThanOrEqual(0.5);
+        expect.soft(m.arrivalShift, `${tag}: ⑤ a chip that arrives beside a leaving one stands on the anchor — never a row of two (px)`).toBeLessThanOrEqual(0.5);
+        expect.soft(m.registerShift, `${tag}: ⑤ …and the leaving one is registered on its top-right corner (px)`).toBeLessThanOrEqual(0.5);
       }
+      // ⑤ THE PLANTED CONTROL: taken out of flow ALONE (the old rule), the chip of a host that is not pinned by its own
+      // top-right corner hops — the probe must SEE that, on the very hosts where the player saw it.
+      const hopped = results.filter((m) => m.plantedShift > rem * 0.2).map((m) => m.id);
+      expect.soft(hopped, 'the probe sees the hop the old rule made (a chip out of flow alone in a host it sizes)').toEqual(expect.arrayContaining(['deck', 'hand-dock', 'aux']));
     });
   });
 }
