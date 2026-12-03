@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  DISPLACED_UNSEEN_OPACITY, edgeStep, foldMotion, judgeMotion, MotionObservation, MotionPoseTuple, motionRuleFor, phaseWindow, trackLine,
+  edgeStep, foldMotion, judgeMotion, MotionObservation, MotionPoseTuple, motionRuleFor, phaseWindow, trackLine,
 } from '../e2e/motionContinuityJudge';
 
 /**
@@ -481,8 +481,9 @@ describe('e2e motion-continuity judge', () => {
         {ft: 1700, value: 0.001, input: false, sources: [{sig: 'div.plate', from: CELL, to: moved(CELL, 120), ...(o === undefined ? {} : {o})}]},
       ]} as MotionObservation}]);
       expect(named(seenAt(0)), 'transparent').to.deep.equal([]);
-      expect(named(seenAt(DISPLACED_UNSEEN_OPACITY - 0.01)), 'just under the threshold').to.deep.equal([]);
-      expect(named(seenAt(DISPLACED_UNSEEN_OPACITY)), 'at the threshold it is seen').to.deep.equal(['displaced div.plate 120']);
+      // «Seen» is ONE word in the judge: the rule's own `seenOpacity`, the same a mover's step is judged by.
+      expect(named(seenAt(FHD.seenOpacity - 0.01)), 'just under the threshold').to.deep.equal([]);
+      expect(named(seenAt(FHD.seenOpacity)), 'at the threshold it is seen').to.deep.equal(['displaced div.plate 120']);
       expect(named(seenAt(1)), 'in full view').to.deep.equal(['displaced div.plate 120']);
       // A record taken before the reader said it assumes nothing unseen.
       expect(named(seenAt(undefined)), 'the record does not say').to.deep.equal(['displaced div.plate 120']);
@@ -496,9 +497,9 @@ describe('e2e motion-continuity judge', () => {
         {ft: 1000 + f * FRAME, value: 0.001, input: false, sources: [{sig: 'div.plate', from: moved(CELL, i * 30), to: moved(CELL, (i + 1) * 30), o}]},
       ]} as MotionObservation});
       // A plate that glides in while it fades in: its first step at opacity 0, the next ones seen.
-      expect(named(foldMotion([entry(40, 0, 0), entry(41, 1, 0.3), entry(42, 2, 0.7)]))).to.deep.equal([]);
+      expect(named(foldMotion([entry(40, 0, 0), entry(41, 1, 0.4), entry(42, 2, 0.7)]))).to.deep.equal([]);
       // (…the control: the seen step ALONE is a hop.)
-      expect(named(foldMotion([entry(41, 0, 0.3)]))).to.deep.equal(['displaced div.plate 30']);
+      expect(named(foldMotion([entry(41, 0, 0.4)]))).to.deep.equal(['displaced div.plate 30']);
     });
 
     it('it is filed BESIDE the findings of the tracks, never instead of them', () => {
