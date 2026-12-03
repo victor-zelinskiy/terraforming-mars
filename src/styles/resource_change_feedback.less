@@ -306,20 +306,45 @@
  * disappear isn't an abrupt cut — paired with the longer duration
  * the chip "drifts away" rather than vanishing.
  *
- * ⚠️ A LEAVING CHIP IS OUT OF FLOW. The host is an inline-block, so a
- * departing chip that still takes part in layout sits BESIDE the one
- * arriving — that is literally how «+3 +4 +5 +6» printed itself in a
- * row across the hand dock. Anchored to the host's right edge because
- * every variant pins its host by `right`, so the two stay registered
- * on the one spot the player is already looking at.
+ * ⚠️ A LEAVING CHIP IS OUT OF FLOW — BESIDE ITS SUCCESSOR, AND ONLY THEN
+ * (`:not(:last-child)`, the rule after this one: a chip that arrives is
+ * inserted AFTER the one it replaces, so «has a successor» is «is not the
+ * last»).
+ *
+ * Beside the chip that arrives it must be: a departing chip that still
+ * takes part in layout sits NEXT TO the arriving one — that is literally
+ * how «+3 +4 +5 +6» printed itself in a row across the hand dock. There
+ * it is pinned to the host's top-right corner, and the host is the
+ * arriving chip's box: the two stay registered on the one spot the
+ * player is already looking at.
+ *
+ * ALONE it stays in flow, because the host is sized BY it. Taken out,
+ * it emptied its host, and `top: 0; right: 0` then meant the corner of
+ * a 0 × 0 box: under every host that is not pinned by its own top-right
+ * corner the chip HOPPED in the frame its fade began — by its own width
+ * and half its height in the hand dock (a host standing right of the
+ * digits, centred on their line), by half its width under the deck
+ * counter (a centred host), by its width on an aux cell's badge. 48 px
+ * and 27 px of a 4K frame, at every expiry of every such chip, and on
+ * an ease-IN fade — nearly opaque for its first 200 ms (the
+ * motion-continuity witness, 2026-12-03: `motion/jump/span.delta-chip`).
+ *
+ * «Not the last», never «not the only one»: two chips may leave at once
+ * (one replaced, its successor dismissed before the first has faded) —
+ * neither is alone, and both taken out would empty the host just the
+ * same. The LAST one always stays in flow and holds the box.
  */
 .delta-chip-fade-leave-active {
-    position: absolute;
-    top: 0;
-    right: 0;
     transition:
         opacity calc(540ms * var(--motion-scale, 1)) cubic-bezier(0.5, 0, 0.75, 0.2),
         transform calc(540ms * var(--motion-scale, 1)) cubic-bezier(0.5, 0, 0.75, 0.2);
+}
+
+.delta-chip-fade-leave-active:not(:last-child),
+.delta-chip-fade-reduced-leave-active:not(:last-child) {
+    position: absolute;
+    top: 0;
+    right: 0;
 }
 
 .delta-chip-fade-leave-from {
@@ -366,13 +391,8 @@
     transition: opacity calc(340ms * var(--motion-scale, 1)) linear;
 }
 
-/* Same out-of-flow rule as the full-motion leave — the row-of-numbers
-   defect is a LAYOUT one and does not care about the motion setting. */
-.delta-chip-fade-reduced-leave-active {
-    position: absolute;
-    top: 0;
-    right: 0;
-}
+/* (The out-of-flow rule of a leaving chip covers the reduced leave too — it is written once, above: the
+   row-of-numbers defect and the hop are both LAYOUT ones and do not care about the motion setting.) */
 
 .delta-chip-fade-reduced-enter-from,
 .delta-chip-fade-reduced-leave-to {
