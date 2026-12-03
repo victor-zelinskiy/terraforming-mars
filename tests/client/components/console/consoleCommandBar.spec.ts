@@ -194,7 +194,7 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     // (The page is one for every spec: the viewport is put back as it stood.)
     let innerWidth: PropertyDescriptor | undefined;
     const resize = async (): Promise<void> => {
-      window.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new window.Event('resize')); // (the PAGE's own Event class: the runner's global one is another)
       await nextTick();
     };
     beforeEach(async () => {
