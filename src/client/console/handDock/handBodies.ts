@@ -33,6 +33,7 @@
 import {reactive} from 'vue';
 import {handDockPlan, HAND_DOCK_CARD_W_REM, HAND_DOCK_CARD_H_REM} from '@/client/console/consoleHandDock';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
+import {CARD_NATURAL_H} from '@/client/components/console/consoleHandGrid';
 
 export type HandBodyMode = 'docked' | 'flying' | 'shelf' | 'packet';
 
@@ -200,7 +201,9 @@ export function dockedBodyPose(i: number, n: number, pose: PackPose, a: PackAnch
   const cy = a.ay + (cy0 - a.ay) * packScale + sink;
   const scale = (w * packScale) / CARD_NATURAL_W;
   const rotation = slot.tilt * k.fan;
-  // Top-left for a top-left-origin rotated box concentric with (cx, cy).
+  // Top-left for a top-left-origin rotated box OF THE ANCHOR'S ASPECT centred on (cx, cy). The body itself is the
+  // whole card — a little taller than this box — so what it has beyond the box extends BELOW it, under the tray: the
+  // crown of card tops over the plate is this box's, and does not move with the body's aspect.
   const bw = CARD_NATURAL_W * scale;
   const bh = (CARD_NATURAL_W * (h / w)) * scale;
   const t = rotation * Math.PI / 180;
@@ -214,9 +217,19 @@ export function dockedBodyPose(i: number, n: number, pose: PackPose, a: PackAnch
   };
 }
 
-/** The natural box height the layer sizes a body to (constant card aspect). */
-export function bodyNaturalH(a: PackAnchor): number {
-  return CARD_NATURAL_W * (a.cardH / a.cardW);
+/**
+ * The natural box height the layer sizes a body to — THE CARD'S OWN (the face is 320 × 460), on every profile and in
+ * every pose.
+ *
+ * It was the dock anchor's aspect (3.15 × 4.4 rem = 1.397; 2.6 × 3.65 on the handheld) against the face's 1.4375: a
+ * body 2.8 % shorter than the card it carries. In the dock the missing strip is under the tray; in the hand ALBUM —
+ * where the same body stands as the card — it was 36 px of a 4K card that «grew in» in the frame the body handed over
+ * to the album's slot, and 5 px in the frame a delivery handed over to the dock (the motion-continuity witness,
+ * 2026-12-03: `motion/handoff/div.con-deal-proxy.con-handbody`). The dock still PLACES a body by its anchor's box (the
+ * crown of tops over the plate is unchanged); the body is simply the whole card, its foot under the tray.
+ */
+export function bodyNaturalH(): number {
+  return CARD_NATURAL_H;
 }
 
 /* ── the pose-transition CHOREOGRAPHY (pure — the layer executes it) ── */
