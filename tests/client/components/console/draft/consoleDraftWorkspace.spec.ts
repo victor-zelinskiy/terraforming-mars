@@ -268,6 +268,30 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
   });
 
   /*
+   * A SEAT IS ITS NUMBER. The rack's empty seats were keyed by their index among the EMPTY ones, so every card that
+   * landed moved each remaining seat's element one place on and re-wrote its number: the picture stood (seat «3» where
+   * seat «3» was) while the browser recorded every seat displaced by a seat's pitch (the motion census, 2026-12-03:
+   * `displaced/span.con-draftws__shelf-seat`, 221 px at every pick). A seat that stays is the element it was.
+   */
+  it('a card lands on the rack: the seats that stay are the very elements they were — only the taken seat goes', async () => {
+    const view = pickView();
+    observeDraftWorkspace(undefined, view);
+    const wrapper = mountWorkspace(view);
+    const seat = (n: string) => wrapper.find(`.con-draftws__shelf [data-shelf-seat="${n}"]`);
+    expect(wrapper.findAll('.con-draftws__shelf [data-shelf-seat]').map((s) => s.attributes('data-shelf-seat'))).to.deep.eq(['2', '3', '4']);
+    const [third, fourth] = [seat('3').element, seat('4').element];
+
+    await wrapper.setProps({playerView: {...view, draftedCards: cardsOf([CardName.DUST_SEALS, CardName.ANTS])}});
+    await nextTick();
+    expect(wrapper.findAll('.con-draftws__shelf [data-tray-slot]').map((s) => s.attributes('data-tray-slot')), 'the second card took seat 2')
+      .to.deep.eq([CardName.DUST_SEALS, CardName.ANTS]);
+    expect(wrapper.findAll('.con-draftws__shelf [data-shelf-seat]').map((s) => s.attributes('data-shelf-seat'))).to.deep.eq(['3', '4']);
+    expect(seat('3').element, 'seat 3 is the element it was').to.eq(third);
+    expect(seat('4').element, 'seat 4 is the element it was').to.eq(fourth);
+    expect([seat('3').text(), seat('4').text()], 'and each still reads its own number').to.deep.eq(['3', '4']);
+  });
+
+  /*
    * THE PURCHASE BEGINS AT ITS PRESS (its completion plays at once) and is taken back by the refusal of THAT submit
    * alone. A payment the server asks for it is another press, made when the purchase has landed (issue #255).
    */
