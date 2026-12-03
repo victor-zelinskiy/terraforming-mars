@@ -57,6 +57,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {addCardCarry} from '@/client/console/cardDeal/cardCarry';
+import {birthFrame} from '@/client/console/cardFlight/birthFrame';
 import {cardExitState, flightEl, nextFlightId, removeFlights} from '@/client/console/cardDeal/cardExitState';
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -150,24 +151,42 @@ function gatherPoint(): {x: number, y: number} {
   return {x: window.innerWidth / 2, y: window.innerHeight * 0.6};
 }
 
-function guarded(run: (done: () => void) => void, budgetMs: number): Promise<void> {
-  return new Promise<void>((resolve) => {
+/** (Exported for its spec: the one guard every beat of the cards' exit runs under.) */
+export function guarded(run: (done: () => void) => void, budgetMs: number): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     let settled = false;
     let safety: (() => void) | undefined;
-    const done = () => {
+    const settle = (end: () => void) => {
       if (!settled) {
         settled = true;
         if (safety !== undefined) {
           safety(); // a completed beat leaves no live timer behind
           safety = undefined;
         }
-        resolve();
+        end();
       }
     };
+    const done = () => settle(resolve);
     // rAF-stall safety — a GUARANTEED release of the session (the kernel's): the beat's promise is resolved at its
     // budget, or when the game screen leaves.
     safety = consoleSessionScope().guarantee(budgetMs + 1200, 'a beat of the cards\' exit', done);
-    run(done);
+    // BORN, THEN FLOWN (`cardFlight/birthFrame.ts`): the copies stand where their cards stood for one painted frame and
+    // the beat is built on THAT frame's clock. Built here — in the task that mounted the copies — its first tween was
+    // already that task long at the first frame the player saw (a lift of 150 ms showed two thirds of itself at
+    // once). The caller's `onLift` has fired: a submit never waits for this, and the safety above covers the wait.
+    void birthFrame('the birth frame of a card\'s exit').then(() => {
+      if (settled) {
+        return;
+      }
+      // A BEAT THAT THROWS WHILE IT IS BUILT ENDS ITS EXIT AT ONCE — as it did when it was built in the caller's task
+      // (a throw in the executor rejected this very promise). Left to this continuation it would be an unhandled
+      // rejection, and an exit standing until its safety.
+      try {
+        run(done);
+      } catch (error) {
+        settle(() => reject(error));
+      }
+    });
   });
 }
 
@@ -458,6 +477,11 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
     if (spawnedAll.length === 0 || skipped) {
       safety();
       finish();
+      return;
+    }
+    // BORN, THEN FLOWN (`cardFlight/birthFrame.ts`) — the submit has fired; only the motion waits for its frame.
+    await birthFrame('the birth frame of a draft pick');
+    if (skipped || doneFired) {
       return;
     }
     const ui = conUiScale();
