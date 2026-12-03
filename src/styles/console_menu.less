@@ -692,8 +692,8 @@
 .cm-menu__items,
 .cm-menu__foot {
     transition:
-        opacity calc(280ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
-        transform calc(340ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+        opacity calc(280ms * var(--motion-scale, 1)) @con-ease-standard,
+        transform calc(340ms * var(--motion-scale, 1)) @con-ease-standard;
 }
 .cm-menu--screen .cm-menu__items {
     opacity: 0;
