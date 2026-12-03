@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  COMMAND_SPINE, commandKeys, labelReserve, planCommandRun, defaultDropPriority, CommandFitEntry, commandKeeps, ConsoleCommand, spineOrder,
+  COMMAND_SPINE, commandKeys, HINT_ORDER, planCommandRun, rememberBar, defaultDropPriority, CommandFitEntry, commandKeeps, ConsoleCommand, spineOrder,
 } from '@/client/console/consoleCommandModel';
 import {multiPickConfirmCommand} from '@/client/components/console/consoleHandSelectModel';
 
@@ -86,28 +86,37 @@ describe('consoleCommandModel — the spine stands', () => {
 
   it('the face buttons stand at the edge in ONE order — Y · X · A · B — and every hint to their left', () => {
     expect(order(run('confirm', 'secondary', 'triggerR', 'back'))).to.equal('triggerR · secondary · confirm · back');
-    expect(order(run('inspect', 'secondary', 'triggerR', 'triggerL', 'stickL', 'stickR', 'view')))
-      .to.equal('triggerR · triggerL · stickL · stickR · view · inspect · secondary');
     expect(order(run('back', 'confirm'))).to.equal('confirm · back');
   });
 
-  it('the hints keep the order the surface gave them; two commands of one control keep theirs', () => {
-    expect(order(run('stickL', 'confirm', 'dpadH', 'triggerL', 'back'))).to.equal('stickL · dpadH · triggerL · confirm · back');
+  it('the others stand in the order of their CONTROLS — the pad as it lies in the hands — never of their arrival', () => {
+    // The board gave «Y · X · RT · LT · L3 · R3 · View»; the start's wizard «LT · RT». One order for both.
+    expect(order(run('inspect', 'secondary', 'triggerR', 'triggerL', 'stickL', 'stickR', 'view')))
+      .to.equal('stickL · triggerL · view · triggerR · stickR · inspect · secondary');
+    expect(order(run('triggerL', 'triggerR'))).to.equal(order(run('triggerR', 'triggerL')));
+    expect(order(run('stickL', 'confirm', 'dpadH', 'triggerL', 'back'))).to.equal('dpadH · stickL · triggerL · confirm · back');
+    // Every control the shell composes has a place — a control the order does not know stands first, as it was given.
+    for (const control of ['stickL', 'stickR', 'triggerL', 'triggerR', 'bumperL', 'bumperR', 'view', 'dpad', 'dpadH', 'dpadU']) {
+      expect(HINT_ORDER, control).to.include(control);
+    }
+    expect(order(run('triggerR', 'someNewControl', 'confirm'))).to.equal('someNewControl · triggerR · confirm');
+    // Two commands of one control keep the order they were given in.
     const twice = spineOrder([{control: 'confirm', label: 'one'}, {control: 'triggerR', label: 'hint'}, {control: 'confirm', label: 'two'}]);
     expect(twice.map((c) => c.label)).to.deep.equal(['hint', 'one', 'two']);
   });
 
   it('a surface\'s own commit on another glyph (priority 0 — never dropped) stands NEXT to the face buttons: the last of the others to cross the bay', () => {
-    // «RT Сбросить» of a multi-pick is a verb by its role. As a plain hint it would stand at the HEAD of the run…
-    const commit = {control: 'triggerR', label: 'Discard', priority: 0};
-    const composed = [{control: 'confirm', label: 'Select'}, commit, {control: 'stickL', label: 'Scroll'}, {control: 'triggerL', label: 'Filter'}, {control: 'back', label: 'Back'}];
-    expect(spineOrder(composed).map((c) => c.label)).to.deep.equal(['Scroll', 'Filter', 'Discard', 'Select', 'Back']);
+    // «LB Раздать» of a distribution is a verb by its role. As a plain hint it would stand at its hand's place — the
+    // HEAD of this run…
+    const commit = {control: 'bumperL', label: 'Give', priority: 0};
+    const composed = [{control: 'confirm', label: 'Select'}, commit, {control: 'triggerR', label: 'Next'}, {control: 'stickR', label: 'Scroll'}, {control: 'back', label: 'Back'}];
+    expect(spineOrder(composed).map((c) => c.label)).to.deep.equal(['Next', 'Scroll', 'Give', 'Select', 'Back']);
     // …and when the right zone holds only three cells, the commit is one of them: the two hints flow left.
     const ordered = spineOrder(composed);
     const plan = planCommandRun(ordered.map((c) => ({width: 6, keep: commandKeeps(c), dropPriority: defaultDropPriority(c.control)})), 30, 18);
-    expect(plan.kept.slice(plan.splitIndex).map((i) => ordered[i].label), 'the right zone').to.deep.equal(['Discard', 'Select', 'Back']);
-    // (…the control of the row: the same command WITHOUT its priority is a hint among hints, in the order given.)
-    expect(spineOrder(composed.map((c) => ({control: c.control, label: c.label}))).map((c) => c.label)).to.deep.equal(['Discard', 'Scroll', 'Filter', 'Select', 'Back']);
+    expect(plan.kept.slice(plan.splitIndex).map((i) => ordered[i].label), 'the right zone').to.deep.equal(['Give', 'Select', 'Back']);
+    // (…the control of the row: the same command WITHOUT its priority is a hint among hints, at its control's place.)
+    expect(spineOrder(composed.map((c) => ({control: c.control, label: c.label}))).map((c) => c.label)).to.deep.equal(['Give', 'Next', 'Scroll', 'Select', 'Back']);
   });
 
   it('CONTROL — the run as it was composed puts A at the far end of everything that comes and goes', () => {
@@ -128,16 +137,60 @@ describe('consoleCommandModel — the spine stands', () => {
     expect(left.every((control) => !COMMAND_SPINE.includes(control)), `only hints flow left: ${left.join(' ')}`).to.equal(true);
   });
 
-  it('A\'s reserve only grows while its screen lasts, and is given back when the screen changes', () => {
-    let held = labelReserve(undefined, 'Hand', 96);
-    expect(held).to.deep.equal({context: 'Hand', px: 96});
-    held = labelReserve(held, 'Hand', 200);
-    expect(held.px, 'a longer word widens the cell — once').to.equal(200);
-    const same = labelReserve(held, 'Hand', 126);
-    expect(same, 'a shorter word changes nothing (the very same reserve)').to.equal(held);
-    expect(labelReserve(held, 'Board', 126), 'another screen starts from its own word').to.deep.equal({context: 'Board', px: 126});
-    expect(labelReserve(held, 'Hand', undefined), 'no A on the bar keeps what the screen has shown').to.equal(held);
-    expect(labelReserve(undefined, 'Board', undefined).px).to.equal(0);
+  /*
+   * EVERY CONTROL KEEPS ITS SLOT WHILE ITS SCREEN LASTS (`rememberBar`) — step (a) held A's widest word alone, and the
+   * census of one evening then still moved A seven times inside its screens: by B's words, by X, by a hint.
+   */
+  describe('the bar\'s memory of one screen', () => {
+    type Cmd = {control: string, label: string, priority?: number};
+    const cell = (control: string, label: string, labelPx?: number) => ({key: control, command: {control, label} as Cmd, labelPx});
+    const said = (memory: ReturnType<typeof rememberBar<Cmd>>) => memory.slots.map((slot) => `${slot.key}:${slot.labelPx}`).join(' ');
+
+    it('a screen\'s first run is remembered slot by slot, in the one order, each with its word\'s width', () => {
+      const memory = rememberBar<Cmd>(undefined, 'Hand', [cell('triggerR', 'Next', 80), cell('secondary', 'Inspect', 150), cell('confirm', 'Take', 96), cell('back', 'Back', 125)]);
+      expect(memory.context).to.equal('Hand');
+      expect(said(memory)).to.equal('triggerR:80 secondary:150 confirm:96 back:125');
+    });
+
+    it('a longer word widens its slot — once; a shorter one changes nothing; nothing learned is the SAME memory', () => {
+      const first = [cell('confirm', 'Take', 96), cell('back', 'Back', 125)];
+      let memory = rememberBar<Cmd>(undefined, 'Hand', first);
+      memory = rememberBar(memory, 'Hand', [cell('confirm', 'Start the game', 200), first[1]]);
+      expect(said(memory)).to.equal('confirm:200 back:125');
+      const shorter = rememberBar(memory, 'Hand', [{...cell('confirm', 'Take', 96), command: memory.slots[0].last}, first[1]]);
+      expect(shorter, 'a shorter word of the same command: the very same memory').to.equal(memory);
+      // (A NEW command object in a slot is remembered — the slot keeps the SHAPE it was last offered with — and the
+      // width stays the widest.)
+      const reworded = rememberBar(memory, 'Hand', [cell('confirm', 'Take', 96), first[1]]);
+      expect(reworded).to.not.equal(memory);
+      expect(said(reworded)).to.equal('confirm:200 back:125');
+      expect(reworded.slots[0].last.label).to.equal('Take');
+    });
+
+    it('a control that is not offered now KEEPS its slot — and one learned later takes its own place among them', () => {
+      let memory = rememberBar<Cmd>(undefined, 'Start', [cell('triggerR', 'Next step', 151), cell('secondary', 'Inspect', 149), cell('confirm', 'Select', 126), cell('back', 'Collapse', 132)]);
+      // The hint and X leave: their slots stand.
+      memory = rememberBar(memory, 'Start', [cell('confirm', 'Select', 126), cell('back', 'Collapse', 132)]);
+      expect(said(memory)).to.equal('triggerR:151 secondary:149 confirm:126 back:132');
+      // «LT Пред. шаг» is learned on the next step: it stands LEFT of RT — its place, not the end of the list.
+      memory = rememberBar(memory, 'Start', [cell('triggerL', 'Previous step', 150), cell('confirm', 'Select', 126), cell('back', 'Collapse', 132)]);
+      expect(said(memory)).to.equal('triggerL:150 triggerR:151 secondary:149 confirm:126 back:132');
+    });
+
+    it('another screen starts from its own run — the slots are given back', () => {
+      const memory = rememberBar<Cmd>(undefined, 'Start', [cell('triggerR', 'Next step', 151), cell('confirm', 'Select', 126)]);
+      const board = rememberBar(memory, 'Board', [cell('confirm', 'Place', 110)]);
+      expect(board.context).to.equal('Board');
+      expect(said(board)).to.equal('confirm:110');
+    });
+
+    it('a label that could not be measured reserves nothing (and never un-learns a measured one)', () => {
+      let memory = rememberBar<Cmd>(undefined, 'Hand', [cell('confirm', 'Take')]);
+      expect(said(memory)).to.equal('confirm:0');
+      memory = rememberBar(memory, 'Hand', [cell('confirm', 'Take', 96)]);
+      memory = rememberBar(memory, 'Hand', [cell('confirm', 'Take', NaN)]);
+      expect(said(memory)).to.equal('confirm:96');
+    });
   });
 
   it('a cell\'s identity is its control — the same wherever the run puts it; twins are told apart by their turn', () => {

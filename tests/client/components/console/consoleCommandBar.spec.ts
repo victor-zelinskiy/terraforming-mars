@@ -184,4 +184,93 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     expect(w.findAll('.con-cmdbar__cmd').length).to.eq(all.length);
     expect(w.find('.con-cmdbar__bay').exists()).to.eq(false);
   });
+
+  /*
+   * EVERY CONTROL KEEPS ITS SLOT WHILE ITS SCREEN LASTS (`consoleCommandModel.rememberBar`, `ConsoleCommandCell`). With
+   * the spine and A's reserve alone the census of one evening still moved A seven times inside its screens: by B's
+   * words, by X, by a hint that came or went. A control that is not offered now leaves its slot standing EMPTY.
+   */
+  describe('the slots of one screen (the bay bar, on a table wide enough to hold them)', () => {
+    // (The page is one for every spec: the viewport is put back as it stood.)
+    let innerWidth: PropertyDescriptor | undefined;
+    const resize = async (): Promise<void> => {
+      window.dispatchEvent(new Event('resize'));
+      await nextTick();
+    };
+    beforeEach(async () => {
+      innerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+      Object.defineProperty(window, 'innerWidth', {configurable: true, writable: true, value: 3840});
+      await resize();
+    });
+    afterEach(async () => {
+      if (innerWidth !== undefined) {
+        Object.defineProperty(window, 'innerWidth', innerWidth);
+      }
+      await resize();
+    });
+
+    const A: ConsoleCommand = {control: 'confirm', label: 'Select'};
+    const X: ConsoleCommand = {control: 'secondary', label: 'Inspect'};
+    const RT: ConsoleCommand = {control: 'triggerR', label: 'Next step'};
+    const B: ConsoleCommand = {control: 'back', label: 'Collapse'};
+    /** The right zone as it is laid out: an offered cell by its control, an empty slot as `(its glyphs)`. */
+    const laid = (w: ReturnType<typeof bar>) => w.findAll('.con-cmdbar__cmds > *').map((c) => c.classes().includes('con-cmdbar__slot') ?
+      `(${c.findAll('.glyph-stub').map((g) => g.attributes('data-control')).join('+')})` : c.attributes('data-cmd'));
+
+    it('a control the screen stops offering leaves its slot EMPTY — the cell\'s box, and nothing a reader takes for a command', async () => {
+      const w = bar([A, X, RT, B], {context: 'Start', bay: true});
+      await nextTick();
+      expect(laid(w)).to.deep.eq(['triggerR', 'secondary', 'confirm', 'back']);
+
+      // The hint and X leave. What a reader of the bar sees is A and B alone…
+      await w.setProps({commands: [A, B]});
+      expect(w.findAll('.con-cmdbar__cmd').map((c) => c.attributes('data-cmd'))).to.deep.eq(['confirm', 'back']);
+      expect(w.find('.con-cmdbar').text().replace(/\s+/g, ' '), 'no word of a command that is not offered').to.not.match(/Inspect|Next step/);
+      // …and the two slots stand where their cells stood: the same glyph boxes, no word, no badge, no `data-cmd`.
+      expect(laid(w)).to.deep.eq(['(triggerR)', '(secondary)', 'confirm', 'back']);
+      const slots = w.findAll('.con-cmdbar__slot');
+      expect(slots.map((s) => [s.text(), s.attributes('data-cmd'), s.find('.con-cmdbar__badge').exists(), s.classes()]))
+        .to.deep.eq([['', undefined, false, ['con-cmdbar__slot']], ['', undefined, false, ['con-cmdbar__slot']]]);
+
+      // The hint comes back: its slot is a cell again, where it stood — and X's slot still waits for X.
+      await w.setProps({commands: [A, RT, B]});
+      expect(laid(w)).to.deep.eq(['triggerR', '(secondary)', 'confirm', 'back']);
+
+      // A control this screen had not shown takes ITS place in the one order — left of RT, never the end of the row.
+      await w.setProps({commands: [A, {control: 'triggerL', label: 'Previous step'}, B]});
+      expect(laid(w)).to.deep.eq(['triggerL', '(triggerR)', '(secondary)', 'confirm', 'back']);
+    });
+
+    it('the slots are given back when the screen changes', async () => {
+      const w = bar([A, X, RT, B], {context: 'Start', bay: true});
+      await nextTick();
+      await w.setProps({commands: [A, B]});
+      expect(w.findAll('.con-cmdbar__slot')).to.have.length(2);
+      await w.setProps({context: 'Board', commands: [A, B]});
+      expect(w.findAll('.con-cmdbar__slot'), 'another screen: nothing is remembered of the last one').to.have.length(0);
+      expect(laid(w)).to.deep.eq(['confirm', 'back']);
+    });
+
+    it('an empty slot is the FIRST thing the fit drops — an absent control never costs an offered one its place', async () => {
+      // A screen that has shown ten long hints, then offers two short ones beside A and B — on a NARROW table.
+      const hints = Array.from({length: 10}, (_, i): ConsoleCommand => ({control: i % 2 === 0 ? 'stickL' : 'stickR', label: `A long hint number ${i} nobody could fit`}));
+      const w = bar([A, ...hints, B], {context: 'Board', bay: true});
+      await nextTick();
+      Object.defineProperty(window, 'innerWidth', {configurable: true, writable: true, value: 1280});
+      await resize();
+      await w.setProps({commands: [A, {control: 'stickL', label: 'Scroll'}, {control: 'stickR', label: 'Pan'}, B]});
+      // The eight slots that stand empty would fill the table alone. The four commands the screen OFFERS are all in
+      // the bar — the empty slots gave way first (and not all of them could stay).
+      const offered = w.findAll('.con-cmdbar__cmd').map((c) => c.find('.con-cmdbar__label').text());
+      expect([...offered].sort()).to.deep.eq(['Collapse', 'Pan', 'Scroll', 'Select']);
+      expect(w.findAll('.con-cmdbar__slot').length, 'empty slots were dropped to make the room').to.be.lessThan(8);
+    });
+
+    it('the CLASSIC bar draws no slot at all — a menu\'s row is the run\'s own', async () => {
+      const w = bar([A, X, RT, B], {context: 'Menu'});
+      await w.setProps({commands: [A, B]});
+      expect(w.findAll('.con-cmdbar__slot')).to.have.length(0);
+      expect(w.findAll('.con-cmdbar__cmd').map((c) => c.attributes('data-cmd'))).to.deep.eq(['confirm', 'back']);
+    });
+  });
 });

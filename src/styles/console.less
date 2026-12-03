@@ -17339,12 +17339,21 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         justify-content: flex-end;
         min-width: 0;
     }
-    &__cmd { white-space: nowrap; flex-shrink: 0; }
-    &__cmd {
+    /* A CELL AND AN EMPTY SLOT ARE ONE BOX (`ConsoleCommandCell`; `consoleCommandModel.rememberBar` — every control keeps
+       its slot while its screen lasts): whatever lays a cell out is declared for both, or the cells beside a slot that
+       stands empty move by the difference. Guard: `tests/console/commandBarSlotGuard.spec.ts`. */
+    &__cmd, &__slot { white-space: nowrap; flex-shrink: 0; }
+    &__cmd, &__slot {
         display: inline-flex;
         align-items: center;
         gap: .5rem;
-
+    }
+    /* The slot of a control this screen does not offer now: the cell's box, unseen. It carries no word and no
+       `data-cmd` — nothing a reader of the bar can take for a command. */
+    &__slot {
+        visibility: hidden;
+    }
+    &__cmd {
         &--disabled {
             opacity: 0.42;
             filter: saturate(0.5);
@@ -17495,10 +17504,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
             flex-shrink: 1;
             min-width: 0;
         }
-        /* A cell that HOLDS A RESERVE (A — `labelReserve`, the label's `min-width`) never
-           compresses: a cell shrunk under a label that keeps its width would let that label
-           paint over the next cell. The hints give way first. */
-        .con-cmdbar__cmd--held {
+        /* A cell that HOLDS A RESERVE (the label's `min-width` — `rememberBar`) never compresses:
+           a cell shrunk under a label that keeps its width would let that label paint over the
+           next cell. An empty slot holds its box the same way. */
+        .con-cmdbar__cmd--held,
+        .con-cmdbar__slot {
             flex-shrink: 0;
         }
         .con-cmdbar__label {
@@ -38695,7 +38705,7 @@ html.con-profile-handheld {
 
         &__context { font-size: .7rem; letter-spacing: .08rem; }
         &__cmds { gap: .7rem; }
-        &__cmd { gap: .3rem; span { font-size: .7rem; } }
+        &__cmd, &__slot { gap: .3rem; span { font-size: .7rem; } }
         &__zone-left { gap: .7rem; }
         /* Bay mode: the Deck footer is the tightest budget — shave the
            inter-command gap AND pin the glyph badges back to the handheld
@@ -39436,7 +39446,7 @@ html.con-profile-large {
     .con-status__terra-pct { font-size: 1rem; }
     .con-status__player { font-size: 1.15rem; }
     .con-cmdbar__context { font-size: 1.15rem; }
-    .con-cmdbar__cmd span { font-size: 1.05rem; }
+    .con-cmdbar__cmd span, .con-cmdbar__slot span { font-size: 1.05rem; }
     .con-inspector { max-width: 20.5rem; }
     .con-journal {
         width: min(34rem, 38%);

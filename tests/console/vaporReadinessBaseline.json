@@ -118,6 +118,7 @@
   "src/client/components/console/ConsoleColonyTile.vue",
   "src/client/components/console/ConsoleColonyTrackInstrument.vue",
   "src/client/components/console/ConsoleCommandBar.vue",
+  "src/client/components/console/ConsoleCommandCell.vue",
   "src/client/components/console/ConsoleContextPanel.vue",
   "src/client/components/console/ConsoleCorpFirstActionConfirm.vue",
   "src/client/components/console/ConsoleCountedWhy.vue",

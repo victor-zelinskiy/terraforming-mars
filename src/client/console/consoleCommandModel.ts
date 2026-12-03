@@ -190,43 +190,94 @@ export function defaultDropPriority(control: string): number {
  * of A moved 16 times in 40 changes of the bar, up to 1 671 px at 1080p and 3 314 px at 4K, fifteen of them inside
  * ONE screen). The face buttons are the legend's spine: they stand at the edge in ONE order — Y · X · A · B, A beside
  * B (the pair the thumb looks for; B's label is the near-constant one, so A's place depends on nothing that changes) —
- * and every other hint stands to their LEFT, in the order the surface gave it — a surface's own commit on another glyph
- * (`priority: 0`) the nearest to them. What does not fit the right zone flows to the left zone from the HEAD of the
- * run: hints, never a verb.
+ * and every other hint stands to their LEFT — a surface's own commit on another glyph (`priority: 0`) the nearest to
+ * them. What does not fit the right zone flows to the left zone from the HEAD of the run: hints, never a verb.
  *
- * Pure and stable: commands of one class keep the order they were given in.
+ * THE OTHERS STAND IN THE ORDER OF THEIR CONTROLS, never of their arrival (`HINT_ORDER`): the legend reads as the pad
+ * lies in the hands — what the left hand holds on the left (the d-pad, the left stick, LT, LB), the middle buttons,
+ * then what the right hand holds (RB, RT, the right stick), the face buttons last. A hint that is not offered now has
+ * a place all the same (a slot can stand empty and be found again — `rememberBar`), and two surfaces no longer
+ * disagree about it (the board gave «RT · LT», the start's wizard «LT · RT»).
+ *
+ * Pure and stable: commands of one control keep the order they were given in.
  */
 export const COMMAND_SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'confirm', 'back'];
 
+/** The other controls, left → right: the pad as it lies in the hands. (A control this list does not know stands first.) */
+export const HINT_ORDER: ReadonlyArray<string> = [
+  'dpad', 'dpadH', 'dpadU', 'dpadD', 'dpadL', 'dpadR', 'stickMove', 'stickL', 'triggerL', 'bumperL',
+  'view', 'menu',
+  'bumperR', 'triggerR', 'stickR', 'stickScroll',
+];
+
 export function spineOrder<T extends {control: string, priority?: number}>(commands: ReadonlyArray<T>): Array<T> {
   const place = (c: T): number => COMMAND_SPINE.indexOf(c.control);
+  const stable = (list: ReadonlyArray<T>, rank: (c: T) => number): Array<T> => list
+    .map((c, i) => ({c, i}))
+    .sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i)
+    .map(({c}) => c);
+  const hand = (c: T): number => HINT_ORDER.indexOf(c.control);
   // A SURFACE'S OWN COMMIT ON ANOTHER GLYPH (`priority: 0` — never dropped, `commandKeeps`) is a verb by its role: it
   // stands next to the face buttons, the LAST of the others to cross the bay. At the head of the run it would have been
   // the first.
-  const hints = commands.filter((c) => place(c) < 0 && c.priority !== 0);
-  const commits = commands.filter((c) => place(c) < 0 && c.priority === 0);
-  const verbs = commands
-    .map((c, i) => ({c, i}))
-    .filter(({c}) => place(c) >= 0)
-    .sort((a, b) => place(a.c) - place(b.c) || a.i - b.i)
-    .map(({c}) => c);
+  const hints = stable(commands.filter((c) => place(c) < 0 && c.priority !== 0), hand);
+  const commits = stable(commands.filter((c) => place(c) < 0 && c.priority === 0), hand);
+  const verbs = stable(commands.filter((c) => place(c) >= 0), place);
   return [...hints, ...commits, ...verbs];
 }
 
 /**
- * A's CELL KEEPS ITS WIDEST WORD WHILE A SCREEN LASTS. A's label is the one that changes length under the thumb
- * («Взять» is half of «Начать партию»), and in a run packed from the right a cell's glyph stands at its LEFT edge: the
- * glyph moved by its own words. So the cell reserves the widest label its screen has shown so far — a reserve that
- * only grows while the screen (the bar's `context`) lasts and is given back when the screen changes.
+ * EVERY CONTROL KEEPS ITS SLOT WHILE ITS SCREEN LASTS — the bar's memory of one screen.
+ *
+ * A label is the part of a cell that changes length under the thumb («Взять» is half of «Начать партию»), and in a run
+ * packed from the right a cell's glyph stands at its LEFT edge: a glyph moved by its own words, and by every cell to
+ * its right that came, went or changed its word. So while a screen (the bar's `context`) lasts, every control the bar
+ * has shown keeps a SLOT: its place in the one order of controls (`spineOrder`) and the widest label it has had. A
+ * control that is not offered now leaves its slot standing EMPTY — the others stand where they stood, and it is found
+ * again where it was. The memory only grows while the screen lasts and is given back when the screen changes.
+ *
+ * (Step (a) held this for A's label alone — the census of one evening then still moved A seven times inside its
+ * screens: by B's words, by X, by a hint that learned a longer word.)
  */
-export type LabelReserve = {context: string, px: number};
+export type BarSlot<C> = {
+  /** The cell's identity (`commandKeys`). */
+  key: string,
+  /** The command the slot was last offered with — what an empty slot keeps the SHAPE of (its glyphs, its registers). */
+  last: C,
+  /** The widest label the slot has shown, px; 0 while no label has been measured. */
+  labelPx: number,
+};
+export type BarMemory<C> = {context: string, slots: ReadonlyArray<BarSlot<C>>};
 
-export function labelReserve(held: LabelReserve | undefined, context: string, labelPx: number | undefined): LabelReserve {
-  const px = labelPx === undefined || !isFinite(labelPx) ? 0 : Math.max(0, labelPx);
-  if (held === undefined || held.context !== context) {
-    return {context, px};
+/**
+ * What the bar remembers after it is shown `run` (in `spineOrder`, keyed by `commandKeys`) on the screen `context`.
+ * Returns THE SAME memory when nothing was learned and every slot's command is the one it held (a reaction that
+ * writes it then writes nothing).
+ */
+export function rememberBar<C extends {control: string, priority?: number}>(
+  held: BarMemory<C> | undefined,
+  context: string,
+  run: ReadonlyArray<{key: string, command: C, labelPx: number | undefined}>,
+): BarMemory<C> {
+  const before = held !== undefined && held.context === context ? held.slots : [];
+  const px = (n: number | undefined): number => (n === undefined || !isFinite(n) ? 0 : Math.max(0, n));
+  const byKey = new Map(before.map((slot) => [slot.key, slot]));
+  let learned = held === undefined || held.context !== context;
+  for (const cell of run) {
+    const slot = byKey.get(cell.key);
+    const labelPx = Math.max(slot?.labelPx ?? 0, px(cell.labelPx));
+    if (slot === undefined || slot.last !== cell.command || slot.labelPx !== labelPx) {
+      byKey.set(cell.key, {key: cell.key, last: cell.command, labelPx});
+      learned = true;
+    }
   }
-  return px > held.px ? {context, px} : held;
+  if (!learned && held !== undefined) {
+    return held;
+  }
+  // ONE ORDER: the slots stand as `spineOrder` puts their controls — a slot learned later takes ITS place among them.
+  const order = new Map(spineOrder([...byKey.values()].map((slot) => ({...slot.last, slot}))).map((entry, i) => [entry.slot.key, i]));
+  const slots = [...byKey.values()].sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
+  return {context, slots};
 }
 
 /** The identity of a bar's cell: its control(s), and which of the run's cells of that control it is — never its index

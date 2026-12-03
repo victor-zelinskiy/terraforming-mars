@@ -2,35 +2,14 @@
   <div ref="root" class="con-cmdbar" :class="{'con-cmdbar--bay': bay}" aria-hidden="true">
     <div class="con-cmdbar__zone-left">
       <div class="con-cmdbar__context">{{ $t(context) }}</div>
-      <div v-if="bay && cmdsLeft.length > 0" class="con-cmdbar__cmds con-cmdbar__cmds--left">
-        <span v-for="cmd in cmdsLeft"
-              :key="keyOf(cmd)"
-              class="con-cmdbar__cmd"
-              :data-cmd="cmd.control"
-              :class="{'con-cmdbar__cmd--disabled': cmd.enabled === false, 'con-cmdbar__cmd--hot': cmd.highlight === true, 'con-cmdbar__cmd--danger': cmd.tone === 'danger', 'con-cmdbar__cmd--held': reserveOf(cmd) !== undefined}">
-          <template v-if="cmd.spread === true && cmd.control2 !== undefined">
-            <GamepadGlyph :control="cmd.control" />
-            <span class="con-cmdbar__spread-arrow" aria-hidden="true">◀</span>
-            <span class="con-cmdbar__label">{{ cmdLabel(cmd) }}</span>
-            <span class="con-cmdbar__spread-arrow" aria-hidden="true">▶</span>
-            <GamepadGlyph :control="cmd.control2" />
-          </template>
-          <template v-else>
-          <!-- A HOLD press wears the shared progress ring around its glyph, so
-               «удерживать» is something the player watches happen instead of a
-               word they have to take on trust. One ring for the whole console
-               (consoleHoldConfirm) — never a per-surface affordance. -->
-          <span v-if="cmd.hold === true" class="con-cmdbar__hold"
-                :style="{'--con-hold-progress': holdProgress}"
-                :class="{'con-cmdbar__hold--live': holdProgress > 0}">
-            <GamepadGlyph :control="cmd.control" />
-          </span>
-          <GamepadGlyph v-else :control="cmd.control" />
-            <GamepadGlyph v-if="cmd.control2 !== undefined" :control="cmd.control2" />
-            <span class="con-cmdbar__label" :style="reserveOf(cmd)">{{ cmdLabel(cmd) }}</span>
-            <span v-if="cmd.badge !== undefined && cmd.badge > 0" class="con-cmdbar__badge" :class="{'con-cmdbar__badge--neutral': cmd.badgeTone === 'neutral'}" :data-badge-tone="cmd.badgeTone ?? 'go'">{{ cmd.badge }}</span>
-          </template>
-        </span>
+      <div v-if="bay && slotsLeft.length > 0" class="con-cmdbar__cmds con-cmdbar__cmds--left">
+        <ConsoleCommandCell v-for="slot in slotsLeft"
+                            :key="slot.key"
+                            :cmd="slot.cmd"
+                            :label="slot.label"
+                            :reserve-px="slot.reservePx"
+                            :empty="slot.empty"
+                            :hold-progress="holdProgress" />
       </div>
     </div>
     <!-- The reserved centre BAY track — an empty grid spacer the hand dock
@@ -38,34 +17,13 @@
          the dock's plate IS the socket, welded straight into the bar. -->
     <div v-if="bay" class="con-cmdbar__bay"></div>
     <div class="con-cmdbar__cmds" :class="{'con-cmdbar__cmds--right': bay}">
-      <span v-for="cmd in cmdsRight"
-            :key="keyOf(cmd)"
-            class="con-cmdbar__cmd"
-            :data-cmd="cmd.control"
-            :class="{'con-cmdbar__cmd--disabled': cmd.enabled === false, 'con-cmdbar__cmd--hot': cmd.highlight === true, 'con-cmdbar__cmd--danger': cmd.tone === 'danger', 'con-cmdbar__cmd--held': reserveOf(cmd) !== undefined}">
-        <template v-if="cmd.spread === true && cmd.control2 !== undefined">
-          <GamepadGlyph :control="cmd.control" />
-          <span class="con-cmdbar__spread-arrow" aria-hidden="true">◀</span>
-          <span class="con-cmdbar__label">{{ cmdLabel(cmd) }}</span>
-          <span class="con-cmdbar__spread-arrow" aria-hidden="true">▶</span>
-          <GamepadGlyph :control="cmd.control2" />
-        </template>
-        <template v-else>
-          <!-- A HOLD press wears the shared progress ring around its glyph, so
-               «удерживать» is something the player watches happen instead of a
-               word they have to take on trust. One ring for the whole console
-               (consoleHoldConfirm) — never a per-surface affordance. -->
-          <span v-if="cmd.hold === true" class="con-cmdbar__hold"
-                :style="{'--con-hold-progress': holdProgress}"
-                :class="{'con-cmdbar__hold--live': holdProgress > 0}">
-            <GamepadGlyph :control="cmd.control" />
-          </span>
-          <GamepadGlyph v-else :control="cmd.control" />
-          <GamepadGlyph v-if="cmd.control2 !== undefined" :control="cmd.control2" />
-          <span class="con-cmdbar__label" :style="reserveOf(cmd)">{{ cmdLabel(cmd) }}</span>
-          <span v-if="cmd.badge !== undefined && cmd.badge > 0" class="con-cmdbar__badge" :class="{'con-cmdbar__badge--neutral': cmd.badgeTone === 'neutral'}" :data-badge-tone="cmd.badgeTone ?? 'go'">{{ cmd.badge }}</span>
-        </template>
-      </span>
+      <ConsoleCommandCell v-for="slot in slotsRight"
+                          :key="slot.key"
+                          :cmd="slot.cmd"
+                          :label="slot.label"
+                          :reserve-px="slot.reservePx"
+                          :empty="slot.empty"
+                          :hold-progress="holdProgress" />
     </div>
   </div>
 </template>
@@ -90,12 +48,12 @@
  * embed the bar WITHOUT the bay — their layout is byte-identical to before.
  */
 import {computed, nextTick, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
-import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
+import ConsoleCommandCell from '@/client/components/console/ConsoleCommandCell.vue';
 
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
 import {commandWidthRem, contextWidthRem, handDockBayRem} from '@/client/console/consoleHandDock';
 import {
-  commandKeeps, commandKeys, ConsoleCommand, defaultDropPriority, labelReserve, LabelReserve, planCommandRun, spineOrder,
+  BarMemory, commandKeeps, commandKeys, ConsoleCommand, defaultDropPriority, planCommandRun, rememberBar, spineOrder,
 } from '@/client/console/consoleCommandModel';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {holdConfirmState} from '@/client/console/consoleHoldConfirm';
@@ -137,45 +95,53 @@ const holdProgress = computed((): number => {
  */
 /**
  * THE RUN AS THE BAR DRAWS IT (`spineOrder` — the spine stands): the face buttons at the edge in one order, Y · X · A · B,
- * every other hint to their left in the order the surface gave it. The fit plan and both zones read THIS run, so what
- * overflows to the left zone is its head — hints, never a verb.
+ * every other control to their left in the one order of controls. A cell's identity is its control (`commandKeys`).
  */
-const run = computed((): ReadonlyArray<ConsoleCommand> => spineOrder(props.commands));
-/** A cell's identity is its control (`commandKeys`): a control that stays is the same element wherever the run puts it. */
-const keys = computed((): Map<ConsoleCommand, string> => {
-  const names = commandKeys(run.value);
-  return new Map(run.value.map((cmd, i) => [cmd, names[i]]));
+const run = computed((): ReadonlyArray<{key: string, command: ConsoleCommand}> => {
+  const ordered = spineOrder(props.commands);
+  const names = commandKeys(ordered);
+  return ordered.map((command, i) => ({key: names[i], command}));
 });
-function keyOf(cmd: ConsoleCommand): string {
-  return keys.value.get(cmd) ?? cmd.control;
+/** A label's painted width, px — `undefined` before the bar has read its font (and in a DOM that cannot measure). */
+function labelPxOf(cmd: ConsoleCommand): number | undefined {
+  const font = labelFont.value;
+  return font === undefined ? undefined : measureTextPx(cmdLabel(cmd), font);
 }
 /**
- * A's CELL KEEPS ITS WIDEST WORD WHILE THE SCREEN LASTS (`labelReserve`): the label reserves the widest A label this
- * `context` has shown so far, so A's glyph — the cell's left edge, in a run packed from the right — does not move by
- * its own words. The reserve is written as the label arrives (a sync reaction: the same patch draws it).
+ * EVERY CONTROL KEEPS ITS SLOT WHILE ITS SCREEN LASTS (`rememberBar`): the bar's memory of this `context` — the slots
+ * it has shown, in the one order, each with its widest word. Written as the run arrives (a sync reaction: the same
+ * patch draws what it learned); given back when the context changes.
  */
-const aReserve = ref<LabelReserve | undefined>(undefined);
-const aLabelPx = computed((): number | undefined => {
-  const a = run.value.find((cmd) => cmd.control === 'confirm');
-  const font = labelFont.value;
-  return a === undefined || font === undefined ? undefined : measureTextPx(cmdLabel(a), font);
-});
-watch(() => [props.context, aLabelPx.value] as const, ([context, px]) => {
-  aReserve.value = labelReserve(aReserve.value, context, px);
+const memory = ref<BarMemory<ConsoleCommand> | undefined>(undefined);
+watch(() => [props.context, run.value, labelFont.value] as const, ([context, cells]) => {
+  memory.value = rememberBar(memory.value, context, cells.map((cell) => ({...cell, labelPx: labelPxOf(cell.command)})));
 }, {immediate: true, flush: 'sync'});
-/** The reserved width of A's label, px (2 % for the renderer's glyph rounding — the fit plan's own margin). */
-function aReservePx(): number | undefined {
-  const held = aReserve.value;
-  return held === undefined || held.px <= 0 ? undefined : Math.ceil(held.px * 1.02);
-}
-function reserveOf(cmd: ConsoleCommand): {minWidth: string} | undefined {
-  const px = cmd.control === 'confirm' ? aReservePx() : undefined;
-  return px === undefined ? undefined : {minWidth: `${px}px`};
-}
+
+/** The drop priority of an empty slot — above every command's (`defaultDropPriority` ends at 3; an explicit one is small). */
+const EMPTY_SLOT_DROPS_FIRST = 1000;
+/** A slot as the bar draws it: an offered command, or the EMPTY slot of a control this screen does not offer now. */
+type DrawnSlot = {key: string, cmd: ConsoleCommand, label: string, reservePx: number | undefined, empty: boolean};
+/** Every slot of the screen, in the one order (2 % on a reserve for the renderer's glyph rounding — the plan's margin). */
+const slots = computed((): ReadonlyArray<DrawnSlot> => {
+  const offered = new Map(run.value.map((cell) => [cell.key, cell.command]));
+  const held = memory.value?.context === props.context ? memory.value.slots : [];
+  return held.map((slot) => {
+    const cmd = offered.get(slot.key);
+    return {
+      key: slot.key,
+      cmd: cmd ?? slot.last,
+      label: cmd === undefined ? '' : cmdLabel(cmd),
+      reservePx: slot.labelPx > 0 ? Math.ceil(slot.labelPx * 1.02) : undefined,
+      empty: cmd === undefined,
+    };
+  });
+});
 const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number} => {
-  const all = run.value.map((_, i) => i);
-  if (!props.bay || run.value.length === 0) {
-    return {kept: all, splitIndex: 0};
+  // (The classic bar keeps every OFFERED command and no empty slot: the menus are hint-light, and their layout is the
+  // run's own — nothing stands in it for a control that is not there.)
+  const all = slots.value.map((_, i) => i);
+  if (!props.bay || slots.value.length === 0) {
+    return {kept: all.filter((i) => !slots.value[i].empty), splitIndex: 0};
   }
   const remPx = 20 * (uiScale.value || 1);
   const wRem = vpWidth.value / remPx;
@@ -214,33 +180,33 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number} =
   const zoneLeft = halfRem - (contextMeasured === undefined ?
     contextWidthRem(contextText) * wScale :
     contextWidthRem('', 0) * wScale + contextMeasured);
-  const entries = run.value.map((c) => ({
+  const entries = slots.value.map((slot) => ({
     // The estimate measures the RENDERED text — params included, or a
     // parameterised label under-counts and truncates on 4K.
     width: ((): number => {
-      const text = cmdLabel(c);
-      const opts = {badge: c.badge !== undefined && c.badge > 0, twoGlyphs: c.control2 !== undefined};
-      // (A is measured by its RESERVE: the room its cell keeps is the room the plan must count.)
-      const reserved = c.control === 'confirm' ? aReservePx() : undefined;
-      const own = labelRem(text, labelFont.value);
-      const measured = own === undefined || reserved === undefined ? own : Math.max(own, reserved / remPx);
+      const c = slot.cmd;
+      const opts = {badge: !slot.empty && c.badge !== undefined && c.badge > 0, twoGlyphs: c.control2 !== undefined};
+      // (A slot is measured by its RESERVE: the room its cell keeps is the room the plan must count.)
+      const own = labelRem(slot.label, labelFont.value);
+      const measured = own === undefined || slot.reservePx === undefined ? own : Math.max(own, slot.reservePx / remPx);
       return measured === undefined ?
-        commandWidthRem(text, opts) * wScale :
+        commandWidthRem(slot.empty ? cmdLabel(c) : slot.label, opts) * wScale :
         commandWidthRem('', {...opts, labelRem: 0}) * wScale + measured;
     })(),
-    keep: commandKeeps(c),
-    dropPriority: c.priority ?? defaultDropPriority(c.control),
+    // AN EMPTY SLOT IS THE FIRST THING THE FIT DROPS: an absent control never costs an offered one its place.
+    keep: !slot.empty && commandKeeps(slot.cmd),
+    dropPriority: slot.empty ? EMPTY_SLOT_DROPS_FIRST : (slot.cmd.priority ?? defaultDropPriority(slot.cmd.control)),
   }));
   const plan = planCommandRun(entries, zoneLeft, halfRem);
   return {kept: plan.kept, splitIndex: plan.splitIndex};
 });
-const cmdsLeft = computed((): ReadonlyArray<ConsoleCommand> => {
+const slotsLeft = computed((): ReadonlyArray<DrawnSlot> => {
   const {kept, splitIndex} = runPlan.value;
-  return kept.slice(0, splitIndex).map((i) => run.value[i]);
+  return kept.slice(0, splitIndex).map((i) => slots.value[i]);
 });
-const cmdsRight = computed((): ReadonlyArray<ConsoleCommand> => {
+const slotsRight = computed((): ReadonlyArray<DrawnSlot> => {
   const {kept, splitIndex} = runPlan.value;
-  return kept.slice(splitIndex).map((i) => run.value[i]);
+  return kept.slice(splitIndex).map((i) => slots.value[i]);
 });
 
 /** The fonts the bar paints its labels and its context with — read off the DOM, re-read per profile. */
