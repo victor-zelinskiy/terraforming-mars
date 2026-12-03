@@ -540,19 +540,24 @@ export function createSupervisorController(shell: SupervisorPort) {
       inFlight.push(viewDebt.inFlight);
     }
     const dom = (s: string) => document.querySelectorAll(s).length;
-    const focused = document.querySelector('[class*="--focused"]');
-    const signature = [
-      wf === undefined ? 'none' : `${promptIdentityKey(wf)}#${wf.promptId ?? ''}`,
-      workspaceStackState.frames.map((f) => f.kind + ':' + f.phase).join(';'),
-      `${consoleState.section}/${consoleState.sheet ?? ''}`,
-      PICTURE_SURFACES.map((name) => dom(`.${name}`)).join(','),
-      (document.querySelector('.con-cmdbar, .con-bar, [data-command-bar]')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
-      focused === null ? '' : `${focused.className.toString().slice(0, 40)}:${(focused.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`,
-      String(transport?.requestInProgress ?? false),
-      // …and the deliberate gates standing over the pad right now (`inputAbsorb.ts`): a gate that closes or opens is
-      // the screen changing state, whatever is painted (`quietAbsorbed` — a gate that never opens stands in every look).
-      inputAbsorbSnapshot().active.join(','),
-    ].join('|');
+    // THE PICTURE's SIGNATURE — what «the screen moved» means to the arbiter. Read here, and read AGAIN after the wait
+    // graph's doors have acted in this pass (below, before the arbiter judges).
+    const pictureSignature = (): string => {
+      const focused = document.querySelector('[class*="--focused"]');
+      return [
+        wf === undefined ? 'none' : `${promptIdentityKey(wf)}#${wf.promptId ?? ''}`,
+        workspaceStackState.frames.map((f) => f.kind + ':' + f.phase).join(';'),
+        `${consoleState.section}/${consoleState.sheet ?? ''}`,
+        PICTURE_SURFACES.map((name) => dom(`.${name}`)).join(','),
+        (document.querySelector('.con-cmdbar, .con-bar, [data-command-bar]')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
+        focused === null ? '' : `${focused.className.toString().slice(0, 40)}:${(focused.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`,
+        String(transport?.requestInProgress ?? false),
+        // …and the deliberate gates standing over the pad right now (`inputAbsorb.ts`): a gate that closes or opens is
+        // the screen changing state, whatever is painted (`quietAbsorbed` — a gate that never opens stands in every look).
+        inputAbsorbSnapshot().active.join(','),
+      ].join('|');
+    };
+    const signature = pictureSignature();
     // …and a screen standing on a frame of a phase that is OVER serves nothing, whatever its own handlers take (the
     // Parliament field lock of 2026-11-06 read `accepting: true` for three minutes over the next action menu).
     // (A phase's own bounded leave — the sitting's frozen results while its card lands, the section's dissolve — is
@@ -671,6 +676,16 @@ export function createSupervisorController(shell: SupervisorPort) {
       // …and a submit the server has not answered yet: what stands behind it is bounded by the transport's own minute.
       answerOnTheWire: transportState.requestInProgress && !transportState.responseArrived,
     });
+    // THE ARBITER JUDGES THE SCREEN AS THE GRAPH'S DOORS LEFT IT (#261). A door acts inside `tickWaitGraph`, at once: the
+    // dead end's «question-open» stands the question's frame again and begins its opening. Judged on the signature read
+    // above, a door that served the question in this very pass read as «nothing moved». When a stranded question's grace
+    // ran out in the same pass, the arbiter called a stall, and its ladder's foreground rung ended the opening a few
+    // milliseconds old. (On CI one strand in sixteen: the leak detector's tick and this one run a few milliseconds
+    // apart, and a strand that lands between them meets the door and the grace in one pass.) So the signature is read
+    // again here: a door that changed the screen is progress, like any change of it. `accepting` stays the reading from
+    // before the doors. A door that changed the screen is progress whatever it says, and one that changed nothing
+    // changed no frame either, so the frames, the leak detector's latch and the beat it read still stand.
+    const judgedSignature = pictureSignature();
     const verdict = tickLiveness({
       now: Date.now(),
       // …asked by the applied view — or by the server's own word the view has not heard: nothing on the page can
@@ -698,7 +713,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       stranded: leakDetectorState.stranded !== undefined,
       // …and a look the player opened is the player's time, whatever waits under it (`LivenessSample.playerLook`).
       playerLook: playerLookStands(),
-      signature,
+      signature: judgedSignature,
     });
     if (!verdict.stalled) {
       lastLine = LAST_LINE_REST;

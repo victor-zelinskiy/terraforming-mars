@@ -178,8 +178,16 @@ describe('consoleLiveness', () => {
     // …and ONLY WHILE A GATE STILL STANDS: a gate that never opens is closed at every look; a press swallowed by a gate
     // that has opened since is the gate having done its work. The standing gates are part of the picture's signature —
     // a gate closing or opening is the screen changing state.
-    const signature = wiring.slice(wiring.indexOf('const signature = ['), wiring.indexOf('].join(\'|\');', wiring.indexOf('const signature = [')));
+    const at = wiring.indexOf('const pictureSignature = (): string => {');
+    expect(at, 'the picture\'s signature is one function').to.be.greaterThan(-1);
+    const signature = wiring.slice(at, wiring.indexOf('].join(\'|\');', at));
     expect(signature, 'the picture names the gates standing over the pad').to.contain('inputAbsorbSnapshot().active.join(\',\'),');
+    // …and the arbiter judges the picture as the wait graph's doors left it (#261): read again after them, and judged.
+    const doors = wiring.indexOf('tickWaitGraph({', at);
+    const judged = wiring.indexOf('const judgedSignature = pictureSignature();', doors);
+    expect(doors > at && judged > doors, 'the signature is read again after the graph\'s doors').to.equal(true);
+    expect(wiring.slice(judged, wiring.indexOf('});', wiring.indexOf('tickLiveness({', judged))), 'and the arbiter judges that one')
+      .to.contain('signature: judgedSignature,');
     const router = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/consoleRouter.ts'), 'utf8');
     expect(router, 'counted at the router, by the dispatch\'s own bracket — every device, every gate')
       .to.match(/if \(intent\.kind === 'press' && \(intent\.button === 'confirm' \|\| intent\.button === 'back'\)\) \{\s+if \(absorbedBy\.length > 0\) \{\s+recordVerbAbsorbed\(judgeSwallow\(absorbedBy\)\);/);
