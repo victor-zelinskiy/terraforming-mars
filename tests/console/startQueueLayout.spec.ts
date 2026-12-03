@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {
   QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
-  SHELF_MIN_ZOOM, SHELF_TIGHT_STRIPS, SHELF_ZOOM, startQueueFloorHeight, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
+  SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, startQueueFloorHeight, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
 import {seedInside} from '../../src/client/console/consoleForecastFocusMotion';
 import {preludeRisk} from '../../src/client/console/startPreludeRisk';
@@ -72,15 +72,32 @@ describe('startShelfLayout — the height of the deployment is shared by ONE rul
   const DECK = {deployHeight: 294 + 11.2 + 238, gap: 11.2, chrome: 238 - 193, ...NATURAL};
   const HD = {deployHeight: 468, gap: 11.2, chrome: 238 - 193, ...NATURAL};
 
-  it('the screens it was drawn for keep the shelf of the design — every pixel', () => {
-    expect(startShelfLayout(FHD, 1, 20, 1)).to.deep.equal({zoom: SHELF_ZOOM, tight: false});
-    expect(startShelfLayout(TV, 1, 40, 2)).to.deep.equal({zoom: SHELF_ZOOM * 2, tight: false});
+  it('the screens it was drawn for keep the shelf of the design: its STACK to the pixel — a card and a strip of room inside it', () => {
+    for (const [box, rem, s, stack] of [[FHD, 20, 1, 193], [TV, 40, 2, 386]] as const) {
+      const shelf = startShelfLayout(box, 1, rem, s);
+      expect(shelf).to.deep.equal({zoom: shelfDesignZoom(s, 460, 75), tight: false});
+      // The stack the shelf was drawn with (a card at 0.42 × uiScale, rounded): the same pixels — now a card AND the
+      // room a depth strip takes, so a family's second card grows INSIDE it.
+      expect(Math.round(460 * SHELF_ZOOM * s)).eq(stack);
+      expect(shelfStackHeight(shelf.zoom, 460, 75), 'the stack, as the shelf rounds it').eq(stack);
+      expect(Math.round(460 * shelf.zoom), 'the card leaves the strip its room').to.be.below(stack);
+    }
+  });
+
+  it('THE QUEUE IS SOLVED FROM WHAT THE SHELF LEAVES — the same height whether or not a strip stands: the card under the thumb never changes at a press', () => {
+    // 1080 and 4K as measured: the queue's box was 567 / 1066 px with no strip on the shelf — and 31 / 63 px less in
+    // the frame the shelf armed a second Prelude's place (the card was re-solved 13 % smaller in that frame).
+    for (const [box, rem, s, queueBox] of [[FHD, 20, 1, 567], [TV, 40, 2, 1066]] as const) {
+      const shelf = startShelfLayout(box, 1, rem, s);
+      const height = box.deployHeight - box.gap - box.chrome - shelfStackHeight(shelf.zoom, 460, 75);
+      expect(height, 'what the shelf leaves the queue').eq(queueBox);
+    }
   });
 
   /** What the two parts take of a low deployment once both are solved (the scene's own arithmetic). */
   const shared = (box: typeof DECK, rem: number) => {
     const shelf = startShelfLayout(box, 1, rem, 1);
-    const shelfH = box.chrome + (box.cardNaturalH + SHELF_TIGHT_STRIPS * box.stripNaturalH) * shelf.zoom;
+    const shelfH = box.chrome + (box.cardNaturalH + SHELF_STRIPS_KEPT * box.stripNaturalH) * shelf.zoom;
     const queueH = box.deployHeight - box.gap - shelfH;
     const queue = startQueueLayout({width: 1075, height: queueH, othersWidth: 0, others: 0}, 3, rem, 1);
     return {shelf, shelfH, queueH, queue, need: queue.cardH + (QUEUE_CARD_FOOT_REM + QUEUE_CARD_HEAD_REM) * rem};
