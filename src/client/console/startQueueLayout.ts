@@ -10,6 +10,12 @@
  *     leaves never makes the rest grow), five and more take a second row. The ceiling is the natural frame × uiScale,
  *     the floor the old short-viewport notch; the room under every card (the A pill, the reading line) is reserved, so
  *     nothing the row carries is ever clipped.
+ *     ⚠ THE FLOOR IS A SIZE THE CARD HOLDS WHILE IT FITS, never a size it holds INSTEAD of fitting. On a low screen
+ *     (1280 × 800, 1280 × 720) the box could not hold a floor card with its pill and its line: the card stood at the
+ *     floor anyway, the line lay over the shelf «РАЗЫГРАНО» and the head cut the card's top (2026-12-03). Two things
+ *     now share the deployment's height by ONE rule: the SHELF yields first (`startShelfLayout` — down to its own
+ *     floor), and only then the queue card goes under its notch, exactly as far as its box asks (`QUEUE_HARD_MIN_ZOOM`
+ *     is where it stops: under that a card is no longer read at all).
  *  2. THE READING UNDER EACH CARD (S2). Under every corporation / prelude of the queue ONE quiet line: the VERDICT word
  *     (`Можно разыграть` · what a waiting prelude lacks · «Сначала: <пролог>») — never a fact of the face (cost, tags,
  *     effect: the card above prints those) and never the table's answer: that stands ONCE, on the status rail, for the
@@ -38,6 +44,14 @@ export const QUEUE_LEGACY_ZOOM = 0.62;
 /** The floor (the old short-viewport notch) and the ceiling (the natural frame), both × uiScale. */
 export const QUEUE_MIN_ZOOM = 0.52;
 export const QUEUE_MAX_ZOOM = 1;
+/** The size under which a queue card is not shrunk even by a box too low for it (× uiScale). */
+export const QUEUE_HARD_MIN_ZOOM = 0.34;
+/** THE SHELF «РАЗЫГРАНО»: its face zoom by design, and the floor it may yield to on a low screen (both × uiScale). */
+export const SHELF_ZOOM = 0.42;
+export const SHELF_MIN_ZOOM = 0.26;
+/** Depth strips a yielding shelf keeps room for (a second Prelude under the first) — its height then never changes
+ *  under the queue while the start is played. */
+export const SHELF_TIGHT_STRIPS = 1;
 
 export type StartQueueBox = {
   /** The queue's own box (`.con-start__queue` — the column minus the risk stage, which is absolute). */
@@ -70,8 +84,58 @@ export function startQueueLayout(box: StartQueueBox, count: number, remPx: numbe
   const availH = Math.max(1, box.height - rows * (QUEUE_CARD_FOOT_REM + QUEUE_CARD_HEAD_REM) * remPx - (rows - 1) * gap);
   const widthZoom = availW / (cols * CARD_NATURAL_W);
   const heightZoom = (availH * QUEUE_AIR) / (rows * CARD_NATURAL_H);
-  const zoom = Math.max(QUEUE_MIN_ZOOM * s, Math.min(QUEUE_MAX_ZOOM * s, widthZoom, heightZoom));
+  let zoom = Math.max(QUEUE_MIN_ZOOM * s, Math.min(QUEUE_MAX_ZOOM * s, widthZoom, heightZoom));
+  // A BOX TOO LOW FOR THE FLOOR CARD: the card takes what the box holds (no air — the reserves are its room), down to
+  // the hard minimum. A box that holds the floor card keeps every number it had.
+  const fits = availH / (rows * CARD_NATURAL_H);
+  if (fits < QUEUE_MIN_ZOOM * s) {
+    zoom = Math.max(QUEUE_HARD_MIN_ZOOM * s, Math.min(zoom, fits));
+  }
   return {zoom, rows, cols, cardW: CARD_NATURAL_W * zoom, cardH: CARD_NATURAL_H * zoom};
+}
+
+/** The height a queue of `rows` rows needs to stand at its FLOOR card with its reserves (px). */
+export function startQueueFloorHeight(rows: number, remPx: number, uiScale: number): number {
+  const s = uiScale > 0 ? uiScale : 1;
+  const r = Math.max(1, Math.floor(rows));
+  return r * (CARD_NATURAL_H * QUEUE_MIN_ZOOM * s + (QUEUE_CARD_FOOT_REM + QUEUE_CARD_HEAD_REM) * remPx) + (r - 1) * QUEUE_GAP_REM * remPx;
+}
+
+export type StartShelfBox = {
+  /** The deployment's box (`.con-start__deploy` — the queue column over the shelf), px. */
+  deployHeight: number;
+  /** The gap between the queue column and the shelf, px. */
+  gap: number;
+  /** The shelf's own height that is not its card stack (its padding, its captions), px. */
+  chrome: number;
+  /** The natural (zoom 1) height of the shelf's card, and of one depth strip under it. */
+  cardNaturalH: number;
+  stripNaturalH: number;
+};
+
+export type StartShelfLayout = {
+  zoom: number;
+  /** The shelf YIELDED (its zoom is under the design's): its stack keeps room for `SHELF_TIGHT_STRIPS` strips. */
+  tight: boolean;
+};
+
+/**
+ * THE SHELF «РАЗЫГРАНО» YIELDS FIRST. Its face zoom is the design's (`SHELF_ZOOM × uiScale`) wherever the deployment
+ * holds the queue at its floor card beside it — every screen it was drawn for keeps every pixel. On a lower screen the
+ * shelf takes what is left after the queue's floor (never under `SHELF_MIN_ZOOM × uiScale`): the queue is the decision
+ * the player reads, the shelf is where a card lands.
+ *
+ * It depends on the DEPLOYMENT's height only — never on the queue's box (which follows the shelf): one pass, no loop.
+ */
+export function startShelfLayout(box: StartShelfBox, queueRows: number, remPx: number, uiScale: number): StartShelfLayout {
+  const s = uiScale > 0 ? uiScale : 1;
+  const design = SHELF_ZOOM * s;
+  const room = box.deployHeight - box.gap - startQueueFloorHeight(queueRows, remPx, uiScale) - box.chrome;
+  if (room >= box.cardNaturalH * design) {
+    return {zoom: design, tight: false};
+  }
+  const stack = box.cardNaturalH + SHELF_TIGHT_STRIPS * box.stripNaturalH;
+  return {zoom: Math.max(SHELF_MIN_ZOOM * s, Math.min(design, room / stack)), tight: true};
 }
 
 /**
@@ -128,6 +192,8 @@ export const QUEUE_FX_EDGE_REM = 1;
 /** Below this width (root rem) the explorer takes its narrow composition (the dossier a plate over the list — the
  *  Deck's forecast form): a dossier column of 21.5 rem beside the list left the list a few words wide. */
 export const QUEUE_FX_NARROW_REM = 50;
+/** Two rooms beside the hero that differ by no more than this (viewport px) are ONE room — the panel takes the door's side. */
+export const QUEUE_FX_SIDE_TIE_PX = 1;
 
 export type StartQueueFxLane = {
   /** The panel's insets inside the zone, in the zone's LOCAL px (CSS `left` / `right`). */
@@ -152,7 +218,11 @@ export function startQueueFxLane(zone: QueueFxRect, hero: QueueFxRect, remPx: nu
   const edge = QUEUE_FX_EDGE_REM * remPx;
   const roomRight = zone.left + zone.width - (hero.left + hero.width);
   const roomLeft = hero.left - zone.left;
-  const side = roomRight >= roomLeft ? 'right' : 'left';
+  // THE WIDER SIDE — and two rooms within a pixel of each other are the SAME room. A hero centred in its row (a queue
+  // of one card) left the choice to the sub-pixel noise of its own box: 449.65247 px against 449.65253 on the Deck,
+  // and the panel changed sides when the card's zoom moved by 0.7 px. A tie is the DOOR's side: the «Сработает» row
+  // stands at the right end of the rail, and the panel grows out of it.
+  const side = roomLeft - roomRight > QUEUE_FX_SIDE_TIE_PX ? 'left' : 'right';
   const left = side === 'right' ? (hero.left + hero.width - zone.left) * k + gap : edge;
   const right = side === 'right' ? edge : (zone.left + zone.width - hero.left) * k + gap;
   const width = zone.width * k - left - right;
