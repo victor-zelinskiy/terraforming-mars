@@ -1,0 +1,226 @@
+import type {Page} from '@playwright/test';
+import {transientDocuments} from './transientRecorder';
+import {armWitness} from './witness';
+import {foldMotion, MotionObservation, MotionRecord} from './motionContinuityJudge';
+import {MOTION_WITNESS_DEFAULTS, motionReader, MotionWitnessConfig} from './motionReader';
+
+export {MOTION_WITNESS_DEFAULTS, type MotionWitnessConfig} from './motionReader';
+
+/**
+ * ⭐ THE MOTION-CONTINUITY WITNESS — the page half (the judge: `motionContinuityJudge.ts`).
+ *
+ * It follows EVERYTHING the product moves, by what the product DOES and never by a selector of it:
+ *   · an element whose inline geometry the product writes (`transform` / `translate` / `scale` / `rotate` / `left` /
+ *     `top` / `width` / `height` / `opacity` / `visibility` — a GSAP tween's target, a director's `set`);
+ *   · the target of a running CSS transition or animation (a class flipped, the stylesheet moves it) — a loop that
+ *     never ends (an ambient breath) is not a motion and is left alone.
+ * For each mover it records the pose per FRAME WINDOW (its box, the opacity it is seen through — its own times its ancestors' —, whether it is painted at all), and —
+ * the moment a painted mover is CUT (hidden or removed in one frame) — what stood in its place: the element whose box
+ * overlaps the mover's last written box the most. That receiver is then followed for a while: a landed object stands.
+ * The browser's own layout shifts (Layout Instability) are recorded beside them.
+ *
+ * A MOVER THAT STOPS IS NOT LET OUT OF SIGHT. After `stillFrames` it leaves the full read (pose, opacity) for a CHEAP
+ * WATCH — its box and «is it painted», once per frame. The frame it is found elsewhere, or moves by a motion of its
+ * own again, the witness first says where it STOOD the frame before (`p`), then its new pose: the step is one
+ * frame's, and an object that nothing of its own moved is named as DISPLACED (the judge's SHIFT — layout moved it).
+ * Where the watch ends — the object is hidden while it stands, or the cap lets the oldest go — that is said too (`q`),
+ * and no step is read across. (Let go outright, a card displaced with its page was compared, at the LATER frame its
+ * own motion woke it, with the pose it had before the page moved — «a jump in one frame» at a frame it stood still.)
+ * ⚠ The watch knows only what was once a MOVER. Content that never moved by itself and is pushed by layout is the
+ * browser's own record's subject (the `shifts` beside the tracks) — said, not judged.
+ *
+ * It rides the replace-proof recorder (`armWitness`): the reader runs in the task the product wrote in and at every
+ * frame tick, each change pushed to the Node side at once. The reader returns what CHANGED (an observation, never a
+ * count of its own calls) and `null` while everything stands.
+ *
+ * ⚠ THE FRAME STAMP is the document timeline's own time (`document.timeline.currentTime`): ONE value for everything
+ * that runs in a frame — a tween's write, a transition's computed pose, the recorder's tick — whatever the order of
+ * its callbacks. A frame is counted when that time moves. (A counter on a `requestAnimationFrame` of its own stamped by
+ * the ORDER of two callbacks: registered after the recorder's tick, it gave every per-frame sample — the only path
+ * that sees a CSS transition — the PREVIOUS frame's stamp, and a smooth glide over one long frame read as a burst.)
+ * ⚠ A receiver is searched over the whole document — once per cut, never per frame.
+ */
+
+const KEY = 'motion-continuity';
+
+export type MotionWitness = {
+  /** Name the phase that starts now — a verdict can then be asked of the frames between two marks. */
+  mark(name: string): Promise<void>,
+  /** What was recorded so far, folded into tracks. */
+  record(): Promise<MotionRecord>,
+  /** Stop recording; returns the record. */
+  stop(): Promise<MotionRecord>,
+  /** The documents the observations came from (more than one — the page was replaced; none — nothing was ever read). */
+  documents(): Promise<Array<string>>,
+  /** Does the reader stand in the document the page shows NOW (it has run there at least once)? */
+  live(): Promise<boolean>,
+};
+
+/**
+ * ARM the motion-continuity witness — BEFORE the press whose motion is the subject. `settled`: a handoff is a
+ * coexistence claim (the mover cut, the receiver standing) — the state a task LEAVES is what a frame can paint.
+ */
+export async function armMotionWitness(page: Page, config: Partial<MotionWitnessConfig> = {}): Promise<MotionWitness> {
+  const witness = await armWitness<MotionObservation | null, MotionWitnessConfig>(page, KEY, motionReader, {
+    args: {...MOTION_WITNESS_DEFAULTS, ...config}, settled: true, max: 200_000,
+  });
+  return {
+    mark: async (name) => {
+      await page.evaluate((n) => {
+        const w = window as unknown as {__tmMotion?: {marks: Array<string>}};
+        w.__tmMotion?.marks.push(n);
+      }, name);
+      // The mark rides the next observation — ask for one now (a still page writes nothing by itself).
+      await witness.samples();
+    },
+    record: async () => foldMotion(await witness.samples()),
+    stop: async () => foldMotion(await witness.stop()),
+    documents: async () => transientDocuments(await witness.samples()),
+    live: () => page.evaluate(() => (window as unknown as {__tmMotion?: unknown}).__tmMotion !== undefined),
+  };
+}
+
+/**
+ * THE PLANTED CONTROL — a scene the witness must NAME (a guard that finds nothing proves nothing). It plays, in the
+ * product's own page and on the product's own frames, a 222 × 333 «card» (a box no object of the product stands in) that flies 600 px on an ease-out written
+ * frame by frame into its inline transform (as GSAP writes), is CUT, and is taken over by a «real» one:
+ *   · `clean` — the flight eases to its end, the real one stands exactly under it and never moves;
+ *   · `snap` — the flight covers its last `px` pixels in ONE frame;
+ *   · `miss` — the real one stands `px` pixels off the flight's end;
+ *   · `settle` — the real one moves `px` pixels two frames after it took over;
+ *   · `vanish` — the flight is cut and nothing takes its place.
+ * And a second scene, of an object that STANDS (a card in the flow under a spacer; it makes a short glide of its own,
+ * so the witness has followed it, then stands until the cheap watch has it):
+ *   · `shift` — the spacer above it grows by `px` in ONE frame: nothing is written on the card, and it is elsewhere;
+ *   · `carried` — the spacer grows by 96 px over twelve frames: the card rides a neighbour's glide.
+ * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
+ * a state, never a duration).
+ */
+export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'vanish' | 'shift' | 'carried';
+
+export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
+  await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
+    const host = document.createElement('div');
+    host.setAttribute('data-motion-control', kind);
+    host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;';
+    if (kind === 'shift' || kind === 'carried') {
+      // THE STANDING OBJECT: a card in the FLOW of its host, under a spacer. What moves it is layout, never a write on it.
+      host.style.cssText = 'position:fixed;left:40px;top:24px;width:222px;z-index:2147483000;pointer-events:none;';
+      const spacer = document.createElement('div');
+      spacer.className = 'tm-motion-control__spacer';
+      spacer.style.cssText = 'width:222px;height:0px;';
+      const stander = document.createElement('div');
+      stander.className = 'tm-motion-control__stander';
+      stander.setAttribute('data-motion-control-part', 'stander');
+      stander.style.cssText = 'width:222px;height:333px;background:#2b6cb0;border-radius:12px;';
+      host.append(spacer, stander);
+      document.body.append(host);
+      type Watch = {rest?: Map<number, {el: Element}>};
+      const watched = (): boolean => {
+        const rest = (window as unknown as {__tmMotion?: Watch}).__tmMotion?.rest;
+        return rest !== undefined && Array.from(rest.values()).some((r) => r.el === stander);
+      };
+      const OWN = 8;
+      const RIDE = 12;
+      let n = 0;
+      let pushedAt = -1;
+      const tick = () => {
+        n++;
+        if (n <= OWN) {
+          // Its OWN short glide (an inline transform, as a tween writes): the witness follows it from here.
+          stander.style.transform = `translateX(${Math.round(40 * (1 - Math.pow(1 - n / OWN, 3)) * 10) / 10}px)`;
+        } else if (pushedAt < 0) {
+          // It STANDS — until the cheap watch has it (the witness's own state; with no witness armed, a count of frames).
+          if (watched() || n >= OWN + 240) {
+            pushedAt = n;
+          }
+        }
+        if (pushedAt >= 0) {
+          const k = n - pushedAt;
+          if (kind === 'shift' && k === 0) {
+            spacer.style.height = `${px}px`;
+          } else if (kind === 'carried' && k < RIDE) {
+            spacer.style.height = `${Math.round(96 * (1 - Math.pow(1 - (k + 1) / RIDE, 3)) * 10) / 10}px`;
+          } else if (k >= RIDE + 40 && k < RIDE + 50) {
+            stander.style.opacity = String(Math.max(0, 1 - (k - (RIDE + 39)) / 10));
+          } else if (k >= RIDE + 50) {
+            host.remove();
+            resolve();
+            return;
+          }
+        }
+        window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    const card = (name: string, color: string): HTMLDivElement => {
+      const el = document.createElement('div');
+      el.className = `tm-motion-control__${name}`;
+      el.setAttribute('data-motion-control-part', name);
+      el.style.cssText = `position:fixed;left:0;top:0;width:222px;height:333px;background:${color};border-radius:12px;`;
+      return el;
+    };
+    const proxy = card('proxy', '#2b6cb0');
+    const real = card('real', '#2b6cb0');
+    const START = {x: 40, y: 24};
+    const END = {x: 640, y: 24};
+    proxy.style.transform = `translate(${START.x}px, ${START.y}px)`;
+    real.style.transform = `translate(${END.x + (kind === 'miss' ? px : 0)}px, ${END.y}px)`;
+    real.style.visibility = 'hidden';
+    host.append(real, proxy);
+    document.body.append(host);
+    const FLIGHT = 36;
+    let i = 0;
+    // `glide` — THE ENGINE'S OWN MOTION: a CSS transition, nothing written per frame (the path most of the product
+    // moves by, and the one only the per-frame read sees). The scene's clock waits for the transition's own end.
+    let gliding = kind === 'glide';
+    const glideFrom = performance.now();
+    if (gliding) {
+      void getComputedStyle(proxy).transform; // the pose it glides FROM is a computed one
+      const landed = () => {
+        gliding = false;
+      };
+      proxy.addEventListener('transitionend', landed, {once: true});
+      proxy.addEventListener('transitioncancel', landed, {once: true});
+      proxy.style.transition = 'transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1)';
+      proxy.style.transform = `translate(${END.x}px, ${END.y}px)`;
+    }
+    const step = () => {
+      // (Bound by the transition's own event; the ceiling is for an engine that never started it — the judge then
+      // reads a mover that never travelled, and the spec's «followed» check says so.)
+      if (gliding && performance.now() - glideFrom < 10_000) {
+        window.requestAnimationFrame(step);
+        return;
+      }
+      if (kind === 'glide' && i < FLIGHT) {
+        i = FLIGHT; // the glide has landed: the rest of the scene is the clean flight's
+      }
+      i++;
+      if (i <= FLIGHT) {
+        // An ease-out: the flight's last frames are sub-pixel. `snap` eases to `px` short of its place and covers the
+        // rest in the last frame.
+        const q = 1 - Math.pow(1 - i / FLIGHT, 3);
+        const reach = i === FLIGHT ? 600 : q * (kind === 'snap' ? 600 - px : 600);
+        proxy.style.transform = `translate(${START.x + reach}px, ${START.y}px)`;
+      } else if (i === FLIGHT + 6) {
+        // THE HANDOFF, in one task: the real one revealed, the proxy cut.
+        if (kind !== 'vanish') {
+          real.style.visibility = 'visible';
+        }
+        proxy.style.visibility = 'hidden';
+      } else if (i === FLIGHT + 8 && kind === 'settle') {
+        real.style.transform = `translate(${END.x + px}px, ${END.y}px)`;
+      } else if (i >= FLIGHT + 40 && i < FLIGHT + 50) {
+        // The scene leaves by its OWN motion (a fade over ten frames) — its end is no cut for the witness to name.
+        real.style.opacity = String(Math.max(0, 1 - (i - (FLIGHT + 39)) / 10));
+      } else if (i >= FLIGHT + 50) {
+        host.remove();
+        resolve();
+        return;
+      }
+      window.requestAnimationFrame(step);
+    };
+    window.requestAnimationFrame(step);
+  }), {kind, px});
+}
