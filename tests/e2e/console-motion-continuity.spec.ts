@@ -193,7 +193,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await settle(page, {timeoutMs: 30_000});
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
-    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'vanish', 'shift', 'carried', 'unseen'];
+    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -248,7 +248,20 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       expect(own('snap').filter((kind) => kind !== 'jump'), `a starved snap names nothing but, at most, the jump · ${said('snap')}`).toEqual([]);
     }
     expect(own('miss'), `a real one 12 px off the flight's end is a handoff that misses · ${said('miss')}`).toEqual(['handoff']);
-    expect(own('settle'), `a real one that moves after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
+    expect(own('settle'), `a real one that HOPS after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
+    // A SETTLE IS A HOP: a real one that goes on into a motion of its own — 24 px over twelve frames, eased — is silent.
+    // And FOLLOWED: a lift the witness never saw would be silent too (its way read pose by pose, said without counting
+    // the machine's frames beyond «more than the two ends»).
+    expect(own('lift'), `a real one that glides on after it took over is silent · ${said('lift')}`).toEqual([]);
+    const lift = phaseWindow(record, 'lift')!;
+    const lifted = ownRecord.tracks
+      .filter((t) => t.sig.includes('tm-motion-control__real'))
+      .map((t) => t.poses.filter((p) => p.painted && p.f >= lift.from && p.f < lift.to).map((p) => p.x))
+      .find((xs) => xs.length > 0) ?? [];
+    expect(Math.max(...lifted) - Math.min(...lifted), `the lift was followed over its way (px) · ${lifted.join(' ')}`).toBeGreaterThan(20);
+    if (new Set(lifted).size <= 2) {
+      testInfo.annotations.push({type: 'lift', description: 'the renderer painted no frame between the two ends of the lift — its way was not measured'});
+    }
     // (A cut on a starved frame is «not measured» too — the same word as the snap's, and nothing else is named.)
     if ((verdicts.vanish?.unmeasured ?? 0) === 0) {
       expect(own('vanish'), `a flight cut with nothing in its place is a vanish · ${said('vanish')}`).toEqual(['vanish']);
