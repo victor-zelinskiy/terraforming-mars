@@ -108,6 +108,36 @@ describe('the crumb\'s cell travels with its swap', () => {
       setReduceMotionOverride(false);
     });
 
+    /*
+     * A CAPABILITY IS CHECKED ON THE METHOD THAT IS CALLED. The bottle's page (jsdom: ranges, no layout) stubs
+     * `animate` and has `document.createRange` — whose ranges have no `getBoundingClientRect`. The swap asked for
+     * `createRange` alone, so on that page it threw inside its transition hook on every header of every replay
+     * («range.getBoundingClientRect is not a function» — 24 replay files red, 2026-12-03).
+     */
+    it('a page that can animate and cannot MEASURE a text swaps its word with no travel — and throws nothing', () => {
+      const {cell, words: [old, entered], animations} = stand(300, [120, 300]);
+      // The page's own ranges, as the bottle has them: a Range with no box.
+      document.createRange = (() => ({selectNodeContents() {}})) as unknown as typeof document.createRange;
+      expect(() => crumbWordEntered(entered), 'the hook of the swap does not throw').to.not.throw();
+      expect(animations, 'no travel is started on a width nobody could read').to.have.length(0);
+      expect(cell.hasAttribute(CRUMB_SWAP_ATTR), 'the cell is not said to travel').to.equal(false);
+      expect(old.hasAttribute(CRUMB_LEAVING_ATTR)).to.equal(false);
+      // …and the old word's leave finds nothing to let go.
+      expect(() => crumbWordLeft(old)).to.not.throw();
+      // (CONTROL — the same page WITH the Range's box travels: the row above is about the missing method alone.)
+      document.createRange = (() => {
+        let node: Node | undefined;
+        return {
+          selectNodeContents(of: Node) {
+            node = of;
+          },
+          getBoundingClientRect: () => ({width: (node as unknown as {__text: number}).__text}),
+        };
+      }) as unknown as typeof document.createRange;
+      crumbWordEntered(entered);
+      expect(animations).to.have.length(1);
+    });
+
     it('a new word entered: the cell travels from the old word\'s width to the new one\'s, on the crossfade\'s clock and the family\'s curve', () => {
       const {cell, words: [old, entered], animations} = stand(300, [120, 300]);
       crumbWordEntered(entered);
