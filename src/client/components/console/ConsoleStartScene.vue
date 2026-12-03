@@ -855,8 +855,9 @@
                 <span class="con-start__embedsource-cap">{{ $t('Source') }}</span>
                 <!-- THE PLACE and what it wears: the card is handed over under a flying copy by a SNAP
                      (`con-deal-hold`), so the seat's ring and shadow — which stand OUTSIDE the card's box, where no
-                     copy covers them — are the place's own element, the card's next sibling, on its own clock. -->
+                     copy covers them — are the place's own element, a sibling UNDER the card, on its own clock. -->
                 <div class="con-start__embedsource-place">
+                  <i class="con-start__embedsource-ring" aria-hidden="true"></i>
                   <div class="con-start__embedsource-card"
                        :class="{'con-deal-hold': embedSourceArriving}"
                        :data-start-seat-card="embedSourceVisible"
@@ -866,7 +867,6 @@
                          the count is the committed one minus what is still in the air, ticking on each touchdown. -->
                     <ConsolePlayedCardLite :name="embedSourceVisible" :card="seatCapsuleModel" />
                   </div>
-                  <i class="con-start__embedsource-ring" aria-hidden="true"></i>
                 </div>
               </div>
 
