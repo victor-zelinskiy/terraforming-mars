@@ -1,5 +1,6 @@
 <template>
-  <div class="con-jrail"
+  <div ref="root"
+       class="con-jrail"
        :class="[
          'con-jrail--presentation-' + presentation,
          {'con-jrail--committing': committing},
@@ -134,9 +135,10 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {PropType, ref, watch} from 'vue';
+import {nextTick, PropType, ref, useTemplateRef, watch} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {glideFromLefts, layoutLefts} from '@/client/console/surfaceMotion/layoutGlide';
 
 export type JourneyItemState = 'completed' | 'current' | 'available' | 'locked';
 
@@ -198,6 +200,17 @@ const props = defineProps({
 });
 
 const flow = useFlowScope('console-journey-rail');
+const root = useTemplateRef<HTMLElement>('root');
+/**
+ * THE BLOCKS A CHANGE OF COMPOSITION DISPLACES (`surfaceMotion/layoutGlide`): the chapters and their bridges in the
+ * view, a chapter's head and body, the body's lead, connectors and items. Each sits in a POSITIONED parent (the view,
+ * its chapter, the chapter's body) — the glide's one requirement, and why a block displaced WITH its parent gets no
+ * second motion.
+ */
+const RAIL_BLOCKS = '.con-jrail__bridge, .con-jrail__phase, .con-jrail__phase-head, .con-jrail__phase-body, ' +
+  '.con-jrail__phase-lead, .con-jrail__connector, .con-jrail__item';
+/** The rail's own exchange time (`width`, the chapter body's `max-width`): a place opens at the pace a chapter does. */
+const RAIL_GLIDE_MS = 280;
 /**
  * Items that JOINED the rail after its initial composition (a merger
  * acquiring a corp that owes its first action adds «ПЕРВОЕ ДЕЙСТВИЕ»
@@ -249,10 +262,20 @@ watch(() => props.phases, (now: ReadonlyArray<JourneyPhase>, was: ReadonlyArray<
   if (was === undefined) {
     return; // the initial composition mounts silently
   }
-  const seen = new Set(was.flatMap((p) => p.items.map((i) => `${p.id}:${i.id}`)));
-  const fresh = now
-    .flatMap((p) => p.items.map((i) => `${p.id}:${i.id}`))
-    .filter((key) => !seen.has(key));
+  const keysOf = (phases: ReadonlyArray<JourneyPhase>) => phases.flatMap((p) => p.items.map((i) => `${p.id}:${i.id}`));
+  const seen = new Set(keysOf(was));
+  const stay = new Set(keysOf(now));
+  const fresh = [...stay].filter((key) => !seen.has(key));
+  const composed = fresh.length > 0 || [...seen].some((key) => !stay.has(key));
+  if (!composed) {
+    return;
+  }
+  // ONE REACTION, ITS ORDER WRITTEN HERE. The row is read where it STANDS (a pre-flush reaction: the DOM is still the
+  // old composition); the arrivals are marked for the very patch that mounts them; and once that patch is in — before
+  // anything is painted — every block it displaced glides from where it stood. A joining chapter OPENS its place: the
+  // ones the player was looking at never stand a chapter further on in one frame.
+  const stood = layoutLefts(root.value, RAIL_BLOCKS);
+  void nextTick(() => glideFromLefts(stood, RAIL_GLIDE_MS));
   if (fresh.length === 0) {
     return;
   }
