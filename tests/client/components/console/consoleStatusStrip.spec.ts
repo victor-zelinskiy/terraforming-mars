@@ -135,6 +135,59 @@ describe('ConsoleStatusStrip attention beacon', () => {
 // zero layout shift, never an added word/badge/icon. The English key IS the
 // i18n key, so asserting the raw label also pins every locale: a locale can
 // only translate the ONE ordinary key.
+describe('ConsoleStatusStrip — the status pill stands while a phase lasts (its sizers)', () => {
+  /** A sizer's words — the `data-sizer` of its members (it carries no text of its own). */
+  const sizersOf = (w: ReturnType<typeof mountStrip>) => w.findAll('.con-status__pstatus').map((pill) =>
+    pill.findAll('[data-status-sizer]').map((s) => s.findAll('[data-sizer]').map((m) => m.attributes('data-sizer')).join(' ')));
+
+  it('CONTROL: a sizer puts NO TEXT in the document — what reads the strip\'s text meets only what each seat shows', () => {
+    const w = mountStrip(5, {awaited: true});
+    const pills = w.findAll('.con-status__pstatus');
+    expect(pills).to.have.length(2);
+    for (const pill of pills) {
+      const face = pill.find('.con-status__pstatus-face').element.textContent ?? '';
+      expect(pill.element.textContent, 'the pill reads as its face').to.equal(face);
+      expect(pill.findAll('[data-status-sizer]').length, 'and it does carry sizers').to.be.greaterThan(0);
+      for (const sizer of pill.findAll('[data-status-sizer]')) {
+        expect(sizer.element.textContent, 'no text node in a sizer').to.equal('');
+      }
+    }
+    // The waiting seat's pill holds the sizer of «done»-less turn loop — and the strip's text never says «passed».
+    expect(sizersOf(w)[1].join(' | '), 'the words are there to be measured').to.match(/passed/i);
+    expect(w.find('.con-status__players').element.textContent ?? '', 'but nobody reading the strip sees them').to.not.match(/passed/i);
+  });
+
+  it('every pill carries the SAME sizers — the labels of the phase the table is in — whoever is on the turn', () => {
+    const mine = sizersOf(mountStrip(5, {awaited: true}));
+    const theirs = sizersOf(mountStrip(5, {awaited: false}));
+    expect(mine, 'two pills, one list').to.have.length(2);
+    expect(mine[0]).to.deep.equal(mine[1]);
+    expect(mine[0].length, 'the turn loop: action · waiting · passed').to.equal(3);
+    expect(theirs, 'the handoff changes no sizer of any pill').to.deep.equal(mine);
+  });
+
+  it('the face keeps its hooks to itself: one status text per pill, the sizers wear classes of their own', () => {
+    const w = mountStrip(5);
+    for (const pill of w.findAll('.con-status__pstatus')) {
+      expect(pill.findAll('.con-status__pstatus-text'), 'one text hook').to.have.length(1);
+      expect(pill.findAll('.con-status__pstatus-glyph'), 'one glyph hook').to.have.length(1);
+      expect(pill.find('.con-status__pstatus-face .con-status__pstatus-text').exists(), 'inside the face').to.be.true;
+    }
+    expect(w.findAll('.con-status__pstatus-counter'), 'one live counter — the seat on its turn').to.have.length(1);
+  });
+
+  it('a crowded ribbon (four seats and more) carries none — its pills are content-wide on purpose', () => {
+    const crowded = view();
+    const seats = ['red', 'green', 'blue', 'yellow'].map((color, i) => ({color, name: `P${i}`, actionsTakenThisRound: 0, isActive: i === 0, isWaitingForInput: i === 0}));
+    const w = mount(ConsoleStatusStrip, {
+      global: {...globalConfig.global, stubs: {AnimatedMetricValue: true, ConsoleFlipValue: true, ConsoleProjectDeck: true}},
+      props: {playerView: {...crowded, thisPlayer: seats[0], players: seats} as unknown as PlayerViewModel, attentionPending: false, attentionEngageMs: 5},
+    });
+    expect(w.findAll('.con-status__pstatus'), 'four pills').to.have.length(4);
+    expect(w.findAll('[data-status-sizer]')).to.have.length(0);
+  });
+});
+
 describe('ConsoleStatusStrip generation label', () => {
   it('ordinary generation: the «GEN.» label without the final marker class', () => {
     const w = mountStrip(5);
