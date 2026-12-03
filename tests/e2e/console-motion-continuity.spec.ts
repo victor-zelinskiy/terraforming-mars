@@ -1,0 +1,443 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import {test, expect, Page, APIRequestContext} from './consoleTest';
+import {
+  createGameWithCards, openConsole, pickCards, playQueueCard, settle, soloGameConfig, submitSummary, takeRevealCards, waitQueueIdle, walkToSummary,
+} from './consoleStart';
+import {armMotionWitness, MotionControl, playMotionControl} from './motionContinuity';
+import {auditLayout} from './layoutAudit';
+import {frameReading, installFrameEars, markFrameReading, PressReading} from './frameBudgetEars';
+import {layoutLines} from './layoutAuditJudge';
+import {findingLines, judgeMotion, MotionFinding, MotionRecord, motionRuleFor, MotionVerdict, phaseWindow, trackLine} from './motionContinuityJudge';
+
+/**
+ * ⭐ MOTION IS CONTINUOUS — the witness of a CLASS of visual defect, not of one scene (2026-12-03).
+ *
+ * The owner's case: at the start of a game a played Prelude flies to «РАЗЫГРАНО» and, at the very end of the flight,
+ * hops onto its final place in one frame. The same class by other names: a proxy that hands over to the real element a
+ * few pixels away, an object that settles after it landed, a flight whose last pixels are covered in one frame.
+ *
+ * The witness (`motionContinuity.ts`) knows no selector of the product: it follows everything the product moves, frame by
+ * frame, and the judge (`motionContinuityJudge.ts`, pinned by `tests/console/motionContinuityJudge.spec.ts`) asks three questions of every
+ * mover — did it JUMP, did its HANDOFF miss, did what took its place SETTLE. The rule (`motionRuleFor`) was written
+ * before the first run and calibrated twice after it — both said where they stand (`motionContinuityJudge.ts`).
+ *
+ *   · THE CONTROLS — six planted scenes in the product's own page: the witness is silent on a clean flight written
+ *     frame by frame AND on a glide the engine itself runs (a CSS transition — the path most of the product moves by,
+ *     which only the per-frame read sees), and names a snap, a handoff that misses, a settle and a vanish by their
+ *     class. A witness that finds nothing proves nothing.
+ *   · THE START — the real UI start with two Preludes: the corporation and both Preludes are played from the queue,
+ *     each landing on «РАЗЫГРАНО» a phase of its own — the plain road, the road of a Prelude that draws (two legs),
+ *     and the plain road under a ×4 CPU throttle (a slow frame); see `SCENARIOS`.
+ *
+ * THE SCENES ARE A CENSUS (`TM_E2E_MOTION_SCENES=1`): what they name is filed and annotated, never asserted — each class
+ * they named on the first runs is a defect with a cure and a red of its own to come.
+ *
+ * What is NOT judged yet, and is said in the log instead: a mover cut with nothing in its place (`vanish` — the class
+ * needs its first census), and the browser's layout shifts (recorded beside the tracks; their rule follows the census).
+ *
+ * Beside it, the first CENSUS of the layout-honesty audit (`layoutAudit.ts`) on the screens this spec stands on at
+ * rest — the wizard, the deployment, the board the start hands over to: logged and filed, not asserted (a census has no
+ * rule to be red by yet; a failed read is said and never fails the motion's verdict).
+ */
+
+type Preset = {id: string, viewport: {width: number, height: number}, query: string};
+const TV: Preset = {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'};
+const FHD: Preset = {id: 'fhd', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto'};
+const OUT = path.resolve('screenshots', 'motion-continuity');
+const CORP = 'Teractor';
+const PRELUDES: [string, string] = ['Mohole', 'Business Empire'];
+
+/** The kinds a phase is RED for. */
+const JUDGED: ReadonlyArray<MotionFinding['kind']> = ['jump', 'handoff', 'settle'];
+
+function report(name: string, record: MotionRecord, phases: ReadonlyArray<string>, rule: ReturnType<typeof motionRuleFor>): Record<string, MotionVerdict> {
+  fs.mkdirSync(OUT, {recursive: true});
+  const verdicts: Record<string, MotionVerdict> = {};
+  const lines: Array<string> = [
+    `[motion] ${name}: ${record.tracks.length} mover(s), ${record.handoffs.length} cut(s), ${record.shifts.length} layout shift(s), ` +
+      `${record.dropped} dropped · rule ${JSON.stringify(rule)}`,
+  ];
+  for (const phase of phases) {
+    const window = phaseWindow(record, phase);
+    if (window === undefined) {
+      lines.push(`[motion] ${name} · ${phase}: NOT RECORDED (its mark is missing)`);
+      continue;
+    }
+    const verdict = judgeMotion(record, rule, window);
+    verdicts[phase] = verdict;
+    const inPhase = (f: number) => f >= window.from && f < window.to;
+    lines.push(`[motion] ${name} · ${phase} (frames ${window.from}…${window.to}): ${verdict.judged} step(s) judged, ${verdict.unmeasured} not measured (a starved frame), ` +
+      `${verdict.findings.length} finding(s)`);
+    for (const line of findingLines(verdict)) {
+      lines.push(`[motion]   ✗ ${line}`);
+    }
+    // The flights of the phase — every mover that travelled, as one line.
+    for (const t of record.tracks) {
+      const seen = t.poses.filter((p) => p.painted && inPhase(p.f));
+      if (seen.length >= 3 && Math.hypot(seen[seen.length - 1].x - seen[0].x, seen[seen.length - 1].y - seen[0].y) >= rule.jumpMinPx * 4) {
+        lines.push(`[motion]   · ${trackLine({...t, poses: t.poses.filter((p) => inPhase(p.f))})}`);
+      }
+    }
+    for (const h of record.handoffs.filter((x) => inPhase(x.f))) {
+      const of = record.tracks.find((t) => t.key === h.of);
+      const to = record.tracks.find((t) => t.key === h.to);
+      lines.push(`[motion]   ↦ cut ${of?.sig ?? h.of} ${of?.label ?? ''} (${h.by}, opacity ${h.o}) at ${JSON.stringify(h.from)} → ` +
+        `${to === undefined ? 'NOTHING' : `${to.sig} ${to.label} at ${JSON.stringify(h.at)} (overlap ${h.iou})`}`);
+    }
+    const shifts = record.shifts.filter((x) => inPhase(x.f) && !x.input);
+    if (shifts.length > 0) {
+      lines.push(`[motion]   ~ ${shifts.length} layout shift(s) with no input before them (recorded, not judged yet); the largest:`);
+      for (const s of [...shifts].sort((a, b) => b.value - a.value).slice(0, 4)) {
+        lines.push(`[motion]     ${s.value} at frame ${s.f}: ${s.sources.map((x) => `${x.sig} ${JSON.stringify(x.from)}→${JSON.stringify(x.to)}`).join(' | ')}`);
+      }
+    }
+  }
+  console.log(lines.join('\n'));
+  fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify({rule, verdicts, record}));
+  fs.writeFileSync(path.join(OUT, `${name}.log`), lines.join('\n') + '\n');
+  return verdicts;
+}
+
+/** The layout-honesty CENSUS of the screen as it stands (logged and filed — see the file's head). */
+async function layoutCensus(page: Page, name: string): Promise<void> {
+  try {
+    const audit = await auditLayout(page, name);
+    const lines = layoutLines(audit.findings);
+    console.log([`[layout] ${name}: ${audit.read.texts.length} text run(s) read, ${audit.read.skipped} skipped, ${audit.findings.length} finding(s) in ${lines.length} class(es)`,
+      ...lines.map((l) => `[layout]   ${l}`)].join('\n'));
+    fs.mkdirSync(OUT, {recursive: true});
+    fs.writeFileSync(path.join(OUT, `layout-${name}.json`), JSON.stringify(audit));
+  } catch (e) {
+    console.log(`[layout] ${name}: the audit did NOT run — ${String(e).slice(0, 400)}`);
+  }
+}
+
+/**
+ * THE ROADS A PRELUDE TAKES TO «РАЗЫГРАНО»:
+ *   · `plain` — a Prelude that asks nothing flies from the queue straight onto the shelf;
+ *   · `draw` — a Prelude whose play DRAWS stops at the effect-source seat, the reveal takes the room, and the card
+ *     continues onto the shelf once the cards are taken (two legs, two landings);
+ *   · `plain-slow` — the plain road under a ×4 CPU throttle (a slow frame);
+ *   · `plain-film` — the plain road FILMED (`TM_E2E_STORYBOARD=1`, else skipped): the frames the screen showed within
+ *     half a second of every cut of a card-sized mover are kept beside the record. The witness reads GEOMETRY; whether
+ *     the PICTURE changes in the frame of a handoff (another face, another raster under the same box) only a frame
+ *     shows — the film is that evidence, read by eye and by a pixel difference off the box;
+ *   · `draw-budget` — the road of the draw with the FRAME EARS on and no witness (`TM_E2E_FRAME_BUDGET=1`, else
+ *     skipped): what each landing costs the page — the layout-forcing reads, the longest frame. A measure for a
+ *     before / after of a change in the flights; it asserts nothing of a duration (a number of one machine is no law).
+ */
+type Scenario = {id: string, throttle: number, preludes: [string, string], draws: ReadonlyArray<string>, film?: boolean, budget?: boolean};
+const SCENARIOS: ReadonlyArray<Scenario> = [
+  {id: 'plain', throttle: 1, preludes: PRELUDES, draws: []},
+  {id: 'draw', throttle: 1, preludes: ['Biolab', 'Mohole'], draws: ['Biolab']},
+  {id: 'plain-slow', throttle: 4, preludes: PRELUDES, draws: []},
+  {id: 'plain-film', throttle: 1, preludes: PRELUDES, draws: [], film: true},
+  // …and the road of a Prelude that draws, filmed: its cuts are the hand-overs of the DELIVERY into the hand dock.
+  {id: 'draw-film', throttle: 1, preludes: ['Biolab', 'Mohole'], draws: ['Biolab'], film: true},
+  {id: 'draw-budget', throttle: 1, preludes: ['Biolab', 'Mohole'], draws: ['Biolab'], budget: true},
+];
+
+/**
+ * FILM the page: every frame the screen shows (a CDP screencast) kept in memory with the wall clock of its capture.
+ * `stop` ends it and hands the frames back — the caller keeps the ones it has a question about.
+ */
+async function film(page: Page): Promise<{stop: () => Promise<Array<{t: number, jpeg: Buffer}>>}> {
+  const client = await page.context().newCDPSession(page);
+  const frames: Array<{t: number, jpeg: Buffer}> = [];
+  client.on('Page.screencastFrame', (frame) => {
+    frames.push({t: Math.round((frame.metadata.timestamp ?? 0) * 1000), jpeg: Buffer.from(frame.data, 'base64')});
+    void client.send('Page.screencastFrameAck', {sessionId: frame.sessionId}).catch(() => undefined);
+  });
+  await client.send('Page.startScreencast', {format: 'jpeg', quality: 90, everyNthFrame: 1});
+  return {
+    stop: async () => {
+      await client.send('Page.stopScreencast').catch(() => undefined);
+      return frames;
+    },
+  };
+}
+
+/** Boot the real start with both Preludes picked — the deployment standing, the queue idle. */
+async function bootDeployment(page: Page, request: APIRequestContext, preset: Preset, preludes: [string, string]): Promise<void> {
+  const deal = [...preludes, ...['Loan', 'Donation', 'Supplier'].filter((p) => !preludes.includes(p))].slice(0, 4);
+  const playerId = await createGameWithCards(request, [], {config: soloGameConfig({
+    expansions: {prelude: true, promo: true},
+    startingCorporations: 1,
+    customCorporationsList: [CORP],
+    customPreludes: deal,
+  })});
+  await openConsole(page, playerId, preset.query);
+  await walkToSummary(page, {
+    onStep: async (p, kind) => {
+      if (kind === 'corporation') {
+        expect(await pickCards(p, [CORP]), 'the corporation was picked').toContain(CORP);
+      } else if (kind === 'prelude') {
+        expect(await pickCards(p, preludes), 'both preludes were picked').toEqual(expect.arrayContaining(preludes));
+      }
+    },
+  });
+  await submitSummary(page);
+  await page.locator('.con-start--ceremony').waitFor({timeout: 90_000});
+  await waitQueueIdle(page);
+  await settle(page, {timeoutMs: 30_000});
+}
+
+test.describe('console · motion is continuous · the witness\'s controls', () => {
+  test.use({viewport: FHD.viewport});
+
+  test('a clean flight and a CSS glide are silent; a snap, a missed handoff, a settle and a vanish are named by their class; a standing object displaced in one frame is a shift, a carried one is silent', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    await layoutCensus(page, `wizard-${FHD.id}`);
+    const witness = await armMotionWitness(page);
+    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'vanish', 'shift', 'carried'];
+    for (const kind of kinds) {
+      await witness.mark(kind);
+      await playMotionControl(page, kind);
+    }
+    await witness.mark('end');
+    const record = await witness.stop();
+    const rule = motionRuleFor(FHD.viewport.width);
+    report('controls', record, kinds, rule);
+    // THE CONTROLS' OWN MOVERS ONLY, judged alone — the page under them is the product's start (the other test's), and a
+    // starved step of a PRODUCT mover must not decide what is asked of a control.
+    const ownRecord: MotionRecord = {...record, tracks: record.tracks.filter((t) => t.sig.includes('tm-motion-control'))};
+    const verdicts: Record<string, MotionVerdict> = {};
+    for (const kind of kinds) {
+      const window = phaseWindow(record, kind);
+      expect(window, `the control «${kind}» was recorded (its mark stands)`).not.toBeUndefined();
+      verdicts[kind] = judgeMotion(ownRecord, rule, window!);
+    }
+    const own = (kind: MotionControl) => (verdicts[kind]?.findings ?? []).map((f) => f.kind);
+    const said = (kind: MotionControl) => `${kind}: ${JSON.stringify(verdicts[kind])}`;
+    expect(own('clean'), `a clean flight is silent · ${said('clean')}`).toEqual([]);
+    // THE ENGINE'S OWN GLIDE: silent — and FOLLOWED (frame by frame, over its whole path): a glide the witness never
+    // saw would be silent too.
+    const glide = phaseWindow(record, 'glide')!;
+    const glided = ownRecord.tracks
+      .filter((t) => t.sig.includes('tm-motion-control__proxy'))
+      .map((t) => t.poses.filter((p) => p.painted && p.f >= glide.from && p.f < glide.to))
+      .find((poses) => poses.length > 0) ?? [];
+    expect(own('glide'), `a CSS glide is silent · ${said('glide')}`).toEqual([]);
+    expect(glided.length, 'the glide was read frame by frame (its poses)').toBeGreaterThanOrEqual(6);
+    expect(Math.abs((glided[glided.length - 1]?.x ?? 0) - (glided[0]?.x ?? 0)), 'the glide was followed over its path (px)').toBeGreaterThan(450);
+    // A JUMP is judged only between frames at most 50 ms apart. On a renderer that could not keep that (CI's software
+    // raster) the judge must SAY «not measured» — and name nothing else of the snap.
+    if ((verdicts.snap?.unmeasured ?? 0) === 0) {
+      expect(own('snap'), `a 12 px snap on the last frame is a jump · ${said('snap')}`).toEqual(['jump']);
+    } else {
+      expect(own('snap').filter((kind) => kind !== 'jump'), `a starved snap names nothing but, at most, the jump · ${said('snap')}`).toEqual([]);
+    }
+    expect(own('miss'), `a real one 12 px off the flight's end is a handoff that misses · ${said('miss')}`).toEqual(['handoff']);
+    expect(own('settle'), `a real one that moves after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
+    // (A cut on a starved frame is «not measured» too — the same word as the snap's, and nothing else is named.)
+    if ((verdicts.vanish?.unmeasured ?? 0) === 0) {
+      expect(own('vanish'), `a flight cut with nothing in its place is a vanish · ${said('vanish')}`).toEqual(['vanish']);
+    } else {
+      expect(own('vanish').filter((kind) => kind !== 'vanish'), `a starved cut names nothing but, at most, the vanish · ${said('vanish')}`).toEqual([]);
+    }
+    // THE STANDING OBJECT. Displaced by 12 px in one frame with nothing written on it — a SHIFT, on its own track (the
+    // same «not measured» word on a starved renderer as for the snap) …
+    const standerIn = (kind: MotionControl) => {
+      const w = phaseWindow(record, kind)!;
+      return ownRecord.tracks
+        .filter((t) => t.sig.includes('tm-motion-control__stander'))
+        .map((t) => t.poses.filter((p) => p.painted && p.f >= w.from && p.f < w.to))
+        .find((poses) => poses.length > 0) ?? [];
+    };
+    expect(standerIn('shift').some((p) => p.stood === 'displaced'), 'the watch SAW the card standing, then elsewhere (the shift scene)').toBe(true);
+    if ((verdicts.shift?.unmeasured ?? 0) === 0) {
+      expect(own('shift'), `a standing object displaced by 12 px in one frame is a shift · ${said('shift')}`).toEqual(['shift']);
+      expect(verdicts.shift.findings[0].sig, 'named on the DISPLACED object\'s own track').toContain('tm-motion-control__stander');
+    } else {
+      expect(own('shift').filter((kind) => kind !== 'shift'), `a starved shift names nothing but, at most, the shift · ${said('shift')}`).toEqual([]);
+    }
+    // … and CARRIED by its neighbour's glide — silent, and followed over the whole ride (a ride the witness never saw
+    // would be silent too).
+    const ride = standerIn('carried');
+    expect(own('carried'), `an object carried by a neighbour's glide is silent · ${said('carried')}`).toEqual([]);
+    expect(ride.some((p) => p.stood === 'displaced'), 'the watch SAW the card standing, then carried').toBe(true);
+    expect(ride.filter((p) => p.stood === undefined).length, 'the ride was read frame by frame (its poses)').toBeGreaterThanOrEqual(6);
+    expect(Math.max(...ride.map((p) => p.y)) - Math.min(...ride.map((p) => p.y)), 'the ride was followed over its path (px)').toBeGreaterThan(77);
+  });
+
+  /*
+   * THE CENSUS FIXTURE'S OWN ROAD (`consoleTest.ts` § visualCensus): the witness is armed from the context's `page`
+   * event and the test's first navigation is sent right behind it — nothing awaited between. The recorder sends its
+   * binding and its init script back to back in the caller's own task (`transientRecorder.recordTransient`; the order
+   * on the wire is pinned by `tests/client/transientRecorderModes.spec.ts`), so the document that navigation loads is
+   * read from its first frame. With an `await` between the two commands the navigation could commit in the gap, and
+   * the witness then stood on a page it never read — «armed, saw nothing» (a race: red only when it was lost).
+   */
+  test('armed in the very task a navigation starts, the witness reads the page that navigation loads', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    const arming = armMotionWitness(page); // not awaited — the navigation is sent right behind it
+    await openConsole(page, playerId, FHD.query);
+    const witness = await arming;
+    await settle(page, {timeoutMs: 30_000});
+    expect(await witness.live(), 'the reader stands in the document the navigation loaded').toBe(true);
+    await witness.mark('glide');
+    await playMotionControl(page, 'glide');
+    await witness.mark('end');
+    const documents = await witness.documents();
+    const record = await witness.stop();
+    const glide = phaseWindow(record, 'glide');
+    expect(glide, 'the glide was recorded (its mark stands)').not.toBeUndefined();
+    const glided = record.tracks
+      .filter((t) => t.sig.includes('tm-motion-control__proxy'))
+      .map((t) => t.poses.filter((p) => p.painted && p.f >= glide!.from && p.f < glide!.to))
+      .find((poses) => poses.length > 0) ?? [];
+    expect(documents.length, 'the observations came from a document').toBeGreaterThan(0);
+    expect(glided.length, 'a motion played on that page was read frame by frame').toBeGreaterThanOrEqual(6);
+  });
+
+  /*
+   * THE LAYOUT AUDIT'S OWN CONTROLS, in the browser (its judge is pinned by `tests/console/layoutAuditJudge.spec.ts`;
+   * this is the PAGE half — the read of real boxes): four labels planted in the product's page. A fitting one is
+   * silent; one wider than a clipping box is a cut; the same under `text-overflow: ellipsis` is an ellipsis; one that
+   * stands past the screen's edge is off-screen.
+   */
+  test('the layout audit, planted: a label that fits is silent; a cut one, an ellipsized one and one off the screen are named by their class', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.setAttribute('data-layout-control', '');
+      host.style.cssText = 'position:fixed;left:24px;top:24px;z-index:2147483000;pointer-events:none;font:16px/20px sans-serif;color:#fff;';
+      const plant = (name: string, boxCss: string, text: string): void => {
+        const box = document.createElement('div');
+        box.className = `tm-layout-control__${name}`;
+        box.style.cssText = boxCss;
+        const label = document.createElement('span');
+        label.className = `tm-layout-control__${name}-text`;
+        label.textContent = text;
+        box.appendChild(label);
+        host.appendChild(box);
+      };
+      plant('fits', 'width:400px;overflow:hidden;white-space:nowrap;', 'a label that fits its box');
+      plant('cut', 'width:60px;overflow:hidden;white-space:nowrap;', 'a label far wider than its box');
+      plant('ellipsis', 'width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', 'a label far wider than its box');
+      plant('off', 'position:fixed;left:-40px;top:200px;white-space:nowrap;', 'a label that begins left of the screen');
+      document.body.appendChild(host);
+    });
+    const audit = await auditLayout(page, 'the planted labels');
+    await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
+    const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
+    const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
+    const read = audit.read.texts.filter((t) => t.sig.includes('tm-layout-control')).length;
+    expect(read, 'the four planted labels were read').toBe(4);
+    expect(own('fits'), `a label that fits is silent · ${said}`).toEqual([]);
+    expect(own('cut'), `a label wider than a clipping box is a cut · ${said}`).toEqual(['cut']);
+    expect(own('ellipsis'), `…and an ellipsis under \`text-overflow\` · ${said}`).toEqual(['ellipsis']);
+    expect(own('off'), `a label past the screen's edge is off-screen · ${said}`).toEqual(['off-screen']);
+  });
+});
+
+for (const scenario of SCENARIOS) {
+  const {throttle, preludes} = scenario;
+  test.describe(`console · motion is continuous · the start's landings on «РАЗЫГРАНО» · ${TV.id} · ${scenario.id} · CPU ×${throttle}`, () => {
+    test.use({viewport: TV.viewport});
+
+    test('a census of the landings — the corporation and both Preludes, each phase recorded and what the judge names filed', async ({page, request}, testInfo) => {
+      // THE SCENES ARE A CENSUS, taken on demand: a 4K start is minutes of a software-rendered runner, and it asserts
+      // nothing a pass could be judged by (see the end of the test).
+      test.skip(process.env.TM_E2E_MOTION_SCENES !== '1', 'the scenes are a census taken on demand (TM_E2E_MOTION_SCENES=1)');
+      test.skip(scenario.film === true && process.env.TM_E2E_STORYBOARD !== '1', 'the film is taken on demand (TM_E2E_STORYBOARD=1)');
+      test.skip(scenario.budget === true && process.env.TM_E2E_FRAME_BUDGET !== '1', 'the frame ears are worn on demand (TM_E2E_FRAME_BUDGET=1)');
+      test.setTimeout(480_000);
+      await bootDeployment(page, request, TV, preludes);
+      if (scenario.id === 'plain') {
+        await layoutCensus(page, `deployment-${TV.id}`);
+      }
+      /** Play a queue card to its rest: a Prelude that draws has its reveal taken on the way. */
+      const play = async (card: string, last: boolean) => {
+        expect(await playQueueCard(page, card), `${card} was played`).toBe(true);
+        if (scenario.draws.includes(card)) {
+          await page.locator('.con-reveal').waitFor({timeout: 60_000});
+          await settle(page, {timeoutMs: 60_000});
+          await takeRevealCards(page);
+        }
+        if (!last) {
+          await waitQueueIdle(page, 60_000);
+        }
+        // (The last card empties the queue: the deployment hands the screen on — the rest is the console's own quiet.)
+        await settle(page, {timeoutMs: 90_000});
+      };
+      if (throttle > 1) {
+        // A SLOW FRAME, set by the test for its own page (the boot above ran at full speed).
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', {rate: throttle});
+        testInfo.annotations.push({type: 'cpu-throttle', description: `×${throttle} (set by the spec for the plays)`});
+      }
+      const motion = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--motion-scale').trim());
+      testInfo.annotations.push({type: 'motion-scale', description: motion === '' ? '1 (unset)' : motion});
+      if (scenario.budget === true) {
+        // THE EARS, and no witness beside them (a witness reads every frame — it would be what the ears hear).
+        await installFrameEars(page);
+        const readings: Record<string, PressReading> = {};
+        const landings: ReadonlyArray<[string, string, boolean]> = [['corporation', CORP, false], [`prelude ${preludes[0]}`, preludes[0], false], [`prelude ${preludes[1]}`, preludes[1], true]];
+        for (const [phase, card, last] of landings) {
+          await markFrameReading(page);
+          await play(card, last);
+          readings[phase] = await frameReading(page);
+          const r = readings[phase];
+          console.log(`[budget] ${scenario.id} · ${phase}: ${r.reads} layout-forcing read(s) in ${r.readMs} ms, ${r.frames} long frame(s), the longest ${r.frameMs} ms (script ${r.scriptMs}, forced ${r.forcedMs})`);
+        }
+        fs.mkdirSync(OUT, {recursive: true});
+        fs.writeFileSync(path.join(OUT, `budget-${scenario.id}-r${testInfo.repeatEachIndex}.json`), JSON.stringify(readings, null, 1));
+        return;
+      }
+      const witness = await armMotionWitness(page);
+      const camera = scenario.film === true ? await film(page) : undefined;
+
+      await witness.mark('corporation');
+      await play(CORP, false);
+      await witness.mark(`prelude ${preludes[0]}`);
+      await play(preludes[0], false);
+      await witness.mark(`prelude ${preludes[1]}`);
+      await play(preludes[1], true);
+      await witness.mark('end');
+
+      const record = await witness.stop();
+      if (camera !== undefined) {
+        // THE FRAMES AROUND EVERY CUT OF A CARD-SIZED MOVER (half a second each way) — the handoff as the screen showed it.
+        const frames = await camera.stop();
+        const cuts = record.handoffs.filter((h) => Math.min(h.from.w, h.from.h) >= 100);
+        const dir = path.join(OUT, `film-${scenario.id}`);
+        fs.rmSync(dir, {recursive: true, force: true});
+        fs.mkdirSync(dir, {recursive: true});
+        const kept = frames.filter((frame) => cuts.some((h) => Math.abs(frame.t - h.t) <= 500));
+        for (const frame of kept) {
+          fs.writeFileSync(path.join(dir, `t${frame.t}.jpg`), frame.jpeg);
+        }
+        fs.writeFileSync(path.join(dir, 'cuts.json'), JSON.stringify(cuts.map((h) => ({...h, mover: record.tracks.find((t) => t.key === h.of)?.sig}))));
+        console.log(`[motion] ${scenario.id}: filmed ${frames.length} frame(s), kept ${kept.length} around ${cuts.length} cut(s) of a card-sized mover`);
+      }
+      if (scenario.id === 'plain') {
+        await layoutCensus(page, `after-start-${TV.id}`);
+      }
+      const rule = motionRuleFor(TV.viewport.width);
+      const phases = ['corporation', `prelude ${preludes[0]}`, `prelude ${preludes[1]}`];
+      const name = `start-${TV.id}-${scenario.id}-r${testInfo.repeatEachIndex}`;
+      const verdicts = report(name, record, phases, rule);
+      await testInfo.attach(`${name}.log`, {path: path.join(OUT, `${name}.log`)});
+
+      // (Movers the witness could not follow — its cap — are SAID in the report's first line, never a silent zero.)
+      // EVERY PHASE WAS RECORDED — and what it named is FILED, not asserted: the first runs named a dozen classes of the
+      // start (the crumb's tail hopping when its subject shortens, the hand delivery's proxy 5 px taller than its dock
+      // body, the journey rail cut at the hand-over…). Each is a defect to cure with a red of its own; until then a
+      // verdict here would be red for all of them at once, and one of them flips with the frame cadence.
+      for (const phase of phases) {
+        expect(verdicts[phase], `${phase}: recorded`).toBeDefined();
+      }
+      const named = phases.flatMap((phase) => verdicts[phase].findings.filter((f) => JUDGED.includes(f.kind)).map((f) => f.cls));
+      testInfo.annotations.push({type: 'motion-census', description: `motion ×${motion === '' ? '1' : motion}, CPU ×${throttle}: ${[...new Set(named)].join(' · ') || 'nothing named'}`.slice(0, 900)});
+    });
+  });
+}
