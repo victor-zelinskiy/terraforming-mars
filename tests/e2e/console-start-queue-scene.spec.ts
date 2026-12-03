@@ -28,6 +28,9 @@ const PRESETS: ReadonlyArray<Preset> = [
   {id: 'fhd', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto', floor: 0.55},
   {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv', floor: 0.55},
   {id: 'deck', viewport: {width: 1280, height: 800}, query: '', floor: 0.45},
+  // 720p — a size of the product (the handheld profile «covers 1280x800/720p handhelds»). No (а) bar here yet: (ж′) and (з) are
+  // what this screen is judged by; its card size is written down (tmp rule «the start's deployment and РАЗЫГРАНО»).
+  {id: 'hd', viewport: {width: 1280, height: 720}, query: '', floor: 0},
 ];
 const OUT = path.resolve('screenshots', 'p47', process.env.TM_E2E_SHOTS_TAG ?? '');
 const CORP = 'Teractor';
@@ -82,6 +85,7 @@ const sceneRead = (page: Page) => page.evaluate(() => {
     name: el.getAttribute('data-queue-slot') ?? '',
     focused: el.classList.contains('con-start__qcard--focused'),
     rect: rect(el)!,
+    pill: rect(el.querySelector('.con-start__slot-a')),
     reading: el.querySelector('[data-qcard-reading]') === null ? undefined : {
       rect: rect(el.querySelector('[data-qcard-reading]'))!,
       verdict: el.querySelector('[data-qcard-reading]')?.getAttribute('data-qcard-verdict') ?? '',
@@ -92,7 +96,7 @@ const sceneRead = (page: Page) => page.evaluate(() => {
   const shelf = Array.from(document.querySelectorAll('.con-splayed__top')).map((el) => rect(el)!);
   const rings = Array.from(document.querySelectorAll('.con-splayed__place-ring')).map((el) => getComputedStyle(el).borderTopStyle);
   const caps = Array.from(document.querySelectorAll('.con-splayed__cap')).map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim());
-  return {queue: rect(queue), ceremony: rect(ceremony), cards, shelf, rings, caps};
+  return {queue: rect(queue), ceremony: rect(ceremony), cards, shelf, rings, caps, shelfBox: rect(document.querySelector('.con-splayed'))};
 });
 
 /**
@@ -119,6 +123,11 @@ async function judge(page: Page, preset: Preset, label: string): Promise<void> {
   const resting = (rest.length > 0 ? rest : s.cards).map((c) => c.rect.h);
   const share = Math.min(...resting) / queueH;
   console.log(`[queue-scene] ${preset.id} · ${label}: card ${Math.min(...resting)} px of the queue's ${queueH} px = ${Math.round(share * 100)} %`);
+  // THE SIZES ARE WRITTEN DOWN BEFORE ANY BAR — a red preset says its numbers too (the measure of 2026-12-03 logged them
+  // after the bars, and the two low screens that failed left none).
+  console.log(`[queue-scene] ${preset.id} · ${label}: sizes — queue cards ${s.cards.map((c) => c.rect.h).join('/')} px, shelf cards ` +
+    `${s.shelf.map((t) => t.h).join('/')} px, shelf ${JSON.stringify(s.shelfBox)}, queue ${JSON.stringify(s.queue)}, scene ${JSON.stringify(s.ceremony)}, ` +
+    `lines ${s.cards.map((c) => (c.reading === undefined ? '-' : `${c.reading.rect.y}+${c.reading.rect.h}`)).join('/')}, pills ${s.cards.map((c) => (c.pill === undefined ? '-' : `${c.pill.y}+${c.pill.h}`)).join('/')}`);
   expect(share, `${label} (а): a queue card is ${Math.round(share * 100)} % of the queue's ${queueH} px`).toBeGreaterThanOrEqual(preset.floor);
   for (const c of s.cards) {
     expect(c.reading, `${label} (б): ${c.name} wears its reading line`).toBeDefined();
@@ -135,6 +144,27 @@ async function judge(page: Page, preset: Preset, label: string): Promise<void> {
   const other = s.cards.find((c) => !c.focused && c.name !== CORP);
   if (focused !== undefined && other !== undefined) {
     expect(focused.rect.h, `${label} (г): the focused card is the hero`).toBeGreaterThan(other.rect.h);
+  }
+  // (ж′) NOTHING OF THE QUEUE LIES OVER THE SHELF «РАЗЫГРАНО»: every card, its A pill and its reading line end at or above the
+  // shelf's top (1 px). (з) THE SHELF STANDS IN THE SCENE: its box inside the ceremony's, each top card inside the shelf's box.
+  // (The frames of 1280x720 and 1280x800 showed «РАЗЫГРАТЬ» and «Можно разыграть» over the shelf, and the shelf's cards cut at the foot.)
+  const shelfBox = s.shelfBox;
+  if (shelfBox !== undefined && shelfBox.h > 0) {
+    for (const c of s.cards) {
+      for (const [part, r] of [['card', c.rect], ['A pill', c.pill], ['reading line', c.reading?.rect]] as const) {
+        // (Only what stands in the shelf's own columns: a shelf beside the queue is not under it.)
+        if (r !== undefined && r.x < shelfBox.x + shelfBox.w && r.x + r.w > shelfBox.x) {
+          expect(r.y + r.h, `${label} (ж′): ${c.name}'s ${part} ${JSON.stringify(r)} ends over the shelf's top ${shelfBox.y}`).toBeLessThanOrEqual(shelfBox.y + 1);
+        }
+      }
+    }
+    const box = s.ceremony!;
+    expect(shelfBox.x >= box.x - 1 && shelfBox.y >= box.y - 1 && shelfBox.x + shelfBox.w <= box.x + box.w + 1 && shelfBox.y + shelfBox.h <= box.y + box.h + 1,
+      `${label} (з): the shelf ${JSON.stringify(shelfBox)} inside the scene ${JSON.stringify(box)}`).toBe(true);
+    for (const top of s.shelf) {
+      expect(top.x >= shelfBox.x - 1 && top.y >= shelfBox.y - 1 && top.x + top.w <= shelfBox.x + shelfBox.w + 1 && top.y + top.h <= shelfBox.y + shelfBox.h + 1,
+        `${label} (з): a shelf card ${JSON.stringify(top)} inside the shelf ${JSON.stringify(shelfBox)}`).toBe(true);
+    }
   }
   expect(s.rings.filter((r) => r === 'dashed'), `${label} (д): no dashed placeholder on the shelf`).toEqual([]);
   expect(s.caps.filter((c) => /\b0$/.test(c)), `${label} (д): no «0» on the shelf`).toEqual([]);
