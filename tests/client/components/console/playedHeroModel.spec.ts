@@ -11,8 +11,10 @@ import {
   HERO_LIFT_SCALE,
   HERO_FLIP_START_T,
   HERO_FLIP_END_T,
+  HERO_RETARGET_AT,
   HeroRect,
 } from '@/client/console/played/playedHeroModel';
+import {approachWeight} from '@/client/console/cardFlight/finalApproach';
 
 const VIEW = {viewportW: 1920, viewportH: 1080};
 
@@ -133,6 +135,46 @@ describe('playedHeroModel', () => {
       expect(apex).to.be.lessThan(cruiseOut); // …between two faster legs
       expect(apex).to.be.greaterThan(0.2); // but NEVER a stop
       expect(landing).to.be.lessThan(apex); // the final 20% is the calmest
+    });
+
+    it('THE LANDING IS A REST: the last frames of the flight move almost nothing — a long touchdown frame has no hop left to show', () => {
+      // The arc lasts 770 ms; a 4K flight's path is about 2000 px. Before: the last 33 ms covered 0.8 % of the path
+      // (16 px) and the last 80 ms 3 % — a card that stalled on a heavy touchdown frame took all of that in one step.
+      const left = (msBeforeEnd: number) => 1 - heroProgressAt(1 - msBeforeEnd / 770);
+      expect(left(17), 'one 60 Hz frame before the end').to.be.lessThan(0.0003);
+      expect(left(33), 'one 30 Hz frame before the end').to.be.lessThan(0.001);
+      expect(left(80), 'a long touchdown frame before the end').to.be.lessThan(0.007);
+      // …and the speed falls all the way from the settle's start to the touchdown (no second wind).
+      let prev = Infinity;
+      for (let q = 0.86; q <= 0.999; q += 0.01) {
+        const v = (heroProgressAt(q + 0.002) - heroProgressAt(q - 0.002)) / 0.004;
+        expect(v, `the speed at ${q.toFixed(2)}`).to.be.lessThan(prev);
+        prev = v;
+      }
+      expect(prev, 'almost at rest a hundredth before the end').to.be.lessThan(0.02);
+    });
+
+    it('CONTROL: a place that moved late is FOLLOWED ON THE CLOCK — over the path left, the rest profile packs the whole bend into three frames', () => {
+      // The follower decays what is left to cover from the first look (`HERO_RETARGET_AT` of the TIME) to the
+      // touchdown. The arc comes to rest long before its place, so «the path left» is nearly gone by 85 % of the
+      // time: measured over the PATH, a 30 Hz frame took two thirds of the correction at once. Over the TIME left
+      // the largest share one frame takes is a seventh at 60 Hz and under a third at 30 Hz.
+      const largestShare = (frameMs: number, clock: (q: number) => number): number => {
+        let worst = 0;
+        let prev = 0;
+        for (let q = HERO_RETARGET_AT; q < 1 + 1e-9; q += frameMs / 770) {
+          const w = approachWeight(clock(HERO_RETARGET_AT), clock(Math.min(1, q)));
+          worst = Math.max(worst, w - prev);
+          prev = w;
+        }
+        return Math.max(worst, 1 - prev);
+      };
+      const onTheClock = (q: number) => q;
+      expect(largestShare(16.7, onTheClock), 'the clock, 60 Hz').to.be.lessThan(0.16);
+      expect(largestShare(33.3, onTheClock), 'the clock, 30 Hz').to.be.lessThan(0.32);
+      // THE CONTROL — what the path would have done under this very profile:
+      expect(largestShare(16.7, heroProgressAt), 'the path, 60 Hz: more than a third in one frame').to.be.greaterThan(0.33);
+      expect(largestShare(33.3, heroProgressAt), 'the path, 30 Hz: about two thirds in one frame').to.be.greaterThan(0.6);
     });
   });
 
