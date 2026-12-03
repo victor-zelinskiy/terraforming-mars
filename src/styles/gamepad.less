@@ -32,9 +32,9 @@ html.gp-mode * {
         0 0 14px fade(@gp-cyan, 45%),
         inset 0 0 10px fade(@gp-cyan, 18%);
     transition:
-        transform calc(140ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
-        width calc(140ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
-        height calc(140ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1),
+        transform calc(140ms * var(--motion-scale, 1)) @con-ease-standard,
+        width calc(140ms * var(--motion-scale, 1)) @con-ease-standard,
+        height calc(140ms * var(--motion-scale, 1)) @con-ease-standard,
         box-shadow calc(180ms * var(--motion-scale, 1)) ease;
 
     &__tick {
@@ -193,7 +193,7 @@ html.gp-mode * {
         border-radius: 10px;
         background: @gp-glass;
         box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), inset 0 0 0 1px fade(@gp-cyan, 40%);
-        animation: gp-fade-in calc(200ms * var(--motion-scale, 1)) cubic-bezier(0.16, 1, 0.3, 1);
+        animation: gp-fade-in calc(200ms * var(--motion-scale, 1)) @con-ease-enter;
     }
     &__title {
         color: @gp-text;
