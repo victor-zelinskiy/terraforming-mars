@@ -2657,16 +2657,17 @@ html.console-native {
     }
     /* P27: the live status chip (ДЕЙСТВИЕ 1/2 / ОЖИДАЕТ / СПАСОВАЛ / …). */
     &__pstatus {
-        display: inline-flex;
+        /* THE PILL STANDS WHILE A PHASE LASTS. One grid cell holds the FACE (what the seat shows) and the invisible
+           SIZERS — every label the seat alternates with in this phase (`console/statusPillSizers.ts`): the pill is as
+           wide as the widest of them, in the player's own language, so a turn flip («ДЕЙСТВИЕ 1/2» ↔ «ОЖИДАЕТ» ↔
+           «СПАСОВАЛ») moves no chip of the row. (The pill had only a floor in rem for that; the common labels outgrew
+           it — «ДЕЙСТВИЕ 1/2» stood 45 px wider than «ОЖИДАЕТ» at TV 4K — and every handoff re-widthed two chips and
+           shifted the rest in one frame.) The floor stays for a phase whose every label is short. */
+        display: inline-grid;
         align-items: center;
-        justify-content: center;
-        gap: .3rem;
+        justify-items: center;
         padding: .1rem .45rem;
         border-radius: .3rem;
-        /* A WIDTH FLOOR sized for the common labels: the pill relabels every
-           turn flip («ОЖИДАЕТ» ↔ «ДЕЙСТВИЕ 1/2» ↔ «ГОТОВ»), and content-sized
-           it re-widthed the whole top-HUD chip row on each swap. The floor
-           absorbs the ordinary swaps; a rare longer label may still grow it. */
         min-width: 6.4rem;
         font-size: .75rem;
         letter-spacing: .055rem;
@@ -2691,13 +2692,37 @@ html.console-native {
         &--passed .con-status__pstatus-glyph { color: @con-amber; }
         &--waiting .con-status__pstatus-glyph { color: @con-text-dim; }
     }
-    &__pstatus-glyph {
+    &__pstatus-face,
+    &__pstatus-sizer {
+        grid-area: 1 / 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .3rem;
+        white-space: nowrap;
+    }
+    /* A sizer gives its BOX and nothing else — its width AND its height (a label with a counter stands 3 px taller at
+       4K than one without: sized by width alone, the pill kept its width through a handoff and still changed its
+       height), no paint, no hit — and no TEXT in the document (its words are generated from `data-sizer`: a hidden
+       text node would still be read by everything that reads the strip's text, and «the strip says ГОТОВ» would be
+       true of a seat that is not). */
+    &__pstatus-sizer {
+        visibility: hidden;
+        pointer-events: none;
+
+        > *::before { content: attr(data-sizer); }
+    }
+    &__pstatus-glyph,
+    &__pstatus-sizer-glyph {
         font-size: .7rem;
         line-height: 1;
     }
+    &__pstatus-counter,
+    &__pstatus-sizer-counter {
+        font-size: .8rem;
+    }
     &__pstatus-counter {
         color: @con-mint;
-        font-size: .8rem;
     }
     /* The beacon glyph: a faceted amber diamond «!» + a slow sonar ring.
        The plate lives on ::before and the ring on ::after — clip-path on
@@ -38514,8 +38539,11 @@ html.con-profile-handheld {
         &__players { gap: .4rem; }
         &__player { gap: .3rem; padding: .1rem .45rem; font-size: .7rem; }
         &__pname { max-width: 4.4rem; }
-        &__pstatus { font-size: .575rem; padding: .05rem .3rem; gap: .2rem; }
-        &__pstatus-counter { font-size: .65rem; }
+        &__pstatus { font-size: .575rem; padding: .05rem .3rem; }
+        /* (The pill is one grid cell: its inner air and its counter's size are the FACE's — and the sizers', or a
+           sizer would measure a label the face never draws.) */
+        &__pstatus-face, &__pstatus-sizer { gap: .2rem; }
+        &__pstatus-counter, &__pstatus-sizer-counter { font-size: .65rem; }
         &__dot { width: .55rem; height: .55rem; }
     }
     /* Project draw pile — compact on the Deck, same physical read. */
