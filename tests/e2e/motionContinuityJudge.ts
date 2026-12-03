@@ -366,13 +366,14 @@ const DISPLACED_SIZE_TOL_PX = 1;
  *  frames wider than the clock's bound — their frame numbers still stand next to each other.) */
 const DISPLACED_RUN_FRAMES = 2;
 const DISPLACED_RUN_MS = 120;
-/**
- * WHAT CANNOT BE SEEN IS NOT DISPLACED. The browser's record is of layout; the claim is of what was SEEN. A source
- * below this effective opacity when its entry was delivered (a stage in the first transparent frames of its entrance,
- * re-laid a frame after it was shown) is not named — it still counts as an entry of its signature, so the seen part of
- * a travel that began unseen is a travel. A record that does not say (`o` absent) assumes nothing unseen.
+/*
+ * WHAT CANNOT BE SEEN IS NOT DISPLACED. The browser's record is of layout; the claim is of what was SEEN — and «seen»
+ * is ONE word in this judge: the rule's `seenOpacity`, the same a mover's step is judged by. A source below it when
+ * its entry was delivered (a stage in the first frames of its entrance, re-laid a frame after it was shown) is not
+ * named — it still counts as an entry of its signature, so the seen part of a travel that began unseen is a travel.
+ * A record that does not say (`o` absent) assumes nothing unseen. (The browser itself records nothing of a box that
+ * is not painted at all — opacity 0: the planted scene's first hunt, 2026-12-03.)
  */
-export const DISPLACED_UNSEEN_OPACITY = 0.05;
 
 /**
  * DISPLACED — what the BROWSER's own record holds (Layout Instability, the reader's `s`), judged.
@@ -418,7 +419,7 @@ function displacedOf(record: MotionRecord, rule: MotionRule, inWindow: (f: numbe
   });
   const named = new Map<string, MotionFinding>();
   for (const step of steps) {
-    if (!inWindow(step.f) || !step.sameSize || step.d < rule.jumpMinPx || step.o < DISPLACED_UNSEEN_OPACITY) {
+    if (!inWindow(step.f) || !step.sameSize || step.d < rule.jumpMinPx || step.o < rule.seenOpacity) {
       continue;
     }
     const travel = (entriesOf.get(step.sig) ?? []).some(([entry, f, ft]) => entry !== step.entry &&

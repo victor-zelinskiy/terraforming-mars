@@ -94,8 +94,9 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  * so the witness has followed it, then stands until the cheap watch has it):
  *   · `shift` — the spacer above it grows by `px` in ONE frame: nothing is written on the card, and it is elsewhere;
  *   · `carried` — the spacer grows by 96 px over twelve frames: the card rides a neighbour's glide;
- *   · `unseen` — the scene fades out FIRST (its own ten frames), and the spacer then grows by `px` in one frame: the
- *     card is displaced exactly as in `shift`, and nobody could see it.
+ *   · `unseen` — the scene fades FIRST to an opacity under the judge's «seen» (0.2 — still painted: the browser
+ *     records nothing of a box at 0), and the spacer then grows by `px` in one frame: the card is displaced exactly
+ *     as in `shift`.
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
@@ -127,6 +128,8 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       const RIDE = 12;
       /** `unseen`: the scene's own fade OUT, before anything displaces the card (ten frames — never a cut). */
       const FADE = kind === 'unseen' ? 10 : 0;
+      /** …to this opacity: under the judge's «seen» (`seenOpacity`, 0.3), and well painted. */
+      const UNSEEN = 0.2;
       let n = 0;
       let pushedAt = -1;
       const tick = () => {
@@ -135,7 +138,10 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
           // Its OWN short glide (an inline transform, as a tween writes): the witness follows it from here.
           stander.style.transform = `translateX(${Math.round(40 * (1 - Math.pow(1 - n / OWN, 3)) * 10) / 10}px)`;
         } else if (n <= OWN + FADE) {
-          host.style.opacity = String(Math.max(0, 1 - (n - OWN) / FADE));
+          // NEARLY transparent, never 0: the browser records no layout shift at all of a box that is not painted (the
+          // hunt of 2026-12-03 — every run of the scene at opacity 0 said «no entry»), and the rule under test is
+          // about what IS recorded and could not be seen.
+          host.style.opacity = String(Math.max(UNSEEN, 1 - (n - OWN) / FADE));
         } else if (pushedAt < 0) {
           // It STANDS — until the cheap watch has it (the witness's own state; with no witness armed, a count of frames).
           if (watched() || n >= OWN + 240) {
