@@ -22,7 +22,6 @@ import {dumpFlowTree, waitTable} from '@/client/console/kernel/flowScope';
 import {setFlowClock} from '@/client/console/kernel/flowClock';
 import {flowTraceStats} from '@/client/console/kernel/flowTrace';
 import {transportState} from '@/client/console/transport/gameTransport';
-import {leakDetectorState} from '@/client/console/consoleLeakDetector';
 import {inputEchoSnapshot, InputEchoSnapshot} from '@/client/console/inputEcho';
 import {livenessStateSnapshot} from '@/client/console/consoleLiveness';
 import {reactivityWitnessStats} from '@/client/components/presentation/reactivityWitness';
@@ -66,6 +65,7 @@ import * as parliamentDisplayHolds from '@/client/console/parliament/parliamentD
 import * as allianceImpulse from '@/client/console/parliament/allianceImpulse';
 import * as cardReactionStage from '@/client/console/cardReaction/cardReactionStage';
 import * as sittingWalkOwed from '@/client/console/parliament/sittingWalkOwed';
+import * as consoleLeakDetector from '@/client/console/consoleLeakDetector';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -80,14 +80,15 @@ import * as sittingWalkOwed from '@/client/console/parliament/sittingWalkOwed';
  * one busy check; `gameTransport` — an answer's presentation, lent a scene that never ends; `consoleCardDiscard` — the
  * card a discard's scene is armed with; `parliamentDisplayHolds` / `allianceImpulse` — the chamber's rest and the alliance it
  * owes, read by `replayRulerFlipOwed`; `cardReactionStage` / `sittingWalkOwed` — the chain's phase and the sitting's walk, read
- * by `replaySittingWalkOwed`.)
+ * by `replaySittingWalkOwed`; `consoleLeakDetector` — the detector's own tick, set at a phase of its own by
+ * `replayDoorOnTheArbiterTick`.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
-  parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed,
+  parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};
@@ -201,7 +202,7 @@ export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean
     ready: () => consoleReadinessSnapshot(),
     tree: () => dumpFlowTree(clock.now()),
     waits: () => waitTable().length,
-    stranded: () => leakDetectorState.stranded?.inputType,
+    stranded: () => consoleLeakDetector.leakDetectorState.stranded?.inputType,
     requestInProgress: () => transportState.requestInProgress,
     progressAt: () => livenessStateSnapshot().progressAt,
     echo: () => inputEchoSnapshot(),

@@ -1632,6 +1632,30 @@ rows red); `replaySittingWalkOwed.bottle` on the (D) table (the chain rises afte
 *Not shown:* a player aiming the winner's tile in a real browser (a unit drives it); the reach of the new ceiling lines in
 the field.
 
+**THE PASS A WAIT GRAPH'S DOOR ACTED IN IS NOT JUDGED BY THE ARBITER (2026-12-03, #261 · #262 · #263).**
+The dispatched E2E's dead-end control (`console-wait-graph-dead-end`) went red once in 16 with
+`liveness/stall/unserved/projectcard/hand:browse/stranded`, its retry green; #262 (`console-foreground-watchdog/expired/
+animation:hand-open`) and #263 are the same event's records. *Why:* one supervisor pass read the screen (its signature,
+whether anything accepts), then ran the wait graph, whose doors act at once — the dead end's «question-open» stood the
+hand again and began its opening — and then asked the arbiter with the readings from BEFORE the door. When the stranded
+question's grace ran out in that same pass, the arbiter called a stall, and its ladder's foreground rung ended the
+opening a few milliseconds old (the test body still passed). The leak detector's tick and the supervisor's each re-arm
+after their own tick, so the gap between them wanders; when the supervisor's look sees the strand before the detector's
+tick does, the door and the grace meet in one pass, every time. *The law:* a stall due in a pass where a door acted (a
+new entry in the graph's cures) is not called and no rung runs — the next look judges what the door left; its time still
+counts (only a look that sees the screen move resets the clock, never a door); a door defers a call ONCE (after an
+unjudged pass the next pass with a stall due is judged whatever acts in it, until the screen moves or a stall is called
+— doors that come back, with whatever flickers between them, cannot blind the arbiter); an unjudged pass is no recovery
+(the last line's clock goes on). The picture is NOT read again after the doors: a door undone before the next look would
+read as two moves of the screen each time it came back, hiding the stall from the arbiter and the oscillation detector
+alike. *Shown:* `consoleLiveness.spec` (eight rows: the door's pass, its time, every pass, a flicker between two doors,
+every four passes beside the re-read that would hide it, the presses leg, the ladder's state untouched, the wiring);
+`replayDoorOnTheArbiterTick.bottle` (the e2e's road; the detector's tick set half a second ahead, the strand before both
+ticks — the control — and between them — the case; a witness read in the door's own pass that the grace and the latch
+met there, or did not; main's supervisor red on the case only, with CI's two lines; both green with the law). *Not
+shown:* the graph's other doors (cycle, dangling, overdue) in a bottle — they act in the same call, counted by the same
+record. *Outside it:* the foreground rung ends a notification-only hold, which never holds a question.
+
 **WORK THAT IS DECIDED IS IN FLIGHT FROM THE DECISION, NOT FROM ITS START (2026-12-02, #254).** The Monkey's walk on
 `eden-alliance-enact-remote` filed `wait-graph/ceiling/ruling-change:alliance-impulse` in 10 walks of 10 on `main`: the
 enactment's tail waited for the alliance's impulse, and the chamber, which shows it only at rest, never came to rest.

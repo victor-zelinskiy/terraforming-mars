@@ -153,6 +153,15 @@ export type LivenessSample = {
    * walk's beat down under the screen, and the hand's frame was then concluded as stale.
    */
   playerLook?: boolean;
+  /**
+   * A DOOR OF THE WAIT GRAPH ACTED IN THIS PASS (#261): its cure ran after this sample's picture was read, so the
+   * picture shows the screen as it stood BEFORE the door. Such a pass is not judged (no stall is called, no rung runs);
+   * the next look judges what the door left. Its time still counts: only a look that sees the screen move resets the
+   * clock, never a door. And a door defers a call ONCE: once a pass went unjudged, the next pass with a stall due is
+   * judged whatever acts in it, until the screen moves or the stall is called — doors that come back, with whatever
+   * flickers between them, cannot blind the arbiter.
+   */
+  doorActed?: boolean;
   /** An OBSERVABLE-STATE signature: the prompt's identity, the stack, the surfaces, the bar, the focus. A press that
    *  changes nothing leaves it equal; anything the player would SEE change moves it. */
   signature: string;
@@ -175,16 +184,21 @@ export type LivenessState = {
   rungAt: number;
   /** Whether the current stall was already reported (one notice per stall). */
   reported: boolean;
+  /**
+   * A pass went unjudged because a door acted in it (`LivenessSample.doorActed`), and since then the screen has not moved
+   * and no stall was called: the next pass with a stall due is judged, whatever acts in it.
+   */
+  unjudged: boolean;
 };
 
 export function initialLivenessState(now = 0): LivenessState {
-  return {signature: '', progressAt: now, pressesSinceProgress: 0, lastPresses: 0, lastDropped: 0, lastBackTaken: 0, lastAbsorbed: 0, lastInFlight: [], rung: 0, rungAt: 0, reported: false};
+  return {signature: '', progressAt: now, pressesSinceProgress: 0, lastPresses: 0, lastDropped: 0, lastBackTaken: 0, lastAbsorbed: 0, lastInFlight: [], rung: 0, rungAt: 0, reported: false, unjudged: false};
 }
 
 export type LivenessVerdict =
   /** No stall. `recovered`: a REPORTED stall just made progress — how long the screen stood still, and how many rungs ran
    *  (the field's time-to-cure: a cure that comes after the player has reloaded is no cure — the Hi-Tech Lab freeze). */
-  | {stalled: false, recovered?: {afterMs: number, rungs: number}}
+  | {stalled: false, recovered?: {afterMs: number, rungs: number}, /** a door acted in this pass — see `doorActed` */ unjudged?: true}
   | {
     stalled: true,
     /** Why: no surface accepting for the grace, or presses with no effect (the presses win the NAME when both hold). */
@@ -205,7 +219,7 @@ export type LivenessVerdict =
  * a stall = no progress for the grace while the player is asked (or pressing) and nothing accepts.
  */
 export function observeLiveness(state: LivenessState, sample: LivenessSample): {state: LivenessState, verdict: LivenessVerdict} {
-  const next: LivenessState = {...state, lastInFlight: sample.inFlight.length > 0 ? [...sample.inFlight] : state.lastInFlight};
+  const next: LivenessState = {...state, lastInFlight: sample.inFlight.length > 0 ? [...sample.inFlight] : state.lastInFlight, unjudged: false};
   const dropped = sample.dropped ?? 0;
   // A look the player opened accepts by the player's own hand, whatever stands under it (see `playerLook`).
   const accepting = sample.accepting || sample.playerLook === true;
@@ -244,7 +258,14 @@ export function observeLiveness(state: LivenessState, sample: LivenessSample): {
   const unserved = (sample.promptLive || sample.beatOwed === true) && !accepting &&
     quietMs >= (sample.stranded === true ? LIVENESS_STRANDED_GRACE_MS : LIVENESS_GRACE_MS);
   if (!pressed && !unserved) {
-    return {state: next, verdict: {stalled: false}};
+    // (A pass with no stall due keeps the door's mark: only a look that sees the screen move, or a stall called, clears
+    //  it — a flicker of what is judged between two doors must not let the second door defer the call again.)
+    return {state: {...next, unjudged: state.unjudged}, verdict: {stalled: false}};
+  }
+  // A stall is due — on a picture read before a door that acted in this pass: the next look judges (see `doorActed`).
+  if (sample.doorActed === true && !state.unjudged) {
+    next.unjudged = true;
+    return {state: next, verdict: {stalled: false, unjudged: true}};
   }
   const first = !next.reported;
   next.reported = true;

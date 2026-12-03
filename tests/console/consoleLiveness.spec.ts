@@ -319,6 +319,99 @@ describe('consoleLiveness', () => {
     expect(walk(seconds(LIVENESS_STRANDED_GRACE_MS / 1000)).some((x) => x.stalled)).is.false;
   });
 
+  // ── #261: THE PASS A DOOR OF THE WAIT GRAPH ACTED IN ─────────────────────────────────────────────────────────────────
+  // The supervisor reads the picture, then the graph's doors act, then the arbiter is asked: a stall due in that pass is
+  // judged on the screen as it stood before the cure (`LivenessSample.doorActed`).
+  const due = LIVENESS_STRANDED_GRACE_MS / 1000;
+
+  it('#261 · the pass a door acted in is NOT judged: the stall due in it waits for the next look, which sees what the door left', () => {
+    const v = walk(seconds(due + 2, (t) => ({stranded: t <= due * 1000, doorActed: t === due * 1000, signature: t <= due * 1000 ? 'stranded' : 'hand'})));
+    expect(v.map((x) => x.stalled), 'no stall: the door stood the hand, and the next look sees it').to.deep.equal(v.map(() => false));
+    const door = v[due];
+    expect(!door.stalled && door.unjudged, 'the door\'s own pass is said to be unjudged').to.equal(true);
+    // The control: the same screen with no door in that pass is the stall the arbiter has always called.
+    const plain = walk(seconds(due, () => ({stranded: true, signature: 'stranded'})));
+    expect(plain[due].stalled, 'no door, the stall at the grace').to.equal(true);
+  });
+
+  it('#261 · …its TIME still counts: a door undone before any look leaves the stall due at the very next pass, timed from the last move', () => {
+    const v = walk(seconds(due + 1, (t) => ({stranded: true, doorActed: t === due * 1000})));
+    const next = v[due + 1];
+    expect(next.stalled && next.reason).to.equal('unserved');
+    expect(next.stalled && next.quietMs, 'the door reset no clock').to.equal((due + 1) * 1000);
+    expect(next.stalled && next.first && next.rung).to.equal(0);
+  });
+
+  it('#261 · …a door defers a call ONCE: doors at EVERY pass cannot blind the arbiter — the stall comes one pass late, the ladder at its pace', () => {
+    const v = walk(seconds(due + 1 + 3 * LIVENESS_RUNG_GAP_MS / 1000, () => ({stranded: true, doorActed: true})));
+    expect(v.findIndex((x) => x.stalled), 'the stall, one pass after its grace').to.equal(due + 1);
+    expect(v.filter((x) => x.stalled && x.rung !== undefined).length, 'and rungs still run').to.be.greaterThan(1);
+  });
+
+  it('#261 · …and a door coming back every few passes, undone before each look, hides no stall (the graph confirms in three ticks)', () => {
+    const v = walk(seconds(40, (t) => ({stranded: true, doorActed: t > 0 && (t / 1000) % 4 === 0})));
+    expect(v.findIndex((x) => x.stalled), 'the stall at the first judged pass past the grace').to.equal(due + 1);
+    expect(v.filter((x) => x.stalled && x.rung !== undefined).length, 'the ladder climbs').to.be.greaterThan(2);
+    // WHY THE PICTURE IS NOT READ AGAIN AFTER THE DOORS: the same door as a blip of the signature (read after it, undone
+    // before the next look) would be two moves of the screen each time — and the stall would never come.
+    const reread = walk(seconds(40, (t) => ({stranded: true, signature: t > 0 && (t / 1000) % 4 === 0 ? 'after the door' : 'stranded'})));
+    expect(reread.some((x) => x.stalled), 'a signature read after the doors would hide this stall').to.equal(false);
+  });
+
+  it('#261 · …and ONCE survives a flicker: a door, then a pass with no stall due (what is judged flickers, the picture still), then a door — the stall is called', () => {
+    const v = walk(seconds(due + 2, (t) => ({stranded: true, doorActed: t === due * 1000 || t === (due + 2) * 1000, accepting: t === (due + 1) * 1000})));
+    const door = v[due];
+    expect(!door.stalled && door.unjudged, 'the first door defers the call').to.equal(true);
+    expect(v[due + 1].stalled, 'the flicker: nothing due').to.equal(false);
+    const second = v[due + 2];
+    expect(second.stalled && second.reason, 'the second door defers nothing: the stall is called').to.equal('unserved');
+  });
+
+  it('#261 · …the PRESSES leg too: presses that change nothing are delayed one pass by a door, never dropped', () => {
+    // A deaf accepting screen: one A a second that nobody takes (`dropped`).
+    const deaf = (door: number | undefined) => walk(seconds(8, (t) => ({accepting: true, dropped: t / 1000, doorActed: t === door})));
+    const plain = deaf(undefined);
+    const at = plain.findIndex((x) => x.stalled);
+    const called = plain[at];
+    expect(called.stalled && called.reason, 'the control: the deaf screen is called').to.equal('presses-no-effect');
+    const doored = deaf(at * 1000);
+    expect(doored[at].stalled, 'the door\'s pass is not judged').to.equal(false);
+    const late = doored[at + 1];
+    expect(late.stalled && late.reason, 'the next pass calls it').to.equal('presses-no-effect');
+    expect(late.stalled && late.presses, 'with every press counted, the door\'s pass\'s own too').to.equal((called.stalled ? called.presses : 0) + 1);
+  });
+
+  it('#261 · …and an unjudged pass touches NONE of the ladder\'s state: no rung, no report, no recovery, the clock kept', () => {
+    let state = initialLivenessState();
+    const at = (t: number, over: Partial<LivenessSample> = {}) => {
+      const r = observeLiveness(state, sample(t * 1000, {stranded: true, ...over}));
+      state = r.state;
+      return r.verdict;
+    };
+    for (let t = 0; t <= due + 1; t++) {
+      at(t);
+    }
+    // The stall is reported and its first rung ran at the grace; the next rung is due two seconds later — a door then.
+    const before = {...state};
+    const door = at(due + 2, {doorActed: true});
+    expect(door, 'no stall, no recovery').to.deep.equal({stalled: false, unjudged: true});
+    expect({rung: state.rung, rungAt: state.rungAt, reported: state.reported, progressAt: state.progressAt},
+      'the ladder and the clock as they were').to.deep.equal({rung: before.rung, rungAt: before.rungAt, reported: before.reported, progressAt: before.progressAt});
+    const next = at(due + 3, {doorActed: true});
+    expect(next.stalled && !next.first && next.rung, 'a second door pass in a row is judged: the due rung runs, the stall is the same one').to.equal(1);
+  });
+
+  it('#261 · the supervisor reads the cures BEFORE the graph\'s doors, tells the arbiter a door acted, and an unjudged pass keeps the last line\'s clock', () => {
+    const wiring = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/supervisor/supervisorController.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const before = wiring.indexOf('const cureBefore = waitGraphCures.at(-1);');
+    const doors = wiring.indexOf('tickWaitGraph({', before);
+    const acted = wiring.indexOf('const doorActed = waitGraphCures.at(-1) !== cureBefore;', doors);
+    expect(before > -1 && doors > before && acted > doors, 'the cures read on both sides of the doors').to.equal(true);
+    const judge = wiring.slice(acted, wiring.indexOf('lastLine = LAST_LINE_REST;', acted));
+    expect(judge, 'the arbiter is told').to.contain('      doorActed,\n');
+    expect(judge, 'and an unjudged pass returns before the last line rests').to.contain('if (verdict.unjudged === true) {\n        return;\n      }');
+  });
+
   it('rungs that had NOTHING to release cost no gap — the shell walks on in the same tick and the next stall rung follows it', () => {
     for (let t = 0; t < LIVENESS_GRACE_MS; t += 1000) {
       tickLiveness(sample(t));

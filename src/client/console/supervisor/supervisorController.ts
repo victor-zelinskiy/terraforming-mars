@@ -23,7 +23,7 @@ import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits'
 import {presentationLedgerSnapshot} from '@/client/console/presentationLedger';
 import {activeAnimationHoldDetails, activeAnimationHoldLabels, activeAnimationHoldWaits, AnimationHold, beginAnimationHold, blockingAnimationHoldCount, holdWaitsForPlayer, oldestAnimationHoldAgeMs, registerPlayerCanAnswerProbe} from '@/client/components/presentation/animationHold';
 import {isTransientBeat, resetBeatStall, transientSurfaceBeats, WORKSPACE_BEAT_STALL_MS} from '@/client/console/workspaceBeatStall';
-import {registerWaitRecovery, registerWaitSource, tickWaitGraph, waitGraphArming, waitGraphDigest, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
+import {registerWaitRecovery, registerWaitSource, tickWaitGraph, waitGraphArming, waitGraphCures, waitGraphDigest, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {flowTreeDigest} from '@/client/console/kernel/flowScope';
 import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
 import {setStartHostedStepHolder} from '@/client/console/parliament/startHostedHold';
@@ -657,6 +657,8 @@ export function createSupervisorController(shell: SupervisorPort) {
     // THE WAIT GRAPH (Э2 — a shadow): the same second's waits, judged structurally — a cycle, a dangling wait, a dead
     // end, an overdue one — logged `[wait-graph] …` once per confirmed finding; nothing is acted on yet.
     lastLivenessAccepting.value = accepting;
+    // (The graph's last cure before this pass: a newer one after `tickWaitGraph` is a door that acted in it.)
+    const cureBefore = waitGraphCures.at(-1);
     tickWaitGraph({
       now: Date.now(), accepting,
       // (Who holds the pad when nothing accepts — a dead end of a wait for the player names it.)
@@ -671,6 +673,17 @@ export function createSupervisorController(shell: SupervisorPort) {
       // …and a submit the server has not answered yet: what stands behind it is bounded by the transport's own minute.
       answerOnTheWire: transportState.requestInProgress && !transportState.responseArrived,
     });
+    // THE PASS A DOOR ACTED IN IS NOT JUDGED (#261). A door acts inside `tickWaitGraph`, at once: the dead end's
+    // «question-open» stands the question's frame again and begins its opening. Everything the arbiter reads above was
+    // read BEFORE that door. When a stranded question's grace ran out in the same pass, the arbiter called a stall on the
+    // screen as it stood before the cure, and its ladder's foreground rung ended the opening a few milliseconds old. (On
+    // CI one strand in sixteen: the leak detector's tick and this one each re-arm after their own tick, so the gap
+    // wanders; when this look sees the strand before the detector's tick does, the door and the grace meet in one
+    // pass.) The next look judges what the door left
+    // (`LivenessSample.doorActed`). The picture is never read again after the door: a door undone before any look would
+    // then read as two moves of the screen, and a door coming back every few passes would hide a stall from the
+    // arbiter and from the oscillation detector alike.
+    const doorActed = waitGraphCures.at(-1) !== cureBefore;
     const verdict = tickLiveness({
       now: Date.now(),
       // …asked by the applied view — or by the server's own word the view has not heard: nothing on the page can
@@ -698,9 +711,14 @@ export function createSupervisorController(shell: SupervisorPort) {
       stranded: leakDetectorState.stranded !== undefined,
       // …and a look the player opened is the player's time, whatever waits under it (`LivenessSample.playerLook`).
       playerLook: playerLookStands(),
+      doorActed,
       signature,
     });
     if (!verdict.stalled) {
+      // (A pass left unjudged is no recovery: the last line's own clock goes on — a door coming back cannot reset it.)
+      if (verdict.unjudged === true) {
+        return;
+      }
       lastLine = LAST_LINE_REST;
       // The stall's END is evidence too: the field export reads the time-to-cure, not only that a cure ran.
       if (verdict.recovered !== undefined) {
