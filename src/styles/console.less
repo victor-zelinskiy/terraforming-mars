@@ -6457,7 +6457,7 @@ html.con-section-leaving .con-strat {
    calm. One-shot by contract — the class is stripped after playing, so a
    v-show round trip can never replay it. */
 .con-board--placing .board-space.board-space--available.con-avail-in::before {
-    animation: con-avail-in calc(300ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+    animation: con-avail-in calc(300ms * var(--motion-scale, 1)) @con-ease-standard backwards;
     animation-delay: calc(var(--con-wave-d, 0ms) * var(--motion-scale, 1));
 }
 @keyframes con-avail-in {
@@ -6589,7 +6589,7 @@ html.con-section-leaving .con-strat {
     /* The TRAVEL — one short, soft glide; a new target retargets it
        mid-flight (CSS transitions retarget natively), so a held d-pad
        (repeat ≈130ms) always tracks the newest cell with no queue. */
-    transition: transform calc(120ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform calc(120ms * var(--motion-scale, 1)) @con-ease-standard;
     will-change: transform;
 }
 /* The ground contact — an honest little shadow that deepens as the
@@ -6853,7 +6853,7 @@ html.con-section-leaving .con-strat {
     pointer-events: none;
     transform-origin: 0 0;
     /* The reticle's own travel: a new destination RE-AIMS the vector mid-glide. */
-    transition: transform calc(120ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform calc(120ms * var(--motion-scale, 1)) @con-ease-standard;
     animation: con-bmove-in calc(180ms * var(--motion-scale, 1)) ease-out backwards;
 }
 /* The stroke runs between the two tiles' shoulders — it never crosses the

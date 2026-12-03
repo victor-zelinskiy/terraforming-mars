@@ -61,7 +61,7 @@
 // animation only uncovers it.
 .map-fp--reveal .map-fp__cell {
     transform-box: fill-box; transform-origin: center;
-    animation: map-fp-cell-in calc(300ms * var(--motion-scale, 1)) cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: map-fp-cell-in calc(300ms * var(--motion-scale, 1)) @con-ease-standard both;
     animation-delay: calc(var(--d, 0ms) * var(--motion-scale, 1));
 }
 .map-fp--reveal .map-fp__glyphs {
