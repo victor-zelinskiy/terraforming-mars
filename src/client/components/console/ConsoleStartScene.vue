@@ -857,7 +857,7 @@
                      :class="{'con-deal-hold': embedSourceArriving}"
                      :data-start-seat-card="embedSourceVisible"
                      :data-reaction-home="embedSourceVisible"
-                     data-embed-source-slot>
+                     data-embed-source-slot data-landing-laid>
                   <!-- The LIVE capsule (TR81): a corporation answering its own first action lays its tokens HERE —
                        the count is the committed one minus what is still in the air, ticking on each touchdown. -->
                   <ConsolePlayedCardLite :name="embedSourceVisible" :card="seatCapsuleModel" />
