@@ -204,7 +204,14 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     report('controls', record, kinds, rule);
     // THE CONTROLS' OWN MOVERS ONLY, judged alone — the page under them is the product's start (the other test's), and a
     // starved step of a PRODUCT mover must not decide what is asked of a control.
-    const ownRecord: MotionRecord = {...record, tracks: record.tracks.filter((t) => t.sig.includes('tm-motion-control'))};
+    // (The browser's own shift record is cut to the controls the same way: the page under them re-lays as it likes.)
+    const ownRecord: MotionRecord = {
+      ...record,
+      tracks: record.tracks.filter((t) => t.sig.includes('tm-motion-control')),
+      shifts: record.shifts
+        .map((shift) => ({...shift, sources: shift.sources.filter((source) => source.sig.includes('tm-motion-control'))}))
+        .filter((shift) => shift.sources.length > 0),
+    };
     const verdicts: Record<string, MotionVerdict> = {};
     for (const kind of kinds) {
       const window = phaseWindow(record, kind);
@@ -249,12 +256,18 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
         .find((poses) => poses.length > 0) ?? [];
     };
     expect(standerIn('shift').some((p) => p.stood === 'displaced'), 'the watch SAW the card standing, then elsewhere (the shift scene)').toBe(true);
+    // … and by the BROWSER's own record too (`displaced`: the same box, elsewhere, alone in time) — the second witness
+    // of the same planted step, and the one that does not starve: it is read off the layout, not off the frames.
+    const tracked = own('shift').filter((kind) => kind !== 'displaced');
     if ((verdicts.shift?.unmeasured ?? 0) === 0) {
-      expect(own('shift'), `a standing object displaced by 12 px in one frame is a shift · ${said('shift')}`).toEqual(['shift']);
+      expect(tracked, `a standing object displaced by 12 px in one frame is a shift · ${said('shift')}`).toEqual(['shift']);
       expect(verdicts.shift.findings[0].sig, 'named on the DISPLACED object\'s own track').toContain('tm-motion-control__stander');
     } else {
-      expect(own('shift').filter((kind) => kind !== 'shift'), `a starved shift names nothing but, at most, the shift · ${said('shift')}`).toEqual([]);
+      expect(tracked.filter((kind) => kind !== 'shift'), `a starved shift names nothing but, at most, the shift · ${said('shift')}`).toEqual([]);
     }
+    const displaced = verdicts.shift.findings.filter((f) => f.kind === 'displaced');
+    expect(displaced.map((f) => f.sig), `the browser's record names the same card, once · ${said('shift')}`).toEqual(['div.tm-motion-control__stander']);
+    expect(displaced[0].px, 'by the planted 12 px').toBeCloseTo(12, 0);
     // … and CARRIED by its neighbour's glide — silent, and followed over the whole ride (a ride the witness never saw
     // would be silent too).
     const ride = standerIn('carried');
