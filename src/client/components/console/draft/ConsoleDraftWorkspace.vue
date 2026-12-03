@@ -251,8 +251,12 @@
           </div>
           <!-- Prepared empty seats up to the known total: the shelf states how
                far the draft runs before a single card has landed — including
-               at zero, which is exactly when that statement is worth most. -->
-          <span v-for="n in emptySeats" :key="'seat-' + n" class="con-draftws__shelf-seat" aria-hidden="true"
+               at zero, which is exactly when that statement is worth most.
+               A SEAT IS ITS NUMBER (the key): a card that lands takes ONE seat
+               away; the seats that stay are the elements they were, where
+               they were — keyed by their index among the empty ones, every
+               landing moved each of them one place on and re-wrote its number. -->
+          <span v-for="n in emptySeats" :key="'seat-' + (collectedEntries.length + n)" class="con-draftws__shelf-seat" aria-hidden="true"
                 :data-shelf-seat="collectedEntries.length + n"><b class="con-draftws__shelf-seatnum">{{ collectedEntries.length + n }}</b></span>
         </div>
       </div>
