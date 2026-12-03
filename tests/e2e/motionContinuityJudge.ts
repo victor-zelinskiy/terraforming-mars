@@ -275,6 +275,14 @@ export type MotionFinding = {
   /** The size of the defect (px). */
   px: number,
   detail: string,
+  /**
+   * A jump that is the FIRST step the witness saw of its mover — from the first pose it was painted in. For a flying
+   * copy that is the pose it was BORN in, and such a jump has its own class of cause: a motion built in the task that
+   * made the copy is already that task long at its first frame («born, then flown»,
+   * `src/client/console/cardFlight/birthFrame.ts`). Said so that a census lists the directors that still pop. (For
+   * an object that had stood long before, it only says the witness had not seen it move.)
+   */
+  first?: true,
 };
 export type MotionVerdict = {
   findings: Array<MotionFinding>,
@@ -481,11 +489,14 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
         const before = t.poses[s.i - 1];
         // A SHIFT is the same step — of an object that had no motion of its own (it was seen standing, and is elsewhere).
         const kind = s.displaced ? 'shift' : 'jump';
+        // THE FIRST STEP the witness saw of this mover (see `MotionFinding.first`).
+        const first = kind === 'jump' && t.poses.find((p) => p.painted) === before;
         findings.push({
           cls: `motion/${kind}/${t.sig}`, kind, track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),
+          ...(first ? {first: true as const} : {}),
           detail: `${fmtBox(before)} → ${fmtBox(pose)} in one frame (${r1(s.dt)} ms)${s.displaced ? ' with no motion of its own (it stood, and layout moved it)' : ''}: ` +
             `${r1(s.v)} px/ms against ${r1(prev?.v ?? 0)} before and ${r1(next?.v ?? 0)} after` +
-            `${prev === undefined ? ' (rest before)' : ''}${next === undefined ? ' (rest after)' : ''}` +
+            `${prev === undefined ? ' (rest before)' : ''}${next === undefined ? ' (rest after)' : ''}${first ? ' (the mover\'s first step)' : ''}` +
             // THE RAW NUMBERS of the step and of what followed it — a first step that ate the start of its own motion
             // (a tween whose first painted frame is already a third of the way) is read off them, not off the verdict.
             ` · frames ${before.f}→${pose.f} at ${r1(before.ft)}→${r1(pose.ft)} ms; then ${followedBy(steps, k) || 'nothing'}`,
