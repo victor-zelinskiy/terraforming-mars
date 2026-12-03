@@ -1931,8 +1931,8 @@ html.console-native {
     48% { color: @con-mint; }
     100% { color: fade(@con-mint, 68%); }
 }
-/* ONE grid cell for both words of a swap: it sizes to the WIDER of them, so
-   nothing beside them shifts mid-change. */
+/* ONE grid cell for both words of a swap. At rest it is its one word's width; while two words stand in it the cell
+   TRAVELS from the old word's width to the new one's (`[data-crumb-swap]` below) — nothing beside them hops. */
 .con-wshead__swap {
     display: inline-grid;
     align-items: center;
@@ -1949,10 +1949,22 @@ html.console-native {
        on a nowrap word that does not clip), so the tail kept its letters and painted them over the trailing zone —
        the seats strip read «· 2 ConsoleTester / 3». The stage is the line's one moving word: it never yields. */
     &--stage { flex-shrink: 0; }
+    /* THE CELL TRAVELS WITH ITS SWAP (`console/crumbSwapWidth.ts`): while a word replaces another the cell's width
+       goes from the old word's to the new one's on the crossfade's own clock and curve — what stands after it GLIDES.
+       It hopped 107–287 px of a 4K frame in ONE frame: a cell sized to the WIDER of its two words grew in the frame a
+       longer word was inserted and collapsed in the frame the old one was removed. While it travels the cell CLIPS
+       along the line only (the words' own rise is across it) and each word keeps the box it has AT REST — its own
+       width, or the bound it is ellipsized in (`--crumb-from` / `--crumb-to`, `none` when it fits): a clean wipe,
+       never a re-flow into an ellipsis mid-swap. */
+    &[data-crumb-swap] {
+        overflow-x: clip;
+        > * { justify-self: start; width: max-content; max-width: var(--crumb-to, none); }
+        > [data-crumb-leaving] { max-width: var(--crumb-from, none); }
+    }
 }
 .con-wshead-swap-enter-active,
 .con-wshead-swap-leave-active {
-    transition: opacity calc(150ms * var(--motion-scale, 1)) ease, transform calc(150ms * var(--motion-scale, 1)) ease;
+    transition: opacity calc(150ms * var(--motion-scale, 1)) @con-ease-standard, transform calc(150ms * var(--motion-scale, 1)) @con-ease-standard;
 }
 .con-wshead-swap-enter-from { opacity: 0; transform: translateY(.18rem); }
 .con-wshead-swap-leave-to { opacity: 0; transform: translateY(-.14rem); }
