@@ -53,7 +53,7 @@
           <span class="con-splayed__cap-label">{{ $t(fam.label) }}</span>
           <b v-if="fam.count > 0" class="con-splayed__cap-count" :key="'c' + fam.count">{{ fam.count }}</b>
         </div>
-        <div class="con-splayed__stack" :style="{width: plan.slotW + 'px'}">
+        <div class="con-splayed__stack" :style="{width: plan.slotW + 'px', minHeight: plan.stackMinH === undefined ? undefined : plan.stackMinH + 'px'}">
           <!-- Depth strips: everything under the top, oldest → newest — ONE
                list, keyed by card, the same list before and after a landing.
                While RECEIVING its last entry is the previous top waiting on
@@ -120,6 +120,7 @@ import {PlayedCategoryKey, PLAYED_CATEGORY_LABEL} from '@/client/components/cons
 import {familyForCardType, zoneCards} from '@/client/console/played/receivingStageModel';
 import {playedHeroState, providePlayedHeroTarget} from '@/client/console/played/consolePlayedHero';
 import {HeroRect} from '@/client/console/played/playedHeroModel';
+import {SHELF_TIGHT_STRIPS, SHELF_ZOOM, StartShelfLayout} from '@/client/console/startQueueLayout';
 import ConsolePlayedCardLite from '@/client/components/console/played/ConsolePlayedCardLite.vue';
 import {CardModel} from '@/common/models/CardModel';
 import {heldCardCapsule} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -129,8 +130,8 @@ import {whenPainted} from '@/client/console/session/sessionWaits';
 /** Visible depth strips under the top card (history, never a column). */
 const STRIP_CAP = 2;
 /** The dock's one face zoom (× conUiScale) — strips and open cards share it,
- *  so a mode flip never resizes a single painted pixel. */
-const DOCK_ZOOM = 0.42;
+ *  so a mode flip never resizes a single painted pixel. The DESIGN's size is `SHELF_ZOOM` (`startQueueLayout`); on a
+ *  low screen the deployment asks the shelf to yield (`fit` — `startShelfLayout`). */
 
 type StartPlayedFamily = {
   key: PlayedCategoryKey,
@@ -169,6 +170,10 @@ const props = defineProps({
    *  the embed step's source column) — its slot keeps geometry, the face
    *  hides REACTIVELY (an imperative class would be wiped by any patch). */
   awayCard: {type: String as PropType<CardName | undefined>, default: undefined},
+  /** THE SHELF'S FIT, solved by the deployment from its own height (`startShelfLayout`): the face zoom, and whether
+   *  the shelf YIELDED — a yielding shelf keeps room for its depth strips, so its height never changes under the
+   *  queue while the start is played. `undefined` — the design's size. */
+  fit: {type: Object as PropType<StartShelfLayout | undefined>, default: undefined},
 });
 
 // The dock's own scope (architecture v2 — PLAN §10 · C1): what it waits for ends with it.
@@ -212,13 +217,16 @@ const receivingKey = computed((): PlayedCategoryKey | undefined => {
   }
   return familyForCardType(getCard(name)?.type);
 });
-const plan = computed((): {zoom: number, slotW: number, cardH: number, stripH: number} => {
-  const zoom = DOCK_ZOOM * conUiScale();
+const plan = computed((): {zoom: number, slotW: number, cardH: number, stripH: number, stackMinH: number | undefined} => {
+  const zoom = props.fit?.zoom ?? SHELF_ZOOM * conUiScale();
+  const cardH = Math.round(PLAYED_CARD_NATURAL_H * zoom);
+  const stripH = Math.round(PLAYED_PEEK_NATURAL * zoom);
   return {
     zoom,
     slotW: Math.round(PLAYED_CARD_NATURAL_W * zoom),
-    cardH: Math.round(PLAYED_CARD_NATURAL_H * zoom),
-    stripH: Math.round(PLAYED_PEEK_NATURAL * zoom),
+    cardH,
+    stripH,
+    stackMinH: props.fit?.tight === true ? cardH + SHELF_TIGHT_STRIPS * stripH : undefined,
   };
 });
 const families = computed((): ReadonlyArray<StartPlayedFamily> => {
