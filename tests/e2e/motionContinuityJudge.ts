@@ -1,0 +1,362 @@
+/**
+ * THE PURE HALF OF THE MOTION-CONTINUITY WITNESS — no Playwright here, so the server runner pins it
+ * (`tests/console/motionContinuityJudge.spec.ts`). The page half is `motionContinuity.ts`: it follows EVERYTHING the product moves
+ * (an element whose inline geometry it writes, the target of a running CSS transition / animation) and records its
+ * pose per painted frame, the moment a mover is CUT while painted and what stood in its place, and every layout shift
+ * the browser reports. What those records MEAN — «a jump», «a handoff that misses», «a landed object that moves» — is
+ * decided here, once.
+ *
+ * THE CLASS, NOT THE CASE. A flight that ends by snapping onto its place, a proxy that hands over to a real element a
+ * few pixels away, a card that settles after it landed: each was found by eye in one scene and pinned by a probe of
+ * that scene (`console-played-landing-probe`). The witness asks the same three questions of every mover of every
+ * scene, by geometry alone — it knows no selector of the product.
+ *
+ * THE RULE IS ABOUT THE PRODUCT, NEVER THE MACHINE:
+ *   · a HANDOFF compares the mover's last WRITTEN pose (where the product itself says the flight ends) with the box of
+ *     what took its place — two rests, the same on any frame rate;
+ *   · a SETTLE compares a receiver's box at the handoff with its boxes after it — rests again;
+ *   · a JUMP is a step of ONE frame judged against its own neighbours by VELOCITY on the frame's clock, and only
+ *     between frames at most `denseFrameMs` apart — a starved frame is «not measured» and said so, never a verdict.
+ */
+
+/** A pose as the page writes it: `[id, x, y, w, h, opacity, painted]`. */
+export type MotionPoseTuple = [number, number, number, number, number, number, 0 | 1];
+
+/** A mover CUT while painted (hidden or removed in one frame), and what stood in its place at that moment. */
+export type MotionHandoff = {
+  /** The mover. */
+  of: number,
+  /** What took its place (0 — nothing matched). */
+  to: number,
+  /** The mover's last written box `[x, y, w, h]` and its last painted opacity. */
+  from: [number, number, number, number],
+  o: number,
+  /** The receiver's box (absent with `to` 0) and how much of the two boxes overlap (intersection over union). */
+  at?: [number, number, number, number],
+  iou?: number,
+  /** How the mover left: hidden in place, or removed from the document. */
+  by: 'hidden' | 'removed',
+};
+
+/** One layout shift the browser reported (Layout Instability): its score and the boxes that moved. */
+export type MotionShift = {
+  ft: number,
+  value: number,
+  /** The browser saw a discrete input within 500 ms before it. */
+  input: boolean,
+  sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number]}>,
+};
+
+/** One call of the page's reader — what CHANGED since the call before it. */
+export type MotionObservation = {
+  /** The frame window (the page's own frame count) and that frame's time (ms, the frame clock). */
+  f: number,
+  ft: number,
+  /** Poses that changed. */
+  m?: Array<MotionPoseTuple>,
+  /** Movers first seen: `[id, signature, label]`. */
+  n?: Array<[number, string, string]>,
+  /** Movers that left the document. */
+  g?: Array<number>,
+  h?: Array<MotionHandoff>,
+  s?: Array<MotionShift>,
+  /** Marks the spec dropped (a phase's name). */
+  k?: Array<string>,
+  /** Movers NOT followed because the cap was reached (said, never silent). */
+  d?: number,
+  /** The viewport `[w, h]` — in the first observation of a document. */
+  vp?: [number, number],
+};
+
+export type MotionPose = {f: number, ft: number, x: number, y: number, w: number, h: number, o: number, painted: boolean};
+export type MotionTrack = {
+  /** `<doc>:<id>` — unique across the documents of a recording. */
+  key: string,
+  sig: string,
+  label: string,
+  /** One pose per frame window — the LAST the frame was left with (what a frame can paint). */
+  poses: Array<MotionPose>,
+  goneAt?: number,
+};
+export type MotionRecord = {
+  tracks: Array<MotionTrack>,
+  /** `t` — the page's wall clock (ms since the epoch) of the sample that carried the cut: lines it up with a film's frames. */
+  handoffs: Array<{of: string, to: string | undefined, f: number, ft: number, t: number, from: Box, o: number, at?: Box, iou?: number, by: 'hidden' | 'removed'}>,
+  shifts: Array<MotionShift & {f: number}>,
+  marks: Array<{name: string, f: number, ft: number, doc: string}>,
+  dropped: number,
+  viewport: {w: number, h: number} | undefined,
+};
+export type Box = {x: number, y: number, w: number, h: number};
+
+type Sample = {t: number, v: MotionObservation | null, doc: string};
+
+const box = (b: [number, number, number, number]): Box => ({x: b[0], y: b[1], w: b[2], h: b[3]});
+
+/** Fold a recording into tracks. Several samples of one frame window collapse to the last — a state between two
+ *  writes of one frame is never painted. */
+export function foldMotion(samples: ReadonlyArray<Sample>): MotionRecord {
+  const tracks = new Map<string, MotionTrack>();
+  const record: MotionRecord = {tracks: [], handoffs: [], shifts: [], marks: [], dropped: 0, viewport: undefined};
+  const track = (doc: string, id: number): MotionTrack => {
+    const key = `${doc}:${id}`;
+    let t = tracks.get(key);
+    if (t === undefined) {
+      t = {key, sig: '?', label: '', poses: []};
+      tracks.set(key, t);
+      record.tracks.push(t);
+    }
+    return t;
+  };
+  for (const s of samples) {
+    const v = s.v;
+    if (v === null) {
+      continue;
+    }
+    if (v.vp !== undefined) {
+      record.viewport = {w: v.vp[0], h: v.vp[1]};
+    }
+    record.dropped += v.d ?? 0;
+    for (const [id, sig, label] of v.n ?? []) {
+      const t = track(s.doc, id);
+      t.sig = sig;
+      t.label = label;
+    }
+    for (const [id, x, y, w, h, o, painted] of v.m ?? []) {
+      const t = track(s.doc, id);
+      const pose: MotionPose = {f: v.f, ft: v.ft, x, y, w, h, o, painted: painted === 1};
+      const last = t.poses[t.poses.length - 1];
+      if (last !== undefined && last.f === v.f) {
+        t.poses[t.poses.length - 1] = pose;
+      } else {
+        t.poses.push(pose);
+      }
+    }
+    for (const id of v.g ?? []) {
+      track(s.doc, id).goneAt = v.f;
+    }
+    for (const h of v.h ?? []) {
+      record.handoffs.push({
+        of: `${s.doc}:${h.of}`, to: h.to === 0 ? undefined : `${s.doc}:${h.to}`, f: v.f, ft: v.ft, t: s.t,
+        from: box(h.from), o: h.o, at: h.at === undefined ? undefined : box(h.at), iou: h.iou, by: h.by,
+      });
+    }
+    for (const shift of v.s ?? []) {
+      record.shifts.push({...shift, f: v.f});
+    }
+    for (const name of v.k ?? []) {
+      record.marks.push({name, f: v.f, ft: v.ft, doc: s.doc});
+    }
+  }
+  return record;
+}
+
+export type MotionRule = {
+  /** Proxy → real: the largest difference of any edge the handoff may show (px). */
+  handoffTolPx: number,
+  /** A receiver may move at most this far after it took over (px)… */
+  settleTolPx: number,
+  /** …within this many frames of the handoff. */
+  settleFrames: number,
+  /** A one-frame step is a jump only from this size (px)… */
+  jumpMinPx: number,
+  /** …and only when it is this many times FASTER than the faster of its two neighbours. */
+  jumpRatio: number,
+  /** A step is judged only between frames at most this far apart (ms); a longer frame is «not measured». */
+  denseFrameMs: number,
+  /** A pose counts as SEEN from this opacity (a pose under it is a move nobody watched). */
+  seenOpacity: number,
+  /** A mover cut with nothing in its place is named only from this size (px, the shorter side)… */
+  vanishMinPx: number,
+  /** …and this opacity (a mover that faded out left by its own motion). */
+  vanishOpacity: number,
+};
+
+/**
+ * THE RULE, per viewport — written before the first run and not tuned to it. A step the eye catches grows with the
+ * raster: 2 px of a 1920-wide frame is 4 px of a 3840-wide one. A jump must be twice a handoff's tolerance — it is
+ * judged against moving neighbours, where a rounding step is not a defect.
+ */
+export function motionRuleFor(viewportW: number): MotionRule {
+  const unit = Math.max(2, viewportW / 960);
+  return {
+    handoffTolPx: unit, settleTolPx: unit, settleFrames: 24,
+    jumpMinPx: unit * 2, jumpRatio: 3, denseFrameMs: 50, seenOpacity: 0.3,
+    vanishMinPx: 48, vanishOpacity: 0.5,
+  };
+}
+
+export type MotionFindingKind = 'jump' | 'handoff' | 'settle' | 'vanish';
+export type MotionFinding = {
+  /** `motion/<kind>/<signature>` — the class a report counts by. */
+  cls: string,
+  kind: MotionFindingKind,
+  track: string,
+  sig: string,
+  label: string,
+  f: number,
+  ft: number,
+  /** The size of the defect (px). */
+  px: number,
+  detail: string,
+};
+export type MotionVerdict = {
+  findings: Array<MotionFinding>,
+  /** Steps big enough to be a jump that stood on a starved frame — NOT judged (said, never a pass). */
+  unmeasured: number,
+  /** Steps judged. */
+  judged: number,
+};
+
+/** How far the farthest EDGE moved between two boxes — one measure for a move and a resize. */
+export function edgeStep(a: Box, b: Box): number {
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.x + a.w - b.x - b.w), Math.abs(a.y + a.h - b.y - b.h));
+}
+
+const fmtBox = (b: Box) => `${b.x},${b.y} ${b.w}×${b.h}`;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+type Step = {i: number, d: number, dt: number, v: number, seen: boolean, rested: boolean};
+
+function stepsOf(t: MotionTrack, rule: MotionRule): Array<Step> {
+  const out: Array<Step> = [];
+  for (let i = 1; i < t.poses.length; i++) {
+    const a = t.poses[i - 1];
+    const b = t.poses[i];
+    const gap = Math.max(1, b.f - a.f);
+    // A pose is recorded when it CHANGES: a mover that stood for N frames and then moved made its step in ONE frame —
+    // the frame time is the gap's mean, and the neighbour before it is rest.
+    const dt = Math.max(0.001, (b.ft - a.ft) / gap);
+    const d = edgeStep(a, b);
+    out.push({i, d, dt, v: d / dt, seen: a.painted && b.painted && a.o >= rule.seenOpacity && b.o >= rule.seenOpacity, rested: gap > 1});
+  }
+  return out;
+}
+
+/**
+ * JUDGE a recording. `from` / `to` bound the frames judged (a phase between two marks).
+ *
+ * A JUMP — a seen one-frame step of at least `jumpMinPx` that is `jumpRatio` times faster than BOTH its neighbours
+ * (rest counts as zero). So: the first step of an ease-out (its fastest, the next nearly as fast) is not one; the last
+ * step of an ease-in is not one; a flight that eases to a crawl and then covers its last pixels in one frame IS one —
+ * and so is an object that changes place in one frame with no motion at all.
+ */
+export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {from?: number, to?: number} = {}): MotionVerdict {
+  const from = window.from ?? -Infinity;
+  const to = window.to ?? Infinity;
+  const inWindow = (f: number) => f >= from && f < to;
+  const findings: Array<MotionFinding> = [];
+  let unmeasured = 0;
+  let judged = 0;
+  const byKey = new Map(record.tracks.map((t) => [t.key, t]));
+
+  for (const t of record.tracks) {
+    const steps = stepsOf(t, rule);
+    for (let k = 0; k < steps.length; k++) {
+      const s = steps[k];
+      const pose = t.poses[s.i];
+      if (!inWindow(pose.f) || !s.seen || s.d < rule.jumpMinPx) {
+        continue;
+      }
+      const prev = s.rested ? undefined : steps[k - 1];
+      const next = steps[k + 1] !== undefined && !steps[k + 1].rested ? steps[k + 1] : undefined;
+      if (s.dt > rule.denseFrameMs || (prev !== undefined && prev.dt > rule.denseFrameMs) || (next !== undefined && next.dt > rule.denseFrameMs)) {
+        unmeasured++;
+        continue;
+      }
+      judged++;
+      const around = Math.max(prev?.v ?? 0, next?.v ?? 0);
+      if (s.v >= rule.jumpRatio * around) {
+        const before = t.poses[s.i - 1];
+        findings.push({
+          cls: `motion/jump/${t.sig}`, kind: 'jump', track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),
+          detail: `${fmtBox(before)} → ${fmtBox(pose)} in one frame (${r1(s.dt)} ms): ${r1(s.v)} px/ms against ${r1(prev?.v ?? 0)} before and ${r1(next?.v ?? 0)} after` +
+            `${prev === undefined ? ' (rest before)' : ''}${next === undefined ? ' (rest after)' : ''}`,
+        });
+      }
+    }
+  }
+
+  for (const h of record.handoffs) {
+    if (!inWindow(h.f)) {
+      continue;
+    }
+    const mover = byKey.get(h.of);
+    const sig = mover?.sig ?? '?';
+    const label = mover?.label ?? '';
+    if (h.to === undefined || h.at === undefined) {
+      if (Math.min(h.from.w, h.from.h) >= rule.vanishMinPx && h.o >= rule.vanishOpacity) {
+        findings.push({
+          cls: `motion/vanish/${sig}`, kind: 'vanish', track: h.of, sig, label, f: h.f, ft: h.ft, px: r1(Math.min(h.from.w, h.from.h)),
+          detail: `${h.by} at ${fmtBox(h.from)} with opacity ${h.o} and nothing of its size in its place`,
+        });
+      }
+      continue;
+    }
+    const miss = edgeStep(h.from, h.at);
+    const receiver = byKey.get(h.to);
+    if (miss > rule.handoffTolPx) {
+      findings.push({
+        cls: `motion/handoff/${sig}`, kind: 'handoff', track: h.of, sig, label, f: h.f, ft: h.ft, px: r1(miss),
+        detail: `ended at ${fmtBox(h.from)}, «${receiver?.sig ?? '?'}» ${receiver?.label ?? ''} stood at ${fmtBox(h.at)} ` +
+          `(dx ${r1(h.at.x - h.from.x)}, dy ${r1(h.at.y - h.from.y)}, dw ${r1(h.at.w - h.from.w)}, dh ${r1(h.at.h - h.from.h)})`,
+      });
+    }
+    if (receiver !== undefined) {
+      let worst: {d: number, pose: MotionPose} | undefined;
+      for (const pose of receiver.poses) {
+        if (pose.f <= h.f || pose.f > h.f + rule.settleFrames || !pose.painted) {
+          continue;
+        }
+        const d = edgeStep(h.at, pose);
+        if (worst === undefined || d > worst.d) {
+          worst = {d, pose};
+        }
+      }
+      if (worst !== undefined && worst.d > rule.settleTolPx) {
+        findings.push({
+          cls: `motion/settle/${receiver.sig}`, kind: 'settle', track: receiver.key, sig: receiver.sig, label: receiver.label,
+          f: worst.pose.f, ft: worst.pose.ft, px: r1(worst.d),
+          detail: `took over at ${fmtBox(h.at)} and stood at ${fmtBox(worst.pose)} ${worst.pose.f - h.f} frame(s) later`,
+        });
+      }
+    }
+  }
+  // ONE DEFECT, ONE FINDING: a receiver that hops right after it took over is a settle — the jump law saw the same step.
+  const settles = findings.filter((f) => f.kind === 'settle');
+  const named = (f: MotionFinding) => f.kind === 'jump' && settles.some((s) => s.track === f.track && f.f <= s.f && s.f - f.f <= rule.settleFrames);
+  return {findings: findings.filter((f) => !named(f)), unmeasured, judged};
+}
+
+/** The frames of a phase: from the mark `name` to the next mark (or the recording's end). */
+export function phaseWindow(record: MotionRecord, name: string): {from: number, to: number} | undefined {
+  const i = record.marks.findIndex((m) => m.name === name);
+  if (i < 0) {
+    return undefined;
+  }
+  return {from: record.marks[i].f, to: record.marks[i + 1]?.f ?? Infinity};
+}
+
+/** A track's life in one line — for the log beside a verdict. */
+export function trackLine(t: MotionTrack): string {
+  const seen = t.poses.filter((p) => p.painted);
+  if (seen.length === 0) {
+    return `${t.key} ${t.sig} ${t.label} — never painted (${t.poses.length} pose(s))`;
+  }
+  const a = seen[0];
+  const b = seen[seen.length - 1];
+  let path = 0;
+  let maxStep = 0;
+  for (let i = 1; i < seen.length; i++) {
+    const d = edgeStep(seen[i - 1], seen[i]);
+    path += d;
+    maxStep = Math.max(maxStep, d);
+  }
+  return `${t.key} ${t.sig} ${t.label} — frames ${a.f}…${b.f} (${seen.length} painted), ${fmtBox(a)} → ${fmtBox(b)}, path ${r1(path)} px, ` +
+    `largest step ${r1(maxStep)} px${t.goneAt === undefined ? '' : `, removed at ${t.goneAt}`}`;
+}
+
+/** The verdict as lines (one per finding), worst first. */
+export function findingLines(v: MotionVerdict): Array<string> {
+  return [...v.findings].sort((a, b) => b.px - a.px).map((f) => `${f.cls} ${f.label} · ${f.px} px at frame ${f.f} · ${f.detail}`);
+}
