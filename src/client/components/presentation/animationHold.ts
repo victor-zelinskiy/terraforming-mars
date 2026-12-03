@@ -813,6 +813,37 @@ export function playerOwnedHolds(): string | undefined {
 }
 
 /**
+ * IS THIS ONE STANDING HOLD THE PLAYER'S RIGHT NOW? A supplier that has a present-tense word (`heldForPlayer`) is taken
+ * on that word ALONE: its declaration covers its motion too (a score share's token flies, then waits for the board the
+ * player keeps covered), and the word is what tells the two apart. A supplier with no such word, or a manual hold, is
+ * taken on its declaration (`waitsFor: 'player'`): reading such a hold's motion as the player's time costs a reader
+ * only its own clock for that hold's life, which the registry's ceiling bounds. For a reader that must tell the
+ * player's time from a motion (#260).
+ */
+export function holdHeldForPlayerNow(label: string): string | undefined {
+  if (!playerCanAnswerNow()) {
+    return undefined;
+  }
+  const entry = suppliers.get(label);
+  if (entry !== undefined) {
+    if (entry.heldForPlayer === undefined) {
+      return entry.waitsFor === 'player' ? 'waits for the player' : undefined;
+    }
+    try {
+      return entry.heldForPlayer()?.replace(/[()]/g, '');
+    } catch {
+      return undefined;
+    }
+  }
+  for (const hold of store.manual.values()) {
+    if (hold.label === label) {
+      return hold.waitsFor === 'player' ? 'waits for the player' : undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
  * DOES THIS ONE STANDING HOLD WAIT ON THE PLAYER? Its reason — its own word (`heldForPlayer`) or its declaration
  * (`waitsFor: 'player'`) — or `undefined`. The single-hold form of `playerOwnedHolds`, for a reader that judges the
  * holds one by one (the feed's starvation: an old hold that waits for the player beside young scenes).

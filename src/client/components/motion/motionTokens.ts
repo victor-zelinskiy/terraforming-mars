@@ -42,6 +42,15 @@ const SPEED_MULTIPLIER: Record<MotionSpeedPreset, number> = {
   swift: 0.65,
 };
 
+/** The largest URL motion scale the page accepts (`?motion=<x>` is clamped to it). */
+const URL_MOTION_SCALE_MAX = 2;
+
+/**
+ * THE LARGEST MOTION SCALE THE PAGE CAN RUN AT — the slowest preset or the URL's clamp, whichever is larger: what a bound
+ * covering several `motionCeilingMs` waits is scaled by (`cardReactionDirector`'s hold).
+ */
+export const MOTION_SCALE_MAX = Math.max(URL_MOTION_SCALE_MAX, ...Object.values(SPEED_MULTIPLIER));
+
 const SPEED_STORAGE_KEY = 'tm_motion_speed';
 const FPS_STORAGE_KEY = 'tm_motion_fps';
 
@@ -128,7 +137,7 @@ function urlMotionScale(): number | undefined {
   if (cachedUrlScale === undefined) {
     const raw = /[?&]motion=(\d*\.?\d+)(&|$)/.exec(searchString())?.[1];
     const n = raw === undefined ? NaN : Number(raw);
-    cachedUrlScale = Number.isFinite(n) && n > 0 ? Math.min(2, Math.max(0.1, n)) : null;
+    cachedUrlScale = Number.isFinite(n) && n > 0 ? Math.min(URL_MOTION_SCALE_MAX, Math.max(0.1, n)) : null;
   }
   return cachedUrlScale ?? undefined;
 }
