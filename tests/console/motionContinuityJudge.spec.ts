@@ -265,6 +265,53 @@ describe('e2e motion-continuity judge', () => {
       expect(kinds(handoff([600, 100, 320, 448], [[2, 606]]))).to.deep.equal(['settle']);
     });
 
+    /*
+     * A SETTLE IS A HOP. «A landed object that moves» named every receiver that went on into a motion of its own — a lift
+     * before the next flight, the dock's re-spread — 80 findings in 15 classes of one census, most of them 17–24 frames
+     * long; and the «one defect, one finding» fold hid the receiver's own jumps behind them. The defect is the STEP.
+     */
+    it('a receiver that GLIDES on after it took over is in a motion of its own — not a settle; the hop in the middle of such a glide is a jump', () => {
+      // 40 px over 24 frames, eased out (its first step the largest — under a quarter of the way).
+      const eased = (n: number, px: number): Array<[number, number]> => Array.from({length: n}, (_, i) => [i + 1, 600 + Math.round(px * (1 - Math.pow(1 - (i + 1) / n, 3)) * 10) / 10]);
+      expect(kinds(handoff([600, 100, 320, 448], eased(24, 40))), 'an eased glide of 40 px').to.deep.equal([]);
+      // (…the control: the very same 40 px in ONE frame is a settle.)
+      expect(kinds(handoff([600, 100, 320, 448], [[2, 640]])), 'the same way as a hop').to.deep.equal(['settle']);
+      // A glide that crawls and then HOPS: 12 frames of 1 px, 20 px in one frame, 8 more frames of 1 px — the hop is
+      // exactly half of the way: a settle (and the jump law's same step is folded behind it, one finding).
+      const crawl: Array<[number, number]> = [];
+      for (let i = 1; i <= 12; i++) {
+        crawl.push([i, 600 + i]);
+      }
+      crawl.push([13, 632]);
+      for (let i = 14; i <= 21; i++) {
+        crawl.push([i, 632 + (i - 13)]);
+      }
+      expect(kinds(handoff([600, 100, 320, 448], crawl)), 'a hop carrying half of the way').to.deep.equal(['settle']);
+      // The same crawl with a hop UNDER half of the way is not a settle — and its hop is no longer hidden: the jump
+      // law names it on the receiver's own track.
+      const longCrawl: Array<[number, number]> = [];
+      for (let i = 1; i <= 10; i++) {
+        longCrawl.push([i, 600 + i * 3]);
+      }
+      longCrawl.push([11, 650]);
+      for (let i = 12; i <= 20; i++) {
+        longCrawl.push([i, 650 + (i - 11) * 3]);
+      }
+      expect(kinds(handoff([600, 100, 320, 448], longCrawl)), 'a hop inside a longer motion').to.deep.equal(['jump']);
+    });
+
+    it('a TWITCH is a settle however it was split: the whole way within three frames of its first step', () => {
+      // 12 px in three equal steps, right after the hand-over: no step carries half — and it is over in three frames.
+      expect(kinds(handoff([600, 100, 320, 448], [[1, 604], [2, 608], [3, 612]]))).to.deep.equal(['settle']);
+      // The same three steps after the receiver STOOD four frames: the frames count from its first step.
+      expect(kinds(handoff([600, 100, 320, 448], [[5, 604], [6, 608], [7, 612]]))).to.deep.equal(['settle']);
+      // (…the control of the bound: the same 12 px in FOUR equal steps is a short motion, not a twitch.)
+      expect(kinds(handoff([600, 100, 320, 448], [[1, 603], [2, 606], [3, 609], [4, 612]]))).to.deep.equal([]);
+      // A finding says its shape.
+      const [finding] = judgeMotion(foldMotion(handoff([600, 100, 320, 448], [[1, 604], [2, 608], [3, 612]])), FHD).findings;
+      expect(finding.detail).to.contain('its largest step 4 px; the way took 3 frame(s)');
+    });
+
     it('a receiver that moves long after the landing is another story (the next scene), never a settle', () => {
       // (That it changed place in one frame is the jump law's to say — the same law as for any other object.)
       expect(kinds(handoff([600, 100, 320, 448], [[FHD.settleFrames + 1, 900]]))).to.deep.equal(['jump']);
