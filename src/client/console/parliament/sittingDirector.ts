@@ -1417,7 +1417,9 @@ function waitUntil(runState: StageRun, ready: () => boolean, maxMs: number, node
     // (A ref: the look below waits on it — the bound, a kill or the condition, whichever ends the wait first.)
     const over = ref(false);
     // A wait that has to wait is a node of the wait graph; its bound ending it is said (`ceilingWait.ts`).
-    const wait = beginCeilingWait({id: node.id, owner: 'sittingDirector', what: node.what, maxMs, detail: node.standing()});
+    // (Its bound is the ceiling it really arms below — `motionCeilingMs(maxMs)`, scaled up on a slower motion setting — so the
+    // graph and the line both read the wait's own bound: `ceilingWaitGuard`.)
+    const wait = beginCeilingWait({id: node.id, owner: 'sittingDirector', what: node.what, maxMs: motionCeilingMs(maxMs), detail: node.standing()});
     const end = (ok: boolean): void => {
       if (!over.value) {
         over.value = true;
