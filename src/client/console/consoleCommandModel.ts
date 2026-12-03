@@ -190,22 +190,27 @@ export function defaultDropPriority(control: string): number {
  * of A moved 16 times in 40 changes of the bar, up to 1 671 px at 1080p and 3 314 px at 4K, fifteen of them inside
  * ONE screen). The face buttons are the legend's spine: they stand at the edge in ONE order — Y · X · A · B, A beside
  * B (the pair the thumb looks for; B's label is the near-constant one, so A's place depends on nothing that changes) —
- * and every other hint stands to their LEFT, in the order the surface gave it. What does not fit the right zone flows
- * to the left zone from the HEAD of the run: hints, never a verb.
+ * and every other hint stands to their LEFT, in the order the surface gave it — a surface's own commit on another glyph
+ * (`priority: 0`) the nearest to them. What does not fit the right zone flows to the left zone from the HEAD of the
+ * run: hints, never a verb.
  *
  * Pure and stable: commands of one class keep the order they were given in.
  */
 export const COMMAND_SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'confirm', 'back'];
 
-export function spineOrder<T extends {control: string}>(commands: ReadonlyArray<T>): Array<T> {
+export function spineOrder<T extends {control: string, priority?: number}>(commands: ReadonlyArray<T>): Array<T> {
   const place = (c: T): number => COMMAND_SPINE.indexOf(c.control);
-  const hints = commands.filter((c) => place(c) < 0);
+  // A SURFACE'S OWN COMMIT ON ANOTHER GLYPH (`priority: 0` — never dropped, `commandKeeps`) is a verb by its role: it
+  // stands next to the face buttons, the LAST of the others to cross the bay. At the head of the run it would have been
+  // the first.
+  const hints = commands.filter((c) => place(c) < 0 && c.priority !== 0);
+  const commits = commands.filter((c) => place(c) < 0 && c.priority === 0);
   const verbs = commands
     .map((c, i) => ({c, i}))
     .filter(({c}) => place(c) >= 0)
     .sort((a, b) => place(a.c) - place(b.c) || a.i - b.i)
     .map(({c}) => c);
-  return [...hints, ...verbs];
+  return [...hints, ...commits, ...verbs];
 }
 
 /**
