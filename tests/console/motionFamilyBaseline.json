@@ -1,12 +1,12 @@
 {
   "//": "Per-stylesheet counts of motion OUTSIDE the one family (tests/console/motionFamilyScan.ts). Counts may only FALL. `live` is what the waves bring to zero; the `frozen` sheets are desktop-only and leave with their code. Regenerate with: tsx tests/console/motionFamilyScan.ts --write",
   "totals": {
-    "offFamilyEase": 1191,
+    "offFamilyEase": 1152,
     "implicitEase": 6,
     "rawDuration": 339
   },
   "live": {
-    "offFamilyEase": 1087,
+    "offFamilyEase": 1048,
     "implicitEase": 5,
     "rawDuration": 232
   },
@@ -39,7 +39,7 @@
       "rawDuration": 1
     },
     "board.less": {
-      "offFamilyEase": 20,
+      "offFamilyEase": 12,
       "rawDuration": 12,
       "implicitEase": 1
     },
@@ -51,11 +51,11 @@
       "rawDuration": 3
     },
     "boot_loader.less": {
-      "offFamilyEase": 9,
+      "offFamilyEase": 8,
       "rawDuration": 6
     },
     "bot_review.less": {
-      "offFamilyEase": 5,
+      "offFamilyEase": 4,
       "rawDuration": 5
     },
     "card_action_buttons.less": {
@@ -66,7 +66,7 @@
       "offFamilyEase": 10
     },
     "card_lore.less": {
-      "offFamilyEase": 7,
+      "offFamilyEase": 5,
       "rawDuration": 1
     },
     "colonies_overlay.less": {
@@ -77,7 +77,7 @@
       "offFamilyEase": 2
     },
     "console.less": {
-      "offFamilyEase": 469,
+      "offFamilyEase": 466,
       "rawDuration": 5
     },
     "console_board_bonus.less": {
@@ -87,11 +87,11 @@
       "offFamilyEase": 3
     },
     "console_campaign.less": {
-      "offFamilyEase": 20,
+      "offFamilyEase": 12,
       "rawDuration": 2
     },
     "console_campaign_overview.less": {
-      "offFamilyEase": 13
+      "offFamilyEase": 6
     },
     "console_card_album.less": {
       "offFamilyEase": 1
@@ -153,7 +153,7 @@
       "offFamilyEase": 2
     },
     "console_menu.less": {
-      "offFamilyEase": 19
+      "offFamilyEase": 17
     },
     "console_nomad_move.less": {
       "offFamilyEase": 2,
@@ -172,7 +172,7 @@
       "offFamilyEase": 3
     },
     "console_parliament_vote.less": {
-      "offFamilyEase": 2
+      "offFamilyEase": 1
     },
     "console_party_plaque.less": {
       "offFamilyEase": 2
@@ -197,9 +197,6 @@
     "console_tile_placement.less": {
       "offFamilyEase": 2
     },
-    "console_track_marker.less": {
-      "offFamilyEase": 1
-    },
     "console_trade_fleet.less": {
       "offFamilyEase": 6
     },
@@ -216,7 +213,7 @@
       "rawDuration": 1
     },
     "gamepad.less": {
-      "offFamilyEase": 9
+      "offFamilyEase": 5
     },
     "hand_cards.less": {
       "offFamilyEase": 3,
@@ -239,7 +236,7 @@
       "implicitEase": 1
     },
     "map_fingerprint.less": {
-      "offFamilyEase": 2
+      "offFamilyEase": 1
     },
     "marsbot.less": {
       "offFamilyEase": 15,
