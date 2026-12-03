@@ -1,5 +1,7 @@
 import {expect} from 'chai';
-import {planCommandRun, defaultDropPriority, CommandFitEntry, commandKeeps, ConsoleCommand} from '@/client/console/consoleCommandModel';
+import {
+  COMMAND_SPINE, commandKeys, labelReserve, planCommandRun, defaultDropPriority, CommandFitEntry, commandKeeps, ConsoleCommand, spineOrder,
+} from '@/client/console/consoleCommandModel';
 import {multiPickConfirmCommand} from '@/client/components/console/consoleHandSelectModel';
 
 function entry(width: number, keep = false, dropPriority = 2): CommandFitEntry {
@@ -70,5 +72,67 @@ describe('consoleCommandModel', () => {
     expect(defaultDropPriority('view')).to.eq(3);
     expect(defaultDropPriority('stickL')).to.eq(3);
     expect(defaultDropPriority('dpad')).to.eq(3);
+  });
+});
+
+/*
+ * THE SPINE STANDS (`spineOrder`, `labelReserve`, `commandKeys`) — the pure half of «the command bar holds its places».
+ * The census of one ordinary evening (the Steam Machine, 2026-12-03): the glyph of A moved 16 times in 40 changes of
+ * the bar — up to 1 671 px at 1080p — because A was the FIRST cell of a run packed from the right.
+ */
+describe('consoleCommandModel — the spine stands', () => {
+  const run = (...controls: Array<string>) => controls.map((control, i) => ({control, label: `${control}-${i}`}));
+  const order = (commands: ReadonlyArray<{control: string}>) => spineOrder(commands).map((c) => c.control).join(' · ');
+
+  it('the face buttons stand at the edge in ONE order — Y · X · A · B — and every hint to their left', () => {
+    expect(order(run('confirm', 'secondary', 'triggerR', 'back'))).to.equal('triggerR · secondary · confirm · back');
+    expect(order(run('inspect', 'secondary', 'triggerR', 'triggerL', 'stickL', 'stickR', 'view')))
+      .to.equal('triggerR · triggerL · stickL · stickR · view · inspect · secondary');
+    expect(order(run('back', 'confirm'))).to.equal('confirm · back');
+  });
+
+  it('the hints keep the order the surface gave them; two commands of one control keep theirs', () => {
+    expect(order(run('stickL', 'confirm', 'dpadH', 'triggerL', 'back'))).to.equal('stickL · dpadH · triggerL · confirm · back');
+    const twice = spineOrder([{control: 'confirm', label: 'one'}, {control: 'triggerR', label: 'hint'}, {control: 'confirm', label: 'two'}]);
+    expect(twice.map((c) => c.label)).to.deep.equal(['hint', 'one', 'two']);
+  });
+
+  it('CONTROL — the run as it was composed puts A at the far end of everything that comes and goes', () => {
+    // (What the bar drew: the same four commands, A first — one hint leaving moved A by that hint's width.)
+    const asComposed = run('confirm', 'secondary', 'triggerR', 'back').map((c) => c.control);
+    expect(asComposed.indexOf('confirm'), 'A is the first cell of the run').to.equal(0);
+    expect(spineOrder(run('confirm', 'secondary', 'triggerR', 'back')).map((c) => c.control).indexOf('confirm'), 'A stands beside B').to.equal(2);
+  });
+
+  it('what overflows the right zone is the HEAD of the ordered run — hints, never a verb', () => {
+    // Four hints of 6 and the three verbs: the right zone holds the verbs and one hint; the rest flows left.
+    const ordered = spineOrder(run('confirm', 'secondary', 'triggerR', 'triggerL', 'stickL', 'view', 'back'));
+    const plan = planCommandRun(ordered.map((c) => ({width: 6, keep: commandKeeps(c), dropPriority: defaultDropPriority(c.control)})), 30, 24);
+    expect(plan.dropped).to.deep.equal([]);
+    const left = plan.kept.slice(0, plan.splitIndex).map((i) => ordered[i].control);
+    const right = plan.kept.slice(plan.splitIndex).map((i) => ordered[i].control);
+    expect(right.slice(-3), 'the verbs stand in the right zone, at its edge').to.deep.equal(['secondary', 'confirm', 'back']);
+    expect(left.every((control) => !COMMAND_SPINE.includes(control)), `only hints flow left: ${left.join(' ')}`).to.equal(true);
+  });
+
+  it('A\'s reserve only grows while its screen lasts, and is given back when the screen changes', () => {
+    let held = labelReserve(undefined, 'Hand', 96);
+    expect(held).to.deep.equal({context: 'Hand', px: 96});
+    held = labelReserve(held, 'Hand', 200);
+    expect(held.px, 'a longer word widens the cell — once').to.equal(200);
+    const same = labelReserve(held, 'Hand', 126);
+    expect(same, 'a shorter word changes nothing (the very same reserve)').to.equal(held);
+    expect(labelReserve(held, 'Board', 126), 'another screen starts from its own word').to.deep.equal({context: 'Board', px: 126});
+    expect(labelReserve(held, 'Hand', undefined), 'no A on the bar keeps what the screen has shown').to.equal(held);
+    expect(labelReserve(undefined, 'Board', undefined).px).to.equal(0);
+  });
+
+  it('a cell\'s identity is its control — the same wherever the run puts it; twins are told apart by their turn', () => {
+    expect(commandKeys([{control: 'triggerR'}, {control: 'secondary'}, {control: 'confirm'}, {control: 'back'}]))
+      .to.deep.equal(['triggerR', 'secondary', 'confirm', 'back']);
+    expect(commandKeys([{control: 'secondary'}, {control: 'confirm'}, {control: 'back'}]), 'no hint: the verbs keep their keys')
+      .to.deep.equal(['secondary', 'confirm', 'back']);
+    expect(commandKeys([{control: 'bumperL', control2: 'bumperR'}, {control: 'bumperL'}, {control: 'bumperL'}]))
+      .to.deep.equal(['bumperL+bumperR', 'bumperL', 'bumperL#1']);
   });
 });
