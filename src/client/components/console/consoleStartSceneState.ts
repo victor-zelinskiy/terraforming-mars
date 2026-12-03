@@ -163,6 +163,37 @@ export function observedStartQueueBox(): HTMLElement | undefined {
   return queueBoxObserved as HTMLElement | undefined;
 }
 
+/**
+ * THE DEPLOYMENT'S OWN BOX, measured for the rule that shares its height between the queue and the shelf
+ * (`startQueueLayout.startShelfLayout`): the deployment's height, the gap between its two parts, and the shelf's
+ * CHROME — its height that is not a card stack (its padding, its captions). `undefined` where the shelf does not stand
+ * (the wizard, a scene with no deployment). Reads only — the rule is pure.
+ */
+export function measureStartDeploy(queueBox: HTMLElement): {deployHeight: number, gap: number, chrome: number, shelfHeight: number} | undefined {
+  const deploy = queueBox.closest<HTMLElement>('.con-start__deploy');
+  const shelf = deploy?.querySelector<HTMLElement>(':scope > .con-splayed') ?? null;
+  if (deploy === null || deploy === undefined || shelf === null || shelf.offsetHeight === 0) {
+    return undefined;
+  }
+  const stacks = Array.from(shelf.querySelectorAll<HTMLElement>('.con-splayed__stack')).map((stack) => stack.offsetHeight);
+  if (stacks.length === 0) {
+    return undefined;
+  }
+  // A SHELF THAT DOES NOT SHOW ITS WHOLE STACK IS NOT MEASURED. While a stage owns the room the shelf TUCKS — its box is
+  // capped at a peek and the stack runs past its edge — so «the box minus the stack» is no chrome at all (it goes
+  // negative), and a fit solved from it would re-zoom the shelf's cards on a low screen when the stage opens and back
+  // when it closes. The fit the shelf had when it stood whole is kept.
+  if (shelf.scrollHeight > shelf.clientHeight + 1) {
+    return undefined;
+  }
+  return {
+    deployHeight: deploy.clientHeight,
+    gap: parseFloat(getComputedStyle(deploy).rowGap) || 0,
+    chrome: shelf.offsetHeight - Math.max(...stacks),
+    shelfHeight: shelf.offsetHeight,
+  };
+}
+
 /** The scene unmounts: the observer disconnects and the box is let go. */
 export function releaseStartQueueBox(): void {
   queueBoxObserver?.disconnect();
