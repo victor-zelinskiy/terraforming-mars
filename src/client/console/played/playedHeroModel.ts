@@ -24,6 +24,12 @@ export type HeroRect = {
   y: number,
   w: number,
   h: number,
+  /**
+   * A LANDING PLACE may say how it lays its card out: the CSS `zoom` its real face wears. The hero then lays its
+   * proxy out the same way on the touchdown frame (`playedHeroDirector.layHeroProxyAs`) — the two copies of the
+   * handoff are produced by one pipeline, not a transform-scaled raster standing over a zoom-laid one.
+   */
+  zoom?: number,
 };
 
 /**
