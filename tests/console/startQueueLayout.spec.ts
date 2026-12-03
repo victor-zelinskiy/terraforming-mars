@@ -1,7 +1,8 @@
 import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {
-  QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM, startQueueFxLane, startQueueLayout, startQueueReading,
+  QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
+  SHELF_MIN_ZOOM, SHELF_TIGHT_STRIPS, SHELF_ZOOM, startQueueFloorHeight, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
 import {seedInside} from '../../src/client/console/consoleForecastFocusMotion';
 import {preludeRisk} from '../../src/client/console/startPreludeRisk';
@@ -42,10 +43,69 @@ describe('startQueueLayout — the queue card sized from the box', () => {
     expect(withBuy.zoom).to.be.below(alone.zoom);
   });
 
-  it('clamped: never past the natural frame × uiScale, never under the old short-viewport notch', () => {
+  it('clamped: never past the natural frame × uiScale; a NARROW column keeps the old notch; a box too LOW goes under it, down to the hard floor', () => {
     expect(startQueueLayout({width: 20000, height: 20000, othersWidth: 0, others: 0}, 1, 20, 1).zoom).eq(QUEUE_MAX_ZOOM);
-    expect(startQueueLayout({width: 200, height: 120, othersWidth: 0, others: 0}, 1, 20, 1).zoom).eq(QUEUE_MIN_ZOOM);
+    expect(startQueueLayout({width: 200, height: 2000, othersWidth: 0, others: 0}, 1, 20, 1).zoom, 'narrow, tall').eq(QUEUE_MIN_ZOOM);
+    expect(startQueueLayout({width: 200, height: 120, othersWidth: 0, others: 0}, 1, 20, 1).zoom, 'far too low').eq(QUEUE_HARD_MIN_ZOOM);
     expect(startQueueLayout({width: 20000, height: 20000, othersWidth: 0, others: 0}, 1, 40, 2).zoom).eq(QUEUE_MAX_ZOOM * 2);
+  });
+
+  it('THE FLOOR IS HELD WHILE IT FITS, never instead of fitting: in a box too low for the floor card, the card and its reserves take exactly the box', () => {
+    // The Deck's queue as it was measured (294 px at 16 px per rem): the floor card (239 px) with its pill and its line
+    // (5 rem = 80 px) needs 319 — the line lay 19 px over the shelf.
+    const low = startQueueLayout({width: 1075, height: 294, othersWidth: 0, others: 0}, 3, 16, 1);
+    expect(low.zoom).to.be.below(QUEUE_MIN_ZOOM);
+    expect(low.cardH + (QUEUE_CARD_FOOT_REM + QUEUE_CARD_HEAD_REM) * 16, 'the card, its pill and its line').to.be.at.most(294 + 0.001);
+    // A box that holds the floor card keeps every number it had (the rule this change is judged by on 1080 and 4K).
+    for (const [box, rem, s] of [[{width: 1645, height: 567, othersWidth: 0, others: 0}, 20, 1], [{width: 3240, height: 1066, othersWidth: 0, others: 0}, 40, 2]] as const) {
+      const before = Math.max(QUEUE_MIN_ZOOM * s, Math.min(QUEUE_MAX_ZOOM * s, (box.width - 3 * QUEUE_GAP_REM * rem) / (4 * 320), ((box.height - 5 * rem) * QUEUE_AIR) / 460));
+      expect(startQueueLayout(box, 3, rem, s).zoom).to.be.closeTo(before, 1e-12);
+    }
+  });
+});
+
+describe('startShelfLayout — the height of the deployment is shared by ONE rule: the shelf yields first', () => {
+  const NATURAL = {cardNaturalH: 460, stripNaturalH: 75};
+  /** The deployments as they were measured (2026-12-03): the queue's box + the gap + the shelf, per screen. */
+  const FHD = {deployHeight: 567 + 14 + 240, gap: 14, chrome: 240 - 193, ...NATURAL};
+  const TV = {deployHeight: 1066 + 28 + 480, gap: 28, chrome: 480 - 386, ...NATURAL};
+  const DECK = {deployHeight: 294 + 11.2 + 238, gap: 11.2, chrome: 238 - 193, ...NATURAL};
+  const HD = {deployHeight: 468, gap: 11.2, chrome: 238 - 193, ...NATURAL};
+
+  it('the screens it was drawn for keep the shelf of the design — every pixel', () => {
+    expect(startShelfLayout(FHD, 1, 20, 1)).to.deep.equal({zoom: SHELF_ZOOM, tight: false});
+    expect(startShelfLayout(TV, 1, 40, 2)).to.deep.equal({zoom: SHELF_ZOOM * 2, tight: false});
+  });
+
+  /** What the two parts take of a low deployment once both are solved (the scene's own arithmetic). */
+  const shared = (box: typeof DECK, rem: number) => {
+    const shelf = startShelfLayout(box, 1, rem, 1);
+    const shelfH = box.chrome + (box.cardNaturalH + SHELF_TIGHT_STRIPS * box.stripNaturalH) * shelf.zoom;
+    const queueH = box.deployHeight - box.gap - shelfH;
+    const queue = startQueueLayout({width: 1075, height: queueH, othersWidth: 0, others: 0}, 3, rem, 1);
+    return {shelf, shelfH, queueH, queue, need: queue.cardH + (QUEUE_CARD_FOOT_REM + QUEUE_CARD_HEAD_REM) * rem};
+  };
+
+  it('the Deck (1280 × 800): the shelf yields, the queue card keeps its floor size, and both stand inside the deployment', () => {
+    const d = shared(DECK, 16);
+    expect(d.shelf.tight).eq(true);
+    expect(d.shelf.zoom).to.be.below(SHELF_ZOOM).and.at.least(SHELF_MIN_ZOOM);
+    expect(d.queue.cardH, 'the queue card (239 px before)').to.be.closeTo(460 * QUEUE_MIN_ZOOM, 1);
+    expect(d.need, 'the card, its pill and its line end above the shelf').to.be.at.most(d.queueH + 0.001);
+    expect(d.queueH + DECK.gap + d.shelfH).to.be.at.most(DECK.deployHeight + 0.001);
+  });
+
+  it('720p (1280 × 720): the shelf stands at its own floor, the queue card goes under its notch — and nothing lies over anything', () => {
+    const d = shared(HD, 16);
+    expect(d.shelf).to.deep.equal({zoom: SHELF_MIN_ZOOM, tight: true});
+    expect(d.queue.zoom).to.be.below(QUEUE_MIN_ZOOM).and.above(QUEUE_HARD_MIN_ZOOM);
+    expect(d.need).to.be.at.most(d.queueH + 0.001);
+    expect(d.queueH + HD.gap + d.shelfH).to.be.at.most(HD.deployHeight + 0.001);
+  });
+
+  it('the height the queue needs at its floor is the floor card with its reserves, per row', () => {
+    expect(startQueueFloorHeight(1, 16, 1)).to.be.closeTo(460 * QUEUE_MIN_ZOOM + 5 * 16, 1e-9);
+    expect(startQueueFloorHeight(2, 16, 1)).to.be.closeTo(2 * (460 * QUEUE_MIN_ZOOM + 5 * 16) + QUEUE_GAP_REM * 16, 1e-9);
   });
 });
 
@@ -89,6 +149,22 @@ describe('startQueueFxLane — the «Эффекты» lane beside the hero (P79 
     expect(lane.left).eq(hero.left + hero.width - zone.left + QUEUE_FX_GAP_REM * REM);
     expect(lane.right).eq(QUEUE_FX_EDGE_REM * REM);
     expect(zone.left + lane.left, 'the panel starts past the hero').greaterThan(hero.left + hero.width);
+  });
+
+  it('CONTROL: a hero centred to within a pixel is a TIE — the door\'s side (right), never the noise of its box (the Deck, as measured)', () => {
+    // A queue of ONE card on the Deck (1280 × 800): the zone and the hero as the page measured them. The two rooms are
+    // 449.65247 and 449.65253 px — the comparison alone sent the panel LEFT, away from the «Сработает» row it grows
+    // out of; a card 0.7 px wider (the same scene before the deployment's fit changed) had sent it right.
+    const deck = {left: 185, top: 119.5, width: 1075, height: 338.5};
+    const after = {left: 634.6525268554688, top: 155.3, width: 175.69500732421875, height: 252.6};
+    const before = {left: 634.30517578125, top: 130.5, width: 176.3740234375, height: 253.5};
+    expect(deck.left + deck.width - (after.left + after.width), 'the measured rooms: the right one is the SMALLER by noise')
+      .lessThan(after.left - deck.left);
+    expect(startQueueFxLane(deck, after, 20)!.side, 'the card as it stands now').eq('right');
+    expect(startQueueFxLane(deck, before, 20)!.side, 'the card as it stood before').eq('right');
+    // …and a hero that really stands off centre still gives the wider room: two pixels are not a tie.
+    expect(startQueueFxLane(deck, {...after, left: after.left + 2}, 20)!.side, 'two pixels to the right').eq('left');
+    expect(startQueueFxLane(deck, {...after, left: after.left - 2}, 20)!.side, 'two pixels to the left').eq('right');
   });
 
   it("a hero at the row's right end: the panel takes the LEFT side (the wider room)", () => {
