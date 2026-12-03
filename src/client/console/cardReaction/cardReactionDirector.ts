@@ -55,8 +55,9 @@ import {Color} from '@/common/Color';
 import {CardModel} from '@/common/models/CardModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardReactionRecord} from '@/common/models/CardReactionModel';
-import {DEFAULT_MAX_HOLD_MS, activeAnimationHoldLabels, blockingHoldsPlaying, registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {DEFAULT_MAX_HOLD_MS, activeAnimationHoldLabels, blockingHoldsPlaying, holdWaitsForPlayer, playerCanAnswerNow, registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
+import {MOTION_SCALE_MAX, motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {noteSittingView, sittingAwaitsPlayer, sittingStillOwesBeats, sittingWalkProgress} from '@/client/console/parliament/sittingWalkOwed';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {cssLengthPx} from '@/client/console/cssUnits';
@@ -233,14 +234,35 @@ let running: Array<Standalone> = [];
  */
 type Rival = {group: CardReactionGroup; owner: Color; specs: Array<ResourceTransferSpec>};
 const rivalQueue: Array<Rival> = [];
+
+/** A record the SITTING caused — its root is the political phase (#260): it is told after the sitting's walk. */
+function sittingCaused(entry: {group: CardReactionGroup}): boolean {
+  return entry.group.record.root?.category === 'political-phase';
+}
+
+/** Every queued record, the viewer's and the rivals'. */
+function queuedEntries(): Array<{group: CardReactionGroup}> {
+  return [...standaloneQueue, ...rivalQueue];
+}
+
 /** The last applied view — a rival's face is read off ITS seat's tableau, its caption off its seat's name. */
 let lastView: PlayerViewModel | undefined;
 /** The seat this screen shows (every seed's view) — the scope's «does it reach me» is asked of it. */
 let viewerSeat: Color | undefined;
-/** The standalone chain plays after every BLOCKING scene (a sitting's beats, a landing) — bounded; then it plays anyway. */
+/**
+ * The standalone chain plays after every BLOCKING scene (a landing, a sitting's tail) — bounded; then it plays anyway. The
+ * budget runs from the last CHANGE of what plays (#260): a succession of different scenes is progress, never a stall.
+ */
 const BLOCKING_QUIET_MAX_MS = 12000;
-/** The sitting's beats are each bounded by their own ceiling — a longer wait on them than the generic one is safe. */
-const SITTING_QUIET_MAX_MS = 40000;
+/** …and the hard bound over a succession that never ends. */
+const BLOCKING_QUIET_HARD_MS = 40000;
+/**
+ * The sitting's beats are each bounded by their own ceiling — a longer wait on them than the generic one is safe: the
+ * budget from the walk's last step (the longest stage's own ceiling — the receipt's, 24 s — with room), and the hard bound
+ * of the chain's own time over the whole sitting.
+ */
+const SITTING_STEP_MAX_MS = 30000;
+const SITTING_QUIET_MAX_MS = 90000;
 /** …and after a DECISION standing at the centre (a drawn card to take, a deck pick) — a reactor never covers a card the player is choosing; bounded. */
 const DECISION_WAIT_MAX_MS = 6000;
 /**
@@ -323,15 +345,17 @@ export function rivalSpecsOf(group: CardReactionGroup): Array<ResourceTransferSp
  * THE CEILING OF THE CHAIN's OWN HOLD stands ABOVE the chain's own bounded waits — the registry's law for every flow
  * (`DEFAULT_MAX_HOLD_MS`: «above every per-flow safety timer»), which this hold did not keep: it took the default 35 s,
  * while the waits it stands through are each bounded and together far longer — the board's scenes, the blocking
- * scenes, a sitting's beats (40 s), the rating's own story on a stage the player keeps covered (its due, 32 s, and the
+ * scenes, a sitting's walk (its own time, from its last step — #260), the rating's own story on a stage the player keeps covered (its due, 32 s, and the
  * touchdown after it), the Hydronetwork's story, the decision at the centre, an attached host. A chain that waited
  * honestly was ended by its own hold's ceiling, as «a leaked hold?», and its `expire` ABORTED it — the table's answer
  * never told (the whole suite on CI, 2026-11-22: `animation-hold/ceiling/card-reaction` under a green
  * `console-atmospheric-enhancers` E — `phase: waiting`, the Greens, WG Project's prelude pick covering the rating's
  * stage). The sum of the waits' bounds, and the default above it for the chain's own play.
  */
-const CARD_REACTION_HOLD_MAX_MS = 4 * BLOCKING_QUIET_MAX_MS + SITTING_QUIET_MAX_MS + SCALE_STEP_STAGE_DUE_MS + BLOCKING_QUIET_MAX_MS +
-  DECISION_WAIT_MAX_MS + DEFAULT_MAX_HOLD_MS;
+// (#260: the generic blocking wait stands to its HARD bound now, and the blocking and sitting waits are `motionCeilingMs` —
+// longer on a slower setting — so the sum is taken at the largest motion scale the page accepts, a URL's included.)
+const CARD_REACTION_HOLD_MAX_MS = Math.ceil((3 * BLOCKING_QUIET_MAX_MS + BLOCKING_QUIET_HARD_MS + SITTING_QUIET_MAX_MS + SCALE_STEP_STAGE_DUE_MS +
+  BLOCKING_QUIET_MAX_MS + DECISION_WAIT_MAX_MS) * MOTION_SCALE_MAX) + DEFAULT_MAX_HOLD_MS;
 
 /** The chain waits on the PLAYER (their screen over the stage, their decision) — the reason, or `undefined`. */
 function cardReactionWaitsOnPlayer(): string | undefined {
@@ -377,7 +401,7 @@ function liveModelOf(view: PlayerViewModel | undefined, card: CardName): CardMod
  */
 export function seedCardReactionHolds(
   before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, heldBefore: Record<string, number>,
-  opts?: {only?: (record: CardReactionRecord) => boolean},
+  opts?: {only?: (record: CardReactionRecord) => boolean, buffered?: boolean},
 ): void {
   // The answers the hosts PROMISED in this block — taken every block, so a declaration never outlives its response.
   const declared = takeDeclaredAnswers();
@@ -385,6 +409,11 @@ export function seedCardReactionHolds(
   seedBlockOpen = false;
   if (after === undefined) {
     return;
+  }
+  // (The sitting's walk is judged against the APPLIED view — #260, `parliament/sittingWalkOwed.ts`. A BUFFERED seed is a staged
+  // turn's delivery: its `after` is not on screen yet. A partial seed of an applied view — the poll's, the socket's — notes it.)
+  if (opts?.buffered !== true) {
+    noteSittingView(after);
   }
   const viewer = after.thisPlayer?.color;
   viewerSeat = viewer;
@@ -1177,6 +1206,9 @@ function runStandalone(): void {
   }
   const run = chainRuns.begin('chain');
   let batch: Array<Standalone> | undefined;
+  // THE RUN SERVES ONE KIND (#260): a run whose queue holds any record the sitting did NOT cause serves those — no wait for
+  // the sitting; the sitting's own records stay queued for a run of their own, after its walk. Each run takes only its kind.
+  const forSitting = queuedEntries().length > 0 && queuedEntries().every(sittingCaused);
   void run.play(function*() {
     try {
       setReactionPhase(run, 'waiting');
@@ -1186,8 +1218,16 @@ function runStandalone(): void {
       // and every BLOCKING scene (a sitting's beats, a landing) plays out before the chain — bounded, never a session.
       yield* run.step(waitRewardPayoutQuiet({who: 'card-reaction:queue', alive: () => run.stands() && (standaloneQueue.length > 0 || rivalQueue.length > 0)}));
       yield* waitBoardScenesOwedQuiet(run);
+      // (The sitting first, by its walk — its stages are blocking scenes, and a sitting outlasts the generic budget, #260.)
+      if (forSitting) {
+        yield* waitSittingQuiet(run);
+        // A record the sitting did not cause arrived meanwhile: this run yields, and the next one (the finally) serves it at once.
+        if (queuedEntries().some((entry) => !sittingCaused(entry))) {
+          endChain(run);
+          return;
+        }
+      }
       yield* waitBlockingQuiet(run);
-      yield* waitSittingQuiet(run);
       yield* waitRatingStoryQuiet(run);
       yield* waitHydroStoryQuiet(run);
       yield* waitDecisionClear(run);
@@ -1196,24 +1236,28 @@ function runStandalone(): void {
       cardReactionState.waitingOnPlayer = '';
       // (The queue is taken in a turn this run stands in — a dead body that came back between two of its waits once took
       // the queue of a reaction seeded in the cut's own turn, and its rows went with it, held for good.)
-      batch = standaloneQueue.splice(0);
+      // (Only this run's kind is taken — the other kind's records stay queued for their own run.)
+      const kept = standaloneQueue.filter((entry) => sittingCaused(entry) !== forSitting);
+      batch = standaloneQueue.filter((entry) => sittingCaused(entry) === forSitting);
+      standaloneQueue.splice(0, standaloneQueue.length, ...kept);
       running = batch;
       if (batch.length === 0) {
-        yield* playRivals(run);
+        yield* playRivals(run, forSitting);
         endChain(run);
         return;
       }
       yield* playBatch(run, batch);
-      yield* playRivals(run);
+      yield* playRivals(run, forSitting);
       endChain(run);
     } finally {
       // (Releases only: the batch this run took is let go — never a later run's — and the run is over. A record queued
-      // while it played, with no chain standing for it, gets its chain: a queue is never stranded behind a run.)
+      // while it played, with no chain standing for it, gets its chain: a queue is never stranded behind a run — the
+      // other kind's records left by this run included.)
       if (batch !== undefined && running === batch) {
         running = [];
       }
       run.end();
-      if (standaloneQueue.length > 0 && !chainStands()) {
+      if (queuedEntries().length > 0 && !chainStands()) {
         runStandalone();
       }
     }
@@ -1439,20 +1483,37 @@ function* waitBoardScenesOwedQuiet(run: ReactionRun): RunBody<void> {
  * Wait out every BLOCKING animation hold that is a scene PLAYING (bounded) — the chain never cuts into a scene that owns
  * the screen. A hold that only keeps the door through the screen's handoff is not one (`blockingHoldsPlaying`): its
  * owner is waiting for THIS chain's story to be told — waited for, the two stood in each other's way to the ceiling.
+ *
+ * A BOUND IS MEASURED ON THE CLOCK OF THE THING IT BOUNDS (#260, FREEZE ZERO stage 1's law): what this wait bounds is ONE
+ * scene that never ends — so its budget runs from the last CHANGE of the scenes playing, and a succession of different
+ * ones back to back is progress (a remote landing then a payout; a sitting's tail, its transfer, the board's scale
+ * story). One unchanged set standing for the whole budget is said, naming that set; the hard bound ends a succession
+ * that never stops. Both are ceilings over a motion (`motionCeilingMs` — longer on a slower setting, never shorter).
  */
 function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
-  const started = typeof performance === 'undefined' ? 0 : performance.now();
+  const start = typeof performance === 'undefined' ? 0 : performance.now();
+  const budgetMs = motionCeilingMs(BLOCKING_QUIET_MAX_MS);
+  const hard = start + motionCeilingMs(BLOCKING_QUIET_HARD_MS);
+  let deadline = start + budgetMs;
+  let playing = '';
   let wait: CeilingWait | undefined;
   try {
     while (blockingHoldsPlaying().length > 0) {
-      if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
-        wait?.ceiling();
+      const now = typeof performance === 'undefined' ? 0 : performance.now();
+      const set = [...blockingHoldsPlaying()].sort().join('+');
+      if (set !== playing) {
+        playing = set;
+        deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
+        wait?.update(set);
+      }
+      if (typeof performance !== 'undefined' && now > deadline) {
+        wait?.ceiling(undefined, endedByBudget(budgetMs, now - start, {deadline, hard}));
         return;
       }
       // (The line names what it waited for — a ceiling that says only «every hold» sends its reader to reproduce it.)
       wait ??= beginCeilingWait({
-        id: 'card-reaction:blocking-quiet', owner: 'cardReactionDirector', what: 'every blocking animation hold released', maxMs: BLOCKING_QUIET_MAX_MS,
-        detail: blockingHoldsPlaying().join('+'),
+        id: 'card-reaction:blocking-quiet', owner: 'cardReactionDirector', what: 'every blocking animation hold released', maxMs: hard - start,
+        detail: set,
       });
       yield* run.step(nextPaintedFrame());
     }
@@ -1467,27 +1528,72 @@ function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
  * fly it attached the way a card's walk does) — rises at the rail's edge only once the sitting's own beats have played,
  * never INTO them: the generic blocking wait above is capped at 12 s and a sitting (the verdict's read, ПОВЕСТКА,
  * ПОДДЕРЖКА, ПРИНЯТИЕ, НАГРАДА) runs longer, so the charter rose BESIDE the plaque's own chip of the reward wave
- * (`console-parliament-sitting-reward` RX05). Read off the sitting's hold labels (`sittingHoldLabel`), every one of
- * which is bounded by its own ceiling; bounded here too.
+ * (`console-parliament-sitting-reward` RX05).
+ *
+ * READ OFF THE SITTING'S WALK, NEVER ITS LABELS (#260): a hold label stands only while a stage plays, and the sitting
+ * has gaps with none — between two stages, and its trip to the board for the law's own story; the chain rose in such a
+ * gap and told its answer under the returning sitting's reward and results. «The sitting still owes beats» is the walk's
+ * own answer (`parliament/sittingWalkOwed.ts`), from the response that carries the sitting to its last page played; a
+ * stage label playing still counts. And it is asked BEFORE the generic blocking wait, so that wait's budget is never
+ * spent on the sitting. Only a chain the sitting CAUSED waits (its records' root is the political phase). Its budget runs
+ * from the walk's last step on its own clock, which stands still while the sitting waits for the PLAYER (the wait is then
+ * theirs: the hold claims no feed, the node says who holds it); a walk that never says its end ends on the hard bound.
  */
 function* waitSittingQuiet(run: ReactionRun): RunBody<void> {
-  const started = typeof performance === 'undefined' ? 0 : performance.now();
+  const now = (): number => typeof performance === 'undefined' ? 0 : performance.now();
+  // ITS OWN CLOCK RUNS ONLY WHILE THE SITTING MOVES OR SHOULD: the player's time (the plate, a question it does not host,
+  // its stage folded, a card it drew standing for the take — `sittingAwaitsPlayer`, asked only while nothing of the sitting
+  // plays but what waits for the player, and only while the player can answer) is the player's. The budget runs from the
+  // walk's last step (a stage begun, a label set, the trip to the board left or come back, the end said), under a hard
+  // bound of its own time. (Only a run the sitting's records alone fill stands here — `runStandalone`.)
+  const budgetMs = motionCeilingMs(SITTING_STEP_MAX_MS);
+  const hard = motionCeilingMs(SITTING_QUIET_MAX_MS);
+  let ownMs = 0;
+  let deadline = budgetMs;
+  let last = now();
+  let step = '';
   let wait: CeilingWait | undefined;
-  const sittingPlays = (): boolean => activeAnimationHoldLabels().some((label) => label.startsWith('parliament-sitting:'));
+  const sittingLabels = (): Array<string> => activeAnimationHoldLabels().filter((label) => label.startsWith('parliament-sitting:'));
+  const sittingPlays = (): boolean => sittingStillOwesBeats() || sittingLabels().length > 0;
+  // (A record the sitting did not cause, arriving meanwhile, ends this wait: the run yields to a run that tells it at once.)
+  const othersQueued = (): boolean => queuedEntries().some((entry) => !sittingCaused(entry));
   try {
-    while (sittingPlays()) {
-      if (typeof performance !== 'undefined' && performance.now() - started > SITTING_QUIET_MAX_MS) {
-        wait?.ceiling();
+    while (sittingPlays() && !othersQueued()) {
+      const at = now();
+      const labels = sittingLabels();
+      // (Nothing of the sitting plays but what waits for the player — a hold that owns the player's time is no motion.)
+      const moving = labels.length > 0 || blockingHoldsPlaying().some((label) => holdWaitsForPlayer(label) === undefined);
+      const players = moving || !playerCanAnswerNow() ? undefined : sittingAwaitsPlayer();
+      if (players === undefined) {
+        ownMs += at - last;
+      }
+      last = at;
+      const moved = `${labels.slice().sort().join('+')}|${sittingWalkProgress()}|${players === undefined ? 'own' : 'player'}`;
+      const detail = labels.join('+') || (players ?? 'the walk has not played its last page');
+      if (moved !== step) {
+        step = moved;
+        deadline = Math.min(hard, Math.max(deadline, ownMs + budgetMs));
+        wait?.update(detail);
+      }
+      if (typeof performance !== 'undefined' && ownMs > deadline) {
+        wait?.ceiling(undefined, endedByBudget(budgetMs, ownMs, {deadline, hard}));
         return;
       }
+      // (`waitingOnOther` stands through the player's time too — every wait that holds on the player keeps it: the table's
+      // answer is never told as on stage while the chain waits, `cardReactionTellsTableAnswer`.)
+      cardReactionState.waitingOnPlayer = players ?? '';
       cardReactionState.waitingOnOther = true;
       wait ??= beginCeilingWait({
-        id: 'card-reaction:sitting-quiet', owner: 'cardReactionDirector', what: 'the beats of the sitting played', maxMs: SITTING_QUIET_MAX_MS,
-        detail: activeAnimationHoldLabels().filter((label) => label.startsWith('parliament-sitting:')).join('+'),
+        id: 'card-reaction:sitting-quiet', owner: 'cardReactionDirector', what: 'the beats of the sitting played', maxMs: hard,
+        detail,
       });
+      wait.heldByPlayer(players);
       yield* run.step(nextPaintedFrame());
     }
   } finally {
+    // (The next wait starts from the same state as before this one — the table's answer is told while nothing else waits.)
+    cardReactionState.waitingOnOther = false;
+    cardReactionState.waitingOnPlayer = '';
     closeReactionWait(wait, run);
   }
 }
@@ -1810,12 +1916,14 @@ function* waitDecisionClear(run: ReactionRun): RunBody<void> {
  * land on the plaque's number (the chip's dot when no plaque is painted), the plaque ticks and folds, the face
  * recedes. Nothing of the viewer's is held.
  */
-function* playRivals(run: ReactionRun): RunBody<void> {
-  while (rivalQueue.length > 0) {
-    const entry = rivalQueue.shift();
-    if (entry === undefined) {
+function* playRivals(run: ReactionRun, forSitting: boolean): RunBody<void> {
+  for (;;) {
+    // (The rivals of THIS run's kind, in their order — the other kind's stay queued for their own run, #260.)
+    const at = rivalQueue.findIndex((entry) => sittingCaused(entry) === forSitting);
+    if (at < 0) {
       break;
     }
+    const entry = rivalQueue.splice(at, 1)[0];
     yield* waitAttachedQuiet(run);
     const t = tempoFor(1);
     if (!setReactionPhase(run, 'rising')) {
