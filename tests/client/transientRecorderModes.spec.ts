@@ -81,3 +81,40 @@ describe('the e2e recorder\'s three moments', () => {
     }
   });
 });
+
+/*
+ * THE RECORDER IS ARMED IN THE CALLER'S OWN TASK — the binding and the init script are both SENT before the call
+ * yields, so a navigation the caller starts right after it (nothing awaited between) is behind them on the wire.
+ *
+ * With an `await` between the two, a `goto` sent in the gap could commit its document before the init script was
+ * registered: the recorder then stood on a page it never read — «armed, saw nothing» (a fixture that arms from the
+ * context's `page` event, 2026-12-03). The order of the commands is the whole property, so it is read off a page that
+ * only writes down what it was sent; the binding's answer is held back to stand for the round trip.
+ */
+describe('the e2e recorder is armed in the caller\'s own task', () => {
+  it('the binding and the init script leave back to back — a `goto` sent right after the call is behind both', async () => {
+    const wire: Array<string> = [];
+    let answerBinding: () => void = () => undefined;
+    const page = {
+      exposeBinding: () => {
+        wire.push('exposeBinding');
+        return new Promise<void>((resolve) => {
+          answerBinding = resolve;
+        });
+      },
+      addInitScript: async () => {
+        wire.push('addInitScript');
+      },
+      evaluate: async () => {
+        wire.push('evaluate');
+      },
+    } as unknown as Page;
+    const arming = recordTransient(page, 'order-probe', () => 0, {rafTick: false});
+    // THE CALLER'S NEXT COMMAND leaves here — in the same task, nothing awaited (the fixture's own road).
+    wire.push('goto');
+    expect(wire, 'what was sent before the caller\'s own navigation').to.deep.equal(['exposeBinding', 'addInitScript', 'goto']);
+    answerBinding();
+    await arming;
+    expect(wire, 'the document already loaded is read last').to.deep.equal(['exposeBinding', 'addInitScript', 'goto', 'evaluate']);
+  });
+});
