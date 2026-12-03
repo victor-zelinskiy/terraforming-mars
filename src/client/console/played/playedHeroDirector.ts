@@ -42,9 +42,42 @@ type ProxyGeometry = {
   /** The source box AT REST (what `baseScale` describes) — the plan's scale
    *  ratio is measured against THIS, never against the lifted proxy. */
   restRect: HeroRect,
+  /** The proxy is LAID OUT as its place (`layHeroProxyAs`): the zoom its face wears; `undefined` — a scaled natural face. */
+  laid?: number,
 };
 
 let geometry: ProxyGeometry | undefined;
+
+/**
+ * THE TOUCHDOWN IS LAID OUT AS ITS PLACE (the owner's «at the very end of its flight the card hops onto its place in one
+ * frame», 2026-12-03). The handoff was geometry-exact (0.3 px at 4K on the Steam Machine) and still one frame of it CHANGED THE PICTURE:
+ * a film of the landing showed 6–9 % of the pixels inside the landed card's own box stepping at the frame the proxy
+ * went — every line of the card a pixel off, its type re-set. The proxy is the natural 320-px face under a `transform:
+ * scale`; the real card is LAID OUT at its size by a CSS `zoom` (borders and type snapped to the pixel grid). Two
+ * pipelines never draw one picture, so «two identical frames, then the proxy goes» was two different ones.
+ *
+ * A place that says how it lays its card out (`HeroRect.zoom`) is answered in kind: on the touchdown frame — the
+ * flight's own last frame, the card still arriving — the proxy takes the place's box, its face takes the place's
+ * `zoom`, and its transform is the identity at a whole pixel. From there to the handoff it IS the picture the real
+ * card paints. A place that says nothing keeps the transform pose (the pose every flight had).
+ *
+ * Returns whether the proxy WAS laid out: a stage with no face to zoom (no `flip`) cannot be, and its caller writes the
+ * transform pose instead — the touchdown frame always writes a pose.
+ */
+export function layHeroProxyAs(els: HeroStageEls, place: HeroRect & {zoom: number}): boolean {
+  if (geometry === undefined || els.flip === undefined) {
+    return false;
+  }
+  geometry.laid = place.zoom;
+  els.flip.style.setProperty('zoom', String(place.zoom));
+  gsap.set(els.proxy, {width: place.w, height: place.h, x: Math.round(place.x), y: Math.round(place.y), scale: 1, rotation: 0});
+  return true;
+}
+
+/** Is the proxy laid out as its place (and no longer a scaled natural face)? */
+export function heroProxyLaid(): boolean {
+  return geometry?.laid !== undefined;
+}
 
 /** The rest box the proxy was born over (undefined before placement). */
 export function heroProxyRestRect(): HeroRect | undefined {
@@ -63,6 +96,8 @@ export function placeHeroProxy(els: HeroStageEls, rect: HeroRect): boolean {
   }
   const baseScale = rect.w / CARD_NATURAL_W;
   geometry = {baseScale, naturalH: rect.h / baseScale, restRect: {...rect}};
+  // A new flight leaves as the scaled natural face again (the last one may have landed laid out as its place).
+  els.flip?.style.removeProperty('zoom');
   // CENTER origin: the roll pivots around the card's middle (a corner pivot
   // reads as a swing, not a banking card), and the position math collapses
   // to "translate the natural box so its centre sits at the path point" —
@@ -226,12 +261,17 @@ export function playHeroFlight(els: HeroStageEls, plan: HeroPathPlan, opts: Hero
         });
         const sc = g.baseScale * (heroScaleAt(p, plan) + bent.scale);
         const at = heroPoint(plan, p);
-        gsap.set(els.proxy, {
-          x: at.x + bent.x - CARD_NATURAL_W / 2,
-          y: at.y + bent.y - g.naturalH / 2,
-          scale: sc,
-          rotation: heroTiltAt(p, plan.peakTilt),
-        });
+        // THE TOUCHDOWN FRAME: the proxy is laid out as its place (`layHeroProxyAs`) — from here to the handoff it is
+        // the picture the real card paints. (An event lands face down on its pile: its back has no layout to match.)
+        const laid = prog.q >= 1 && !opts.isEvent && place?.zoom !== undefined && layHeroProxyAs(els, {...place, zoom: place.zoom});
+        if (!laid) {
+          gsap.set(els.proxy, {
+            x: at.x + bent.x - CARD_NATURAL_W / 2,
+            y: at.y + bent.y - g.naturalH / 2,
+            scale: sc,
+            rotation: heroTiltAt(p, plan.peakTilt),
+          });
+        }
         if (!apexFired && p >= 0.5) {
           apexFired = true;
           opts.onApex?.();
@@ -312,6 +352,29 @@ export function glideHeroOnto(els: HeroStageEls, target: HeroRect, durationMs: n
   const g = geometry;
   if (g === undefined) {
     return Promise.resolve();
+  }
+  const laid = g.laid;
+  if (laid !== undefined) {
+    // A proxy laid out as its place travels as its place's box — its corner and its size, never a scale — and its
+    // face's zoom travels with the box (a re-fit changes the place's SIZE: a face left at the old zoom would no longer
+    // fill it). A place that says its zoom is believed; one that does not keeps the face's proportion to the box.
+    const box = {
+      x: Number(gsap.getProperty(els.proxy, 'x')), y: Number(gsap.getProperty(els.proxy, 'y')),
+      w: Number(gsap.getProperty(els.proxy, 'width')), h: Number(gsap.getProperty(els.proxy, 'height')), zoom: laid,
+    };
+    const zoom = target.zoom ?? (box.w > 0 ? laid * target.w / box.w : laid);
+    return guarded((done) => {
+      return gsap.timeline({onComplete: done})
+        .to(box, {
+          x: Math.round(target.x), y: Math.round(target.y), w: target.w, h: target.h, zoom,
+          duration: durationMs / 1000, ease: 'power2.out',
+          onUpdate: () => {
+            gsap.set(els.proxy, {x: box.x, y: box.y, width: box.w, height: box.h});
+            els.flip?.style.setProperty('zoom', String(box.zoom));
+            g.laid = box.zoom;
+          },
+        }, 0);
+    }, durationMs);
   }
   const scale = target.w / CARD_NATURAL_W;
   return guarded((done) => {
