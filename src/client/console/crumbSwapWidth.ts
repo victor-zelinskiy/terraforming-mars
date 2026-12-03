@@ -90,6 +90,18 @@ function textWidth(word: Element): number {
   return range.getBoundingClientRect().width;
 }
 
+/**
+ * CAN THIS PAGE MEASURE A TEXT? The travel needs three things of the page — `animate`, a `Range`, and the Range's
+ * BOX — and a capability is checked on the method that is CALLED: a page with ranges and no layout (jsdom — the
+ * bottle's replays, which do stub `animate`) has `document.createRange` and no `getBoundingClientRect` on what it
+ * returns. Asked for `createRange` alone, the swap threw inside its transition hook on every header of every replay
+ * («range.getBoundingClientRect is not a function» — 24 replay files red, 2026-12-03). A page that cannot measure
+ * swaps its word with no travel, exactly as one that cannot animate.
+ */
+function canMeasureText(): boolean {
+  return typeof document.createRange === 'function' && typeof document.createRange().getBoundingClientRect === 'function';
+}
+
 function letGo(cell: HTMLElement): void {
   travelsOf(cell).forEach((a) => a.cancel());
   cell.removeAttribute(CRUMB_SWAP_ATTR);
@@ -117,7 +129,7 @@ function letGoWhenOver(cell: HTMLElement): void {
  */
 export function crumbWordEntered(word: Element): void {
   const cell = word.parentElement;
-  if (cell === null || typeof cell.animate !== 'function' || typeof document.createRange !== 'function') {
+  if (cell === null || typeof cell.animate !== 'function' || !canMeasureText()) {
     return;
   }
   const old = Array.from(cell.children).filter((child) => child !== word) as Array<Leaving>;
