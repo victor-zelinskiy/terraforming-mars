@@ -135,6 +135,41 @@ describe('ConsoleStatusStrip attention beacon', () => {
 // zero layout shift, never an added word/badge/icon. The English key IS the
 // i18n key, so asserting the raw label also pins every locale: a locale can
 // only translate the ONE ordinary key.
+describe('ConsoleStatusStrip — the status pill stands while a phase lasts (its sizers)', () => {
+  const sizersOf = (w: ReturnType<typeof mountStrip>) => w.findAll('.con-status__pstatus').map((pill) =>
+    pill.findAll('[data-status-sizer]').map((s) => s.text().replace(/\s+/g, ' ').trim()));
+
+  it('every pill carries the SAME sizers — the labels of the phase the table is in — whoever is on the turn', () => {
+    const mine = sizersOf(mountStrip(5, {awaited: true}));
+    const theirs = sizersOf(mountStrip(5, {awaited: false}));
+    expect(mine, 'two pills, one list').to.have.length(2);
+    expect(mine[0]).to.deep.equal(mine[1]);
+    expect(mine[0].length, 'the turn loop: action · waiting · passed').to.equal(3);
+    expect(theirs, 'the handoff changes no sizer of any pill').to.deep.equal(mine);
+  });
+
+  it('the face keeps its hooks to itself: one status text per pill, the sizers wear classes of their own', () => {
+    const w = mountStrip(5);
+    for (const pill of w.findAll('.con-status__pstatus')) {
+      expect(pill.findAll('.con-status__pstatus-text'), 'one text hook').to.have.length(1);
+      expect(pill.findAll('.con-status__pstatus-glyph'), 'one glyph hook').to.have.length(1);
+      expect(pill.find('.con-status__pstatus-face .con-status__pstatus-text').exists(), 'inside the face').to.be.true;
+    }
+    expect(w.findAll('.con-status__pstatus-counter'), 'one live counter — the seat on its turn').to.have.length(1);
+  });
+
+  it('a crowded ribbon (four seats and more) carries none — its pills are content-wide on purpose', () => {
+    const crowded = view();
+    const seats = ['red', 'green', 'blue', 'yellow'].map((color, i) => ({color, name: `P${i}`, actionsTakenThisRound: 0, isActive: i === 0, isWaitingForInput: i === 0}));
+    const w = mount(ConsoleStatusStrip, {
+      global: {...globalConfig.global, stubs: {AnimatedMetricValue: true, ConsoleFlipValue: true, ConsoleProjectDeck: true}},
+      props: {playerView: {...crowded, thisPlayer: seats[0], players: seats} as unknown as PlayerViewModel, attentionPending: false, attentionEngageMs: 5},
+    });
+    expect(w.findAll('.con-status__pstatus'), 'four pills').to.have.length(4);
+    expect(w.findAll('[data-status-sizer]')).to.have.length(0);
+  });
+});
+
 describe('ConsoleStatusStrip generation label', () => {
   it('ordinary generation: the «GEN.» label without the final marker class', () => {
     const w = mountStrip(5);
