@@ -151,7 +151,7 @@ lifting a hold here removes its row there in the same diff):
   taking another code path (feature detection must keep seeing the same environment). A migration of its own.
 - `typescript` 7.x · `vue-tsc` → `@vue/content-mapper` — § 5.
 - `@types/node` 26 — the types follow the Node major we run (24).
-- `vue` — the exact RC pin (`3.6.0-rc.17` + `overrides`); a bump is ROADMAP §3.8's protocol, never part of a toolchain move.
+- `vue` — the exact RC pin (`3.6.0-rc.18` + `overrides`); a bump is ROADMAP §3.8's protocol, never part of a toolchain move.
 - `velopack` — `latest` is a nightly.
 - **`@playwright/test` — held at 1.65.0 by the move, 1.65.1 TAKEN 2026-11-16 (pinned EXACTLY; Chromium 159, build
   1255)** once the red it brought was understood. It was the harness's own control, never the product:

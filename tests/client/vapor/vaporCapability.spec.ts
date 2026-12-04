@@ -647,8 +647,11 @@ describe('Vapor in the virtual-DOM app — what it takes (vue 3.6.0-rc.15, throu
    * has had its turn. So closing the guard (`tip = null`) THROWS out of that very assignment — the virtual DOM, which
    * re-renders top-down, never did. The null-safe spelling (`tip?.color`) is what a template writes; the audit holds
    * the client's selectors at zero that can throw. The day the FIRST half of this row is red, the runtime guards it.
+   * THAT DAY CAME WITH rc.18 («run createSelector as a render effect», vuejs/core #16520): the unguarded spelling no
+   * longer throws, in the assignment or in the flush. The null-safe spelling and the audit stay — they cost nothing,
+   * and this row turns red again should a later release bring the synchronous selector back.
    */
-  it('a `v-for` row compared with a GUARDED outer value: closing the guard throws out of the assignment — unless the comparison is null-safe', async () => {
+  it('a `v-for` row compared with a GUARDED outer value: closing the guard is safe in both spellings since rc.18 (up to rc.17 the unguarded one threw)', async () => {
     const reach = (wrapper: {vm: unknown}): {close(): void, open(color: string): void} => (wrapper.vm as {$refs: {probe: {close(): void, open(color: string): void}}}).$refs.probe;
     const stand = (safe: boolean) => {
       const Host = defineComponent({render: () => h('div', [h(VaporSelectorProbe as never, {ref: 'probe', safe})])});
@@ -659,7 +662,15 @@ describe('Vapor in the virtual-DOM app — what it takes (vue 3.6.0-rc.15, throu
 
     const raw = stand(false);
     expect(hot(raw)).to.deep.equal(['a']);
-    expect(() => reach(raw).close(), 'the selector\'s source runs inside the assignment (vue 3.6.0-rc.15)').to.throw(TypeError);
+    const caught: Array<string> = [];
+    const config = (raw as unknown as {vm: {$: {appContext: {config: {errorHandler?: (e: unknown) => void, warnHandler?: (m: string) => void}}}}}).vm.$.appContext.config;
+    config.errorHandler = (e) => caught.push(`error: ${String(e)}`);
+    config.warnHandler = (m) => caught.push(`warn: ${m}`);
+    expect(() => reach(raw).close(), 'since rc.18 the selector is a render effect: the assignment no longer runs it').to.not.throw();
+    await nextTick();
+    await nextTick();
+    expect(caught, '…and the flush neither throws nor warns: the `v-if` closes first').to.deep.equal([]);
+    expect(raw.element.querySelector('.vp-sel__tip'), 'the guard closed').to.equal(null);
 
     const safe = stand(true);
     expect(hot(safe)).to.deep.equal(['a']);
