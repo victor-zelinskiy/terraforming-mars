@@ -1,9 +1,9 @@
 {
   "name": "terraforming-mars",
-  "version": "1.2.3706",
+  "version": "1.2.3707",
   "description": "Terraforming Mars Game",
   "engines": {
-    "node": "24.22.3"
+    "node": "24.23.0"
   },
   "private": true,
   "main": "build/electron/main.js",
@@ -37,7 +37,7 @@
     "chai-as-promised": "^8.0.2",
     "chart.js": "^4.6.2",
     "cross-env": "^10.1.0",
-    "electron": "45.5.0",
+    "electron": "45.6.1",
     "electron-builder": "^26.18.0",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.12.1",

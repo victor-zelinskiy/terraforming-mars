@@ -2,7 +2,7 @@
 
 **Status:** Phase 0 — feasibility audit + implementation-grade plan (analysis only; no Electron runtime added yet).
 **Target runtime:** Electron **43.0.0** · **Windows-first** · macOS signing/notarization deferred to a separate future initiative.
-> **Runtime pin has since moved — this document is a Phase-0 historical record and its `43.0.0` references are NOT the shipped version.** The live pin is `package.json` `devDependencies.electron` (**45.5.0** as of 2026-12-01 — Chromium 156, Node 24.22.3, V8 15.6). Runtime-version upgrades do not amend the Phase-0 analysis below; see the *Runtime upgrades* log at the end of this file.
+> **Runtime pin has since moved — this document is a Phase-0 historical record and its `43.0.0` references are NOT the shipped version.** The live pin is `package.json` `devDependencies.electron` (**45.6.1** as of 2026-12-04 — Chromium 156, Node 24.23.0, V8 15.6). Runtime-version upgrades do not amend the Phase-0 analysis below; see the *Runtime upgrades* log at the end of this file.
 **Baseline:** builds on the completed WebSocket realtime layer — see `WEBSOCKET_MIGRATION_PLAN.md` (§L mutation matrix + flag ladder). This document is its desktop-shell companion.
 
 This plan is grounded in a read-only audit of the actual codebase (branch `main`, Node v22.22.3 / npm 10.9.8). Every load-bearing claim cites `file:line`. It is a plan, not an implementation — the first code lands only when Phase 1 is explicitly requested.
@@ -946,6 +946,7 @@ crash rather than a build error); 7 CI `node-version` pins and the `Dockerfile` 
 
 | Date | Pin | Chromium | Node | V8 | Notes |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | **45.6.1** | 156.0.8078.129 | 24.23.0 | 15.6 | Rolls up 45.6.0 + 45.6.1 — Node 24.22.3 → 24.23.0, so every Node pin of the repo moves; see the upgrade notes below |
 | 2026-12-01 | **45.5.0** | 156.0.8078.109 | 24.22.3 | 15.6.75.63 | Rolls up 45.3.4 + 45.4.1 + 45.5.0 (no 45.4.0 release on GitHub) — Node unchanged, so no Node pin moves; see the upgrade notes below |
 | 2026-11-16 | **45.3.3** | 156.0.8078.100 | 24.22.3 | 15.6.75.57 | Node 24.22.3 (a security release) — every Node pin of the repo moves with it; see the upgrade notes below |
 | 2026-11-15 | **45.3.2** | 156.0.8078.100 | 24.22.2 | 15.6.75.57 | Taken with the move to Vite (`docs/claude/stack.md` S9); fixes + backports — see the upgrade notes below |
@@ -957,6 +958,19 @@ crash rather than a build error); 7 CI `node-version` pins and the `Dockerfile` 
 | 2026-08-31 | **44.1.0** | 152.0.7977.65 | 24.19.0 | 15.2.124.18 | Patch release - no breaking changes; see below |
 | 2026-08-25 | **44.0.0** | 152.0.7977.54 | 24.18.1 | 15.2.124.13 | See audit below |
 | (prior) | 43.4.0 | 150.0.7871.224 | 24.18.1 | 15.0.245.28 | |
+
+### 45.5.0 → 45.6.1 — upgrade notes
+
+Two releases (45.6.0, 45.6.1); their notes list no breaking change. **Node 24.22.3 → 24.23.0**, so every Node pin moves in
+the same commit: `.nvmrc`, `engines.node`, the Dockerfile's `NODE_VERSION` (`node:24.23.0-alpine3.23` exists), and
+`ELECTRON_NODE` in `tests/stack/nodeSync.spec.ts`; `@types/node` keeps its major.
+
+| Upstream change | Impact here |
+| --- | --- |
+| **Node.js 24.23.0** (45.6.0, [#56130](https://github.com/electron/electron/pull/56130)) | The desktop main process and the embedded server run on it; the web server too, through `engines.node`. |
+| Node.js timers in the renderer stopped after a page reload (45.6.0, [#56110](https://github.com/electron/electron/pull/56110)) | No impact — the renderer has no Node integration. |
+| `<webview>`, DevTools and dialogs used a moved `WebContentsView`'s old window; a dangling pointer when releasing a shared texture; black access-key underlines in dark mode on Windows (45.6.0) | No impact — the curtain is a `WebContentsView` that is never moved to another window; no shared textures; the menu bar is removed. |
+| **Chromium 156.0.8078.109 → .129**, backports from ANGLE, Chromium, Dawn, dxc, leveldb, Skia, V8, zstd (45.6.0, 45.6.1) | Security and stability only. |
 
 ### 45.3.3 → 45.5.0 — upgrade notes
 
