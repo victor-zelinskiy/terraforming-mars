@@ -8,6 +8,7 @@ import {
   endFirstActSubmit,
   armStartRedealRestore,
   buildInitialCardsResponse,
+  campaignStartMoney,
   campaignWizardExtra,
   clearDockDrift,
   clearStartRedealRestore,
@@ -94,6 +95,16 @@ describe('consoleStartState (T5 wizard logic)', () => {
     expect(steps.map((s) => s.id)).to.deep.eq(['corp', 'prelude', 'ceo', 'projects']);
     const noPrelude = wizardSteps(input(false));
     expect(noPrelude.map((s) => s.id)).to.deep.eq(['corp', 'projects']);
+  });
+
+  it('#272 · the start\'s money is the pick\'s plus the lineage\'s, NEVER BELOW ZERO — the server caps the fees a lineage cannot pay', () => {
+    // A finale deploying Terralabs + PhoboLog + Mining Guild (no pick): 14 + 23 + 30 + 5 − 2 × 42 = −12.
+    expect(campaignStartMoney(0, {megaCredits: -12})).eq(0);
+    // An ordinary purse is untouched: the pick's own money, plus a lineage that adds.
+    expect(campaignStartMoney(42, {megaCredits: 0})).eq(42);
+    expect(campaignStartMoney(30, {megaCredits: 20})).eq(50);
+    // A lineage that takes away less than the pick brings keeps the rest.
+    expect(campaignStartMoney(48, {megaCredits: -20})).eq(28);
   });
 
   it('campaignWizardExtra mirrors the server budget: lineage M€ + bonus − the merge fee', () => {

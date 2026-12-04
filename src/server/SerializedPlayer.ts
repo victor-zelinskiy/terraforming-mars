@@ -110,6 +110,8 @@ export interface SerializedPlayer extends DeprecatedFields{
   /** Campaign mode: carried cards already granted to the hand. Absent → false. */
   campaignCarriedGranted?: boolean;
   campaignMergeFeesPaid?: number;
+  /** Campaign mode: the merger fee carried to the next merge stage (#272). Absent → 0. */
+  campaignMergeFeeOwed?: number;
   campaignBonusGranted?: boolean;
   /** Initial-cards selection completed (needed by the corp-less final mission). Absent → false. */
   initialCardSelectionDone?: boolean;

@@ -233,6 +233,9 @@ export class Player implements IPlayer {
    * recovery re-raise exactly the unpaid ones.
    */
   public campaignMergeFeesPaid: number = 0;
+  /** Campaign mode: the merger fee a merge stage could not pay, CARRIED to the next stage's fee — only the last stage's
+   *  leftover is waived (`deferMergePayment`, #272). Serialized: the deferred queue never is. */
+  public campaignMergeFeeOwed: number = 0;
   /** Campaign mode: the comeback bonus press has been answered (exactly-once). */
   public campaignBonusGranted: boolean = false;
   /**
@@ -3888,6 +3891,7 @@ export class Player implements IPlayer {
       campaignCarriedCards: this.campaignCarriedCards,
       campaignCarriedGranted: this.campaignCarriedGranted === true ? true : undefined,
       campaignMergeFeesPaid: this.campaignMergeFeesPaid > 0 ? this.campaignMergeFeesPaid : undefined,
+      campaignMergeFeeOwed: this.campaignMergeFeeOwed > 0 ? this.campaignMergeFeeOwed : undefined,
       campaignBonusGranted: this.campaignBonusGranted === true ? true : undefined,
       initialCardSelectionDone: this.initialCardSelectionDone === true ? true : undefined,
       campaignTenders: this.campaignTenders !== undefined && this.campaignTenders.length > 0 ? this.campaignTenders : undefined,
@@ -4089,6 +4093,7 @@ export class Player implements IPlayer {
     player.campaignCarriedCards = d.campaignCarriedCards;
     player.campaignCarriedGranted = d.campaignCarriedGranted ?? false;
     player.campaignMergeFeesPaid = d.campaignMergeFeesPaid ?? 0;
+    player.campaignMergeFeeOwed = d.campaignMergeFeeOwed ?? 0;
     player.campaignBonusGranted = d.campaignBonusGranted ?? false;
     player.initialCardSelectionDone = d.initialCardSelectionDone ?? false;
     player.campaignTenders = d.campaignTenders;

@@ -216,6 +216,68 @@ describe('CampaignMissionSetup', () => {
     expect(finalBudget.megaCredits).eq(57 + 5 + 48 + 23 - 2 * 42);
   });
 
+  it('#272 · a lineage that cannot pay its merger fees still STARTS: the budget never goes below zero, the empty pick is taken, a fee is capped at what the seat holds and its waived rest named', () => {
+    // 14 (Terralabs) + 23 (PhoboLog) + 30 (Mining Guild) + 5 (the bonus) − 2 × 42 = −12: the fees outrun the stacks.
+    const lineage = [CardName.TERRALABS_RESEARCH, CardName.PHOBOLOG, CardName.MINING_GUILD];
+    const options = missionOptions({final: true}, lineage);
+    (options.campaign!.grants[1] as any).corporations = [CardName.HELION, CardName.TERACTOR, CardName.INTERPLANETARY_CINEMATICS];
+    const {game, p1} = newMissionGame(options);
+    expect(campaignStartingBudget(p1, undefined).megaCredits, 'never below zero').eq(0);
+
+    // THE OPENING: the empty pick of projects is taken (a budget below zero refused every answer, this one too).
+    const opening = cast(p1.getWaitingFor(), SelectInitialCards);
+    const responses = opening.options.map((part) => {
+      const pick = cast(part, SelectCard);
+      return {type: 'card' as const, cards: part === opening.inputs.project ? [] : pick.cards.slice(0, pick.config.min).map((card) => card.name)};
+    });
+    p1.process({type: 'initialCards', responses});
+    expect(p1.initialCardSelectionDone, 'the opening is answered').is.true;
+
+    // THE DEPLOYMENT: base → bonus → two merges. PhoboLog's stack pays its fee whole (19 + 23 = 42); Mining Guild's
+    // brings 30 against 42 — the seat pays 30, and the 12 it cannot pay are named, never silently lost.
+    (game as any).playerHasPickedCorporationCard(p1, undefined);
+    runCampaignDeploymentChain(p1, {deferCardPayment: false});
+    p1.process({type: 'option'});
+    p1.process({type: 'card', cards: [CardName.PHOBOLOG]});
+    p1.process({type: 'card', cards: [CardName.MINING_GUILD]});
+    expect(p1.playedCards.filter(isICorporationCard).map((c) => c.name)).deep.eq(lineage);
+    expect(p1.megaCredits, 'everything it held went to the fees').eq(0);
+    expect(p1.campaignMergeFeesPaid, 'both fees settled').eq(2);
+    const capped = game.gameLog.filter((line) => line.message.includes('capped merger fee'));
+    expect(capped.length, 'one fee was capped, and said so').eq(1);
+    expect(capped[0].data[1]?.value, 'the waived rest').eq('12');
+  });
+
+  it('#272 · a fee short at ITS stage is OWED, not waived: the next merge\'s stack pays it, nothing is named, and the carry survives a save', () => {
+    // 14 (Terralabs) + 23 (PhoboLog) + 60 (Teractor), no bonus, against 2 × 42: the lineage CAN pay (97 − 84 = 13) —
+    // but the first fee meets only 37 M€ on the seat.
+    const lineage = [CardName.TERRALABS_RESEARCH, CardName.PHOBOLOG, CardName.TERACTOR];
+    const options = missionOptions({final: true}, lineage);
+    (options.campaign!.grants[0] as any).bonusMegaCredits = 0;
+    (options.campaign!.grants[1] as any).corporations = [CardName.HELION, CardName.CREDICOR, CardName.INTERPLANETARY_CINEMATICS];
+    const {game, p1} = newMissionGame(options);
+    expect(campaignStartingBudget(p1, undefined).megaCredits, 'what the lineage keeps').eq(13);
+
+    const opening = cast(p1.getWaitingFor(), SelectInitialCards);
+    p1.process({type: 'initialCards', responses: opening.options.map((part) => {
+      const pick = cast(part, SelectCard);
+      return {type: 'card' as const, cards: part === opening.inputs.project ? [] : pick.cards.slice(0, pick.config.min).map((card) => card.name)};
+    })});
+    (game as any).playerHasPickedCorporationCard(p1, undefined);
+    runCampaignDeploymentChain(p1, {deferCardPayment: false});
+    expect((p1.getWaitingFor() as any).startGamePrompt?.kind, 'no bonus press: the first merge').eq('corporationMerge');
+    p1.process({type: 'card', cards: [CardName.PHOBOLOG]});
+    // The first stage paid all it held (37) and CARRIES the 5 it could not — in the save, since the queue is not saved.
+    expect(p1.megaCredits).eq(0);
+    expect(p1.campaignMergeFeeOwed, 'carried').eq(5);
+    expect(p1.serialize().campaignMergeFeeOwed, 'in the save').eq(5);
+    p1.process({type: 'card', cards: [CardName.TERACTOR]});
+    // Teractor's 60 pay the second fee AND the carried 5 (47): the seat keeps what the lineage keeps.
+    expect(p1.megaCredits, 'capital − both fees').eq(13);
+    expect(p1.campaignMergeFeeOwed, 'nothing left owed').eq(0);
+    expect(game.gameLog.filter((line) => line.message.includes('capped merger fee')), 'nothing waived — nothing named').deep.eq([]);
+  });
+
   it('the merge fee IS the Merger prelude\'s own cost — the common mirror may never drift', () => {
     expect(CAMPAIGN_MERGE_COST).eq(Merger.mergerCost);
   });

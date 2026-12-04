@@ -294,6 +294,8 @@ export interface IPlayer {
   /** Campaign: how many merge fees (Merger's «Then pay 42 M€», one per
    *  additional corporation) have been charged this mission. */
   campaignMergeFeesPaid: number;
+  /** Campaign: the merger fee a merge stage could not pay, carried to the next stage's fee (#272). */
+  campaignMergeFeeOwed: number;
   /** Campaign: the comeback-bonus press has been answered. */
   campaignBonusGranted: boolean;
   /** Initial-cards selection completed (campaign-final has no corp pick to infer from). */

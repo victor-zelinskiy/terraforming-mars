@@ -15,6 +15,7 @@ import {PlayerInput} from '../../src/server/PlayerInput';
 import {IProjectCard} from '../../src/server/cards/IProjectCard';
 import {isIStandardProjectCard, IStandardProjectCard} from '../../src/server/cards/IStandardProjectCard';
 import {ICorporationCard} from '../../src/server/cards/corporation/ICorporationCard';
+import {openingBudget} from '../../src/server/inputs/SelectInitialCards';
 import {SeatFacts} from './randomAnswer';
 
 /** The engine's child input behind option `idx` of an OR / an AND / the opening. */
@@ -63,21 +64,30 @@ export function engineSeatFacts(player: IPlayer, input: PlayerInput | undefined)
       const works = player.tableau.has(CardName.DELTA_WORKS);
       return {energy: player.energy, steel: works ? player.steel : 0, cardSteel: works ? player.getSpendable('floodgateSteel') : 0};
     },
+    // THE OPENING'S PURSE IS THE SERVER'S OWN (`openingBudget` — the one function the opening's check reads): a campaign
+    // seat's budget is its lineage less the merger fees, never one corporation's stack (#272), and a final mission
+    // has no corporation step at all.
     openingLimit: (_model, responses) => {
       const opening = input as unknown as {options: ReadonlyArray<PlayerInput>, inputs?: {corp?: PlayerInput, project?: PlayerInput}} | undefined;
-      if (opening?.inputs?.corp === undefined || opening.inputs.project === undefined) {
+      if (opening?.inputs?.project === undefined) {
         return undefined;
       }
-      const picked = responses[opening.options.indexOf(opening.inputs.corp)];
-      const corps = (opening.inputs.corp as unknown as {cards: ReadonlyArray<ICorporationCard>}).cards;
-      const corp = picked?.type === 'card' ? corps.find((card) => card.name === picked.cards[0]) : undefined;
-      if (corp === undefined) {
+      let corp: ICorporationCard | undefined;
+      if (opening.inputs.corp !== undefined) {
+        const picked = responses[opening.options.indexOf(opening.inputs.corp)];
+        const corps = (opening.inputs.corp as unknown as {cards: ReadonlyArray<ICorporationCard>}).cards;
+        corp = picked?.type === 'card' ? corps.find((card) => card.name === picked.cards[0]) : undefined;
+        if (corp === undefined) {
+          return undefined;
+        }
+      }
+      const purse = openingBudget(player, corp);
+      if (purse === undefined) {
         return undefined;
       }
-      const price = corp.cardCost ?? player.cardCost;
       return {
         part: opening.options.indexOf(opening.inputs.project),
-        cards: price <= 0 ? Number.POSITIVE_INFINITY : Math.floor(corp.startingMegaCredits / price),
+        cards: purse.cardCost <= 0 ? Number.POSITIVE_INFINITY : Math.floor(purse.megaCredits / purse.cardCost),
       };
     },
     at: (index) => engineSeatFacts(player, childInput(input, index)),

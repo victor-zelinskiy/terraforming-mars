@@ -1417,7 +1417,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {gateCursorUntilAnimationsEnd} from '@/client/console/cursorArrival';
 import {ConsoleTask, corpFirstActionInStartFlow, startPlacementOrderOf, startStepDiscardOf, taskFor} from '@/client/console/consoleTaskRouter';
 import {
-  buildInitialCardsResponse, campaignWizardExtra, clearDockDrift, committedStartJourneyItems, consoleStartState, deploymentCrumb, deploymentJourneyItems,
+  buildInitialCardsResponse, campaignStartMoney, campaignWizardExtra, clearDockDrift, committedStartJourneyItems, consoleStartState, deploymentCrumb, deploymentJourneyItems,
   driftDockPile, ensureStartWizard, holdStartScene, initialCardsInputOf, initialCardsSignature,
   markStartDeploymentBegun, setStartCampaignCorpStage, startAwaitingOthers, startDeploymentBegun,
   picksForStep, projectsChapterExists, releaseStartScene, setStartHeroPlaying, StartCrewMate, StartCrumb, StartDockPileModel, startFlowBusy,
@@ -4221,7 +4221,7 @@ const wizardRemaining = computed((): (buys: number) => number | undefined => {
     if (base === undefined) {
       return undefined;
     }
-    return base + campaignExtra.value.megaCredits - buys * cardCost.value;
+    return campaignStartMoney(base, campaignExtra.value) - buys * cardCost.value;
   };
 });
 /** The purchase ledger stands on the project step whenever the money is known. */
@@ -4253,7 +4253,7 @@ const budget = computed((): {start: number, buys: number, cardCost: number, rema
   }
   const buys = state.projects.length;
   return {
-    start: base + campaignExtra.value.megaCredits,
+    start: campaignStartMoney(base, campaignExtra.value),
     buys,
     cardCost: cardCost.value,
     remaining: wizardRemaining.value(buys) ?? 0,

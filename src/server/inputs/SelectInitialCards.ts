@@ -19,6 +19,29 @@ type Inputs = {
   prelude: PlayerInput | undefined,
   ceo: PlayerInput | undefined
 }
+/**
+ * THE OPENING'S PURSE — what the seat may spend on its starting hand, and the price of a card: ONE reading, asked by the
+ * opening's own check (`completed`) and by every reader that must answer it (the engine fuzz's generator). `undefined` —
+ * no limit (Beginner Corporation takes its hand free). A campaign human's budget is the WHOLE starting stack the
+ * corp-play sequence will actually grant (every lineage corp's starting M€ + the new pick's + the comeback bonus, less
+ * the merger fees — `campaignStartingBudget`), and the card cost stacks the way `playCorporationCardScoped` stacks it:
+ * the check never promises a purchase the deployment cannot afford, nor forbids one it can.
+ */
+export function openingBudget(player: IPlayer, corporation: ICorporationCard | undefined): {megaCredits: number, cardCost: number} | undefined {
+  if (corporation?.name === CardName.BEGINNER_CORPORATION) {
+    return undefined;
+  }
+  const game = player.game;
+  const campaign = game.gameOptions.campaign !== undefined && player.campaignSeat !== undefined;
+  const budget = campaign ? campaignStartingBudget(player, corporation) : undefined;
+  const cardCost = budget !== undefined ? budget.cardCost :
+    (corporation?.cardCost !== undefined ? corporation.cardCost : player.cardCost);
+  const megaCredits = game.gameOptions.testMode ?
+    constants.TEST_MODE_STARTING_RESOURCE_COUNT :
+    (budget !== undefined ? budget.megaCredits : (corporation?.startingMegaCredits ?? 0));
+  return {megaCredits, cardCost};
+}
+
 export class SelectInitialCards extends OptionsInput<undefined> {
   public readonly inputs: Inputs = {
     corp: undefined,
@@ -124,20 +147,8 @@ export class SelectInitialCards extends OptionsInput<undefined> {
   private completed(corporation: ICorporationCard | undefined) {
     const player = this.player;
     const game = player.game;
-    // Check for negative M€. A campaign human's budget is the WHOLE starting
-    // stack the corp-play sequence will actually grant (every lineage corp's
-    // starting M€ + the new pick's + the comeback bonus), and the card cost
-    // stacks the way `playCorporationCardScoped` stacks it — the check must
-    // never promise a purchase the deployment cannot afford, nor forbid one
-    // it can.
-    const campaign = game.gameOptions.campaign !== undefined && player.campaignSeat !== undefined;
-    const budget = campaign ? campaignStartingBudget(player, corporation) : undefined;
-    const cardCost = budget !== undefined ? budget.cardCost :
-      (corporation?.cardCost !== undefined ? corporation.cardCost : player.cardCost);
-    const availableMegaCredits = game.gameOptions.testMode ?
-      constants.TEST_MODE_STARTING_RESOURCE_COUNT :
-      (budget !== undefined ? budget.megaCredits : (corporation?.startingMegaCredits ?? 0));
-    if (corporation?.name !== CardName.BEGINNER_CORPORATION && player.cardsInHand.length * cardCost > availableMegaCredits) {
+    const purse = openingBudget(player, corporation);
+    if (purse !== undefined && player.cardsInHand.length * purse.cardCost > purse.megaCredits) {
       player.cardsInHand = [];
       player.preludeCardsInHand = [];
       throw new InputError('Too many cards selected');

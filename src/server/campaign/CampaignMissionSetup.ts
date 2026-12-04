@@ -338,11 +338,37 @@ export function campaignMergeInput(player: IPlayer): PlayerInput | undefined {
  *  ride Priority.DEFAULT, in defer order), BEFORE the next merge press (the
  *  answer defers it later in FIFO). The serialized `campaignMergeFeesPaid`
  *  COUNTER is what survives a reload landing between a merge answer and its
- *  payment (the deferred queue itself is never serialized). */
-function deferMergePayment(player: IPlayer): void {
-  player.game.defer(new SelectPaymentDeferred(player, Merger.mergerCost, {title: 'Select how to pay for Merger', cause: namedCardSource(CardName.MERGER)}))
-    .andThen(() => {
-      player.campaignMergeFeesPaid = (player.campaignMergeFeesPaid ?? 0) + 1;
+ *  payment (the deferred queue itself is never serialized).
+ *
+ *  A FEE THE SEAT CANNOT PAY AT ITS STAGE IS OWED, NOT WAIVED (#272). A lineage
+ *  of low-money corporations can owe more than its stacks bring (Terralabs 14 +
+ *  PhoboLog 23 + a 30 against two fees of 42), and the launch is never refused
+ *  for it — a refused launch is a dead end the player cannot leave. But a fee is
+ *  charged at ITS merge, with only the corporations merged so far on the seat:
+ *  short there is TIMING, not inability (Terralabs 14 + PhoboLog 23 + Teractor
+ *  60 pays both fees in the end). So a stage pays what it can of the fee plus
+ *  what is carried (`atMost` — exactly min(due, spendable), never a choice to pay
+ *  less), and its shortfall is CARRIED to the next merge's fee — serialized
+ *  (`campaignMergeFeeOwed`), since the deferred queue never is. Only the LAST
+ *  merge's leftover is WAIVED, and NAMED once in the journal — and that leftover
+ *  is exactly what `campaignStartingBudget` floored at zero, so the journal, the
+ *  opening's budget and the wizard tell one number. `fees` — how many fees this
+ *  payment settles (one per merge; the reload's recovery settles them at once). */
+function deferMergePayment(player: IPlayer, fees: number = 1): void {
+  const due = Merger.mergerCost * fees + (player.campaignMergeFeeOwed ?? 0);
+  player.game.defer(new SelectPaymentDeferred(player, due, {title: 'Select how to pay for Merger', cause: namedCardSource(CardName.MERGER), atMost: true}))
+    .andThen((payment) => {
+      const short = due - player.payingAmount(payment);
+      player.campaignMergeFeesPaid = (player.campaignMergeFeesPaid ?? 0) + fees;
+      if (campaignMergePending(player) !== undefined) {
+        // (A merge still to come brings its stack: what this stage could not pay waits for it.)
+        player.campaignMergeFeeOwed = short;
+        return;
+      }
+      player.campaignMergeFeeOwed = 0;
+      if (short > 0) {
+        player.game.log('${0} pays a capped merger fee: ${1} M€ waived — the lineage cannot pay it', (b) => b.player(player).number(short));
+      }
     });
 }
 
@@ -438,9 +464,8 @@ export function campaignSetupResumeInput(player: IPlayer): PlayerInput | undefin
         'Merge the new corporation', 'Merge', [subject], {min: 1, max: 1})
         .markStartGamePrompt({kind: 'corporationMerge'})
         .andThen(() => {
-          for (let i = campaignMergeFeesOwed(player); i > 0; i--) {
-            deferMergePayment(player);
-          }
+          // (Every owed fee in ONE payment — with what an earlier stage carried — so a shortfall is judged once.)
+          deferMergePayment(player, campaignMergeFeesOwed(player));
           deferCampaignLegacy(player);
           deferTenderCompensation(player);
           player.game.playerIsFinishedWithResearchPhase(player);
@@ -506,7 +531,9 @@ export function campaignStartingBudget(player: IPlayer, newCorporation: ICorpora
   // that already buys at 1 M€ — Terralabs — cannot make its hand FREE; a subsidy that would buy nothing is refused).
   const floor = Math.min(cardCost, TENDER_SUBSIDY_FLOOR_MC);
   cardCost = Math.max(cardCost - player.campaignStartingHandDiscount, floor);
-  return {megaCredits, cardCost: Math.max(cardCost, 0)};
+  // NEVER BELOW ZERO (#272): fees a lineage cannot pay are capped at what it holds (`deferMergePayment`) — a negative
+  // budget refused every opening, the empty pick included, and the mission could not start.
+  return {megaCredits: Math.max(megaCredits, 0), cardCost: Math.max(cardCost, 0)};
 }
 
 /**

@@ -902,6 +902,15 @@ export function campaignWizardExtra(view: PlayerViewModel): {megaCredits: number
   return {megaCredits: megaCredits - mergeFee, cardCostDelta: cardCostDelta - subsidies, mergeFee};
 }
 
+/**
+ * THE START'S MONEY — the pick's own starting M€ plus the lineage's contribution, NEVER BELOW ZERO: the server caps the
+ * merger fees a lineage cannot pay at what the seat holds (`campaignStartingBudget` / `deferMergePayment`, #272), so a
+ * wizard that showed a negative purse would promise a debt the deployment never charges.
+ */
+export function campaignStartMoney(corpMegaCredits: number, extra: {megaCredits: number}): number {
+  return Math.max(0, corpMegaCredits + extra.megaCredits);
+}
+
 /** The price of ONE starting-hand card — the corporation's own price plus the campaign delta, never below zero. */
 export function startCardPrice(base: number, cardCostDelta: number): number {
   return Math.max(0, base + cardCostDelta);
