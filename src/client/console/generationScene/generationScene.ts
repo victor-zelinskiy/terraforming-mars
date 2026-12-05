@@ -104,7 +104,31 @@ export const generationSceneState = reactive({
   lastEnd: '',
   /** The flow the scene stood up at its conclusion (the e2e witness), '' when none. */
   rose: '' as '' | 'draft' | 'parliament',
+  /**
+   * WHERE THE RISE GOES, decided in the stretch that enters `rise` ('' outside a rise): into the draft or into nothing,
+   * the rise waits for EVERY hold of the screen it leaves (`waitScreenHandoff`, its own hold aside); into the sitting it
+   * waits for the sitting's door reasons only. `generationScenePlaysOver` reads it.
+   */
+  riseInto: '' as '' | 'parliament' | 'draft' | 'none',
 });
+
+/**
+ * DOES THE SCENE STILL PLAY, for a scene of its own that must not stand up under it (the planet's — «МАРС
+ * ТЕРРАФОРМИРОВАН»)? A rise that waits for every hold of the screen HANDS THE SCREEN OVER and plays nothing: an owed
+ * scene plays under it, never waits for it — its hold says the same (`handsOver`). Read as «still playing», that rise and
+ * the planet's scene waited for each other until the scene's ceiling (CI's autopilot game 185018, issues #264 / #265: the
+ * planet finished in the response that ended the generation, the rise waited for the armed scene's hold, the scene for
+ * an idle generation scene, the final greenery's plate for both — 15 s to its bound, 20 s to the scene's ceiling). A rise
+ * into the SITTING does not wait for the screen's holds, so the scene waits for it: the sitting stands first, as before.
+ * Reactive (the state is).
+ */
+export function generationScenePlaysOver(): boolean {
+  const s = generationSceneState;
+  if (s.phase === 'idle') {
+    return false;
+  }
+  return !(s.phase === 'rise' && (s.riseInto === 'draft' || s.riseInto === 'none'));
+}
 
 /*
  * THE FLOW IS A RUN OF THE TREE (architecture v2 — PLAN §10 · C4, the phase-keyed flows): DERIVED from its own phase,
@@ -479,15 +503,17 @@ async function concludeGenerationScene(viewOf: () => PlayerViewModel | undefined
   if (event === undefined) {
     return;
   }
+  // WHERE IT RISES is decided in the stretch that enters the rise (`generationScenePlaysOver` reads the pair together).
+  const first = viewOf();
+  const into = first !== undefined && parliamentSittingFlowBeat(first) !== undefined ? 'parliament' :
+    first !== undefined && betweenGenResearchLive(first) ? 'draft' : 'none';
+  generationSceneState.riseInto = into;
   generationSceneState.phase = 'rise';
   try {
     // THE SCREEN IS HANDED OVER FIRST: what this screen still owes the player (a card on its way into the dock, a
     // reveal not taken, tokens in the air) finishes under the scene's own hold; an interrupted scene rises nothing.
     // The director is told WHERE the scene rises: a sitting owns the board's stories and must not be waited for.
     if (riseHandoff !== undefined) {
-      const first = viewOf();
-      const into = first !== undefined && parliamentSittingFlowBeat(first) !== undefined ? 'parliament' :
-        first !== undefined && betweenGenResearchLive(first) ? 'draft' : 'none';
       await riseHandoff('generation-rise', into);
       if (armed !== event) {
         return;
@@ -519,6 +545,7 @@ async function concludeGenerationScene(viewOf: () => PlayerViewModel | undefined
   } finally {
     armed = undefined;
     generationSceneState.phase = 'idle';
+    generationSceneState.riseInto = '';
     generationSceneState.lastEnd = generationSceneState.lastEnd === '' ? 'concluded' : generationSceneState.lastEnd;
   }
 }
@@ -534,6 +561,7 @@ export function endGenerationScene(reason: string): void {
   }
   armed = undefined;
   generationSceneState.phase = 'idle';
+  generationSceneState.riseInto = '';
 }
 
 /** Game-switch boundary / tests: a full reset (the dedupe memory included). */

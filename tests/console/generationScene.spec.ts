@@ -5,7 +5,7 @@ import {ProductionIncomeModel} from '@/common/models/ProductionIncomeModel';
 import {
   detectGenerationScene, generationIncomeReward, generationSceneState, noteGenerationFlipEnd, resetGenerationScene, runGenerationFlip,
   endGenerationScene, armedGenerationScene, seedGenerationIncomeHold, GENERATION_INCOME_KEY, incomeHookOf,
-  registerGenerationSceneHandoff, runGenerationIncomeFlights, detectDeferredGenerationFlip,
+  registerGenerationSceneHandoff, runGenerationIncomeFlights, detectDeferredGenerationFlip, generationScenePlaysOver,
 } from '@/client/console/generationScene/generationScene';
 import {deferredGenerationFlipOwed} from '@/client/console/generationScene/deferredGenerationFlip';
 import {reactive} from 'vue';
@@ -317,5 +317,22 @@ describe('the generation scene — the pure half (TR61)', () => {
       expect(deferredGenerationFlipOwed()).is.false;
       expect(armedGenerationScene()).is.undefined;
     });
+  });
+  it('a rise that HANDS THE SCREEN OVER plays nothing for the planet\'s scene — a rise into the sitting still does (#264 / #265)', () => {
+    // The planet's scene («МАРС ТЕРРАФОРМИРОВАН») reads this to stand up; the rise into the draft or into nothing waits
+    // for every hold of the screen — the planet's scene's own among them. Read as «still playing», they waited for each
+    // other until the scene's ceiling (CI's autopilot game 185018).
+    expect(generationScenePlaysOver(), 'idle').to.eq(false);
+    for (const phase of ['flip', 'conversion', 'income'] as const) {
+      generationSceneState.phase = phase;
+      expect(generationScenePlaysOver(), phase).to.eq(true);
+    }
+    generationSceneState.phase = 'rise';
+    for (const [into, plays] of [['draft', false], ['none', false], ['parliament', true], ['', true]] as const) {
+      generationSceneState.riseInto = into;
+      expect(generationScenePlaysOver(), `a rise into «${into}»`).to.eq(plays);
+    }
+    endGenerationScene('test');
+    expect([generationSceneState.phase, generationSceneState.riseInto], 'the end takes the destination with the phase').to.deep.eq(['idle', '']);
   });
 });

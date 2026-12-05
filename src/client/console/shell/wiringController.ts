@@ -53,7 +53,7 @@ import {frameLeftDetail, isResourceTransferActive, noteTransferTrail, resourceTr
 import {LEAVE_WAITS_TOKENS_ATTR} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {currentRevealEvent, drawnCardsState, registerRevealQueuePark, revealPresented} from '@/client/components/drawnCards/drawnCardsState';
-import {generationSceneState, registerGenerationSceneHandoff} from '@/client/console/generationScene/generationScene';
+import {generationScenePlaysOver, registerGenerationSceneHandoff} from '@/client/console/generationScene/generationScene';
 import {ConsoleTask, taskFor, SHELL_SECTION_KINDS, corpFirstActionInStartFlow, firstActionPassedOver} from '@/client/console/consoleTaskRouter';
 import {registerScreenCureExecutor, registerScreenShadowContext, screenShadowStanding, startConsoleLeakDetector, setConsoleTaskHandoffPending} from '@/client/console/consoleLeakDetector';
 import {resetScreenShadowLog, screenCureArming, screenCureArmingFor, screenCurePlanText, screenPromptShape, screenShadowLog} from '@/client/console/screenDirector';
@@ -1113,7 +1113,9 @@ ${ownerEdge.facts}`;
         const cameraFree = !isPlanetFocusEngaged() || (planetFocusState.phase === 'active' && shell.cameraServesAnOwedPlacement());
         return !boardSceneSettling() && !s.revealOpen && !s.revealPending && !s.cardArrival && !s.cardDiscard &&
           !s.playedHero && !s.tileHero && !s.boardBonus && cameraFree && !planetFocusState.arcsReturning &&
-          generationSceneState.phase === 'idle';
+          // (A RISE THAT HANDS THE SCREEN OVER plays nothing — it waits for this very scene's hold: read as «mid-phrase»,
+          // the two waited for each other until the scene's ceiling — #264 / #265, `generationScenePlaysOver`.)
+          !generationScenePlaysOver();
       },
       sectionCovered: () => consoleState.section !== 'board',
       playerOwned: () => shell.rawAdmissionSignals.revealOpen || shell.rawAdmissionSignals.revealPending,
