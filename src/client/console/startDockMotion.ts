@@ -63,6 +63,8 @@ import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {FlowScope, motion} from '@/client/console/kernel/flowScope';
+import {watchFrames} from '@/client/console/kernel/frameWitness';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {followPlace, newFlightBend, tiltLeft} from '@/client/console/cardFlight/finalApproach';
 import {resetPlaceReads, watchPlace} from '@/client/console/cardFlight/placeReads';
@@ -321,10 +323,12 @@ const PARK_MS = 210;
 const UNPARK_MS = 230;
 /**
  * What a surface's motion may stand beyond its own length before its wait ends on its ceiling — the margin of a beat's
- * safety in this file (`guarded`). A ceiling is a page whose GSAP clock stands (a window that does not paint), never a
- * slow frame: the margin is far longer than any lag GSAP's own smoothing lets a 230 ms tween take.
+ * safety in this file (`guarded`). It is counted in MOTION TIME THE PAGE GAVE (`settleSurfaceMotion`), never on the
+ * wall: a «never happened», not a slow frame.
  */
 const SURFACE_MOTION_SLACK_MS = 1400;
+/** The least a re-armed ceiling waits again (a page that gave almost all of it asks once more, never in a tight loop). */
+const SURFACE_MOTION_REARM_MIN_MS = 250;
 
 /**
  * A SURFACE'S PARK / UNPARK SETTLES ON EVERY WAY ITS TWEEN ENDS — the wait of the caller's flow (`owner`; the session's
@@ -332,13 +336,47 @@ const SURFACE_MOTION_SLACK_MS = 1400;
  * ceiling. Every park, unpark and `clearSurfaceParking` of an element begins with `killTweensOf` of that element, and a
  * killed tween never fires `onComplete`: an `await` on a park that the next unpark of the same element killed stood for
  * ever — and with it the start scene's transition `finally` (its busy flags, the opening's absorber) and the carryover
- * picker's stage move. A page that does not paint stands GSAP's ticker: past its ceiling the surface is put where its
- * motion ends (`progress(1)` — its own end, the unpark's clean-up included), and the wait says so.
+ * picker's stage move.
+ *
+ * THE CEILING COUNTS THE TIME THE PAGE GAVE THE MOTION (`kernel/frameWitness.ts`; `.claude/rules/animations.md` § A
+ * MOTION IS RIGHT ON A SLOW FRAME, laws 1 and 11). GSAP books a frame longer than half a second as 33 ms, so on a starved
+ * page a 230 ms tween legitimately takes seconds of wall time: a wall-clock ceiling cut it mid-arc there and said a
+ * defect (`flow/bound-wait/surface:start-scene/a-surface-unparks` — CI's E2E on the 4K start profile and the tenders'
+ * screencast, 2026-12-05). So a ceiling that comes while the page has not given the motion its time waits again for
+ * what it still owes — quietly; only a page that GAVE the time and still has no end says it (a node of the wait graph,
+ * `start-dock:surface-motion`) and puts the surface where its motion ends (`progress(1)` — its own end, the unpark's
+ * clean-up included). A page that never paints again ends nothing: nobody is looking, and its first frame ends the tween.
  */
 async function settleSurfaceMotion(what: string, tween: gsap.core.Tween, baseMs: number, owner: FlowScope): Promise<void> {
-  const ended = await owner.wait(motion(what, tween), {bound: {ms: motionCeilingMs(baseMs) + SURFACE_MOTION_SLACK_MS}});
-  if (ended.status === 'bound') {
-    tween.progress(1);
+  const ceilingMs = motionCeilingMs(baseMs) + SURFACE_MOTION_SLACK_MS;
+  const painted = watchFrames();
+  // What the wait stands on: the tween's own progress and the motion time the page has given it so far.
+  const standing = (): string => `the surface's tween at ${Math.round(tween.progress() * 100)} %, the page gave it ${Math.round(painted.motionMs())} of ${ceilingMs} ms`;
+  const node = beginCeilingWait({id: 'start-dock:surface-motion', owner: 'startDockMotion', what, maxMs: ceilingMs, detail: standing()});
+  try {
+    let bound = ceilingMs;
+    for (;;) {
+      const ended = await owner.wait(motion(what, tween), {bound: {ms: bound, quiet: 'a page that did not give the motion its time waits again; the ceiling line says the rest'}});
+      if (ended.status === 'met') {
+        node.met();
+        return;
+      }
+      if (ended.status !== 'bound') {
+        node.end();
+        return;
+      }
+      const owed = ceilingMs - painted.motionMs();
+      if (owed > 0) {
+        bound = Math.max(owed, SURFACE_MOTION_REARM_MIN_MS);
+        continue;
+      }
+      node.update(standing());
+      node.ceiling();
+      tween.progress(1);
+      return;
+    }
+  } finally {
+    painted.stop();
   }
 }
 

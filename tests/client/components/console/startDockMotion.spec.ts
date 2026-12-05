@@ -300,7 +300,8 @@ describe('startDockMotion — a surface\'s park and unpark settle on every way t
     }
   }
 
-  const bounds = (): Array<string> => warns.filter((line) => line.startsWith('[flow] bound'));
+  /** Every way the wait could SAY its end: the kernel's bound line, the ceiling line of its node. */
+  const bounds = (): Array<string> => warns.filter((line) => line.startsWith('[flow] bound') || line.startsWith('[wait-graph] ceiling'));
 
   it('a park the next unpark of the same element kills still ends — and so does an unpark `clearSurfaceParking` takes back', async () => {
     let parked = false;
@@ -352,6 +353,40 @@ describe('startDockMotion — a surface\'s park and unpark settle on every way t
     expect(unparked, 'the ceiling ended the wait').to.eq(true);
     expect(bounds(), 'and said so').to.have.length(1);
     // (Its own clean-up — `clearProps` — is a `gsap.set` of its `onComplete`, which a stopped clock defers like any set.)
+    expect(surface.style.opacity, 'the unpark\'s own end: the surface is back').to.eq('1');
+  });
+
+  /*
+   * …BUT A STARVED PAGE IS NOT A STOPPED CLOCK. GSAP books a frame longer than half a second as 33 ms, so on a page that
+   * paints every 600 ms a 230 ms tween legitimately takes seconds of wall time: the ceiling counts the motion time the
+   * page GAVE (`kernel/frameWitness.ts`), never the wall — CI's E2E on the 4K start profile and the tenders' screencast
+   * (2026-12-05): «a surface unparks did not come in 1631 ms», a defect filed over a slow page and the surface snapped
+   * to its end mid-arc. GSAP stands here too: what this row reads is only WHEN the ceiling may come.
+   */
+  it('a starved page gives the motion its time: no ceiling on the wall — and a page that gave the time and still has no end says it', async () => {
+    let gapMs = 600;
+    const base = createManualClock(0);
+    const starving: ManualFlowClock = {...base, nextFrame: (fn) => {
+      const handle = base.setTimeout(fn, gapMs);
+      return () => base.clearTimeout(handle);
+    }};
+    setFlowClock(starving);
+    let unparked = false;
+    void unparkSurface(surface, -1).then(() => {
+      unparked = true;
+    });
+    starving.advance(6_000);
+    await drain();
+    expect({unparked, said: bounds()}, 'six seconds of a page that paints every 600 ms gave the motion ~330 ms: it still waits, and says nothing')
+      .to.deep.eq({unparked: false, said: []});
+    expect(surface.style.opacity, 'nothing snapped the surface mid-arc').to.not.eq('1');
+    // The page paints again: its frames give the motion its time, and a tween that STILL has no end is a «never happened».
+    gapMs = 16;
+    starving.advance(motionCeilingMs(230) + 1_400 + 2_000);
+    await drain();
+    expect(unparked, 'the ceiling ended the wait once the page had given the time').to.eq(true);
+    expect(bounds(), 'said once — by its node, as a ceiling').to.have.length(1);
+    expect(bounds()[0], 'the node of the wait graph names it').to.match(/^\[wait-graph\] ceiling start-dock:surface-motion/);
     expect(surface.style.opacity, 'the unpark\'s own end: the surface is back').to.eq('1');
   });
 });
