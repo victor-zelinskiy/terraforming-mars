@@ -388,6 +388,79 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('ellipsis'), `…and an ellipsis under \`text-overflow\` · ${said}`).toEqual(['ellipsis']);
     expect(own('off'), `a label past the screen's edge is off-screen · ${said}`).toEqual(['off-screen']);
   });
+
+  /*
+   * THE CURSOR IS WHOLE — the audit's second question, its PAGE half (the judge: `layoutAuditJudge.spec.ts`). Cursor
+   * hosts planted in the product's page, each speaking the cursor's one token (`--con-cursor-on`): a 4 px hard ring on
+   * the edge of a clipping box is CUT; the same host one ring inside is whole; an inset ring and an unseen host are not
+   * rings at all; a ring on a LAYER is cut by its host's own overflow; and a ring cut on the axis its box really scrolls
+   * on is not asked.
+   */
+  test('the layout audit, planted cursors: a ring on the edge of a clipping box is cut; inside it, inset, unseen or on a scrolled axis it is not', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.setAttribute('data-layout-control', '');
+      host.style.cssText = 'position:fixed;left:24px;top:24px;z-index:2147483000;pointer-events:none;display:flex;flex-direction:column;gap:12px;';
+      const style = document.createElement('style');
+      // (A pseudo layer cannot be styled inline: the layer's ring is the cursor grammar's own shape — `::after`, inset 0.)
+      style.textContent = '.tm-layout-control__layer::after{content:"";position:absolute;inset:0;box-shadow:0 0 0 4px rgba(96,176,232,0.85);opacity:1;pointer-events:none;}';
+      host.appendChild(style);
+      const RING = 'box-shadow:0 0 0 4px rgba(96,176,232,0.85);';
+      const plant = (name: string, boxCss: string, cursorCss: string, layer = false): HTMLElement => {
+        const box = document.createElement('div');
+        box.className = `tm-layout-control__box-${name}`;
+        box.style.cssText = `position:relative;width:200px;height:60px;${boxCss}`;
+        const cursor = document.createElement('div');
+        cursor.className = `tm-layout-control__ring-${name}`;
+        if (layer) {
+          cursor.classList.add('tm-layout-control__layer');
+        }
+        cursor.style.cssText = `position:absolute;top:10px;width:100px;height:40px;--con-cursor-on:1;${cursorCss}`;
+        box.appendChild(cursor);
+        host.appendChild(box);
+        return box;
+      };
+      plant('cut', 'overflow:hidden;', `left:0;${RING}`);
+      plant('whole', 'overflow:hidden;', `left:8px;${RING}`);
+      plant('inset', 'overflow:hidden;', 'left:0;box-shadow:inset 0 0 0 4px rgba(96,176,232,0.85);');
+      plant('unseen', 'overflow:hidden;', `left:0;opacity:0;${RING}`);
+      plant('layer', '', 'left:8px;overflow:hidden;', true);
+      plant('layerfree', '', 'left:8px;', true);
+      // The same cut on TOP, in a box that does not scroll and in one that really does (a spacer taller than it).
+      plant('top', 'overflow:hidden;', `left:8px;top:0;${RING}`);
+      const spacer = document.createElement('div');
+      spacer.style.cssText = 'height:400px;width:1px;';
+      plant('scrolled', 'overflow-y:auto;', `left:8px;top:0;${RING}`).appendChild(spacer);
+      document.body.appendChild(host);
+    });
+    const audit = await auditLayout(page, 'the planted cursors');
+    await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
+    // (A planted cursor is named by its FIRST class, whole — «layer» is not «layerfree».)
+    const named = (sig: string, name: string): boolean => sig.split('.')[1] === `tm-layout-control__ring-${name}`;
+    const planted = (audit.read.rings ?? []).filter((r) => r.sig.includes('tm-layout-control__ring-'));
+    const said = JSON.stringify({rings: planted, findings: audit.findings.filter((f) => f.sig.includes('tm-layout-control'))});
+    const read = (name: string) => planted.filter((r) => named(r.sig, name)).length;
+    const cut = (name: string) => audit.findings.filter((f) => f.kind === 'cursor-cut' && named(f.sig, name));
+    for (const name of ['cut', 'whole', 'layer', 'layerfree', 'top', 'scrolled']) {
+      expect(read(name), `the planted cursor «${name}» was read as a ring · ${said}`).toBe(1);
+    }
+    expect(planted.map((r) => r.ring), `each ring is 4 px on the screen · ${said}`).toEqual([4, 4, 4, 4, 4, 4]);
+    expect(read('inset'), `an inset ring is no ring an ancestor can cut · ${said}`).toBe(0);
+    expect(read('unseen'), `a host nobody sees is not read · ${said}`).toBe(0);
+    expect(cut('cut').map((f) => f.px), `a ring on the edge of a clipping box has lost that side · ${said}`).toEqual([4]);
+    expect(cut('cut')[0].detail, said).toContain('left');
+    expect(cut('cut')[0].detail, said).toContain('tm-layout-control__box-cut');
+    expect(cut('whole'), `the same host one ring inside is whole · ${said}`).toEqual([]);
+    expect(cut('layer').map((f) => f.px), `a ring on a layer is cut by its host's own overflow · ${said}`).toEqual([4]);
+    expect(cut('layerfree'), `…and whole on a host that clips nothing · ${said}`).toEqual([]);
+    expect(cut('top').map((f) => f.px), `a ring cut on top by a box that does not scroll is named · ${said}`).toEqual([4]);
+    expect(cut('top')[0].detail, said).toContain('top');
+    expect(cut('scrolled'), `…and is not asked on the axis its box really scrolls on · ${said}`).toEqual([]);
+  });
 });
 
 for (const scenario of SCENARIOS) {
