@@ -37,9 +37,10 @@ test.describe('the fallback latch — a layer the console does not own', () => {
       layer.textContent = 'a layer of the focus engine';
       document.body.appendChild(layer);
     });
-    // A press meets it: the shell hands it over, and the bar says so.
+    // A press meets it: the shell hands it over, and the bar says so (both verbs of the generic bar — in whichever order
+    // the bar draws its face buttons: the order is the bar's own law, `console-command-bar-slots.spec.ts`).
     await page.keyboard.press('ArrowDown');
-    await expect.poll(bar, {timeout: 10_000, message: 'the press met the layer — the generic bar of a layer the console does not own'}).toMatch(/Выбрать.*Назад/);
+    await expect.poll(bar, {timeout: 10_000, message: 'the press met the layer — the generic bar of a layer the console does not own'}).toMatch(/^(?=.*Выбрать)(?=.*Назад)/);
 
     // THE LAYER LEAVES BY ITSELF — nobody presses anything.
     await page.evaluate(() => document.querySelector('[data-test-layer]')?.remove());
