@@ -379,7 +379,11 @@ describe('the e2e gate on records', () => {
 
   it('CI runs it over every shard\'s report and every record file, and its red is the job\'s', () => {
     const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'playwright-e2e.yml'), 'utf8');
-    expect(yml).to.contain('pattern: e2e-cause-classes-${{ github.run_id }}-${{ github.run_attempt }}-shard*');
+    // (Every attempt's reports and records, each shard's LATEST kept — a run re-run in part is whole: #274.)
+    expect(yml).to.contain('pattern: e2e-cause-classes-${{ github.run_id }}-*-shard*');
+    expect(yml).to.contain('pattern: blob-report-${{ github.run_id }}-*-shard*');
+    expect(yml).to.contain('node scripts/ci/latest-attempt.mjs cause-attempts all-causes');
+    expect(yml).to.contain('node scripts/ci/latest-attempt.mjs blob-attempts all-blobs');
     expect(yml).to.match(/node scripts\/ci\/e2e-gate\.mjs all-blobs --records all-causes --shards /);
     const step = yml.slice(yml.indexOf('scripts/ci/e2e-gate.mjs') - 900, yml.indexOf('scripts/ci/e2e-gate.mjs') + 300);
     expect(step, 'a red gate is never swallowed').to.not.contain('continue-on-error').and.to.not.contain('|| true');
