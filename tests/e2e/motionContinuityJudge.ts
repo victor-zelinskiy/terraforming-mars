@@ -368,6 +368,12 @@ function followedBy(steps: ReadonlyArray<Step>, k: number): string {
  * first step and a long second one — one motion, sampled); the step itself is at least `KICK_STEP` jump-sizes and
  * `KICK_SPEEDUP` times faster; at least two more steps follow, and the step is already at `KICK_CRUISE_SHARE` of the
  * fastest of the next `KICK_RUN` — the mover's own cruise, as the same record shows it.
+ *
+ * …AND THE MOTION GOES ON: the next two steps each keep at least `KICK_SUSTAIN` of the step's own speed. Without it
+ * the kind named every short IMPULSE glued to a creep — a card's 1 % pulse (18 · 13 · 5 · 1 px), a settle's bump, a
+ * two-frame resize — a hundred findings in the first census of scenes it was not designed on, each a step faster than
+ * everything after it and under the jump law's threefold: another shape (a bump decays; a flight flies), and not this
+ * kind's subject.
  */
 const KICK_CREEP = 1;
 const KICK_MOVED = 1 / 16;
@@ -375,6 +381,7 @@ const KICK_STEP = 1.5;
 const KICK_SPEEDUP = 5;
 const KICK_CRUISE_SHARE = 0.45;
 const KICK_RUN = 3;
+const KICK_SUSTAIN = 0.5;
 
 /**
  * A SETTLE IS A HOP (see `judgeMotion`): the share of the way one frame's step must carry, the frames within which
@@ -539,7 +546,7 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
         run.push(steps[n]);
       }
       const cruise = Math.max(0, ...run.map((r) => r.v));
-      if (run.length >= 2 && s.v >= KICK_CRUISE_SHARE * cruise) {
+      if (run.length >= 2 && s.v >= KICK_CRUISE_SHARE * cruise && run[0].v >= KICK_SUSTAIN * s.v && run[1].v >= KICK_SUSTAIN * s.v) {
         const before = t.poses[s.i - 1];
         findings.push({
           cls: `motion/kick/${t.sig}`, kind: 'kick', track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),

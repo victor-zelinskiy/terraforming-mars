@@ -216,6 +216,13 @@ describe('e2e motion-continuity judge', () => {
       expect(kinds(flight(walk([1, 1, 1, 30, 7, 5, 3, 1])))).to.deep.equal(['jump']);
     });
 
+    it('an IMPULSE is not a kick: a creep, then a bump that decays at once — the motion does not go ON (and it is no jump: under threefold)', () => {
+      // (A card's 1 % pulse after it arrived: 18 · 13 · 5 · 1 — the first census named a hundred of these.)
+      expect(kinds(flight(walk([1, 1, 1, 18, 13, 5, 1, 0.5])))).to.deep.equal([]);
+      // …and a two-frame resize that stops dead is not one either.
+      expect(kicks(flight(walk([2, 2, 2, 60, 55, 2, 0.5, 0.5])))).to.deep.equal([]);
+    });
+
     it('a step that only doubles a slow motion is no kick (×5 is the floor), nor is one under the size the eye catches', () => {
       expect(kicks(flight(walk([3, 3, 3, 12, 14, 15, 15])))).to.deep.equal([]);
       expect(kicks(flight(walk([0.5, 0.5, 0.5, 5, 6, 6, 6])))).to.deep.equal([]);
