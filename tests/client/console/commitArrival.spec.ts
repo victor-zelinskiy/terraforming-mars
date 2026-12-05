@@ -5,6 +5,7 @@ import {
 } from '@/client/console/commitArrival';
 import {COMMIT_ARRIVAL_ABSORB_MS} from '@/client/console/consoleCommitGate';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
+import {SETTLE_FIRST_MS} from '@/client/console/promptSequence';
 import {setReduceMotionOverride} from '@/client/utils/reducedMotion';
 
 /*
@@ -14,6 +15,29 @@ import {setReduceMotionOverride} from '@/client/utils/reducedMotion';
  */
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, PROBE_TICK_FALLBACK_MS + 20));
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A row's own clock: `performance.now()` STANDS at `t0` — the page's own now, so nothing else on it sees time leap —
+ * until the row sets it, and the page's own descriptor comes back after the row, whatever it ends in (every client spec
+ * shares one jsdom page).
+ */
+async function withClock(body: (clock: {t0: number, set: (t: number) => void}) => Promise<void>): Promise<void> {
+  const own = Object.getOwnPropertyDescriptor(performance, 'now');
+  const t0 = performance.now();
+  let t = t0;
+  Object.defineProperty(performance, 'now', {configurable: true, writable: true, value: () => t});
+  try {
+    await body({t0, set: (next) => {
+      t = next;
+    }});
+  } finally {
+    if (own === undefined) {
+      delete (performance as unknown as {now?: unknown}).now;
+    } else {
+      Object.defineProperty(performance, 'now', own);
+    }
+  }
+}
 
 describe('commitArrival — the commit ARRIVES, and a press in its window is the arrival', () => {
   afterEach(() => {
@@ -58,14 +82,32 @@ describe('commitArrival — the commit ARRIVES, and a press in its window is the
     band.remove();
   });
 
+  // THE CLOCK IS THE TEST'S. The moment this row asks about — past the ring (200 ms after the paint), inside the
+  // opening's settle (300 ms after the arrival) — is a window a few tens of ms wide, and a wall-clock wait aimed into it
+  // overshot it on a loaded machine (push 7's whole run on the laptop, 2026-12-05: «past the ring, inside the opening
+  // settle», expected true, read false). The record reads `performance.now()`; the row sets it.
   it('an OPEN with everything seeded: the decision settle is a floor under the window', async () => {
-    const r = createCommitArrival('test');
-    arriveAtCommit(r, () => undefined, {opening: true});
-    await nextTick();
-    await tick();
-    await wait(COMMIT_ARRIVAL_ABSORB_MS + 10);
-    expect(commitArrivalAbsorbs(r), 'past the ring, inside the opening settle').to.eq(true);
-    leaveCommit(r);
+    await withClock(async (clock) => {
+      const opened = createCommitArrival('test');
+      const plain = createCommitArrival('test');
+      // (Left on ANY end, before the clock goes back: a record kept live is read by every later row's diag, at a time
+      // this clock made up.)
+      try {
+        arriveAtCommit(opened, () => undefined, {opening: true});
+        arriveAtCommit(plain, () => undefined, {opening: false});
+        await nextTick();
+        await tick();
+        expect(opened.arrival?.paintedAt, 'painted at the arrival\'s moment').to.eq(clock.t0);
+        clock.set(clock.t0 + COMMIT_ARRIVAL_ABSORB_MS + 10);
+        expect(commitArrivalAbsorbs(opened), 'past the ring, inside the opening settle').to.eq(true);
+        expect(commitArrivalAbsorbs(plain), 'control: with no opening the same moment is the move').to.eq(false);
+        clock.set(clock.t0 + SETTLE_FIRST_MS + 1);
+        expect(commitArrivalAbsorbs(opened), 'past the settle too: the move').to.eq(false);
+      } finally {
+        leaveCommit(opened);
+        leaveCommit(plain);
+      }
+    });
   });
 
   it('the cursor LEFT the commit row: nothing is absorbed, no breath, nothing left for the harness', () => {
