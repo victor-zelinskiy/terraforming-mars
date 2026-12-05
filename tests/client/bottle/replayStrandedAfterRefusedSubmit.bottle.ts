@@ -81,7 +81,7 @@ describe('A QUESTION NOBODY SERVES AFTER A SUBMIT THAT DID NOT LAND — the fina
       await live.press('Enter');
       await live.advance(1_200);
     }
-    expect(live.bar(), 'the finale stands: the pick is out, RT is the finish').to.match(/Select cell.*Finish your game.*Minimize/);
+    expect(live.bar(), 'the finale stands: the pick is out, RT is the finish').to.match(/^(?=.*Select cell)(?=.*Finish your game)(?=.*Minimize)/); // (the three verbs stand; their order is the bar law's)
     expect(bottleServer().seatTruth(live.seatId).waitingFor, 'the server asks the finale\'s `or`').to.equal('or');
     return live;
   }
@@ -169,7 +169,7 @@ describe('A QUESTION NOBODY SERVES AFTER A SUBMIT THAT DID NOT LAND — the fina
       expect(whatStands(live), 'the server asks, nothing is in flight — and the question is SERVED: the screen accepts, nothing is filed ' +
         '(no `stranded-prompt`, no expired `mandatory-choice` lease, no `liveness/stall/unserved`), the page is not rebuilt, no commit latch stands')
         .to.deep.equal(SERVED);
-      expect(live.bar(), 'the pick is back out with the finish beside it — the player\'s own verbs on the same question').to.match(/Select cell.*Finish your game/);
+      expect(live.bar(), 'the pick is back out with the finish beside it — the player\'s own verbs on the same question').to.match(/^(?=.*Select cell)(?=.*Finish your game)/);
 
       // …and the finish, held again on a quiet wire, ENDS the seat's finale: the server moves on.
       await hold(live, 'Period');
