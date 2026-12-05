@@ -608,6 +608,12 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *    threshold threw «no spaces available» in the middle of its placement, and every later ocean threw again.
    *    MarsBot's turn broke off twice, and then a seat's Aquifer. A hazard with nowhere to stand is not placed, no
    *    card is drawn for it, and the event is spent and says so (`AresHazards.spec`).
+   * …and THE NIGHT OF 2026-12-03 (findings #267 / #268, one game of 8 577 — version 2 of the space):
+   *  · 2079010672 — Lava Flows (Ares) on Vastitas Borealis: its own raise took the temperature from −6 °C to −2 °C,
+   *    past the severe-erosion threshold, and the erosions its cells were priced by turned severe. The play had passed
+   *    its gate at the mild price; its tile then found no cell the seat could pay for («No available spaces»), and the
+   *    refused answer had moved the scale and the hazards. A play's own raise prices its cell
+   *    (`AresHazards.madeSevereBy`; `LavaFlowsAres.spec`, `stagedPlacementParity.spec`).
    */
   // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
   for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
@@ -617,7 +623,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(result.violations.map((violation) => violation.key), `seed ${seed}`).to.deep.eq([]);
     }).timeout(60_000);
   }
-  for (const seed of [1400020255]) {
+  for (const seed of [1400020255, 2079010672]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');

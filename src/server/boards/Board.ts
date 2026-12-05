@@ -4,13 +4,13 @@ import type {IGame} from '../IGame';
 import {PlayerId, SpaceId} from '../../common/Types';
 import {SpaceType} from '../../common/boards/SpaceType';
 import {SpaceBonus} from '../../common/boards/SpaceBonus';
-import {BASE_OCEAN_TILES, CITY_TILES, CUBE_TILES, GREENERY_TILES, HAZARD_TILES, isSpecialTile} from '../../common/TileType';
+import {BASE_OCEAN_TILES, CITY_TILES, CUBE_TILES, GREENERY_TILES, HAZARD_TILES, isSpecialTile, TileType} from '../../common/TileType';
 import {countsAsOcean, hasPlainOcean, isPlainOceanTop} from '../../common/boards/cellPieces';
 import {SerializedBoard, SerializedSpace} from './SerializedBoard';
 import {CardName} from '../../common/cards/CardName';
 import {AresHandler} from '../ares/AresHandler';
 import {Units} from '../../common/Units';
-import {hazardSeverity} from '../../common/AresTileType';
+import {hazardSeverityWhenPlaced} from '../../common/AresTileType';
 import {sumTRSources, TR_SOURCES, TRSource} from '../../common/cards/TRSource';
 import {sum} from '../../common/utils/utils';
 import {cityTiersOf, tiersOf} from './cityStack';
@@ -191,8 +191,10 @@ export abstract class Board {
     space: Space,
     aresExtension: boolean,
     multiplier: number | undefined,
-    options?: {subjectToHazardAdjacency?: boolean, game?: IGame}): SpaceCosts {
+    options?: {subjectToHazardAdjacency?: boolean, game?: IGame, hazardsMadeSevere?: ReadonlyArray<TileType>}): SpaceCosts {
     const costs: SpaceCosts = this.spaceCosts(space, options?.game);
+    // The severity a hazard will have when the tile lands — the play's own raise included (#267).
+    const severityOf = (tileType: TileType | undefined) => hazardSeverityWhenPlaced(tileType, options?.hazardsMadeSevere);
     if (multiplier !== undefined) {
       costs.megacredits *= multiplier;
       for (const key of TR_SOURCES) {
@@ -207,7 +209,7 @@ export abstract class Board {
       return costs;
     }
 
-    switch (hazardSeverity(space.tile?.tileType)) {
+    switch (severityOf(space.tile?.tileType)) {
     case 'mild':
       costs.megacredits += 8;
       costs.tr.tr = (costs.tr.tr ?? 0) + 1;
@@ -223,7 +225,7 @@ export abstract class Board {
     let severeHazards = 0;
     for (const adjacentSpace of this.getAdjacentSpaces(space)) {
       if (subjectToHazardAdjacency) {
-        switch (hazardSeverity(adjacentSpace.tile?.tileType)) {
+        switch (severityOf(adjacentSpace.tile?.tileType)) {
         case 'mild':
           costs.production += 1;
           mildHazards++;
@@ -267,6 +269,7 @@ export abstract class Board {
     const additionalCosts = this.computeAdditionalCosts(space, player.game.gameOptions.aresExtension, canAffordOptions?.bonusMultiplier, {
       subjectToHazardAdjacency: subjectToHazardAdjacency && AresHandler.subjectToHazardAdjacency(player, undefined),
       game: player.game,
+      hazardsMadeSevere: canAffordOptions?.hazardsMadeSevere,
     });
     if (additionalCosts.megacredits > 0) {
       const plan: CanAffordOptions = canAffordOptions !== undefined ? {...canAffordOptions} : {cost: 0, tr: {}};

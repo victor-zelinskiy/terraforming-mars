@@ -10,7 +10,8 @@ import {Space} from '../../src/server/boards/Space';
 import {TileType} from '../../src/common/TileType';
 import {CardName} from '../../src/common/cards/CardName';
 import {MarketingExperts} from '../../src/server/cards/ares/MarketingExperts';
-import {setOxygenLevel} from '../TestingUtils';
+import {LavaFlowsAres} from '../../src/server/cards/ares/LavaFlowsAres';
+import {setOxygenLevel, setTemperature} from '../TestingUtils';
 import * as constants from '../../src/common/constants';
 import {hazardSeverity} from '../../src/common/AresTileType';
 
@@ -419,5 +420,32 @@ describe('BoardInformationEngine — Ares', () => {
     expect(player.terraformRating).to.eq(tr);
     expect(player.megaCredits).to.eq(mc);
     expect(player2.megaCredits).to.eq(ownerMc);
+  });
+
+  // #267: a STAGED placement whose card's own raise makes the cell's erosion severe. `placementCostInfo` prices the
+  // total at the severity the raise leaves (16 M€); a breakdown and a rating read at the live severity would call the
+  // other 8 M€ the cell's printed price and promise 1 rating where the cover clears 2.
+  it('a staged Lava Flows cell: the raise that makes its erosion severe is in the total, the breakdown and the rating', () => {
+    [game, player, player2] = testGame(2, {aresExtension: true});
+    const cell = game.board.spaces.find((s) => s.volcanic === true && s.tile === undefined && s.player === undefined);
+    if (cell === undefined) {
+      throw new Error('no empty volcanic cell');
+    }
+    cell.tile = {tileType: TileType.EROSION_MILD, protectedHazard: false};
+    setTemperature(game, -8);
+    const card = new LavaFlowsAres();
+    player.megaCredits = 100;
+
+    const facts = allFacts(boardCellPreview(player, cell, 'volcanic', {
+      canAffordOptions: player.affordOptionsForCard(card), tileType: TileType.LAVA_FLOWS, sourceCard: card.name,
+    }));
+    expect(facts.find((f) => f.id === 'cost-mc')?.delta?.amount, 'the total, from one factor').to.eq(16);
+    expect(facts.some((f) => f.id === 'mc-base'), 'no remainder is called the printed price of the cell').is.false;
+    expect(facts.find((f) => f.id === 'hazard-cleanup-tr')?.delta?.amount, 'the rating the cover clears').to.eq(2);
+
+    // Control: with no plan (an ordinary hover), the erosion is what it is today.
+    const today = allFacts(boardCellPreview(player, cell, 'volcanic', {tileType: TileType.LAVA_FLOWS}));
+    expect(today.find((f) => f.id === 'cost-mc')?.delta?.amount).to.eq(8);
+    expect(today.find((f) => f.id === 'hazard-cleanup-tr')?.delta?.amount).to.eq(1);
   });
 });

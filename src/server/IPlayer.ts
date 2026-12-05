@@ -23,6 +23,7 @@ import {SerializedPlayer} from './SerializedPlayer';
 import {Timer} from '../common/Timer';
 import {AllOptions, DrawOptions} from './deferredActions/DrawCards';
 import {Units} from '../common/Units';
+import {TileType} from '../common/TileType';
 import {GlobalParameter} from '../common/GlobalParameter';
 import {InputResponse} from '../common/inputs/InputResponse';
 import {Tags} from './player/Tags';
@@ -76,6 +77,12 @@ export type CanAffordOptions = Partial<PaymentOptions> & {
    * `tr`. A PART of `cost`, so it is never read as more than the whole ({@link moneyOnlyShare}).
    */
   moneyOnly?: number,
+  /**
+   * THE PLAY'S OWN RAISE, SEEN BY ITS CELL (#267): the mild hazard types the play's declared raise turns severe before
+   * its tile is placed (`AresHazards.madeSevereBy`). A cell is priced at the severity it will have when the tile lands.
+   * A hazard already severe stays what it is, so the list counts nothing twice.
+   */
+  hazardsMadeSevere?: ReadonlyArray<TileType>,
 }
 
 /**

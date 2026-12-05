@@ -51,6 +51,7 @@ import {requirementEasingOf} from './models/requirementEasing';
 import {LogMessageBuilder} from './logs/LogMessageBuilder';
 import {CapturedEventContext} from './events/EventRecorder';
 import {MoonExpansion} from './moon/MoonExpansion';
+import {AresHazards} from './ares/AresHazards';
 import {ConvertPlants} from './cards/base/standardActions/ConvertPlants';
 import {ConvertHeat, heatConversionMetadata} from './cards/base/standardActions/ConvertHeat';
 import {KELVINISTS_POLICY_3} from './turmoil/parties/Kelvinists';
@@ -2797,11 +2798,15 @@ export class Player implements IPlayer {
     // discount can only ever reach free, never negative.
     const cost = Math.max(0, this.getCardCost(card) - (options?.extraDiscount ?? 0));
     const paymentOptionsForCard = this.paymentOptionsForCard(card);
+    // The card's declared raise runs before its tile is placed (`Card.play` → `Executor.execute`): the cell is priced
+    // at the severity that raise leaves its hazards (#267) — by the play's gate, its reason and its preview alike.
+    const hazardsMadeSevere = AresHazards.madeSevereBy(this, card.behavior?.global);
     return {
       cost,
       ...paymentOptionsForCard,
       reserveUnits: withExtraReserve(MoonExpansion.adjustedReserveCosts(this, card), options?.reserve),
       tr: trSource,
+      ...(hazardsMadeSevere.length > 0 ? {hazardsMadeSevere} : {}),
     };
   }
 

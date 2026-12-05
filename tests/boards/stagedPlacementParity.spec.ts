@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {testGame} from '../TestGame';
 import {TestPlayer} from '../TestPlayer';
 import {IGame} from '../../src/server/IGame';
-import {runAllActions, maxOutOceans, formatMessage} from '../TestingUtils';
+import {runAllActions, maxOutOceans, formatMessage, setTemperature} from '../TestingUtils';
 import {cast, toID} from '../../src/common/utils/utils';
 import {cardPlayPreview} from '../../src/server/models/cardPlayPreview';
 import {actionPreview} from '../../src/server/models/actionPreview';
@@ -46,6 +46,7 @@ import {GanymedeColony} from '../../src/server/cards/base/GanymedeColony';
 import {LandClaim} from '../../src/server/cards/base/LandClaim';
 import {RestrictedArea} from '../../src/server/cards/base/RestrictedArea';
 import {MiningRights} from '../../src/server/cards/base/MiningRights';
+import {LavaFlowsAres} from '../../src/server/cards/ares/LavaFlowsAres';
 
 /**
  * STAGED PLAY parity guard (docs/TILE_PLAY_STAGED_COMMIT.md §6, plan step 2).
@@ -509,6 +510,52 @@ describe('staged placement — cost-inclusive affordability (Ares hazard)', () =
     const ss = cast(player.popWaitingFor(), SelectSpace);
     expect(ss.spaces.map(toID)).to.include(cell.id);
     assertParity(CardName.RESTRICTED_AREA, staged, ss);
+  });
+
+  // #267 / #268: the card's OWN raise runs between the two sides. Lava Flows raises the temperature 2 steps, from −8 °C
+  // to −4 °C — the severe-erosion threshold — so the live prompt prices the cell's erosion SEVERE (16 M€). The staged
+  // set is read before the raise and must price it the same, or it offers a cell the live prompt refuses.
+  describe('the card\'s own raise makes the cell\'s erosion severe (Lava Flows)', () => {
+    function lavaRig(megacreditsOverCost: number) {
+      const [game, player] = testGame(2, {aresExtension: true});
+      const cell = game.board.spaces.find((s) => s.volcanic === true && isEmptyLand(s));
+      if (cell === undefined) {
+        throw new Error('no empty volcanic cell');
+      }
+      AresHazards.putHazardAt(game, cell, TileType.EROSION_MILD);
+      setTemperature(game, -8);
+      const card = new LavaFlowsAres();
+      const cost = player.getCardCost(card);
+      player.megaCredits = cost + megacreditsOverCost;
+      return {game, player, cell, card, cost};
+    }
+
+    it('1 M€ short of the SEVERE cover: excluded on both sides, with the same 1 M€ gap', () => {
+      const {game, player, cell, card, cost} = lavaRig(15);
+      const staged = findStaged(cardPlayPreview(player, card))!.staged;
+      expect(staged.spaces, 'the staged set prices the erosion its own raise makes severe').to.not.include(cell.id);
+      expect(staged.illegalSpaces?.find((e) => e.spaceId === cell.id)?.deficit).to.eq(1);
+
+      player.playCard(card, {...Payment.EMPTY, megacredits: cost});
+      runAllActions(game);
+      expect(cell.tile?.tileType, 'the raise made it severe').to.eq(TileType.EROSION_SEVERE);
+      const ss = cast(player.popWaitingFor(), SelectSpace);
+      expect(ss.spaces.map(toID)).to.not.include(cell.id);
+      expect(ss.illegalSpaces?.find((e) => e.spaceId === cell.id)?.deficit).to.eq(1);
+      assertParity(CardName.LAVA_FLOWS_ARES, staged, ss);
+    });
+
+    it('with exactly the severe cover, the cell is included on both sides', () => {
+      const {game, player, cell, card, cost} = lavaRig(16);
+      const staged = findStaged(cardPlayPreview(player, card))!.staged;
+      expect(staged.spaces).to.include(cell.id);
+
+      player.playCard(card, {...Payment.EMPTY, megacredits: cost});
+      runAllActions(game);
+      const ss = cast(player.popWaitingFor(), SelectSpace);
+      expect(ss.spaces.map(toID)).to.include(cell.id);
+      assertParity(CardName.LAVA_FLOWS_ARES, staged, ss);
+    });
   });
 });
 

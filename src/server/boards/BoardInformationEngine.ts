@@ -12,7 +12,7 @@ import {SpaceBonus} from '../../common/boards/SpaceBonus';
 import {CardResource} from '../../common/CardResource';
 import {SpaceType} from '../../common/boards/SpaceType';
 import {CITY_TILES, OCEAN_TILES, GREENERY_TILES, HAZARD_TILES, TileType, tileTypeToString} from '../../common/TileType';
-import {HAZARD_STEPS, hazardSeverity} from '../../common/AresTileType';
+import {HAZARD_STEPS, hazardSeverity, hazardSeverityWhenPlaced} from '../../common/AresTileType';
 import {CardName, baseCardName} from '../../common/cards/CardName';
 import {PlacementType} from './PlacementType';
 import {PlacementPreviewContext} from './PlacementPreviewContext';
@@ -329,7 +329,7 @@ function boardCellPreviewOf(
   // bonuses"). A marker move earns none; a city TIER earns none either (the
   // first city on the cell already did).
   if (ctx.placesTile && !ctx.stacking) {
-    facts.push(...aresAdjacencyFacts(player, space));
+    facts.push(...aresAdjacencyFacts(player, space, options?.canAffordOptions?.hazardsMadeSevere));
   }
   // What the CARD that owns this placement does about THIS cell, and what every
   // player's tile-placement triggers pay out — the two things the cell alone
@@ -2564,16 +2564,17 @@ function departureFacts(from: Space, lifted: LiftedTile): Array<BoardFact> {
  * When the placement COVERS a hazard, the cleanup TR REWARD is surfaced here
  * (the M€ cost already flows through `placementCostFacts`). Read-only.
  */
-function aresAdjacencyFacts(player: IPlayer, space: Space): Array<BoardFact> {
+function aresAdjacencyFacts(player: IPlayer, space: Space, hazardsMadeSevere?: ReadonlyArray<TileType>): Array<BoardFact> {
   if (player.game.gameOptions.aresExtension !== true) {
     return [];
   }
   const board = player.game.board;
   const out: Array<BoardFact> = [];
 
-  // Building on a hazard clears it → +N TR (cost is in placementCostFacts).
+  // Building on a hazard clears it → +N TR (cost is in placementCostFacts) — at the severity the play's own raise
+  // leaves it (#267: a staged placement's plan names it).
   if (isHazard(space)) {
-    const steps = HAZARD_STEPS[hazardSeverity(space.tile?.tileType)];
+    const steps = HAZARD_STEPS[hazardSeverityWhenPlaced(space.tile?.tileType, hazardsMadeSevere)];
     if (steps > 0) {
       out.push(gainFact('hazard-cleanup-tr', 'hazard-cleanup', 'Clears the hazard', {icon: 'tr', amount: steps, direction: 'gain'}));
     }
@@ -2867,7 +2868,8 @@ type McCostFactor = {id: string, kind: 'cleanup' | 'adjacency' | 'base', amount:
  * TOTAL is authoritative (`placementCostInfo`); `base` is the reconciling remainder,
  * so the factors always sum to the total. Generic: works for ANY adjacency-cost tile.
  */
-function megacreditCostFactors(player: IPlayer, space: Space, total: number, placesTile: boolean): ReadonlyArray<McCostFactor> {
+function megacreditCostFactors(
+  player: IPlayer, space: Space, total: number, placesTile: boolean, hazardsMadeSevere?: ReadonlyArray<TileType>): ReadonlyArray<McCostFactor> {
   const board = player.game.board;
   const factors: Array<McCostFactor> = [];
   // Both factor kinds are ARES costs — attribute neither when Ares isn't
@@ -2875,7 +2877,8 @@ function megacreditCostFactors(player: IPlayer, space: Space, total: number, pla
   // remainder-based `base` would mislabel an ordinary printed cell cost as
   // "Cleanup cost".
   const ares = placesTile && aresCostsApply(player);
-  const cleanupSteps = ares ? HAZARD_STEPS[hazardSeverity(space.tile?.tileType)] : 0;
+  // …at the severity the total was priced at (`placementCostInfo` reads the same plan), or the remainder lies.
+  const cleanupSteps = ares ? HAZARD_STEPS[hazardSeverityWhenPlaced(space.tile?.tileType, hazardsMadeSevere)] : 0;
   if (cleanupSteps > 0) {
     factors.push({id: 'mc-cleanup', kind: 'cleanup', amount: cleanupSteps * HAZARD_MEGACREDITS_PER_STEP});
   }
@@ -2911,11 +2914,13 @@ function mcFactorTitle(f: McCostFactor): string {
  * EXPLAINED, not silently shown. `category` lets the same breakdown render in the
  * placement-preview cost section OR the hover hazard section.
  */
-function megacreditCostFacts(player: IPlayer, space: Space, total: number, category: BoardFact['category'], affordable: boolean, placesTile = true): Array<BoardFact> {
+function megacreditCostFacts(
+  player: IPlayer, space: Space, total: number, category: BoardFact['category'], affordable: boolean, placesTile = true,
+  hazardsMadeSevere?: ReadonlyArray<TileType>): Array<BoardFact> {
   if (total <= 0) {
     return [];
   }
-  const factors = megacreditCostFactors(player, space, total, placesTile);
+  const factors = megacreditCostFactors(player, space, total, placesTile, hazardsMadeSevere);
   const headSeverity = affordable ? 'warning' : 'danger';
   if (factors.length <= 1) {
     const f = factors[0];
@@ -3016,7 +3021,7 @@ function placementCostFacts(player: IPlayer, space: Space, ctx: PlacementPreview
   }
   const info = player.game.board.placementCostInfo(player, space, {tileType: ctx.tileType, placesTile: ctx.placesTile, canAffordOptions});
   const out: Array<BoardFact> = [];
-  out.push(...megacreditCostFacts(player, space, info.megacredits, 'placement-cost', info.affordable, ctx.placesTile));
+  out.push(...megacreditCostFacts(player, space, info.megacredits, 'placement-cost', info.affordable, ctx.placesTile, canAffordOptions?.hazardsMadeSevere));
   if (info.production > 0) {
     // A FORCED negative: placing next to a hazard makes you reduce production.
     // The TOTAL rides the same premium chip every gain on this panel uses (red,

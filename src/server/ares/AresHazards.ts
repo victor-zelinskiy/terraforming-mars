@@ -6,6 +6,8 @@ import {IPlayer} from '../IPlayer';
 import {TileType} from '../../common/TileType';
 import {AresData, HazardConstraint} from '../../common/ares/AresData';
 import {UnderworldExpansion} from '../underworld/UnderworldExpansion';
+import {crossesTrackBonus} from '../../common/boards/GlobalParameterTracks';
+import {divertsTerraforming} from '../parliament/divertedTerraformingGate';
 
 /**
  * Support for placing and upgrading hazard tiles.
@@ -71,6 +73,51 @@ export class AresHazards {
    */
   public static spacesToMakeSevere(game: IGame, from: TileType): ReadonlyArray<Space> {
     return game.board.spaces.filter((s) => s.tile?.tileType === from);
+  }
+
+  /**
+   * THE HAZARDS A PLAY'S OWN RAISE MAKES SEVERE before its tile is placed — READ-ONLY (#267, #268). A card that
+   * declares `global` raises the scales at once and places its tile after (`Executor.execute`); when the raise crosses
+   * the severe-erosion temperature or the severe-dust-storm oxygen, every mild hazard of that kind is severe by the
+   * time the tile's cell is paid for: twice the cover, twice a neighbour's production, twice the rating cleared. The
+   * play's gate, its reason and its preview price the cell at that severity (`CanAffordOptions.hazardsMadeSevere`),
+   * or the play passes its gate, raises the scale, and its tile finds no cell the seat can pay for (Lava Flows on an
+   * Ares board: «No available spaces» after the temperature had moved — the engine fuzz, seed 2079010672).
+   *
+   * The raise is walked as `Game.increaseTemperature` / `increaseOxygenLevel` walk it: the temperature first, then the
+   * oxygen with the map's oxygen step that raises the temperature too, each stopped at its top; only a raise that
+   * moves a scale tests its threshold, and a raise a standing law replaces moves nothing (`divertsTerraforming`). The
+   * trip is the live rule's own (`wouldFire`), and the list names the tile types `makeSevere` upgrades.
+   */
+  public static madeSevereBy(player: IPlayer, raise: {temperature?: number, oxygen?: number} | undefined): ReadonlyArray<TileType> {
+    const game = player.game;
+    const hazardData = game.gameOptions.aresExtension === true ? game.aresData?.hazardData : undefined;
+    if (hazardData === undefined || raise === undefined || divertsTerraforming(player)) {
+      return [];
+    }
+    let temperature = game.getTemperature();
+    let temperatureMoved = false;
+    const raiseTemperature = (steps: number): void => {
+      if (steps > 0 && temperature < game.max.temperature) {
+        temperature = Math.min(game.max.temperature, temperature + steps * 2);
+        temperatureMoved = true;
+      }
+    };
+    raiseTemperature(raise.temperature ?? 0);
+    let oxygen = game.getOxygenLevel();
+    let oxygenMoved = false;
+    if ((raise.oxygen ?? 0) > 0 && oxygen < game.max.oxygen) {
+      const from = oxygen;
+      oxygen = Math.min(game.max.oxygen, oxygen + (raise.oxygen ?? 0));
+      oxygenMoved = true;
+      if (crossesTrackBonus(game.globalParameterTracks, 'oxygen', 'temperature', from, oxygen)) {
+        raiseTemperature(1);
+      }
+    }
+    return [
+      ...(temperatureMoved && this.wouldFire(hazardData.severeErosionTemperature, temperature) ? [TileType.EROSION_MILD] : []),
+      ...(oxygenMoved && this.wouldFire(hazardData.severeDustStormOxygen, oxygen) ? [TileType.DUST_STORM_MILD] : []),
+    ];
   }
 
   /**
