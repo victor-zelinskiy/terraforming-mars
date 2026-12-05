@@ -1,48 +1,16 @@
 {
   "what": "the DEFECT classes the AUTOPILOT IN THE BOTTLE is known to name over whole games (.github/workflows/autopilot.yml — the report's gate) — each with why it may stand. A row is written here only after a pass of whole games in a REAL BROWSER did not name the class (the workflow's browser half): the bottle is blind wherever a rect or a CSS clock is needed, and nowhere else.",
-  "at": "2026-11-24",
+  "at": "2026-12-03",
   "classes": {
-    "wait-graph/ceiling/board-card-bonus:hover": {
-      "tier": "defect",
-      "games": 2,
-      "first": "ap0:12",
-      "why": "the lift of a card over a board bonus ends on its CSS animation's own end (61 frames of a keyframe rise): jsdom runs no CSS animation and fires no `animationend`, so the wait can only end on its ceiling. NOT THERE in a browser: 24 whole games of pass 45313803575 (2026-11-24) name it in none."
-    },
     "presentation-ledger/story-due/board-beat-park": {
       "tier": "defect",
       "games": 2,
       "first": "ap0:18",
-      "why": "the board's parked beats are flights between MEASURED cells: with no layout a drain cannot land, so a story the board did see («watchable») is never told and reads as a defect. In a browser every record of the class in the 24 whole games of pass 45313803575 is the player keeping the board covered — tier `planned`, never a defect."
-    },
-    "wait-graph/ceiling/parliament-world:story-quiet": {
-      "tier": "defect",
-      "games": 2,
-      "first": "ap0:3",
-      "why": "«in plain view for N s»: the sitting steps aside and the board's story is to be told — a drain of the park, a landing of another seat — by flights between MEASURED cells; with no layout nothing lands, the story never falls quiet and the wait ends on its ceiling. (The player's own cover of the board is read as planned since 077cb67f98 — this row is the board in plain view only.) NOT THERE in a browser on a build that reads whose time the ceiling was: the box's 48 whole games of 2026-11-24 name it at no tier (one browser game of CI's pass 45324765001, on a build BEFORE that reading, named the ceiling)."
-    },
-    "presentation-ledger/story-due/cell-resource": {
-      "tier": "defect",
-      "games": 1,
-      "first": "ap0:25",
-      "why": "a cell's resource story is a token flown off the MEASURED cell onto a measured card: with no layout its stage never stands, the story comes due. NOT THERE in a browser: the box's 48 whole games of 2026-11-24 (builds c378f0de10 … 0612600dae) and CI's passes 45313803575 / 45324765001 / 45334498030 name it at no tier."
-    },
-    "wait-graph/ceiling/cell-resource:stage": {
-      "tier": "defect",
-      "games": 1,
-      "first": "ap0:25",
-      "why": "the same stage of the same story — a rect the bottle cannot give (see `presentation-ledger/story-due/cell-resource`). NOT THERE in a browser: the box's 48 whole games of 2026-11-24 (builds c378f0de10 … 0612600dae) and CI's passes 45313803575 / 45324765001 / 45334498030 name it at no tier."
-    },
-    "notifications/starvation/cell-resourcenotification-only": {
-      "tier": "defect",
-      "games": 1,
-      "first": "ap0:31",
-      "why": "the same stage of the same story — a cell's resource flown off a MEASURED cell (see `presentation-ledger/story-due/cell-resource`): with no layout the stage never stands, its hold never ends, and the feed's cards wait behind it past their bound. NOT THERE in a browser: CI's passes 45370636119 and 45388373269 (24 whole games each, 2026-11-24) and the box's whole games of the same day (builds d17564b913 … 6d4d7d549f) name it at no tier."
-    },
-    "invariant/broken/console-start:summary-tiles-unmeasured": {
-      "tier": "defect",
-      "games": 1,
-      "first": "ap0:63",
-      "why": "the start's summary MEASURES every tile before its convoy carries the picks into them (`startDockMotion.measureTargets` — the resting rect of each tile): with no layout every tile reads 0×0, so a walk that reaches the summary BY THE SCREEN names it (most walks answer `initialCards` through the door, which is why it took 63 games to see). NOT THERE in a browser, where every game walks the start by the screen: the box's whole games of 2026-11-24 (250 on d17564b913 … 0e904fa3e9, 40 on 0e904fa3e9, 22 on 24c42f454e), the browser half of CI's pass 45433101055 and the whole e2e suite (45402975198) name it at no tier."
+      "why": "the board's parked beats are flights between MEASURED cells: with no layout a drain cannot land, so a story the board did see («watchable») is never told and reads as a defect. In a browser every record of the class in the 24 whole games of pass 45313803575 is the player keeping the board covered — tier `planned`, never a defect.",
+      "evidence": "CI Autopilot whole passes of 24 games: 46328549190 (the bottle named it in 1 game), 46335271026 (2), 46775452314 (0) — the browser halves of all three: not once",
+      "max": 3,
+      "maxWhy": "the worst of those three passes (2 games) and one game of noise"
     }
-  }
+  },
+  "read": "stage M ③, 2026-12-03 — read against three whole passes (46328549190, 46335271026, 46775452314): four rows were named by none (`parliament-world:story-quiet` and the three `cell-resource` classes) and went; two are the blind border's own (`board-card-bonus:hover`, `console-start:summary-tiles-unmeasured` — filed at info through LAYOUT_BLIND) and went; the one that stands carries its evidence and its count (`max`, held by the gate)."
 }

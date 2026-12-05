@@ -16,6 +16,13 @@ const table = bottle.slice(bottle.indexOf('export const LAYOUT_BLIND'), bottle.i
 const rows = table.split('\n  {cls: ').slice(1).map((row) => ({cls: row.slice(0, row.indexOf(', ')), text: row}));
 /** A run a reader can open: a CI run's number, the box, a seed walked in a real browser. */
 const NAMES_A_RUN = /\b\d{8,}\b|\bthe box\b|\bbox\b|\bseed\b/;
+/** …and the evidence a border needs: a CI run by its number, and the BROWSER that said «not there» (stage M ③). */
+const NAMES_A_CI_RUN = /\b\d{8,}\b/;
+const NAMES_THE_BROWSER = /\bbrowsers?\b/i;
+/** Evidence that a browser DID name the class is no evidence for a border: by the law of stage M the row falls. */
+const A_BROWSER_NAMED_IT = /\b(?:a real |the )?browsers?\b[^·;]{0,40}\bnamed (?:it|the class)\b/i;
+/** THE BORDER ONLY SHRINKS: its row count (audit A8 — 6 → 13 → 14 rows grew unnoticed). A fall is locked in here. */
+const LAYOUT_BLIND_ROWS = 13;
 
 describe('the bottle\'s blind border carries its evidence', () => {
   it('the table is read (a guard with nothing to guard is no guard)', () => {
@@ -30,6 +37,27 @@ describe('the bottle\'s blind border carries its evidence', () => {
       return !NAMES_A_RUN.test(evidence);
     });
     expect(vague.map((row) => row.cls), 'evidence that names no run').to.deep.eq([]);
+  });
+
+  it('EVERY row names a CI RUN by its number AND the browser that said «not there» — and none says a browser named it', () => {
+    // (The evidence string alone — a row's text runs on to the next row and carries the comments in between.)
+    const evidenceOf = (row: {text: string}): string => {
+      const from = row.text.slice(row.text.indexOf('evidence: \''));
+      const end = from.search(/'\}/);
+      return end < 0 ? from : from.slice(0, end);
+    };
+    expect(rows.filter((row) => !NAMES_A_CI_RUN.test(evidenceOf(row))).map((row) => row.cls), 'evidence with no CI run').to.deep.eq([]);
+    expect(rows.filter((row) => !NAMES_THE_BROWSER.test(evidenceOf(row))).map((row) => row.cls), 'evidence that names no browser').to.deep.eq([]);
+    expect(rows.filter((row) => A_BROWSER_NAMED_IT.test(evidenceOf(row))).map((row) => row.cls), 'evidence that a browser NAMED the class — the row falls').to.deep.eq([]);
+    // The controls: each rule turns red on a row written against it.
+    expect(NAMES_A_CI_RUN.test('the box monkey, 456 walks'), 'no CI run').to.eq(false);
+    expect(NAMES_THE_BROWSER.test('CI Autopilot 46199406607: the bottle named it'), 'no browser').to.eq(false);
+    expect(A_BROWSER_NAMED_IT.test('CI 46144276012: a real browser named it in game 599'), 'a browser named it').to.eq(true);
+    expect(A_BROWSER_NAMED_IT.test('CI 46199406607: the bottle named it in every pass, the browser twins never'), 'the bottle named it — not a browser').to.eq(false);
+  });
+
+  it('THE BORDER ONLY SHRINKS — its rows are counted; a new row is red, and a row taken out is locked in here', () => {
+    expect(rows.length, `LAYOUT_BLIND has ${rows.length} rows — a growth is red; a fall: lower LAYOUT_BLIND_ROWS in the same diff`).to.eq(LAYOUT_BLIND_ROWS);
   });
 
   it('the Autopilot\'s blind ratchet holds only classes the border excuses — a ceiling never outlives its row', () => {

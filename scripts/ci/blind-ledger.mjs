@@ -96,13 +96,17 @@ function withNoise(expected) {
  * THE JUDGEMENT (pure): every blind class of the bottle's pass against the browser of the same pass and its ceiling.
  * `browser` may be undefined (a pass with no browser half: the ratchet alone).
  */
-export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
+export function judgeBlindLedger({bottle, browser, browsers, baseline, previous = [], border = [], excused = [], requireBrowser = false}) {
   const presses = Number(bottle?.totals?.presses ?? 0);
   const games = Number(bottle?.totals?.walks ?? 0);
   const whole = isWholePass(bottle, baseline);
   const wholeBefore = previous.filter((report) => isWholePass(report, baseline));
   const ceilings = baseline?.classes ?? {};
-  const named = new Set(Object.keys(browser?.classes ?? {}));
+  // EVERY BROWSER HALF OF THE PASS — the browser's games and the player's (a real browser too): any one that names a class
+  // falsifies its excuse.
+  const halves = [...(browsers ?? []), ...(browser !== undefined ? [browser] : [])].filter((report) => report !== undefined);
+  const named = new Set(halves.flatMap((report) => Object.keys(report?.classes ?? {})));
+  const namedCount = (cls) => halves.reduce((sum, report) => sum + Number(report?.classes?.[cls]?.records ?? 0), 0);
   // THE TREND — the row's share in the earlier passes given (oldest first) and in this one, each judged against the
   // ceiling of today: a pass is ABOVE when its count is over the ceiling's expected count (inside the band or not).
   const passOf = (report, cls, measure) => {
@@ -130,12 +134,37 @@ export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
   const rows = Object.entries(blindClasses(bottle)).sort((a, b) => b[1].records - a[1].records || a[0].localeCompare(b[0])).map(([cls, b]) => {
     const [{count: records, ...byRecords}, lines] = MEASURES.map((measure) => measured(cls, b[measure.what], b.inGame, measure));
     return {cls, records, ...byRecords, lines, games: b.games, evidence: b.evidence,
-      falsified: browser !== undefined && named.has(cls)};
+      falsified: named.has(cls)};
   });
+  // …AND EVERY EXCUSE STANDING, NOT ONLY THE ONES THE BOTTLE NAMED IN THIS PASS: a row of the border (its pattern) or an
+  // excused defect of the bottle gate (its baseline) that a browser half names is falsified whether or not the bottle
+  // filed it this time — the falsification read the bottle's own classes only, and a row the browser named in a pass the
+  // bottle did not was never caught (stage M ③, 2026-12-03).
+  const rowClasses = new Set(rows.map((row) => row.cls));
+  const standing = [];
+  for (const pattern of border) {
+    const re = new RegExp(pattern);
+    for (const cls of [...named].sort()) {
+      if (re.test(cls) && !rowClasses.has(cls)) {
+        standing.push({cls, by: `the border row /${pattern}/`});
+      }
+    }
+  }
+  for (const cls of excused) {
+    if (named.has(cls) && !rowClasses.has(cls) && !standing.some((one) => one.cls === cls)) {
+      standing.push({cls, by: 'the bottle gate\'s baseline'});
+    }
+  }
   const reasons = [];
+  if (halves.length === 0 && requireBrowser) {
+    reasons.push('NOT JUDGED — the pass has no browser half, and this pass needs one: no excuse could fall by evidence');
+  }
+  for (const one of standing) {
+    reasons.push(`FALSIFIED — a browser half of the same pass names ${one.cls} (×${namedCount(one.cls)}), excused by ${one.by}: the excuse falls — take it out and read the class as the game's`);
+  }
   for (const row of rows) {
     if (row.falsified) {
-      reasons.push(`FALSIFIED — the browser of the same pass names ${row.cls} (×${browser.classes[row.cls].records ?? '?'}): it is no blind border — take its row out of LAYOUT_BLIND and read it as the game's`);
+      reasons.push(`FALSIFIED — the browser of the same pass names ${row.cls} (×${namedCount(row.cls)}): it is no blind border — take its row out of LAYOUT_BLIND and read it as the game's`);
     }
     if (row.lines.count === undefined) {
       reasons.push(`UNCOUNTED — the report names ${row.cls} and counts no lines of it: a loop of it would read as its ${row.records} record(s)`);
@@ -154,7 +183,22 @@ export function judgeBlindLedger({bottle, browser, baseline, previous = []}) {
       }
     }
   }
-  return {presses, games, whole, rows, reasons, pass: reasons.length === 0};
+  return {presses, games, whole, rows, standing, reasons, pass: reasons.length === 0, judgedBy: halves.length,
+    border: border.length, excused: excused.length};
+}
+
+/** THE BORDER as the bottle writes it: the pattern of every row of `LAYOUT_BLIND` (`consoleBottle.ts`), read off its source. */
+export function borderPatterns(source) {
+  const text = String(source).replace(/\r\n/g, '\n');
+  const start = text.indexOf('export const LAYOUT_BLIND');
+  if (start < 0) {
+    return [];
+  }
+  const table = text.slice(start, text.indexOf('\n];', start));
+  return table.split('\n  {cls: ').slice(1).map((row) => {
+    const literal = row.slice(0, row.indexOf(', '));
+    return literal.slice(1, literal.lastIndexOf('/'));
+  });
 }
 
 /** How many passes in a row above the expected count make a creep (this one and the ones before it). */
@@ -206,6 +250,14 @@ export function renderBlindLedger(judged) {
   if (judged.rows.length === 0) {
     L.push('  (the bottle filed no blind class in this pass)');
   }
+  if (judged.judgedBy === 0) {
+    L.push('  falsification NOT JUDGED — no browser half in this pass: no excuse could fall by evidence (the ratchet alone)');
+  } else {
+    L.push(`  falsification judged by ${judged.judgedBy} browser half(s) — every border row (${judged.border}) and every excused defect (${judged.excused}), named by the bottle in this pass or not`);
+  }
+  for (const one of judged.standing ?? []) {
+    L.push(`  FALSIFIED ${one.cls} — excused by ${one.by}`);
+  }
   L.push(judged.pass ? 'THE BLIND LEDGER: pass' : `THE BLIND LEDGER: FAIL — ${judged.reasons.length} reason(s)`);
   for (const reason of judged.reasons) {
     L.push(`  · ${reason}`);
@@ -230,11 +282,16 @@ function main(argv) {
     console.log(`the ceilings lowered to the worst of ${bottles.length} pass(es) — never raised: ${baselineFile}`);
     return 0;
   }
-  const browserFile = one('browser');
+  // EVERY BROWSER HALF given (`--browser` again for the player's lane); a file that is not there is no half.
+  const browsers = many('browser').filter((file) => fs.existsSync(file)).map(read);
   // The earlier passes, OLDEST FIRST (the trend and the creep); a file that is not there is no pass.
   const previous = many('previous').filter((file) => fs.existsSync(file)).map(read);
-  const judged = judgeBlindLedger({bottle: read(bottles[0]), browser: browserFile !== undefined && fs.existsSync(browserFile) ? read(browserFile) : undefined,
-    baseline, previous});
+  // THE BORDER, read off the bottle's source; the bottle gate's excused defects (`--excused` — its baseline's classes).
+  const borderFile = one('border') ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'tests', 'client', 'bottle', 'consoleBottle.ts');
+  const border = borderPatterns(fs.readFileSync(borderFile, 'utf8'));
+  const excusedFile = one('excused');
+  const excused = excusedFile !== undefined && fs.existsSync(excusedFile) ? Object.keys(read(excusedFile).classes ?? {}) : [];
+  const judged = judgeBlindLedger({bottle: read(bottles[0]), browsers, baseline, previous, border, excused, requireBrowser: argv.includes('--require-browser')});
   console.log(renderBlindLedger(judged));
   return judged.pass ? 0 : 3;
 }

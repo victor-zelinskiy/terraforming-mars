@@ -332,7 +332,13 @@ jobs:
           [ -f autopilot-bottle.json ] || { echo "no bottle report — nothing to judge"; exit 0; }
           PREVIOUS=""
           for id in $(ls blind-history 2>/dev/null | sort -n); do PREVIOUS="$PREVIOUS --previous blind-history/$id/autopilot-bottle.json"; done
-          node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json --browser autopilot-browser.json $PREVIOUS | tee autopilot-blind.txt
+          # EVERY BROWSER HALF falsifies (the player's lane is a real browser too), EVERY excuse standing is judged — the
+          # border's rows and the bottle gate's excused defects, named by the bottle in this pass or not — and a SCHEDULED
+          # pass with no browser half is red: there an excuse could not fall by evidence.
+          REQUIRE=""
+          [ "${{ github.event_name }}" = schedule ] && REQUIRE="--require-browser"
+          node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json --browser autopilot-browser.json --browser autopilot-player.json \
+            --excused tests/client/bottle/autopilotBaseline.json $REQUIRE $PREVIOUS | tee autopilot-blind.txt
           exit ${PIPESTATUS[0]}
       # WHAT THE PASS FOUND, in the one shape every workflow speaks — and filed: one issue per cause class.
       - name: Findings

@@ -29,11 +29,9 @@ const KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'flow/anomaly/session:game/the-tick-threw-error:-the-supervisors-pass-is-broken-on-purp':
       'planted by console-stall-cause: its whole word is «…broken on purpose», and nothing else throws those words',
   },
-  'tests/client/bottle/monkeyBaseline.json': {
-    'console-foreground-watchdog/expired/animation:deck-draw-lease:mandatory-choice×n-result-modaldra':
-      'AN EXCUSED DEFECT: its word lists the holds that stood together, and the cut hides the ones after it. Not on the ' +
-      'pin f3ff215547 (three seeds of the freeze gate, 1,908 walks). To be judged, and taken out if it is gone (M ③)',
-  },
+  // (`tests/client/bottle/monkeyBaseline.json` held the excused `…deck-draw-lease:mandatory-choice×n-result-modaldra` here
+  // until stage M ③ judged it on 2026-12-03: named by none of eight seed passes over three nights, it fell with the
+  // eleven other rows of that baseline.)
 };
 
 function lists(dir: string, out: Array<string> = []): Array<string> {
@@ -59,8 +57,12 @@ function strings(value: unknown): Array<string> {
   return value !== null && typeof value === 'object' ? Object.entries(value).flatMap(([key, v]) => [key, ...strings(v)]) : [];
 }
 
-/** A class: words joined by `/`, no space in it. (A path of a file reads the same, and stands at no bound.) */
-const isClass = (text: string): boolean => text.includes('/') && !/\s/.test(text);
+/**
+ * A class: words joined by `/`, no space in it, and no `#` — `causePart` strips `#…` from every word, so no class can
+ * hold one. (A path of a file reads the same, and stands at no bound; a per-site baseline's key — `<path>#<owner>#…`,
+ * the wait census, the flag latches — is a path with `#`, and no class.)
+ */
+const isClass = (text: string): boolean => text.includes('/') && !/\s/.test(text) && !text.includes('#');
 const atBound = (cls: string): boolean => cls.length >= CAUSE_CLASS_MAX || cls.split('/').some((word) => word.length >= PART_MAX);
 
 describe('a class cut at its bound', () => {
@@ -102,5 +104,10 @@ describe('a class cut at its bound', () => {
     expect(atBound(causeClass('liveness/stall/unserved', ['none', 'board', 'view:nobody'])), 'a class that fits').to.eq(false);
     // The fault itself: two causes with one beginning are one class.
     expect(causeClass('flow/anomaly', [`${word} one`]), 'what the cut does').to.eq(causeClass('flow/anomaly', [`${word} other`]));
+    // …and a class never holds `#` (the cut strips it), so a per-site key is no class while a real class still is.
+    expect(causeClass('liveness/stall', ['projectCard#990', 'a#b and c']), 'the cut strips `#…`').to.not.include('#');
+    expect(isClass('src/client/console/patentSale/consolePatentSale.ts#executePayout#loop-await#1'), 'a census key').to.eq(false);
+    expect(isClass('src/client/console/boardBeatPark.ts#drainBoardBeatsIfDue#boardBeatParkState.draining#split'), 'a flag-latch key').to.eq(false);
+    expect(isClass('wait-graph/ceiling/card-reaction:blocking-quiet'), 'a class').to.eq(true);
   });
 });

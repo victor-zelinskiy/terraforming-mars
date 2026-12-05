@@ -16,7 +16,9 @@ type Row = {cls: string, records: number, games: number, per1000: number, ceilin
   creep: boolean, trend: Array<{per1000: number, above: boolean}>, lines: Lines};
 type Lib = {
   blindClasses: (report: Report) => Record<string, {records: number, lines?: number, games: number, evidence: string}>,
-  judgeBlindLedger: (args: {bottle: Report, browser?: Report, baseline: Baseline, previous?: Array<Report>}) => {presses: number, rows: Array<Row>, reasons: Array<string>, pass: boolean},
+  judgeBlindLedger: (args: {bottle: Report, browser?: Report, browsers?: Array<Report>, baseline: Baseline, previous?: Array<Report>,
+    border?: Array<string>, excused?: Array<string>, requireBrowser?: boolean}) => {presses: number, rows: Array<Row>, reasons: Array<string>, pass: boolean, judgedBy: number},
+  borderPatterns: (source: string) => Array<string>,
   lowerBaseline: (baseline: Baseline, bottles: Array<Report>) => Baseline,
   renderBlindLedger: (judged: ReturnType<Lib['judgeBlindLedger']>) => string,
   allowedRecords: (ceilingPer1000: number, presses: number) => number,
@@ -217,5 +219,59 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     expect(lowered.classes[FLIGHT], 'absent from every pass').to.deep.eq({per1000: 0, linesPer1000: 0, recordsInGame: 0, linesInGame: 0});
     const never = lib.lowerBaseline(BASELINE, [bottleOf({[TAKE]: blind(9)})]);
     expect(never.classes[TAKE].per1000, '0.9 is over the ceiling — the ceiling is not raised').to.eq(0.5);
+  });
+
+  /*
+   * EVERY EXCUSE FALLS BY EVIDENCE — not only the ones the bottle happened to name in this pass (stage M ③, the gap of
+   * 2026-12-03: the falsification read only the classes the bottle filed, so a row the browser named in a pass where the
+   * bottle did not was never caught; the player lane — a real browser too — was never read; and a pass with no browser
+   * half judged nothing and said nothing).
+   */
+  const BORDER = ['^wait-graph/ceiling/reveal:take-turn$', '^invariant/broken/start-flight:no-source$'];
+  const named = (cls: string): Report => bottleOf({[cls]: {tier: 'defect', records: 1, tests: 1}});
+
+  it('FALSIFIED — a row of the border that the browser names is red EVEN IF the bottle did not file it in this pass', async () => {
+    const lib = await load();
+    const judged = lib.judgeBlindLedger({bottle: bottleOf({}), browsers: [named(FLIGHT)], baseline: BASELINE, border: BORDER});
+    expect(judged.pass).to.eq(false);
+    expect(judged.reasons.join(' ')).to.contain('FALSIFIED').and.to.contain(FLIGHT);
+    // The control: the same border, a browser that names none of it — pass.
+    expect(lib.judgeBlindLedger({bottle: bottleOf({}), browsers: [named('wait-graph/ceiling/elsewhere')], baseline: BASELINE, border: BORDER}).pass).to.eq(true);
+  });
+
+  it('FALSIFIED — the PLAYER lane is a real browser too: any browser report given falsifies', async () => {
+    const lib = await load();
+    const judged = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(1)}), browsers: [bottleOf({}), named(TAKE)], baseline: BASELINE, border: BORDER});
+    expect(judged.pass).to.eq(false);
+    expect(judged.judgedBy, 'two browser reports read').to.eq(2);
+    expect(judged.reasons.join(' ')).to.contain('FALSIFIED').and.to.contain(TAKE);
+  });
+
+  it('FALSIFIED — an EXCUSED defect of the bottle gate (its baseline) that a browser names is red: an excuse dies by evidence', async () => {
+    const lib = await load();
+    const excused = 'wait-graph/ceiling/board-card-bonus:hover';
+    const judged = lib.judgeBlindLedger({bottle: bottleOf({}), browsers: [named(excused)], baseline: BASELINE, border: [], excused: [excused]});
+    expect(judged.pass).to.eq(false);
+    expect(judged.reasons.join(' ')).to.contain('FALSIFIED').and.to.contain(excused);
+  });
+
+  it('NOT JUDGED — a pass with no browser half says so; it is red when the pass requires one (a scheduled pass)', async () => {
+    const lib = await load();
+    const quiet = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(1)}), baseline: BASELINE, border: BORDER});
+    expect(quiet.pass, 'asked by hand, with no browser half: the ratchet alone, and it is said').to.eq(true);
+    expect(lib.renderBlindLedger(quiet)).to.contain('falsification NOT JUDGED');
+    const required = lib.judgeBlindLedger({bottle: bottleOf({[TAKE]: blind(1)}), baseline: BASELINE, border: BORDER, requireBrowser: true});
+    expect(required.pass).to.eq(false);
+    expect(required.reasons.join(' ')).to.contain('NOT JUDGED');
+  });
+
+  it('the border is read off the bottle\'s own source — every row\'s pattern, nothing else', async () => {
+    const lib = await load();
+    const fs = await import('fs');
+    const source = fs.readFileSync(path.join(__dirname, '..', 'client', 'bottle', 'consoleBottle.ts'), 'utf8');
+    const patterns = lib.borderPatterns(source);
+    expect(patterns.length, 'every row of LAYOUT_BLIND').to.be.greaterThan(5);
+    expect(patterns.every((p) => new RegExp(p) instanceof RegExp)).to.eq(true);
+    expect(patterns.some((p) => new RegExp(p).test(TAKE)), 'a known row').to.eq(true);
   });
 });

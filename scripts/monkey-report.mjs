@@ -1090,10 +1090,21 @@ export function compareReports(now, before) {
   const a = defects(now);
   const b = defects(before);
   const kept = [...a].filter((cls) => b.has(cls)).sort();
+  // A DEFECT THAT DROPPED A TIER IS RE-TIERED, NEVER GONE (stage M ③ — CI 46775452314: a class «gone» while the bottle filed
+  // it fifteen times at info): gone means the run names it no more, at any tier.
+  const namedNow = (cls) => now?.classes?.[cls] !== undefined;
   const diff = {
     newClasses: [...a].filter((cls) => !b.has(cls)).sort(),
-    goneClasses: [...b].filter((cls) => !a.has(cls)).sort(),
+    goneClasses: [...b].filter((cls) => !a.has(cls) && !namedNow(cls)).sort(),
+    retiered: [...b].filter((cls) => !a.has(cls) && namedNow(cls)).sort().map((cls) => ({cls, tier: String(now.classes[cls].tier)})),
     kept,
+    // AN EXCUSED ROW THAT DECLARES ITS COUNT IS HELD TO IT (stage M ③ — «its counts are enforced»): a row with `max` may be
+    // named in at most that many games (tests) of one run; a row with none is judged by its name, as before.
+    overCount: kept.flatMap((cls) => {
+      const max = before?.classes?.[cls]?.max;
+      const count = Number(now?.classes?.[cls]?.tests ?? 0);
+      return typeof max === 'number' && count > max ? [{cls, count, max}] : [];
+    }),
     // A KNOWN CLASS ON A TABLE ITS ROW DOESN'T NAME (#257 — the freeze gate 46758739040: the Reds' overdue discard, known
     // on `red-lawyers` for the bottle's missing layout, named on `reprocessing-plant-locked`, and the gate passed). A row's
     // reason is about the tables it names; on any other the class is NEW. Read only where the earlier run says ALL its
@@ -1578,6 +1589,11 @@ export function gateVerdict(report, diff, opts = {}) {
   if (diff !== undefined && diff.newClasses.length > 0) {
     reasons.push(`${diff.newClasses.length} NEW defect class(es): ${diff.newClasses.join(', ')}`);
   }
+  // (Stage M ③ — an excused row that declares its count: more games than its `max` is a change to read, never the border.)
+  if (diff !== undefined && (diff.overCount ?? []).length > 0) {
+    reasons.push(`${diff.overCount.length} known defect class(es) over the count their row declares: ` +
+      diff.overCount.map((row) => `${row.cls}: ${row.count} game(s), over its max ${row.max}`).join('; '));
+  }
   // (#257 — a known class on a table its row doesn't name: the row's reason is about its own tables, never the others'.)
   if (diff !== undefined && (diff.newOnTables ?? []).length > 0) {
     reasons.push(`${diff.newOnTables.length} known defect class(es) on a table the earlier run doesn't name: ` +
@@ -1655,6 +1671,12 @@ export function renderReport(report, diff) {
     }
     for (const cls of diff.goneClasses) {
       L.push(`  gone  ${cls}`);
+    }
+    for (const row of diff.retiered ?? []) {
+      L.push(`  re-tiered  ${row.cls} (now ${row.tier})`);
+    }
+    for (const row of diff.overCount ?? []) {
+      L.push(`  OVER  ${row.cls} — ${row.count} game(s), over its max ${row.max}`);
     }
     for (const row of diff.newOnTables ?? []) {
       L.push(`  NEW   ${row.cls} — on a table its row doesn't name: ${row.tables.join(', ')} (known on ${row.known.join(', ')})`);

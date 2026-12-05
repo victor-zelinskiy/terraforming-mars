@@ -21,7 +21,8 @@ type Report = {
   classes: Record<string, ClassRow>,
   nets: Record<string, {tier: string, records: number, lines: number, tests: number, per1000Presses: number | null}>,
 };
-type Diff = {newClasses: Array<string>, goneClasses: Array<string>, kept: Array<string>, newOnTables?: Array<{cls: string, tables: Array<string>, known: Array<string>}>};
+type Diff = {newClasses: Array<string>, goneClasses: Array<string>, kept: Array<string>, newOnTables?: Array<{cls: string, tables: Array<string>, known: Array<string>}>,
+  retiered?: Array<{cls: string, tier: string}>, overCount?: Array<{cls: string, count: number, max: number}>};
 /** A baseline's row (the freeze gate's `first: 'seed:table'`, the autopilot's `games`) — not a report's: handed over as one. */
 const baselineOf = (classes: Record<string, object>): Report => ({classes} as unknown as Report);
 type Lib = {
@@ -220,6 +221,37 @@ describe('the monkey\'s report — a run summed by cause class', () => {
     });
   });
 
+  it('A CLASS THAT DROPPED A TIER IS RE-TIERED, NEVER «GONE» (stage M ③): gone means the run names it no more', async () => {
+    const {aggregateCauseFiles, compareReports, renderReport} = await load();
+    // (CI 46775452314: `summary-tiles-unmeasured` printed «gone» while the bottle filed it fifteen times at info.)
+    const CLS = 'invariant/broken/console-start:summary-tiles-unmeasured';
+    const before = baselineOf({[CLS]: {tier: 'defect', games: 1, why: 'a real browser did not name it'}});
+    const now = aggregateCauseFiles([walk('game-1', [rec(CLS, 'info')])]);
+    const diff = compareReports(now, before);
+    expect(diff.goneClasses, 'still named — at another tier').to.deep.eq([]);
+    expect(diff.retiered).to.deep.eq([{cls: CLS, tier: 'info'}]);
+    expect(renderReport(now, diff)).to.contain(`re-tiered  ${CLS} (now info)`);
+    // The control: a class the run names no more IS gone.
+    const silent = aggregateCauseFiles([walk('game-1', [])]);
+    expect(compareReports(silent, before)).to.deep.include({goneClasses: [CLS], retiered: []});
+  });
+
+  it('AN EXCUSED ROW THAT DECLARES ITS COUNT IS HELD TO IT (stage M ③): more games than its `max` fail the gate by name', async () => {
+    const {aggregateCauseFiles, compareReports, gateVerdict} = await load();
+    const CLS = 'presentation-ledger/story-due/board-beat-park';
+    const held = baselineOf({[CLS]: {tier: 'defect', games: 2, max: 2, why: 'a real browser did not name it'}});
+    const named = (games: number) => aggregateCauseFiles(Array.from({length: games}, (_, i) => walk(`game-${i}`, [rec(CLS, 'defect')])));
+    expect(gateVerdict(named(2), compareReports(named(2), held)).pass, 'within its count').to.eq(true);
+    const over = compareReports(named(3), held);
+    expect(over.overCount).to.deep.eq([{cls: CLS, count: 3, max: 2}]);
+    const verdict = gateVerdict(named(3), over);
+    expect(verdict.pass).to.eq(false);
+    expect(verdict.reasons.join('\n')).to.contain(`${CLS}: 3 game(s), over its max 2`);
+    // The control: a row that declares no count is judged by its name alone, as before.
+    const unheld = baselineOf({[CLS]: {tier: 'defect', games: 2, why: 'a real browser did not name it'}});
+    expect(compareReports(named(3), unheld).overCount).to.deep.eq([]);
+  });
+
   it('A KNOWN CLASS ON A TABLE ITS ROW DOES NOT NAME IS NEW (#257): a baseline row speaks for the tables it names, never for the others', async () => {
     const {aggregateCauseFiles, compareReports, gateVerdict, renderReport} = await load();
     // The freeze gate 46758739040: the Reds' overdue discard, known on `red-lawyers` (seed fz0) for the bottle's missing layout, named on
@@ -257,7 +289,7 @@ describe('the monkey\'s report — a run summed by cause class', () => {
     const before = aggregateCauseFiles([walk('a', [rec(STALL, 'defect', {outcome: 'healed', stoodS: 12, cure: 'x', nets: []})])]);
     const same = aggregateCauseFiles([walk('a', [rec(STALL, 'defect', {outcome: 'healed', stoodS: 11, cure: 'x', nets: []}), rec(CEILING, 'planned')])]);
     const diffSame = compareReports(same, before);
-    expect(diffSame).to.deep.eq({newClasses: [], goneClasses: [], kept: [STALL], newOnTables: []});
+    expect(diffSame).to.deep.eq({newClasses: [], goneClasses: [], retiered: [], kept: [STALL], overCount: [], newOnTables: []});
     expect(gateVerdict(same, diffSame).pass, 'the same defect class, healed, and a new PLANNED wait').to.eq(true);
 
     const fresh = aggregateCauseFiles([walk('a', [rec('wait-graph/dead-end/question:card', 'defect')])]);
@@ -331,11 +363,17 @@ describe('the monkey\'s report — a run summed by cause class', () => {
     expect(BEAT_LAW_QUIET_MS).to.be.at.least(200).and.at.most(500);
   });
   it('the autopilot\'s baselines: the bottle\'s rows are defect classes that say WHY they may stand; the real browser\'s holds none', () => {
-    const read = (file: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', file), 'utf8')) as {classes: Record<string, {tier: string, why?: string}>};
+    const read = (file: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', file), 'utf8')) as
+      {classes: Record<string, {tier: string, why?: string, evidence?: string, max?: number}>};
     const bottle = read('tests/client/bottle/autopilotBaseline.json');
     for (const [cls, row] of Object.entries(bottle.classes)) {
       expect(row.tier, cls).to.eq('defect');
       expect(row.why ?? '', `${cls} says why — and that a real browser did not name it`).to.match(/browser/i);
+      // AN EXCUSE CARRIES ITS EVIDENCE AND ITS COUNT (stage M ③): the CI runs whose browser halves said «not there», and the
+      // most games one pass may name it in — held by the gate (`compareReports` · `overCount`).
+      expect(row.evidence ?? '', `${cls}: its evidence names a CI run by its number`).to.match(/\b\d{8,}\b/);
+      expect(row.evidence ?? '', `${cls}: its evidence names the browser that said «not there»`).to.match(/\bbrowsers?\b/i);
+      expect(row.max, `${cls}: the most games one pass may name it in`).to.be.a('number').and.to.be.at.least(1);
     }
     expect(Object.keys(read('tests/e2e/autopilotBaseline.json').classes), 'a real page sees everything: a class named there is closed, never written down').to.deep.eq([]);
   });
