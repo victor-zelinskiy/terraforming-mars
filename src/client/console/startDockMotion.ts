@@ -395,6 +395,8 @@ type FlightOpts = {
   onDock?: () => void,
   /** Fired when the card LEAVES its source (end of the take). */
   onRelease?: () => void,
+  /** The slot the card lands on — its cursor waits for the copy to leave (see `handoff`). */
+  landing?: HTMLElement | null,
 };
 
 /** One animation frame (the honest "let the layout settle" wait). */
@@ -415,15 +417,27 @@ function frame(): Promise<void> {
  * slot (shadow, rounding, the focus ring the slot is about to grow) shows up
  * during it. Why not "hide, then reveal": that is a blank frame. Two frames
  * of pixel-identical double is the only combination with neither artefact.
+ *
+ * A COPY HANDS OVER TO A SLOT AT REST (2026-12-05). The double is pixel-identical only if the slot STANDS under the
+ * copy — and a slot the cursor is on does not: the reveal lifts whatever held its cursor gate shut (a queue card's
+ * `.con-deal-hold`), the cursor arrives at once, and the card grows 6 % from its foot UNDER a copy still at the
+ * resting size. When the copy went, the slot was a quarter of the way at 60 Hz and half of it at 30 — 11.5 and
+ * 21.5 px at 4K, a pop in the very frame of the handoff, with a ring growing round a copy that did not grow (the
+ * witness's `handoff` on the start's queue, every census). So the slot the card lands on is MARKED for exactly the
+ * copy's last frames (`data-landing` — an attribute: the slot's classes are bound; `[data-landing]` shuts the gate
+ * in console.less) and the cursor arrives when the copy has left: by its own transition, in view.
  */
-function handoff(outer: HTMLElement, reveal: (() => void) | undefined): void {
+function handoff(outer: HTMLElement, reveal: (() => void) | undefined, landing?: HTMLElement | null): void {
+  landing?.setAttribute('data-landing', '');
   reveal?.();
   if (typeof requestAnimationFrame !== 'function') {
     outer.style.visibility = 'hidden';
+    landing?.removeAttribute('data-landing');
     return;
   }
   consoleSessionScope().afterFrame('the flight\'s proxy hands over to its slot', () => {
     outer.style.visibility = 'hidden';
+    landing?.removeAttribute('data-landing');
   }, 2);
 }
 
@@ -586,7 +600,7 @@ function addFlight(tl: gsap.core.Timeline, card: Card3DInner, from: Rect, to: Re
   }, at + take + carry + settle * 0.4);
 
   // 4) HANDOFF — see `handoff()`.
-  tl.call(() => handoff(proxy, opts.onDock), undefined, at + take + carry + settle);
+  tl.call(() => handoff(proxy, opts.onDock, opts.landing), undefined, at + take + carry + settle);
 }
 
 /**
@@ -751,6 +765,7 @@ export async function returnFromDock(
         flipTo: FACE_UP_DEG,
         tilt: tiltSeedFor(t.name),
         retarget: () => restingCardRectOf(t.slot),
+        landing: t.slot,
         onRelease: () => onDepart?.(t.name),
         onDock: () => onLanded?.(t.name),
       });
@@ -854,6 +869,7 @@ export function riseToSeats(
         at,
         tilt: tiltSeedFor(t.name),
         retarget: () => restingCardRectOf(t.toEl),
+        landing: t.toEl,
         onRelease: () => onDepart?.(t.name),
         onDock: () => onLanded?.(t.name),
       });
@@ -920,6 +936,7 @@ export async function reseatCards(
         at: (flightMs(staggerFor(live.length)) * i) / 1000,
         reseat: true,
         retarget: () => restingCardRectOf(p.toEl),
+        landing: p.toEl,
         onDock: () => onLanded?.(p.name),
       });
     });
@@ -1018,7 +1035,7 @@ export async function slideIntoLayout(pairs: ReadonlyArray<GlidePair>, onLanded?
           });
         },
       }, at);
-      tl.call(() => handoff(outer, () => onLanded?.(m.name)), undefined, at + dur);
+      tl.call(() => handoff(outer, () => onLanded?.(m.name), m.toEl), undefined, at + dur);
       latest = Math.max(latest, at + dur);
     });
     // THE ROW SETTLES — its last third: what follows the layout (a deal into the new places) may begin now.
@@ -1207,6 +1224,7 @@ export function captureCards(sources: ReadonlyArray<DockFlightSource>): Captured
             tilt: reseat ? 0 : tiltSeedFor(f.name),
             pressEl: opts?.pressElFor?.(f.name) ?? undefined,
             retarget: () => restingCardRectOf(f.el),
+            landing: f.el,
             onDock: () => onLanded?.(f.name),
           });
         });
