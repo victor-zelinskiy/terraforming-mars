@@ -607,7 +607,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     await bottle.advance(800);
     expect(bottle.frames(), 'the hand is open over the cells').to.deep.equal(['hand:browse']);
     expect(bottle.bar(), 'the pad is the hand\'s — the bar says what the pad does, never a cell').to.not.match(/Tile placement|Select cell/);
-    expect(bottle.bar(), '…the hand\'s own verbs, and B names the way back').to.match(/^Hand.*To the board$/);
+    expect(bottle.bar(), '…the hand\'s own verbs, and B names the way back').to.match(/^Hand.*B ?To the board/); // (the verbs' ORDER is the bar law's — `consoleCommandModel` § spine — never a replay's)
     await bottle.advance(8_000);
     expect(classes(), 'a look at one\'s own hand while placing is nobody\'s defect').to.deep.equal([]);
     await bottle.press('Escape');
@@ -631,13 +631,13 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     const table = await bottleServer().bootFixture('first-action-poseidon-opening');
     bottle = await bootBottle(table);
     await bottle.advance(3_000);
-    expect(bottle.bar(), 'the opening stands on Poseidon\'s first action').to.match(/^A ?Take first action/);
+    expect(bottle.bar(), 'the opening stands on Poseidon\'s first action').to.match(/A ?Take first action/);
     await bottle.press('Enter');
     await bottle.advance(1_500);
     expect(bottle.frames(), 'the colony step inside the opening').to.deep.equal(['start:committed', 'colonies:committed']);
     await bottle.press('Enter');
     await bottle.advance(1_000);
-    expect(bottle.bar(), 'Europa, the first tile').to.match(/^A ?Build/);
+    expect(bottle.bar(), 'Europa, the first tile').to.match(/A ?Build/);
     await bottle.press('Enter');
     await bottle.until(() => bottle?.ready().reaction.phase === 'rising', 3_000, 50);
     expect(bottle.ready().reaction.phase, 'Poseidon\'s reaction rises in the opening').to.equal('rising');
@@ -678,7 +678,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     };
     await bottle.until(() => /Take first action/.test(bottle?.bar() ?? ''), 10_000, 100);
     await pressUntil('Enter', () => (bottle?.frames() ?? []).includes('colonies:committed'), 'the colony step inside the opening');
-    await pressUntil('Enter', () => /^A ?Build/.test(bottle?.bar() ?? ''), 'Europa, the first tile');
+    await pressUntil('Enter', () => /A ?Build/.test(bottle?.bar() ?? ''), 'Europa, the first tile');
     await bottle.press('Enter');
     const poseidon = (via: string) => (bottle?.ready().reaction.declared ?? []).some((d) => d.card === CardName.POSEIDON && d.via === via);
     expect(await bottle.until(() => poseidon('place'), 3_000, 16), 'Poseidon\'s reaction is promised its place in the opening').to.equal(true);
@@ -733,7 +733,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
       expect(await b.until(() => stack.workspaceStackTop()?.phase === 'committed', 8_000), 'the execution parks on the target').to.equal(true);
       expect(b.frames(), 'the move waits on another player: committed, never a beat').to.deep.equal(['hand:executing', 'hydro:committed']);
       expect(stack.workspaceStackBackVerb(), 'B minimizes while they think').to.equal('collapse');
-      expect(b.bar(), 'the bar says B').to.match(/BMinimize$/);
+      expect(b.bar(), 'the bar says B').to.match(/BMinimize/);
       if (collapse) {
         await b.press('Escape');
         await b.advance(1_000);
@@ -770,7 +770,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     await bottle.advance(3_000);
     // The corporation's first action drew its cards before the page came: their reveal comes first (`followUp` waits
     // for every card TAKEN — the barrier's own order), B takes them all.
-    expect(bottle.bar(), 'the drawn cards are shown first').to.match(/^Cards.*Take all cards$/);
+    expect(bottle.bar(), 'the drawn cards are shown first').to.match(/^Cards.*Take all cards/);
     const stack = bottle.pageModules.consoleWorkspaceStack;
     const servesOffer = (): boolean => stack.workspaceStackState.frames.some((f) => f.kind === 'hydro' && f.serves.includes('choice'));
     await bottle.press('Escape');
@@ -1449,7 +1449,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     }
     expect(asked(), 'the next greenery is asked').to.equal('or');
     expect(bottleServer().seatTruth(live.seatId).promptId, '…a new prompt').to.not.equal(first);
-    expect(live.bar(), 'the session stands without its pick — B minimizes').to.match(/Finish your game.*Minimize/);
+    expect(live.bar(), 'the session stands without its pick — B minimizes').to.match(/^(?=.*Finish your game)(?=.*Minimize)/);
     const plates = (): number => (globalThis as unknown as {window: {document: {querySelectorAll(q: string): {length: number}}}}).window.document.querySelectorAll('.con-mandatory').length;
     // THE CLASS: B under the session's own prompt, on a screen that is not quiet.
     await live.press('Escape');

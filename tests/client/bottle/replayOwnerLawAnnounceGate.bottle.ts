@@ -187,7 +187,8 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
         await live.advance(500);
       }
     }
-    expect(live.bar(), 'the discard step stands in the colonies: «A Discard … B Minimize»').to.match(/Colonies.*Discard.*Minimize/);
+    // (Both verbs stand; their ORDER is the bar law's — `consoleCommandModel` § spine — never this replay's.)
+    expect(live.bar(), 'the discard step stands in the colonies: A «Discard», B «Minimize»').to.match(/^Colonies(?=.*Discard)(?=.*Minimize)/);
     expect(stack(live), 'the colonies past their commit host the hand that answers').to.deep.equal({frames: 'colonies:committed;hand:browse', parked: ''});
     expect(ownerNow(), 'the function names the frame that earned the question, serving').to.match(/^colonies — /).and.not.match(/ held /);
     return live;
