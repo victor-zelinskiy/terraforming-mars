@@ -262,7 +262,7 @@ export function motionRuleFor(viewportW: number): MotionRule {
   };
 }
 
-export type MotionFindingKind = 'jump' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced';
+export type MotionFindingKind = 'jump' | 'kick' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced';
 export type MotionFinding = {
   /** `motion/<kind>/<signature>` — the class a report counts by. */
   cls: string,
@@ -350,6 +350,38 @@ function followedBy(steps: ReadonlyArray<Step>, k: number): string {
   }
   return out.join(', ');
 }
+
+/**
+ * A KICK — «creeping, and at speed one frame later» (see `judgeMotion`). The played card's flight was born at speed:
+ * its lift ended in a near stop — 0.3–1.5 px a frame at 4K — and the very next frame the card flew at 19–47 px a frame
+ * (2026-12-05; found by eye and by a one-off reader, because the jump law could not name it: what FOLLOWS such a step
+ * is as fast or faster). Rise, stop, gone.
+ *
+ * What it is NOT: a motion that merely STARTS fast. An ease-out starts at its top speed by construction, and that is
+ * the right shape for an answer to a press — a mover that RESTED and then moves is never a kick, however fast its
+ * first step (a step of zero length, an opacity change on the spot, is rest too). And not a jump: the motion goes on.
+ *
+ * The step before is at most `KICK_CREEP` jump-sizes long, is a MOVE (at least `KICK_MOVED` of a jump-size — half a
+ * pixel at 4K, a quarter at 1080p, like every length of the rule it grows with the raster: a step of 1e-14 px is a
+ * float's noise, and read as «a creep» it named every width tween that started from rest) and is not itself the first
+ * step out of a rest (an ease-out that begins between two frames paints a short
+ * first step and a long second one — one motion, sampled); the step itself is at least `KICK_STEP` jump-sizes and
+ * `KICK_SPEEDUP` times faster; at least two more steps follow, and the step is already at `KICK_CRUISE_SHARE` of the
+ * fastest of the next `KICK_RUN` — the mover's own cruise, as the same record shows it.
+ *
+ * …AND THE MOTION GOES ON: the next two steps each keep at least `KICK_SUSTAIN` of the step's own speed. Without it
+ * the kind named every short IMPULSE glued to a creep — a card's 1 % pulse (18 · 13 · 5 · 1 px), a settle's bump, a
+ * two-frame resize — a hundred findings in the first census of scenes it was not designed on, each a step faster than
+ * everything after it and under the jump law's threefold: another shape (a bump decays; a flight flies), and not this
+ * kind's subject.
+ */
+const KICK_CREEP = 1;
+const KICK_MOVED = 1 / 16;
+const KICK_STEP = 1.5;
+const KICK_SPEEDUP = 5;
+const KICK_CRUISE_SHARE = 0.45;
+const KICK_RUN = 3;
+const KICK_SUSTAIN = 0.5;
 
 /**
  * A SETTLE IS A HOP (see `judgeMotion`): the share of the way one frame's step must carry, the frames within which
@@ -501,6 +533,26 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
             // THE RAW NUMBERS of the step and of what followed it — a first step that ate the start of its own motion
             // (a tween whose first painted frame is already a third of the way) is read off them, not off the verdict.
             ` · frames ${before.f}→${pose.f} at ${r1(before.ft)}→${r1(pose.ft)} ms; then ${followedBy(steps, k) || 'nothing'}`,
+        });
+        continue;
+      }
+      // A KICK: it was creeping (the step of the frame before, small and not nothing), the speed is multiplied in this
+      // one frame, and the motion GOES ON at it — the steps that follow are read for the mover's own cruise.
+      if (prev === undefined || prev.rested || prev.d < KICK_MOVED * rule.jumpMinPx || prev.d > KICK_CREEP * rule.jumpMinPx || s.d < KICK_STEP * rule.jumpMinPx || s.v < KICK_SPEEDUP * prev.v) {
+        continue;
+      }
+      const run: Array<Step> = [];
+      for (let n = k + 1; n < steps.length && run.length < KICK_RUN && steps[n].i === steps[n - 1].i + 1 && !steps[n].rested && steps[n].seen && steps[n].dt <= rule.denseFrameMs; n++) {
+        run.push(steps[n]);
+      }
+      const cruise = Math.max(0, ...run.map((r) => r.v));
+      if (run.length >= 2 && s.v >= KICK_CRUISE_SHARE * cruise && run[0].v >= KICK_SUSTAIN * s.v && run[1].v >= KICK_SUSTAIN * s.v) {
+        const before = t.poses[s.i - 1];
+        findings.push({
+          cls: `motion/kick/${t.sig}`, kind: 'kick', track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),
+          detail: `${fmtBox(before)} → ${fmtBox(pose)}: ${r1(s.d)} px in one frame (${r1(s.dt)} ms) after a creep of ${r1(prev.d)} px (${r1(prev.dt)} ms) — ` +
+            `the speed ×${r1(s.v / prev.v)} in one frame, and the motion goes on at it: ${r1(s.v)} px/ms, ${Math.round(100 * s.v / cruise)} % of its cruise ` +
+            `(${r1(cruise)} px/ms) · frames ${before.f}→${pose.f} at ${r1(before.ft)}→${r1(pose.ft)} ms; then ${followedBy(steps, k)}`,
         });
       }
     }
