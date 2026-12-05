@@ -726,13 +726,54 @@ the door, 11.8 minutes, the test RED with the screen in its message** (CI's pass
 TM_E2E_AUTOPILOT_GAMES=632 TM_E2E_AUTOPILOT_NAME=ap0` over `tests/e2e/console-autopilot.spec.ts` — and its cure is
 judged by that game reaching its final scoring (the family's root and law: stage 9's first class, below).
 
-*Open of stage M:* ③ the excuses — every
+*Open of stage M:* (③ is done: «STAGE M, STEP ③»; it was: the excuses — every
 `LAYOUT_BLIND` / baseline row with its browser evidence, the two rows a browser already named (`start:reactor-face`,
-`start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering; (④ is done:
-«STAGE M, STEP ④»); ⑤ fresh ranges by a committed high-water mark; ⑥ coverage
+`start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering); (④ is done:
+«STAGE M, STEP ④»); (⑤ is done: «STAGE M, STEP ⑤»); ⑥ coverage
 per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); (⑦ is done: «STAGE M,
 STEP ⑦»); (⑧ is done: «STAGE M, STEP ⑧», two
-halves); ⑨ the pilot-rule ledger; ⑩ a pass asserts the product booted as it ships (the locale — A30).
+halves); (⑨ is done: «STAGE M, STEP ⑨»); (⑩ is done: «STAGE M, STEP ⑩»). Open: ⑥.
+
+**STAGE M, STEP ③ — AN EXCUSE DIES BY EVIDENCE, AND THE JUDGE READS EVERY ONE (2026-12-03).** The exit: «0 blind /
+baseline rows contradicted by a browser class of the same pass»; a row names the browser run that said «not there»,
+falls the day a browser names its class, and its counts are enforced. Read on 6f3b77c318, the judge had four holes:
+- it falsified only the classes the bottle filed in that same pass, so a row a browser named in a pass where the bottle
+  did not was never caught;
+- it read the browser's games and not the player's lane, which is a real browser too;
+- a pass with no browser half judged nothing and said nothing (4 of the last 5 Autopilot runs);
+- the bottle gate's excused defects were never held against a browser, and their counts were never enforced.
+Now `scripts/ci/blind-ledger.mjs` holds every row of the border (`LAYOUT_BLIND`, read off the bottle's source) and every
+excused defect of the bottle gate against every browser half given, whether the bottle named it this time or not. It
+says «falsification NOT JUDGED» when there is no browser half, and that is red on a scheduled pass (`autopilot.yml`
+passes the player's report and `--require-browser`).
+`compareReports` calls a class that dropped a tier «re-tiered», never «gone». A row that declares `max` is held to it.
+The evidence guard (`layoutBlindEvidence.spec`) now requires a CI run by its number AND the browser. Evidence that says
+a browser named the class is red, and the border's row count only falls (13).
+The rows, judged by three whole Autopilot passes (46328549190, 46335271026, 46775452314) and by eight seed passes of the
+freeze gate over three nights (5,088 walks):
+- `start:reactor-face` fell by a CURE, not by its deletion. A start that paints nothing (no box: no layout, or an
+  ancestor that does not paint; a yielded start keeps its box) shows no face, so the place's wait is over at once
+  (`replayStartPaintsNothing`: red with the row's own line, green with the law).
+- Of the bottle gate's seven excused defects, four were named by no pass and two are the border's own. They went. The
+  one that stands (`story-due/board-beat-park`: 1, 2 and 0 games, never by a browser) carries its evidence and `max 3`.
+- The freeze gate's twelve excused defects were named by none of the eight passes, so all fell.
+The last whole pass, judged by the new judge: 13 border rows and 7 excused defects, none named by its browser or its
+player, a pass. *Not shown:* a browser's STORY class (`story/untold/...`) is not matched against a net-class row; the
+freeze gate's blind records have no ceiling of their own (the border is one table, judged per Autopilot pass).
+
+**STAGE M, STEP ⑨ — EVERY PILOT RULE NAMES THE TEST THAT WALKS WHAT IT AVOIDS (2026-12-02).** The two autopilots steer
+the thumb away from states they cannot yet play through, and each such rule was a hole in what they prove. Now every
+place a rule restricts the thumb carries `// PILOT-RULE <id>` (103 markers, 60 rules, both pilots and their shared
+hands), and `tests/e2e/pilotRuleLedger.json` lists each rule once as exactly one of: walked (the tests, each carrying
+`// WALKS PILOT-RULE <id>` inside its own body), a debt (what is missing, said), or retired. The guard
+(`tests/console/pilotRuleLedger.spec.ts`, nine planted controls) reads the sources; the debts may only fall
+(`pilotRuleDebtBaseline.json`). Fourteen walks were found in the suite; the rest are bottle replays and one browser spec
+(two consoles at one table). Walking B found a product defect (a decision set aside lost the player's layout — cured,
+`promptDraft.ts`). The campaign's two debts closed last: the configuration moved to `tests/testing/campaignTable.ts`,
+the bottle creates and launches campaigns through the server's own door, mission 1 is played to its end by keys with
+its bidding picked by A and the carryover confirmed by RT inside the endgame (`replayCampaignMissionOne`), and four shapes the pilot never plays are walked
+(`replayCampaignShapes`). **⑨ is 60 of 60, the debt baseline 0.** Not shown: some walks have no single fault to plant
+(the shapes, the tables never dealt, the rival's turn); the bidding is walked on the «all» offer only.
 
 **STAGE M, STEP ⑤ — A FRESH RANGE BY CONSTRUCTION (2026-11-29).** The stage's number is «K fresh ranges in a row», and
 a range was fresh only while everybody who dispatches remembered every number ever played: the Autopilot's default was
@@ -2394,6 +2435,54 @@ deck, the log, the events, the queue, what other seats were already sent) and wh
 their own. Until then the fuzz names it: `I5-half`, a throw that had changed the table, is a class beside `I4`
 (a commit of its own: a refusal is held to the whole state a save holds too, `I5-state`, by playing its game again;
 +0.71 % of CPU time over 200 games as the night plays them).
+
+**STAGE 3 — THE WAITS HAVE A DENOMINATOR, AND A SAFETY THAT ACTED IS COUNTED (2026-12-03).** The exit's last clause, «the
+wait graph sees 100 % of waits», could not be stated: no guard counted the waits. `tests/console/waitCensus.ts` reads
+every script of the console (980) through the TypeScript AST and finds every wait site by construct: a promise executor,
+an await in a loop, a function that schedules itself again, a one-shot watcher (an alias of `watch` included). Each site
+is in the kernel, or exempt with a reason, or open (red), and the baseline only falls. **Today: 276 sites, 106 in the
+kernel (38 %), 170 on the worklist «not yet classified», 0 open.** That number is the clause's measure from now on: it
+reaches 100 % when the worklist is empty. And `FlowScope.guarantee`, the kernel's safety, now writes a `guarantee` record
+and bumps `flowTraceStats.guarantee` when it comes due BY ITS TIMER, which means the safety acted, not the thing it
+backs. That way was silent over 135 calls. No line and no tier yet: those are decided after a pass has counted them.
+*Not seen by the census:* a wait through a helper that itself waits on the kernel (counted open), a single await outside
+a loop, `Promise.all`, `.then` chains, event and tween callbacks, the card reaction's generator steps; the classification
+is lexical.
+*The two silent waits* the audit named are on the kernel, each ceiling said: the draft's terminal beat
+(`draft:terminal-delivery` — it let the frame go after a bare `Date.now() - started > 9000`) and the patent sale's payout
+leg (`patent-sale:leg-in` — a `while (… < deadline) { await frame(); }`). The wall-poll ratchet missed both: it read a
+NAMED bound only, and a re-arm handed to a scheduler only. It reads a bare number and a loop that awaits now, red before
+the cure on both (and on two honest loops of `consolePlayedHero.ts`, which join its worklist). *The flag class* has a
+guard by construct: `flagLatchGuard` reads every function of the client for a flag raised before an `await` and lowered
+outside a `finally` (`unguarded`), or lowered only by a continuation it hands off (`split`). **154 rows, 34 unguarded and
+120 split** — the worklist of the latch class, every row with its reason (boardBeatPark's `draining`, CI's 35 s, among
+them). The first cure is the clearest latch it found: `rulingChangeDraw.deliverRulingChangeDraws` awaited the alliance's
+impulse outside the `finally` that lowers `delivering`, which parks every ruling-change draw.
+
+**STAGE 4 — THE PARLIAMENT'S `verdict → configure` IS DECIDED: A DEFECT, CURED (2026-12-03).** The frame made the move twice
+on 2026-11-28 (the nightly Monkey 46140902727, the Autopilot's game 628), filed info, both runs passed. The trail of 628
+shows what stood at the A: the frame at `verdict` (the results, the close asked) under the bar of the flow record's fresh
+rest («A Открыть голосование · B Свернуть»), 0.7 s after B «Свернуть». Only `resetParliamentFlow()` leaves that state, and
+the set-up's reset is followed at once by the sitting's own raise — so it was a section's TEARDOWN, run after another
+instance had raised the sitting: a Vapor `onUnmounted` is a post-render effect, and a leave that overlaps a fresh mount
+runs it after the successor's set-up. That teardown reset everything shared (the director, the walk, the rally, the
+quest, the holds, the bar, the frame's names, the root). **The cure:** a section takes the flow at its set-up and its
+teardown touches what is shared only while it still holds it; and «a sitting stands and the stage is browse» raises the
+sitting from any edge, the sitting's own included. The protocol stays: `verdict` is terminal. Red on main, green after,
+each part red when planted out alone (`consoleParliamentSection.spec`). *Not shown:* what brought the collapsed sitting
+back by itself 0.7 s after B in game 628 — the overlap is inferred by elimination and from Vapor's hook order.
+
+**STAGE 5 — THE EXIT, MET ON THE NIGHTS' OWN NUMBERS (2026-12-03).** The exit reads «N million engine steps nightly, 0
+violations; every violation is a shrunk seed + a card fix». The nights of 2026-12-01 (`152f104d9c`, run 46634013197)
+and 2026-12-02 (`6f3b77c318`, run 46934777596) each ran six shards. They answered 2.94 M and 2.79 M, every check on every
+answer (each save loaded, each seat's whole view built), and finished 247 and 231 whole campaigns. Each named 0 classes,
+and the gate was green. A new class is shrunk by the night itself (up to four a shard: `engineFuzz.spec` →
+`shrink.ts`) and filed with its smallest game. The floor of a night was an estimate (1.5 M) until the nights gave their
+own number. It is now 2 M: the smaller night less about a quarter for a slower runner (`engine-fuzz.yml`). *Not shown:*
+a shard's fifth new class is filed unshrunk; a page read's class has no tape. *Still OPEN, a design of its own (above):*
+an answer that throws halfway is kept. The fuzz makes any such throw a violation (`I4`, `I5-half`), and none came in
+5.7 M answers. A correct rollback must return to the last save, since the deferred queue lives in no save. With undo
+off, that save may lie before the seat's first action of its turn.
 
 **STAGE 2b — THE START'S SEAT HANDS OVER IN ONE TURN (2026-12-01; the autopilot's game 170002, the bottle's 160018 and
 169000, and 25 rows of the pin's E2E: `or:corporationInitialAction · firstAction>none`).** The first action's entry is
