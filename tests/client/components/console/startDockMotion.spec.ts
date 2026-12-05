@@ -144,6 +144,26 @@ describe('startDockMotion — flight ownership and handoff', () => {
     capture.dispose();
   }).timeout(30_000);
 
+  /**
+   * A COPY HANDS OVER TO A SLOT AT REST (2026-12-05): the reveal used to open the landed slot's cursor gate UNDER the
+   * copy — the card grew 6 % from its foot while the copy stood at the resting size, and had grown a quarter to a
+   * half of that by the frame the copy left (11.5 and 21.5 px at 4K: the witness's `handoff` on the start's queue).
+   * The handoff marks the slot it lands on for exactly the copy's last frames (`[data-landing]` shuts the gate).
+   */
+  it('the slot a card lands on is MARKED while its copy stands over it, and gives the mark back with the copy', async () => {
+    const target = slot(700, 500);
+    const capture = captureCards(sources(1));
+    const atReveal: Array<{marked: boolean, copy: boolean}> = [];
+    await capture.flyTo(() => target, () => {
+      atReveal.push({marked: target.hasAttribute('data-landing'), copy: liveFlightProxies().some((p) => p.style.visibility !== 'hidden')});
+    });
+    expect(atReveal, 'at the reveal the copy still stands and the slot wears the mark').to.deep.eq([{marked: true, copy: true}]);
+    // …and the mark leaves with the copy — the flight's own end is after the handoff's frames.
+    expect(target.hasAttribute('data-landing'), 'the mark is given back: the cursor may arrive').to.eq(false);
+    expect(liveFlightProxies().some((p) => p.style.visibility !== 'hidden'), 'the copy is gone').to.eq(false);
+    capture.dispose();
+  }).timeout(30_000);
+
   it('carries a LARGE set whole — no cap, no per-card bail-out', async () => {
     const target = slot(800, 400);
     const capture = captureCards(sources(20));
