@@ -20,7 +20,11 @@
  *   · a SHIFT is the same step made by an object that had NO motion of its own — it was seen standing, and is found
  *     elsewhere one frame later (layout moved it: a neighbour came, left or changed size);
  *   · a VANISH is a mover removed at a STANDING opacity in dense frames — one that was fading left by its own motion,
- *     one cut on a starved frame is «not measured».
+ *     one cut on a starved frame is «not measured»;
+ *   · FOUGHT is a property a script wrote on an element frame after frame while the element's STYLESHEET transitions
+ *     that very property: every write restarts the transition, what is painted lags the script by about its length,
+ *     and whatever the script does at its end cuts the element mid-way. Counted in WRITES (one a frame on any
+ *     renderer) and in the transition's own length — no frame rate is in it.
  *
  * ⚠ A STEP IS READ ONLY BETWEEN TWO POSES THE WITNESS LOOKED BETWEEN. A mover that stops is kept under a cheap watch
  * (its box, once per frame); when it moves again the page first says where it STOOD the frame before (`p`), so the
@@ -86,6 +90,11 @@ export type MotionObservation = {
   k?: Array<string>,
   /** Movers NOT followed because the cap was reached (said, never silent). */
   d?: number,
+  /**
+   * FOUGHT runs that ended: `[id, property, the transition's length (ms), frames in a row]` — a script wrote the
+   * property inline on consecutive frames while the element's stylesheet transitioned that very property.
+   */
+  x?: Array<[number, string, number, number]>,
   /** The viewport `[w, h]` — in the first observation of a document. */
   vp?: [number, number],
 };
@@ -112,6 +121,8 @@ export type MotionRecord = {
   handoffs: Array<{of: string, to: string | undefined, f: number, ft: number, t: number, from: Box, o: number, at?: Box, iou?: number, by: 'hidden' | 'removed'}>,
   shifts: Array<MotionShift & {f: number}>,
   marks: Array<{name: string, f: number, ft: number, doc: string}>,
+  /** FOUGHT runs: the mover, the property, the stylesheet's transition (ms), the frames written in a row; `f` — where the run was said (it had ended). */
+  fights: Array<{of: string, prop: string, ms: number, n: number, f: number, ft: number}>,
   dropped: number,
   viewport: {w: number, h: number} | undefined,
   /** Every frame an observation came from, per document: `[frame, its time]` in order — the frame clock between poses. */
@@ -129,7 +140,7 @@ export function foldMotion(samples: ReadonlyArray<Sample>): MotionRecord {
   const tracks = new Map<string, MotionTrack>();
   /** Tracks whose watch ended: the next pose of each starts a new stretch. */
   const unwatched = new Set<string>();
-  const record: MotionRecord = {tracks: [], handoffs: [], shifts: [], marks: [], dropped: 0, viewport: undefined, frames: {}};
+  const record: MotionRecord = {tracks: [], handoffs: [], shifts: [], marks: [], fights: [], dropped: 0, viewport: undefined, frames: {}};
   const track = (doc: string, id: number): MotionTrack => {
     const key = `${doc}:${id}`;
     let t = tracks.get(key);
@@ -153,6 +164,9 @@ export function foldMotion(samples: ReadonlyArray<Sample>): MotionRecord {
       frames.push([v.f, v.ft]);
     }
     record.dropped += v.d ?? 0;
+    for (const [id, prop, ms, n] of v.x ?? []) {
+      record.fights.push({of: track(s.doc, id).key, prop, ms, n, f: v.f, ft: v.ft});
+    }
     for (const [id, sig, label] of v.n ?? []) {
       const t = track(s.doc, id);
       t.sig = sig;
@@ -262,7 +276,7 @@ export function motionRuleFor(viewportW: number): MotionRule {
   };
 }
 
-export type MotionFindingKind = 'jump' | 'kick' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced';
+export type MotionFindingKind = 'jump' | 'kick' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced' | 'fought';
 export type MotionFinding = {
   /** `motion/<kind>/<signature>` — the class a report counts by. */
   cls: string,
@@ -272,7 +286,7 @@ export type MotionFinding = {
   label: string,
   f: number,
   ft: number,
-  /** The size of the defect (px). */
+  /** The size of the defect (px; of a `fought` — the length of the stylesheet's transition, ms). */
   px: number,
   detail: string,
   /**
@@ -299,6 +313,13 @@ export function edgeStep(a: Box, b: Box): number {
 
 /** A mover whose opacity fell by this much between its last two painted poses was FADING when it was cut. */
 const VANISH_FADE_STEP = 0.1;
+/**
+ * FOUGHT — a script's tween on a property the stylesheet transitions. A SINGLE write is the stylesheet's own use (one
+ * write, then the transition plays): a fight is the property written on at least this many frames in a row…
+ */
+const FOUGHT_FRAMES = 3;
+/** …under a transition at least this long (ms, as the browser reports it — the page's motion setting is in it). */
+const FOUGHT_MIN_MS = 50;
 
 const fmtBox = (b: Box) => `${b.x},${b.y} ${b.w}×${b.h}`;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -558,6 +579,29 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
     }
   }
 
+  // FOUGHT — a script's tween on a property the stylesheet transitions: one finding per mover and property, its
+  // longest run. (A single write is the stylesheet's own use; two frames can be a write and its correction.)
+  const fights = new Map<string, MotionRecord['fights'][number]>();
+  for (const x of record.fights) {
+    if (!inWindow(x.f) || x.n < FOUGHT_FRAMES || x.ms < FOUGHT_MIN_MS) {
+      continue;
+    }
+    const key = `${x.of}|${x.prop}`;
+    const known = fights.get(key);
+    if (known === undefined || x.n > known.n) {
+      fights.set(key, x);
+    }
+  }
+  for (const x of fights.values()) {
+    const mover = byKey.get(x.of);
+    const sig = mover?.sig ?? '?';
+    findings.push({
+      cls: `motion/fought/${sig}`, kind: 'fought', track: x.of, sig, label: mover?.label ?? '', f: x.f, ft: x.ft, px: x.ms,
+      detail: `a script wrote ${x.prop} on it for ${x.n} frames in a row while its stylesheet transitions ${x.prop} over ${x.ms} ms — ` +
+        'what is painted lags the script by about that long, and whatever the script does at its end cuts it',
+    });
+  }
+
   for (const h of record.handoffs) {
     if (!inWindow(h.f)) {
       continue;
@@ -574,7 +618,9 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
         const seen = (mover?.poses ?? []).filter((p) => p.painted && p.f <= h.f);
         const last = seen[seen.length - 1];
         const prev = seen[seen.length - 2];
-        const fading = last !== undefined && prev !== undefined && prev.o - last.o >= VANISH_FADE_STEP;
+        // (Opacities are kept to two decimals: `0.99 - 0.89 >= 0.1` is false in floats — 21 movers of one census
+        // that WERE fading by this law's own number were named.)
+        const fading = last !== undefined && prev !== undefined && Math.round((prev.o - last.o) * 100) >= Math.round(VANISH_FADE_STEP * 100);
         // The frame the cut came in, on the frame clock: its distance from the observed frame before it (a page that
         // stood writes no observation — the mean over the frames between is the best the record holds).
         const since = frameMsBefore(record, h.of, h.f, h.ft);
