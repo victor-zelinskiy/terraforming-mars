@@ -1,16 +1,24 @@
 /**
  * THE PURE HALF OF THE LAYOUT-HONESTY AUDIT — no Playwright here (pinned by `tests/console/layoutAuditJudge.spec.ts`).
  * The page half (`layoutAudit.ts`) measures every painted run of text of a screen AT REST: the box the text itself
- * takes, the box its clipping ancestors leave it, the viewport. What a measure MEANS is decided here:
+ * takes, the box its clipping ancestors leave it, the viewport — and, since 2026-12-05, every CURSOR of the screen:
+ * the hard ring it draws round its host and the box its clipping ancestors leave THAT. What a measure MEANS is decided
+ * here:
  *
  *   · `text/cut`       — text painted outside the box an ancestor clips it to, with no ellipsis to say so: a word the
  *                        player reads half of;
  *   · `text/ellipsis`  — the same cut SAID by an ellipsis or a line clamp: honest, and counted — a premium screen cuts
  *                        no primary text, so the count is a worklist, never a defect by itself;
  *   · `text/off-screen`— text beyond the viewport's edge;
- *   · `page/scrolls`   — the document is wider or taller than the viewport (project goal 1: a single screen, no scroll).
+ *   · `page/scrolls`   — the document is wider or taller than the viewport (project goal 1: a single screen, no scroll);
+ *   · `cursor/cut`     — THE CURSOR IS WHOLE: the hard ring a cursor draws round its host (an outer box-shadow with no
+ *                        blur — the line the player reads as «here») loses a side, or a part of one, to a clipping
+ *                        ancestor or to the viewport. Found by eye on the start's summary (the first tile of a row
+ *                        stood on the edge of its scroller: a ring with no left side); the halo and the lift's soft
+ *                        shadow are not judged (a blur fades into whatever cuts it), an inset ring cannot be cut.
  *
- * A list that scrolls is not a cut: text inside a clipping ancestor that actually scrolls is left alone.
+ * A list that scrolls is not a cut: text inside a clipping ancestor that actually scrolls is left alone — and a ring is
+ * not asked about the AXIS its clipping ancestor scrolls on (a row half out of its list), only about the other.
  * The tolerance grows with the raster (the same unit as the motion witness's).
  */
 
@@ -30,6 +38,22 @@ export type TextMeasure = {
   /** The cut is said: `text-overflow: ellipsis` or a line clamp on the clipping box. */
   ellipsis: boolean,
 };
+/** A cursor of the screen: the host the cursor stands on and the hard ring it draws round it. */
+export type RingMeasure = {
+  sig: string,
+  label: string,
+  /** The host's painted box. */
+  box: [number, number, number, number],
+  /** The hard ring's thickness ON THE SCREEN, px (the computed spread × the host's effective CSS zoom). */
+  ring: number,
+  /** What the clipping ancestors leave the ring (absent — nothing clips it); an axis an ancestor really scrolls on is left open. */
+  clip?: [number, number, number, number],
+  /** The nearest clipping ancestor that takes a part of the ring. */
+  clipBy?: string,
+  /** What the thickness was made of — the instrument's own numbers, filed with every finding: the computed spread, the
+   *  effective zoom, the host's painted and laid-out widths. */
+  raw: [number, number, number, number],
+};
 export type LayoutRead = {
   viewport: [number, number],
   /** The document's scroll size. */
@@ -37,11 +61,13 @@ export type LayoutRead = {
   texts: Array<TextMeasure>,
   /** Text runs not measured because the cap was reached (said, never silent). */
   skipped: number,
+  /** The cursors of the screen (absent in a read older than the ring's question). */
+  rings?: Array<RingMeasure>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut';
 export type LayoutFinding = {
-  /** `text/<kind>/<signature>` · `page/scrolls`. */
+  /** `text/<kind>/<signature>` · `page/scrolls` · `cursor/cut/<signature>`. */
   cls: string,
   kind: LayoutFindingKind,
   sig: string,
@@ -65,6 +91,15 @@ export function overhang(inner: [number, number, number, number], outer: [number
 
 export function layoutTolerance(viewportW: number): number {
   return Math.max(1.5, viewportW / 1280);
+}
+
+/**
+ * How much of a ring may be lost before it is «cut»: the audit's tolerance, or HALF the ring where the ring itself is
+ * thinner than twice that (a 1.6 px ring at 1080p is gone long before 1.5 px of it are) — never under 0.75 px (the
+ * read's own rounding).
+ */
+export function ringTolerance(viewportW: number, ring: number): number {
+  return Math.min(layoutTolerance(viewportW), Math.max(0.75, ring / 2));
 }
 
 export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
@@ -108,6 +143,32 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       findings.push({
         cls: `text/off-screen/${t.sig}`, kind: 'off-screen', sig: t.sig, label: t.label, px: r1(px),
         detail: `«${t.text}» stands ${r1(px)} px beyond the viewport's ${side}`,
+      });
+    }
+  }
+  for (const g of read.rings ?? []) {
+    // A LIT HOST THAT IS NOT ON THE SCREEN shows no cursor at all — nothing of it is left by its clip and the viewport
+    // (a lit specimen scrolled 4 600 px out of a stand's own scroller, the first wide census): no ring to be whole.
+    const shown = [
+      Math.max(g.box[0], g.clip?.[0] ?? -Infinity, 0), Math.max(g.box[1], g.clip?.[1] ?? -Infinity, 0),
+      Math.min(g.box[0] + g.box[2], g.clip === undefined ? Infinity : g.clip[0] + g.clip[2], read.viewport[0]),
+      Math.min(g.box[1] + g.box[3], g.clip === undefined ? Infinity : g.clip[1] + g.clip[3], read.viewport[1]),
+    ];
+    if (shown[2] - shown[0] <= 0 || shown[3] - shown[1] <= 0) {
+      continue;
+    }
+    const grown: [number, number, number, number] = [g.box[0] - g.ring, g.box[1] - g.ring, g.box[2] + 2 * g.ring, g.box[3] + 2 * g.ring];
+    const toClip = g.clip === undefined ? [0, 0, 0, 0] : overhang(grown, g.clip);
+    const toView = overhang(grown, [0, 0, read.viewport[0], read.viewport[1]]);
+    const lost = toClip.map((v, i) => Math.max(v, toView[i])) as [number, number, number, number];
+    const {px, side} = worst(lost);
+    if (px > ringTolerance(read.viewport[0], g.ring)) {
+      const by = toView[lost.indexOf(px)] >= px ? 'the viewport' : (g.clipBy ?? '?');
+      findings.push({
+        cls: `cursor/cut/${g.sig}`, kind: 'cursor-cut', sig: g.sig, label: g.label, px: r1(Math.min(px, g.ring)),
+        detail: `the cursor's ring (${r1(g.ring)} px round ${g.box[2]}×${g.box[3]} at ${g.box[0]},${g.box[1]}) loses ` +
+          `${px >= g.ring ? `its whole ${side} side${px > g.ring + 0.5 ? ` (and ${r1(px - g.ring)} px of the lit host with it)` : ''}` : `${r1(px)} px on the ${side}`} to ${by}` +
+          ` · spread ${r1(g.raw[0])} px × zoom ${Math.round(g.raw[1] * 1000) / 1000}, the host ${r1(g.raw[2])} px painted / ${r1(g.raw[3])} laid out`,
       });
     }
   }

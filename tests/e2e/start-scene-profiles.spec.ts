@@ -1,6 +1,8 @@
 import {test, expect, Page} from './consoleTest';
 import {fillPicks, press, waitStepDealSettled} from './consoleStart';
 import {readSettled} from './settledRead';
+import {auditLayout} from './layoutAudit';
+import {layoutLines} from './layoutAuditJudge';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -56,6 +58,32 @@ async function shoot(page: Page, preset: Preset, name: string): Promise<void> {
 
 async function key(page: Page, code: string, settleMs = 700): Promise<void> {
   await press(page, code, settleMs);
+}
+
+/**
+ * THE CURSOR IS WHOLE (2026-12-05) — the summary's first tile of a row stands on the very edge of the pane, and the
+ * cursor rings a tile OUTSIDE its box (a lift of 4 % and a hard ring): on the 4K screenshot of this very spec the ring
+ * had a top, a right side and a bottom — and no left side (the pane is a scroller: it clips sideways too). The layout
+ * audit's second question (`layoutAudit.ts` — every cursor of the screen, its hard ring against its clipping
+ * ancestors), asked once the cursor HAS ARRIVED: the tile's ring layer fully lit and no transition of the tile — its
+ * lift, its ring — still running (a STATE; a read mid-arrival would find no ring at all and call that «whole»).
+ */
+async function expectCursorWhole(page: Page, preset: Preset, what: string): Promise<void> {
+  await expect.poll(() => page.evaluate(() => {
+    const tile = document.querySelector('.con-start__summary .con-start__mini--focused');
+    if (tile === null) {
+      return 'no focused tile';
+    }
+    const own = tile.getAnimations({subtree: true}).filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target === tile);
+    return own.length > 0 ? 'arriving' : getComputedStyle(tile, '::after').opacity;
+  }), {message: `${preset.id}: ${what} — the cursor arrives`, timeout: 10_000}).toBe('1');
+  const audit = await auditLayout(page, `${preset.id}: ${what}`);
+  const rings = audit.read.rings ?? [];
+  console.log(`[cursor whole] ${preset.id} · ${what}:`, JSON.stringify(rings));
+  // (The read holds its subject — the summary's cursor, with an outer ring — or it proves nothing.)
+  expect(rings.filter((r) => r.sig.includes('con-start__mini')).length, `${preset.id}: ${what} — the summary's cursor was read`).toBe(1);
+  // (Soft: the walk goes on to the next tile whatever this one says — every tile of the walk is asked in one pass.)
+  expect.soft(layoutLines(audit.findings.filter((f) => f.kind === 'cursor-cut')), `${preset.id}: ${what} — the cursor's ring is whole`).toEqual([]);
 }
 
 /** The live wizard step — the workspace breadcrumb's SUBJECT (lower-cased;
@@ -260,6 +288,14 @@ for (const preset of PRESETS) {
           await assertFlowGeometry(page, preset);
           await shoot(page, preset, '03-summary');
           await assertNoScroll(page, preset.id + ' summary');
+          // The cursor arrives on the corporation — the first tile of the first row…
+          await expectCursorWhole(page, preset, 'the summary, the cursor on the corporation (the first tile of its row)');
+          // …and is walked down to the first project: the first tile of the row below.
+          await key(page, 'ArrowDown', 500);
+          await expect(page.locator('.con-start__summary .con-start__minirow--wrap .con-start__mini--focused'),
+            `${preset.id}: the cursor walked down to a project`).toHaveCount(1);
+          await expectCursorWhole(page, preset, 'the summary, the cursor on the first project of its row');
+          await shoot(page, preset, '03b-summary-first-project');
           break;
         }
         if (subject.includes('корпорац')) {
