@@ -63,6 +63,7 @@ import {probeTick} from '@/client/console/probeTick';
 import {leavingRectOf} from '@/client/console/surfaceMotion/rowLeaveRect';
 import {leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {ownLeave, releaseLeave} from '@/client/console/surfaceMotion/tweenOwnership';
+import {LeaveScore, leaveScoreMs, LeaveVoice, playLeaveScore} from '@/client/console/surfaceMotion/leaveScore';
 
 // ── timings (1080-logical ms; motionMs folds the speed preset) ──────────────
 
@@ -1044,6 +1045,46 @@ export function surfaceLeaveHook(el: Element, done: () => void): void {
   });
 }
 
+/**
+ * THE QUICK WHEEL'S LEAVE, said once (`leaveScore.ts` plays it) — base ms from the leave's start.
+ *
+ * A PICK — press → mechanical commit → depth collapse. The commit is the moment of отдача that replaced the arcade
+ * icon flight: small, dense, layered — never a bounce, never a show.
+ *  1 · MECHANICAL COMMIT: the armed body (held toward the player by its CSS state) drives IN — dense contact,
+ *      immediate fixation; the icon lags a hair behind its shell: two masses, one mechanism.
+ *  2 · DEPTH COLLAPSE: the neighbours lose their interactive layer first (a slight settle back, no drift); the chosen
+ *      tile stays readable a few beats longer, then follows; and the whole assembly recedes ONE layer back — never a
+ *      zoom, never a point-collapse: it hands its depth to the incoming context, which is already forming in parallel.
+ * A DISMISS (B) — the cross lets go inward: the assembly in reverse, faster and softer (no celebratory beat, just a
+ * clean release).
+ */
+function wheelLeaveScore(el: Element, panel: HTMLElement, chosen: string | undefined): LeaveScore {
+  const u = conUiScale();
+  const slots = [...el.querySelectorAll<HTMLElement>('.con-quick__slot')];
+  if (chosen === undefined) {
+    return [
+      ...slots.map((slot): LeaveVoice => {
+        const cls = slot.className;
+        const dx = cls.includes('--left') ? 5 : cls.includes('--right') ? -5 : 0;
+        const dy = cls.includes('--up') ? 5 : cls.includes('--down') ? -5 : 0;
+        return {els: [slot], to: {x: dx * u, y: dy * u, opacity: 0}, at: 0, ms: 75};
+      }),
+      {els: [panel], to: {opacity: 0, scale: 0.975}, at: 15, ms: WHEEL_OUT_MS, origin: '50% 58%'},
+    ];
+  }
+  const chosenEl = el.querySelector<HTMLElement>(`.con-quick__slot--${chosen}`);
+  const body = chosenEl === null ? null : chosenEl.querySelector<HTMLElement>('.con-quick__slot-body');
+  const icon = chosenEl === null ? null : chosenEl.querySelector<HTMLElement>('.con-quick__slot-icon');
+  const one = (n: HTMLElement | null): Array<HTMLElement> => (n === null ? [] : [n]);
+  return [
+    {els: one(body), to: {y: 3 * u, scale: 0.982}, at: 0, ms: 60},
+    {els: one(icon), to: {scale: 0.94}, at: 15, ms: 70},
+    {els: slots.filter((slot) => slot !== chosenEl), to: {y: 2 * u, scale: 0.985, opacity: 0}, at: 50, ms: 85},
+    {els: one(chosenEl), to: {opacity: 0, scale: 0.99}, at: 95, ms: 80},
+    {els: [panel], to: {opacity: 0, y: 6 * u, scale: 0.972}, at: 70, ms: 110, origin: '50% 58%'},
+  ];
+}
+
 function playSurfaceLeave(el: Element, done: () => void): void {
   const id = surfaceIdOf(el);
   if (id === undefined || typeof window === 'undefined') {
@@ -1121,57 +1162,11 @@ function playSurfaceLeave(el: Element, done: () => void): void {
     return;
   }
   if (id === 'quick') {
-    const chosen = takeWheelChosenSlot();
-    guarded(el, WHEEL_OUT_MS + 150, done, (finish) => {
-      const tl = gsap.timeline({onComplete: finish});
-      const u = conUiScale();
-      if (chosen !== undefined) {
-        // PRESS → MECHANICAL COMMIT → DEPTH COLLAPSE. The commit is the
-        // moment of отдача that replaced the arcade icon flight: small,
-        // dense, layered — never a bounce, never a show.
-        const chosenEl = el.querySelector<HTMLElement>(`.con-quick__slot--${chosen}`);
-        const body = chosenEl === null ? null : chosenEl.querySelector<HTMLElement>('.con-quick__slot-body');
-        const icon = chosenEl === null ? null : chosenEl.querySelector<HTMLElement>('.con-quick__slot-icon');
-        const rest = [...el.querySelectorAll<HTMLElement>('.con-quick__slot')].filter((n) => n !== chosenEl);
-        // 1 · MECHANICAL COMMIT: the armed body (held toward the player by
-        // its CSS state) drives IN — fast start, dense contact, immediate
-        // fixation. The icon lags a hair behind its shell: two masses, one
-        // mechanism.
-        if (body !== null) {
-          tl.to(body, {y: 3 * u, scale: 0.982, duration: s(60), ease: 'power3.in'}, 0);
-        }
-        if (icon !== null) {
-          tl.to(icon, {scale: 0.94, duration: s(70), ease: 'power2.in'}, s(15));
-        }
-        // 2 · DEPTH COLLAPSE: the neighbours lose their interactive layer
-        // first (a slight settle back, no drift)…
-        if (rest.length > 0) {
-          tl.to(rest, {scale: 0.985, y: 2 * u, autoAlpha: 0, duration: s(85), ease: 'power2.in'}, s(50));
-        }
-        // …the chosen tile stays readable a few beats longer, then follows…
-        if (chosenEl !== null) {
-          tl.to(chosenEl, {autoAlpha: 0, scale: 0.99, duration: s(80), ease: 'power2.in'}, s(95));
-        }
-        // …and the whole assembly recedes ONE layer back — never a zoom,
-        // never a point-collapse: it hands its depth to the incoming
-        // context, which is already forming in parallel.
-        tl.to(panel, {autoAlpha: 0, scale: 0.972, y: 6 * u, transformOrigin: '50% 58%', duration: s(110), ease: 'power2.in'}, s(70));
-      } else {
-        // DISMISS (B): the cross lets go inward — the assembly in reverse,
-        // faster and softer (no celebratory beat, just a clean release).
-        const slots = el.querySelectorAll<HTMLElement>('.con-quick__slot');
-        if (slots.length > 0) {
-          for (const n of slots) {
-            const cls = n.className;
-            const dx = cls.includes('--left') ? 5 : cls.includes('--right') ? -5 : 0;
-            const dy = cls.includes('--up') ? 5 : cls.includes('--down') ? -5 : 0;
-            tl.to(n, {x: dx * u, y: dy * u, opacity: 0, duration: s(75), ease: 'power2.in'}, 0);
-          }
-        }
-        tl.to(panel, {autoAlpha: 0, scale: 0.975, transformOrigin: '50% 58%', duration: s(WHEEL_OUT_MS), ease: 'power2.in'}, s(15));
-      }
-      return tl;
-    });
+    // THE WHEEL'S LEAVE IS A SCORE ON THE COMPOSITOR'S CLOCK (`leaveScore.ts`): the section a pick opens is mounted in
+    // this very flush, and a timeline on GSAP's clock was over before the first frame after it — the wheel was taken
+    // away whole (the Parliament's first mount: not one frame of the recede).
+    const score = wheelLeaveScore(el, panel, takeWheelChosenSlot());
+    guarded(el, leaveScoreMs(score) + 60, done, (finish) => playLeaveScore(score, finish));
     return;
   }
   // THE PLAYED TABLE dismiss: the workspace family's own leave, and its OWN dim (it stands in the opening over the
