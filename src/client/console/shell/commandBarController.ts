@@ -214,6 +214,22 @@ export type CommandBarPort = {
   wheelCountsUseful: UnwrapRef<WheelController['wheelCountsUseful']>,
 };
 
+/**
+ * A BEAT THE PAD CANNOT ANSWER, SAID — the bar of a standing screen is never EMPTY (step (c) of the bar's rework,
+ * 2026-12-05). Through one card played from the hand the bar read `X · B · A Разыграть` → nothing for the 1.2–2 s of
+ * the flight → the verbs again: with the spine's law the cells no longer jump, and that blank between two identical
+ * bars was the largest thing the bar still did to the eye. The status is the grammar six surfaces already speak
+ * (the fleet dock, the colony acts, the hand's discard, the start's pay beat, the task host, the action composer):
+ * ONE cell in A's own place, disabled — never the old verbs gone inert.
+ *
+ * ⚠ A BRANCH SWITCHES TO THE STATUS ONLY IF ITS BEAT IS BACKED, FOR ITS WHOLE LENGTH, BY SOMETHING THE STALL JUDGE
+ * COUNTS (`supervisor/statusWithoutBeat` — «the server asks this seat, nothing is in flight, the bar offers no
+ * enabled verb» is a stall by its own statement; an EMPTY bar is outside it). A branch with nothing counted keeps its
+ * blank until it has a declared beat or a named hold: a status with nothing behind it would make the ladder act on a
+ * healthy screen.
+ */
+const BEAT_STATUS: ReadonlyArray<ConsoleCommand> = [{control: 'confirm', label: 'Performing…', enabled: false}];
+
 export function createCommandBarController(shell: CommandBarPort) {
   // ── derived ──────────────────────────────────────────────────────────────────────────────────────────────────────
   // ── context panel ──────────────────────────────────────────────────
@@ -584,12 +600,12 @@ export function createCommandBarController(shell: CommandBarPort) {
     }
     // TRADE-FLEET LAUNCH / TRADE REWARDS / HYDRO MARKER / BOARD CARD-BONUS /
     // PATENT SALE / TILE-PLACEMENT HERO / DECK DRAW: the animation owns the
-    // moment — the pad is inert, the bar advertises nothing (bounded, plays
-    // itself out). The trade-reward gate is PHASE-aware: it frees the pad
-    // for the reveal take and for a Pluto discard between bonus draws.
+    // moment — the pad is inert (bounded, plays itself out), and the bar SAYS so (`BEAT_STATUS`): every flag here is
+    // its module's hold on the same predicate, so the status is never one with nothing behind it. The trade-reward
+    // gate is PHASE-aware: it frees the pad for the reveal take and for a Pluto discard between bonus draws.
     if (isTradeFleetActive() || isColonyTradeInputLocked() || isHydroMarkerActive() || isBoardCardBonusActive() || isPatentSaleActive() || shell.tilePlacementHolds || isDeckDrawActive()) {
       noteBarRung('cinematic');
-      return [];
+      return [...BEAT_STATUS];
     }
     // A STEP WHOSE ZONE IS STILL COMING (`workspaceStackAwaitsZone`): the section the stack names is not on screen yet
     // — its verbs would be promises about a grid nobody can see. The bar is quiet for the beat, as the pad is.
@@ -611,12 +627,12 @@ export function createCommandBarController(shell: CommandBarPort) {
         shell.stagedBackOwed ? {control: 'back', label: STAGED_BACK_OWED, enabled: false} : {control: 'back', label: 'Back to the card'},
       ];
     }
-    // The played-card hero scene: the bar goes quiet — the card is the
-    // whole story (a press during the result beat quietly skips ahead).
+    // The played-card hero scene: the card is the whole story (a press during the result beat quietly skips ahead —
+    // unsaid on purpose), and the bar says the beat (`BEAT_STATUS`; the hold `played-hero` stands for its whole length).
     // …except the STAGED hand-off's tail: the board already holds the staged pick, and its own verbs speak (T15 · CD).
     if (shell.playedHeroHolds && shell.placementStagedBar === undefined) {
       noteBarRung('cinematic');
-      return [];
+      return [...BEAT_STATUS];
     }
     // «Разбор хода» review: X inspect the played card, L3 show on map, B
     // close. While the fullscreen viewer is up its OWN footer carries the
@@ -640,10 +656,11 @@ export function createCommandBarController(shell: CommandBarPort) {
     // deliberately does NOT re-label the bar — the bar keeps the CURRENT
     // screen's contract, and the card carries its own hints
     // («зажать X Осмотреть ход» · «B Закрыть» in .con-notif__actions).
-    // Scale-focus hold: an inert transition beat — no command hints.
+    // Scale-focus hold: an inert transition beat — said as one (`BEAT_STATUS`; the hold `gov-scale-focus` is exactly
+    // `closing || holding`).
     if (govScaleFocusState.holding || govScaleFocusState.closing) {
       noteBarRung('govScaleFocus');
-      return [];
+      return [...BEAT_STATUS];
     }
     // …and so is a series' visit between two questions (PC04 · GS): every press is absorbed, no verb is promised.
     if (shell.seriesHeld !== undefined) {
