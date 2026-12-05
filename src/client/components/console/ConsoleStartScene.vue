@@ -1585,7 +1585,8 @@ import {tagLabel} from '@/client/cards/tagLabel';
 import {tenderZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {TenderResponse} from '@/common/inputs/InputResponse';
 import {TENDER_COMPENSATION_MC, TENDER_RESTRUCTURING_CANDIDATES, TENDER_TARGETED_REQUEST_CARDS, TenderId, isGambleTender} from '@/common/campaign/tenders';
-import {CloneFlightHandle, flyCardClones} from '@/client/console/cardFlight/cloneFlights';
+import {CloneFlightHandle, flyCardClones, landingRectOf} from '@/client/console/cardFlight/cloneFlights';
+import {LandingRect} from '@/client/console/cardFlight/landingRect';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {candidateOutlook} from '@/client/console/deckPick/preludePick';
 import {readingText} from '@/client/console/readingText';
@@ -6880,10 +6881,10 @@ async function dealRestructureCandidates(instance: string, offer: ReadonlyArray<
   const deckRect = deck?.getBoundingClientRect();
   const root = sceneRoot();
   const faceOf = (n: CardName) => root?.querySelector<HTMLElement>(`[data-restruct-candidate="${CSS.escape(n)}"] :is(.card-container, .pcard)`) ?? null;
-  const to = new Map<CardName, DOMRect>();
+  const to = new Map<CardName, LandingRect>();
   for (const n of offer) {
-    const r = faceOf(n)?.getBoundingClientRect();
-    if (r !== undefined && r.width > 8) {
+    const r = landingRectOf(faceOf(n));
+    if (r !== undefined) {
       to.set(n, r);
     }
   }
