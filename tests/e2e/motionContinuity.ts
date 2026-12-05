@@ -87,7 +87,8 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *   · `clean` — the flight eases to its end, the real one stands exactly under it and never moves;
  *   · `snap` — the flight covers its last `px` pixels in ONE frame;
  *   · `miss` — the real one stands `px` pixels off the flight's end;
- *   · `settle` — the real one moves `px` pixels two frames after it took over;
+ *   · `settle` — the real one moves `px` pixels two frames after it took over (in ONE frame — a hop);
+ *   · `lift` — the real one glides twice `px` over twelve frames after it took over (a motion of its own — silent);
  *   · `vanish` — the flight is cut and nothing takes its place.
  * And a second scene, of an object that STANDS (a card in the flow under a spacer; it makes a short glide of its own,
  * so the witness has followed it, then stands until the cheap watch has it):
@@ -99,7 +100,7 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
-export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'vanish' | 'shift' | 'carried' | 'unseen';
+export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
@@ -183,6 +184,7 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
     host.append(real, proxy);
     document.body.append(host);
     const FLIGHT = 36;
+    const LIFT = 12;
     let i = 0;
     // `glide` — THE ENGINE'S OWN MOTION: a CSS transition, nothing written per frame (the path most of the product
     // moves by, and the one only the per-frame read sees). The scene's clock waits for the transition's own end.
@@ -223,6 +225,10 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
         proxy.style.visibility = 'hidden';
       } else if (i === FLIGHT + 8 && kind === 'settle') {
         real.style.transform = `translate(${END.x + px}px, ${END.y}px)`;
+      } else if (kind === 'lift' && i >= FLIGHT + 8 && i < FLIGHT + 8 + LIFT) {
+        // THE RECEIVER GOES ON into a motion of its own: twice `px` over twelve frames, eased out — a lift, never a hop.
+        const q = 1 - Math.pow(1 - (i - (FLIGHT + 7)) / LIFT, 3);
+        real.style.transform = `translate(${END.x + Math.round(2 * px * q * 10) / 10}px, ${END.y}px)`;
       } else if (i >= FLIGHT + 40 && i < FLIGHT + 50) {
         // The scene leaves by its OWN motion (a fade over ten frames) — its end is no cut for the witness to name.
         real.style.opacity = String(Math.max(0, 1 - (i - (FLIGHT + 39)) / 10));

@@ -343,6 +343,13 @@ function followedBy(steps: ReadonlyArray<Step>, k: number): string {
   return out.join(', ');
 }
 
+/**
+ * A SETTLE IS A HOP (see `judgeMotion`): the share of the way one frame's step must carry, the frames within which
+ * the whole way is a twitch however it was split, and the step under which a pose has not moved.
+ */
+const SETTLE_HOP_SHARE = 0.5;
+const SETTLE_NUDGE_FRAMES = 3;
+const SETTLE_STILL_PX = 0.5;
 /** A displaced source keeps its SIZE to this (px): a box whose size changed is its own content re-laid, not a hop. */
 const DISPLACED_SIZE_TOL_PX = 1;
 /** A step with another ENTRY of its signature this near — in frames or in the entries' own time, either side — is one
@@ -531,25 +538,40 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
       });
     }
     if (receiver !== undefined) {
-      let worst: {d: number, pose: MotionPose} | undefined;
+      // THE RECEIVER'S WAY after the hand-over, pose by pose: how far each pose stands from the box it took over in, and
+      // the step that brought it there.
+      const way: Array<{pose: MotionPose, d: number, step: number}> = [];
+      let before: Box = h.at;
       for (const pose of receiver.poses) {
         if (pose.f <= h.f || pose.f > h.f + rule.settleFrames || !pose.painted) {
           continue;
         }
-        const d = edgeStep(h.at, pose);
-        if (worst === undefined || d > worst.d) {
-          worst = {d, pose};
-        }
+        way.push({pose, d: edgeStep(h.at, pose), step: edgeStep(before, pose)});
+        before = pose;
       }
+      const worstAt = way.reduce((best, at, i) => (best < 0 || at.d > way[best].d ? i : best), -1);
+      const worst = worstAt < 0 ? undefined : way[worstAt];
       // A SETTLE IS A NUDGE NEAR THE PLACE. A receiver that travels away is a DEPARTURE — a proxy born exactly over its
       // source (the cut source's «receiver») and then flown is the product's own flight grammar, judged as a mover
       // (its jumps) and at its own end (its handoff), never as «a landed object that moved».
       if (worst !== undefined && worst.d > rule.settleTolPx && worst.d <= rule.settleReach * Math.min(h.at.w, h.at.h)) {
-        findings.push({
-          cls: `motion/settle/${receiver.sig}`, kind: 'settle', track: receiver.key, sig: receiver.sig, label: receiver.label,
-          f: worst.pose.f, ft: worst.pose.ft, px: r1(worst.d),
-          detail: `took over at ${fmtBox(h.at)} and stood at ${fmtBox(worst.pose)} ${worst.pose.f - h.f} frame(s) later`,
-        });
+        // …AND A SETTLE IS A HOP: the landed object is elsewhere by a STEP — one frame carried at least half of the
+        // way, or the whole way was covered within a few frames of its first step (a twitch, however it was split).
+        // A receiver that covers the same distance over more frames, none of them carrying half of it, went on into a
+        // motion of its own (a lift before the next flight, a re-spread): not a settle — its steps are the jump law's,
+        // like any mover's, and are not folded behind this finding.
+        const onTheWay = way.slice(0, worstAt + 1);
+        const hop = Math.max(...onTheWay.map((at) => at.step));
+        const firstStep = onTheWay.find((at) => at.step > SETTLE_STILL_PX) ?? worst;
+        const frames = worst.pose.f - firstStep.pose.f + 1;
+        if (hop >= SETTLE_HOP_SHARE * worst.d || frames <= SETTLE_NUDGE_FRAMES) {
+          findings.push({
+            cls: `motion/settle/${receiver.sig}`, kind: 'settle', track: receiver.key, sig: receiver.sig, label: receiver.label,
+            f: worst.pose.f, ft: worst.pose.ft, px: r1(worst.d),
+            detail: `took over at ${fmtBox(h.at)} and stood at ${fmtBox(worst.pose)} ${worst.pose.f - h.f} frame(s) later ` +
+              `(its largest step ${r1(hop)} px; the way took ${frames} frame(s))`,
+          });
+        }
       }
     }
   }
