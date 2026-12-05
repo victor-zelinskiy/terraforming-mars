@@ -11,7 +11,7 @@
       <span class="con-dread__wallet-calc">
         <ConsoleFlipValue :value="wallet.count" flip-on-decrease class="con-dread__wallet-count" /><span class="con-dread__wallet-op">×</span><span class="con-price-hint" data-purchase-price :data-hint="wallet.priceHint">{{ wallet.perCard }}</span>
         <span class="con-dread__wallet-op">=</span>
-        <b class="con-dread__wallet-total">−<ConsoleFlipValue :value="wallet.total" flip-on-decrease accent="gold" /></b>
+        <b class="con-dread__wallet-total"><span class="con-dread__wallet-minus" :class="{'con-dread__wallet-minus--none': wallet.total === 0}">−</span><ConsoleFlipValue :value="wallet.total" flip-on-decrease accent="gold" /></b>
         <i class="resource_icon resource_icon--megacredits con-dread__mc" aria-hidden="true"></i>
       </span>
       <span class="con-dread__wallet-sep" aria-hidden="true"></span>
@@ -30,7 +30,9 @@
  * packet: the card under the cursor's NAME and, only when there is
  * something to say, the requirement's verdict in the hand's own language.
  * On the purchase the WALLET closes the row: «ПОКУПКА N × 3 = −M · У ВАС
- * A → B», each number flipping on change.
+ * A → B», each number flipping on change. Nothing bought yet is «= 0»,
+ * never «= −0»: the minus keeps its place (the first pick moves nothing)
+ * and is simply not drawn at zero.
  *
  * The row never repeats the face: cost (already discounted), tags, VP and
  * its condition are printed on the card right above it, large. The first
