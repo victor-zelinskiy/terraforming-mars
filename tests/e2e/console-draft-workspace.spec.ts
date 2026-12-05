@@ -627,8 +627,34 @@ test.describe('draft workspace · the between-generations flow', () => {
 
     // ── 4 · LT DURING THE WAIT: the drafted-cards sub-stage opens; the next
     //    packet arriving DURING the inspect never tears it.
+    //
+    //    A SURFACE THAT LEAVES IS LAID OUT AS IT STOOD. The wait's composition was a state class of the workspace's
+    //    ROOT, and the wait stage is a `v-show` that stays painted through its leave: the class fell in the patch that
+    //    started the leave, and the plate «Выбор зафиксирован» dropped from the stage's top to its middle in that
+    //    frame, at full opacity — 377 px at 4K (the browser's own shift record, every census of this test). The
+    //    plate's `offsetTop` is the layout's own answer (blind to the leave's transform): RECORDED from before the
+    //    press (`armWitness`), it is ONE value in every state the stage is painted in.
+    type WaitSeen = {painted: boolean, leaving: boolean, top: number};
+    const waitWitness = await armWitness<WaitSeen>(page, 'draft-wait-leave', () => {
+      const stage = document.querySelector<HTMLElement>('.con-draftws__stage--wait');
+      const plate = document.querySelector<HTMLElement>('.con-draftws__stage--wait .con-draftws__await');
+      const painted = stage !== null && stage.checkVisibility({opacityProperty: true, visibilityProperty: true});
+      return {
+        painted,
+        leaving: painted && stage !== null && stage.classList.contains('con-draftws-stage-leave-active'),
+        top: plate === null ? -1 : plate.offsetTop,
+      };
+    }, {settled: true});
     await press(page, 'Comma', 1200);
     await expect.poll(async () => (await surface(page)).inspect, {timeout: 15_000}).toBeTruthy();
+    await expect.poll(() => page.locator('.con-draftws__stage--wait.con-draftws-stage-leave-active').count(),
+      {message: 'the wait stage\'s leave is over', timeout: 15_000}).toBe(0);
+    const waitRecord = (await waitWitness.stop()).map((r) => r.v).filter((v) => v.painted);
+    const waitTops = [...new Set(waitRecord.map((v) => v.top))];
+    console.log('[wait leave]', JSON.stringify({states: waitRecord.length, leaving: waitRecord.filter((v) => v.leaving).length, tops: waitTops}));
+    // A witness that saw no leave proves nothing: the record holds the stage painted AND leaving.
+    expect(waitRecord.filter((v) => v.leaving).length, 'the wait stage\'s leave was recorded').toBeGreaterThan(0);
+    expect(waitTops, 'the plate «Выбор зафиксирован» keeps ONE place in its stage from the wait to the end of its leave').toHaveLength(1);
     s = await settledSurface(page, 'the drafted-cards sub-stage');
     expect(s.inspectSlots, 'the drafted card is on the big row').toBe(1);
     expect(s.railPresentation, 'the flow rail compacts under the sub-stage').toBe('compact');
