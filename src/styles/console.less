@@ -4143,6 +4143,9 @@ html.con-reduced-motion {
     }
     &__wallet-op { color: @con-text-dim; padding: 0 .1rem; }
     &__wallet-total { color: @con-amber; font-weight: 800; }
+    /* «= 0» BEFORE A PICK, NEVER «= −0» (2026-12-05 — the first frame of every purchase read «ПОКУПКА 0 × 3 = −0»).
+       The minus keeps its box, so the first pick moves nothing; at zero it is not drawn. */
+    &__wallet-minus--none { visibility: hidden; }
     &__wallet-after { font-weight: 800; }
     &__wallet--over &__wallet-after { color: @con-amber; }
     &__wallet-sep {

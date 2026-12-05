@@ -78,8 +78,17 @@ describe('ConsoleDraftReading — the packet showcase\'s reading row', () => {
     expect(flips.map((f) => f.props('accent'))).to.deep.eq([undefined, 'gold', undefined]);
     expect(flips[0].classes()).to.contain('con-dread__wallet-count');
     expect(wallet.find('.con-dread__wallet-total').text()).to.eq('−6');
+    expect(wallet.find('.con-dread__wallet-minus').classes(), 'a cost shows its minus').to.not.contain('con-dread__wallet-minus--none');
     expect(wallet.findAll('.con-dread__wallet-calc')[1].text().replace(/\s+/g, '')).to.eq('10→4');
     expect(wallet.findAll('i.resource_icon--megacredits.con-dread__mc')).to.have.length(2);
+  });
+
+  it('nothing bought yet reads «= 0», never «= −0»: the minus keeps its place and is not drawn', () => {
+    const w = row({reading: {name: CardName.ANTS, availability: undefined}, wallet: draftWalletOf(0, 3, 10)});
+    const minus = w.find('[data-draft-wallet] .con-dread__wallet-total .con-dread__wallet-minus');
+    expect(minus.exists(), 'the minus stands in the total (its box is kept — the first pick moves nothing)').to.eq(true);
+    expect(minus.classes(), '…and is not drawn at zero').to.contain('con-dread__wallet-minus--none');
+    expect(w.findAllComponents(FlipStub).map((f) => f.props('value'))).to.deep.eq([0, 0, 10]);
   });
 
   it('a purchase the player cannot afford marks the wallet', () => {
