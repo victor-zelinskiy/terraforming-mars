@@ -38,19 +38,25 @@ describe('a tween owns its property — the quick wheel\'s leave', () => {
   const leave = director.slice(leaveAt, director.indexOf('\nexport function ', leaveAt));
   const quickAt = leave.indexOf('if (id === \'quick\') {');
   const quick = leave.slice(quickAt, leave.indexOf('// THE PLAYED TABLE dismiss', quickAt));
+  // What the wheel's leave MOVES is said once, in its score (played on the compositor's clock — `leaveScore.ts`).
+  const scoreAt = director.indexOf('function wheelLeaveScore(');
+  const score = director.slice(scoreAt, leaveAt);
 
   it('the scan reads the wheel\'s leave and the wheel\'s sheet', () => {
     expect(leaveAt, 'playSurfaceLeave').to.be.greaterThan(-1);
     expect(quickAt, 'the wheel\'s branch').to.be.greaterThan(-1);
-    expect(quick).to.contain('gsap.timeline(').and.to.contain('autoAlpha: 0');
+    expect(scoreAt, 'the score of the wheel').to.be.greaterThan(-1).and.to.be.lessThan(leaveAt);
+    expect(quick).to.contain('wheelLeaveScore(el, panel, takeWheelChosenSlot())').and.to.contain('playLeaveScore(score, finish)');
+    expect(score).to.contain('opacity: 0');
     expect(wheelSheet()).to.contain('&__slot--muted {');
   });
 
-  it('WHAT THE LEAVE WRITES: the chosen plate, its icon, the tiles — each found by the class the sheet styles', () => {
-    expect(quick).to.match(/querySelector<HTMLElement>\('\.con-quick__slot-body'\)/);
-    expect(quick).to.match(/querySelector<HTMLElement>\('\.con-quick__slot-icon'\)/);
-    expect(quick).to.match(/querySelectorAll<HTMLElement>\('\.con-quick__slot'\)/);
-    // …and each of them carries a stylesheet transition of a property the leave writes (were it not so, no rule is owed).
+  it('WHAT THE LEAVE MOVES: the chosen plate, its icon, the tiles — each found by the class the sheet styles', () => {
+    expect(score).to.match(/querySelector<HTMLElement>\('\.con-quick__slot-body'\)/);
+    expect(score).to.match(/querySelector<HTMLElement>\('\.con-quick__slot-icon'\)/);
+    expect(score).to.match(/querySelectorAll<HTMLElement>\('\.con-quick__slot'\)/);
+    // …and each of them carries a stylesheet transition of a property the leave moves (were it not so, no rule is owed:
+    // a transition caught mid-way completes at once, so the leave starts from the value the state itself has).
     const sheet = wheelSheet();
     const transitionOf = (block: string): string => {
       const at = sheet.indexOf(`    &${block} {`);
@@ -66,7 +72,7 @@ describe('a tween owns its property — the quick wheel\'s leave', () => {
     expect(released(wheelSheet()).sort()).to.deep.equal(['__slot', '__slot-body', '__slot-icon']);
   });
 
-  it('the mark the sheet lets go on is set BEFORE the wheel\'s timeline is built', () => {
+  it('the mark the sheet lets go on is set BEFORE the wheel\'s score is played', () => {
     const mark = leave.indexOf('el.dataset.motionLeaving = \'1\'');
     expect(mark, 'the leave marks its surface').to.be.greaterThan(-1);
     expect(mark).to.be.lessThan(quickAt);
