@@ -164,6 +164,21 @@ describe('startDockMotion — flight ownership and handoff', () => {
     capture.dispose();
   }).timeout(30_000);
 
+  it('a copy taken away INSIDE the frames of its handoff gives the mark back too — the kill path, not only the frames', async () => {
+    // (The frames are a scope's and never run after it has ended: the mark is kept on the copy, and whatever takes
+    // the copy away lifts it — a slot that outlived the frames would otherwise keep its cursor shut.)
+    const target = slot(700, 500);
+    const capture = captureCards(sources(1));
+    const seen: Array<{atReveal: boolean, afterTheCopyLeft: boolean}> = [];
+    await capture.flyTo(() => target, () => {
+      const atReveal = target.hasAttribute('data-landing');
+      capture.dispose();
+      seen.push({atReveal, afterTheCopyLeft: target.hasAttribute('data-landing')});
+    });
+    expect(seen).to.deep.eq([{atReveal: true, afterTheCopyLeft: false}]);
+    expect(liveFlightProxies().length).to.eq(0);
+  }).timeout(30_000);
+
   it('carries a LARGE set whole — no cap, no per-card bail-out', async () => {
     const target = slot(800, 400);
     const capture = captureCards(sources(20));
