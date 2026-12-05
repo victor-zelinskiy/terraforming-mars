@@ -24,6 +24,8 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
   let bottle: ConsoleBottle | undefined;
+  /** The two faces the start can show for a card — on its seat, on the shelf (`ConsoleStartScene.startVisibleFace`). */
+  const START_FACES: ReadonlyArray<string> = ['.con-start__embedsource-card[data-start-seat-card]', '.con-start__played [data-played-face]'];
   /** Every loan a replay's page returned (#200) — read before the page goes; the last test of the file judges. */
   const loansReturned: Array<string> = [];
 
@@ -661,15 +663,18 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
    * 0.8 s later is the second — the CUT. The place used to go on waiting for a run that no longer existed (its wait ended only with
    * its scene), and ran to its budget: a ceiling line about a face nobody would ever lift. The law: the run's signal ends
    * the place's wait with the run — no line; nothing rises after the cut; the chain is at rest.
-   * (The bottle cannot replay the in-place LIFT of game 3025 itself: the start shows no face here — no layout: «seat
-   * empty; shelf empty»; the synthetic layout scatters its rects over 1920 × 1080 in a 1024 × 768 viewport: «seat
-   * off-screen; shelf off-screen» — so the reactor rises at the stage after the place's budget. That road is held by state
-   * in `tests/client/console/cardReactionRunCut.spec.ts`.) It runs on the SYNTHETIC layout: with no layout the start
-   * paints nothing and its place's wait is over at once (`replayStartPaintsNothing`) — there would be no wait to cut.
+   * (The bottle cannot replay the in-place LIFT of game 3025 itself: a made-up rect is no place to lift a card in. That
+   * road is held by state in `tests/client/console/cardReactionRunCut.spec.ts`.) It runs on the SYNTHETIC layout: with
+   * no layout the start paints nothing and its place's wait is over at once (`replayStartPaintsNothing`) — there would
+   * be no wait to cut. And the two faces the start could show for the corporation — on its seat, on the shelf — stand
+   * off the screen BY DECLARATION (`offscreen`): «seat off-screen; shelf off-screen» was once the luck of the layout's
+   * hash, and an element put beside the seat's card (the seat's own ring, 2026-12-05) moved the made-up rect onto the
+   * screen — the face was «visible», the place had nothing to wait for, and this replay went red with the product
+   * untouched.
    */
   it('a reaction cut while its place in the opening still waits for the corporation\'s face: the wait ends with the run — no ceiling, nothing rises after the cut', async () => {
     const table = await bottleServer().bootFixture('first-action-poseidon-opening');
-    bottle = await bootBottle(table, {layout: 'synthetic'});
+    bottle = await bootBottle(table, {layout: 'synthetic', offscreen: START_FACES});
     const pressUntil = async (key: BottleKey, done: () => boolean, what: string): Promise<void> => {
       for (let i = 0; i < 40 && !done(); i++) {
         await bottle?.press(key);
@@ -683,7 +688,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     await bottle.press('Enter');
     const poseidon = (via: string) => (bottle?.ready().reaction.declared ?? []).some((d) => d.card === CardName.POSEIDON && d.via === via);
     expect(await bottle.until(() => poseidon('place'), 3_000, 16), 'Poseidon\'s reaction is promised its place in the opening').to.equal(true);
-    // THE STATE: the place waits for the corporation's face (it has none to show here). Two presses 0.8 s apart: the
+    // THE STATE: the place waits for the corporation's face (off the screen by declaration). Two presses 0.8 s apart: the
     // pace, then the cut — inside the wait.
     await bottle.advance(200);
     expect(poseidon('place'), 'still waiting for its face').to.equal(true);
