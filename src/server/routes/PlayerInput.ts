@@ -15,7 +15,7 @@ import {InputError} from '../inputs/InputError';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
 import {INVALID_RUN_ID} from '../../common/app/AppErrorId';
 import {applySeatAnswer} from '../inputs/applySeatAnswer';
-import {validatePromptId} from './promptStaleness';
+import {validatePromptId, validateResidentTable} from './promptStaleness';
 
 export class PlayerInput extends Handler {
   public static readonly INSTANCE = new PlayerInput();
@@ -93,6 +93,9 @@ export class PlayerInput extends Handler {
         try {
           const entity = JSON.parse(body);
           validateRunId(entity);
+          // The table this request read must still be the one served — a rollback may have replaced it while the
+          // body was on its way (see promptStaleness.ts).
+          validateResidentTable(player, ctx.gameLoader);
           // The prompt identity gate (see promptStaleness.ts): an answer
           // stamped for a prompt the server has since replaced is refused
           // BEFORE it can be applied to whatever stands now.

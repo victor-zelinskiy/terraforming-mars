@@ -105,6 +105,7 @@ import {committedPlacement} from './inputs/placementContext';
 import {namedCardEffect} from './inputs/choiceContext';
 import {ColonyDeserializer} from './colonies/ColonyDeserializer';
 import {GameLoader} from './database/GameLoader';
+import {tableRebuildInProgress} from './inputs/answerJournal';
 import {DEFAULT_GAME_OPTIONS, GameOptions} from './game/GameOptions';
 import {CorporationDeck, PreludeDeck, ProjectDeck, CeoDeck} from './cards/Deck';
 import {Logger} from './logs/Logger';
@@ -740,6 +741,11 @@ export class Game implements IGame, Logger {
    * save would have sent).
    */
   public save(): void {
+    // A TABLE BEING REBUILT from its last save (`inputs/answerRollback.ts` — an answer threw half-way) is not the live
+    // table yet: it writes no save over the live one's, and tells no page (the swap tells them once).
+    if (tableRebuildInProgress()) {
+      return;
+    }
     if (this.deferredActions.asksAnyOf(this.players) || this.deferredActions.holdsWorkNoSaveKeeps()) {
       this.notifyStateChange();
       return;
@@ -748,6 +754,9 @@ export class Game implements IGame, Logger {
   }
 
   public notifyStateChange(): void {
+    if (tableRebuildInProgress()) {
+      return;
+    }
     GameLoader.getInstance().notifyGameStateChanged(this);
   }
 

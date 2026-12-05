@@ -29,6 +29,13 @@ export interface IGameLoader {
    */
   peek(gameId: GameId): IGame | undefined;
   /**
+   * Put `rebuilt` in the place of the RESIDENT `stale` — synchronously, and only while `stale` is the instance the
+   * loader serves (`false` otherwise, and nothing changes). The answer rollback's swap (`inputs/answerRollback.ts`):
+   * a table rebuilt from its last save after an answer threw half-way. Optional — a loader without it has no swap,
+   * and the rollback says so instead of rebuilding.
+   */
+  replaceResident?(stale: IGame, rebuilt: IGame): boolean;
+  /**
    * Reload a game at a specific version, deleting all versions ahead of it.
    *
    * @param {GameId} gameId the id of the game to retrieve

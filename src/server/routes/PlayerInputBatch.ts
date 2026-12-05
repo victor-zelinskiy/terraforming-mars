@@ -14,7 +14,7 @@ import {InputError} from '../inputs/InputError';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
 import {AppErrorResponse, INVALID_RUN_ID} from '../../common/app/AppErrorId';
 import {applySeatBatch} from '../inputs/applySeatAnswer';
-import {validatePromptId} from './promptStaleness';
+import {validatePromptId, validateResidentTable} from './promptStaleness';
 
 /**
  * Submits an ORDERED ARRAY of input responses in one request — the mechanism
@@ -83,6 +83,9 @@ export class PlayerInputBatch extends Handler {
         try {
           const entity = JSON.parse(body);
           validateRunId(entity);
+          // The table this request read must still be the one served — a rollback may have replaced it while the
+          // body was on its way (see promptStaleness.ts).
+          validateResidentTable(player, ctx.gameLoader);
           // The prompt identity gate (see promptStaleness.ts): the batch's
           // HEAD answers the standing prompt, so the whole batch is refused
           // when that prompt is no longer the one the client composed against.

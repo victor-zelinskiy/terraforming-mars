@@ -14,6 +14,7 @@ import {Clock} from '../../common/Timer';
 import {RealtimeHub} from '../server/realtime/RealtimeHub';
 import {LobbyIndex} from '../models/lobbyIndex';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
+import {adoptLoadedBase, journalBaseOf, rebaseAnswerJournal, tableRebuildInProgress} from '../inputs/answerJournal';
 
 const metrics = {
   initialize: new prometheus.Gauge({
@@ -175,6 +176,10 @@ export class GameLoader implements IGameLoader {
     return this.cache.peek(gameId);
   }
 
+  public replaceResident(stale: IGame, rebuilt: IGame): boolean {
+    return this.cache.replaceResident(stale, rebuilt);
+  }
+
   public async getIds(): Promise<Array<GameIdLedger>> {
     const d = await this.cache.getGames();
     const map = new MultiMap<GameId, ParticipantId>();
@@ -217,7 +222,11 @@ export class GameLoader implements IGameLoader {
           console.error(`GameLoader:loadGame: game ${gameId} not found`);
           return undefined;
         }
+        // (The row is what the answer journal goes back to until the game saves — taken before `deserialize` makes the
+        // row's arrays the game's own.)
+        const base = journalBaseOf(serializedGame);
         const game = Game.deserialize(serializedGame);
+        adoptLoadedBase(game, base);
         await this.add(game);
         console.log(`GameLoader loaded game ${gameId} into memory from database`);
         // Restart / eviction recovery: if this game was loaded while a MarsBot
@@ -264,7 +273,9 @@ export class GameLoader implements IGameLoader {
       await Database.getInstance().deleteGameNbrSaves(gameId, deletes);
     }
     const serializedGame = await Database.getInstance().getGame(gameId);
+    const base = journalBaseOf(serializedGame);
     const game = Game.deserialize(serializedGame);
+    adoptLoadedBase(game, base);
     await this.add(game);
     game.undoCount++;
     this.notifyGameStateChanged(game);
@@ -324,6 +335,13 @@ export class GameLoader implements IGameLoader {
     if (this.purgedGames.includes(game.id)) {
       throw new Error('This game no longer exists');
     }
+    // A table being REBUILT (`inputs/answerRollback.ts`) writes nothing over the live one's saves — whichever road it
+    // saved by (`Game.save` already declines; the game's end calls here directly).
+    if (tableRebuildInProgress()) {
+      return Promise.resolve();
+    }
+    // The save is the answer journal's new base (`inputs/answerJournal.ts`) — taken as the database is about to take it.
+    rebaseAnswerJournal(game);
     return Database.getInstance().saveGame(game).then(() => {
       this.notifyGameStateChanged(game);
     });
