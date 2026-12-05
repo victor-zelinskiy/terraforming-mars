@@ -283,6 +283,11 @@ html.console-native {
 .con-cursor-layer(before; @rules) {
     &::before { @rules(); }
 }
+/* A COPY HANDS OVER TO A SLOT AT REST (2026-12-05, `startDockMotion.handoff`): while a flight's copy stands over the
+   slot it lands on, the slot's cursor gate is shut — the reveal used to open it under the copy, and the card had grown
+   a quarter to a half of its cursor's step by the frame the copy left (a pop of 11–21 px at 4K on the start's queue).
+   The handoff marks the slot for exactly the copy's last frames; the cursor arrives by its own transition after them. */
+[data-landing] { --con-cursor-gate: 0; }
 /* The cursor stands here. */
 .con-cursor-on() {
     --con-cursor-on: var(--con-cursor-gate, 1);
@@ -26539,6 +26544,13 @@ body.con-start-ceremony {
             @z: 2;
         );
         &--focused { .con-cursor-on(); }
+        /* A TILE THAT IS ARRIVING STANDS AT REST UNDER ITS COPY (2026-12-05 — the queue card's own rule,
+           `.con-start__qcard.con-deal-hold`): the summary's focused tile used to be LIFTED while it was still hidden
+           under the convoy's copy, so the copy (at the resting size) handed over to a tile 4 % larger — and with the
+           landing mark alone it dipped toward rest for the copy's two frames and rose again (the census: a 2.6 px
+           twitch at 1080p on every landing). Held, it rests; marked, it stays at rest until the copy is gone; then
+           the cursor arrives, in view. */
+        &.con-deal-hold { --con-cursor-gate: 0; }
     }
 
     /* ── The LAUNCH block: the side rail's ONE decision slot ──────────────
