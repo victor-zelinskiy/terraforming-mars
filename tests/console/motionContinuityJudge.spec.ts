@@ -164,6 +164,73 @@ describe('e2e motion-continuity judge', () => {
     });
   });
 
+  /*
+   * A KICK — «creeping, and at speed one frame later» (2026-12-05): the played card's lift ended in a near stop and the
+   * next frame the card flew. No jump — what follows is as fast. The rows are in px a frame at 1080p: a creep is at
+   * most 4 px, a kick at least 6.
+   */
+  describe('a KICK — creeping, and at speed one frame later', () => {
+    const kicks = (samples: ReturnType<typeof flight>) => judgeMotion(foldMotion(samples), FHD).findings.filter((f) => f.kind === 'kick');
+    /** Positions from a list of per-frame steps. */
+    const walk = (steps: ReadonlyArray<number>): Array<number> => steps.reduce<Array<number>>((xs, d) => [...xs, xs[xs.length - 1] + d], [0]);
+
+    it('CONTROL: the launch as it was recorded — a creep of 1 px a frame, then 30 · 44 · 46 · 46 — is a kick, and says its numbers', () => {
+      const found = kicks(flight(walk([1, 1, 1, 30, 44, 46, 46, 46])));
+      expect(found.map((f) => [f.cls, f.px])).to.deep.equal([['motion/kick/div.proxy', 30]]);
+      expect(found[0].detail).to.contain('after a creep of 1 px').and.to.contain('the speed ×30 in one frame').and.to.contain('65 % of its cruise');
+      // …and it is not ALSO a jump: the motion goes on.
+      expect(kinds(flight(walk([1, 1, 1, 30, 44, 46, 46, 46])))).to.deep.equal(['kick']);
+    });
+
+    it('the launch from rest — the same creep, then 6 · 14 · 26 · 40 · 46 — is silent', () => {
+      expect(kinds(flight(walk([1, 1, 1, 6, 14, 26, 40, 46, 46])))).to.deep.equal([]);
+    });
+
+    it('a motion that RESTED and then starts at its top speed is an ease-out, never a kick — a press is answered at once', () => {
+      // (stood three frames, then an ease-out of 300 px)
+      expect(kinds(flight([0, null, null, null, ...easeOut(14, 300)]))).to.deep.equal([]);
+      // …and so is one that only FADED on the spot before it left: a step of zero length is rest.
+      const faded = flight([0, 0, 0, ...easeOut(14, 300)]);
+      expect(judgeMotion(foldMotion(faded), FHD).findings.map((f) => f.kind)).to.deep.equal([]);
+    });
+
+    it('ONE motion sampled between two frames is not a kick: a rest, a short first step, then the long step of the same ease-out', () => {
+      // (An ease-out that began late in its first frame: 3 px, then 18 · 13 · 5 · 1 — the first step out of a rest is no creep.)
+      expect(kicks(flight([0, null, null, null, 3, 21, 34, 39, 40]))).to.deep.equal([]);
+    });
+
+    it('a step a float made is not a creep: a mover that stood within a quarter of a pixel (half at 4K) and then left was at REST', () => {
+      expect(kicks(flight([0, 0, 1e-13, 2e-13, 30, 74, 120, 166, 212]))).to.deep.equal([]);
+      expect(kicks(flight(walk([0.2, 0.2, 0.2, 30, 44, 46, 46, 46])))).to.deep.equal([]);
+      // …and the floor grows with the raster: 0.4 px a frame is a creep at 1080p, and rest at 4K.
+      const crept = flight(walk([0.4, 0.4, 0.4, 30, 44, 46, 46, 46]));
+      expect(judgeMotion(foldMotion(crept), FHD).findings.map((f) => f.kind)).to.deep.equal(['kick']);
+      expect(judgeMotion(foldMotion(crept), motionRuleFor(3840)).findings.map((f) => f.kind)).to.deep.equal([]);
+    });
+
+    it('a true jump stays a jump: a creep, one step of 100 px, and the creep again', () => {
+      expect(kinds(flight(walk([1, 1, 1, 100, 1, 1, 1])))).to.deep.equal(['jump']);
+    });
+
+    it('a creep, one fast step and a slowing tail is the jump law\'s too — nothing goes ON at that speed', () => {
+      expect(kinds(flight(walk([1, 1, 1, 30, 7, 5, 3, 1])))).to.deep.equal(['jump']);
+    });
+
+    it('a step that only doubles a slow motion is no kick (×5 is the floor), nor is one under the size the eye catches', () => {
+      expect(kicks(flight(walk([3, 3, 3, 12, 14, 15, 15])))).to.deep.equal([]);
+      expect(kicks(flight(walk([0.5, 0.5, 0.5, 5, 6, 6, 6])))).to.deep.equal([]);
+    });
+
+    it('a kick needs its run: with fewer than two steps after it there is no cruise to lay it against', () => {
+      expect(kicks(flight(walk([1, 1, 1, 30, 44])))).to.deep.equal([]);
+    });
+
+    it('nobody watched, or the frames were starved: not a kick', () => {
+      expect(kicks(flight(walk([1, 1, 1, 30, 44, 46, 46, 46]), {o: 0.1}))).to.deep.equal([]);
+      expect(kicks(flight(walk([1, 1, 1, 30, 44, 46, 46, 46]), {frameMs: 60}))).to.deep.equal([]);
+    });
+  });
+
   describe('a mover that STOOD — the watch, the SHIFT, and what the witness did not look at', () => {
     type Obs = {t: number, v: MotionObservation | null, doc: string};
     const at = (f: number) => 1000 + f * FRAME;

@@ -100,7 +100,7 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
-export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen';
+export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
@@ -200,15 +200,52 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       proxy.style.transition = 'transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1)';
       proxy.style.transform = `translate(${END.x}px, ${END.y}px)`;
     }
-    const step = () => {
+    // `kick` / `launch` — «CREEPING, AND AT SPEED ONE FRAME LATER», and its clean twin. The card creeps for twelve
+    // frames (the tail of a motion that never quite stopped: 1 px a 60 Hz frame), then runs to its place: `kick` at its
+    // cruise from the first frame of the run, `launch` from rest (the same cruise, reached in 200 ms). Every position is
+    // written from the FRAME'S OWN TIME — a long frame makes a longer step at the same speed, so what the judge reads is
+    // the scene's speeds, never the machine's frames — and the run begins ON a frame (a run that began between two
+    // would paint one partial step, and a partial step is no kick).
+    const CREEP_FRAMES = 12;
+    const CREEP_PX_MS = 0.06;
+    const CRUISE_PX_MS = 1.8;
+    const RAMP_MS = 200;
+    let running = kind === 'kick' || kind === 'launch';
+    let ran = 0;
+    let creepFrom = 0;
+    let runFrom = 0;
+    let crept = 0;
+    const run = (ts: number): void => {
+      ran++;
+      if (ran === 1) {
+        creepFrom = ts;
+        runFrom = ts;
+        return;
+      }
+      let way = 0;
+      if (ran <= CREEP_FRAMES) {
+        crept = CREEP_PX_MS * (ts - creepFrom);
+        runFrom = ts;
+      } else {
+        const tau = ts - runFrom;
+        way = kind === 'kick' ? CRUISE_PX_MS * tau : (tau < RAMP_MS ? 0.5 * (CRUISE_PX_MS / RAMP_MS) * tau * tau : CRUISE_PX_MS * (tau - RAMP_MS / 2));
+      }
+      const reach = Math.min(600, crept + way);
+      proxy.style.transform = `translate(${START.x + Math.round(reach * 10) / 10}px, ${START.y}px)`;
+      running = reach < 600;
+    };
+    const step = (ts: number) => {
+      if (running) {
+        run(ts);
+      }
       // (Bound by the transition's own event; the ceiling is for an engine that never started it — the judge then
-      // reads a mover that never travelled, and the spec's «followed» check says so.)
-      if (gliding && performance.now() - glideFrom < 10_000) {
+      // reads a mover that never travelled, and the spec's «followed» check says so. A run ends by its own clock.)
+      if ((gliding && performance.now() - glideFrom < 10_000) || running) {
         window.requestAnimationFrame(step);
         return;
       }
-      if (kind === 'glide' && i < FLIGHT) {
-        i = FLIGHT; // the glide has landed: the rest of the scene is the clean flight's
+      if ((kind === 'glide' || kind === 'kick' || kind === 'launch') && i < FLIGHT) {
+        i = FLIGHT; // the glide has landed (the run has arrived): the rest of the scene is the clean flight's
       }
       i++;
       if (i <= FLIGHT) {
