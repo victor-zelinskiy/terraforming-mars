@@ -1,5 +1,6 @@
 import {test, expect, Page} from './consoleTest';
 import {press, pressUntil, settle, waitPressable, waitStepDealSettled} from './consoleStart';
+import {armWitness} from './witness';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -175,9 +176,25 @@ test.describe('console start scene · the summary launch', () => {
     // Press-verify-retry: a press that lands while the summary's reveal
     // convoy still runs is ABSORBED by the flow gate (the double-submit
     // guard) — a real player simply presses again, and so does the spec.
+    //
+    // …AND THE PLATE THE PLAYER MUST PRESS AGAIN DOES NOT MOVE. The warning was a block of the column ABOVE the launch
+    // plate: the first A inserted it and the plate that carries the very A to press again stood 235 px lower in that
+    // frame (4K — the browser's own shift record, every census of a start with no project bought). The launch block's
+    // `offsetTop` in its column — RECORDED from before the press (`armWitness`) — is ONE value through the arming.
+    type LaunchSeen = {warned: boolean, top: number};
+    const launchWitness = await armWitness<LaunchSeen>(page, 'start-launch-place', () => ({
+      warned: document.querySelector('.con-start__skipwarn') !== null,
+      top: document.querySelector<HTMLElement>('.con-start__launch')?.offsetTop ?? -1,
+    }), {settled: true});
     await pressUntil(page, 'Enter', async () => await page.locator('.con-start__skipwarn').count() > 0, {tries: 5, settleMs: 700});
     await expect(page.locator('.con-start__skipwarn')).toHaveCount(1);
     await expect(summary).toBeVisible(); // still here — nothing was sent
+    await settle(page, {timeoutMs: 15_000});
+    const launchRecord = (await launchWitness.stop()).map((r) => r.v);
+    console.log('[launch place]', JSON.stringify({states: launchRecord.length, warned: launchRecord.filter((v) => v.warned).length, tops: [...new Set(launchRecord.map((v) => v.top))]}));
+    // (The record holds its subject — the warning standing — or it proves nothing.)
+    expect(launchRecord.filter((v) => v.warned).length, 'the armed warning was recorded').toBeGreaterThan(0);
+    expect([...new Set(launchRecord.map((v) => v.top))], 'the launch plate keeps ONE place while the warning arms').toHaveLength(1);
     await shoot(page, '02-skip-armed');
 
     // The second A submits: the wizard resolves and the workspace leaves the

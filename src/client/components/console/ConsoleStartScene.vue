@@ -286,14 +286,6 @@
                 {{ wizardReady ? $t('Ready to begin') : $t('Complete the remaining steps') }}
               </div>
             </div>
-            <div v-if="armedSkip" class="con-start__skipwarn">
-              ⚠ {{ $t('You are not buying any project cards') }} — {{ $t('Press again to confirm') }}
-            </div>
-            <!-- THE TERMINAL WARNING (§16.4): tenders of the start window still held — after this press they cannot be
-                 executed; the Committee buys them back. A conscious second press begins anyway. -->
-            <div v-if="armedTenders" class="con-start__skipwarn" data-start-tender-warning>
-              ⚠ {{ tenderWarningText }}
-            </div>
             <!-- THE LAUNCH BLOCK. The summary is the setup's waiting room as
                  much as it is a review, so this ONE slot states honestly which
                  of the two it currently is, and MORPHS between them:
@@ -365,6 +357,19 @@
                   <GamepadGlyph control="confirm" /><span>{{ $t('Begin the game') }}</span>
                 </div>
               </transition>
+            </div>
+            <!-- THE TWO-PRESS GATE'S WARNING STANDS UNDER THE PLATE IT QUALIFIES — the «reason under the control»
+                 grammar. It was a block of this column ABOVE the launch plate: the first A inserted it, and the plate
+                 that carries the very A to press again stood a warning lower in that frame (235 px at 4K), then
+                 jumped back as it left. Under the plate it surfaces in room the column has; nothing the player looks
+                 at moves at the press. -->
+            <div v-if="armedSkip" class="con-start__skipwarn">
+              ⚠ {{ $t('You are not buying any project cards') }} — {{ $t('Press again to confirm') }}
+            </div>
+            <!-- THE TERMINAL WARNING (§16.4): tenders of the start window still held — after this press they cannot be
+                 executed; the Committee buys them back. A conscious second press begins anyway. -->
+            <div v-if="armedTenders" class="con-start__skipwarn" data-start-tender-warning>
+              ⚠ {{ tenderWarningText }}
             </div>
           </aside>
         </div>
