@@ -1,0 +1,464 @@
+{
+  "src/client/components/admin/GameOverview.vue#deleteGame#deleting.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/board/ArcScaleMarkerChip.vue#<module>>watch@2#justClaimed.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/BoardSpace.vue#refreshMarkerPlacement#cathedralPlacing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/BoardSpace.vue#refreshNomadPlacement#nomadPlacing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/card/CardZoomModal.vue#startAnimGuard#animating.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/campaign/ConsoleCampaignMap.vue#<module>>onSceneRevealed#revealPlaying.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/campaign/ConsoleCarryoverPicker.vue#commitSheet#sheetCommitted.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/campaign/ConsoleCarryoverPicker.vue#commitSheet#sheetStamping.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/campaign/ConsoleCarryoverPicker.vue#openSheet#sheetHeroHeld.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/cardDeal/ConsoleDraftTray.vue#<module>>nextTick@2#pulsing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/colonyTrade/ConsoleColonyTradeLayer.vue#runTrackGlide#markerVisible.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleActionComposer.vue#applyRevealGain#revealGainPop.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleActionComposer.vue#beginLedgerRead#colonyBonusPayout.reading#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleActionComposer.vue#beginRevealFlight#revealFlightOn.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleActionComposer.vue#flyLedgerRow#colonyBonusPayout.flying#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleActionComposer.vue#openForecastLayer#forecastPulse.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleBoardCursor.vue#<module>>watch@2#traveling.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleEndgameWorkspace.vue#<module>>watch@8#noanim.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleEndgameWorkspace.vue#beginOverviewCommit#overviewCommitFx.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleHandDock.vue#<module>>watch@2#receiving.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleHandSection.vue#<module>>watch@20#turning.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleMaCeremony.vue#showCurrent#visible.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleMaCeremony.vue#showQuest#questVisible.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleParliamentSection.vue#onStageEnter#stageEntering.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleParliamentSection.vue#onStageLeave#stageLeaving.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleParliamentSection.vue#queueWalk#walkQueued.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsolePlayCardConfirm.vue#openForecastLayer#forecastPulse.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleProtectionMark.vue#<module>>onMounted#entering.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleResourcePanel.vue#<module>>watch@4#auxSwapMode.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleRevealOverlay.vue#scheduleEmbedFit#embedFitScheduled.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleRevealOverlay.vue#takeFocused#stagingTake.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleScoreExplorer.vue#playCatEnter#overviewLeaving.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleScoreExplorer.vue#playTableEnter#catReceding.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#<module>>watch@49#effectLostShown.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#commitSheet#dealGlideArmed.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#commitSheet#sheetCommitted.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#commitSheet#sheetStamping.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#commitSheet#tenderDealArmed.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#departToDeck#tenderDealArmed.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#emergeFlight#embedSourceArriving.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#fromSummaryReturn#fitLocked.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#handOffSheet#sheetHeroHeld.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#handOffSheet#tenderHandoffActive.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#openSheet#sheetHeroHeld.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#prewarmSummary#summaryPrewarm.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#runMaterialization#matCut.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#runMaterialization#matSwap.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#runMaterialization#shellUp.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#scheduleFit#fitScheduled.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#settleFlight#embedSourceArriving.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#settleFlight#embedSourceDeparting.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#stepBackReturn#fitLocked.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#stepForwardCollect#fitLocked.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#syncStageRoom#roomSettling.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStartScene.vue#toSummaryConvoy#fitLocked.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStatusStrip.vue#<module>>watch@10#celebrating.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStatusStrip.vue#<module>>watch@4#turnBurst.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleStrategyRail.vue#flushSeals#flushing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleTaskHost.vue#scheduleFit#fitScheduled.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/ConsoleValueBadge.vue#firePulse>nextFrame#pulsing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/draft/ConsoleDraftWorkspace.vue#<module>>nextTick@3#shelfPulsing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/draft/ConsoleDraftWorkspace.vue#beginPassExit#passingActive.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/foundation/ConsoleCardAlbum.vue#<module>>watch@2#turning.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/foundation/ConsoleScrollArea.vue#measure#measurePending#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/menu/ConsoleAdminRollback.vue#doRollback#dirty.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/menu/ConsoleMenuZoomHost.vue#closeViewer#zoomClosing.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/menu/ConsoleMenuZoomHost.vue#closeViewer#zoomFlight.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/parliament/ConsoleParliamentVoteMode.vue#accessReturn#f.voteLeaving#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/parliament/ConsoleParliamentVoteMode.vue#closeVote#f.voteLeaving#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/parliament/ConsoleParliamentVoteMode.vue#openVote#f.voteEntering#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/played/ConsolePlayedCategoryView.vue#onCloseSettled#unfolded.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/played/ConsolePlayedCategoryView.vue#onOpenSettled#state.frameOn#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/played/ConsolePlayedCategoryView.vue#playClose#state.holdCards#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/played/ConsolePlayedCategoryView.vue#playOpen#state.holdCards#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/console/played/ConsolePlayedCategoryView.vue#unfoldFloor#unfolded.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/create/premium/submitCampaign.ts#submitPremiumCreateCampaign#createGameState.creating#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/create/premium/submitCreateGame.ts#submitPremiumCreateGame#createGameState.creating#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/desktop/steamShortcutState.ts#addToSteam#steamShortcutState.busy#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/draggable.ts#scheduleFlush#gesture.rafScheduled#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/feedback/EnergyConversionOverlay.vue#scheduleMeasure#scheduled.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/feedback/HazardCleanupOverlay.vue#scheduleMeasure#scheduled.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/gamepad/GamepadFocusRing.vue#<module>>nextTick#deniedFlash.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/GamesOverview.vue#bulkDeleteSelected#bulkDeleting.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/journal/journalDataSource.ts#fetchLogs#state.loading#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/mainMenu/lobbyState.ts#refreshLobby#lobbyState.refreshing#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/components/PlayerCubePlayground.vue#replay#animateIn.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/boardBeatPark.ts#drainBoardBeatsIfDue#boardBeatParkState.draining#split": {
+    "reason": "READ — the field's case (CI #187 / #189: `draining` stood 35 s with nothing under it): raised here, lowered only at the ends of the settle → members → batch chain and by `releaseBoardScaleForScene` / `releaseBoardBeatPark` — never in a `finally`, never as a run's life; a road of the chain that ends without its lowering (the settle's wait refused as a `cycle` returns before it schedules anything) leaves it up to the session's end. Owed: the drain becomes a run whose `flag` it is"
+  },
+  "src/client/console/boardBeatPark.ts#drainBoardBeatsIfDue>scheduleSettle#boardBeatParkState.batchHeldByDrain#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/boardBeatPark.ts#releaseBoardScaleForScene#boardBeatParkState.scaleStory#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/cardFlight/placeReads.ts#listen#listening#split": {
+    "reason": "not yet read — stage 3 worklist (landed with the motion-continuity series, dfd0b09898, before this guard)"
+  },
+  "src/client/console/cardReaction/cardReactionDirector.ts#waitAttachedQuiet#cardReactionState.waitingOnOther#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/cardReaction/cardReactionDirector.ts#waitBoardScenesOwedQuiet#cardReactionState.waitingOnOther#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/cardReaction/cardReactionDirector.ts#waitDecisionClear#cardReactionState.waitingOnOther#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/cardReaction/cardReactionDirector.ts#waitHydroStoryQuiet#cardReactionState.waitingOnOther#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/cardReaction/cardReactionDirector.ts#waitRatingStoryLoop#cardReactionState.waitingOnOther#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/cellResource/cellResourceBeat.ts#run#cellResourceState.degraded#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/colonyCity/consoleColonyCity.ts#play#colonyCityState.counted#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/colonyCity/consoleColonyCity.ts#playCube#colonyCityState.cubeOn#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/colonyRoster/consoleColonyRoster.ts#playOnStage#colonyRosterState.docked#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/colonyRoster/consoleColonyRoster.ts#playOnStage#colonyRosterState.seatGone#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/colonyTrade/consoleColonyTrade.ts#runColonyTradeRewards#ctx.rewardsKicked#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/consoleLayoutProfile.ts#installConsoleLayoutProfile>addEventListener#rafPending#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/consoleModeState.ts#retryOnTrustedGesture#fullscreenRetryArmed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/consoleWorkspaceStack.ts#currentStretch#stretchScheduled#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/conWsPresenceBridge.ts#queueScan#scanQueued#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/fieldRecorder.ts#FieldRecorder.persist#this.persistQueued#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandCloseEpisode#building#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandCloseEpisode#handRevealState.holdSlots#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandFilterEpisode#building#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandFilterEpisode#handRevealState.filterActive#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandFilterEpisode#handRevealState.holdSlots#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandOpenEpisode#building#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/handDock/handRevealDirector.ts#runHandOpenEpisode#handRevealState.holdSlots#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/hydroMarker/consoleHydroMarker.ts#armClaimNet#claimNetArmed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/hydroMarker/consoleHydroMarker.ts#armPlanProgressNet#planNetArmed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/hydroMarker/consoleHydroMarker.ts#startNextLeg#claimed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/loadingScreenState.ts#maybeReveal#settling#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/nomads/consoleNomadMove.ts#flyRemoteHop#nomadMoveState.remoteActive#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/parliament/sittingDirector.ts#flipPlaques#sittingMotion.swapping#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/planetFocus.ts#beginPlanetFocusExit>schedule@2#planetFocusState.arcsReturning#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/planetFocus.ts#beginPlanetFocusExit>schedule@2#planetFocusState.storyReady#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/played/consolePlayedHero.ts#endPlayedHero#playedHeroState.revealed#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/played/consolePlayedHero.ts#endPlayedHero#playedHeroState.told#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/played/consolePlayedHero.ts#executeFlight#playedHeroState.awaitingTarget#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/played/consolePlayedHero.ts#executeFlight#playedHeroState.tableOpen#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/played/consolePlayedHero.ts#openGateForPayBack#payingFromStandingCard#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/played/consolePlayedHero.ts#runStagedPlayedLanding#claimed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/session/pressState.ts#set#sweepArmed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/settledColumn.ts#SettledColumn.around#this.scheduled#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/shell/placementController.ts#drainBoardBeats#boardBeatDrainWaitArmed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/shell/stagedController.ts#beginStagedPlayLanding#stagedLandingInFlight.value#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/shell/viewerController.ts#zoomSwap#zoomSwapping.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/shell/workspaceController.ts#collapseWorkspace#collapseOwedOnTokens#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/startSeat.ts#take>operation#starting.value#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/terraformedScene/terraformedScene.ts#play#terraformedSceneState.receded#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/terraformedScene/terraformedScene.ts#play#terraformedSceneState.returning#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/cityDataPayoutBeat.ts#runRemoteCityPayoutBeat#cityPayoutState.degraded#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleRemotePlacement.ts#degradeMove#remotePlacementState.moveDegraded#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleRemotePlacement.ts#moveRemote#remotePlacementState.move#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#executeApproach#bonusesHovering#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#executeApproach#cubeHeld#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#executeApproach#tilePlacementState.moveDegraded#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#runDeparture#cubeHeld#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#runMove#bonusesHovering#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#runMove#tilePlacementState.moveDegraded#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts#runTierDescent#cubeHeld#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/transport/gameTransport.ts#fetchPlayerInput>then#transportState.responseArrived#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/transport/gameTransport.ts#presentAnswer#transportHolds.conversion#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/transport/gameTransport.ts#presentAnswer#transportHolds.hazardCleanup#unguarded": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/transport/gameTransport.ts#presentAnswer#transportHolds.tilePlacement#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/console/transport/pressUnwind.ts#armSweep#sweepArmed#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/diagnostics/diagnosticsNotice.ts#interceptDevNoticeIntent#devNoticeView.holding#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/diagnostics/diagnosticsSurface.ts#copyEntry#diagSurfaceState.copied#split": {
+    "reason": "not yet read — stage 3 worklist"
+  },
+  "src/client/gamepad/focusEngine.ts#scheduleSync#syncScheduled#split": {
+    "reason": "not yet read — stage 3 worklist"
+  }
+}

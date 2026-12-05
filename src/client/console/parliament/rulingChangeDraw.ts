@@ -454,10 +454,13 @@ export async function deliverRulingChangeDraws(): Promise<void> {
   }
   rulingChangeDrawState.delivering = true;
   rulingChangeDrawState.owedKey = undefined;
-  // THE ORDER OF THE TAIL: the seals change places → the alliance's impulse (a road the new government opened) → the
-  // card. Two objects never move at once; the wait is bounded and the batch stays parked through it.
-  await waitAllianceImpulseLanded();
+  // `delivering` parks every ruling-change draw (`rulingChangeParksReveal`): from the moment it is up, EVERY road out
+  // lowers it — the impulse's wait included (it stood outside the `finally`: a throw there parked the draws for the
+  // rest of the session — `flagLatchGuard`).
   try {
+    // THE ORDER OF THE TAIL: the seals change places → the alliance's impulse (a road the new government opened) → the
+    // card. Two objects never move at once; the wait is bounded and the batch stays parked through it.
+    await waitAllianceImpulseLanded();
     for (const batch of batches) {
       const source = batch.source;
       rulingChangeDrawState.presenting = source?.type === 'ruling-change' && isReduxParty(source.party) ?
