@@ -202,7 +202,8 @@ import {CardName} from '@/common/cards/CardName';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {getCard} from '@/client/cards/ClientCardManifest';
-import {CloneFlightHandle, flyCardClones} from '@/client/console/cardFlight/cloneFlights';
+import {CloneFlightHandle, flyCardClones, landingRectOf} from '@/client/console/cardFlight/cloneFlights';
+import {LandingRect} from '@/client/console/cardFlight/landingRect';
 import {closeConsoleCardZoom, consoleCardZoom, openConsoleCardZoom} from '@/client/console/consoleCardZoom';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {motionMs} from '@/client/components/motion/motionTokens';
@@ -1072,10 +1073,10 @@ function dealIn(from: DOMRect | undefined): void {
     return;
   }
   const names = album.activePageNames() as Array<CardName>;
-  const to = new Map<CardName, DOMRect>();
+  const to = new Map<CardName, LandingRect>();
   for (const name of names) {
-    const r = album.faceEl(name)?.getBoundingClientRect();
-    if (r === undefined || r.width < 8) {
+    const r = landingRectOf(album.faceEl(name));
+    if (r === undefined) {
       return; // a half-measured convoy never flies
     }
     to.set(name, r);

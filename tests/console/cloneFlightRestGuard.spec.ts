@@ -1,0 +1,112 @@
+import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
+
+/*
+ * A CLONE LANDS WHERE ITS CARD WILL REST — the static guard (`src/client/console/cardFlight/cloneFlights.ts`).
+ *
+ * A clone flight's destination is often measured while its surface is still ARRIVING. The draft's inspect row was read
+ * one frame after its stage mounted — the stage 44 px low and at 0.992 of its size — and a raw
+ * `getBoundingClientRect()` aimed every clone at a place its card was only passing through: the clone stood 48 px
+ * under its card at 4K, and the hand-over stepped it there in one frame (the Steam Machine's frames, 2026-12-05). The
+ * law is an old one (`.claude/rules/animations.md` § Landing rects are RESTING rects) and so is its tool
+ * (`landingRect.restingRectOf`); the clone flights' four clients simply did not use it.
+ *
+ * What a browser shows is pinned by the draft's own e2e contract (`console-draft-workspace.spec.ts` — the box the
+ * clone last stood in against the box of the card that takes its place). This guard is the cheap net for EVERY client:
+ * a destination handed to `flyCardClones` is built by the shared resting measure, never from a raw rect of a place.
+ */
+const ROOT = path.resolve(__dirname, '..', '..');
+const read = (...parts: Array<string>): string => fs.readFileSync(path.join(ROOT, 'src', 'client', ...parts), 'utf8').replace(/\r\n/g, '\n');
+
+/** Every module that flies clones. A new client is found by the scan below and must be listed here. */
+const CLIENTS: ReadonlyArray<ReadonlyArray<string>> = [
+  ['components', 'console', 'draft', 'ConsoleDraftWorkspace.vue'],
+  ['components', 'console', 'campaign', 'ConsoleCampaignMap.vue'],
+  ['components', 'console', 'campaign', 'ConsoleCarryoverPicker.vue'],
+  ['components', 'console', 'ConsoleStartScene.vue'],
+];
+
+/** The function a `flyCardClones({` call stands in: from the last top-level `function ` before it to the call. */
+const leadIn = (source: string, callAt: number): string => source.slice(source.lastIndexOf('\nfunction ', callAt), callAt);
+const RESTING = /\b(?:landingRectOf|measureCardLandingRects|whenLandingMeasurable)\(/;
+/** A destination built from a raw rect: `to.set(…)` or `to = …` fed by `getBoundingClientRect()` on the same statement. */
+const RAW_DESTINATION = /\bto(?:\.set\([^;]*|\s*=[^;]*)getBoundingClientRect\(\)|const dest = [^;]*getBoundingClientRect\(\)/;
+
+describe('a clone lands where its card will rest', () => {
+  const flights = read('console', 'cardFlight', 'cloneFlights.ts');
+
+  it('the shared measure reads a destination through `restingRectOf`', () => {
+    const at = flights.indexOf('export function landingRectOf(');
+    expect(at, 'landingRectOf').to.be.greaterThan(-1);
+    expect(flights.slice(at, flights.indexOf('\n}\n', at))).to.contain('restingRectOf(el)');
+    expect(flights).to.contain('export function measureCardLandingRects(');
+    // …and a SOURCE stays raw: it is where the card is now.
+    const raw = flights.indexOf('export function measureCardRects(');
+    expect(flights.slice(raw, flights.indexOf('\n}\n', raw))).to.contain('getBoundingClientRect()');
+  });
+
+  it('the list of clients is whole: every module that calls `flyCardClones(` is one of them', () => {
+    const walk = (dir: string): Array<string> => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? walk(full) : /\.(?:vue|ts)$/.test(entry.name) ? [full] : [];
+    });
+    const found = walk(path.join(ROOT, 'src', 'client'))
+      .filter((file) => /\bflyCardClones\(\{/.test(fs.readFileSync(file, 'utf8')))
+      .map((file) => path.relative(path.join(ROOT, 'src', 'client'), file).replace(/\\/g, '/'))
+      .sort();
+    expect(found).to.deep.equal(CLIENTS.map((parts) => parts.join('/')).sort());
+  });
+
+  for (const parts of CLIENTS) {
+    it(`${parts[parts.length - 1]}: every flight's destination is a resting rect`, () => {
+      const source = read(...parts);
+      const calls = [...source.matchAll(/\bflyCardClones\(\{/g)].map((m) => m.index ?? -1);
+      expect(calls.length, 'the client still flies clones').to.be.greaterThan(0);
+      for (const at of calls) {
+        const lead = leadIn(source, at);
+        // The draft's wrapper takes its rects as arguments: its callers are the functions that measure.
+        const measuredHere = RESTING.test(lead) || /\bfunction flyClones\(/.test(lead);
+        expect(measuredHere, `the destination before the call at ${at} is measured at rest`).to.eq(true);
+        expect(RAW_DESTINATION.test(lead), `no destination of the call at ${at} is a raw rect`).to.eq(false);
+      }
+    });
+  }
+
+  it('the draft\'s two flights (onto the row, back to the shelf) measure where the cards will rest', () => {
+    const draft = read('components', 'console', 'draft', 'ConsoleDraftWorkspace.vue');
+    const bodyOf = (name: string): string => {
+      const at = draft.indexOf(`\nfunction ${name}(`);
+      return draft.slice(at, draft.indexOf('\n}\n', at));
+    };
+    // ONTO THE ROW: its stage has just mounted and still stands in its entrance's start pose — the measure is ASKED
+    // WHEN IT CAN BE ANSWERED, by a wait of the surface's own flow (a raw or an early measure aims at the start pose).
+    expect(bodyOf('enterInspect'), 'enterInspect waits for a measurable row').to.match(
+      /whenLandingMeasurable\(flow, names, \(n\) => inspectCardEl\(n\), \(to\) => \{/);
+    // BACK TO THE SHELF: the shelf stands — measured at rest, at once.
+    expect(bodyOf('leaveInspect'), 'leaveInspect measures its destination at rest').to.match(/const to = measureCardLandingRects\(/);
+    for (const name of ['enterInspect', 'leaveInspect']) {
+      expect(bodyOf(name), `${name} keeps its SOURCE raw`).to.match(/const from = measureRects\(/);
+    }
+  });
+
+  it('the shared tool waits ON THE KERNEL only while a place awaits its entrance, under a ceiling, and then measures at rest', () => {
+    const at = flights.indexOf('export function whenLandingMeasurable(');
+    expect(at, 'whenLandingMeasurable').to.be.greaterThan(-1);
+    const body = flights.slice(at, flights.indexOf('\n}\n', at));
+    expect(body).to.match(/owner\.wait\(polled\('[^']+', \(\) => !names\.some\(\(n\) => entrancePending\(elOf\(n\)\)\), LANDING_ENTRANCE_POLL_MS\), \{/);
+    expect(body).to.contain('bound: {ms: LANDING_ENTRANCE_CEILING_MS}');
+    expect(body).to.contain('then(measureCardLandingRects(names, elOf));');
+    // A wait taken back (the surface left) answers nothing: only «met» and «bound» measure.
+    expect(body).to.match(/if \(result\.status === 'met' \|\| result\.status === 'bound'\) \{/);
+    // No clock of its own.
+    expect(body).to.not.match(/setTimeout|requestAnimationFrame|new Promise/);
+  });
+
+  it('CONTROL — the measures as they stood are told apart', () => {
+    expect(RAW_DESTINATION.test('    const r = album.faceEl(name)?.getBoundingClientRect();\n    to.set(name, r);'), 'two statements: not caught by the one-statement form').to.eq(false);
+    expect(RAW_DESTINATION.test('  const dest = card?.getBoundingClientRect();')).to.eq(true);
+    expect(RESTING.test('      const to = measureRects(names, (n) => inspectCardEl(n));')).to.eq(false);
+    expect(RESTING.test('    const r = landingRectOf(album.faceEl(name));')).to.eq(true);
+  });
+});

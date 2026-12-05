@@ -25,6 +25,8 @@ import {gsap} from 'gsap';
 import {CardName} from '@/common/cards/CardName';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {whenPainted} from '@/client/console/session/sessionWaits';
+import {entrancePending, LandingRect, restingRectOf} from '@/client/console/cardFlight/landingRect';
+import {FlowScope, polled} from '@/client/console/kernel/flowScope';
 import {TWEEN_OWNED_ATTR} from '@/client/console/surfaceMotion/tweenOwnership';
 
 /** Rects for every name, or undefined when ANY is unmeasurable — a
@@ -45,13 +47,80 @@ export function measureCardRects(
   return out;
 }
 
+/**
+ * A CLONE LANDS WHERE ITS CARD WILL REST (`.claude/rules/animations.md` § Landing rects are RESTING rects). A flight's
+ * destination is measured while its surface is often still ARRIVING — the draft's inspect row is read one frame after
+ * its stage mounts, the stage 44 px low and at 0.992 of its size — and a raw `getBoundingClientRect()` aims the clone
+ * at a place the card is only passing through: the clone stood 48 px under its card at 4K and the hand-over stepped
+ * it there in one frame (the Steam Machine's frames, 2026-12-05). The destination of a clone flight is read HERE,
+ * through `restingRectOf` (the entrance of the element and of its ancestors un-mapped to its end); a SOURCE stays raw —
+ * it is where the card is now. `undefined` — not there, or too small to be a card.
+ */
+export function landingRectOf(el: HTMLElement | null | undefined): LandingRect | undefined {
+  if (el === null || el === undefined) {
+    return undefined;
+  }
+  const r = restingRectOf(el);
+  return r.width < 8 || r.height < 8 ? undefined : r;
+}
+
+/** Destination rects for every name (each where its card will REST), or undefined when ANY is unmeasurable. */
+export function measureCardLandingRects(
+  names: ReadonlyArray<CardName>,
+  elOf: (n: CardName) => HTMLElement | null,
+): Map<CardName, LandingRect> | undefined {
+  const out = new Map<CardName, LandingRect>();
+  for (const name of names) {
+    const r = landingRectOf(elOf(name));
+    if (r === undefined) {
+      return undefined;
+    }
+    out.set(name, r);
+  }
+  return out;
+}
+
+/** How often the place is looked at again while it has not begun its entrance (a `<Transition>` lets go of its start
+ *  pose two frames after it inserts). */
+export const LANDING_ENTRANCE_POLL_MS = 8;
+/** The ceiling of that wait — «never happened», not a schedule: past it the place is measured as it stands and the
+ *  flight still flies (and the kernel says the bound once). Never motion-scaled: it is bound to an event. */
+export const LANDING_ENTRANCE_CEILING_MS = 2000;
+
+/**
+ * WHERE THE CARDS WILL REST, ASKED WHEN IT CAN BE ANSWERED (`landingRect.ts` ⚠ — an entrance that has not begun).
+ * While a place, or a zone it stands in, still wears an entrance's START pose nothing can say where it will rest: no
+ * animation is live to un-map, and the pose's end is not readable. The draft's inspect row was read one frame after
+ * its stage mounted — every clone landed 48 px under its card at 4K, and `restingRectOf` alone could not help it. So
+ * the question waits for the moment it can be answered: a wait of the kernel, owned by the CALLER's scope (it ends
+ * with its surface — `then` is then never called), re-read on the clock because a class leaving an element is no
+ * reactive edge. `then` receives the resting rects, or `undefined` when a card is not there.
+ */
+export function whenLandingMeasurable(
+  owner: FlowScope,
+  names: ReadonlyArray<CardName>,
+  elOf: (n: CardName) => HTMLElement | null,
+  then: (to: Map<CardName, LandingRect> | undefined) => void,
+): void {
+  void owner.wait(polled('a landing place has begun its entrance', () => !names.some((n) => entrancePending(elOf(n))), LANDING_ENTRANCE_POLL_MS), {
+    bound: {ms: LANDING_ENTRANCE_CEILING_MS},
+    onSettle: (result) => {
+      if (result.status === 'met' || result.status === 'bound') {
+        then(measureCardLandingRects(names, elOf));
+      }
+    },
+  });
+}
+
 export type CloneFlightOptions = {
   names: ReadonlyArray<CardName>;
   /** The REAL card node to clone for this name (its printed face at its
    *  rendered size — the parity contract's «same picture» half). */
   sourceEl: (name: CardName) => HTMLElement | null;
-  from: Map<CardName, DOMRect>;
-  to: Map<CardName, DOMRect>;
+  /** Where each card IS (raw — `measureCardRects`). */
+  from: Map<CardName, LandingRect>;
+  /** Where each card will REST (`measureCardLandingRects` / `landingRectOf` — never a raw rect of a place). */
+  to: Map<CardName, LandingRect>;
   /** The flight layer's class (per-surface, for styling/diagnostics). */
   layerClass: string;
   /** Per-card touchdown — reveal the REAL destination slot here. */

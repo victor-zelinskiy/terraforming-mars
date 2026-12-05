@@ -661,6 +661,24 @@ test.describe('draft workspace · the between-generations flow', () => {
         top: plate === null ? -1 : plate.offsetTop,
       };
     }, {settled: true});
+    // A CLONE LANDS WHERE ITS CARD WILL REST. The collected cards fly onto the big row as clones; the row is measured
+    // one frame after its stage mounts, while the stage's own entrance still carries it (44 px low, 0.992 of its size) —
+    // a raw rect landed the clone 48 px under its card at 4K, and the hand-over stepped it there in one frame (the
+    // Steam Machine's frames, 2026-12-05). RECORDED from before the press: the box the clone last stood in, and the
+    // box of the card that takes its place.
+    type Box4 = [number, number, number, number];
+    type LandSeen = {clone: Box4 | null, card: Box4 | null};
+    const landWitness = await armWitness<LandSeen>(page, 'draft-inspect-landing', () => {
+      const box = (el: Element | null | undefined): [number, number, number, number] | null => {
+        if (el === null || el === undefined) {
+          return null;
+        }
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.left * 10) / 10, Math.round(r.top * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10];
+      };
+      const slot = document.querySelector<HTMLElement>('[data-inspect-slot]');
+      return {clone: box(document.querySelector('.con-draftws-flights > *')), card: box(slot?.querySelector(':is(.card-container, .pcard)'))};
+    }, {settled: true});
     await press(page, 'Comma', 1200);
     await expect.poll(async () => (await surface(page)).inspect, {timeout: 15_000}).toBeTruthy();
     await expect.poll(() => page.locator('.con-draftws__stage--wait.con-draftws-stage-leave-active').count(),
@@ -673,6 +691,18 @@ test.describe('draft workspace · the between-generations flow', () => {
     expect(waitTops, 'the plate «Выбор зафиксирован» keeps ONE place in its stage from the wait to the end of its leave').toHaveLength(1);
     s = await settledSurface(page, 'the drafted-cards sub-stage');
     expect(s.inspectSlots, 'the drafted card is on the big row').toBe(1);
+    const landRecord = (await landWitness.stop()).map((r) => r.v);
+    const lastFlown = landRecord.map((v) => v.clone !== null).lastIndexOf(true);
+    expect(lastFlown, 'the witness SAW the clone fly (a record with no clone proves nothing)').toBeGreaterThan(-1);
+    const landed = landRecord[lastFlown].clone!;
+    const taken = landRecord.slice(lastFlown + 1).find((v) => v.clone === null && v.card !== null)?.card;
+    expect(taken, 'the card that took the clone’s place was read').toBeDefined();
+    const landTol = 2 * Math.max(1, (page.viewportSize()?.width ?? 1920) / 1920);
+    const landMiss = Math.max(
+      Math.abs(landed[0] - taken![0]), Math.abs(landed[1] - taken![1]),
+      Math.abs(landed[0] + landed[2] - taken![0] - taken![2]), Math.abs(landed[1] + landed[3] - taken![1] - taken![3]));
+    console.log('[inspect landing]', JSON.stringify({clone: landed, card: taken, miss: Math.round(landMiss * 10) / 10, tol: landTol}));
+    expect(landMiss, `the clone lands where its card rests · clone ${landed.join(' ')} · card ${taken!.join(' ')}`).toBeLessThanOrEqual(landTol);
     expect(s.railPresentation, 'the flow rail compacts under the sub-stage').toBe('compact');
     await shoot(page, '04-inspect');
     await secondPicksFirstCard(request, second.id); // the packet arrives now
