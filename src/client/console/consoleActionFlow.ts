@@ -347,7 +347,12 @@ export function focusCommandRun(ctx: FocusCommandCtx): Array<ConsoleCommand> {
 }
 
 /** The Action Browser's grid contract (unchanged grammar, now testable). */
-export function browseCommandRun(ctx: {empty: boolean, focusedAvailable: boolean}): Array<ConsoleCommand> {
+export function browseCommandRun(ctx: {empty: boolean, focusedAvailable: boolean, none?: boolean}): Array<ConsoleCommand> {
+  // NOTHING TO FILTER IS NOT A FILTERED-OUT LIST (2026-12-05): the table holds no action card at all — a reset and two
+  // filter chords are three verbs that can change nothing. The one verb that does something is offered.
+  if (ctx.none === true) {
+    return [{control: 'back', label: 'Close'}];
+  }
   if (ctx.empty) {
     // Empty state: the reset + the filter chords lead (the filters are what
     // emptied the grid).

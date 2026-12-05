@@ -227,5 +227,13 @@ describe('consoleActionFlow', () => {
       const run = browseCommandRun({empty: true, focusedAvailable: false});
       expect(run.map((c) => c.label)).to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
     });
+
+    it('NOTHING TO FILTER is not a filtered-out list: with no action card on the table the one verb is Close', () => {
+      const run = browseCommandRun({empty: true, focusedAvailable: false, none: true});
+      expect(run.map((c) => `${c.control}:${c.label}`)).to.deep.eq(['back:Close']);
+      // …and the filters stay the way out of a list THEY emptied.
+      expect(browseCommandRun({empty: true, focusedAvailable: false, none: false}).map((c) => c.label))
+        .to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
+    });
   });
 });
