@@ -240,6 +240,8 @@ jobs:
     permissions:
       contents: read
       issues: write
+      # (the run's artifacts of EVERY attempt are read by its own token — #274)
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -253,12 +255,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Download all blob reports
+      # THE LATEST ATTEMPT OF EVERY SHARD (#274). Every attempt's blobs are downloaded (`run-id`: the run's list holds
+      # every attempt's artifacts) and each shard keeps its newest (`scripts/ci/latest-attempt.mjs`). A run re-run in part
+      # («re-run failed jobs» after one shard lost its upload) is judged whole; a run of one attempt is judged as before.
+      - name: Download all blob reports (every attempt)
         uses: actions/download-artifact@v5
         with:
-          pattern: blob-report-${{ github.run_id }}-${{ github.run_attempt }}-shard*
-          path: all-blobs
-          merge-multiple: true
+          pattern: blob-report-${{ github.run_id }}-*-shard*
+          path: blob-attempts
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Keep each shard's latest attempt
+        run: node scripts/ci/latest-attempt.mjs blob-attempts all-blobs
 
       # The merge holds every result in memory: a HUNT (the suite three times) ran past Node's default heap — the run of
       # 2026-11-21 died «heap out of memory» here, and every step after it (the JSON, the findings) was skipped. The runner
@@ -342,12 +351,19 @@ jobs:
       # and no guard's finding nobody explains. It comes LAST, so that its red stops nothing above it, and it judges every
       # run — a hunt and a run narrowed by `grep` too (only those may have fewer shards than asked: a shard with no test
       # of theirs may leave no report). What the WHOLE suite turned it red for is filed like any other find.
-      - name: Download every shard's record files
+      # (…and the records of the same attempts as the reports — #274.)
+      - name: Download every shard's record files (every attempt)
         if: ${{ !cancelled() }}
         uses: actions/download-artifact@v5
         with:
-          pattern: e2e-cause-classes-${{ github.run_id }}-${{ github.run_attempt }}-shard*
-          path: all-causes
+          pattern: e2e-cause-classes-${{ github.run_id }}-*-shard*
+          path: cause-attempts
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Keep each shard's latest record files
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/latest-attempt.mjs cause-attempts all-causes
 
       - name: The gate on the records
         id: gate
