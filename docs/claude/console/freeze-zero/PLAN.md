@@ -730,9 +730,38 @@ judged by that game reaching its final scoring (the family's root and law: stage
 `LAYOUT_BLIND` / baseline row with its browser evidence, the two rows a browser already named (`start:reactor-face`,
 `start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering); (④ is done:
 «STAGE M, STEP ④»); (⑤ is done: «STAGE M, STEP ⑤»); ⑥ coverage
-per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance); (⑦ is done: «STAGE M,
+per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance) — built: «STAGE M, STEP ⑥»,
+its exit is the first green pass with all three axes; (⑦ is done: «STAGE M,
 STEP ⑦»); (⑧ is done: «STAGE M, STEP ⑧», two
-halves); (⑨ is done: «STAGE M, STEP ⑨»); (⑩ is done: «STAGE M, STEP ⑩»). Open: ⑥.
+halves); (⑨ is done: «STAGE M, STEP ⑨»); (⑩ is done: «STAGE M, STEP ⑩»). Open: ⑥'s exit.
+
+**STAGE M, STEP ⑥ — THE THREE LEDGERS, PER PASS AND PER WORLD, PRODUCED BY CI (2026-12-05).** The exit: «coverage per
+commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance)», and the step's brief adds the
+input types. Every Autopilot pass's report job now writes ONE artifact, `coverage-ledger.json` with its printed table
+(`scripts/ci/coverage-ledger.mjs`). It holds the commit's sha and three axes, each with a column per world (bottle ·
+browser · player), and every key of a column reads walked · declared (with its reason) · open.
+- *The kernel* (push A, 825f478343): the flow kernel's state space, its flows, frames and every machine's region moves
+  (`flowUniverse`). A world's rows that one pass may leave unwalked are `autopilotUnwalked.json`, each with its reason,
+  and the rows only shrink: each world's count is held exactly by the ceiling file.
+- *The cards* (push B, 825f478343): the premium scope's cards (`autopilotCardScope.json`, held equal to the manifests).
+  A card is walked only when the pilot's own hands played it. The door's, the fixture's and an unknown hand's plays are
+  columns of their own (`tests/testing/cardProvenance.ts`), never walked.
+- *The input types* (push C): what a table of the scope can be asked, derived from the code (`inputTypesReach`). A type is
+  answered when a game's screen answered a question of it or its page sent an answer of it. Both pilots read questions
+  one way (`tests/testing/questionShape.ts`); the bottle's pilot files shapes and sent types since push C.
+- *The gate*, per axis and world: a declared row this pass walked falls; a row with no reason is red; and the WINDOW
+  (this pass and up to three whole passes before it) has a ceiling of open keys that only falls. A rise is red, a fall is
+  a note and is locked in. A ceiling is raised only beside a named change of what it counts. A world asked for with no
+  coverage, or with the kernel and no cards or no shapes, makes the pass not whole. A pass's own open rows are the
+  worklist (stage 6's), never red.
+- *The first pass* (47515345687, 825f478343) was red by protocol. The browser walked a key declared as a failure path
+  (`surface:console-teleport`, a teleport's wait cancelled with nothing said); the cards' ceilings were re-read by
+  provenance (bottle 453 → 493, browser 473 → 488); the kernel's fell (73 → 63, 44 → 43). All of it is read in at
+  11f431c224.
+- *Numbers of that pass:* the kernel union walks 286 of 359 keys (never 73: stage 4's worklist, tm-program's); the cards
+  union 238 of 672; the browser answered 20 of 20 reachable input types.
+*Open of the step:* its exit is the first Autopilot pass on push C's commit with all three axes in every world it played,
+green; it re-reads the bottle's and the player's input-type ceilings.
 
 **STAGE M, STEP ③ — AN EXCUSE DIES BY EVIDENCE, AND THE JUDGE READS EVERY ONE (2026-12-03).** The exit: «0 blind /
 baseline rows contradicted by a browser class of the same pass»; a row names the browser run that said «not there»,
