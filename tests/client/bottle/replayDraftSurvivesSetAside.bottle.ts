@@ -13,15 +13,18 @@
  *    choose a row, B sets it aside, the player comes back: the row stands, and X pays exactly that row's resource;
  *  · the HAZARD THRESHOLDS (the staged-hazard table, Butterfly Effect put in the hand): RB moves the first threshold, ↓
  *    and LB the second, B sets them aside, the player comes back: both steps stand, and X applies exactly them.
- * Each time nothing is sent until the player's own X. Synthetic layout.
+ * Each time nothing is sent until the player's own X. Synthetic layout. In Philares' opening the start's faces stand ON
+ * the screen by declaration (`onscreen: START_FACES`): a reaction that takes its place in the start reads the
+ * corporation's face there, and left to the layout's hash that face was a coin — an off-screen one is waited for 2.4 s and
+ * files `wait-graph/ceiling/start:reactor-face`, so «nothing broke on the way» stood on the coin.
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle, expectGeometry, START_FACES} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {TileType} from '@/common/TileType';
 import {CardName} from '@/common/cards/CardName';
 
-/** The synthetic layout's own geometry: what a bottle cannot measure is never this walk's. */
+/** The synthetic layout's two SIZE artifacts of the board (every rect 120 × 60: its glide never at its target, its fit's hold bound) — exactly these, by name; never «every geometry». */
 const GEOMETRY = /^wait-graph\/ceiling\/board-glide|^scene-transition\/hold-bound\/board-fit/;
 const isInput = (method: string, url: string): boolean => method === 'POST' && url.includes('player/input');
 /** The storm added to the table, and the cell beside it the placement's cursor opens on (one row, x 3 → 4). */
@@ -127,7 +130,7 @@ describe('replay · a decision set aside keeps what the player laid out', functi
   it('the task host\'s distribution (Philares\' payout): ↓ A, B, back — the chosen row stands, and X takes that resource', async () => {
     const table = await bottleServer().bootFixture('first-action-philares-opening');
     const viewer = table.seats[0].id;
-    const live = await bootBottle(table, {layout: 'synthetic'});
+    const live = await bootBottle(table, {layout: 'synthetic', onscreen: START_FACES});
     await live.advance(8_000);
     const truth = () => bottleServer().seatTruth(viewer);
     // The first action (A until the greenery asks its cell), the cell (A until the server moves on): beside the solo
@@ -165,6 +168,11 @@ describe('replay · a decision set aside keeps what the player laid out', functi
     const before = stock();
     const age = truth().gameAge;
     await pressUntil(live, 'KeyX', () => truth().gameAge !== age, 3, 1_500);
+    // THE PREMISE, where the verdict stands on it: the payout is in, and while the opening stands its faces — the place a
+    // reaction of Philares' would take there — are on the screen. (An opening that is gone offers no place.)
+    if (has('.con-start')) {
+      expectGeometry(live, START_FACES, 'on', `the opening's faces stand on the screen as the payout lands (${steps.join(' / ')})`);
+    }
     await live.advance(10_000);
     const after = stock();
     // WHICH resource the server paid — by unit — against the chosen row's own.

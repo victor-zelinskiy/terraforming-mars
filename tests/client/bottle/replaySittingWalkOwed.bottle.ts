@@ -11,9 +11,17 @@
  * THE PROPERTY (the order, never a mechanism): the table of the e2e (D), the viewer's pass carries the sitting, and the walk
  * is left to play. The chain RISES only once the walk has played the last page of the sitting (`sittingWalkOwed`), and no
  * wait of the chain ends on a bound.
+ *
+ * WHY THE SYNTHETIC LAYOUT, AND WHAT IT DECLARES. The class lived in the sitting's TIME: the chain's waits stand over the
+ * sitting's own scenes, and those scenes last as long as their tokens take to fly between measured ends — the e2e it
+ * replays is a timing spec. With no layout every end is 0×0, the tokens tick at once and the scenes the chain must outwait
+ * are not there. On the synthetic layout they are — but which of them FLY was the hash's coin (an end is on the screen for
+ * about 39 % of the elements), so «no wait ends on a bound» stood on how many of the sitting's tokens happened to fly. The
+ * sitting's ends — the chamber, the rail, the top strip (`SITTING_ENDS`) — stand ON the screen, as in the browser of the
+ * e2e: every token of the sitting flies, its scenes take their whole length, and that is asserted where the sitting comes up.
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle, expectGeometry, SITTING_ENDS} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {sittingPagesOf} from '@/client/console/parliament/consoleSittingFlow';
 
@@ -35,13 +43,15 @@ describe('A CARD\'S ANSWER TO THE SITTING IS TOLD AFTER THE SITTING\'S WALK (#26
 
   it('Terraforming Deal on the sitting (the e2e (D) table): the chain rises only after the walk has played its last page, and no wait ends on a bound', async () => {
     const table = await bottleServer().bootFixture('terraforming-deal-sitting');
-    bottle = await bootBottle(table, {layout: 'synthetic'});
+    bottle = await bootBottle(table, {layout: 'synthetic', onscreen: SITTING_ENDS});
     const live = bottle;
     const press = async (key: BottleKey, ms: number): Promise<void> => {
       await live.press(key);
       await live.advance(ms);
     };
     await live.advance(4_000);
+    // THE PREMISE AT THE START: the HUD's ends of the sitting's tokens — the rail, the strip — stand on the screen.
+    expectGeometry(live, ['.con-res', '.con-status'], 'on', 'the rail and the top strip stand on the screen');
     // The edges, on the page's own clock: the chain's phase, and the walk reaching its end.
     const {cardReactionState} = live.pageModules.cardReactionStage;
     const {sittingWalkState} = live.pageModules.sittingWalkOwed;
@@ -84,6 +94,12 @@ describe('A CARD\'S ANSWER TO THE SITTING IS TOLD AFTER THE SITTING\'S WALK (#26
     if (!sees('.con-parl')) {
       await press('Enter', 900);
     }
+    // THE PREMISE WHERE IT MATTERS: the sitting is up — its chamber (when it is displayed), the rail and the strip stand on
+    // the screen.
+    if (((pageWindow().document.querySelector('.con-parl') as Element | null)?.getClientRects().length ?? 0) > 0) {
+      expectGeometry(live, '.con-parl', 'on', 'the sitting\'s chamber stands on the screen');
+    }
+    expectGeometry(live, ['.con-res', '.con-status'], 'on', 'the rail and the top strip stand on the screen through the sitting');
     // The walk plays by itself up to its results (the one stop the player answers).
     await live.until(() => walkEnds.length > 0 && phases.some((p) => p.phase === 'rising'), 60_000, 250);
     await live.advance(5_000);

@@ -42,7 +42,7 @@
  */
 import {BottleClock, takeTime} from './bottleTime'; // (first: the `Date.now` indirection stands before any page)
 import {BottleWire, takeWire} from './bottleNet';
-import {BottlePage, takePage} from './bottleDom';
+import {BottlePage, screenSideOf, takePage} from './bottleDom';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import type {BottleTable} from './server/bottleServerHost';
 import type {BottlePageHandle, PageBeat} from './bottlePage';
@@ -85,13 +85,41 @@ export type BottleOptions = {
    */
   layout?: 'none' | 'synthetic',
   /**
-   * A GEOMETRIC PREMISE, DECLARED (the synthetic layout only): every element matching one of these selectors stands
-   * OFF the screen — its hash rect moved a whole scatter to the right; everything else keeps its rect. A synthetic rect
-   * is a hash of the element's path: a replay that needs «this face cannot be seen» says so here, never by the hash's
-   * luck (`bottleDom.ts` § a geometric premise is declared).
+   * A GEOMETRIC PREMISE, DECLARED (the synthetic layout only): every element matching one of these selectors — or
+   * standing inside one that does — is OFF the screen: its hash rect moved a whole scatter to the right; everything
+   * else keeps its rect. A synthetic rect is a hash of the element's path: a replay that needs «this face cannot be
+   * seen» says so here, never by the hash's luck (`bottleDom.ts` § a geometric premise is declared).
    */
   offscreen?: ReadonlyArray<string>,
+  /**
+   * …and its mirror: every element matching one of these selectors — or standing inside one that does — is ON the
+   * screen: its hash rect folded into the page's viewport, the same size. «Visible» is what a face, a seat or a flight's
+   * end is in a browser; the scatter gives it to about 39 % of the elements, by the hash. Never the same element both
+   * ways: a selector in both lists is refused at boot, an element under both throws at its first read.
+   */
+  onscreen?: ReadonlyArray<string>,
 };
+
+/**
+ * THE FACES THE START CAN SHOW FOR A CARD — every element `ConsoleStartScene.startVisibleFace` may read: the seat's
+ * card, the shelf's slot that SHOWS the card (`data-played-face`), and the shelf's slot KEYED by it that shows no other
+ * card (`startShelfFace`'s fallback). A premise about «the corporation's face in the start» names all three (each a
+ * subtree — the slot's `.con-splayed__face` is read through it).
+ */
+export const START_FACES: ReadonlyArray<string> = [
+  '.con-start__embedsource-card[data-start-seat-card]',
+  '.con-start__played [data-played-face]',
+  '.con-start__played [data-played-key]',
+];
+
+/**
+ * THE ENDS OF A SITTING'S BEATS — where the Parliament's tokens are born and where they land, each a subtree: the
+ * chamber (`.con-parl` — its steps, plaques, government, receipt; the party tiles whose seals and FLIP the sitting reads),
+ * the rail (`.con-res` — a row's digits, the rating cell) and the top strip (`.con-status` — a seat's chip). In a browser
+ * the Parliament fills the screen and all three stand on it; left to the hash, each end is a coin, and a coin decides
+ * whether a token FLIES or TICKS — how long a beat lasts, and so where the next press of a walk lands.
+ */
+export const SITTING_ENDS: ReadonlyArray<string> = ['.con-parl', '.con-res', '.con-status'];
 
 /**
  * THE CLASSES THE BOTTLE IS BLIND TO — a defect line whose ONLY cause is that jsdom lays nothing out. Each row is a
@@ -206,6 +234,8 @@ export type ConsoleBottle = {
   /** The PAGE's own instances of the modules a replay reaches into (`bottlePage.ts` § PAGE_MODULES). */
   pageModules: typeof import('./bottlePage').PAGE_MODULES,
   seatId: string,
+  /** The page's world: jsdom's 0×0, or the synthetic layout (`BottleOptions.layout`) — what `expectGeometry` asks first. */
+  layout: 'none' | 'synthetic',
   clock: BottleClock,
   wire: BottleWire,
   /** ONE press of the pad (down + up), then every microtask. Returns the key bridge's own echo of it. */
@@ -327,7 +357,9 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
   const server = bottleServer();
   const seat = table.seats[options.seat ?? 0];
   const query = `id=${seat.id}&fastboot=1&realtime=0${options.query !== undefined ? '&' + options.query : ''}`;
-  const dom: BottlePage = takePage(nodeRequire(), `http://bottle.local/player?${query}`, options.storage, options.layout ?? 'none', options.offscreen ?? []);
+  const layout = options.layout ?? 'none';
+  const dom: BottlePage = takePage(nodeRequire(), `http://bottle.local/player?${query}`, options.storage, layout,
+    {offscreen: options.offscreen ?? [], onscreen: options.onscreen ?? []});
   const clock = takeTime(options.startMs ?? START_MS);
   const wire = takeWire(server, clock);
   const lines: Array<string> = [];
@@ -387,6 +419,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     table,
     pageModules: loaded.page.PAGE_MODULES,
     seatId: seat.id,
+    layout,
     clock,
     wire,
     press: async (key) => {
@@ -526,12 +559,17 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       if (live !== bottle) {
         return;
       }
+      // (Read before the page goes: a premise declared both ways threw at its read — a reader may have swallowed it.)
+      const conflicts = dom.premiseConflicts();
       await page.close();
       wire.giveBack();
       clock.giveBack();
       dom.giveBack();
       loaded.restore();
       live = undefined;
+      if (conflicts.length > 0) {
+        throw new Error(`the page read ${conflicts.length} element(s) under a geometric premise declared both ways — the first: ${conflicts[0]}`);
+      }
     },
   };
   live = bottle;
@@ -550,6 +588,36 @@ export function loanReturnsFiled(bottle: ConsoleBottle): Array<string> {
   return bottle.journal()
     .filter((entry) => entry.cause?.cls.startsWith('mandatory-gate/loan-returned/') === true)
     .map((entry) => `${entry.cause?.cls ?? ''} ×${entry.count}: ${entry.title}`);
+}
+
+/**
+ * A GEOMETRIC PREMISE, ASSERTED where the verdict stands on it (`BottleOptions.offscreen` / `onscreen` declare what the
+ * world is; this says it IS so, at the moment it matters — a selector the product no longer renders, a declaration
+ * that does not reach the element read, a page booted without it): every DISPLAYED element matching `selectors` (one
+ * selector, or any of a list) stands on the screen (`'on'`) or off it (`'off'`) by the test every reader of a visible
+ * end makes (`screenSideOf` — `transferEndVerdict`'s arithmetic), and AT LEAST ONE stands — a premise about nothing is
+ * no premise. The synthetic layout only: with no layout nothing is anywhere. Returns how many elements it read.
+ */
+export function expectGeometry(bottle: ConsoleBottle, selectors: string | ReadonlyArray<string>, side: 'on' | 'off', what: string): number {
+  if (bottle.layout !== 'synthetic') {
+    throw new Error(`${what} — a geometric premise asked of a page with no layout (every rect 0×0): boot it with \`layout: 'synthetic'\``);
+  }
+  const selector = typeof selectors === 'string' ? selectors : selectors.join(', ');
+  const read = [...document.querySelectorAll(selector)]
+    .filter((el) => el.getClientRects().length > 0)
+    .map((el) => ({el, rect: el.getBoundingClientRect()}))
+    .map(({el, rect}) => ({el, rect, side: screenSideOf(rect, window)}));
+  if (read.length === 0) {
+    throw new Error(`${what} — no displayed element matches \`${selector}\`: a premise about nothing is no premise`);
+  }
+  const wrong = read.filter((r) => r.side !== side);
+  if (wrong.length > 0) {
+    const named = wrong.slice(0, 4).map(({el, rect, side: stands}) =>
+      `<${el.tagName.toLowerCase()} class="${(el.getAttribute('class') ?? '').slice(0, 60)}"> ${stands} at ${Math.round(rect.left)},${Math.round(rect.top)}`);
+    throw new Error(`${what} — ${wrong.length} of ${read.length} element(s) of \`${selector}\` do not stand ${side} the screen ` +
+      `(the viewport ${window.innerWidth} × ${window.innerHeight}): ${named.join('; ')}`);
+  }
+  return read.length;
 }
 
 /** A seeded generator for walks (mulberry32 — the engine's own `SeededRandom` lives on the server side of the bottle). */

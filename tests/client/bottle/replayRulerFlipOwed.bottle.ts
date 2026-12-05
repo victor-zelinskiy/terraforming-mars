@@ -13,13 +13,22 @@
  * Everything here is the Monkey's own walk (its seed, its sixty presses) on its own table, with the bottle's synthetic layout
  * (flights land, so the sitting's beats take their time).
  *
+ * WHICH FLIGHTS LAND IS DECLARED, NEVER THE HASH'S (`SITTING_ENDS`): a sitting's token flies only between two ends on the
+ * screen, and the walk is BLIND — its sixty presses land wherever the beats' lengths have put the page. Left to the layout's
+ * hash each end was a coin (about 39 % on the screen), so an element added anywhere before the chamber, the rail or the strip
+ * could turn a flight into a tick, a beat shorter, and the same press into another state. The chamber (its steps, its
+ * plaques, its government, its receipt), the rail's rows and the top strip's chips stand ON the screen, as they do in a
+ * browser, where the Parliament fills it: every token of the sitting between them flies, and the FLIP measures its tiles
+ * on the screen — asserted each time the plaques fly.
+ *
  * WHAT THE BOTTLE CANNOT SHOW: the impulse itself. Once at rest, the chamber looks whether both seals are SEEN
- * (`document.elementsFromPoint`), which jsdom does not have: the look throws here, the spark is never launched, and the tail
- * still ends on its start ceiling. That the impulse is shown in a browser is the Steam Machine's to show (the Monkey's walk
- * ×10 on this table filed the class once in each walk before this cure). Here: the plaques land and the chamber comes to rest.
+ * (`document.elementsFromPoint`), which jsdom does not have: the seals stand on the screen (declared), so the look reaches
+ * it and throws here, the spark is never launched, and the tail still ends on its start ceiling. That the impulse is shown in
+ * a browser is the Steam Machine's to show (the Monkey's walk ×10 on this table filed the class once in each walk before
+ * this cure). Here: the plaques land and the chamber comes to rest.
  */
 import {expect} from 'chai';
-import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, ConsoleBottle, disposeLiveBottle, expectGeometry, SITTING_ENDS} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {monkeyRng, monkeyWalk} from './monkeyWalk';
 
@@ -43,8 +52,11 @@ describe('THE PLAQUES\' FLIP IS OWED FROM THE MOMENT IT IS DECIDED (#254)', func
     const seed = `fz-s1:${fixture}`;
     restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${seed}:world`)());
     const table = await bottleServer().bootFixture(fixture);
-    bottle = await bootBottle(table, {layout: 'synthetic'});
+    bottle = await bootBottle(table, {layout: 'synthetic', onscreen: SITTING_ENDS});
+    const booted = bottle;
     await bottle.advance(3_000);
+    // THE PREMISE AT THE START: the HUD's ends of the sitting's tokens — the rail, the strip — stand on the screen.
+    expectGeometry(booted, ['.con-res', '.con-status'], 'on', 'the rail and the top strip stand on the screen');
     // HOW LONG A TILE KEEPS THE STATE OF THE PLACE IT LEFT (`rulerSettling`), read on the page's own clock at each edge: only while
     // it travels — the FLIP (420 ms) and the frames around it.
     const settling: Array<{party: string, from: number, to?: number}> = [];
@@ -60,9 +72,17 @@ describe('THE PLAQUES\' FLIP IS OWED FROM THE MOMENT IT IS DECIDED (#254)', func
     // …AND THE FLIP IS PLAYED: the chamber marks the plaques' change of places (`.con-parl--swapping`) while they travel. A tile
     // released without it would have its state, and the player would never see the government change.
     let flips = 0;
+    // …AND THE PREMISE WHERE IT MATTERS: whenever the plaques fly, the chamber's tiles stand on the screen (declared — the
+    // FLIP measures them, and the sitting's tokens are born there). Read inside the walk; judged after it.
+    const offTheScreen: Array<string> = [];
     const flipSeen = new MutationObserver(() => {
       if (document.querySelector('.con-parl--swapping') !== null) {
         flips++;
+        try {
+          expectGeometry(booted, '.con-parl__party', 'on', `the chamber's party tiles while the plaques fly (flip ${flips})`);
+        } catch (error) {
+          offTheScreen.push(error instanceof Error ? error.message : String(error));
+        }
       }
     });
     flipSeen.observe(document.body, {attributes: true, attributeFilter: ['class'], subtree: true});
@@ -82,6 +102,7 @@ describe('THE PLAQUES\' FLIP IS OWED FROM THE MOMENT IT IS DECIDED (#254)', func
     flipSeen.disconnect();
     expect(settling.length, `the premise: the plaques changed places — ${JSON.stringify(settling)}`).to.be.above(0);
     expect(flips, 'the plaques FLIP: the chamber played their change of places').to.be.above(0);
+    expect(offTheScreen, 'the premise: the chamber\'s tiles stood on the screen each time the plaques flew').to.deep.equal([]);
     expect(settling.map((s) => (s.to === undefined ? 'never' : s.to - s.from)).filter((ms) => ms === 'never' || ms > 1_500),
       `a tile keeps the state of the place it left only while it travels — ${JSON.stringify(settling)}`).to.deep.equal([]);
     // THE CHAMBER AT REST (`chamberAtRest`): no beat, and no ruler or government still standing in for the new one.

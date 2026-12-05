@@ -14,9 +14,16 @@
  *
  * Walked by the player's keys. The moment is the board's own offer of the wheel while the start is away, never a time.
  * (The layout is synthetic: without one the tile's scene is over at once, and the bar never offers the wheel there.)
+ *
+ * THE GEOMETRIC PREMISE IS DECLARED: the start's faces (`START_FACES` — the seat, the shelf's slots) stand ON the screen,
+ * as they do in a browser once the wheel has gone. Tharsis Republic answers its own city, and a reaction that takes its
+ * place in the start reads its face there (`startVisibleFace`): left to the layout's hash, that face was a coin — about
+ * 39 % on the screen — and an off-screen one is waited for 2.4 s and files `wait-graph/ceiling/start:reactor-face` (the
+ * class this header names, a defect since 2026-12-05), whenever the start's return falls inside that wait. «Nothing new
+ * is filed» stands on the face being seen; it is declared, and asserted where the start comes back.
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle, expectGeometry, START_FACES} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
 describe('THE START TAKES THE SCREEN BACK WHOLE (#25)', function() {
@@ -44,7 +51,8 @@ describe('THE START TAKES THE SCREEN BACK WHOLE (#25)', function() {
   /** The defect classes filed. (The synthetic layout alone files two of the board's fit and glide, wheel or no wheel.) */
   const filed = (live: ConsoleBottle): Array<string> => live.liveness().defects.map((defect) => defect.cls);
   const told = (live: ConsoleBottle): string => `scene ${scene()} · wheel ${wheel()} · frames [${live.frames().join(' > ')}] · ` +
-    `asks ${bottleServer().seatTruth(live.seatId).waitingFor} · bar «${live.bar()}»`;
+    `asks ${bottleServer().seatTruth(live.seatId).waitingFor} · bar «${live.bar()}» · ` +
+    `reactors [${live.ready().reaction.declared.map((d) => `${d.card}:${d.via}`).join(', ')}]`;
 
   /** B for the wheel. (A notification card takes the first B, by design: so none may stand when it is pressed.) */
   async function pressB(live: ConsoleBottle): Promise<void> {
@@ -56,7 +64,7 @@ describe('THE START TAKES THE SCREEN BACK WHOLE (#25)', function() {
 
   /** The corporation's first action is taken, and the board asks for its city: the start stands aside. */
   async function askedForTheCity(): Promise<ConsoleBottle> {
-    const live = await bootBottle(await bottleServer().bootFixture('venus-trade-unity-bonus-2p'), {layout: 'synthetic'});
+    const live = await bootBottle(await bottleServer().bootFixture('venus-trade-unity-bonus-2p'), {layout: 'synthetic', onscreen: START_FACES});
     expect(await live.until(() => offers(live, 'Enter') === 'Take first action' && live.ready().absorbers.length === 0, 20_000, 200),
       `the first action stands · ${told(live)}`).to.equal(true);
     await live.advance(1_000);
@@ -89,6 +97,8 @@ describe('THE START TAKES THE SCREEN BACK WHOLE (#25)', function() {
         .to.deep.equal({wheel: true, scene: 'aside', b: 'Close', other});
 
       expect(await live.until(() => scene() === 'shown', 10_000, 20), `the start comes back · ${told(live)}`).to.equal(true);
+      // THE PREMISE, where the verdict stands on it: the start is back, and its faces stand on the screen.
+      expectGeometry(live, START_FACES, 'on', `the start's faces stand on the screen as it comes back · ${told(live)}`);
       // (The wheel leaves with its own short tween; on the old code it never leaves, however long this waits.)
       await live.until(() => !wheel(), 2_000, 20);
       expect({wheel: wheel(), scene: scene(), b: offers(live, 'Escape')},

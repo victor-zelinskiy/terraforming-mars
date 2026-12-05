@@ -9,12 +9,17 @@
  * put the unit on a row the cursor did not open on, LB takes it back (nothing chosen, nothing sent), A puts it again,
  * B minimizes (the question stays the server's, nothing sent), the player comes back and X takes it. The server pays
  * exactly ONE standard resource. Synthetic layout.
+ * THE OPENING'S FACES STAND ON THE SCREEN, BY DECLARATION (`onscreen: START_FACES`): the opening stands through
+ * Philares' first action and its payout, and a reaction that takes its place in the start reads the corporation's face
+ * there. Left to the layout's hash that face was a coin (about 39 % on the screen), and an off-screen one is waited for
+ * 2.4 s and files `wait-graph/ceiling/start:reactor-face` — «nothing broke on the way» stood on the coin. As in a
+ * browser, the face is on the screen; asserted where the payout lands.
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle, expectGeometry, START_FACES} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
-/** The synthetic layout's own geometry: what a bottle cannot measure is never this walk's. */
+/** The synthetic layout's two SIZE artifacts of the board (every rect 120 × 60: its glide never at its target, its fit's hold bound) — exactly these, by name; never «every geometry». */
 const GEOMETRY = /^wait-graph\/ceiling\/board-glide|^scene-transition\/hold-bound\/board-fit/;
 const isInput = (method: string, url: string): boolean => method === 'POST' && url.includes('player/input');
 
@@ -43,7 +48,7 @@ describe('replay · LB and B on a distribution of resources (pilot rule resource
   it('Philares\' payout: ↓ A, LB, A, B, back, X — the server pays one standard resource', async () => {
     const table = await bottleServer().bootFixture('first-action-philares-opening');
     const viewer = table.seats[0].id;
-    const live = await bootBottle(table, {layout: 'synthetic'});
+    const live = await bootBottle(table, {layout: 'synthetic', onscreen: START_FACES});
     await live.advance(8_000);
     const truth = () => bottleServer().seatTruth(viewer);
     expect(await pressUntil(live, 'Enter', () => truth().waitingFor === 'space', 6, 1_500), `the greenery asks its cell (server ${JSON.stringify(truth())})`).to.equal(true);
@@ -90,6 +95,11 @@ describe('replay · LB and B on a distribution of resources (pilot rule resource
     const age = truth().gameAge;
     await pressUntil(live, 'KeyX', () => truth().gameAge !== age, 3, 1_500);
     expect(truth().gameAge, `X takes it (${steps.join(' / ')})`).to.not.equal(age);
+    // THE PREMISE, where the verdict stands on it: the payout is in, and while the opening stands its faces — the place a
+    // reaction of Philares' would take there — are on the screen. (An opening that is gone offers no place.)
+    if (doc().querySelector('.con-start') !== null) {
+      expectGeometry(live, START_FACES, 'on', `the opening's faces stand on the screen as the payout lands (${steps.join(' / ')})`);
+    }
     await live.advance(10_000);
     const after = stock();
     const moved = Object.keys(before).filter((unit) => after[unit] !== before[unit]).map((unit) => after[unit] - before[unit]);

@@ -63,6 +63,8 @@ export type BottlePage = {
   /** The page's storage (survives `reload()`). */
   storage: Map<string, string>,
   setUrl(url: string): void,
+  /** Every read that found an element under a premise declared both ways (`syntheticRect` § never both ways) — empty, always. */
+  premiseConflicts(): ReadonlyArray<string>,
   giveBack(): void,
 };
 
@@ -271,16 +273,53 @@ function reconfigureUrl(url: string, parse: (url: string) => unknown, originOf: 
  * It is NOT a layout: nothing about WHERE things are is true, and what stands on geometry stays the browser monkey's.
  * What it buys is the DECISIONS behind measured ends — they run at their time, not a ceiling later.
  *
- * A GEOMETRIC PREMISE IS DECLARED, NEVER INHERITED (`BottleOptions.offscreen`, 2026-12-05). A rect here is a hash of
- * the element's path, so «this face is off the screen» was never a fact of a replay — it was that hash's luck, and one
- * element put beside the face (the start seat's own ring) moved its made-up rect onto the screen: a replay whose
- * premise was «the place has no face to show» went red with the product untouched. A replay that NEEDS an element off
- * the screen says so: every element matching one of the `offscreen` selectors gets its own hash rect moved a whole
- * scatter to the right (past the edge of any viewport the scatter covers, the same size); every other element keeps
- * the rect it has without the option. One model, so every reader of geometry — a rect, a list of rects — sees it.
+ * A GEOMETRIC PREMISE IS DECLARED, NEVER INHERITED (`BottleOptions.offscreen` / `onscreen`, 2026-12-05). A rect here is
+ * a hash of the element's path, so «this face is off the screen» — or «on it» — was never a fact of a replay: it was
+ * that hash's luck, a coin of about 39 % on and 61 % off (the scatter is 1920 × 1080, jsdom's viewport 1024 × 768), and
+ * one element put beside the face (the start seat's own ring) moved its made-up rect onto the screen: a replay whose
+ * premise was «the place has no face to show» went red with the product untouched. A replay whose verdict stands on
+ * WHERE an element is says so:
+ *   · `offscreen` — the element's own hash rect is moved a whole scatter to the right (past the edge of any viewport the
+ *     scatter covers), the same size;
+ *   · `onscreen` — the element's own hash rect is FOLDED into the page's viewport (`left = h % (innerWidth − 120)`,
+ *     `top = (h >>> 11) % (innerHeight − 60)`): the whole box inside, the same size, and still a function of the path,
+ *     so two declared elements do not all stand on one point.
+ * A declaration covers a SUBTREE — an element is placed when it OR AN ANCESTOR matches (`el.closest(selector)`): what the
+ * product measures is rarely the element a replay names. A face is read through its children (the shelf's top slot
+ * through its `.con-splayed__face`, a capsule through its `.pcard__res`), and a premise that moved the slot but left the
+ * face's children on the hash would hand every reader inside it the old coin. Every other element keeps the rect it has
+ * without a declaration. One model, so every reader of geometry — a rect, a list of rects — sees it.
+ * THE SAME ELEMENT IS NEVER DECLARED BOTH WAYS: a selector named in both lists is refused at boot
+ * (`checkSyntheticPremise`), and an element that falls under both (an off-screen shelf with an on-screen face inside it)
+ * throws at its first read — and the page remembers it, so the bottle's `dispose()` says it even when a reader swallowed
+ * the throw. A premise that contradicts itself is the replay's error, never a coin to toss.
  */
 export const SYNTHETIC_SCATTER_WIDTH = 1920;
-export function syntheticRect(el: Element, offscreen: ReadonlyArray<string> = []): {x: number, y: number, top: number, left: number, right: number, bottom: number, width: number, height: number, toJSON: () => object} {
+export const SYNTHETIC_SCATTER_HEIGHT = 1080;
+export const SYNTHETIC_RECT_WIDTH = 120;
+export const SYNTHETIC_RECT_HEIGHT = 60;
+
+/** What a replay declares about WHERE elements stand (the synthetic layout only): lists of selectors, each a subtree. */
+export type SyntheticPremise = {offscreen?: ReadonlyArray<string>, onscreen?: ReadonlyArray<string>};
+
+export type SyntheticRect = {x: number, y: number, top: number, left: number, right: number, bottom: number, width: number, height: number, toJSON: () => object};
+
+/** A premise that cannot hold is refused before the page is taken: a geometric premise with no layout, a selector both ways. */
+export function checkSyntheticPremise(layout: 'none' | 'synthetic', premise: SyntheticPremise): void {
+  const offscreen = premise.offscreen ?? [];
+  const onscreen = premise.onscreen ?? [];
+  if (layout !== 'synthetic' && offscreen.length + onscreen.length > 0) {
+    throw new Error('a geometric premise needs the synthetic layout — with no layout every rect is 0×0 and nothing is anywhere ' +
+      `(offscreen ${JSON.stringify(offscreen)}, onscreen ${JSON.stringify(onscreen)})`);
+  }
+  const both = offscreen.filter((selector) => onscreen.includes(selector));
+  if (both.length > 0) {
+    throw new Error(`a geometric premise declared both ways: ${JSON.stringify(both)} is named off the screen AND on it`);
+  }
+}
+
+/** The hash of an element's PATH — its index among its siblings, for itself and for every ancestor (FNV-1a). */
+export function syntheticHash(el: Element): number {
   let h = 2166136261;
   for (let at: Element | null = el; at !== null && at.parentElement !== null; at = at.parentElement) {
     let index = 0;
@@ -289,15 +328,55 @@ export function syntheticRect(el: Element, offscreen: ReadonlyArray<string> = []
     }
     h = Math.imul(h ^ (index + 1), 16777619) >>> 0;
   }
-  const width = 120;
-  const height = 60;
-  const away = offscreen.some((selector) => el.matches(selector)) ? SYNTHETIC_SCATTER_WIDTH : 0;
-  const left = h % (SYNTHETIC_SCATTER_WIDTH - width) + away;
-  const top = (h >>> 11) % (1080 - height);
+  return h;
+}
+
+/** The first of `selectors` that the element or one of its ancestors matches — the declaration that places it. */
+function declaredBy(el: Element, selectors: ReadonlyArray<string>): string | undefined {
+  return selectors.find((selector) => el.closest(selector) !== null);
+}
+
+export function syntheticRect(el: Element, premise: SyntheticPremise = {}): SyntheticRect {
+  const h = syntheticHash(el);
+  const width = SYNTHETIC_RECT_WIDTH;
+  const height = SYNTHETIC_RECT_HEIGHT;
+  const away = declaredBy(el, premise.offscreen ?? []);
+  const near = declaredBy(el, premise.onscreen ?? []);
+  if (away !== undefined && near !== undefined) {
+    throw new Error(`a geometric premise declared both ways: <${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> ` +
+      `stands under offscreen «${away}» and under onscreen «${near}»`);
+  }
+  let left = h % (SYNTHETIC_SCATTER_WIDTH - width);
+  let top = (h >>> 11) % (SYNTHETIC_SCATTER_HEIGHT - height);
+  if (away !== undefined) {
+    left += SYNTHETIC_SCATTER_WIDTH;
+  } else if (near !== undefined) {
+    const view = el.ownerDocument.defaultView;
+    if (view === null) {
+      throw new Error('an element declared on the screen belongs to no window — there is no viewport to fold it into');
+    }
+    left = h % (view.innerWidth - width);
+    top = (h >>> 11) % (view.innerHeight - height);
+  }
   return {x: left, y: top, top, left, right: left + width, bottom: top + height, width, height, toJSON: () => ({})};
 }
 
-export function takePage(nodeRequire: (id: string) => unknown, url: string, storage: Map<string, string> = new Map(), layout: 'none' | 'synthetic' = 'none', offscreen: ReadonlyArray<string> = []): BottlePage {
+/**
+ * WHERE A RECT STANDS for every reader of a visible end: `on` — its centre inside the viewport, `off` — outside it,
+ * `empty` — no box (the arithmetic of `transferEndVerdict`: `empty` at a width or a height ≤ 4, `off-screen` by the
+ * centre).
+ */
+export function screenSideOf(rect: {left: number, top: number, width: number, height: number}, viewport: {innerWidth: number, innerHeight: number}): 'on' | 'off' | 'empty' {
+  if (rect.width <= 4 || rect.height <= 4) {
+    return 'empty';
+  }
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  return cx < 0 || cy < 0 || cx > viewport.innerWidth || cy > viewport.innerHeight ? 'off' : 'on';
+}
+
+export function takePage(nodeRequire: (id: string) => unknown, url: string, storage: Map<string, string> = new Map(), layout: 'none' | 'synthetic' = 'none', premise: SyntheticPremise = {}): BottlePage {
+  checkSyntheticPremise(layout, premise);
   const globals = globalThis as unknown as Globals;
   const win = globals.window as Globals;
   const doc = globals.document as Document;
@@ -380,12 +459,22 @@ export function takePage(nodeRequire: (id: string) => unknown, url: string, stor
   const ElementProto = (globals.Element as {prototype: Globals}).prototype;
   const HtmlProto = (globals.HTMLElement as {prototype: Globals}).prototype;
   const box = {x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({})};
+  /** Every element whose read found its premise declared both ways (`syntheticRect` throws; a reader may swallow it). */
+  const premiseConflicts: Array<string> = [];
+  const rectOf = (el: Element): SyntheticRect => {
+    try {
+      return syntheticRect(el, premise);
+    } catch (error) {
+      premiseConflicts.push(error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  };
   replace(ElementProto, 'getClientRects', function(this: Element) {
-    return displayed(this) ? [layout === 'synthetic' ? syntheticRect(this, offscreen) : box] : [];
+    return displayed(this) ? [layout === 'synthetic' ? rectOf(this) : box] : [];
   });
   if (layout === 'synthetic') {
     replace(ElementProto, 'getBoundingClientRect', function(this: Element) {
-      return displayed(this) ? syntheticRect(this, offscreen) : box;
+      return displayed(this) ? rectOf(this) : box;
     });
     for (const [name, size] of [['offsetWidth', 120], ['offsetHeight', 60], ['clientWidth', 120], ['clientHeight', 60]] as const) {
       const own = Object.getOwnPropertyDescriptor(HtmlProto, name) ?? Object.getOwnPropertyDescriptor(ElementProto, name);
@@ -570,6 +659,7 @@ export function takePage(nodeRequire: (id: string) => unknown, url: string, stor
   return {
     storage,
     setUrl,
+    premiseConflicts: () => [...premiseConflicts],
     giveBack: () => {
       for (const {target, type, listener, options} of listening.splice(0)) {
         target.removeEventListener(type, listener, options);

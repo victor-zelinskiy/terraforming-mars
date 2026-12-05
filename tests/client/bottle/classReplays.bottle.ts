@@ -9,7 +9,7 @@
  * class) and on what the player has on screen (the frames, the command bar) — never on a net's wording.
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, ConsoleBottle, loanReturnsFiled} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, expectGeometry, loanReturnsFiled, START_FACES} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {MonkeyStep, monkeyRng, monkeyWalk, replaySteps} from './monkeyWalk';
 import {watchSurfaceEdges} from '@/client/console/supervisor/surfaceEdges';
@@ -24,8 +24,15 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
   let bottle: ConsoleBottle | undefined;
-  /** The two faces the start can show for a card — on its seat, on the shelf (`ConsoleStartScene.startVisibleFace`). */
-  const START_FACES: ReadonlyArray<string> = ['.con-start__embedsource-card[data-start-seat-card]', '.con-start__played [data-played-face]'];
+  /**
+   * (The SYNTHETIC layout scatters its rects over a viewport they do not fit, every rect 120 × 60: the board's own glide
+   * never reads its target there, and its fit's hold runs to its bound — the board's, not a chain's. Two SIZE artifacts,
+   * by name, true on every hash: a replay on that layout excuses exactly these, any other class fails it.)
+   */
+  const SYNTHETIC_BOARD = ['wait-graph/ceiling/board-glide:at-target', 'scene-transition/hold-bound/board-fit'];
+  /** The wait graph's nodes at its last tick (`__conWaitGraph` — the supervisor's 1 Hz look): which waits STAND. */
+  const standingWaits = (): Array<string> =>
+    ((window as unknown as {__conWaitGraph?: () => {nodes: Array<{id: string}>}}).__conWaitGraph?.()?.nodes ?? []).map((node) => node.id);
   /** Every loan a replay's page returned (#200) — read before the page goes; the last test of the file judges. */
   const loansReturned: Array<string> = [];
 
@@ -626,34 +633,53 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
    * a defect line,
    * «scene unmounted», for a face that could never come. The law: the wait is over with its scene (`over` / `abandoned`
    * — no face, no line); the reactor rises at the stage, as for any place that shows no face (`place-faceless`).
-   * (The bottle never sees the face — jsdom has no layout — so a wait that ran is ALWAYS a line here: one about a scene
-   * that is gone is the class.)
+   * THE CLASS NEEDS A WAIT THAT STANDS WHEN THE SCENE LEAVES — and that is DECLARED here, never inherited. This replay
+   * once ran with no layout and took the wait for granted («the bottle never sees the face, so a wait that ran is always
+   * a line»); since a start that paints nothing shows no face (`replayStartPaintsNothing`, 2026-12-05) a start with no box
+   * is over its wait before it begins, and on no layout this replay could not go red for its class any more. It runs on
+   * the SYNTHETIC layout (the start's root has a box: the wait is asked), with the corporation's faces OFF the screen by
+   * declaration (`START_FACES` — the seat, the shelf's slot that shows the card, the shelf's slot keyed by it; each a
+   * subtree), and it ASSERTS the premise before the scene leaves: the place promised, the faces off the screen, the
+   * wait graph naming the place's wait for the face. Only then the opening is minimized.
    */
   it('a reaction waiting for its face in the opening when the opening leaves the screen: the wait ends with the scene — no ceiling over a scene that is gone', async () => {
     const table = await bottleServer().bootFixture('first-action-poseidon-opening');
-    bottle = await bootBottle(table);
-    await bottle.advance(3_000);
-    expect(bottle.bar(), 'the opening stands on Poseidon\'s first action').to.match(/A ?Take first action/);
-    await bottle.press('Enter');
-    await bottle.advance(1_500);
-    expect(bottle.frames(), 'the colony step inside the opening').to.deep.equal(['start:committed', 'colonies:committed']);
-    await bottle.press('Enter');
-    await bottle.advance(1_000);
-    expect(bottle.bar(), 'Europa, the first tile').to.match(/A ?Build/);
-    await bottle.press('Enter');
-    await bottle.until(() => bottle?.ready().reaction.phase === 'rising', 3_000, 50);
-    expect(bottle.ready().reaction.phase, 'Poseidon\'s reaction rises in the opening').to.equal('rising');
-    await bottle.advance(400);
+    bottle = await bootBottle(table, {layout: 'synthetic', offscreen: START_FACES});
+    const live = bottle;
+    const pressUntil = async (key: BottleKey, done: () => boolean, what: string): Promise<void> => {
+      for (let i = 0; i < 40 && !done(); i++) {
+        await live.press(key);
+        await live.until(done, 1_000, 50);
+      }
+      expect(done(), `${what} — ${live.frames().join('>')} | ${live.bar()}`).to.equal(true);
+    };
+    await live.until(() => /Take first action/.test(live.bar()), 10_000, 100);
+    expect(live.bar(), 'the opening stands on Poseidon\'s first action').to.match(/A ?Take first action/);
+    await pressUntil('Enter', () => live.frames().includes('colonies:committed'), 'the colony step inside the opening');
+    expect(live.frames(), 'the colony step inside the opening').to.deep.equal(['start:committed', 'colonies:committed']);
+    await pressUntil('Enter', () => /A ?Build/.test(live.bar()), 'Europa, the first tile');
+    expect(live.bar(), 'Europa, the first tile').to.match(/A ?Build/);
+    await live.press('Enter');
+    const poseidon = (via: string): boolean => live.ready().reaction.declared.some((d) => d.card === CardName.POSEIDON && d.via === via);
+    expect(await live.until(() => poseidon('place'), 3_000, 16), 'Poseidon\'s reaction is promised its place in the opening').to.equal(true);
+    expect(live.ready().reaction.phase, 'Poseidon\'s reaction rises in the opening').to.equal('rising');
+    // THE PREMISE OF THE CLASS — the place WAITS for the corporation's face: the faces are off the screen (declared, and
+    // so), and the wait graph names the place's wait (its look is the supervisor's, once a second — well inside the
+    // wait's 2.4 s budget).
+    expectGeometry(live, START_FACES, 'off', 'the corporation\'s faces in the opening stand off the screen');
+    expect(await live.until(() => standingWaits().some((id) => id.startsWith('ceiling:start:reactor-face')), 1_500, 50),
+      `the place's wait for the corporation's face stands (the graph: ${standingWaits().join(', ') || 'none'})`).to.equal(true);
+    expect(poseidon('place'), 'still waiting for its face').to.equal(true);
     // THE SCENE LEAVES while the reaction waits for its face — by the minimize's own verb (in the field: B, or the
     // board taking the screen for the colony's ocean; on the manual clock the pad's press lands inside the rise's beat).
-    bottle.pageModules.consoleWorkspaceStack.collapseWorkspaceStack();
-    await bottle.advance(200);
-    expect(bottle.frames(), 'the opening is minimized — its scene is gone').to.deep.equal([]);
-    await bottle.advance(10_000);
-    const gone = bottle.lines().filter((line) => line.includes('ceiling start:reactor-face') && line.includes('scene unmounted'));
+    live.pageModules.consoleWorkspaceStack.collapseWorkspaceStack();
+    await live.advance(200);
+    expect(live.frames(), 'the opening is minimized — its scene is gone').to.deep.equal([]);
+    await live.advance(10_000);
+    const gone = live.lines().filter((line) => line.includes('ceiling start:reactor-face') && line.includes('scene unmounted'));
     expect(gone, 'no wait for a face of a scene that is gone').to.deep.equal([]);
-    expect(bottle.ready().reaction.phase, 'the reaction played to its end').to.equal('idle');
-    expect(classes(), 'nothing is filed').to.deep.equal([]);
+    expect(live.ready().reaction.phase, 'the reaction played to its end').to.equal('idle');
+    expect(classes().filter((cls) => !SYNTHETIC_BOARD.includes(cls)), 'nothing is filed').to.deep.equal([]);
   });
 
   /*
@@ -666,11 +692,11 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
    * (The bottle cannot replay the in-place LIFT of game 3025 itself: a made-up rect is no place to lift a card in. That
    * road is held by state in `tests/client/console/cardReactionRunCut.spec.ts`.) It runs on the SYNTHETIC layout: with
    * no layout the start paints nothing and its place's wait is over at once (`replayStartPaintsNothing`) — there would
-   * be no wait to cut. And the two faces the start could show for the corporation — on its seat, on the shelf — stand
-   * off the screen BY DECLARATION (`offscreen`): «seat off-screen; shelf off-screen» was once the luck of the layout's
-   * hash, and an element put beside the seat's card (the seat's own ring, 2026-12-05) moved the made-up rect onto the
-   * screen — the face was «visible», the place had nothing to wait for, and this replay went red with the product
-   * untouched.
+   * be no wait to cut. And every face the start could show for the corporation — its seat, the shelf's slot that shows
+   * it, the shelf's slot keyed by it (`START_FACES`, each with what stands inside it) — stands off the screen BY
+   * DECLARATION (`offscreen`): «seat off-screen; shelf off-screen» was once the luck of the layout's hash, and an element
+   * put beside the seat's card (the seat's own ring, 2026-12-05) moved the made-up rect onto the screen — the face was
+   * «visible», the place had nothing to wait for, and this replay went red with the product untouched.
    */
   it('a reaction cut while its place in the opening still waits for the corporation\'s face: the wait ends with the run — no ceiling, nothing rises after the cut', async () => {
     const table = await bottleServer().bootFixture('first-action-poseidon-opening');
@@ -688,10 +714,11 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     await bottle.press('Enter');
     const poseidon = (via: string) => (bottle?.ready().reaction.declared ?? []).some((d) => d.card === CardName.POSEIDON && d.via === via);
     expect(await bottle.until(() => poseidon('place'), 3_000, 16), 'Poseidon\'s reaction is promised its place in the opening').to.equal(true);
-    // THE STATE: the place waits for the corporation's face (off the screen by declaration). Two presses 0.8 s apart: the
-    // pace, then the cut — inside the wait.
+    // THE STATE: the place waits for the corporation's face (off the screen by declaration — and so, asserted where the
+    // wait stands on it). Two presses 0.8 s apart: the pace, then the cut — inside the wait.
     await bottle.advance(200);
     expect(poseidon('place'), 'still waiting for its face').to.equal(true);
+    expectGeometry(bottle, START_FACES, 'off', 'the corporation\'s faces in the opening stand off the screen');
     // (L3 — a BUTTON press with nothing of its own to do on this bar: the field's own third press of game 3025.)
     const first = await bottle.press('KeyC');
     await bottle.advance(800);
@@ -703,10 +730,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     const waitedOn = bottle.lines().filter((line) => line.includes('ceiling start:reactor-face'));
     expect(waitedOn, 'the place\'s wait ended with its run — no ceiling over a face nobody would lift').to.deep.equal([]);
     expect(bottle.ready().reaction.phase, 'the chain is at rest').to.equal('idle');
-    // (The SYNTHETIC layout scatters its rects over a viewport they do not fit: the board's own glide never reads its
-    // target there, and its fit's hold runs to its bound — the board's, not this chain's. Exactly those two, by name: any
-    // other class fails the row.)
-    const SYNTHETIC_BOARD = ['wait-graph/ceiling/board-glide:at-target', 'scene-transition/hold-bound/board-fit'];
+    // (The synthetic layout's two size artifacts of the board — `SYNTHETIC_BOARD` — by name: any other class fails the row.)
     expect(classes().filter((cls) => !SYNTHETIC_BOARD.includes(cls)), 'nothing else is filed').to.deep.equal([]);
   });
 
