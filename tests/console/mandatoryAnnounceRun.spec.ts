@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {dumpFlowTree} from '@/client/console/kernel/flowScope';
-import {ANNOUNCE_PENDING_MAX_MS} from '@/client/console/consoleMandatoryAnnounce';
+import {ANNOUNCE_HARD_CEILING_MS, ANNOUNCE_LOOK_MS, ANNOUNCE_PENDING_MAX_MS} from '@/client/console/consoleMandatoryAnnounce';
 import {
   acknowledgeMandatoryBeat, forceMandatoryBeacon, isMandatoryBeaconForced, isMandatoryBeatHeld, isMandatoryBeatPresented,
   mandatoryGateState, markMandatoryBeatPresented, noteMandatoryBeatIdentity, registerAnnounceDoor, resetMandatoryGate,
@@ -77,8 +77,8 @@ describe('mandatory gate · the beat\'s run', () => {
    * THE BOUND IS THE GAME's, NEVER THE PLAYER's (the landing law; the gated pass of whole games on CI, 45370636119 —
    * game 9, and the sixth count's game 1668: the pilot read the bot's turn review, the draft's plate could not be
    * presented under it, and the bound said a line and ran the door over a look the player had opened). While all that
-   * stands in front of the plate is the player's own, nothing is said and nothing is done; the bound starts again from
-   * the moment the time is the game's — a latch the player's time hid is still the door's, said as the defect it is.
+   * stands in front of the plate is the player's own, nothing is said and nothing is done; the bound counts the game's
+   * time only (short of the hard ceiling) — a latch the player's time hid is still the door's, said as the defect it is.
    */
   it('a presentation that waits for the player\'s own look: no line, no door — the bound counts again from the game\'s time', () => {
     let players = 'the player keeps the turn review open';
@@ -109,6 +109,90 @@ describe('mandatory gate · the beat\'s run', () => {
     clock.advance(ANNOUNCE_PENDING_MAX_MS * 3);
     expect(doors).to.deep.eq([]);
     expect(warned.filter((l) => l.includes('did not come in its bound'))).to.deep.eq([]);
+  });
+
+  /*
+   * THE BOUND IS COUNTED ON THE GAME's CLOCK OVER THE WHOLE WINDOW — never asked at one instant (#116; CI Autopilot
+   * 47042010672, browser game 185012: the pilot read the bot's turn review for 14.4 s of the 15; the review closed, a
+   * feed card came, and the bound fell 1.0 s into that card's 1.5 s read beat — at THAT instant the time was nobody's,
+   * so «the first presentation of draft:gen19 did not come in its bound» was filed as a defect, the plate one beat
+   * away). The player's share of the window is given back to the bound; the game's own fifteen seconds run it.
+   */
+  it('the player\'s time for PART of the window is given back to the bound: 14 s of the review, then the game\'s — no door at 15 s, the door at 14 + 15 s', () => {
+    let players = 'the player keeps the turn review open';
+    registerAnnounceDoor((key) => doors.push(key), () => players);
+    noteMandatoryBeatIdentity('draft:gen19');
+    clock.advance(14_000);
+    players = ''; // the review closes; what stands now (a feed card being read) is the game's own
+    clock.advance(ANNOUNCE_PENDING_MAX_MS - 14_000);
+    expect(doors, 'at the wall\'s bound the game has had one second of its own: no door').to.deep.eq([]);
+    expect(warned.filter((l) => l.includes('did not come in its bound')), 'and nothing said').to.deep.eq([]);
+    clock.advance(28_999 - ANNOUNCE_PENDING_MAX_MS);
+    expect(doors, '14 s of the player\'s + not yet 15 s of the game\'s').to.deep.eq([]);
+    clock.advance(29_000 + ANNOUNCE_LOOK_MS - 28_999);
+    expect(doors, 'the game\'s own fifteen seconds passed with no presentation: the door runs (within one look)').to.deep.eq(['draft:gen19']);
+    const bare = warned.find((l) => l.includes('did not come in its bound')) ?? '';
+    expect(bare).to.match(/the plate's door is run$/);
+    expect(causeOf(bare, 'warn')?.tier).to.eq('defect');
+    clock.advance(ANNOUNCE_HARD_CEILING_MS);
+    expect(doors, 'once').to.deep.eq(['draft:gen19']);
+  });
+
+  it('…the field\'s own case: the plate comes after the feed card\'s read beat — no door, nothing said, nothing left timed', () => {
+    let players = 'the player keeps the turn review open';
+    registerAnnounceDoor((key) => doors.push(key), () => players);
+    noteMandatoryBeatIdentity('draft:gen19');
+    clock.advance(14_400);
+    players = '';
+    clock.advance(1_500); // the feed card's read beat: the wall's bound fell 1.0 s into it
+    markMandatoryBeatPresented('draft:gen19');
+    clock.advance(ANNOUNCE_HARD_CEILING_MS);
+    expect(doors).to.deep.eq([]);
+    expect(warned.filter((l) => l.includes('did not come in its bound'))).to.deep.eq([]);
+    expect(clock.pending(), 'a presentation takes back the looks and the ceiling').to.eq(0);
+  });
+
+  it('the game\'s own time ADDS UP across the player\'s looks — the bound is never restarted from the last one', () => {
+    let players = '';
+    registerAnnounceDoor((key) => doors.push(key), () => players);
+    noteMandatoryBeatIdentity('task:discard#7');
+    clock.advance(5_000); // 5 s of the game's
+    players = 'a reveal waits for the player to take it';
+    clock.advance(10_000); // 10 s of the player's — the wall's bound passes inside them
+    expect(doors).to.deep.eq([]);
+    players = '';
+    clock.advance(24_999 - 15_000);
+    expect(doors, '5 + not yet 10 s of the game\'s').to.deep.eq([]);
+    clock.advance(25_000 + ANNOUNCE_LOOK_MS - 24_999);
+    expect(doors, '5 + 10 s of the game\'s own: the door runs').to.deep.eq(['task:discard#7']);
+  });
+
+  it('control — nobody\'s time all along: the door at the wall\'s bound, exactly as before', () => {
+    registerAnnounceDoor((key) => doors.push(key), () => '');
+    noteMandatoryBeatIdentity('draft:gen19');
+    clock.advance(ANNOUNCE_PENDING_MAX_MS - 1);
+    expect(doors).to.deep.eq([]);
+    clock.advance(1);
+    expect(doors).to.deep.eq(['draft:gen19']);
+    expect(warned.find((l) => l.includes('did not come in its bound')) ?? '').to.match(/the plate's door is run$/);
+  });
+
+  it('control — the player\'s time that never ends: the HARD CEILING runs the door, and its line says it was the ceiling', () => {
+    registerAnnounceDoor((key) => doors.push(key), () => 'the player keeps the turn review open');
+    noteMandatoryBeatIdentity('draft:gen19');
+    clock.advance(ANNOUNCE_HARD_CEILING_MS - 1);
+    expect(doors, 'the player\'s own look, however long — short of the ceiling').to.deep.eq([]);
+    expect(warned.filter((l) => l.includes('did not come in its bound'))).to.deep.eq([]);
+    clock.advance(1);
+    expect(doors, 'the ceiling: the door runs').to.deep.eq(['draft:gen19']);
+    const line = warned.find((l) => l.includes('did not come in its bound')) ?? '';
+    expect(line).to.include(`at its hard ceiling — ${ANNOUNCE_HARD_CEILING_MS / 1000} s since the beat`);
+    expect(line).to.include('the player keeps the turn review open');
+    expect(causeOf(line, 'warn')?.tier, 'a «player\'s time» that never ended is the defect the ceiling is there to name').to.eq('defect');
+    expect(causeOf(line, 'warn')?.cls).to.eq('mandatory-gate/overdue/draft:genn');
+    clock.advance(ANNOUNCE_HARD_CEILING_MS);
+    expect(doors, 'once').to.deep.eq(['draft:gen19']);
+    expect(clock.pending(), 'nothing left timed after the door').to.eq(0);
   });
 
   it('the door acknowledging in place ends the wait', () => {

@@ -15,9 +15,11 @@
  *    signal kept the gate PENDING for ever with the surface suppressed (inventory A1), cured by the wait graph's
  *    `overdue` judgement fifteen seconds and three ticks later. The bound is now the state's.
  *  · `late` is what stands past the bound: the only thing that may honestly still be in front of the plate is the
- *    player's own time (a reveal they have not taken). Entering it runs the plate's DOOR (the shell: acknowledge where
- *    the question's own surface already stands and serves it, else light the chip's beacon) — never a press on the
- *    player's behalf.
+ *    player's own time (a reveal they have not taken, the turn review they opened). The plate's DOOR (the shell:
+ *    acknowledge where the question's own surface already stands and serves it, else light the chip's beacon — never
+ *    a press on the player's behalf) runs once the bound is spent on the GAME's clock: the player's share of the
+ *    window is given back (`consoleMandatoryGate` § THE BOUND — looked at every `ANNOUNCE_LOOK_MS`), and the hard
+ *    ceiling (`ANNOUNCE_HARD_CEILING_MS`, on the wall) ends a «player's time» that never ends.
  *  · The latches die with their beat by construction: a new key is a new machine in `pending`, so a completed action
  *    leaves nothing stale and the same key arising again runs a fresh cycle (`noteMandatoryBeatIdentity` no longer
  *    clears three fields by hand).
@@ -26,6 +28,21 @@ import {assign, emit, setup} from 'xstate';
 
 /** How long the first presentation may wait for the scenes of the screen before the plate's door is run. */
 export const ANNOUNCE_PENDING_MAX_MS = 15_000;
+
+/**
+ * How often the plate's bound LOOKS whose time it is, over the whole window (`consoleMandatoryGate` — on the kernel's
+ * clock). The span between two looks belongs to the state the earlier look saw (the landing law's clock —
+ * `boardCoverWitness.boardWaitClock`); the first look speaks for the span before it.
+ */
+export const ANNOUNCE_LOOK_MS = 500;
+
+/**
+ * THE HARD CEILING of a first presentation, on the WALL since its beat began. The bound counts the GAME's time only,
+ * so a «player's time» that never ends (a look stuck open, a reveal nobody can take) would keep the plate for ever: at
+ * this ceiling the door runs whatever the game's clock says, and its line says it was the ceiling. Eight bounds — two
+ * minutes: far past any read of the bot's turn review (the pilot's take ~15 s), short of a game that waits for nothing.
+ */
+export const ANNOUNCE_HARD_CEILING_MS = ANNOUNCE_PENDING_MAX_MS * 8;
 
 export type AnnounceEvent =
   /** The first presentation happened (the plate rose on the board home, or the chip's beacon lit elsewhere). */

@@ -82,7 +82,9 @@ import {reactive, shallowRef} from 'vue';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {sessionChild, sessionState} from '@/client/console/session/consoleSession';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
-import {ANNOUNCE_PENDING_MAX_MS, announceMachine} from '@/client/console/consoleMandatoryAnnounce';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {ANNOUNCE_HARD_CEILING_MS, ANNOUNCE_LOOK_MS, ANNOUNCE_PENDING_MAX_MS, announceMachine} from '@/client/console/consoleMandatoryAnnounce';
+import {BoardWaitClock, boardWaitClock} from '@/client/console/boardCoverWitness';
 import {ConsoleTask, TaskKind} from '@/client/console/consoleTaskRouter';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {sittingAskResolution} from '@/client/console/promptSource';
@@ -424,16 +426,28 @@ export function mandatoryBeatFor(input: MandatoryBeatInput): MandatoryBeat | und
  * PENDING for ever with its surface suppressed: at the bound the plate's DOOR is run (the shell registers it —
  * acknowledge where the question's own surface already stands and serves it, else light the chip's beacon).
  */
-type LiveAnnounce = {key: string, scope: FlowScope<'announce'>, flow: FlowActor<typeof announceMachine>};
+type LiveAnnounce = {
+  key: string,
+  scope: FlowScope<'announce'>,
+  flow: FlowActor<typeof announceMachine>,
+  /** When the beat began (the kernel's clock) — the wall the hard ceiling is counted on. */
+  since: number,
+  /** THE GAME's CLOCK of the window — what the bound counts; `undefined` until its first look (§ THE BOUND below). */
+  own: BoardWaitClock | undefined,
+  /** The machine's bound has passed (`late`): from here a look that finds the game's own time spent runs the door. */
+  pastBound: boolean,
+  /** Takes back the looks and the ceiling — a presentation, an opening, the door run (idempotent). */
+  stopClock: () => void,
+};
 let liveAnnounce: LiveAnnounce | undefined;
 let announceRoot: FlowScope<'chain'> | undefined;
 let announceDoor: {run: (key: string) => void, whoseTime?: () => string} | undefined;
 
 /**
  * The plate's DOOR — what is done for a beat whose first presentation is overdue (the shell: `yieldAnnounceInCycle`).
- * `whoseTime` — asked BEFORE the door runs: the reason when the presentation waited for nothing but what the PLAYER
- * keeps open (the turn review they opened, a reveal that waits for their take), '' otherwise. The bound still runs
- * the door (the beacon is lit — the player is told); whose time it was decides the line's tier, never its bound.
+ * `whoseTime` — asked at every look of the plate's clock: the reason when the presentation waits for nothing but what
+ * the PLAYER keeps open (the turn review they opened, a reveal that waits for their take), '' otherwise. The time it
+ * names is the player's and is given back to the bound (§ THE BOUND below).
  */
 export function registerAnnounceDoor(door: ((key: string) => void) | undefined, whoseTime?: () => string): void {
   announceDoor = door === undefined ? undefined : {run: door, ...(whoseTime !== undefined ? {whoseTime} : {})};
@@ -455,42 +469,103 @@ function announcePlayersTime(): string {
   }
 }
 
-/**
- * THE BOUND OF A FIRST PRESENTATION IS THE GAME's, NEVER THE PLAYER's (the landing law — `boardCoverWitness`'s clock;
- * FREEZE ZERO, the autopilot's zero bar: «the first presentation of draft:gen2 did not come in its bound (planned: the
- * player keeps the turn review open)» — a line, and a door run over a look the player had opened themselves). When
- * all that stands in front of the plate is the player's own (the turn review, a reveal to take), nothing is said and
- * nothing is done: the plate presents itself the moment they close it. The bound starts again from the moment the
- * time is the game's — a latch the player's time hid is still the door's to run, said as the defect it is.
+/*
+ * THE BOUND OF A FIRST PRESENTATION IS THE GAME's, NEVER THE PLAYER's — COUNTED ON THE GAME's CLOCK OVER THE WHOLE
+ * WINDOW (the landing law — `boardCoverWitness.boardWaitClock`; FREEZE ZERO, the autopilot's zero bar).
+ *  · While all that stands in front of the plate is the player's own (the turn review, a reveal to take), nothing is
+ *    said and nothing is done: the plate presents itself the moment they close it («the first presentation of
+ *    draft:gen2 did not come in its bound (planned: the player keeps the turn review open)» — a door run over a look
+ *    the player had opened themselves).
+ *  · The bound is FIFTEEN SECONDS OF THE GAME's OWN TIME, never a question asked at one instant. It was: whose time it
+ *    was at the instant of the wall's bound — #116 (CI Autopilot 47042010672, browser game 185012): the pilot read the
+ *    bot's turn review for 14.4 s of the 15, the review closed, a feed card came, the bound fell 1.0 s into its 1.5 s
+ *    read beat — «nobody's» at that instant, and a defect was filed one beat before the plate. So the plate's clock
+ *    LOOKS every `ANNOUNCE_LOOK_MS` from the beat's start (`whoseTime`, the same rule): the span between two looks is
+ *    the time of whoever the earlier look found; the player's share is given back, and past the machine's bound the
+ *    door runs only at a look of the game's that finds the game's own time of the window spent. A latch the player's
+ *    time hid is still the door's to run, said as the defect it is.
+ *  · THE HARD CEILING (`ANNOUNCE_HARD_CEILING_MS`, on the wall since the beat began): a «player's time» that never ends
+ *    must not keep the plate for ever — at the ceiling the door runs whatever the game's clock says, and its line says
+ *    it was the ceiling, with the player's share of the wait.
+ * (`whoseTime` reads a registry with no reactive edge — imperatively only, at a look: `announceWhoseTime.ts`.)
  */
-function announceOverdue(run: LiveAnnounce): void {
-  if (liveAnnounce !== run) {
-    return;
+
+/** Is the run's first presentation still owed — its beat the current one, neither presented nor opened? */
+function announceOwed(run: LiveAnnounce): boolean {
+  return liveAnnounce === run && mandatoryGateState.presentedKey !== run.key && mandatoryGateState.acknowledgedKey !== run.key;
+}
+
+/** One LOOK of the plate's clock: the span since the previous look goes to whoever's time it was. The game's own time. */
+function announceLook(run: LiveAnnounce, players: string): number {
+  const at = flowClock().now();
+  if (run.own === undefined) {
+    // The first look speaks for the span before it: the clock is seeded at the beat's start with this look's verdict.
+    run.own = boardWaitClock(run.since);
+    run.own.look(players !== '', run.since);
   }
-  const owedYet = (): boolean => liveAnnounce === run && mandatoryGateState.presentedKey !== run.key && mandatoryGateState.acknowledgedKey !== run.key;
-  if (announcePlayersTime() !== '') {
-    run.scope.every(500, 'the plate\'s bound waits for the game\'s time', () => {
-      if (!owedYet()) {
-        return false;
-      }
-      if (announcePlayersTime() !== '') {
-        return true;
-      }
-      run.scope.after(ANNOUNCE_PENDING_MAX_MS, 'the plate\'s bound, counted from the game\'s time', () => {
-        if (owedYet()) {
-          announceOverdue(run);
-        }
-      });
-      return false;
-    });
-    return;
-  }
-  console.warn(`[mandatory-gate] the first presentation of «${run.key}» did not come in its bound — the plate's door is run`);
+  return run.own.look(players !== '', at);
+}
+
+function runAnnounceDoor(run: LiveAnnounce, how: string): void {
+  console.warn(`[mandatory-gate] the first presentation of «${run.key}» did not come in its bound — the plate's door is run${how}`);
   try {
     announceDoor?.run(run.key);
   } catch (error) {
     console.warn('[mandatory-gate] the plate\'s door threw', error);
   }
+}
+
+/** A look of the plate's clock, and — past the machine's bound — its judgement. Returns whether the clock looks on. */
+function announceJudge(run: LiveAnnounce): boolean {
+  if (!announceOwed(run)) {
+    run.stopClock();
+    return false;
+  }
+  const players = announcePlayersTime();
+  const gameMs = announceLook(run, players);
+  if (!run.pastBound || players !== '' || gameMs < ANNOUNCE_PENDING_MAX_MS) {
+    return true;
+  }
+  run.stopClock();
+  runAnnounceDoor(run, '');
+  return false;
+}
+
+/** THE HARD CEILING: the door runs whatever the game's clock says — and the line says the ceiling ended the wait. */
+function announceCeiling(run: LiveAnnounce): void {
+  if (!announceOwed(run)) {
+    run.stopClock();
+    return;
+  }
+  const players = announcePlayersTime();
+  announceLook(run, players);
+  run.stopClock();
+  const playersMs = run.own?.behindMs() ?? 0;
+  runAnnounceDoor(run, ` at its hard ceiling — ${Math.round(ANNOUNCE_HARD_CEILING_MS / 1000)} s since the beat, ` +
+    `${Math.round(playersMs / 1000)} s of them the player's own${players !== '' ? `: ${players}` : ''}`);
+}
+
+/**
+ * The plate's clock for a run whose machine stands in `pending`: a look every `ANNOUNCE_LOOK_MS` and the hard ceiling —
+ * both owned by the run's scope (they end with it), and taken back the moment the machine leaves `pending` / `late`
+ * (presented, opened — whoever sent it) or the door has run.
+ */
+function armAnnounceClock(run: LiveAnnounce): void {
+  if (run.flow.snapshot.value.value !== 'pending') {
+    return;
+  }
+  const stopLooks = run.scope.every(ANNOUNCE_LOOK_MS, 'the plate\'s bound looks whose time it is', () => announceJudge(run));
+  const stopCeiling = run.scope.after(ANNOUNCE_HARD_CEILING_MS, 'the plate\'s hard ceiling', () => announceCeiling(run));
+  const left = run.flow.actor.subscribe((snapshot) => {
+    if (snapshot.value !== 'pending' && snapshot.value !== 'late') {
+      run.stopClock();
+    }
+  });
+  run.stopClock = () => {
+    stopLooks();
+    stopCeiling();
+    left.unsubscribe();
+  };
 }
 
 function startAnnounceRun(key: string): void {
@@ -499,15 +574,20 @@ function startAnnounceRun(key: string): void {
   const flow = startFlowActor(scope, announceMachine, {
     input: {key, acknowledged: mandatoryGateState.acknowledgedKey === key}, endScopeOnDone: false,
   });
-  const run: LiveAnnounce = {key, scope, flow};
+  const run: LiveAnnounce = {key, scope, flow, since: flowClock().now(), own: undefined, pastBound: false, stopClock: () => {}};
   liveAnnounce = run;
-  flow.actor.on('overdue', () => announceOverdue(run));
+  // The machine's bound: from here the plate's clock judges (the door runs only once the game's own time is spent).
+  flow.actor.on('overdue', () => {
+    run.pastBound = true;
+    announceJudge(run);
+  });
   if (mandatoryGateState.presentedKey === key) {
     flow.send({type: 'PRESENTED'});
   }
   if (mandatoryGateState.beaconKey === key) {
     flow.send({type: 'BEACON'});
   }
+  armAnnounceClock(run);
 }
 
 /**

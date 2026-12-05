@@ -1,10 +1,11 @@
 /*
  * @console-shared LIVE — console native stands on this file.
  *
- * WHOSE TIME A FIRST PRESENTATION's BOUND WAS (`consoleMandatoryGate.announceOverdue` asks it before the plate's door
- * runs). The bound is the game's, never the player's: when everything that stands in front of the plate is what the
+ * WHOSE TIME A FIRST PRESENTATION's WINDOW IS (`consoleMandatoryGate` § THE BOUND asks it at every look of the plate's
+ * clock). The bound is the game's, never the player's: while everything that stands in front of the plate is what the
  * PLAYER keeps open — the turn review they opened, a reveal that waits for them to take it — nothing is said and nothing
- * is done, and the bound starts again from the moment the time is the game's.
+ * is done, and that share of the window is given back: the bound counts the game's own time only (#116 — asked at one
+ * instant, it filed the bound as a defect when the review had closed a beat before it).
  *
  * Pure: the shell's controller passes what it knows, this decides. One rule per fact, each named:
  *  · a DRAWN reveal is the player's only while it TAKES A PRESS — its own word (`drawnRevealOffersTake`: on screen,
@@ -17,7 +18,7 @@
  *  · anything of the game's own beside it — a blocking hold, the feed's card being read, a hero, a landing, a nomad
  *    move, a gate that swallows every press — makes the time the game's.
  *
- * ⚠️ READ IMPERATIVELY ONLY — at the bound and in its 500 ms re-check (`announceOverdue` → the door's `whoseTime`). The
+ * ⚠️ READ IMPERATIVELY ONLY — at the looks of the plate's clock (`ANNOUNCE_LOOK_MS`, the door's `whoseTime`). The
  * gate term (`activeInputAbsorbers`) is a plain registry with no reactive edge: read from a `computed` or a `watch`, it
  * would be a latch (invariant 17). The take term is any MOUNTED reveal's word, not one batch's: the queue presents a
  * newer batch only after the older one is taken, and the older one's time is the player's anyway.
