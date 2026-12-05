@@ -580,7 +580,10 @@
     .journal-child-row__chip-icon {
         width: 17px;
         height: 17px;
-        background-size: 11px 11px;
+        /* THE SPRITE IS A SHARE OF ITS PLATE (2026-12-05) — never px: the console re-sizes the plate in rem (1.45rem on
+           the TV — 58 px at 4K) and a sprite of 11 px stood in it as a DOT; which production moved was left to the
+           colour of a dot. 65 % is the 11 of 17 it was drawn at, at every size. */
+        background-size: 65% 65%;
         background-color: #5a3a20;
         border: 1px solid rgba(220, 168, 118, 0.72);
         border-radius: 3px;
