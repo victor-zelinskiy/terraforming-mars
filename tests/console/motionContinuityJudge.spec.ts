@@ -444,6 +444,13 @@ describe('e2e motion-continuity judge', () => {
       expect(cutAfter([0.6, 0.6]).findings.map((f) => f.kind), 'standing at 0.6').to.deep.equal(['vanish']);
     });
 
+    it('the fall is read as the record keeps it — two decimals: 0.99 → 0.89 IS a fall of 0.1 (a float says 0.0999…)', () => {
+      expect(0.99 - 0.89 >= 0.1, 'the float the law used to trust').to.equal(false);
+      expect(cutAfter([0.99, 0.89]).findings, '0.99 → 0.89, cut').to.deep.equal([]);
+      // …and one hundredth short of the step is still a standing mover.
+      expect(cutAfter([0.99, 0.9]).findings.map((f) => f.kind), '0.99 → 0.90, cut').to.deep.equal(['vanish']);
+    });
+
     it('a cut on a STARVED frame is «not measured» — counted, never a verdict', () => {
       const verdict = cutAfter([], 120);
       expect(verdict.findings).to.deep.equal([]);
@@ -457,6 +464,56 @@ describe('e2e motion-continuity judge', () => {
       const samples = flight(easeOut(20, 600));
       samples.push({t: 0, doc: DOC, v: {f: 30, ft: 1000 + 30 * FRAME, m: [[1, 600, 100, 320, 448, 1, 0]], h: [{of: 1, to: 0, from: [600, 100, 320, 448], o: 1, by: 'hidden'}]}});
       expect(judgeMotion(foldMotion(samples), FHD).findings.map((f) => f.kind)).to.deep.equal(['vanish']);
+    });
+  });
+
+  describe('FOUGHT — the tween of a script on a property the stylesheet transitions', () => {
+    /** A mover (id 1) and the runs the page said of it: `[frame, property, the transition's ms, frames in a row]`. */
+    const fights = (runs: ReadonlyArray<[number, string, number, number]>, extra: ReadonlyArray<[number, string, number, number]> = []) => {
+      const samples: Array<{t: number, v: MotionObservation | null, doc: string}> = [
+        {t: 0, doc: DOC, v: {f: 1, ft: 1000, n: [[1, 'div.con-quick__slot', 'quick-id=cards'], [2, 'span.con-quick__slot-icon', '']], vp: [1920, 1080]}},
+      ];
+      for (const [f, prop, ms, n] of runs) {
+        samples.push({t: 0, doc: DOC, v: {f, ft: 1000 + f * FRAME, x: [[1, prop, ms, n]]}});
+      }
+      for (const [f, prop, ms, n] of extra) {
+        samples.push({t: 0, doc: DOC, v: {f, ft: 1000 + f * FRAME, x: [[2, prop, ms, n]]}});
+      }
+      return judgeMotion(foldMotion(samples), FHD);
+    };
+
+    it('CONTROL: opacity written on five frames in a row under a 110 ms transition of opacity — named, with both numbers', () => {
+      const verdict = fights([[20, 'opacity', 110, 5]]);
+      expect(verdict.findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['fought', 'motion/fought/div.con-quick__slot', 110]]);
+      expect(verdict.findings[0].detail).to.contain('wrote opacity on it for 5 frames in a row').and.to.contain('transitions opacity over 110 ms');
+      expect(verdict.findings[0].label, 'the label of the mover').to.equal('quick-id=cards');
+    });
+
+    it('a single write is what a transition is FOR, and two frames are a write and its correction — three is a tween', () => {
+      expect(fights([[20, 'opacity', 110, 2]]).findings, 'two frames').to.deep.equal([]);
+      expect(fights([[20, 'opacity', 110, 3]]).findings.map((f) => f.kind), 'three frames').to.deep.equal(['fought']);
+    });
+
+    it('a transition too short to lag anything is no fight (under 50 ms, as the browser reports it)', () => {
+      expect(fights([[20, 'transform', 45, 12]]).findings).to.deep.equal([]);
+      expect(fights([[20, 'transform', 50, 12]]).findings.map((f) => f.kind)).to.deep.equal(['fought']);
+    });
+
+    it('one finding per mover and property — its longest run; another property, another mover are their own', () => {
+      const verdict = fights([[20, 'opacity', 110, 4], [60, 'opacity', 110, 9], [90, 'opacity', 110, 3], [61, 'transform', 110, 6]], [[62, 'transform', 90, 5]]);
+      expect(verdict.findings.map((f) => `${f.sig} ${/wrote (\w+) on it for (\d+)/.exec(f.detail)?.slice(1).join(' ')}`)).to.deep.equal([
+        'div.con-quick__slot opacity 9', 'div.con-quick__slot transform 6', 'span.con-quick__slot-icon transform 5',
+      ]);
+    });
+
+    it('a run is judged in the window it was SAID in (a phase asks of its own frames)', () => {
+      const samples = [
+        {t: 0, doc: DOC, v: {f: 1, ft: 1000, n: [[1, 'div.x', '']], vp: [1920, 1080]} as MotionObservation},
+        {t: 0, doc: DOC, v: {f: 20, ft: 1334, x: [[1, 'opacity', 110, 5]]} as MotionObservation},
+      ];
+      const record = foldMotion(samples);
+      expect(judgeMotion(record, FHD, {from: 10, to: 30}).findings.map((f) => f.kind)).to.deep.equal(['fought']);
+      expect(judgeMotion(record, FHD, {from: 30, to: 60}).findings).to.deep.equal([]);
     });
   });
 

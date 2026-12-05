@@ -46,6 +46,10 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
   /** A mover under the cheap watch: the box it was last SEEN standing in (`undefined` — it is not painted), and when. */
   type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number};
   type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number], o: number}>};
+  /** A run of frames in which a script wrote `prop` inline on an element whose stylesheet TRANSITIONS it: the frame of
+   *  its last write, how many frames in a row, the transition's length (ms, as the browser reports it). */
+  type FightT = {at: number, n: number, ms: number};
+  type FoughtProp = 'opacity' | 'transform';
   type State = {
     frame: number, ft: number, seq: number, ids: WeakMap<Element, number>, live: Map<number, Live>, dirty: Set<Element>,
     mo: MutationObserver, shifts: Array<ShiftT>, marks: Array<string>, animFrame: number, vpSent: boolean, dropped: number,
@@ -53,6 +57,8 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     rest: Map<number, Rest>, restFrame: number, prevFt: number,
     /** Movers the witness stopped looking at with no observation to say it in (it fell asleep) — said in the next one. */
     unsaid: Array<number>,
+    /** THE FIGHT (see `fought` below): the inline values last seen on a written element, and the runs still open. */
+    inline: WeakMap<Element, Record<FoughtProp, string>>, fights: Map<Element, Partial<Record<FoughtProp, FightT>>>,
   };
   const W = window as unknown as {__tmMotion?: State};
   const GEOMETRY = ['transform', 'translate', 'scale', 'rotate', 'left', 'top', 'right', 'bottom', 'width', 'height', 'opacity', 'visibility'];
@@ -71,6 +77,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
       }),
       shifts: [], marks: [], animFrame: -1, vpSent: false, dropped: 0,
       rest: new Map(), restFrame: -1, prevFt: 0, unsaid: [],
+      inline: new WeakMap(), fights: new Map(),
     };
     fresh.mo.observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['style']});
     try {
@@ -132,6 +139,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     s.dirty.clear();
     s.live.clear();
     s.rest.clear();
+    s.fights.clear();
     s.shifts.length = 0;
     return null;
   }
@@ -214,6 +222,76 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     s.live.set(live.id, live);
     return live;
   };
+  // ── FOUGHT: a script writes a property frame by frame on an element whose STYLESHEET TRANSITIONS that property ──
+  // Every write of the script then restarts the stylesheet's transition: what is painted lags the script by about the
+  // transition's length, the script's curve is never seen, and whatever the script does at its END (hide, hand over,
+  // remove) cuts the element mid-way — the quick wheel's neighbours were hidden at an opacity of 0.68 by a fade that
+  // had «ended» (2026-12-05). A SINGLE write is the stylesheet's own use (one write, then the transition plays) and is
+  // no fight: a run is said only once it is over, with its length — the law (how many frames, how long a transition)
+  // is the judge's.
+  const transitionMs = (el: Element, prop: FoughtProp): number => {
+    const cs = getComputedStyle(el);
+    const props = cs.transitionProperty.split(',');
+    const durations = cs.transitionDuration.split(',');
+    let ms = 0;
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i].trim();
+      if (p === prop || p === 'all') {
+        const d = durations[i % durations.length].trim();
+        ms = d.endsWith('ms') ? parseFloat(d) : parseFloat(d) * 1000;
+      }
+    }
+    return isFinite(ms) ? Math.round(ms) : 0;
+  };
+  const fought = (el: HTMLElement | SVGElement): void => {
+    let known = s.inline.get(el);
+    const first = known === undefined;
+    if (known === undefined) {
+      known = {opacity: '', transform: ''};
+      s.inline.set(el, known);
+    }
+    for (const prop of ['opacity', 'transform'] as const) {
+      const now = el.style.getPropertyValue(prop);
+      const was = known[prop];
+      known[prop] = now;
+      // (The first sight of an element says nothing of what was written before it — its value is only remembered.)
+      if (first || now === was || now === '') {
+        continue;
+      }
+      const ms = transitionMs(el, prop);
+      const runs = s.fights.get(el);
+      const run = runs?.[prop];
+      if (ms <= 0) {
+        continue; // (an open run ends by the frames that pass — below)
+      }
+      if (run !== undefined && run.at === s.frame) {
+        continue; // a second write of one frame
+      }
+      if (run !== undefined && run.at === s.frame - 1) {
+        run.n++;
+        run.at = s.frame;
+        run.ms = Math.max(run.ms, ms);
+      } else {
+        s.fights.set(el, {...runs, [prop]: {at: s.frame, n: 1, ms}});
+      }
+    }
+  };
+  // A run is OVER when a whole frame passed with no write of its property (or its element left the document) — closed
+  // BEFORE this read's writes are counted, so a write after a gap starts a run of its own.
+  for (const [el, runs] of Array.from(s.fights.entries())) {
+    for (const prop of ['opacity', 'transform'] as const) {
+      const run = runs[prop];
+      if (run !== undefined && (run.at < s.frame - 1 || !el.isConnected)) {
+        if (run.n >= 2) {
+          (out.x ??= []).push([idOf(el), prop, run.ms, run.n]);
+        }
+        delete runs[prop];
+      }
+    }
+    if (runs.opacity === undefined && runs.transform === undefined) {
+      s.fights.delete(el);
+    }
+  }
   // ── who moves: the inline geometry the product wrote since the last call … ──
   for (const el of s.dirty) {
     if (!el.isConnected || !(el instanceof HTMLElement || el instanceof SVGElement)) {
@@ -223,6 +301,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     if (GEOMETRY.some((p) => style.getPropertyValue(p) !== '')) {
       follow(el, false);
     }
+    fought(el);
   }
   s.dirty.clear();
   // … and the targets of the CSS transitions / animations running in this frame (asked once per frame).
@@ -378,7 +457,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     s.dropped = 0;
   }
   if (out.m === undefined && out.n === undefined && out.g === undefined && out.h === undefined && out.s === undefined && out.k === undefined && out.d === undefined &&
-      out.p === undefined && out.q === undefined) {
+      out.p === undefined && out.q === undefined && out.x === undefined) {
     return null;
   }
   if (!s.vpSent) {

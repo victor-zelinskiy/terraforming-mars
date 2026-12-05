@@ -97,19 +97,56 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *   · `unseen` — the scene fades FIRST to an opacity under the judge's «seen» (0.2 — still painted: the browser
  *     records nothing of a box at 0), and the spacer then grows by `px` in one frame: the card is displaced exactly
  *     as in `shift`.
+ * And a third, of a script's tween against the stylesheet (a card whose opacity is written on twelve frames in a row):
+ *   · `fought` — under a stylesheet transition of that very property: what is painted lags the script (NAMED);
+ *   · `tweened` — the same writes, no transition (silent);
+ *   · `driven` — ONE write under the transition: the stylesheet's own use (silent);
+ *   · `crossed` — its transform written every frame under a transition of ANOTHER property (silent).
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
-export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch';
+export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch' |
+  'fought' | 'tweened' | 'driven' | 'crossed';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
     const host = document.createElement('div');
     host.setAttribute('data-motion-control', kind);
     host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;';
-    if (kind === 'shift' || kind === 'carried' || kind === 'unseen') {
-      // THE STANDING OBJECT: a card in the FLOW of its host, under a spacer. What moves it is layout, never a write on it.
+    const fight = kind === 'fought' || kind === 'tweened' || kind === 'driven' || kind === 'crossed';
+    if (kind === 'shift' || kind === 'carried' || kind === 'unseen' || fight) {
       host.style.cssText = 'position:fixed;left:40px;top:24px;width:222px;z-index:2147483000;pointer-events:none;';
+      // THE FIGHT: a card whose opacity a «tween» writes on twelve frames in a row (1 → 0.4) — under a stylesheet
+      // transition of that very property (`fought`), with none (`tweened`), written ONCE under it (`driven` — the
+      // stylesheet's own use), or its transform written under a transition of ANOTHER property (`crossed`). The scene
+      // leaves by a fade of its HOST (an element with no transition — the leave is no fight of its own).
+      const fighter = document.createElement('div');
+      fighter.className = 'tm-motion-control__fighter';
+      fighter.setAttribute('data-motion-control-part', 'fighter');
+      fighter.style.cssText = `width:222px;height:333px;background:#2b6cb0;border-radius:12px;${
+        kind === 'tweened' ? '' : kind === 'crossed' ? 'transition:box-shadow 120ms ease;' : 'transition:opacity 110ms linear;'}`;
+      const WRITES = 12;
+      const STAND = 8;
+      const LEAVE = 10;
+      let w = 0;
+      const fighting = (): boolean => {
+        w++;
+        if (w <= WRITES) {
+          if (kind === 'crossed') {
+            fighter.style.transform = `translateX(${w * 2}px)`;
+          } else if (kind !== 'driven' || w === 1) {
+            fighter.style.opacity = String(kind === 'driven' ? 0.4 : Math.round((1 - 0.05 * w) * 100) / 100);
+          }
+        } else if (w > WRITES + STAND && w <= WRITES + STAND + LEAVE) {
+          host.style.opacity = String(Math.max(0, 1 - (w - WRITES - STAND) / LEAVE));
+        } else if (w > WRITES + STAND + LEAVE) {
+          host.remove();
+          resolve();
+          return false;
+        }
+        return true;
+      };
+      // THE STANDING OBJECT: a card in the FLOW of its host, under a spacer. What moves it is layout, never a write on it.
       const spacer = document.createElement('div');
       spacer.className = 'tm-motion-control__spacer';
       spacer.style.cssText = 'width:222px;height:0px;';
@@ -117,7 +154,7 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       stander.className = 'tm-motion-control__stander';
       stander.setAttribute('data-motion-control-part', 'stander');
       stander.style.cssText = 'width:222px;height:333px;background:#2b6cb0;border-radius:12px;';
-      host.append(spacer, stander);
+      host.append(...(fight ? [fighter] : [spacer, stander]));
       document.body.append(host);
       type Watch = {rest?: Map<number, {el: Element}>};
       const watched = (): boolean => {
@@ -132,7 +169,7 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       const UNSEEN = 0.2;
       let n = 0;
       let pushedAt = -1;
-      const tick = () => {
+      const standing = (): boolean => {
         n++;
         if (n <= OWN) {
           // Its OWN short glide (an inline transform, as a tween writes): the witness follows it from here.
@@ -159,10 +196,16 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
           } else if (k >= RIDE + 50) {
             host.remove();
             resolve();
-            return;
+            return false;
           }
         }
-        window.requestAnimationFrame(tick);
+        return true;
+      };
+      const scene = fight ? fighting : standing;
+      const tick = () => {
+        if (scene()) {
+          window.requestAnimationFrame(tick);
+        }
       };
       window.requestAnimationFrame(tick);
       return;

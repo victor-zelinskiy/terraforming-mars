@@ -193,7 +193,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await settle(page, {timeoutMs: 30_000});
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
-    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch'];
+    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch',
+      'fought', 'tweened', 'driven', 'crossed'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -205,9 +206,11 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     // THE CONTROLS' OWN MOVERS ONLY, judged alone — the page under them is the product's start (the other test's), and a
     // starved step of a PRODUCT mover must not decide what is asked of a control.
     // (The browser's own shift record is cut to the controls the same way: the page under them re-lays as it likes.)
+    const ownKeys = new Set(record.tracks.filter((t) => t.sig.includes('tm-motion-control')).map((t) => t.key));
     const ownRecord: MotionRecord = {
       ...record,
-      tracks: record.tracks.filter((t) => t.sig.includes('tm-motion-control')),
+      tracks: record.tracks.filter((t) => ownKeys.has(t.key)),
+      fights: record.fights.filter((x) => ownKeys.has(x.of)),
       shifts: record.shifts
         .map((shift) => ({...shift, sources: shift.sources.filter((source) => source.sig.includes('tm-motion-control'))}))
         .filter((shift) => shift.sources.length > 0),
@@ -256,6 +259,19 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       expect(own('kick').filter((kind) => kind !== 'kick'), `a starved kick names nothing but, at most, the kick · ${said('kick')}`).toEqual([]);
     }
     expect(own('launch'), `the same creep left from rest is silent · ${said('launch')}`).toEqual([]);
+    // FOUGHT — a script's tween on a property the stylesheet transitions: a card whose opacity is written on twelve
+    // frames in a row under `transition: opacity 110ms` is named, once, with the property and the transition's length
+    // (no frame rate is in the claim: one write a frame is one write a frame on any renderer). Its three twins are
+    // silent: the same writes with no transition, ONE write under the transition (the stylesheet's own use), and a
+    // transform written every frame under a transition of another property.
+    expect(own('fought'), `a tween against the stylesheet's transition is named · ${said('fought')}`).toEqual(['fought']);
+    const fight = verdicts.fought.findings[0];
+    expect(fight.sig, 'named on the card the script wrote').toBe('div.tm-motion-control__fighter');
+    expect(fight.px, 'with the length of the transition (ms)').toBe(110);
+    expect(fight.detail).toContain('wrote opacity on it for');
+    expect(own('tweened'), `the same writes with no transition are silent · ${said('tweened')}`).toEqual([]);
+    expect(own('driven'), `one write under the transition is the stylesheet's own use · ${said('driven')}`).toEqual([]);
+    expect(own('crossed'), `a transform written under a transition of another property is silent · ${said('crossed')}`).toEqual([]);
     expect(own('miss'), `a real one 12 px off the flight's end is a handoff that misses · ${said('miss')}`).toEqual(['handoff']);
     expect(own('settle'), `a real one that HOPS after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
     // A SETTLE IS A HOP: a real one that goes on into a motion of its own — 24 px over twelve frames, eased — is silent.
