@@ -83,7 +83,7 @@ jobs:
           elif [ -n "$GIVEN_SEED" ]; then echo "a seed names a table in one version of them: say which (space)"; exit 1
           else SPACE=2; fi
           case "$SPACE" in 1|2) ;; *) echo "there is no version '$SPACE' of the tables"; exit 1;; esac
-          if [ "$NIGHT" = yes ]; then COUNT="${GIVEN_SHARDS:-6}"; ANSWERS="${GIVEN_ANSWERS:-1500000}"
+          if [ "$NIGHT" = yes ]; then COUNT="${GIVEN_SHARDS:-6}"; ANSWERS="${GIVEN_ANSWERS:-2000000}"
           else COUNT="${GIVEN_SHARDS:-1}"; ANSWERS="${GIVEN_ANSWERS:-0}"; fi
           case "$COUNT" in [1-9]|10) ;; *) echo "one to ten shards, got '$COUNT'"; exit 1;; esac
           case "$ANSWERS" in ''|*[!0-9]*) echo "the floor of answers must be a number, got '$ANSWERS'"; exit 1;; esac
@@ -118,8 +118,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TM_FUZZ_SPACE: ${{ needs.plan.outputs.space }}
           TM_FUZZ_GAMES: ${{ inputs.games || '10000' }}
-          # (The proof on CI: 57 – 76 answers a second a shard, all checks on. The night's floor, 1.5 M over six shards,
-          # asks 46 of them over ninety minutes — and 69 over the sixty it had.)
+          # (The floor was an estimate until the nights gave their own number: 1.5 M, from a proof of 57 – 76 answers a
+          # second a shard. The nights of 2026-12-01 and 12-02 answered 2.94 M and 2.79 M over six shards — 86 – 91 a
+          # second a shard, every check on, 0 classes. The floor is now 2 M: the smaller night less about a quarter for
+          # a slower runner — it asks 62 answers a second a shard over the ninety minutes.)
           TM_FUZZ_MINUTES: ${{ inputs.minutes || '90' }}
           # EVERY ANSWER IS JUDGED BY EVERY CHECK: each save loaded, each seat's whole view built.
           TM_FUZZ_RELOAD: ${{ inputs.reload || '1' }}
