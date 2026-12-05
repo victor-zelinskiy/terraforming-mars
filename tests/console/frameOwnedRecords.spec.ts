@@ -10,7 +10,7 @@ import {
 } from '@/client/console/consoleWorkspaceStack';
 import {
   foreignFrameRecords, frameOwnedRecord, frameOwnedRecords, frameRecordsAreCurrent, frameRecordStamp, presentFrameRecords, releaseFrameRecords,
-  sealFramePicture,
+  liftFramePicture, sealFramePicture,
 } from '@/client/console/frameOwnedRecords';
 
 /**
@@ -148,6 +148,17 @@ describe('frame-owned flow records · a record is presented by the frame that ma
     expect(frameRecordsAreCurrent(KIND), 'read at an instant the records are at rest; the leave lasts').to.equal(false);
     expect(releaseFrameRecords(KIND, 'unmount'), 'nothing stood any more').to.deep.equal([]);
     expect(frameRecordsAreCurrent(KIND), 'the surface is gone: the frame may have a fresh one').to.equal(true);
+  });
+
+  it('A SUCCESSOR ALREADY STANDS when the picture goes (a Vapor teardown is post-render): the picture is lifted, and what stands is RESTED BY NOBODY', () => {
+    enterWorkspace(KIND);
+    flow.stage = 'sitting'; // the successor's own stage, opened at its set-up
+    sealFramePicture(KIND); // a seal the leaving picture left behind
+    expect(frameRecordsAreCurrent(KIND)).to.equal(false);
+    liftFramePicture(KIND);
+    expect(frameRecordsAreCurrent(KIND), 'the picture is gone').to.equal(true);
+    expect(flow.stage, 'the successor\'s stage stands — the lift rests nothing').to.equal('sitting');
+    expect(flow.rests).to.deep.equal([]);
   });
 
   it('…and the seal goes with the session too', () => {

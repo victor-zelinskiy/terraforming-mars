@@ -171,13 +171,13 @@ const PLAYERS = [
 ] as unknown as ReadonlyArray<PublicPlayerModel>;
 
 /** The viewer's view of the game: the Parliament as the server sends it, and what it asks of this seat (if anything). */
-function playerView(over: {waitingFor?: unknown, gameAge?: number} = {}): PlayerViewModel {
+function playerView(over: {waitingFor?: unknown, gameAge?: number, phase?: unknown} = {}): PlayerViewModel {
   return {
     id: 'p-parliament',
     players: PLAYERS,
     thisPlayer: PLAYERS[0],
     cardsInHand: [],
-    game: {gameAge: over.gameAge ?? 1, generation: 3, parliament: parliament(), gameOptions: {boardName: 'tharsis'}},
+    game: {gameAge: over.gameAge ?? 1, generation: 3, parliament: {...parliament(), ...(over.phase === undefined ? {} : {phase: over.phase})}, gameOptions: {boardName: 'tharsis'}},
     waitingFor: over.waitingFor,
   } as unknown as PlayerViewModel;
 }
@@ -401,5 +401,48 @@ describe('ConsoleParliamentSection — the Parliament\'s root: its browse layer,
     expect(root().attributes('data-stage')).to.eq('browse');
     expect(wrapper.findComponent(SeatPickStub).exists()).to.eq(false);
     expect(clock.pending(), 'the submit\'s safety net was taken back with the answer').to.eq(0);
+  });
+
+  it('a section that leaves AFTER its successor was set up touches nothing shared — the successor\'s stage, bar and root stand (the frame\'s `verdict → configure`)', async () => {
+    // A Vapor component's `onUnmounted` is a POST-RENDER effect: a section whose leave overlaps a fresh mount runs its
+    // teardown after the successor's set-up opened its stage. That teardown reset the shared flow record — in the
+    // field, the sitting standing at its results became a fresh overview, and A walked the frame `verdict → configure`
+    // (the nightly Monkey 46140902727, the Autopilot's game 628). Here: two sections FOR one chairman-seat pick.
+    const first = underHost({playerView: playerView({waitingFor: seatPick()})});
+    expect(parliamentFlow.stage, 'the first section is born on the seat stage').to.eq('seat');
+    const second = underHost({playerView: playerView({waitingFor: seatPick()})});
+    await nextTick();
+    const successorRoot = second.wrapper.find('.con-parl').element;
+    expect(parliamentFlow.stage, 'the successor is born on the seat stage too').to.eq('seat');
+    expect(parliamentRootEl(), 'the successor\'s root is registered').to.eq(successorRoot);
+
+    first.wrapper.unmount();
+    await nextTick();
+    expect(parliamentFlow.stage, 'the successor\'s stage survives the late teardown').to.eq('seat');
+    expect(consoleParliamentUi.commands.length, 'the successor\'s command contract stays on the bar').to.be.greaterThan(0);
+    expect(consoleParliamentUi.hall, 'the hall stays the successor\'s').to.eq(true);
+    expect(parliamentRootEl(), 'the successor\'s root stays registered').to.eq(successorRoot);
+
+    // …and the section that HOLDS the flow still takes everything back with itself.
+    second.wrapper.unmount();
+    await nextTick();
+    expect(parliamentFlow.stage).to.eq('browse');
+    expect(consoleParliamentUi.commands).to.deep.eq([]);
+    expect(parliamentRootEl()).to.eq(undefined);
+  });
+
+  it('a sitting that stands OWNS the browse layer — a reset of the record by another hand brings the sitting back, never the overview (the level)', async () => {
+    // The sitting at its results, the close asked — what stood under the Monkey's and the Autopilot's A.
+    const close = {type: 'option', title: 'Close the sitting', buttonLabel: 'Close', parliamentPhasePrompt: {stage: 'close'}, promptId: 11};
+    const w = section({playerView: playerView({waitingFor: close, phase: {generation: 3, final: false, step: 'done'}})});
+    await nextTick();
+    expect(parliamentFlow.stage, 'the sitting stands').to.eq('sitting');
+    // Another hand brings the record to rest (in the field: a section's late teardown) — the overview, for an instant.
+    resetParliamentFlow();
+    expect(parliamentFlow.stage).to.eq('browse');
+    await nextTick();
+    expect(parliamentFlow.stage, 'the browse layer of a Parliament in session is the sitting\'s, whichever edge brought it').to.eq('sitting');
+    expect(w.find('.con-parl').attributes('data-stage')).to.eq('sitting');
+    w.unmount();
   });
 });

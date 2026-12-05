@@ -308,8 +308,8 @@ import {sittingRiseStood} from '@/client/console/parliament/sittingRise';
 import {noteSittingWalkAtEnd, noteSittingWalkStep, sittingKeyOf} from '@/client/console/parliament/sittingWalkOwed';
 import {
   armDelegatePickFlow, armGrantVoteFlow, rememberGrantCursor, rememberedGrantCursor, armSupportPickFlow, armBannerPickFlow, parliamentBannerUp, parliamentDelegateUp, consoleParliamentUi, notePlayedSittingStage, parliamentSupportUp, parliamentCrumbCommitted, parliamentCrumbStage, parliamentCrumbSubject, WALK_SEAT_STAGE_KEY, ParliamentStage,
-  parliamentFlow, parliamentSittingUp, parliamentStageKind, parliamentVoteInFlight, parliamentVoteUp, pulseParliamentChair, resetParliamentFlow,
-  setParliamentRootEl, sittingSessionKnown, sittingStagePlayed,
+  parliamentFlow, parliamentFlowHeldBy, parliamentSittingUp, parliamentStageKind, parliamentVoteInFlight, parliamentVoteUp, pulseParliamentChair, resetParliamentFlow,
+  setParliamentRootEl, sittingSessionKnown, sittingStagePlayed, takeParliamentFlow,
 } from '@/client/console/parliament/consoleParliamentFlow';
 import {
   parliamentRewardPending, parliamentRewardState, releaseParliamentRewards, takeTileReceipt,
@@ -347,7 +347,7 @@ import {
   armChairmanQuestFlow, chairmanQuestFlow, chairmanQuestGateOf, chairmanQuestStageKey, releaseChairmanQuestHolds, resetChairmanQuestFlow,
 } from '@/client/console/parliament/consoleChairmanQuest';
 import {registerFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
-import {frameRecordsAreCurrent, presentFrameRecords, releaseFrameRecords} from '@/client/console/frameOwnedRecords';
+import {frameRecordsAreCurrent, liftFramePicture, presentFrameRecords, releaseFrameRecords} from '@/client/console/frameOwnedRecords';
 import {
   chairmanQuestBeatActive, finishChairmanQuestBeats, killChairmanQuestBeats, noteChairmanQuestAnswer, noteChairmanQuestHandedBack, playChairHandover, startChairmanQuestBeats, CHAIRMAN_QUEST_BUDGET,
   chairmanQuestAwaitsReaction, noteChairmanQuestReactionAnswered, chairmanQuestStalled, settleChairmanQuestBeats, hurryChairmanQuestReaction,
@@ -544,6 +544,10 @@ const drawHostId = newParliamentDrawHostId();
 // section — a collapsed or yielded sitting resumes its walk over the table
 // as it stood.
 resetParliamentFlow();
+// …AND THIS INSTANCE HOLDS IT from here — until a section set up after it takes it (`consoleParliamentFlow.ts`
+// § WHICH SECTION HOLDS THE FLOW): a Vapor teardown is a post-render effect, so an instance that leaves in its
+// successor's flush runs its teardown after the successor opened its stage, and must then touch nothing shared.
+const flowToken = takeParliamentFlow();
 // …AND THE RECORDS THIS INSTANCE PLAYS ARE ITS FRAME'S (frame identity — `frameOwnedRecords.ts`): each is stamped with
 // the frame that stands when it leaves its rest, so this section takes its frame BEFORE any watcher below makes one —
 // whatever another frame left standing is rested here by its module's own reset (nothing, on every road the shell
@@ -3792,11 +3796,16 @@ watch(() => sitting.value, (position: SittingPosition | undefined, was: SittingP
  * …AND WHENEVER THE SECTION COMES BACK TO ITS BROWSE LAYER UNDER A SITTING THAT STANDS (a stage the phase's start did
  * not fold — a party's effects being read, a seat inspected — closed by the player's B later): the browse layer of a
  * Parliament in session is the sitting's, at once — never an overview that offers «Открыть голосование» while the
- * sitting asks. ONE reaction for the one fact «a sitting stands and the stage is browse», whichever edge brought it.
+ * sitting asks. ONE reaction for the one fact «a sitting stands and the stage is browse», whichever edge brought it —
+ * the sitting's own stage brought to browse under a position that still stands included (a reset of the record by
+ * another hand: the overview came up over the results' close and A walked the frame `verdict → configure` —
+ * Monkey 46140902727, the Autopilot's game 628). Every road of the section's own that leaves the sitting for browse
+ * either ends with no position (`endSitting`) or raises the sitting itself in the same stretch
+ * (`yieldSittingToQuestion`), so the level costs them nothing. A leaving section latches its view and acts on nothing.
  */
 watch(() => parliamentFlow.stage, (stage: ParliamentStage, was: ParliamentStage): void => {
   const position = sitting.value;
-  if (stage === 'browse' && was !== 'browse' && was !== 'sitting' && position !== undefined) {
+  if (stage === 'browse' && was !== 'browse' && position !== undefined && !props.leaving) {
     raiseSittingFromBrowse(position);
   }
 });
@@ -4183,6 +4192,23 @@ onBeforeUnmount(() => {
   stopFitObs?.();
   stopQuestionDoor?.();
   parkedSubmit.value = undefined;
+  // A SECTION SET UP AFTER THIS ONE HOLDS THE FLOW (its leave overlapped the successor's mount): everything below is
+  // the Parliament's SHARED state — the sitting's director, the walk / rally / quest, the holds, the bar, the stage's
+  // standing, the frame's names — and all of it is the successor's now. This instance lets go of what is its own (its
+  // beats and its holds, its draw-host id) and nothing else: a teardown that reset them brought the sitting the
+  // successor had just opened back to a fresh overview (the frame's `verdict → configure`, Monkey 46140902727).
+  if (!parliamentFlowHeldBy(flowToken)) {
+    walkReadBeat?.kill();
+    walkReadBeat = undefined;
+    walkHold?.release();
+    walkHold = undefined;
+    rallyHandle?.skip();
+    rallyHandle = undefined;
+    rallyHold?.release();
+    rallyHold = undefined;
+    setParliamentDrawHost(drawHostId, false);
+    return;
+  }
   resetSittingDirector();
   // «ПРЕДСЕДАТЕЛЬСТВО» ends with its section: a beat has nowhere to play and
   // a hold nobody would consume would freeze the track for the rest of the
@@ -4260,6 +4286,13 @@ onBeforeUnmount(() => {
   }
 });
 onUnmounted(() => {
+  // …AND WHEN A SUCCESSOR HOLDS THE FLOW (above), what stands is ITS: its set-up already rested whatever another frame
+  // had left (`presentFrameRecords`), the root element and the hosts registered are its own. The picture this instance
+  // was is gone all the same.
+  if (!parliamentFlowHeldBy(flowToken)) {
+    liftFramePicture('parliament');
+    return;
+  }
   // THE INSTANCE IS GONE — FIRST, before anything below can go wrong: nobody presents the Parliament's records any
   // more, and whatever its frame left standing is at rest by each module's own reset (`frameOwnedRecords.ts`). The
   // shell's presence reads this very fact: a frame of another epoch that waited for this picture to leave gets its

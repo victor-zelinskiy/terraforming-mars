@@ -186,6 +186,16 @@ export function sealFramePicture(kind: WorkspaceFrameKind): void {
 }
 
 /**
+ * THE SURFACE IS GONE, AND A SUCCESSOR ALREADY STANDS FOR THE KIND (its set-up ran first — a Vapor `onUnmounted` is a
+ * post-render effect): nothing of the records is this surface's to bring to rest — what stands is the successor's, and
+ * its own set-up already rested whatever another frame had left (`presentFrameRecords`) — but the picture it was is
+ * gone all the same.
+ */
+export function liftFramePicture(kind: WorkspaceFrameKind): void {
+  delete pictures[kind];
+}
+
+/**
  * THE SURFACE TAKES ITS FRAME (its set-up under a frame, a warm mount's unveil): what stands and is nobody's yet — a
  * pose armed ahead of the frame — becomes the current frame's; a record ANOTHER frame made and left standing is
  * brought to rest first, by its module's own reset, so the frame that takes the surface reads a workspace at rest.

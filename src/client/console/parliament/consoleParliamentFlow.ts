@@ -1,6 +1,6 @@
 import {reactive, watch} from 'vue';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import type {StagedReceipt} from '@/client/console/stagedPlay';
 import type {GrantSeriesKey} from '@/client/console/parliament/grantSeries';
@@ -475,6 +475,43 @@ export function resetParliamentFlow(): void {
   disarmAccessToldOnStage();
   Object.assign(parliamentFlow, freshFlow());
 }
+
+/*
+ * WHICH SECTION HOLDS THE FLOW — the instance set up LAST (FREEZE ZERO, stage 4: the Parliament's frame moved
+ * `verdict → configure` off its protocol in the nightly Monkey 46140902727 and in the Autopilot's game 628, 2026-11-28).
+ * The record above is ONE module object every section instance reads, and the section's teardown brought it — with the
+ * kind's frame records, the bar, the sitting's director — to rest. That was right while an instance was gone before its
+ * successor was set up. It is not, under Vapor: a component's `onUnmounted` is a POST-RENDER effect, and a section that
+ * leaves in the flush its successor is set up in (a leave overlapping a fresh mount) runs its teardown AFTER that
+ * successor has opened its stage — the sitting standing at its results became a fresh overview («A Открыть
+ * голосование» over the close the server asked), and A walked the frame from `verdict` to `configure`. So a section
+ * TAKES the flow at its set-up, and its teardown touches what is shared only while it still holds it.
+ */
+let flowHolder = 0;
+let flowHolderSeq = 0;
+
+/** The section's set-up takes the flow; the number is its token. */
+export function takeParliamentFlow(): number {
+  flowHolderSeq++;
+  flowHolder = flowHolderSeq;
+  return flowHolder;
+}
+
+/** Does the instance of `token` still hold the flow — no section set up after it? */
+export function parliamentFlowHeldBy(token: number): boolean {
+  return flowHolder === token;
+}
+
+/**
+ * The game screen leaves: no section holds anything. (The count starts again with it: every section of the game that
+ * left was a child of its screen and is gone — no token of the last session is still held when the next one is taken.)
+ */
+function resetParliamentFlowHolder(): void {
+  flowHolder = 0;
+  flowHolderSeq = 0;
+}
+// After the stack (190) and the frame records' stamps (195): no frame, no stamp, then no holder.
+sessionState('parliament-flow-holder', resetParliamentFlowHolder, 196);
 
 /*
  * THE STAGE MACHINE IS ITS FRAME'S (FRAME IDENTITY — `frameOwnedRecords.ts`; FREEZE ZERO, issue #212). «Its lifetime is
