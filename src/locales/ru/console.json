@@ -872,7 +872,6 @@
     "Keep up to ${0} of the drawn cards": "Оставьте до ${0} из открытых карт",
     "Passing to": "Передаёте",
     "Pick locked in": "Выбор зафиксирован",
-    "The rest of the packet went to ${0}": "Остаток пакета передан игроку ${0}",
     "Next packet comes from ${0}": "Следующий пакет — от игрока ${0}",
     "Cannot be played yet": "Сейчас нельзя разыграть",
     "Requirements not met yet": "Требования пока не выполнены",
