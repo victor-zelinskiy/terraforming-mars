@@ -193,7 +193,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await settle(page, {timeoutMs: 30_000});
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
-    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen'];
+    const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -247,6 +247,15 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     } else {
       expect(own('snap').filter((kind) => kind !== 'jump'), `a starved snap names nothing but, at most, the jump · ${said('snap')}`).toEqual([]);
     }
+    // A KICK — «creeping, and at speed one frame later»: a card that crept for twelve frames and is at its cruise in the
+    // next one is named, once (the same «not measured» word on a starved renderer as for the snap); its twin that
+    // leaves the same creep FROM REST — the same cruise, 200 ms later — is silent. And both arrive: the handoff is exact.
+    if ((verdicts.kick?.unmeasured ?? 0) === 0) {
+      expect(own('kick'), `a card that creeps and is at speed one frame later is a kick · ${said('kick')}`).toEqual(['kick']);
+    } else {
+      expect(own('kick').filter((kind) => kind !== 'kick'), `a starved kick names nothing but, at most, the kick · ${said('kick')}`).toEqual([]);
+    }
+    expect(own('launch'), `the same creep left from rest is silent · ${said('launch')}`).toEqual([]);
     expect(own('miss'), `a real one 12 px off the flight's end is a handoff that misses · ${said('miss')}`).toEqual(['handoff']);
     expect(own('settle'), `a real one that HOPS after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
     // A SETTLE IS A HOP: a real one that goes on into a motion of its own — 24 px over twelve frames, eased — is silent.
