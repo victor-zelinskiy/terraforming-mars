@@ -742,13 +742,6 @@ const entries = computed((): ReadonlyArray<ActionEntry> => {
     usedNames: new Set(thisPlayer.value.actionsThisGeneration ?? []),
   });
 });
-/**
- * NOTHING TO FILTER IS NOT A FILTERED-OUT LIST: the table holds no action card at all. The header then carries its
- * title alone (two rails and two counters of zeros say nothing), the empty state is one sentence (no filter recap —
- * no filter emptied it) and the bar offers the one verb that does something (`browseCommandRun`'s `none`).
- * A list the FILTERS emptied keeps every one of them: they are the way out.
- */
-const noActionCards = computed((): boolean => entries.value.length === 0);
 /** Live stored-resource counts by card (instant, from the tableau + manifest). */
 /** The focused card's LIVE model — what lets the thumbnail's own premium
  *  capsule state the stored count instead of a printed 0. */
@@ -896,6 +889,15 @@ const parliamentActionSources = computed((): Array<ParliamentActionSource> => {
     waitingFor: props.playerView.waitingFor,
   });
 });
+/**
+ * NOTHING TO FILTER IS NOT A FILTERED-OUT LIST: the table holds no action SOURCE at all — no card with an action, and
+ * no action of the Parliament either (a party's or a law's tile stands in this grid like a card's: the same bands,
+ * the same filters, the same verbs). The header then carries its title alone (two rails and two counters of zeros
+ * say nothing), the empty state is one sentence (no filter recap — no filter emptied it) and the bar offers the one
+ * verb that does something (`browseCommandRun`'s `none`).
+ * A list the FILTERS emptied keeps every one of them: they are the way out.
+ */
+const noActionCards = computed((): boolean => entries.value.length === 0 && parliamentActionSources.value.length === 0);
 /** The focused law's FACE (the dossier's hero for a resolution tile). */
 /** The focused PARTY source's charter (`partyPremiumVm`) — the composer hero's own face. */
 const focusedPartyVm = computed((): PremiumCardVM | undefined => {

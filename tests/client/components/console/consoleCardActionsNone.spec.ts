@@ -7,6 +7,10 @@
  * nothing (the gallery's 4K frame, 2026-12-05). With nothing on the table to filter the header carries its title
  * alone, the empty state is one sentence, and the bar offers «Close». A list that the FILTERS emptied keeps all of it:
  * the rails, the counters, the recap and the chords are the way out.
+ *
+ * AN ACTION OF THE PARLIAMENT IS A SOURCE OF THIS GRID. «Nothing to filter» first counted the CARDS alone: a seat with
+ * a party's action and no card with one had its tile on screen under a bar that offered only «Close», with no rails
+ * to filter it by. The table is empty when it holds no source at all.
  */
 import {mount} from '@vue/test-utils';
 import {expect} from 'chai';
@@ -14,6 +18,8 @@ import {globalConfig} from '../getLocalVue';
 import ConsoleCardActions from '@/client/components/console/ConsoleCardActions.vue';
 import {consoleCardActionsUi, defaultCardActionsFilter} from '@/client/console/consoleCardActions';
 import {consolePanelUi} from '@/client/console/consolePanelUi';
+import {PartyName} from '@/common/turmoil/PartyName';
+import {ParliamentModel} from '@/common/models/ParliamentModel';
 
 const GlyphStub = {name: 'GamepadGlyph', props: ['control'], template: '<i class="glyph-stub" />'};
 const CARD = 'Regolith Eaters';
@@ -44,11 +50,36 @@ function playerView(withCard: boolean): any {
   };
 }
 
-function factory(withCard: boolean) {
+/** A Parliament in which the viewer holds the Industrialists' action by delegates (the server's verdict: usable). */
+function parliament(): ParliamentModel {
+  return {
+    slots: [],
+    rulingParty: PartyName.GREENS,
+    popularSupport: {},
+    players: [{
+      color: 'blue', participates: true, lobby: true, reserve: 5, onResolutions: 0, chairman: false, agenda: 0, influence: 0,
+      access: [
+        {party: PartyName.INDUSTRIALISTS, ruling: false, delegates: 2, byDelegates: true, granted: [], hasEffect: true, satisfiesRequirement: true},
+      ],
+      partyActionUses: {}, resolutionActionUses: 0,
+    }],
+    deckSize: 5, discardSize: 0, neutralSupply: 10, botMode: 'none',
+    viewer: {
+      vote: {available: true, reason: '', source: 'lobby', cost: 0, projections: []},
+      partyActions: [{id: 'industrialists-shift', party: PartyName.INDUSTRIALISTS, hasAccess: true, usesLeft: 1, usesPerGeneration: 1, available: true, reason: '', preview: []}],
+    },
+  } as unknown as ParliamentModel;
+}
+
+function factory(withCard: boolean, withParliament = false) {
+  const view = playerView(withCard);
+  if (withParliament) {
+    view.game.parliament = parliament();
+  }
   return mount(ConsoleCardActions, {
     ...globalConfig,
     global: {...globalConfig.global, stubs: {'GamepadGlyph': GlyphStub}},
-    props: {playerView: playerView(withCard)},
+    props: {playerView: view},
     attachTo: document.body,
   });
 }
@@ -96,6 +127,31 @@ describe('ConsoleCardActions — nothing to filter is not a filtered-out list', 
     expect(w.find('.con-cardactions__empty-title').text()).to.eq('No actions match the filter');
     expect(w.find('.con-cardactions__filters').exists()).to.eq(true);
     expect(w.find('.con-cardactions__head-stats').exists()).to.eq(true);
+    expect(w.find('.con-cardactions__empty-filters').exists()).to.eq(true);
+    expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => c.label)).to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
+    w.unmount();
+  });
+
+  it('AN ACTION OF THE PARLIAMENT IS A SOURCE: no card with an action, an action of a party — the grid, its rails and its counters stand', async () => {
+    const w = factory(false, true);
+    await w.vm.$nextTick();
+    await w.vm.$nextTick();
+    expect(w.find('.con-cardactions__empty').exists(), 'the tile of the party is in the grid — not an empty table').to.eq(false);
+    expect(w.find('.con-cardactions__filters').exists(), 'the rails the tile is filtered by').to.eq(true);
+    expect(w.find('.con-cardactions__head-stats').exists(), 'the counters that count it').to.eq(true);
+    expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => `${c.control}:${c.label}`), 'the bar of the grid, never «Close» alone')
+      .to.not.deep.eq(['back:Close']);
+    w.unmount();
+  });
+
+  it('…and when the FILTERS hide that one tile, the list is a filtered-out one: the recap and every way out', async () => {
+    consoleCardActionsUi.filter = {...defaultCardActionsFilter(), activation: 'activated'};
+    const w = factory(false, true);
+    await w.vm.$nextTick();
+    await w.vm.$nextTick();
+    expect(w.find('.con-cardactions__empty').exists(), 'the one tile is filtered out').to.eq(true);
+    expect(w.find('.con-cardactions__empty-title').text()).to.eq('No actions match the filter');
+    expect(w.find('.con-cardactions__filters').exists()).to.eq(true);
     expect(w.find('.con-cardactions__empty-filters').exists()).to.eq(true);
     expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => c.label)).to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
     w.unmount();
