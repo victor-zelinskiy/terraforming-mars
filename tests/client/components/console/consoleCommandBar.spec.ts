@@ -36,7 +36,7 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     holdConfirmState.progress = 0;
   });
 
-  it('the classic bar: the context, then a command per entry in its order — glyph(s), label, badge and registers; no bay, nothing on the left', () => {
+  it('the classic bar: the context, then a command per entry, THE SPINE AT THE EDGE (hints · Y · X · B · A) — glyph(s), label, badge and registers; no bay, nothing on the left', () => {
     const w = bar([
       {control: 'confirm', label: 'Select'},
       {control: 'back', label: 'Back', enabled: false},
@@ -54,16 +54,18 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     expect(w.find('.con-cmdbar__cmds').classes(), 'the run is not the bay\'s right zone').to.deep.eq(['con-cmdbar__cmds']);
 
     const cmds = w.findAll('.con-cmdbar__cmds > .con-cmdbar__cmd');
-    expect(cmds.map((c) => c.find('.con-cmdbar__label').text())).to.deep.eq(['Select', 'Back', 'Claim', 'End the game', 'Bonus', 'Scroll']);
+    // The run was given as A · B · X · Y · LB+RB · R-stick; the bar draws the hints in their order, then Y · X · B · A —
+    // A the last cell, at the very edge.
+    expect(cmds.map((c) => c.find('.con-cmdbar__label').text())).to.deep.eq(['Bonus', 'Scroll', 'End the game', 'Claim', 'Back', 'Select']);
     expect(cmds.map((c) => c.findAll('.glyph-stub').map((g) => g.attributes('data-control'))))
-      .to.deep.eq([['confirm'], ['back'], ['secondary'], ['inspect'], ['bumperL', 'bumperR'], ['stickR']]);
+      .to.deep.eq([['bumperL', 'bumperR'], ['stickR'], ['inspect'], ['secondary'], ['back'], ['confirm']]);
     expect(cmds.map((c) => c.classes().filter((k) => k !== 'con-cmdbar__cmd')))
-      .to.deep.eq([[], ['con-cmdbar__cmd--disabled'], ['con-cmdbar__cmd--hot'], ['con-cmdbar__cmd--danger'], [], []]);
+      .to.deep.eq([[], [], ['con-cmdbar__cmd--danger'], ['con-cmdbar__cmd--hot'], ['con-cmdbar__cmd--disabled'], []]);
     // A badge only for a count above zero; its register is «go» unless the command says `neutral`.
     const badges = cmds.map((c) => c.find('.con-cmdbar__badge'));
     expect(badges.map((b) => b.exists())).to.deep.eq([false, false, true, true, false, false]);
-    expect([badges[2].text(), badges[2].attributes('data-badge-tone'), badges[2].classes().includes('con-cmdbar__badge--neutral')]).to.deep.eq(['2', 'go', false]);
-    expect([badges[3].text(), badges[3].attributes('data-badge-tone'), badges[3].classes().includes('con-cmdbar__badge--neutral')]).to.deep.eq(['3', 'neutral', true]);
+    expect([badges[3].text(), badges[3].attributes('data-badge-tone'), badges[3].classes().includes('con-cmdbar__badge--neutral')]).to.deep.eq(['2', 'go', false]);
+    expect([badges[2].text(), badges[2].attributes('data-badge-tone'), badges[2].classes().includes('con-cmdbar__badge--neutral')]).to.deep.eq(['3', 'neutral', true]);
     // No command is a hold: no ring anywhere.
     expect(w.find('.con-cmdbar__hold').exists()).to.eq(false);
   });
@@ -73,7 +75,8 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
       {control: 'secondary', label: 'Open: ${0}', labelParams: ['Colonies']},
       {control: 'bumperL', control2: 'bumperR', spread: true, label: 'Page'},
     ]);
-    const [open, page] = w.findAll('.con-cmdbar__cmd');
+    // (The pair is a hint, X is the spine's: the hint stands first.)
+    const [page, open] = w.findAll('.con-cmdbar__cmd');
     expect(open.find('.con-cmdbar__label').text()).to.eq('Open: Colonies');
     // glyph · ◀ · label · ▶ · glyph — the two glyphs on the outer edges.
     expect(Array.from((page.element as Element).children).map((el) => el.className))
@@ -86,12 +89,52 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     expect(w.findAll('.con-cmdbar__cmd').map((c) => c.find('.con-cmdbar__label').text())).to.deep.eq(['Play']);
   });
 
+  /*
+   * THE SPINE STANDS (`consoleCommandModel.spineOrder` / `commandKeys`) — a census of one ordinary evening on the Steam
+   * Machine (2026-12-03): the glyph of A moved 16 times in 40 changes of the bar, up to 1 671 px, because A was the first
+   * cell of a run packed from the right and the cells were keyed by their index.
+   */
+  it('a control that STAYS is the same element wherever the run puts it — hints come and go beside the verbs', async () => {
+    const cell = (w: ReturnType<typeof bar>, control: string) => w.find(`.con-cmdbar__cmd[data-cmd="${control}"]`).element;
+    const order = (w: ReturnType<typeof bar>) => w.findAll('.con-cmdbar__cmd').map((c) => c.attributes('data-cmd'));
+    const w = bar([
+      {control: 'confirm', label: 'Deselect'},
+      {control: 'secondary', label: 'Inspect'},
+      {control: 'triggerR', label: 'Next step'},
+      {control: 'back', label: 'Collapse'},
+    ], {context: 'Start'});
+    expect(order(w), 'the hint stands left of the verbs; A is the last cell').to.deep.eq(['triggerR', 'secondary', 'back', 'confirm']);
+    const [a, x, b] = [cell(w, 'confirm'), cell(w, 'secondary'), cell(w, 'back')];
+
+    // The hint leaves and A's label changes: the three verbs are the very elements they were.
+    await w.setProps({commands: [
+      {control: 'confirm', label: 'Select'},
+      {control: 'secondary', label: 'Inspect'},
+      {control: 'back', label: 'Collapse'},
+    ]});
+    expect(order(w)).to.deep.eq(['secondary', 'back', 'confirm']);
+    expect([cell(w, 'confirm'), cell(w, 'secondary'), cell(w, 'back')], 'A, X and B were not re-made').to.deep.eq([a, x, b]);
+    expect(w.find('.con-cmdbar__cmd[data-cmd="confirm"] .con-cmdbar__label').text()).to.eq('Select');
+
+    // Two hints join, one of them between the verbs in the run as given: they stand to the LEFT all the same.
+    await w.setProps({commands: [
+      {control: 'confirm', label: 'Select'},
+      {control: 'triggerL', label: 'Previous step'},
+      {control: 'secondary', label: 'Inspect'},
+      {control: 'triggerR', label: 'Next step'},
+      {control: 'back', label: 'Collapse'},
+    ]});
+    expect(order(w)).to.deep.eq(['triggerL', 'triggerR', 'secondary', 'back', 'confirm']);
+    expect([cell(w, 'confirm'), cell(w, 'secondary'), cell(w, 'back')], 'still the same three elements').to.deep.eq([a, x, b]);
+  });
+
   it('a HOLD command wears the shared ring round its glyph, and the ring follows the hold gate', async () => {
     const w = bar([
       {control: 'confirm', label: 'Hold to finish', hold: true},
       {control: 'back', label: 'Back'},
     ]);
-    const [hold, back] = w.findAll('.con-cmdbar__cmd');
+    // By NAME, never by place: the order of the cells is the spine's (B stands before A).
+    const [hold, back] = [w.find('.con-cmdbar__cmd[data-cmd="confirm"]'), w.find('.con-cmdbar__cmd[data-cmd="back"]')];
     expect(back.find('.con-cmdbar__hold').exists(), 'a tap has no ring').to.eq(false);
     const ring = hold.find('.con-cmdbar__hold');
     expect(ring.find('.glyph-stub').attributes('data-control'), 'the ring wraps the glyph').to.eq('confirm');
@@ -112,7 +155,7 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     expect(ring.classes()).to.not.include('con-cmdbar__hold--live');
   });
 
-  it('the BAY bar reserves the dock\'s socket and splits the run around it — whole commands drop, A and B never, the order kept', async () => {
+  it('the BAY bar reserves the dock\'s socket and splits the run around it — whole commands drop, A and B never, and they stand at the edge', async () => {
     const run: Array<ConsoleCommand> = [
       {control: 'confirm', label: 'Select'},
       {control: 'back', label: 'Back'},
@@ -133,9 +176,10 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     const shown = w.findAll('.con-cmdbar__cmd').map((c) => c.find('.con-cmdbar__label').text());
     const all = run.map((c) => c.label);
     expect(shown.length, 'the run did not fit: whole commands dropped').to.be.lessThan(all.length);
-    expect(shown.slice(0, 2), 'A and B are never dropped').to.deep.eq(['Select', 'Back']);
-    // What is left keeps the run's order (left zone first, then the right one).
-    expect(shown).to.deep.eq(all.filter((label) => shown.includes(label)));
+    expect(shown.slice(-2), 'A and B are never dropped — and they are the LAST two, A at the very edge of the right zone').to.deep.eq(['Back', 'Select']);
+    // What is left: the hints in the run's own order (left zone first, then the right one), then the spine.
+    const hints = all.slice(2);
+    expect(shown).to.deep.eq([...hints.filter((label) => shown.includes(label)), 'Back', 'Select']);
 
     // The same run without the bay: every command renders (the classic bars are hint-light).
     await w.setProps({bay: false});
