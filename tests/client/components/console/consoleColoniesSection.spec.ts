@@ -14,6 +14,7 @@
 import {expect} from 'chai';
 import {flushPromises, mount, VueWrapper} from '@vue/test-utils';
 import {defineComponent, h, nextTick, PropType} from 'vue';
+import {gsap} from 'gsap';
 import {globalConfig} from '../getLocalVue';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -461,6 +462,39 @@ describe('ConsoleColoniesSection — the colony workspace', () => {
       });
       expect(applied).to.eq(1);
       expect(colonyRosterState.landing, 'the beat in flight keeps its own flag').to.eq(true);
+    });
+
+    /*
+     * A RESEAT WHOSE MOTION CLOCK STANDS (FREEZE ZERO, stage 3 — the census's unbounded waits). Both halves of a reseat
+     * used to resolve on GSAP's completion alone, the motion's handle thrown away: on a page that does not paint
+     * GSAP's clock stands, and the roster's `landing` — the flag that absorbs every press of the pad — stood with
+     * them. GSAP's clock is STOPPED here (its global timeline paused); the kernel's is the spec's manual one.
+     */
+    it('a reseat on a page whose GSAP clock stands ends on each half\'s ceiling — the level applied, the pad given back', async () => {
+      const {section} = mountUnderHost();
+      gsap.globalTimeline.pause();
+      const warnWas = console.warn;
+      console.warn = () => {};
+      try {
+        let applied = 0;
+        let done = false;
+        void section.reseatRosterLevel(() => {
+          applied++;
+        }).then(() => {
+          done = true;
+        });
+        await flushPromises();
+        expect({applied, done, landing: colonyRosterState.landing}, 'the tiles let go — the pad is the beat\'s').to.deep.eq({applied: 0, done: false, landing: true});
+        clock.advance(30_000);
+        await flushPromises();
+        expect({applied, done}, 'the first half ended on its ceiling: the level is applied').to.deep.eq({applied: 1, done: false});
+        clock.advance(30_000);
+        await flushPromises();
+        expect({applied, done, landing: colonyRosterState.landing}, 'the second half too: the pad is given back').to.deep.eq({applied: 1, done: true, landing: false});
+      } finally {
+        console.warn = warnWas;
+        gsap.globalTimeline.resume();
+      }
     });
   });
 });

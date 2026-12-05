@@ -59,9 +59,10 @@
 import {gsap} from 'gsap';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {CardName} from '@/common/cards/CardName';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
+import {FlowScope, motion} from '@/client/console/kernel/flowScope';
 import {restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {followPlace, newFlightBend, tiltLeft} from '@/client/console/cardFlight/finalApproach';
 import {resetPlaceReads, watchPlace} from '@/client/console/cardFlight/placeReads';
@@ -315,6 +316,32 @@ export function pressPile(el: HTMLElement | null | undefined): void {
 
 // ── SURFACE PARKING — retire the SURFACE, never the cards ──────────────────
 
+/** The park's and the unpark's own lengths (ms @ motion scale 1). */
+const PARK_MS = 210;
+const UNPARK_MS = 230;
+/**
+ * What a surface's motion may stand beyond its own length before its wait ends on its ceiling — the margin of a beat's
+ * safety in this file (`guarded`). A ceiling is a page whose GSAP clock stands (a window that does not paint), never a
+ * slow frame: the margin is far longer than any lag GSAP's own smoothing lets a 230 ms tween take.
+ */
+const SURFACE_MOTION_SLACK_MS = 1400;
+
+/**
+ * A SURFACE'S PARK / UNPARK SETTLES ON EVERY WAY ITS TWEEN ENDS — the wait of the caller's flow (`owner`; the session's
+ * when it names none) on the tween as a MOTION (`kernel/flowScope.ts` `motion`): its completion, its INTERRUPT, and its
+ * ceiling. Every park, unpark and `clearSurfaceParking` of an element begins with `killTweensOf` of that element, and a
+ * killed tween never fires `onComplete`: an `await` on a park that the next unpark of the same element killed stood for
+ * ever — and with it the start scene's transition `finally` (its busy flags, the opening's absorber) and the carryover
+ * picker's stage move. A page that does not paint stands GSAP's ticker: past its ceiling the surface is put where its
+ * motion ends (`progress(1)` — its own end, the unpark's clean-up included), and the wait says so.
+ */
+async function settleSurfaceMotion(what: string, tween: gsap.core.Tween, baseMs: number, owner: FlowScope): Promise<void> {
+  const ended = await owner.wait(motion(what, tween), {bound: {ms: motionCeilingMs(baseMs) + SURFACE_MOTION_SLACK_MS}});
+  if (ended.status === 'bound') {
+    tween.progress(1);
+  }
+}
+
 /**
  * RETIRE THE SURFACE, NOT THE CARDS. The cards the player did NOT take stay
  * exactly where they lie; the whole table they lie on steps back into depth
@@ -322,11 +349,12 @@ export function pressPile(el: HTMLElement | null | undefined): void {
  * both visual noise («why is that one leaving?») and, on a 10-card grid, ten
  * composited layers instead of one.
  *
- * Resolves on its own completion. `dir` +1 = the surface is being left going
- * FORWARD (it settles slightly away from the viewer and toward the shelf),
- * −1 = backward.
+ * Resolves on its own end — completed, interrupted by the next park / unpark of
+ * the same element, or at its ceiling (`settleSurfaceMotion`); `owner` is the
+ * caller's flow. `dir` +1 = the surface is being left going FORWARD (it settles
+ * slightly away from the viewer and toward the shelf), −1 = backward.
  */
-export function parkSurface(el: HTMLElement | null | undefined, dir: 1 | -1 = 1): Promise<void> {
+export function parkSurface(el: HTMLElement | null | undefined, dir: 1 | -1 = 1, owner: FlowScope = consoleSessionScope()): Promise<void> {
   if (el === null || el === undefined) {
     return Promise.resolve();
   }
@@ -336,26 +364,25 @@ export function parkSurface(el: HTMLElement | null | undefined, dir: 1 | -1 = 1)
   }
   gsap.killTweensOf(el);
   const ui = conUiScale();
-  return new Promise<void>((resolve) => {
-    gsap.to(el, {
-      autoAlpha: 0,
-      scale: 0.978,
-      y: 6 * ui * dir,
-      duration: motionMs(210) / 1000,
-      ease: 'power2.in',
-      transformOrigin: '50% 42%',
-      onComplete: resolve,
-    });
+  const tween = gsap.to(el, {
+    autoAlpha: 0,
+    scale: 0.978,
+    y: 6 * ui * dir,
+    duration: motionMs(PARK_MS) / 1000,
+    ease: 'power2.in',
+    transformOrigin: '50% 42%',
   });
+  return settleSurfaceMotion('a surface parks', tween, PARK_MS, owner);
 }
 
 /**
  * The parked surface comes back. A REVISITED table is the same table the
  * player left — it surfaces from just behind the glass, it never re-deals
  * and no card moves individually (`--settled` already killed the per-card
- * stagger; this is the surface's own return).
+ * stagger; this is the surface's own return). Resolves on its own end, as
+ * `parkSurface` does.
  */
-export function unparkSurface(el: HTMLElement | null | undefined, dir: 1 | -1 = 1): Promise<void> {
+export function unparkSurface(el: HTMLElement | null | undefined, dir: 1 | -1 = 1, owner: FlowScope = consoleSessionScope()): Promise<void> {
   if (el === null || el === undefined) {
     return Promise.resolve();
   }
@@ -365,22 +392,20 @@ export function unparkSurface(el: HTMLElement | null | undefined, dir: 1 | -1 = 
   }
   gsap.killTweensOf(el);
   const ui = conUiScale();
-  return new Promise<void>((resolve) => {
-    gsap.fromTo(el,
-      {autoAlpha: 0, scale: 0.99, y: 7 * ui * dir, transformOrigin: '50% 38%'},
-      {
-        autoAlpha: 1, scale: 1, y: 0,
-        duration: motionMs(230) / 1000,
-        ease: 'power3.out',
-        onComplete: () => {
-          // The pane must end up with NO inline transform: a residual matrix
-          // on an ancestor makes every rect measured inside it (focus scroll,
-          // a later flight's targets) subtly wrong.
-          gsap.set(el, {clearProps: 'opacity,visibility,transform,transformOrigin'});
-          resolve();
-        },
-      });
-  });
+  const tween = gsap.fromTo(el,
+    {autoAlpha: 0, scale: 0.99, y: 7 * ui * dir, transformOrigin: '50% 38%'},
+    {
+      autoAlpha: 1, scale: 1, y: 0,
+      duration: motionMs(UNPARK_MS) / 1000,
+      ease: 'power3.out',
+      onComplete: () => {
+        // The pane must end up with NO inline transform: a residual matrix
+        // on an ancestor makes every rect measured inside it (focus scroll,
+        // a later flight's targets) subtly wrong.
+        gsap.set(el, {clearProps: 'opacity,visibility,transform,transformOrigin'});
+      },
+    });
+  return settleSurfaceMotion('a surface unparks', tween, UNPARK_MS, owner);
 }
 
 /** Drop any parking transform without motion (abort / unmount / prewarm). */

@@ -38,6 +38,9 @@ export type CampaignsListStatus = 'idle' | 'loading' | 'ok' | 'error';
 /** LAN campaigns probe budget (the lobby already verified the endpoint, so
  *  this bounds only a host that died between the two asks). */
 const LAN_CAMPAIGNS_TIMEOUT_MS = 6_000;
+/** The app's own server's answer budget — a stalled server, a half-open socket. Under the poll floor (15 s), so a
+ *  stalled answer is abandoned before the next poll asks again. */
+const LOCAL_CAMPAIGNS_TIMEOUT_MS = 12_000;
 
 type SourceEntry = {
   hostLabel: string;
@@ -88,11 +91,19 @@ function campaignsQuery(name: string): string {
 type LocalOutcome = 'ok' | 'failed' | 'stale';
 
 /** Fetch + store the LOCAL slice. Writes NO screen state — status and rows
- *  must move in ONE reactive flush (see the tail of {@link refreshCampaigns}). */
+ *  must move in ONE reactive flush (see the tail of {@link refreshCampaigns}).
+ *
+ *  BOUNDED, as the LAN half is: the refresh funnel behind it is ONE flight — while it stands every trigger only asks
+ *  again — so a local answer that never came (a stalled server, a half-open socket: a fetch has no timeout of its own)
+ *  kept «Мои кампании» from ever refreshing for the life of the page, and a delete that awaited the refresh refused
+ *  every later delete. The abort ends it as a failed answer; the next trigger asks again. */
 async function refreshLocalCampaigns(name: string): Promise<LocalOutcome> {
   const seq = nextSeq(LOCAL_SOURCE_ID);
+  const controller = new AbortController();
+  // A RELEASE: the abort is what lets the awaited fetch (and the refresh funnel behind it) go.
+  const disarm = consoleAppScope().guarantee(LOCAL_CAMPAIGNS_TIMEOUT_MS, 'the local campaigns answer', () => controller.abort());
   try {
-    const res = await fetch(apiUrl(paths.API_CAMPAIGNS) + campaignsQuery(name));
+    const res = await fetch(apiUrl(paths.API_CAMPAIGNS) + campaignsQuery(name), {signal: controller.signal});
     if (!res.ok) {
       throw new HttpStatusError(res.status, res.statusText);
     }
@@ -105,6 +116,8 @@ async function refreshLocalCampaigns(name: string): Promise<LocalOutcome> {
   } catch (err) {
     requestFailed('the campaigns list fetch', err);
     return seqs.get(LOCAL_SOURCE_ID) !== seq ? 'stale' : 'failed';
+  } finally {
+    disarm();
   }
 }
 

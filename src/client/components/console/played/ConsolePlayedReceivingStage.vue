@@ -163,8 +163,9 @@ import {CardModel} from '@/common/models/CardModel';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
+import {motion} from '@/client/console/kernel/flowScope';
 import {restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
@@ -201,6 +202,13 @@ const WAVE_STAGGER_MS = 50;
 
 /** The smallest a presented card may be scaled so a wave fits the stage (below it the row overlaps — still every card shown). */
 const WAVE_MIN_SCALE = 0.6;
+
+/**
+ * What a leg of a wave may stand beyond its own length before its wait ends on its ceiling. A ceiling is a page whose
+ * GSAP clock stands (a window that does not paint), never a slow frame: far longer than any lag GSAP's own smoothing
+ * lets a quarter-second leg take.
+ */
+const WAVE_LEG_SLACK_MS = 1400;
 
 /** The stage emergence (the shelf rises; the destination leads). */
 const STAGE_IN_MS = 230;
@@ -685,15 +693,28 @@ async function emergeTargets(cards: ReadonlyArray<CardName>, signal?: AbortSigna
     // width-matched via scale), rises forward and opens to the full face.
     const startScale = home.w > 4 ? home.w / el.offsetWidth : 1;
     const clipFrom = `inset(0 0 ${Math.max(0, 100 - (home.h / Math.max(1, el.offsetHeight * startScale)) * 100)}% 0)`;
-    return new Promise<void>((resolve) => {
-      gsap.timeline({onComplete: resolve, delay: motionMs(WAVE_STAGGER_MS * i) / 1000})
-        .set(el, {x: home.x, y: home.y, scale: startScale, transformOrigin: '0 0', clipPath: clipFrom, autoAlpha: 1})
-        .to(el, {
-          x: to.x, y: to.y, scale: to.scale, clipPath: 'inset(0 0 0% 0)',
-          duration: motionMs(EMERGE_MS) / 1000, ease: 'power3.out', clearProps: 'clipPath',
-        });
-    });
+    const tl = gsap.timeline({delay: motionMs(WAVE_STAGGER_MS * i) / 1000})
+      .set(el, {x: home.x, y: home.y, scale: startScale, transformOrigin: '0 0', clipPath: clipFrom, autoAlpha: 1})
+      .to(el, {
+        x: to.x, y: to.y, scale: to.scale, clipPath: 'inset(0 0 0% 0)',
+        duration: motionMs(EMERGE_MS) / 1000, ease: 'power3.out', clearProps: 'clipPath',
+      });
+    return waveLeg('a target emerges', tl, WAVE_STAGGER_MS * i + EMERGE_MS);
   }));
+}
+/**
+ * A LEG OF A WAVE IS A WAIT OF THE STAGE'S FLOW, settled on every way its timeline ends (`kernel/flowScope.ts`
+ * `motion`): its completion, its interrupt, the stage's unmount (the flow ends with it) — and its ceiling. The legs used
+ * to resolve on the timeline's `onComplete` alone: on a page that does not paint GSAP's clock stands, and the
+ * transaction behind the stage (the receive director's present / return, the played hero's end with its blocking hold)
+ * stood with it. Past the ceiling the leg is put where it ends (`progress(1)` — the card presented, or home) and the
+ * wait says so.
+ */
+async function waveLeg(what: string, tl: gsap.core.Timeline, baseMs: number): Promise<void> {
+  const ended = await flow.wait(motion(what, tl), {bound: {ms: motionCeilingMs(baseMs) + WAVE_LEG_SLACK_MS}});
+  if (ended.status === 'bound') {
+    tl.progress(1);
+  }
 }
 /**
  * Where the emerged targets PRESENT (viewport px, top-left of each, and the scale they stand at): ABOVE THE SHELF,
@@ -751,18 +772,17 @@ async function settleTargets(cards: ReadonlyArray<CardName>): Promise<void> {
     const startScale = state.home.w > 4 ? state.home.w / el.offsetWidth : 1;
     const clipTo = `inset(0 0 ${Math.max(0, 100 - (state.home.h / Math.max(1, el.offsetHeight * startScale)) * 100)}% 0)`;
     const presented = Number(gsap.getProperty(el, 'scale')) || 1;
-    return new Promise<void>((resolve) => {
-      gsap.timeline({onComplete: resolve, delay: motionMs(WAVE_STAGGER_MS * i) / 1000})
-        // The confirmation press — the card takes its gain.
-        .to(el, {scale: presented * 1.03, duration: motionMs(TARGET_SETTLE_MS) / 2000, ease: 'power1.out'})
-        .to(el, {scale: presented, duration: motionMs(TARGET_SETTLE_MS) / 2000, ease: 'power2.out'})
-        // The return leg — back into the very band it came out of.
-        .to(el, {
-          x: state.home.x, y: state.home.y, scale: startScale, clipPath: clipTo,
-          duration: motionMs(RETURN_MS) / 1000, ease: 'power3.inOut',
-        })
-        .to(el, {autoAlpha: 0, duration: 0.08});
-    });
+    const tl = gsap.timeline({delay: motionMs(WAVE_STAGGER_MS * i) / 1000})
+      // The confirmation press — the card takes its gain.
+      .to(el, {scale: presented * 1.03, duration: motionMs(TARGET_SETTLE_MS) / 2000, ease: 'power1.out'})
+      .to(el, {scale: presented, duration: motionMs(TARGET_SETTLE_MS) / 2000, ease: 'power2.out'})
+      // The return leg — back into the very band it came out of.
+      .to(el, {
+        x: state.home.x, y: state.home.y, scale: startScale, clipPath: clipTo,
+        duration: motionMs(RETURN_MS) / 1000, ease: 'power3.inOut',
+      })
+      .to(el, {autoAlpha: 0, duration: 0.08});
+    return waveLeg('a target settles home', tl, WAVE_STAGGER_MS * i + TARGET_SETTLE_MS + RETURN_MS + 80);
   }));
   emerged.value = emerged.value.filter((e) => !cards.includes(e.name));
 }

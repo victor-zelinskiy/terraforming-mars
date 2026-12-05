@@ -724,6 +724,19 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   const myIds = [...flightIds.values()];
   /** The run's net — a GUARANTEED release of the session (the kernel's); called to disarm it. */
   let safety: (() => void) | undefined;
+  /**
+   * THE RUN'S TIMELINES — every leg's (`timeline()`), kept so that the run's END kills them. An await on a leg
+   * (`awaitTimeline`) settles on its interrupt, so it ends with EVERY ending of the run (its safety, the hold's ceiling,
+   * a reset). The end used to kill only the proxies' own tweens: a leg also holds the flip of the proxy's child, and on
+   * a page that does not paint GSAP's clock stands, so the leg never completed — the cards were landed, but `fly()`
+   * stood on the leg's await and its callers with it, and acted late when the clock came back.
+   */
+  const timelines = new Set<gsap.core.Timeline>();
+  const timeline = (): gsap.core.Timeline => {
+    const tl = gsap.timeline();
+    timelines.add(tl);
+    return tl;
+  };
   let aborted = false;
   const isAborted = () => aborted || gen !== ctx.myGen;
   const finish = () => {
@@ -736,6 +749,9 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
       safety = undefined;
     }
     ctx.releaseRemaining();
+    // (A leg that already completed is killed for nothing: GSAP interrupts only what has not reached its end.)
+    timelines.forEach((tl) => tl.kill());
+    timelines.clear();
     myIds.forEach((id) => {
       const el = deliveryEl(id);
       if (el !== undefined) {
@@ -905,7 +921,7 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
     // proxy beside the real body instead of on it. The press leg is the
     // retarget — 240 ms of eased travel absorbs the whole drift.
     const fresh = handBodiesOracle()?.poseForCopy(f.name as string, seq) ?? pose;
-    const tl = gsap.timeline();
+    const tl = timeline();
     tl.to(f.el, {
       x: fresh.x, y: fresh.y + 2.5 * ui,
       scale: fresh.scale * 1.035, rotation: fresh.rotation,
@@ -932,9 +948,9 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   };
 
   if (mode === 'stack') {
-    await flyStack(live, dockR, {ui, claimSeq, isAborted, touchdown, quietOut, predict, ctx});
+    await flyStack(live, dockR, {ui, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline});
   } else {
-    await flyCascade(live, dockR, {ui, step, claimSeq, isAborted, touchdown, quietOut, predict, ctx});
+    await flyCascade(live, dockR, {ui, step, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline});
   }
   finish();
 }
@@ -951,6 +967,8 @@ type FlightTools = {
   /** The aim-ahead prediction (`HandIntakeOptions.aimAhead`); absent = legs wait for the confirmed pose. */
   predict?: (f: LiveFlight, seq: number) => BodyPose | undefined,
   ctx: RunCtx,
+  /** A leg's timeline, kept by the run — its end kills it (see `fly`). */
+  timeline: () => gsap.core.Timeline,
 };
 
 /**
@@ -1017,7 +1035,7 @@ async function flyCascade(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTool
       }
     }
     const flight = s(ARC_MS);
-    const tl = gsap.timeline();
+    const tl = t.timeline();
     // The carry: X leads laterally, Y is a decelerating descent (inOut — a
     // card LAID into the hand, not dropped), scale eases to the pack size,
     // and the rotation BANKS INTO THE FAN'S OWN TILT over the final
@@ -1081,7 +1099,7 @@ async function flyStack(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTools)
 
   // GATHER: converge into the stack (dock-order micro offsets keep it
   // physical), flipping each card to its back on the way in.
-  const gather = gsap.timeline();
+  const gather = t.timeline();
   live.forEach((f, k) => {
     if (f.src === undefined) {
       // No visible departure — start the card inside the forming stack.
@@ -1158,7 +1176,7 @@ async function flyStack(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTools)
       await t.quietOut(f);
       return;
     }
-    const tl = gsap.timeline();
+    const tl = t.timeline();
     tl.to(f.el, {x: pose.x, duration: s(PEEL_MS), ease: 'power1.inOut'}, 0);
     tl.to(f.el, {y: pose.y, duration: s(PEEL_MS), ease: 'power2.inOut'}, 0);
     tl.to(f.el, {scale: pose.scale, duration: s(PEEL_MS), ease: 'power2.inOut'}, 0);

@@ -77,6 +77,10 @@ import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {$t} from '@/client/directives/i18n';
 import {VkLayout, resolveUserKeyboardLayouts} from '@/client/components/console/menu/consoleKeyboardLayouts';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
+import {useFlowScope} from '@/client/console/session/useFlowScope';
+
+/** How many painted frames the mount may wait for its ref before the keyboard gives up — and says so. */
+const MOUNT_FRAMES_MAX = 10;
 
 defineOptions({name: 'ConsoleVirtualKeyboard'});
 const props = defineProps({
@@ -89,6 +93,8 @@ const props = defineProps({
 const emit = defineEmits(['commit', 'cancel', 'update']);
 
 const kb = useTemplateRef<HTMLDivElement>('kb');
+// The keyboard's own scope — the retry of its mount is a frame loop of it, taken back when the keyboard leaves.
+const flow = useFlowScope('virtual-keyboard');
 const value = ref(props.initial);
 const layouts = ref(resolveUserKeyboardLayouts());
 const layoutIndex = ref(0);
@@ -110,11 +116,11 @@ const layoutName = computed((): string => {
   return activeLayout.value.id + (shift.value ? 'Shift' : '');
 });
 
-function initKeyboard(): void {
+/** Builds the keys into the mount. `false` — the mount is not on the page (not yet, or no more): nothing is built. */
+function initKeyboard(): boolean {
   const el = kb.value;
   if (el === null) {
-    void nextTick(() => initKeyboard());
-    return;
+    return false;
   }
   keyboard = markRaw(new Keyboard(el, {
     layout: buildLayout(),
@@ -137,6 +143,7 @@ function initKeyboard(): void {
     recollect();
     moveTo(1, 0);
   });
+  return true;
 }
 /** Build the simple-keyboard layout object from the user's resolved layouts. */
 function buildLayout(): Record<string, Array<string>> {
@@ -292,9 +299,27 @@ function onPhysicalKey(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
-  // The mount lives inside a Teleport; the ref is populated by mount time,
-  // but guard defensively so a timing miss retries instead of crashing.
-  void nextTick(() => initKeyboard());
+  // The mount lives inside a Teleport; the ref is populated by mount time. A timing miss retries on the next PAINTED
+  // frames — a bounded number of them, a frame loop of the keyboard's own scope, taken back when it leaves. Never a
+  // `nextTick` self-loop: a keyboard unmounted before its first init (a host that opens and closes the name entry in
+  // one flush) left a null ref that such a loop re-read one microtask after another — a chain of microtasks never
+  // yields to a task, and the page stopped painting, taking input and running every timer and net with it.
+  void nextTick(() => {
+    if (initKeyboard()) {
+      return;
+    }
+    let left = MOUNT_FRAMES_MAX;
+    flow.everyFrame('the keyboard\'s mount (its ref is not on the page yet)', () => {
+      if (initKeyboard()) {
+        return false;
+      }
+      if (--left > 0) {
+        return true;
+      }
+      console.warn(`[virtual-keyboard] its mount never came in ${MOUNT_FRAMES_MAX} frames — the keyboard has no keys`);
+      return false;
+    });
+  });
   window.addEventListener('keydown', onPhysicalKey, {capture: true});
 });
 onBeforeUnmount(() => {

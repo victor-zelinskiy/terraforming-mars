@@ -1,7 +1,9 @@
 import {expect} from 'chai';
 import {defineComponent, h} from 'vue';
-import {mount} from '@vue/test-utils';
+import {flushPromises, mount} from '@vue/test-utils';
+import {gsap} from 'gsap';
 import ConsolePlayedReceivingStage from '@/client/components/console/played/ConsolePlayedReceivingStage.vue';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {armPlayedHero, abortPlayedHero, playedHeroState} from '@/client/console/played/consolePlayedHero';
 import {cardResourceLandings, resetCardResourceLandings} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {claimPlayOutcome} from '@/client/console/played/consolePlayOutcomeClaim';
@@ -350,6 +352,80 @@ describe('ConsolePlayedReceivingStage (the receiving & effect resolution stage)'
     expect(wrapper.find('.con-recv__emerge').exists(), 'no face of the card stands out of its strip').to.be.false;
     expect(wrapper.find('.con-recv__face--away').exists(), 'the strip shows its card again').to.be.false;
     wrapper.unmount();
+  });
+
+  /*
+   * A WAVE'S LEG ENDS ON EVERY WAY ITS TIMELINE ENDS (FREEZE ZERO, stage 3 — the census's unbounded waits). A leg used
+   * to resolve on its timeline's `onComplete` alone: on a page that does not paint GSAP's clock stands, the leg never
+   * completes, and the transaction behind the stage (the receive director's present and return, the played hero's end
+   * and its blocking hold) stood with it. GSAP's clock is STOPPED here (its global timeline paused) and the kernel's is
+   * manual; jsdom lays nothing out, so every box is stubbed to a small one (under the stage's own measure floor, so the
+   * stage keeps its fallback plan) and restored exactly after.
+   */
+  it('an emergence and its settle on a page whose GSAP clock stands end on their ceiling — the card presented, then home', async () => {
+    const proto = HTMLElement.prototype;
+    const keys = ['getBoundingClientRect', 'offsetWidth', 'offsetHeight'] as const;
+    const saved = keys.map((key) => Object.getOwnPropertyDescriptor(proto, key));
+    Object.defineProperty(proto, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({left: 100, top: 400, right: 130, bottom: 430, width: 30, height: 30, x: 100, y: 400, toJSON: () => ({})}),
+    });
+    Object.defineProperty(proto, 'offsetWidth', {configurable: true, get: () => 200});
+    Object.defineProperty(proto, 'offsetHeight', {configurable: true, get: () => 280});
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    gsap.globalTimeline.pause();
+    const warnWas = console.warn;
+    const bounds: Array<string> = [];
+    console.warn = (...args: Array<unknown>) => {
+      const line = args.map(String).join(' ');
+      if (line.startsWith('[flow] bound') && (line.includes('a target emerges') || line.includes('a target settles home'))) {
+        bounds.push(line);
+      }
+    };
+    try {
+      armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace'});
+      playedHeroState.phase = 'showing-result';
+      playedHeroState.revealed = true;
+      const wrapper = make(view([CardName.TARDIGRADES, CardName.BUSHES, CardName.TREES]));
+      await wrapper.vm.$nextTick();
+
+      let emerged = false;
+      void (wrapper.vm.emergeTarget(CardName.TARDIGRADES) as Promise<void>).then(() => {
+        emerged = true;
+      });
+      await flushPromises();
+      expect(wrapper.find('.con-recv__emerge').exists(), 'the card is out of its strip').to.be.true;
+      expect(emerged, 'the leg stands while its clock does').to.eq(false);
+      clock.advance(10_000);
+      await flushPromises();
+      expect(emerged, 'its ceiling ended the wait').to.eq(true);
+
+      let settled = false;
+      void (wrapper.vm.settleTarget(CardName.TARDIGRADES) as Promise<void>).then(() => {
+        settled = true;
+      });
+      await flushPromises();
+      expect(settled, 'the return leg stands while its clock does').to.eq(false);
+      clock.advance(10_000);
+      await flushPromises();
+      expect(settled, 'its ceiling ended the wait').to.eq(true);
+      expect(wrapper.find('.con-recv__emerge').exists(), 'the card is home').to.be.false;
+      expect(bounds, 'each ceiling said once').to.have.length(2);
+      wrapper.unmount();
+    } finally {
+      console.warn = warnWas;
+      gsap.globalTimeline.resume();
+      setFlowClock(undefined);
+      keys.forEach((key, i) => {
+        const descriptor = saved[i];
+        if (descriptor === undefined) {
+          delete (proto as unknown as Record<string, unknown>)[key];
+        } else {
+          Object.defineProperty(proto, key, descriptor);
+        }
+      });
+    }
   });
 
   it('a parent\'s ref reaches nothing — the transaction drives the stage through the hooks it registers', async () => {

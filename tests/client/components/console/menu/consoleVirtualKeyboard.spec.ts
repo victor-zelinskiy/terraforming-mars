@@ -286,4 +286,36 @@ describe('ConsoleVirtualKeyboard — the on-screen keyboard of a name entry', ()
     expect(physicalKey('Enter'), 'and its window listener with it').to.eq(false);
     expect(heard).to.have.length(4);
   });
+
+  /*
+   * A KEYBOARD UNMOUNTED BEFORE ITS FIRST INIT (FREEZE ZERO, stage 3 — the census's unbounded waits). The keys are
+   * built one tick after `mounted` (the ref lives in a Teleport), and a host that opens and closes the name entry in
+   * one flush takes the ref away first. The init used to re-arm itself on `nextTick` while the ref was null: a
+   * microtask that schedules itself never yields to a task — no paint, no input, no timer, no net (they all share that
+   * one thread). The spec counts the `then`s the page schedules between the unmount and the next TASK: a handful, never
+   * a chain. A chain is CUT at the limit (its next link is never scheduled), so the old code fails here, by the count,
+   * instead of freezing the runner.
+   */
+  it('a keyboard unmounted in the very tick it mounted lets the page go on — nothing re-reads the ref that left, one microtask after another', async () => {
+    const {wrapper} = mountUnderHost();
+    const limit = 10_000;
+    let thens = 0;
+    const nativeThen = Promise.prototype.then;
+    const counting = function(this: Promise<unknown>, ...args: Array<unknown>): Promise<unknown> {
+      thens++;
+      return thens > limit ? new Promise(() => {}) : Reflect.apply(nativeThen, this, args) as Promise<unknown>;
+    };
+    // eslint-disable-next-line no-extend-native
+    Promise.prototype.then = counting as unknown as typeof nativeThen;
+    try {
+      wrapper.unmount();
+      // The next TASK — it runs only once the microtasks have drained (or the chain was cut).
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    } finally {
+      // eslint-disable-next-line no-extend-native
+      Promise.prototype.then = nativeThen;
+    }
+    expect(thens, 'the microtasks between the unmount and the next task — a handful, never a self-scheduling chain').to.be.below(limit);
+    expect(document.body.querySelector('.cm-vk-overlay'), 'the panel left with its keyboard').to.eq(null);
+  });
 });

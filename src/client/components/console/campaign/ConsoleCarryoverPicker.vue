@@ -517,12 +517,12 @@ async function openTenderList(): Promise<void> {
   disarm();
   stageMoving.value = true;
   try {
-    await parkSurface(albumLayer.value, 1);
+    await parkSurface(albumLayer.value, 1, flow);
     tenderFocus.value = 0;
     stage.value = 'list';
     await nextTick();
     fitList();
-    await unparkSurface(listLayer.value, 1);
+    await unparkSurface(listLayer.value, 1, flow);
   } finally {
     stageMoving.value = false;
   }
@@ -534,11 +534,11 @@ async function closeTenderList(then?: () => void): Promise<void> {
   }
   stageMoving.value = true;
   try {
-    await parkSurface(listLayer.value, -1);
+    await parkSurface(listLayer.value, -1, flow);
     stage.value = 'album';
     then?.();
     await nextTick();
-    await unparkSurface(albumLayer.value, -1);
+    await unparkSurface(albumLayer.value, -1, flow);
   } finally {
     stageMoving.value = false;
   }
@@ -682,14 +682,14 @@ async function commitSheet(): Promise<void> {
   sheet.value = {...sheetNow, phase: 'leaving'};
   stageMoving.value = true;
   try {
-    await parkSurface(listLayer.value, -1);
+    await parkSurface(listLayer.value, -1, flow);
     sheet.value = undefined;
     miniHeld.value = [sheetNow.instance];
     stage.value = 'album';
     tenderMode.value = {instance: sheetNow.instance, id: sheetNow.id};
     await nextTick();
     await Promise.all([
-      unparkSurface(albumLayer.value, -1),
+      unparkSurface(albumLayer.value, -1, flow),
       flight.flyTo(() => doorMiniEl(sheetNow.instance), () => {
         miniHeld.value = [];
       }, {reseat: false, pressElFor: () => doorMiniEl(sheetNow.instance)}),

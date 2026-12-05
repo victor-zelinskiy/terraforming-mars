@@ -6,11 +6,15 @@
  * by name: this spec is about the LAYER — what each face is handed.
  */
 import {expect} from 'chai';
-import {mount} from '@vue/test-utils';
+import {flushPromises, mount} from '@vue/test-utils';
 import {defineComponent, h, nextTick} from 'vue';
+import {gsap} from 'gsap';
 import {globalConfig} from '../getLocalVue';
 import {CardName} from '@/common/cards/CardName';
 import {clearDeliveryFlights, deliveryEl, handDeliveryState} from '@/client/console/handDock/handDeliveryState';
+import {isHandDeliveryActive, resetHandDelivery, runHandIntake} from '@/client/console/handDock/handDeliveryDirector';
+import {handBodiesOracle, setHandBodiesOracle} from '@/client/console/handDock/handBodies';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import ConsoleHandDeliveryLayer from '@/client/components/console/ConsoleHandDeliveryLayer.vue';
 
 // (A render function, not a template string: the runtime compiler is not in this build.)
@@ -82,4 +86,83 @@ describe('ConsoleHandDeliveryLayer — the stage of the hand intake', () => {
     expect(deliveryEl(31)).to.eq(undefined);
     expect(deliveryEl(32)).to.eq(wrapper.find('.con-deal-proxy').element);
   });
+});
+
+/*
+ * A LEG'S AWAIT ENDS WITH ITS RUN (FREEZE ZERO, stage 3 — the census's unbounded waits). The director awaits each leg's
+ * timeline. The run's end (its safety net, the hold's ceiling, a reset) killed only the proxies' own tweens — but a leg
+ * also turns the proxy's CHILD (the flip), and on a page that does not paint GSAP's clock stands, so the leg never
+ * completed: the cards were landed in the dock, yet the run stood on the leg's await (and every caller of the intake
+ * with it) until the clock came back. GSAP's clock is STOPPED here (its global timeline paused) and the kernel's is
+ * manual; jsdom lays nothing out, so the two elements the run measures — the dock and the card's body in the hand —
+ * carry a box of their own.
+ */
+describe('handDeliveryDirector — a run whose leg cannot move ends with its safety', () => {
+  let clock: ManualFlowClock;
+  let oracleWas: ReturnType<typeof handBodiesOracle>;
+  const placed: Array<HTMLElement> = [];
+
+  function boxed<T extends HTMLElement>(el: T, left: number, top: number, width: number, height: number): T {
+    el.getBoundingClientRect = () => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})}) as DOMRect;
+    return el;
+  }
+
+  beforeEach(() => {
+    clock = createManualClock(0);
+    setFlowClock(clock);
+    gsap.globalTimeline.pause();
+    // The bodies' oracle is the hand layer's; without it the run reads the card's body in the hand from the page.
+    oracleWas = handBodiesOracle();
+    setHandBodiesOracle(undefined);
+  });
+
+  afterEach(() => {
+    resetHandDelivery();
+    placed.splice(0).forEach((el) => el.remove());
+    setHandBodiesOracle(oracleWas);
+    gsap.globalTimeline.resume();
+    setFlowClock(undefined);
+    clearDeliveryFlights();
+  });
+
+  /** The kernel's clock in steps (a probe's tick by default), every continuation run between them. */
+  async function pass(ms: number, step = 50): Promise<void> {
+    for (let at = 0; at < ms; at += step) {
+      clock.advance(step);
+      await flushPromises();
+    }
+  }
+
+  it('the run lands its card AND ends when its safety cuts a leg the stopped clock never moves', async () => {
+    const wrapper = layerOf();
+    const dock = boxed(document.createElement('div'), 400, 900, 640, 120);
+    dock.className = 'con-handdock';
+    const bodies = document.createElement('div');
+    bodies.className = 'con-handreveal-layer';
+    const body = boxed(document.createElement('div'), 500, 880, 63, 90);
+    body.setAttribute('data-hand-dock-card', CardName.ANTS);
+    bodies.appendChild(body);
+    document.body.append(dock, bodies);
+    placed.push(dock, bodies);
+    const warnWas = console.warn;
+    console.warn = () => {};
+    try {
+      let ended = false;
+      void runHandIntake([{name: CardName.ANTS}]).then(() => {
+        ended = true;
+      });
+      // The proxy spawns, the card's pose in the hand is read twice, the leg is built — and stands.
+      await pass(2_000);
+      expect(handDeliveryState.flights.map((f) => f.name), 'the card is in the air').to.deep.eq([CardName.ANTS]);
+      expect(ended).to.eq(false);
+      // Far past the run's safety (its budget, and the extensions a MOVING run would get — this one moves nothing).
+      await pass(15_000, 500);
+      expect(handDeliveryState.inFlight, 'the card is landed in the dock').to.deep.eq([]);
+      expect(ended, 'the run ended with its safety — never parked on its leg').to.eq(true);
+      expect(isHandDeliveryActive(), 'and gave back its count').to.eq(false);
+    } finally {
+      console.warn = warnWas;
+      wrapper.unmount();
+    }
+  }).timeout(10_000);
 });

@@ -612,5 +612,38 @@ describe('consoleColonyTrade', () => {
       clock.advance(200);
       expect(colonyTradeState.glideKind).eq('reset');
     });
+
+    /*
+     * A TRANSACTION CONCLUDED MID-GLIDE LETS ITS REWARD RUN GO (FREEZE ZERO, stage 3 — the census's unbounded waits).
+     * The conclusions to the committed truth (the hold's ceiling, the transaction's own, the liveness rung) end the run
+     * through `finishTrade`, which never settled the advance leg's mailbox: the reward run stayed parked on it until the
+     * NEXT trade armed, and the rail rows it held stood at their pre-trade values all that while (invariant 16). The
+     * glide is in the air on a page that does not paint — GSAP's clock stands, so the leg's own net never comes.
+     */
+    it('a transaction concluded while its advance glide is in the air lets the reward run go — and the rows it held', async () => {
+      gsap.globalTimeline.pause();
+      try {
+        armColonyTrade(ColonyName.TRITON, 'red', undefined, 2);
+        detectColonyTrade(view(manifest()));
+        seedColonyTradeRewardHold();
+        expect(heldStock('titanium')).eq(4);
+        let resumed = false;
+        void runColonyTradeRewards().then(() => {
+          resumed = true;
+        });
+        await nextTick();
+        expect(colonyTradeState.phase).eq('advance');
+        noteColonyTrackAdvanceGliding();
+        clock.advance(60_000);
+        expect(isColonyTradeActive(), 'concluded to the committed truth').eq(false);
+        for (let i = 0; i < 30; i++) {
+          await Promise.resolve();
+        }
+        expect(resumed, 'the reward run is not parked on the leg of a transaction that is over').eq(true);
+        expect(heldStock('titanium'), 'the rows it held tick to the committed truth').eq(0);
+      } finally {
+        gsap.globalTimeline.resume();
+      }
+    });
   });
 });

@@ -71,6 +71,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {settled} from '@/client/console/kernel/flowScope';
 
 /**
  * The ADVANCE leg's own net: whatever happens to the track's measurability,
@@ -106,6 +107,9 @@ export const TRACK_STANDING_CEILING_MS = 6_000;
  * settles a track that never stands itself, well before this.
  */
 const TRACK_ADVANCE_START_MAX_MS = TRACK_STANDING_CEILING_MS + TRACK_ADVANCE_SAFETY_MS;
+
+/** The whole transaction's ceiling — whatever stalls, it concludes to the committed truth (armed at the claim). */
+const TRADE_CEILING_MS = 60_000;
 
 /**
  * The receiving scene's hand-over between two waves that pay DIFFERENT cards — the pose transition of
@@ -225,8 +229,6 @@ type TradeCtx = {
   advanceFrom: number;
   /** The advance leg is owed (claimed a manifest that moved the track up). */
   advancePending: boolean;
-  /** Resolves when the advance leg has landed (the rewards await it). */
-  advanceResolve: (() => void) | undefined;
   /**
    * A reveal batch of THIS trade has been observed at least once. The draws
    * ride the trade's own response, but the reveal list is reconciled by its
@@ -258,7 +260,6 @@ const ctx: TradeCtx = {
   glideStarted: false,
   advanceFrom: -1,
   advancePending: false,
-  advanceResolve: undefined,
   revealSeen: false,
   stageYielded: false,
   answerBlock: 0,
@@ -313,6 +314,14 @@ const tradeFlow = createFlowRun('colony-trade', {
   },
   orphaned: () => abortColonyTrade(),
 });
+/**
+ * THE ADVANCE LEG'S LANDING, OWED TO THE REWARD RUN (`runTrackAdvance` → `runColonyTradeRewards`) — owned by the
+ * transaction's RUN, so EVERY ending of that run settles it: the landing, its nets, the next arm, an abort — and the
+ * conclusions to the committed truth (the hold's ceiling, the transaction's ceiling, the liveness rung), which end the
+ * run through `finishTrade` and used to leave it owed. A mailbox nobody settled there kept the reward run parked until
+ * the NEXT trade armed, and with it the rail rows it held at their pre-trade values (invariant 16).
+ */
+const advanceLanded = owedAnswer('colony-trade:advance', {owner: () => tradeFlow.scope, orphaned: () => []});
 const NO_TIMER = (): void => {};
 let cancelArmSafety: () => void = NO_TIMER;
 let cancelCeiling: () => void = NO_TIMER;
@@ -739,9 +748,7 @@ function releasePreviousRun(): void {
   clearParkedNet();
   clearSettleTimer();
   clearAdvanceSafety();
-  const a = ctx.advanceResolve;
-  ctx.advanceResolve = undefined;
-  a?.();
+  advanceLanded.settle();
 }
 
 /**
@@ -778,7 +785,7 @@ export function armColonyTrade(
   ctx.glideStarted = false;
   ctx.advanceFrom = trackPosition ?? -1;
   ctx.advancePending = false;
-  ctx.advanceResolve = undefined;
+  advanceLanded.drop();
   ctx.revealSeen = false;
   ctx.stageYielded = false;
   ctx.answerBlock = 0;
@@ -874,7 +881,7 @@ function claimManifest(manifest: ColonyTradeManifestModel): void {
   // The whole transaction is bounded: whatever stalls (a lost reveal, a
   // never-arriving reset), the ceiling concludes honestly to committed truth.
   clearCeiling();
-  cancelCeiling = tradeFlow.after(60_000, 'the transaction\'s ceiling', () => {
+  cancelCeiling = tradeFlow.after(TRADE_CEILING_MS, 'the transaction\'s ceiling', () => {
     if (isLiveRun(run)) {
       tradeLog('transaction ceiling — concluding to committed state');
       concludeToCommitted();
@@ -1265,20 +1272,24 @@ export function colonyTradeGlidePlan(): TrackGlidePlan | undefined {
  * Run the pre-trade ADVANCE and wait for it to land. Resolves at once when
  * nothing is owed; bounded by its own net so a track that never becomes
  * measurable (a folded stage, a reduced-motion run) can never hold the payout
- * — the leg is a beat, never a gate on the game.
+ * — the leg is a beat, never a gate on the game. The wait is the RUN's: the
+ * landing is owed to the run (`advanceLanded`), so every ending of the run ends
+ * it too; its bound stands past the transaction's own ceiling, which ends the
+ * run first — the bound is the net of a run that somehow outlived it.
  */
-function runTrackAdvance(): Promise<void> {
+async function runTrackAdvance(): Promise<void> {
   if (!ctx.advancePending) {
-    return Promise.resolve();
+    return;
   }
   ctx.advancePending = false;
   if (colonyTradeState.reducedMotion) {
     finishColonyTrackAdvance();
-    return Promise.resolve();
+    return;
   }
   const run = tradeRun;
-  return new Promise<void>((resolve) => {
-    ctx.advanceResolve = resolve;
+  const owner = tradeFlow.scope ?? consoleSessionScope();
+  const landed = new Promise<void>((resolve) => {
+    advanceLanded.arm(resolve);
     colonyTradeState.phase = 'advance';
     colonyTradeState.glideKind = 'advance';
     colonyTradeState.glideNonce++;
@@ -1293,6 +1304,7 @@ function runTrackAdvance(): Promise<void> {
       }
     });
   });
+  await owner.wait(settled('the advance leg landed', landed), {bound: {ms: TRADE_CEILING_MS}});
 }
 
 /**
@@ -1303,7 +1315,7 @@ function runTrackAdvance(): Promise<void> {
  */
 export function noteColonyTrackAdvanceGliding(): void {
   const scope = tradeFlow.scope;
-  if (colonyTradeState.glideKind !== 'advance' || ctx.advanceResolve === undefined || scope === undefined) {
+  if (colonyTradeState.glideKind !== 'advance' || !advanceLanded.armed || scope === undefined) {
     return;
   }
   const run = tradeRun;
@@ -1333,9 +1345,7 @@ export function finishColonyTrackAdvance(): void {
     colonyTradeState.settledCell = manifest.preTradeTrackPosition;
   }
   tradeLog('track advance settled at', colonyTradeState.preTrackPosition);
-  const r = ctx.advanceResolve;
-  ctx.advanceResolve = undefined;
-  r?.();
+  advanceLanded.settle();
 }
 
 /**
@@ -1466,10 +1476,8 @@ export function abortColonyTrade(): void {
     }
     // …and the ADVANCE leg's own gate: an abort mid-advance must free the
     // payout's await, or `runColonyTradeRewards` would sit on a promise whose
-    // transaction no longer exists.
-    const a = ctx.advanceResolve;
-    ctx.advanceResolve = undefined;
-    a?.();
+    // transaction no longer exists (the run's end below would settle it too).
+    advanceLanded.settle();
   } finally {
     // (Whatever the release above threw, the transaction is over: the run ends here — its flag with it.)
     tradeFlow.end({how: 'cancelled', reason: 'the trade was aborted'});

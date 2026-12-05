@@ -15,6 +15,7 @@ import {CampaignPhase} from '@/common/campaign/CampaignTypes';
 import {CampaignId} from '@/common/Types';
 import {BoardName} from '@/common/boards/BoardName';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 let seq = 0;
 function summary(overrides: Partial<CampaignSummaryModel> = {}): CampaignSummaryModel {
@@ -365,5 +366,50 @@ describe('ConsoleCampaignsList', () => {
     expect(closed).eq(0);
     expect(panel!.handleIntent(press('back'))).eq(true);
     expect(closed, 'B').eq(1);
+  });
+
+  // ── The refresh funnel is ONE flight (kept LAST: on a store that cannot let go, it is the flight every later test
+  //    would find standing) ──
+
+  /*
+   * A LOCAL ANSWER THAT NEVER COMES (FREEZE ZERO, stage 3 — the census's unbounded waits). While the one refresh stands,
+   * every trigger — the poll, a push, an open, a delete — only asks again. The local fetch had no abort and no budget
+   * (a fetch has no timeout of its own): a stalled server or a half-open socket kept «Мои кампании» from ever refreshing
+   * for the life of the page. The server here hears the ask and never answers; the kernel's clock is manual.
+   */
+  it('a local server that never answers lets the refresh go at its budget, said as a failure — and the next trigger asks again', async () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    let asked = 0;
+    (globalThis as {fetch?: unknown}).fetch = (_url: string, init?: {signal?: AbortSignal}) => {
+      asked++;
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('the ask was abandoned'), {name: 'AbortError'})));
+      });
+    };
+    const warnWas = console.warn;
+    console.warn = () => {};
+    try {
+      let done = false;
+      void refreshCampaigns().then(() => {
+        done = true;
+      });
+      await flushPromises();
+      expect([done, campaignsState.refreshing], 'the answer is on its way').deep.eq([false, true]);
+      clock.advance(60_000);
+      await flushPromises();
+      expect(done, 'the refresh let go').eq(true);
+      expect(campaignsState.refreshing).eq(false);
+      expect(campaignsState.status, 'nothing to show — said, never «пусто»').eq('error');
+      void refreshCampaigns();
+      await flushPromises();
+      expect(asked, 'the next trigger asks the server again').eq(2);
+    } finally {
+      // The second ask lets go too — no flight is left standing for whatever runs next.
+      clock.advance(60_000);
+      await flushPromises();
+      console.warn = warnWas;
+      setFlowClock(undefined);
+    }
   });
 });

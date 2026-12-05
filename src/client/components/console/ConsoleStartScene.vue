@@ -5605,11 +5605,11 @@ function pulseJourney(dir: 1 | -1): void {
 }
 /** Retire a step pane as ONE cached layer (never card by card). */
 function parkPane(pos: number, dir: 1 | -1): Promise<void> {
-  return parkSurface(paneElAt(pos), dir);
+  return parkSurface(paneElAt(pos), dir, flow);
 }
 /** Bring a parked pane back — same table, same cards, no re-deal. */
 function revealPane(pos: number, dir: 1 | -1): Promise<void> {
-  return unparkSurface(paneElAt(pos), dir);
+  return unparkSurface(paneElAt(pos), dir, flow);
 }
 /**
  * HOLD THE ENTERING SURFACE DOWN BEFORE THE COMMIT.
@@ -5884,7 +5884,7 @@ async function toSummaryConvoy(step: StartWizardStep, capture: CapturedFlight, f
   // The summary's own frame opens EMPTY (every tile is still held): the
   // player sees where the cards are going before they get there, and
   // there is never a frame carrying two card surfaces.
-  await unparkSurface(summaryPaneNow, 1);
+  await unparkSurface(summaryPaneNow, 1, flow);
   // ⑥ DISTRIBUTE — every card, no exceptions, adaptive to the count.
   setStartTransitionPhase('distributing-summary-cards');
   fitLocked.value = true;
@@ -6031,7 +6031,7 @@ async function fromSummaryReturn(step: StartWizardStep, target: number): Promise
     await Promise.all([homeCapture.impulse(), stowCapture.impulse()]);
     setStartTransitionPhase('lifting-selection');
     setStartTransitionPhase('parking-current-surface');
-    await parkSurface(summaryPane.value ?? undefined, -1);
+    await parkSurface(summaryPane.value ?? undefined, -1, flow);
     // The receiving table first, exactly as in the step→step return.
     setStartTransitionPhase('committing-previous-stage');
     stowGroups.forEach((g) => driftDockPile(g.st.id, -g.names.length));
@@ -6450,7 +6450,7 @@ function openLegacyOverview(name?: CardName): void {
   legacyView.value.phase = 'fading';
   // The park IS the completion signal of the release beat — never a
   // timer racing it.
-  void parkSurface(legacyPageEl() ?? null, 1)
+  void parkSurface(legacyPageEl() ?? null, 1, flow)
     .then(() => void enterLegacyStage());
 }
 /** The stage takes the body: v-show swap in one flush (the parked page —
@@ -6543,7 +6543,7 @@ async function closeLegacyOverview(): Promise<void> {
     legacyRestoreTimer = undefined;
     if (legacyView.value.phase === 'leaving') {
       legacyPageRestored.value = true;
-      void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1));
+      void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1, flow));
     }
   });
   await flight.flyTo(tileOf,
@@ -6587,7 +6587,7 @@ function settleLegacyClosed(teardown = false): void {
   }
   // The v-show swap lands on the next patch; the page un-parks from
   // there (it stands at alpha 0 until then — no flash).
-  void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1));
+  void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1, flow));
 }
 /** The overview's whole input surface (the stage owns the pad). */
 function handleLegacyViewIntent(intent: GamepadIntent): void {
@@ -6644,7 +6644,7 @@ function openTenderView(): void {
   tenderView.value.focus = 0;
   tenderListHeld.value = doorEntries.value.map((e) => e.instance);
   tenderView.value.phase = 'fading';
-  void parkSurface(legacyPageEl() ?? null, 1)
+  void parkSurface(legacyPageEl() ?? null, 1, flow)
     .then(() => void enterTenderView());
 }
 async function enterTenderView(): Promise<void> {
@@ -6722,7 +6722,7 @@ async function closeTenderView(then?: () => void, keepPageParked = false): Promi
       // A tender whose own layer takes the page's place (the restructuring) keeps the page PARKED — the list hands
       // the screen straight to that layer; unparking here raced the layer's own park (a killed tween never resolves).
       if (!keepPageParked) {
-        void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1));
+        void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1, flow));
       }
     }
   });
@@ -6758,7 +6758,7 @@ function settleTenderViewClosed(teardown = false): void {
     return;
   }
   if (!pageBack) {
-    void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1));
+    void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1, flow));
   }
 }
 /** The list's whole input surface: ◀ ▶ walk, A executes a certificate of this page, X inspects, B / L3 return. */
@@ -6816,7 +6816,7 @@ function chooseDoorEntry(): void {
 async function openRestructureMode(instance: string, offer: ReadonlyArray<CardName>, pageParked = false): Promise<void> {
   restructFocusReturn.value = focusIdx.value;
   if (!pageParked) {
-    await parkSurface(legacyPageEl() ?? null, 1);
+    await parkSurface(legacyPageEl() ?? null, 1, flow);
   }
   // The deal's answer may have arrived while the page was parking — its candidates are already on the mode.
   const already = restructureMode.value;
@@ -6857,7 +6857,7 @@ function leaveRestructureLayer(): void {
   restructFlight = undefined;
   restructArriving.value = new Set();
   focusIdx.value = restructFocusReturn.value;
-  void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, -1));
+  void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, -1, flow));
 }
 /**
  * THE CANDIDATES COME OFF THE DECK: the server drew them — their slots stand held, each card leaves the tender
@@ -7318,7 +7318,7 @@ async function handOffSheet(keepPageParked: boolean): Promise<void> {
     if (tenderView.value.phase === 'leaving') {
       tenderPageRestored.value = true;
       if (!keepPageParked) {
-        void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1));
+        void nextTick().then(() => void unparkSurface(legacyPageEl() ?? null, 1, flow));
       }
     }
   });

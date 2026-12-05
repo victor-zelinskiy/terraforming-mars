@@ -510,7 +510,8 @@ import {settlementStageText, settlementTable} from '@/client/console/colonyTrade
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {openDiscardPile, releaseDiscardPile} from '@/client/console/discardPile/discardPile';
 import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {settled} from '@/client/console/kernel/flowScope';
 import {freeTradeFleets, effectiveTradePosition, rewardAtPosition, TradeStep} from '@/client/components/colonies/colonyTradePlan';
 import {fetchColonyTradePreview, fetchFleetDockPreview} from '@/client/components/colonies/colonyTradePreviewFetch';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
@@ -555,7 +556,7 @@ import {sourceSeatReservePx} from '@/client/console/consoleWsStageLayout';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {colonyRosterState, setColonyRosterLanding} from '@/client/console/colonyRoster/consoleColonyRoster';
-import {playReseatIn, playReseatOut} from '@/client/console/colonyRoster/colonyRosterDirector';
+import {playReseatIn, playReseatOut, RosterMotionHandle} from '@/client/console/colonyRoster/colonyRosterDirector';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {colonyRosterChangeText, rosterBuildLands} from '@/common/colonies/ColonyRoster';
 import {ColonyRosterStageView, ROSTER_KIND_COPY, rosterIncomingOf, rosterStageReading} from '@/client/console/colonyRoster/colonyRosterModel';
@@ -1999,19 +2000,36 @@ async function reseatRosterLevel(apply: () => void): Promise<void> {
   }
   setColonyRosterLanding(true);
   try {
-    await new Promise<void>((resolve) => {
-      playReseatOut(gridNow, resolve);
-    });
+    await reseatHalf('the reseat lets the tiles go', (done) => playReseatOut(gridNow, done));
     apply();
     await nextTick();
     const next = grid.value ?? undefined;
     if (next !== undefined && next !== null) {
-      await new Promise<void>((resolve) => {
-        playReseatIn(next, null, resolve);
-      });
+      await reseatHalf('the reseat brings the tiles back', (done) => playReseatIn(next, null, done));
     }
   } finally {
     setColonyRosterLanding(false);
+  }
+}
+/**
+ * The ceiling of one half of a reseat: a half is 140 / 200 ms and a stagger of 14 ms a tile. A ceiling is a page whose
+ * GSAP clock stands (a window that does not paint), never a slow frame.
+ */
+const RESEAT_HALF_CEILING_MS = 2_000;
+/**
+ * ONE HALF OF A RESEAT IS A WAIT OF THE SECTION'S FLOW — settled by its end, natural or forced (the director reports
+ * both), and by its ceiling: the half is then FINISHED where it stands (the handle lands its final pose), never left
+ * to a clock that does not run. The halves used to resolve on GSAP's completion alone, with the handle thrown away: on
+ * a page that does not paint, the roster's `landing` stood with them, and the pad it absorbs with it.
+ */
+async function reseatHalf(what: string, play: (done: () => void) => RosterMotionHandle): Promise<void> {
+  const half: {handle?: RosterMotionHandle} = {};
+  const ended = new Promise<void>((resolve) => {
+    half.handle = play(resolve);
+  });
+  const result = await flow.wait(settled(what, ended), {bound: {ms: motionCeilingMs(RESEAT_HALF_CEILING_MS)}});
+  if (result.status !== 'met') {
+    half.handle?.finish();
   }
 }
 /** A removal's stage has nothing to fold into — it lets go where it stands. */

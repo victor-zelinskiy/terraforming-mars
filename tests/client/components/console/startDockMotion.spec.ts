@@ -1,10 +1,13 @@
 import {expect} from 'chai';
+import {gsap} from 'gsap';
 import {CardName} from '@/common/cards/CardName';
 import {
-  captureCards, cardRectOf, convoyBeats, liveFlightProxies, measureTargets,
-  registerStartDockLayer, resetStartDockMotion, staggerFor,
+  captureCards, cardRectOf, clearSurfaceParking, convoyBeats, liveFlightProxies, measureTargets, parkSurface,
+  registerStartDockLayer, resetStartDockMotion, staggerFor, unparkSurface,
 } from '@/client/console/startDockMotion';
 import {FACE_DOWN_DEG} from '@/client/console/cardFlight/card3dInner';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 /**
  * THE CARD FLIGHT CORE of the Game Start Workspace.
@@ -250,5 +253,105 @@ describe('startDockMotion — flight ownership and handoff', () => {
     // The published beats grow with the count (a host timing against them
     // must never be told a 20-card convoy lands as fast as a 2-card one).
     expect(convoyBeats(20).landed).to.be.greaterThan(convoyBeats(2).landed);
+  });
+});
+
+/*
+ * A SURFACE'S PARK / UNPARK SETTLES ON EVERY WAY ITS TWEEN ENDS (FREEZE ZERO, stage 3 — the census's unbounded waits).
+ *
+ * Every park, unpark and `clearSurfaceParking` of an element begins with `killTweensOf` of that element, and a killed
+ * GSAP tween never fires `onComplete` (gsap-core `_interrupt`: only `onInterrupt`). The two used to resolve on
+ * `onComplete` alone, so an `await` on a park that the next unpark of the same element killed stood for ever — in the
+ * start scene the transition's `finally` with it (its busy flags, the opening's absorber that swallows every press),
+ * in the carryover picker its stage move. GSAP's clock is STOPPED here (its global timeline paused — a window that
+ * does not paint): a tween moves only when something ends it, and the kernel's clock is manual.
+ */
+describe('startDockMotion — a surface\'s park and unpark settle on every way their tween ends', () => {
+  let clock: ManualFlowClock;
+  let surface: HTMLElement;
+  let warns: Array<string>;
+  let warnWas: typeof console.warn;
+
+  beforeEach(() => {
+    clock = createManualClock(0);
+    setFlowClock(clock);
+    gsap.globalTimeline.pause();
+    surface = document.createElement('div');
+    document.body.appendChild(surface);
+    warns = [];
+    warnWas = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      warns.push(args.map(String).join(' '));
+    };
+  });
+
+  afterEach(() => {
+    console.warn = warnWas;
+    clearSurfaceParking(surface);
+    surface.remove();
+    gsap.globalTimeline.resume();
+    setFlowClock(undefined);
+  });
+
+  /** Every continuation already due runs (the wait's, the helper's, the caller's) — microtasks only, no time passes. */
+  async function drain(): Promise<void> {
+    for (let i = 0; i < 20; i++) {
+      await Promise.resolve();
+    }
+  }
+
+  const bounds = (): Array<string> => warns.filter((line) => line.startsWith('[flow] bound'));
+
+  it('a park the next unpark of the same element kills still ends — and so does an unpark `clearSurfaceParking` takes back', async () => {
+    let parked = false;
+    void parkSurface(surface, 1).then(() => {
+      parked = true;
+    });
+    await drain();
+    expect(parked, 'the park is in flight').to.eq(false);
+
+    let unparked = false;
+    void unparkSurface(surface, 1).then(() => {
+      unparked = true;
+    });
+    await drain();
+    expect(parked, 'the park the unpark killed has ended — its await goes on').to.eq(true);
+    expect(unparked, 'the unpark is in flight').to.eq(false);
+
+    clearSurfaceParking(surface);
+    await drain();
+    expect(unparked, 'the unpark taken back has ended too').to.eq(true);
+    expect(bounds(), 'an interrupt is an ending of its own, never a ceiling').to.deep.eq([]);
+  });
+
+  it('a park on a page whose GSAP clock stands ends on its ceiling, said once — the surface stands where the park ends', async () => {
+    let parked = false;
+    void parkSurface(surface, 1).then(() => {
+      parked = true;
+    });
+    clock.advance(motionCeilingMs(210));
+    await drain();
+    expect(parked, 'a ceiling is never shorter than the motion').to.eq(false);
+
+    clock.advance(10_000);
+    await drain();
+    expect(parked, 'the ceiling ended the wait').to.eq(true);
+    expect(bounds(), 'and said so').to.have.length(1);
+    expect([surface.style.opacity, surface.style.visibility], 'the park\'s own end: the surface is out').to.deep.eq(['0', 'hidden']);
+  });
+
+  it('an unpark on a page whose GSAP clock stands ends on its ceiling — the surface stands where the unpark ends', async () => {
+    let unparked = false;
+    void unparkSurface(surface, -1).then(() => {
+      unparked = true;
+    });
+    // (No reading of its first frame here: under a paused global timeline GSAP defers even a `fromTo`'s immediate
+    // render, so the start pose is not this row's to read — its END is.)
+    clock.advance(10_000);
+    await drain();
+    expect(unparked, 'the ceiling ended the wait').to.eq(true);
+    expect(bounds(), 'and said so').to.have.length(1);
+    // (Its own clean-up — `clearProps` — is a `gsap.set` of its `onComplete`, which a stopped clock defers like any set.)
+    expect(surface.style.opacity, 'the unpark\'s own end: the surface is back').to.eq('1');
   });
 });
