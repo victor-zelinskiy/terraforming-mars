@@ -253,7 +253,7 @@ function easeInOut(k: number): number {
 // ── the flight PROGRESS profile ─────────────────────────────────────────────
 //
 // The apex is the apex of a CONTINUOUS trajectory, never a stop: the card
-// approaches briskly, glides THROUGH the top with a short cinematic slowdown
+// leaves from rest, gathers speed, glides THROUGH the top with a short cinematic slowdown
 // (velocity dips, never zero), accelerates out decisively, and COMES TO REST
 // on its place. Implemented as three monotone Hermite segments over linear
 // time q ∈ [0,1] → path progress p ∈ [0,1]; GSAP drives q linearly and the
@@ -277,8 +277,15 @@ const APEX_TIME = 0.42;
 /** Time share at which the SETTLE begins, and the path progress the card has by then. */
 const SETTLE_TIME = 0.85;
 const SETTLE_PROGRESS = 0.988;
-/** Path velocities (dp/dq) at the profile knots — above zero in the air (no stops), ZERO at the touchdown (a rest). */
-const V_START = 0.55;
+// THE LAUNCH IS FROM REST — a flight leaves as it lands (2026-12-05). The profile began at 0.55 of its mean speed:
+// the card rose in its lift, came to a near stop there (0.3–1.5 px a frame at 4K) and was at flight speed ONE frame
+// later — 19 to 47 px a frame, a median of 0.63 of its own cruise over thirty launches on the Steam Machine. Not a
+// hop (the step after is larger still, so no jump law names it): a flight born at speed. From zero the first 60 Hz
+// frame covers 0.33 % of the path (6 px at 4K, was 27) and the speed only rises to the first leg's peak — a tenth
+// higher than it was (1.67 against 1.52): the time of the apex, the settle and the whole duration stand.
+/** Path velocities (dp/dq) at the profile knots — ZERO at the launch and at the touchdown (a rest at both ends), above
+ *  zero in the air between (no stops). */
+const V_START = 0;
 const V_APEX = 0.5;
 const V_SETTLE = 0.2;
 const V_LAND = 0;

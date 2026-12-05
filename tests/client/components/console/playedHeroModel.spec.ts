@@ -137,6 +137,35 @@ describe('playedHeroModel', () => {
       expect(landing).to.be.lessThan(apex); // the final 20% is the calmest
     });
 
+    /*
+     * THE LAUNCH IS FROM REST — a flight leaves as it lands. The profile began at 0.55 of its mean speed: the card
+     * rose in its lift, came to a near stop (0.3–1.5 px a frame at 4K) and was at flight speed ONE frame later — 19 to
+     * 47 px a frame, a median of 0.63 of its own cruise (thirty launches on the Steam Machine, 2026-12-03 / 05). Not a
+     * hop (the next step is larger still): a flight born at speed.
+     */
+    it('THE LAUNCH IS FROM REST: the first frames of the flight cover almost nothing, and the speed only rises to the first leg\'s peak', () => {
+      // The arc lasts 770 ms. As the profile stood, its first 16.7 ms covered 1.4 % of the path (27 px at 4K) and its
+      // first 33.3 ms 3.2 %.
+      const covered = (ms: number) => heroProgressAt(ms / 770);
+      expect(covered(16.7), 'the first 60 Hz frame').to.be.lessThan(0.005);
+      expect(covered(33.3), 'the first 30 Hz frame').to.be.lessThan(0.015);
+      // The speed rises from the first frame to the first leg's peak — no step down on the way up…
+      const v = (q: number) => (heroProgressAt(q + 0.002) - heroProgressAt(Math.max(0, q - 0.002))) / (q < 0.002 ? q + 0.002 : 0.004);
+      expect(v(0), 'at rest at the very start').to.be.lessThan(0.05);
+      let prev = -Infinity;
+      let peak = 0;
+      for (let q = 0; q <= 0.2 + 1e-9; q += 0.01) {
+        expect(v(q), `the speed at ${q.toFixed(2)}`).to.be.greaterThan(prev);
+        prev = v(q);
+      }
+      for (let q = 0; q <= 0.42; q += 0.005) {
+        peak = Math.max(peak, v(q));
+      }
+      // …and what starting from rest costs is said: the first leg's peak is a tenth higher than it was (1.52).
+      expect(peak, 'the first leg\'s peak velocity').to.be.lessThan(1.75);
+      expect(peak).to.be.greaterThan(1.5);
+    });
+
     it('THE LANDING IS A REST: the last frames of the flight move almost nothing — a long touchdown frame has no hop left to show', () => {
       // The arc lasts 770 ms; a 4K flight's path is about 2000 px. Before: the last 33 ms covered 0.8 % of the path
       // (16 px) and the last 80 ms 3 % — a card that stalled on a heavy touchdown frame took all of that in one step.

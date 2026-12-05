@@ -208,7 +208,7 @@ export type HeroFlightOpts = {
 
 /**
  * Phase C/D — the hero arc + landing. ONE linear tween drives a progress
- * value; the model's speed profile (brisk approach → cinematic apex glide →
+ * value; the model's speed profile (a launch from rest → cinematic apex glide →
  * decisive exit → calm final 20%) maps it to path progress, and position,
  * scale, roll, the event flip, the shade and the one frame sweep are all
  * derived per frame from that single value — the whole card behaves as one
