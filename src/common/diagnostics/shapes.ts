@@ -441,7 +441,9 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
   ],
   'mandatory-gate': [
     // (A presentation that waits for nothing but a look the player keeps open is the player's time: its bound does not
-    // run then, and nothing is said — `consoleMandatoryGate.announceOverdue`. What is said is the game's own.)
+    // count it, and nothing is said — `consoleMandatoryGate` § THE BOUND. What is said is the game's own fifteen
+    // seconds — or the hard ceiling, which says so: «… is run at its hard ceiling — N s since the beat, M s of them the
+    // player's own».)
     {name: 'overdue', re: /^the first presentation of «([^»]*)» did not come in its bound/, tier: 'defect', parts: [1]},
     {name: 'door-threw', re: /^the plate's door threw/, tier: 'defect'},
     // (#200 — a workspace a door stood up for a flow's beat went without the flow's answer: the beat is held again and
