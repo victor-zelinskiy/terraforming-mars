@@ -13,6 +13,7 @@ import {
 } from '@/client/console/boardBeatPark';
 import {planetFocusState, resetPlanetFocus} from '@/client/console/planetFocus';
 import {isAnimationHoldActive} from '@/client/components/presentation/animationHold';
+import {createManualClock, FlowClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /**
  * «МАРС ТЕРРАФОРМИРОВАН» — THE PLANET SHOWS (TR70): the scene's PURE half. The trigger is the SERVER's word
@@ -36,7 +37,26 @@ function view(over: Partial<GameModel> = {}, players = 2): PlayerViewModel {
 const BEFORE = view({oceans: 8});
 const AFTER = view({oceans: 9, isTerraformed: true});
 
-const tick = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/**
+ * THE ROW'S OWN CLOCK (the commit-arrival family's cure, as `planetFocus.spec`). The scene, the camera and their probe
+ * ticks all schedule on the KERNEL's clock (`scope.after` / `guarantee`), so every row installs a manual one and moves it
+ * by exactly the time it names — a millisecond at a time, the scene's promise chain settling between two steps (one
+ * macrotask drains every microtask). A wall-clock sleep read a phase at a moment the machine chose: tm-program's whole
+ * `tests/console/**` run of 2026-12-05 read «return» where the row expected «idle» 2.2 s after the skip.
+ */
+let clock: ManualFlowClock | undefined;
+async function tick(ms = 0): Promise<void> {
+  if (clock === undefined) {
+    throw new Error('a row moves the kernel clock — install it first');
+  }
+  let left = ms;
+  do {
+    const step = Math.min(1, left);
+    clock.advance(step);
+    left -= step;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  } while (left > 0);
+}
 
 describe('the terraformed scene — the pure half (TR70)', function() {
   // eslint-disable-next-line no-invalid-this
@@ -46,8 +66,11 @@ describe('the terraformed scene — the pure half (TR70)', function() {
   // REACTIVE on purpose: the hold registry's live count is a computed over the supplier's predicate — a plain variable would
   // never invalidate it (the non-reactive-supplier trap of presentation-flow ROUND 4); the shell's probe reads a computed.
   const owned = ref(false);
+  let previous: FlowClock | undefined;
 
   beforeEach(() => {
+    clock = createManualClock(10_000);
+    previous = setFlowClock(clock);
     resetTerraformedScene();
     resetBoardBeatPark();
     resetPlanetFocus();
@@ -60,10 +83,13 @@ describe('the terraformed scene — the pure half (TR70)', function() {
   });
 
   afterEach(() => {
+    // The modules' timers are disarmed on the clock that armed them — before it goes back.
     resetTerraformedScene();
     resetBoardBeatPark();
     resetPlanetFocus();
     registerTerraformedSceneProbes(undefined);
+    setFlowClock(previous);
+    clock = undefined;
   });
 
   it('the first observation seeds silently — a reload into a finished planet plays nothing', () => {
@@ -240,5 +266,18 @@ describe('the terraformed scene — the pure half (TR70)', function() {
     resetTerraformedScene();
     expect(terraformedSceneState.phase).eq('idle');
     expect(seedTerraformedScene(AFTER, AFTER), 'the first view of the next game seeds, never plays').is.false;
+  });
+
+  // (The last row: it arms a scene, and «exactly once» above counts the scene's nonce from the module's first arm.)
+  it('the scene moves on the KERNEL\'s clock only: real time passing with the kernel\'s clock standing moves no phase', async () => {
+    seedTerraformedScene(undefined, BEFORE);
+    seedTerraformedScene(BEFORE, AFTER);
+    await tick(80);
+    expect(terraformedSceneState.phase).eq('recede');
+    // Longer than the whole recede on the wall — the scene is still where the kernel's clock left it.
+    await new Promise<void>((resolve) => setTimeout(resolve, 700));
+    expect(terraformedSceneState.phase, 'no wall-clock timer behind the scene').eq('recede');
+    await tick(600);
+    expect(terraformedSceneState.phase).eq('focus');
   });
 });
