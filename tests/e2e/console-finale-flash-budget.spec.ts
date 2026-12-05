@@ -10,8 +10,10 @@
  *      on the natural count and on the HURRIED one (X on the second category); the hurry is ONE pass (the remainder
  *      under two seconds, an odometer that never steps backwards), then the ranking and the crowning at ×1;
  *  K · THE BRIGHTNESS (FHD — the CDP screencast IS the frame pump; 4K hands back empty frames): the podium's mean luma
- *      frame by frame (the pump's empty frames dropped), its fast swings per second on both paces (a swing = a change
- *      of ≥ 1 luma within 400 ms — the band is narrow, ≈ 29–38 of 255 on the dark stage);
+ *      frame by frame (the pump's empty frames dropped — black or degenerate; a frame the next painted frame takes back
+ *      is the renderer's — read as kept, named and attached, while a witness holds the DOM's numbers whole —
+ *      `lumaSwings.ts`), its fast swings per second on both paces (a swing = a change of ≥ 1 luma within 400 ms that
+ *      two painted frames keep — the band is narrow, ≈ 29–38 of 255 on the dark stage);
  *  S · STILLS (opt-in `TM_E2E_FINALE_STILLS=1`, 4K): the frozen clock (`page.clock`) after «Повторить подсчёт», six
  *      moments of the natural count and six of the hurry — the acceptance frames.
  *
@@ -28,6 +30,7 @@ import {fixtureTable, getModel, journeyToEndgame, pumpFrames, waitWithFrames} fr
 import {cinematicBeat} from './consoleStart';
 import {readSettled} from './settledRead';
 import {armWitness, pageNow, witnessOf} from './witness';
+import {LumaFrame, perSecond, readBrightness} from './lumaSwings';
 
 const TAG = process.env.TM_E2E_SHOTS_TAG ?? 'after';
 const OUT = path.resolve('screenshots', 'lakefront', 'finale', TAG);
@@ -176,20 +179,6 @@ function lightEvents(samples: ReadonlyArray<Sample>): Array<LightEvent> {
     ev.peakAt = ev.trace.find(([, v]) => v >= ev.peak * 0.9)?.[0] ?? ev.start;
   }
   return out;
-}
-
-/** The densest second: the most `times` inside any window of `windowMs`. */
-function perSecond(times: ReadonlyArray<number>, windowMs = 1000): number {
-  const sorted = [...times].sort((a, b) => a - b);
-  let best = 0;
-  let lo = 0;
-  for (let hi = 0; hi < sorted.length; hi++) {
-    while (sorted[hi] - sorted[lo] >= windowMs) {
-      lo++;
-    }
-    best = Math.max(best, hi - lo + 1);
-  }
-  return best;
 }
 
 type Budget = {
@@ -387,14 +376,13 @@ test.describe('console finale — the light budget (4K, DOM)', () => {
   });
 });
 
-/** One screencast frame: its time (ms from the first) and the podium's mean luma (0–255). */
-type LumaFrame = {t: number, luma: number};
-
 /**
  * The podium's mean luma, frame by frame — JPEG frames off the screencast (the frame pump), decoded AFTER the count by
- * the page itself (`createImageBitmap` — no image library in the test tree), in batches.
+ * the page itself (`createImageBitmap` — no image library in the test tree), in batches, each with its bitmap's width
+ * (a degenerate frame of the pump is told by it). `jpeg(t)` hands a recorded frame back by its time (the evidence of a
+ * frame the next one took back).
  */
-async function recordLuma(page: Page, keepAs?: string): Promise<{stop: () => Promise<Array<LumaFrame>>}> {
+async function recordLuma(page: Page, keepAs?: string): Promise<{stop: () => Promise<{frames: Array<LumaFrame>, jpeg: (t: number) => Buffer | undefined}>}> {
   const client = await page.context().newCDPSession(page);
   const frames: Array<{t: number, data: string, w: number}> = [];
   client.on('Page.screencastFrame', (frame) => {
@@ -428,7 +416,7 @@ async function recordLuma(page: Page, keepAs?: string): Promise<{stop: () => Pro
       for (let i = 0; i < frames.length; i += 40) {
         const batch = frames.slice(i, i + 40);
         const lumas = await page.evaluate(async ({batch, box}) => {
-          const res: Array<number> = [];
+          const res: Array<{luma: number, w: number}> = [];
           for (const f of batch) {
             const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
             const bmp = await createImageBitmap(new Blob([bytes], {type: 'image/jpeg'}));
@@ -445,48 +433,23 @@ async function recordLuma(page: Page, keepAs?: string): Promise<{stop: () => Pro
             for (let j = 0; j < px.length; j += 4) {
               sum += 0.2126 * px[j] + 0.7152 * px[j + 1] + 0.0722 * px[j + 2];
             }
-            res.push(sum / (px.length / 4));
+            res.push({luma: sum / (px.length / 4), w: bmp.width});
           }
           return res;
         }, {batch, box: box!});
-        batch.forEach((f, j) => out.push({t: Math.round(f.t - t0), luma: Math.round(lumas[j] * 100) / 100}));
+        batch.forEach((f, j) => out.push({t: Math.round(f.t - t0), luma: Math.round(lumas[j].luma * 100) / 100, w: lumas[j].w}));
       }
-      return out;
+      const byT = new Map(frames.map((f) => [Math.round(f.t - t0), f.data]));
+      return {frames: out, jpeg: (t) => {
+        const data = byT.get(t);
+        return data === undefined ? undefined : Buffer.from(data, 'base64');
+      }};
     },
   };
 }
 
-/** The fast swings of a luma series: a zig-zag with threshold `threshold` whose leg took ≤ `withinMs`. */
-function fastSwings(series: ReadonlyArray<LumaFrame>, threshold: number, withinMs = 400): Array<number> {
-  const out: Array<number> = [];
-  if (series.length === 0) {
-    return out;
-  }
-  let anchor = series[0];
-  let dir = 0;
-  let extreme = series[0];
-  for (const f of series) {
-    if (dir >= 0 && f.luma >= extreme.luma) {
-      extreme = f;
-    }
-    if (dir <= 0 && f.luma <= extreme.luma) {
-      extreme = f;
-    }
-    const swing = extreme.luma - anchor.luma;
-    if (dir === 0 && Math.abs(f.luma - anchor.luma) >= threshold) {
-      dir = f.luma > anchor.luma ? 1 : -1;
-      extreme = f;
-    } else if (dir !== 0 && Math.abs(f.luma - extreme.luma) >= threshold && Math.sign(f.luma - extreme.luma) === -dir) {
-      if (Math.abs(swing) >= threshold && extreme.t - anchor.t <= withinMs) {
-        out.push(extreme.t);
-      }
-      anchor = extreme;
-      extreme = f;
-      dir = -dir;
-    }
-  }
-  return out;
-}
+/** How many taken-back frames a run attaches as evidence (each with its two neighbours). */
+const SPIKE_EVIDENCE_MAX = 4;
 
 test.describe('console finale — the brightness (FHD screencast)', () => {
   test.use({viewport: {width: 1920, height: 1080}, deviceScaleFactor: 1});
@@ -495,35 +458,50 @@ test.describe('console finale — the brightness (FHD screencast)', () => {
     test(`K · ${scene} — the podium's brightness swings ≤ ${MAX_SWINGS_PER_SEC} a second`, async ({page, request}) => {
       test.setTimeout(600_000);
       await armBudgetProbe(page);
+      // The DOM's side of a frame the next one takes back: does a podium number ever stand EMPTY in the document? (The
+      // count-up writes them directly — `ConsoleEndgameWorkspace.writeTotal`.) The pixels may lose a number for a frame
+      // under load; the document may not.
+      const blankNumber = await armWitness(page, 'finale-blank-number',
+        () => Array.from(document.querySelectorAll('.con-eg__total-num')).some((el) => (el.textContent ?? '').trim() === ''));
       const ids = await fixtureTable(request, 'finale-rich-5p');
       await journeyToEndgame(page, request, ids);
-      const rec = await recordLuma(page, KEEP_FRAMES ? path.join(OUT, 'fhd', `story-${scene}`) : undefined);
+      // (A repeat keeps its own storyboard — `--repeat-each` with the frames kept is how a rare red is caught.)
+      const repeat = test.info().repeatEachIndex;
+      const rec = await recordLuma(page, KEEP_FRAMES ? path.join(OUT, 'fhd', `story-${scene}${repeat > 0 ? `-r${repeat}` : ''}`) : undefined);
       if (scene === 'hurried') {
         await hurryOnSecondCategory(page);
       }
       await waitWithFrames(page, async () => (await page.locator('.con-endgame--settling, .con-endgame--ranking, .con-eg__actions').count()) > 0,
         150_000, 'the end of the count');
-      const raw = await rec.stop();
+      const {frames: raw, jpeg} = await rec.stop();
       await settled(page);
       await readBudgetProbe(page);
-      // The screencast hands back an occasional EMPTY frame (≈ 10 % — a black JPEG): a frame darker than half the
-      // median is the pump's, never the scene's, and would read as a swing of its own.
-      const median = [...raw.map((f) => f.luma)].sort((a, b) => a - b)[Math.floor(raw.length / 2)] ?? 0;
-      const series = raw.filter((f) => f.luma > median * 0.5);
+      expect(await blankNumber.ever((blank) => blank), 'a podium number never stands empty in the document while the count runs').toBe(false);
+      await blankNumber.stop();
+      // What of the record is the SCENE's light (`lumaSwings.ts`): the pump's empty frames (black or degenerate) dropped,
+      // and a frame the next painted frame takes back read as what the two keep — the renderer's, named below.
+      const {painted, table, empty, spikes} = readBrightness(raw);
       // A floor only a DEAD screencast fails (a swing needs two frames): the frame COUNT is the machine's, and rides the bench.
-      expect(series.length, 'the screencast delivered frames (it was alive)').toBeGreaterThan(1);
-      const table: Record<string, {swings: number, perSec: number}> = {};
-      for (const threshold of [0.5, 1, 2]) {
-        const swings = fastSwings(series, threshold);
-        table[`T${threshold}`] = {swings: swings.length, perSec: perSecond(swings)};
-      }
-      const bench = {scene, frames: series.length, dropped: raw.length - series.length, spanMs: series[series.length - 1].t, fps: Math.round(series.length / (series[series.length - 1].t / 1000)), swings: table};
-      writeBench('fhd', `finale-rich-5p-luma-${scene}`, {...bench, series});
+      expect(painted.length, 'the screencast delivered frames (it was alive)').toBeGreaterThan(1);
+      const spanMs = painted[painted.length - 1].t;
+      const bench = {scene, frames: painted.length, dropped: empty, spikes, spanMs, fps: Math.round(painted.length / (spanMs / 1000)), swings: table};
+      writeBench('fhd', `finale-rich-5p-luma-${scene}`, {...bench, series: painted});
       console.log(`[luma ${scene}]`, JSON.stringify(bench));
       test.info().annotations.push({type: 'luma', description: JSON.stringify(bench)});
+      // A frame the next one took back is SHOWN, never silently gone: its JPEG and its two neighbours ride the report.
+      for (const spike of spikes.slice(0, SPIKE_EVIDENCE_MAX)) {
+        const at = painted.findIndex((f) => f.t === spike.t);
+        for (const f of painted.slice(Math.max(0, at - 1), at + 2)) {
+          const body = jpeg(f.t);
+          if (body !== undefined) {
+            await test.info().attach(`luma-${scene}-spike-t${spike.t}-frame-t${f.t}.jpg`, {body, contentType: 'image/jpeg'});
+          }
+        }
+      }
       // The podium's mean luma lives in a narrow band (≈ 29–38 of 255 on the dark stage): a swing of ONE luma unit
       // inside 400 ms is a change of light the eye takes as a pulse (the «before» hurry: 8 a second).
-      judge(table.T1.perSec <= MAX_SWINGS_PER_SEC, `≤ ${MAX_SWINGS_PER_SEC} brightness swings (≥ 1 luma in 400 ms) a second — densest ${table.T1.perSec}`);
+      const takenBackNote = spikes.length > 0 ? ` (${spikes.length} frame(s) the next frame took back, read as kept and attached)` : '';
+      judge(table.T1.perSec <= MAX_SWINGS_PER_SEC, `≤ ${MAX_SWINGS_PER_SEC} brightness swings (≥ 1 luma in 400 ms) a second — densest ${table.T1.perSec}${takenBackNote}`);
     });
   }
 });
