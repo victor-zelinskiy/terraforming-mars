@@ -105,11 +105,17 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *   · `owned` — the fight's very card wearing the product's mark `data-tween-owned` (the sheet suspends the
  *     transition on it): silent — the cure, and the proof that the sheet's rule is live in the page;
  *   · `patched` — the mark taken off after four writes, as a template's patch would: NAMED again.
+ * And a fourth, of a HOLDER and the card it holds (a slot whose card stands lifted off the slot's own box): the card
+ * is hidden under a copy born exactly over it, the copy rises away, and the holder is taken off the page later:
+ *   · `hollow` — the holder paints nothing of its own: once its card is hidden NOTHING of it is on screen, and its
+ *     end is no hand-over (silent — the box of a holder is where it is, never what is painted);
+ *   · `shelled` — the same holder with a ground of its own: a painted box cut while the copy stands `4 × px` off it
+ *     (NAMED — the witness still sees a holder that paints).
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
 export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch' |
-  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched';
+  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
@@ -237,7 +243,54 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
     proxy.style.transform = `translate(${START.x}px, ${START.y}px)`;
     real.style.transform = `translate(${END.x + (kind === 'miss' ? px : 0)}px, ${END.y}px)`;
     real.style.visibility = 'hidden';
-    host.append(real, proxy);
+    // THE HOLDER AND ITS CARD (`hollow` / `shelled`): a slot at the flight's end, its card standing `px` above the
+    // slot's own box (a cursor's lift), and the copy that will take the CARD's place.
+    const held = kind === 'hollow' || kind === 'shelled';
+    const holder = document.createElement('div');
+    holder.className = 'tm-motion-control__holder';
+    holder.setAttribute('data-motion-control-part', 'holder');
+    holder.style.cssText = `position:fixed;left:0;top:0;width:222px;height:333px;border-radius:12px;${kind === 'shelled' ? 'background:#1a365d;' : ''}`;
+    const lifted = card('lifted', '#2b6cb0');
+    lifted.style.position = 'absolute';
+    const copy = card('copy', '#2b6cb0');
+    copy.style.visibility = 'hidden';
+    const HOLD_AT = 40;
+    const RISE = 18;
+    /** One frame of the holder's scene; `true` once it is over. */
+    const heldFrame = (n: number): boolean => {
+      if (n === 1) {
+        // Both are WRITTEN — movers the witness follows: the holder to its place, the card lifted off it.
+        holder.style.transform = `translate(${END.x}px, ${END.y + 60}px)`;
+        lifted.style.transform = `translate(0px, ${-px}px)`;
+        copy.style.transform = `translate(${END.x}px, ${END.y + 60 - px}px)`;
+      } else if (n === HOLD_AT) {
+        // THE HOLD, in one task: the card hidden under a copy born exactly over it.
+        lifted.style.opacity = '0';
+        copy.style.visibility = 'visible';
+      } else if (n > HOLD_AT && n <= HOLD_AT + RISE) {
+        // The copy rises away: three more `px`, eased out.
+        const q = 1 - Math.pow(1 - (n - HOLD_AT) / RISE, 3);
+        copy.style.transform = `translate(${END.x}px, ${END.y + 60 - px - Math.round(3 * px * q * 10) / 10}px)`;
+      } else if (n > HOLD_AT + RISE && n <= HOLD_AT + RISE + 4) {
+        // The holder settles a hair (a slot re-laid as its row closes — half a pixel a frame): it is a MOVER again
+        // when it is taken away. (A mover hidden straight from rest is asked nothing: the question «what took its
+        // place» is a moving object's.)
+        holder.style.transform = `translate(${END.x}px, ${END.y + 60 + (n - HOLD_AT - RISE) * 0.5}px)`;
+      } else if (n === HOLD_AT + RISE + 6) {
+        // THE HOLDER is taken off the page — the copy long off its box.
+        holder.style.visibility = 'hidden';
+      } else if (n >= HOLD_AT + 70 && n < HOLD_AT + 80) {
+        // The scene leaves by its OWN motion (a fade over ten frames).
+        copy.style.opacity = String(Math.max(0, 1 - (n - (HOLD_AT + 69)) / 10));
+      }
+      return n >= HOLD_AT + 80;
+    };
+    if (held) {
+      holder.append(lifted);
+      host.append(holder, copy);
+    } else {
+      host.append(real, proxy);
+    }
     document.body.append(host);
     const FLIGHT = 36;
     const LIFT = 12;
@@ -304,7 +357,13 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
         i = FLIGHT; // the glide has landed (the run has arrived): the rest of the scene is the clean flight's
       }
       i++;
-      if (i <= FLIGHT) {
+      if (held) {
+        if (heldFrame(i)) {
+          host.remove();
+          resolve();
+          return;
+        }
+      } else if (i <= FLIGHT) {
         // An ease-out: the flight's last frames are sub-pixel. `snap` eases to `px` short of its place and covers the
         // rest in the last frame.
         const q = 1 - Math.pow(1 - i / FLIGHT, 3);

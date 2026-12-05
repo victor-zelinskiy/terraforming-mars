@@ -53,6 +53,9 @@ describe('the motion witness\'s page reader — a mover that stopped stays under
   function card(name: string, box: Box): HTMLElement {
     const el = document.createElement('div');
     el.className = name;
+    // (A PAINTED card: a mover is read by its paint — an empty box with no ground of its own shows nothing, and the
+    // reader does not see it. The rows at the end of this spec are that law's.)
+    el.style.backgroundColor = 'rgb(43, 108, 176)';
     boxes.set(el, box);
     el.getBoundingClientRect = () => {
       const [x, y, w, h] = boxes.get(el)!;
@@ -238,5 +241,51 @@ describe('the motion witness\'s page reader — a mover that stopped stays under
     frame(cfg);
     frame(cfg);
     expect(judgeMotion(foldMotion(samples), motionRuleFor(1920)).findings, 'no step across the sleep').to.deep.equal([]);
+  });
+
+  // ── A HOLDER THAT PAINTS NOTHING IS NOT SEEN — a mover is read by its paint, never by its box ──
+  // (A slot whose card is held keeps a laid-out box and shows nothing: read by its box it was «seen» until its own
+  // cut, and the copy that had long taken the place of its CARD was named a missed hand-over of the slot.)
+
+  /** A holder: a box with no ground, no edge and no text of its own. */
+  const holder = (name: string, box: Box): HTMLElement => {
+    const el = card(name, box);
+    el.style.backgroundColor = '';
+    return el;
+  };
+  const watchedBoxes = (): Array<unknown> => Array.from(state()!.rest.values()).map((r) => (r as unknown as {box?: unknown}).box);
+
+  it('an EMPTY holder is read unpainted: its pose is written with the mark off, and the watch holds no box for it', () => {
+    const el = holder('slot', [100, 500, 320, 448]);
+    read();
+    moveItself(el, [100, 500, 320, 448]);
+    const first = frame()!;
+    expect(first.m?.map((m) => [m[1], m[2], m[6]]), 'where it is — and that nothing of it is painted').to.deep.equal([[100, 500, 0]]);
+    for (let i = 0; i < 6; i++) {
+      frame();
+    }
+    expect(watchedBoxes(), 'under the watch with no box to vouch for').to.deep.equal([undefined]);
+    // Displaced while it shows nothing: there is no step to read.
+    displace(el, [100, 100, 320, 448]);
+    frame();
+    frame();
+    expect(verdict().findings, 'nothing was seen to move').to.deep.equal([]);
+  });
+
+  it('a holder with a card IN it is seen by that card — and stops being seen the frame the card is taken out', () => {
+    const el = holder('slot', [100, 500, 320, 448]);
+    const inside = document.createElement('div');
+    el.appendChild(inside);
+    read();
+    moveItself(el, [100, 500, 320, 448]);
+    expect(frame()!.m?.map((m) => m[6]), 'painted: its card shows').to.deep.equal([1]);
+    untilWatched(el);
+    expect(watchedBoxes(), 'the watch holds its box').to.deep.equal([[100, 500, 320, 448]]);
+    // The card is taken out of it (held under a copy elsewhere): the holder stands where it stood and shows nothing.
+    inside.remove();
+    const gone = frame()!;
+    expect(gone.q, 'the watch says it stopped looking — once').to.have.length(1);
+    expect(frame(), 'said once').to.equal(null);
+    expect(verdict().findings, 'a holder that went hollow was not cut: the picture that left was its card').to.deep.equal([]);
   });
 });

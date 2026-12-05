@@ -152,6 +152,49 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     const check = (el as unknown as {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
     return check === undefined ? true : check.call(el, {opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true});
   };
+  // A HOLDER THAT PAINTS NOTHING IS NOT SEEN. A mover's box says where it IS, never that anything is painted there: a
+  // slot whose card is held (its one painting child at opacity 0 under a flying copy) keeps a laid-out, «visible» box
+  // and shows nothing. Read by its box it was «seen» until its own cut, and the copy that had long taken the CARD's
+  // place — which stood lifted off the slot's box — was named a missed hand-over of the slot (the played album's close,
+  // 2026-12-05: 32–77 px, eight per close, and not one pixel of it on the frames). A mover is HOLLOW when no element
+  // child of it is visible and it paints nothing of its own (no text, no picture, no ground, no edge, no shadow, no
+  // generated box); a hollow mover is not painted — the question of what took its picture's place is its CHILD's.
+  // Asked once per read of the page.
+  const hollowKnown = new Map<Element, boolean>();
+  const paintsItself = (el: Element): boolean => {
+    if (/^(?:img|canvas|svg|video|picture|input|textarea|select|button|iframe)$/i.test(el.tagName)) {
+      return true;
+    }
+    for (const node of Array.from(el.childNodes)) {
+      if (node.nodeType === 3 && (node.textContent ?? '').trim() !== '') {
+        return true;
+      }
+    }
+    const clear = (color: string): boolean => color === 'transparent' || /,\s*0\)$/.test(color) || /\/\s*0\)$/.test(color);
+    const cs = getComputedStyle(el);
+    if (cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || !clear(cs.backgroundColor)) {
+      return true;
+    }
+    if (['top', 'right', 'bottom', 'left'].some((side) => parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0 && !clear(cs.getPropertyValue(`border-${side}-color`)))) {
+      return true;
+    }
+    if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) {
+      return true;
+    }
+    // A generated box (a cursor's ring, a plate drawn by `::before`) is paint of its own.
+    return ['::before', '::after'].some((pseudo) => {
+      const content = getComputedStyle(el, pseudo).content;
+      return content !== 'none' && content !== 'normal';
+    });
+  };
+  const hollow = (el: Element): boolean => {
+    let known = hollowKnown.get(el);
+    if (known === undefined) {
+      known = !Array.from(el.children).some((child) => visible(child)) && !paintsItself(el);
+      hollowKnown.set(el, known);
+    }
+    return known;
+  };
   // THE OPACITY A MOVER IS SEEN THROUGH — its own times every ancestor's (a card inside a zone that is fading out is
   // as faint as the zone: read by its own opacity alone, its removal at the end of that fade was «a full-opacity
   // vanish»). One walk per read of the page, shared by every mover of it — never kept across reads (a write between
@@ -171,7 +214,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
   };
   const poseOf = (el: Element): PoseT => {
     const r = el.getBoundingClientRect();
-    const painted: 0 | 1 = r.width > 0 && r.height > 0 && visible(el) ? 1 : 0;
+    const painted: 0 | 1 = r.width > 0 && r.height > 0 && visible(el) && !hollow(el) ? 1 : 0;
     return [r1(r.left), r1(r.top), r1(r.width), r1(r.height), Math.round(seenThrough(el) * 100) / 100, painted];
   };
   const labelOf = (el: Element): string => Array.from(el.attributes)
@@ -378,7 +421,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
       }
       const r = stood.el.getBoundingClientRect();
       const box: [number, number, number, number] = [r1(r.left), r1(r.top), r1(r.width), r1(r.height)];
-      const painted = r.width > 0 && r.height > 0 && visible(stood.el);
+      const painted = r.width > 0 && r.height > 0 && visible(stood.el) && !hollow(stood.el);
       const was = stood.box;
       if (!painted) {
         // HIDDEN WHILE IT STOOD: where it is shown next is no step of its own — the watch says it stopped looking.
@@ -427,7 +470,11 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
       if (pose[5] === 1) {
         live.seen = pose;
       } else if (live.seen !== undefined) {
-        cut(live, 'hidden', pose);
+        // (A mover that only went HOLLOW was not cut: it stands where it stood, and the picture that left was its
+        // child's — whose own cut asks what took its place.)
+        if (!(pose[2] > 0 && pose[3] > 0 && visible(live.el))) {
+          cut(live, 'hidden', pose);
+        }
         live.seen = undefined;
       }
     } else if (s.frame - live.changedAt > cfg.stillFrames && s.frame > live.until) {
