@@ -55,6 +55,7 @@ import {DeferredActionsQueue} from './deferredActions/DeferredActionsQueue';
 import {SelectPaymentDeferred} from './deferredActions/SelectPaymentDeferred';
 import {SelectInitialCards} from './inputs/SelectInitialCards';
 import {SelectCard} from './inputs/SelectCard';
+import {turnBegins} from './inputs/deferredInputBatch';
 import {PlaceOceanTile} from './deferredActions/PlaceOceanTile';
 import {RemoveColonyFromGame} from './deferredActions/RemoveColonyFromGame';
 import {GainResourcesDeferred} from './deferredActions/GainResourcesDeferred';
@@ -1954,6 +1955,9 @@ export class Game implements IGame, Logger {
   }
 
   private startActionsForPlayer(player: IPlayer) {
+    // A TURN BEGINS: every seat's pre-collected answers are over, parked or still in flight (`turnBegins`, #269) —
+    // before anything of the turn runs.
+    turnBegins(this.players);
     this.activePlayer = player;
     if (player.isMarsBot) {
       // Preludes are setup, not turns: MarsBot has none (its compensation is

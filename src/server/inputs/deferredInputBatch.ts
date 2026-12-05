@@ -50,7 +50,9 @@ function sayIfEngineThrew(e: unknown): void {
  * single-input route). A parked response only ever lands on an input that
  * ACCEPTS it — `process` validates and restores its own `waitingFor` on
  * failure — and the park is bounded to the action it was collected for
- * (`Player.takeAction` clears it), so it can never leak into the next decision.
+ * (`Player.takeAction` ends it, and the start of every turn ends every seat's
+ * — `seatActionEnds` / `turnBegins`, #269; a batch still in flight stops at the
+ * same edge), so it can never leak into the next decision.
  * A tail that never finds its prompt simply expires, which degrades to exactly
  * the old behaviour: the leftover prompt is served to the client.
  *
@@ -193,7 +195,13 @@ function park(player: IPlayer, responses: ReadonlyArray<InputResponse>): void {
 export function replayBatch(player: IPlayer, batch: ReadonlyArray<InputResponse>): void {
   // A working copy: an addressee may step forward (`stepForward`).
   const responses = [...batch];
+  const era = eraOf(player);
   for (let i = 0; i < responses.length; i++) {
+    if (eraOf(player) !== era) {
+      // The decision this batch answered is OVER (its action drained, or a turn began — `turnBegins`): what is left
+      // of it answered nothing, and may not answer what the seat is asked next.
+      return;
+    }
     const waitingFor = player.getWaitingFor();
     if (waitingFor === undefined) {
       // The action already fully resolved server-side (e.g. an auto-selected
@@ -518,7 +526,9 @@ export function parkBatchTail(player: IPlayer, responses: ReadonlyArray<InputRes
  * Drop the parked tail. Called when the action it belongs to is over
  * (`Player.takeAction`, once the deferred queue has drained): a pre-collected
  * answer that never found its prompt is stale, and must not be able to land on
- * a question the NEXT action asks. Also called at each traversal stage
+ * a question the NEXT action asks (through `seatActionEnds`, which ends the
+ * batch in flight too; a turn's start ends every seat's — `turnBegins`). Also
+ * called at each traversal stage
  * boundary (`DeltaProjectExpansion.advance`'s per-position steps): a leftover
  * of the PREVIOUS stage's repeat (its prompt auto-resolved past the answer)
  * must never be able to land on the NEXT stage's same-shaped runtime ask.
@@ -526,6 +536,37 @@ export function parkBatchTail(player: IPlayer, responses: ReadonlyArray<InputRes
 export function clearBatchTail(player: IPlayer): void {
   parkedTails.delete(player);
   stagedParkBaselines.delete(player);
+}
+
+/*
+ * THE DECISION A BATCH ANSWERS ENDS — for the batch in flight too. A park is bounded to the action it was collected
+ * for (above), but `replayBatch`'s own loop held the rest of its array in a local: an answer that ended the decision
+ * (the seat's action drained, a turn began) let the NEXT entry meet whatever the seat was asked after it — in the
+ * same request, the question of a turn that answer opened (an inline MarsBot turn's trade asking the seat to discard),
+ * or the seat's next action. An era per seat moves at both edges; the loop stops the moment it moved.
+ */
+const decisionsEnded = new WeakMap<IPlayer, number>();
+
+function eraOf(player: IPlayer): number {
+  return decisionsEnded.get(player) ?? 0;
+}
+
+/** The seat's action is over (`Player.takeAction`, the deferred queue drained): its tail and its batch in flight with it. */
+export function seatActionEnds(player: IPlayer): void {
+  decisionsEnded.set(player, eraOf(player) + 1);
+  clearBatchTail(player);
+}
+
+/**
+ * A TURN BEGINS (`Game.startActionsForPlayer`): every seat's decision is over. A step that hands the turn on by
+ * another road than its seat's `takeAction` — the research buy that opens the action phase, an answer given in
+ * somebody else's turn — left its tail alive, and it answered the next question the seat met in the new turn:
+ * MarsBot's trade asked for a discard, and the research buy's leftover gave it (#269, the engine fuzz's batch twin).
+ */
+export function turnBegins(seats: ReadonlyArray<IPlayer>): void {
+  for (const seat of seats) {
+    seatActionEnds(seat);
+  }
 }
 
 /** How many pre-collected responses are still waiting for a prompt (the player view's `preselectParked`; a test seam). */

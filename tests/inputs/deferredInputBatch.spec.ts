@@ -61,10 +61,16 @@ import {
   clearBatchTail,
   drainBatchTail,
   expireSupersededStagedTail,
+  parkBatchTail,
   parkedBatchTailLength,
   parkedStagedPlacement,
   replayBatch,
 } from '../../src/server/inputs/deferredInputBatch';
+import {applySeatAnswer, applySeatBatch} from '../../src/server/inputs/applySeatAnswer';
+import {testAutomaGame} from '../automa/AutomaTestGame';
+import {AutomaColonies} from '../../src/server/automa/AutomaColonies';
+import {BonusCardId} from '../../src/common/automa/AutomaTypes';
+import {PlutoRedux} from '../../src/server/colonies/PlutoRedux';
 import {Arboretum} from '../../src/server/cards/turmoilRedux/Arboretum';
 import {VectorComputations} from '../../src/server/cards/turmoilRedux/VectorComputations';
 import {PoliticalScience} from '../../src/server/cards/turmoilRedux/PoliticalScience';
@@ -1792,5 +1798,65 @@ describe('deferredInputBatch', () => {
       expect(ps.resourceCount).eq(1);
       expect(vc.resourceCount).eq(2);
     });
+  });
+});
+
+/*
+ * A TAIL DIES WITH ITS SEAT'S STEP — also when that step ends WITHOUT the seat's own `takeAction` (#269, the engine
+ * fuzz's batch twin, seed 2079030890). The bound was kept only by `Player.takeAction` (the end of the seat's OWN
+ * action): a step that hands the turn on by another road — the research buy that opens the action phase — left the park
+ * alive, and the next question the seat met in SOMEBODY ELSE'S turn was answered by it. In the field of the twin: a
+ * tail parked behind the research buy (a deck pick) landed on «Pluto Redux colony bonus. Select a card to discard»,
+ * raised by MarsBot's trade in the turn that buy opened — the card thrown away unasked, MarsBot's turn over, the seat
+ * already on its own action menu.
+ */
+describe('deferredInputBatch — a tail never crosses into another seat\'s turn', () => {
+  /** Generation 2's research, MarsBot the first player, its first card a trade with Pluto Redux where the seat has a colony. */
+  function researchBeforeTheTrade() {
+    const [game, human, bot] = testAutomaGame({coloniesExtension: true});
+    game.playerIsFinishedWithResearchPhase(human);
+    game.automa!.actionDeck = [];
+    human.popWaitingFor();
+    game.playerHasPassed(human);
+    game.playerIsFinishedTakingActions();
+    expect(game.phase).eq(Phase.RESEARCH);
+    expect(game.first.id).eq(bot.id);
+    // MarsBot's first card trades — with Pluto Redux, where the seat has a colony: «draw 1 card and then discard 1».
+    game.colonies.splice(0, game.colonies.length, new PlutoRedux());
+    AutomaColonies.setupColonies(game);
+    game.colonies[0].colonies.push(human.id);
+    bot.megaCredits = 10;
+    game.automa!.actionDeck = [{kind: 'bonus', id: BonusCardId.B19_SHIPPING_LINES}];
+    const kept = new Ants();
+    human.cardsInHand = [kept];
+    expect(cast(human.getWaitingFor(), SelectCard).deckPickPrompt, 'the research buy stands').to.not.eq(undefined);
+    return {game, human, bot, kept};
+  }
+
+  function theTradeAsksTheSeat(game: IGame, human: IPlayer, bot: IPlayer, kept: IProjectCard): void {
+    expect(game.phase).eq(Phase.ACTION);
+    expect(game.activePlayer.id, 'MarsBot\'s turn waits for the seat').eq(bot.id);
+    const discard = cast(human.getWaitingFor(), SelectCard);
+    expect(discard.cards.map((card) => card.name), 'the seat is ASKED which card to discard').to.include(kept.name);
+    expect(human.cardsInHand.map((card) => card.name), 'nothing was thrown away unasked').to.include(kept.name);
+    expect(parkedBatchTailLength(human), 'the tail of the step that is over').eq(0);
+  }
+
+  it('the research buy opens MarsBot\'s turn: its trade asks the seat to discard, and the stale tail never answers', () => {
+    const {game, human, bot, kept} = researchBeforeTheTrade();
+    // What the seat's research step parked: an answer of a batch that waited behind the buy (a deck pick).
+    parkBatchTail(human, [{type: 'card', cards: [kept.name]}]);
+
+    applySeatAnswer(human, {type: 'card', cards: []});
+
+    theTradeAsksTheSeat(game, human, bot, kept);
+  });
+
+  it('…and a batch still IN FLIGHT stops at the same edge: the rest of the buy\'s own batch never answers the trade', () => {
+    const {game, human, bot, kept} = researchBeforeTheTrade();
+
+    applySeatBatch(human, [{type: 'card', cards: []}, {type: 'card', cards: [kept.name]}]);
+
+    theTradeAsksTheSeat(game, human, bot, kept);
   });
 });
