@@ -26544,6 +26544,13 @@ body.con-start-ceremony {
             @z: 2;
         );
         &--focused { .con-cursor-on(); }
+        /* A TILE THAT IS ARRIVING STANDS AT REST UNDER ITS COPY (2026-12-05 — the queue card's own rule,
+           `.con-start__qcard.con-deal-hold`): the summary's focused tile used to be LIFTED while it was still hidden
+           under the convoy's copy, so the copy (at the resting size) handed over to a tile 4 % larger — and with the
+           landing mark alone it dipped toward rest for the copy's two frames and rose again (the census: a 2.6 px
+           twitch at 1080p on every landing). Held, it rests; marked, it stays at rest until the copy is gone; then
+           the cursor arrives, in view. */
+        &.con-deal-hold { --con-cursor-gate: 0; }
     }
 
     /* ── The LAUNCH block: the side rail's ONE decision slot ──────────────

@@ -58,6 +58,17 @@ describe('a copy hands over to a slot at rest — the start\'s flights', () => {
     expect(less).to.match(/--con-cursor-on:\s*var\(--con-cursor-gate, 1\);/);
   });
 
+  it('a slot that is ARRIVING rests under its copy: both cursor hosts of the start shut the gate while they are held', () => {
+    // (Without it the summary's focused tile was lifted while hidden, and the mark made it dip for the copy's two
+    // frames and rise again — a 2.6 px twitch at 1080p on every landing, the first census after the mark.)
+    const HELD = /&\.con-deal-hold\s*\{\s*--con-cursor-gate:\s*0;\s*\}/;
+    const miniAt = less.indexOf('    &__mini {', less.indexOf('PREWARM — the summary mounted'));
+    expect(miniAt, 'the summary tile\'s rule').to.be.greaterThan(-1);
+    expect(less.slice(miniAt, less.indexOf('The LAUNCH block', miniAt)), 'the summary tile').to.match(HELD);
+    const qcardAt = less.indexOf('    &__qcard {');
+    expect(less.slice(qcardAt, qcardAt + 3000), 'the queue card').to.match(HELD);
+  });
+
   it('CONTROL — the handoff as it stood (a reveal with no mark) is told apart', () => {
     const stood = 'function handoff(outer: HTMLElement, reveal: (() => void) | undefined): void {\n  reveal?.();\n  consoleSessionScope().afterFrame(\'x\', () => {\n    outer.style.visibility = \'hidden\';\n  }, 2);';
     expect(stood.indexOf('data-landing')).to.eq(-1);
