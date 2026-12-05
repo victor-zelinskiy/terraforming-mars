@@ -194,7 +194,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
     const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch',
-      'fought', 'tweened', 'driven', 'crossed'];
+      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -272,6 +272,11 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('tweened'), `the same writes with no transition are silent · ${said('tweened')}`).toEqual([]);
     expect(own('driven'), `one write under the transition is the stylesheet's own use · ${said('driven')}`).toEqual([]);
     expect(own('crossed'), `a transform written under a transition of another property is silent · ${said('crossed')}`).toEqual([]);
+    // THE CURE, asked of the product's own page: the same card wearing the owner's mark is silent (the sheet's
+    // `[data-tween-owned] { transition: none !important; }` is live here) — and with the mark taken off mid-tween, as a
+    // template's patch would take an inline style, the fight is back and is named.
+    expect(own('owned'), `the card that wears the owner's mark is not fought · ${said('owned')}`).toEqual([]);
+    expect(own('patched'), `a mark taken off mid-tween brings the fight back, and it is named · ${said('patched')}`).toEqual(['fought']);
     expect(own('miss'), `a real one 12 px off the flight's end is a handoff that misses · ${said('miss')}`).toEqual(['handoff']);
     expect(own('settle'), `a real one that HOPS after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
     // A SETTLE IS A HOP: a real one that goes on into a motion of its own — 24 px over twelve frames, eased — is silent.

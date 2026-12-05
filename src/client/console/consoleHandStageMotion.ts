@@ -51,6 +51,7 @@ import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {probeTick} from '@/client/console/probeTick';
 import {polled} from '@/client/console/kernel/flowScope';
+import {owned} from '@/client/console/surfaceMotion/tweenOwnership';
 
 // ── timings (1080-logical ms; motionMs folds the speed preset) ───────────────
 
@@ -244,7 +245,10 @@ export function handStageEnterHook(el: Element, done: () => void): void {
   //     place (the hero is already flying above, spawned by the shell in the
   //     same tick). The grid itself never moves.
   if (siblings.length > 0) {
-    tl.to(siblings, {autoAlpha: 0, duration: s(ISOLATE_MS), ease: 'power1.out'}, 0);
+    // (OWNED — `tweenOwnership.ts`: the head, the verdict bar and the page edges carry a state's transition of
+    // opacity (the chrome's fade-in, the edge's «off» dim); under this fade it was a lag, and `autoAlpha: 0` hid them
+    // mid-way at its end.)
+    tl.to(siblings, owned(tl, siblings, {autoAlpha: 0, duration: s(ISOLATE_MS), ease: 'power1.out'}), 0);
   }
   tl.add(() => {
     // The faded grid goes fully dark (its resting `--parked` truth) and the
@@ -356,10 +360,10 @@ export function handStageLeaveHook(el: Element, done: () => void): void {
   //     stays held empty until the hero touches down in it.
   tl.set(browse, {autoAlpha: 1}, s(40));
   if (siblings.length > 0) {
-    tl.to(siblings, {
+    tl.to(siblings, owned(tl, siblings, {
       autoAlpha: 1, duration: s(SIBLINGS_IN_MS), ease: 'power1.out',
       clearProps: 'opacity,visibility',
-    }, s(60));
+    }), s(60));
   }
 }
 
@@ -495,7 +499,7 @@ export function handStagePickPause(root: HTMLElement): void {
         finish();
         return;
       }
-      gsap.to(siblings, {autoAlpha: 1, duration: s(SIBLINGS_IN_MS), ease: 'power1.out', onComplete: finish});
+      gsap.to(siblings, owned(undefined, siblings, {autoAlpha: 1, duration: s(SIBLINGS_IN_MS), ease: 'power1.out', onComplete: finish}));
     });
   });
 }
@@ -522,7 +526,7 @@ export function handStagePickResume(root: HTMLElement, onDone?: () => void): voi
     const tl = gsap.timeline({onComplete: finish});
     // 1 · ISOLATION — the hand lets go in place around the card lifting off its slot (the grid never moves).
     if (siblings.length > 0) {
-      tl.to(siblings, {autoAlpha: 0, duration: s(ISOLATE_MS), ease: 'power1.out'}, 0);
+      tl.to(siblings, owned(tl, siblings, {autoAlpha: 0, duration: s(ISOLATE_MS), ease: 'power1.out'}), 0);
     }
     tl.set(browse, {autoAlpha: 0}, s(ISOLATE_MS));
     // 2 · CARD-LED REVEAL — once the hand has let go of the place, the stage returns and its groups materialize in

@@ -16,8 +16,8 @@ import * as path from 'path';
  * given back WITH the copy, every flight that knows the slot it lands on names it, and the gate is shut on the mark.
  */
 const ROOT = path.resolve(__dirname, '..', '..');
-const director = fs.readFileSync(path.join(ROOT, 'src', 'client', 'console', 'startDockMotion.ts'), 'utf8');
-const less = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'console.less'), 'utf8');
+const director = fs.readFileSync(path.join(ROOT, 'src', 'client', 'console', 'startDockMotion.ts'), 'utf8').replace(/\r\n/g, '\n');
+const less = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'console.less'), 'utf8').replace(/\r\n/g, '\n');
 
 describe('a copy hands over to a slot at rest — the start\'s flights', () => {
   const at = director.indexOf('function handoff(');

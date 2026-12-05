@@ -25,6 +25,7 @@ import {gsap} from 'gsap';
 import {CardName} from '@/common/cards/CardName';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {whenPainted} from '@/client/console/session/sessionWaits';
+import {TWEEN_OWNED_ATTR} from '@/client/console/surfaceMotion/tweenOwnership';
 
 /** Rects for every name, or undefined when ANY is unmeasurable — a
  *  half-measured convoy teleports half its cards, so it never flies. */
@@ -99,8 +100,14 @@ export function flyCardClones(opts: CloneFlightOptions): CloneFlightHandle {
     // movement a DELTA — never a translate-for-placement).
     const natural = src.offsetWidth || 1;
     const z = f.width / natural;
+    // A CLONE HAS NO STATE — AND NO TRANSITION (`tweenOwnership.ts` § a tween owns its property): the cloned face
+    // keeps its classes, and a premium card's hover lift is `transition: transform 160ms` (`.pcard--interactive`).
+    // Under the flight's per-frame writes that transition is a LAG: the clone trailed its own tween by 160 ms over
+    // the whole way and was still short of its slot when it was handed over (the witness's `fought`, 23 frames).
+    // The mark is the owner's (the one rule of the sheet reads it), worn for the clone's whole life.
     clone.style.cssText = `position:fixed;left:${(f.left / z).toFixed(2)}px;top:${(f.top / z).toFixed(2)}px;` +
       `margin:0;zoom:${z.toFixed(4)};transform-origin:top left;will-change:transform;`;
+    clone.setAttribute(TWEEN_OWNED_ATTR, '');
     // De-identify: a clone must never be found by slot/zoom resolvers.
     clone.removeAttribute('data-zoom-slot');
     for (const el of Array.from(clone.querySelectorAll(
