@@ -40,7 +40,7 @@
         <!-- ── Filters: two labeled groups with their OWN trigger chips
              (the sanctioned exception to the one-bottom-bar rule). They
              live in the header line and yield to the focus stage. ── -->
-          <div class="con-cardactions__filters">
+          <div v-if="!noActionCards" class="con-cardactions__filters">
             <div class="con-cardactions__fgroup">
               <span class="con-cardactions__fgroup-head">
                 <span class="con-cardactions__filter-label">{{ $t('Availability') }}</span>
@@ -71,7 +71,7 @@
             </div>
           </div>
 
-          <div class="con-cardactions__head-stats">
+          <div v-if="!noActionCards" class="con-cardactions__head-stats">
             <span class="con-cardactions__stat">
               <b>{{ model.totalTiles }}</b><i>{{ $t('total') }}</i>
             </span>
@@ -742,6 +742,13 @@ const entries = computed((): ReadonlyArray<ActionEntry> => {
     usedNames: new Set(thisPlayer.value.actionsThisGeneration ?? []),
   });
 });
+/**
+ * NOTHING TO FILTER IS NOT A FILTERED-OUT LIST: the table holds no action card at all. The header then carries its
+ * title alone (two rails and two counters of zeros say nothing), the empty state is one sentence (no filter recap —
+ * no filter emptied it) and the bar offers the one verb that does something (`browseCommandRun`'s `none`).
+ * A list the FILTERS emptied keeps every one of them: they are the way out.
+ */
+const noActionCards = computed((): boolean => entries.value.length === 0);
 /** Live stored-resource counts by card (instant, from the tableau + manifest). */
 /** The focused card's LIVE model — what lets the thumbnail's own premium
  *  capsule state the stored count instead of a printed 0. */
@@ -943,6 +950,7 @@ const footCommands = computed((): Array<ConsoleCommand> => {
   const run = browseCommandRun({
     empty: model.value.tiles.length === 0,
     focusedAvailable: focusedTile.value?.status === 'available',
+    none: noActionCards.value,
   });
   if (!props.repeat) {
     return run;
@@ -1390,7 +1398,7 @@ const revealSignal = computed((): string => {
   return `${composer.value?.cardName ?? ''}|${lr?.action ?? ''}|${lr?.revealed.name ?? ''}`;
 });
 const emptyState = computed((): {title: string, body: string} => {
-  if (entries.value.length === 0) {
+  if (noActionCards.value) {
     return {title: 'No card actions', body: 'You have no cards with an activatable action.'};
   }
   return {title: 'No actions match the filter', body: 'Adjust the availability or activation filter to see more.'};
@@ -1398,7 +1406,7 @@ const emptyState = computed((): {title: string, body: string} => {
 /** Names the active filter values when they hide everything (2.6). */
 const emptyFilterLine = computed((): string => {
   const f = activeFilter.value;
-  if (f.availability === 'all' && f.activation === 'all') {
+  if (noActionCards.value || (f.availability === 'all' && f.activation === 'all')) {
     return '';
   }
   const availability = model.value.availabilityChips.find((c) => c.active);
