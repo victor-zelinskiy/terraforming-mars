@@ -2204,6 +2204,16 @@ html.console-native {
    episodes the drop still demotes the STANDING pack. */
 .con-root.con-root--ws-dockcover:not(.con-root--dock-intake) .con-handreveal-layer {
     z-index: 11469;
+    /* …AND THE STANDING PACK LEAVES NO SLIVER ABOVE THE BAR (2026-12-05). A full sheet stops a lane short of the
+       command bar, and in that lane stood the very tops of the docked bodies — 13 px of card backs over the starfield
+       at 4K, under «Достижения» and «Стандартные проекты»: «covered where the panel reaches it» left a slit where it
+       does not. While a dock-cover sheet stands (and no intake flies) the layer is not painted above the bar's top
+       line. The bodies keep their place and their rects — a landing still measures them. The cut PLAYS on the way in
+       (the fan sinks behind the bar as the sheet arrives: this state's own transition); leaving the state is instant
+       (the base rule has none) — a sheet that leaves still covers the fan, and an intake has its bodies whole at
+       once. (`inset(0)` stands on the layer at rest so the two shapes interpolate — console_card_deal.less.) */
+    clip-path: inset(calc(100% - var(--con-hud-h, 2.7rem)) 0 0 0);
+    transition: clip-path calc(180ms * var(--motion-scale, 1)) @con-ease-standard;
 }
 /* …and the BEHIND-WORKSPACE tuck (colonies / hydro sections, drafting):
    there the WHOLE footer drops to z:-1, plate included — the docked fan
