@@ -9,6 +9,8 @@ import {GameModel} from '@/common/models/GameModel';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {SpaceId} from '@/common/Types';
 import {SpaceType} from '@/common/boards/SpaceType';
+import {createManualClock, FlowClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 
 function space(id: string, spaceType: SpaceType): SpaceModel {
   return {id: id as SpaceId, x: 0, y: 0, spaceType, bonus: []};
@@ -26,8 +28,19 @@ function gameWith(params: Partial<HeldGlobalParams>): GameModel {
 /** The exit is fully settled (transition + the module's settle margin). */
 const EXIT_SETTLED_MS = PLANET_FOCUS_EXIT_MS + 200;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * THE ROW'S OWN CLOCK (the commit-arrival family's cure). The module schedules on the KERNEL's clock (its session's
+ * `guarantee` / `afterFrame`), so the phase machine's rows install a manual one and move it by exactly the time they
+ * name. A wall-clock `sleep` aimed into a window of 260 ms (the arcs' return) overshot it on a loaded machine: push 7's
+ * whole client run, 2026-12-05, «the STORY-READY moment», `arcsReturning` read false.
+ */
+let clock: ManualFlowClock | undefined;
+async function sleep(ms: number): Promise<void> {
+  if (clock === undefined) {
+    throw new Error('a phase row moves the kernel clock — install it first');
+  }
+  clock.advance(ms);
+  await Promise.resolve();
 }
 
 /*
@@ -38,11 +51,8 @@ function sleep(ms: number): Promise<void> {
  * counts an engaged focus as a covered board).
  */
 describe('planetFocus — the main-grid placement stage', function() {
-  // The phase-machine cases walk the REAL enter/exit windows (the module's
-  // timers are its contract — nothing is faked). Isolated they take ~1.0-1.5 s
-  // against mocha's 2 s default; inside the full client suite that margin is
-  // gone and the run reports a timeout on a phase walk that finished
-  // (isolated re-run: 26/26). Same treatment as `boardBeatPark.spec.ts`.
+  // The phase-machine cases walk the module's REAL windows on the kernel's clock, which each row sets (`sleep`): the
+  // timers are the module's contract, and so is the clock they run on. (The bound stays from the wall-clock days.)
   // eslint-disable-next-line no-invalid-this
   this.timeout(15_000);
 
@@ -85,6 +95,46 @@ describe('planetFocus — the main-grid placement stage', function() {
   });
 
   describe('the phase machine', () => {
+    let previous: FlowClock | undefined;
+    beforeEach(() => {
+      clock = createManualClock(10_000);
+      previous = setFlowClock(clock);
+    });
+    afterEach(() => {
+      // The module's timers are disarmed on the clock that armed them — before it goes back.
+      resetPlanetFocus();
+      setFlowClock(previous);
+      clock = undefined;
+    });
+
+    it('the windows are exact on the kernel clock: the story at its mark, the landing at its settle, the return of the arcs after it', async () => {
+      enterPlanetFocus();
+      snapPlanetFocusSettled();
+      beginPlanetFocusExit();
+      expect(planetFocusState.phase).to.eq('exit-prep');
+      await sleep(16);
+      expect(planetFocusState.phase, 'the prep frame painted').to.eq('exiting');
+      const story = consoleMotionMs(PLANET_STORY_READY_MS);
+      await sleep(story - 1);
+      expect(planetFocusState.storyReady, 'a millisecond before its mark').to.be.false;
+      await sleep(1);
+      expect(planetFocusState.storyReady, 'at its mark').to.be.true;
+      // The landing: past the exit's own length, inside the spec's settle; found by the millisecond.
+      await sleep(consoleMotionMs(PLANET_FOCUS_EXIT_MS) - story - 1);
+      expect(planetFocusState.phase, 'still landing at the length of the exit').to.eq('exiting');
+      let landed = 0;
+      while (planetFocusState.phase === 'exiting' && landed < EXIT_SETTLED_MS) {
+        await sleep(1);
+        landed++;
+      }
+      expect(planetFocusState.phase, 'landed inside the settle').to.eq('idle');
+      expect(planetFocusState.arcsReturning).to.be.true;
+      await sleep(consoleMotionMs(PLANET_ARCS_RETURN_MS) - 1);
+      expect(planetFocusState.arcsReturning, 'a millisecond before the return ends').to.be.true;
+      await sleep(1);
+      expect(planetFocusState.arcsReturning, 'the return has ended').to.be.false;
+    });
+
     it('enter engages; snap settles the growth', () => {
       enterPlanetFocus();
       expect(planetFocusState.phase).to.eq('entering');
@@ -111,7 +161,7 @@ describe('planetFocus — the main-grid placement stage', function() {
       expect(planetFocusState.mode, 'a placement never takes the mode back from a playing ceremony').to.eq('ceremony');
       snapPlanetFocusSettled();
       beginPlanetFocusExit();
-      await new Promise((resolve) => setTimeout(resolve, 1300));
+      await sleep(1300);
       expect(planetFocusState.phase).to.eq('idle');
       expect(planetFocusState.arcsReturning).to.eq(false);
       expect(planetFocusState.mode, 'idle is the placement\'s default').to.eq('placement');
