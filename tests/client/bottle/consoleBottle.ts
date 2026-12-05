@@ -84,6 +84,13 @@ export type BottleOptions = {
    * the first twelve tests were measured on.
    */
   layout?: 'none' | 'synthetic',
+  /**
+   * A GEOMETRIC PREMISE, DECLARED (the synthetic layout only): every element matching one of these selectors stands
+   * OFF the screen — its hash rect moved a whole scatter to the right; everything else keeps its rect. A synthetic rect
+   * is a hash of the element's path: a replay that needs «this face cannot be seen» says so here, never by the hash's
+   * luck (`bottleDom.ts` § a geometric premise is declared).
+   */
+  offscreen?: ReadonlyArray<string>,
 };
 
 /**
@@ -320,7 +327,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
   const server = bottleServer();
   const seat = table.seats[options.seat ?? 0];
   const query = `id=${seat.id}&fastboot=1&realtime=0${options.query !== undefined ? '&' + options.query : ''}`;
-  const dom: BottlePage = takePage(nodeRequire(), `http://bottle.local/player?${query}`, options.storage, options.layout ?? 'none');
+  const dom: BottlePage = takePage(nodeRequire(), `http://bottle.local/player?${query}`, options.storage, options.layout ?? 'none', options.offscreen ?? []);
   const clock = takeTime(options.startMs ?? START_MS);
   const wire = takeWire(server, clock);
   const lines: Array<string> = [];

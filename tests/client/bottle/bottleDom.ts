@@ -270,8 +270,17 @@ function reconfigureUrl(url: string, parse: (url: string) => unknown, originOf: 
  *     centre inside B» (`sceneCovers`) answers «no» for almost every pair instead of «yes» for every pair.
  * It is NOT a layout: nothing about WHERE things are is true, and what stands on geometry stays the browser monkey's.
  * What it buys is the DECISIONS behind measured ends — they run at their time, not a ceiling later.
+ *
+ * A GEOMETRIC PREMISE IS DECLARED, NEVER INHERITED (`BottleOptions.offscreen`, 2026-12-05). A rect here is a hash of
+ * the element's path, so «this face is off the screen» was never a fact of a replay — it was that hash's luck, and one
+ * element put beside the face (the start seat's own ring) moved its made-up rect onto the screen: a replay whose
+ * premise was «the place has no face to show» went red with the product untouched. A replay that NEEDS an element off
+ * the screen says so: every element matching one of the `offscreen` selectors gets its own hash rect moved a whole
+ * scatter to the right (past the edge of any viewport the scatter covers, the same size); every other element keeps
+ * the rect it has without the option. One model, so every reader of geometry — a rect, a list of rects — sees it.
  */
-function syntheticRect(el: Element): {x: number, y: number, top: number, left: number, right: number, bottom: number, width: number, height: number, toJSON: () => object} {
+export const SYNTHETIC_SCATTER_WIDTH = 1920;
+export function syntheticRect(el: Element, offscreen: ReadonlyArray<string> = []): {x: number, y: number, top: number, left: number, right: number, bottom: number, width: number, height: number, toJSON: () => object} {
   let h = 2166136261;
   for (let at: Element | null = el; at !== null && at.parentElement !== null; at = at.parentElement) {
     let index = 0;
@@ -282,12 +291,13 @@ function syntheticRect(el: Element): {x: number, y: number, top: number, left: n
   }
   const width = 120;
   const height = 60;
-  const left = h % (1920 - width);
+  const away = offscreen.some((selector) => el.matches(selector)) ? SYNTHETIC_SCATTER_WIDTH : 0;
+  const left = h % (SYNTHETIC_SCATTER_WIDTH - width) + away;
   const top = (h >>> 11) % (1080 - height);
   return {x: left, y: top, top, left, right: left + width, bottom: top + height, width, height, toJSON: () => ({})};
 }
 
-export function takePage(nodeRequire: (id: string) => unknown, url: string, storage: Map<string, string> = new Map(), layout: 'none' | 'synthetic' = 'none'): BottlePage {
+export function takePage(nodeRequire: (id: string) => unknown, url: string, storage: Map<string, string> = new Map(), layout: 'none' | 'synthetic' = 'none', offscreen: ReadonlyArray<string> = []): BottlePage {
   const globals = globalThis as unknown as Globals;
   const win = globals.window as Globals;
   const doc = globals.document as Document;
@@ -371,11 +381,11 @@ export function takePage(nodeRequire: (id: string) => unknown, url: string, stor
   const HtmlProto = (globals.HTMLElement as {prototype: Globals}).prototype;
   const box = {x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({})};
   replace(ElementProto, 'getClientRects', function(this: Element) {
-    return displayed(this) ? [layout === 'synthetic' ? syntheticRect(this) : box] : [];
+    return displayed(this) ? [layout === 'synthetic' ? syntheticRect(this, offscreen) : box] : [];
   });
   if (layout === 'synthetic') {
     replace(ElementProto, 'getBoundingClientRect', function(this: Element) {
-      return displayed(this) ? syntheticRect(this) : box;
+      return displayed(this) ? syntheticRect(this, offscreen) : box;
     });
     for (const [name, size] of [['offsetWidth', 120], ['offsetHeight', 60], ['clientWidth', 120], ['clientHeight', 60]] as const) {
       const own = Object.getOwnPropertyDescriptor(HtmlProto, name) ?? Object.getOwnPropertyDescriptor(ElementProto, name);
