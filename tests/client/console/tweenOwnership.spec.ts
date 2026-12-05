@@ -117,6 +117,46 @@ describe('a tween owns its property — the script side', () => {
     expect(el.hasAttribute('data-tween-owned')).to.eq(false);
   });
 
+  it('an end set LATER on the timeline is kept BESIDE the releases — a kill still gives back a child that never rendered', () => {
+    // (`eventCallback` REPLACES a callback: with the release living in the callback itself, a director that set its
+    // completion after the owned tweens were added dropped it — a latch on every child killed before its first frame.)
+    const el = box();
+    const late = box();
+    const said: Array<string> = [];
+    const tl = gsap.timeline({paused: true});
+    tl.to(el, owned(tl, [el], {opacity: 0, duration: 0.2}), 0);
+    tl.to(late, owned(tl, [late], {opacity: 0, duration: 0.2}), 5);
+    tl.eventCallback('onInterrupt', () => said.push(isOwnedForTween(late) ? 'held' : 'free'));
+    tl.time(0.1);
+    tl.kill();
+    expect([isOwnedForTween(el), isOwnedForTween(late)]).to.deep.eq([false, false]);
+    expect(said, 'the late callback is called, after the releases').to.deep.eq(['free']);
+  });
+
+  it('…and so is a completion set late: called once, read back as the caller set it; other callbacks pass through', () => {
+    const el = box();
+    let completed = 0;
+    let updates = 0;
+    const done = () => completed++;
+    const tl = gsap.timeline({paused: true});
+    tl.to(el, owned(tl, [el], {opacity: 0, duration: 0.2}), 0);
+    tl.eventCallback('onComplete', done);
+    tl.eventCallback('onUpdate', () => updates++);
+    expect(tl.eventCallback('onComplete'), 'a read answers the caller’s own callback').to.eq(done);
+    tl.progress(1);
+    expect(completed).to.eq(1);
+    expect(updates, 'another callback type is the timeline’s as ever').to.be.greaterThan(0);
+    expect(isOwnedForTween(el)).to.eq(false);
+    // A cleared completion clears the caller's callback only — the releases stay.
+    const again = box();
+    const tl2 = gsap.timeline({paused: true, onComplete: done});
+    tl2.to(again, owned(tl2, [again], {opacity: 0, duration: 0.2}), 0);
+    tl2.eventCallback('onComplete', null);
+    tl2.progress(1);
+    expect(completed, 'the cleared callback is not called').to.eq(1);
+    expect(isOwnedForTween(again)).to.eq(false);
+  });
+
   it('a LEAVE owns its panels to its end — or to its CANCEL, found on the leaving element by another hook', () => {
     const surface = box();
     const panel = box();
