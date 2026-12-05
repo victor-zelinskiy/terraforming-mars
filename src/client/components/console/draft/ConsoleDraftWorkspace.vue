@@ -350,6 +350,9 @@ import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {availabilityContextFor} from '@/client/console/cardAvailability';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {workspaceFrameScope} from '@/client/console/consoleWorkspaceStack';
+import {span} from '@/client/console/session/sessionWaits';
+import {untilCeiling} from '@/client/console/waitGraph/ceilingWait';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 type CardEntry = {name: CardName, key: string, card: CardModel};
 
@@ -409,6 +412,8 @@ const passingActive = ref(false);
 const deal = ref(createCardDealSequence());
 let cancelDealLaunch = (() => {}) as () => void;
 let cancelDoneBeat = (() => {}) as () => void;
+/** The terminal beat's ceiling over the delivery into the dock, from its arm (a motion's: never scaled down). */
+const DONE_BEAT_DELIVERY_CEILING_MS = 9000;
 let cancelPass = (() => {}) as () => void;
 /** The pass-flip re-arm loop (WAAPI turn survives node renewal). */
 let cancelPassFlip = (() => {}) as () => void;
@@ -1388,22 +1393,33 @@ const purchaseArm = onPressUnlanded('draft-purchase', unwindRefusedPurchase, 150
  */
 function armDoneBeat(): void {
   cancelDoneBeat();
-  const started = Date.now();
-  const tick = () => {
+  // ONE CHILD SCOPE per arm: leaving the plate (the payment, the LT inspect) ends it, and with it every wait below —
+  // a beat taken back says nothing, and a re-arm starts its read and its ceiling afresh.
+  const beat = flow.open('task', 'the terminal beat');
+  cancelDoneBeat = () => beat.end({how: 'cancelled', reason: 'the terminal plate left the zone'});
+  // The delivery is judged from the ARM, beside the read: the read is the player's window, the ceiling the motion's.
+  // A ceiling that ends it is SAID (`[wait-graph] ceiling draft:terminal-delivery`) — the look it replaces finished
+  // on a bare 9 s of the wall clock without a word.
+  const delivered = untilCeiling({
+    id: 'draft:terminal-delivery', owner: 'ConsoleDraftWorkspace', what: 'the bought cards landed in the dock (completion «done»)',
+    maxMs: motionCeilingMs(DONE_BEAT_DELIVERY_CEILING_MS), detail: `completion ${draftWorkspaceState.completion}`,
+  }, () => draftWorkspaceState.completion === 'done', beat);
+  // A run of the beat: a throw is its `failed` end, said once — never a promise nobody holds.
+  void beat.run('the terminal beat reads, then lets the frame go', async (scope) => {
+    await span(consoleMotionMs(2100), scope);
+    await delivered;
     // NEVER finish while the post-buy payment stands: the completion latch
     // is what keeps the frame's whole pay stage alive, and finishing it
     // mid-payment tore the embedded panel out into a standalone band over
     // a workspace posing as «ожидание». The payment is a stage of this
-    // flow — the terminal beat reads AFTER it (the 9 s ceiling included:
-    // a player thinking about their heat is not a stall).
-    if (!paymentPending.value &&
-        (draftWorkspaceState.completion === 'done' || Date.now() - started > 9000)) {
-      finishDraftCompletion();
+    // flow — the zone leaves the plate for it (which ends this beat), and
+    // the beat re-arms with its full read when the zone comes back.
+    if (beat.ended !== undefined || paymentPending.value) {
       return;
     }
-    cancelDoneBeat = flow.after(consoleMotionMs(400), 'the terminal beat\'s next look', tick);
-  };
-  cancelDoneBeat = flow.after(consoleMotionMs(2100), 'the terminal beat reads', tick);
+    beat.end({how: 'done'});
+    finishDraftCompletion();
+  });
 }
 // ── the LT sub-stage («ОТОБРАННЫЕ › ОСМОТР») ───────────────────────
 /**

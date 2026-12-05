@@ -58,7 +58,7 @@ import {ResourceTransferSpec, TransferPoint, transferFlightBudgetMs} from '@/cli
 import {PatentSaleAnswer, answerTransferSpec, patentSaleReceivers} from '@/client/console/patentSale/patentSaleAnswers';
 import {cardArtUrlAtTier, premiumCardArt} from '@/client/cards/cardArt';
 import {beginCeilingWait, raceCeiling} from '@/client/console/waitGraph/ceilingWait';
-import {frames} from '@/client/console/kernel/flowScope';
+import {frames, polled} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
@@ -491,11 +491,25 @@ function enterProcessing(): void {
 async function executePayout(): Promise<void> {
   // The client leg may still be gathering/inserting — the payout never
   // preempts it (the chip can only come out of a terminal that has taken
-  // the cards in). Frame-polled with a hard deadline: a stalled leg can
-  // never wedge the commit.
-  const deadline = Date.now() + motionCeilingMs(SALE_LIFT_MS + SALE_GATHER_MS + SALE_INSERT_MS) + 2500;
-  while (patentSaleState.active && patentSaleState.phase !== 'processing' && Date.now() < deadline) {
-    await frame();
+  // the cards in). A wait of the run on the leg's own phase, bounded by a
+  // motion ceiling: a stalled leg can never wedge the commit, and a ceiling
+  // that ends the wait is SAID (`[wait-graph] ceiling patent-sale:leg-in`) —
+  // the loop it replaces ended on its deadline without a word.
+  const legWhat = 'the client leg at «processing» (the cards taken in)';
+  const legMaxMs = motionCeilingMs(SALE_LIFT_MS + SALE_GATHER_MS + SALE_INSERT_MS) + 2500;
+  const leg = beginCeilingWait({id: 'patent-sale:leg-in', owner: 'consolePatentSale', what: legWhat, maxMs: legMaxMs,
+    detail: `phase ${patentSaleState.phase}`});
+  const legIn = await (run.scope ?? consoleSessionScope()).wait(
+    polled(legWhat, () => !patentSaleState.active || patentSaleState.phase === 'processing', LEG_LOOK_MS),
+    {bound: {ms: legMaxMs, quiet: 'said by the ceiling line'}});
+  if (legIn.status === 'met' && patentSaleState.active) {
+    leg.met();
+  } else if (legIn.status === 'bound') {
+    // What stood in its way NOW — the phase it began under is long gone by the ceiling.
+    leg.update(`phase ${patentSaleState.phase}`);
+    leg.ceiling();
+  } else {
+    leg.end();
   }
   if (!patentSaleState.active) {
     return;
@@ -709,6 +723,12 @@ function clearTimers(): void {
 
 /** A frame that never paints (a hidden window) does not hold a poll: past this the poll looks again. */
 const FRAME_POLL_BOUND_MS = 50;
+/**
+ * The payout leg's look at the client leg's phase — a frame's length, on the kernel's clock: the phase is written in
+ * the very stretch that starts the processing beat, and the payout ACTS on it, so it is read in a task of its own
+ * (`polled`), as often as the frame-polled loop it replaces read it.
+ */
+const LEG_LOOK_MS = 16;
 
 /**
  * ONE PAINTED FRAME of the run — for the polls above, each bounded by its own deadline. A wait of the kernel: over at

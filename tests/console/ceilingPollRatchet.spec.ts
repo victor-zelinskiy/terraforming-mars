@@ -55,13 +55,21 @@ const REARM = new RegExp([
   String.raw`\.(?:guarantee|after|afterFrame)\([^;]*?,\s*(?:\(\)\s*=>\s*)?(?:poll|tick|look|step|check)\s*(?:\(\s*\))?\s*\)`,
   String.raw`\.every\(\s*[^,()]+\s*,\s*[^,()]+\s*,`,
   String.raw`\.everyFrame\(`,
+  // …or a LOOP that awaits a look of its own on every turn (`while (… && Date.now() < deadline) { await frame(); }` —
+  // the patent sale's payout leg waited so for the client leg, and ended without a word).
+  String.raw`\bwhile\s*\((?:[^()]|\([^()]*\))*\)\s*\{[^}]*?\bawait\b`,
 ].join('|'));
 /**
  * A DEADLINE of its own: a clock read against a bound — an UPPER-CASE `…_MS` constant, a `deadline` / `cap` / `maxMs` /
- * `budget` / `hard` (`Date.now() - started > X_NET_MS`, `flowClock().now() >= deadline`). A DURATION is no deadline:
- * `motionMs(…)` is taken out first (a loop that counts whether a transform has had its time ends on nothing of it).
+ * `budget` / `hard` (`Date.now() - started > X_NET_MS`, `flowClock().now() >= deadline`), or a BARE NUMBER of
+ * milliseconds (`Date.now() - started > 9000` — the draft's terminal beat: a bound nobody named is still a bound). A
+ * DURATION is no deadline: `motionMs(…)` is taken out first (a loop that counts whether a transform has had its time
+ * ends on nothing of it).
  */
-const DEADLINE = /\bnow\b[^;\n]{0,40}?(?:>=?|<=?)[^;\n]{0,60}?(?:\b[A-Z][A-Z0-9_]*_MS\b|[Dd]eadline|\bcap\b|capMs|maxMs|\bbudget\b|\bhard\b)/;
+const DEADLINE = new RegExp([
+  String.raw`\bnow\b[^;\n]{0,40}?(?:>=?|<=?)[^;\n]{0,60}?(?:\b[A-Z][A-Z0-9_]*_MS\b|[Dd]eadline|\bcap\b|capMs|maxMs|\bbudget\b|\bhard\b)`,
+  String.raw`\bnow\b[^;\n]{0,40}?(?:>=?|<=?)\s*\d{4,}\b`,
+].join('|'));
 const DURATION = /\b(?:consoleMotionMs|motionMs)\([^)]*\)/g;
 
 function files(dir: string): Array<string> {
@@ -258,6 +266,40 @@ export function notificationFeedReadForDecision(now: number = Date.now()): boole
   return notificationState.transient.every((n) => !n.expanded && now - (n.presentedAt ?? 0) >= DECISION_READ_BEAT_MS);
 }
 `;
+/** The draft's terminal beat as it stood on `6c559e66df` — an owned timer re-arming its look, a BARE number for its end. */
+const THE_BARE_NUMBER = `
+function armDoneBeat(): void {
+  cancelDoneBeat();
+  const started = Date.now();
+  const tick = () => {
+    if (!paymentPending.value &&
+        (draftWorkspaceState.completion === 'done' || Date.now() - started > 9000)) {
+      finishDraftCompletion();
+      return;
+    }
+    cancelDoneBeat = flow.after(consoleMotionMs(400), 'the terminal beat\\'s next look', tick);
+  };
+  cancelDoneBeat = flow.after(consoleMotionMs(2100), 'the terminal beat reads', tick);
+}
+`;
+/** The patent sale's payout leg as it stood on `6c559e66df` — a loop awaiting a frame against a deadline of its own. */
+const THE_AWAITING_LOOP = `
+async function executePayout(): Promise<void> {
+  const deadline = Date.now() + motionCeilingMs(SALE_LIFT_MS + SALE_GATHER_MS + SALE_INSERT_MS) + 2500;
+  while (patentSaleState.active && patentSaleState.phase !== 'processing' && Date.now() < deadline) {
+    await frame();
+  }
+  if (!patentSaleState.active) {
+    return;
+  }
+}
+`;
+/** …and none of these: a loop that awaits with no clock, a bare number that is no time, a clock against a duration. */
+const NOT_A_WALL_POLL: ReadonlyArray<string> = [
+  'async function drain(): Promise<void> {\n  while (queue.length > 0) {\n    await present(queue.shift());\n  }\n}',
+  'function trim(): void {\n  while (entries.length > 1000) {\n    entries.shift();\n  }\n}',
+  'function aged(now: number): boolean {\n  return now - presentedAt >= motionMs(1200);\n}',
+];
 /** …and a kernel frame loop that only COUNTS time, ending on an owned bound — the board's glide: no deadline of its own. */
 const THE_GLIDE = `
 export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
@@ -321,6 +363,14 @@ describe('a ceiling wait is never a hand-written poll — the rows only fall (a 
     expect(wallPolls(THE_ARRAY_EVERY), 'an array\'s `.every` beside an age check is no loop').to.eq(0);
   });
 
+  it('…and the two forms it missed: a BARE number for the end, a LOOP that awaits — never a loop with no clock', () => {
+    expect(wallPolls(THE_BARE_NUMBER), 'the draft\'s terminal beat — `> 9000`, named nowhere').to.eq(1);
+    expect(wallPolls(THE_AWAITING_LOOP), 'the payout leg — `while (… < deadline) { await frame(); }`').to.eq(1);
+    for (const form of NOT_A_WALL_POLL) {
+      expect(wallPolls(form), form).to.eq(0);
+    }
+  });
+
   it('no file gains a polled ceiling wait; a new file starts at zero; every fall is locked in', () => {
     ratchet(scan(), BASELINE, 'CEILING_POLL_BASELINE',
       'wait on the condition\'s own edge — `scope.wait(until(what, read), {bound})` (boardSpaceGeometry is the model)');
@@ -334,6 +384,16 @@ describe('a ceiling wait is never a hand-written poll — the rows only fall (a 
     expect(door, 'the door waits on the stage\'s own edge').to.match(/\.wait\(\s*until\(/);
     expect(door, '…with no look of its own').to.not.match(/probeTick\(/);
     expect(door, '…and its net is said').to.include('beginCeilingWait(');
+    // The two the narrower detector missed — cured with it: each waits on the kernel and its ceiling is said.
+    const sale = code(fs.readFileSync(path.join(TREE, 'console', 'patentSale', 'consolePatentSale.ts'), 'utf8').replace(/\r\n/g, '\n'));
+    const payout = sale.slice(sale.indexOf('async function executePayout('), sale.indexOf('function answerSpecs('));
+    expect(payout, 'the payout leg waits on the kernel').to.match(/\.wait\(\s*polled\(/);
+    expect(payout, '…its ceiling said').to.include('\'patent-sale:leg-in\'');
+    expect(payout, '…with no loop of its own').to.not.match(/\bwhile\s*\(/);
+    const draft = code(fs.readFileSync(path.join(TREE, 'components', 'console', 'draft', 'ConsoleDraftWorkspace.vue'), 'utf8').replace(/\r\n/g, '\n'));
+    const doneBeat = draft.slice(draft.indexOf('function armDoneBeat('), draft.indexOf('function enterInspect('));
+    expect(doneBeat, 'the terminal beat waits on the delivery\'s own state, its ceiling said').to.match(/untilCeiling\(\{\s*id: 'draft:terminal-delivery'/);
+    expect(doneBeat, '…on no clock of the wall').to.not.match(/Date\.now\(\)/);
     ratchet(now, WALL_BASELINE, 'WALL_POLL_BASELINE',
       'wait on the condition\'s own edge — `scope.wait(until(what, read), {bound: motionCeilingMs(…)})` (boardSpaceGeometry is the model)');
   });
