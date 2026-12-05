@@ -31,6 +31,17 @@ export type DraftWorkspacePort = {
 
 // ── purchase economics (server-identical: ChooseCards charges
 //    selected.length × player.cardCost) ─────────────────────────────
+/**
+ * THE WAIT SAYS EACH THING ONCE (2026-12-05). The wait's lane names what is awaited and from whom («Следующий пакет —
+ * от игрока …»); the reading row under the shelf used to say «Ждём остальных игроков» beside it — the same fact with
+ * less in it, on a screen whose command bar and top strip already say «we wait» in the console's own voice. The row
+ * is silent on the wait whenever the lane can name the giver; the generic line stands only when it cannot (a reload
+ * into a wait whose neighbour is not known yet).
+ */
+export function draftWaitIdleLine(zone: DraftZone, laneNamesGiver: boolean): string {
+  return zone === 'wait' && !laneNamesGiver ? 'Waiting for the other players' : '';
+}
+
 export function buyCostPerCard(self: Pick<DraftWorkspacePort, 'playerView'>): number {
   return self.playerView.thisPlayer.cardCost;
 }

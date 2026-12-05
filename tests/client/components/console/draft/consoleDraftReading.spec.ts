@@ -7,6 +7,7 @@ import {$t} from '@/client/directives/i18n';
 import {CardAvailabilityView} from '@/client/console/cardAvailability';
 import {DraftReading, draftWalletOf} from '@/client/console/draft/draftReadingModel';
 import ConsoleDraftReading from '@/client/components/console/draft/ConsoleDraftReading.vue';
+import {draftWaitIdleLine} from '@/client/components/console/draft/consoleDraftWorkspaceLogic';
 
 // The verdict panel and the flip counter are their own specs' subjects; this one reads what the row HANDS them.
 // (Render functions, not template strings: the runtime compiler is not in this build.)
@@ -58,6 +59,18 @@ describe('ConsoleDraftReading — the packet showcase\'s reading row', () => {
     const silent = row({});
     expect(silent.find('.con-dread__idle').exists()).to.eq(false);
     expect(silent.text()).to.eq('');
+  });
+
+  it('THE WAIT SAYS EACH THING ONCE: the row is silent on the wait when the lane names who the packet comes from', () => {
+    // (The lane — «Следующий пакет — от игрока …» — is the workspace's; what it hands the row is this choice.)
+    expect(draftWaitIdleLine('wait', true), 'the lane names the giver').to.eq('');
+    expect(draftWaitIdleLine('wait', false), 'nobody to name: the generic line stands').to.eq('Waiting for the other players');
+    for (const zone of ['pick', 'buy', 'pay', 'inspect', 'done'] as const) {
+      expect(draftWaitIdleLine(zone, false), zone).to.eq('');
+    }
+    // …and the line it hands over is one the row renders (the key is the locale's).
+    expect(row({idle: draftWaitIdleLine('wait', false)}).find('.con-dread__idle').text()).to.eq($t('Waiting for the other players'));
+    expect(row({idle: draftWaitIdleLine('wait', true)}).find('.con-dread__idle').exists()).to.eq(false);
   });
 
   it('on the purchase the WALLET closes the row: «N × price = −total · you have A → B»', () => {

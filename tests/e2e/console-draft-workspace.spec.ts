@@ -607,6 +607,22 @@ test.describe('draft workspace · the between-generations flow', () => {
     s = await settledSurface(page, 'the waiting state');
     console.log('[waiting]', JSON.stringify(s));
     expect(s.pick, 'the packet stage yielded').toBeFalsy();
+    // THE WAIT SAYS EACH THING ONCE. Where the packet went is the header's standing readout («ПЕРЕДАЁТЕ ● <имя>»);
+    // inside the stage the neighbour is named ONCE — by the lane, as the one the next packet comes from (the plate
+    // used to add «Остаток пакета передан игроку <имя>» above it) — and the reading row under the shelf is silent
+    // (it said «Ждём остальных игроков» beside a lane that says who, and a command bar that says what).
+    await expect.poll(() => page.evaluate(() => {
+      const stage = document.querySelector<HTMLElement>('.con-draftws__stage--wait');
+      const name = (document.querySelector('.con-draftws__pass-name')?.textContent ?? '').trim();
+      const said = stage?.textContent ?? '';
+      return {
+        header: name !== '',
+        named: name === '' ? -1 : said.split(name).length - 1,
+        lane: (document.querySelector('.con-draftws__await-from')?.textContent ?? '').includes(name),
+        idle: document.querySelectorAll('.con-draftws .con-dread__idle').length,
+      };
+    }), {message: 'the wait names the neighbour once in its stage (the lane) and the reading row is silent', timeout: 10_000})
+      .toEqual({header: true, named: 1, lane: true, idle: 0});
     await shoot(page, '02-waiting');
 
     // ── 3 · RELOAD MID-WAIT: the pending action re-derives (reconnect

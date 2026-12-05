@@ -85,7 +85,6 @@
             <div class="con-draftws__await-sent">
               <span class="con-draftws__await-mark" aria-hidden="true">✓</span>
               <span class="con-draftws__await-title">{{ $t('Pick locked in') }}</span>
-              <span v-if="giveReadout !== ''" class="con-draftws__await-sub">{{ giveReadout }}</span>
             </div>
             <div class="con-draftws__await-lane" :class="'con-draftws__await-lane--' + receiveSide">
               <span class="con-draftws__await-track" aria-hidden="true">
@@ -199,7 +198,7 @@
            the focused card floated alone over the emptied stage while the
            unbought cards tumbled out. ─────────── -->
       <div class="con-draftws__statusbar" :class="{'con-draftws__statusbar--held': beatActive || buyDeparting}" ref="statusbar">
-        <ConsoleDraftReading :reading="statusReading" :wallet="walletModel" :idle="zone === 'wait' ? 'Waiting for the other players' : ''" />
+        <ConsoleDraftReading :reading="statusReading" :wallet="walletModel" :idle="waitIdleLine" />
       </div>
 
       <!-- ── THE SHELF («ОТОБРАНО») — the permanent collection zone. Slots
@@ -348,7 +347,7 @@ import {whenParliamentSurfaceGone} from '@/client/console/parliament/consoleParl
 import {draftCommands, setConsoleDraftCommands, resetConsoleDraftUi, DraftCommandState} from '@/client/console/draft/consoleDraftUi';
 import {
   buyAffordable as buyAffordableOf, buyCostPerCard as buyCostPerCardOf, buyTotal as buyTotalOf,
-  megacreditsOnHand as megacreditsOnHandOf, DraftWorkspacePort, DraftZone,
+  megacreditsOnHand as megacreditsOnHandOf, draftWaitIdleLine, DraftWorkspacePort, DraftZone,
 } from '@/client/components/console/draft/consoleDraftWorkspaceLogic';
 import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {availabilityContextFor} from '@/client/console/cardAvailability';
@@ -701,19 +700,18 @@ const passReadout = computed((): {name: string, color: string} | undefined => {
   // The ONE participant-name resolver — MarsBot reads «Бот», never raw.
   return {name: displayNameForColor(props.playerView.players, to.color), color: to.color};
 });
-const giveReadout = computed((): string => {
-  const to = draftWorkspaceState.meta?.givingTo;
-  if (to === undefined || draftNeighbor(props.playerView, to) === undefined) {
-    return '';
-  }
-  return translateTextWithParams('The rest of the packet went to ${0}', [displayNameForColor(props.playerView.players, to)]);
-});
+// (WHERE the packet went is the header's standing readout — «ПЕРЕДАЁТЕ ● <имя> ⟶», the round's rule. The plate used
+// to say it a second time in the past tense; the wait says each thing once — `draftWaitIdleLine`.)
 const takeReadout = computed((): string => {
   const from = draftWorkspaceState.meta?.takingFrom;
   if (from === undefined || draftNeighbor(props.playerView, from) === undefined) {
     return '';
   }
   return translateTextWithParams('Next packet comes from ${0}', [displayNameForColor(props.playerView.players, from)]);
+});
+/** The reading row's line on the wait — nothing when the lane names who the next packet comes from. */
+const waitIdleLine = computed((): string => {
+  return draftWaitIdleLine(zone.value, takeReadout.value !== '');
 });
 const doneReadout = computed((): string => {
   return translateText('Purchased cards are in your hand');
