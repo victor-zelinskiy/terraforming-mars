@@ -115,6 +115,14 @@ describe('e2e layout-honesty judge', () => {
       expect(findings[0].detail).to.contain('right').and.to.contain('the viewport');
     });
 
+    it('a lit host that is not on the screen at all shows no cursor — scrolled wholly out of its clip, or beyond the viewport', () => {
+      // (The first wide census: a lit specimen 4 600 px above a stand's own scroller — «its whole top side and 4687 px of the host».)
+      expect(judgeLayout(tv([ring({box: [122, -4578, 460, 653], clip: [100, 109, 3600, 1900], clipBy: 'div.con-scroll-area'})]))).to.deep.equal([]);
+      expect(judgeLayout(tv([ring({box: [4000, 300, 520, 740]})]))).to.deep.equal([]);
+      // …while a host HALF out of a clip that does not scroll is a cursor the player sees cut.
+      expect(judgeLayout(tv([ring({box: [300, -300, 520, 740], clip: [100, 109, 3600, 1900], clipBy: 'div.pane'})])).map((f) => f.kind)).to.deep.equal(['cursor-cut']);
+    });
+
     it('an axis the pane scrolls on is left open by the read: the ring is asked about the other axis alone', () => {
       // (The read leaves the scrolled axis open — ±1e6 — so a row half out of its list is no cut; its sides still are.)
       expect(judgeLayout(tv([ring({box: [300, 1700, 520, 740], clip: [76, -1e6, 2800, 2e6], clipBy: 'div.list'})]))

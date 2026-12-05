@@ -147,6 +147,16 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     }
   }
   for (const g of read.rings ?? []) {
+    // A LIT HOST THAT IS NOT ON THE SCREEN shows no cursor at all — nothing of it is left by its clip and the viewport
+    // (a lit specimen scrolled 4 600 px out of a stand's own scroller, the first wide census): no ring to be whole.
+    const shown = [
+      Math.max(g.box[0], g.clip?.[0] ?? -Infinity, 0), Math.max(g.box[1], g.clip?.[1] ?? -Infinity, 0),
+      Math.min(g.box[0] + g.box[2], g.clip === undefined ? Infinity : g.clip[0] + g.clip[2], read.viewport[0]),
+      Math.min(g.box[1] + g.box[3], g.clip === undefined ? Infinity : g.clip[1] + g.clip[3], read.viewport[1]),
+    ];
+    if (shown[2] - shown[0] <= 0 || shown[3] - shown[1] <= 0) {
+      continue;
+    }
     const grown: [number, number, number, number] = [g.box[0] - g.ring, g.box[1] - g.ring, g.box[2] + 2 * g.ring, g.box[3] + 2 * g.ring];
     const toClip = g.clip === undefined ? [0, 0, 0, 0] : overhang(grown, g.clip);
     const toView = overhang(grown, [0, 0, read.viewport[0], read.viewport[1]]);
