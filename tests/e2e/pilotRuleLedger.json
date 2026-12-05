@@ -585,7 +585,12 @@
       "pilots": [
         "browser"
       ],
-      "debt": "mission 1 is never PLAYED by keys (the pilot commits it by the dev door; console-campaign-bidding reaches its end through the API) — needs the campaign's configuration in a module the bottle can import (campaignFixtures.ts sits beside Playwright), then a whole mission 1 by the bottle's pilot and its bidding by keys"
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayCampaignMissionOne.bottle.ts",
+          "title": "mission 1 played to its end by keys, the bidding picked by A"
+        }
+      ]
     },
     {
       "id": "menu-budget",
@@ -809,7 +814,24 @@
       "pilots": [
         "browser"
       ],
-      "debt": "the campaign's other shapes are never played (three humans, titles instead of tenders, another mission count, a mission other than 2) — the same shared configuration, then each shape's opening walked by keys"
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayCampaignShapes.bottle.ts",
+          "title": "three humans: mission 1"
+        },
+        {
+          "spec": "tests/client/bottle/replayCampaignShapes.bottle.ts",
+          "title": "titles instead of tenders: mission 1"
+        },
+        {
+          "spec": "tests/client/bottle/replayCampaignShapes.bottle.ts",
+          "title": "another mission count (six, the longest)"
+        },
+        {
+          "spec": "tests/client/bottle/replayCampaignShapes.bottle.ts",
+          "title": "a mission other than the second — the FINALE (mission 3 of 3)"
+        }
+      ]
     }
   ]
 }

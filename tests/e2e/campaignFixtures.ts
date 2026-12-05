@@ -1,4 +1,5 @@
 import {expect, Page, APIRequestContext} from '@playwright/test';
+import {campaignNewGameConfig} from '../testing/campaignTable';
 
 /** Shared campaign e2e fixtures — the campaign is CREATED/DRIVEN over the API
  *  (create-idempotency, launch, dev fast-forward); the surfaces under test are
@@ -12,58 +13,8 @@ export function campaignBase(): string {
   return process.env.TM_E2E_BASE_URL ?? process.env.BASE_URL ?? 'http://localhost:8080';
 }
 
-export function campaignConfig(overrides: Record<string, unknown> = {}) {
-  return {
-    players: [
-      {name: 'Alice', color: 'blue', beginner: false, handicap: 0, first: true},
-      {name: 'Bruno', color: 'red', beginner: false, handicap: 0, first: false},
-    ],
-    expansions: {
-      corpera: true, promo: false, venus: false, colonies: false, prelude: false,
-      prelude2: false, turmoil: false, community: false, ares: false, moon: false,
-      pathfinders: false, ceo: false, starwars: false, underworld: false, deltaProject: false,
-    },
-    board: 'random all',
-    seed: 0,
-    randomFirstPlayer: false,
-    clonedGamedId: undefined,
-    undoOption: false,
-    showTimers: false,
-    testMode: false,
-    fastModeOption: false,
-    showOtherPlayersVP: false,
-    aresExtremeVariant: false,
-    politicalAgendasExtension: 'Standard',
-    solarPhaseOption: false,
-    removeNegativeGlobalEventsOption: false,
-    modularMA: false,
-    draftVariant: false,
-    initialDraft: false,
-    preludeDraftVariant: false,
-    ceosDraftVariant: false,
-    startingCorporations: 2,
-    shuffleMapOption: false,
-    randomMA: 'No randomization',
-    includeFanMA: false,
-    soloTR: false,
-    customCorporationsList: [],
-    bannedCards: [],
-    includedCards: [],
-    customColoniesList: [],
-    customPreludes: [],
-    requiresMoonTrackCompletion: false,
-    requiresVenusTrackCompletion: false,
-    moonStandardProjectVariant: false,
-    moonStandardProjectVariant1: false,
-    altVenusBoard: false,
-    escapeVelocity: undefined,
-    twoCorpsVariant: false,
-    customCeos: [],
-    startingCeos: 0,
-    startingPreludes: 0,
-    ...overrides,
-  };
-}
+/** The campaign's table configuration — ONE copy, shared with the bottle (`tests/testing/campaignTable.ts`). */
+export const campaignConfig = campaignNewGameConfig;
 
 export async function createCampaign(
   request: APIRequestContext,

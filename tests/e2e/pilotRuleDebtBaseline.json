@@ -1,6 +1,6 @@
 {
   "$comment": "THE RATCHETS of pilotRuleLedger.spec.ts: the debts may only fall, and no rule id may disappear (retire it instead).",
-  "debts": 2,
+  "debts": 0,
   "ids": [
     "action-target",
     "alert-A",

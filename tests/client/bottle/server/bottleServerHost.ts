@@ -55,6 +55,7 @@ import {fuzzConfig} from '../../../fuzz/engineFuzz';
 import {engineSeatFacts} from '../../../fuzz/engineSeatFacts';
 import {DEFAULT_KNOBS, NoLegalAnswer, randomAnswer} from '../../../fuzz/randomAnswer';
 import {dealFor, modulesOfOptions, DealSource} from '../../../testing/autopilotDeal';
+import {CampaignManager} from '../../../../src/server/campaign/CampaignManager';
 
 /** What the client side reads of a booted table — plain data only (nothing of the engine crosses). */
 export type BottleTable = {
@@ -620,10 +621,20 @@ export function armServerTimer(ms: number): () => number | undefined {
   return () => firedAfter;
 }
 
-/** Forget every table (between specs). */
+/** Forget every table (between specs) — and every campaign (the manager keeps them in its own cache: the database is the fake). */
 export function reset(): void {
   loader.games.clear();
   loader.invalidations.length = 0;
+  CampaignManager.resetForTesting();
+}
+
+/**
+ * A table the SERVER created through its own door — a campaign's mission (`/api/campaign/launch` puts its game in this
+ * loader): its seats as the engine holds them. Undefined when the loader has no such game.
+ */
+export function tableOfGame(gameId: string): BottleTable | undefined {
+  const game = loader.games.get(gameId as GameId);
+  return game === undefined ? undefined : tableOf(game);
 }
 
 /** `Math.random` of the whole process, seeded — ids, shuffles a spec did not seed, the client's cosmetic rolls. */
