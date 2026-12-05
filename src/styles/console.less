@@ -3964,7 +3964,13 @@ html.con-reduced-motion {
        over the pass lane's lines (the 4K frame of the stand); the seats are numbered, the count is theirs. */
     &__shelf-head { transition: opacity calc(200ms * var(--motion-scale, 1)) ease; }
     &--waiting &__shelf-head { opacity: 0; }
-    &--waiting &__stage--wait {
+    /* A SURFACE THAT LEAVES IS LAID OUT AS IT STOOD. The pass lane keeps the stage's TOP (the rack comes forward under
+       it) — and that is the wait stage's OWN layout, never the root's `--waiting`: the stage is a `v-show` that stays
+       painted through its 180 ms leave, the root's state fell in the patch that started it, and for the whole leave
+       the stage was laid out by the default rule — its plate «Выбор зафиксирован» dropped to the middle in the
+       leave's first frame, at full opacity (377–559 px at 4K: `motion/displaced/div.con-draftws__await`, every
+       census of the draft). The stage exists only in the wait's composition, so its layout needs no condition. */
+    &__stage--wait {
         justify-content: flex-start;
         padding-top: 1.2rem;
     }
