@@ -1813,6 +1813,19 @@ types (three casts of a wire's card names among them), and `testSourcesChecked.s
 two programs of `build:test` read, and a source on the disk outside of both is red; its control names the replays and
 the server host under the old include.
 
+**STAGE M — AN INSTRUMENT'S GEOMETRIC PREMISE IS DECLARED, NEVER INHERITED (2026-12-05).** The bottle's synthetic
+layout makes rects up from a hash of the element's path; «on the screen» was a coin of ~39 %, flipped by any element
+added on the path (a replay went red when a ring was put beside the face it needed off the screen). A read of the 49
+synthetic tests found eleven verdicts standing on that coin — and #199's replay DEAD: on the default layout the start
+ends the face wait at once when it has no box, so the replay passed with its cure taken out. The bottle declares
+where elements stand (`offscreen` / `onscreen`, subtree by `closest`, both ways refused), `expectGeometry` makes a
+premise an assertion, #199's replay is revived (its wait asserted STANDING before the collapse) and seven more
+verdicts are declared — every one red where its class is planted back, and the old #199 replay green with its class
+planted (the vacuity, shown). *Not declared, with the reason:* three board walks (the hash chooses the route — cells by
+the engine's coordinates is the option) and 29 allow-list tests (no single selector — hashing by identity). *Open
+beside it:* `wait-graph/ceiling/board-geometry:stable` filed by the bottle on a remote ocean's road with and without
+push 7's cure — the bottle's blindness or a class of its own; a `LAYOUT_BLIND` row needs a browser's evidence first.
+
 **STAGE M — THE BOTTLE's REPLAYS RUN A PROCESS A FILE (2026-11-30).** `test:bottle` ran every replay in ONE process,
 and a process keeps a part of every page it has stood: with the 4 GB heap of a plain run it died at its 125th test — an
 abort (exit 134), no count. The freeze gate gives it 6 GB, where all 182 pass in 21 minutes (its header still said «2
@@ -2481,6 +2494,24 @@ their own. Until then the fuzz names it: `I5-half`, a throw that had changed the
 (a commit of its own: a refusal is held to the whole state a save holds too, `I5-state`, by playing its game again;
 +0.71 % of CPU time over 200 games as the night plays them).
 
+**STAGE 3 — THE CENSUS READ SITE BY SITE, AND THE FIRST WAVE: TEN WAITS THAT COULD STAND FOR EVER (2026-12-05).** The
+census's 170 open sites were read one by one against their callers: 36 bounded by every caller (a declared reason
+is their road), 17 painting or measuring loops nothing awaits, 89 real waits with a bound of their own outside the
+kernel (the waves of the worklist, by subsystem), 17 other — and 11 UNBOUNDED, the wave that went first: a promise
+that settled on a tween's completion alone while every caller began with `killTweensOf` on the same element (the
+start's dock park / unpark — the start scene had patched one path of it), a resolver no ending of its run settled (the
+colony trade's advance leg: the reward run parked and the rail held at pre-trade values until the next trade), a
+`nextTick` self-loop with no bound (the on-screen keyboard: unmounted before its first init, a microtask spin that
+freezes the page), a fetch with no abort (the local campaigns list), legs whose timelines no ending killed (the hand
+delivery, the played stage, the roster's reseat). TEN are cured, each red-first (its file as it stands on main
+planted back under its spec): the wait settles on EVERY way its subject ends, on the kernel where the flow blocks on
+it, with a ceiling the wait graph sees; the census falls 170 → 162. The eleventh (the Venus bonus cell's beat) is HELD:
+its spec passed on the old code (the run never waited — the rating's quiet resolved before the reset), so its cure has
+no red yet; a cure is not a closure without one. The box: 64 specs of the cured sites' families, no record of any tier.
+*Found by the reading, not yet worked:* the census does not know `.defer`, a scope's `.after` or the session's
+`sessionWaits.ts` as kernel sources, and wrappers (`gsapWait`, `frame()`, `probeTick`) hide bounded waits — the next
+step of the worklist moves those sites by vocabulary, each read first.
+
 **STAGE 3 — THE WAITS HAVE A DENOMINATOR, AND A SAFETY THAT ACTED IS COUNTED (2026-12-03).** The exit's last clause, «the
 wait graph sees 100 % of waits», could not be stated: no guard counted the waits. `tests/console/waitCensus.ts` reads
 every script of the console (980) through the TypeScript AST and finds every wait site by construct: a promise executor,
@@ -2570,6 +2601,16 @@ append to it.
   with MarsBot's turn pending, Vitor's first action listed beside Tharsis Republic's): `TM_FUZZ=1
   TM_FUZZ_CAMPAIGN=2079221400` names it on the commit before and ends all five missions clean with the cure (without
   `TM_FUZZ=1` the replay does not name it — said, because the issue's own command is the one that reproduces).
+
+**STAGE 5 — A THROW OUTSIDE AN ANSWER IS SAID AND PUT ON THE LOADER'S ROAD, NEVER ROLLED BACK (2026-12-05, decided).**
+The answer rollback (push 7) rebuilds a table from its last save and the answers since. Outside an answer — MarsBot's
+scheduled turn and the game's advance after it — a rebuild buys nothing: the turn and the advance are deterministic
+from the save (its rng is in it), so the rebuilt table schedules the same turn and meets the same throw. What stands:
+the turn's BODY ends honestly (`AutomaController.abandonTurn` — what it did stays, on the record, the card spent); the
+advance's throw is caught by the scheduler, said, and a table left asking nobody is put back on the loader's road by
+the liveness judge in the action phase. The DETECTOR is the engine fuzz (it paces MarsBot as the server does and judges
+a dead table and a crash as violations): zero over the nights' millions, a find a card / engine fix with its seed.
+*Open, said:* a non-action phase's dead table stays said, not revived (one attempt per death).
 
 **STAGE 2b — THE START'S SEAT HANDS OVER IN ONE TURN (2026-12-01; the autopilot's game 170002, the bottle's 160018 and
 169000, and 25 rows of the pin's E2E: `or:corporationInitialAction · firstAction>none`).** The first action's entry is
