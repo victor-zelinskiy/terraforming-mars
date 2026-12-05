@@ -137,8 +137,8 @@ const holdProgress = computed((): number => {
  * Classic (non-bay) bars keep every command (menus are hint-light).
  */
 /**
- * THE RUN AS THE BAR DRAWS IT (`spineOrder` — the spine stands): the face buttons at the edge in one order, Y · X · A · B,
- * every other hint to their left in the order the surface gave it. The fit plan and both zones read THIS run, so what
+ * THE RUN AS THE BAR DRAWS IT (`spineOrder` — the spine stands): the face buttons at the edge in one order, Y · X · B · A
+ * (A the last cell — at the very edge), every other hint to their left in the order the surface gave it. The fit plan and both zones read THIS run, so what
  * overflows to the left zone is its head — hints, never a verb.
  */
 const run = computed((): ReadonlyArray<ConsoleCommand> => spineOrder(props.commands));

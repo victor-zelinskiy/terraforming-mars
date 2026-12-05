@@ -84,15 +84,32 @@ describe('consoleCommandModel — the spine stands', () => {
   const run = (...controls: Array<string>) => controls.map((control, i) => ({control, label: `${control}-${i}`}));
   const order = (commands: ReadonlyArray<{control: string}>) => spineOrder(commands).map((c) => c.control).join(' · ');
 
-  it('the face buttons stand at the edge in ONE order — Y · X · A · B — and every hint to their left', () => {
-    expect(order(run('confirm', 'secondary', 'triggerR', 'back'))).to.equal('triggerR · secondary · confirm · back');
+  it('the face buttons stand at the edge in ONE order — Y · X · B · A, A the last cell — and every hint to their left', () => {
+    expect(order(run('confirm', 'secondary', 'triggerR', 'back'))).to.equal('triggerR · secondary · back · confirm');
     expect(order(run('inspect', 'secondary', 'triggerR', 'triggerL', 'stickL', 'stickR', 'view')))
       .to.equal('triggerR · triggerL · stickL · stickR · view · inspect · secondary');
-    expect(order(run('back', 'confirm'))).to.equal('confirm · back');
+    expect(order(run('confirm', 'back'))).to.equal('back · confirm');
+    expect(COMMAND_SPINE[COMMAND_SPINE.length - 1], 'A is the cell at the very edge').to.equal('confirm');
+  });
+
+  /*
+   * A's PLACE DEPENDS ON NOTHING. With B at the edge («… A · B», the first build of the law) A stood beside whatever B
+   * was — and where a screen offers no B at all (the sitting's results card) and its next step does, A moved by B's
+   * cell between the two: the Parliament's own contract «A stands in the SAME place» went red on three presets.
+   */
+  it('A is the last cell whether or not B stands — a B that comes or goes changes nothing to the right of itself', () => {
+    const last = (commands: ReadonlyArray<{control: string}>) => spineOrder(commands).map((c) => c.control).slice(-1)[0];
+    expect(last(run('confirm', 'secondary'))).to.equal('confirm');
+    expect(last(run('confirm', 'secondary', 'back'))).to.equal('confirm');
+    expect(last(run('back', 'triggerR', 'confirm', 'inspect'))).to.equal('confirm');
+    // (…the control: under the order as it first stood the last cell was B when B stood, and A when it did not.)
+    const old = ['inspect', 'secondary', 'confirm', 'back'];
+    const lastOld = (controls: Array<string>) => [...controls].sort((a, b) => old.indexOf(a) - old.indexOf(b)).slice(-1)[0];
+    expect([lastOld(['confirm', 'secondary']), lastOld(['confirm', 'secondary', 'back'])]).to.deep.equal(['confirm', 'back']);
   });
 
   it('the hints keep the order the surface gave them; two commands of one control keep theirs', () => {
-    expect(order(run('stickL', 'confirm', 'dpadH', 'triggerL', 'back'))).to.equal('stickL · dpadH · triggerL · confirm · back');
+    expect(order(run('stickL', 'confirm', 'dpadH', 'triggerL', 'back'))).to.equal('stickL · dpadH · triggerL · back · confirm');
     const twice = spineOrder([{control: 'confirm', label: 'one'}, {control: 'triggerR', label: 'hint'}, {control: 'confirm', label: 'two'}]);
     expect(twice.map((c) => c.label)).to.deep.equal(['hint', 'one', 'two']);
   });
@@ -101,20 +118,20 @@ describe('consoleCommandModel — the spine stands', () => {
     // «RT Сбросить» of a multi-pick is a verb by its role. As a plain hint it would stand at the HEAD of the run…
     const commit = {control: 'triggerR', label: 'Discard', priority: 0};
     const composed = [{control: 'confirm', label: 'Select'}, commit, {control: 'stickL', label: 'Scroll'}, {control: 'triggerL', label: 'Filter'}, {control: 'back', label: 'Back'}];
-    expect(spineOrder(composed).map((c) => c.label)).to.deep.equal(['Scroll', 'Filter', 'Discard', 'Select', 'Back']);
+    expect(spineOrder(composed).map((c) => c.label)).to.deep.equal(['Scroll', 'Filter', 'Discard', 'Back', 'Select']);
     // …and when the right zone holds only three cells, the commit is one of them: the two hints flow left.
     const ordered = spineOrder(composed);
     const plan = planCommandRun(ordered.map((c) => ({width: 6, keep: commandKeeps(c), dropPriority: defaultDropPriority(c.control)})), 30, 18);
-    expect(plan.kept.slice(plan.splitIndex).map((i) => ordered[i].label), 'the right zone').to.deep.equal(['Discard', 'Select', 'Back']);
+    expect(plan.kept.slice(plan.splitIndex).map((i) => ordered[i].label), 'the right zone').to.deep.equal(['Discard', 'Back', 'Select']);
     // (…the control of the row: the same command WITHOUT its priority is a hint among hints, in the order given.)
-    expect(spineOrder(composed.map((c) => ({control: c.control, label: c.label}))).map((c) => c.label)).to.deep.equal(['Discard', 'Scroll', 'Filter', 'Select', 'Back']);
+    expect(spineOrder(composed.map((c) => ({control: c.control, label: c.label}))).map((c) => c.label)).to.deep.equal(['Discard', 'Scroll', 'Filter', 'Back', 'Select']);
   });
 
   it('CONTROL — the run as it was composed puts A at the far end of everything that comes and goes', () => {
     // (What the bar drew: the same four commands, A first — one hint leaving moved A by that hint's width.)
     const asComposed = run('confirm', 'secondary', 'triggerR', 'back').map((c) => c.control);
     expect(asComposed.indexOf('confirm'), 'A is the first cell of the run').to.equal(0);
-    expect(spineOrder(run('confirm', 'secondary', 'triggerR', 'back')).map((c) => c.control).indexOf('confirm'), 'A stands beside B').to.equal(2);
+    expect(spineOrder(run('confirm', 'secondary', 'triggerR', 'back')).map((c) => c.control).indexOf('confirm'), 'A is the last cell: the edge').to.equal(3);
   });
 
   it('what overflows the right zone is the HEAD of the ordered run — hints, never a verb', () => {
@@ -124,7 +141,7 @@ describe('consoleCommandModel — the spine stands', () => {
     expect(plan.dropped).to.deep.equal([]);
     const left = plan.kept.slice(0, plan.splitIndex).map((i) => ordered[i].control);
     const right = plan.kept.slice(plan.splitIndex).map((i) => ordered[i].control);
-    expect(right.slice(-3), 'the verbs stand in the right zone, at its edge').to.deep.equal(['secondary', 'confirm', 'back']);
+    expect(right.slice(-3), 'the verbs stand in the right zone, at its edge').to.deep.equal(['secondary', 'back', 'confirm']);
     expect(left.every((control) => !COMMAND_SPINE.includes(control)), `only hints flow left: ${left.join(' ')}`).to.equal(true);
   });
 
