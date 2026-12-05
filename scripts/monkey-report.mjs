@@ -1453,7 +1453,7 @@ export function inputTypesReach(declared, sources, replacedClassics) {
 }
 
 /** The reach of THIS checkout (empty when the sources are absent — a report read elsewhere). */
-function reachableInputTypes() {
+export function reachableInputTypes() {
   try {
     const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
     const typeSource = fs.readFileSync(path.join(root, 'src', 'common', 'input', 'PlayerInputType.ts'), 'utf8');

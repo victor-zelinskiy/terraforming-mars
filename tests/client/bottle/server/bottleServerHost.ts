@@ -56,6 +56,7 @@ import {engineSeatFacts} from '../../../fuzz/engineSeatFacts';
 import {DEFAULT_KNOBS, NoLegalAnswer, randomAnswer} from '../../../fuzz/randomAnswer';
 import {dealFor, modulesOfOptions, DealSource} from '../../../testing/autopilotDeal';
 import {CampaignManager} from '../../../../src/server/campaign/CampaignManager';
+import {questionShape, QuestionModel} from '../../../testing/questionShape';
 
 /** What the client side reads of a booted table — plain data only (nothing of the engine crosses). */
 export type BottleTable = {
@@ -365,7 +366,7 @@ export function bootPilotTable(seed: number, idSuffix: string, deal: boolean = f
  * THE QUESTION A SEAT STANDS ON, as the autopilot needs it: its type, its number, and whether it is the ACTION MENU
  * (the one question that carries the pass — the option the engine itself marks, never a title).
  */
-export async function seatQuestion(playerId: string): Promise<{type: string, promptId: number | undefined, menu: boolean} | undefined> {
+export async function seatQuestion(playerId: string): Promise<{type: string, promptId: number | undefined, menu: boolean, shape: string} | undefined> {
   const truth = seatTruth(playerId);
   if (truth.waitingFor === undefined) {
     return undefined;
@@ -381,7 +382,18 @@ export async function seatQuestion(playerId: string): Promise<{type: string, pro
     menu = model?.type === 'or' && model.startGamePrompt?.kind !== 'corporationInitialAction' &&
       model.options.some((option) => option.type === 'option' && option.warnings?.includes('pass') === true);
   }
-  return {type: truth.waitingFor, promptId: truth.promptId, menu};
+  return {type: truth.waitingFor, promptId: truth.promptId, menu, shape: seatQuestionShape(playerId, truth.waitingFor, menu)};
+}
+
+/**
+ * THE QUESTION's SHAPE, as the browser's pilot names it (`tests/testing/questionShape.ts` — the input-type axis of the
+ * coverage, stage M ⑥): its type and the server's markers, off the question's own model (never the whole view).
+ */
+function seatQuestionShape(playerId: string, type: string, menu: boolean): string {
+  const player = [...loader.games.values()].flatMap((game) => game.players).find((candidate) => candidate.id === playerId);
+  const input = player?.getWaitingFor();
+  const model = player === undefined || input === undefined ? undefined : Server.getWaitingFor(player, input);
+  return questionShape((model ?? {type}) as unknown as QuestionModel, menu);
 }
 
 /**

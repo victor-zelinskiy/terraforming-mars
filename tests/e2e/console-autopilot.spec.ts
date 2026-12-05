@@ -22,6 +22,7 @@ import {TENDER_IDS} from '../../src/common/campaign/tenders';
 import {InputResponse} from '../../src/common/inputs/InputResponse';
 import {LogMessageDataType} from '../../src/common/logs/LogMessageDataType';
 import {SeededRandom} from '../../src/common/utils/Random';
+import {countSentTypes, isInputPost, questionMarkers, questionShape} from '../testing/questionShape';
 
 /**
  * THE AUTOPILOT — A WHOLE GAME THROUGH THE REAL CONSOLE, IN A REAL BROWSER (FREEZE ZERO, stage 6 — «whole games and
@@ -731,25 +732,8 @@ type SoakEars = {longFrames: number, warnings: number, lastWarnings: Array<strin
  * deck pick, a start prompt, a choice's context…) and its count: «card» alone said nothing about which of a dozen
  * card questions the screen could not be walked to (the 82 doors of the fourth hundred).
  */
-/** The server's markers on a question (a draft, a deck pick, a start prompt, a choice's context — with its kind). */
-function questionMarkers(wf: NonNullable<Wire['waitingFor']>): Array<string> {
-  return Object.keys(wf).filter((key) => /(Prompt|Context|reveal)$/i.test(key) && wf[key] !== undefined && wf[key] !== null)
-    .map((key) => {
-      const kind = (wf[key] as {kind?: unknown, mode?: unknown, source?: {kind?: unknown}} | undefined);
-      const of = kind?.kind ?? kind?.mode ?? kind?.source?.kind;
-      return typeof of === 'string' ? `${key}:${of}` : key;
-    }).sort();
-}
-
-/**
- * THE QUESTION's SHAPE — its type and the server's markers on it, nothing of its title or count: the axis of the
- * coverage that asks «which kinds of question has the screen answered» (`or:menu` for the action menu).
- */
-function questionShape(wf: NonNullable<Wire['waitingFor']>, menu: boolean): string {
-  const markers = questionMarkers(wf);
-  return `${menu ? 'or:menu' : wf.type}${markers.length > 0 ? `[${markers.join(',')}]` : ''}`;
-}
-
+// (The question's markers and its shape — `questionMarkers` / `questionShape` — are one reading for both pilots:
+// `tests/testing/questionShape.ts`.)
 function questionWord(wf: NonNullable<Wire['waitingFor']>): string {
   const title = typeof wf.title === 'string' ? wf.title : String((wf.title as {message?: string} | undefined)?.message ?? '');
   const markers = questionMarkers(wf);
@@ -2077,24 +2061,12 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
       page.on('pageerror', (error) => said('pageerror', String(error?.message ?? error)));
       // WHAT THE SCREEN SENT (the coverage's input-type axis, whole): every response a submit of the page carries — a
       // composer's batch included, whose sub-answers never stand as a question of their own — summed by its type.
+      // (One reading for both pilots: `tests/testing/questionShape.ts`.)
       const sent: Record<string, number> = {};
-      const sentTypes = (response: unknown): void => {
-        if (response === null || typeof response !== 'object') {
-          return;
-        }
-        const r = response as {type?: unknown, response?: unknown, responses?: unknown};
-        if (typeof r.type === 'string') {
-          sent[r.type] = (sent[r.type] ?? 0) + 1;
-        }
-        sentTypes(r.response);
-        if (Array.isArray(r.responses)) {
-          r.responses.forEach(sentTypes);
-        }
-      };
       page.on('request', (req) => {
-        if (req.method() === 'POST' && /\/player\/input(-batch)?\?/.test(req.url())) {
+        if (isInputPost(req.method(), req.url())) {
           try {
-            sentTypes(req.postDataJSON());
+            countSentTypes(req.postDataJSON(), sent);
           } catch {
             // (A body that is not JSON is no answer of the screen's.)
           }

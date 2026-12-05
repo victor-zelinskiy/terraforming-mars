@@ -19,6 +19,7 @@
  */
 import type {BottleClock} from './bottleTime';
 import type * as Host from './server/bottleServerHost';
+import {countSentTypes, isInputPost} from '../../testing/questionShape';
 
 export type WireRecord = {at: number, method: string, url: string, status: number, bytes: number};
 
@@ -61,6 +62,11 @@ export type BottleWire = {
   faultArmed(): boolean,
   /** The faults that were TAKEN, in order. */
   faulted: Array<{at: number, fault: WireFault, method: string, url: string}>,
+  /**
+   * WHAT THE PAGE SENT, by response type (the input-type axis of the coverage — stage M ⑥, as the browser's pilot counts
+   * it): every response a submit carries, a composer's batch included, counted as the request leaves the page.
+   */
+  sent: Record<string, number>,
   giveBack(): void,
 };
 
@@ -109,11 +115,19 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
     },
     faultArmed: () => armed !== undefined,
     faulted: [],
+    sent: {},
     giveBack: () => {},
   };
 
   async function exchange(method: string, url: string, body: string | undefined): Promise<{status: number, headers: Record<string, string>, body: string}> {
     const path = pathOf(url);
+    if (isInputPost(method, path) && body !== undefined) {
+      try {
+        countSentTypes(JSON.parse(body), wire.sent);
+      } catch {
+        // (A body that is not JSON is no answer of the page's.)
+      }
+    }
     flying++;
     /** A request that is GONE (no answer will ever come) is no longer on the wire — counted down where it vanishes. */
     let gone = false;

@@ -79,6 +79,13 @@ export type AutopilotResult = {
   byUi: Record<string, number>,
   /** Questions answered FOR the viewer after the budget of presses, by type. */
   byApi: Record<string, number>,
+  /**
+   * THE INPUT-TYPE AXIS (stage M ⑥, as the browser's pilot files it — `tests/testing/questionShape.ts`): the SHAPES of the
+   * questions the screen answered (never one the door answered), and what the page SENT by response type, a composer's
+   * batch included.
+   */
+  shapes: Record<string, number>,
+  sent: Record<string, number>,
   /** The viewer's passes: by the wheel, and through the door when the gesture did not land. */
   passes: {ui: number, api: number},
   /** The other seats' answers. */
@@ -358,8 +365,10 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   const viewer = bottle.seatId;
   const others = seats.map((seat) => seat.id).filter((id) => id !== viewer);
   const startedAt = bottle.clock.now();
+  // (What the page sent before this game is not this game's: the wire's count is read as a difference.)
+  const sentBefore = {...bottle.wire.sent};
   const result: AutopilotResult = {
-    end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, passes: {ui: 0, api: 0}, seatMoves: 0, tookMs: 0, soak: [], doors: [], findings: [], log: [],
+    end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, shapes: {}, sent: {}, passes: {ui: 0, api: 0}, seatMoves: 0, tookMs: 0, soak: [], doors: [], findings: [], log: [],
     // (The cards on the viewer's tableau before the first press are the fixture's — never the pilot's.)
     cardsBy: {fixture: server.seatPlayed(viewer), door: []},
   };
@@ -396,7 +405,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   };
 
   // The question the viewer stands on (the server's number), how it has been pressed at, and who answered it.
-  let standing: {promptId: number | undefined, type: string, menu: boolean, presses: number, budget: number, byApi: boolean, waited: number,
+  let standing: {promptId: number | undefined, type: string, shape: string, menu: boolean, presses: number, budget: number, byApi: boolean, waited: number,
     handVisits: number, handTarget?: string, handSteps: number, startTargetTries: number} | undefined;
   const targets = new Set(options.targets ?? []);
   const startTargets = new Set(options.startTargets ?? options.targets ?? []);
@@ -495,7 +504,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     await othersMove();
     // (The question's own model is read ONCE per question — a seat's whole view is the costliest thing the server builds.)
     const asked = truth.waitingFor === undefined ? undefined :
-      standing !== undefined && standing.promptId === truth.promptId ? {type: standing.type, promptId: standing.promptId, menu: standing.menu} :
+      standing !== undefined && standing.promptId === truth.promptId ? {type: standing.type, promptId: standing.promptId, menu: standing.menu, shape: standing.shape} :
         await server.seatQuestion(viewer);
     if (asked === undefined) {
       // PILOT-RULE nobody-asks
@@ -504,6 +513,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       if (standing !== undefined) {
         bump(standing.byApi ? result.byApi : result.byUi, standing.menu ? 'or:menu' : standing.type);
         if (!standing.byApi) {
+          bump(result.shapes, standing.shape);
           doorRun.answeredOnScreen();
         }
         standing = undefined;
@@ -529,6 +539,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       if (standing !== undefined) {
         bump(standing.byApi ? result.byApi : result.byUi, standing.menu ? 'or:menu' : standing.type);
         if (!standing.byApi) {
+          bump(result.shapes, standing.shape);
           doorRun.answeredOnScreen();
         }
       }
@@ -543,7 +554,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       const onMenu = asked.menu ? (g() < passAtOnce ? 0 : menuMin + Math.floor(g() * (menuMax - menuMin + 1))) : 0;
       const budget = asked.menu ? (owed ? Math.max(TARGET_MENU_PRESSES, onMenu) : onMenu) :
         asked.type === 'initialCards' ? questionBudget * 4 : questionBudget;
-      standing = {promptId: asked.promptId, type: asked.type, menu: asked.menu, presses: 0, budget, byApi: false, waited: 0, handVisits: 0, handSteps: 0, startTargetTries: 0};
+      standing = {promptId: asked.promptId, type: asked.type, shape: asked.shape, menu: asked.menu, presses: 0, budget, byApi: false, waited: 0, handVisits: 0, handSteps: 0, startTargetTries: 0};
     }
     // A PICK OPENS ON A CANDIDATE IT TAKES — the product's own first focus, held to the composer law on every look of a
     // colony question (`autopilotHands.refusedFirstFocus`, the browser pilot's check): a first focus on a tile the pick
@@ -859,5 +870,11 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   result.generation = last.generation;
   result.phase = last.phase;
   result.tookMs = bottle.clock.now() - startedAt;
+  for (const [type, n] of Object.entries(bottle.wire.sent)) {
+    const mine = n - (sentBefore[type] ?? 0);
+    if (mine > 0) {
+      result.sent[type] = mine;
+    }
+  }
   return result;
 }

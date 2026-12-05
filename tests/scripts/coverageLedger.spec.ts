@@ -17,10 +17,12 @@ type Lib = {
   worldLedger: (raw: unknown, world: string) => Map<string, string>,
   worldColumn: (kernel: Kernel, ledger: Map<string, string>) => Column,
   windowOpen: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>, part?: string) => Array<string>,
-  ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown, cards?: Record<string, World>}) => Verdict,
+  ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown, cards?: Record<string, World>, types?: Record<string, World>}) => Verdict,
+  worldTypeLedger: (raw: unknown, world: string) => Map<string, string>,
+  typesOfWorld: (files: Array<unknown>, reachable: Array<string>) => (Kernel & {excluded: Array<{type: string, why: string}>}) | undefined,
   worldCardLedger: (raw: unknown, world: string) => Map<string, string>,
   cardsOfWorld: (files: Array<unknown>, scope: Array<{name: string}>) => (Kernel & {offScope: Array<string>, notWalked: Array<string>}) | undefined,
-  buildLedger: (input: {sha: string, expect: Array<string>, games: Record<string, number>, worlds: Record<string, World>, verdict: Verdict, windowPasses: number, cards?: Record<string, World>}) => {whole: boolean},
+  buildLedger: (input: {sha: string, expect: Array<string>, games: Record<string, number>, worlds: Record<string, World>, verdict: Verdict, windowPasses: number, cards?: Record<string, World>, types?: Record<string, World>}) => {whole: boolean},
 };
 type Walked = {readLedger: (file: string, world?: string) => {flows: Record<string, string>, frames: Record<string, string>, moves: Record<string, Record<string, string>>}};
 
@@ -147,6 +149,55 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
   });
 
   /*
+   * THE INPUT-TYPE AXIS (push C): the universe is what the code can ask a table of the scope (`inputTypesReach`); a type is
+   * ANSWERED when a game's screen answered a question of it (its shapes — `tests/testing/questionShape.ts`) or its page
+   * sent an answer of it; the same reds and the same window, on the types' own ceiling.
+   */
+  const typed = (n: number, shapes: Record<string, number>, sent: Record<string, number> = {}) => {
+    const g = game(n, []);
+    return {...g, autopilot: {...g.autopilot, shapes, sent}};
+  };
+
+  it('types: a type is answered by a shape the screen answered or a response the page sent; a pilot that filed no shapes gives no part', async () => {
+    const {typesOfWorld} = await script<Lib>('ci/coverage-ledger.mjs');
+    // (The reach is the checkout's own: the types `typesOfWorld` reads come off the same report function.)
+    const reachable = ['card', 'option', 'or', 'space', 'payment'];
+    const answered = typesOfWorld([typed(1, {'or:menu': 3, 'card[draftPrompt]': 1}, {space: 2, option: 1})], reachable);
+    expect(answered?.walked, 'or (the menu), card (a marker stripped), space and option (sent in a batch)').to.include.members(['type · or', 'type · card', 'type · space', 'type · option']);
+    expect(answered?.walked).to.not.include('type · payment');
+    expect(answered?.universe).to.deep.equal(['type · card', 'type · option', 'type · or', 'type · payment', 'type · space']);
+    expect(typesOfWorld([game(1, [])], reachable), 'an older pilot: no shapes, no part').to.equal(undefined);
+    expect(typesOfWorld([], reachable), 'no whole game, no part').to.equal(undefined);
+  });
+
+  it('types: a declared type the screen ANSWERED falls, a type declared with no reason is red, the window\'s open types keep their own ceiling', async () => {
+    const {worldTypeLedger, worldColumn, windowOpen, ledgerVerdict, buildLedger} = await script<Lib>('ci/coverage-ledger.mjs');
+    const answered: Kernel = {walks: 1, universe: ['type · card', 'type · option', 'type · payment', 'type · space'], walked: ['type · card'], unlisted: []};
+    const ledger = worldTypeLedger({worlds: {bottle: {card: 'never asked of the viewer', payment: ' '}}}, 'bottle');
+    const column = worldColumn(answered, ledger);
+    const history = [{types: {worlds: {bottle: {walked: ['type · option']}}}}];
+    const open = windowOpen('bottle', answered, ledger, history, 'types');
+    expect(open, 'option answered by an earlier pass; payment declared').to.deep.equal(['type · space']);
+    const k = kernel(['flow · a']);
+    const kernelWorld = {kernel: k, column: worldColumn(k, ledgerOf({})), windowOpen: []};
+    const verdict = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}, types: {open: {bottle: 0}}},
+      types: {bottle: {kernel: answered, column, windowOpen: open}}});
+    expect(verdict.reasons).to.deep.equal([
+      'bottle: «type · card» is declared unanswered and this pass\'s screen ANSWERED it — its row falls',
+      'bottle: «type · payment» is declared with no reason',
+      'bottle: the window\'s open input types rose 0 → 1 — a type no recent pass\'s screen answers and nobody declared',
+    ]);
+    const under = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}, types: {open: {bottle: 4}}},
+      types: {bottle: {kernel: answered, column: worldColumn(answered, ledgerOf({})), windowOpen: open}}});
+    expect(under.notes, 'a fall is a note').to.deep.equal(['bottle: the window\'s open input types fell 4 → 1 — lock it in: lower the ceiling']);
+    const missing = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}}, types: {}});
+    expect(missing.reasons.map((r) => r.replace(/ — .*$/, '')), 'a world with the kernel and no shapes').to.deep.equal(['world «bottle» carries the kernel\'s coverage and no question shapes']);
+    const typesOf = {kernel: answered, column, windowOpen: open};
+    expect(buildLedger({sha: 'abc', expect: ['bottle'], games: {bottle: 1}, worlds: {bottle: kernelWorld}, verdict, windowPasses: 1, types: {}}).whole, 'the kernel and no types').to.equal(false);
+    expect(buildLedger({sha: 'abc', expect: ['bottle'], games: {bottle: 1}, worlds: {bottle: kernelWorld}, verdict, windowPasses: 1, types: {bottle: typesOf}}).whole, 'with its types').to.equal(true);
+  });
+
+  /*
    * THE LEDGER FILE ITSELF (`tests/client/bottle/autopilotUnwalked.json`, per world) — every row says why ONE pass of its world
    * may leave the key unwalked, and the rows only shrink: their count per world is held EXACTLY by the ceiling file, so a
    * row added is a number raised in the same diff (the per-pass gate can never turn green by a row added unseen).
@@ -182,6 +233,19 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
         const rows = worldCardLedger(cards, world);
         expect([...rows].filter(([, why]) => String(why).trim() === '').map(([key]) => key), `${world}: declared with no reason`).to.deep.equal([]);
         expect(rows.size, `${world}: the rows only shrink — a row added or dropped moves \`cards.declared\` in the same diff`).to.equal(caps.declared[world]);
+      }
+    });
+
+    it('the input types: the declared file names the three worlds, every row says why, each world\'s count is `types.declared` exactly, and the window has a ceiling', async () => {
+      const {worldTypeLedger} = await script<Lib>('ci/coverage-ledger.mjs');
+      const types = JSON.parse(fs.readFileSync(path.join(bottleDir, 'autopilotInputTypesUnanswered.json'), 'utf8')) as {worlds: Record<string, Record<string, string>>};
+      const caps = (ceiling as unknown as {types: {open: Record<string, number>, declared: Record<string, number>}}).types;
+      expect(Object.keys(types.worlds).sort()).to.deep.equal(['bottle', 'browser', 'player']);
+      expect(Object.keys(caps.open).sort(), 'a ceiling for each world\'s window of open types').to.deep.equal(['bottle', 'browser', 'player']);
+      for (const world of Object.keys(types.worlds)) {
+        const rows = worldTypeLedger(types, world);
+        expect([...rows].filter(([, why]) => String(why).trim() === '').map(([key]) => key), `${world}: declared with no reason`).to.deep.equal([]);
+        expect(rows.size, `${world}: the rows only shrink — a row added or dropped moves \`types.declared\` in the same diff`).to.equal(caps.declared[world]);
       }
     });
 

@@ -30,7 +30,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {aggregateAutopilot, aggregateCoverage, findCauseFiles, lastAttempts} from '../monkey-report.mjs';
+import {aggregateAutopilot, aggregateCoverage, findCauseFiles, lastAttempts, reachableInputTypes} from '../monkey-report.mjs';
 import {flowUniverse} from '../flow-universe.mjs';
 import {passesByWorld} from '../kernel-walked.mjs';
 
@@ -40,12 +40,15 @@ export const CEILING = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotOp
 /** The cards axis: the scope a deck can deal (committed — `autopilot-cards.mts --write`), and what one pass of a world may leave unplayed. */
 export const CARD_SCOPE = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotCardScope.json');
 export const CARDS_DECLARED = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotCardsDeclared.json');
+/** The input types one pass of a world may leave unanswered, with their reasons (push C — `{note, worlds: {<world>: {<type>: why}}}`). */
+export const TYPES_DECLARED = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotInputTypesUnanswered.json');
 
 /** One key of the kernel's state space, as both the ledger and this report name it. */
 export const flowKey = (id) => `flow · ${id}`;
 export const frameKey = (id) => `frame · ${id}`;
 export const moveKey = (machine, edge) => `move ${machine} · ${edge}`;
 export const cardKey = (name) => `card · ${name}`;
+export const typeKey = (type) => `type · ${type}`;
 
 /**
  * WHAT ONE WORLD'S GAMES WALKED: the universe they carry (the declared flows; the frames and the machines' moves each page
@@ -124,6 +127,33 @@ export function cardsOfWorld(files, scope) {
   };
 }
 
+/**
+ * THE INPUT TYPES ONE WORLD'S GAMES ANSWERED ON THE SCREEN (push C): the universe is what a table of the premium scope can
+ * be asked (`reachable` — `monkey-report.mjs` § inputTypesReach, derived from the code), and a type is walked when a game's
+ * screen answered a question of it (its shapes — `tests/testing/questionShape.ts`) or its page sent an answer of it (a
+ * composer's batch included). The types the code sends only from out-of-scope modules are printed beside (`excluded`).
+ * `undefined` — no whole game of the world, or games whose pilot filed no shapes (an older pilot).
+ */
+export function typesOfWorld(files, reachable) {
+  const whole = aggregateAutopilot(files);
+  if (whole === undefined || whole.types === undefined) {
+    return undefined;
+  }
+  const never = new Set(whole.types.never);
+  return {
+    walks: whole.games,
+    universe: reachable.map(typeKey).sort(),
+    walked: reachable.filter((type) => !never.has(type)).map(typeKey).sort(),
+    unlisted: [],
+    excluded: whole.types.excluded,
+  };
+}
+
+/** The input types one pass of a world may leave unanswered, with their reasons: `type · <type> → why`. */
+export function worldTypeLedger(raw, world) {
+  return new Map(Object.entries(raw?.worlds?.[world] ?? {}).map(([type, why]) => [typeKey(type), why]));
+}
+
 /** The cards one pass of a world may leave unplayed, with their reasons: `card · <name> → why` (`{note, worlds: {<world>: {<name>: why}}}`). */
 export function worldCardLedger(raw, world) {
   return new Map(Object.entries(raw?.worlds?.[world] ?? {}).map(([name, why]) => [cardKey(name), why]));
@@ -176,7 +206,7 @@ export function windowOpen(world, kernel, ledger, history, part = 'kernel') {
  * `worlds` — `{<world>: {kernel, column, windowOpen}}`; `expect` — the worlds the pass was asked to play; `ceiling` —
  * `{open: {<world>: n}}`.
  */
-export function ledgerVerdict({sha, expect, worlds, ceiling, cards}) {
+export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types}) {
   const reasons = [];
   const notes = [];
   if (typeof sha !== 'string' || sha.trim() === '') {
@@ -231,11 +261,36 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards}) {
       }
     }
   }
+  // THE INPUT-TYPE AXIS (push C) — the same three reds over the types the screen answered (`types` — `{<world>: {kernel,
+  // column, windowOpen}}` built from `typesOfWorld`; absent — a pass judged without it).
+  for (const [world, w] of Object.entries(types ?? {})) {
+    for (const key of w.column.falsified) {
+      reasons.push(`${world}: «${key}» is declared unanswered and this pass's screen ANSWERED it — its row falls`);
+    }
+    for (const key of w.column.silent) {
+      reasons.push(`${world}: «${key}» is declared with no reason`);
+    }
+    const cap = ceiling?.types?.open?.[world];
+    if (cap === undefined) {
+      reasons.push(`${world}: no ceiling for its window's open input types (${w.windowOpen.length} now) — write it in the ceiling file`);
+    } else if (w.windowOpen.length > cap) {
+      reasons.push(`${world}: the window's open input types rose ${cap} → ${w.windowOpen.length} — a type no recent pass's screen answers and nobody declared`);
+    } else if (w.windowOpen.length < cap) {
+      notes.push(`${world}: the window's open input types fell ${cap} → ${w.windowOpen.length} — lock it in: lower the ceiling`);
+    }
+  }
+  if (types !== undefined) {
+    for (const world of expect) {
+      if (worlds[world] !== undefined && types[world] === undefined) {
+        reasons.push(`world «${world}» carries the kernel's coverage and no question shapes — a pass that is not whole`);
+      }
+    }
+  }
   return {pass: reasons.length === 0, reasons, notes};
 }
 
 /** The ledger's JSON — what is uploaded and what the next passes read as their history. */
-export function buildLedger({sha, run, expect, games, worlds, verdict, windowPasses, cards}) {
+export function buildLedger({sha, run, expect, games, worlds, verdict, windowPasses, cards, types}) {
   const union = new Set();
   const universe = new Set();
   for (const w of Object.values(worlds)) {
@@ -248,7 +303,7 @@ export function buildLedger({sha, run, expect, games, worlds, verdict, windowPas
     // A WHOLE pass — every world asked for, each with as many games as were asked for: the only kind the window reads.
     // (…and, with the cards judged, each world's whole games carry their cards: a world with the kernel and no cards is not whole.)
     whole: expect.every((world) => worlds[world] !== undefined && (games?.[world] === undefined || worlds[world].kernel.walks >= games[world]) &&
-      (cards === undefined || cards[world] !== undefined)),
+      (cards === undefined || cards[world] !== undefined) && (types === undefined || types[world] !== undefined)),
     kernel: {
       worlds: Object.fromEntries(Object.entries(worlds).map(([world, w]) => [world, {
         walks: w.kernel.walks, counts: w.column.counts, walked: w.kernel.walked, open: w.column.open,
@@ -258,6 +313,7 @@ export function buildLedger({sha, run, expect, games, worlds, verdict, windowPas
       union: {universe: universe.size, walked: union.size, never: [...universe].filter((key) => !union.has(key)).sort()},
     },
     ...(cards === undefined ? {} : {cards: cardsPart(cards)}),
+    ...(types === undefined ? {} : {types: typesPart(types)}),
     windowPasses, verdict,
   };
 }
@@ -280,6 +336,24 @@ function cardsPart(cards) {
   };
 }
 
+/** The input types part of the ledger's JSON: per world its column and the out-of-scope types, and the union. */
+function typesPart(types) {
+  const union = new Set();
+  const universe = new Set();
+  for (const w of Object.values(types)) {
+    w.kernel.walked.forEach((key) => union.add(key));
+    w.kernel.universe.forEach((key) => universe.add(key));
+  }
+  return {
+    worlds: Object.fromEntries(Object.entries(types).map(([world, w]) => [world, {
+      walks: w.kernel.walks, counts: w.column.counts, walked: w.kernel.walked, open: w.column.open,
+      declared: Object.keys(w.column.column).filter((key) => w.column.column[key] === 'declared').sort(),
+      windowOpen: w.windowOpen, excluded: w.kernel.excluded,
+    }])),
+    union: {universe: universe.size, walked: union.size, never: [...universe].filter((key) => !union.has(key)).sort()},
+  };
+}
+
 /** The printed table — per world its counts, the reds, then the worklist (this pass's open rows). */
 export function renderLedger(ledger) {
   const lines = [`THE COVERAGE LEDGER — ${ledger.sha || '(no sha)'} · worlds ${Object.keys(ledger.kernel.worlds).join(', ') || 'none'} · ${ledger.whole ? 'a whole pass' : 'NOT a whole pass'}`];
@@ -295,6 +369,14 @@ export function renderLedger(ledger) {
         ` · not by the hands ${w.notWalked.length}${w.offScope.length > 0 ? ` · off the scope ${w.offScope.length}` : ''}`);
     }
     lines.push(`  the union of the worlds: walked ${ledger.cards.union.walked} of ${ledger.cards.union.universe} · never ${ledger.cards.union.never.length}`);
+  }
+  if (ledger.types !== undefined) {
+    lines.push('the input types — per world: answered on the screen · declared (with its reason) · open (this pass) · open over the window');
+    for (const [world, w] of Object.entries(ledger.types.worlds)) {
+      lines.push(`  ${world.padEnd(8)} ${String(w.walks).padStart(3)} game(s) · answered ${w.counts.walked} · declared ${w.counts.declared} · open ${w.counts.open} · window open ${w.windowOpen.length}` +
+        `${w.open.length > 0 ? ` (${w.open.map((key) => key.replace(/^type · /, '')).join(', ')})` : ''}`);
+    }
+    lines.push(`  the union of the worlds: answered ${ledger.types.union.walked} of ${ledger.types.union.universe} · never ${ledger.types.union.never.length}`);
   }
   lines.push('');
   lines.push(ledger.verdict.pass ? 'THE LEDGER\'S GATE: pass' : 'THE LEDGER\'S GATE: FAIL');
@@ -352,7 +434,7 @@ function argValue(args, name) {
 
 function main() {
   const args = process.argv.slice(2);
-  const valued = new Set(['--expect', '--games', '--sha', '--history', '--window', '--ledger', '--ceiling', '--out', '--scope', '--cards-ledger']);
+  const valued = new Set(['--expect', '--games', '--sha', '--history', '--window', '--ledger', '--ceiling', '--out', '--scope', '--cards-ledger', '--types-ledger']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   const passes = passesByWorld(positional).filter((p) => p.world !== '');
   const expect = (argValue(args, '--expect') ?? passes.map((p) => p.world).join(',')).split(',').filter((w) => w !== '');
@@ -367,8 +449,11 @@ function main() {
   const declared = flowUniverse().flows;
   const scope = JSON.parse(fs.readFileSync(argValue(args, '--scope') ?? CARD_SCOPE, 'utf8')).cards;
   const cardsRaw = JSON.parse(fs.readFileSync(argValue(args, '--cards-ledger') ?? CARDS_DECLARED, 'utf8'));
+  const typesRaw = JSON.parse(fs.readFileSync(argValue(args, '--types-ledger') ?? TYPES_DECLARED, 'utf8'));
+  const reachable = reachableInputTypes().reachable;
   const worlds = {};
   const cards = {};
+  const types = {};
   for (const {world, dirs} of passes) {
     const files = dirs.flatMap((dir) => findCauseFiles(dir)).map((name) => {
       try {
@@ -388,9 +473,14 @@ function main() {
       const cardLedger = worldCardLedger(cardsRaw, world);
       cards[world] = {kernel: played, column: worldColumn(played, cardLedger), windowOpen: windowOpen(world, played, cardLedger, history, 'cards')};
     }
+    const answered = typesOfWorld(files, reachable);
+    if (answered !== undefined) {
+      const typeLedger = worldTypeLedger(typesRaw, world);
+      types[world] = {kernel: answered, column: worldColumn(answered, typeLedger), windowOpen: windowOpen(world, answered, typeLedger, history, 'types')};
+    }
   }
-  const verdict = ledgerVerdict({sha, expect, worlds, ceiling, cards});
-  const out = buildLedger({sha, run: Number(process.env.GITHUB_RUN_ID ?? 0), expect, games, worlds, verdict, windowPasses: history.length + 1, cards});
+  const verdict = ledgerVerdict({sha, expect, worlds, ceiling, cards, types});
+  const out = buildLedger({sha, run: Number(process.env.GITHUB_RUN_ID ?? 0), expect, games, worlds, verdict, windowPasses: history.length + 1, cards, types});
   if (argValue(args, '--out') !== undefined) {
     fs.writeFileSync(argValue(args, '--out'), `${JSON.stringify(out, null, 1)}\n`);
   }

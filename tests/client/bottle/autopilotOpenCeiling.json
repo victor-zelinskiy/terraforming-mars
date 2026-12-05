@@ -22,5 +22,18 @@
    "browser": 0,
    "player": 0
   }
+ },
+ "types": {
+  "note": "THE INPUT-TYPE AXIS of the coverage ledger (push C). open: how many reachable input types the WINDOW may leave neither answered on the screen nor declared, per world — it only falls (a rise is red, a fall is locked in here). declared: the rows per world of autopilotInputTypesUnanswered.json, held exactly. The browser's 0 is the pass 47515345687 (825f478343): every reachable type answered. The bottle's and the player's 20 — the whole reachable set — are no reading at all: the bottle's pilot files shapes only from push C on, and that pass had no player lane; the first pass of each re-reads it. A ceiling is RAISED only beside a named change of what it counts.",
+  "open": {
+   "bottle": 20,
+   "browser": 0,
+   "player": 20
+  },
+  "declared": {
+   "bottle": 0,
+   "browser": 0,
+   "player": 0
+  }
  }
 }
