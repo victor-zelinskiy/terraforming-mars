@@ -16,9 +16,11 @@ type Verdict = {pass: boolean, reasons: Array<string>, notes: Array<string>};
 type Lib = {
   worldLedger: (raw: unknown, world: string) => Map<string, string>,
   worldColumn: (kernel: Kernel, ledger: Map<string, string>) => Column,
-  windowOpen: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>) => Array<string>,
-  ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown}) => Verdict,
-  buildLedger: (input: {sha: string, expect: Array<string>, games: Record<string, number>, worlds: Record<string, World>, verdict: Verdict, windowPasses: number}) => {whole: boolean},
+  windowOpen: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>, part?: string) => Array<string>,
+  ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown, cards?: Record<string, World>}) => Verdict,
+  worldCardLedger: (raw: unknown, world: string) => Map<string, string>,
+  cardsOfWorld: (files: Array<unknown>, scope: Array<{name: string}>) => (Kernel & {offScope: Array<string>, notWalked: Array<string>}) | undefined,
+  buildLedger: (input: {sha: string, expect: Array<string>, games: Record<string, number>, worlds: Record<string, World>, verdict: Verdict, windowPasses: number, cards?: Record<string, World>}) => {whole: boolean},
 };
 type Walked = {readLedger: (file: string, world?: string) => {flows: Record<string, string>, frames: Record<string, string>, moves: Record<string, Record<string, string>>}};
 
@@ -96,6 +98,52 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(buildLedger({sha: 'abc', expect: ['bottle'], games: {bottle: 1}, worlds: {bottle: world}, verdict, windowPasses: 1}).whole).to.equal(true);
     expect(buildLedger({sha: 'abc', expect: ['bottle'], games: {bottle: 24}, worlds: {bottle: world}, verdict, windowPasses: 1}).whole, 'one game of 24').to.equal(false);
     expect(buildLedger({sha: 'abc', expect: ['bottle', 'player'], games: {}, worlds: {bottle: world}, verdict, windowPasses: 1}).whole, 'a world missing').to.equal(false);
+    const cardsOf = {kernel: {...k, offScope: [], notWalked: []}, column: worldColumn(k, ledgerOf({})), windowOpen: []};
+    expect(buildLedger({sha: 'abc', expect: ['bottle'], games: {bottle: 1}, worlds: {bottle: world}, verdict, windowPasses: 1, cards: {bottle: cardsOf}}).whole, 'with its cards').to.equal(true);
+    expect(buildLedger({sha: 'abc', expect: ['bottle'], games: {bottle: 1}, worlds: {bottle: world}, verdict, windowPasses: 1, cards: {}}).whole, 'the kernel and no cards').to.equal(false);
+  });
+
+  /*
+   * THE CARDS AXIS: the universe is the committed scope; WALKED is a card the pilot's own hands played — the door's
+   * and the fixture's stay columns of their own; the same reds and the same window, on the cards' own ceiling.
+   */
+  const game = (n: number, cards: Array<{name: string, by: string}>) => ({
+    file: 'autopilot.bottle.ts', title: `autopilot · game ${n}`, retry: 0, monkey: {seed: `ap0:${n}`, presses: 900}, records: [],
+    autopilot: {end: 'finished', generation: 14, phase: 'end', presses: 900, byUi: {}, byApi: {}, passes: {ui: 1, api: 0}, tookMs: 600_000, rebuilds: 0, cards},
+  });
+
+  it('cards: only the pilot\'s hands walk a card — the door\'s, the fixture\'s and the cards off the scope are printed beside, never walked', async () => {
+    const {cardsOfWorld} = await script<Lib>('ci/coverage-ledger.mjs');
+    const scope = [{name: 'Algae'}, {name: 'Lichen'}, {name: 'Moss'}, {name: 'Tharsis Republic'}];
+    const played = cardsOfWorld([game(1, [{name: 'Algae', by: 'keys'}, {name: 'Lichen', by: 'door'}, {name: 'Tharsis Republic', by: 'fixture'},
+      {name: 'Moss', by: 'unknown'}, {name: 'Off Scope', by: 'pad'}])], scope);
+    expect(played?.walked).to.deep.equal(['card · Algae']);
+    expect(played?.universe).to.deep.equal(['card · Algae', 'card · Lichen', 'card · Moss', 'card · Tharsis Republic']);
+    expect(played?.notWalked, 'the door\'s, the fixture\'s and an unknown hand\'s').to.deep.equal(['card · Lichen', 'card · Moss', 'card · Tharsis Republic']);
+    expect(played?.offScope).to.deep.equal(['card · Off Scope']);
+    expect(cardsOfWorld([], scope), 'no whole game, no cards part').to.equal(undefined);
+  });
+
+  it('cards: a declared card the hands PLAYED falls, a card declared with no reason is red, the window\'s open cards keep their own ceiling', async () => {
+    const {cardsOfWorld, worldCardLedger, worldColumn, windowOpen, ledgerVerdict} = await script<Lib>('ci/coverage-ledger.mjs');
+    const scope = [{name: 'Algae'}, {name: 'Lichen'}, {name: 'Moss'}, {name: 'Kelp Farming'}];
+    const played = cardsOfWorld([game(1, [{name: 'Algae', by: 'keys'}])], scope)!;
+    const ledger = worldCardLedger({worlds: {bottle: {'Algae': 'no game reaches its requirement', 'Kelp Farming': ' '}}}, 'bottle');
+    const column = worldColumn(played, ledger);
+    const history = [{cards: {worlds: {bottle: {walked: ['card · Lichen']}}}}];
+    const open = windowOpen('bottle', played, ledger, history, 'cards');
+    expect(open, 'Lichen walked by an earlier pass; Kelp Farming declared').to.deep.equal(['card · Moss']);
+    const k = kernel(['flow · a']);
+    const kernelWorld = {kernel: k, column: worldColumn(k, ledgerOf({})), windowOpen: []};
+    const verdict = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}, cards: {open: {bottle: 0}}},
+      cards: {bottle: {kernel: played, column, windowOpen: open}}});
+    expect(verdict.reasons).to.deep.equal([
+      'bottle: «card · Algae» is declared unplayable and this pass\'s hands PLAYED it — its row falls',
+      'bottle: «card · Kelp Farming» is declared with no reason',
+      'bottle: the window\'s open cards rose 0 → 1 — a card no recent pass\'s hands play and nobody declared',
+    ]);
+    const missing = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}}, cards: {}});
+    expect(missing.reasons.map((r) => r.replace(/ — .*$/, '')), 'a world with the kernel and no cards').to.deep.equal(['world «bottle» carries the kernel\'s coverage and no whole game\'s cards']);
   });
 
   /*
@@ -121,6 +169,19 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
         expect([...rows].filter(([, why]) => String(why).trim() === '').map(([key]) => key), `${world}: declared with no reason`).to.deep.equal([]);
         expect(rows.size, `${world}: the rows only shrink — a row added or dropped moves \`declared\` in autopilotOpenCeiling.json in the same diff`)
           .to.equal(ceiling.declared[world]);
+      }
+    });
+
+    it('the cards: the declared file names the three worlds, every row says why, each world\'s count is `cards.declared` exactly, and the window has a ceiling', async () => {
+      const {worldCardLedger} = await script<Lib>('ci/coverage-ledger.mjs');
+      const cards = JSON.parse(fs.readFileSync(path.join(bottleDir, 'autopilotCardsDeclared.json'), 'utf8')) as {worlds: Record<string, Record<string, string>>};
+      const caps = (ceiling as unknown as {cards: {open: Record<string, number>, declared: Record<string, number>}}).cards;
+      expect(Object.keys(cards.worlds).sort()).to.deep.equal(['bottle', 'browser', 'player']);
+      expect(Object.keys(caps.open).sort(), 'a ceiling for each world\'s window of open cards').to.deep.equal(['bottle', 'browser', 'player']);
+      for (const world of Object.keys(cards.worlds)) {
+        const rows = worldCardLedger(cards, world);
+        expect([...rows].filter(([, why]) => String(why).trim() === '').map(([key]) => key), `${world}: declared with no reason`).to.deep.equal([]);
+        expect(rows.size, `${world}: the rows only shrink — a row added or dropped moves \`cards.declared\` in the same diff`).to.equal(caps.declared[world]);
       }
     });
 

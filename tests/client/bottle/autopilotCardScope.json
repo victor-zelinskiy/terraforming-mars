@@ -1,0 +1,3365 @@
+{
+ "note": "THE CARDS OF THE PREMIUM SCOPE A DECK CAN DEAL — the denominator of the cards axis of the Autopilot (FREEZE ZERO, stage M ⑥). Written by «npx tsx scripts/autopilot-cards.mts --write»; tests/scripts/autopilotCardScope.spec.ts holds it equal to the manifests.",
+ "cards": [
+  {
+   "name": "16 Psyche",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Acquired Company",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Acquired Space Agency",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Adaptation Technology",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Adapted Lichen",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Administration District",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Advanced Alloys",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Advanced Ecosystems",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Advertising",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Aerial Lenses:redux",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Aerial Mappers",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Aerobraked Ammonia Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Aerospace Company",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Aerosport Tournament",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "AI Central",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Air Raid",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Air-Scrapping Expedition",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Airliners",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Albedo Plants",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Algae",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Allied Bank",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Anti-desertification Techniques",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Anti-Gravity Technology",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Ants",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Aphrodite",
+   "module": "venus",
+   "family": "corporation"
+  },
+  {
+   "name": "Applied Science",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Aquatic Research Station",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Aqueduct Systems",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Aquifer Pumping",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Aquifer Turbines",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Arboretum",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Arcadian Communities",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "ArchaeBacteria",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Arctic Algae",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Aridor",
+   "module": "colonies",
+   "family": "corporation"
+  },
+  {
+   "name": "Arklight",
+   "module": "colonies",
+   "family": "corporation"
+  },
+  {
+   "name": "Artificial Lake",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Artificial Photosynthesis",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Arwind Inc.",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Asteroid Deflection System",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Asteroid Hollowing",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Asteroid Mining",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Asteroid Mining Consortium",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Asteroid Rights",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Astra Mechanica",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "AstroDrill",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Atalanta Planitia Lab",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Atmo Collectors",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Atmoscoop",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Atmospheric Enhancers",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Aurora Station",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Automated Convoys",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Backroom Deal",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Bactoviral Research",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Banned Delegate:redux",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Beam From A Thorium Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Beginner Corporation",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Big Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Bio Printing Facility",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Bio-Fertilizer Facility",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Bioengineering Enclosure",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Biofuels",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Biolab",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Biological Simulations",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Biomass Combustors",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Biosphere Support",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Birds",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Black Polar Dust",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Board of Directors",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Boom Town",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Breathing Filters",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Bribed Committee",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Building Industries",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Bushes",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Business Contacts",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Business Empire",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Business Network",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Butterfly Effect",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Callisto Penal Mines",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Canyon Carving",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Capital",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Capital:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Carbon Nanosystems",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Carbonate Processing",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Caretaker Contract",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Cargo Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Cartel",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Casinos",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Celestic",
+   "module": "venus",
+   "family": "corporation"
+  },
+  {
+   "name": "CEO's Favorite Project",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Ceres Tech Market",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Cheung Shing MARS",
+   "module": "prelude",
+   "family": "corporation"
+  },
+  {
+   "name": "City Parks",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Civilian Spacefighters",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Cloud Seeding",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Cloud Tourism",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Colonial Envoys",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Colonial Representation",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Colonizer Training Camp",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Colony Sponsors",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Colony Trade Hub",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Comet",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Comet Aiming",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Comet for Venus",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Commercial District",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Commercial District:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Community Services",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Composting Initiative",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Conscription",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Construction Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Convoy From Europa",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Corona Extractor",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Corporate Archives",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Corporate Espionage",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Corporate Stronghold",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Corridors of Power:redux",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Corroder Suits",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Council Seat",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Crash Site Cleanup",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "CrediCor",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Cryo-Sleep",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Cultural Metropolis",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Cupola City",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Cutting Edge Technology",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Cutting-Edge Design",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Cyberia Systems",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Dawn City",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Decomposers",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Deep Well Heating",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Deimos Down",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Deimos Down:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Deimos Down:promo",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Delta Surge",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Delta Works",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Designed Microorganisms",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Desperate Measures",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Deuterium Export",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Development Center",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Development Manager",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Diaspora Movement",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Directed Heat Usage",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Directed Impactors",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Dirigibles",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Diversity Support",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Dome Farming",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Domed Crater",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Donation",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Double Down",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Dusk Laser Mining",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Dust Seals",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Dutch Mountains",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Dynamic Ocean Barrier",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Early Colonization",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Early Settlement",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Earth Army Contract",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Earth Catapult",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Earth Elevator",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Earth Office",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Eccentric Sponsor",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Ecoline",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Ecological Experiment",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Ecological Survey",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Ecological Zone",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Ecological Zone:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Ecology Experts",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Ecology Research",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "EcoTec",
+   "module": "prelude2",
+   "family": "corporation"
+  },
+  {
+   "name": "Eden Alliance",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Electro Catapult",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Enceladean Incubator",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Energy Market",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Energy Saving",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Energy Tapping",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Envoys From Venus",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Eos Chasma National Park",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Equatorial Magnetizer",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Established Methods",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "EVA Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Event Analysts",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Exclusive Colony",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Expedition Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Experimental Forest",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Extractor Balloons",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Extreme-Cold Fungus",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Extremophiles",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Factorum",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Farming",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Ferrus Academy",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Field-Capped City",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Fish",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Floater Leasing",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Floater Prototypes",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Floater Technology",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Floating Biodomes",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Floating Habs",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Floating Refinery",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Floating Trade Hub",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Flooding",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Floyd Continuum",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Focused Organization",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Food Factory",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Forced Precipitation",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Forestry Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Formula Zero",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Freyja Biodomes",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Fringe Colony",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Frontier Labs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Frontier Town",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Fuel Factory",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Fueled Generators",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Fusion Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Galilean Mining",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Galilean Waystation",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Ganymede Colony",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Gene Repair",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Geological Survey",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Geothermal Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "GHG Factories",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "GHG Import From Venus",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "GHG Producing Bacteria",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "GHG Shipment",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Giant Ice Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Giant Solar Collector",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Giant Solar Shade",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Giant Space Mirror",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "GMO Contract",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Grass",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Great Aquifer",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Great Dam",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Great Dam:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Great Dam:promo",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Great Escarpment Consortium",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Green Allegiance",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Greenhouses",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Greens Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Gyropolis",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Habitat Science",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Hackers",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Hartlan Heating",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Harvest",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Head Start",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Heat Trappers",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Heather",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Heavy Taxation",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Helion",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Herbivores",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Hermetic Order of Mars",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Hi-Tech Lab",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "High Circles",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Hired Raiders",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Homeostasis Bureau",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Hospitals",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "House Printing",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Huge Asteroid",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Hydrogen to Venus",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Ice Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Ice Cap Melting",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Ice Moon Colony",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Ichtiology Grant",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Icy Impactors",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Immigrant City",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Immigration Shuttles",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Impactor Swarm",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Import of Advanced GHG",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Imported GHG",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Imported Hydrogen",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Imported Nitrogen",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Imported Nutrients",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Indentured Workers",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Industrial Center",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Industrial Center:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Industrial Complex",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Industrial Microbes",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Industrialists Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Influential Discovery",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Insects",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Insulation",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Interplanetary Cinematics",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Interplanetary Colony Ship",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Interplanetary Trade",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Interstellar Colony Ship",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Invention Contest",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Inventors' Guild",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Inventrix",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Investment Loan",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Io Mining Industries",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Io Research Outpost",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Io Sulphur Research",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Ironworks",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Ishtar Expedition",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Ishtar Mining",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Jet Stream Microscrappers",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Jovian Embassy",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Jovian Envoys",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Jovian Lanterns",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Jupiter Floating Station",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Kaguya Tech",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Kelp Farming",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Kuiper Cooperative",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "L1 Trade Terminal",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Lagrange Observatory",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Lake Marineris",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Lakefront Resorts",
+   "module": "turmoil",
+   "family": "corporation"
+  },
+  {
+   "name": "Land Claim",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Large Convoy",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Lava Flows",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Lava Flows:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Lava Tube Settlement",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Law Suit",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Lichen",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Lightning Harvest",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Livestock",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Loan",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Lobbying Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Local Heat Trapping",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Local Shading",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Lotus Innovations",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Luna Governor",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Luna Metropolis",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Lunar Beam",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Lunar Exports",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Lunar Mining",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Luxury Foods",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Magnetic Field Dome",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Magnetic Field Generators",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Magnetic Field Generators:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Magnetic Field Generators:promo",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Magnetic Shield",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Main Belt Asteroids",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Mangrove",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Manutech",
+   "module": "venus",
+   "family": "corporation"
+  },
+  {
+   "name": "Market Manipulation",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Marketing Experts",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Mars Army Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Mars Army Ships",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Mars First Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Mars Nomads",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Mars University",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Martian Census",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Martian Fiber",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Martian Industries",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Martian Lumber Corp",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Martian Media Center",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Martian Rails",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Martian Roads",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Martian Survey",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Martian Zoo",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Mass Converter",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Maxwell Base",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Meat Industry",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Mech Sports",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Media Archives",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Media Group",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Medical Institute",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Medical Lab",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Meltworks",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Mercurian Alloys",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Merger",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Metal-Rich Asteroid",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Metallic Asteroid",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Metals Company",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Methane From Titan",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Micro-Mills",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Microgravity Nutrition",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Mine",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Mineral Deposit",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Mining Area",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Mining Area:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Mining Colony",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Mining Expedition",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Mining Guild",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Mining Mechs",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Mining Operations",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Mining Quota",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Mining Rights",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Mining Rights:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Minority Refuge",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Minority Representation",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Miranda Resort",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Modular Floodgates",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Mohole",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Mohole Area",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Mohole Area:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Mohole Excavation",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Mohole Lake",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Molecular Printing",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Mons Insurance",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Morning Star Inc.",
+   "module": "venus",
+   "family": "corporation"
+  },
+  {
+   "name": "Moss",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nationalist Movement",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Natural Preserve",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Natural Preserve:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Neptunian Power Consultants",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Neutralizer Factory",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "New Holland",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "New Partner",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Nirgal Enterprises",
+   "module": "prelude2",
+   "family": "corporation"
+  },
+  {
+   "name": "Nitrite Reducing Bacteria",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nitrogen from Titan",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Nitrogen Shipment",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Nitrogen-Rich Asteroid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nitrophilic Moss",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nobel Prize",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Noctis City",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Noctis Farming",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nova City",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Nuclear Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nuclear Warhead Utilization",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Nuclear Zone",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Nuclear Zone:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Ocean City",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Ocean Farm",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Ocean Sanctuary",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Old Mining Colony",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Olympus Conference",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Omnicourt",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Open City",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Optimal Aerobraking",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Orbital Cleanup",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Orbital Construction Yard",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Orbital Reflectors",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Ore Processor",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Outdoor Sports",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Overclocked Equipment",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Palladin Shipping",
+   "module": "prelude2",
+   "family": "corporation"
+  },
+  {
+   "name": "Parliament Hall",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Party Sanctions",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Penguins",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Permafrost Extraction",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Peroxide Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Pets",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Pharmacy Union",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Philares",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "PhoboLog",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Phobos Space Haven",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Physics Complex",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Pioneer Settlement",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Planetary Alliance",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Plantation",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Plasma Fans",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Point Luna",
+   "module": "prelude",
+   "family": "corporation"
+  },
+  {
+   "name": "Polar Industries",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "PolderTECH Dutch",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Political Alliance:redux",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Political Donation",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Political Recognition",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Political Science",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Political Think Tank",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Polyphemos",
+   "module": "colonies",
+   "family": "corporation"
+  },
+  {
+   "name": "Poseidon",
+   "module": "colonies",
+   "family": "corporation"
+  },
+  {
+   "name": "Potatoes",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Power Generation",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Power Grid",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Power Infrastructure",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Power Plant",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Power Supply Consortium",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "PR Office",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Predators",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Preservation Program",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Pristar",
+   "module": "turmoil",
+   "family": "corporation"
+  },
+  {
+   "name": "Productive Outpost",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Project Eden",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Project Inspection",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Promethean Alliance",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Protected Growth",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Protected Habitats",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Protected Valley",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Proteus",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Psychrophiles",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Public Baths",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Public Celebrations",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Public Plans",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Quantum Communications",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Quantum Extractor",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Quantum Research",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Rad-Chem Factory",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Rad-Suits",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Re-settlement",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Recession",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Recruitment:redux",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Recyclon",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Red Appeasement",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Red Lawyers",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Red Museum",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Red Ships",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Red Spot Observatory",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Red Tech Convention",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Red Tourism Wave",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Reds Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Reds News Outlet",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Refugee Camps",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Rego Plastics",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Regolith Eaters",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Release of Inert Gases",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Reprocessing Plant",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Research",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Research Colony",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Research Coordination",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Research Network",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Research Outpost",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Research Startups",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Restricted Area",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Restricted Area:ares",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Rim Freighters",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Rise To Power",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Robinson Industries",
+   "module": "prelude",
+   "family": "corporation"
+  },
+  {
+   "name": "Robot Pollinators",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Robotic Workforce",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Robotics Factory",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Rotator Impacts",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Rover Construction",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Sabotage",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Sagitta Frontier Services",
+   "module": "prelude2",
+   "family": "corporation"
+  },
+  {
+   "name": "Satellites",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Saturn Surfing",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Saturn Systems",
+   "module": "corpera",
+   "family": "corporation"
+  },
+  {
+   "name": "Scientific Breakthrough",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Scientists Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "Search For Life",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Security Fleet",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Self-replicating Robots",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Self-Sufficient Settlement",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Septem Tribus:redux",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "SF Memorial",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Shipment to Earth",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Shuttles",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Sister Planet Support",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Sky Docks",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Small Animals",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Small Asteroid",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Smelting Plant",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Snow Algae",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Social Heating",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Society Support",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Soil Bacteria",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Soil Enrichment",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Soil Factory",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Soil Studies",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Solar Farm",
+   "module": "ares",
+   "family": "project"
+  },
+  {
+   "name": "Solar Logistics",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Solar Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Solar Probe",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Solar Reflectors",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Solar Wind Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Solarnet",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Soletta",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Space Elevator",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Space Hotels",
+   "module": "prelude",
+   "family": "project"
+  },
+  {
+   "name": "Space Lanes",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Space Mirrors",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Space Port",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Space Port Colony",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Space Station",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Spaceship Recycling",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Special Design",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Special Permit",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Spin-Inducing Asteroid",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Spin-off Department",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Spire",
+   "module": "prelude2",
+   "family": "corporation"
+  },
+  {
+   "name": "Splice",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Sponsored Academies",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Sponsored Mohole:redux",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Sponsored Power Plant",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Sponsored Settlement",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Sponsoring Nation",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Sponsors",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "St. Joseph of Cupertino Mission",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Standard Technology",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Stanford Torus",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Static Harvesting",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Steelworks",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Sterling Vents",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Storm Surge Barrier",
+   "module": "deltaProject",
+   "family": "project"
+  },
+  {
+   "name": "Stormcraft Incorporated",
+   "module": "colonies",
+   "family": "corporation"
+  },
+  {
+   "name": "Strategic Base Planning",
+   "module": "promo",
+   "family": "prelude"
+  },
+  {
+   "name": "Strategic Shift",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Stratopolis",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Stratospheric Birds",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Stratospheric Expedition",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Strip Mine",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Sub-Crust Measurements",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Sub-zero Salt Fish",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Subterranean Reservoir",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Suitable Infrastructure",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Sulphur Exports",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Sulphur-Eating Bacteria",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Summit Logistics",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Supercapacitors",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Supercomputer",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Supermarkets",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Supplier",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Supply Drop",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "Supported Research",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Supreme Expertise",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Symbiotic Fungus",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Tardigrades",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Technology Demonstration",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Tectonic Stress Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Teractor",
+   "module": "corpera",
+   "family": "corporation"
+  },
+  {
+   "name": "Terraforming Contract",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Terraforming Deal",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Terraforming Ganymede",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "TerraLabs Research",
+   "module": "turmoil",
+   "family": "corporation"
+  },
+  {
+   "name": "Teslaract",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Tharsis Alliance",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Tharsis Republic",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "The Deimos Group",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Thermophiles",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "ThorGate",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Titan Air-scrapping",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Titan Floating Launch-pad",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Titan Holdings",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Titan Shuttles",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Titanium Mine",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Toll Station",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Topsoil Contract",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Towing A Comet",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Trade Envoys",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Trading Colony",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Trans-Neptune Probe",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Trees",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Tropical Resort",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Tundra Farming",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Tycho Magnetics",
+   "module": "promo",
+   "family": "corporation"
+  },
+  {
+   "name": "Underground City",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Underground Detonations",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Unexpected Application",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "United Nations Mars Initiative",
+   "module": "base",
+   "family": "corporation"
+  },
+  {
+   "name": "Unity Campaign",
+   "module": "turmoilRedux",
+   "family": "prelude"
+  },
+  {
+   "name": "UNMI Contractor",
+   "module": "prelude",
+   "family": "prelude"
+  },
+  {
+   "name": "UNMI Liner",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Urban Decomposers",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Urbanized Area",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Utopia Invest",
+   "module": "turmoil",
+   "family": "corporation"
+  },
+  {
+   "name": "Valley Trust",
+   "module": "prelude",
+   "family": "corporation"
+  },
+  {
+   "name": "Vector Computations",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Venus Allies",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Venus Contract",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Venus Governor",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Venus L1 Shade",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Venus Magnetizer",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Venus Orbital Survey",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Venus Shuttles",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Venus Soils",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Venus Trade Hub",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Venus Waystation",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Venusian Animals",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Venusian Census",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Venusian Insects",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Venusian Plants",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Vermin",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "Vesta Shipyard",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Veynon Dynamics",
+   "module": "turmoilRedux",
+   "family": "corporation"
+  },
+  {
+   "name": "Viral Enhancers",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Viron",
+   "module": "venus",
+   "family": "corporation"
+  },
+  {
+   "name": "Virus",
+   "module": "corpera",
+   "family": "project"
+  },
+  {
+   "name": "Vitor",
+   "module": "prelude",
+   "family": "corporation"
+  },
+  {
+   "name": "Vote Of No Confidence:redux",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Warp Drive",
+   "module": "colonies",
+   "family": "project"
+  },
+  {
+   "name": "Water Hauling",
+   "module": "turmoilRedux",
+   "family": "project"
+  },
+  {
+   "name": "Water Import From Europa",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Water Splitting Plant",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Water to Venus",
+   "module": "venus",
+   "family": "project"
+  },
+  {
+   "name": "Wave Power",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Weather Balloons",
+   "module": "promo",
+   "family": "project"
+  },
+  {
+   "name": "WG Project",
+   "module": "prelude2",
+   "family": "project"
+  },
+  {
+   "name": "Wildlife Dome",
+   "module": "turmoil",
+   "family": "project"
+  },
+  {
+   "name": "Windmills",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "World Government Advisor",
+   "module": "prelude2",
+   "family": "prelude"
+  },
+  {
+   "name": "Worms",
+   "module": "base",
+   "family": "project"
+  },
+  {
+   "name": "Zeppelins",
+   "module": "base",
+   "family": "project"
+  }
+ ]
+}

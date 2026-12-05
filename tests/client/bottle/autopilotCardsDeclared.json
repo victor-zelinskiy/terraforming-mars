@@ -1,0 +1,8 @@
+{
+ "note": "THE CARDS ONE AUTOPILOT PASS OF A WORLD MAY LEAVE UNPLAYED BY THE PILOT'S HANDS, each with its reason (FREEZE ZERO, stage M ⑥ — the cards axis of `scripts/ci/coverage-ledger.mjs`; the denominator is `autopilotCardScope.json`). A row is a card no pass of that world can play (a requirement no dealt game reaches, a card the console plays through another road); a declared card a pass's hands PLAY is falsified and falls — red. The rows only shrink: each world's count is held exactly by `cards.declared` in `autopilotOpenCeiling.json`.",
+ "worlds": {
+  "bottle": {},
+  "browser": {},
+  "player": {}
+ }
+}

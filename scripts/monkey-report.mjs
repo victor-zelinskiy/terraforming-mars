@@ -1237,7 +1237,10 @@ export function aggregateAutopilot(files) {
   // …and the response TYPES the screen sent (a composer's batch included — its sub-answers never stand alone).
   const sent = new Map();
   // THE CARDS THE PILOT PLAYED through the console (the viewer's tableau at each game's end), summed — an axis of the
-  // coverage whose denominator is the cards in scope (`--cards <file>` writes the set for the scope's own reader).
+  // coverage whose denominator is the cards in scope (`--cards <file>` writes the set for the scope's own reader). Each
+  // with WHO played it (`tests/testing/cardProvenance.ts`): only the world's own hands (`pad` / `keys`) WALK a card; the
+  // fixture's, the door's and an unknown hand's (a read the pilot needed failed, its game threw) are columns of their own
+  // — what the door still does for the pilot, and what the pilot could not see (stage M ⑥).
   const cards = new Map();
   // THE LOG OF THE GAMES — every class of line a page said in a whole game (a warning, an error, a page error, an
   // HTTP answer ≥ 400), summed: how often, in how many games, and the first game that said it.
@@ -1271,8 +1274,13 @@ export function aggregateAutopilot(files) {
       row.games.add(f.title);
       book.set(line.key, row);
     }
-    for (const name of a.cards ?? []) {
-      cards.set(name, (cards.get(name) ?? 0) + 1);
+    for (const entry of a.cards ?? []) {
+      // (A report from before the provenance filed bare names: every play was counted as the hands' then — read so.)
+      const {name, by} = typeof entry === 'string' ? {name: entry, by: 'keys'} : entry;
+      const row = cards.get(name) ?? {games: 0, walked: 0, door: 0, fixture: 0, unknown: 0};
+      row.games++;
+      row[by === 'pad' || by === 'keys' ? 'walked' : by === 'door' ? 'door' : by === 'fixture' ? 'fixture' : 'unknown']++;
+      cards.set(name, row);
     }
     for (const [shape, n] of Object.entries(a.shapes ?? {})) {
       shapes.set(shape, (shapes.get(shape) ?? 0) + Number(n ?? 0));
@@ -1341,7 +1349,8 @@ export function aggregateAutopilot(files) {
     out.types = {declared: declared.length, answered: declared.filter((type) => answered.has(type)).length, never: declared.filter((type) => !answered.has(type)),
       excluded: reach.excluded};
   }
-  out.cards = [...cards.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([name, games]) => ({name, games}));
+  out.cards = [...cards.entries()].sort((x, y) => y[1].walked - x[1].walked || y[1].games - x[1].games || x[0].localeCompare(y[0]))
+    .map(([name, row]) => ({name, ...row}));
   out.doors = [...doors.values()].sort((x, y) => y.n - x.n || x.where.localeCompare(y.where)).map((row) => ({where: row.where, n: row.n, games: row.games.size}));
   out.log = [...book.values()].sort((x, y) => y.games.size - x.games.size || y.n - x.n || x.key.localeCompare(y.key))
     .map((row) => ({key: row.key, type: row.type, n: row.n, games: row.games.size, first: row.first}));
@@ -1473,7 +1482,12 @@ export function renderAutopilot(a) {
     }
   }
   if ((a.cards ?? []).length > 0) {
-    L.push(`   cards played through the console: ${a.cards.length} distinct · the weather: ${a.weather.games} storm game(s), ` +
+    const walked = a.cards.filter((c) => Number(c.walked ?? c.games) > 0).length;
+    const doorOnly = a.cards.filter((c) => Number(c.walked ?? c.games) === 0 && Number(c.door ?? 0) > 0).length;
+    const fixtureOnly = a.cards.filter((c) => Number(c.walked ?? c.games) === 0 && Number(c.door ?? 0) === 0 && Number(c.fixture ?? 0) > 0).length;
+    const unknownOnly = a.cards.filter((c) => Number(c.walked ?? c.games) === 0 && Number(c.door ?? 0) === 0 && Number(c.fixture ?? 0) === 0 && Number(c.unknown ?? 0) > 0).length;
+    L.push(`   cards played through the console: ${walked} distinct by the pilot's hands · by the door only ${doorOnly} · on the tableau at the start only ${fixtureOnly}` +
+      `${unknownOnly > 0 ? ` · by an unknown hand only ${unknownOnly}` : ''} · the weather: ${a.weather.games} storm game(s), ` +
       `${a.weather.faults} fault(s) over ${a.weather.submits} submit(s), ${a.weather.said} line(s) the page said of them · ` +
       `the slow machine: ${a.slow?.games ?? 0} game(s), ${a.slow?.frames ?? 0} long frame(s) — the machine's, booked apart`);
   }

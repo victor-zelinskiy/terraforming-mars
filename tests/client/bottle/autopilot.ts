@@ -23,6 +23,7 @@ import type {BottleKey, ConsoleBottle, PageLeave} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {lastWord, leaveFinding, monkeyPick, monkeyRng, pageLeft} from './monkeyWalk';
 import {createDoorRun} from '../../testing/autopilotDoor';
+import {cardsTheDoorPlayed, CardsBy} from '../../testing/cardProvenance';
 import {
   boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotPickSlot, PilotWheelSlot, refusedFirstFocus, refusedPickPress,
   startPickDisplacesTarget, startTargetPress, steppedLayoutPress, turnEndKey, unfinishedPress,
@@ -94,6 +95,8 @@ export type AutopilotResult = {
    */
   findings: Array<{cls: string, text: string}>,
   log: Array<string>,
+  /** WHO PLAYED THE VIEWER's CARDS (`tests/testing/cardProvenance.ts`): the tableau at the first look, and what each door answer brought into play. */
+  cardsBy: CardsBy,
 };
 
 const ARROWS: ReadonlyArray<BottleKey> = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -357,6 +360,8 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   const startedAt = bottle.clock.now();
   const result: AutopilotResult = {
     end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, passes: {ui: 0, api: 0}, seatMoves: 0, tookMs: 0, soak: [], doors: [], findings: [], log: [],
+    // (The cards on the viewer's tableau before the first press are the fixture's — never the pilot's.)
+    cardsBy: {fixture: server.seatPlayed(viewer), door: []},
   };
   const bump = (into: Record<string, number>, key: string): void => {
     into[key] = (into[key] ?? 0) + 1;
@@ -572,8 +577,10 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
           standing = undefined;
         } else {
           // PILOT-RULE pass-door
+          const playedBefore = server.seatPlayed(viewer);
           const moved = await server.otherSeatMoves(viewer);
           await bottle.clock.drain();
+          result.cardsBy.door.push(...cardsTheDoorPlayed(playedBefore, server.seatPlayed(viewer), result.cardsBy));
           result.passes.api++;
           result.log.push(`[PASS-BY-DOOR ${moved?.did ?? 'nothing'}]`);
           result.doors.push(`pass · gen ${truth.generation} · ${stood} → after the gesture: ${standsNow()}`);
@@ -591,8 +598,11 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
         }
         // (A question that is not the menu is never «passed»: the answer the door gives is a move, as the screen's would be.)
         // PILOT-RULE question-door
+        const playedBefore = server.seatPlayed(viewer);
         const moved = await server.seatAnswersRandomly(viewer, seatRng(), 0);
         await bottle.clock.drain();
+        // (A card the door's answer brought into play is the door's on the cards axis, never the pilot's.)
+        result.cardsBy.door.push(...cardsTheDoorPlayed(playedBefore, server.seatPlayed(viewer), result.cardsBy));
         standing.byApi = true;
         result.log.push(`[BY-DOOR ${asked.type}${moved === undefined ? ' nothing' : ''}]`);
         // (The page learns of it as of any answer given elsewhere: by the wake, or its poll.)

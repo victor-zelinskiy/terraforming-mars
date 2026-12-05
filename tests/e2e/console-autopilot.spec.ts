@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import {answerPrompt, cinematicBeat, fetchPlayerModel, loadFixtureSeats, openConsole, reloadConsole, seedGameOverApi, sendPlayerInput, soloGameConfig, syncClient} from './consoleStart';
 import {AutopilotScenario, dealFor, LEDGER_CARDS, SCENARIO_TARGETS, scenarioFor, ScopeCard, SCOPE_CARDS} from '../testing/autopilotDeal';
 import {createDoorRun} from '../testing/autopilotDoor';
+import {cardsTheDoorPlayed, cardsWithProvenance, CardsBy} from '../testing/cardProvenance';
 import {
   boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotWheelSlot, refusedFirstFocus,
   refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
@@ -471,12 +472,12 @@ function dealtIntents(options: ReadonlyArray<{type: string, cards?: ReadonlyArra
  * THE CARDS THE VIEWER's PLAYS LOGGED — `${0} played ${1}` (`Player.playCard`'s own line, its tokens a player and a
  * card), read generation by generation off the game's log (`/api/game/logs`: the default view is its last fifty lines).
  */
-async function loggedPlays(request: APIRequestContext, viewer: string, color: string | undefined, generations: number): Promise<Array<string>> {
+async function loggedPlays(request: APIRequestContext, viewer: string, color: string | undefined, generations: number, from = 1): Promise<Array<string>> {
   const names: Array<string> = [];
   if (color === undefined) {
     return names;
   }
-  for (let generation = 1; generation <= generations; generation++) {
+  for (let generation = from; generation <= generations; generation++) {
     const res = await request.get(`/api/game/logs?id=${viewer}&generation=${generation}`).catch(() => undefined);
     const lines = res?.ok() === true ? await res.json() as Array<{message?: string, data?: Array<{type?: number, value?: string}>}> : [];
     for (const line of lines) {
@@ -715,6 +716,8 @@ type Played = {
    * class, as the bottle's pilot files the same rows (`autopilot.bottle.ts`).
    */
   findings: Array<{cls: string, text: string}>,
+  /** WHO PLAYED THE VIEWER's CARDS (`tests/testing/cardProvenance.ts`): the tableau at the first look, and what each door answer brought into play. */
+  cardsBy: CardsBy,
 };
 
 /** What the BROWSER says of the page (CDP `Performance.getMetrics`, after a collection of garbage). */
@@ -825,7 +828,7 @@ async function seedRivalOpening(request: APIRequestContext, rival: string, seed:
 async function playGame(page: Page, request: APIRequestContext, viewer: string, seed: string, log: Array<string>, ears?: SoakEars, where?: {stood: string},
   rivals: ReadonlyArray<string> = [], storm?: {reloadAt: number, reloaded: boolean, blipAt: number, blipped: boolean, blip: () => Promise<void>,
     awayAt: number, awayDone: boolean, awayMs: number, awayHidden: boolean},
-  dealt: ReadonlyArray<string> = []): Promise<Played> {
+  dealt: ReadonlyArray<string> = [], cardsBy: CardsBy = {fixture: [], door: []}): Promise<Played> {
   const g = rng(`${seed}:pilot`);
   const hands: Hands = PAD ?
     padHands(page as unknown as HandsPage, (what) => played.findings.push({cls: PAD_NOT_READ_CLASS, text: what})) :
@@ -902,7 +905,28 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
   };
   const started = Date.now();
   const played: Played = {end: 'capped', presses: 0, generation: 0, phase: '', byUi: {}, byApi: {}, passes: {ui: 0, api: 0}, doors: [], tookMs: 0, soak: [], spells: [], shapes: {},
-    findings: []};
+    findings: [], cardsBy};
+  /**
+   * THE VIEWER's PLAYED CARDS right now — the tableau and the plays the log names from generation `from` on — and the
+   * generation it was read at; `undefined` when the server did not answer (then nothing is attributed).
+   */
+  const playedNow = async (from: number): Promise<{names: Array<string>, generation: number} | undefined> => fetchPlayerModel(request, viewer).then(async (model) => {
+    const seen = model as unknown as {thisPlayer?: {color?: string, tableau?: Array<{name: string}>}, game?: {generation?: number}};
+    const generation = seen.game?.generation ?? 0;
+    const names = new Set((seen.thisPlayer?.tableau ?? []).map((c) => c.name));
+    for (const name of await loggedPlays(request, viewer, seen.thisPlayer?.color, generation, from)) {
+      names.add(name);
+    }
+    return {names: [...names], generation};
+  }).catch(() => undefined);
+  // (The cards on the viewer's tableau before the first press are the fixture's — never the pilot's; unread, no card
+  //  the pilot cannot place counts as its hands'.)
+  const first = await playedNow(1);
+  if (first === undefined) {
+    cardsBy.unsure = true;
+  } else {
+    cardsBy.fixture.push(...first.names);
+  }
   const bump = (into: Record<string, number>, key: string): void => {
     into[key] = (into[key] ?? 0) + 1;
   };
@@ -985,7 +1009,15 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     try {
       const pass = wf.type === 'or' ? (wf.options ?? []).findIndex((o) => o.type === 'option' && o.warnings?.includes('pass') === true) : -1;
       const response = pass >= 0 ? {type: 'or', index: pass, response: {type: 'option'}} : answerPrompt(wf as never, {});
+      const before = await playedNow(played.generation > 0 ? played.generation : 1);
       await sendPlayerInput(request, viewer, {...response, promptId: wf.promptId} as never);
+      // (A card the door's answer brought into play is the door's on the cards axis, never the pilot's.)
+      const after = before === undefined ? undefined : await playedNow(before.generation > 0 ? before.generation : 1);
+      if (before !== undefined && after !== undefined) {
+        cardsBy.door.push(...cardsTheDoorPlayed(before.names, after.names, cardsBy));
+      } else {
+        cardsBy.unsure = true;
+      }
       return true;
     } catch {
       return false;
@@ -2133,6 +2165,8 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
       }
       await openConsole(page, viewer, PROFILE === '' ? '' : `&consoleProfile=${PROFILE}`);
       let played: Played | undefined;
+      // (WHO PLAYED EACH CARD — noted outside the game, so a game that throws keeps what it noted; `cardProvenance.ts`.)
+      const cardsBy: CardsBy = {fixture: [], door: []};
       try {
         played = await playGame(page, request, viewer, seed, log, ears, where, rivals,
           storm ? {reloadAt: 120 + ((n * 97) % 900), reloaded: false, awayAt: 90 + ((n * 43) % 800), awayDone: false,
@@ -2146,7 +2180,7 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
               await cinematicBeat(page, 6_000, 'the weather\'s blip — the network is gone for six seconds, by design');
               await cdp.send('Network.emulateNetworkConditions', {offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1});
               await cdp.detach().catch(() => undefined);
-            }} : undefined, dealt);
+            }} : undefined, dealt, cardsBy);
         // THE LAST WORD: past the arbiter's grace and the loop's twenty looks — the screen the game left is judged whole.
         await cinematicBeat(page, 25_000, 'the last word — a quiet spell past the liveness grace, so the screen the game left is judged');
       } finally {
@@ -2174,7 +2208,7 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
           monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', landing: 'boot', duo: table.duo, reload: false, hidden: false, presses: played?.presses ?? log.filter((l) => !l.startsWith('[')).length,
             perturb: {netMs: 0, cpu: slow > 1 ? slow : Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}},
           autopilot: {
-            ...played, table: table.word, pilot: PILOT, cards: tableau, slow, slowFrames, sent,
+            ...played, table: table.word, pilot: PILOT, cards: cardsWithProvenance(tableau, played === undefined ? {...cardsBy, unsure: true} : cardsBy, PAD ? 'pad' : 'keys'), slow, slowFrames, sent,
             ...(pad === undefined ? {} : {pad}), ...(PROFILE === '' ? {} : {profile: PROFILE}),
             weather: storm ? {faults: weather.faults, submits: weather.submits, said: weather.said} : undefined,
             // THE LOG's BOOK: every class of line the page said in the whole game (the count, the first occurrence).

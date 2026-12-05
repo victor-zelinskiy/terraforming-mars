@@ -24,6 +24,7 @@ import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult, gameLastWord} from './autopilot';
 import type {BottleTable} from './server/bottleServerHost';
 import {dealFor, modulesOfOptions, SCENARIO_TARGETS, scenarioFor, DealSource} from '../../testing/autopilotDeal';
+import {cardsWithProvenance} from '../../testing/cardProvenance';
 
 const env = nodeProcess().env;
 const ENABLED = env.TM_BOTTLE_AUTOPILOT === '1';
@@ -274,8 +275,9 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         autopilot: played === undefined ? undefined : {
           end: played.end, stuckWhy: played.stuckWhy, leave: played.leave, generation: played.generation, phase: played.phase, presses: played.presses, byUi: played.byUi, byApi: played.byApi,
           passes: played.passes, seatMoves: played.seatMoves, tookMs: played.tookMs, rebuilds, table: table?.config, doors: played.doors, soak: played.soak,
-          // (The cards axis — the viewer's tableau at the game's end and the plays its log names: what the pilot played through the console.)
-          cards: table === undefined ? [] : bottleServer().seatPlayed(table.seats[0].id),
+          // (The cards axis — the viewer's tableau at the game's end and the plays its log names, each with who played it:
+          // the bottle's own hands are its keys; the fixture's and the door's are their own columns — `cardProvenance.ts`.)
+          cards: table === undefined ? [] : cardsWithProvenance(bottleServer().seatPlayed(table.seats[0].id), played.cardsBy, 'keys'),
         },
         walk: played?.log.join(' ') ?? '',
       }, null, 1));

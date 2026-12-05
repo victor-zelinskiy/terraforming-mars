@@ -42,8 +42,10 @@ type Lib = {
   inputTypesReach: (declared: Array<string>, sources: Array<{file: string, text: string}>, replaced: Array<string>) =>
     {reachable: Array<string>, excluded: Array<{type: string, why: string}>},
 };
-type Pilot = {end: string, generation: number, phase: string, presses: number, byUi: Record<string, number>, byApi: Record<string, number>, passes: {ui: number, api: number}, tookMs: number, rebuilds?: number, doors?: Array<string>};
-type Whole = {games: number, finished: number, capped: Array<string>, stuck: Array<string>, rebuilds: number, presses: number, byUi: number, byApi: number, passes: {ui: number, api: number}, playMin: number, doors: Array<{where: string, n: number, games: number}>};
+type Pilot = {end: string, generation: number, phase: string, presses: number, byUi: Record<string, number>, byApi: Record<string, number>, passes: {ui: number, api: number}, tookMs: number, rebuilds?: number, doors?: Array<string>,
+  cards?: Array<string | {name: string, by: string}>};
+type Whole = {games: number, finished: number, capped: Array<string>, stuck: Array<string>, rebuilds: number, presses: number, byUi: number, byApi: number, passes: {ui: number, api: number}, playMin: number, doors: Array<{where: string, n: number, games: number}>,
+  cards: Array<{name: string, games: number, walked: number, door: number, fixture: number, unknown: number}>};
 
 const ROOT = path.join(__dirname, '..', '..');
 const load = (): Promise<Lib> => import(pathToFileURL(path.join(ROOT, 'scripts', 'monkey-report.mjs')).href) as Promise<Lib>;
@@ -376,6 +378,29 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       expect(row.max, `${cls}: the most games one pass may name it in`).to.be.a('number').and.to.be.at.least(1);
     }
     expect(Object.keys(read('tests/e2e/autopilotBaseline.json').classes), 'a real page sees everything: a class named there is closed, never written down').to.deep.eq([]);
+  });
+
+  it('THE CARDS BY WHO PLAYED THEM (stage M ⑥): only the pilot\'s hands walk a card; the door\'s and the fixture\'s are columns of their own', async () => {
+    const {aggregateAutopilot, renderAutopilot} = await load();
+    const game = (n: number, cards: Pilot['cards']): File => ({
+      file: 'autopilot.bottle.ts', title: `autopilot · game ${n}`, retry: 0, monkey: {seed: `ap0:${n}`, presses: 900}, records: [],
+      autopilot: {end: 'finished', generation: 14, phase: 'end', presses: 900, byUi: {card: 20}, byApi: {}, passes: {ui: 13, api: 0}, tookMs: 600_000, rebuilds: 0, cards},
+    });
+    const whole = aggregateAutopilot([
+      game(1, [{name: 'Algae', by: 'keys'}, {name: 'Tharsis Republic', by: 'fixture'}, {name: 'Lichen', by: 'door'}]),
+      game(2, [{name: 'Algae', by: 'pad'}, {name: 'Lichen', by: 'door'}, {name: 'Moss', by: 'door'}, {name: 'Kelp Farming', by: 'unknown'}]),
+      // (A report from before the provenance filed bare names: read as the hands', as it was counted then.)
+      game(3, ['Moss']),
+    ]) as Whole;
+    expect(whole.cards).to.deep.eq([
+      {name: 'Algae', games: 2, walked: 2, door: 0, fixture: 0, unknown: 0},
+      {name: 'Moss', games: 2, walked: 1, door: 1, fixture: 0, unknown: 0},
+      {name: 'Lichen', games: 2, walked: 0, door: 2, fixture: 0, unknown: 0},
+      {name: 'Kelp Farming', games: 1, walked: 0, door: 0, fixture: 0, unknown: 1},
+      {name: 'Tharsis Republic', games: 1, walked: 0, door: 0, fixture: 1, unknown: 0},
+    ]);
+    expect(renderAutopilot(whole), 'the line splits the hands from the door and the fixture')
+      .to.contain('cards played through the console: 2 distinct by the pilot\'s hands · by the door only 1 · on the tableau at the start only 1 · by an unknown hand only 1');
   });
 
   it('THE WHOLE GAMES (stage 6): a game to its final scoring, a capped one said, a STUCK one and a rebuild each fail the gate by name', async () => {
