@@ -398,6 +398,13 @@ html.console-native {
    table-beat (the draft tray owns the screen — a light veil only).
    Sits UNDER every band surface (11480+) and above the played table
    (11400). Flat paint, pointer-events none, no blur (Steam Deck rule). */
+/* A TWEEN OWNS ITS PROPERTY — the script side (`surfaceMotion/tweenOwnership.ts`): while a script writes an element
+   frame by frame, its stylesheet transition is suspended — by THIS attribute, never an inline `transition: none` (a
+   bound `:style` would replace it mid-tween). `!important` outranks an inline transition a binding writes; the
+   attribute is taken off where the tween ends, and the state's own transition is back. No template may bind it
+   (`tweenOwnsItsPropertyGuard`). */
+[data-tween-owned] { transition: none !important; }
+
 /* A LEAVING SURFACE IS POINTER-INERT FOR ITS WHOLE LEAVE (2026-10-30). The director's leave hook marks every departing band
    surface (`data-motion-leaving`) — its subtree included, `!important` past any child's own `pointer-events: auto`. A
    quick-wheel confirm fading out over the sitting that rose beneath it kept its full-band `__stage` (z11520) answering the
@@ -11713,6 +11720,19 @@ html.console-mode {
             0 .35rem .9rem rgba(0, 0, 0, 0.45);
     }
     &__slot--muted &__slot-key { opacity: 0.75; }
+
+    /* THE LEAVE OWNS WHAT IT WRITES (the witness's kind `fought`, 2026-12-05). The leave's timeline writes transform
+       and opacity on the tiles frame by frame (`surfaceMotionDirector` § the wheel's leave): the press-in of the
+       chosen plate and of its icon, the neighbours' depth collapse. Each of the three carries a STYLESHEET
+       transition of that very property — the plate and the icon ease their armed lift (90 ms), a muted neighbour
+       its step back (110 ms) — and under a script's writes a transition is a LAG: every write restarts it, what is
+       painted trails the tween by about its length, and the tween's end (`autoAlpha: 0` writes `visibility: hidden`)
+       cut the four neighbours at an opacity of 0.68 on every pick. While the wheel leaves (`data-motion-leaving`,
+       set before the timeline is built) the tiles are the director's alone. A transition caught mid-way completes
+       at once: an arm that CATCHES on the commit, before the first frame of the press. */
+    &[data-motion-leaving] &__slot,
+    &[data-motion-leaving] &__slot-body,
+    &[data-motion-leaving] &__slot-icon { transition: none; }
 
     /* (the old __foot/__foot-item hint row was dead chassis — the command
        bar is the one source of button truth; removed with the rework.) */
@@ -29325,9 +29345,10 @@ body.con-start-barshold .con-status {
         justify-content: center;
         align-content: center;
         gap: .6rem 1.2rem;
-        transition:
-            opacity calc(280ms * var(--motion-scale, 1)) @con-ease-enter,
-            transform calc(280ms * var(--motion-scale, 1)) @con-ease-enter;
+        /* NO transition of opacity / transform here. The queue's recede and return are written frame by frame by
+           the scene (`descendRecede` / `descendReturn`); the 280 ms transition the old in-place dim left behind
+           made every write a lag — the recede «ended» with the cards still painted at three quarters of their
+           opacity and hid them there (the witness's `fought`, runs of 24 frames; 2026-12-05). */
     }
     &__queue-row {
         display: flex;

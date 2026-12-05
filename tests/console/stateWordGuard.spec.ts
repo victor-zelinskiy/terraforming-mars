@@ -11,7 +11,7 @@ import * as path from 'path';
  * and the first of them was a state (the Steam Machine's 4K screenshot, 2026-12-05). It is a line of the card now.
  * The proof by eye is the box's screenshot; this guard keeps the plate from coming back.
  */
-const less = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'styles', 'console.less'), 'utf8');
+const less = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'styles', 'console.less'), 'utf8').replace(/\r\n/g, '\n');
 
 /** The body of the first rule that opens with `head` (brace-matched). */
 function ruleBody(source: string, head: string): string {

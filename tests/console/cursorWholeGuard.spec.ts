@@ -19,8 +19,8 @@ import * as path from 'path';
  *      profile.
  */
 const ROOT = path.resolve(__dirname, '..', '..');
-const less = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'console.less'), 'utf8');
-const audit = fs.readFileSync(path.join(ROOT, 'tests', 'e2e', 'layoutAudit.ts'), 'utf8');
+const less = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'console.less'), 'utf8').replace(/\r\n/g, '\n');
+const audit = fs.readFileSync(path.join(ROOT, 'tests', 'e2e', 'layoutAudit.ts'), 'utf8').replace(/\r\n/g, '\n');
 
 /** The body of the first rule that opens with `head` at or after `from` (brace-matched). */
 function ruleBody(source: string, head: string, from = 0): string {

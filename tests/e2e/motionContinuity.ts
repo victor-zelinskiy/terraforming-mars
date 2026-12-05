@@ -101,36 +101,49 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *   · `fought` — under a stylesheet transition of that very property: what is painted lags the script (NAMED);
  *   · `tweened` — the same writes, no transition (silent);
  *   · `driven` — ONE write under the transition: the stylesheet's own use (silent);
- *   · `crossed` — its transform written every frame under a transition of ANOTHER property (silent).
+ *   · `crossed` — its transform written every frame under a transition of ANOTHER property (silent);
+ *   · `owned` — the fight's very card wearing the product's mark `data-tween-owned` (the sheet suspends the
+ *     transition on it): silent — the cure, and the proof that the sheet's rule is live in the page;
+ *   · `patched` — the mark taken off after four writes, as a template's patch would: NAMED again.
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
 export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch' |
-  'fought' | 'tweened' | 'driven' | 'crossed';
+  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
     const host = document.createElement('div');
     host.setAttribute('data-motion-control', kind);
     host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;';
-    const fight = kind === 'fought' || kind === 'tweened' || kind === 'driven' || kind === 'crossed';
+    const fight = kind === 'fought' || kind === 'tweened' || kind === 'driven' || kind === 'crossed' || kind === 'owned' || kind === 'patched';
     if (kind === 'shift' || kind === 'carried' || kind === 'unseen' || fight) {
       host.style.cssText = 'position:fixed;left:40px;top:24px;width:222px;z-index:2147483000;pointer-events:none;';
       // THE FIGHT: a card whose opacity a «tween» writes on twelve frames in a row (1 → 0.4) — under a stylesheet
       // transition of that very property (`fought`), with none (`tweened`), written ONCE under it (`driven` — the
       // stylesheet's own use), or its transform written under a transition of ANOTHER property (`crossed`). The scene
       // leaves by a fade of its HOST (an element with no transition — the leave is no fight of its own).
+      // `owned` / `patched` — THE PRODUCT'S OWN CURE, asked of the page: the card wears the owner's mark
+      // (`data-tween-owned` — the product's stylesheet suspends the transition on it) for all twelve writes (`owned`:
+      // silent, and so a proof that the sheet's rule is live in this page), or loses it after the fourth (`patched` — as
+      // a template's patch would take it: the fight is back, and it is NAMED).
       const fighter = document.createElement('div');
       fighter.className = 'tm-motion-control__fighter';
       fighter.setAttribute('data-motion-control-part', 'fighter');
       fighter.style.cssText = `width:222px;height:333px;background:#2b6cb0;border-radius:12px;${
         kind === 'tweened' ? '' : kind === 'crossed' ? 'transition:box-shadow 120ms ease;' : 'transition:opacity 110ms linear;'}`;
+      if (kind === 'owned' || kind === 'patched') {
+        fighter.setAttribute('data-tween-owned', '');
+      }
       const WRITES = 12;
       const STAND = 8;
       const LEAVE = 10;
       let w = 0;
       const fighting = (): boolean => {
         w++;
+        if (kind === 'patched' && w === 5) {
+          fighter.removeAttribute('data-tween-owned');
+        }
         if (w <= WRITES) {
           if (kind === 'crossed') {
             fighter.style.transform = `translateX(${w * 2}px)`;

@@ -62,6 +62,7 @@ import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {probeTick} from '@/client/console/probeTick';
 import {leavingRectOf} from '@/client/console/surfaceMotion/rowLeaveRect';
 import {leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
+import {ownLeave, releaseLeave} from '@/client/console/surfaceMotion/tweenOwnership';
 
 // ── timings (1080-logical ms; motionMs folds the speed preset) ──────────────
 
@@ -1028,12 +1029,19 @@ export function pinQuickWheelBox(): void {
 export function surfaceLeaveHook(el: Element, done: () => void): void {
   // A SURFACE LEAVES AFTER ITS TOKENS (`leaveAfterTokens` — CI #146): whichever verb took its frame off, a token still
   // born on / landing on it keeps it where it stood, inert, and the ordinary leave plays after the last one.
-  leaveAfterTokens(el, surfaceIdOf(el) === 'section', () => playSurfaceLeave(el, () => {
-    if (el instanceof HTMLElement) {
-      delete el.dataset.motionLeaving;
-    }
-    done();
-  }));
+  leaveAfterTokens(el, surfaceIdOf(el) === 'section', () => {
+    // THE LEAVE OWNS ITS PANELS (`tweenOwnership.ts`): every leave below writes its panels frame by frame, and a
+    // panel that carries a state's transition of opacity (the reveal's card under the bonus veil — 240 ms) trailed
+    // the leave and was hidden mid-way at its end. Given back where the leave ends — or is cancelled.
+    const release = ownLeave(el, panelsOf(el));
+    playSurfaceLeave(el, () => {
+      release();
+      if (el instanceof HTMLElement) {
+        delete el.dataset.motionLeaving;
+      }
+      done();
+    });
+  });
 }
 
 function playSurfaceLeave(el: Element, done: () => void): void {
@@ -1250,6 +1258,7 @@ export function surfaceEnterCancelledHook(el: Element): void {
 export function surfaceLeaveCancelledHook(el: Element): void {
   const id = surfaceIdOf(el);
   killLive(el);
+  releaseLeave(el);
   // The surface STANDS again: it is no leaver any more — it answers the pointer, and a landing waiting for the
   // leaves to end (`consoleRemotePlacement.awaitSurfacesLeft`) does not wait for it.
   if (el instanceof HTMLElement) {
