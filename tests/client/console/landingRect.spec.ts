@@ -7,7 +7,7 @@
  * the handoff, which no unit below the math would catch.
  */
 import {expect} from 'chai';
-import {unmapPoint, unmapRectThrough, LandingRect, TransformLink} from '@/client/console/cardFlight/landingRect';
+import {awaitsItsEntrance, entrancePending, LandingRect, TransformLink, unmapPoint, unmapRectThrough} from '@/client/console/cardFlight/landingRect';
 
 const IDENTITY = {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0};
 
@@ -142,5 +142,37 @@ describe('landingRect (pure math)', () => {
     expect(rest.top).to.be.closeTo(Math.min(...eys), 1e-6);
     expect(rest.width).to.be.closeTo(Math.max(...exs) - Math.min(...exs), 1e-6);
     expect(rest.height).to.be.closeTo(Math.max(...eys) - Math.min(...eys), 1e-6);
+  });
+
+  it('AN ENTRANCE THAT HAS NOT BEGUN is told by its classes: the start pose beside the class that will run it', () => {
+    // (`<Transition>` inserts in `-enter-from` + `-enter-active` and lets go two frames later: no animation is live
+    // yet and the pose's end cannot be read — the place is measured a frame later, when the transition runs.)
+    expect(awaitsItsEntrance(['con-draftws__stage', 'con-draftws-stage-enter-from', 'con-draftws-stage-enter-active'])).to.eq(true);
+    // Running: the start pose is gone — the live transition is what the measure un-maps.
+    expect(awaitsItsEntrance(['con-draftws__stage', 'con-draftws-stage-enter-active', 'con-draftws-stage-enter-to'])).to.eq(false);
+    // At rest, leaving, or half of the pair: nothing pending.
+    expect(awaitsItsEntrance(['con-draftws__stage'])).to.eq(false);
+    expect(awaitsItsEntrance(['x-leave-from', 'x-leave-active'])).to.eq(false);
+    expect(awaitsItsEntrance(['x-enter-from'])).to.eq(false);
+    expect(awaitsItsEntrance([])).to.eq(false);
+  });
+
+  it('a place cannot be measured yet while it — or a zone it stands in — awaits its entrance', () => {
+    const stage = document.createElement('div');
+    const row = document.createElement('div');
+    const card = document.createElement('div');
+    row.appendChild(card);
+    stage.appendChild(row);
+    document.body.appendChild(stage);
+    expect(entrancePending(card), 'a place at rest').to.eq(false);
+    stage.className = 'con-draftws__stage con-draftws-stage-enter-from con-draftws-stage-enter-active';
+    expect(entrancePending(card), 'the ZONE stands in its start pose').to.eq(true);
+    stage.className = 'con-draftws__stage con-draftws-stage-enter-active con-draftws-stage-enter-to';
+    expect(entrancePending(card), 'the entrance runs: the measure un-maps it').to.eq(false);
+    card.className = 'slot-enter-from slot-enter-active';
+    expect(entrancePending(card), 'the place ITSELF stands in its start pose').to.eq(true);
+    expect(entrancePending(null)).to.eq(false);
+    expect(entrancePending(undefined)).to.eq(false);
+    stage.remove();
   });
 });

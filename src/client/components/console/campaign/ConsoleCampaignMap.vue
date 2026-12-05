@@ -287,7 +287,7 @@ import ConsoleCarryoverPicker, {CarryoverBarFacts} from './ConsoleCarryoverPicke
 import ConsoleTenderBidding from './ConsoleTenderBidding.vue';
 import ConsoleTenderChip from './ConsoleTenderChip.vue';
 import {biddingRevealKey, tenderBiddingUi} from '@/client/console/campaign/tenderBiddingUi';
-import {CloneFlightHandle, flyCardClones} from '@/client/console/cardFlight/cloneFlights';
+import {CloneFlightHandle, flyCardClones, landingRectOf} from '@/client/console/cardFlight/cloneFlights';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import CampaignMissionCard from './CampaignMissionCard.vue';
 import CampaignMissionInspect from './CampaignMissionInspect.vue';
@@ -1022,8 +1022,8 @@ function dealCarryIn(): void {
  */
 function flyKeptIntoMission(kept: Map<CardName, {el: HTMLElement, rect: DOMRect}>): void {
   const card = rootEl.value?.querySelector?.<HTMLElement>('.cmap__card--current');
-  const dest = card?.getBoundingClientRect();
-  if (kept.size === 0 || dest === undefined || dest.width < 8 || motionMs(100) === 0) {
+  const dest = landingRectOf(card);
+  if (kept.size === 0 || dest === undefined || motionMs(100) === 0) {
     return;
   }
   const entries = [...kept.entries()];
