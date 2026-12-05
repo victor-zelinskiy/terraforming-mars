@@ -620,6 +620,24 @@ describe('flow kernel · scope', () => {
       expect(waitTable()).to.deep.eq([]);
     });
 
+    it('a `guarantee` released BY ITS TIMER leaves a trace and is counted; one its owner\'s end released, or disarmed, does not (stage 3)', () => {
+      // (The audit, stage 3: «a timer-fired guarantee leaves no trace» — 135 calls in 89 files, and how often a safety
+      // fired instead of the thing it backs was counted nowhere.)
+      const root = openFlowRoot('test', 'root');
+      root.guarantee(300, 'the tween\'s promise', () => undefined);
+      clock.advance(300);
+      expect(flowTraceStats.guarantee, 'the timer released it').to.eq(1);
+      expect(flowTrace().filter((r) => r.kind === 'guarantee').map((r) => r.detail)).to.deep.eq(['«the tween\'s promise» released by its timer after 300ms']);
+      // The controls: released by its owner's end, or disarmed — no record.
+      const scene = root.open('test', 'scene');
+      scene.guarantee(5_000, 'the gate somebody awaits', () => undefined);
+      scene.end();
+      root.guarantee(300, 'disarmed', () => undefined)();
+      clock.advance(1_000);
+      expect(flowTraceStats.guarantee, 'only the timer counts').to.eq(1);
+      root.end();
+    });
+
     it('`everyFrame` — an owned LOOP: one row for its life; it stops when its tick says so, when stopped, when the scope ends', () => {
       const root = openFlowRoot('test', 'root');
       const scene = root.open('test', 'scene');

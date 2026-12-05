@@ -595,7 +595,14 @@ class ScopeImpl implements FlowScope {
         owed = false;
       };
     }
-    cancelTimer = this.after(ms, what, fire);
+    // THE TIMER'S WAY IS TRACED AND COUNTED (stage 3 — «a timer-fired guarantee leaves no trace»): the safety acted, not the
+    // thing it backs. (The owner's end is the other, ordinary way; it leaves no `guarantee` record.)
+    cancelTimer = this.after(ms, what, () => {
+      if (owed) {
+        traceFlow(flowClock().now(), 'guarantee', this.id, `«${what}» released by its timer after ${ms}ms`);
+      }
+      fire();
+    });
     // …and the owner ending first is the other way it comes due (told after the timer has been taken back).
     offEnd = this.onEnd(fire);
     return () => {

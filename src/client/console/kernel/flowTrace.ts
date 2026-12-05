@@ -20,6 +20,7 @@ export type FlowTraceKind =
   | 'cycle' // a wait was refused: its edge would have closed a cycle
   | 'cancel' // a wait ended because its owner (or what accepted it) ended
   | 'state' // a machine moved
+  | 'guarantee' // a guaranteed release came due BY ITS TIMER — the safety acted, not the thing it backs (stage 3)
   | 'anomaly'; // a failed task, a throwing cleanup, a law violation at run time
 
 export type FlowTraceRecord = {
@@ -37,7 +38,7 @@ const listeners = new Set<(record: FlowTraceRecord) => void>();
 
 /** Counted evidence (`__conFlow().stats`): how often each thing happened since the page loaded. */
 export const flowTraceStats: Record<FlowTraceKind, number> = {
-  open: 0, end: 0, wait: 0, met: 0, bound: 0, cycle: 0, cancel: 0, state: 0, anomaly: 0,
+  open: 0, end: 0, wait: 0, met: 0, bound: 0, cycle: 0, cancel: 0, state: 0, guarantee: 0, anomaly: 0,
 };
 
 export function traceFlow(at: number, kind: FlowTraceKind, scope: string, detail: string): void {
