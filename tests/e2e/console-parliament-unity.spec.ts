@@ -85,8 +85,10 @@ type Sample = {
   swept: Array<string>;
   proxies: number;
   sweeps: number;
-  /** The verbs the command bar advertises — a show step asks NOTHING, so while the wave plays there are none. */
+  /** The verbs the command bar OFFERS (enabled cells) — a show step asks NOTHING, so while the wave plays there are none… */
   bar: number;
+  /** …and the status cells it SAYS meanwhile (disabled): the beat is named, the bar is never blank. */
+  said: number;
   mc: string;
   crumb: string;
   page: string;
@@ -136,7 +138,8 @@ async function armProbe(page: Page): Promise<void> {
       swept: Array.from(document.querySelectorAll<HTMLElement>('.con-coltile__track-cell[data-sweep]')).map((el) => el.getAttribute('data-colony-track-cell') ?? ''),
       proxies: Array.from(document.querySelectorAll<HTMLElement>('.con-coltrade-marker')).filter((el) => visible(el)).length,
       sweeps: document.querySelectorAll('.con-coltile__track-cell[data-sweep]').length,
-      bar: document.querySelectorAll('.con-cmdbar__cmd').length,
+      bar: document.querySelectorAll('.con-cmdbar__cmd:not(.con-cmdbar__cmd--disabled)').length,
+      said: document.querySelectorAll('.con-cmdbar__cmd.con-cmdbar__cmd--disabled').length,
       mc: ((document.querySelector('.con-res__row--megacredits .con-res__digits')?.textContent?.trim() ?? '').match(/^-?\d+/) ?? [''])[0],
       crumb: head === undefined ? '' : (head.textContent ?? '').replace(/\s+/g, ' ').trim(),
       page: document.querySelector('.con-parl')?.getAttribute('data-sitting-page') ?? '',
@@ -307,9 +310,11 @@ test.describe(`Unity Budget · ${PRESET.id}`, () => {
     expect(inGrid.some((s) => s.sweeps > 0), 'a passed cell answered with its impulse').toBe(true);
     // …and the sitting never left the screen: the show is HOSTED, not a trip away.
     expect(probe.samples.filter((s) => s.t >= gridFirst!.t).every((s) => s.parl), 'the Parliament stood the whole time').toBe(true);
-    // A SHOW STEP ASKS NOTHING: while a marker is in the air the bar advertises no verb (the pad is inert —
-    // a press could only open a trade over a moving marker or fold the sitting under its own beat).
-    expect(flying.every((s) => s.bar === 0), `the command bar stayed empty while the wave played (saw ${flying.filter((s) => s.bar > 0).length} sample(s) with verbs)`).toBe(true);
+    // A SHOW STEP ASKS NOTHING: while a marker is in the air the bar offers no verb (the pad is inert —
+    // a press could only open a trade over a moving marker or fold the sitting under its own beat) — and it SAYS the
+    // beat: one status cell, never a blank (`BEAT_STATUS`).
+    expect(flying.every((s) => s.bar === 0), `the command bar offered no verb while the wave played (saw ${flying.filter((s) => s.bar > 0).length} sample(s) with verbs)`).toBe(true);
+    expect(flying.every((s) => s.said === 1), `the bar said the beat while the wave played (status cells seen: ${[...new Set(flying.map((s) => s.said))].join(', ')})`).toBe(true);
     test.info().annotations.push({type: 'wave', description: `breath ${(lunaStart!.t - gridFirst!.t).toFixed(0)} ms · starts Luna→Callisto ${(callistoStart!.t - lunaStart!.t).toFixed(0)} ms · Callisto→Ceres ${(ceresStart!.t - callistoStart!.t).toFixed(0)} ms · Luna's two steps ${(lunaLast!.t - lunaMiddle!.t).toFixed(0)} ms apart`});
 
     // ── ④ THE FRAME LEAVES BY ITSELF, the band reads the table's line, and the results name every track.
@@ -320,7 +325,7 @@ test.describe(`Unity Budget · ${PRESET.id}`, () => {
     await waitSittingAtRest(page, 60_000);
     await shoot(page, '04-back-in-the-sitting');
     await expect.poll(() => sittingStage(page), {timeout: 90_000, message: 'the walk reaches the results'}).toBe('results');
-    await expect(page.locator('.con-cmdbar__cmd'), 'the results give the pad back — the bar advertises its verbs again').not.toHaveCount(0);
+    await expect(page.locator('.con-cmdbar__cmd:not(.con-cmdbar__cmd--disabled)'), 'the results give the pad back — the bar offers its verbs again').not.toHaveCount(0);
     const tracks = page.locator('[data-sit-section="tracks"] [data-sit-track]');
     await expect(tracks, 'one member per tile').toHaveCount(4);
     await expect(tracks.nth(0)).toHaveAttribute('data-sit-track-colony', 'Luna');
