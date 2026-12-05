@@ -1,20 +1,20 @@
 {
- "note": "THE CEILINGS OF THE AUTOPILOT'S COVERAGE LEDGER, PER WORLD (FREEZE ZERO, stage M ⑥ — `scripts/ci/coverage-ledger.mjs`). `open`: how many keys of the kernel's state space the WINDOW (this pass and the last whole passes before it) may leave neither walked nor declared — it only falls: a rise is red in the Autopilot's report job, a fall is printed there and locked in by lowering it here. `declared`: how many rows each world has in `autopilotUnwalked.json` — held exactly by `tests/scripts/coverageLedger.spec.ts`, so a row added is a number raised in the same diff. `open` was first read off the Autopilot pass 46775452314 (19885e78b3, 24 · 24 · 6 games) and is re-read by the first pass on the commit that lands the ledger.",
+ "note": "THE CEILINGS OF THE AUTOPILOT'S COVERAGE LEDGER, PER WORLD (FREEZE ZERO, stage M ⑥ — `scripts/ci/coverage-ledger.mjs`). `open`: how many keys of the kernel's state space the WINDOW (this pass and the last whole passes before it) may leave neither walked nor declared — it only falls: a rise is red in the Autopilot's report job, a fall is printed there and locked in by lowering it here. `declared`: how many rows each world has in `autopilotUnwalked.json` — held exactly by `tests/scripts/coverageLedger.spec.ts`, so a row added is a number raised in the same diff. `open` was first read off the Autopilot pass 46775452314 (19885e78b3, 24 · 24 · 6 games); the bottle's and the browser's were re-read by the first pass on the commit that landed the ledger, 47515345687 (825f478343, 24 · 24 games, a window of that one pass — a window of more passes leaves no more open), the player's waits for the first pass of its lane. A ceiling is RAISED only beside a named change of what it counts (as on that re-read); a rise with no such change is a regression, never a re-read.",
  "open": {
-  "bottle": 73,
-  "browser": 44,
+  "bottle": 63,
+  "browser": 43,
   "player": 100
  },
  "declared": {
   "bottle": 49,
-  "browser": 49,
+  "browser": 48,
   "player": 49
  },
  "cards": {
-  "note": "THE CARDS AXIS of the coverage ledger. open: how many cards of the scope (autopilotCardScope.json) the WINDOW may leave neither played by the pilot's own hands nor declared, per world: a REGRESSION guard — a rise is red, a fall is printed and locked in here only when two passes agree (the higher of their two lows), never from one pass; a widening of the scope moves these numbers in the same diff. Closure is judged on the UNION of the worlds, never per world (the player's lane plays six games a pass). declared: the rows per world of autopilotCardsDeclared.json, held exactly. open was first read off pass 46775452314 (19885e78b3): that pass had no door answer, and a scenario game's fixture laid seat 0's tableau before the first press, so its cards were filed by hand from the committed fixtures — 453 / 473 / 639 is that pass's own count, and the first pass on the commit that lands the cards ledger re-reads it.",
+  "note": "THE CARDS AXIS of the coverage ledger. open: how many cards of the scope (autopilotCardScope.json) the WINDOW may leave neither played by the pilot's own hands nor declared, per world: a REGRESSION guard — a rise is red, a fall is printed and locked in here only when two passes agree (the higher of their two lows), never from one pass; a widening of the scope moves these numbers in the same diff. Closure is judged on the UNION of the worlds, never per world (the player's lane plays six games a pass). declared: the rows per world of autopilotCardsDeclared.json, held exactly. open was first read off pass 46775452314 (19885e78b3): that pass had no door answer, and a scenario game's fixture laid seat 0's tableau before the first press, so its cards were filed by hand from the committed fixtures — 453 / 473 / 639 is that pass's own count. The bottle's and the browser's were re-read BY PROVENANCE by the first pass on the commit that landed the cards ledger, 47515345687 (825f478343): 493 / 488 — the fixtures and the doors no longer count as walked, which the hand-filed first reading could not tell apart; the player's waits for the first pass of its lane. A ceiling is RAISED only beside a named change of what it counts (as on that re-read); a rise with no such change is a regression, never a re-read.",
   "open": {
-   "bottle": 453,
-   "browser": 473,
+   "bottle": 493,
+   "browser": 488,
    "player": 639
   },
   "declared": {
