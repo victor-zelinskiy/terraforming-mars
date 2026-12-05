@@ -25346,6 +25346,10 @@ html.con-scale-focus-oceans .global-numbers-oceans {
     0%, 100% { opacity: 0.25; transform: translateY(0); }
     50% { opacity: 1; transform: translateY(-.1rem); }
 }
+@keyframes con-start-skipwarn-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
 @keyframes con-start-launch-flash {
     from { transform: translateX(-120%); }
     to { transform: translateX(340%); }
@@ -26864,6 +26868,9 @@ body.con-start-ceremony {
         color: #ffe3b0;
         font-size: .95rem;
         font-weight: 700;
+        /* It SURFACES under the launch plate (one shot, the family's curve) — it never arrives as a block that was
+           not there a frame ago. */
+        animation: con-start-skipwarn-in calc(200ms * var(--motion-scale, 1)) @con-ease-enter both;
     }
 
     /* (The old iteration-2 ceremony centre columns — __corps / __corp /
