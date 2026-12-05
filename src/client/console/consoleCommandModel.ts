@@ -212,15 +212,20 @@ export function defaultDropPriority(control: string): number {
  * for — A — at the far end of everything that comes and goes: a hint that joined moved it, a run that outgrew the
  * right zone carried it across the bay (a census of one ordinary evening on the Steam Machine, 2026-12-03: the glyph
  * of A moved 16 times in 40 changes of the bar, up to 1 671 px at 1080p and 3 314 px at 4K, fifteen of them inside
- * ONE screen). The face buttons are the legend's spine: they stand at the edge in ONE order — Y · X · A · B, A beside
- * B (the pair the thumb looks for; B's label is the near-constant one, so A's place depends on nothing that changes) —
- * and every other hint stands to their LEFT, in the order the surface gave it — a surface's own commit on another glyph
+ * ONE screen). The face buttons are the legend's spine: they stand at the edge in ONE order — Y · X · B · A — and every
+ * other hint stands to their LEFT, in the order the surface gave it — a surface's own commit on another glyph
  * (`priority: 0`) the nearest to them. What does not fit the right zone flows to the left zone from the HEAD of the
  * run: hints, never a verb.
  *
+ * A IS THE LAST CELL — AT THE VERY EDGE. It is the control the thumb presses most, so its place may depend on nothing:
+ * its cell ends where the zone ends, whatever stands beside it. B stands beside A and depends on A's cell alone (whose
+ * word is reserved — `labelReserve`). With B at the edge («… A · B», the first build of this law) A's place depended
+ * on B being THERE: the sitting's results card offers no B, its payout step does, and A moved by B's cell between the
+ * two (`console-parliament-payout-details` — «A stands in the SAME place», red on three presets).
+ *
  * Pure and stable: commands of one class keep the order they were given in.
  */
-export const COMMAND_SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'confirm', 'back'];
+export const COMMAND_SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'back', 'confirm'];
 
 export function spineOrder<T extends {control: string, priority?: number}>(commands: ReadonlyArray<T>): Array<T> {
   const place = (c: T): number => COMMAND_SPINE.indexOf(c.control);

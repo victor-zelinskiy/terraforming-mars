@@ -12,11 +12,12 @@ import {armWitness} from './witness';
  *
  * ① THE SPINE STANDS — a CONTRACT of the product (`consoleCommandModel.spineOrder` · `labelReserve` · `commandKeys`),
  *   judged on every composition the bar shows while the start's wizard is walked: the face buttons stand at the right
- *   edge in ONE order (Y · X · A · B — A beside B), A never crosses the bay into the left zone, A's cell never shrinks
- *   while its screen lasts (unless the bar SAYS it gave the reserve up for a command — `data-reserve-yielded`), and
- *   nothing but A's own reserve or B's own label ever moves A's glyph — a hint that comes or goes stands to the LEFT of
- *   the verbs. The bar is RECORDED from before the first press (`armWitness`), so the claim
- *   is about every state a task left, never about the states a poll happened to meet.
+ *   edge in ONE order (Y · X · B · A — A the LAST cell, at the very edge), A never crosses the bay into the left zone,
+ *   A's right edge is ONE place whatever stands beside it, A's cell never shrinks while its screen lasts (unless the
+ *   bar SAYS it gave the reserve up for a command — `data-reserve-yielded`), and B, beside A, moves only when A's cell
+ *   changes its width — a hint that comes or goes stands to the LEFT of the verbs. The bar is RECORDED from before the
+ *   first press (`armWitness`), so the claim is about every state a task left, never about the states a poll happened
+ *   to meet.
  *
  * ② A CENSUS of one evening, taken on demand (`TM_E2E_BAR_CENSUS=1`). It asserts nothing of the product:
  *
@@ -51,7 +52,12 @@ const PRELUDES: [string, string] = ['Biolab', 'Mohole'];
 
 /** `cut`: what of the cell the player cannot read — its label ellipsized, its label painted past its own cell, or the
  *  cell standing outside its zone's box. */
-type BarCell = {control: string, label: string, offered: boolean, zone: 'left' | 'right', x: number, w: number, cut: '' | 'label' | 'cell' | 'zone'};
+type BarCell = {
+  control: string, label: string, offered: boolean, zone: 'left' | 'right',
+  /** The cell's left edge, its width and its right edge, px (each rounded by itself). */
+  x: number, w: number, r: number,
+  cut: '' | 'label' | 'cell' | 'zone',
+};
 /** `yielded`: the bar says A's reserve was GIVEN UP for this composition (`data-reserve-yielded` — keeping it would
  *  have cost an offered command its place in the bar). */
 type BarSeen = {context: string, cells: Array<BarCell>, presses: number, yielded: boolean};
@@ -81,6 +87,7 @@ function readBar(): BarSeen {
       zone: el.closest('.con-cmdbar__cmds--left') !== null ? 'left' : 'right',
       x: Math.round(box.left),
       w: Math.round(box.width),
+      r: Math.round(box.right),
       cut: labelCut ? 'label' : cellCut ? 'cell' : zoneCut ? 'zone' : '',
     };
   });
@@ -90,8 +97,8 @@ function readBar(): BarSeen {
   };
 }
 
-/** The spine's verbs, left → right — the product's `COMMAND_SPINE`. */
-const SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'confirm', 'back'];
+/** The spine's verbs, left → right — the product's `COMMAND_SPINE`: A is the last cell, at the very edge. */
+const SPINE: ReadonlyArray<string> = ['inspect', 'secondary', 'back', 'confirm'];
 const say = (v: BarSeen): string => v.cells.map((c) => `${c.zone === 'left' ? 'L:' : ''}${c.control}«${c.label}»@${c.x}+${c.w}`).join(' · ') || '(empty)';
 
 type SpineVerdict = {
@@ -99,18 +106,25 @@ type SpineVerdict = {
   states: number,
   /** How many times A's label changed while A stood and its screen lasted — the claim's subject (never zero). */
   relabels: number,
-  leftA: Array<string>, order: Array<string>, shrinks: Array<string>, strays: Array<string>, cut: Array<string>,
+  /** How many states A stood in with B beside it, and with no B at all (the edge row's subject — see `edge`). */
+  withB: number, withoutB: number,
+  leftA: Array<string>, order: Array<string>, edge: Array<string>, shrinks: Array<string>, strays: Array<string>, cut: Array<string>,
 };
 
 /**
- * THE JUDGE of ① — pure, over the record. `strays` is the defect's own signature: A's glyph stands elsewhere although
- * neither A's cell changed its width nor B's cell moved — i.e. something that is not a verb's own word moved the verb.
+ * THE JUDGE of ① — pure, over the record.
+ *
+ * `edge` is the row the first build of the law lacked: A's RIGHT edge is one place through the whole walk — whether B
+ * stands beside it or not (the bar's zone does not move while the wizard is walked). `strays` is B's side of the same
+ * law: B stands beside A, so its right edge moves only when A's cell changed its width.
  */
 function judgeSpine(samples: ReadonlyArray<BarSeen>): SpineVerdict {
   const key = (v: BarSeen): string => JSON.stringify([v.context, v.cells.map((c) => [c.control, c.label, c.zone, c.x, c.w])]);
   const states = samples.filter((v, k) => k === 0 || key(v) !== key(samples[k - 1]));
-  const verdict: SpineVerdict = {states: states.length, relabels: 0, leftA: [], order: [], shrinks: [], strays: [], cut: []};
+  const verdict: SpineVerdict = {states: states.length, relabels: 0, withB: 0, withoutB: 0, leftA: [], order: [], edge: [], shrinks: [], strays: [], cut: []};
   const cellOf = (v: BarSeen, control: string): BarCell | undefined => v.cells.find((c) => c.control === control);
+  /** A's right edge where it first stood in the right zone — every later state is laid against it. */
+  let edge: {r: number, at: string} | undefined;
   states.forEach((v, k) => {
     if (v.cells.some((c) => c.control === 'confirm' && c.zone === 'left')) {
       verdict.leftA.push(say(v));
@@ -123,8 +137,20 @@ function judgeSpine(samples: ReadonlyArray<BarSeen>): SpineVerdict {
     if (v.cells.some((c) => c.cut !== '')) {
       verdict.cut.push(`${v.cells.filter((c) => c.cut !== '').map((c) => `${c.control}«${c.label}» cut by its ${c.cut}`).join(' · ')} in ${say(v)}`);
     }
+    const a1 = cellOf(v, 'confirm');
+    if (a1 !== undefined && a1.zone === 'right') {
+      if (cellOf(v, 'back') === undefined) {
+        verdict.withoutB++;
+      } else {
+        verdict.withB++;
+      }
+      edge = edge ?? {r: a1.r, at: say(v)};
+      if (Math.abs(a1.r - edge.r) > 1) {
+        verdict.edge.push(`A's right edge ${edge.r} → ${a1.r} px: ${edge.at}  ⇒  ${say(v)}`);
+      }
+    }
     const before = k === 0 ? undefined : states[k - 1];
-    const [a0, a1] = [before === undefined ? undefined : cellOf(before, 'confirm'), cellOf(v, 'confirm')];
+    const a0 = before === undefined ? undefined : cellOf(before, 'confirm');
     if (before === undefined || a0 === undefined || a1 === undefined || before.context !== v.context) {
       return;
     }
@@ -137,9 +163,8 @@ function judgeSpine(samples: ReadonlyArray<BarSeen>): SpineVerdict {
       verdict.shrinks.push(`A «${a0.label}» ${a0.w} px → «${a1.label}» ${a1.w} px`);
     }
     const [b0, b1] = [cellOf(before, 'back'), cellOf(v, 'back')];
-    const bStood = b0 !== undefined && b1 !== undefined && Math.abs(b0.x - b1.x) <= 1 && Math.abs(b0.w - b1.w) <= 1;
-    if (Math.abs(a1.x - a0.x) > 1 && Math.abs(a1.w - a0.w) <= 1 && bStood) {
-      verdict.strays.push(`A's glyph ${a0.x} → ${a1.x} px: ${say(before)}  ⇒  ${say(v)}`);
+    if (b0 !== undefined && b1 !== undefined && Math.abs(b1.r - b0.r) > 1 && Math.abs(a1.w - a0.w) <= 1) {
+      verdict.strays.push(`B's right edge ${b0.r} → ${b1.r} px while A's cell kept its width: ${say(before)}  ⇒  ${say(v)}`);
     }
   });
   return verdict;
@@ -161,7 +186,7 @@ for (const preset of PRESETS) {
   test.describe(`console · the command bar's spine stands · ${preset.id}`, () => {
     test.use({viewport: preset.viewport});
 
-    test('through the start\'s wizard the verbs stand at the edge as Y · X · A · B, and only A\'s own reserve or B\'s own word moves A', async ({page, request}) => {
+    test('through the start\'s wizard the verbs stand at the edge as Y · X · B · A — A\'s right edge is one place, with B beside it or without', async ({page, request}) => {
       test.setTimeout(240_000);
       await bootToSummary(page, request, preset);
       // RECORDED from the wizard's first screen, above the first press — every state a task leaves.
@@ -183,9 +208,15 @@ for (const preset of PRESETS) {
       expect(verdict.relabels, 'A\'s label changed while its screen lasted (the claim has a subject)').toBeGreaterThan(0);
       // Each law is its own row (soft): a red names EVERY law the bar broke, not the first one met.
       expect.soft(verdict.leftA, 'A never stands in the left zone').toEqual([]);
-      expect.soft(verdict.order, 'the verbs present are the LAST cells of the right zone, in the order Y · X · A · B').toEqual([]);
+      // (The edge row has its subject: the walk shows A with B beside it AND with no B at all — a step's deal offers
+      // «A Пропустить» alone, the step itself «… B Свернуть · A Выбрать». A walk that never showed both proves nothing
+      // of the row: under the order «… A · B» A's right edge stood 153 px apart in those two.)
+      expect(verdict.withB, 'A stood with B beside it').toBeGreaterThan(0);
+      expect(verdict.withoutB, 'A stood with no B at all (a deal\'s «Пропустить»)').toBeGreaterThan(0);
+      expect.soft(verdict.order, 'the verbs present are the LAST cells of the right zone, in the order Y · X · B · A').toEqual([]);
+      expect.soft(verdict.edge, 'A\'s right edge is ONE place through the walk').toEqual([]);
       expect.soft(verdict.shrinks, 'A\'s cell never shrinks while its screen lasts (its label reserves the widest word shown so far)').toEqual([]);
-      expect.soft(verdict.strays, 'nothing but A\'s own reserve or B\'s own word moves A\'s glyph').toEqual([]);
+      expect.soft(verdict.strays, 'B stands beside A: its right edge moves only when A\'s cell changes its width').toEqual([]);
       expect.soft(verdict.cut, 'no label is cut and no cell stands outside its zone').toEqual([]);
     });
   });
