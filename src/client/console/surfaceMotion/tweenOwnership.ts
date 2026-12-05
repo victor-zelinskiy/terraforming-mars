@@ -96,19 +96,42 @@ function releaseWith(tl: OwningTimeline & {[OWED]?: Set<() => void>}, release: (
     const mine = new Set<() => void>();
     owed = mine;
     tl[OWED] = mine;
-    // The timeline's own callbacks are kept and called as they were — the releases only go first.
+    // THE RELEASE IS CHAINED — never «whoever set the callback last». The timeline's own two ends are kept BESIDE the
+    // releases and called after them, and so is an end set LATER: `eventCallback` REPLACES a callback, and a timeline
+    // whose `onComplete` / `onInterrupt` is set after its owned tweens were added (a director that learns its
+    // completion late — about twenty such setters stand in the client) would drop the releases; a kill of that
+    // timeline then left `data-tween-owned` on a child that never rendered — its state's transition suspended for
+    // good, a latch (both reviewers of the first cut named it, 2026-12-05). So the timeline's SETTER for these two
+    // ends is taken once: it stores the caller's callback (and its params) where the wrapper reads it, and answers a
+    // read with the caller's own callback. Every other callback type passes through untouched.
+    const own = tl as unknown as {eventCallback: (type: string, ...rest: Array<unknown>) => unknown};
+    const native = own.eventCallback.bind(tl);
+    const theirs: Record<EndCallback, {fn: unknown, params: unknown}> = {
+      onComplete: {fn: native('onComplete'), params: undefined},
+      onInterrupt: {fn: native('onInterrupt'), params: undefined},
+    };
     for (const type of ['onComplete', 'onInterrupt'] as const) {
-      const theirs = tl.eventCallback(type);
-      tl.eventCallback(type, (...args: Array<unknown>) => {
+      native(type, (...args: Array<unknown>) => {
         for (const fn of Array.from(mine)) {
           fn();
         }
         mine.clear();
-        if (typeof theirs === 'function') {
-          (theirs as (...a: Array<unknown>) => void)(...args);
+        const their = theirs[type];
+        if (typeof their.fn === 'function') {
+          (their.fn as (...a: Array<unknown>) => void)(...(Array.isArray(their.params) ? their.params : args));
         }
       });
     }
+    own.eventCallback = (type: string, ...rest: Array<unknown>): unknown => {
+      if (type !== 'onComplete' && type !== 'onInterrupt') {
+        return native(type, ...rest);
+      }
+      if (rest.length === 0) {
+        return theirs[type].fn;
+      }
+      theirs[type] = {fn: rest[0], params: rest[1]};
+      return tl;
+    };
   }
   owed.add(release);
 }
