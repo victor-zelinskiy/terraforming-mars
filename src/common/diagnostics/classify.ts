@@ -97,7 +97,7 @@ const NOTE: ReadonlyArray<string> = [
   // (`start-emerge` is no note any more: a source seated with no flight is an untold story — `[invariant]
   // start-emerge:no-face|no-seat`, FREEZE ZERO stage 8, box game 3021.)
   'scaleStepRatingBeat', 'scaleSwingDirector', 'score-cell', 'staged-play', 'start', 'start-flight',
-  'start-seat', 'terraformed-scene', 'tile-placement', 'venus-bonus-cell', 'venusBonusCellBeat',
+  'start-seat', 'terraformed-scene', 'tile-placement', 'venus-bonus-cell', 'venusBonusCellBeat', 'virtual-keyboard',
   // «Проверка связи»: the test error each runtime throws on purpose. A NOTE of the journal — nothing failed — which the
   // hub sends as an exception only when the connection check asks (its event is tagged `selftest`).
   'selftest',
