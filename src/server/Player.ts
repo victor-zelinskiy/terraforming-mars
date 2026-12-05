@@ -10,7 +10,7 @@ import {CardName} from '../common/cards/CardName';
 import {PlayerTender} from '../common/campaign/tenders';
 import {CardType} from '../common/cards/CardType';
 import {Color} from '../common/Color';
-import {ICorporationCard} from './cards/corporation/ICorporationCard';
+import {ICorporationCard, isICorporationCard} from './cards/corporation/ICorporationCard';
 import {IGame} from './IGame';
 import {Game} from './Game';
 import {Payment, PaymentOptions, DEFAULT_PAYMENT_VALUES} from '../common/inputs/Payment';
@@ -4098,7 +4098,6 @@ export class Player implements IPlayer {
     player.campaignLineageOverride = d.campaignLineageOverride;
     player.campaignStartingHandDiscount = d.campaignStartingHandDiscount ?? 0;
 
-    player.pendingInitialActions = corporationCardsFromJSON(d.pendingInitialActions ?? []);
     player.dealtCorporationCards = corporationCardsFromJSON(d.dealtCorporationCards);
     player.dealtPreludeCards = preludesFromJSON(d.dealtPreludeCards);
     player.dealtCeoCards = ceosFromJSON(d.dealtCeoCards);
@@ -4124,6 +4123,15 @@ export class Player implements IPlayer {
     player.preludeCardsInHand = cardsFromJSON(d.preludeCardsInHand) as Array<IPreludeCard>;
     player.ceoCardsInHand = new Set(ceosFromJSON(d.ceoCardsInHand));
     player.playedCards.deserialize(d.playedCards);
+    // A FIRST ACTION OWED IS THE CORPORATION ON THE TABLEAU — the one object `playCorporationCard` put in both lists,
+    // and `takeAction` finds it by: with every award funded Vitor's is skipped (`filter((card) => card !== vitor)`).
+    // Rebuilt as a card of its own, the loaded seat's was never that object: the live table asked its action menu, the
+    // same save loaded asked «Take first action of Vitor» — a free award with none left (#270, the engine fuzz's reload
+    // judge). A name the tableau does not hold (a save older than its corporation's play) is a card of its own, as before.
+    player.pendingInitialActions = (d.pendingInitialActions ?? []).flatMap((name) => {
+      const played = player.tableau.get(name);
+      return played !== undefined && isICorporationCard(played) ? [played] : corporationCardsFromJSON([name]);
+    });
     player.draftedCards = cardsFromJSON(d.draftedCards);
     player.researchHand = cardsFromJSON(d.researchHand ?? []);
     player.autopass = d.autoPass ?? false;
