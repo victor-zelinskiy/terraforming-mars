@@ -30,6 +30,20 @@
  *     (every entry in this codebase keeps the default `50% 50%` origin);
  *     rotation-bearing matrices are skipped — no landing zone rotates.
  *
+ * ⚠ WHAT IT CANNOT KNOW — AN ENTRANCE THAT HAS NOT BEGUN. A `<Transition>`
+ * inserts its element in the START pose (`*-enter-from` beside
+ * `*-enter-active`) and lets it go two frames later. Until then no animation
+ * is live: the pose is a plain computed transform, which nothing can tell
+ * from layout — and its END is not readable either (a third of the start
+ * poses in this codebase carry a centring `translate(-50%)` that the rest
+ * pose keeps: un-mapping «toward identity» would be wrong by half a box).
+ * A measure taken in those frames aims at the start pose (the draft's inspect
+ * row, read one frame after its stage mounted: 44 px low at 0.992 of its
+ * size — every clone 48 px under its card at 4K). So the measure is not
+ * guessed, it is ASKED LATER: `entrancePending(el)` says a place cannot be
+ * measured yet, and the caller looks again on the next frame — by then the
+ * transition is live and case 2 un-maps it exactly.
+ *
  * STATIC positional transforms — `translate(-50%)` centring, the album's
  * page-strip berth — have no live animation and are therefore never touched:
  * they are layout, not motion. That is the property that makes this safe to
@@ -134,6 +148,35 @@ function liveTransformAnimation(el: Element): {end: DOMMatrixReadOnly | undefine
     }
   }
   return undefined;
+}
+
+/**
+ * AN ENTRANCE THAT HAS NOT BEGUN, told by its classes: a transition's START pose beside the class that will run it —
+ * `<name>-enter-from` and `<name>-enter-active`. Pure on the class list.
+ */
+export function awaitsItsEntrance(classes: Iterable<string>): boolean {
+  let from = false;
+  let active = false;
+  for (const name of classes) {
+    from = from || name.endsWith('-enter-from');
+    active = active || name.endsWith('-enter-active');
+  }
+  return from && active;
+}
+
+/**
+ * A PLACE THAT CANNOT BE MEASURED YET: `el` or an ancestor still stands in an entrance's start pose (the header's ⚠).
+ * `restingRectOf` would answer the start pose; look again on the next frame. `false` for a missing element (there is
+ * nothing to wait for).
+ */
+export function entrancePending(el: Element | null | undefined): boolean {
+  let node: Element | null = el ?? null;
+  for (let depth = 0; node !== null && node !== document.documentElement && depth < ANCESTOR_WALK_CAP; depth++, node = node.parentElement) {
+    if (awaitsItsEntrance(node.classList)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** A motion that ENDS on its own (a finite iteration count) — an endless loop is no entry, and is never waited for. */

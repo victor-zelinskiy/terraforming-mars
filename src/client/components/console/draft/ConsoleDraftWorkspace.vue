@@ -318,7 +318,8 @@ import {cardsResponse} from '@/client/console/taskResponses';
 import {purchasePriceHint, purchasePriceSource} from '@/client/console/purchasePriceSource';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {CloneFlightHandle, flyCardClones, measureCardRects} from '@/client/console/cardFlight/cloneFlights';
+import {CloneFlightHandle, flyCardClones, measureCardLandingRects, measureCardRects, whenLandingMeasurable} from '@/client/console/cardFlight/cloneFlights';
+import {LandingRect} from '@/client/console/cardFlight/landingRect';
 import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {wsStageLayout, wsStageLayoutStyle} from '@/client/console/consoleWsStageLayout';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
@@ -1452,21 +1453,27 @@ function enterInspect(): void {
   void nextTick(() => {
     fitStage();
     void nextTick(() => flow.afterFrame('the inspect row is laid out', () => {
-      const to = measureRects(names, (n) => inspectCardEl(n));
-      if (to === undefined) {
+      // WHERE THE CARDS WILL REST — asked when it can be answered: the row is laid out one frame after its stage
+      // mounts, and the stage still stands in its entrance's START pose then (44 px low, 0.992 of its size) — nothing
+      // can say yet where it will rest, and a measure taken here landed every clone 48 px under its card at 4K. The
+      // question waits for the stage's entrance to begin (`whenLandingMeasurable` — a wait of this surface's flow); the shelf keeps
+      // painting its cards meanwhile.
+      whenLandingMeasurable(flow, names, (n) => inspectCardEl(n), (to) => {
+        if (to === undefined) {
+          shelfDeparted.value = [...names];
+          finishInspectFlight();
+          return;
+        }
         shelfDeparted.value = [...names];
-        finishInspectFlight();
-        return;
-      }
-      shelfDeparted.value = [...names];
-      flyClones(names, from, to, {
-        onLand: (name) => {
-          const at = inspectHeldNames.value.indexOf(name);
-          if (at !== -1) {
-            inspectHeldNames.value.splice(at, 1);
-          }
-        },
-        onDone: () => finishInspectFlight(),
+        flyClones(names, from, to, {
+          onLand: (name) => {
+            const at = inspectHeldNames.value.indexOf(name);
+            if (at !== -1) {
+              inspectHeldNames.value.splice(at, 1);
+            }
+          },
+          onDone: () => finishInspectFlight(),
+        });
       });
     }));
   });
@@ -1481,7 +1488,7 @@ function leaveInspect(): void {
     settleLeaveInspect();
     return;
   }
-  const to = measureRects(names, (n) => shelfCardEl(n));
+  const to = measureCardLandingRects(names, (n) => shelfCardEl(n));
   if (to === undefined) {
     settleLeaveInspect();
     return;
@@ -1738,7 +1745,7 @@ function measureRects(names: ReadonlyArray<CardName>, elOf: (n: CardName) => HTM
 function flyClones(
   names: ReadonlyArray<CardName>,
   from: Map<CardName, DOMRect>,
-  to: Map<CardName, DOMRect>,
+  to: Map<CardName, LandingRect>,
   hooks: {onLand: (name: CardName) => void, onDone: () => void},
 ): void {
   cloneFlight = flyCardClones({
