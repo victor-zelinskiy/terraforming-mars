@@ -94,6 +94,17 @@ describe('e2e motion-continuity judge', () => {
       expect(hop.findings[0].detail).to.contain('frames 1→5').and.to.contain('then nothing');
     });
 
+    it('a jump that is the mover\'s FIRST step says so — the class of «born, then flown»; a jump later on its way does not', () => {
+      // The lift above: its first painted pose is the pose it was born in, and the very next one is most of the way.
+      const [pop] = judgeMotion(foldMotion(flight([100, 160, 166, 171, 175, null, null])), FHD).findings;
+      expect([pop.kind, pop.first], 'the first step the witness saw').to.deep.equal(['jump', true]);
+      expect(pop.detail).to.contain('(the mover\'s first step)');
+      // The snap at a flight's END is a jump of another class: the mover had long been on its way.
+      const [snap] = judgeMotion(foldMotion(flight([...easeOut(35, 588), 600])), FHD).findings;
+      expect([snap.kind, snap.first]).to.deep.equal(['jump', undefined]);
+      expect(snap.detail).to.not.contain('first step');
+    });
+
     it('the first step of an ease-out is its fastest and is not a jump; the last step of an ease-in is not one either', () => {
       expect(kinds(flight([0, ...easeOut(30, 600)]))).to.deep.equal([]);
       const easeIn = Array.from({length: 30}, (_, i) => Math.round(600 * Math.pow((i + 1) / 30, 3) * 10) / 10);
