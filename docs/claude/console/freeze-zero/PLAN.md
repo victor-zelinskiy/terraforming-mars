@@ -1632,6 +1632,26 @@ rows red); `replaySittingWalkOwed.bottle` on the (D) table (the chain rises afte
 *Not shown:* a player aiming the winner's tile in a real browser (a unit drives it); the reach of the new ceiling lines in
 the field.
 
+**TWO SCENES OF ONE ANSWER NEVER WAIT FOR EACH OTHER, AND A FIRST PRESENTATION'S BOUND IS THE GAME's TIME OVER ITS WHOLE
+WINDOW (2026-12-05; #264, #265, #116 — CI's Autopilot 47042010672).**
+- *#264 · #265 (the bottle's game 185018):* the planet was finished in the answer that also ended the last generation.
+  The generation scene's rise waits for the screen's handoff — every blocking hold but its own, the ARMED planet's
+  scene's among them — and «МАРС ТЕРРАФОРМИРОВАН» waited for a quiet world whose probe required an IDLE generation scene:
+  a mutual wait, under the final greenery's plate, until the gate's 15 s (`mandatory-gate/overdue/…final-greenery…`) and
+  the scene's 20 s ceiling (`wait-graph/ceiling/terraformed:armed-quiet`). *The law:* a rise that waits for every hold of
+  the screen HANDS THE SCREEN OVER and plays nothing; an owed scene plays under it, never waits for it
+  (`generationScenePlaysOver` — `riseInto` decided in the stretch that enters the rise). A rise into the SITTING waits
+  for the sitting's door reasons only, so the planet's scene still waits for it. *Red → green:* the field's seed in the
+  bottle (main: both lines once; the cure: neither), `generationScene.spec`, and the replay
+  `replayTerraformedUnderRise.bottle.ts` (the viewer's pass answered with MarsBot's last ocean and pass).
+- *#116 (the browser's game 185012):* «whose time» was asked at ONE instant, the bound's — the pilot read the bot's turn
+  review for 14.4 s of the 15, a feed card came, the bound fell inside its read beat, nobody's at that instant, and a
+  defect was filed one beat before the plate. *The law:* the bound is fifteen seconds of the GAME's OWN time — the
+  plate's clock looks every 500 ms (`ANNOUNCE_LOOK_MS`, the landing law's `boardWaitClock`), the player's share is given
+  back, and past the bound the door runs only at a look that finds the game's time spent; a «player's time» that never
+  ends meets the hard ceiling (`ANNOUNCE_HARD_CEILING_MS`, 2 min on the wall), whose line says so.
+  `mandatoryAnnounceRun.spec` (3 red before, 2 controls).
+
 **WORK THAT IS DECIDED IS IN FLIGHT FROM THE DECISION, NOT FROM ITS START (2026-12-02, #254).** The Monkey's walk on
 `eden-alliance-enact-remote` filed `wait-graph/ceiling/ruling-change:alliance-impulse` in 10 walks of 10 on `main`: the
 enactment's tail waited for the alliance's impulse, and the chamber, which shows it only at rest, never came to rest.
@@ -2429,7 +2449,8 @@ tests, 10 mutants, the whole game in `engineFuzz.spec`, the built server before 
 cannot run out (12 boards, 1 – 5 seats: 30 free land cells at least; a test holds 20). *Not shown:* how often a
 table of players gets there (the find is in test mode, where everybody is rich); more than three answers to the one
 question; where the M€ between the Aquifer's charges came from; when the live server saves; what the console shows.
-**OPEN — an answer that throws halfway is kept, whatever threw.** This removes one cause. `applySeatAnswer` says that a
+**OPEN — an answer that throws halfway is kept, whatever threw** (*closed for the answer routes 2026-12-05 — § «STAGE 5 —
+AN ANSWER THAT THROWS HALF-WAY IS NOT KEPT»*). This removes one cause. `applySeatAnswer` says that a
 refusal changes nothing, which is not true of an answer that fails halfway: a rollback (the engine's random numbers, the
 deck, the log, the events, the queue, what other seats were already sent) and what to ask meanwhile are designs of
 their own. Until then the fuzz names it: `I5-half`, a throw that had changed the table, is a class beside `I4`
@@ -2482,7 +2503,46 @@ own number. It is now 2 M: the smaller night less about a quarter for a slower r
 a shard's fifth new class is filed unshrunk; a page read's class has no tape. *Still OPEN, a design of its own (above):*
 an answer that throws halfway is kept. The fuzz makes any such throw a violation (`I4`, `I5-half`), and none came in
 5.7 M answers. A correct rollback must return to the last save, since the deferred queue lives in no save. With undo
-off, that save may lie before the seat's first action of its turn.
+off, that save may lie before the seat's first action of its turn. (*Closed for the answer routes 2026-12-05 — the next
+entry.*)
+
+**STAGE 5 — AN ANSWER THAT THROWS HALF-WAY IS NOT KEPT (2026-12-05).** `applySeatAnswer` promised «a refusal changes
+nothing»; a throw HALF-WAY (the card paid, a resource added, then a throw) answered 400, asked the seat again, and kept
+the half-done change in the live table and its next save. A snapshot before every answer loses the deferred queue and
+every standing question; the last save alone loses the seat's first action of its turn (undo off) and, in a
+simultaneous phase, every other seat's answer since. **So the table is BUILT AGAIN** (`inputs/answerRollback.ts`): the
+answers accepted since the last save are journaled (`answerJournal.ts`, cleared at every save); a throw that moved no
+counted fact (`tableFacts.ts` — the fuzz's own predicate, now the server's: ONE definition) is today's refusal; one
+that moved a fact loads the last save the loader's way, replays every journaled answer through the one function a
+seat's answer goes through, the throwing one left out — and the rebuild is CHECKED, never trusted: its facts, log,
+events and rng held to what they were before the answer, and a twin (the throwing answer replayed on it) must throw the
+same error and serialize equal to the live table as the throw left it. A match takes the live table's place in the
+loader's cache (`GameLoader.replaceResident`) carrying only what no rule decides and no save holds (the log's times,
+the seats' clocks and reveal queues, the save counter); its questions are new prompts, every page is told once, and a
+body read against the old table is refused as stale in both routes (`promptStaleness.validateResidentTable`). A
+rebuild that throws or does not match is a DEFECT said once, the live table left as the answer left it, the journal off
+until the next save. **Said as NOT COVERED, never as a defect:** an answer during which the table saved, a table with
+no save behind it, a table the loader does not serve — the fuzz's own tables among them, so the fuzz's `I5-half` judge
+is unchanged and keeps naming any such throw. *Red → green:* `answerRollback.spec` (10 — undo off on the second action
+of a turn, a simultaneous phase, a throw that changed nothing, a rebuild that does not match and one that throws, a
+table not served, the reveal queues taken and on screen, a batch, the journal at a save), `PlayerInputBatch.spec` (the
+stale body after the swap). *Next, written in the module:* a throw OUTSIDE an answer (MarsBot's scheduled turn, a
+timer-driven phase step, a dead table revived by the liveness net) — the same journal works there if those entry points
+append to it.
+
+**STAGE 5 — THE FUZZ'S TWO CLASSES OF 2026-12-03, EACH A SERVER CURE WITH ITS SEED (2026-12-05; #269, #270).**
+- `B-parted|option|card|.activePlayer` (the batch twin, seed 2079030890): a PARKED answer outlived its seat's step. The
+  bound «a park dies with the action it was collected for» was kept by the seat's own `takeAction` only; the research
+  buy hands the turn on by another road, MarsBot's inline turn asked the seat to discard (a trade with Pluto Redux), and
+  the stale answer discarded for it. *The law:* a batch's answers end with the decision they answer — one era per seat
+  (`deferredInputBatch.seatActionEnds` at the drained `takeAction`, `turnBegins` for every seat when a turn begins), and
+  `replayBatch` stops the moment its seat's era moved, so a batch still IN FLIGHT obeys the same edge (reached only where
+  a turn runs inline; closed by the edge, not by the pacing). `deferredInputBatch.spec` (2, both red before).
+- `R-pending|action|seat|or «Take your first action»|or «Select one option»` (the campaign 2079040360, reload): a
+  loaded seat's owed first action (`pendingInitialActions`) was rebuilt as new card objects, so `takeAction`'s identity
+  filter (`card !== vitor`, the free award with none left) never matched: live, the action menu; loaded, «Select one
+  option». *The cure:* the owed first actions are read back as the tableau's own corporation. `Vitor.spec` (2, red
+  before); the campaign's replay ends all four missions clean.
 
 **STAGE 2b — THE START'S SEAT HANDS OVER IN ONE TURN (2026-12-01; the autopilot's game 170002, the bottle's 160018 and
 169000, and 25 rows of the pin's E2E: `or:corporationInitialAction · firstAction>none`).** The first action's entry is
