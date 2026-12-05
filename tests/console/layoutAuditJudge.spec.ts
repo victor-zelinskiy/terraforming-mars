@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {judgeLayout, layoutLines, LayoutRead, layoutTolerance, overhang, TextMeasure} from '../e2e/layoutAuditJudge';
+import {judgeLayout, layoutLines, LayoutRead, layoutTolerance, overhang, RingMeasure, ringTolerance, TextMeasure} from '../e2e/layoutAuditJudge';
 
 /**
  * The pure half of the layout-honesty audit (`tests/e2e/layoutAudit.ts`): what «cut», «said by an ellipsis»,
@@ -67,5 +67,59 @@ describe('e2e layout-honesty judge', () => {
     ])));
     expect(lines).to.have.length(2);
     expect(lines[0]).to.contain('text/cut/span.con-res__value ×2').and.to.contain('worst 80 px').and.to.contain('Терраформирование');
+  });
+
+  /*
+   * THE CURSOR IS WHOLE (2026-12-05) — the audit's second question. Found by eye on the start's summary at 4K: the
+   * cursor on the first tile of a row had a top, a right side and a bottom, and no left side (its scroller's edge).
+   */
+  describe('the cursor\'s ring', () => {
+    // A 4K tile: 520×740 at 76,300, a 7 px ring (a spread of 10 px on a tile zoomed 0.7).
+    const ring = (over: Partial<RingMeasure> = {}): RingMeasure => ({
+      sig: 'div.con-start__mini.con-start__mini--id', label: 'zoom-slot=Valley Trust', box: [76, 300, 520, 740], ring: 7, raw: [10, 0.7, 520, 743], ...over,
+    });
+    const tv = (rings: Array<RingMeasure> | undefined): LayoutRead => ({viewport: [3840, 2160], page: [3840, 2160], texts: [], skipped: 0, ...(rings === undefined ? {} : {rings})});
+
+    it('how much of a ring may be lost: the audit\'s tolerance, or half of a thin ring — never under the read\'s rounding', () => {
+      expect(ringTolerance(3840, 7)).to.equal(3);
+      expect(ringTolerance(1920, 3.2)).to.equal(1.5);
+      expect(ringTolerance(1920, 1.6)).to.equal(0.8);
+      expect(ringTolerance(1280, 1)).to.equal(0.75);
+    });
+
+    it('a ring nothing clips, and a ring its clip leaves whole, are silent — and so is a read older than the question', () => {
+      expect(judgeLayout(tv([ring()]))).to.deep.equal([]);
+      expect(judgeLayout(tv([ring({clip: [60, 280, 3000, 1800], clipBy: 'div.con-start__body'})]))).to.deep.equal([]);
+      expect(judgeLayout(tv(undefined))).to.deep.equal([]);
+    });
+
+    it('CONTROL: the host on the very edge of its clipping ancestor — the ring has lost its whole left side', () => {
+      // The summary as it stood: the pane's edge at 76, the tile's lift 10 px past it, the ring 7 px past that.
+      const findings = judgeLayout(tv([ring({box: [66, 292, 540, 770], clip: [76, 200, 2800, 1800], clipBy: 'div.con-start__body'})]));
+      expect(findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['cursor-cut', 'cursor/cut/div.con-start__mini.con-start__mini--id', 7]]);
+      expect(findings[0].detail).to.contain('its whole left side (and 10 px of the lit host with it) to div.con-start__body')
+        .and.to.contain('spread 10 px × zoom 0.7').and.to.contain('520 px painted / 743 laid out');
+      expect(findings[0].label).to.equal('zoom-slot=Valley Trust');
+    });
+
+    it('a part of a side: more than the tolerance is a cut and says how much; less is not', () => {
+      const partly = judgeLayout(tv([ring({clip: [73, 200, 2800, 1800], clipBy: 'div.pane'})]));
+      expect(partly.map((f) => [f.kind, f.px])).to.deep.equal([['cursor-cut', 4]]);
+      expect(partly[0].detail).to.contain('loses 4 px on the left to div.pane');
+      expect(judgeLayout(tv([ring({clip: [71, 200, 2800, 1800], clipBy: 'div.pane'})]))).to.deep.equal([]);
+    });
+
+    it('CONTROL: a ring the VIEWPORT cuts is named, and says the viewport', () => {
+      const findings = judgeLayout(tv([ring({box: [3318, 300, 520, 740]})]));
+      expect(findings.map((f) => f.kind)).to.deep.equal(['cursor-cut']);
+      expect(findings[0].detail).to.contain('right').and.to.contain('the viewport');
+    });
+
+    it('an axis the pane scrolls on is left open by the read: the ring is asked about the other axis alone', () => {
+      // (The read leaves the scrolled axis open — ±1e6 — so a row half out of its list is no cut; its sides still are.)
+      expect(judgeLayout(tv([ring({box: [300, 1700, 520, 740], clip: [76, -1e6, 2800, 2e6], clipBy: 'div.list'})]))
+        .map((f) => f.detail.includes('bottom'))).to.deep.equal([true]); // …the viewport is still the viewport
+      expect(judgeLayout(tv([ring({box: [300, 700, 520, 740], clip: [76, -1e6, 2800, 2e6], clipBy: 'div.list'})]))).to.deep.equal([]);
+    });
   });
 });

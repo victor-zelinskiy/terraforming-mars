@@ -26437,6 +26437,17 @@ body.con-start-ceremony {
         display: flex;
         gap: 1.4rem;
         align-items: flex-start;
+        /* THE CURSOR IS WHOLE (2026-12-05). The pane is a scroller, so it clips SIDEWAYS too — and the first tile of
+           each row stood on its very edge: the cursor lifts a tile by 4 % and rings it OUTSIDE its box, and the ring
+           had a top, a right side and a bottom — and no left side (the box's own 4K screenshot; the layout audit's
+           `cursor/cut`, red on four presets). The pane BLEEDS into the frame's own padding by the cursor's reach (the
+           ring, the lift, the near half of the halo): the edge that clips moves out, the content line does not —
+           the same length as a padding and as a negative margin, so every tile stands where it stood and the fit
+           (`fitSummary` — the cards column's width, the pane's height) solves what it solved. Never wider than the
+           frame's own padding (1rem on the small profiles). */
+        --con-start-summary-bleed: .9rem;
+        margin-left: calc(-1 * var(--con-start-summary-bleed));
+        padding-left: var(--con-start-summary-bleed);
     }
     /* PREWARM — the summary mounted at exactly the box it will occupy once it
        becomes the active body, but invisible and inert. Its tiles are the
@@ -26459,6 +26470,10 @@ body.con-start-ceremony {
            the pane must therefore size the same way, or its padding would add
            itself on top and every tile would be measured a few px off. */
         box-sizing: border-box;
+        /* …and the box it is WRITTEN is the cards body's, which has no bleed: the prewarm takes none either, so its
+           content box — what the tiles are laid out in and measured in — is the one the live pane has. */
+        margin-left: 0;
+        padding-left: 0;
         visibility: hidden;
         opacity: 0;
         pointer-events: none;
