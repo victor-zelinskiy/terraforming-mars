@@ -675,6 +675,8 @@ export function aggregateCoverage(files, declared) {
     machineRows[kind] = {
       moves: all.length, made: all.filter((edge) => made.has(edge)).length, pct: pct(all.filter((edge) => made.has(edge)).length, all.length),
       never: all.filter((edge) => !made.has(edge)),
+      // …and the moves made, by name (stage M ⑥ — the per-world ledger writes a column for every move).
+      walked: all.filter((edge) => made.has(edge)),
       // A move the trace made that the explorer never reached is a hole in the machine's sample events — say it.
       unlisted: [...made].filter((edge) => !universe.has(edge)).sort(),
     };
@@ -686,6 +688,7 @@ export function aggregateCoverage(files, declared) {
     frames: {
       kinds: frameIds.length, opened: frameIds.filter((id) => opened.has(id)).length, pct: pct(frameIds.filter((id) => opened.has(id)).length, frameIds.length),
       never: frameIds.filter((id) => !opened.has(id)),
+      walked: frameIds.filter((id) => opened.has(id)),
       phases: Object.fromEntries(Object.entries(phases).map(([id, set]) => [id, [...set].sort()])),
     },
     machines: machineRows,

@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import {pathToFileURL} from 'url';
 import {machineEdges} from '../../src/client/console/flowCoverageProbe';
@@ -22,6 +23,8 @@ type Report = {
   aggregateCoverage: (files: Array<{coverage: {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>}}>, declared: Record<string, string>) => Coverage,
 };
 type Walked = {
+  readPasses: (dirs: Array<string>) => Array<{id?: string}>,
+  passesByWorld: (args: Array<string>) => Array<{world: string, dirs: Array<string>}>,
   unwalkedOf: (coverage: Coverage) => Unwalked,
   unlistedOf: (coverage: Coverage) => Array<string>,
   judgeWalked: (unwalked: Unwalked, ledger: Ledger) => {missing: Array<string>, stale: Array<string>, undeclared: Array<string>},
@@ -89,6 +92,33 @@ describe('the kernel\'s state space — a machine\'s move is a REGION\'s move, a
     expect(verdict.missing.sort(), 'never walked, and nobody wrote it down').to.deep.equal(['flow · scene:new', 'move claim · live → released']);
     expect(verdict.undeclared.sort(), 'the stage\'s debt: on the ledger with no reason').to.deep.equal(['flow · scene:b', 'move submit · presenting → abandoned']);
     expect(verdict.stale, 'a pass walked it: it leaves at the next --write').to.deep.equal(['flow · scene:walked-since']);
+  });
+
+  /*
+   * A PASS AS CI LEAVES IT (stage M ⑥, gap 4): the Autopilot's report job downloads each world's artifacts, and a bottle game's
+   * files sit at `<world>-results/<artifact>/.e2e-remote/bottle-autopilot/cause-classes/`. The reader took only the folder
+   * given (or its own `cause-classes`), so a pass read where CI keeps it was an empty pass.
+   */
+  it('a pass is read where CI keeps it — the cause files of every artifact under the folder given', async () => {
+    const {readPasses} = await script<Walked>('kernel-walked.mjs');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kernel-walked-'));
+    try {
+      for (const artifact of ['autopilot-1-0', 'autopilot-1-1']) {
+        const dir = path.join(root, artifact, '.e2e-remote', 'bottle-autopilot', 'cause-classes');
+        fs.mkdirSync(dir, {recursive: true});
+        fs.writeFileSync(path.join(dir, 'game.json'), JSON.stringify({id: artifact}));
+      }
+      expect(readPasses([root]).map((f) => f.id).sort(), 'the games of both artifacts').to.deep.equal(['autopilot-1-0', 'autopilot-1-1']);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
+  });
+
+  it('the passes are named by their WORLD (`bottle=<dir>`); a folder with no name is the unnamed world', async () => {
+    const {passesByWorld} = await script<Walked>('kernel-walked.mjs');
+    expect(passesByWorld(['bottle=b1', 'browser=w1', 'bottle=b2', 'plain', '--gate'])).to.deep.equal([
+      {world: 'bottle', dirs: ['b1', 'b2']}, {world: 'browser', dirs: ['w1']}, {world: '', dirs: ['plain']},
+    ]);
   });
 
   /*

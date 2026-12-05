@@ -1,0 +1,13 @@
+{
+ "note": "THE CEILINGS OF THE AUTOPILOT'S COVERAGE LEDGER, PER WORLD (FREEZE ZERO, stage M ⑥ — `scripts/ci/coverage-ledger.mjs`). `open`: how many keys of the kernel's state space the WINDOW (this pass and the last whole passes before it) may leave neither walked nor declared — it only falls: a rise is red in the Autopilot's report job, a fall is printed there and locked in by lowering it here. `declared`: how many rows each world has in `autopilotUnwalked.json` — held exactly by `tests/scripts/coverageLedger.spec.ts`, so a row added is a number raised in the same diff. `open` was first read off the Autopilot pass 46775452314 (19885e78b3, 24 · 24 · 6 games) and is re-read by the first pass on the commit that lands the ledger.",
+ "open": {
+  "bottle": 73,
+  "browser": 44,
+  "player": 100
+ },
+ "declared": {
+  "bottle": 49,
+  "browser": 49,
+  "player": 49
+ }
+}

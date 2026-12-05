@@ -340,6 +340,36 @@ jobs:
           node scripts/ci/blind-ledger.mjs --bottle autopilot-bottle.json --browser autopilot-browser.json --browser autopilot-player.json \
             --excused tests/client/bottle/autopilotBaseline.json $REQUIRE $PREVIOUS | tee autopilot-blind.txt
           exit ${PIPESTATUS[0]}
+      # THE COVERAGE LEDGER OF THIS PASS (FREEZE ZERO, stage M ⑥ — «the three coverage ledgers produced BY CI per pass with
+      # per-world columns»): per world, every key of the kernel's state space walked · declared · open. The gate judges what
+      # one pass can prove — a declaration it falsified, a move off the universe, a row with no reason, a world missing, no
+      # sha — and holds the WINDOW's open keys (this pass and the last whole passes before it) to a ceiling that only falls.
+      # The pass's own open rows are printed as stage 6's worklist, never red (every night deals a fresh range).
+      - name: The earlier passes' coverage ledgers (the window)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p coverage-history
+          gh run list --repo "${{ github.repository }}" --workflow Autopilot --branch "${{ github.ref_name }}" --status completed --limit 40 \
+            --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"' | while read -r id attempt; do
+            [ "$id" = "${{ github.run_id }}" ] && continue
+            gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "coverage-history/$id" >/dev/null 2>&1 || { rm -rf "coverage-history/$id"; continue; }
+            [ -f "coverage-history/$id/coverage-ledger.json" ] || { rm -rf "coverage-history/$id"; continue; }
+            [ "$(ls coverage-history | wc -l)" -ge 3 ] && break
+          done
+          echo "earlier ledgers: $(ls coverage-history | tr '\n' ' ')"
+      - name: The coverage ledger (per world — walked · declared · open)
+        if: ${{ !cancelled() }}
+        run: |
+          WORLDS="${{ needs.plan.outputs.worlds }}"
+          ARGS=""
+          for world in ${WORLDS:-bottle browser player}; do ARGS="$ARGS $world=$world-results"; done
+          EXPECT=$(echo ${WORLDS:-bottle browser player} | tr ' ' ',')
+          GAMES="bottle=${{ needs.plan.outputs.games }},browser=${{ needs.plan.outputs.games }},player=${{ needs.plan.outputs.players }}"
+          node scripts/ci/coverage-ledger.mjs $ARGS --expect "$EXPECT" --games "$GAMES" --sha "${{ github.sha }}" --history coverage-history \
+            --out coverage-ledger.json --gate | tee coverage-ledger.txt
+          exit ${PIPESTATUS[0]}
       # WHAT THE PASS FOUND, in the one shape every workflow speaks — and filed: one issue per cause class.
       - name: Findings
         if: ${{ !cancelled() }}
@@ -388,6 +418,12 @@ jobs:
               grep 'THE ZERO BAR:' "autopilot-$world.txt" | cut -c1-1600 || true
               echo '```'
             done
+            if [ -f coverage-ledger.txt ]; then
+              echo "#### the coverage ledger"
+              echo '```'
+              sed -n '1,/^THE WORKLIST/p' coverage-ledger.txt | cut -c1-300 || true
+              echo '```'
+            fi
             if [ -f autopilot-blind.txt ]; then
               echo "#### the bottle's blind border"
               echo '```'
@@ -408,6 +444,8 @@ jobs:
             autopilot-player.json
             autopilot-player.txt
             autopilot-blind.txt
+            coverage-ledger.json
+            coverage-ledger.txt
             ci-findings-bottle.json
             ci-findings-browser.json
             ci-findings-player.json

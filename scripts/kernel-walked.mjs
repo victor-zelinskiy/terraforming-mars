@@ -30,27 +30,50 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {aggregateCoverage} from './monkey-report.mjs';
+import {aggregateCoverage, findCauseFiles} from './monkey-report.mjs';
 import {flowUniverse} from './flow-universe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LEDGER = path.join(ROOT, 'tests', 'client', 'bottle', 'kernelUnwalked.json');
 const AUTOPILOT_LEDGER = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotUnwalked.json');
 
-/** Every parsed `cause-classes` file under the pass directories given. */
+/**
+ * Every parsed `cause-classes` file under the pass directories given — read WHERE CI KEEPS THEM too (stage M ⑥): the
+ * Autopilot's report job downloads each world's artifacts, and a game's files sit several folders down
+ * (`<world>-results/<artifact>/.e2e-remote/bottle-autopilot/cause-classes/`) — the report's own finder walks them. A folder
+ * that IS a list of cause files (no `cause-classes` under it) is read as one.
+ */
 export function readPasses(dirs) {
   const files = [];
   for (const dir of dirs) {
-    const classes = fs.existsSync(path.join(dir, 'cause-classes')) ? path.join(dir, 'cause-classes') : dir;
-    for (const name of fs.readdirSync(classes).filter((n) => n.endsWith('.json')).sort()) {
+    const found = findCauseFiles(dir);
+    const names = found.length > 0 ? found :
+      fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort().map((n) => path.join(dir, n)) : [];
+    for (const name of names) {
       try {
-        files.push(JSON.parse(fs.readFileSync(path.join(classes, name), 'utf8')));
+        files.push(JSON.parse(fs.readFileSync(name, 'utf8')));
       } catch {
         // (a file cut by a killed shard — it carries nothing to union)
       }
     }
   }
   return files;
+}
+
+/**
+ * THE PASSES BY WORLD (stage M ⑥ — «coverage is per world»): `bottle=<dir>` names the world a pass was played in; a folder
+ * given with no name is the unnamed world `''` (the passes as this script always read them — stage 4's union). The worlds
+ * keep the order they were first named in.
+ */
+export function passesByWorld(args) {
+  const worlds = new Map();
+  for (const arg of args.filter((a) => !a.startsWith('--'))) {
+    const named = /^([a-z][a-z0-9-]*)=(.+)$/.exec(arg);
+    const world = named === null ? '' : named[1];
+    const dir = named === null ? arg : named[2];
+    worlds.set(world, [...(worlds.get(world) ?? []), dir]);
+  }
+  return [...worlds.entries()].map(([world, dirs]) => ({world, dirs}));
 }
 
 /** What the union of the passes NEVER walked: `{flows: [id], frames: [id], moves: {machine: [edge]}}`. */
@@ -68,12 +91,31 @@ export function unlistedOf(coverage) {
 }
 
 /** The ledger as `{flows: {id: why}, frames: {id: why}, moves: {machine: {edge: why}}}` (empty when there is none). */
-export function readLedger(file = LEDGER) {
+export function readLedger(file = LEDGER, world = '') {
   if (!fs.existsSync(file)) {
     return {flows: {}, frames: {}, moves: {}};
   }
   const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  return {flows: raw.flows ?? {}, frames: raw.frames ?? {}, moves: raw.moves ?? {}};
+  if (raw.worlds === undefined) {
+    return {flows: raw.flows ?? {}, frames: raw.frames ?? {}, moves: raw.moves ?? {}};
+  }
+  // A LEDGER PER WORLD (the autopilot's — stage M ⑥): a named world reads its own rows; the unnamed world (the union of the
+  // passes) reads the rows declared for EVERY world — a key one world may leave unwalked and another may not is no excuse
+  // for their union.
+  if (world !== '') {
+    const w = raw.worlds[world] ?? {};
+    return {flows: w.flows ?? {}, frames: w.frames ?? {}, moves: w.moves ?? {}};
+  }
+  const all = Object.values(raw.worlds);
+  const common = (pick) => {
+    const first = all.length === 0 ? {} : pick(all[0]) ?? {};
+    return Object.fromEntries(Object.entries(first).filter(([key]) => all.every((w) => (pick(w) ?? {})[key] !== undefined)));
+  };
+  const machines = new Set(all.flatMap((w) => Object.keys(w.moves ?? {})));
+  return {
+    flows: common((w) => w.flows), frames: common((w) => w.frames),
+    moves: Object.fromEntries([...machines].map((m) => [m, common((w) => (w.moves ?? {})[m])])),
+  };
 }
 
 /**
@@ -109,7 +151,9 @@ export function judgeWalked(unwalked, ledger) {
 
 function main() {
   const args = process.argv.slice(2);
-  const dirs = args.filter((a) => !a.startsWith('--'));
+  const named = passesByWorld(args);
+  const dirs = named.flatMap((p) => p.dirs);
+  const world = named.length === 1 ? named[0].world : '';
   const ledgerArg = args.find((a) => a.startsWith('--ledger='))?.slice('--ledger='.length);
   const ledgerFile = ledgerArg === undefined ? LEDGER : ledgerArg === 'autopilot' ? AUTOPILOT_LEDGER : path.resolve(ledgerArg);
   if (dirs.length === 0) {
@@ -123,7 +167,7 @@ function main() {
     process.exit(2);
   }
   const unwalked = unwalkedOf(coverage);
-  const ledger = readLedger(ledgerFile);
+  const ledger = readLedger(ledgerFile, world);
   const verdict = judgeWalked(unwalked, ledger);
   const moves = Object.values(coverage.machines).reduce((a, row) => ({all: a.all + row.moves, made: a.made + row.made}), {all: 0, made: 0});
   console.log(`THE KERNEL'S STATE SPACE, OVER ${dirs.length} PASS(ES) — ${coverage.walks} walk(s), ${coverage.keys} key(s)`);
@@ -136,6 +180,10 @@ function main() {
   console.log(`the ledger: declared with a reason ${Object.values(ledger.flows).filter((w) => w !== '').length + Object.values(ledger.frames).filter((w) => w !== '').length +
     Object.values(ledger.moves).reduce((a, rows) => a + Object.values(rows).filter((w) => w !== '').length, 0)} · ` +
     `UNDECLARED (the debt) ${verdict.undeclared.length} · not on it ${verdict.missing.length} · walked since it was written ${verdict.stale.length}`);
+  if (args.includes('--write') && JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).worlds !== undefined) {
+    console.error('[kernel-walked] the ledger is per world — its rows are written by hand, each with its reason, and only shrink (autopilotOpenCeiling.json)');
+    process.exit(2);
+  }
   if (args.includes('--write')) {
     const keep = (keys, rows) => Object.fromEntries(keys.map((key) => [key, rows[key] ?? '']));
     const next = {
