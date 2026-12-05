@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootSeededGame, press, settle} from './consoleStart';
 import {armWitness} from './witness';
+import {readSettled} from './settledRead';
 
 /**
  * THE STANDARD-PROJECTS WORKSPACE IS ONE FLOW (the North-Star migration).
@@ -165,6 +166,32 @@ test('the Standard-Projects workspace owns the whole flow (nested steps, B-retur
   await focusRow(page, /город/i);
   await expect.poll(async () => ((await page.locator('.con-stdp__context-next').textContent().catch(() => '')) ?? '').length,
     {message: 'a target project must name its next step'}).toBeGreaterThan(0);
+  // NO CARD PIXEL BETWEEN A FULL SHEET AND THE BAR. The sheet stops a lane short of the command bar, and the docked
+  // hand's bodies reach above the bar's top edge: in the lane stood the very tops of their backs (13 px at 4K). While
+  // a dock-cover sheet stands the bodies' layer is not painted above the bar — read off its own clip, at rest.
+  const lane = await readSettled(page, () => page.evaluate(() => {
+    const layer = document.querySelector<HTMLElement>('.con-handreveal-layer');
+    const bar = document.querySelector<HTMLElement>('.con-cmdbar');
+    if (layer === null || bar === null) {
+      return {barTop: -1, layerHeight: -1, bodies: 0, above: false, clip: ''};
+    }
+    const barTop = bar.getBoundingClientRect().top;
+    const bodies = Array.from(layer.children).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 8 && r.height > 8);
+    return {
+      barTop: Math.round(barTop * 10) / 10,
+      layerHeight: Math.round(layer.getBoundingClientRect().height * 10) / 10,
+      bodies: bodies.length,
+      above: bodies.some((r) => r.top < barTop - 1),
+      clip: getComputedStyle(layer).clipPath,
+    };
+  }), {message: 'the docked bodies and their layer under the standing sheet'});
+  console.log('[dock lane]', JSON.stringify(lane));
+  expect(lane.above, `the premise: a docked body reaches above the bar's top edge (${lane.bodies} bodies)`).toBe(true);
+  // The clip's top inset: `inset(calc(100% - Npx) …)` of the layer's own height — where the layer stops being painted.
+  const cutPx = /^inset\(calc\(100% - ([\d.]+)px\)/.exec(lane.clip)?.[1];
+  expect(cutPx, `the layer is cut by a shape while the sheet stands · «${lane.clip}»`).toBeDefined();
+  expect(Math.abs(lane.layerHeight - Number(cutPx) - lane.barTop), 'the docked bodies are not painted above the bar: the cut stands at its top edge (px)')
+    .toBeLessThanOrEqual(1);
   await shoot(page, '01-browse-previews');
 
   // ── THE COLONY STEP: nested INSIDE the same panel; B cancels for free. ──
