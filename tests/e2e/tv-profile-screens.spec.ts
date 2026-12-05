@@ -1,7 +1,7 @@
 import {test, expect, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {bootSeededGame, finiteMotion, press, waitStepDealSettled} from './consoleStart';
+import {bootSeededGame, finiteMotion, openQuickWheel, press, settle, waitStepDealSettled} from './consoleStart';
 
 /**
  * TV display-profile screenshot matrix (TV-3).
@@ -195,27 +195,45 @@ for (const preset of PRESETS) {
         await shoot(page, preset, '04-board');
       }
 
-      // ── 5 · Hand section (RB = next section) ───────────────────────
-      await key(page, 'KeyE', 1200);
+      // EVERY SHOT BELOW ASSERTS THE SURFACE IT IS NAMED AFTER (the header's own promise). Steps 5–8 used to press a
+      // key and shoot: when RB stopped meaning «the hand» the gallery filed «Награды» as `05-hand`, and — the
+      // workspace never closed — «Достижения» as `07-rt-wheel` and `08-journal` (found reading the gallery, 2026-12-05).
+      const closed = async (surface: string, what: string): Promise<void> => {
+        const el = page.locator(surface);
+        for (let tries = 0; tries < 4 && await el.count() > 0; tries++) {
+          await key(page, 'Escape', 700);
+        }
+        await expect(el, `${what} closed`).toHaveCount(0, {timeout: 8000});
+      };
+
+      // ── 7 · RT quick wheel — shot while it STANDS ──────────────────
+      await openQuickWheel(page);
+      await settle(page);
+      await shoot(page, preset, '07-rt-wheel');
+
+      // ── 5 · «Карты в руке» — the wheel's own «КАРТЫ» (A) ───────────
+      await key(page, 'Enter', 1600);
+      await page.locator('.con-hand:not(.con-hand--transit)').waitFor({state: 'visible', timeout: 15_000});
+      await settle(page);
       await shoot(page, preset, '05-hand');
-      await key(page, 'KeyQ', 800); // back to the board
+      await closed('.con-hand', 'the hand');
 
       // ── 6 · The Information workspace (Y) ──────────────────────────
       // (Stale before the rework: this shot pressed LT — the standard-
       // projects wheel — and captured it under the info-mode name.)
       await key(page, 'KeyY', 1000);
+      await expect(page.locator('.con-info'), 'the Information workspace').toHaveCount(1, {timeout: 8000});
+      await settle(page);
       await shoot(page, preset, '06-info-mode');
       await key(page, 'KeyY', 600);
-
-      // ── 7 · RT quick wheel ─────────────────────────────────────────
-      await key(page, 'Period', 1000);
-      await shoot(page, preset, '07-rt-wheel');
-      await key(page, 'Escape', 600);
+      await expect(page.locator('.con-info'), 'the Information workspace closed').toHaveCount(0, {timeout: 8000});
 
       // ── 8 · Journal (R = view) ─────────────────────────────────────
       await key(page, 'KeyR', 1200);
+      await expect(page.locator('.con-journal'), 'the journal').toHaveCount(1, {timeout: 8000});
+      await settle(page);
       await shoot(page, preset, '08-journal');
-      await key(page, 'Escape', 600);
+      await closed('.con-journal', 'the journal');
     });
   });
 }
