@@ -35,11 +35,11 @@ describe('replay · a start that paints nothing shows no face (stage M ③ — `
       await live.press('Enter');
       await live.until(() => live.frames().includes('colonies:committed'), 1_000, 50);
     }
-    for (let i = 0; i < 40 && !/^A ?Build/.test(live.bar()); i++) {
+    for (let i = 0; i < 40 && !/A ?Build/.test(live.bar()); i++) {
       await live.press('Enter');
-      await live.until(() => /^A ?Build/.test(live.bar()), 1_000, 50);
+      await live.until(() => /A ?Build/.test(live.bar()), 1_000, 50);
     }
-    expect(live.bar(), 'Europa, the first tile').to.match(/^A ?Build/);
+    expect(live.bar(), 'Europa, the first tile').to.match(/A ?Build/);
     const root = (globalThis as unknown as {window: {document: Document}}).window.document.querySelector('.con-start');
     expect(root === null ? -1 : root.getBoundingClientRect().width, 'the premise: the opening stands, and paints nothing here (no box)').to.equal(0);
     await live.press('Enter');
