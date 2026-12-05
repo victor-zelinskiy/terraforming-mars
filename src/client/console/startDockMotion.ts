@@ -163,6 +163,20 @@ type ProxyBatch = {
   dispose(): void,
 };
 
+/**
+ * THE SLOT A COPY STANDS OVER (`handoff`) — kept on the copy itself, so WHATEVER takes the copy away gives the slot's
+ * mark back: the handoff's own frames, a batch that is disposed, the motion's reset. The frames are a scope's
+ * (`afterFrame` never runs after its scope has ended): a mark that only they could lift would stay on a slot that
+ * outlived them, and `[data-landing]` shuts the slot's cursor gate — a latch.
+ */
+const LANDS_ON = Symbol('the slot this copy lands on');
+type LandingCopy = HTMLElement & {[LANDS_ON]?: HTMLElement};
+
+function unmarkLanding(copy: LandingCopy): void {
+  copy[LANDS_ON]?.removeAttribute('data-landing');
+  delete copy[LANDS_ON];
+}
+
 function newBatch(): ProxyBatch {
   const owned: Array<HTMLElement> = [];
   let disposed = false;
@@ -181,6 +195,7 @@ function newBatch(): ProxyBatch {
         if (card !== undefined) {
           gsap.killTweensOf(card.inner);
         }
+        unmarkLanding(el);
         el.remove();
       }
       owned.length = 0;
@@ -427,17 +442,20 @@ function frame(): Promise<void> {
  * copy's last frames (`data-landing` — an attribute: the slot's classes are bound; `[data-landing]` shuts the gate
  * in console.less) and the cursor arrives when the copy has left: by its own transition, in view.
  */
-function handoff(outer: HTMLElement, reveal: (() => void) | undefined, landing?: HTMLElement | null): void {
-  landing?.setAttribute('data-landing', '');
+function handoff(outer: LandingCopy, reveal: (() => void) | undefined, landing?: HTMLElement | null): void {
+  if (landing !== null && landing !== undefined) {
+    landing.setAttribute('data-landing', '');
+    outer[LANDS_ON] = landing;
+  }
   reveal?.();
   if (typeof requestAnimationFrame !== 'function') {
     outer.style.visibility = 'hidden';
-    landing?.removeAttribute('data-landing');
+    unmarkLanding(outer);
     return;
   }
   consoleSessionScope().afterFrame('the flight\'s proxy hands over to its slot', () => {
     outer.style.visibility = 'hidden';
-    landing?.removeAttribute('data-landing');
+    unmarkLanding(outer);
   }, 2);
 }
 
@@ -1255,6 +1273,7 @@ export function resetStartDockMotion(): void {
       if (card !== undefined) {
         gsap.killTweensOf(card.inner);
       }
+      unmarkLanding(el);
     });
     layerEl.innerHTML = '';
   }

@@ -29,15 +29,20 @@ describe('a copy hands over to a slot at rest — the start\'s flights', () => {
   });
 
   it('the mark is set BEFORE the reveal — the gate is shut when the slot is first painted', () => {
-    const mark = handoff.indexOf('landing?.setAttribute(\'data-landing\', \'\')');
+    const mark = handoff.indexOf('landing.setAttribute(\'data-landing\', \'\')');
     expect(mark, 'the handoff marks the slot').to.be.greaterThan(-1);
     expect(mark).to.be.lessThan(handoff.indexOf('reveal?.();'));
   });
 
   it('…and is given back in the very callback that takes the copy away (and on the road with no frames)', () => {
     const frames = handoff.slice(handoff.indexOf('afterFrame('));
-    expect(frames).to.match(/outer\.style\.visibility = 'hidden';\s*landing\?\.removeAttribute\('data-landing'\);/);
-    expect(handoff.match(/landing\?\.removeAttribute\('data-landing'\)/g)?.length, 'both roads give it back').to.eq(2);
+    expect(frames).to.match(/outer\.style\.visibility = 'hidden';\s*unmarkLanding\(outer\);/);
+    expect(handoff.match(/unmarkLanding\(outer\)/g)?.length, 'both roads give it back').to.eq(2);
+    // …and so does WHATEVER ELSE takes the copy away (the frames are a scope's — they never run after it has ended):
+    // the mark is kept on the copy (`LANDS_ON`), lifted by a disposed batch and by the motion's reset.
+    expect(handoff).to.contain('outer[LANDS_ON] = landing;');
+    expect(director).to.contain('copy[LANDS_ON]?.removeAttribute(\'data-landing\');');
+    expect(director.match(/unmarkLanding\(el\);/g)?.length, 'the dispose of a batch, and the reset').to.eq(2);
   });
 
   it('every flight that knows the slot it lands on names it: the same element it re-reads its place from', () => {
