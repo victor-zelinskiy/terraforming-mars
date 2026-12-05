@@ -130,6 +130,30 @@ describe('a tween owns its property — the quick wheel\'s leave', () => {
     expect('<div :data-tween-owned="busy">'.includes('data-tween-owned')).to.eq(true);
   });
 
+  it('THE RELEASE IS CHAINED: the owner takes the setter of a timeline\'s two ends — a later callback stands BESIDE the releases', () => {
+    // (`eventCallback` REPLACES a callback. With the release living in the callback, a director that set its completion
+    // after the owned tweens were added dropped it; a kill then left the mark on a child that never rendered.)
+    const owner = fs.readFileSync(path.join(ROOT, 'src', 'client', 'console', 'surfaceMotion', 'tweenOwnership.ts'), 'utf8').replace(/\r\n/g, '\n');
+    expect(owner, 'the setter is taken once per timeline').to.contain('own.eventCallback = (type: string, ...rest: Array<unknown>): unknown => {');
+    expect(owner, 'a late callback is stored where the wrapper reads it').to.contain('theirs[type] = {fn: rest[0], params: rest[1]};');
+    expect(owner, 'a read answers the caller').to.contain('return theirs[type].fn;');
+    // THE LIST: the modules that own tweens AND set an end of a timeline by `eventCallback`. Safe by the chaining above —
+    // and still named here, so the pairing is a decision somebody read, never an accident. Empty today.
+    const scan = (dir: string): Array<string> => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? scan(full) : /\.(?:vue|ts)$/.test(entry.name) ? [full] : [];
+    });
+    const both = scan(path.join(ROOT, 'src', 'client'))
+      .filter((file) => {
+        const text = fs.readFileSync(file, 'utf8');
+        return text.includes('surfaceMotion/tweenOwnership') && /\bowned\(/.test(text) && /eventCallback\('(?:onComplete|onInterrupt)'/.test(text);
+      })
+      .map((file) => path.relative(ROOT, file).replace(/\\/g, '/'));
+    expect(both, 'an owner that also sets a timeline end late — add it here with the reason it must').to.deep.equal([]);
+    // CONTROL: the owner as it stood (the wrapper set once, the setter left alone) is told apart.
+    expect('tl.eventCallback(type, (...args) => { for (const fn of mine) fn(); });').to.not.contain('own.eventCallback =');
+  });
+
   it('A CLONE HAS NO STATE: a flying clone carries no transition; the start\'s queue keeps none of its own', () => {
     const clones = fs.readFileSync(path.join(ROOT, 'src', 'client', 'console', 'cardFlight', 'cloneFlights.ts'), 'utf8').replace(/\r\n/g, '\n');
     const css = /clone\.style\.cssText = ([^;]+;[^;]+;)/s.exec(clones)?.[1] ?? '';
