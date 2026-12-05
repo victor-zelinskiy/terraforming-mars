@@ -92,18 +92,21 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  * And a second scene, of an object that STANDS (a card in the flow under a spacer; it makes a short glide of its own,
  * so the witness has followed it, then stands until the cheap watch has it):
  *   · `shift` — the spacer above it grows by `px` in ONE frame: nothing is written on the card, and it is elsewhere;
- *   · `carried` — the spacer grows by 96 px over twelve frames: the card rides a neighbour's glide.
+ *   · `carried` — the spacer grows by 96 px over twelve frames: the card rides a neighbour's glide;
+ *   · `unseen` — the scene fades FIRST to an opacity under the judge's «seen» (0.2 — still painted: the browser
+ *     records nothing of a box at 0), and the spacer then grows by `px` in one frame: the card is displaced exactly
+ *     as in `shift`.
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
-export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'vanish' | 'shift' | 'carried';
+export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'vanish' | 'shift' | 'carried' | 'unseen';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
     const host = document.createElement('div');
     host.setAttribute('data-motion-control', kind);
     host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;';
-    if (kind === 'shift' || kind === 'carried') {
+    if (kind === 'shift' || kind === 'carried' || kind === 'unseen') {
       // THE STANDING OBJECT: a card in the FLOW of its host, under a spacer. What moves it is layout, never a write on it.
       host.style.cssText = 'position:fixed;left:40px;top:24px;width:222px;z-index:2147483000;pointer-events:none;';
       const spacer = document.createElement('div');
@@ -122,6 +125,10 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       };
       const OWN = 8;
       const RIDE = 12;
+      /** `unseen`: the scene's own fade OUT, before anything displaces the card (ten frames — never a cut). */
+      const FADE = kind === 'unseen' ? 10 : 0;
+      /** …to this opacity: under the judge's «seen» (`seenOpacity`, 0.3), and well painted. */
+      const UNSEEN = 0.2;
       let n = 0;
       let pushedAt = -1;
       const tick = () => {
@@ -129,6 +136,11 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
         if (n <= OWN) {
           // Its OWN short glide (an inline transform, as a tween writes): the witness follows it from here.
           stander.style.transform = `translateX(${Math.round(40 * (1 - Math.pow(1 - n / OWN, 3)) * 10) / 10}px)`;
+        } else if (n <= OWN + FADE) {
+          // NEARLY transparent, never 0: the browser records no layout shift at all of a box that is not painted (the
+          // hunt of 2026-12-03 — every run of the scene at opacity 0 said «no entry»), and the rule under test is
+          // about what IS recorded and could not be seen.
+          host.style.opacity = String(Math.max(UNSEEN, 1 - (n - OWN) / FADE));
         } else if (pushedAt < 0) {
           // It STANDS — until the cheap watch has it (the witness's own state; with no witness armed, a count of frames).
           if (watched() || n >= OWN + 240) {
@@ -137,7 +149,7 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
         }
         if (pushedAt >= 0) {
           const k = n - pushedAt;
-          if (kind === 'shift' && k === 0) {
+          if ((kind === 'shift' || kind === 'unseen') && k === 0) {
             spacer.style.height = `${px}px`;
           } else if (kind === 'carried' && k < RIDE) {
             spacer.style.height = `${Math.round(96 * (1 - Math.pow(1 - (k + 1) / RIDE, 3)) * 10) / 10}px`;

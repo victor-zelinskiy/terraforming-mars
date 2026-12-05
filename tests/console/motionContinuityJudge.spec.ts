@@ -413,6 +413,37 @@ describe('e2e motion-continuity judge', () => {
       expect(judgeMotion(record, FHD, {from: 40, to: 99}).findings).to.have.length(1);
     });
 
+    /*
+     * WHAT CANNOT BE SEEN IS NOT DISPLACED. The browser's record is of layout — it carries boxes, never opacity: a stage
+     * shown in the first transparent frames of its entrance and re-laid a frame later is «the same box, elsewhere» to
+     * the browser and nothing at all to the player. The reader says how much of each source could be seen (`o`).
+     */
+    it('a box displaced while UNSEEN is not named — below the threshold; at it, above it, and when the record does not say, it is', () => {
+      const seenAt = (o: number | undefined) => foldMotion([{t: 1, doc: DOC, v: {f: 40, ft: 1700, vp: [1920, 1080], s: [
+        {ft: 1700, value: 0.001, input: false, sources: [{sig: 'div.plate', from: CELL, to: moved(CELL, 120), ...(o === undefined ? {} : {o})}]},
+      ]} as MotionObservation}]);
+      expect(named(seenAt(0)), 'transparent').to.deep.equal([]);
+      // «Seen» is ONE word in the judge: the rule's own `seenOpacity`, the same a mover's step is judged by.
+      expect(named(seenAt(FHD.seenOpacity - 0.01)), 'just under the threshold').to.deep.equal([]);
+      expect(named(seenAt(FHD.seenOpacity)), 'at the threshold it is seen').to.deep.equal(['displaced div.plate 120']);
+      expect(named(seenAt(1)), 'in full view').to.deep.equal(['displaced div.plate 120']);
+      // A record taken before the reader said it assumes nothing unseen.
+      expect(named(seenAt(undefined)), 'the record does not say').to.deep.equal(['displaced div.plate 120']);
+      // A finding seen through a fade says so.
+      expect(judgeMotion(seenAt(0.4), FHD).findings[0].detail).to.contain('seen at opacity 0.4');
+      expect(judgeMotion(seenAt(1), FHD).findings[0].detail).to.not.contain('seen at opacity');
+    });
+
+    it('the unseen part of a travel still makes it a travel — a step seen right after an unseen one is not a hop', () => {
+      const entry = (f: number, i: number, o: number) => ({t: f, doc: DOC, v: {f, ft: 1000 + f * FRAME, ...(i === 0 ? {vp: [1920, 1080]} : {}), s: [
+        {ft: 1000 + f * FRAME, value: 0.001, input: false, sources: [{sig: 'div.plate', from: moved(CELL, i * 30), to: moved(CELL, (i + 1) * 30), o}]},
+      ]} as MotionObservation});
+      // A plate that glides in while it fades in: its first step at opacity 0, the next ones seen.
+      expect(named(foldMotion([entry(40, 0, 0), entry(41, 1, 0.4), entry(42, 2, 0.7)]))).to.deep.equal([]);
+      // (…the control: the seen step ALONE is a hop.)
+      expect(named(foldMotion([entry(41, 0, 0.4)]))).to.deep.equal(['displaced div.plate 30']);
+    });
+
     it('it is filed BESIDE the findings of the tracks, never instead of them', () => {
       const samples = flight([...easeOut(35, 588), 600]);
       samples.push({t: 0, doc: DOC, v: {f: 60, ft: 1000 + 60 * FRAME, s: [{ft: 1000 + 60 * FRAME, value: 0.001, input: false, sources: [{sig: 'span.cell', from: CELL, to: moved(CELL, 120)}]}]}});
