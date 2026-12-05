@@ -1306,6 +1306,7 @@ import {cardResourceLandings} from '@/client/console/resourceTransfer/consoleRes
 import {WorkspaceFrameKind, setWorkspaceFrameSlot, setWorkspaceFrameSourceCard, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameEmblem, workspaceFrameHost, workspaceFrameRoot, workspaceHostYieldsScene, workspaceStackCrumb} from '@/client/console/consoleWorkspaceStack';
 import {retractWorkspaceOutcomeSlot, setWorkspaceOutcomeSlot, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {captureSurfaceDeparture, holdCarriedAnchors} from '@/client/console/surfaceMotion/surfaceMotionState';
+import {owned} from '@/client/console/surfaceMotion/tweenOwnership';
 import {useConsoleReducedMotion} from '@/client/console/composables/useConsoleReducedMotion';
 import {vEmbedZone} from '@/client/directives/vDirectives';
 
@@ -4039,15 +4040,17 @@ function retunePanel(): void {
   if (targets.length === 0) {
     return;
   }
+  // (OWNED — `tweenOwnership.ts`: the context column carries the immersive scene's dissolve, a transition of opacity
+  // of its own; under this retune it was a lag.)
   gsap.fromTo(targets,
     {opacity: 0.45, y: 5 * conUiScale()},
-    {
+    owned(undefined, targets, {
       opacity: 1, y: 0,
       duration: motionMs(230) / 1000,
       ease: 'power2.out',
       overwrite: 'auto',
       onComplete: () => gsap.set(targets, {clearProps: 'opacity,transform'}),
-    });
+    }));
 }
 // ── the SCENE transition hooks (the workspace-descend phrase) ──────────
 function sceneEnter(el: Element, done: () => void): void {

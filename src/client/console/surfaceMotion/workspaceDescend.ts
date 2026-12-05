@@ -40,6 +40,7 @@ import {MOTION_EASE, motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {restingRectOf as sharedRestingRectOf} from '@/client/console/cardFlight/landingRect';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {owned} from '@/client/console/surfaceMotion/tweenOwnership';
 
 // ── The one-shot registries (armed at the press, consumed by the hooks) ─────
 //
@@ -200,14 +201,14 @@ export function descendRecede(
     `${Math.round(pressPoint.x - rect.left)}px ${Math.round(pressPoint.y - rect.top)}px` :
     '50% 50%';
   recedeOrigins.set(layer, origin);
-  tl.to(layer, {
+  tl.to(layer, owned(tl, [layer], {
     autoAlpha: 0,
     scale: RECEDE_SCALE,
     transformOrigin: origin,
     duration: durationS,
     ease: 'power2.in',
     overwrite: 'auto',
-  }, at);
+  }), at);
 }
 
 /**
@@ -224,7 +225,7 @@ export function descendReturn(
   recedeOrigins.delete(layer);
   tl.fromTo(layer,
     {autoAlpha: 0, scale: RECEDE_SCALE, transformOrigin: origin},
-    {autoAlpha: 1, scale: 1, duration: durationS, ease: 'expo.out', clearProps: 'transform,opacity,visibility', overwrite: 'auto'},
+    owned(tl, [layer], {autoAlpha: 1, scale: 1, duration: durationS, ease: 'expo.out', clearProps: 'transform,opacity,visibility', overwrite: 'auto'}),
     at);
 }
 
@@ -349,10 +350,10 @@ export function descendRelease(
   if (live.length === 0) {
     return;
   }
-  tl.to(live, {
+  tl.to(live, owned(tl, live, {
     autoAlpha: 0, scale: 0.965, transformOrigin: '50% 50%',
     duration: durationS, ease: 'power2.in', overwrite: 'auto',
-  }, at);
+  }), at);
 }
 
 /**
@@ -365,6 +366,11 @@ export function descendRelease(
  * measured zero-state flicker. The resting value is read with any inline
  * opacity cleared first (a previous leave may have left `autoAlpha: 0`
  * behind, and computed style reads inline).
+ *
+ * ⚠️ THE CASCADE OWNS WHAT IT WRITES (`tweenOwnership.ts`): the items are taken BEFORE the resting opacity is read —
+ * a state's own transition still in flight would answer a value on its way — and given back where the cascade ends.
+ * A cascaded item that carries a state's transition of opacity / transform (a cursor's lift on a tile, a block that
+ * dims) used to trail the cascade by that transition's length; the state's pose now arrives after it, by itself.
  */
 export function descendCascade(
   tl: gsap.core.Timeline,
@@ -377,20 +383,20 @@ export function descendCascade(
   if (live.length === 0) {
     return;
   }
-  const restingAlpha = live.map((el) => {
+  const restingAlpha: Array<number> = [];
+  // (Typed as the tween's vars: a `const` with no contextual type would widen `overwrite: 'auto'` to a string.)
+  const to: gsap.TweenVars = owned(tl, live, {
+    autoAlpha: (i: number) => restingAlpha[i] ?? 1,
+    y: 0, duration: durationS, ease: 'expo.out', stagger: staggerS,
+    clearProps: 'transform,opacity,visibility', overwrite: 'auto',
+  });
+  for (const el of live) {
     el.style.removeProperty('opacity');
     el.style.removeProperty('visibility');
     const value = parseFloat(getComputedStyle(el).opacity);
-    return isFinite(value) ? value : 1;
-  });
-  tl.fromTo(live,
-    {autoAlpha: 0, y: descendPx(9)},
-    {
-      autoAlpha: (i: number) => restingAlpha[i] ?? 1,
-      y: 0, duration: durationS, ease: 'expo.out', stagger: staggerS,
-      clearProps: 'transform,opacity,visibility', overwrite: 'auto',
-    },
-    at);
+    restingAlpha.push(isFinite(value) ? value : 1);
+  }
+  tl.fromTo(live, {autoAlpha: 0, y: descendPx(9)}, to, at);
 }
 
 /**
@@ -449,7 +455,7 @@ export function descendCascadeOut(
   if (live.length === 0) {
     return;
   }
-  tl.to(live, {autoAlpha: 0, duration: durationS, ease: 'power1.in', overwrite: 'auto'}, at);
+  tl.to(live, owned(tl, live, {autoAlpha: 0, duration: durationS, ease: 'power1.in', overwrite: 'auto'}), at);
 }
 
 /**

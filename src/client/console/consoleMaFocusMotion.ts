@@ -40,6 +40,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {playCeremonyBurst, CeremonyBurstHandle} from '@/client/console/ceremony/ceremonyFx';
 import {MaKind} from '@/client/components/ma/maArt';
+import {owned} from '@/client/console/surfaceMotion/tweenOwnership';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {
   armDescendRect,
@@ -239,9 +240,11 @@ export function maFocusEnterHook(el: Element, done: () => void): void {
     const tl = gsap.timeline({onComplete: finish});
     // 0. COMMIT RESPONSE — the pressed card answers, its neighbours yield.
     if (card !== null) {
+      // (OWNED — `tweenOwnership.ts`: the focused card carries the cursor's lift transition of transform; under this
+      // press it was a lag, and the «commit response» read as a slow swell.)
       tl.fromTo(card,
         {scale: 1, transformOrigin: '50% 50%'},
-        {scale: 1.018, duration: s(COMMIT_MS), ease: 'power2.out'}, 0);
+        owned(tl, [card], {scale: 1.018, duration: s(COMMIT_MS), ease: 'power2.out'}), 0);
     }
     const neighbours = neighbourCardsOf(el);
     if (neighbours.length > 0) {
@@ -561,7 +564,7 @@ export function runMaCeremonyStage(
     // the dwell is short — no glide, no burst (ceremonyFx already no-ops).
     const tl = gsap.timeline({onComplete: finish});
     if (detail.length > 0) {
-      tl.to(detail, {autoAlpha: 0, duration: 0.12, ease: 'power1.in'}, 0);
+      tl.to(detail, owned(tl, detail, {autoAlpha: 0, duration: 0.12, ease: 'power1.in'}), 0);
     }
     if (dress.length > 0 || lines.length > 0) {
       tl.fromTo([...dress, ...lines], {autoAlpha: 0}, {autoAlpha: 1, duration: 0.14, ease: 'power1.out'}, 0.1);
@@ -589,7 +592,7 @@ export function runMaCeremonyStage(
   const tl = gsap.timeline({onComplete: finish});
   // 1. The detail UI steps aside IN PLACE — the scene belongs to the emblem.
   if (detail.length > 0) {
-    tl.to(detail, {autoAlpha: 0, y: -6, duration: s(CERE_DETAIL_OUT_MS), ease: 'power2.in', stagger: 0.02}, 0);
+    tl.to(detail, owned(tl, detail, {autoAlpha: 0, y: -6, duration: s(CERE_DETAIL_OUT_MS), ease: 'power2.in', stagger: 0.02}), 0);
   }
   // 2. THE HERO GLIDES to the ceremony seat — the same physical object, one
   //    continuous move (transform only; the layout beneath never reflows).
