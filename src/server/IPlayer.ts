@@ -229,6 +229,18 @@ export type CardDrawReveal = {
 export type CardIntakeBatch = CardDrawReveal;
 
 /**
+ * A seat's whole TRANSIENT reveal queue (never serialized): the batches on its screen, the next batch's id, the empty
+ * searches held for the batch their action's next draw opens. What a table rebuilt from its save cannot replay — the
+ * page's acknowledgements move it outside any answer (`AcknowledgeDraw`) — so the answer rollback carries it over
+ * (`inputs/answerRollback.ts`).
+ */
+export type RevealQueue = {
+  reveals: Array<CardDrawReveal>,
+  nextId: number,
+  held: Array<{actionId: number, segment: CardIntakeSegmentLive}>,
+};
+
+/**
  * One EXTERNAL-DRAW intake batch: cards an effect fired by ANOTHER player's
  * action (MarsBot included) drew for this player. Drawn from the deck at
  * trigger time (deck order never waits on the recipient), withheld from
@@ -397,6 +409,10 @@ export interface IPlayer {
    * modal. Lost on reload/reconnect by design, so stale reveals never resurface.
    */
   cardDrawReveals: Array<CardDrawReveal>;
+  /** The whole transient reveal queue, as it stands (its live arrays — the caller copies what it keeps). */
+  revealQueue(): RevealQueue;
+  /** The whole transient reveal queue, put back — a table rebuilt from its save takes the live one's (`answerRollback.ts`). */
+  adoptRevealQueue(queue: RevealQueue): void;
   /**
    * SERIALIZED queue of external-draw intakes awaiting the mandatory take —
    * see {@link PendingCardIntake}. Managed exclusively by

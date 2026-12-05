@@ -83,7 +83,7 @@ import {fromToEventSource} from './events/fromToEventSource';
 import {oneShotEffectsOf} from './cards/armedPlayEffects';
 import {recordRatingSkipped} from './cards/prelude2/preservationProgramSkip';
 import {Supercapacitors} from './cards/promo/Supercapacitors';
-import {CanAffordOptions, CardAction, CardDrawReveal, CardIntakeSegmentLive, IPlayer, PendingCardIntake, PlayabilityOptions, RevealedCard, CardDrawSearchOutcome, RequirementBonusEntry, GlobalWaiverProbe, CardCostDiscount, moneyOnlyShare} from './IPlayer';
+import {CanAffordOptions, CardAction, CardDrawReveal, CardIntakeSegmentLive, IPlayer, PendingCardIntake, PlayabilityOptions, RevealedCard, RevealQueue, CardDrawSearchOutcome, RequirementBonusEntry, GlobalWaiverProbe, CardCostDiscount, moneyOnlyShare} from './IPlayer';
 import {IPreludeCard} from './cards/prelude/IPreludeCard';
 import {copyAndClear, inplaceRemove, sum, toName} from '../common/utils/utils';
 import {PreludesExpansion} from './preludes/PreludesExpansion';
@@ -2413,6 +2413,16 @@ export class Player implements IPlayer {
       }
     }
     return shown;
+  }
+
+  public revealQueue(): RevealQueue {
+    return {reveals: this.cardDrawReveals, nextId: this.nextCardDrawRevealId, held: this.heldEmptySearches};
+  }
+
+  public adoptRevealQueue(queue: RevealQueue): void {
+    this.cardDrawReveals = queue.reveals;
+    this.nextCardDrawRevealId = queue.nextId;
+    this.heldEmptySearches = queue.held;
   }
 
   public acknowledgeCardDrawReveals(id: number | 'all'): void {

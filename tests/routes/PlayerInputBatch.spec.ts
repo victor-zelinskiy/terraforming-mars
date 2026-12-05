@@ -2,6 +2,8 @@ import {expect} from 'chai';
 import {PlayerInput} from '../../src/server/routes/PlayerInput';
 import {PlayerInputBatch, reconcileBatchResponse} from '../../src/server/routes/PlayerInputBatch';
 import {MockRequest, MockResponse} from './HttpMocks';
+import {STALE_PROMPT} from '../../src/common/app/AppErrorId';
+import {Game} from '../../src/server/Game';
 import {RouteTestScaffolding} from './RouteTestScaffolding';
 import {TestPlayer} from '../TestPlayer';
 import {statusCode} from '../../src/common/http/statusCode';
@@ -159,6 +161,50 @@ describe('PlayerInputBatch — the route', () => {
       expect(game.board.getSpaceOrThrow(chosen.id).tile, 'the player\'s own choice stands').is.not.undefined;
       expect(game.board.getSpaceOrThrow(pin).tile, 'the superseded cell never landed').is.undefined;
       expect(parkedBatchTailLength(player)).eq(0);
+    });
+  }
+
+  /*
+   * A TABLE THE LOADER NO LONGER SERVES IS NOT ANSWERED (`promptStaleness.ts` — `validateResidentTable`). Both routes
+   * fetch the table, then read the body: an answer that threw half-way in between makes the loader serve a table
+   * rebuilt from its last save (`inputs/answerRollback.ts`). The request still holds the stale one — on which its prompt
+   * stamp is still good — and must not answer it (a save of it would write the half-done table back).
+   */
+  for (const route of ['single', 'batch'] as const) {
+    it(`${route}: the table was replaced while the body was on its way — refused as stale, and not answered`, async () => {
+      const [game, player] = testGame(2);
+      player.takeAction();
+      const menu = cast(player.getWaitingFor(), OrOptions);
+      let answered = 0;
+      menu.options.push(new SelectOption('Mark').andThen(() => {
+        answered++;
+        return undefined;
+      }));
+      const answer = {type: 'or', index: menu.options.length - 1, response: {type: 'option'}};
+      const body = {...(route === 'batch' ? {responses: [answer]} : answer), promptId: player.waitingForSerial};
+      const rebuilt = Game.deserialize(JSON.parse(JSON.stringify(game.serialize())));
+
+      const req = new MockRequest();
+      const res = new MockResponse();
+      const scaffolding = new RouteTestScaffolding(req);
+      scaffolding.url = (route === 'batch' ? '/player/input/batch?id=' : '/player/input?id=') + player.id;
+      await scaffolding.ctx.gameLoader.add(game);
+      const posted = scaffolding.post(route === 'batch' ? PlayerInputBatch.INSTANCE : PlayerInput.INSTANCE, res);
+      const emitted = Promise.resolve().then(async () => {
+        // The route has read the table; before the body ends, the loader serves another one.
+        await scaffolding.ctx.gameLoader.add(rebuilt);
+        req.emitter.emit('data', JSON.stringify(body));
+        req.emitter.emit('end');
+      });
+      await Promise.all([emitted, posted]);
+
+      expect(res.statusCode, res.content.slice(0, 200)).eq(statusCode.badRequest);
+      expect(JSON.parse(res.content).id, 'the page re-reads and the player retries').eq(STALE_PROMPT);
+      expect(answered, 'the stale table is not answered').eq(0);
+      // (…and the very same request, on the table the loader serves, is answered: the stamp and the answer are good.)
+      const again = await postTo(route, game, player, body);
+      expect(again.statusCode, again.content.slice(0, 200)).eq(statusCode.ok);
+      expect(answered).eq(1);
     });
   }
 });

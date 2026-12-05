@@ -1,6 +1,25 @@
 import {IPlayer} from '../IPlayer';
 import {AppError} from '../server/AppError';
 import {STALE_PROMPT} from '../../common/app/AppErrorId';
+import type {IGameLoader} from '../database/IGameLoader';
+
+/**
+ * THE TABLE THE REQUEST READ IS STILL THE ONE THE LOADER SERVES — checked once the body has arrived. Both input routes
+ * fetch the game first and read the body over I/O after: an answer that threw half-way in between makes the loader
+ * serve a table REBUILT from its last save (`inputs/answerRollback.ts`), and the request would answer the stale one —
+ * its prompt ids unchanged, so the prompt gate below lets it through — and a save of it would write the half-done
+ * table back. It is refused the way a replaced prompt is (`STALE_PROMPT`: the page re-reads and the player retries).
+ * Not in `applySeatAnswer`: a table nobody serves (a copy, a test's table) is answered there legitimately.
+ */
+export function validateResidentTable(player: IPlayer, gameLoader: Pick<IGameLoader, 'peek'>): void {
+  const resident = gameLoader.peek(player.game.id);
+  if (resident === undefined || resident === player.game) {
+    return;
+  }
+  console.warn(`[stale-table] player ${player.id} answered a table the loader no longer serves — ` +
+    `gameAge=${player.game.gameAge} undoCount=${player.game.undoCount}, served gameAge=${resident.gameAge} undoCount=${resident.undoCount}`);
+  throw new AppError(STALE_PROMPT, 'The game state has changed. Your last action was not applied — please try again.');
+}
 
 /**
  * THE PROMPT IDENTITY GATE, shared by `/player/input` and `/player/input-batch`.

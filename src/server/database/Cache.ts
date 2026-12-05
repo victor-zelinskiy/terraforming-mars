@@ -69,6 +69,20 @@ export class Cache extends EventEmitter {
     return this.loaded ? this.games.get(gameId) : undefined;
   }
 
+  /**
+   * `rebuilt` takes the place of the RESIDENT `stale` (same game, same participants) — `false`, and nothing changes,
+   * when `stale` is not what is resident. The stale instance is not torn down: a reader already holding it finishes
+   * on it, and the next read gets the rebuilt one.
+   */
+  public replaceResident(stale: IGame, rebuilt: IGame): boolean {
+    if (!this.loaded || stale.id !== rebuilt.id || this.games.get(stale.id) !== stale) {
+      return false;
+    }
+    this.games.set(stale.id, rebuilt);
+    this.touch(stale.id);
+    return true;
+  }
+
   public mark(gameId: GameId) {
     console.log(`Marking ${gameId} to be evicted in ${this.config.evictMillis}ms`);
     this.evictionSchedule.set(gameId, this.clock.now() + this.config.evictMillis);
