@@ -2318,15 +2318,21 @@ export async function createGameWithCards(
   cards: ReadonlyArray<string>,
   opts: {config?: Record<string, unknown>, seed?: number, step?: number, attempts?: number} = {},
 ): Promise<string> {
-  const base = opts.config ?? soloGameConfig();
+  // THE ASKED PROJECT CARDS ARE PLACED, NEVER FISHED FOR: every asked name joins the game's own guarantee of the first
+  // hand (`customProjectCards` — the dev «guaranteed cards», lifted to the top of the project deck after the set-up).
+  // The server keeps only the PROJECT cards of that list (`GameCards.getProjectCards`), so a corporation or a prelude
+  // asked here changes nothing of the deal and is still looked for below. A list the config already guarantees is
+  // the same list, and the same game. (Fishing a project card was a probability budget: one card in about ten deals,
+  // so 80 deals missed once in a few thousand runs — CI's burn-in met «80 deals, none offering Power Plant».)
+  const config = opts.config ?? soloGameConfig();
+  const guaranteed = (config.customProjectCards as ReadonlyArray<string> | undefined) ?? [];
+  const base = cards.length === 0 ? config :
+    {...config, customProjectCards: [...guaranteed, ...cards.filter((name) => !guaranteed.includes(name))]};
   const seed = opts.seed ?? Number(base.seed ?? 0.1);
   const step = opts.step ?? 0.017;
-  // The deal is NOT a pure function of the seed on a live server (the specs
-  // that hand-rolled this loop said so in a comment and then used 40 anyway),
-  // so this is a probability budget: ~20 of ~200 projects per deal means each
-  // attempt is a ~1-in-10 shot, and 40 of them still miss about once in 70
-  // runs — which across a dozen probes is a failure a week. The loop is
-  // API-only, so buying two more nines costs seconds, not minutes.
+  // What the config cannot place stays a probability budget: a corporation or a prelude the config does not name, or
+  // a first hand dealt to another seat. The deal is NOT a pure function of the seed on a live server, and the loop is
+  // API-only, so attempts cost seconds, not minutes.
   const attempts = opts.attempts ?? 80;
   let dealt: Array<string> = [];
   for (let attempt = 0; attempt < attempts; attempt++) {

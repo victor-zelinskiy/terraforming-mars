@@ -814,6 +814,29 @@ describe('Game', () => {
     expect(player.dealtProjectCards.map(toName)).to.include(CardName.FREYJA_BIODOMES);
   });
 
+  // The e2e driver (`createGameWithCards`) puts EVERY name a spec asks for into this list, corporations and preludes
+  // included, so a spec's card is placed instead of fished for: the list keeps only the project cards.
+  it('a corporation or a prelude among the requested project cards changes nothing of the deal', () => {
+    const deal = (customProjectCards: Array<CardName>) => {
+      const player = TestPlayer.BLUE.newPlayer();
+      const game = Game.newInstance('gameid', [player], player, 'spectatorid', {customProjectCards, preludeExtension: true}, 42);
+      return {
+        projects: player.dealtProjectCards.map(toName),
+        corporations: player.dealtCorporationCards.map(toName),
+        preludes: player.dealtPreludeCards.map(toName),
+        deck: game.projectDeck.drawPile.map(toName),
+      };
+    };
+    const plain = deal([CardName.RESEARCH]);
+    const mixed = deal([CardName.RESEARCH, CardName.TERACTOR, CardName.ALLIED_BANK]);
+
+    expect(plain.projects).to.include(CardName.RESEARCH);
+    expect(mixed, 'the same projects, corporations, preludes and deck').deep.eq(plain);
+    expect(mixed.deck).to.not.include(CardName.TERACTOR);
+    // …and a spec that asks for a corporation alone plays the game it played before.
+    expect(deal([CardName.TERACTOR])).deep.eq(deal([]));
+  });
+
   it('throws if Delta Project is in customPreludes', () => {
     const player = TestPlayer.BLUE.newPlayer();
     expect(() => Game.newInstance('gameid', [player], player, 'spectatorid', {

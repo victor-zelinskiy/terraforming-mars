@@ -96,7 +96,7 @@ test.describe(`console · TRP9 Medical Institute · ${PRESET.id}`, () => {
     const errors: Array<string> = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     const corp = 'Teractor';
-    const playerId = await createGameWithCards(request, [RESEARCH], {attempts: 240, config: soloGameConfig({
+    const playerId = await createGameWithCards(request, [RESEARCH], {config: soloGameConfig({
       expansions: {colonies: true, turmoilRedux: true, prelude: true},
       startingCorporations: 1,
       customCorporationsList: [corp],
