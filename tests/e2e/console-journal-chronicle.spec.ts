@@ -65,6 +65,8 @@ type JournalProbe = {
   artPx: Array<number>;
   /** Native `title` attributes inside the panel (banned in new UI). */
   titles: number;
+  /** Every shown PRODUCTION chip: its plate's side and its sprite's side, px (the sprite is a share of the plate). */
+  prodSprites: Array<{plate: number, sprite: number}>;
 };
 
 /** The panel's honest reading, measured on the live DOM — AT REST (`journalAtRest`), never mid-entrance or mid-page. */
@@ -126,6 +128,14 @@ async function probeJournal(page: Page): Promise<JournalProbe> {
       }).map(label).slice(0, 40),
       artPx: Array.from(viewport.querySelectorAll<HTMLElement>('.journal-group__art')).filter(shown).map((el) => Math.round(el.getBoundingClientRect().width)),
       titles: panel.querySelectorAll('[title]').length,
+      // (EVERY one the panel holds, scrolled into view or not: the claim is the chip's own proportions.)
+      prodSprites: Array.from(viewport.querySelectorAll<HTMLElement>('.journal-child-row__chip--prod .journal-child-row__chip-icon'))
+        .filter((el) => el.getBoundingClientRect().width > 0).map((el) => {
+          const plate = el.getBoundingClientRect().width;
+          const size = getComputedStyle(el).backgroundSize.split(' ')[0];
+          const sprite = size.endsWith('%') ? plate * parseFloat(size) / 100 : size.endsWith('px') ? parseFloat(size) : plate;
+          return {plate: Math.round(plate * 10) / 10, sprite: Math.round(sprite * 10) / 10};
+        }),
     };
   });
 }
@@ -200,7 +210,14 @@ for (const preset of PRESETS) {
       await press(page, 'Comma', 900);
       await expect.poll(genLabel, {timeout: 8_000, message: 'LT pages to the previous generation'}).not.toBe(genNow);
       await settle(page, {timeoutMs: 10_000});
-      keep(preset.id, 'probe-gen1', await journalAtRest(page, 'generation 1'));
+      const gen1 = await journalAtRest(page, 'generation 1');
+      keep(preset.id, 'probe-gen1', gen1);
+      // A SPRITE IS A SHARE OF ITS PLATE: «Шахта» raised a production in this generation — its chip's resource is read
+      // by its SHAPE at every profile (sized in px it was a 11 px dot in a 58 px plate on the TV at 4K).
+      console.log(`[prod sprites] ${preset.id} ${JSON.stringify(gen1.prodSprites)}`);
+      expect(gen1.prodSprites.length, 'a production chip stands in generation 1').toBeGreaterThan(0);
+      expect(gen1.prodSprites.filter((s) => s.sprite < s.plate * 0.55 || s.sprite > s.plate * 0.8),
+        `every production sprite is 55–80 % of its plate · ${JSON.stringify(gen1.prodSprites)}`).toEqual([]);
       await shot(page, preset.id, '03-generation-1');
       await press(page, 'Period', 900);
       await expect.poll(genLabel, {timeout: 8_000, message: 'RT pages back'}).toBe(genNow);
