@@ -133,7 +133,8 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
       {control: 'confirm', label: 'Hold to finish', hold: true},
       {control: 'back', label: 'Back'},
     ]);
-    const [hold, back] = w.findAll('.con-cmdbar__cmd');
+    // By NAME, never by place: the order of the cells is the spine's (B stands before A).
+    const [hold, back] = [w.find('.con-cmdbar__cmd[data-cmd="confirm"]'), w.find('.con-cmdbar__cmd[data-cmd="back"]')];
     expect(back.find('.con-cmdbar__hold').exists(), 'a tap has no ring').to.eq(false);
     const ring = hold.find('.con-cmdbar__hold');
     expect(ring.find('.glyph-stub').attributes('data-control'), 'the ring wraps the glyph').to.eq('confirm');
