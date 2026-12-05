@@ -82,19 +82,23 @@ describe('AresHazards.madeSevereBy — the raise a play declares, seen by its ce
     expect(AresHazards.madeSevereBy(player, {temperature: 2})).deep.eq([]);
   });
 
-  it('it says exactly what the engine\'s raise then does, over every start and every raise', () => {
-    // (The steps the engine's own raises take — `Game.increaseTemperature` / `increaseOxygenLevel`.)
-    const RAISES: ReadonlyArray<{temperature?: 1 | 2 | 3, oxygen?: 1 | 2}> = [
-      {temperature: 1}, {temperature: 2}, {temperature: 3}, {oxygen: 1}, {oxygen: 2}, {temperature: 2, oxygen: 1},
-    ];
-    const intensified = (): Array<TileType> => [
-      ...(erosion.tile?.tileType === TileType.EROSION_SEVERE ? [TileType.EROSION_MILD] : []),
-      ...(dustStorm.tile?.tileType === TileType.DUST_STORM_SEVERE ? [TileType.DUST_STORM_MILD] : []),
-    ];
-    let compared = 0;
-    let fired = 0;
-    for (const temperature of [-14, -12, -10, -8, -6, -4, 4, 6, 8]) {
-      for (const oxygen of [0, 3, 4, 6, 7, 13, 14]) {
+  // IT SAYS EXACTLY WHAT THE ENGINE'S RAISE THEN DOES, over every start and every raise — one row per starting
+  // temperature (42 games each: the whole grid in one row was 378 games, 1.2 s of mocha's 2 s on CI), and a last row
+  // that the grid reached both sides of both thresholds.
+  // (The steps the engine's own raises take — `Game.increaseTemperature` / `increaseOxygenLevel`.)
+  const RAISES: ReadonlyArray<{temperature?: 1 | 2 | 3, oxygen?: 1 | 2}> = [
+    {temperature: 1}, {temperature: 2}, {temperature: 3}, {oxygen: 1}, {oxygen: 2}, {temperature: 2, oxygen: 1},
+  ];
+  const TEMPERATURES = [-14, -12, -10, -8, -6, -4, 4, 6, 8];
+  const OXYGENS = [0, 3, 4, 6, 7, 13, 14];
+  const grid = {compared: 0, fired: 0};
+  const intensified = (): Array<TileType> => [
+    ...(erosion.tile?.tileType === TileType.EROSION_SEVERE ? [TileType.EROSION_MILD] : []),
+    ...(dustStorm.tile?.tileType === TileType.DUST_STORM_SEVERE ? [TileType.DUST_STORM_MILD] : []),
+  ];
+  for (const temperature of TEMPERATURES) {
+    it(`it says exactly what the engine's raise then does — from ${temperature} °C, every oxygen, every raise`, () => {
+      for (const oxygen of OXYGENS) {
         for (const raise of RAISES) {
           setUp();
           setTemperature(game, temperature);
@@ -109,13 +113,15 @@ describe('AresHazards.madeSevereBy — the raise a play declares, seen by its ce
           }
           const label = `from ${temperature} °C / ${oxygen} %, raise ${JSON.stringify(raise)}`;
           expect([...promised].sort(), label).deep.eq(intensified().sort());
-          compared++;
-          fired += promised.length > 0 ? 1 : 0;
+          grid.compared++;
+          grid.fired += promised.length > 0 ? 1 : 0;
         }
       }
-    }
-    // The grid reaches both sides of both thresholds — a projection that always said «nothing» would fail above.
-    expect(compared).eq(9 * 7 * 6);
-    expect(fired).to.be.greaterThan(20);
+    });
+  }
+
+  it('the grid above reached both sides of both thresholds — a projection that always said «nothing» would fail it', () => {
+    expect(grid.compared).eq(TEMPERATURES.length * OXYGENS.length * RAISES.length);
+    expect(grid.fired).to.be.greaterThan(20);
   });
 });
