@@ -115,10 +115,6 @@ export const LAYOUT_BLIND: ReadonlyArray<LayoutBlindRow> = [
     evidence: 'the box monkey\'s baseline, 456 walks (2026-11-14): none of the 116 tables · CI Autopilot 46199406607 – 46285440233: the bottle named it in every pass, the browser twins of those games never · CI E2E 46279736924 (1 564 tests): not once'},
   {cls: /^wait-graph\/ceiling\/played-hero:reward-place$/, why: '«a place for the reward» of a played card — a measured slot, the sibling of `played-hero:target`',
     evidence: 'the box monkey\'s baseline, 456 walks (2026-11-14) named nothing · CI Autopilot 46199406607 – 46285440233: the bottle named it in every pass (5 – 14 games), the browser twins never · CI E2E 46279736924 (1 564 tests): not once'},
-  // (2026-11-17 — the wait is new on main since the e2e rework's phase 4: `ConsoleStartScene.startReactorFace`. The same
-  // table, the same seed, in a real browser on the box: not there.)
-  {cls: /^wait-graph\/ceiling\/start:reactor-face$/, why: '«the corporation\'s face standing in the start» is a face whose rect is VISIBLE (`transferEndVerdict`) — a 0×0 rect is no face',
-    evidence: '⚠ a REAL browser named it on 2026-11-17 (CI\'s monkey under CPU ×4, `field-start-sbp-triton`, 8 runs of 8 — closed by 27d46f1e77, 8 of 8 → 0 of 8): by the law of stage M this row falls — it leaves with the program\'s B2 (the reactor wait is its ground). Since: CI Autopilot 46199406607 – 46285440233, the browser twins of the bottle\'s games: not once'},
   // (2026-11-24 — jsdom runs NO CSS animation: the take-in-place turn's `animationend` cannot come here, and the turn
   // ends on its declared ceiling. Before that wait existed the bottle stood on such a reveal for good and said
   // nothing — the autopilot's sixth game. The whole e2e suite takes cards in place in a real browser.)

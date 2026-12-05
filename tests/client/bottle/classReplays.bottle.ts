@@ -664,11 +664,12 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
    * (The bottle cannot replay the in-place LIFT of game 3025 itself: the start shows no face here — no layout: «seat
    * empty; shelf empty»; the synthetic layout scatters its rects over 1920 × 1080 in a 1024 × 768 viewport: «seat
    * off-screen; shelf off-screen» — so the reactor rises at the stage after the place's budget. That road is held by state
-   * in `tests/client/console/cardReactionRunCut.spec.ts`.)
+   * in `tests/client/console/cardReactionRunCut.spec.ts`.) It runs on the SYNTHETIC layout: with no layout the start
+   * paints nothing and its place's wait is over at once (`replayStartPaintsNothing`) — there would be no wait to cut.
    */
   it('a reaction cut while its place in the opening still waits for the corporation\'s face: the wait ends with the run — no ceiling, nothing rises after the cut', async () => {
     const table = await bottleServer().bootFixture('first-action-poseidon-opening');
-    bottle = await bootBottle(table);
+    bottle = await bootBottle(table, {layout: 'synthetic'});
     const pressUntil = async (key: BottleKey, done: () => boolean, what: string): Promise<void> => {
       for (let i = 0; i < 40 && !done(); i++) {
         await bottle?.press(key);
@@ -697,7 +698,11 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     const waitedOn = bottle.lines().filter((line) => line.includes('ceiling start:reactor-face'));
     expect(waitedOn, 'the place\'s wait ended with its run — no ceiling over a face nobody would lift').to.deep.equal([]);
     expect(bottle.ready().reaction.phase, 'the chain is at rest').to.equal('idle');
-    expect(classes(), 'nothing is filed').to.deep.equal([]);
+    // (The SYNTHETIC layout scatters its rects over a viewport they do not fit: the board's own glide never reads its
+    // target there, and its fit's hold runs to its bound — the board's, not this chain's. Exactly those two, by name: any
+    // other class fails the row.)
+    const SYNTHETIC_BOARD = ['wait-graph/ceiling/board-glide:at-target', 'scene-transition/hold-bound/board-fit'];
+    expect(classes().filter((cls) => !SYNTHETIC_BOARD.includes(cls)), 'nothing else is filed').to.deep.equal([]);
   });
 
   /*

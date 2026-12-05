@@ -9302,10 +9302,22 @@ async function startReactorFace(card: CardName, wait: boolean, signal?: AbortSig
   // RUN NEVER ACTS AGAIN): a reaction the player's second press cut has nobody to settle a face lifted for it; the wait
   // ends abandoned the moment the run's signal says so.
   const gone = (): boolean => sceneRoot() === undefined || signal?.aborted === true;
+  // …AND WITH A SCENE THAT PAINTS NOTHING (stage M ③ — `replayStartPaintsNothing`): a start whose root has no box (an
+  // ancestor that does not paint; a world with no layout) can show no face, so there is nothing to wait for — the wait
+  // is over at once, with no line, and the reactor rises at the stage. A YIELDED start keeps its box (`visibility:
+  // hidden`, `YIELDED_STYLE`): its face may still come back, and it is waited for as before.
+  const paintsNothing = (): boolean => {
+    const el = sceneRoot();
+    if (el === undefined) {
+      return false;
+    }
+    const box = el.getBoundingClientRect();
+    return box.width <= 0 || box.height <= 0;
+  };
   const {face} = await awaitArrivingFace({
     find: () => startVisibleFace(card),
     live: () => embedSourceIncoming.value === card || reactorPlaceArriving(card),
-    over: gone,
+    over: () => gone() || paintsNothing(),
     abandoned: gone,
     budgetMs: START_REACTOR_FACE_WAIT_MS,
     ceilingMs: START_REACTOR_FACE_CEILING_MS,

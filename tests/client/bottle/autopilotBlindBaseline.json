@@ -45,12 +45,6 @@
       "linesPer1000": 0.144,
       "recordsInGame": 1,
       "linesInGame": 1
-    },
-    "wait-graph/ceiling/start:reactor-face": {
-      "per1000": 0.121,
-      "linesPer1000": 0.181,
-      "recordsInGame": 1,
-      "linesInGame": 3
     }
   }
 }
