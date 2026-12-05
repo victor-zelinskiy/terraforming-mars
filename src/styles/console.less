@@ -26840,22 +26840,27 @@ body.con-start-ceremony {
         text-transform: uppercase;
         color: @con-text-dim;
     }
+    /* A STATE IS A WORD, NEVER A SECOND PLATE (2026-12-05). The card's readiness row wore the launch plate's own
+       material — mint text on a mint wash inside a mint hairline, centred caps — one row above the launch plate
+       itself: the column ended in two buttons, and the first of them was a state (the box's 4K screenshot). It is a
+       LINE of the card now: a tick and the word in the state's colour, on the card's content line, no fill, no ring
+       (invariant 15 — a standing state is a word, a weight, an icon). The row keeps its box — the same vertical
+       padding, the same type — so nothing under it moves. */
     &__hudprev-ready {
         margin-top: .1rem;
-        padding: .28rem .6rem;
-        border-radius: .45rem;
-        text-align: center;
+        padding: .28rem 0;
         font-size: .74rem;
         font-weight: 700;
         letter-spacing: .08em;
         text-transform: uppercase;
         color: #ffe6b0;
-        background: fade(@con-amber, 10%);
-        box-shadow: inset 0 0 0 .05rem fade(@con-amber, 45%);
         &--ok {
             color: @con-mint;
-            background: fade(@con-mint, 10%);
-            box-shadow: inset 0 0 0 .05rem fade(@con-mint, 55%);
+            &::before {
+                content: '✓';
+                margin-right: .45em;
+                font-weight: 800;
+            }
         }
     }
     &__money-line {
