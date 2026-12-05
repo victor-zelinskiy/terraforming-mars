@@ -671,6 +671,9 @@ dialog.con-zoom {
     pointer-events: none;
     overflow: clip;
     contain: layout style;
+    /* The layer's own box, said as a SHAPE: the dock-cover state cuts the layer at the bar's top line, and a shape
+       only interpolates from a shape (console.less § the standing pack leaves no sliver above the bar). */
+    clip-path: inset(0 0 0 0);
 }
 
 /* ⚠️ THE ART IS NOT MOUNTING FOR THE FIRST TIME — DO NOT RE-FADE IT IN.
