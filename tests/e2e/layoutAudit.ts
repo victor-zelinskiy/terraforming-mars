@@ -347,7 +347,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
       const cr = (common ?? document.documentElement).getBoundingClientRect();
       const vr = cover.getBoundingClientRect();
       m.cover = {
-        sig: sigOf(cover), at, of: asked, local: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
+        sig: sigOf(cover), at, of: asked, shared: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
         whole: Math.round(Math.min(1, vr.width * vr.height / Math.max(1, cr.width * cr.height)) * 100) / 100,
       };
     }

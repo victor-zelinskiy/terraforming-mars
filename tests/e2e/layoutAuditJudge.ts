@@ -71,7 +71,7 @@ export type TextMeasure = {
    *  question): its signature, at how many of the points asked, and the share of the viewport their nearest common
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
    *  (`whole`: a cover as large as the tile is the tile's other face — a card turned face down — not a thing in it). */
-  cover?: {sig: string, at: number, of: number, local: number, whole?: number},
+  cover?: {sig: string, at: number, of: number, shared: number, whole?: number},
   /** The nearest FRAMED ancestor that does not clip the run, when the run reaches beyond it: its signature and box. */
   frame?: {sig: string, box: [number, number, number, number]},
 };
@@ -210,12 +210,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       }
     }
     // NOTHING IS PAINTED OVER A TEXT — in one tile (two layers of the screen are not this).
-    if (t.cover !== undefined && t.cover.of > 0 && t.cover.at / t.cover.of >= COVER_MIN_SHARE && t.cover.local < LOCAL_MAX_SHARE &&
+    if (t.cover !== undefined && t.cover.of > 0 && t.cover.at / t.cover.of >= COVER_MIN_SHARE && t.cover.shared < LOCAL_MAX_SHARE &&
       (t.cover.whole ?? 0) < COVER_WHOLE_SHARE) {
       findings.push({
         cls: `text/covered/${t.sig}`, kind: 'covered', sig: t.sig, label: t.label, px: r1(Math.min(t.box[2], t.box[3])),
         detail: `«${t.text}» stands under ${t.cover.sig} at ${t.cover.at} of the ${t.cover.of} points asked along it — two things of one tile ` +
-          `(their common ancestor takes ${Math.round(t.cover.local * 100)} % of the screen)`,
+          `(their common ancestor takes ${Math.round(t.cover.shared * 100)} % of the screen)`,
       });
     }
     // NOTHING STANDS OUTSIDE ITS TILE. (Above and below, a run's box is its LINE's: the leading over and under the
