@@ -10,7 +10,10 @@
  * A WALL SLEEP is a promise resolved by a timer of a non-zero delay:
  *   · inline — `new Promise((r) => setTimeout(r, 120))`;
  *   · a call of a local helper whose body is one — `const wait = (ms) => new Promise((r) => setTimeout(r, ms))`, then
- *     `wait(800)` (a call with no argument or with `0` is a task flush, not a duration, and is not counted).
+ *     `wait(800)` (a call with no argument or with `0` is a task flush, not a duration, and is not counted);
+ *   · a SAMPLER — `setInterval(` — polls a transient on the wall clock: on a loaded runner (or on a motion clock, where
+ *     the whole phrase passes between two of its polls) it sleeps through the edge it waits for. A transient is
+ *     recorded at its own edge (`watch(…, {flush: 'sync'})`), never sampled.
  * `setTimeout(r, 0)` and `setImmediate` drain a queue and wait for nothing. Comments are never read.
  *
  * Usage:
@@ -80,6 +83,16 @@ export function wallSleeps(source: string): Array<{line: number, what: string}> 
       continue;
     }
     out.push({line: lineOf(text, index), what: `setTimeout ${delay} ms`});
+  }
+  for (const m of text.matchAll(/(?<![\w$])setInterval\s*\(/g)) {
+    const index = m.index ?? 0;
+    // A mention inside a string on its line (a scanner's own control text) is no sampler: an odd count of one quote
+    // kind before it on the line means the match stands inside that quote.
+    const lineHead = text.slice(text.lastIndexOf('\n', index) + 1, index).replace(/\\./g, '');
+    if ([`'`, '"', '`'].some((q) => lineHead.split(q).length % 2 === 0)) {
+      continue;
+    }
+    out.push({line: lineOf(text, index), what: 'setInterval sampler'});
   }
   const params = new Set(helpers.values());
   for (const name of helpers.keys()) {

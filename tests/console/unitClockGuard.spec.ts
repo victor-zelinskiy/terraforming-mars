@@ -17,7 +17,9 @@ describe('a unit spec waits on the kernel\'s clock — wall-clock sleeps may onl
   this.timeout(20_000);
   const ADVICE = 'move the row onto the kernel\'s manual clock — `createManualClock` + `setFlowClock`, then ' +
     '`clock.advance(ms)` (one macrotask between steps lets a promise chain settle; `planetFocus.spec`, ' +
-    '`terraformedScene.spec`); a module on real timers gets its own seam first';
+    '`terraformedScene.spec`) — or, when GSAP\'s clock is in the chain too, onto the motion clock (`installMotionClock`, ' +
+    '`tests/client/testing/motionClock.ts`: `advance` / `until` / `drive`); a TRANSIENT is recorded at its edge ' +
+    '(`watch(…, {flush: \'sync\'})`), never sampled; a module on real timers gets its own seam first';
 
   it('no spec file grows past its frozen count, and every fall is locked in', () => {
     const nl = String.fromCharCode(10);
@@ -62,6 +64,11 @@ describe('a unit spec waits on the kernel\'s clock — wall-clock sleeps may onl
     // Prose about a sleep is no sleep; a kernel-clock tick is no sleep; setImmediate is a flush.
     expect(sleeps('// await new Promise((r) => setTimeout(r, 500));')).to.deep.equal([]);
     expect(sleeps('async function tick(ms = 0) { clock.advance(ms); await new Promise((r) => setImmediate(r)); }\nawait tick(600);')).to.deep.equal([]);
+    // A SAMPLER polls a transient on the wall clock — counted; a mention inside a string (a scanner's control) is not.
+    expect(sleeps('const poll = setInterval(() => { seen ||= state.on; }, 5);')).to.deep.equal(['setInterval sampler']);
+    expect(sleeps('const t = window.setInterval(f, 16);')).to.deep.equal(['setInterval sampler']);
+    expect(sleeps('scanOf(\'await page.waitForTimeout(500); window.setInterval(f, 16);\');')).to.deep.equal([]);
+    expect(sleeps('clearInterval(poll);')).to.deep.equal([]);
   });
 
   it('the baseline carries the total the files sum to', () => {

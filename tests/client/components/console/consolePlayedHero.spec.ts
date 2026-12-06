@@ -22,13 +22,13 @@ import {
   registerPlayedHeroStage,
   seedPlayedHeroRewardHold,
 } from '@/client/console/played/consolePlayedHero';
-import {gsap} from 'gsap';
 import {panelRewardHold, heldStock, heldProduction} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {stagePlayedCardReturns, resetPlayedCardReturns} from '@/client/console/played/playedCardReturn';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {cardReceiveActive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {LANDING_SETUP_RELEASING_ATTR, releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 function viewWithTableau(names: Array<CardName>): PlayerViewModel {
   return {
@@ -37,44 +37,44 @@ function viewWithTableau(names: Array<CardName>): PlayerViewModel {
   } as unknown as PlayerViewModel;
 }
 
+/**
+ * THE TRANSACTION'S CLOCKS ARE THE ROW'S: its lift, flight, hand-off and result beat chain the kernel's clock AND
+ * GSAP's, and the row drives both (`motionClock`) — a wall-clock sleep sized to «how long this usually takes» was a bet
+ * on the machine (it held locally and lost under a loaded CI runner, where the hooks simply had not fired yet).
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
 }
 
-/**
- * Wait for a FACT, with a bounded budget — never a fixed sleep sized to «how
- * long this usually takes».
- *
- * The result beat is skippable but the transfers before it are real timers, and
- * a flat `settle(700)` is a bet on the machine: it held locally and lost under a
- * loaded CI runner, where the hooks simply had not fired yet. Polling the
- * condition costs nothing when it is already true and only spends the budget
- * when the machine genuinely needs it.
- */
+/** The clocks move frame by frame to a FACT — at most `budgetMs` of them; one that never comes fails the row. */
 async function until(what: () => boolean, budgetMs = 5000): Promise<void> {
-  const deadline = Date.now() + budgetMs;
-  while (!what() && Date.now() < deadline) {
-    await settle(10);
-  }
+  await motion.until(what, 'the fact the row waits for', budgetMs);
+}
+
+/** The clocks move until a phrase of the transaction (a run, an end, a gate) settles. */
+function drive<T>(phrase: Promise<T>): Promise<T> {
+  return motion.drive(phrase, 'a phrase of the transaction');
 }
 
 describe('consolePlayedHero (the animation transaction)', function() {
   // THE SUBJECT IS A REAL TRANSACTION, so its timers ARE the contract and
-  // nothing is faked here — `runPlayedHero` walks the whole lift → flight →
-  // handoff chain on the wall clock. Measured in isolation the heaviest cases
-  // take ~1.0-1.5 s, i.e. most of mocha's 2 s default, and under the FULL
-  // client suite (one process, thousands of specs) they cross it: the run
-  // reports «Timeout of 2000ms exceeded» about a transaction that completed
-  // perfectly (isolated re-run: 26/26). Same treatment, same reason, as
-  // `boardBeatPark.spec.ts` — raise the harness ceiling, never the assertion.
+  // nothing is faked here but the time — `runPlayedHero` walks the whole
+  // lift → flight → handoff chain on the motion clock the row drives.
   // eslint-disable-next-line no-invalid-this
   this.timeout(15_000);
 
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     abortPlayedHero();
     resetPlayedCardReturns(); // module state — never leak a beat into the next spec
     handDeliveryState.held = [];
     await settle(5); // the abort lowers 'failed' → 'idle' on nextTick
+    motion.uninstall();
   });
 
   it('arm is invisible: active, phase=armed, but NOT yet holding surfaces', () => {
@@ -111,7 +111,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
 
     // PRE-COMMIT half: no composer / no stage in this DOM → the graceful
     // no-flight path; the promise resolves (the commit gate NEVER hangs).
-    await runPlayedHero(viewWithTableau([CardName.TREES]));
+    await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
     expect(playedHeroState.phase).to.eq('landing');
     expect(playedHeroState.tableOpen).to.be.true; // the table opened for the scene
     expect(playedHeroState.revealed).to.be.false; // reveal strictly post-commit
@@ -123,7 +123,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
     expect(playedHeroState.revealed).to.be.true;
     expect(playedHeroState.phase).to.eq('showing-result');
     skipPlayedHeroResult(); // a press accelerates — never cancels
-    await end;
+    await drive(end);
     expect(playedHeroState.phase).to.eq('idle');
     expect(isPlayedHeroActive()).to.be.false;
     expect(playedHeroState.tableOpen).to.be.false; // the system-opened table closed itself
@@ -143,7 +143,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
     // has physically flown there.
     expect(handDeliveryState.held).to.deep.eq([CardName.ASTEROID]);
 
-    await runPlayedHero(after);
+    await drive(runPlayedHero(after));
     // Every transition (sync flush — the beat can be sub-frame in JSDOM,
     // where the intake degrades instantly with no dock to fly to).
     const phases: Array<string> = [];
@@ -151,7 +151,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
     const end = endPlayedHero();
     await settle(30);
     skipPlayedHeroResult();
-    await end;
+    await drive(end);
     stop();
 
     expect(phases, 'the beat is a phase of the scene, before the close').to.include('returning');
@@ -164,14 +164,14 @@ describe('consolePlayedHero (the animation transaction)', function() {
   it('a manually-open table is NEVER auto-closed by the scene', async () => {
     armPlayedHero(CardName.TREES, false, {manualTableOpen: true});
     expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-    await runPlayedHero(viewWithTableau([CardName.TREES]));
+    await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
     // play-animation never claimed table ownership — the player's own stays.
     expect(playedHeroState.tableOpen).to.be.false;
     expect(playedHeroState.autoClose).to.be.false;
     const end = endPlayedHero();
     await settle(30);
     skipPlayedHeroResult();
-    await end;
+    await drive(end);
     expect(playedHeroState.phase).to.eq('idle');
   });
 
@@ -180,7 +180,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
     expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
     const gate = runPlayedHero(viewWithTableau([CardName.TREES]));
     abortPlayedHero();
-    await gate; // resolves — WaitingFor can always commit
+    await drive(gate); // resolves — WaitingFor can always commit
     expect(isPlayedHeroActive()).to.be.false;
     await settle(5);
     expect(playedHeroState.phase).to.eq('idle');
@@ -207,7 +207,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
     expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
     const gate = runPlayedHero(viewWithTableau([CardName.TREES]));
     abortPlayedHero();
-    await gate; // frees at once, with the flight still suspended mid-poll
+    await drive(gate); // frees at once, with the flight still suspended mid-poll
 
     // A NEW transaction, while the old continuation is still pending.
     armPlayedHero(CardName.ASTEROID, false, {manualTableOpen: false});
@@ -226,7 +226,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
   it('endPlayedHero after an abort is a clean no-op', async () => {
     armPlayedHero(CardName.TREES, false, {manualTableOpen: false});
     abortPlayedHero();
-    await endPlayedHero();
+    await drive(endPlayedHero());
     await settle(5);
     expect(playedHeroState.phase).to.eq('idle');
     expect(playedHeroState.revealed).to.be.false;
@@ -238,7 +238,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       {channel: 'production', resource: 'plants', amount: 1},
     ]});
     expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-    await runPlayedHero(viewWithTableau([CardName.TREES]));
+    await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
     // NOTHING is held until the commit path seeds it — the panel renders
     // `committed − held`, so a hold living through the flight would dip the
     // PRE-commit value and fire a phantom −N chip.
@@ -257,7 +257,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
     expect(heldProduction('plants')).to.eq(1);
     // Under JSDOM the transfers degrade (no measurable geometry) and release
     // immediately — the scene still walks to a clean idle with nothing held.
-    await endPlayedHero();
+    await drive(endPlayedHero());
     expect(panelRewardHold.active).to.be.false;
     expect(heldStock('plants')).to.eq(0);
     expect(playedHeroState.phase).to.eq('idle');
@@ -269,7 +269,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       {channel: 'stock', resource: 'megacredits', amount: 5},
     ]});
     expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-    await runPlayedHero(viewWithTableau([CardName.TREES]));
+    await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
     seedPlayedHeroRewardHold(); // the commit path's seed
     expect(heldStock('megacredits')).to.eq(5);
     abortPlayedHero();
@@ -282,14 +282,14 @@ describe('consolePlayedHero (the animation transaction)', function() {
   it('a card with NO immediate reward seeds no hold and keeps the plain result beat', async () => {
     armPlayedHero(CardName.TREES, false, {manualTableOpen: false});
     expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-    await runPlayedHero(viewWithTableau([CardName.TREES]));
+    await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
     seedPlayedHeroRewardHold(); // no rewards → nothing to hold
     expect(panelRewardHold.active).to.be.false;
     const end = endPlayedHero();
     await settle(30);
     expect(playedHeroState.phase).to.eq('showing-result');
     skipPlayedHeroResult();
-    await end;
+    await drive(end);
     expect(playedHeroState.phase).to.eq('idle');
   });
 
@@ -342,7 +342,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(heldStock('plants'), 'the plants row ticked at the departure — 5 → 2 on the pre-commit view').to.eq(3);
       expect(heldStock('steel')).to.eq(3);
       expect(['shipping', 'preparing', 'lifting', 'landing']).to.include(playedHeroState.phase);
-      await run;
+      await drive(run);
       expect(playedHeroState.shipment, 'the beat names itself: it flew (degraded tokens still count as flown here)').to.match(/^(flown|degraded)/);
       expect(heldStock('plants'), 'still held through the flight — the commit has not happened').to.eq(3);
       // THE COMMIT'S BLOCK: the applied view already carries the shipment, so the release is no transition.
@@ -350,7 +350,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(heldStock('plants')).to.eq(0);
       expect(heldStock('steel')).to.eq(0);
       expect(panelRewardHold.active).to.be.false;
-      await endPlayedHero();
+      await drive(endPlayedHero());
       expect(playedHeroState.phase).to.eq('idle');
     });
 
@@ -360,21 +360,21 @@ describe('consolePlayedHero (the animation transaction)', function() {
       const before = seat(5, 4, 30, []);
       const after = seat(5, 4, 13, [CardName.SHIPMENT_TO_EARTH]); // the plants and the steel never left
       expect(detectPlayedHero(after)).to.not.be.undefined;
-      await runPlayedHero(after, before);
+      await drive(runPlayedHero(after, before));
       expect(playedHeroState.shipment).to.match(/^mismatch:/);
       expect(panelRewardHold.active, 'no departure hold on a promise the answer broke').to.be.false;
       seedPlayedHeroRewardHold(before, after);
-      await endPlayedHero();
+      await drive(endPlayedHero());
       expect(playedHeroState.phase).to.eq('idle');
     });
 
     it('without the two views (a staged ceremony, a caller that has none) nothing ships', async () => {
       armPlayedHero(CardName.SHIPMENT_TO_EARTH, true, {manualTableOpen: false, spends: shipment()});
       expect(detectPlayedHero(viewWithTableau([CardName.SHIPMENT_TO_EARTH]))).to.not.be.undefined;
-      await runPlayedHero(viewWithTableau([CardName.SHIPMENT_TO_EARTH]));
+      await drive(runPlayedHero(viewWithTableau([CardName.SHIPMENT_TO_EARTH])));
       expect(playedHeroState.shipment).to.match(/^mismatch:/);
       expect(panelRewardHold.active).to.be.false;
-      await endPlayedHero();
+      await drive(endPlayedHero());
     });
 
     it('an abort before the commit refunds the departure — the rows return to the truth, nothing stays held', async () => {
@@ -387,7 +387,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       await until(() => heldStock('plants') === 3);
       expect(heldStock('plants'), 'the departure was held').to.eq(3);
       abortPlayedHero();
-      await run;
+      await drive(run);
       expect(panelRewardHold.active).to.be.false;
       expect(heldStock('plants')).to.eq(0);
       expect(heldStock('steel')).to.eq(0);
@@ -398,10 +398,10 @@ describe('consolePlayedHero (the animation transaction)', function() {
     it('a play that takes nothing off the rail has no beat and no name', async () => {
       armPlayedHero(CardName.TREES, false, {manualTableOpen: false});
       expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-      await runPlayedHero(viewWithTableau([CardName.TREES]), viewWithTableau([]));
+      await drive(runPlayedHero(viewWithTableau([CardName.TREES]), viewWithTableau([])));
       expect(playedHeroState.shipment).to.eq('');
       expect(panelRewardHold.active).to.be.false;
-      await endPlayedHero();
+      await drive(endPlayedHero());
     });
 
     it('a standing card nobody can measure ships nothing and says so (`no-source`)', async () => {
@@ -409,11 +409,11 @@ describe('consolePlayedHero (the animation transaction)', function() {
       const before = seat(5, 4, 30, []);
       const after = seat(2, 1, 13, [CardName.SHIPMENT_TO_EARTH]);
       expect(detectPlayedHero(after)).to.not.be.undefined;
-      await runPlayedHero(after, before);
+      await drive(runPlayedHero(after, before));
       expect(playedHeroState.shipment).to.eq('no-source');
       expect(panelRewardHold.active).to.be.false;
       seedPlayedHeroRewardHold(before, after);
-      await endPlayedHero();
+      await drive(endPlayedHero());
     });
 
     it('the shipment phase is BEFORE the landing stage: the workspace stage stays in prewarm, nothing incoming yet', async () => {
@@ -435,7 +435,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
         }
       }, {flush: 'sync'});
       try {
-        await runPlayedHero(after, before);
+        await drive(runPlayedHero(after, before));
       } finally {
         stop();
       }
@@ -443,7 +443,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(stageUpWhileShipping, 'the landing stage is NOT up while the card still stands').to.be.false;
       expect(incomingWhileShipping, 'the tableau reserves no slot yet').to.be.undefined;
       seedPlayedHeroRewardHold(before, after);
-      await endPlayedHero();
+      await drive(endPlayedHero());
     });
   });
 
@@ -457,7 +457,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(playedHeroLandingPrewarm()).to.be.true;
       expect(playedHeroLandingUp()).to.be.false;
       expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-      await runPlayedHero(viewWithTableau([CardName.TREES]));
+      await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
       // The external overlay NEVER opens for a workspace play — that is the
       // whole migration.
       expect(playedHeroState.tableOpen).to.be.false;
@@ -468,7 +468,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       await settle(30);
       expect(playedHeroState.phase).to.eq('showing-result');
       skipPlayedHeroResult();
-      await end;
+      await drive(end);
       expect(playedHeroState.tableOpen).to.be.false; // never, at any phase
       expect(playedHeroState.phase).to.eq('idle');
       expect(playedHeroState.host).to.eq('overlay'); // reset for the next arm
@@ -496,7 +496,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
       try {
         armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace'});
         expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-        await runPlayedHero(viewWithTableau([CardName.TREES]));
+        await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
         expect(seen.length, 'the scene left its lift').to.be.greaterThan(0);
         expect(seen[0], 'hidden — and no longer «releasing» — at the very publication of the phase past the lift').to.eq('hidden|0|false');
       } finally {
@@ -525,12 +525,12 @@ describe('consolePlayedHero (the animation transaction)', function() {
       });
       expect(asked, 'never at the arm — the press only guesses').to.deep.eq([]);
       expect(detectPlayedHero(answer)).to.not.be.undefined;
-      await runPlayedHero(answer, before);
+      await drive(runPlayedHero(answer, before));
       expect(asked, 'once, with the answer and the view it replaces, while the card still stands armed').to.deep.eq(['true|true|armed']);
       const end = endPlayedHero();
       await settle(30);
       skipPlayedHeroResult();
-      await end;
+      await drive(end);
       expect(asked, 'never again for the same transaction').to.have.length(1);
 
       // An arm the server refused is never asked — its question goes with the abort.
@@ -539,7 +539,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
         return undefined;
       }});
       expect(detectPlayedHero(viewWithTableau([]))).to.be.undefined;
-      await runPlayedHero(viewWithTableau([]));
+      await drive(runPlayedHero(viewWithTableau([])));
       expect(asked, 'the refused arm asked nothing').to.have.length(1);
     });
 
@@ -579,14 +579,13 @@ describe('consolePlayedHero (the animation transaction)', function() {
       let entering = true;
       (zone as unknown as {getAnimations: () => Array<unknown>}).getAnimations = () => (entering ? [entry] : []);
       const offStage = registerPlayedHeroStage({els: () => ({proxy, flip: undefined, shade: undefined, sweep: undefined})});
-      // The flight's motions run to their ends on their own clock (jsdom paints nothing — the tweens are driven).
-      const driving = setInterval(() => gsap.globalTimeline.getChildren(false, true, true).forEach((m) => m.progress(1)), 20);
+      // The flight's motions run to their ends on their own clock — the motion clock's frames (jsdom paints nothing).
       try {
         armPlayedHero(CardName.TREES, false, {
           manualTableOpen: false, host: 'workspace', sourceSelector: '[data-hero-source]', targetSelector: '[data-hero-seat]',
         });
         expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
-        await runPlayedHero(viewWithTableau([CardName.TREES]));
+        await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
         expect(playedHeroState.proxy, 'the card flew — its proxy stands on the seat').to.not.be.undefined;
         const end = endPlayedHero();
         await until(() => playedHeroState.phase === 'committing');
@@ -600,10 +599,9 @@ describe('consolePlayedHero (the animation transaction)', function() {
         expect(playedHeroState.revealed, 'revealed in a place that stands').to.be.true;
         await until(() => playedHeroState.phase === 'showing-result');
         skipPlayedHeroResult();
-        await end;
+        await drive(end);
         expect(playedHeroState.phase).to.eq('idle');
       } finally {
-        clearInterval(driving);
         offStage();
         source.remove();
         zone.remove();
@@ -643,14 +641,14 @@ describe('consolePlayedHero (the animation transaction)', function() {
         ]});
         expect(playedHeroCardTargets()).to.deep.eq([CardName.BIRDS]); // prewarm data
         expect(detectPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING]))).to.not.be.undefined;
-        await runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING]));
+        await drive(runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING])));
         expect(calls, 'nothing delivers before the dock').to.be.empty;
         const end = endPlayedHero();
         // The READ beat + the degraded (geometry-less) transfers — waited for by
         // their own observable, the second hook call.
         await until(() => calls.length >= 2);
         skipPlayedHeroResult();
-        await end;
+        await drive(end);
         expect(calls).to.deep.eq([`emerge:${CardName.BIRDS}`, `settle:${CardName.BIRDS}`]);
         expect(playedHeroState.phase).to.eq('idle');
       } finally {
@@ -682,7 +680,7 @@ describe('consolePlayedHero (the animation transaction)', function() {
           {channel: 'card-resource', resource: 'animal', amount: 2, targetCard: CardName.BIRDS},
         ]});
         expect(detectPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING])), 'premise: the play landed').to.not.be.undefined;
-        await runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING]));
+        await drive(runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING])));
         let ended = false;
         void endPlayedHero().then(() => {
           ended = true;
@@ -717,11 +715,11 @@ describe('consolePlayedHero (the animation transaction)', function() {
           {channel: 'card-resource', resource: 'animal', amount: 2, targetCard: CardName.BIRDS},
         ]});
         expect(detectPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING]))).to.not.be.undefined;
-        await runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING]));
+        await drive(runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING])));
         const end = endPlayedHero();
         await settle(700);
         skipPlayedHeroResult();
-        await end;
+        await drive(end);
         expect(calls).to.be.empty;
       } finally {
         unregister();

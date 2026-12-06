@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {ref} from 'vue';
+import {ref, watch} from 'vue';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {SpaceId} from '@/common/Types';
@@ -30,6 +30,7 @@ import {resetAresGrantClaims} from '@/client/console/tilePlacement/aresAdjacency
 import {placementRenderState} from '@/client/components/board/placementRenderState';
 import {cubePhase} from '@/client/components/board/cubeDropState';
 import {beginStackLoad, clearStackScene, stackSceneState} from '@/client/console/tilePlacement/cityStackScene';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /**
  * A measurable board cell — JSDOM reports every rect as 0x0, so the scene's
@@ -65,15 +66,31 @@ function space(id: string, over: Partial<SpaceModel> = {}): SpaceModel {
   return {id, x: 0, y: 0, spaceType: 'land', bonus: [], ...over} as unknown as SpaceModel;
 }
 
+/*
+ * THE TRANSACTION'S CLOCKS ARE THE ROW'S: the placement's beats chain the kernel's clock and GSAP's, and every row drives
+ * both (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
+}
+
+/** The clocks move until a phrase of the transaction (a run, an end, a gate, a measure) settles. */
+function drive<T>(phrase: Promise<T>): Promise<T> {
+  return motion.drive(phrase, 'a phrase of the placement');
 }
 
 describe('consoleTilePlacement (the animation transaction)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     abortTilePlacement();
     resetAresGrantClaims(); // the consumption ledger is bundle-shared
     await settle(5); // the abort lowers 'failed' → 'idle' on nextTick
+    motion.uninstall();
   });
 
   it('arm is invisible: active, phase=armed, but NOT yet holding surfaces', () => {
@@ -127,7 +144,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     // PRE-COMMIT half: no measurable board under JSDOM → the graceful
     // no-flight path; the promise resolves (the commit gate NEVER hangs)
     // and the REAL tile is already painted on the displayed spaces.
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     expect(prev[0].tileType).to.eq(TileType.GREENERY);
     expect(prev[0].color).to.eq('green');
     expect(tilePlacementState.phase).to.eq('landed');
@@ -147,7 +164,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
 
     // POST-COMMIT reward beat: transfers degrade under JSDOM (no panel
     // anchors) and release immediately — nothing held, clean idle.
-    await endTilePlacement();
+    await drive(endTilePlacement());
     expect(panelRewardHold.active).to.be.false;
     expect(heldStock('steel')).to.eq(0);
     expect(isTilePlacementActive()).to.be.false;
@@ -160,11 +177,11 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     const prev = [space('07')];
     const next = [space('07', {tileType: TileType.OCEAN})];
     expect(detectTilePlacement(prev, next)).to.not.be.undefined;
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     seedTilePlacementRewardHold(); // a bare cell → nothing to hold
     expect(panelRewardHold.active).to.be.false;
     const before = Date.now();
-    await endTilePlacement();
+    await drive(endTilePlacement());
     // Not one artificial pause: the end is effectively instant.
     expect(Date.now() - before).to.be.lessThan(120);
     expect(isTilePlacementActive()).to.be.false;
@@ -189,13 +206,13 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     };
     expect(detectTilePlacement(prev, next, {aresGrants: [grant], viewerColor: 'red'}))
       .to.deep.eq({spaceId: '05'});
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     seedTilePlacementRewardHold();
     // The placer's own units are held; the OTHER owner's M€ is not theirs to hold.
     expect(heldStock('heat')).to.eq(2);
     expect(heldStock('megacredits')).to.eq(0);
     // The beat degrades under JSDOM (no board anchors) and releases everything.
-    await endTilePlacement();
+    await drive(endTilePlacement());
     expect(panelRewardHold.active).to.be.false;
     expect(isTilePlacementActive()).to.be.false;
   });
@@ -212,10 +229,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     const prev = [space('05')];
     const next = [space('05', {tileType: TileType.OCEAN})];
     expect(detectTilePlacement(prev, next, {aresGrants: [grant], viewerColor: 'red'})).to.not.be.undefined;
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     seedTilePlacementRewardHold();
     expect(heldStock('heat')).to.eq(1);
-    await endTilePlacement();
+    await drive(endTilePlacement());
     await settle(5);
 
     // The SAME grant rides every later response — it must never re-fly.
@@ -223,10 +240,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     const prev2 = [space('05', {tileType: TileType.OCEAN})];
     const next2 = [space('05', {tileType: TileType.OCEAN_CITY, color: 'red'})];
     expect(detectTilePlacement(prev2, next2, {aresGrants: [grant], viewerColor: 'red'})).to.not.be.undefined;
-    await runTilePlacement(prev2, next2);
+    await drive(runTilePlacement(prev2, next2));
     seedTilePlacementRewardHold();
     expect(heldStock('heat')).to.eq(0);
-    await endTilePlacement();
+    await drive(endTilePlacement());
   });
 
   it('an OCEAN COVER lands with the water remembered and flies NO printed bonuses', async () => {
@@ -235,14 +252,14 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     const next = [space('09', {bonus: [SpaceBonus.PLANT, SpaceBonus.PLANT], tileType: TileType.OCEAN_CITY, color: 'red'})];
     expect(detectTilePlacement(prev, next)).to.deep.eq({spaceId: '09'});
     expect(tilePlacementState.coveredTile).to.eq(TileType.OCEAN);
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     // The real cover tile painted silently under the proxy.
     expect(prev[0].tileType).to.eq(TileType.OCEAN_CITY);
     // The server granted no printed bonuses (`coveringExistingTile`) — a
     // held plant here would be a lie about money.
     seedTilePlacementRewardHold();
     expect(panelRewardHold.active).to.be.false;
-    await endTilePlacement();
+    await drive(endTilePlacement());
     expect(isTilePlacementActive()).to.be.false;
   });
 
@@ -254,13 +271,13 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     expect(tilePlacementState.coveredTile, 'the water the city lands on').to.eq(TileType.OCEAN);
     expect(tilePlacementState.tileType).to.eq(TileType.CITY);
     expect(tilePlacementState.stack, 'not a tier — a cover').to.be.undefined;
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     // The real two-piece cell painted silently under the proxy: the city on top, the ocean UNDER it — never a bare city.
     expect(prev[0].tileType).to.eq(TileType.CITY);
     expect(prev[0].under).to.eq(TileType.OCEAN);
     seedTilePlacementRewardHold();
     expect(panelRewardHold.active, 'the ocean took the printed bonus').to.be.false;
-    await endTilePlacement();
+    await drive(endTilePlacement());
     expect(isTilePlacementActive()).to.be.false;
   });
 
@@ -269,10 +286,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     const prev = [space('08', {bonus: [SpaceBonus.DRAW_CARD, SpaceBonus.OCEAN]})];
     const next = [space('08', {bonus: [SpaceBonus.DRAW_CARD, SpaceBonus.OCEAN], tileType: TileType.CITY})];
     expect(detectTilePlacement(prev, next)).to.not.be.undefined;
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     seedTilePlacementRewardHold(); // card / ocean bonuses are not ours
     expect(panelRewardHold.active).to.be.false;
-    await endTilePlacement();
+    await drive(endTilePlacement());
     expect(isTilePlacementActive()).to.be.false;
   });
 
@@ -284,7 +301,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     const gate = runTilePlacement(prev, next);
     seedTilePlacementRewardHold();
     abortTilePlacement();
-    await gate; // resolves — WaitingFor can always commit
+    await drive(gate); // resolves — WaitingFor can always commit
     expect(isTilePlacementActive()).to.be.false;
     expect(panelRewardHold.active).to.be.false;
     await settle(5);
@@ -294,7 +311,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
   it('endTilePlacement after an abort is a clean no-op', async () => {
     armTilePlacement({spaceId: '05'});
     abortTilePlacement();
-    await endTilePlacement();
+    await drive(endTilePlacement());
     await settle(5);
     expect(tilePlacementState.phase).to.eq('idle');
   });
@@ -312,12 +329,12 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const prev = [space('05')];
       const next = [space('05', {tileType: TileType.CITY, color: 'red'})];
       expect(detectTilePlacement(prev, next, {oceanBonus: oceanBonus('05', ['32', '33', '41'])})).to.not.be.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       // 3 oceans × 2 M€ — one hold, so ONE release → one «+6 M€» chip, never
       // three «+2 M€» ones. (The three COINS tell the per-ocean story.)
       expect(heldStock('megacredits')).to.eq(6);
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(panelRewardHold.active).to.be.false;
       expect(heldStock('megacredits')).to.eq(0);
       expect(isTilePlacementActive()).to.be.false;
@@ -328,11 +345,11 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const prev = [space('05', {bonus: [SpaceBonus.MEGACREDITS, SpaceBonus.PLANT]})];
       const next = [space('05', {bonus: [SpaceBonus.MEGACREDITS, SpaceBonus.PLANT], tileType: TileType.CITY})];
       expect(detectTilePlacement(prev, next, {oceanBonus: oceanBonus('05', ['32'])})).to.not.be.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(heldStock('megacredits')).to.eq(3); // 1 printed + 1 ocean × 2
       expect(heldStock('plants')).to.eq(1);
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(heldStock('megacredits')).to.eq(0);
     });
 
@@ -341,10 +358,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const prev = [space('05')];
       const next = [space('05', {tileType: TileType.GREENERY})];
       detectTilePlacement(prev, next, {oceanBonus: oceanBonus('05', ['32', '33'], 3)});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(heldStock('megacredits')).to.eq(6);
-      await endTilePlacement();
+      await drive(endTilePlacement());
     });
 
     it('IGNORES a snapshot that names another space (stale / a second tile)', async () => {
@@ -353,10 +370,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const next = [space('05', {tileType: TileType.CITY})];
       // The armed space is '05'; the server's snapshot is about '09'.
       detectTilePlacement(prev, next, {oceanBonus: oceanBonus('09', ['32', '33'])});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(panelRewardHold.active).to.be.false; // nothing mis-attributed
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(isTilePlacementActive()).to.be.false;
     });
 
@@ -367,20 +384,21 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const water = oceanBonus('05', ['32']);
       const payout: PlacementLawPayoutModel = {spaceId: '05' as SpaceId, resolution: 'RDX_TEST_LAW', printed: true, ocean: water};
       expect(detectTilePlacement(prev, next, {oceanBonus: water, lawPayout: payout})).to.not.be.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       // 2 printed + 2 echoed; 2 M€ + 2 M€ — held as the SUM, released at each wave's own touchdowns.
       expect(heldStock('steel')).to.eq(4);
       expect(heldStock('megacredits')).to.eq(4);
       expect(tilePlacementRewardsSettling()).to.be.true;
+      // The law's wave is a TRANSIENT: recorded at its own edge (a synchronous watcher), never sampled by a poll.
       const seen = {lawWave: false};
-      const watch = setInterval(() => {
-        if (tilePlacementState.lawWave) {
+      const stopWatching = watch(() => tilePlacementState.lawWave, (on) => {
+        if (on) {
           seen.lawWave = true;
         }
-      }, 5);
-      await endTilePlacement();
-      clearInterval(watch);
+      }, {flush: 'sync'});
+      await drive(endTilePlacement());
+      stopWatching();
       expect(seen.lawWave, 'the law announced its own wave').to.be.true;
       expect(tilePlacementState.lawWave).to.be.false;
       expect(panelRewardHold.active).to.be.false;
@@ -395,10 +413,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const prev2 = [space('05', {bonus: [SpaceBonus.STEEL]})];
       const next2 = [space('05', {bonus: [SpaceBonus.STEEL], tileType: TileType.CITY, color: 'red'})];
       detectTilePlacement(prev2, next2, {lawPayout: {spaceId: '07' as SpaceId, resolution: 'RDX_TEST_LAW', printed: true}});
-      await runTilePlacement(prev2, next2);
+      await drive(runTilePlacement(prev2, next2));
       seedTilePlacementRewardHold();
       expect(heldStock('steel')).to.eq(1);
-      await endTilePlacement();
+      await drive(endTilePlacement());
     });
 
     it("THE GROVES (a law that INTRODUCES an adjacency): the hold carries BOTH resources and the law wave runs after the engine's own", async () => {
@@ -417,21 +435,22 @@ describe('consoleTilePlacement (the animation transaction)', () => {
         },
       };
       expect(detectTilePlacement(prev, next, {lawPayout: payout})).to.not.be.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       // The cell's own steel (the engine) + the law's M€ and plants: three
       // entries, one per resource — never one summed number.
       expect(heldStock('steel')).to.eq(1);
       expect(heldStock('megacredits')).to.eq(4);
       expect(heldStock('plants')).to.eq(2);
+      // The law's wave is a TRANSIENT: recorded at its own edge (a synchronous watcher), never sampled by a poll.
       const seen = {lawWave: false};
-      const watch = setInterval(() => {
-        if (tilePlacementState.lawWave) {
+      const stopWatching = watch(() => tilePlacementState.lawWave, (on) => {
+        if (on) {
           seen.lawWave = true;
         }
-      }, 5);
-      await endTilePlacement();
-      clearInterval(watch);
+      }, {flush: 'sync'});
+      await drive(endTilePlacement());
+      stopWatching();
       expect(seen.lawWave, 'the law announced its own wave').to.be.true;
       expect(panelRewardHold.active).to.be.false;
       expect(heldStock('megacredits')).to.eq(0);
@@ -444,11 +463,11 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const prev = [space('05')];
       const next = [space('05', {tileType: TileType.CITY})];
       detectTilePlacement(prev, next, {oceanBonus: undefined});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(panelRewardHold.active).to.be.false;
       const before = Date.now();
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(Date.now() - before).to.be.lessThan(120);
     });
 
@@ -457,12 +476,12 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const prev = [space('05')];
       const next = [space('05', {tileType: TileType.CITY})];
       detectTilePlacement(prev, next, {oceanBonus: oceanBonus('05', ['32'])});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(heldStock('megacredits')).to.eq(2);
       abortTilePlacement();
       expect(panelRewardHold.active).to.be.false;
-      await endTilePlacement(); // clean no-op
+      await drive(endTilePlacement()); // clean no-op
       expect(isTilePlacementActive()).to.be.false;
     });
   });
@@ -517,7 +536,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       // capture yet (an ordinary landing captures here; this one cannot).
       expect(tilePlacementState.bonusProxies).to.have.length(0);
 
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       // ...the departure opened the window, and the icons were measured in it.
       expect(tilePlacementState.bonusProxies.map((b) => b.icon)).to.deep.eq(['steel', 'plant']);
       // The cell was EMPTIED before the placement, so the bonuses are granted
@@ -525,7 +544,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       seedTilePlacementRewardHold();
       expect(heldStock('steel')).to.eq(1);
       expect(heldStock('plants')).to.eq(1);
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(isTilePlacementActive()).to.be.false;
     });
 
@@ -534,13 +553,13 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', replacing: true});
       const {prev, next} = greeneryToCity([SpaceBonus.STEEL]);
       detectTilePlacement(prev, next);
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       // The real tile is painted on the displayed spaces...
       expect(prev[0].tileType).to.eq(TileType.CITY);
       // ...so the cell may no longer render as emptied, or the city it has
       // just received would be blanked along with the greenery that left.
       expect(placementRenderState.hiddenTiles.size).to.eq(0);
-      await endTilePlacement();
+      await drive(endTilePlacement());
     });
 
     it('an abort mid-removal puts the doomed tile back - the server may have refused', async () => {
@@ -560,8 +579,8 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', replacing: true});
       const {prev, next} = greeneryToCity();
       detectTilePlacement(prev, next);
-      await runTilePlacement(prev, next);
-      await endTilePlacement();
+      await drive(runTilePlacement(prev, next));
+      await drive(endTilePlacement());
       await settle(5);
 
       armTilePlacement({spaceId: '06'});
@@ -570,8 +589,8 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       expect(detectTilePlacement(p2, n2)).to.deep.eq({spaceId: '06'});
       expect(tilePlacementState.departingTile).to.be.undefined;
       expect(tilePlacementState.departingCube).to.be.undefined;
-      await runTilePlacement(p2, n2);
-      await endTilePlacement();
+      await drive(runTilePlacement(p2, n2));
+      await drive(endTilePlacement());
     });
   });
 
@@ -636,7 +655,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       const {prev, next} = cityToStack();
       detectTilePlacement(prev, next);
       expect(stackSceneState.contact, 'nothing ticks before the server-proven landing').to.be.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       // The displayed cell now carries the stack (the silent under-proxy paint)…
       expect(prev[0].stackHeight).to.eq(2);
       expect(prev[0].tileType).to.eq(TileType.CITY);
@@ -644,7 +663,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       expect(stackSceneState.contact).to.eq('05');
       expect(stackSceneState.loading).to.be.undefined;
       expect(tilePlacementState.phase).to.eq('landed');
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(isTilePlacementActive()).to.be.false;
       expect(stackSceneState.contact, 'released — the jolt never replays on the next paint').to.be.undefined;
       expect(tilePlacementState.stack).to.be.undefined;
@@ -669,8 +688,8 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', stacking: true});
       const {prev, next} = cityToStack();
       detectTilePlacement(prev, next);
-      await runTilePlacement(prev, next);
-      await endTilePlacement();
+      await drive(runTilePlacement(prev, next));
+      await drive(endTilePlacement());
       await settle(5);
       armTilePlacement({spaceId: '06'});
       const p2 = [space('06')];
@@ -678,8 +697,8 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       expect(detectTilePlacement(p2, n2)).to.deep.eq({spaceId: '06'});
       expect(tilePlacementState.stack).to.be.undefined;
       // A same-tile height change on THIS ordinary arm is refused — the licence was the previous arm's.
-      await runTilePlacement(p2, n2);
-      await endTilePlacement();
+      await drive(runTilePlacement(p2, n2));
+      await drive(endTilePlacement());
     });
   });
 
@@ -696,7 +715,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', price: {resource: 'plants', amount: 8}});
       const {prev, next} = greenery();
       expect(detectTilePlacement(prev, next, {viewerStock: {before: {plants: 16}, after: {plants: 8}}})).to.not.be.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       // JSDOM has no rail row to be born on: the token degrades honestly — but the departure still reads on the row.
       expect(tilePlacementState.price).to.match(/^degraded: no-/);
       expect(heldStock('plants'), 'the row reads committed − 8 before the view is applied').to.eq(8);
@@ -709,7 +728,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', price: {resource: 'plants', amount: 8}});
       const {prev, next} = greenery([SpaceBonus.PLANT]);
       detectTilePlacement(prev, next, {viewerStock: {before: {plants: 16}, after: {plants: 9}}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect(heldStock('plants')).to.eq(8);
       seedTilePlacementRewardHold();
       expect(heldStock('plants'), 'only the printed plant, held to its touchdown').to.eq(1);
@@ -720,7 +739,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', price: {resource: 'plants', amount: 8}});
       const {prev, next} = greenery();
       detectTilePlacement(prev, next, {viewerStock: {before: {plants: 16}, after: {plants: 5}}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect(tilePlacementState.price).to.match(/^mismatch: plants 16 → 5/);
       expect(heldStock('plants')).to.eq(0);
     });
@@ -729,7 +748,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', price: {resource: 'plants', amount: 8}});
       const {prev, next} = greenery();
       detectTilePlacement(prev, next, {viewerStock: {before: {plants: 16}, after: {plants: 8}}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect(tilePlacementState.price).to.eq('degraded: no measurable cell');
       expect(heldStock('plants')).to.eq(0);
     });
@@ -739,7 +758,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05', price: {resource: 'plants', amount: 8}});
       const {prev, next} = greenery();
       detectTilePlacement(prev, next, {viewerStock: {before: {plants: 16}, after: {plants: 8}}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect(heldStock('plants')).to.eq(8);
       abortTilePlacement();
       expect(heldStock('plants')).to.eq(0);
@@ -750,7 +769,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       armTilePlacement({spaceId: '05'});
       const {prev, next} = greenery();
       detectTilePlacement(prev, next, {viewerStock: {before: {plants: 16}, after: {plants: 16}}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect(tilePlacementState.price).to.eq('');
       expect(heldStock('plants')).to.eq(0);
     });
@@ -780,14 +799,14 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     it('a calm board in the space it was measured in keeps the verify\'s rect — nothing is measured twice', async () => {
       armOn05();
       moveCellTo(900, 900); // a lie the helper must not read: the space has not moved
-      expect(await settledHexRectForTest('05', MEASURED)).to.deep.eq(MEASURED);
+      expect(await drive(settledHexRectForTest('05', MEASURED))).to.deep.eq(MEASURED);
     });
 
     it('a board whose space MOVED (Planet Focus, a refit) re-measures the cell — the finale\'s «−8» into the neighbour', async () => {
       armOn05();
       moveCellTo(620, 355);
       bumpBoardSpaceEpoch();
-      expect(await settledHexRectForTest('05', MEASURED)).to.deep.eq({x: 620, y: 355, w: 46, h: 51});
+      expect(await drive(settledHexRectForTest('05', MEASURED))).to.deep.eq({x: 620, y: 355, w: 46, h: 51});
     });
 
     it('a board still MOVING is waited out first, then measured where it stopped', async () => {
@@ -801,7 +820,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       await settle(30);
       moveCellTo(640, 360); // the camera's last frame
       calm.value = true;
-      expect(await pending).to.deep.eq({x: 640, y: 360, w: 46, h: 51});
+      expect(await drive(pending)).to.deep.eq({x: 640, y: 360, w: 46, h: 51});
     });
 
     it('an unmeasurable cell keeps the stored rect — never worse than the verify', async () => {
@@ -809,7 +828,7 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       teardown();
       teardown = () => undefined;
       bumpBoardSpaceEpoch();
-      expect(await settledHexRectForTest('05', MEASURED)).to.deep.eq(MEASURED);
+      expect(await drive(settledHexRectForTest('05', MEASURED))).to.deep.eq(MEASURED);
     });
   });
 
@@ -819,8 +838,8 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     let prev = [space('05')];
     let next = [space('05', {tileType: TileType.CITY})];
     expect(detectTilePlacement(prev, next)).to.not.be.undefined;
-    await runTilePlacement(prev, next);
-    await endTilePlacement();
+    await drive(runTilePlacement(prev, next));
+    await drive(endTilePlacement());
 
     armTilePlacement({spaceId: '06'});
     expect(tilePlacementState.nonce).to.eq(firstNonce + 1);
@@ -829,11 +848,11 @@ describe('consoleTilePlacement (the animation transaction)', () => {
     // The fresh arm is detectable again (the one-shot claim was reset) and
     // carries ITS OWN cell's bonuses — never the previous tile's.
     expect(detectTilePlacement(prev, next)).to.deep.eq({spaceId: '06'});
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     seedTilePlacementRewardHold();
     expect(heldStock('heat')).to.eq(1);
     expect(heldStock('steel')).to.eq(0);
-    await endTilePlacement();
+    await drive(endTilePlacement());
     expect(isTilePlacementActive()).to.be.false;
   });
 });
@@ -845,11 +864,15 @@ describe('consoleTilePlacement (the animation transaction)', () => {
  * surfaces wait for the payout. These are the tile scene's two halves of it.
  */
 describe('consoleTilePlacement × board card-bonus (concurrent payout)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     resetBoardCardBonus();
     abortTilePlacement();
     resetAresGrantClaims();
     await settle(5);
+    motion.uninstall();
   });
 
   it('the wave tempo quickens ONLY while the card cover is also in flight', () => {
@@ -870,10 +893,10 @@ describe('consoleTilePlacement × board card-bonus (concurrent payout)', () => {
     // The printed steel is OWED — captured at detect, not yet flown: a
     // single-card cover launching NOW must take the calmer concurrent road.
     expect(tilePlacementRewardsSettling()).to.be.true;
-    await runTilePlacement(prev, next);
+    await drive(runTilePlacement(prev, next));
     seedTilePlacementRewardHold();
     expect(tilePlacementRewardsSettling()).to.be.true;
-    await endTilePlacement(); // degrades under JSDOM — releases everything
+    await drive(endTilePlacement()); // degrades under JSDOM — releases everything
     expect(tilePlacementRewardsSettling()).to.be.false;
     await settle(5);
 
@@ -884,7 +907,7 @@ describe('consoleTilePlacement × board card-bonus (concurrent payout)', () => {
     const n2 = [space('06', {bonus: [SpaceBonus.DRAW_CARD], tileType: TileType.GREENERY, color: 'red'})];
     detectTilePlacement(p2, n2);
     expect(tilePlacementRewardsSettling()).to.be.false;
-    await runTilePlacement(p2, n2);
-    await endTilePlacement();
+    await drive(runTilePlacement(p2, n2));
+    await drive(endTilePlacement());
   });
 });
