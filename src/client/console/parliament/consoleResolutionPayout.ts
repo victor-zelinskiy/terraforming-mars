@@ -33,13 +33,14 @@ import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {AndOptionsModel, PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {ParliamentEnactOutcomeModel} from '@/common/models/ParliamentModel';
-import {scheduleParliamentBeat} from '@/client/console/parliament/parliamentBeat';
 import {cardResourceKey, ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   resetCardResourceLandings, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resolveActionCommitAnchors, resolveGainIconOrigins} from '@/client/console/consoleActionCommitMotion';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {motionSpan} from '@/client/console/session/sessionWaits';
+import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 
 /** The ONE enacted-card instance on screen (the stage's hero while carried, the government otherwise). */
 export function enactedCardEl(): HTMLElement | undefined {
@@ -228,8 +229,8 @@ export async function runResolutionPayout(event: ResolutionPayoutEvent): Promise
       }
     },
   });
-  // The READ beat rides the motion clock (`parliamentBeat.ts`) — never a wall-clock timer.
-  await new Promise<void>((resolve) => scheduleParliamentBeat(PAYOUT_READ_MS, resolve));
+  // The READ beat rides the motion clock — a declared beat of the session (`motionSpan`), never a wall-clock timer.
+  await motionSpan(consoleMotionMs(PAYOUT_READ_MS));
 }
 
 /** END (post-commit) / ABORT — the scope closes (the committed view carries the real counts from here on). */

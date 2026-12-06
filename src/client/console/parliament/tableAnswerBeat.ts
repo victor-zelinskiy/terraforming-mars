@@ -83,6 +83,8 @@ import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisi
 import {TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {motionSpan} from '@/client/console/session/sessionWaits';
+import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 
 /** WHO plays the answer: the chairman quest's flow, the sitting's walk, or a card's walk (the hand / the start / a Parliament of its own). */
 export type TableAnswerHost = 'quest' | 'sitting' | 'walk';
@@ -492,7 +494,7 @@ export async function playTableAnswer(answer: TableAnswer, opts: {alive: () => b
       return;
     }
     tableAnswerState.phase = 'read';
-    await new Promise<void>((resolve) => scheduleParliamentBeat(opts.hurried?.() === true ? ANSWER_READ_MS / 3 : ANSWER_READ_MS, resolve));
+    await motionSpan(consoleMotionMs(opts.hurried?.() === true ? ANSWER_READ_MS / 3 : ANSWER_READ_MS));
   } finally {
     flight?.onDone?.();
     tableAnswerState.phase = 'leave';
@@ -603,7 +605,7 @@ export async function runTableAnswerPayout(event: TableAnswerPayoutEvent): Promi
       }
     },
   });
-  await new Promise<void>((resolve) => scheduleParliamentBeat(PAYOUT_READ_MS, resolve));
+  await motionSpan(consoleMotionMs(PAYOUT_READ_MS));
   noteTableAnswerTold(event.asker, specs);
 }
 

@@ -14,7 +14,6 @@ import {rectOf} from './parliamentFlights';
 import {allianceImpulseState} from './allianceImpulse';
 import {consoleParliamentUi, parliamentFlow} from './consoleParliamentFlow';
 import {generationSceneRisesIntoSitting} from '@/client/console/generationScene/generationScene';
-import {scheduleParliamentBeat} from './parliamentBeat';
 import {until} from '@/client/console/kernel/flowScope';
 import {parliamentDrawTaken} from './parliamentDraw';
 import {sittingBaselineOf} from './sittingBaseline';
@@ -25,6 +24,8 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {motionSpan} from '@/client/console/session/sessionWaits';
+import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 
 /*
  * A CARD ANSWERS A CHANGE OF POWER (Turmoil Redux — TR62 Tharsis Alliance: «draw a card when either of those parties
@@ -511,7 +512,7 @@ async function deliverRating(rating: RulingRatingOwed): Promise<void> {
   });
   // The table's answer — one beat after its reason's touchdown, never with it.
   if (rating.reactions.length > 0) {
-    await new Promise<void>((resolve) => scheduleParliamentBeat(TOUCHDOWN_TICK_GAP_MS, resolve));
+    await motionSpan(consoleMotionMs(TOUCHDOWN_TICK_GAP_MS));
     await deliverTableAnswer(rating);
   }
   done();
