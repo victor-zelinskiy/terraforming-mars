@@ -278,6 +278,102 @@ describe('CampaignMissionSetup', () => {
     expect(game.gameLog.filter((line) => line.message.includes('capped merger fee')), 'nothing waived — nothing named').deep.eq([]);
   });
 
+  describe('#281 · the starting hand\'s bill is paid from the purse its opening was checked against — one price, one capital', () => {
+    // A mission-2 seat with no comeback bonus: `lineage` deploys first (its first corporation is the base), `pick` is
+    // the corporation chosen at the opening and merged on top. Every illegal state the engine reports is collected: a
+    // bill larger than the seat holds is CLAMPED by the stock — the seat loses all it has and the rest is forgiven.
+    function openMission(lineage: Array<CardName>, pick: CardName) {
+      const options = missionOptions({}, lineage);
+      (options.campaign!.grants[0] as any).bonusMegaCredits = 0;
+      const {game, p1} = newMissionGame(options);
+      const illegal: Array<string> = [];
+      (game as any).logIllegalState = (description: string) => illegal.push(description);
+      const picked = newCorporationCard(pick)!;
+      p1.dealtCorporationCards.push(picked);
+      return {p1, illegal, purse: campaignStartingBudget(p1, picked)};
+    }
+
+    /** The opening through the server's own check: the pick and the first `bought` dealt projects. */
+    function answerOpening(p1: Player, pick: CardName, bought: number): Array<CardName> {
+      const opening = cast(p1.getWaitingFor(), SelectInitialCards);
+      const projects = p1.dealtProjectCards.slice(0, bought).map((card) => card.name);
+      p1.process({type: 'initialCards', responses: opening.options.map((part) => {
+        if (part === opening.inputs.corp) {
+          return {type: 'card' as const, cards: [pick]};
+        }
+        const select = cast(part, SelectCard);
+        return {type: 'card' as const, cards: part === opening.inputs.project ? projects : select.cards.slice(0, select.config.min).map((card) => card.name)};
+      })});
+      return projects;
+    }
+
+    /** The opening, then the deployment to the hand's bill, paid. */
+    function openAndPay(lineage: Array<CardName>, pick: CardName, bought: number) {
+      const {p1, illegal, purse} = openMission(lineage, pick);
+      const projects = answerOpening(p1, pick, bought);
+      expect(p1.cardsInHand.map((card) => card.name), 'the opening is accepted').deep.eq(projects);
+      runCampaignDeploymentChain(p1, {deferCardPayment: true});
+      p1.process({type: 'card', cards: [pick]});
+      const capital = p1.megaCredits;
+      const bill = (p1.getWaitingFor() as any).startGamePrompt;
+      expect(bill?.kind, 'the hand\'s bill is the next stage').eq('corporationPay');
+      p1.process({type: 'option'});
+      return {purse, capital, billed: bill.payment.megacredits as number, after: p1.megaCredits, illegal};
+    }
+
+    it('the field\'s evening: a 3 M€ base merging Terralabs is checked at 1 M€ a card — the bill charges 1, never 3', () => {
+      // Ecoline 36 + Terralabs 14 − the 42 M€ merge fee = 8 M€ at the bill; the opening priced the stacked company
+      // (Terralabs' 1 M€) and let 4 cards through. The bill priced the BASE alone (3 M€): «Adjusting -12 megacredits
+      // when player has 8» — the seat lost its 8 M€ and the other 4 were forgiven.
+      const {purse, capital, billed, after, illegal} = openAndPay([CardName.ECOLINE], CardName.TERRALABS_RESEARCH, 4);
+      expect(purse).deep.eq({megaCredits: 8, cardCost: 1});
+      expect(capital, 'the capital at the bill is the purse').eq(purse.megaCredits);
+      expect(billed, 'the bill is the opening\'s own price').eq(4 * purse.cardCost);
+      expect(after).eq(8 - 4);
+      expect(illegal, 'nothing clamped').deep.eq([]);
+    });
+
+    it('a 5 M€ base merging Terralabs: the purse stacks 3 M€ a card, and so does the bill', () => {
+      // Polyphemos 50 + Terralabs 14 − 42 = 22 M€; 7 cards at the stacked 3 M€ = 21 fit — at Polyphemos' 5 M€ alone
+      // the bill would be 35.
+      const {purse, capital, billed, after, illegal} = openAndPay([CardName.POLYPHEMOS], CardName.TERRALABS_RESEARCH, 7);
+      expect(purse).deep.eq({megaCredits: 22, cardCost: 3});
+      expect(capital).eq(22);
+      expect(billed).eq(21);
+      expect(after).eq(1);
+      expect(illegal).deep.eq([]);
+    });
+
+    it('the other way round — a Terralabs base merging Polyphemos — is not billed BELOW the price the purse promised', () => {
+      // Terralabs 14 + Polyphemos 50 − 42 = 22 M€ at 3 M€ a card: the wizard and the check said 21 for 7 cards; the
+      // base's own 1 M€ billed 7 — the same disagreement, forgiving the seat the other 14.
+      const {purse, billed, after, illegal} = openAndPay([CardName.TERRALABS_RESEARCH], CardName.POLYPHEMOS, 7);
+      expect(purse).deep.eq({megaCredits: 22, cardCost: 3});
+      expect(billed).eq(21);
+      expect(after).eq(1);
+      expect(illegal).deep.eq([]);
+    });
+
+    const unionCompanies: Array<[CardName, CardName]> = [[CardName.PHARMACY_UNION, CardName.PHOBOLOG], [CardName.PHOBOLOG, CardName.PHARMACY_UNION]];
+    for (const [lineage, pick] of unionCompanies) {
+      it(`Pharmacy Union in the company (${lineage} + ${pick}): the purse is what stands on the seat at the bill — its own diseases took 8 M€`, () => {
+        // 54 + 23 − 42 = 35 printed; the Union's own two microbe tags («incl. this») take 4 M€ each before the bill:
+        // 27. A purse of 35 let 10 cards (30 M€) through, and the bill met 27: «Adjusting -30 megacredits when player
+        // has 27».
+        const refused = openMission([lineage], pick);
+        expect(refused.purse).deep.eq({megaCredits: 27, cardCost: 3});
+        expect(() => answerOpening(refused.p1, pick, 10), 'an opening the bill could not take is refused').throws(/Too many cards selected/);
+        expect(refused.p1.cardsInHand).is.empty;
+
+        const {purse, capital, billed, after, illegal} = openAndPay([lineage], pick, 9);
+        expect(capital, 'the capital at the bill IS the purse (the common mirror pins the card)').eq(purse.megaCredits);
+        expect(billed).eq(27);
+        expect(after).eq(0);
+        expect(illegal).deep.eq([]);
+      });
+    }
+  });
+
   it('the merge fee IS the Merger prelude\'s own cost — the common mirror may never drift', () => {
     expect(CAMPAIGN_MERGE_COST).eq(Merger.mergerCost);
   });

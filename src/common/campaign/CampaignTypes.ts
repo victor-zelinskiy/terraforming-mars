@@ -8,6 +8,7 @@
 // Everything here is data-shaped: no runtime logic bound to either side.
 
 import {CardName} from '../cards/CardName';
+import {Tag} from '../cards/Tag';
 import {Color} from '../Color';
 import {DifficultyLevel, MarsBotCorpId} from '../automa/AutomaTypes';
 import {GameId} from '../Types';
@@ -40,6 +41,35 @@ export const CARRYOVER_MAX_CARDS = 2;
  * card file the client cannot import); a guard spec pins the two together.
  */
 export const CAMPAIGN_MERGE_COST = 42;
+
+/**
+ * «Pharmacy Union»: what ONE microbe tag played under it takes from its owner — «add a disease here and lose 4 M€».
+ * MIRRORS the card (a server card file the client cannot import); the deployment's guard spec pins the two together
+ * (`tests/campaign/CampaignMissionSetup.spec.ts` — the capital at the hand's bill IS the opening's purse).
+ */
+export const CAMPAIGN_PHARMACY_UNION_DISEASE_MC = 4;
+
+/**
+ * WHAT A COMPANY'S OWN DEPLOYMENT TAKES FROM ITS M€ before the starting hand's bill (#281) — the one term of the
+ * opening's purse a corporation's printed starting M€ does not say. `company` in DEPLOYMENT order (the lineage, then
+ * the pick). «Pharmacy Union» reacts to every microbe tag played once it stands on the table, its OWN two included
+ * («incl. this»): 4 M€ for each — so a Union-led company holds 8 M€ less at the bill than its printed money, and every
+ * microbe corporation merged after it 4 more. The SERVER's purse (`campaignStartingBudget`) and the start wizard's
+ * (`campaignWizardExtra`) both subtract it, so neither promises a hand the bill cannot take.
+ * (Effects that ADD money on a corporation's play — Splice, Sagitta Frontier Services — are deliberately not counted:
+ * the purse may be smaller than the capital, never larger.)
+ */
+export function campaignDeploymentLosses(company: ReadonlyArray<{name: CardName, tags: ReadonlyArray<Tag>}>): number {
+  const union = company.findIndex((corp) => corp.name === CardName.PHARMACY_UNION);
+  if (union < 0) {
+    return 0;
+  }
+  let microbeTags = 0;
+  for (const corp of company.slice(union)) {
+    microbeTags += corp.tags.filter((tag) => tag === Tag.MICROBE).length;
+  }
+  return microbeTags * CAMPAIGN_PHARMACY_UNION_DISEASE_MC;
+}
 
 /**
  * The finale deploys a company of THREE corporations. A route whose lineage is shorter when the finale comes — the

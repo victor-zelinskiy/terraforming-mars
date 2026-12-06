@@ -54,6 +54,7 @@ import {Phase} from '@/common/Phase';
 import * as titles from '@/common/inputs/SelectInitialCards';
 import {CardModel} from '@/common/models/CardModel';
 import {UnplayableReason} from '@/common/cards/UnplayableReason';
+import {cardCostForCorp, startingMegacredits} from '@/client/components/initialDraft/initialDraftMoney';
 
 /**
  * CTS T5: the start-scene wizard logic. The step identification and the
@@ -114,14 +115,14 @@ describe('consoleStartState (T5 wizard logic)', () => {
     } as unknown as PlayerViewModel);
 
     // Ordinary game: zeros — the wizard money stays byte-identical.
-    expect(campaignWizardExtra(viewOf(undefined))).to.deep.eq({megaCredits: 0, cardCostDelta: 0, mergeFee: 0});
+    expect(campaignWizardExtra(viewOf(undefined))).to.deep.eq({megaCredits: 0, cardCostDelta: 0, mergeFee: 0, subsidies: 0});
 
     // Mission 2: CrediCor lineage (57) + comeback 5 − the Merger-rule 42.
     const mission2 = {
       final: false, missionSlot: 1,
       grants: [{seat: 0, color: 'red', bonusMegaCredits: 5, corporations: [CardName.CREDICOR], titlePoints: []}],
     };
-    expect(campaignWizardExtra(viewOf(mission2))).to.deep.eq({megaCredits: 57 + 5 - 42, cardCostDelta: 0, mergeFee: 42});
+    expect(campaignWizardExtra(viewOf(mission2))).to.deep.eq({megaCredits: 57 + 5 - 42, cardCostDelta: 0, mergeFee: 42, subsidies: 0});
 
     // Mission 3 (2-corp lineage + the pick): TWO additional corps → 2×42 —
     // the wizard money must carry ALL the fees the deployment will charge.
@@ -129,14 +130,14 @@ describe('consoleStartState (T5 wizard logic)', () => {
       final: false, missionSlot: 2,
       grants: [{seat: 0, color: 'red', bonusMegaCredits: 10, corporations: [CardName.CREDICOR, CardName.THORGATE], titlePoints: []}],
     };
-    expect(campaignWizardExtra(viewOf(mission3))).to.deep.eq({megaCredits: 57 + 48 + 10 - 2 * 42, cardCostDelta: 0, mergeFee: 2 * 42});
+    expect(campaignWizardExtra(viewOf(mission3))).to.deep.eq({megaCredits: 57 + 48 + 10 - 2 * 42, cardCostDelta: 0, mergeFee: 2 * 42, subsidies: 0});
 
     // Mission 1 (empty lineage): zeros — the pick is the base, no merge.
     const mission1 = {
       final: false, missionSlot: 0,
       grants: [{seat: 0, color: 'red', bonusMegaCredits: 0, corporations: [], titlePoints: []}],
     };
-    expect(campaignWizardExtra(viewOf(mission1))).to.deep.eq({megaCredits: 0, cardCostDelta: 0, mergeFee: 0});
+    expect(campaignWizardExtra(viewOf(mission1))).to.deep.eq({megaCredits: 0, cardCostDelta: 0, mergeFee: 0, subsidies: 0});
   });
 
   it('«Тендеры»: an ARMED restore carries the picks the redeal still holds across the new deal identity, clamps to the new limits and keeps the page', () => {
@@ -191,7 +192,7 @@ describe('consoleStartState (T5 wizard logic)', () => {
     expect(initialCardsSignature(withTenders), 'the deal identity never reads the tenders').to.eq(initialCardsSignature(plain));
   });
 
-  it('«Субсидия на исследования»: every EXECUTED copy takes 1 M€ off the starting-hand card in the money mirror; the reader never goes below zero', () => {
+  it('«Субсидия на исследования»: every EXECUTED copy takes 1 M€ off the starting-hand card in the money mirror, priced by the same rule as the server (floor included)', () => {
     const viewOf = (tenders: unknown) => ({
       thisPlayer: {color: 'red'},
       game: {gameOptions: {campaign: {
@@ -200,15 +201,49 @@ describe('consoleStartState (T5 wizard logic)', () => {
       }}},
       campaignTenders: tenders,
     } as unknown as PlayerViewModel);
-    expect(campaignWizardExtra(viewOf(undefined)).cardCostDelta).to.eq(0);
-    expect(campaignWizardExtra(viewOf([{instance: 'a', id: 'researchSubsidy', status: 'held'}])).cardCostDelta, 'held is not executed').to.eq(0);
-    expect(campaignWizardExtra(viewOf([{instance: 'a', id: 'researchSubsidy', status: 'executed'}, {instance: 'b', id: 'researchSubsidy', status: 'executed'}])).cardCostDelta).to.eq(-2);
-    expect(startCardPrice(3, -2)).to.eq(1);
-    expect(startCardPrice(1, -2), 'never below zero').to.eq(0);
+    expect(campaignWizardExtra(viewOf(undefined)).subsidies).to.eq(0);
+    expect(campaignWizardExtra(viewOf([{instance: 'a', id: 'researchSubsidy', status: 'held'}])).subsidies, 'held is not executed').to.eq(0);
+    const two = campaignWizardExtra(viewOf([{instance: 'a', id: 'researchSubsidy', status: 'executed'}, {instance: 'b', id: 'researchSubsidy', status: 'executed'}]));
+    expect(two.subsidies).to.eq(2);
+    expect(two.cardCostDelta, 'the lineage stacks no price').to.eq(0);
+    expect(startCardPrice(3, two.cardCostDelta, two.subsidies)).to.eq(1);
+    expect(startCardPrice(3, 0, 3), 'never below the 1 M€ floor').to.eq(1);
+    // #281 · a company already at 1 M€ (Terralabs) keeps it: the server prices this hand at 1 (`startingHandCardPrice`)
+    // — a wizard that said 0 offered a free hand the opening's check refused.
+    expect(startCardPrice(1, 0, 2), 'a subsidy never makes the hand free').to.eq(1);
+    expect(startCardPrice(1, 0, 0)).to.eq(1);
+    expect(startCardPrice(-1, 0, 0), 'never below zero').to.eq(0);
     // The effective lineage (a restructuring rewrote it) outranks the frozen grant in the money mirror.
     const view = viewOf(undefined) as unknown as {campaignLineage?: ReadonlyArray<CardName>};
     view.campaignLineage = [CardName.ECOLINE, CardName.THORGATE, CardName.HELION];
     expect(campaignWizardExtra(view as unknown as PlayerViewModel).megaCredits).to.eq(36 + 48 + 42 - 2 * 42);
+  });
+
+  it('#281 · the wizard prices the opening from the purse the hand is BILLED from: the price of the whole company, the losses of its own deployment — the pick included', () => {
+    // The wizard's purse and price for a mission-2 seat (`lineage` + the `pick` on the corporation step), read the way
+    // the start scene reads them (`startCorpMc` / `campaignExtra` / `cardCost`). Each row is the SERVER's
+    // `campaignStartingBudget` for the same company (tests/campaign/CampaignMissionSetup.spec.ts, #281).
+    const wizardPurse = (lineage: Array<CardName>, pick: CardName, tenders?: unknown) => {
+      const view = {
+        thisPlayer: {color: 'red'},
+        game: {gameOptions: {campaign: {
+          final: false, missionSlot: 1,
+          grants: [{seat: 0, color: 'red', bonusMegaCredits: 0, corporations: lineage, titlePoints: []}],
+        }}},
+        campaignTenders: tenders,
+      } as unknown as PlayerViewModel;
+      const extra = campaignWizardExtra(view, pick);
+      return {megaCredits: campaignStartMoney(startingMegacredits(pick, 0) ?? 0, extra), cardCost: startCardPrice(cardCostForCorp(pick), extra.cardCostDelta, extra.subsidies)};
+    };
+    // The field's company: Ecoline 36 + Terralabs 14 − 42 = 8 M€ at Terralabs' stacked 1 M€ a card.
+    expect(wizardPurse([CardName.ECOLINE], CardName.TERRALABS_RESEARCH)).to.deep.eq({megaCredits: 8, cardCost: 1});
+    expect(wizardPurse([CardName.POLYPHEMOS], CardName.TERRALABS_RESEARCH)).to.deep.eq({megaCredits: 22, cardCost: 3});
+    // «Pharmacy Union» in the company — led by it or merged — loses 4 M€ per microbe tag of its own before the bill:
+    // 54 + 23 − 42 − 8 = 27, never the printed 35.
+    expect(wizardPurse([CardName.PHARMACY_UNION], CardName.PHOBOLOG)).to.deep.eq({megaCredits: 27, cardCost: 3});
+    expect(wizardPurse([CardName.PHOBOLOG], CardName.PHARMACY_UNION)).to.deep.eq({megaCredits: 27, cardCost: 3});
+    // A subsidy executed before the pick made the company Terralabs-cheap: the hand stays at the 1 M€ floor.
+    expect(wizardPurse([CardName.CREDICOR], CardName.TERRALABS_RESEARCH, [{instance: 'a', id: 'researchSubsidy', status: 'executed'}]).cardCost).to.eq(1);
   });
 
   it('stepComplete honors the SERVER min/max per step', () => {

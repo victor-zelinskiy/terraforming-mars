@@ -24,9 +24,9 @@
 
 import {reactive} from 'vue';
 import * as constants from '@/common/constants';
-import {CAMPAIGN_MERGE_COST, campaignFinalePicksCorporation} from '@/common/campaign/CampaignTypes';
+import {CAMPAIGN_MERGE_COST, campaignDeploymentLosses, campaignFinalePicksCorporation} from '@/common/campaign/CampaignTypes';
 import {CardName} from '@/common/cards/CardName';
-import {TenderId} from '@/common/campaign/tenders';
+import {startingHandCardPrice, TenderId} from '@/common/campaign/tenders';
 import {Tag} from '@/common/cards/Tag';
 import {Color} from '@/common/Color';
 import {Message} from '@/common/logs/Message';
@@ -866,21 +866,26 @@ export function setStartCampaignCorpStage(stage: 'merge' | 'hq' | undefined): vo
 /**
  * CAMPAIGN missions 2–3: what the deployment grants BEYOND the pick — every
  * lineage corporation's starting M€ + the comeback bonus − the merge fee
- * (the pick merges by the Merger prelude's own rule: «Then pay 42 M€») —
- * plus the per-card cost delta the lineage stacks (Polyphemos & co). The
- * client mirror of the server's `campaignStartingBudget`, so the wizard's
- * money preview and its purchase gate speak the numbers the deployment will
- * actually land on. Zeros everywhere outside a campaign lineage.
+ * (the pick merges by the Merger prelude's own rule: «Then pay 42 M€») − what
+ * the company's own deployment takes before the hand's bill (`campaignDeploymentLosses`
+ * — «Pharmacy Union»'s diseases, the pick's tags included: hence `pick`) —
+ * plus the per-card cost delta the lineage stacks (Polyphemos & co) and the
+ * executed «Субсидия» copies. The client mirror of the server's
+ * `campaignStartingBudget`, so the wizard's money preview and its purchase
+ * gate speak the numbers the deployment will actually land on (#281: the
+ * bill is charged at that same price, from that same capital). Zeros
+ * everywhere outside a campaign.
  */
-export function campaignWizardExtra(view: PlayerViewModel): {megaCredits: number, cardCostDelta: number, mergeFee: number} {
+export function campaignWizardExtra(view: PlayerViewModel, pick?: CardName): {megaCredits: number, cardCostDelta: number, mergeFee: number, subsidies: number} {
   const contract = view.game.gameOptions.campaign;
   const grant = contract?.grants.find((g) => g.color === view.thisPlayer.color);
-  if (contract === undefined || grant === undefined || grant.corporations.length === 0) {
-    return {megaCredits: 0, cardCostDelta: 0, mergeFee: 0};
+  if (contract === undefined || grant === undefined) {
+    return {megaCredits: 0, cardCostDelta: 0, mergeFee: 0, subsidies: 0};
   }
   let megaCredits = grant.bonusMegaCredits;
   let cardCostDelta = 0;
   // The lineage this mission DEPLOYS — a «Реструктуризация» at the finale's start rewrites it (the self model says).
+  // (Mission 1 deploys none: the pick is the base, nothing merges — only what the pick's own deployment takes counts.)
   const lineage = view.campaignLineage ?? grant.corporations;
   for (const name of lineage) {
     const corp = getCard(name);
@@ -893,13 +898,16 @@ export function campaignWizardExtra(view: PlayerViewModel): {megaCredits: number
   // corp №3 again): lineage[1..] + the fresh pick (absent on a final that
   // deploys a full company; a three-mission finale still drafts its third).
   const picks = contract.final !== true || campaignFinalePicksCorporation(lineage.length);
-  const additional = (lineage.length - 1) + (picks ? 1 : 0);
+  const additional = Math.max(0, (lineage.length - 1) + (picks ? 1 : 0));
   const mergeFee = additional * CAMPAIGN_MERGE_COST;
+  // The company in DEPLOYMENT order — the lineage, then the pick — for the losses its own deployment owes.
+  const company = [...lineage, ...(pick !== undefined ? [pick] : [])].map((name) => ({name, tags: getCard(name)?.tags ?? []}));
+  const lost = campaignDeploymentLosses(company);
   // «Субсидия на исследования» (the «Тендеры» mode): every EXECUTED copy takes 1 M€ off each starting-hand card — the
-  // server's `campaignStartingHandDiscount`, mirrored off the self model's tender statuses (never below 0 at the
-  // readers: `startCardPrice`).
+  // server's `campaignStartingHandDiscount`, mirrored off the self model's tender statuses; priced with its floor by
+  // the ONE common rule (`startCardPrice` → `startingHandCardPrice`).
   const subsidies = (view.campaignTenders ?? []).filter((t) => t.id === 'researchSubsidy' && t.status === 'executed').length;
-  return {megaCredits: megaCredits - mergeFee, cardCostDelta: cardCostDelta - subsidies, mergeFee};
+  return {megaCredits: megaCredits - mergeFee - lost, cardCostDelta, mergeFee, subsidies};
 }
 
 /**
@@ -911,9 +919,13 @@ export function campaignStartMoney(corpMegaCredits: number, extra: {megaCredits:
   return Math.max(0, corpMegaCredits + extra.megaCredits);
 }
 
-/** The price of ONE starting-hand card — the corporation's own price plus the campaign delta, never below zero. */
-export function startCardPrice(base: number, cardCostDelta: number): number {
-  return Math.max(0, base + cardCostDelta);
+/**
+ * The price of ONE starting-hand card — the corporation's own price plus the lineage's stacked delta, less the executed
+ * «Субсидия» copies by the SAME common rule the server's purse and the hand's bill price with (`startingHandCardPrice`:
+ * never below the floor, a company already at it keeps its own price, never below zero — #281).
+ */
+export function startCardPrice(base: number, cardCostDelta: number, subsidies: number = 0): number {
+  return startingHandCardPrice(base + cardCostDelta, subsidies);
 }
 
 export function startCorpStageLabel(): string {

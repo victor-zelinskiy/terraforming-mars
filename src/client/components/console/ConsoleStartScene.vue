@@ -4198,13 +4198,15 @@ const moneyAvailable = computed((): number => {
   return b === undefined ? 0 : b.start + b.preludes;
 });
 /** CAMPAIGN: the lineage's money contribution (starting M€ + bonus −
- *  the merge fee, and the stacked card-cost delta) — the client mirror of
- *  the server's `campaignStartingBudget`. Zeros in ordinary games. */
-const campaignExtra = computed((): {megaCredits: number, cardCostDelta: number, mergeFee: number} => {
-  return campaignWizardExtra(props.playerView);
+ *  the merge fee − what the company's own deployment takes, the PICK
+ *  included; the stacked card-cost delta and the executed subsidies) — the
+ *  client mirror of the server's `campaignStartingBudget`, the purse the
+ *  hand's bill is charged from (#281). Zeros in ordinary games. */
+const campaignExtra = computed((): {megaCredits: number, cardCostDelta: number, mergeFee: number, subsidies: number} => {
+  return campaignWizardExtra(props.playerView, state.corp);
 });
 const cardCost = computed((): number => {
-  return startCardPrice(cardCostForCorp(state.corp), campaignExtra.value.cardCostDelta);
+  return startCardPrice(cardCostForCorp(state.corp), campaignExtra.value.cardCostDelta, campaignExtra.value.subsidies);
 });
 /** Who set a non-default `cardCost` — the pick and the campaign lineage (`purchasePriceSource.ts`); '' at 3 M€. */
 const startPriceHint = computed((): string => {

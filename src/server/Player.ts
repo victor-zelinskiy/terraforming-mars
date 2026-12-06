@@ -1987,7 +1987,7 @@ export class Player implements IPlayer {
       });
   }
 
-  public playCorporationCard(corporationCard: ICorporationCard, options?: {deferCardPayment?: boolean, holdResearchRelease?: boolean, cardPaymentPriority?: Priority}): void {
+  public playCorporationCard(corporationCard: ICorporationCard, options?: {deferCardPayment?: boolean, holdResearchRelease?: boolean, cardPaymentPriority?: Priority, startingHandCardPrice?: number}): void {
     const additionalCorp = this.playedCards.corporations().length > 0;
 
     // Snapshot the pre-corp baseline for the premium start-of-game reveal — the
@@ -2032,7 +2032,7 @@ export class Player implements IPlayer {
     corporationCard: ICorporationCard,
     additionalCorp: boolean,
     setupBaseline: ReturnType<Player['captureStartingSetupBaseline']> | undefined,
-    options?: {deferCardPayment?: boolean, cardPaymentPriority?: Priority},
+    options?: {deferCardPayment?: boolean, cardPaymentPriority?: Priority, startingHandCardPrice?: number},
   ): void {
     this.playedCards.push(corporationCard);
 
@@ -2064,10 +2064,16 @@ export class Player implements IPlayer {
     let megacreditsPaid = 0;
     if (additionalCorp === false && corporationCard.name !== CardName.BEGINNER_CORPORATION) {
       cardsBought = this.cardsInHand.length;
-      // Campaign «Субсидия на исследования»: every card of the STARTING hand
-      // costs 1 M€ less per executed copy (never below 0) — the one purchase
-      // the tender names; the research buys keep the ordinary price.
-      megacreditsPaid = cardsBought * Math.max(0, this.cardCost - this.campaignStartingHandDiscount);
+      // THE PRICE THE OPENING WAS CHECKED AT (#281). A campaign deployment hands it down
+      // (`startingHandCardPrice` — `campaignStartingBudget`'s price: the WHOLE company's stacked price, «Субсидия на
+      // исследования» and its floor included), because the corporation played here is only the BASE: the merges that
+      // stack the price (Terralabs' 1 M€, Polyphemos' 5 M€) come after, and the base's own price billed a hand the
+      // opening had let through at another — 4 cards checked at 1 M€ against 8 M€, billed at 3: «Adjusting -12
+      // megacredits when player has 8», the seat's whole capital gone and the rest forgiven. Every other play — an
+      // ordinary game's corporation is the whole company — reads its own price, as the opening's check did
+      // (`openingBudget`); `campaignStartingHandDiscount` is 0 outside a campaign.
+      const price = options?.startingHandCardPrice ?? Math.max(0, this.cardCost - this.campaignStartingHandDiscount);
+      megacreditsPaid = cardsBought * price;
     }
     const payForBoughtCards = () => {
       this.stock.deduct(Resource.MEGACREDITS, megacreditsPaid);
@@ -2097,7 +2103,8 @@ export class Player implements IPlayer {
       // the new corporation, its effects and its 42 M€ fee — resolves BEFORE
       // the hand payment, so the bill arrives once the WHOLE starting capital
       // it was budgeted against has assembled (a poor base corporation could
-      // otherwise be asked to pay a hand the merged funds were meant to cover).
+      // otherwise be asked to pay a hand the merged funds were meant to cover),
+      // and it charges the price that budget was checked at (`startingHandCardPrice`).
       this.cardPaymentOwed = {megacredits: megacreditsPaid, cards: cardsBought};
       this.defer(() => this.payForBoughtCardsInput(cardsBought, megacreditsPaid, payForBoughtCards), options?.cardPaymentPriority);
     } else {

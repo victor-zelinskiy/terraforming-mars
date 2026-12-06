@@ -803,8 +803,11 @@ export interface IPlayer {
    * `deferCardPayment` makes the payment for the bought project cards an
    * explicit follow-up prompt instead of an immediate deduction — used ONLY
    * by the start screen's deferred play (Game.playCorporationInput).
+   * `startingHandCardPrice` — the price of ONE bought starting-hand card when the caller knows it better than the
+   * corporation being played: a campaign deployment bills the hand at the price its OPENING was checked at (the whole
+   * company's stacked price — `campaignStartingBudget`), never at the base corporation's own (#281).
    */
-  playCorporationCard(corporationCard: ICorporationCard, options?: {deferCardPayment?: boolean, holdResearchRelease?: boolean, cardPaymentPriority?: Priority}): void;
+  playCorporationCard(corporationCard: ICorporationCard, options?: {deferCardPayment?: boolean, holdResearchRelease?: boolean, cardPaymentPriority?: Priority, startingHandCardPrice?: number}): void;
   drawCard(count?: number, options?: DrawOptions): void;
   drawCardKeepSome(count: number, options: AllOptions): void;
   /**

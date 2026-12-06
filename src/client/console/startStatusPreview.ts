@@ -36,9 +36,9 @@ export type StartStatusPreview = {
 
 /** CAMPAIGN missions 2–3: the lineage's contribution to the wizard money
  *  (see `campaignWizardExtra` — the client mirror of the server budget). */
-export type CampaignPreviewExtra = {megaCredits: number, cardCostDelta: number, mergeFee: number};
+export type CampaignPreviewExtra = {megaCredits: number, cardCostDelta: number, mergeFee: number, subsidies: number};
 
-const NO_EXTRA: CampaignPreviewExtra = {megaCredits: 0, cardCostDelta: 0, mergeFee: 0};
+const NO_EXTRA: CampaignPreviewExtra = {megaCredits: 0, cardCostDelta: 0, mergeFee: 0, subsidies: 0};
 
 /** Build the preview from the current picks. Undefined until a corporation
  *  is chosen (there is no start state to preview without an identity). */
@@ -49,7 +49,7 @@ export function buildStartStatusPreview(picks: InitialCardsPicks, extra: Campaig
   }
   const buys = picks.projects.length;
   const start = (startingMegacredits(corp, 0) ?? 0) + extra.megaCredits;
-  const cardCost = startCardPrice(cardCostForCorp(corp), extra.cardCostDelta);
+  const cardCost = startCardPrice(cardCostForCorp(corp), extra.cardCostDelta, extra.subsidies);
   const preludeDelta = afterPreludes(corp, picks.preludes, buys);
   return {
     corp,

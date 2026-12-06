@@ -170,6 +170,19 @@ export const TENDER_TARGETED_REQUEST_CARDS = 3;
 /** «Субсидия на исследования»: a starting-hand card never goes below this price (the owner's floor, 2026-11-08). */
 export const TENDER_SUBSIDY_FLOOR_MC = 1;
 
+/**
+ * THE PRICE OF ONE STARTING-HAND CARD a campaign company pays — ONE rule for the server's opening check, the
+ * deployment's bill (`campaignStartingBudget`) and the start wizard's cap (`startCardPrice`), so no two of them can
+ * price the same hand apart (#281). `stackedCost` is the company's price before any subsidy (3 M€ with every
+ * corporation's replacement stacked on: Terralabs −2, Polyphemos +2); every executed «Субсидия» takes 1 M€ off, never
+ * below the floor — and a company already at or under the floor keeps its own price (a subsidy never makes a hand
+ * FREE, nor dearer) — never below zero.
+ */
+export function startingHandCardPrice(stackedCost: number, subsidies: number): number {
+  const floor = Math.min(stackedCost, TENDER_SUBSIDY_FLOOR_MC);
+  return Math.max(stackedCost - subsidies, floor, 0);
+}
+
 export function tenderWindowOf(id: TenderId): TenderWindow {
   return TENDER_CATALOG[id].window;
 }

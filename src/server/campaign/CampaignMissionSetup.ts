@@ -11,7 +11,7 @@ import {ALL_TAGS, Tag} from '../../common/cards/Tag';
 import {Resource} from '../../common/Resource';
 import {CampaignGameContract, CampaignGrant} from '../game/GameOptions';
 import {contractRewardMode} from '../../common/campaign/CampaignGameContract';
-import {campaignFinalePicksCorporation} from '../../common/campaign/CampaignTypes';
+import {campaignDeploymentLosses, campaignFinalePicksCorporation} from '../../common/campaign/CampaignTypes';
 import {
   CampaignRewardMode,
   PlayerTender,
@@ -22,6 +22,7 @@ import {
   TENDER_RESTRUCTURING_CANDIDATES,
   TENDER_SUBSIDY_FLOOR_MC,
   TENDER_TARGETED_REQUEST_CARDS,
+  startingHandCardPrice,
   tenderDef,
   tenderNameKey,
 } from '../../common/campaign/tenders';
@@ -256,6 +257,10 @@ export function runCampaignDeploymentChain(player: IPlayer, options?: {deferCard
     player.playCorporationCard(base, {
       deferCardPayment: options?.deferCardPayment,
       cardPaymentPriority: Priority.DISCARD_AND_DRAW,
+      // ONE PRICE (#281): the hand is billed at the price its opening was CHECKED at — the same reading of the same
+      // company (`openingBudget` → `campaignStartingBudget` with the opening's pick), never the base corporation's own
+      // price, which knows nothing of the merges still to come.
+      startingHandCardPrice: campaignStartingBudget(player, player.pickedCorporationCard).cardCost,
       holdResearchRelease: true,
     });
   }
@@ -499,6 +504,8 @@ export function campaignSetupResumeInput(player: IPlayer): PlayerInput | undefin
  * campaign human: every lineage corporation re-grants its starting M€ (D4),
  * plus the new pick's, plus the one-shot comeback bonus. Card cost stacks the
  * way `playCorporationCardScoped` stacks it (each corp writes its delta).
+ * ONE READING, TWO READERS (#281): the opening's check (`openingBudget`) and the hand's bill (the deployment's
+ * `startingHandCardPrice`) — called with the same company, it prices the same hand once.
  */
 export function campaignStartingBudget(player: IPlayer, newCorporation: ICorporationCard | undefined): {megaCredits: number, cardCost: number} {
   const grant = campaignGrantFor(player);
@@ -527,13 +534,15 @@ export function campaignStartingBudget(player: IPlayer, newCorporation: ICorpora
   if (corps.length > 1) {
     megaCredits -= Merger.mergerCost * (corps.length - 1);
   }
-  // «Субсидия на исследования»: 1 M€ off per executed copy — never below the floor (the owner, 2026-11-08: a lineage
-  // that already buys at 1 M€ — Terralabs — cannot make its hand FREE; a subsidy that would buy nothing is refused).
-  const floor = Math.min(cardCost, TENDER_SUBSIDY_FLOOR_MC);
-  cardCost = Math.max(cardCost - player.campaignStartingHandDiscount, floor);
+  // …and what the company's OWN deployment takes before the bill (#281 — «Pharmacy Union»'s diseases, its own two
+  // tags included): the printed starting M€ are not what stands on the seat when the hand is billed.
+  megaCredits -= campaignDeploymentLosses(corps);
   // NEVER BELOW ZERO (#272): fees a lineage cannot pay are capped at what it holds (`deferMergePayment`) — a negative
   // budget refused every opening, the empty pick included, and the mission could not start.
-  return {megaCredits: Math.max(megaCredits, 0), cardCost: Math.max(cardCost, 0)};
+  // «Субсидия на исследования»: 1 M€ off per executed copy — never below the floor (the owner, 2026-11-08: a lineage
+  // that already buys at 1 M€ — Terralabs — cannot make its hand FREE; a subsidy that would buy nothing is refused):
+  // the common rule the start wizard prices with too.
+  return {megaCredits: Math.max(megaCredits, 0), cardCost: startingHandCardPrice(cardCost, player.campaignStartingHandDiscount)};
 }
 
 /**
