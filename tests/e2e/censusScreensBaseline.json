@@ -72,6 +72,150 @@
     },
     "text/cut/b": {
       "accepted": "the hand dock's pager digit: three pixels of its line's leading over the top of its pill — no ink is lost (the audit asks leading of `outside`, not yet of `cut`)"
+    },
+    "text/outside/span.mb-glyph__multi": {
+      "issue": 284
+    },
+    "text/cut/span.mb-glyph__multi": {
+      "issue": 284
+    },
+    "text/outside/span.mb-cell__threshold": {
+      "issue": 284
+    },
+    "text/covered/b.con-deff__count": {
+      "issue": 284
+    },
+    "text/outside/b.con-deff__count": {
+      "issue": 284
+    },
+    "text/covered/b.con-vpx__tile-value": {
+      "issue": 284
+    },
+    "text/covered/span.con-vpx__tile-label": {
+      "issue": 284
+    },
+    "text/outside/b.con-info__cmp-tp": {
+      "issue": 284
+    },
+    "text/outside/text": {
+      "issue": 284
+    },
+    "text/outside/span.con-dsealed__why": {
+      "issue": 284
+    },
+    "text/outside/span.con-dsealed__label": {
+      "issue": 284
+    },
+    "text/cut/sup": {
+      "issue": 284
+    },
+    "text/cut/div.card-text-size--S.card-text-normal": {
+      "issue": 284
+    },
+    "text/cut/div.card-special.card-asterix": {
+      "issue": 284
+    },
+    "text/cut/span.mb-glyph.mb-glyph--tr": {
+      "issue": 284
+    },
+    "text/cut/span.mb-glyph.mb-glyph--advance": {
+      "issue": 284
+    },
+    "text/cut/span.mb-glyph.mb-glyph--ma": {
+      "issue": 284
+    },
+    "text/cut/div.mb-track__pos": {
+      "issue": 284
+    },
+    "text/cut/span.mb-track__pos-max": {
+      "issue": 284
+    },
+    "text/cut/span.mb-cubelegend__text": {
+      "issue": 284
+    },
+    "text/cut/p.con-botscr__prose": {
+      "issue": 284
+    },
+    "text/cut/p.con-botscr__prose.con-botscr__prose--warn": {
+      "issue": 284
+    },
+    "text/cut/p.con-botscr__prose.con-botscr__prose--door": {
+      "issue": 284
+    },
+    "text/cut/span.con-botscr__objlabel": {
+      "issue": 284
+    },
+    "text/cut/h3.con-botscr__kicker": {
+      "issue": 284
+    },
+    "text/cut/span.con-botscr__difficulty": {
+      "issue": 284
+    },
+    "text/cut/b.con-botscr__count": {
+      "issue": 284
+    },
+    "text/cut/b.con-botscr__count.con-botscr__count--accent": {
+      "issue": 284
+    },
+    "text/cut/b.con-botscr__count.con-botscr__count--loss": {
+      "issue": 284
+    },
+    "text/cut/span.pcard__res-count": {
+      "issue": 284
+    },
+    "unit/cut/div.pcard.pcard--theme-corporation/section.con-botscr__plate.con-botscr__plate--corp": {
+      "issue": 284
+    },
+    "text/outside/span.con-dparl__tokenlabel": {
+      "issue": 292
+    },
+    "text/covered/span.con-ptsel__imp-tail": {
+      "issue": 297
+    },
+    "text/cut/span.con-jrail__label": {
+      "issue": 302
+    },
+    "text/cut/span.con-jrail__num": {
+      "issue": 302
+    },
+    "cursor/cut/div.con-start__qcard.con-start__deal": {
+      "issue": 302
+    },
+    "copy/warning-sign/span.con-colonies__rail-warn": {
+      "accepted": "a true caution of a loss on the colonies rail («the resource is lost — no card to hold it»): the sign is its tone; the class exists to find a note dressed as a warning"
+    },
+    "copy/warning-sign/span.con-composer__warn-glyph": {
+      "accepted": "the composer's own caution glyph beside a real warning of a play — a sign that is the icon of its row, not a note dressed as a warning"
+    },
+    "text/cut/div.global-numbers-value.arc-scale__digit": {
+      "issue": 288
+    },
+    "text/outside/p.con-cardactions__desc.con-cardactions__desc--dense": {
+      "issue": 314
+    },
+    "text/outside/span.con-parl__seat-incoming.con-parl__seat-incoming--on": {
+      "issue": 315
+    },
+    "unit/cut/div.pcard.pcard--theme-emerald/viewport": {
+      "issue": 319
+    },
+    "text/off-screen/span.pcard__cost-value": {
+      "issue": 319
+    },
+    "text/off-screen/span.pcard-req__value": {
+      "issue": 319
+    },
+    "text/off-screen/span.pcard-req__suffix": {
+      "issue": 319
+    },
+    "text/cut/span.benefit-glyph__card-cycle-arrow": {
+      "issue": 321
+    },
+    "copy/warning-sign/span": {
+      "issue": 322
+    },
+    "copy/warning-sign/span.con-forecast__skip": {
+      "accepted": "the play composer's mark of an effect the play will skip — a true caution (no silent loss): the sign is its tone"
     }
   }
 }
