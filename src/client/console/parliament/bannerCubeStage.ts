@@ -27,12 +27,13 @@ import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {BANNER_CUBE_FLIGHT_MS, rectOf, scheduleHurriedParliamentBeat} from './parliamentFlights';
 import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
 import {Rect} from './consoleParliamentVoteMotion';
 import {landBannerCube, releaseBannerCube} from './bannerCubeScene';
+import {whenPainted} from '@/client/console/session/sessionWaits';
 
 /** Which printed row the cube leaves: the corporation's EFFECT (a won resolution) or its ON-PLAY row (the first action). */
 export type BannerStageOrigin = 'effect' | 'play';
@@ -155,7 +156,7 @@ function carry(run: StageRun, cube: BannerStageCube, origin: BannerStageOrigin, 
 }
 
 function nextProbe(): Promise<void> {
-  return new Promise<void>((resolve) => probeTick(() => resolve()));
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS);
 }
 
 /**

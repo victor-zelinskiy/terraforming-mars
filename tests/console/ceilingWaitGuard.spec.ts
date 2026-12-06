@@ -27,6 +27,9 @@ const CEILING = /\b(setTimeout|scheduleParliamentBeat|delayedCall|maxMs|budgetMs
 const ALLOW: Readonly<Record<string, string>> = {
   'src/client/console/terraformedScene/terraformedScene.ts::waitUnskippable':
     'a fixed beat of the scene (the phrase the player may not skip) — a duration, not a wait for something that may never come',
+  'src/client/console/tilePlacement/consoleRemotePlacement.ts::awaitWatchableBoard':
+    'one painted frame before the first look (`whenPainted`, the kernel\'s own wait — its bound is the probe tick\'s fallback, so a ' +
+    'page that does not paint goes on); the wait for the board that follows (`watchableBoardAfterTick`) stands on the primitive',
 };
 
 function files(dir: string): Array<string> {

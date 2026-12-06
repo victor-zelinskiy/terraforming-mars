@@ -69,11 +69,12 @@ import {
   beginPlanetFocusExit, enterPlanetFocus, isPlanetFocusEngaged, planetFocusState,
 } from '@/client/console/planetFocus';
 import {boardBeatParkState, holdBoardScaleForScene, releaseBoardScaleForScene} from '@/client/console/boardBeatPark';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {until} from '@/client/console/kernel/flowScope';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {whenPainted} from '@/client/console/session/sessionWaits';
 
 export type TerraformedScenePhase = 'idle' | 'armed' | 'recede' | 'focus' | 'show' | 'return';
 
@@ -343,7 +344,7 @@ function sectionFadeOnItsWay(section: Element): boolean {
 
 /** One painted frame (or the fallback) — the flip's frame between «displayed, dark» and «lit». */
 function frame(): Promise<void> {
-  return new Promise<void>((resolve) => probeTick(() => resolve()));
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS);
 }
 
 async function play(nonce: number): Promise<void> {

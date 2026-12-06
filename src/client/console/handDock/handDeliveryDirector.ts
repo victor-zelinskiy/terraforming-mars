@@ -69,7 +69,7 @@ import {
   deliveryEl, handDeliveryState, nextDeliveryId, clearDeliveryFlights,
   releaseInFlight, removeDeliveryFlights,
 } from '@/client/console/handDock/handDeliveryState';
-import {span} from '@/client/console/session/sessionWaits';
+import {span, whenPainted} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {noteTransferTrail, transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
@@ -776,7 +776,7 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   // file's own tween() comment describes, reached by a second road: the
   // foreground watchdog had to rescue the flow with nothing rendered
   // (`console-reveal-remote-bonus-collision`, ~3 runs in 4).
-  await new Promise((r) => probeTick(() => probeTick(() => r(undefined))));
+  await whenPainted(2, 2 * PROBE_TICK_FALLBACK_MS);
   if (isAborted()) {
     finish();
     return;
@@ -936,7 +936,7 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
     // visible «дрожь» at every landing).
     ctx.land(f.entryIdx);
     noteTransferTrail('hand-intake:landed', {name: f.name});
-    await new Promise((r) => probeTick(() => r(undefined)));
+    await whenPainted(1, PROBE_TICK_FALLBACK_MS);
     gsap.set(f.el, {autoAlpha: 0});
   };
   const quietOut = async (f: Live) => {

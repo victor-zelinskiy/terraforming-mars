@@ -77,7 +77,7 @@ import {claimTileMove, pairTileMoves} from '@/client/console/tilePlacement/tileM
 import {stackRelease, clearStackRelease, stackDried} from '@/client/console/tilePlacement/cityStackScene';
 import {TileMoveRecordModel} from '@/common/boards/TileMove';
 import {SpaceId} from '@/common/Types';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 import {polled, until} from '@/client/console/kernel/flowScope';
@@ -126,7 +126,7 @@ import {playedHeroHolding} from '@/client/console/played/consolePlayedHero';
 import {isDeckDrawActive} from '@/client/console/deckDraw/consoleDeckDraw';
 import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
 import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
-import {span} from '@/client/console/session/sessionWaits';
+import {span, whenPainted} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 
@@ -1220,7 +1220,7 @@ async function moveRemote(ev: RemoteEvent, move: RemoteMove, myEpoch: number): P
     restCubeForHeroPlacement(ev.spaceId);
   }
   await nextTick();
-  await new Promise<void>((resolve) => probeTick(() => resolve()));
+  await whenPainted(1, PROBE_TICK_FALLBACK_MS);
   if (epoch !== myEpoch) {
     return;
   }
@@ -1820,7 +1820,7 @@ function awaitWatchableBoard(myEpoch: number): Promise<void> {
   // ONE TICK BEFORE THE FIRST LOOK (RX38): this landing is staged INSIDE the apply block, while the SAME response's
   // own presentations register only after it (the viewer's own tile hero ends on this very commit and starts its
   // reward wave on the next tick). A tick is free; a race lost is a landing the player never sees.
-  return new Promise<void>((ticked) => probeTick(() => ticked())).then(() => watchableBoardAfterTick(myEpoch));
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS).then(() => watchableBoardAfterTick(myEpoch));
 }
 
 /**

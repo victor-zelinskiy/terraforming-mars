@@ -48,7 +48,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {
   CITY_PRESS_MS, CITY_REDUCED_MS, ColonyCityArm, ColonyCityBeat, ColonyCityLanding, ColonyCityProfile, OWN_CITY_PROFILE,
@@ -63,6 +63,7 @@ import {
 } from '@/client/console/colonyBuild/colonyBuildDirector';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {whenPainted} from '@/client/console/session/sessionWaits';
 
 /** What the seat of ONE colony tile shows. */
 export type ColonyCitySeatPose = 'empty' | 'projected' | 'waiting' | 'seated';
@@ -309,7 +310,7 @@ async function still(ms: number): Promise<void> {
 
 /** One measurement tick: the next painted frame, or the fallback — never rAF alone (a quiet screen has no frames). */
 function tick(): Promise<void> {
-  return new Promise<void>((resolve) => probeTick(() => resolve()));
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS);
 }
 
 /** A beat as a promise: resolved by the handle's end — natural, hurried or killed. A hurried scene ends each beat at once. */

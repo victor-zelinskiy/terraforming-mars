@@ -149,7 +149,7 @@ import {beginStackLoad, stackContact, clearStackScene, stackRelease, clearStackR
 import {markCellLanded, markCellVacated} from '@/client/console/tilePlacement/remoteRevealHold';
 import {claimTileMove, tileMoveRecordFor} from '@/client/console/tilePlacement/tileMoveRecords';
 import {TileMoveRecordModel} from '@/common/boards/TileMove';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {
   setPlacementHiddenTiles, clearPlacementHiddenTiles,
 } from '@/client/components/board/placementRenderState';
@@ -205,6 +205,7 @@ import {snapPlanetFocusSettled} from '@/client/console/planetFocus';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {whenPainted} from '@/client/console/session/sessionWaits';
 
 export type BonusProxy = {
   id: number,
@@ -1272,7 +1273,7 @@ async function runMove(
   }
   tilePlacementState.phase = 'landed';
   await nextTick();
-  await new Promise<void>((resolve) => probeTick(() => resolve()));
+  await whenPainted(1, PROBE_TICK_FALLBACK_MS);
   removeMoveProxy(els);
 }
 

@@ -37,13 +37,14 @@ import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {RectLike} from '@/client/console/cardIntake/intakeAssemblyPlan';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {REACTOR_NATURAL_H, ReactionTempo} from '@/client/console/cardReaction/cardReactionModel';
 import {effectRowFor} from '@/client/console/cardReaction/effectIconEnds';
 import {ReactionCausePlate} from '@/client/console/cardReaction/reactionCausePlate';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
+import {whenPainted} from '@/client/console/session/sessionWaits';
 
 export {REACTOR_NATURAL_H};
 
@@ -139,7 +140,7 @@ export function cardReactionStageRect(): RectLike {
 
 /** The next painted frame (or the probe's fallback) — never bare rAF. */
 export function nextPaintedFrame(): Promise<void> {
-  return new Promise<void>((resolve) => probeTick(() => resolve()));
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS);
 }
 
 let warmSeq = 0;
