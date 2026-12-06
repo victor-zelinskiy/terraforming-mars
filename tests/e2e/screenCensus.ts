@@ -1,7 +1,6 @@
 import type {Page} from '@playwright/test';
 import {armWitness} from './witness';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
-import {judgeLayout, LayoutFinding} from './layoutAuditJudge';
 import {screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
 
 /**
@@ -26,7 +25,9 @@ import {screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
  * scripted document (`tests/client/screenCensusReader.spec.ts`). This half arms it and judges what it read.
  */
 export type {ScreenCensusConfig, ScreenSeen} from './screenReader';
-export const SCREEN_CENSUS_DEFAULTS: ScreenCensusConfig = {restFrames: 12, standMs: 1500, maxScreens: 40, max: 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED};
+export {judgeScreens} from './screenCensusJudge';
+export type {ScreenVerdict} from './screenCensusJudge';
+export const SCREEN_CENSUS_DEFAULTS: ScreenCensusConfig = {restFrames: 12, standMs: 1500, sceneStandMs: 400, confirmMs: 250, maxScreens: 40, max: 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED};
 
 const KEY = 'screen-census';
 
@@ -53,16 +54,4 @@ export async function armScreenCensus(page: Page, config: Partial<ScreenCensusCo
     seen: async () => screens(await witness.samples()),
     stop: async () => screens(await witness.stop()),
   };
-}
-
-export type ScreenVerdict = {key: string, moving: boolean, texts: number, units: number, findings: Array<LayoutFinding>};
-
-/** What the audit says of every screen of a census. A screen read WHILE MOVING is asked only what holds through a
- *  motion: what the viewport or a clip takes of a unit, and text beyond the viewport — never a run mid-flight. */
-export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVerdict> {
-  return screens.map((s) => {
-    const all = judgeLayout(s.read);
-    const findings = s.moving ? all.filter((f) => f.kind === 'unit-cut' || f.kind === 'off-screen' || f.kind === 'cut') : all;
-    return {key: s.key, moving: s.moving, texts: s.read.texts.length, units: (s.read.units ?? []).length, findings};
-  });
 }

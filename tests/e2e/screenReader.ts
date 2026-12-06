@@ -12,6 +12,8 @@ export type ScreenSeen = {
   f: number,
   /** Read while something still moved (a scene that never rests) — its runs in flight are not at their place. */
   moving: boolean,
+  /** The SECOND look of a screen read while moving (`confirmMs` after the first): what both looks name is HELD. */
+  confirm?: boolean,
   read: LayoutRead,
 };
 export type ScreenCensusConfig = {
@@ -19,6 +21,10 @@ export type ScreenCensusConfig = {
   restFrames: number,
   /** A key that stood this long (ms) without ever resting is read as it is. */
   standMs: number,
+  /** …and a key that wears a SCENE (a scene holds the screen for a beat, never for a rest) — this long. */
+  sceneStandMs: number,
+  /** A screen read while moving is looked at once more, this long (ms) after — if it still stands. */
+  confirmMs: number,
   /** Keys read per document — past it the census says nothing more. */
   maxScreens: number,
   /** Runs of text per read. */
@@ -29,14 +35,14 @@ export type ScreenCensusConfig = {
 
 /** The page's look — self-contained (it is serialized). `null`: nothing new to say. */
 export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
-  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string};
+  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number};
   const w = window as unknown as {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
     __tmLayoutRead?: (a: {max: number, units: string, unitsNotAsked: string}) => LayoutRead,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
-  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: ''});
+  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0});
   // A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT (a notice that surfaces under the button that was pressed wears the
   // same crumb): a key already read is read again once the page rests after a press — three times at most.
   const pressed = (): void => {
@@ -77,13 +83,32 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   const scene = root === null ? '' : Array.from(root.classList).filter((c) => /--(?:terraformed|finale|endgame|generation|scene|planet-focus|board-peek)/.test(c)).sort().join('+');
   const stage = Array.from(document.querySelectorAll('[data-terraformed-phase], [data-sitting-stage]'))
     .map((el) => el.getAttribute('data-terraformed-phase') ?? el.getAttribute('data-sitting-stage') ?? '').join('+');
+  // (THE CAMERA of a scene is part of what stands: the board's planet focus entering, HELD, leaving — a scene's held
+  // frame is a screen of its own, never a point of the flight into it.)
+  const camera = Array.from(document.querySelector('.con-board')?.classList ?? []).filter((c) => /--pfocus/.test(c)).map((c) => c.replace(/^.*--/, '')).sort().join('+');
   const crumb = (document.querySelector('.con-wshead')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${[scene, stage].filter((v) => v !== '').join(' ')} | ${crumb}`;
+  const held = [scene, stage, camera].filter((v) => v !== '').join(' ');
+  const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${held} | ${crumb}`;
+  const look = (moving: boolean, confirm: boolean): ScreenSeen => {
+    s.n++;
+    const read = w.__tmLayoutRead!({max: args.max, units: args.units, unitsNotAsked: args.unitsNotAsked});
+    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {}), read};
+  };
   if (key !== s.key) {
     s.key = key;
     s.sinceT = now;
     s.still = 0;
+    s.owedKey = ''; // (the screen a second look was owed to is gone: its first look stays unconfirmed, and is said so)
     return null;
+  }
+  // THE SECOND LOOK of a screen read while moving: what a motion carries across an edge is elsewhere by now, what the
+  // screen HOLDS cut is where it was. (Owed to this key alone — a key that changed took the debt with it.)
+  if (s.owedKey === key) {
+    if (now < s.owedAt) {
+      return null;
+    }
+    s.owedKey = '';
+    return look(true, true);
   }
   const reads = s.read[key] ?? 0;
   if (reads >= 3 || (reads > 0 && !s.pressed)) {
@@ -91,11 +116,17 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   }
   s.still = (w.__tmMotion?.live?.size ?? 0) > 0 ? 0 : s.still + 1;
   const rested = s.still >= args.restFrames;
-  if (!rested && now - s.sinceT < args.standMs) {
+  // (A SCENE HOLDS THE SCREEN FOR A BEAT, NOT FOR A REST: its title, its burst and its camera never stop for twelve
+  // frames, and the whole of it is over before an ordinary screen's stand — the oceans' scale stood cut through its
+  // digits for the scene's whole length in the field, 2026-12-05, on a screen the census never read.)
+  if (!rested && now - s.sinceT < (held === '' ? args.standMs : args.sceneStandMs)) {
     return null;
   }
   s.read[key] = reads + 1;
   s.pressed = false;
-  s.n++;
-  return {key, f: s.frame, moving: !rested, read: w.__tmLayoutRead({max: args.max, units: args.units, unitsNotAsked: args.unitsNotAsked})};
+  if (!rested) {
+    s.owedKey = key;
+    s.owedAt = now + args.confirmMs;
+  }
+  return look(!rested, false);
 }

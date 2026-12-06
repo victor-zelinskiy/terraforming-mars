@@ -16,7 +16,7 @@ import type {LayoutRead} from '../e2e/layoutAuditJudge';
  */
 describe('the screen census\'s page reader — a screen is read at rest, and again after a press', () => {
   const FRAME = 16.7;
-  const CFG: ScreenCensusConfig = {restFrames: 3, standMs: 1500, maxScreens: 40, max: 4000, units: '.pcard', unitsNotAsked: '.con-handreveal-layer'};
+  const CFG: ScreenCensusConfig = {restFrames: 3, standMs: 1500, sceneStandMs: 400, confirmMs: 250, maxScreens: 40, max: 4000, units: '.pcard', unitsNotAsked: '.con-handreveal-layer'};
   type Pad = {index: number, timestamp?: number, buttons?: unknown};
   let clock = 1000;
   let reads = 0;
@@ -82,11 +82,62 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     expect(reads).to.equal(1);
   });
 
-  it('a screen that never rests is read once its key has STOOD, and said to be moving', () => {
+  it('a screen that never rests is read once its key has STOOD, said to be moving — and looked at ONCE MORE', () => {
     page.__tmMotion!.live.add(1);
     expect(frames(60)).to.deep.equal([]);
-    const seen = frames(40);
-    expect(seen.map((s) => s.moving)).to.deep.equal([true]);
+    const seen = frames(60);
+    expect(seen.map((s) => [s.moving, s.confirm === true])).to.deep.equal([[true, false], [true, true]]);
+    expect(seen[1].f - seen[0].f, 'the second look comes `confirmMs` after the first').to.equal(Math.ceil(CFG.confirmMs / FRAME));
+    expect(frames(120), 'two looks, and no third').to.deep.equal([]);
+  });
+
+  describe('A SCENE HOLDS THE SCREEN FOR A BEAT, NOT FOR A REST', () => {
+    const scene = (cls: string): void => {
+      document.querySelector('.con-root')!.className = `con-root ${cls}`;
+    };
+    const camera = (cls: string): void => {
+      let board = document.querySelector('.con-board');
+      if (board === null) {
+        board = document.createElement('div');
+        document.querySelector('.con-root')!.appendChild(board);
+      }
+      board.className = `con-board ${cls}`;
+    };
+
+    it('a screen that wears a scene is read after the stand of a scene — long before the stand of an ordinary screen', () => {
+      page.__tmMotion!.live.add(1);
+      scene('con-root--terraformed');
+      const sceneFrames = Math.ceil(CFG.sceneStandMs / FRAME);
+      expect(frames(sceneFrames - 1)).to.deep.equal([]);
+      const seen = frames(6);
+      expect(seen.map((s) => s.moving)).to.deep.equal([true]);
+      expect(seen[0].key).to.contain('con-root--terraformed');
+    });
+
+    it('the camera is part of what stands: the HELD frame of a scene is a screen of its own', () => {
+      page.__tmMotion!.live.add(1);
+      scene('con-root--terraformed');
+      camera('con-board--pfocus con-board--pfocus-anim con-board--pfocus-ceremony');
+      frames(10); // the flight in: too short to be read
+      camera('con-board--pfocus con-board--pfocus-settled con-board--pfocus-ceremony');
+      const seen = frames(Math.ceil((CFG.sceneStandMs + CFG.confirmMs) / FRAME) + 6);
+      expect(seen.map((s) => [s.key.includes('pfocus-settled'), s.confirm === true])).to.deep.equal([[true, false], [true, true]]);
+    });
+
+    it('a scene that moved on before the second look leaves its first look alone (the judge says «unconfirmed»)', () => {
+      page.__tmMotion!.live.add(1);
+      scene('con-root--terraformed');
+      const first = frames(Math.ceil(CFG.sceneStandMs / FRAME) + 2);
+      expect(first.length).to.equal(1);
+      scene('con-root--terraformed-returning');
+      const next = frames(Math.ceil(CFG.sceneStandMs / FRAME) + 2);
+      expect(next.map((s) => [s.key.includes('returning'), s.confirm === true]), 'the next read is the first look of the NEW screen').to.deep.equal([[true, false]]);
+    });
+
+    it('a screen read at rest owes no second look', () => {
+      scene('con-root--terraformed');
+      expect(frames(60).map((s) => [s.moving, s.confirm === true])).to.deep.equal([[false, false]]);
+    });
   });
 
   it('after a KEY the same screen is read again — once the page has rested after the press, never in its frame', () => {
