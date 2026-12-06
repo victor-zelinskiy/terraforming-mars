@@ -449,14 +449,35 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       plant('bled', stage, 'a label in the bleed of its stage', 'position:absolute;left:0;top:25px;');
       plant('sliced', stage, 'a label its stage cuts', 'position:absolute;left:0;top:40px;');
       plant('shut', 'width:400px;white-space:nowrap;clip-path:inset(0 100% 0 0);', 'a label under a shape that is shut');
+      // ANOTHER PAGE OF A PAGER (the hand's album — the audit is told which boxes page): a chip wholly on the next page
+      // is not on the screen; one the page's edge runs through is cut; and the same chip in a plain mask that nobody
+      // pages IS a cut — a row hidden with no way to it.
+      const window200 = 'position:relative;width:200px;height:24px;overflow:hidden;white-space:nowrap;';
+      plant('paged', window200, 'a chip of the next page', 'position:absolute;left:400px;top:0;');
+      plant('edgeofpage', window200, 'a chip the edge of its page runs through', 'position:absolute;left:150px;top:0;');
+      plant('masked', window200, 'a row its mask hides', 'position:absolute;left:400px;top:0;');
+      // A SIGNATURE IS THE FORM, NEVER THE VALUE: a mark that wears its number as a class is named by its form.
+      const scale = document.createElement('div');
+      scale.style.cssText = 'width:60px;overflow:hidden;white-space:nowrap;';
+      const mark = document.createElement('span');
+      mark.className = 'tm-layout-control__mark val-7 tm-layout-control__mark--wide';
+      mark.textContent = 'a mark far wider than its scale';
+      scale.appendChild(mark);
+      host.appendChild(scale);
       document.body.appendChild(host);
     });
-    const audit = await auditLayout(page, 'the planted labels');
+    const audit = await auditLayout(page, 'the planted labels', {paged: '.tm-layout-control__paged, .tm-layout-control__edgeofpage'});
     await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
     const read = audit.read.texts.filter((t) => t.sig.includes('tm-layout-control')).length;
-    expect(read, 'the eleven planted labels were read').toBe(11);
+    // (Fourteen of the fifteen: the chip of the next page is not on the screen, and is not read.)
+    expect(read, 'the planted labels were read').toBe(14);
+    expect(own('paged'), `a chip wholly on another page of a pager is not on the screen · ${said}`).toEqual([]);
+    expect(own('edgeofpage'), `a chip the edge of its page runs through is cut · ${said}`).toEqual(['cut']);
+    expect(own('masked'), `the same chip in a mask nobody pages is a cut · ${said}`).toEqual(['cut']);
+    expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__mark')).map((f) => f.cls), `a mark is named by its form, never by its value · ${said}`)
+      .toEqual(['text/cut/span.tm-layout-control__mark.tm-layout-control__mark--wide']);
     expect(own('fits'), `a label that fits is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a label wider than a clipping box is a cut · ${said}`).toEqual(['cut']);
     expect(own('ellipsis'), `…and an ellipsis under \`text-overflow\` · ${said}`).toEqual(['ellipsis']);
