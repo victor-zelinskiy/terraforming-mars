@@ -70,6 +70,13 @@ export function installMotionClock(): MotionClock {
   gsap.ticker.remove(gsap.updateRoot);
   // The ticker renders the root at `ticker time − root start`; this clock renders it at its own time on that scale.
   const base = root.startTime() + root.rawTime();
+  // THE TICKER NEVER SLEEPS UNDER THIS CLOCK. GSAP's own render puts the ticker to sleep when the root has nothing
+  // running and the ticker few listeners — and with its render taken off the ticker, it would on this clock's frames;
+  // then the `add` that gives the render back WAKES it, and a wake reads `requestAnimationFrame` as it stands at that
+  // moment: a suite's polyfill, gone by the next suite, left GSAP's `sleep()` calling a `cancelAnimationFrame` that no
+  // longer existed (the whole client suite, 2026-12-06 — `Uncaught TypeError … is not a function` ended the run).
+  const autoSleep = gsap.config().autoSleep;
+  gsap.config({autoSleep: 0});
   let installed = true;
 
   async function frame(ms: number): Promise<void> {
@@ -78,6 +85,14 @@ export function installMotionClock(): MotionClock {
     // A frame of GSAP's ticker: its listeners (a frame observer, a read pass) hear it — the root's render is no longer
     // one of them, this clock made it above.
     gsap.ticker.tick();
+    // …AND THE TICKER'S OWN NEXT FRAME STAYS WHERE THE WALL PUTS IT. A tick pushes the ticker's next-frame mark one gap
+    // ahead whatever the wall did: thousands of them parked the real loop for minutes behind this clock, and every later
+    // spec on GSAP's own clock stood (the whole client suite, 2026-12-06: 44 rows of twelve files). `fps()` re-arms the
+    // mark from the ticker's time after every tick, so it never runs ahead — and nothing has to be woken afterwards (a
+    // `wake()` reads `requestAnimationFrame` as it stands at that moment: a suite's polyfill, gone by the next suite, left
+    // GSAP's `sleep()` calling a `cancelAnimationFrame` that no longer existed). The unit runner never sets a cap
+    // (`main.ts` does): the rate is GSAP's own 240 (`gsapMotionBridge.ts` · AUTO_TICKER_FPS).
+    gsap.ticker.fps(UNIT_RUNNER_TICKER_FPS);
     await settleTasks();
   }
 
@@ -122,14 +137,7 @@ export function installMotionClock(): MotionClock {
       // ticker's listeners, where GSAP put it.
       root.startTime(gsap.ticker.time - root.rawTime());
       gsap.ticker.add(gsap.updateRoot, false, true);
-      // THE TICKER'S NEXT FRAME IS RE-ARMED. Every frame of this clock is a `tick()` of GSAP's ticker, and a tick pushes
-      // the ticker's own next-frame mark one gap ahead whatever the wall did: thousands of them parked the real loop for
-      // minutes, and every later spec on GSAP's own clock stood (the whole client suite, 2026-12-06: 44 rows of eleven
-      // files). `fps()` re-arms the mark from the ticker's time (the unit runner never sets a cap — `main.ts` does — so
-      // it is GSAP's own 240, `gsapMotionBridge.ts` · AUTO_TICKER_FPS), and `wake()` takes back the loop's request that
-      // still stands on the parked mark and asks again from the new one.
-      gsap.ticker.fps(UNIT_RUNNER_TICKER_FPS);
-      gsap.ticker.wake();
+      gsap.config({autoSleep});
     },
   };
   return clock;

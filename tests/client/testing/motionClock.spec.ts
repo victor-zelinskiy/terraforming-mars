@@ -133,4 +133,23 @@ describe('motionClock — the kernel\'s clock and GSAP\'s, under the spec\'s han
     });
     expect(Date.now() - asked, 'the real loop\'s next frame, in ms of the wall').to.be.below(500);
   }).timeout(15_000);
+
+  // A suite that lends `requestAnimationFrame` while the clock stands (Vue's transitions reach for it) takes it back
+  // after: GSAP may never have read it meanwhile — its `sleep()` would call the `cancelAnimationFrame` that is gone.
+  it('given back: a requestAnimationFrame lent while the clock stood is never GSAP\'s after it', async () => {
+    type Raf = {requestAnimationFrame?: (cb: (t: number) => void) => unknown, cancelAnimationFrame?: (id: unknown) => void};
+    const g = globalThis as Raf;
+    const lent = {raf: g.requestAnimationFrame, caf: g.cancelAnimationFrame};
+    g.requestAnimationFrame = (cb) => setTimeout(() => cb(0), 0);
+    g.cancelAnimationFrame = (id) => clearTimeout(id as ReturnType<typeof setTimeout>);
+    try {
+      await motion.advance(4_000); // (past GSAP's own idle check, 120 frames)
+      motion.uninstall();
+    } finally {
+      g.requestAnimationFrame = lent.raf;
+      g.cancelAnimationFrame = lent.caf;
+    }
+    expect(() => gsap.ticker.sleep(), 'GSAP kept no frame request of the lent polyfill').to.not.throw();
+    gsap.ticker.wake();
+  });
 });
