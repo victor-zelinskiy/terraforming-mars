@@ -1,6 +1,10 @@
 import {expect} from 'chai';
-import {computed} from 'vue';
+import {computed, nextTick} from 'vue';
 import {advanceQuestion, resetQuestionScope} from '@/client/console/session/questionScope';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {ceilingStats, resetCeilingStats} from '@/client/console/waitGraph/ceilingWait';
+import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
+import {flightsInTheAir} from '@/client/console/waitGraph/flightsInTheAir';
 import {
   adoptWorkspaceFrame,
   releaseAdoptedFrame,
@@ -903,6 +907,70 @@ describe('consoleWorkspaceStack — the ONE depth model of a workspace', () => {
     collapseWorkspaceStack();
     expect(workspaceFrameRenders('hand'), 'a parked stack shows nothing').to.eq(false);
     expect(workspaceFrameRenders('colonies')).to.eq(false);
+  });
+
+  /*
+   * …AND THOSE SECONDS ARE A DECLARED WAIT (FREEZE ZERO, stage 3 — the command bar's step (c)): a step waiting for its
+   * host's zone is a node of the wait graph on its own scope, a flight the stall judge counts (`flightsInTheAir`) —
+   * met when the zone stands, ended silently when the step leaves, said at its ceiling.
+   */
+  describe('the zone\'s arrival is a declared wait', () => {
+    let clock: ManualFlowClock;
+    const zoneNodes = (): Array<string> => collectWaitNodes(Date.now()).map((node) => node.id).filter((id) => id.startsWith('ceiling:stack:zone-arrival'));
+    const settle = async (): Promise<void> => {
+      await nextTick();
+      for (let i = 0; i < 20; i++) {
+        await Promise.resolve();
+      }
+    };
+    beforeEach(() => {
+      resetCeilingStats();
+      clock = createManualClock(1_000);
+      setFlowClock(clock);
+    });
+    afterEach(() => {
+      resetWorkspaceStack();
+      clock.advance(120_000);
+      setFlowClock(undefined);
+    });
+
+    it('a step whose zone is still coming waits for it as a flight — met the moment the zone stands', async () => {
+      openHandPlayingTradingColony();
+      expect(zoneNodes(), 'the root renders in its own band: no wait').to.deep.eq([]);
+      addColonyStep();
+      expect(workspaceStackAwaitsZone(), 'the premise: the step waits for its zone').to.eq('colonies');
+      expect(zoneNodes(), 'its wait is a node of the wait graph').to.have.length(1);
+      expect(flightsInTheAir(), 'the judge counts it in flight').to.match(/stack:zone-arrival/);
+      setWorkspaceFrameSlot('hand', '[data-embed-slot="hand-play"]');
+      await settle();
+      expect(zoneNodes(), 'the zone stands: the wait is over').to.deep.eq([]);
+      expect(ceilingStats.met, 'met, not ended by its ceiling').to.eq(1);
+      expect(ceilingStats.hits).to.eq(0);
+    });
+
+    it('a step that leaves the live stack before its zone came ends its wait silently', async () => {
+      openHandPlayingTradingColony();
+      addColonyStep();
+      expect(zoneNodes(), 'the premise: the wait stands').to.have.length(1);
+      collapseWorkspaceStack();
+      await settle();
+      expect(zoneNodes(), 'the step is aside: nothing waits on the stage').to.deep.eq([]);
+      expect(ceilingStats.hits, 'no ceiling is said for a step that left').to.eq(0);
+    });
+
+    it('a zone that never comes is SAID at its ceiling — and from then on nothing claims the seconds', async () => {
+      openHandPlayingTradingColony();
+      addColonyStep();
+      expect(zoneNodes(), 'the premise: the wait stands').to.have.length(1);
+      clock.advance(14_000);
+      await settle();
+      expect(zoneNodes(), 'inside its bound the wait stands').to.have.length(1);
+      clock.advance(60_000);
+      await settle();
+      expect(ceilingStats.hits, 'its ceiling is said').to.eq(1);
+      expect(zoneNodes(), 'the node is ended by the ceiling').to.deep.eq([]);
+      expect(flightsInTheAir(), 'nothing claims the frozen seconds any more').to.not.match(/stack:zone-arrival/);
+    });
   });
 
   /*

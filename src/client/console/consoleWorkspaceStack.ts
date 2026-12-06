@@ -84,7 +84,9 @@ import {
 // cycle. At runtime this file depends on nothing but Vue and the phase model.
 import type {TaskKind} from '@/client/console/consoleTaskRouter';
 import type {ConsoleSection, ConsoleSheetId} from '@/client/console/consoleRouter';
-import {FlowScope} from '@/client/console/kernel/flowScope';
+import {FlowScope, until} from '@/client/console/kernel/flowScope';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {sessionChild, sessionState} from '@/client/console/session/consoleSession';
 import {questionKeyStanding} from '@/client/console/session/questionScope';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
@@ -2526,6 +2528,8 @@ type FrameRuntime = {
   flow: FlowActor<typeof frameMachine>,
   /** The synchronous stretch the standing beat was entered in (see § the beat's lease). */
   beatStretch: number,
+  /** Its wait for its host's zone stands (`awaitZone`). */
+  zoneWait: boolean,
 };
 
 const frameRuntimes = new Map<object, FrameRuntime>();
@@ -2553,7 +2557,7 @@ export function registerFrameBeatExpired(handler: ((kind: WorkspaceFrameKind, ph
 function openFrameRuntime(frame: WorkspaceFrame, parent: FlowScope, away: boolean): FrameRuntime {
   const scope = parent.open('frame', frame.kind);
   const flow = startFlowActor(scope, frameMachine, {input: {kind: frame.kind, phase: frame.phase, away}, endScopeOnDone: false});
-  const runtime: FrameRuntime = {frame, stand: ++standsGiven, scope, flow, beatStretch: isBeatPhase(frame.phase) ? currentStretch() : -1};
+  const runtime: FrameRuntime = {frame, stand: ++standsGiven, scope, flow, beatStretch: isBeatPhase(frame.phase) ? currentStretch() : -1, zoneWait: false};
   // THE MIRROR: whatever moves the machine (a verb here, its own bound) writes the record — one writer.
   flow.actor.subscribe((snapshot) => {
     if (frame.phase !== snapshot.context.phase) {
@@ -2610,6 +2614,54 @@ function syncFrameLifetimes(): void {
   if (changed || opened || moved) {
     lifetimesEpoch.value++;
   }
+  // (After the runtimes: a step pushed above its host waits for the host's zone on its own scope.)
+  for (const frame of workspaceStackState.frames) {
+    const runtime = frameRuntimes.get(toRaw(frame));
+    if (runtime !== undefined && runtime.scope.ended === undefined) {
+      awaitZone(runtime);
+    }
+  }
+}
+
+/**
+ * THE ZONE'S ARRIVAL IS A DECLARED WAIT (FREEZE ZERO, stage 3 — asked by the command bar's step (c)). A step's frame is
+ * pushed the moment the flow owes it and renders nowhere until its host's zone stands (embed rule 4,
+ * `workspaceStackAwaitsZone`): «provably transient» — but in a SITTING it is the whole flight of the payout that came
+ * with the question, seconds. Nothing counted those seconds: the pad and the bar went quiet over them, and the stall
+ * judge (`supervisor/statusWithoutBeat`) could not tell them from a status with nothing behind it. Now a frame of the
+ * live stack that does not render waits for its zone ON ITS OWN SCOPE, as a node of the wait graph whose target is a
+ * MOTION (what it waits for is the host's flight landing — `flightsInTheAir` names it): met when the zone stands, ended
+ * silently when the frame leaves the live stack (popped, parked, set aside for the board — its scope or the condition),
+ * SAID at its ceiling — a zone that never came is a frozen screen, and from then on the judge sees it as one.
+ */
+const ZONE_ARRIVAL_CEILING_MS = 15_000;
+
+function awaitZone(runtime: FrameRuntime): void {
+  const frame = runtime.frame;
+  if (runtime.zoneWait || workspaceFrameRenders(frame.kind)) {
+    return;
+  }
+  runtime.zoneWait = true;
+  const raw = toRaw(frame);
+  const live = (): boolean => workspaceStackState.frames.some((f) => toRaw(f) === raw);
+  const depth = workspaceFrameIndex(frame.kind);
+  const host = depth > 0 ? workspaceStackState.frames[depth - 1].kind : 'none';
+  const maxMs = motionCeilingMs(ZONE_ARRIVAL_CEILING_MS);
+  const node = beginCeilingWait({
+    id: 'stack:zone-arrival', owner: 'consoleWorkspaceStack', what: `the zone of the ${frame.kind} step`, maxMs,
+    detail: `host «${host}» · its zone not published yet`,
+  });
+  void runtime.scope.wait(until(`the zone of the ${frame.kind} step stands — or the step left the live stack`,
+    () => !live() || workspaceFrameRenders(frame.kind)), {bound: {ms: maxMs, quiet: 'said by the ceiling line'}}).then((result) => {
+    runtime.zoneWait = false;
+    if (result.status === 'met' && live()) {
+      node.met();
+    } else if (result.status === 'bound') {
+      node.ceiling();
+    } else {
+      node.end();
+    }
+  });
 }
 
 /** THE ONE WRITER of a frame's phase: through its machine when it has one (every frame in a home does). */
