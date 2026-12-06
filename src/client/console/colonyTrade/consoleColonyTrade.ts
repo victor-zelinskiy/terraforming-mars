@@ -67,6 +67,7 @@ import {
   trackAdvancePlan, trackGlidePlan, TrackGlidePlan, TRACK_SETTLE_MS, trackWavePlan, TrackWavePlan, TrackMoveRhythm,
 } from '@/client/console/colonyTrade/colonyTradeModel';
 import {registerWaitSource} from '@/client/console/waitGraph/waitGraph';
+import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
@@ -1612,7 +1613,8 @@ export function colonyTrackWaveDiag(): {active: boolean, tiles: number, lastFini
   return {active: colonyTrackWaveState.active, tiles: colonyTrackWaveState.moves.length, lastFinish: colonyTrackWaveState.lastFinish};
 }
 
-const waveResolver = owedAnswer('colony-trade:wave', {orphaned: () => []});
+/** The answer the wave owes its caller — given with HOW the wave ended (`landed` · `net` · `session` · …). */
+const waveResolver = owedAnswer<[why: string]>('colony-trade:wave', {orphaned: () => ['session']});
 /**
  * THE WAVE'S RUN (the same law): `scene:colony-track-wave#n`, from the request to the wave's end. It owns the wave's
  * net; when the game screen leaves under it the wave is finished (`orphaned` — every hold released, the request
@@ -1633,6 +1635,11 @@ let waveGlowSeq = 0;
  * wait for a standing table (6 s — the table is being hosted while this waits):
  * a table that never stands (the frame left early, a tile with no track) can
  * never hold the sitting — the scene is a beat, never a gate on the game.
+ *
+ * …A CEILING OVER A MOTION (FLAKE ZERO Ф4, class N): `motionCeilingMs`, scaled UP with a slower motion and never down.
+ * Through `motionMs` it shrank with a faster setting (×0.65 swift, ×0.5 under the functional e2e) below the layer's own
+ * stand for the table (`motionCeilingMs(6 s)` — never shrunk): a table that stood late, inside that stand, had its
+ * wave ended by the net mid-glide — every hold released at once, the markers torn down in the air.
  */
 const TRACK_WAVE_NET_MS = 8_000;
 
@@ -1678,10 +1685,29 @@ export function requestColonyTrackWave(
   colonyTrackWaveState.touched = {};
   colonyTrackWaveState.nonce++;
   tradeLog('track wave', moves.length, 'tiles', reduced ? '(short form)' : '');
+  const maxMs = motionCeilingMs(plan.totalMs + TRACK_WAVE_NET_MS);
   return new Promise<void>((resolve) => {
-    waveResolver.arm(resolve);
-    waveFlow.begin(`${moves.length} tile(s)`);
-    waveFlow.after(motionMs(plan.totalMs + TRACK_WAVE_NET_MS), 'the wave\'s net', () => finishColonyTrackWave('net'));
+    // THE WAVE IS A NODE OF THE WAIT GRAPH for as long as it stands: MET by its landing (every marker landed and the
+    // table read), SAID by its net — and let go quietly on every other ending (the layer's honest degradations, the
+    // game screen leaving). The answer owed to the caller is where the wave's ending reaches the node: one place.
+    const wait = beginCeilingWait({
+      id: 'colony-track:wave', owner: 'consoleColonyTrade', what: 'every marker of the wave landed and its table read',
+      maxMs, detail: `${moves.length} tile(s)`,
+    });
+    waveResolver.arm((why) => {
+      if (why === 'landed') {
+        wait.met();
+      }
+      wait.end();
+      resolve();
+    });
+    const run = waveFlow.begin(`${moves.length} tile(s)`);
+    // A NET on the motion's own clock (the glides and the read run on GSAP's): a starved frame stretches the wave and
+    // its net alike. Taken back with the run.
+    motionNet(maxMs, 'the wave\'s net', () => {
+      wait.ceiling();
+      finishColonyTrackWave('net');
+    }, run);
   });
 }
 
@@ -1749,7 +1775,7 @@ export function finishColonyTrackWave(why = 'landed'): void {
   // position draws them (`passed` below the marker), so the trail ends with the wave.
   colonyTrackWaveState.touched = {};
   const resolve = waveResolver.take();
-  resolve?.();
+  resolve?.(why);
 }
 
 /** The wave is a scene beat — notifications queue, the transport's view apply waits, mandatory surfaces wait. */

@@ -32,6 +32,9 @@ const NETS: Readonly<Record<string, string>> = {
     'runs only when the next row never came — the walk\'s pace is its `motionBeat` (the next row), this ends a stalled walk',
   'src/client/console/colonyTrade/consoleColonyTrade.ts::the advance leg\'s landing':
     'the glide\'s own completion lands the leg (`finishColonyTrackAdvance`); this lands it only when the tween never completed',
+  'src/client/console/colonyTrade/consoleColonyTrade.ts::the wave\'s net':
+    'the wave\'s landing ends it (the layer\'s read, then `finishColonyTrackWave(\'landed\')`); this is its ceiling — it names the ' +
+    'wave that never landed (`wait.ceiling()`)',
   'src/client/console/scaleSwing/scaleSwingDirector.ts::scaleSwingDirector: ${node.what}':
     'the swing\'s own predicate ends the wait; this is its ceiling — it names the wait that never came (`wait.ceiling()`)',
   'src/client/console/parliament/sittingDirector.ts::the sitting\'s wait — ${node.what} (its ceiling)':
@@ -44,7 +47,7 @@ const NETS: Readonly<Record<string, string>> = {
     'the intake folds when its tokens land (the read that follows is a beat); this folds one whose tokens never came',
 };
 /** THE RATCHET: the number of nets may only fall. A new net raises this in the same diff, and says why it is no beat. */
-const NET_CEILING = 7;
+const NET_CEILING = 8;
 
 function files(dir: string): Array<string> {
   const out: Array<string> = [];
