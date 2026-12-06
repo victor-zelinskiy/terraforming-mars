@@ -22,7 +22,13 @@ function fixtureFiles(): Array<string> {
   return fs.readdirSync(FIXTURES_DIR).filter((f) => f.endsWith('.json')).sort();
 }
 
-describe('e2e fixtures load', () => {
+describe('e2e fixtures load', function() {
+  // EACH ROW IS A WHOLE GAME'S DESERIALIZE — its own work, owning its budget (tests.md ⑤), never mocha's default 2 s: alone
+  // the heaviest takes ~0.1 s, but in the whole `tests/console/**` run on a loaded laptop one row stood 2 s on a pause of
+  // the whole process (2026-12-06) — a red that named no fixture and no engine. The rows' judgement is unchanged.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(10_000);
+
   it('there are fixtures to guard (anti-vacuity)', () => {
     expect(fixtureFiles().length).to.be.greaterThanOrEqual(2);
   });
