@@ -4,7 +4,7 @@
  * Before changing it, check the console consumers in docs/DESKTOP_DEPRECATION_AUDIT.md.
  */
 import {reactive, shallowRef, watch} from 'vue';
-import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {Color} from '@/common/Color';
 import {NotificationModel, LiveNotification, NotificationKind, MAX_VISIBLE_TRANSIENT, NOTIFICATION_PRIORITY, NOTIFICATION_TTL} from './notificationTypes';
 import {ImpactSign} from './notificationSemantics';
@@ -22,6 +22,7 @@ import {activeAnimationHoldDetails, activeAnimationHoldLabels, activeAnimationHo
 import {FrameWatch, watchFrames} from '@/client/console/kernel/frameWitness';
 import {PendingQueueSummary, pendingQueueSummary} from '@/client/components/presentation/presentationPolicy';
 import {ackBotTurn} from '@/client/components/marsbot/botTurnAck';
+import {invariantBroken} from '@/client/diagnostics/invariant';
 
 /**
  * notificationState — the module-level reactive NotificationCenter store.
@@ -437,40 +438,75 @@ export function stashPreparing(model: NotificationModel, now: number): void {
 export function dropPreparing(correlationId: number): void {
   notificationState.preparing.delete(correlationId);
   notificationState.preparingSince.delete(correlationId);
+  anonymousHoldSaid.delete(correlationId);
 }
+
+/**
+ * THE CLIENT's OWN HOLDERS of a chain (#282) — what holds a chain in PREPARING that the server does not name: the
+ * applied view that is OLDER than the events read (`view-behind` — the transport has a newer view to bring), a view
+ * NEWER than the read (`view-ahead` — the next read catches up), a view on a server that sends no read version
+ * (`view`), the stream-skew guard (`skew`), the ring grace (`ring-grace`). The server's holders name the rest
+ * (`noteOpenCorrelationHolders` — a pending deferred action, a player's prompt).
+ */
+export type ClientChainHolders = ReadonlyMap<number, ReadonlyArray<string>>;
+
+/** The server's holders of the chain, read with the events (a pending deferred action, a player's prompt). */
+function serverHoldersOf(corrId: number): Array<string> {
+  return openCorrelationHolders.filter((h) => h.id === corrId).map((h) => h.holder);
+}
+
+/** The chains already said held with no holder (once per chain — the line is the contract's, not a heartbeat). */
+const anonymousHoldSaid = new Set<number>();
+// (The game screen's end takes the book down with the feed's own state — a rebuilt console says a new hold anew.)
+sessionState('notification-anonymous-holds', () => anonymousHoldSaid.clear(), 413);
 
 /**
  * Release every preparing model whose chain is NO LONGER open (or that hit
  * the {@link PREPARING_MAX_MS} ceiling — warned, never silent). Returns the
  * released models in first-held order; the caller pushes them through the
  * ordinary presentation pipeline.
+ *
+ * EVERY CHAIN HELD HAS A NAMED HOLDER (#282 — the field's «correlation 657 stayed open for over 90000ms … held by
+ * unknown»: an applied view older than the events read held a chain the read had already closed, and nobody named it,
+ * so the ceiling released it as a leak). A chain held with no name — neither the server's nor one of the client's
+ * (`clientHolders`) — breaks the contract, and the game says so when it holds it, never ninety seconds later.
  */
-export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: number): Array<NotificationModel> {
+export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: number, clientHolders: ClientChainHolders = new Map()): Array<NotificationModel> {
   const released: Array<NotificationModel> = [];
   for (const [corrId, model] of notificationState.preparing) {
-    const since = notificationState.preparingSince.get(corrId) ?? now;
-    const overdue = now - since >= PREPARING_MAX_MS;
-    if (openCorrelations.has(corrId) && !overdue) {
+    const open = openCorrelations.has(corrId);
+    const server = open ? serverHoldersOf(corrId) : [];
+    const holders = open ? [...server, ...(clientHolders.get(corrId) ?? [])] : [];
+    // WHO HOLDS IT DECIDES (freeze zero, stage 1 — a line's tier is decided by who owns the wait, never by a duration).
+    // A chain the server names as held ONLY by a player's prompt is not leaked: a seat is being asked a question INSIDE
+    // the action (the action menu never carries a chain — `Player.takeAction`), and the answer is that player's time.
+    // Releasing its card would present half a story and FREEZE it — what the answer pays afterwards has no channel left
+    // (the very loss the atomic gate exists against; the bottle's monkey, 2026-11-18 · `field-start-sbp-triton`: Ecology
+    // Experts' own «play a card» step stood unanswered for a minute and a half, and its chain was called a leak). And it
+    // SAYS NOTHING (the autopilot's zero bar — «a planned firing is debt», the owner 2026-11-25): a player thinking is the
+    // game working.
+    // …SO THE PLAYER's TIME IS GIVEN BACK AT EVERY PASS, never only at the ceiling (#282): the ceiling counts from the last
+    // pass the player held the chain. A chain whose answer came and whose NEXT holder (a view still on its way —
+    // `view-behind`) holds it a moment longer was released by the ceiling as a leak, the player's minute and a half
+    // counted against the view's second.
+    // (The SERVER's word decides it — a view that lists the same chain open only echoes the question the server asks.)
+    if (server.length > 0 && server.every((holder) => holder.startsWith('prompt:'))) {
+      notificationState.preparingSince.set(corrId, now);
       continue;
     }
-    if (overdue && openCorrelations.has(corrId)) {
-      const holders = openCorrelationHolders.filter((h) => h.id === corrId).map((h) => h.holder);
-      // WHO HOLDS IT DECIDES (freeze zero, stage 1 — a line's tier is decided by who owns the wait, never by a
-      // duration). A chain the server names as held ONLY by a player's prompt is not leaked: a seat is being asked a
-      // question INSIDE the action (the action menu never carries a chain — `Player.takeAction`), and the answer is
-      // that player's time. Releasing its card now would present half a story and FREEZE it — what the answer pays
-      // afterwards has no channel left (the very loss the atomic gate exists against). So it stays held, said once
-      // per ceiling, by name (the bottle's monkey, 2026-11-18 · `field-start-sbp-triton`: Ecology Experts' own «play a
-      // card» step stood unanswered for a minute and a half, and its chain was called a leak). A chain held by
-      // anything else — a deferred action, nobody — is released as before.
-      // …AND SAYS NOTHING (FREEZE ZERO, the autopilot's zero bar — «a planned firing is debt», the owner 2026-11-25): a
-      // player thinking over a question for ninety seconds is the game working, and the net named it once per ninety
-      // seconds as if it were something to read (five lines of one game, a pilot slow in a composer). The ceiling is
-      // re-armed in silence; the line stays for a chain that something ELSE holds — the leak it exists for.
-      if (holders.length > 0 && holders.every((holder) => holder.startsWith('prompt:'))) {
-        notificationState.preparingSince.set(corrId, now);
-        continue;
+    const since = notificationState.preparingSince.get(corrId) ?? now;
+    const overdue = now - since >= PREPARING_MAX_MS;
+    if (open && !overdue) {
+      if (holders.length === 0 && !anonymousHoldSaid.has(corrId)) {
+        anonymousHoldSaid.add(corrId);
+        invariantBroken('notifications:anonymous-hold',
+          `correlation ${corrId} is held in preparation and nobody names its holder — neither the server's last read nor a holder of the client's`);
       }
+      continue;
+    }
+    if (overdue && open) {
+      // A chain held by anything else — a deferred action, a holder of the client's, nobody — is released at the
+      // ceiling, by name (the class is its holders: `view-behind` there is a transport that did not bring the view).
       console.warn(
         `[notifications] correlation ${corrId} stayed open for over ${PREPARING_MAX_MS}ms — ` +
         'releasing its prepared notification anyway (leaked open chain?) — held by ' +
@@ -479,6 +515,7 @@ export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: n
     released.push(model);
     notificationState.preparing.delete(corrId);
     notificationState.preparingSince.delete(corrId);
+    anonymousHoldSaid.delete(corrId);
   }
   return released;
 }
@@ -656,6 +693,7 @@ export function clearTransient(): void {
   notificationState.queue = [];
   notificationState.preparing = new Map<number, NotificationModel>();
   notificationState.preparingSince = new Map<number, number>();
+  anonymousHoldSaid.clear();
   notificationState.leaving = 0;
   clearQueueBlocked();
   starvationWarned = false;

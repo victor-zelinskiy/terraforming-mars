@@ -81,10 +81,12 @@ describe('ApiGameJournalEvents', () => {
 
     scaffolding.url = `/api/game/journal-events?id=${player.id}&generation=1&meta=1`;
     await scaffolding.get(ApiGameJournalEvents.INSTANCE, res);
-    const payload = JSON.parse(res.content) as {events: Array<GameEvent>; openEventCorrelations: Array<number>};
+    const payload = JSON.parse(res.content) as {events: Array<GameEvent>; openEventCorrelations: Array<number>; gameAge: number; undoCount: number};
     expect(Array.isArray(payload)).eq(false);
     expect(payload.events.map((e) => e.id), 'same window, same analytics exclusion').deep.eq([1]);
     expect(payload.openEventCorrelations, 'the live open set rides the same response').deep.eq(game.openEventCorrelations());
+    // …and the read's version (#282): the client holds a chain for its applied view only while that view is OLDER.
+    expect({gameAge: payload.gameAge, undoCount: payload.undoCount}, 'the version of this read').deep.eq({gameAge: game.gameAge, undoCount: game.undoCount});
   });
 
   it('returns the CURRENT (tail) generation and [] for an unknown one', async () => {

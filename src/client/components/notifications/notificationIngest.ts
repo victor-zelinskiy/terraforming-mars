@@ -32,6 +32,7 @@ import {
   stashPreparing,
   dropPreparing,
   takePreparedModels,
+  ClientChainHolders,
   preparingIds,
 } from './notificationState';
 import {loadDeliveryLedger, saveDeliveryLedger} from './notificationDeliveryLedger';
@@ -102,6 +103,13 @@ export type NotificationDiffInput = {
    * mark and stood beside the law rising for the same payout). Absent on an older server / in a spec that has none.
    */
   viewOpenCorrelations?: ReadonlyArray<number>;
+  /**
+   * The VERSIONS of the two reads (#282): the events read's (the meta response — `gameAge` / `undoCount` of the server
+   * when it was served) and the applied view's. The view's open-set holds a chain only while the view is BEHIND the
+   * read (`viewHeldChains`). Absent (an older server, a spec that has none): the view's set holds as it always did.
+   */
+  readVersion?: ReadVersion;
+  viewVersion?: ReadVersion;
   /** The applied view's card-reaction ring (the server's record of what the scene plays — `reactionTold`). */
   cardReactions?: ReadonlyArray<CardReactionRecord>;
   viewerColor: Color;
@@ -111,6 +119,49 @@ export type NotificationDiffInput = {
    *  Absent → no persistence (the pre-ledger behaviour). */
   ledgerKey?: string;
 };
+
+/** A read's place in the game's history: an undo moves `undoCount` (and may take `gameAge` back), a log line `gameAge`. */
+export type ReadVersion = {gameAge: number, undoCount: number};
+
+/**
+ * THE APPLIED VIEW HOLDS A CHAIN ONLY WHILE IT IS BEHIND THE READ (#282 — the field's «correlation 657 stayed open for
+ * over 90000ms … held by unknown»). The realtime wake that closed a chain on the server starts the events read and the
+ * transport's view fetch at once; the pass ran on the fresh read (closed, no holder) against the old view (open), and the
+ * union of the two held the chain under no name until the ceiling released it as a leak. And a chain that closes
+ * without a log line leaves `gameAge` where it was: the transport never fetches a newer view, so the stale one held it
+ * to the ceiling every time.
+ * So the view's open-set is read against the versions: the SAME version — the view has nothing newer to bring, and the
+ * read decides alone; the view BEHIND the read — it holds, named `view-behind`, until the transport applies the newer
+ * view (its age moved, so the transport fetches it, and that apply runs the next pass); the view AHEAD of the read —
+ * it holds, named `view-ahead`, until the next read catches up. No version on one side — it holds as `view`.
+ */
+export function viewHeldChains(input: Pick<NotificationDiffInput, 'viewOpenCorrelations' | 'readVersion' | 'viewVersion'>): {ids: ReadonlySet<number>, holder: string} {
+  const ids = new Set(input.viewOpenCorrelations ?? []);
+  const read = input.readVersion;
+  const view = input.viewVersion;
+  if (read === undefined || view === undefined) {
+    return {ids, holder: 'view'};
+  }
+  if (read.undoCount === view.undoCount && read.gameAge === view.gameAge) {
+    return {ids: new Set(), holder: ''};
+  }
+  const behind = view.undoCount < read.undoCount || (view.undoCount === read.undoCount && view.gameAge < read.gameAge);
+  return {ids, holder: behind ? 'view-behind' : 'view-ahead'};
+}
+
+/** The client's own holders of every chain it holds beside the server's read (`ClientChainHolders`). */
+function clientHoldersOf(view: {ids: ReadonlySet<number>, holder: string}, skew: ReadonlySet<number>, grace: ReadonlySet<number>): ClientChainHolders {
+  const out = new Map<number, Array<string>>();
+  const add = (corrId: number, holder: string): void => {
+    const row = out.get(corrId) ?? [];
+    row.push(holder);
+    out.set(corrId, row);
+  };
+  view.ids.forEach((corrId) => add(corrId, view.holder));
+  skew.forEach((corrId) => add(corrId, 'skew'));
+  grace.forEach((corrId) => add(corrId, 'ring-grace'));
+  return out;
+}
 
 /** Signature of the last APPLIED diff payload. Within one generation and one
  *  undoCount the log/event streams are append-only, so equal lengths ⟹
@@ -184,7 +235,8 @@ export function applyNotificationDiff(input: NotificationDiffInput): void {
   // a pending sub-prompt inside the action) — their notifications are not
   // COMPLETE yet and must not present a half-story. Absent field (older
   // payloads) degrades to "nothing is open".
-  const openCorrelations = new Set<number>([...(input.openEventCorrelations ?? []), ...(input.viewOpenCorrelations ?? [])]);
+  const viewHeld = viewHeldChains(input);
+  const openCorrelations = new Set<number>([...(input.openEventCorrelations ?? []), ...viewHeld.ids]);
   lastRing = input.cardReactions;
   // Unchanged payload → the diffs would find every id already seen and push
   // nothing; skip the whole O(generation) rebuild. undoCount is part of the
@@ -214,7 +266,8 @@ export function applyNotificationDiff(input: NotificationDiffInput): void {
         }
       }
     }
-    presentRootModels(takePreparedModels(new Set([...openCorrelations, ...skewHeldIds, ...graceHeld(now)]), now), input.journalOpen);
+    const grace = graceHeld(now);
+    presentRootModels(takePreparedModels(new Set([...openCorrelations, ...skewHeldIds, ...grace]), now, clientHoldersOf(viewHeld, skewHeldIds, grace)), input.journalOpen);
     persistLedger(input);
     return;
   }
@@ -358,7 +411,8 @@ export function applyNotificationDiff(input: NotificationDiffInput): void {
     // chain releases at the bounded ceiling with a warn. The skew-guard's
     // holds count as open: releasing what the guard just parked would undo
     // it in the same pass.
-    ready.push(...takePreparedModels(new Set([...openCorrelations, ...skewHeldIds, ...graceHeld(now)]), now));
+    const grace = graceHeld(now);
+    ready.push(...takePreparedModels(new Set([...openCorrelations, ...skewHeldIds, ...grace]), now, clientHoldersOf(viewHeld, skewHeldIds, grace)));
   }
   // Queued (not-yet-presented) root cards may still enrich freely — the
   // degraded-mode net for servers without `openEventCorrelations`.

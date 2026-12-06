@@ -111,6 +111,7 @@ import {
   buildTerraformingCompleteNotification,
 } from '@/client/components/notifications/notificationModel';
 import {applyNotificationDiff, resetNotificationIngest} from '@/client/components/notifications/notificationIngest';
+import type {ReadVersion} from '@/client/components/notifications/notificationIngest';
 import {
   observeTerraformingProgress,
   resetTerraformingCelebration,
@@ -402,26 +403,34 @@ async function fetchAndDiff(): Promise<void> {
       fetch(`${apiUrl(paths.API_GAME_LOGS)}?id=${id}&generation=${generationNow}`, {signal: logsAbortNow.signal})
         .then((r) => r.json() as Promise<ReadonlyArray<LogMessage> | null>),
       fetch(`${apiUrl(paths.API_GAME_JOURNAL_EVENTS)}?id=${id}&generation=${generationNow}&meta=1`, {signal: eventsAbortNow.signal})
-        .then((r) => r.json() as Promise<{events: ReadonlyArray<GameEvent>; openEventCorrelations: ReadonlyArray<number>; openEventCorrelationHolders?: ReadonlyArray<{id: number, holder: string}>} | ReadonlyArray<GameEvent> | null>),
+        .then((r) => r.json() as Promise<{
+          events: ReadonlyArray<GameEvent>; openEventCorrelations: ReadonlyArray<number>; openEventCorrelationHolders?: ReadonlyArray<{id: number, holder: string}>;
+          gameAge?: number; undoCount?: number;
+        } | ReadonlyArray<GameEvent> | null>),
     ]);
     let events: ReadonlyArray<GameEvent> = [];
     let coherentOpen: ReadonlyArray<number> | undefined;
+    let readVersion: ReadVersion | undefined;
     if (eventsPayload !== null) {
       if ('events' in eventsPayload) {
         events = eventsPayload.events;
         coherentOpen = eventsPayload.openEventCorrelations;
         noteOpenCorrelationHolders(eventsPayload.openEventCorrelationHolders);
+        // …and WHEN the server served it (#282): the applied view holds a chain this read closed only while it is older.
+        if (typeof eventsPayload.gameAge === 'number' && typeof eventsPayload.undoCount === 'number') {
+          readVersion = {gameAge: eventsPayload.gameAge, undoCount: eventsPayload.undoCount};
+        }
       } else {
         events = eventsPayload; // an older server answered the bare array
       }
     }
-    applyDiff(messages ?? [], events, generationNow, coherentOpen);
+    applyDiff(messages ?? [], events, generationNow, coherentOpen, readVersion);
   } catch (e) {
     // Aborted fetch (a newer one superseded it) or a transient network blip —
     // ignore; the next update / poll will reconcile.
   }
 }
-function applyDiff(messages: ReadonlyArray<LogMessage>, events: ReadonlyArray<GameEvent>, generation: number, coherentOpen?: ReadonlyArray<number>): void {
+function applyDiff(messages: ReadonlyArray<LogMessage>, events: ReadonlyArray<GameEvent>, generation: number, coherentOpen?: ReadonlyArray<number>, readVersion?: ReadVersion): void {
   // The consumer's whole decision core lives in notificationIngest.ts
   // (extracted so the delivery orchestration is testable against a real
   // game across real update sequences) — this component only feeds it the
@@ -434,6 +443,9 @@ function applyDiff(messages: ReadonlyArray<LogMessage>, events: ReadonlyArray<Ga
     openEventCorrelations: coherentOpen ?? props.playerView.game.openEventCorrelations,
     // …and the APPLIED view's own open-set: a chain it still lists as open is held until the view catches up.
     viewOpenCorrelations: props.playerView.game.openEventCorrelations,
+    // …held only while that view is behind the read (#282 — `viewHeldChains`).
+    ...(readVersion !== undefined ? {readVersion} : {}),
+    viewVersion: {gameAge: props.playerView.game.gameAge, undoCount: props.playerView.game.undoCount},
     cardReactions: props.playerView.game.cardReactions,
     viewerColor: viewerColor.value,
     journalOpen: journalOpen.value,

@@ -268,7 +268,7 @@ describe('notificationState (lifecycle)', () => {
       stashPreparing(model('g7', 'normal', {correlationId: 7}), 1000);
       // A later diff rebuilt the model richer (the chain grew server-side).
       stashPreparing(model('g7', 'negative', {correlationId: 7, sign: 'negative'}), 2000);
-      expect(takePreparedModels(new Set([7]), 3000)).to.have.length(0);
+      expect(takePreparedModels(new Set([7]), 3000, new Map([[7, ['view-behind']]]))).to.have.length(0);
       const released = takePreparedModels(new Set(), 4000);
       expect(released).to.have.length(1);
       expect(released[0].sign).to.eq('negative');
@@ -277,8 +277,9 @@ describe('notificationState (lifecycle)', () => {
 
     it('a leaked open chain releases at the ceiling with a warn, never silently swallows', () => {
       stashPreparing(model('g9', 'normal', {correlationId: 9}), 1000);
-      expect(takePreparedModels(new Set([9]), 1000 + PREPARING_MAX_MS - 1)).to.have.length(0);
-      const released = takePreparedModels(new Set([9]), 1000 + PREPARING_MAX_MS);
+      const held = new Map([[9, ['view-behind']]]);
+      expect(takePreparedModels(new Set([9]), 1000 + PREPARING_MAX_MS - 1, held)).to.have.length(0);
+      const released = takePreparedModels(new Set([9]), 1000 + PREPARING_MAX_MS, held);
       expect(released).to.have.length(1);
     });
 
@@ -320,6 +321,67 @@ describe('notificationState (lifecycle)', () => {
         stashPreparing(model('g5', 'normal', {correlationId: 5}), 1000);
         expect(takePreparedModels(new Set([5]), 1000 + PREPARING_MAX_MS)).to.have.length(1);
         expect(causeOf(warns[warns.length - 1], 'warn')).to.deep.include({tier: 'defect'});
+      } finally {
+        console.warn = original;
+        noteOpenCorrelationHolders(undefined);
+      }
+    });
+
+    /*
+     * #282 — EVERY CHAIN HELD HAS A NAMED HOLDER. The field's «held by unknown (no holders in the last read)» was a chain
+     * held by the client's own union (an applied view older than the read) that nobody named, found ninety seconds late.
+     */
+    it('a chain held with NO holder breaks the contract — said once, when it is held, never found at the ceiling (#282)', () => {
+      const warns: Array<string> = [];
+      const original = console.warn;
+      console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
+      try {
+        stashPreparing(model('g11', 'normal', {correlationId: 11}), 1000);
+        expect(takePreparedModels(new Set([11]), 2000)).to.have.length(0);
+        expect(takePreparedModels(new Set([11]), 3000)).to.have.length(0);
+        const said = warns.filter((w) => w.includes('notifications:anonymous-hold'));
+        expect(said, 'once, at the hold').to.have.length(1);
+        expect(said[0]).to.contain('correlation 11');
+        expect(causeOf(said[0], 'warn')).to.deep.include({tier: 'defect'});
+        // A named holder — the server's or the client's — is the contract kept: nothing is said.
+        warns.length = 0;
+        stashPreparing(model('g12', 'normal', {correlationId: 12}), 1000);
+        // (Chain 11, still held, is named now too — the contract kept for both.)
+        expect(takePreparedModels(new Set([11, 12]), 2000, new Map([[11, ['skew']], [12, ['skew']]]))).to.have.length(0);
+        expect(warns.filter((w) => w.includes('[invariant]'))).to.deep.equal([]);
+      } finally {
+        console.warn = original;
+      }
+    });
+
+    it('the ceiling names the CLIENT\'s holder as it names the server\'s — a view that never came is the transport\'s, by name (#282)', () => {
+      const warns: Array<string> = [];
+      const original = console.warn;
+      console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
+      try {
+        stashPreparing(model('g13', 'normal', {correlationId: 13}), 1000);
+        expect(takePreparedModels(new Set([13]), 1000 + PREPARING_MAX_MS, new Map([[13, ['view-behind']]]))).to.have.length(1);
+      } finally {
+        console.warn = original;
+      }
+      const line = warns.find((w) => w.includes('correlation 13')) ?? '';
+      expect(line).to.contain('held by view-behind');
+      expect(causeOf(line, 'warn')?.cls, 'a class with no number in it').to.match(/correlation-ceiling\/view-behind$/);
+    });
+
+    it('the PLAYER\'s time is given back at every pass: a chain the prompt held for 80 s, then a view on its way for 15 s, is not a leak (#282)', () => {
+      const warns: Array<string> = [];
+      const original = console.warn;
+      console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
+      try {
+        noteOpenCorrelationHolders([{id: 14, holder: 'prompt:space@blue'}]);
+        stashPreparing(model('g14', 'normal', {correlationId: 14}), 1000);
+        expect(takePreparedModels(new Set([14]), 81_000), 'the player is asked: held').to.have.length(0);
+        // The answer closed the chain on the server; the view that carries it is still on its way.
+        noteOpenCorrelationHolders([]);
+        expect(takePreparedModels(new Set([14]), 96_000, new Map([[14, ['view-behind']]])), 'held for the view').to.have.length(0);
+        expect(warns.filter((w) => w.includes('correlation 14')), 'the player\'s eighty seconds are not the view\'s').to.deep.equal([]);
+        expect(takePreparedModels(new Set(), 97_000), 'the view came: released').to.have.length(1);
       } finally {
         console.warn = original;
         noteOpenCorrelationHolders(undefined);

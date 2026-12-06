@@ -152,6 +152,56 @@ describe('consumer delivery sequences (real ingest across real update boundaries
     assertTharsisBand(rootId, ownerA.color, actorB.color);
   });
 
+  /*
+   * #282 — THE FIELD's RACE AT THE CEILING (a real campaign evening: «correlation 657 stayed open for over 90000ms —
+   * releasing its prepared notification anyway (leaked open chain?) — held by unknown (no holders in the last read)»).
+   * The seat thought over its prompt for a minute and a half; the answer closed the chain; the realtime wake started the
+   * events read and the view fetch at once, and the pass ran on the fresh read against the OLD view. The union held the
+   * chain under no name, the ceiling counted the player's minute and a half, and the card was released as a leak — one
+   * view early, with a defect line that was no leak at all.
+   */
+  it('R1c — a chain the player held past the ceiling, closed by the wake, waits for the view BY NAME — never released as a leak (#282)', () => {
+    const {actorB, ownerA, rootId, preplay, midPrompt, settled} = researchOutpostScenario();
+    freshConsumer();
+    const warns: Array<string> = [];
+    const original = console.warn;
+    console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
+    try {
+      let now = 1_000;
+      ingest(preplay.view, preplay, now);
+      ingest(midPrompt.view, midPrompt, now += 1_000); // the play: the chain open, held by B's prompt (the server names it)
+      ingest(midPrompt.view, midPrompt, now += 80_000); // B thinks — the poller's reads find the same question
+      // ⚡ The wake, past the ceiling of the chain's FIRST hold: the read is closed, the view is the old one.
+      ingest(midPrompt.view, settled, now += PREPARING_MAX_MS - 70_000);
+      expect(warns.filter((w) => w.includes(`correlation ${rootId} stayed open`)), 'no leak is said of a view on its way').to.deep.equal([]);
+      expect(warns.filter((w) => w.includes('[invariant]')), 'and the chain had a name all along').to.deep.equal([]);
+      expect(notificationState.preparing.has(rootId), 'held for the view that carries the payout').eq(true);
+      expect(presented().filter((m) => m.correlationId === rootId).length, 'not presented one view early').eq(0);
+      // The transport applies the view the read already knew: the band, once, whole.
+      ingest(settled.view, settled, now += 1_000);
+      assertTharsisBand(rootId, ownerA.color, actorB.color);
+    } finally {
+      console.warn = original;
+    }
+  });
+
+  /*
+   * …AND A VIEW THAT HAS NOTHING NEWER TO BRING HOLDS NOTHING (#282, the latent road): a chain that closes without a log
+   * line leaves `gameAge` where it was, so the transport never fetches another view, and a stale open-set at the read's
+   * own version held the chain to the ceiling every time. At the same version the read decides alone.
+   */
+  it('R1d — an applied view at the READ\'s own version holds nothing: the chain the read closed is released at once (#282)', () => {
+    const {actorB, ownerA, rootId, preplay, midPrompt, settled} = researchOutpostScenario();
+    freshConsumer();
+    let now = 1_000;
+    ingest(preplay.view, preplay, now);
+    ingest(midPrompt.view, midPrompt, now += 1_000);
+    // A view at the read's version that still lists the chain open (what the transport keeps when no line was written).
+    const stale = {...midPrompt.view, game: {...midPrompt.view.game, gameAge: settled.view.game.gameAge, undoCount: settled.view.game.undoCount}};
+    ingest(stale, settled, now += 1_000);
+    assertTharsisBand(rootId, ownerA.color, actorB.color);
+  });
+
   it('R2 — the PREPARING ceiling must be honoured even when the streams stay quiet (degraded mode: no meta open-set)', () => {
     const {rootId, preplay, midPrompt, settled} = researchOutpostScenario();
     freshConsumer();

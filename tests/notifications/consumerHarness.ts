@@ -6,8 +6,8 @@ import {GameEvent} from '../../src/common/events/GameEvent';
 import {IGame} from '../../src/server/IGame';
 import {Server} from '../../src/server/models/ServerModel';
 import {GameLogs} from '../../src/server/routes/GameLogs';
-import {applyNotificationDiff, resetNotificationIngest} from '../../src/client/components/notifications/notificationIngest';
-import {notificationState, resetNotifications} from '../../src/client/components/notifications/notificationState';
+import {applyNotificationDiff, ReadVersion, resetNotificationIngest} from '../../src/client/components/notifications/notificationIngest';
+import {noteOpenCorrelationHolders, notificationState, resetNotifications} from '../../src/client/components/notifications/notificationState';
 import {NotificationModel} from '../../src/client/components/notifications/notificationTypes';
 
 /**
@@ -42,6 +42,10 @@ export type ConsumerSnapshot = {
   /** The open-set captured in the SAME read as the events — what the meta
    *  journal-events route serves (the coherent pair). */
   openEventCorrelations: Array<number>;
+  /** …its holders, named by the server in the same read (the meta route's `openEventCorrelationHolders`). */
+  openEventCorrelationHolders: Array<{id: number, holder: string}>;
+  /** …and the read's version (the meta route's `gameAge` / `undoCount` — #282). */
+  readVersion: ReadVersion;
 };
 
 /** One captured client moment: the serialized player view + the two streams,
@@ -54,6 +58,8 @@ export function consumerSnapshot(game: IGame, viewer: TestPlayer): ConsumerSnaps
     messages: logsPayload(game, viewer, generation),
     events: eventsPayload(game, generation),
     openEventCorrelations: game.openEventCorrelations(),
+    openEventCorrelationHolders: game.openEventCorrelationHolders(),
+    readVersion: {gameAge: game.gameAge, undoCount: game.undoCount},
   };
 }
 
@@ -63,8 +69,13 @@ export function consumerSnapshot(game: IGame, viewer: TestPlayer): ConsumerSnaps
  *  exactly as in the layer. */
 export function ingest(
   view: PlayerViewModel,
-  streams: {messages: ReadonlyArray<LogMessage>; events: ReadonlyArray<GameEvent>; openEventCorrelations?: ReadonlyArray<number>},
+  streams: {
+    messages: ReadonlyArray<LogMessage>; events: ReadonlyArray<GameEvent>; openEventCorrelations?: ReadonlyArray<number>;
+    openEventCorrelationHolders?: ReadonlyArray<{id: number, holder: string}>; readVersion?: ReadVersion;
+  },
   now: number, journalOpen = false, ledgerKey?: string): void {
+  // The holders of THIS read, exactly as the layer notes them (a read with none — a degraded server — names none).
+  noteOpenCorrelationHolders(streams.openEventCorrelationHolders);
   applyNotificationDiff({
     messages: streams.messages,
     events: streams.events,
@@ -73,6 +84,9 @@ export function ingest(
     openEventCorrelations: streams.openEventCorrelations ?? view.game.openEventCorrelations,
     // …and the APPLIED view's own open-set, exactly as the layer hands it (iteration 4 of «СРАБАТЫВАНИЕ КАРТЫ»).
     viewOpenCorrelations: view.game.openEventCorrelations,
+    // …and the two versions the layer reads it against (#282 — the view holds a chain only while it is behind the read).
+    ...(streams.readVersion !== undefined ? {readVersion: streams.readVersion} : {}),
+    viewVersion: {gameAge: view.game.gameAge, undoCount: view.game.undoCount},
     cardReactions: view.game.cardReactions,
     viewerColor: view.thisPlayer.color,
     journalOpen,
@@ -89,6 +103,7 @@ export function presented(): Array<NotificationModel> {
 export function freshConsumer(): void {
   resetNotifications();
   resetNotificationIngest();
+  noteOpenCorrelationHolders(undefined);
 }
 
 /**

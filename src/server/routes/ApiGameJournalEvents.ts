@@ -78,7 +78,12 @@ export class ApiGameJournalEvents extends Handler {
     // The bare-array response stays for older clients.
     if (ctx.url.searchParams.get('meta') === '1') {
       // The HOLDERS ride along (diagnostics): a chain that outlives the client's ceiling names what kept it open.
-      responses.writeJson(res, ctx, {events, openEventCorrelations: game.openEventCorrelations(), openEventCorrelationHolders: game.openEventCorrelationHolders()});
+      // …and the read's VERSION (#282): the client's applied view may be older than this read — a chain this read closed
+      // is held for the view only while the view is behind it, never by a view that has nothing newer to bring.
+      responses.writeJson(res, ctx, {
+        events, openEventCorrelations: game.openEventCorrelations(), openEventCorrelationHolders: game.openEventCorrelationHolders(),
+        gameAge: game.gameAge, undoCount: game.undoCount,
+      });
       return;
     }
     responses.writeJson(res, ctx, events);
