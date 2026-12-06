@@ -10,6 +10,7 @@ import {
   setWorkspaceFramePhase, workspaceFrameStand, yieldStackForStagedPlay,
 } from '@/client/console/consoleWorkspaceStack';
 import {CardName} from '@/common/cards/CardName';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
  * A FLIGHT BELONGS TO ONE STAND OF THE HAND (FREEZE ZERO — issue #252).
@@ -26,8 +27,12 @@ describe('A FLIGHT OF THE HAND belongs to one stand of it (#252)', () => {
   let given = 1;
   let calls: Array<string> = [];
   const PAIRS = [{name: CardName.ANTS, target: {left: 10, top: 10, width: 100, height: 150}, visible: true}];
+  // The episode's driver steps its flight by the page's own now: the clock moves it too (`pageNow`), with the kernel's
+  // frames and GSAP's — never the wall's.
+  let motion: MotionClock;
 
   beforeEach(() => {
+    motion = installMotionClock({pageNow: true});
     resetHandReveal();
     stand = 1;
     given = 1;
@@ -49,6 +54,7 @@ describe('A FLIGHT OF THE HAND belongs to one stand of it (#252)', () => {
   afterEach(() => {
     resetHandReveal();
     setHandRevealHooks({standUp: () => {}, stand: () => 0, leave: () => {}, restoreScroll: () => {}});
+    motion.uninstall();
   });
 
   /** The flight out, being built (it is never installed: nothing paints here before the test is over). */
@@ -112,9 +118,7 @@ describe('A FLIGHT OF THE HAND belongs to one stand of it (#252)', () => {
     stand = ++given; // …and is back with the album put aside (a step stands over its shelf): nothing turns the flight
     followHandStand(false);
     // (The flight is installed two painted frames later, and ends at once: it is at its start already.)
-    for (let i = 0; i < 150 && calls.length === 0; i++) {
-      await new Promise((r) => setTimeout(r, 20));
-    }
+    await motion.until(() => calls.length > 0, 'the flight is installed and ends at home', 3_000);
     expect({calls, running: isHandRevealEpisodeRunning()}, 'the shell is told which stand, and lets another one be')
       .to.deep.equal({calls: ['leave 1'], running: false});
   });

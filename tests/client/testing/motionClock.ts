@@ -63,9 +63,32 @@ function settleTasks(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-export function installMotionClock(): MotionClock {
+export type MotionClockOptions = {
+  /**
+   * The page's own `performance.now()` follows the clock too — for a module that steps its motion by it (the hand
+   * reveal's episode driver measures each step off it). Given back at `uninstall()`.
+   */
+  pageNow?: boolean,
+};
+
+/** `performance.now()` read off the manual clock from `t0` (the page's now at the install) — the page's own descriptor back after. */
+function standPageNow(flow: ManualFlowClock): () => void {
+  const own = Object.getOwnPropertyDescriptor(performance, 'now');
+  const t0 = performance.now();
+  Object.defineProperty(performance, 'now', {configurable: true, writable: true, value: () => t0 + flow.now()});
+  return () => {
+    if (own === undefined) {
+      delete (performance as unknown as {now?: unknown}).now;
+    } else {
+      Object.defineProperty(performance, 'now', own);
+    }
+  };
+}
+
+export function installMotionClock(options: MotionClockOptions = {}): MotionClock {
   const flow = createManualClock(0);
   setFlowClock(flow);
+  const givePageNowBack = options.pageNow === true ? standPageNow(flow) : undefined;
   const root = gsap.globalTimeline;
   gsap.ticker.remove(gsap.updateRoot);
   // The ticker renders the root at `ticker time − root start`; this clock renders it at its own time on that scale.
@@ -138,6 +161,7 @@ export function installMotionClock(): MotionClock {
       root.startTime(gsap.ticker.time - root.rawTime());
       gsap.ticker.add(gsap.updateRoot, false, true);
       gsap.config({autoSleep});
+      givePageNowBack?.();
     },
   };
   return clock;

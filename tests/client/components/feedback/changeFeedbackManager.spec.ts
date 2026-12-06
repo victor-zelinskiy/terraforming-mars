@@ -14,6 +14,7 @@ import {expect} from 'chai';
 import {changeFeedbackManager} from '@/client/components/feedback/changeFeedbackManager';
 import {FakeLocalStorage} from '../FakeLocalStorage';
 import {__resetMotionTokensForTesting} from '@/client/components/motion/motionTokens';
+import {installMotionClock} from '../../testing/motionClock';
 
 const SCOPE = 'blue';
 const METRIC = 'globals.hand-dock';
@@ -97,12 +98,18 @@ describe('changeFeedbackManager (delta coalescing)', () => {
   });
 
   it('a change outside the merge window is a fresh chip, not a continuation', async () => {
-    report(0);
-    expect(report(3, 1)!.netDelta).to.eq(3);
-    await new Promise<void>((resolve) => setTimeout(resolve, 25));
-    const later = report(4, 1)!;
-    expect(later.netDelta).to.eq(1);
-    expect(later.merged).to.be.false;
+    // The window is measured on the page's own now: the clock moves it (`pageNow`), never the wall.
+    const motion = installMotionClock({pageNow: true});
+    try {
+      report(0);
+      expect(report(3, 1)!.netDelta).to.eq(3);
+      await motion.advance(25);
+      const later = report(4, 1)!;
+      expect(later.netDelta).to.eq(1);
+      expect(later.merged).to.be.false;
+    } finally {
+      motion.uninstall();
+    }
   });
 
   it('clearActive ends the accumulation — the chip faded, so the next change is raw', () => {

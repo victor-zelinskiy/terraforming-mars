@@ -14,6 +14,10 @@ import {reactionIdentitySnapshot, reactionIdentityVerdicts, resetReactionIdentit
 import {liftInPlace, registerReactorPlace, resetReactorPlaces, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
 import {resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /*
  * A CUT RUN NEVER ACTS AGAIN — CUT AT EVERY TICK (FREEZE ZERO · B2, the box's game 3025; the law's own attack, PROBE A – D).
@@ -143,6 +147,9 @@ function expectOnlySettlingDeclared(faces: ReadonlyArray<HTMLElement>, what: str
 const DEPTHS = 72;
 
 describe('A CUT RUN NEVER ACTS AGAIN — a cut at every microtask of the chain\'s road', () => {
+  beforeEach(() => {
+    motion = installMotionClock({pageNow: true});
+  });
   let clock: ManualFlowClock;
   const cleanups: Array<() => void> = [];
   beforeEach(() => {
@@ -167,6 +174,10 @@ describe('A CUT RUN NEVER ACTS AGAIN — a cut at every microtask of the chain\'
    * declared or kept; the next chain plays its OWN reaction; a press with nothing on screen is no hurry; and the next
    * cut lets every row go.
    */
+  afterEach(() => {
+    motion.uninstall();
+  });
+
   for (const honours of [false, true]) {
     for (let k = 0; k <= DEPTHS; k++) {
       it(`seed → rise · a place that ${honours ? 'is told by the run\'s signal' : 'waits for nothing'} · the cut ${k} microtasks after the seed`, async () => {
@@ -270,7 +281,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — a cut at every microtask of the chain\'
         const inSettleBeat = (): boolean => cardReactionState.chain?.landed === 1 && poseidon.asks.every((a) => a.what !== 'settle');
         while (!inSettleBeat() && realNow.call(performance) < end) {
           clock.advance(16);
-          await new Promise((resolve) => setTimeout(resolve, 5));
+          await motion.advance(5);
         }
         expect(inSettleBeat(), `in the settle beat (phase ${cardReactionState.phase}, landed ${cardReactionState.chain?.landed})`).eq(true);
         // The cut's own settle must still be in flight when the dead run would come back (GSAP's clock held).

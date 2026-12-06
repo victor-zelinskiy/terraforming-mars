@@ -52,6 +52,20 @@ describe('motionClock — the kernel\'s clock and GSAP\'s, under the spec\'s han
     expect(fired.sort()).to.deep.eq(['gsap', 'kernel']);
   });
 
+  it('`pageNow`: the page\'s own performance.now() follows the clock — and is the page\'s own again after', async () => {
+    motion.uninstall(); // (one clock at a time: this row installs its own)
+    const own = Object.getOwnPropertyDescriptor(performance, 'now');
+    const paged = installMotionClock({pageNow: true});
+    try {
+      const t0 = performance.now();
+      await paged.advance(160);
+      expect(performance.now() - t0, 'the page\'s now moved with the clock — 160 ms of it, whatever the wall did').to.eq(160);
+    } finally {
+      paged.uninstall();
+    }
+    expect(Object.getOwnPropertyDescriptor(performance, 'now'), 'the page\'s own descriptor, back').to.deep.eq(own);
+  });
+
   it('a promise chain SETTLES between two frames: a kernel timer\'s promise arms a GSAP call one frame on', async () => {
     const fired: Array<string> = [];
     void new Promise<void>((resolve) => flowClock().setTimeout(resolve, 16)).then(() => {
