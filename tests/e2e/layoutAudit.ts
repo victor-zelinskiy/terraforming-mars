@@ -51,7 +51,73 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
   };
   type Box = [number, number, number, number];
   /** (`room` — how far the box can still be scrolled towards `[left, top, right, bottom]`, px; 0 where the player cannot.) */
-  type Clipper = {sig: string, box: Box, scrollsX: boolean, scrollsY: boolean, ellipsis: boolean, own?: [number, number], room: Box, el: Element};
+  type Clipper = {sig: string, box: Box, scrollsX: boolean, scrollsY: boolean, ellipsis: boolean, own?: [number, number], room: Box, el: Element, shut?: boolean};
+  /** The parts of a CSS list at its top level (a `calc()` keeps its commas and spaces). */
+  const listOf = (text: string, separator: ',' | ' '): Array<string> => {
+    const out: Array<string> = [];
+    let depth = 0;
+    let part = '';
+    for (const ch of text) {
+      depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+      if (depth === 0 && (separator === ',' ? ch === ',' : /\s/.test(ch))) {
+        out.push(part);
+        part = '';
+      } else {
+        part += ch;
+      }
+    }
+    out.push(part);
+    return out.map((v) => v.trim()).filter((v) => v !== '');
+  };
+  /**
+   * A CLIP-PATH IS A CLIPPER TOO — what it leaves of its element, on the screen. The board's stage clips its planet by
+   * one while a scene's camera holds it (`overflow: visible` + a polygon down to the dock's clearance): the oceans'
+   * scale stood cut through its digits for a whole scene in the field, and an audit that asked `overflow` alone saw
+   * nothing cut there. `inset()` is read as it is, a `polygon()` by its bounding box — never more of a clip than it
+   * is (a chamfered plate clips to its own box); a circle, an ellipse or a path clips by a curve the audit does not
+   * follow. The computed value keeps its percentages and its `calc()`: a length is its px and % parts summed, the px
+   * in the element's OWN pixels (a scaled card face).
+   */
+  const clipPathBox = (a: Element, cs: CSSStyleDeclaration): Box | undefined => {
+    const value = (cs.clipPath ?? '').trim();
+    const shape = /^(inset|polygon)\(([\s\S]*)\)(?:\s+[a-z-]+)?$/.exec(value);
+    if (shape === null) {
+      return undefined;
+    }
+    const r = a.getBoundingClientRect();
+    const own = a as HTMLElement;
+    const sx = own.offsetWidth > 0 ? r.width / own.offsetWidth : 1;
+    const sy = own.offsetHeight > 0 ? r.height / own.offsetHeight : 1;
+    const length = (expr: string, size: number, scale: number): number => {
+      let px = 0;
+      let share = 0;
+      for (const m of expr.matchAll(/([+-]?\s*\d*\.?\d+(?:e[+-]?\d+)?)(px|%)/g)) {
+        const n = Number(m[1].replace(/\s+/g, ''));
+        if (m[2] === '%') {
+          share += n;
+        } else {
+          px += n;
+        }
+      }
+      return share / 100 * size + px * scale;
+    };
+    if (shape[1] === 'inset') {
+      const [top, right = top, bottom = top, left = right] = listOf(shape[2].split(' round ')[0], ' ');
+      if (top === undefined) {
+        return undefined;
+      }
+      const t = length(top, r.height, sy);
+      const l = length(left, r.width, sx);
+      return [r.left + l, r.top + t, r.width - l - length(right, r.width, sx), r.height - t - length(bottom, r.height, sy)];
+    }
+    const points = listOf(shape[2], ',').map((point) => listOf(point, ' ')).filter((point) => point.length === 2);
+    if (points.length < 3) {
+      return undefined;
+    }
+    const xs = points.map((point) => r.left + length(point[0], r.width, sx));
+    const ys = points.map((point) => r.top + length(point[1], r.height, sy));
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  };
   const meet = (a: Box, b: Box): Box => {
     const l = Math.max(a[0], b[0]);
     const t = Math.max(a[1], b[1]);
@@ -72,6 +138,17 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
     let followed = getComputedStyle(el).position;
     for (let a: Element | null = el; a !== null && a !== document.documentElement; a = a.parentElement) {
       const cs = getComputedStyle(a);
+      // (A clip-path clips EVERYTHING its element paints — a fixed or an absolute descendant too: it is asked before
+      // the containing-block chain is. Its own box is its own shape: an element is not «cut» by the outline it draws.)
+      if (a !== el || self) {
+        const shaped = clipPathBox(a, cs);
+        if (shaped !== undefined) {
+          // (SHUT: a shape that leaves nothing of its element — a reveal before it opens. What is under it is not on the
+          // screen, and is no more «cut» than a thing that is not displayed.)
+          list.push({el: a, sig: sigOf(a), box: shaped, scrollsX: false, scrollsY: false, ellipsis: false, room: [0, 0, 0, 0],
+            ...(shaped[2] <= 0.5 || shaped[3] <= 0.5 ? {shut: true} : {})});
+        }
+      }
       if (a !== el) {
         // (Everything that makes a containing block for a fixed descendant: a transform, a perspective, a filter or a
         // backdrop filter, paint / layout containment, a query container, a `will-change` that promises one of them.)
@@ -218,6 +295,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
         beyondWindow = true;
         break;
       }
+      // (Under a shape that is SHUT the run is hidden on purpose — the judge's own class of it, counted and never cut.)
+      if (c.shut === true) {
+        tight = [0, 0];
+      }
       if (c.scrollsX || c.scrollsY) {
         scrollable = true;
       }
@@ -301,7 +382,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
       if (r.width * r.height > 0.6 * viewArea) {
         break;
       }
-      const clipsIt = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
+      const clipsIt = cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || clipPathBox(a, cs) !== undefined;
       const out2 = m.box[0] < r.left - 0.5 || m.box[1] < r.top - 0.5 || m.box[0] + m.box[2] > r.right + 0.5 || m.box[1] + m.box[3] > r.bottom + 0.5;
       if (out2 && !clipsIt) {
         m.frame = {sig: sigOf(a), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)]};
@@ -400,6 +481,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
     // WHAT IS SHOWN OF IT BY DESIGN — `[left, top, right, bottom]`, the whole card until a window says otherwise.
     let shown: Box = [r.left, r.top, r.right, r.bottom];
     for (const c of clippers(el, false)) {
+      if (c.shut === true) {
+        shown = [0, 0, 0, 0]; // under a shape that is shut: not on the screen
+        break;
+      }
       // (A WINDOW MADE FOR ONE CARD — `windowFor`: what it shows IS the card there.)
       if (windowFor(c, el)) {
         shown = [Math.max(shown[0], c.box[0]), Math.max(shown[1], c.box[1]), Math.min(shown[2], c.box[0] + c.box[2]), Math.min(shown[3], c.box[1] + c.box[3])];
