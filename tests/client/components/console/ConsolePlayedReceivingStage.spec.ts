@@ -22,10 +22,6 @@ function view(tableau: Array<CardName>, others: Array<{color: Color, name: strin
   } as unknown as PlayerViewModel;
 }
 
-function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function make(v: PlayerViewModel) {
   return mount(ConsolePlayedReceivingStage, {
     props: {playerView: v},
@@ -44,7 +40,8 @@ describe('ConsolePlayedReceivingStage (the receiving & effect resolution stage)'
     resetWorkspaceOutcome();
     resetWorkspaceStack();
     resetCardResourceLandings();
-    await settle(5);
+    // The abort lowers its phase on the next tick: one macrotask lets it (no time is waited — none is owed).
+    await new Promise((resolve) => setImmediate(resolve));
   });
 
   /** The hand workspace, descended into a play — the claim's home. */

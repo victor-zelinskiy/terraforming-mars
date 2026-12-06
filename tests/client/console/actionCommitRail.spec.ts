@@ -16,6 +16,7 @@ import {
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {railRewardPending, railRewardState, resetRailRewards} from '@/client/console/resourceTransfer/railReward';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
+import {installMotionClock} from '../testing/motionClock';
 
 /*
  * THE ACTION COMMIT'S RAIL HALF (`consoleActionCommitRail.ts`) — PL-001 for
@@ -257,6 +258,16 @@ describe('consoleActionCommitRail — the action commit\'s rail half', () => {
        (BY) the fold is not a beat of the clock after the touchdown either: the surface is let go when the ENGINE says no
        token is still landing on it (`surfaceClear`) — here a token still in the air onto the hero's cost icon. */
     it('PL-099 / BY — a price with NOTHING after it: the surface stands while a token still lands on it — told by the engine, never by a clock', async () => {
+      // (The chain's clocks under the row's hand — «never by a clock» is then a claim no machine's speed can bend.)
+      const motion = installMotionClock();
+      try {
+        await priceWithNothingAfter(motion);
+      } finally {
+        motion.uninstall();
+      }
+    });
+
+    async function priceWithNothingAfter(motion: ReturnType<typeof installMotionClock>): Promise<void> {
       const surface = document.createElement('div');
       surface.className = 'con-cardactions con-ws';
       const costIcon = document.createElement('i');
@@ -278,16 +289,16 @@ describe('consoleActionCommitRail — the action commit\'s rail half', () => {
       void flight.foldable.then(() => {
         folded = true;
       });
-      await flight.done;
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await motion.drive(flight.done, 'the chain');
+      await motion.advance(20);
       expect(folded, 'the chain is over, but a token still lands on the surface — it stands').is.false;
       expect(heldStock('heat'), 'the row has ticked (on the departure)').eq(0);
       dropTransferEnds(90_001);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await motion.advance(0);
       expect(folded, 'the token absorbed — the surface is clear, the fold may come').is.true;
       expect(actionCommitRailState.phase).eq('idle');
       surface.remove();
-    });
+    }
 
     it('PL-099 — a price with nothing after it still flies before the table\'s answer (no surface on screen: the fold is the engine\'s at once)', async () => {
       const branch = {

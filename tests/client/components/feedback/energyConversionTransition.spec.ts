@@ -9,6 +9,7 @@ import {
 } from '@/client/components/feedback/energyConversionTransition';
 import {readConversionEvent} from '@/client/components/feedback/energyConversionModel';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /* Synthetic views — only the fields the detector reads. */
 function view(conv?: {amount: number, energyBefore: number, heatBefore: number, generation: number}): ViewModel {
@@ -19,13 +20,18 @@ function view(conv?: {amount: number, energyBefore: number, heatBefore: number, 
   } as unknown as PlayerViewModel;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 describe('energyConversionTransition (gate + commit handoff)', () => {
+  // The lead-in, the chips' motion and the gate's safety run on the kernel's clock and GSAP's: the rows drive both
+  // (`motionClock`), never the wall clock.
+  let motion: MotionClock;
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   // Module state is bundle-shared in mochapack — leave nothing running.
-  afterEach(() => resetEnergyConversion());
+  afterEach(() => {
+    resetEnergyConversion();
+    motion.uninstall();
+  });
 
   it('claims the dedupe key once — a poll replay of the same view never re-fires', () => {
     const prev = view();
@@ -47,7 +53,7 @@ describe('energyConversionTransition (gate + commit handoff)', () => {
     expect(isEnergyConversionActive()).to.be.true;
     expect(energyConversionState.leadIn).to.be.false;
     expect(energyConversionState.showChips).to.be.true;
-    await done;
+    await motion.drive(done, 'the conversion’s motion');
     expect(energyConversionState.displayEnergy).to.eq(0);
     expect(energyConversionState.displayHeat).to.eq(4);
     endEnergyConversion();
@@ -66,11 +72,11 @@ describe('energyConversionTransition (gate + commit handoff)', () => {
     // Counters hold the PRE-conversion values through the lead-in.
     expect(energyConversionState.displayEnergy).to.eq(1);
     expect(energyConversionState.displayHeat).to.eq(3);
-    await sleep(140);
+    await motion.advance(140);
     expect(energyConversionState.leadIn).to.be.false;
     expect(energyConversionState.showChips).to.be.true;
     // The gate still resolves (safety-covered) and lands the counters exactly.
-    await done;
+    await motion.drive(done, 'the gate');
     expect(energyConversionState.displayEnergy).to.eq(0);
     expect(energyConversionState.displayHeat).to.eq(4);
   });

@@ -16,6 +16,7 @@ import {PARLIAMENT_DOOR} from '@/client/console/parliament/parliamentDoorHandoff
 import {openRulingChangePark, resetRulingChangeDraw} from '@/client/console/parliament/rulingChangeDraw';
 import {noteDeferredGenerationFlipEnd, oweDeferredGenerationFlip, resetDeferredGenerationFlip} from '@/client/console/generationScene/deferredGenerationFlip';
 import {AgendaBonusOwed, parliamentRewardState, resetParliamentRewards} from '@/client/console/parliament/parliamentRewardBeat';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
  * THE SCREEN HANDOFF (state delivery, 2026-10-28): ONE question every automatic screen-taking transition asks — what
@@ -34,8 +35,19 @@ function reset(): void {
 }
 
 describe('screenHandoff — what the player is still owed before the next screen', () => {
-  beforeEach(reset);
-  afterEach(reset);
+  // The handoff's waits (the ledger's heartbeat, the queue's tick, a ceiling) run on the kernel's clock and GSAP's:
+  // the rows drive both (`motionClock`), never the wall clock.
+  let motion: MotionClock;
+  /** The clocks move until a wait of the handoff settles. */
+  const driven = <T>(wait: Promise<T>): Promise<T> => motion.drive(wait, 'the handoff’s wait');
+  beforeEach(() => {
+    motion = installMotionClock();
+    reset();
+  });
+  afterEach(() => {
+    reset();
+    motion.uninstall();
+  });
 
   it('the counter’s DEFERRED flip is a named debt until the strip says it ended (P89 · EA)', () => {
     oweDeferredGenerationFlip(4);
@@ -49,7 +61,7 @@ describe('screenHandoff — what the player is still owed before the next screen
   it('a quiet screen is handed over at once', async () => {
     expect(screenHandoffReasons()).to.deep.eq([]);
     expect(screenHandoffOwed()).is.false;
-    expect(await waitScreenHandoff('spec')).eq('quiet');
+    expect(await driven(waitScreenHandoff('spec'))).eq('quiet');
   });
 
   it('names every reason: a card on its way into the dock, a reveal not taken, a foreign tile owed, a hold', () => {
@@ -106,11 +118,11 @@ describe('screenHandoff — what the player is still owed before the next screen
     const wait = waitScreenHandoff('spec-wait').then((o) => {
       outcome = o;
     });
-    await new Promise((r) => setTimeout(r, 60));
+    await motion.advance(60);
     expect(outcome, 'still waiting while the card flies').is.undefined;
     expect(presentationLedgerSnapshot().stories.some((s) => s.id === 'screen-handoff:spec-wait'), 'the wait is a ledger story').is.true;
     handDeliveryState.inFlight = [];
-    await wait;
+    await driven(wait);
     expect(outcome).eq('quiet');
     expect(presentationLedgerSnapshot().stories.some((s) => s.id === 'screen-handoff:spec-wait'), 'settled').is.false;
   });
@@ -154,10 +166,7 @@ describe('screenHandoff — what the player is still owed before the next screen
     this.timeout(10_000);
     const cell = (id: string, over: Partial<SpaceModel> = {}): SpaceModel => ({id, x: 0, y: 0, spaceType: 'land', bonus: [], ...over}) as unknown as SpaceModel;
     const parked = async (): Promise<void> => {
-      for (let i = 0; i < 400 && !remotePlacementState.waitingForBoard; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-      }
-      expect(remotePlacementState.waitingForBoard, 'the landing parked behind the workspace').is.true;
+      await motion.until(() => remotePlacementState.waitingForBoard, 'the landing parked behind the workspace', 2_000);
     };
     afterEach(() => {
       resetWorkspaceStack();
@@ -174,9 +183,9 @@ describe('screenHandoff — what the player is still owed before the next screen
         stageRemotePlacements([cell('51')], [cell('51', {tileType: TileType.GREENERY, color: 'blue'})], {gamePhase: 'action'});
         await parked();
         expect(screenHandoffReasons()).to.deep.eq(['remote-landing']);
-        const started = Date.now();
-        expect(await waitScreenHandoff('spec:generation')).eq('quiet');
-        expect(Date.now() - started, 'a tick of the queue — never the old twenty seconds').to.be.lessThan(5_000);
+        const started = motion.now();
+        expect(await driven(waitScreenHandoff('spec:generation'))).eq('quiet');
+        expect(motion.now() - started, 'a tick of the queue — never the old twenty seconds').to.be.lessThan(5_000);
         expect(isRemoteRevealHeld('51'), 'the tile shows').is.false;
         expect(remoteLandingOwed()).is.false;
         expect(warns.filter((line) => line.includes('[wait-graph] ceiling') || line.includes('[screen-handoff]')), 'no net fired').to.deep.eq([]);
@@ -189,7 +198,7 @@ describe('screenHandoff — what the player is still owed before the next screen
       enterWorkspace('hand');
       stageRemotePlacements([cell('52')], [cell('52', {tileType: TileType.GREENERY, color: 'blue'})], {gamePhase: 'action'});
       await parked();
-      expect(await waitScreenHandoff('spec:door', PARLIAMENT_DOOR)).eq('quiet');
+      expect(await driven(waitScreenHandoff('spec:door', PARLIAMENT_DOOR))).eq('quiet');
       expect(isRemoteRevealHeld('52'), 'the tile is still held for its flight').is.true;
       expect(remotePlacementState.waitingForBoard).is.true;
     });
@@ -200,7 +209,7 @@ describe('screenHandoff — what the player is still owed before the next screen
     let alive = true;
     const dead = waitScreenHandoff('spec-dead', {alive: () => alive});
     alive = false;
-    expect(await dead).eq('dead');
+    expect(await driven(dead)).eq('dead');
 
     const warned: Array<string> = [];
     const original = console.warn;
@@ -208,7 +217,7 @@ describe('screenHandoff — what the player is still owed before the next screen
       warned.push(String(msg));
     };
     try {
-      expect(await waitScreenHandoff('spec-cap', {maxMs: 0})).eq('degraded');
+      expect(await driven(waitScreenHandoff('spec-cap', {maxMs: 0}))).eq('degraded');
     } finally {
       console.warn = original;
     }

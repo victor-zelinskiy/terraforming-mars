@@ -21,6 +21,7 @@ import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
 import {reactionIdentitySnapshot, resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
 import {registerReactorPlace, resetReactorPlaces} from '@/client/console/cardReaction/reactorPlaces';
 import {cardReactionScopeState} from '@/client/console/cardReaction/cardReactionScope';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
  * «СРАБАТЫВАНИЕ КАРТЫ — ОДИН ФРЕЙМВОРК» — the director's two shapes without a stage: a record whose rows a host
@@ -277,6 +278,16 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
    * has LEFT it; then the surface is clear again.
    */
   it('#184 — a reactor risen IN ITS PLACE owes its surface the tokens: the surface holds them through the read beat, and is clear once the chain is over', async () => {
+    // (The chain's clocks — the kernel's, GSAP's and the page's now — under the row's hand: it walks to each state.)
+    const motion = installMotionClock({pageNow: true});
+    try {
+      await risenInItsPlace(motion);
+    } finally {
+      motion.uninstall();
+    }
+  });
+
+  async function risenInItsPlace(motion: MotionClock): Promise<void> {
     const corp = CardName.POSEIDON;
     const surface = document.createElement('div');
     surface.className = 'con-ws';
@@ -293,7 +304,6 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     const stageFace = document.createElement('div');
     document.body.appendChild(stageFace);
     const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
-    const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
     // (THIS reactor's rise — the trail outlives a test, and an earlier one's rise of the same card stands in it: read
     // only what came after this test's own mark. The trail is a bounded ring — the mark is an event, never an index.)
     const mark = transferTrailTail(1)[0];
@@ -304,16 +314,10 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     try {
       seedCardReactionHolds(view([]), view([record(84, {kind: 'corporation', card: corp, printedEffect: 0,
         impacts: [{kind: 'production', resource: Resource.MEGACREDITS, amount: 1, to: BLUE}]})]), snapshotRailHolds());
-      for (let i = 0; i < 1200 && !risen(); i++) {
-        await tick();
-      }
-      expect(risen(), 'the reactor rose in its place').eq(true);
+      await motion.until(risen, 'the reactor rose in its place', 6_000);
       expect(reactionIdentitySnapshot().declared.filter((d) => d.card === corp).map((d) => d.via), 'in its place, not at the stage').deep.eq(['place']);
       expect(surfaceHoldsTokens(surface), 'the read beat: the surface holds the tokens its face owes').eq(true);
-      for (let i = 0; i < 2400 && cardReactionState.phase !== 'idle'; i++) {
-        await tick();
-      }
-      expect(cardReactionState.phase, 'the chain played out').eq('idle');
+      await motion.until(() => cardReactionState.phase === 'idle', 'the chain played out', 12_000);
       expect(surfaceHoldsTokens(surface), 'the tokens left: the surface is clear').eq(false);
     } finally {
       unstage();
@@ -322,7 +326,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       stageFace.remove();
       resetReactorPlaces();
     }
-  });
+  }
 
   /*
    * A RISE BELONGS TO THE CHAIN IT STARTED IN (FREEZE ZERO, stage 1 — CI's CPU x4 pass on `field-start-sbp-triton`,
@@ -336,6 +340,15 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
    * `reaction:rise-after-cut` named a continuation that no longer exists; the spec reads the signal instead.)
    */
   it('A RISE THAT COMES BACK AFTER A CUT SEATS NOTHING: a place whose wait outlived its chain leaves no reactor on the stage', async () => {
+    const motion = installMotionClock({pageNow: true});
+    try {
+      await riseAfterACut(motion);
+    } finally {
+      motion.uninstall();
+    }
+  });
+
+  async function riseAfterACut(motion: MotionClock): Promise<void> {
     const deal = CardName.TERRAFORMING_DEAL;
     let letTheWaitEnd: () => void = () => undefined;
     let asked = false;
@@ -367,15 +380,12 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       const flight = cardReactionAnswerFlight({rows: ['stock:megacredits']});
       const prepared = flight?.prepare?.();
       // The rise has asked its place and waits (bounded here: a place never asked is the test's own failure)…
-      for (let i = 0; i < 400 && !asked; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-      }
-      expect(asked, 'the place was asked for its face').eq(true);
+      await motion.until(() => asked, 'the place was asked for its face', 2_000);
       // …and the chain is cut under that wait (a second hurry, the ceiling, the screen leaving).
       cutCardReactions('the chain ended under the wait');
       // …then the place's wait comes back, faceless.
       letTheWaitEnd();
-      await prepared;
+      await motion.drive(Promise.resolve(prepared), 'the prepared answer');
       await Promise.resolve();
       const trail = transferTrailTail(40).map((e) => e.ev);
       expect(told?.aborted, 'the place was told its run ended').eq(true);
@@ -388,7 +398,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       face.remove();
       resetReactorPlaces();
     }
-  });
+  }
 
   it('a host\'s OWN promise on the row (undeclared — a standard project\'s production step) never absorbs the reaction: it is standalone, held HERE on top', () => {
     const before = snapshotRailHolds();
