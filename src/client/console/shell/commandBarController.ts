@@ -26,6 +26,7 @@ import {draftPickBeatActive, riseSceneEngaged} from '@/client/console/cardDeal/c
 import {consoleDraftUi} from '@/client/console/draft/consoleDraftUi';
 import {isTradeFleetActive} from '@/client/console/colonyFleet/consoleTradeFleet';
 import {isColonyTradeInputLocked} from '@/client/console/colonyTrade/consoleColonyTrade';
+import {colonyBackParksTheStack} from '@/client/console/colonyTrade/colonyResolution';
 import {consolePlayedUi} from '@/client/console/consolePlayedUi';
 import {consoleColoniesUi, colonyFocusState, fleetDockUi} from '@/client/console/consoleColoniesModel';
 import {consolePlayCardUi} from '@/client/console/consolePlayCardUi';
@@ -112,6 +113,7 @@ export type CommandBarPort = {
   colonyEmbedHasSource: UnwrapRef<ColonyController['colonyEmbedHasSource']>,
   colonyFocusOpen: UnwrapRef<ColonyController['colonyFocusOpen']>,
   colonyFocusTradeable: UnwrapRef<ColonyController['colonyFocusTradeable']>,
+  colonyResolutionLive: UnwrapRef<ColonyController['colonyResolutionLive']>,
   colonyInspectAct: UnwrapRef<ColonyController['colonyInspectAct']>,
   colonyInspectModel: UnwrapRef<ColonyController['colonyInspectModel']>,
   colonyPick: UnwrapRef<ColonyController['colonyPick']>,
@@ -1227,8 +1229,12 @@ export function createCommandBarController(shell: CommandBarPort) {
         ];
       }
       if (intent !== 'trade' || !shell.colonyFocusTradeable) {
-        // The dossier composition: B is the only verb.
-        return [{control: 'back', label: 'Back'}];
+        // The dossier composition: B is the only verb — and its word is the verb the pad runs, from the same function
+        // (#296): past the commit, over a live resolution that does not own the moment, B parks the stack.
+        const parks = colonyBackParksTheStack({
+          back: true, resolutionLive: shell.colonyResolutionLive, framePhase: workspaceFramePhase('colonies') ?? 'browse', tradeLocked: isColonyTradeInputLocked(),
+        });
+        return [{control: 'back', label: parks ? 'Minimize' : 'Back'}];
       }
       // Configure: NO composition controls here (the dial lives on the
       // payment substep). With several valid mixes X is a GATEWAY — its

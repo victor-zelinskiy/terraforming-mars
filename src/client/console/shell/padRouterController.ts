@@ -56,6 +56,7 @@ import ConsoleDraftWorkspace from '@/client/components/console/draft/ConsoleDraf
 import ConsoleExternalDrawWorkspace from '@/client/components/console/externalDraw/ConsoleExternalDrawWorkspace.vue';
 import {isTradeFleetActive} from '@/client/console/colonyFleet/consoleTradeFleet';
 import {isColonyTradeInputLocked} from '@/client/console/colonyTrade/consoleColonyTrade';
+import {colonyBackParksTheStack} from '@/client/console/colonyTrade/colonyResolution';
 import ConsolePlayedOverlay from '@/client/components/console/played/ConsolePlayedOverlay.vue';
 import {consolePlayedUi} from '@/client/console/consolePlayedUi';
 import {isPlayedHeroActive, playedHeroState, skipPlayedHeroResult} from '@/client/console/played/consolePlayedHero';
@@ -1255,6 +1256,21 @@ export function createPadRouterController(shell: PadRouterPort) {
       // viewer opens OVER it — selection and focus survive underneath).
       if (intent.kind === 'press' && intent.button === 'stickL' && shell.contextualSourceKnown) {
         shell.inspectContextualSource();
+        return true;
+      }
+      // …B PAST THE COMMIT, WITH NOTHING OF THE RESOLUTION OWNING THE MOMENT, IS THE STACK'S «СВЕРНУТЬ» (#296 — the
+      // autopilot's browser game 204022: a Triton trade concluded on its stage, the server asked a distribution ahead of
+      // the trade's track reset, «Свернуть» set the QUESTION aside and left this committed frame on stage; the stage
+      // absorbs every press while its trade is active, though the trade's own lock calls `awaiting` free input — seven
+      // B's taken for nothing over a frame waiting for a reset that waited for the question under it). The section's
+      // own rule (`handleSectionBack`) never ran while the stage held the pad; it runs here, before the stage.
+      if (colonyBackParksTheStack({
+        back: intent.kind === 'press' && intent.button === 'back',
+        resolutionLive: shell.colonyResolutionLive,
+        framePhase: workspaceFramePhase('colonies') ?? 'browse',
+        tradeLocked: isColonyTradeInputLocked(),
+      })) {
+        shell.collapseWorkspace();
         return true;
       }
       const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');

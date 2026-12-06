@@ -52,6 +52,7 @@ import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDi
 import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {sessionState} from '@/client/console/session/consoleSession';
+import {isCommitted, WorkspacePhase} from '@/client/console/consoleWorkspaceFlow';
 
 /** The resolution's derived phase (observability + the crumb's vocabulary). */
 export type ColonyResolutionPhase =
@@ -767,3 +768,13 @@ export function remoteColonyBonusHold(
 // The colony-bonus entry is module state as well: a live wait (and its net) must never carry a stale «a payout is
 // owed here» into the next game.
 sessionState('colony-bonus-entry', clearColonyBonusEntry, 340);
+
+/**
+ * B ON THE COLONY FOCUS STAGE PARKS THE STACK (#296): a B, past the colonies frame's commit, over a resolution that is
+ * still live and that does NOT own the moment (the trade's own lock — `isColonyTradeInputLocked`: a fleet in the air,
+ * chips flying, a marker gliding own it; `awaiting` does not). Before the commit the stage's own B folds one level; while
+ * the resolution's beat plays, B is absorbed (the `none` verb).
+ */
+export function colonyBackParksTheStack(facts: {back: boolean, resolutionLive: boolean, framePhase: WorkspacePhase, tradeLocked: boolean}): boolean {
+  return facts.back && facts.resolutionLive && isCommitted(facts.framePhase) && !facts.tradeLocked;
+}
