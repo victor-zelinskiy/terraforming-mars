@@ -194,7 +194,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
     const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch',
-      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched', 'hollow', 'shelled', 'lifted', 'offset'];
+      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched', 'hollow', 'shelled', 'lifted', 'offset', 'eaten', 'born'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -259,6 +259,17 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       expect(own('kick').filter((kind) => kind !== 'kick'), `a starved kick names nothing but, at most, the kick · ${said('kick')}`).toEqual([]);
     }
     expect(own('launch'), `the same creep left from rest is silent · ${said('launch')}`).toEqual([]);
+    // EATEN — a rest that ends at the end of a starved frame: a card that stood, whose ride was built in the 180 ms task
+    // of the press, is found more than half of its way at its first painted frame and is named, once — by the length
+    // of the frame the step was made in, never by the mean of the frames it stood. Its twin, built at the tick after
+    // the task (on its birth frame), is silent: its first step is one frame's. (On a renderer whose frames after the
+    // birth are themselves starved the twin may honestly lose a part of its start — then it names nothing ELSE.)
+    expect(own('eaten'), `a ride built in the task that starved its first frame is eaten · ${said('eaten')}`).toEqual(['eaten']);
+    if ((verdicts.born?.unmeasured ?? 0) === 0) {
+      expect(own('born'), `the same ride built on its birth frame is silent · ${said('born')}`).toEqual([]);
+    } else {
+      expect(own('born').filter((kind) => kind !== 'eaten'), `a starved birth names nothing but, at most, that · ${said('born')}`).toEqual([]);
+    }
     // FOUGHT — a script's tween on a property the stylesheet transitions: a card whose opacity is written on twelve
     // frames in a row under `transition: opacity 110ms` is named, once, with the property and the transition's length
     // (no frame rate is in the claim: one write a frame is one write a frame on any renderer). Its three twins are

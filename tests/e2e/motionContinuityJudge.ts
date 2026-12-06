@@ -17,6 +17,13 @@
  *   · a SETTLE compares a receiver's box at the handoff with its boxes after it — rests again;
  *   · a JUMP is a step of ONE frame judged against its own neighbours by VELOCITY on the frame's clock, and only
  *     between frames at most `denseFrameMs` apart — a starved frame is «not measured» and said so, never a verdict;
+ *   · EATEN is the one thing a starved frame DOES say: a mover that STOOD and is found far from its place at the end
+ *     of a starved frame — the frame before it calm — by a step that is two fifths or more of all it then travels
+ *     (or three times the step that follows, or its only step). A smooth motion
+ *     sampled on a long frame cannot look like that — its mover was moving before the frame; a motion BORN ON its
+ *     birth frame cannot either — its first step comes one frame after a frame it stood through. So the motion was
+ *     built before the task that starved the frame and its beginning was never painted («born, then flown»), or the
+ *     frame right after its birth was starved (the frame's cost): both are a start nobody saw;
  *   · a SHIFT is the same step made by an object that had NO motion of its own — it was seen standing, and is found
  *     elsewhere one frame later (layout moved it: a neighbour came, left or changed size);
  *   · a VANISH is a mover removed at a STANDING opacity in dense frames — one that was fading left by its own motion,
@@ -69,6 +76,12 @@ export type MotionObservation = {
   /** The frame window (the page's own frame count) and that frame's time (ms, the frame clock). */
   f: number,
   ft: number,
+  /** The time of the frame BEFORE this one (the same clock) — said with every observation, so that the length of the
+   *  frame a step was made in is known even where the frame before it left no observation of its own (a mover that
+   *  stood unrecorded, then moved at the end of a starved frame). Absent in a record older than the question. */
+  pt?: number,
+  /** …and of the frame before THAT one: whether the frame before a step's own was calm. */
+  qt?: number,
   /** Poses that changed. */
   m?: Array<MotionPoseTuple>,
   /** Movers first seen: `[id, signature, label]`. */
@@ -160,6 +173,13 @@ export function foldMotion(samples: ReadonlyArray<Sample>): MotionRecord {
       record.viewport = {w: v.vp[0], h: v.vp[1]};
     }
     const frames = (record.frames[s.doc] ??= []);
+    // (The two frames before this one may have left no observation: this one says when they were.)
+    if (v.qt !== undefined && v.f > 2 && (frames.length === 0 || frames[frames.length - 1][0] < v.f - 2)) {
+      frames.push([v.f - 2, v.qt]);
+    }
+    if (v.pt !== undefined && v.f > 1 && (frames.length === 0 || frames[frames.length - 1][0] < v.f - 1)) {
+      frames.push([v.f - 1, v.pt]);
+    }
     if (frames.length === 0 || frames[frames.length - 1][0] < v.f) {
       frames.push([v.f, v.ft]);
     }
@@ -276,7 +296,7 @@ export function motionRuleFor(viewportW: number): MotionRule {
   };
 }
 
-export type MotionFindingKind = 'jump' | 'kick' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced' | 'fought';
+export type MotionFindingKind = 'jump' | 'kick' | 'eaten' | 'shift' | 'handoff' | 'settle' | 'vanish' | 'displaced' | 'fought';
 export type MotionFinding = {
   /** `motion/<kind>/<signature>` — the class a report counts by. */
   cls: string,
@@ -324,9 +344,19 @@ const FOUGHT_MIN_MS = 50;
 const fmtBox = (b: Box) => `${b.x},${b.y} ${b.w}×${b.h}`;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-type Step = {i: number, d: number, dt: number, v: number, seen: boolean, rested: boolean, displaced: boolean};
+/**
+ * EATEN — a rest that ends at the end of a starved frame (see the file's head): the step is at least this many
+ * jump-sizes (a nudge under a long frame is nobody's lost motion)…
+ */
+const EATEN_MIN = 3;
+/** …and at least this share of all it travels to its next rest (or three times the step after it, or its only step). */
+const EATEN_SHARE = 0.4;
 
-function stepsOf(t: MotionTrack, rule: MotionRule): Array<Step> {
+/** (`dt` — the step's time as the jump law reads it: the gap's MEAN where the mover stood unrecorded; `own` — the
+ *  length of the ONE frame the step was made in.) */
+type Step = {i: number, d: number, dt: number, own: number, v: number, seen: boolean, rested: boolean, displaced: boolean};
+
+function stepsOf(t: MotionTrack, rule: MotionRule, record?: MotionRecord): Array<Step> {
   const out: Array<Step> = [];
   for (let i = 1; i < t.poses.length; i++) {
     const a = t.poses[i - 1];
@@ -341,8 +371,11 @@ function stepsOf(t: MotionTrack, rule: MotionRule): Array<Step> {
     // stops stays under the page's watch, and says where it stood the frame before it moves again.)
     const dt = Math.max(0.001, (b.ft - a.ft) / gap);
     const d = edgeStep(a, b);
+    // THE FRAME THE STEP WAS MADE IN. Where the mover stood unrecorded (`gap > 1`) the mean above hides it: a body
+    // that stood twelve frames and moved at the end of a 173 ms one read «in one frame (18 ms)».
+    const own = gap > 1 && record !== undefined ? (frameMsBefore(record, t.key, b.f, b.ft) || dt) : dt;
     out.push({
-      i, d, dt, v: d / dt, seen: a.painted && b.painted && a.o >= rule.seenOpacity && b.o >= rule.seenOpacity,
+      i, d, dt, own, v: d / dt, seen: a.painted && b.painted && a.o >= rule.seenOpacity && b.o >= rule.seenOpacity,
       rested: gap > 1 || a.stood !== undefined, displaced: a.stood === 'displaced',
     });
   }
@@ -519,7 +552,7 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
   const byKey = new Map(record.tracks.map((t) => [t.key, t]));
 
   for (const t of record.tracks) {
-    const steps = stepsOf(t, rule);
+    const steps = stepsOf(t, rule, record);
     for (let k = 0; k < steps.length; k++) {
       const s = steps[k];
       const pose = t.poses[s.i];
@@ -529,7 +562,32 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
       // (A neighbour is the step of the pose NEXT to this one — a stretch that starts or ends here has none.)
       const prev = s.rested || steps[k - 1]?.i !== s.i - 1 ? undefined : steps[k - 1];
       const next = steps[k + 1] !== undefined && steps[k + 1].i === s.i + 1 && !steps[k + 1].rested ? steps[k + 1] : undefined;
-      if (s.dt > rule.denseFrameMs || (prev !== undefined && prev.dt > rule.denseFrameMs) || (next !== undefined && next.dt > rule.denseFrameMs)) {
+      // EATEN — the one verdict of a starved frame: the mover STOOD (a rest before the step, by its own motion — an
+      // object that layout displaced under a long frame is the shift's, and not judged there), the frame the step was
+      // made in is starved, and the step is much longer than the one that follows it — or is the only one.
+      // …and the frame BEFORE that one was calm: a mover that stood through one starved frame and stepped at the end of
+      // the next was born between them («born, then starved» — two long frames in a row are the frame budget's, and
+      // stay «not measured»).
+      let path = s.d;
+      for (let n = k + 1; n < steps.length && steps[n].i === steps[n - 1].i + 1 && !steps[n].rested; n++) {
+        path += steps[n].d;
+      }
+      const leftRestUnderAStarvedFrame = s.rested && !s.displaced && s.own > rule.denseFrameMs && s.d >= EATEN_MIN * rule.jumpMinPx &&
+        frameMsBefore(record, t.key, pose.f - 1, pose.ft - s.own) <= rule.denseFrameMs;
+      if (leftRestUnderAStarvedFrame && (s.d >= EATEN_SHARE * path || s.d >= rule.jumpRatio * (next?.d ?? 0))) {
+        const before = t.poses[s.i - 1];
+        findings.push({
+          cls: `motion/eaten/${t.sig}`, kind: 'eaten', track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),
+          detail: `${fmtBox(before)} → ${fmtBox(pose)}: it stood, and at the end of a STARVED frame (${r1(s.own)} ms) it is ${r1(s.d)} px away — ` +
+            (next === undefined ?
+              'its only step: a motion that was over before its first frame, or a seat written under the frame' :
+              `${Math.round(100 * s.d / path)} % of the ${r1(path)} px it travels to its next rest, and the motion goes on (then ${followedBy(steps, k)})`) +
+            ` — built before the task that starved the frame («born, then flown»), or the frame after its birth was starved` +
+            ` · frames ${before.f}→${pose.f} at ${r1(before.ft)}→${r1(pose.ft)} ms`,
+        });
+        continue;
+      }
+      if (Math.max(s.dt, s.own) > rule.denseFrameMs || (prev !== undefined && prev.dt > rule.denseFrameMs) || (next !== undefined && next.dt > rule.denseFrameMs)) {
         unmeasured++;
         continue;
       }
@@ -548,7 +606,7 @@ export function judgeMotion(record: MotionRecord, rule: MotionRule, window: {fro
         findings.push({
           cls: `motion/${kind}/${t.sig}`, kind, track: t.key, sig: t.sig, label: t.label, f: pose.f, ft: pose.ft, px: r1(s.d),
           ...(first ? {first: true as const} : {}),
-          detail: `${fmtBox(before)} → ${fmtBox(pose)} in one frame (${r1(s.dt)} ms)${s.displaced ? ' with no motion of its own (it stood, and layout moved it)' : ''}: ` +
+          detail: `${fmtBox(before)} → ${fmtBox(pose)} in one frame (${r1(s.own)} ms)${s.displaced ? ' with no motion of its own (it stood, and layout moved it)' : ''}: ` +
             `${r1(s.v)} px/ms against ${r1(prev?.v ?? 0)} before and ${r1(next?.v ?? 0)} after` +
             `${prev === undefined ? ' (rest before)' : ''}${next === undefined ? ' (rest after)' : ''}${first ? ' (the mover\'s first step)' : ''}` +
             // THE RAW NUMBERS of the step and of what followed it — a first step that ate the start of its own motion
