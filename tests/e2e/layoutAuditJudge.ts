@@ -17,6 +17,12 @@
  *                        stood on the edge of its scroller: a ring with no left side); the halo and the lift's soft
  *                        shadow are not judged (a blur fades into whatever cuts it), an inset ring cannot be cut.
  *
+ * A TEXT HIDDEN ON PURPOSE IS NOT A CUT TEXT: a run inside a box of one pixel by one pixel that clips on both axes
+ * (the visually-hidden pattern — words for a reader of the DOCUMENT beside what the screen draws as glyphs) paints
+ * nothing, and nothing of it is cut or off-screen (`hiddenOnPurpose`; 189 of one census's 215 cuts were the vote
+ * panel's fact tiles, 2026-12-05). A run that loses everything on ONE axis — a column collapsed to nothing — is the
+ * worst cut there is and stays named.
+ *
  * A list that scrolls is not a cut: text inside a clipping ancestor that actually scrolls is left alone — and a ring is
  * not asked about the AXIS its clipping ancestor scrolls on (a row half out of its list), only about the other.
  * The tolerance grows with the raster (the same unit as the motion witness's).
@@ -37,6 +43,9 @@ export type TextMeasure = {
   scrollable: boolean,
   /** The cut is said: `text-overflow: ellipsis` or a line clamp on the clipping box. */
   ellipsis: boolean,
+  /** The laid-out box, in its OWN pixels, of the tightest ancestor that clips the text on BOTH axes (absent — none
+   *  does, or the read is older than the question). */
+  tight?: [number, number],
 };
 /** A cursor of the screen: the host the cursor stands on and the hard ring it draws round it. */
 export type RingMeasure = {
@@ -89,6 +98,19 @@ export function overhang(inner: [number, number, number, number], outer: [number
   ];
 }
 
+/**
+ * TEXT HIDDEN ON PURPOSE — its tightest both-axes clipper is a box of one pixel by one pixel, in the box's own pixels
+ * (a scaled card face does not make a real box «one pixel»; a column collapsed on ONE axis is not this).
+ */
+export function hiddenOnPurpose(t: TextMeasure): boolean {
+  return t.tight !== undefined && t.tight[0] <= 1 && t.tight[1] <= 1;
+}
+
+/** How many runs of a read are hidden on purpose (said beside the count of the runs read — never silent). */
+export function hiddenCount(read: LayoutRead): number {
+  return read.texts.filter(hiddenOnPurpose).length;
+}
+
 export function layoutTolerance(viewportW: number): number {
   return Math.max(1.5, viewportW / 1280);
 }
@@ -118,6 +140,9 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     });
   }
   for (const t of read.texts) {
+    if (hiddenOnPurpose(t)) {
+      continue;
+    }
     if (t.clip !== undefined && !t.scrollable) {
       const {px, side} = worst(overhang(t.box, t.clip));
       if (px > tol) {

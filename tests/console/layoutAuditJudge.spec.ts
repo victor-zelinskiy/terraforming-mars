@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {judgeLayout, layoutLines, LayoutRead, layoutTolerance, overhang, RingMeasure, ringTolerance, TextMeasure} from '../e2e/layoutAuditJudge';
+import {hiddenCount, hiddenOnPurpose, judgeLayout, layoutLines, LayoutRead, layoutTolerance, overhang, RingMeasure, ringTolerance, TextMeasure} from '../e2e/layoutAuditJudge';
 
 /**
  * The pure half of the layout-honesty audit (`tests/e2e/layoutAudit.ts`): what «cut», «said by an ellipsis»,
@@ -52,6 +52,28 @@ describe('e2e layout-honesty judge', () => {
     expect(kinds(screen([text({box: [1800, 100, 200, 24], clip: [1700, 90, 220, 60]})]))).to.deep.equal(['cut']);
     // Wholly hidden by its clip (a row scrolled out of a non-scrolling mask): the cut names it, the viewport is not asked.
     expect(kinds(screen([text({box: [2000, 100, 200, 24], clip: [1700, 90, 220, 60]})]))).to.deep.equal(['cut']);
+  });
+
+  it('a run in a box of one pixel by one pixel is text hidden ON PURPOSE — not cut, not off-screen, and counted', () => {
+    // The vote panel's fact tile: the sentence is drawn as glyphs, and carried as words in the visually-hidden pattern.
+    const words = text({sig: 'b.con-parl__fact-after', box: [640, 420, 230, 22], clip: [640, 420, 1, 1], clipBy: 'span.con-parl__fact-words', tight: [1, 1]});
+    const off = text({box: [-300, 420, 230, 22], clip: [-300, 420, 1, 1], tight: [1, 1]});
+    expect(kinds(screen([words, off]))).to.deep.equal([]);
+    expect(hiddenOnPurpose(words)).to.equal(true);
+    expect(hiddenCount(screen([words, off, text()]))).to.equal(2);
+  });
+
+  it('CONTROL: the same run with no word of its tightest box (a read older than the question) is CUT', () => {
+    const findings = judgeLayout(screen([text({sig: 'b.con-parl__fact-after', box: [640, 420, 230, 22], clip: [640, 420, 1, 1], clipBy: 'span.con-parl__fact-words'})]));
+    expect(findings.map((f) => [f.kind, f.px])).to.deep.equal([['cut', 229]]);
+  });
+
+  it('CONTROL: a column collapsed on ONE axis is not «hidden on purpose» — it is the worst cut there is', () => {
+    const collapsed = text({box: [640, 420, 230, 22], clip: [640, 420, 0, 40], clipBy: 'div.con-res__col', tight: [0, 40]});
+    expect(hiddenOnPurpose(collapsed)).to.equal(false);
+    expect(kinds(screen([collapsed]))).to.deep.equal(['cut']);
+    // …and so is a box that is small but not a pixel: a 2 px sliver of a real row.
+    expect(kinds(screen([text({box: [640, 420, 230, 22], clip: [640, 420, 2, 2], tight: [2, 2]})]))).to.deep.equal(['cut']);
   });
 
   it('CONTROL: a document larger than its viewport SCROLLS', () => {

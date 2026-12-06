@@ -33,7 +33,7 @@ function layoutRead(max: number): LayoutRead {
     return check === undefined ? true : check.call(el, {opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true});
   };
   type Box = [number, number, number, number];
-  type Clipper = {sig: string, box: Box, scrollsX: boolean, scrollsY: boolean, ellipsis: boolean};
+  type Clipper = {sig: string, box: Box, scrollsX: boolean, scrollsY: boolean, ellipsis: boolean, own?: [number, number]};
   const meet = (a: Box, b: Box): Box => {
     const l = Math.max(a[0], b[0]);
     const t = Math.max(a[1], b[1]);
@@ -96,6 +96,9 @@ function layoutRead(max: number): LayoutRead {
         scrollsX: (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && a.scrollWidth > a.clientWidth + 1,
         scrollsY: (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && a.scrollHeight > a.clientHeight + 1,
         ellipsis: cs.textOverflow === 'ellipsis' || (cs.getPropertyValue('-webkit-line-clamp') !== 'none' && cs.getPropertyValue('-webkit-line-clamp') !== ''),
+        // (Its laid-out box in its OWN pixels, where it clips on both axes — the judge reads «one pixel by one pixel»
+        // as text hidden on purpose.)
+        ...(cx && cy ? {own: [a.clientWidth, a.clientHeight] as [number, number]} : {}),
       });
     }
     return list;
@@ -154,9 +157,13 @@ function layoutRead(max: number): LayoutRead {
     let clipBy: string | undefined;
     let scrollable = false;
     let ellipsis = false;
+    let tight: [number, number] | undefined;
     for (const c of clippers(el, true)) {
       if (c.scrollsX || c.scrollsY) {
         scrollable = true;
+      }
+      if (c.own !== undefined && (tight === undefined || c.own[0] * c.own[1] < tight[0] * tight[1])) {
+        tight = c.own;
       }
       const box = c.box;
       const cutsHere = left < box[0] - 0.5 || top < box[1] - 0.5 || right > box[0] + box[2] + 0.5 || bottom > box[1] + box[3] + 0.5;
@@ -172,6 +179,7 @@ function layoutRead(max: number): LayoutRead {
       ...(clip === undefined ? {} : {clip: [r1(clip[0]), r1(clip[1]), r1(clip[2]), r1(clip[3])] as [number, number, number, number]}),
       ...(clipBy === undefined ? {} : {clipBy}),
       scrollable, ellipsis,
+      ...(tight === undefined ? {} : {tight}),
     });
   }
 
