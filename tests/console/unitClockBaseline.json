@@ -1,6 +1,6 @@
 {
   "//": "Frozen per-file counts of WALL-CLOCK sleeps in the unit specs (FLAKE ZERO — tests/console/unitClockScan.ts). Counts may only FALL; a new spec starts at ZERO. Regenerate with: npx tsx tests/console/unitClockScan.ts --write",
-  "total": 46,
+  "total": 44,
   "files": {
     "tests/client/components/cardAnnotations/cardAnnotationsLayer.spec.ts": 1,
     "tests/client/components/console/ConsolePlayedReceivingStage.spec.ts": 1,
@@ -12,7 +12,6 @@
     "tests/client/components/feedback/hazardCleanupOverlay.spec.ts": 1,
     "tests/client/components/mainMenu/lobbyState.spec.ts": 5,
     "tests/client/console/actionCommitRail.spec.ts": 1,
-    "tests/client/console/boardSpaceGeometry.spec.ts": 1,
     "tests/client/console/cardReactionCutAtEveryTick.spec.ts": 1,
     "tests/client/console/cardReactionDirector.spec.ts": 2,
     "tests/client/console/cardReactionLiftSettle.spec.ts": 1,
@@ -23,7 +22,6 @@
     "tests/client/console/handFlightStand.spec.ts": 1,
     "tests/client/console/menu/deckCompositionModel.spec.ts": 1,
     "tests/client/console/screenHandoff.spec.ts": 2,
-    "tests/client/console/settleBatchProxies.spec.ts": 1,
     "tests/client/console/startBonusGainStory.spec.ts": 1,
     "tests/console/kernel/flowScope.spec.ts": 1,
     "tests/console/presentationLedger.spec.ts": 2,

@@ -12,16 +12,21 @@ import {expect} from 'chai';
 import {settleBatchProxiesOnto} from '@/client/console/consoleBatchArrivalMotion';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 describe('settleBatchProxiesOnto — show the real card, then take the proxy (PL-222)', () => {
   let before = false;
+  // The probe clock and the travel leg run on the kernel's clock and GSAP's: the rows drive both (`motionClock`).
+  let motion: MotionClock;
   beforeEach(() => {
+    motion = installMotionClock();
     before = reduceMotionOverrideState.enabled;
     reduceMotionOverrideState.enabled = true;
   });
   afterEach(() => {
     reduceMotionOverrideState.enabled = before;
     document.body.innerHTML = '';
+    motion.uninstall();
   });
 
   it('the real card is released SNAPPED (no transition) and the proxies are taken only a tick later', async () => {
@@ -39,7 +44,7 @@ describe('settleBatchProxiesOnto — show the real card, then take the proxy (PL
     expect(target.classList.contains('con-deal-hold'), 'the real card is released at once').is.false;
     expect(target.style.transition, 'released WITHOUT the slot\'s release fade').eq('none');
     expect(atDone, 'the proxies are never taken in the frame the card is released').is.undefined;
-    await new Promise((resolve) => setTimeout(resolve, PROBE_TICK_FALLBACK_MS + 30));
+    await motion.advance(PROBE_TICK_FALLBACK_MS + 30);
     expect(atDone, 'the proxies go one tick later, over a card already painted — and the card\'s own transition is back')
       .deep.eq({held: false, transition: ''});
   });
@@ -54,10 +59,11 @@ describe('settleBatchProxiesOnto — show the real card, then take the proxy (PL
     document.body.appendChild(target);
     const proxy = document.createElement('div');
     document.body.appendChild(proxy);
-    const t0 = Date.now();
-    const done = await new Promise<number>((resolve) => {
-      settleBatchProxiesOnto({pairs: [{proxy, target}], onDone: () => resolve(Date.now() - t0)});
-    });
+    // (Measured on the clock the hand-over runs on.)
+    const t0 = motion.now();
+    const done = await motion.drive(new Promise<number>((resolve) => {
+      settleBatchProxiesOnto({pairs: [{proxy, target}], onDone: () => resolve(motion.now() - t0)});
+    }), 'the hand-over');
     expect(done, 'handed over on the probe clock, not on the 2 s rAF-starvation net').is.below(1400);
     expect(target.classList.contains('con-deal-hold'), 'and the real card is released').is.false;
   });

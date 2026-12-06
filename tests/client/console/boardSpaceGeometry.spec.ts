@@ -12,6 +12,7 @@ import {
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {FlowScope, openFlowRoot, waitTable} from '@/client/console/kernel/flowScope';
 import {ceilingStats, resetCeilingStats} from '@/client/console/waitGraph/ceilingWait';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 async function microtasks(): Promise<void> {
   for (let i = 0; i < 20; i++) {
@@ -20,8 +21,14 @@ async function microtasks(): Promise<void> {
 }
 
 describe('boardSpaceGeometry', () => {
+  // The waits' bounds run on the kernel's clock: the rows drive it (`motionClock`; a block below stands its own).
+  let motion: MotionClock;
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => {
     resetBoardSpaceGeometry();
+    motion.uninstall();
   });
 
   it('degrades to ALWAYS STABLE with no probe (desktop / tests / dead shell)', () => {
@@ -53,7 +60,7 @@ describe('boardSpaceGeometry', () => {
     const wait = waitBoardGeometryStable({maxMs: 2000}).then(() => {
       resolved = true;
     });
-    await new Promise((r) => setTimeout(r, 60));
+    await motion.advance(60);
     expect(resolved).to.equal(false);
     calm.value = true;
     await wait;
@@ -63,11 +70,11 @@ describe('boardSpaceGeometry', () => {
   it('waitBoardGeometryStable is BOUNDED and honours alive()', async () => {
     registerBoardGeometryProbe(() => false);
     // The cap: resolves without stability.
-    await waitBoardGeometryStable({maxMs: 80});
-    // alive() false → resolves at once.
-    const started = Date.now();
-    await waitBoardGeometryStable({maxMs: 5000, alive: () => false});
-    expect(Date.now() - started).to.be.lessThan(1000);
+    await motion.drive(waitBoardGeometryStable({maxMs: 80}), 'the cap');
+    // alive() false → resolves at once (measured on the clock its bound runs on).
+    const started = motion.now();
+    await motion.drive(waitBoardGeometryStable({maxMs: 5000, alive: () => false}), 'the dead owner');
+    expect(motion.now() - started).to.be.lessThan(1000);
   });
 
   /*
