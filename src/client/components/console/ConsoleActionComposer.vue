@@ -1182,7 +1182,7 @@ import {deckDrawState, requestDiscardStream} from '@/client/console/deckDraw/con
 import {CLAIM_BEAT_SAFETY_MS} from '@/client/console/consoleWorkspaceClaim';
 import {setWorkspaceFrameSlot, setWorkspaceFrameSourceCard, workspaceFrameHost, workspaceFrameKnown, workspaceStackRootKind} from '@/client/console/consoleWorkspaceStack';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {ActionCommitSource, actionCommitState, armActionCommit, capsuleTimelineReading, commitKindForBranch, commitRailPlan, commitRewardSpecs, commitWaveSpecs, markActionCommitSettled} from '@/client/console/consoleActionCommit';
+import {ActionCommitSource, actionCommitState, armActionCommit, capsuleTimelineReading, commitKindForBranch, commitRailPlan, commitRewardSpecs, commitWaveSpecs, markActionCommitSettled, withdrawUnsentActionCommit} from '@/client/console/consoleActionCommit';
 import {actionCommitRailHoldsCapsule, actionCommitRailState} from '@/client/console/consoleActionCommitRail';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {ActionCommitMotionHandle, COMMIT_HANDOFF_AT_MS, centreEndOf, pulseDeckPile, resolveActionCommitAnchors, resolveGainIconEnds, resolveResultIcon, resolveSpendIconEnds, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
@@ -6876,6 +6876,12 @@ function submit(): void {
     // claim derivation reads it structurally.
     stageReward: stageRewardDraft.value,
   });
+  // THE PRESS SENT NOTHING (#323): the commit was armed above for THIS press, and the holder heard it in this very task —
+  // with nothing gone out (the prompt moved on while composing, the card no longer offered), what the press armed is
+  // taken back now, never left for nobody («press-arm:console-action-commit»).
+  if (props.publishCommands) {
+    withdrawUnsentActionCommit();
+  }
 }
 // ── the reveal phase ─────────────────────────────────────────────────
 /** Launch the deck-pull flight (the phase just opened; the payload may

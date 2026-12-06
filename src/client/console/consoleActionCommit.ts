@@ -303,6 +303,24 @@ export function abortConsoleActionCommit(): void {
   actionCommitState.abortNonce++;
 }
 
+/**
+ * THE PRESS SENT NOTHING — what it armed is taken back in its own task (#323: `press-arm:console-action-commit`, the
+ * autopilot's player world, game ap0:206003). The composer arms the commit at the press, BEFORE its holder decides: the
+ * holder may still send nothing (the prompt moved on while composing, the card no longer offered — it folds the composer
+ * and returns). The arm then stood for a press with no submit, nobody's, the impulse playing for an action never sent.
+ * Asked right after the holder heard the press: an arm no submit adopted (`PressArm.unsent` — the very fact the task's
+ * sweep would say) is the press that sent nothing, so it is disowned and the commit rolled back exactly as a refused
+ * submit is (`abortConsoleActionCommit`). Returns whether it withdrew.
+ */
+export function withdrawUnsentActionCommit(): boolean {
+  if (!actionCommitState.active || !pressArm.unsent()) {
+    return false;
+  }
+  pressArm.disown();
+  abortConsoleActionCommit();
+  return true;
+}
+
 /** Full reset (game switch / spec cleanup). */
 export function resetActionCommit(): void {
   releaseActionCommit('reset');

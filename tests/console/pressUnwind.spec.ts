@@ -352,6 +352,27 @@ describe('press unwind — what was armed for a press that did not land', functi
     expect(said.filter((line) => line.includes('press-arm:')), 'an answer\'s arm is never an orphan').to.deep.equal([]);
   });
 
+  it('UNSENT: raised for a press no submit adopted — its own module asks it in the press\'s task, and takes it back (#323)', async () => {
+    const commit = arm('unsent', 9_200_085);
+    commit.raise();
+    expect(commit.unsent(), 'raised, nothing sent').to.equal(true);
+    commit.disown();
+    expect(commit.unsent(), 'taken back').to.equal(false);
+    await settleTasks();
+    expect(said.filter((line) => line.includes('press-arm:')), 'taken back in its task: nothing is said').to.deep.equal([]);
+
+    commit.raise();
+    const submit = press();
+    expect(commit.unsent(), 'the submit adopted it — it is that press\'s, not unsent').to.equal(false);
+    await submit.end('applied');
+
+    // With no transport standing no press is made: nothing is unsent.
+    pressesCanBeMade(undefined);
+    commit.raise();
+    expect(commit.unsent()).to.equal(false);
+    await settleTasks();
+  });
+
   it('RAISED WITH NO PRESS it is nobody\'s, and that is said: a later press does not undo it', async () => {
     const orphan = arm('orphan', 9_200_090);
     const adopted = arm('adopted', 9_200_100, 'withoutPress');

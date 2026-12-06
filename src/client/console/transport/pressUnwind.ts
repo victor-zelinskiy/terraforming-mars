@@ -89,6 +89,12 @@ export type PressArm = {
   raiseForAnswer(): void,
   /** What stands now is no press's (another scene's, or an answer some later press will send). */
   disown(): void,
+  /**
+   * RAISED FOR A PRESS THAT HAS SENT NOTHING (yet): still the press being made — no submit adopted it — while a transport
+   * stands to make one. The fact the task's sweep says as `press-arm:<label>`; asked by its OWN module in the press's task
+   * to take back what a press that sends nothing armed (#323). With no transport standing no press is made: `false`.
+   */
+  unsent(): boolean,
 };
 
 /** Raised, its press has not reached the transport yet. */
@@ -185,6 +191,7 @@ function declare(entry: PressUnwind): PressArm {
       }
     },
     disown: () => own(undefined),
+    unsent: () => funnel.value !== undefined && unwinds.find((other) => other.label === entry.label)?.owner === COMING,
   };
 }
 
