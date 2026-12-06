@@ -1,0 +1,54 @@
+import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
+
+/*
+ * THE SCREEN CENSUS'S BASELINE KEEPS ITS SHAPE (`tests/e2e/censusScreensBaseline.json`; the census: `tests/e2e/screenCensus.ts`).
+ *
+ * A census pass files every class of finding that is NOT in this file — so the file is the difference between «one
+ * ticket per new defect» and a tracker buried by a night's pass. Its reader takes a class for known by its presence
+ * alone; what the file must never be is ambiguous: a class is held by a ticket, or it is accepted with its reason —
+ * exactly one of the two — and an honest ellipsis is no class of it at all (the report's worklist).
+ */
+type Entry = {issue?: unknown, accepted?: unknown};
+const file = path.resolve(__dirname, '..', 'e2e', 'censusScreensBaseline.json');
+const baseline = JSON.parse(fs.readFileSync(file, 'utf8')) as {classes: Record<string, Entry>};
+/** The kinds the audit's judge writes (`layoutAuditJudge.ts` — `cls`). */
+const KINDS = /^(?:text\/(?:cut|off-screen|covered|outside)|unit\/cut|frame\/empty|copy\/warning-sign|cursor\/cut)\/\S|^page\/scrolls$/;
+
+describe('the screen census\'s baseline', () => {
+  const entries = Object.entries(baseline.classes);
+
+  it('holds classes', () => {
+    expect(entries.length).to.be.greaterThan(0);
+  });
+
+  it('every class is one the judge writes — and never an ellipsis (an honest cut is the worklist\'s)', () => {
+    expect(entries.map(([cls]) => cls).filter((cls) => !KINDS.test(cls))).to.deep.equal([]);
+    expect(entries.map(([cls]) => cls).filter((cls) => cls.startsWith('text/ellipsis/'))).to.deep.equal([]);
+  });
+
+  it('a class is held by a ticket OR accepted with its reason — exactly one of the two', () => {
+    const wrong = entries.filter(([, e]) => {
+      const byTicket = Number.isInteger(e.issue) && (e.issue as number) > 0;
+      const byReason = typeof e.accepted === 'string' && e.accepted.trim().length >= 20;
+      return byTicket === byReason || Object.keys(e).some((k) => k !== 'issue' && k !== 'accepted');
+    }).map(([cls]) => cls);
+    expect(wrong).to.deep.equal([]);
+  });
+
+  it('CONTROL — the judge of this file tells a class with both, with neither, and an ellipsis apart', () => {
+    const judged = (e: Entry): boolean => {
+      const byTicket = Number.isInteger(e.issue) && (e.issue as number) > 0;
+      const byReason = typeof e.accepted === 'string' && e.accepted.trim().length >= 20;
+      return byTicket !== byReason;
+    };
+    expect(judged({issue: 284})).to.equal(true);
+    expect(judged({accepted: 'a window made for one card crops it by design'})).to.equal(true);
+    expect(judged({issue: 284, accepted: 'a window made for one card crops it by design'})).to.equal(false);
+    expect(judged({})).to.equal(false);
+    expect(judged({accepted: 'fine'}), 'a reason is a sentence').to.equal(false);
+    expect(KINDS.test('text/ellipsis/span.con-wshead__subject')).to.equal(false);
+    expect(KINDS.test('unit/cut/div.pcard')).to.equal(true);
+  });
+});
