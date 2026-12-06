@@ -47,9 +47,12 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     /** A HOLDER's picture: the box of its visible children when it paints nothing of its own (read with `seen`) —
      *  or `'child'`: one of them is a mover the witness follows, and the picture's question is that child's own. */
     paint?: [number, number, number, number] | 'child',
+    /** A TEXT LEAF's words as they stood at the last frame (`undefined` — it is no leaf): a mover whose words are
+     *  other words at the frame its box changed is ANOTHER PICTURE, and no step is read across. */
+    words?: string,
   };
   /** A mover under the cheap watch: the box it was last SEEN standing in (`undefined` — it is not painted), and when. */
-  type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number};
+  type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number, words?: string};
   type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number], o: number}>};
   /** A run of frames in which a script wrote `prop` inline on an element whose stylesheet TRANSITIONS it: the frame of
    *  its last write, how many frames in a row, the transition's length (ms, as the browser reports it). */
@@ -276,10 +279,21 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     }
     return id;
   };
+  /**
+   * A MOVER THAT CHANGED ITS WORDS IS ANOTHER PICTURE. A right-aligned status chip that says other words has another
+   * left edge — nothing travelled, one label was replaced by another in the same element (the start's status chip:
+   * 229.6 ↔ 364.7 px wide with its right edge still, read as thirty «hops» in one spec, 2026-12-06). The words of a
+   * TEXT LEAF (an element with no element child) are kept with it; other words at the frame its box changed, and the
+   * witness says it stopped looking — exactly what it says of a mover hidden while it stood. The same words in another
+   * place stay a step. (Only a leaf: a holder's picture is its child's.)
+   */
+  const wordsOf = (el: Element): string | undefined => (el.childElementCount === 0 ? (el.textContent ?? '').trim().slice(0, 160) : undefined);
+  const reworded = (was: string | undefined, now: string | undefined): boolean => was !== undefined && now !== undefined && was !== now;
   // ── the cheap watch ──
-  /** «It stood in this box through the frame before this one» — or, with no box to vouch for, «nobody looked». */
+  /** «It stood in this box through the frame before this one» — or, with no box to vouch for (or other WORDS in
+   *  it), «nobody looked». */
   const wake = (id: number, stood: Rest, own: 0 | 1): void => {
-    if (stood.box === undefined) {
+    if (stood.box === undefined || reworded(stood.words, wordsOf(stood.el))) {
       (out.q ??= []).push(id);
       return;
     }
@@ -491,7 +505,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
         if (s.live.size >= cfg.maxLive) {
           s.dropped++;
           (out.q ??= []).push(id);
-          s.rest.set(id, {el: stood.el, box, at: s.frame, atT: s.ft});
+          s.rest.set(id, {el: stood.el, box, at: s.frame, atT: s.ft, words: wordsOf(stood.el)});
           continue;
         }
         wake(id, stood, 0);
@@ -500,6 +514,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
       }
       stood.at = s.frame;
       stood.atT = s.ft;
+      stood.words = wordsOf(stood.el); // (words changed where it stands: the picture it IS now — a later move is that one's)
     }
   }
   // ── the poses ──
@@ -512,8 +527,15 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     }
     const pose = poseOf(live.el);
     const key = pose.join(',');
+    const words = wordsOf(live.el);
+    const otherWords = reworded(live.words, words);
+    live.words = words;
     if (key !== live.last) {
       const first = live.last === '';
+      if (!first && otherWords) {
+        // ANOTHER PICTURE (see `wordsOf`): no step is read from the box the old words stood in.
+        (out.q ??= []).push(live.id);
+      }
       if (first && pose[2] < cfg.minSize && pose[3] < cfg.minSize) {
         s.live.delete(live.id);
         continue;
@@ -535,7 +557,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     } else if (s.frame - live.changedAt > cfg.stillFrames && s.frame > live.until) {
       // IT STANDS: from the full read to the cheap watch — never out of sight while it is in the document.
       s.live.delete(live.id);
-      s.rest.set(live.id, {el: live.el, box: pose[5] === 1 ? [pose[0], pose[1], pose[2], pose[3]] : undefined, at: s.frame, atT: s.ft});
+      s.rest.set(live.id, {el: live.el, box: pose[5] === 1 ? [pose[0], pose[1], pose[2], pose[3]] : undefined, at: s.frame, atT: s.ft, words});
       if (pose[5] !== 1) {
         (out.q ??= []).push(live.id);
       }

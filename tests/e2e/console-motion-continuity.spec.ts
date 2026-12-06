@@ -194,7 +194,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
     const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch',
-      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched', 'hollow', 'shelled', 'lifted', 'offset', 'eaten', 'born'];
+      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched', 'hollow', 'shelled', 'lifted', 'offset', 'eaten', 'born', 'reworded'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -270,6 +270,10 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     } else {
       expect(own('born').filter((kind) => kind !== 'eaten'), `a starved birth names nothing but, at most, that · ${said('born')}`).toEqual([]);
     }
+    // A MOVER THAT CHANGED ITS WORDS IS ANOTHER PICTURE: a right-aligned text chip the witness follows says longer words
+    // in one frame — its left edge two hundred pixels further left — and nothing is named (the same words in another
+    // place are the snap and the shift above).
+    expect(own('reworded'), `a label that says other words did not travel · ${said('reworded')}`).toEqual([]);
     // FOUGHT — a script's tween on a property the stylesheet transitions: a card whose opacity is written on twelve
     // frames in a row under `transition: opacity 110ms` is named, once, with the property and the transition's length
     // (no frame rate is in the claim: one write a frame is one write a frame on any renderer). Its three twins are
