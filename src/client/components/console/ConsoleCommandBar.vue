@@ -8,6 +8,8 @@
               :key="keyOf(cmd)"
               class="con-cmdbar__cmd"
               :data-cmd="cmd.control"
+              :data-promise="cmd.promise?.needs"
+              :data-promise-verb="cmd.promise?.verb"
               :class="{'con-cmdbar__cmd--disabled': cmd.enabled === false, 'con-cmdbar__cmd--hot': cmd.highlight === true, 'con-cmdbar__cmd--danger': cmd.tone === 'danger', 'con-cmdbar__cmd--held': reserveOf(cmd) !== undefined}">
           <template v-if="cmd.spread === true && cmd.control2 !== undefined">
             <GamepadGlyph :control="cmd.control" />
@@ -43,6 +45,8 @@
             :key="keyOf(cmd)"
             class="con-cmdbar__cmd"
             :data-cmd="cmd.control"
+            :data-promise="cmd.promise?.needs"
+            :data-promise-verb="cmd.promise?.verb"
             :class="{'con-cmdbar__cmd--disabled': cmd.enabled === false, 'con-cmdbar__cmd--hot': cmd.highlight === true, 'con-cmdbar__cmd--danger': cmd.tone === 'danger', 'con-cmdbar__cmd--held': reserveOf(cmd) !== undefined}">
         <template v-if="cmd.spread === true && cmd.control2 !== undefined">
           <GamepadGlyph :control="cmd.control" />

@@ -186,4 +186,20 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     expect(w.findAll('.con-cmdbar__cmd').length).to.eq(all.length);
     expect(w.find('.con-cmdbar__bay').exists()).to.eq(false);
   });
+
+  it('a verb\'s PROMISE is painted beside it — `data-promise` / `data-promise-verb`, what the supervisor holds to the server\'s question; a verb with none carries nothing', async () => {
+    const w = bar([
+      {control: 'confirm', label: 'Place a greenery', promise: {verb: 'Place a greenery', needs: 'space'}},
+      {control: 'back', label: 'Minimize'},
+    ]);
+    const a = w.find('.con-cmdbar__cmd[data-cmd="confirm"]');
+    expect([a.attributes('data-promise'), a.attributes('data-promise-verb')]).to.deep.eq(['space', 'Place a greenery']);
+    const b = w.find('.con-cmdbar__cmd[data-cmd="back"]');
+    expect([b.attributes('data-promise'), b.attributes('data-promise-verb')], 'no promise, no attribute').to.deep.eq([undefined, undefined]);
+    // The promise follows the props: the exchange (an option), then a neutral «Open» that promises nothing.
+    await w.setProps({commands: [{control: 'confirm', label: 'Exchange plants for data', promise: {verb: 'Exchange plants for data', needs: 'option'}}]});
+    expect(w.find('.con-cmdbar__cmd[data-cmd="confirm"]').attributes('data-promise')).to.eq('option');
+    await w.setProps({commands: [{control: 'confirm', label: 'Open'}]});
+    expect(w.find('.con-cmdbar__cmd[data-cmd="confirm"]').attributes('data-promise'), 'a neutral verb: the attribute is gone').to.eq(undefined);
+  });
 });

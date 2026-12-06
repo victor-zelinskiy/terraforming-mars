@@ -34,6 +34,7 @@ import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGr
 import {holdsJudgedStill, observeStillHold, pageMoves, StillHoldState} from '@/client/console/waitGraph/motionWitness';
 import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
 import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
+import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
@@ -186,6 +187,8 @@ export function createSupervisorController(shell: SupervisorPort) {
   let statusSpellTold = '';
   /** …and since when that statement has held, unbroken — its grace is counted on the STATUS itself (`observeStatusStanding`). */
   let statusStanding = initialStatusStanding();
+  /** A VERB THAT PROMISES WHAT THE SERVER DOES NOT ASK (`screenPromise.ts`) — the broken promise standing, and the one said. */
+  let promiseSpell = initialPromiseSpell();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -345,6 +348,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     unanswerableTold = '';
     statusSpellTold = '';
     statusStanding = initialStatusStanding();
+    promiseSpell = initialPromiseSpell();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -626,6 +630,20 @@ export function createSupervisorController(shell: SupervisorPort) {
         `(${barWords(bar)}) — top: ${topWord()}; section: ${consoleState.section}/${consoleState.sheet ?? ''}; the status stood ${Math.round(statusStood.stoodMs / 1000)}s. ` +
         'A status with no beat behind it: a surface\'s own stage disagrees with its frame, or a beat ended without handing the bar back'));
     }
+    //  · A VERB THAT PROMISES WHAT THE SERVER DOES NOT ASK (`screenPromise.ts` — #279: the finale's plate promised
+    //    «Разместить озеленение» over a law's option, the board took no focus, and every book above read a healthy
+    //    screen). Every ENABLED verb of the bar that carries a promise is held to the applied view's question; a broken
+    //    one is said ONCE per spell through the one door for it, with what stood. It names and cures nothing — whether
+    //    the screen can still be answered is the arbiter's to judge, above.
+    const promiseLook = observeScreenPromise(promiseSpell, Date.now(), barPromises(), wf, asked === '' ? 'nothing' : asked);
+    promiseSpell = promiseLook.state;
+    const promiseSaid = promiseLook.say;
+    if (promiseSaid !== undefined) {
+      withDiagEvidence(captureDiagEvidence(), () => invariantBroken(`screen-promise:${promiseSaid.cls}`,
+        `${promiseSaid.what} — task «${taskFor(shell.playerView)?.kind ?? 'none'}»; plate ${shell.mandatoryAnnounceVisible ? 'visible' : 'not visible'}; ` +
+        `top: ${topWord()}; section: ${consoleState.section}/${consoleState.sheet ?? ''}. ` +
+        'A verb that promises an input the question does not hold: the branch that named it read another signal than the server asked by'));
+    }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the
     //    picture moved» restarts the stall clock every second and no rung ever runs. Named here (the line and its
     //    evidence) — and, if it goes on for as long again, ended by THE LAST LINE, asked directly: NEVER through the
@@ -832,6 +850,21 @@ export function createSupervisorController(shell: SupervisorPort) {
       control: cmd.getAttribute('data-cmd') ?? '',
       enabled: !cmd.classList.contains('con-cmdbar__cmd--disabled'),
     }));
+  }
+
+  /**
+   * The PROMISES the bar paints (`screenPromise.ts` — `data-promise` / `data-promise-verb`, beside the verb they belong
+   * to): an ENABLED command's only — a disabled verb says the act is blocked, with its reason, and promises nothing.
+   */
+  function barPromises(): Array<PaintedPromise> {
+    const painted: Array<PaintedPromise> = [];
+    for (const cmd of document.querySelectorAll('.con-cmdbar__cmd[data-promise]:not(.con-cmdbar__cmd--disabled)')) {
+      const needs = cmd.getAttribute('data-promise');
+      if (isPromiseNeeds(needs)) {
+        painted.push({control: cmd.getAttribute('data-cmd') ?? '', promise: {verb: cmd.getAttribute('data-promise-verb') ?? '', needs}});
+      }
+    }
+    return painted;
   }
 
   /** The transient beat the arbiter judges (`workspaceBeatStall.ts`): the stack's TOP frame's (`<kind>:<phase>`), or

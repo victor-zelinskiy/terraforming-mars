@@ -42,6 +42,7 @@ import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState
 import {taskFor, followUpStepStage, DELEGATE_GRANT_STEP_STAGE} from '@/client/console/consoleTaskRouter';
 import {agendaReactionOf} from '@/client/console/parliament/agendaReaction';
 import {ConsoleTaskSummary, consoleTaskSummary} from '@/client/console/consoleTaskSummary';
+import {promiseOf} from '@/client/console/supervisor/screenPromise';
 import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
 import {isHydroMarkerActive} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {drawnRevealCommandRun} from '@/client/console/consoleRevealCommands';
@@ -895,9 +896,10 @@ export function createCommandBarController(shell: CommandBarPort) {
       noteBarRung('finalGreenery');
       // The beat between «the finale stands open» and the board taking the pick (the watcher hands it over in the
       // same flush): the finale's own verbs, never the host's. …UNDER A LAW THAT REPLACES THE GREENERY (RX35) there is
-      // no pick to hand over: the finale STANDS on its offer, and A is the exchange — the one verb that answers it.
+      // no pick to hand over: the finale STANDS on its offer, and A is the exchange — the one verb that answers it (and
+      // it promises the law's OPTION, the branch the press answers — `supervisor/screenPromise.ts`).
       return shell.finalGreeneryOfferStands ?
-        [{control: 'confirm', label: 'Convert plants'}, finalGreeneryFinishCommand(), {control: 'back', label: 'Minimize'}] :
+        [{control: 'confirm', label: 'Convert plants', promise: promiseOf('Convert plants', 'option')}, finalGreeneryFinishCommand(), {control: 'back', label: 'Minimize'}] :
         [finalGreeneryFinishCommand(), {control: 'back', label: 'Minimize'}];
     }
     if (shell.taskHostOwnsInput) {
@@ -1681,7 +1683,10 @@ export function createCommandBarController(shell: CommandBarPort) {
     // bar (A is otherwise free on the board home).
     if (shell.mandatoryAnnounceVisible) {
       noteBarRung('announce');
-      home.unshift({control: 'confirm', label: shell.mandatoryAnnounceView.openLabel});
+      // …and what that A PROMISES of the question (`supervisor/screenPromise.ts`): the plate's own promise, painted beside
+      // the verb it belongs to — the supervisor holds it to the server's question (#279: «Разместить озеленение» over a law's option).
+      const promise = shell.mandatoryAnnounceView.openPromise;
+      home.unshift({control: 'confirm', label: shell.mandatoryAnnounceView.openLabel, ...(promise !== undefined ? {promise} : {})});
     }
     // THE POST-GAME INSPECTION: the SAME home run — every view verb on it
     // still works, and the two wheels are how «Колонии» and «Гидросеть» are

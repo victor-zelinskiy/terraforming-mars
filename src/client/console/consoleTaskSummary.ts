@@ -49,6 +49,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
 import {nestedDiscardBranch} from '@/client/console/cardDiscard/discardIntent';
 import {promptSourceCard, promptSourceResolution} from '@/client/console/promptSource';
+import {promiseOf, TaskPromise} from '@/client/console/supervisor/screenPromise';
 
 export interface ConsoleTaskSummary {
   /** The decision TYPE — a short English i18n KEY, rendered as the chip. */
@@ -74,6 +75,14 @@ export interface ConsoleTaskSummary {
    * the answer AND the journey). An English i18n key; absent → «Открыть».
    */
   openKey?: string;
+  /**
+   * WHAT `openKey` PROMISES (`supervisor/screenPromise.ts` — «a screen's promise is the server's question»): the input
+   * shape the press commits to, when the verb names an ACT tied to the question («Place a greenery» → a cell; «Exchange
+   * plants for data» → an option). Made by the branch that names the verb, from the same structural signal — never from
+   * the title. Absent for a neutral verb («Open the Parliament» opens a surface; the surface's own contract follows).
+   * `promise.verb` is always this summary's `openKey`.
+   */
+  promise?: TaskPromise;
 }
 
 /** The ONE kicker every discard decision carries, whichever surface hosts it. */
@@ -250,19 +259,23 @@ export function consoleTaskSummary(
   if (resolution === undefined) {
     return summary;
   }
+  // (The verb and its promise travel together: a kind that names its own press keeps its own promise, or none.)
+  const open = summary.openKey !== undefined ? {openKey: summary.openKey, promise: summary.promise} : resolutionOpen(task);
+  const promise = open?.promise;
   return {
     ...summary,
     kickerKey: task.kind === 'space' ? summary.kickerKey : 'Resolution effect',
     sourceResolution: resolution,
-    openKey: summary.openKey ?? resolutionOpenKey(task),
+    openKey: open?.openKey,
+    ...(promise !== undefined ? {promise} : {}),
   };
 }
 
-/** What pressing A on a resolution's plate starts, when «Открыть» undersells it. */
-function resolutionOpenKey(task: ConsoleTask): string | undefined {
+/** What pressing A on a resolution's plate starts, when «Открыть» undersells it — and what that verb promises. */
+function resolutionOpen(task: ConsoleTask): {openKey: string, promise: TaskPromise} | undefined {
   switch (task.kind) {
-  case 'space': return 'Place a tile';
-  case 'cardSelect': return 'Choose the recipient card';
+  case 'space': return {openKey: 'Place a tile', promise: promiseOf('Place a tile', 'space')};
+  case 'cardSelect': return {openKey: 'Choose the recipient card', promise: promiseOf('Choose the recipient card', 'card')};
   default: return undefined;
   }
 }
@@ -295,12 +308,16 @@ function kindSummary(
       // …and under a LAW THAT REPLACES THE GREENERY (RX35 Diverted Research — the server's marker): no tile is placed, so
       // the plate never promises one. It names the law as its SOURCE and A as the exchange (#279: «Разместить
       // озеленение» over a board with free cells, then no cell to choose, read as a freeze in a real game).
+      // THE PROMISE rides the same branch (`supervisor/screenPromise.ts`): the classic A promises a CELL, the exchange an
+      // OPTION — the question the server asked in each case; a plate that promised a cell over the law's option is the
+      // broken contract #279 was.
       const diverted = wf.finalGreeneryPrompt.diverted;
       if (diverted !== undefined) {
         return {kickerKey: 'End of the game', ask: 'Final greenery', openKey: 'Exchange plants for data', returnKey: 'Return to the final greenery',
-          sourceResolution: diverted.resolution};
+          sourceResolution: diverted.resolution, promise: promiseOf('Exchange plants for data', 'option')};
       }
-      return {kickerKey: 'End of the game', ask: 'Final greenery', openKey: 'Place a greenery', returnKey: 'Return to the final greenery'};
+      return {kickerKey: 'End of the game', ask: 'Final greenery', openKey: 'Place a greenery', returnKey: 'Return to the final greenery',
+        promise: promiseOf('Place a greenery', 'space')};
     }
     switch (task.flavor) {
     case 'wgt':
@@ -461,6 +478,8 @@ function kindSummary(
       kickerKey: 'Colony bonus',
       ask: {message: 'Colony bonus triggered: ${0}', data: [{type: LogMessageDataType.STRING, value: bonus?.colonyName ?? ''}]},
       openKey: 'Collect the card',
+      // (The press answers the delivery's own OPTION — the card is drawn after it: the verb promises the option, never a pick.)
+      promise: promiseOf('Collect the card', 'option'),
       returnKey: 'Return to the bonus',
     };
   }
@@ -489,6 +508,8 @@ function kindSummary(
           resolutionAsk,
       sourceCard: cause?.kind === 'card' ? cause.effectCard : undefined,
       openKey: remaining > 1 ? 'Collect the cards' : 'Collect the card',
+      // (The take IS a card pick — the `SelectCard` the marker rides.)
+      promise: promiseOf(remaining > 1 ? 'Collect the cards' : 'Collect the card', 'card'),
       returnKey: 'Return to the decision',
     };
   }
@@ -534,6 +555,8 @@ function kindSummary(
           data: [{type: LogMessageDataType.PLAYER, value: attacker}]},
       returnKey: 'Return to the attack',
       openKey: 'Choose what to lose',
+      // (The attack is a `SelectCard` — the marker rides it: what is lost is chosen among the cards.)
+      promise: promiseOf('Choose what to lose', 'card'),
     };
   }
 

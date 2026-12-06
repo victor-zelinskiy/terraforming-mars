@@ -47,6 +47,7 @@
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import type {PlacementFlowPhase} from '@/client/console/tilePlacement/placementFlow';
 import type {PlacementMoveFamily, PlacementMoveLevel} from '@/client/console/tilePlacement/placementMove';
+import {promiseOf} from '@/client/console/supervisor/screenPromise';
 
 export type PlacementCommandState = {
   /** The two-phase confirm machine's phase (`placementFlow.ts`). */
@@ -162,6 +163,17 @@ const MOVE_WORDS: Readonly<Record<PlacementMoveFamily, MoveWords>> = {
   ocean: {take: 'Take the ocean', another: 'Another ocean', here: 'Move here', confirm: 'Confirm the move', busy: 'Moving the ocean'},
 };
 
+/**
+ * THE FINALE's A PROMISES ITS CELL (`supervisor/screenPromise.ts` — a screen's promise is the server's question): the
+ * finale's pick is always the live question's own space branch — never staged, never pre-collected by a composer — so
+ * its A is held to the question it stands over. (Any other placement may answer a CLIENT batch the server has not been
+ * asked yet — a staged play, a composer's pre-collected cell — and promises nothing here until the promise can name the
+ * question it is judged against.)
+ */
+function finaleCellPromise(state: PlacementCommandState, label: string): Pick<ConsoleCommand, 'promise'> {
+  return state.finale !== undefined && state.moveLevel === undefined ? {promise: promiseOf(label, 'space')} : {};
+}
+
 export function placementCommands(state: PlacementCommandState): Array<ConsoleCommand> {
   const move = state.moveLevel !== undefined;
   const words = MOVE_WORDS[state.moveFamily ?? 'city'];
@@ -181,7 +193,7 @@ export function placementCommands(state: PlacementCommandState): Array<ConsoleCo
   // stays further B's away (the back hierarchy is one level per press).
   if (state.phase === 'locked') {
     return [
-      {control: 'confirm', label: move ? words.confirm : 'Confirm placement', enabled: true, highlight: true},
+      {control: 'confirm', label: move ? words.confirm : 'Confirm placement', enabled: true, highlight: true, ...finaleCellPromise(state, 'Confirm placement')},
       {control: 'back', label: 'Change cell'},
       ...source,
     ];
@@ -199,13 +211,15 @@ export function placementCommands(state: PlacementCommandState): Array<ConsoleCo
       ...(state.cancellable ? [{control: 'back', label: 'Cancel placement'} as ConsoleCommand] : []),
     ];
   }
+  const cellVerb = state.twoStep ? 'Select cell' : (move ? words.here : 'Place here');
   const cmds: Array<ConsoleCommand> = [
     {control: 'dpad', label: 'Navigate'},
     {
       control: 'confirm',
-      label: state.twoStep ? 'Select cell' : (move ? words.here : 'Place here'),
+      label: cellVerb,
       enabled: state.legal,
       highlight: state.legal,
+      ...finaleCellPromise(state, cellVerb),
     },
     ...source,
     roam,

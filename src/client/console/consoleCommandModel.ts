@@ -16,6 +16,7 @@
 
 import {bayCommandSplit} from '@/client/console/consoleHandDock';
 import {GlyphControl} from '@/client/gamepad/glyphSets';
+import type {TaskPromise} from '@/client/console/supervisor/screenPromise';
 
 /**
  * ONE console command (a bar hint = the live meaning of a physical control).
@@ -71,6 +72,13 @@ export type ConsoleCommand = {
    * from the control class (defaultDropPriority). A/B never drop.
    */
   priority?: number,
+  /**
+   * WHAT THIS VERB PROMISES of the server's live question (`supervisor/screenPromise.ts`): set only where the label
+   * names an ACT tied to an input of the question («Place a greenery» → a cell). The bar paints it beside the verb
+   * (`data-promise` / `data-promise-verb`), and the supervisor holds every enabled promise to the question it stands
+   * over — a verb that promises what the server does not ask is said once (`[invariant] screen-promise:…`).
+   */
+  promise?: TaskPromise,
 };
 
 /** The subset of ConsoleCommand the fit model needs (kept dependency-free). */

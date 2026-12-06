@@ -42,6 +42,7 @@ import {frameAnswering} from '@/client/console/questionHome';
 import {promptSourceResolution} from '@/client/console/promptSource';
 import {sittingReactionOf} from '@/client/console/parliament/agendaReaction';
 import {ConsoleTaskSummary} from '@/client/console/consoleTaskSummary';
+import {TaskPromise} from '@/client/console/supervisor/screenPromise';
 import {setConsoleTaskDeferred} from '@/client/console/consoleLeakDetector';
 import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
 import {navigationDefersShellTask, ShellTaskDestination} from '@/client/console/shellTaskSurface';
@@ -588,9 +589,12 @@ export function createMandatoryController(shell: MandatoryPort) {
 
   /** The prompt card's copy (one consoleTaskSummary source, so nothing can
    *  diverge). The A-verb relabels by STATE: «Открыть» for a fresh held
-   *  decision, «Вернуться к решению» for a deferred one. */
+   *  decision, «Вернуться к решению» for a deferred one.
+   *  …AND WHAT THAT A PROMISES (`openPromise` — `supervisor/screenPromise.ts`): the summary's own promise, carried ONLY
+   *  where the plate's A IS the summary's verb (a held decision, the default branch). The sitting's «Открыть», the way
+   *  back to a minimized finale or to a deferred decision promise nothing — they open a surface. */
   const mandatoryAnnounceView = computed((): {kicker: string, ask: string, sourceCard: CardName | undefined, sourceResolution: string | undefined, openLabel: string, tone: PromptTone,
-    invitation?: SittingInvitationFacts, invitationWinnerName?: string} => {
+    invitation?: SittingInvitationFacts, invitationWinnerName?: string, openPromise?: TaskPromise} => {
     // THE SITTING'S ONE PLATE (Turmoil Redux): whatever prompt of the phase
     // is standing (a gate, the resolution's pick / take), the beat announces
     // the SITTING — kicker «ПАРЛАМЕНТ», ask «Заседание» — and A opens it; a
@@ -625,6 +629,7 @@ export function createMandatoryController(shell: MandatoryPort) {
         tone: 'neutral',
       };
     }
+    const promise = shell.activeTaskSummary?.promise;
     return {
       kicker: deferKicker.value,
       ask: deferAsk.value,
@@ -640,6 +645,7 @@ export function createMandatoryController(shell: MandatoryPort) {
       // The decision's CHARACTER is told BEFORE it is opened (`promptTone.ts`): an attack or a forced loss announced
       // off-turn reads as one on the plate, never as one more neutral «Открыть».
       tone: promptToneOf(shell.playerView.waitingFor).tone,
+      ...(mandatoryGateHeld.value && promise !== undefined ? {openPromise: promise} : {}),
     };
   });
 
