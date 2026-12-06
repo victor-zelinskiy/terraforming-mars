@@ -1,7 +1,7 @@
 {
   "//": [
     "THE SCREEN CENSUS'S BASELINE (tests/e2e/screenCensus.ts; the reader: scripts/ci — `findings.mjs from-census`).",
-    "A class of `census.screens[].findings` that stands here is KNOWN: `issue` — a ticket holds it (the class leaves the file with the cure); `accepted` — it is the design, or a limit of the audit, and the reason is said. Exactly one of the two.",
+    "A class of `census.screens[].findings` that stands here is KNOWN: `issue` — a ticket holds it, and the line STAYS after the cure (the reader files a regression when the class of a closed ticket stands on a screen again); `accepted` — it is the design, or a limit of the audit, and the reason is said. Exactly one of the two.",
     "A class that is not here is NEW — the census files it to the UI. `text/ellipsis/*` is never filed (an honest cut, said by an ellipsis: the report's worklist).",
     "Presence only, never a count: a class swings from pass to pass with the screens a game happens to stand on.",
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
@@ -72,12 +72,6 @@
     },
     "text/cut/b": {
       "accepted": "the hand dock's pager digit: three pixels of its line's leading over the top of its pill — no ink is lost (the audit asks leading of `outside`, not yet of `cut`)"
-    },
-    "text/cut/span.pcard-mi__digit": {
-      "accepted": "the words of a card lying in a start pile under its title strip — a window made for one card crops it by design; the unit rule knows the window, the text rule not yet"
-    },
-    "text/cut/span.pcard-mi__inside": {
-      "accepted": "the same title strip of a start pile: a figure of the cropped card under the strip's edge"
     }
   }
 }

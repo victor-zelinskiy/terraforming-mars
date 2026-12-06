@@ -138,6 +138,23 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
     page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
     texts: [], skipped: 0,
   };
+  /**
+   * A WINDOW MADE FOR ONE CARD is a crop by design — the title band of a card lying in a pile: a clipping box as wide
+   * as the card that holds this card and no other. What it shows IS the card there; the boxes around it are asked of
+   * that band (the first whole-game census named seven such strips of the start's played piles as cut cards — while
+   * the open top card, the one a band really cuts in the field, is in no window).
+   */
+  const widths = new Map<Element, number>();
+  const widthOf = (el: Element): number => {
+    let w = widths.get(el);
+    if (w === undefined) {
+      w = el.getBoundingClientRect().width;
+      widths.set(el, w);
+    }
+    return w;
+  };
+  const windowFor = (c: Clipper, unit: Element): boolean =>
+    c.el !== unit && c.el.contains(unit) && Math.abs(widthOf(c.el) - widthOf(unit)) <= 2 && c.el.querySelectorAll(unitsSelector).length === 1;
   /** The runs measured, each with its element — for the two questions asked once all of them are known. */
   const runs: Array<{el: Element, m: TextMeasure}> = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -191,7 +208,16 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
     let scrollable = false;
     let ellipsis = false;
     let tight: [number, number] | undefined;
+    // (THE PART OF ITS CARD A WINDOW DOES NOT SHOW: the words of a card lying under its title strip are no more «cut»
+    // by the strip than the card is — the unit rule's own window. A run the window's edge runs THROUGH stays asked.)
+    const printedOn = el.closest(unitsSelector);
+    let beyondWindow = false;
     for (const c of clippers(el, true)) {
+      if (printedOn !== null && windowFor(c, printedOn) &&
+        (right <= c.box[0] + 0.5 || left >= c.box[0] + c.box[2] - 0.5 || bottom <= c.box[1] + 0.5 || top >= c.box[1] + c.box[3] - 0.5)) {
+        beyondWindow = true;
+        break;
+      }
       if (c.scrollsX || c.scrollsY) {
         scrollable = true;
       }
@@ -206,10 +232,13 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
       }
       clip = clip === undefined ? box : meet(clip, box);
     }
+    if (beyondWindow) {
+      continue;
+    }
     // (THE CARD IT IS PRINTED ON IS NOT ON THE SCREEN — another page of an album, a pile parked off its band: nothing
     // of that card is left by the clip, and its words are asked nothing. A row hidden by a mask stays the cut's.)
     if (clip !== undefined) {
-      const unit = el.closest(unitsSelector);
+      const unit = printedOn;
       if (unit !== null) {
         const ur = unit.getBoundingClientRect();
         const left2 = meet([ur.left, ur.top, ur.width, ur.height], clip);
@@ -371,12 +400,8 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
     // WHAT IS SHOWN OF IT BY DESIGN — `[left, top, right, bottom]`, the whole card until a window says otherwise.
     let shown: Box = [r.left, r.top, r.right, r.bottom];
     for (const c of clippers(el, false)) {
-      // A WINDOW MADE FOR ONE CARD is a crop by design — the title band of a card lying in a pile: a clipping box as
-      // wide as the card that holds this card and no other. What it shows IS the card there; the boxes around it are
-      // asked of that band (the first whole-game census named seven such strips of the start's played piles as cut
-      // cards — while the open top card, the one a band really cuts in the field, is in no window).
-      const wr = c.el.getBoundingClientRect();
-      if (Math.abs(wr.width - r.width) <= 2 && c.el.querySelectorAll(unitsSelector).length === 1) {
+      // (A WINDOW MADE FOR ONE CARD — `windowFor`: what it shows IS the card there.)
+      if (windowFor(c, el)) {
         shown = [Math.max(shown[0], c.box[0]), Math.max(shown[1], c.box[1]), Math.min(shown[2], c.box[0] + c.box[2]), Math.min(shown[3], c.box[1] + c.box[3])];
         continue;
       }
