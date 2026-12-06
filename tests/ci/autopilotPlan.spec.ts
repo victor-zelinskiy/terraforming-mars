@@ -121,7 +121,19 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     expect(step, 'a branch reads main after its own').to.contain('[ "$REFS" = main ] || REFS="$REFS main"');
     expect(step, 'every ref is listed').to.contain('--branch "$ref"');
     expect(step, 'a pass is read once').to.contain('[ -d "coverage-history/$id" ] && continue');
-    expect(step.match(/\[ "\$\(ls coverage-history \| wc -l\)" -ge 10 \] && break/g), 'ten candidates, wherever they come from (the ledger keeps the comparable ones)').to.have.length(2);
+    expect(step.match(/if \[ "\$\(ls coverage-history \| wc -l\)" -ge 10 \]; then break; fi/g), 'ten candidates, wherever they come from (the ledger keeps the comparable ones)').to.have.length(2);
+  });
+
+  it('A HISTORY LOOP never ends on a test that can be false: under `bash -e` it is the loop\'s status, and the step dies', () => {
+    // (2026-12-06: `[ … -ge 10 ] && break` as a loop's last command returned 1 whenever fewer candidates stood — the
+    // pipeline's status under `-e` — and the window's step died after two seconds with no history at all.)
+    for (const name of ['The earlier passes\' bottle reports (the blind rows\' trend)', 'The earlier passes\' coverage ledgers (the window)']) {
+      const at = WORKFLOW.indexOf(`- name: ${name}`);
+      const step = WORKFLOW.slice(at, WORKFLOW.indexOf('- name:', at + 10));
+      expect(at, name).to.be.greaterThan(0);
+      expect(step, `${name}: a loop's end is an if`).to.not.match(/\] && break/);
+      expect(step, `${name}: it still ends`).to.match(/then break; fi/);
+    }
   });
 
   it('A WORLD THAT LEFT NO REPORT IS FILED — also when the plan itself failed and nothing was played', () => {

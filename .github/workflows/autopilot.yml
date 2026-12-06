@@ -323,7 +323,7 @@ jobs:
               const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
               process.exit(isWholePass(read(process.argv[1]), read("tests/client/bottle/autopilotBlindBaseline.json")) ? 0 : 1);
             ' "blind-history/$id/autopilot-bottle.json" </dev/null || { rm -rf "blind-history/$id"; continue; }
-            [ "$(ls blind-history | wc -l)" -ge 4 ] && break
+            if [ "$(ls blind-history | wc -l)" -ge 4 ]; then break; fi
           done
           echo "earlier passes: $(ls blind-history | tr '\n' ' ')"
       - name: The bottle's blind rows against the browser of the same pass
@@ -366,9 +366,9 @@ jobs:
               [ -d "coverage-history/$id" ] && continue
               gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "coverage-history/$id" >/dev/null 2>&1 || { rm -rf "coverage-history/$id"; continue; }
               [ -f "coverage-history/$id/coverage-ledger.json" ] || { rm -rf "coverage-history/$id"; continue; }
-              [ "$(ls coverage-history | wc -l)" -ge 10 ] && break
+              if [ "$(ls coverage-history | wc -l)" -ge 10 ]; then break; fi
             done
-            [ "$(ls coverage-history | wc -l)" -ge 10 ] && break
+            if [ "$(ls coverage-history | wc -l)" -ge 10 ]; then break; fi
           done
           echo "earlier ledgers: $(ls coverage-history | tr '\n' ' ')"
       - name: The coverage ledger (per world — walked · declared · open)
