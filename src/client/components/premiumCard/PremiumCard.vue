@@ -40,7 +40,7 @@ Before changing it, check the console consumers in docs/DESKTOP_DEPRECATION_AUDI
           <div class="pcard-nameplate" aria-hidden="true">
             <span class="pcard-nameplate__body"></span>
           </div>
-          <div class="pcard__title pcard-nameplate__text" :class="'pcard__title--t' + titleTier">
+          <div class="pcard__title pcard-nameplate__text" :class="'pcard__title--t' + nameplate.tier">
             <span>{{ translatedTitle }}</span>
           </div>
           <PremiumCostBadge v-if="vm.cost !== undefined" :cost="vm.cost" />
@@ -139,7 +139,7 @@ import {translateText, translateCardName} from '@/client/directives/i18n';
 import PlayerCube from '@/client/components/PlayerCube.vue';
 import CardZoomModal from '@/client/components/card/CardZoomModal.vue';
 import {buildPremiumCardViewModel, PremiumCardVM, vpVariantOf} from './premiumCardViewModel';
-import {titleTierFor, longestWordLength, proseTierFor, TitleTier} from './titleFit';
+import {titleTierFor, longestWordLength, nameplateFit, NameplateFit, proseTierFor, TitleTier} from './titleFit';
 import {cardResourceIconUrl, expansionIconUrl} from './premiumCardIcons';
 import PremiumCostBadge from './PremiumCostBadge.vue';
 import PremiumTagRail from './PremiumTagRail.vue';
@@ -330,8 +330,13 @@ const translatedTitle = computed((): string => {
   // keys only the BASE name, so fall back to it without the suffix.
   return translateCardName(vm.value.title);
 });
+/** The tier of the all-caps faces with tiers of their own (the bill, the charter) — by the name's length. */
 const titleTier = computed((): TitleTier => {
   return titleTierFor(translatedTitle.value);
+});
+/** THE PROJECT'S NAMEPLATE — one voice, decided by the name's lines (`titleFit.nameplateFit`). */
+const nameplate = computed((): NameplateFit => {
+  return nameplateFit(translatedTitle.value);
 });
 const isUnavailable = computed((): boolean => {
   if (props.card?.isDisabled) {
@@ -422,9 +427,10 @@ const headerVars = computed((): Record<string, string> => {
   const vars: Record<string, string> = {
     '--pcard-title-safe-l': `${safeL}px`,
     '--pcard-title-safe-r': `${safeR}px`,
-    // Longest unbreakable run — the CSS shrinks the type until IT fits the
-    // remaining inline size, so a word is never split (see titleFit.ts).
-    '--pcard-title-longest': String(longestWordLength(translatedTitle.value)),
+    // The run the CSS shrinks the type for until IT fits the remaining inline size: on the project's nameplate the
+    // widest LINE of the name's best two-line break (never under its longest word — a word is never split); on the
+    // bill and the charter, which keep their own tiers, the longest unbreakable run (see titleFit.ts).
+    '--pcard-title-longest': String(isResolution.value || isCharter.value ? longestWordLength(translatedTitle.value) : nameplate.value.measure),
     '--pcard-tag-size': `${plan.size}px`,
     '--pcard-tag-overlap': `${plan.overlap}px`,
     '--pcard-tag-cluster-w': `${plan.width}px`,

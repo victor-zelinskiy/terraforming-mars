@@ -457,10 +457,34 @@
 .pcard__title--t4 span {
   font-size: 11.2px; --pcard-title-size: 11.2px; --pcard-title-cw: 0.6;
 }
+/* THE PROJECT'S NAMEPLATE — A NAME SPEAKS IN ONE VOICE (2026-12-05). Its tier is the NAME's, by its lines
+   (`titleFit.nameplateFit`): t3 is caps over two lines — for every name whose best two-line break has no line over
+   `CAPS_LINE_MAX` characters — and t4, mixed case, is the few names no break keeps under that width. Until then t3
+   was mixed case by total length, and «Гражданские истребители» stood in lowercase beside «МЕТАЛЛУРГИЧЕСКИЙ ЗАВОД»:
+   two decks in one stack.
+   ⚠ Keyed on the NAMEPLATE (`.pcard-nameplate__text`), never on `.pcard__title--tN` alone: the bill and the charter
+   wear those tier classes on titles of their own. And NO `font-size` here: a rule of this weight would outrank the
+   shrink-to-fit below — the clamp reads the two variables. */
+.pcard-nameplate__text.pcard__title--t3 span {
+  --pcard-title-size: 12.8px; --pcard-title-cw: 0.71;
+  text-transform: uppercase; letter-spacing: 0.03em;
+}
+.pcard-nameplate__text.pcard__title--t4 span {
+  --pcard-title-size: 12.8px; --pcard-title-cw: 0.63;
+  letter-spacing: 0.012em;
+}
+/* A two-line name breaks EVENLY — «ГРАЖДАНСКИЕ / ИСТРЕБИТЕЛИ», never a full line and a stub (the measure the type
+   shrinks for is that even break's widest line). A name that fits one line keeps one. */
+.pcard-nameplate__text.pcard__title--t2 span,
+.pcard-nameplate__text.pcard__title--t3 span,
+.pcard-nameplate__text.pcard__title--t4 span {
+  text-wrap: balance;
+}
 
-/* SHRINK-TO-FIT — the last-mile guard against a split word. The type never
-   exceeds its tier's base size; it only steps DOWN when the longest
-   unbreakable run (`--pcard-title-longest`, a character count from the VM)
+/* SHRINK-TO-FIT — the last-mile guard against a split word AND a third line. The type never
+   exceeds its tier's base size; it only steps DOWN when the run it is measured by
+   (`--pcard-title-longest`, a character count from the VM: the longest unbreakable run of a
+   one-line name, the widest line of the best two-line break of the others)
    wouldn't fit the container's real inline size. Equal specificity to the tier
    rules above, so source order wins — and an engine without `cqi` drops this
    declaration and keeps the tier's plain size. Floor keeps it readable. */
