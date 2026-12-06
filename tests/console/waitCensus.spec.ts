@@ -19,7 +19,10 @@ import {WAIT_KINDS, WaitKind, WaitSite, waitCensus, waitSitesOf} from './waitCen
  * That count is the DENOMINATOR. Each site is then one of three things:
  *  · IN THE KERNEL — a kernel wait or bound stands with it: it is an argument of one, or it (or the function it stands
  *    in) calls `.wait` / `.guarantee` / `.note` / `.everyFrame`, a kernel target (`until`, `polled`, …), a ceiling wait
- *    (`beginCeilingWait`, `raceCeiling`, `untilCeiling`), `awaitArrivingFace` or `deferSceneReveal`;
+ *    (`beginCeilingWait`, `raceCeiling`, `untilCeiling`), `awaitArrivingFace` or `deferSceneReveal` — or one of the
+ *    idioms read narrowly (a scope's `.sleep` where the site makes it, a helper in its own module, a one-call wrapper, a
+ *    settler in the owner's `.defer`, a re-arm on a scope's `.after` / `.afterFrame`: `IDIOMS` below, with the forms
+ *    beside them that stood for ever and are refused);
  *  · EXEMPT — a row of `waitCensusBaseline.json`, keyed `<path>#<owner>#<kind>#<n>` (never a line number: an edit above
  *    it moves nothing), WITH ITS REASON;
  *  · OPEN — anything else: red, with its key and its kind.
@@ -139,6 +142,56 @@ const NOT_A_WAIT: ReadonlyArray<string> = [
   'export function each(): void {\n  for (const card of cards) {\n    void (async () => {\n      await fly(card);\n    })();\n  }\n}',
 ];
 
+/**
+ * The kernel's IDIOMS the census reads — and the forms beside them it must refuse: each refusal is a wait that stood for
+ * ever in the field (stage 3, wave D) while it looked like one of them.
+ */
+const SESSION_WAITS = 'src/client/console/session/sessionWaits.ts';
+const MOTION_SPAN = '\nfunction motionBeatGuarantee(ms: number, what: string, release: () => void): void {\n  if (ms > 0) {\n    owner.guarantee(ms, what, release);\n  }\n}\n' +
+  'export function motionSpan(ms: number): Promise<void> {\n  return new Promise<void>((resolve) => {\n    motionBeatGuarantee(ms, \'a span\', resolve);\n  });\n}';
+const SPAN = 'import {motionSpan} from \'@/client/console/session/sessionWaits\';\nfunction gap(ms: number): Promise<void> {\n  return motionSpan(ms);\n}\n';
+const IDIOMS: ReadonlyArray<{what: string, rel?: string, source: string, kernel: string | undefined}> = [
+  {what: 'a kernel helper called in its own module is that helper', rel: SESSION_WAITS, source: MOTION_SPAN, kernel: 'motionBeatGuarantee'},
+  {what: '…and only there: the same name elsewhere is nobody\'s', source: MOTION_SPAN, kernel: undefined},
+  {what: 'a function that only waits on the kernel stands for its wait', source: `${SPAN}export async function walk(): Promise<void> {\n  while (more()) {\n    await gap(10);\n  }\n}`,
+    kernel: 'motionSpan (through gap)'},
+  {what: '…one step, never a chain', source: `${SPAN}function gap2(ms: number): Promise<void> {\n  return gap(ms);\n}\n` +
+    'export async function walk(): Promise<void> {\n  while (more()) {\n    await gap2(10);\n  }\n}', kernel: undefined},
+  {what: '…and never for a promise of the function it is called in (the played stage\'s emerge: a tween\'s completion alone)',
+    source: `${SPAN}export async function emerge(el: Element): Promise<void> {\n  await gap(5);\n  return new Promise<void>((resolve) => {\n` +
+      '    gsap.to(el, {x: 1, onComplete: resolve});\n  });\n}', kernel: undefined},
+  {what: 'a scope\'s `.sleep` is a kernel wait where the site makes it',
+    source: 'export async function drive(scope: FlowScope): Promise<void> {\n  while (owed()) {\n    await scope.sleep(50);\n  }\n}', kernel: '.sleep'},
+  {what: '…and says nothing of a promise beside it in the same function',
+    source: 'export async function fly(scope: FlowScope, el: Element): Promise<void> {\n  await scope.sleep(50);\n' +
+      '  return new Promise<void>((resolve) => {\n    gsap.to(el, {x: 1, onComplete: resolve});\n  });\n}', kernel: undefined},
+  {what: 'a promise settled in its owner\'s `.defer` is settled on every way the owner ends',
+    source: 'export function submit(scope: FlowScope): Promise<void> {\n  let settle: () => void = () => {};\n' +
+      '  const settled = new Promise<void>((resolve) => {\n    settle = resolve;\n  });\n  scope.defer(() => settle());\n  return settled;\n}', kernel: '.defer'},
+  {what: '…a `.defer` that only kills the tween is not (the start\'s dock: a killed tween never completes)',
+    source: 'export function park(scope: FlowScope, el: Element): Promise<void> {\n  scope.defer(() => gsap.killTweensOf(el));\n' +
+      '  return new Promise<void>((resolve) => {\n    gsap.to(el, {x: 1, onComplete: resolve});\n  });\n}', kernel: undefined},
+  {what: '…nor an `.after` alone: the owner\'s end drops the callback, and the promise stands',
+    source: 'export function later(scope: FlowScope): Promise<void> {\n  return new Promise<void>((resolve) => {\n    scope.after(10, \'a beat\', resolve);\n  });\n}',
+    kernel: undefined},
+  {what: 'a loop that re-arms through its scope\'s `.after` is a row of the wait table, and dies with its owner',
+    source: 'export function seek(scope: FlowScope): void {\n  const look = (): void => {\n    if (!found()) {\n      scope.after(40, \'a look\', look);\n    }\n  };\n  look();\n}',
+    kernel: '.after'},
+  {what: '…through `.afterFrame` too', source: 'export function fit(scope: FlowScope): void {\n  const fitRow = (): void => {\n    if (!laid()) {\n' +
+    '      scope.afterFrame(\'the row is laid\', () => fitRow());\n    }\n  };\n  fitRow();\n}', kernel: '.afterFrame'},
+  {what: '…and one step through a function of the script that hands the callback to one',
+    source: 'function later(run: FlowScope, then: () => void): void {\n  run.after(10, \'a look\', () => {\n    if (busy()) {\n      later(run, then);\n' +
+      '      return;\n    }\n    then();\n  });\n}\nexport function seek(scope: FlowScope): void {\n  const look = (): void => {\n    if (!found()) {\n' +
+      '      later(scope, look);\n    }\n  };\n  look();\n}', kernel: '.after (through later)'},
+  {what: '…but a raw timer on ANY way it re-arms leaves it unowned',
+    source: 'export function seek(scope: FlowScope): void {\n  const look = (): void => {\n    if (fast()) {\n      setTimeout(look, 10);\n' +
+      '    } else if (!found()) {\n      scope.after(40, \'a look\', look);\n    }\n  };\n  look();\n}', kernel: undefined},
+  {what: '…and so does a helper that calls it outside the timer',
+    source: 'function later(run: FlowScope, then: () => void): void {\n  if (fast()) {\n    queueMicrotask(then);\n    return;\n  }\n' +
+      '  run.after(10, \'a look\', then);\n}\nexport function seek(scope: FlowScope): void {\n  const look = (): void => {\n    if (!found()) {\n' +
+      '      later(scope, look);\n    }\n  };\n  look();\n}', kernel: undefined},
+];
+
 const keysOf = (source: string): Array<string> => waitSitesOf(PLANTED, source).map((s) => s.key);
 
 function readBaseline(): Record<string, string> {
@@ -185,6 +238,14 @@ describe('the wait census — every wait of the console client is counted, and s
     }
     for (const form of NOT_A_WAIT) {
       expect(keysOf(form), form).to.deep.eq([]);
+    }
+  });
+
+  it('the kernel\'s idioms are read as the kernel — and the forms beside them that stood for ever are not', () => {
+    for (const idiom of IDIOMS) {
+      const sites = waitSitesOf(idiom.rel ?? PLANTED, idiom.source);
+      expect(sites, `${idiom.what}: one site`).to.have.length(1);
+      expect(sites[0].kernel, idiom.what).to.eq(idiom.kernel);
     }
   });
 

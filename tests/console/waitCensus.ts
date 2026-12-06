@@ -20,7 +20,7 @@ import * as ts from 'typescript';
  *
  * A site is IN THE KERNEL when a kernel wait or bound stands with it: it is an argument of one, its own body calls one,
  * or the function it stands in calls one (a callback's work is its function's; a NAMED function inside is its own).
- * The kernel's vocabulary is the flow kernel's — the scope's `.wait` / `.guarantee` / `.note` / `.everyFrame` (by
+ * The kernel's vocabulary is the flow kernel's — the scope's `.wait` / `.sleep` / `.guarantee` / `.note` / `.everyFrame` (by
  * name: no type checker reads the receiver), and the helpers by their IMPORT from their module: the kernel's wait
  * targets (`until`, `polled`, `settled`, `motion`, `frames`, `delay`, `beat`, `signalled`, `joined`, `ended`), the
  * ceiling waits (`beginCeilingWait`, `raceCeiling`, `untilCeiling`), the reactor's arrival (`awaitArrivingFace`), the
@@ -28,6 +28,19 @@ import * as ts from 'typescript';
  * session's named idioms (`whenPainted`, `span`, `motionSpan`, `motionBeat`, `motionNet`, their `…Guarantee` forms,
  * `flightGuarantee` — each a wait or a release on an owned scope). A site of the kernel's own sources is the kernel
  * itself.
+ * Three more idioms, each read NARROWLY — a looser reading would have hidden a wait that stood for ever in the field
+ * (stage 3, wave D: the start's dock, the played stage's emerge):
+ *  · a helper called in its OWN module is that helper (`motionSpan` calls `motionBeatGuarantee` in `sessionWaits.ts`), and
+ *    a function of the script that only IS a kernel wait (`function gsapWait(ms) { return motionSpan(ms); }`) stands for
+ *    it — one step, never a chain, and only where the site itself is its argument or calls it: a wrapper called
+ *    somewhere else in the function around a promise says nothing of that promise;
+ *  · a promise made by hand whose settler (the executor's own parameter, or what it is handed to: `settle = resolve`) is
+ *    called in — or handed to — a scope's `.defer(…)` in its function is settled on every way that owner ends; a
+ *    `.defer` that only kills its tween is not (a killed tween never completes), and neither is an `.after` (an owner
+ *    that ends drops the callback, and the promise stands — that is `guarantee`'s work);
+ *  · a function that re-arms itself ONLY through a scope's owned timer — `.after(ms, what, fn)`, `.afterFrame(what, fn)`,
+ *    or one step through a function of the script that uses the callback it takes only inside one — is a row of the
+ *    wait table that dies with its owner; one raw timer on any way it re-arms, and it is not.
  *
  * A site's KEY is `<path>#<owner>#<kind>#<n>`: the nearest NAMED function around it (`Class.method`, `holder.method`
  * for an object literal held by a name, `<module>` at the script's own level — a self-rearm's owner is the function
@@ -61,6 +74,12 @@ const VUE = /^(?:vue|@vue\/(?:runtime-core|runtime-vapor|reactivity))$/;
 const WATCHERS: ReadonlySet<string> = new Set(['watch', 'watchEffect', 'watchPostEffect', 'watchSyncEffect']);
 /** A kernel wait or bound called on a scope, by its method name. */
 const KERNEL_METHODS: ReadonlySet<string> = new Set(['wait', 'guarantee', 'note', 'everyFrame']);
+/**
+ * …and the ones read only NEAR the site (its argument, its own body — never the function around it): a scope's `.sleep`
+ * is a kernel wait of its own, and says nothing of a promise beside it (four promises stood in the kernel by a sleep of
+ * their function when it was read loosely).
+ */
+const KERNEL_METHODS_NEAR: ReadonlySet<string> = new Set(['sleep']);
 /** The kernel's helpers, by the module they are imported from. */
 const KERNEL_HELPERS: ReadonlyArray<{from: RegExp, names: ReadonlySet<string>}> = [
   {from: /(?:^|\/)kernel\/flowScope$|^\.\/flowScope$/, names: new Set(['until', 'polled', 'settled', 'motion', 'frames', 'delay', 'beat', 'signalled', 'joined', 'ended'])},
@@ -85,7 +104,16 @@ const NOT_A_SCHEDULER: ReadonlySet<string> = new Set([
 
 type Fn = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction | ts.MethodDeclaration | ts.ConstructorDeclaration |
   ts.GetAccessorDeclaration | ts.SetAccessorDeclaration;
-type Imports = {named: Map<string, {from: string, name: string}>, namespaces: Map<string, string>};
+type Imports = {
+  named: Map<string, {from: string, name: string}>,
+  namespaces: Map<string, string>,
+  /** The script's own module, as an import names it (`src/client/console/session/sessionWaits`). */
+  self: string,
+  /** The names the script declares at its own level (its functions, its variables). */
+  declared: ReadonlySet<string>,
+  /** A function of the script that only waits on the kernel (`return motionSpan(ms)`): its name → the wait it is. */
+  aliases: Map<string, string>,
+};
 
 function isFn(node: ts.Node): node is Fn {
   return ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isMethodDeclaration(node) ||
@@ -208,9 +236,21 @@ function selfRefs(fn: Fn, source: ts.SourceFile): Array<string> {
 }
 
 /** The imports of a script: named (through `as`) and namespaces; a name HELD in a variable (`const w = watch`) is the same. */
-function importsOf(source: ts.SourceFile): Imports {
+function importsOf(source: ts.SourceFile, rel: string): Imports {
   const named = new Map<string, {from: string, name: string}>();
   const namespaces = new Map<string, string>();
+  const declared = new Set<string>();
+  for (const statement of source.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) {
+      declared.add(statement.name.text);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name)) {
+          declared.add(declaration.name.text);
+        }
+      }
+    }
+  }
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.importClause === undefined || statement.importClause.isTypeOnly) {
       continue;
@@ -238,7 +278,45 @@ function importsOf(source: ts.SourceFile): Imports {
     ts.forEachChild(node, held);
   };
   held(source);
-  return {named, namespaces};
+  const imports: Imports = {named, namespaces, self: rel.replace(/\.(?:ts|vue)$/, ''), declared, aliases: new Map()};
+  // ONE step, never a chain: the aliases are read with none known yet, so a wrapper of a wrapper stays what it calls.
+  const aliases = new Map<string, string>();
+  for (const statement of source.statements) {
+    const fns: Array<[string, Fn]> = [];
+    if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) {
+      fns.push([statement.name.text, statement]);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        const init = declaration.initializer === undefined ? undefined : bare(declaration.initializer);
+        if (ts.isIdentifier(declaration.name) && init !== undefined && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) {
+          fns.push([declaration.name.text, init]);
+        }
+      }
+    }
+    for (const [name, fn] of fns) {
+      const call = onlyCallOf(fn);
+      const kernel = call === undefined ? undefined : kernelCallOf(call, imports);
+      if (kernel !== undefined) {
+        aliases.set(name, `${kernel} (through ${name})`);
+      }
+    }
+  }
+  imports.aliases = aliases;
+  return imports;
+}
+
+/** The one call a function IS (`=> f(x)`, `{ return f(x); }`, through `await` / `void`) — or undefined. */
+function onlyCallOf(fn: Fn): ts.CallExpression | undefined {
+  let body: ts.Node | undefined = fn.body;
+  if (body !== undefined && ts.isBlock(body)) {
+    const only = body.statements.length === 1 ? body.statements[0] : undefined;
+    body = only !== undefined && (ts.isReturnStatement(only) || ts.isExpressionStatement(only)) ? only.expression : undefined;
+  }
+  let at = body !== undefined && ts.isExpression(body) ? bare(body) : undefined;
+  while (at !== undefined && (ts.isAwaitExpression(at) || ts.isVoidExpression(at))) {
+    at = bare(at.expression);
+  }
+  return at !== undefined && ts.isCallExpression(at) ? at : undefined;
 }
 
 function isKernelHelper(from: string, name: string): boolean {
@@ -246,7 +324,7 @@ function isKernelHelper(from: string, name: string): boolean {
 }
 
 /** The kernel wait or bound a call is, by its name (`.wait`, `until`, …) — or undefined. */
-function kernelCallOf(call: ts.CallExpression, imports: Imports): string | undefined {
+function kernelCallOf(call: ts.CallExpression, imports: Imports, near = true): string | undefined {
   const callee = bare(call.expression);
   if (ts.isPropertyAccessExpression(callee)) {
     const name = callee.name.text;
@@ -254,11 +332,18 @@ function kernelCallOf(call: ts.CallExpression, imports: Imports): string | undef
     if (namespace !== undefined) {
       return isKernelHelper(namespace, name) ? name : undefined;
     }
-    return KERNEL_METHODS.has(name) ? `.${name}` : undefined;
+    return KERNEL_METHODS.has(name) || (near && KERNEL_METHODS_NEAR.has(name)) ? `.${name}` : undefined;
   }
   if (ts.isIdentifier(callee)) {
     const imported = imports.named.get(callee.text);
-    return imported !== undefined && isKernelHelper(imported.from, imported.name) ? imported.name : undefined;
+    if (imported !== undefined) {
+      return isKernelHelper(imported.from, imported.name) ? imported.name : undefined;
+    }
+    // A helper called in its OWN module (`motionSpan` → `motionBeatGuarantee`, in `sessionWaits.ts`) is the same helper.
+    if (imports.declared.has(callee.text) && isKernelHelper(imports.self, callee.text)) {
+      return callee.text;
+    }
+    return near ? imports.aliases.get(callee.text) : undefined;
   }
   return undefined;
 }
@@ -277,14 +362,14 @@ function isWatchCall(call: ts.CallExpression, imports: Imports): boolean {
 }
 
 /** The first kernel call under `root` — a NAMED function inside is skipped unless `whole` (it is its own owner). */
-function kernelIn(root: ts.Node, imports: Imports, source: ts.SourceFile, whole: boolean): string | undefined {
+function kernelIn(root: ts.Node, imports: Imports, source: ts.SourceFile, whole: boolean, near = true): string | undefined {
   let found: string | undefined;
   const visit = (node: ts.Node): void => {
     if (found !== undefined || (!whole && node !== root && isFn(node) && fnName(node, source) !== '')) {
       return;
     }
     if (ts.isCallExpression(node)) {
-      found = kernelCallOf(node, imports);
+      found = kernelCallOf(node, imports, near);
       if (found !== undefined) {
         return;
       }
@@ -360,9 +445,18 @@ function isTested(call: ts.CallExpression): boolean {
 
 /** Does a call in `fn`'s body hand `fn` itself to something — or, async, call it again after an await? */
 function rearmsItself(fn: Fn, source: ts.SourceFile): boolean {
+  return rearmCallsOf(fn, source).length > 0;
+}
+
+/**
+ * The calls that hand `fn` back to be called again, each with the place it takes `fn` at (-1: an async function calling
+ * itself after an await — the await is its scheduler).
+ */
+function rearmCallsOf(fn: Fn, source: ts.SourceFile): Array<{call: ts.CallExpression, at: number}> {
   const refs = selfRefs(fn, source);
+  const calls: Array<{call: ts.CallExpression, at: number}> = [];
   if (refs.length === 0 || fn.body === undefined) {
-    return false;
+    return calls;
   }
   const isSelf = (node: ts.Expression): boolean => {
     const at = bare(node);
@@ -389,31 +483,140 @@ function rearmsItself(fn: Fn, source: ts.SourceFile): boolean {
   };
   const isAsync = fn.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) === true;
   let awaited = false;
-  let found = false;
   const visit = (node: ts.Node, own: boolean): void => {
-    if (found) {
-      return;
-    }
     if (ts.isAwaitExpression(node) && own) {
       awaited = true;
     }
     if (ts.isCallExpression(node)) {
       const callee = bare(node.expression);
       const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : ts.isIdentifier(callee) ? callee.text : '';
-      if (!NOT_A_SCHEDULER.has(method) && !isTested(node) && node.arguments.some(isSelf)) {
-        found = true;
+      const at = NOT_A_SCHEDULER.has(method) || isTested(node) ? -1 : node.arguments.findIndex(isSelf);
+      if (at >= 0) {
+        calls.push({call: node, at});
         return;
       }
       // An async function that calls itself after an await: the await is its scheduler.
       if (isAsync && own && awaited && refs.includes(refText(callee, source))) {
-        found = true;
+        calls.push({call: node, at: -1});
         return;
       }
     }
     ts.forEachChild(node, (child) => visit(child, own && !isFn(child)));
   };
   visit(fn.body, true);
-  return found;
+  return calls;
+}
+
+/** A scope's owned timers that take a callback, and the place they take it at: what they schedule dies with the scope. */
+const KERNEL_TIMERS: ReadonlyMap<string, number> = new Map([['after', 2], ['afterFrame', 1]]);
+
+/**
+ * A function that schedules itself ONLY through a scope's owned timer — `scope.after(ms, what, look)`,
+ * `scope.afterFrame(what, look)`, or one step through a function of the script that hands the callback it takes to one
+ * (every use of it inside that function is inside such a timer's arguments) — re-arms ON the kernel: each pending turn
+ * is a row of the wait table, and none outlives its owner. Every way it re-arms must be one: one raw timer beside them
+ * and the loop is not owned. (A one-shot promise settled by `after` alone is NOT this: a scope that ends drops the
+ * callback, and the promise would stand — that is `guarantee`'s work.)
+ */
+function rearmsOnTheKernel(fn: Fn, source: ts.SourceFile, locals: Map<string, Array<Fn>>): string | undefined {
+  const calls = rearmCallsOf(fn, source);
+  const via = calls.map(({call, at}): string | undefined => {
+    const callee = bare(call.expression);
+    if (ts.isPropertyAccessExpression(callee)) {
+      return KERNEL_TIMERS.get(callee.name.text) === at ? `.${callee.name.text}` : undefined;
+    }
+    const helpers = ts.isIdentifier(callee) && at >= 0 ? locals.get(callee.text) ?? [] : [];
+    const helper = helpers.length === 1 ? helpers[0] : undefined;
+    const param = helper?.parameters[at]?.name;
+    if (helper?.body === undefined || param === undefined || !ts.isIdentifier(param)) {
+      return undefined;
+    }
+    const timed = timedOnly(helper.body, param.text);
+    return timed === undefined ? undefined : `${timed} (through ${refText(callee, source)})`;
+  });
+  return calls.length > 0 && via.every((v) => v !== undefined) ? via[0] : undefined;
+}
+
+/** Is every use of `name` under `body` inside the arguments of a scope's owned timer? Its name, or undefined. */
+function timedOnly(body: ts.Node, name: string): string | undefined {
+  let timer: string | undefined;
+  let loose = false;
+  let uses = 0;
+  const visit = (node: ts.Node, under: string | undefined): void => {
+    if (loose) {
+      return;
+    }
+    if (ts.isIdentifier(node) && node.text === name && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) {
+      uses++;
+      if (under === undefined) {
+        loose = true;
+      } else {
+        timer = under;
+      }
+      return;
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = bare(node.expression);
+      const owned = ts.isPropertyAccessExpression(callee) && KERNEL_TIMERS.has(callee.name.text) ? `.${callee.name.text}` : under;
+      visit(node.expression, under);
+      for (const arg of node.arguments) {
+        visit(arg, owned);
+      }
+      return;
+    }
+    ts.forEachChild(node, (child) => visit(child, under));
+  };
+  visit(body, undefined);
+  return loose || uses === 0 ? undefined : timer;
+}
+
+/**
+ * A promise made by hand is SETTLED BY ITS OWNER'S END when one of its settlers — the executor's own parameters, or what
+ * the executor hands them to (`settle = resolve`) — is called in, or handed to, a scope's `.defer(…)` in the function it
+ * stands in: the scope runs that cleanup exactly once, on every way it ends, so the promise cannot outlive its owner.
+ */
+function settledByItsOwner(promise: ts.NewExpression, region: ts.Node, source: ts.SourceFile): string | undefined {
+  const executor = promise.arguments?.[0] === undefined ? undefined : bare(promise.arguments[0]);
+  if (executor === undefined || !(ts.isArrowFunction(executor) || ts.isFunctionExpression(executor))) {
+    return undefined;
+  }
+  const settlers = new Set(executor.parameters.map((p) => p.name).filter(ts.isIdentifier).map((name) => name.text));
+  const handed = (node: ts.Node): void => {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(bare(node.right)) &&
+      settlers.has((bare(node.right) as ts.Identifier).text)) {
+      settlers.add(refText(node.left, source));
+    }
+    ts.forEachChild(node, handed);
+  };
+  handed(executor.body);
+  if (settlers.size === 0) {
+    return undefined;
+  }
+  const settles = (node: ts.Node): boolean => {
+    if (ts.isIdentifier(node) && ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) {
+      return false;
+    }
+    if ((ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) && settlers.has(refText(node, source))) {
+      return true;
+    }
+    return ts.forEachChild(node, settles) === true;
+  };
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) {
+      return;
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = bare(node.expression);
+      if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'defer' && node.arguments.some(settles)) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(region);
+  return found ? '.defer' : undefined;
 }
 
 /** The handle a watcher's call is stored in (`stop`, `h.stop`), or undefined. */
@@ -481,16 +684,18 @@ export function scriptText(file: string, raw: string): string {
 /** Every wait site of one script (`rel` names it in the keys). */
 export function waitSitesOf(rel: string, raw: string): Array<WaitSite> {
   const source = ts.createSourceFile(rel, scriptText(rel, raw), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const imports = importsOf(source);
+  const imports = importsOf(source, rel);
   const locals = new Map<string, Array<Fn>>();
   const found: Array<{node: ts.Node, kind: WaitKind, owner: {name: string, region: ts.Node}, kernel: string | undefined}> = [];
   const loops = new Set<ts.Node>();
   const kernelSource = KERNEL_SOURCES.test(rel);
-  const classify = (node: ts.Node, own: ts.Node, owner: {name: string, region: ts.Node}): string | undefined => kernelSource ? 'the kernel itself' :
-    kernelAround(node, imports) ?? kernelIn(own, imports, source, true) ?? kernelIn(owner.region, imports, source, false);
+  const classify = (node: ts.Node, kind: WaitKind, own: ts.Node, owner: {name: string, region: ts.Node}): string | undefined => kernelSource ? 'the kernel itself' :
+    kernelAround(node, imports) ?? kernelIn(own, imports, source, true) ?? (process.env.CENSUS_NO_REGION === '1' ? undefined : kernelIn(owner.region, imports, source, false, false)) ??
+    (kind === 'self-rearm' ? rearmsOnTheKernel(node as Fn, source, locals) : undefined) ??
+    (kind === 'promise' ? settledByItsOwner(node as ts.NewExpression, owner.region, source) : undefined);
   const add = (node: ts.Node, kind: WaitKind, own: ts.Node = node): void => {
     const owner = ownerOf(node, source);
-    found.push({node, kind, owner: kind === 'self-rearm' ? {name: fnName(node as Fn, source), region: owner.region} : owner, kernel: classify(node, own, owner)});
+    found.push({node, kind, owner: kind === 'self-rearm' ? {name: fnName(node as Fn, source), region: owner.region} : owner, kernel: classify(node, kind, own, owner)});
   };
   const collectLocals = (node: ts.Node): void => {
     if (isFn(node)) {
