@@ -31,6 +31,15 @@ describe('startStatusPreview (the summary quick-decision panel)', () => {
     expect(p?.handSize).to.eq(2);
   });
 
+  it('a campaign lineage whose merger fees outrun its money starts at ZERO here too — the one purse every reader asks (#272 · #281)', () => {
+    // The field shot (a second mission, a lineage of two, Mining Guild picked): the scene's budget floored at 0 while the
+    // summary's «СТАРТОВОЕ СОСТОЯНИЕ» read «Начальные −37 · Останется −37».
+    const p = buildStartStatusPreview({corp: CardName.MINING_GUILD, preludes: [], ceo: undefined, projects: []},
+      {megaCredits: -67, cardCostDelta: 0, mergeFee: 84, subsidies: 0});
+    expect(p?.start, 'never below zero — the deployment caps the fees at what the seat holds').to.eq(0);
+    expect(p?.remaining).to.eq(0);
+  });
+
   it('prelude M€ effects fold into the remaining (printed startingMegaCredits)', () => {
     const none = buildStartStatusPreview({corp: CardName.CREDICOR, preludes: [], ceo: undefined, projects: []});
     const withLoan = buildStartStatusPreview({corp: CardName.CREDICOR, preludes: [CardName.LOAN], ceo: undefined, projects: []});

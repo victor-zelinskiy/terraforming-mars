@@ -11,7 +11,7 @@
  * (the exact corp × prelude × buy-count pairs the desktop start screen and
  * the server agree on). Nothing speculative, nothing re-implemented.
  */
-import {startCardPrice} from '@/client/console/consoleStartState';
+import {campaignStartMoney, startCardPrice} from '@/client/console/consoleStartState';
 import {CardName} from '@/common/cards/CardName';
 import {afterPreludes, cardCostForCorp, startingMegacredits} from '@/client/components/initialDraft/initialDraftMoney';
 import type {InitialCardsPicks} from '@/client/console/consoleStartState';
@@ -48,7 +48,10 @@ export function buildStartStatusPreview(picks: InitialCardsPicks, extra: Campaig
     return undefined;
   }
   const buys = picks.projects.length;
-  const start = (startingMegacredits(corp, 0) ?? 0) + extra.megaCredits;
+  // ONE purse for every reader (#281 · #272): the campaign's start never goes below zero — the server caps the merger
+  // fees a lineage cannot pay at what the seat holds, and the scene's own budget floors it. The summary's «СТАРТОВОЕ
+  // СОСТОЯНИЕ» read the sum unfloored and promised «Начальные −37» over a company the deployment starts at zero.
+  const start = campaignStartMoney(startingMegacredits(corp, 0) ?? 0, extra);
   const cardCost = startCardPrice(cardCostForCorp(corp), extra.cardCostDelta, extra.subsidies);
   const preludeDelta = afterPreludes(corp, picks.preludes, buys);
   return {
