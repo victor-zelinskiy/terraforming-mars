@@ -193,6 +193,21 @@ for (const preset of PRESETS) {
       await expect.poll(() => bar(page)).toMatch(/Закрыть/);
       await expect.poll(() => bar(page), {message: 'one page — no page verb at the table'}).not.toMatch(/Листать/);
       await shoot(page, preset.id, '01-table-20');
+      // A CARD'S NAME SPEAKS IN ONE VOICE (`premiumCard/titleFit.nameplateFit`): every nameplate of this table is the
+      // plate's engraved caps — the fixture holds no name whose two lines are over the caps width (the four Russian
+      // ones are pinned by `tests/console/cardTitleVoice.spec.ts`) — and no name needs a third line. By total length
+      // «Гражданские истребители» and «Марсианский университет» stood in lowercase between their caps neighbours.
+      const names = await readSettled(page, () => page.evaluate((sel) => Array.from(document.querySelectorAll<HTMLElement>(`${sel} .pcard__title span`))
+        .filter((span) => span.getClientRects().length > 0)
+        .map((span) => ({
+          name: (span.textContent ?? '').trim(),
+          caps: getComputedStyle(span).textTransform === 'uppercase',
+          over: span.scrollHeight - span.clientHeight,
+        })), TABLE), {...REST, message: 'the table\'s nameplates'});
+      console.log('[one voice]', JSON.stringify({names: names.length, mixed: names.filter((n) => !n.caps).map((n) => n.name)}));
+      expect(names.length, 'the table shows its cards\' names').toBeGreaterThan(10);
+      expect(names.filter((n) => !n.caps).map((n) => n.name), 'every name of the table is the plate\'s caps').toEqual([]);
+      expect(names.filter((n) => n.over > 1).map((n) => `${n.name} +${n.over} px`), 'no name needs a third line').toEqual([]);
       // The command bar stays ON TOP of the screen (a workspace, not a drawer under the footer).
       await expect.poll(() => page.locator('.con-footer').evaluate((el) => el.classList.contains('con-footer--under-scene'))).toBe(false);
       await key(page, 'Escape', 1000);

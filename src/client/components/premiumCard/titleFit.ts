@@ -11,8 +11,11 @@
  *   t3 — long, 2 lines;
  *   t4 — extreme, 2 lines, smallest readable size.
  *
- * Uppercase styling is applied only for t1/t2 (long Cyrillic names in
- * uppercase become unreadable at small sizes — the CSS keys off the tier).
+ * Uppercase styling is applied only for t1/t2 here (long Cyrillic names in
+ * uppercase become unreadable at small sizes — the CSS keys off the tier):
+ * this length-keyed tier is what the all-caps faces with tiers of their own
+ * read (the bill, the charter). THE PROJECT'S NAMEPLATE reads `nameplateFit`
+ * below — one voice, decided by the name's LINES.
  *
  * The tier alone can't know how much width is LEFT for the text: the cost
  * badge and the tag cluster eat into it (the safe-areas), so a name that fits
@@ -37,6 +40,79 @@ export function titleTierFor(translatedTitle: string): TitleTier {
     return 3;
   }
   return 4;
+}
+
+/*
+ * THE NAMEPLATE'S FIT — A CARD'S NAME SPEAKS IN ONE VOICE, AND ITS LINES DECIDE IT.
+ *
+ * The tier by total length put the border of the plate's engraved caps between
+ * «Металлургический завод» (22 — caps, two lines of 16 and 5) and «Гражданские
+ * истребители» (23 — mixed case, smaller), whose two lines are 11 and 11: in
+ * one stack the two read as cards of two different decks (178 of the 1117
+ * Russian names spoke in the second voice — 173 of them over lines the caps
+ * tier already carried). What caps need is the width of the widest LINE:
+ *
+ *   t1 — a short name: large caps (as before);
+ *   t2 — up to 22 characters: caps (as before);
+ *   t3 — longer, and its best break into two lines has no line over
+ *        `CAPS_LINE_MAX` (18): CAPS, two lines;
+ *   t4 — a name that cannot be broken that way: mixed case, two lines.
+ *
+ * THE VOICE IS THE NAME'S ALONE — never the plate's (a cost, a discount, the
+ * tags): a card must not change its voice when a discount arrives. The SIZE
+ * answers those: the CSS shrinks the type until `measure` characters fit the
+ * width the plate leaves — the longest word for a one-line name, the widest
+ * LINE of the best two-line break for the others (shrinking for the word alone
+ * let a three-word name take a third line on a narrow plate, and the clamp cut
+ * it).
+ *
+ * WHERE THE BORDER STANDS IS THE PLATE'S ARITHMETIC, never a taste: the widest
+ * caps line must fit ABOVE THE CLAMP'S FLOOR on the narrowest plate a card
+ * meets in play — a discount shown beside its cost and two or three tags:
+ * 286 px − 84 − 82 = 120 px. Caps at the floor (9 px, 0.71 em a character) are
+ * 6.39 px a character: 18 of them. (20 fitted the PRINTED plate — 154 px — and
+ * broke the frame a discount arrived: a third line, cut by the clamp.) And why
+ * caps may shrink that far at all: at the floor a cap is 6.3 px tall — the
+ * lowercase of the mixed tier it replaces (12.8 px, an x-height of half an em)
+ * is 6.4.
+ */
+export const CAPS_LINE_MAX = 18;
+
+/** Where the browser may break a name: breakable whitespace, and AFTER a hyphen, a dash or a slash
+ *  («Antischwerkraft-/Technologie») — but never between a hyphen and a DIGIT («гелия-3» is one run: a line measured
+ *  across that place would be a character short, and the name a line long). */
+const LINE_BREAKS = /[ \t\n\r\f\v]+|(?<=[-–—/])(?!\d)/g;
+
+/** The widest line, in characters, of the name's BEST break into two lines; a name with no place to break — its length. */
+export function twoLineMeasure(translatedTitle: string): number {
+  const title = translatedTitle.trim();
+  let best = title.length;
+  for (const at of title.matchAll(LINE_BREAKS)) {
+    const first = title.slice(0, at.index).trimEnd().length;
+    const second = title.slice(at.index + at[0].length).trimStart().length;
+    if (first > 0 && second > 0) {
+      best = Math.min(best, Math.max(first, second));
+    }
+  }
+  return best;
+}
+
+export type NameplateFit = {
+  tier: TitleTier,
+  /** The run of characters the type shrinks for (`--pcard-title-longest`). */
+  measure: number,
+};
+
+export function nameplateFit(translatedTitle: string): NameplateFit {
+  const word = longestWordLength(translatedTitle);
+  if (translatedTitle.length <= 14) {
+    return {tier: 1, measure: word};
+  }
+  const line = Math.max(word, twoLineMeasure(translatedTitle));
+  if (translatedTitle.length <= 22) {
+    return {tier: 2, measure: line};
+  }
+  return {tier: line <= CAPS_LINE_MAX ? 3 : 4, measure: line};
 }
 
 /*
