@@ -34,6 +34,16 @@ const kernel = (walked: Array<string>, never: Array<string> = [], unlisted: Arra
 describe('the coverage ledger of one pass — per world, walked · declared · open; the gate judges what one pass can prove (stage M ⑥)', () => {
   const ledgerOf = (rows: Record<string, string>) => new Map(Object.entries(rows));
 
+  before(async function() {
+    // The input types' reach is read off the checkout's server sources (`reachableInputTypes`, once per process) and
+    // every aggregate asks it. The walk of the tree owns THIS hook's budget, never a row's 2 s: on a loaded laptop it
+    // took a «types» row past mocha's 2000 ms (149 ms on CI) — tests.md ⑤, a static read owns its budget.
+    // eslint-disable-next-line no-invalid-this
+    this.timeout(60_000);
+    const {reachableInputTypes} = await script<{reachableInputTypes: () => {reachable: Array<string>}}>('monkey-report.mjs');
+    reachableInputTypes();
+  });
+
   it('a world\'s column: what its games walked, what the ledger declares with its reason, and the rest open', async () => {
     const {worldColumn} = await script<Lib>('ci/coverage-ledger.mjs');
     const column = worldColumn(kernel(['flow · a', 'move frame · x → y'], ['flow · b', 'flow · c']), ledgerOf({'flow · b': 'a test switch'}));

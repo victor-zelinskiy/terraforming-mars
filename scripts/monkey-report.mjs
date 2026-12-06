@@ -1452,8 +1452,17 @@ export function inputTypesReach(declared, sources, replacedClassics) {
   return {reachable, excluded};
 }
 
-/** The reach of THIS checkout (empty when the sources are absent — a report read elsewhere). */
+/**
+ * The reach of THIS checkout (empty when the sources are absent — a report read elsewhere). A walk of the server's
+ * sources, so it is read ONCE per process: the sources do not change under one run, and every aggregate asks it.
+ */
+let reachOfCheckout;
 export function reachableInputTypes() {
+  reachOfCheckout ??= readReachableInputTypes();
+  return reachOfCheckout;
+}
+
+function readReachableInputTypes() {
   try {
     const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
     const typeSource = fs.readFileSync(path.join(root, 'src', 'common', 'input', 'PlayerInputType.ts'), 'utf8');
