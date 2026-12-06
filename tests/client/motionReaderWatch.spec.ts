@@ -346,6 +346,71 @@ describe('the motion witness\'s page reader — a mover that stopped stays under
    * travelled. The words of a text LEAF are kept with it; other words at the frame its box changed, and the witness
    * says it stopped looking. The same words in another place stay a step.
    */
+  describe('a pose taken in the frame a mover APPEARS is as faint as it appeared', () => {
+    // A panel that materializes (opacity 0 → 1, a hair of scale) shows its children at an opacity nobody can see; a
+    // frame later they are elsewhere and plain to see. The standing pose is written when the mover is woken — a frame
+    // AFTER the pose — and its opacity was read then: the start pose was «seen», and the child was a shift.
+    // (The PANEL's opacity, as the product fades it: an ancestor's — the card itself is written by nobody. The page's
+    // body stands for the panel here; the reader multiplies the opacities up the tree.)
+    const fade = (value: string) => {
+      document.body.style.opacity = value;
+    };
+    afterEach(() => {
+      document.body.style.opacity = '';
+    });
+    /** A watched card, hidden, then shown at `shownAt` in a start pose, then — the next frame — plain and elsewhere. */
+    const materialize = (shownAt: string): HTMLElement => {
+      const el = standing('card', [100, 500, 320, 448]);
+      frame();
+      displace(el, [0, 0, 0, 0]);
+      expect(frame()!.q, 'hidden: the watch ended').to.have.length(1);
+      fade(shownAt);
+      displace(el, [904, 206, 312, 436]);
+      const shown = frame(); // (the panel's own write may be said; of the CARD nothing is — it stands there from now)
+      expect(shown?.p ?? [], 'no standing pose is written for a card that was hidden').to.deep.equal([]);
+      fade('0.9');
+      displace(el, [900, 200, 320, 448]);
+      return el;
+    };
+
+    it('shown at 0.02 and plain a frame later: where it stood is written at the opacity it was SHOWN with — and no shift is read off a pose nobody saw', () => {
+      materialize('0.02');
+      const woken = frame()!;
+      expect(woken.p?.map((p) => [p[3], p[4], p[7], p[8]]), 'the start pose, as faint as it was').to.deep.equal([[904, 206, 0.02, 0]]);
+      frame();
+      frame();
+      expect(verdict().findings.map((x) => [x.kind, x.px])).to.deep.equal([]);
+    });
+
+    it('CONTROL — shown PLAIN and displaced a frame later is the shift it always was', () => {
+      materialize('1');
+      const woken = frame()!;
+      expect(woken.p?.map((p) => [p[3], p[4], p[7]])).to.deep.equal([[904, 206, 0.9]]);
+      frame();
+      frame();
+      expect(verdict().findings.map((x) => x.kind)).to.deep.equal(['shift']);
+    });
+
+    it('once it has STOOD a look more, its opacity is read when it moves — as ever (a fade in place is not remembered against it)', () => {
+      const el = standing('card', [100, 500, 320, 448]);
+      frame();
+      displace(el, [0, 0, 0, 0]);
+      frame();
+      fade('0.02');
+      displace(el, [904, 206, 312, 436]);
+      frame();
+      fade('1');
+      frame(); // it stands, now plain — the appearance's faintness is let go
+      frame();
+      displace(el, [904, 226, 312, 436]);
+      const woken = frame()!;
+      expect(woken.p?.map((p) => [p[3], p[4], p[7]])).to.deep.equal([[904, 206, 1]]);
+      frame();
+      frame();
+      expect(verdict().findings.map((x) => [x.kind, x.px])).to.deep.equal([['shift', 20]]);
+    });
+  });
+
   describe('a mover that changed its words is another picture', () => {
     /** A text chip — a leaf — that made a motion of its own and stands under the watch with these words. */
     const chip = (words: string, box: Box): HTMLElement => {

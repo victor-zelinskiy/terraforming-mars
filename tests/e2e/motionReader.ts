@@ -52,7 +52,9 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     words?: string,
   };
   /** A mover under the cheap watch: the box it was last SEEN standing in (`undefined` — it is not painted), and when. */
-  type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number, words?: string};
+  /** (`o` — the opacity it was SHOWN with, kept until it has stood one look more: a pose taken in the frame a mover
+   *  appears is as faint as it appeared — see `wake`.) */
+  type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number, words?: string, o?: number};
   type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number], o: number}>};
   /** A run of frames in which a script wrote `prop` inline on an element whose stylesheet TRANSITIONS it: the frame of
    *  its last write, how many frames in a row, the transition's length (ms, as the browser reports it). */
@@ -300,7 +302,14 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     // (A look of THIS frame window vouches for the frame before it: the box had not changed since that frame's look.)
     const sameFrame = stood.at >= s.frame;
     const [x, y, w, h] = stood.box;
-    (out.p ??= []).push([id, sameFrame ? s.frame - 1 : stood.at, r1(sameFrame ? s.prevFt : stood.atT), x, y, w, h, Math.round(seenThrough(stood.el) * 100) / 100, own]);
+    // HOW WELL IT WAS SEEN THERE. The opacity is read NOW — the frame AFTER the one the pose is of — and for a mover
+    // that has stood for a while the two are one. Not for a mover that has just APPEARED: a panel that materializes
+    // (opacity 0 → 1, a hair of scale) shows its children at an opacity nobody can see, and one frame later they are
+    // elsewhere and plain to see. Read at today's opacity, that start pose was «seen standing», and every child of
+    // every materializing panel was a shift (the milestones screen: 21 of them, at a pose worn at opacity 0.01).
+    const now = seenThrough(stood.el);
+    (out.p ??= []).push([id, sameFrame ? s.frame - 1 : stood.at, r1(sameFrame ? s.prevFt : stood.atT), x, y, w, h,
+      Math.round((stood.o === undefined ? now : Math.min(now, stood.o)) * 100) / 100, own]);
   };
   const follow = (el: Element, css: boolean, until = 0): Live | undefined => {
     const known = s.ids.get(el);
@@ -499,6 +508,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
         }
       } else if (was === undefined) {
         stood.box = box; // shown again: it stands HERE from now (the stretch before was closed when it hid)
+        stood.o = seenThrough(stood.el); // …as faint as it is shown (one read, at the appearance — never per look)
       } else if (box[0] !== was[0] || box[1] !== was[1] || box[2] !== was[2] || box[3] !== was[3]) {
         // DISPLACED: nothing of its own moved it (that would have woken it above) and its box is another.
         s.rest.delete(id);
@@ -511,6 +521,9 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
         wake(id, stood, 0);
         s.live.set(id, {el: stood.el, id, last: '', seen: undefined, changedAt: s.frame, until: 0, css: false});
         continue;
+      }
+      if (was !== undefined) {
+        stood.o = undefined; // it has stood a look more: from here its opacity is read when it moves, as ever
       }
       stood.at = s.frame;
       stood.atT = s.ft;
