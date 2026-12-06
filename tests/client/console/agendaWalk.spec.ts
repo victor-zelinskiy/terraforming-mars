@@ -35,6 +35,7 @@ import {agendaWalkForYouAnnotation, agendaWalkNextRows, agendaWalkWhy, agendaWal
 import {AGENDA_WALK_SEAT_STEP_STAGE, AGENDA_WALK_STEP_STAGE} from '@/client/console/consoleTaskRouter';
 import {ActionPreviewBranch, AgendaWalkModel} from '@/common/models/ActionPreviewModel';
 import {thresholdBreakdown} from '@/common/parliament/resolutionCounts';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
  * «КАРЬЕРА» — a card's WALK of the Agenda track (TR04 Minority Representation),
@@ -455,6 +456,14 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
   });
 
   describe('THE PLAN — one leg per recorded step', () => {
+    // The walk's beats ride the motion clock (`parliamentBeat.ts`): the rows drive it, never the wall clock.
+    let motion: MotionClock;
+    beforeEach(() => {
+      motion = installMotionClock();
+    });
+    afterEach(() => {
+      motion.uninstall();
+    });
     it('N = 2: the first leg charges, the last releases; N = 1 is the sitting\'s own beat', () => {
       const legs = agendaWalkPlan({player: BLUE, from: 1, to: 3, steps: [{to: 2, bonus: 'tr'}, {to: 3}]});
       expect(legs.map((l) => [l.from, l.to, l.charge, l.last])).deep.eq([[1, 2, true, false], [2, 3, false, true]]);
@@ -501,13 +510,13 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
         onLanded: () => trail.push('landed'),
       });
       expect(handle.active()).is.true;
-      await new Promise((resolve) => setTimeout(resolve, AGENDA_SEGMENT_MS + 120));
+      await motion.advance(AGENDA_SEGMENT_MS + 120);
       expect(trail).deep.eq(['lead:1→2', 'glide:2:charge', 'step:2', 'reward:2']);
       // The next segment WAITS for the reward to land — a hold, never a clock.
-      await new Promise((resolve) => setTimeout(resolve, AGENDA_BEAT_GAP_MS + AGENDA_SEGMENT_MS + 120));
+      await motion.advance(AGENDA_BEAT_GAP_MS + AGENDA_SEGMENT_MS + 120);
       expect(trail, 'nothing moved while the chip was in the air').deep.eq(['lead:1→2', 'glide:2:charge', 'step:2', 'reward:2']);
       rewardDone?.();
-      await new Promise((resolve) => setTimeout(resolve, AGENDA_BEAT_GAP_MS + AGENDA_SEGMENT_MS + 160));
+      await motion.advance(AGENDA_BEAT_GAP_MS + AGENDA_SEGMENT_MS + 160);
       expect(trail).deep.eq(['lead:1→2', 'glide:2:charge', 'step:2', 'reward:2', 'lead:2→3', 'glide:3', 'step:3', 'release', 'landed']);
       expect(handle.active()).is.false;
       handle.skip();
@@ -527,7 +536,7 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
       });
       handle.skip();
       handle.skip();
-      await new Promise((resolve) => setTimeout(resolve, AGENDA_SEGMENT_MS + 120));
+      await motion.advance(AGENDA_SEGMENT_MS + 120);
       expect(trail).deep.eq(['lead']);
       expect(handle.active()).is.false;
     });
@@ -596,8 +605,16 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
       });
       return state;
     };
-    const tick = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-    afterEach(() => setParliamentFlightsHurried(false));
+    // The beats and their nets ride the motion clock: the rows drive it (`advance(0)` only settles the chains).
+    let motion: MotionClock;
+    beforeEach(() => {
+      motion = installMotionClock();
+    });
+    afterEach(() => {
+      setParliamentFlightsHurried(false);
+      motion.uninstall();
+    });
+    const tick = (ms: number): Promise<void> => motion.advance(ms);
 
     it('an armed hurry ends it at once', async () => {
       setParliamentFlightsHurried(true);

@@ -6,6 +6,7 @@ import ConsoleCarryoverPicker from '@/client/components/console/campaign/Console
 import ConsoleCardAlbum from '@/client/components/console/foundation/ConsoleCardAlbum.vue';
 import {CardName} from '@/common/cards/CardName';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /**
  * «НАСЛЕДИЕ ПРОЕКТОВ» ON THE HAND ALBUM'S CHASSIS (P87 — the owner, 2026-11-01): the cards stand in an album of strict
@@ -31,6 +32,19 @@ const press = (button: string): GamepadIntent => ({kind: 'press', button} as Gam
 const nav = (dir: 'left' | 'right' | 'up' | 'down'): GamepadIntent => ({kind: 'nav', dir, repeat: false});
 
 describe('ConsoleCarryoverPicker — the album chassis (P87)', () => {
+  /*
+   * The picker's phrases (the door's park, a certificate's flight measuring its target frame by frame, the stamp's
+   * beat, the album's return) chain the kernel's clock AND GSAP's: every row drives both (`motionClock`), never the
+   * wall clock — a fixed sleep of their sum read the state half-way on a loaded runner.
+   */
+  let motion: MotionClock;
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
+
   it('stands on ConsoleCardAlbum + the ONE head + the spine; no keep-slots, no sockets', async () => {
     const w = mountPicker();
     await w.vm.$nextTick();
@@ -161,18 +175,11 @@ describe('ConsoleCarryoverPicker — the album chassis (P87)', () => {
     const w = mountPicker({tenders});
     const vm = w.vm as unknown as {handleIntent(i: GamepadIntent): boolean, stage: string, stageMoving: boolean, tenderMode?: {instance: string}, sheet?: {instance: string, phase: string}};
     /**
-     * WAIT FOR THE STATE, never for the machine's speed: each step's motion runs on its own clocks (the list's park, a
-     * sheet's flight measuring its target for up to 40 frames, the stamp's beat, the album's return) — a fixed sleep of
-     * their sum read the state half-way on a loaded runner (`expected 'list' to equal 'album'`). The ceiling only says
-     * «never came».
+     * WAIT FOR THE STATE, frame by frame of the motion clock: each step's motion runs on its own clocks (the list's park,
+     * a sheet's flight measuring its target for up to 40 frames, the stamp's beat, the album's return) — a fixed sleep of
+     * their sum read the state half-way on a loaded runner (`expected 'list' to equal 'album'`).
      */
-    const until = async (ok: () => boolean, what: string, ceilingMs = 12_000): Promise<void> => {
-      const end = Date.now() + ceilingMs;
-      while (!ok() && Date.now() < end) {
-        await new Promise((r) => setTimeout(r, 40));
-      }
-      expect(ok(), `never came: ${what}`).to.eq(true);
-    };
+    const until = (ok: () => boolean, what: string): Promise<number> => motion.until(ok, what);
     // (The wrapper is not attached to the document — a layer's presence is its v-show, never isVisible.)
     const shown = (sel: string) => (w.find(sel).element as HTMLElement).style.display !== 'none';
     expect(vm.stage, 'the album first — the page the legacy tenders change').to.eq('album');
@@ -259,20 +266,21 @@ describe('ConsoleCarryoverPicker — the album chassis (P87)', () => {
       tenders: [{instance: 'p1', id: 'programExtension', status: 'held', window: 'legacy'}],
       eligiblePreludes: [CardName.ALLIED_BANK, CardName.BIOFUELS],
     });
-    const vm = w.vm as unknown as {handleIntent(i: GamepadIntent): boolean, tenderMode?: {instance: string}, sheet?: {phase: string}};
+    const vm = w.vm as unknown as {handleIntent(i: GamepadIntent): boolean, stage: string, stageMoving: boolean, tenderMode?: {instance: string}, sheet?: {phase: string}};
     expect(w.find('[data-carry-preludes]').attributes('data-carry-preludes-locked'), 'reserved, locked').to.eq('yes');
     expect(w.findAll('[data-carry-prelude-seat]')).to.have.length(0);
     // ↑ into a LOCKED band is refused — the album keeps the cursor.
     vm.handleIntent(nav('up'));
     expect((w.vm as unknown as {zone: string}).zone).to.eq('album');
     vm.handleIntent(press('stickL'));
-    await new Promise((r) => setTimeout(r, 650));
+    await motion.until(() => vm.stage === 'list' && !vm.stageMoving, 'the list stands and takes the pad');
     vm.handleIntent(press('confirm'));
-    await new Promise((r) => setTimeout(r, 1500));
+    await motion.until(() => vm.sheet?.phase === 'open', 'the sheet stands');
     expect(vm.sheet?.phase, 'the sheet stands first').to.eq('open');
     expect(w.find('[data-tsheet-row="Preludes into the finale"] [data-tsheet-to]').text()).to.eq('1');
     vm.handleIntent(press('confirm'));
-    await new Promise((r) => setTimeout(r, 3200));
+    await motion.until(() => vm.stage === 'album' && !vm.stageMoving && vm.sheet === undefined && w.emitted('executeTender') !== undefined,
+      'the commit landed: the album back, the sheet gone, the emit made');
     expect(vm.tenderMode?.instance).to.eq('p1');
     expect(w.find('[data-carry-prelude-seat="1"]').attributes('data-carry-seat-ghost')).to.eq('yes');
     await w.setProps({tenders: [{instance: 'p1', id: 'programExtension', status: 'executed', window: 'legacy'}], preludeLimit: 1});
@@ -291,25 +299,16 @@ describe('ConsoleCarryoverPicker — the album chassis (P87)', () => {
     try {
       const w = mountPicker({tenders: [{instance: 'c1', id: 'extendedLegacy', status: 'held', window: 'legacy'}]});
       const vm = w.vm as unknown as {handleIntent(i: GamepadIntent): boolean, stage: string, stageMoving: boolean, sheet?: {phase: string}};
-      const beat = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      /** A STATE the motion's own clocks reach — polled, never a guessed duration. */
-      const until = async (reached: () => boolean): Promise<void> => {
-        for (let i = 0; i < 200 && !reached(); i++) {
-          await beat(50);
-        }
-      };
       vm.handleIntent(press('stickL'));
-      await until(() => vm.stage === 'list' && !vm.stageMoving);
-      expect(vm.stage).to.eq('list');
+      await motion.until(() => vm.stage === 'list' && !vm.stageMoving, 'the list stands');
       vm.handleIntent(press('confirm'));
-      await until(() => vm.sheet?.phase === 'open');
-      expect(vm.sheet?.phase, 'the sheet stands').to.eq('open');
+      await motion.until(() => vm.sheet?.phase === 'open', 'the sheet stands');
       vm.handleIntent(press('back'));
-      // Past the flight's own bounded settle (400 ms) it is MEASURING its target — and nothing paints here, so it goes
-      // on asking for forty frames: the picker leaves in the middle of them.
-      await beat(450);
+      // Past the flight's own bounded settle (400 ms) it is MEASURING its target — forty frames of asking (640 ms of
+      // the motion clock): the picker leaves in the middle of them, and the frames after it still ask.
+      await motion.advance(450);
       w.unmount();
-      await beat(300);
+      await motion.advance(700);
     } finally {
       process.off('unhandledRejection', watch);
     }

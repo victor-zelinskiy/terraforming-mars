@@ -23,6 +23,7 @@ import {
   parliamentRewardDiag, parliamentRewardPending, parliamentRewardState, RATING_RAIL_KEY, releaseParliamentRewards, resetParliamentRewards,
   rewardBeatKey, rewardLanded, seedParliamentRewardHold, sittingKeyOf, takeAgendaBonus, queueAgendaBonuses, takeOwedRewards, waveSpecOf,
 } from '@/client/console/parliament/parliamentRewardBeat';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
  * THE REWARD BEAT'S LEDGER (Turmoil Redux, Э5 → v2): DETECT is pure against
@@ -56,12 +57,18 @@ function view(phase: {generation: number, seq?: number, outcomes?: Array<Parliam
 }
 
 describe('parliamentRewardBeat — the ledger of what the sitting still owes', () => {
+  /** A row that reads a BEAT (an answer one beat after its reason) drives the motion clock — never the wall clock. */
+  let motion: MotionClock | undefined;
   beforeEach(() => {
     resetParliamentRewards();
     clearPanelRewardHold();
     takeDeclaredAnswers();
     resetConsoleParliamentUi();
     resetWorkspaceStack();
+  });
+  afterEach(() => {
+    motion?.uninstall();
+    motion = undefined;
   });
   after(() => {
     resetParliamentRewards();
@@ -414,6 +421,7 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
   });
 
   it('THE STEP\'S ANSWER LANDS BEFORE THE NEXT BEAT: `agendaAnswerSettled` resolves only once the answer has flown (a beat after the chip), at once when nothing is owed, and on a flush', async () => {
+    const clock = motion = installMotionClock();
     consoleParliamentUi.stageStanding = true;
     const spec = {channel: 'stock' as const, resource: RATING_RAIL_KEY, amount: 1};
     const answer = {channel: 'stock' as const, resource: 'megacredits', amount: 2};
@@ -426,7 +434,7 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     });
     await Promise.resolve();
     expect(settled, 'owed: the answer\'s beat has not fired yet').is.false;
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await clock.advance(250);
     expect(settled, 'the answer flew (nothing attached here — its rows ticked) and the landing resolved').is.true;
     expect(heldStock('megacredits')).eq(0);
     expect(parliamentAgendaBonusHeld()).is.false;
@@ -435,11 +443,12 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     markAgendaBonusLanded(8);
     const flushed = agendaAnswerSettled(8);
     flushAgendaBonus('unmount');
-    await flushed;
+    await clock.drive(flushed, 'the flush lets the landing go');
     expect(heldStock('megacredits')).eq(0);
   });
 
   it('THE TABLE\'S ANSWER TO A TR STEP (PL-002): held with the rating from the seed, released one beat AFTER the step\'s chip has landed — never with it, never before; a flush lets both go at once', async () => {
+    const clock = motion = installMotionClock();
     consoleParliamentUi.stageStanding = true;
     const spec = {channel: 'stock' as const, resource: RATING_RAIL_KEY, amount: 1};
     const answer = {channel: 'stock' as const, resource: 'megacredits', amount: 2};
@@ -450,7 +459,7 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     expect(heldStock(RATING_RAIL_KEY), 'the rating ticks on the touchdown').eq(0);
     expect(heldStock('megacredits'), 'the answer waits one beat').eq(2);
     expect(parliamentAgendaBonusHeld(), 'the beat in flight still holds the foreground').is.true;
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await clock.advance(200);
     expect(heldStock('megacredits'), 'the answer ticked one beat after its reason').eq(0);
     expect(parliamentAgendaBonusHeld()).is.false;
     // A flush (the section unmounts, the motion is cut) lets the held answer go at once.
@@ -465,7 +474,7 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     expect(heldStock('megacredits')).eq(2);
     flushAgendaBonus('unmount');
     expect(heldStock('megacredits')).eq(0);
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await clock.advance(200);
     expect(heldStock('megacredits'), 'the killed beat released nothing twice').eq(0);
     expect(parliamentRewardDiag().trail.some((e) => e.ev === 'answer-agenda'), 'the answer is on the trail').is.true;
   });

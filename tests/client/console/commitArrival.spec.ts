@@ -7,15 +7,13 @@ import {COMMIT_ARRIVAL_ABSORB_MS} from '@/client/console/consoleCommitGate';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {SETTLE_FIRST_MS} from '@/client/console/promptSequence';
 import {setReduceMotionOverride} from '@/client/utils/reducedMotion';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
  * THE COMMIT ARRIVES (T14 · ledger CC — `docs/claude/console/composer-preselect.md` §2). The DOM half of the inertia
  * gate: the arrival is PAINTED only once the pose can paint (a surface's `[data-cursor-pending]` gone), a press before
  * that — or within the ring's clock after it — is the arrival, and the paint takes ONE breath.
  */
-const tick = () => new Promise<void>((resolve) => setTimeout(resolve, PROBE_TICK_FALLBACK_MS + 20));
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /**
  * A row's own clock: `performance.now()` STANDS at `t0` — the page's own now, so nothing else on it sees time leap —
  * until the row sets it, and the page's own descriptor comes back after the row, whatever it ends in (every client spec
@@ -40,25 +38,42 @@ async function withClock(body: (clock: {t0: number, set: (t: number) => void}) =
 }
 
 describe('commitArrival — the commit ARRIVES, and a press in its window is the arrival', () => {
+  /*
+   * THE CLOCKS ARE THE TEST'S: the probe tick and the gate's backstop run on the kernel's clock (the motion clock drives
+   * it), the windows read the page's `performance.now()` (`withClock` stands it). A wall-clock wait aimed into a window a
+   * few tens of ms wide overshot it on a loaded machine.
+   */
+  let motion: MotionClock;
+  /** One probe tick: a painted frame, or its fallback. */
+  const tick = (): Promise<void> => motion.advance(PROBE_TICK_FALLBACK_MS + 20);
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => {
     setReduceMotionOverride(false);
+    motion.uninstall();
   });
 
   it('no gate: the pose paints on the next probe tick, the breath arms; a press inside the window is absorbed, after it not', async () => {
-    const r = createCommitArrival('test');
-    const el = document.createElement('div');
-    arriveAtCommit(r, () => el, {opening: false});
-    expect(commitArrivalAbsorbs(r), 'before the paint: the arrival').to.eq(true);
-    await nextTick();
-    await tick();
-    expect(r.arrival?.paintedAt, 'painted').to.not.eq(undefined);
-    expect(r.armed, 'one breath').to.eq(true);
-    expect(commitArrivalAbsorbs(r), 'inside the ring clock: still the arrival').to.eq(true);
-    await wait(COMMIT_ARRIVAL_ABSORB_MS + 30);
-    expect(commitArrivalAbsorbs(r), 'past the window: the move').to.eq(false);
-    endCommitBreath(r);
-    expect(r.armed).to.eq(false);
-    leaveCommit(r);
+    await withClock(async (clock) => {
+      const r = createCommitArrival('test');
+      const el = document.createElement('div');
+      try {
+        arriveAtCommit(r, () => el, {opening: false});
+        expect(commitArrivalAbsorbs(r), 'before the paint: the arrival').to.eq(true);
+        await nextTick();
+        await tick();
+        expect(r.arrival?.paintedAt, 'painted').to.not.eq(undefined);
+        expect(r.armed, 'one breath').to.eq(true);
+        expect(commitArrivalAbsorbs(r), 'inside the ring clock: still the arrival').to.eq(true);
+        clock.set(clock.t0 + COMMIT_ARRIVAL_ABSORB_MS + 30);
+        expect(commitArrivalAbsorbs(r), 'past the window: the move').to.eq(false);
+        endCommitBreath(r);
+        expect(r.armed).to.eq(false);
+      } finally {
+        leaveCommit(r);
+      }
+    });
   });
 
   it('a GATE stands (an entry, a late preview): unpainted — absorbed however late — until the gate lets go', async () => {
@@ -68,18 +83,25 @@ describe('commitArrival — the commit ARRIVES, and a press in its window is the
     const root = document.createElement('div');
     band.appendChild(root);
     document.body.appendChild(band);
-    arriveAtCommit(r, () => root, {opening: false});
-    await nextTick();
-    await wait(COMMIT_ARRIVAL_ABSORB_MS + 60);
-    expect(r.arrival?.paintedAt, 'the pose is still gated').to.eq(undefined);
-    expect(commitArrivalAbsorbs(r)).to.eq(true);
-    expect(commitArrivalDiag().leftMs, 'the harness is told to wait').to.be.greaterThan(0);
-    band.removeAttribute('data-cursor-pending');
-    await wait(10);
-    await tick();
-    expect(r.arrival?.paintedAt, 'the gate let go — painted').to.not.eq(undefined);
-    leaveCommit(r);
-    band.remove();
+    await withClock(async (clock) => {
+      try {
+        arriveAtCommit(r, () => root, {opening: false});
+        await nextTick();
+        // Late — past the window on both clocks: the page's and the kernel's.
+        clock.set(clock.t0 + COMMIT_ARRIVAL_ABSORB_MS + 60);
+        await motion.advance(COMMIT_ARRIVAL_ABSORB_MS + 60);
+        expect(r.arrival?.paintedAt, 'the pose is still gated').to.eq(undefined);
+        expect(commitArrivalAbsorbs(r)).to.eq(true);
+        expect(commitArrivalDiag().leftMs, 'the harness is told to wait').to.be.greaterThan(0);
+        band.removeAttribute('data-cursor-pending');
+        await motion.advance(10);
+        await tick();
+        expect(r.arrival?.paintedAt, 'the gate let go — painted').to.not.eq(undefined);
+      } finally {
+        leaveCommit(r);
+        band.remove();
+      }
+    });
   });
 
   // THE CLOCK IS THE TEST'S. The moment this row asks about — past the ring (200 ms after the paint), inside the
@@ -133,13 +155,18 @@ describe('commitArrival — the commit ARRIVES, and a press in its window is the
 
   it('reduced motion: the pose paints, NO breath — the inertia gate stays', async () => {
     setReduceMotionOverride(true);
-    const r = createCommitArrival('test');
-    arriveAtCommit(r, () => undefined, {opening: false});
-    await nextTick();
-    await tick();
-    expect(r.arrival?.paintedAt).to.not.eq(undefined);
-    expect(r.armed, 'no breath in reduced motion').to.eq(false);
-    expect(commitArrivalAbsorbs(r), 'the window is a safety, not motion').to.eq(true);
-    leaveCommit(r);
+    await withClock(async () => {
+      const r = createCommitArrival('test');
+      try {
+        arriveAtCommit(r, () => undefined, {opening: false});
+        await nextTick();
+        await tick();
+        expect(r.arrival?.paintedAt).to.not.eq(undefined);
+        expect(r.armed, 'no breath in reduced motion').to.eq(false);
+        expect(commitArrivalAbsorbs(r), 'the window is a safety, not motion').to.eq(true);
+      } finally {
+        leaveCommit(r);
+      }
+    });
   });
 });

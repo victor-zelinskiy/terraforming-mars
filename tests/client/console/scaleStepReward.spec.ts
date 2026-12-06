@@ -32,6 +32,7 @@ import {
 import {boardBeatParkState, registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {clearPanelRewardHold, heldCardResource, heldStock, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetPresentationLedger} from '@/client/console/presentationLedger';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 function census(seq: number, over: Partial<ScaleStepRewardModel> = {}): ScaleStepRewardModel {
   return {
@@ -56,22 +57,6 @@ function mountMarker(rect = {left: 400, top: 200, width: 40, height: 40}): HTMLE
   el.getBoundingClientRect = () => ({...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON: () => ({})}) as DOMRect;
   document.body.appendChild(el);
   return el;
-}
-
-function until(predicate: () => boolean, ms = 3000): Promise<void> {
-  const started = Date.now();
-  return new Promise((resolve, reject) => {
-    const tick = () => {
-      if (predicate()) {
-        resolve();
-      } else if (Date.now() - started > ms) {
-        reject(new Error('timed out'));
-      } else {
-        setTimeout(tick, 10);
-      }
-    };
-    tick();
-  });
 }
 
 describe('scaleStepRewardModel (pure)', () => {
@@ -125,13 +110,16 @@ describe('scaleStepRewardModel (pure)', () => {
 });
 
 describe('scaleStepRewardBeat (the director)', function() {
-  // The scene walks its real breath on the GSAP clock — nothing is faked.
+  // The scene walks its real breath on the motion clock (GSAP's and the kernel's, frame by frame under the row's hand —
+  // `motionClock`): nothing is faked but the time, and no wall clock decides what a row reads.
   // eslint-disable-next-line no-invalid-this
   this.timeout(10_000);
   let watchable = true;
   let marker: HTMLElement | undefined;
+  let motion: MotionClock;
 
   beforeEach(() => {
+    motion = installMotionClock();
     resetScaleStepRewards();
     resetBoardBeatPark();
     resetPresentationLedger();
@@ -156,6 +144,7 @@ describe('scaleStepRewardBeat (the director)', function() {
     resetBoardBeatPark();
     clearPanelRewardHold();
     takeDeclaredAnswers();
+    motion.uninstall();
   });
 
   it('the viewer\'s OWN gain is held on its counter in the seed; another seat\'s never; a seq is claimed once', () => {
@@ -182,11 +171,11 @@ describe('scaleStepRewardBeat (the director)', function() {
     seedScaleStepRewardHolds(view('blue', []), view('blue', [census(5300)]));
     const quiet = scaleStepRewardsQuiet();
     expect(scaleStepRewardBusy()).is.true;
-    await new Promise((r) => setTimeout(r, 250));
+    await motion.advance(250);
     expect(scaleStepRewardState.phase, 'the cursor is gliding').eq('waiting');
     expect(heldCardResource('data'), 'the counter does not move before its tokens').eq(2);
     noteScaleMarkerSettled('venus', 10);
-    await quiet;
+    await motion.drive(quiet, 'the scene ends quiet');
     expect(heldCardResource('data')).eq(0);
     expect(scaleStepRewardState.landed).eq(2);
     expect(scaleStepRewardState.phase).eq('idle');
@@ -197,18 +186,18 @@ describe('scaleStepRewardBeat (the director)', function() {
     watchable = false;
     noteScaleMarkerSettled('venus', 10); // even an arrived cursor: the player does not see it
     seedScaleStepRewardHolds(view('blue', []), view('blue', [census(5400)]));
-    await new Promise((r) => setTimeout(r, 200));
+    await motion.advance(200);
     expect(scaleStepRewardState.phase).eq('waiting');
     expect(heldCardResource('data')).eq(2);
     // The board comes back but the park still presents the old value.
     boardBeatParkState.heldParams = {venusScaleLevel: 8};
     watchable = true;
     scaleStepRewardState.nudge++;
-    await new Promise((r) => setTimeout(r, 200));
+    await motion.advance(200);
     expect(scaleStepRewardState.phase).eq('waiting');
     // The drain releases the value: the cursor already rests on 10 — the tokens go.
     boardBeatParkState.heldParams = undefined;
-    await until(() => scaleStepRewardState.phase === 'idle');
+    await motion.until(() => scaleStepRewardState.phase === 'idle', 'the drained value pays and the scene ends');
     expect(heldCardResource('data')).eq(0);
   });
 
@@ -216,12 +205,12 @@ describe('scaleStepRewardBeat (the director)', function() {
     noteScaleMarkerSettled('venus', 12);
     const order: Array<number | undefined> = [];
     seedScaleStepRewardHolds(view('blue', []), view('blue', [census(5501), aphrodite(5502)]));
-    await until(() => {
+    await motion.until(() => {
       if (scaleStepRewardState.phase === 'paying' && order.at(-1) !== scaleStepRewardState.seq) {
         order.push(scaleStepRewardState.seq);
       }
       return scaleStepRewardState.phase === 'idle' && scaleStepRewardState.queue.length === 0;
-    });
+    }, 'both records paid, the ring empty');
     expect(order).deep.eq([5501, 5502]);
     expect(heldStock('megacredits')).eq(0);
   });
@@ -231,7 +220,7 @@ describe('scaleStepRewardBeat (the director)', function() {
     marker = mountMarker({left: 0, top: 0, width: 0, height: 0});
     noteScaleMarkerSettled('venus', 10);
     seedScaleStepRewardHolds(view('blue', []), view('blue', [census(5600)]));
-    await until(() => scaleStepRewardState.phase === 'idle');
+    await motion.until(() => scaleStepRewardState.phase === 'idle', 'the degraded scene ends');
     expect(heldCardResource('data')).eq(0);
     expect(scaleStepRewardState.degraded).is.true;
   });

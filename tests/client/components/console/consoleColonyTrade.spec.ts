@@ -22,7 +22,8 @@ import {
   noteColonyTrackAdvanceGliding,
 } from '@/client/console/colonyTrade/consoleColonyTrade';
 import {gsap} from 'gsap';
-import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {ManualFlowClock} from '@/client/console/kernel/flowClock';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 function manifest(over: Partial<ColonyTradeManifestModel> = {}): ColonyTradeManifestModel {
   return {
@@ -48,7 +49,14 @@ function colony(name: ColonyName, trackPosition: number): ColonyModel {
 }
 
 describe('consoleColonyTrade', () => {
+  /*
+   * A transaction's beats chain the kernel's clock (its nets, its settle, its ceiling) AND GSAP's (a leg's landing net):
+   * every row drives both (`motionClock`), never the wall clock — a sleep past a net read it at a moment the machine
+   * chose.
+   */
+  let motion: MotionClock;
   beforeEach(() => {
+    motion = installMotionClock();
     resetColonyTrade();
     resetCardDiscard();
     drawnCardsState.events = [];
@@ -57,6 +65,7 @@ describe('consoleColonyTrade', () => {
     resetColonyTrade();
     resetCardDiscard();
     drawnCardsState.events = [];
+    motion.uninstall();
   });
 
   it('arm goes live synchronously; detect claims the manifest ONCE and freezes the track', () => {
@@ -111,7 +120,7 @@ describe('consoleColonyTrade', () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
     seedColonyTradeRewardHold();
-    await runColonyTradeRewards(); // JSDOM: no anchors → chips release instantly
+    await motion.drive(runColonyTradeRewards(), 'the reward run'); // JSDOM: no anchors → chips release instantly
     expect(heldStock('titanium')).eq(0);
     expect(colonyTradeState.phase).eq('awaiting');
     expect(isColonyTradeInputLocked()).eq(false); // a discard prompt may need the pad here
@@ -120,7 +129,7 @@ describe('consoleColonyTrade', () => {
   it('the reset glide starts only when BOTH the reveal is confirmed AND the server reset committed', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
 
     // A staged (still open) reveal batch of this trade blocks the conclusion.
     drawnCardsState.events.push({
@@ -165,7 +174,7 @@ describe('consoleColonyTrade', () => {
       colonyBonus: undefined,
       bonusRecipients: [],
     })));
-    await runColonyTradeRewards(); // no chips at all — straight to `awaiting`
+    await motion.drive(runColonyTradeRewards(), 'the reward run'); // no chips at all — straight to `awaiting`
     notifyColonyTradeTrackCommitted(ColonyName.PLUTO, 1);
     await nextTick();
     // The promised cards have not been reconciled into the store yet.
@@ -190,7 +199,7 @@ describe('consoleColonyTrade', () => {
   it('without the committed reset the transaction WAITS (an opponent’s discard still owes it)', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     await nextTick();
     expect(colonyTradeState.phase).eq('awaiting');
     expect(isColonyTradeInputLocked()).eq(false);
@@ -210,7 +219,7 @@ describe('consoleColonyTrade', () => {
     detectColonyTrade(view(manifest()));
     notifyColonyTradeTrackCommitted(ColonyName.TRITON, 1);   // the reset (4 → 1), while the chips still play
     notifyColonyTradeTrackCommitted(ColonyName.TRITON, 2);   // …and the bot builds a colony on Triton
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     await nextTick();
     expect(colonyTradeState.phase, 'the reset was seen — the final beat of the marker plays').eq('glide');
   });
@@ -218,7 +227,7 @@ describe('consoleColonyTrade', () => {
   it('…and the stamp of the SERVER is the reset even when no view ever showed the post position (reset and raise in one flush)', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     notifyColonyTradeTrackCommitted(ColonyName.TRITON, 2);   // the only position the page ever saw
     await nextTick();
     expect(colonyTradeState.phase, 'no stamp yet: it waits').eq('awaiting');
@@ -229,7 +238,7 @@ describe('consoleColonyTrade', () => {
   it('a stamp of ANOTHER trade is not the reset of this one', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     noticeColonyTradeCommit(view(manifest({tradeId: 'Triton:g2:a77', resetCommitted: true})));
     await nextTick();
     expect(colonyTradeState.phase).eq('awaiting');
@@ -238,7 +247,7 @@ describe('consoleColonyTrade', () => {
   it('a view proving the queue is PARKED on another player concludes on the bounded net', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     await nextTick();
     expect(colonyTradeState.phase).eq('awaiting');
     // The fetched view proves it: the viewer owes nothing, an opponent holds
@@ -254,7 +263,7 @@ describe('consoleColonyTrade', () => {
     } as unknown as PlayerViewModel;
     noticeColonyTradeCommit(parked);
     expect(isColonyTradeActive()).is.true; // bounded, never instant
-    await new Promise((resolve) => setTimeout(resolve, 2_800));
+    await motion.advance(2_800);
     // Released to the board — the waiting player's chip tells the story.
     expect(isColonyTradeActive()).is.false;
   }).timeout(6_000);
@@ -262,7 +271,7 @@ describe('consoleColonyTrade', () => {
   it('the parked net DISARMS when a later view stops proving it', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     await nextTick();
     const parked = {
       colonyTradeManifest: manifest(),
@@ -280,7 +289,7 @@ describe('consoleColonyTrade', () => {
       players: [{color: 'blue', isWaitingForInput: false}],
     } as unknown as PlayerViewModel;
     noticeColonyTradeCommit(idle);
-    await new Promise((resolve) => setTimeout(resolve, 2_800));
+    await motion.advance(2_800);
     expect(isColonyTradeActive()).is.true;
     // …and the reset commit still concludes it the honest way.
     notifyColonyTradeTrackCommitted(ColonyName.TRITON, 1);
@@ -290,7 +299,7 @@ describe('consoleColonyTrade', () => {
   it('the closing glide WAITS for the colony-bonus discard flight — the marker is the FINAL beat', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     await nextTick();
     expect(colonyTradeState.phase).eq('awaiting');
     // The chosen card is still physically leaving the hand (the disposal
@@ -313,7 +322,7 @@ describe('consoleColonyTrade', () => {
   it('a non-moving reset concludes with the confirm pulse, never an invented glide', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest({preTradeTrackPosition: 1, postTradeTrackPosition: 1})));
-    await runColonyTradeRewards();
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
     await nextTick();
     expect(colonyTradeState.glideNonce).eq(0); // no false movement
     expect(colonyTradeState.phase).eq('settle');
@@ -375,7 +384,7 @@ describe('consoleColonyTrade', () => {
     expect(colonyTradeState.trackHold).eq(true);
     // The kick started the reward waves; a second commit observation is a no-op.
     noticeColonyTradeCommit(view(manifest()));
-    await new Promise((resolve) => setTimeout(resolve, 350)); // waves settle (no anchors under JSDOM)
+    await motion.advance(350); // waves settle (no anchors under JSDOM)
     expect(colonyTradeState.phase).eq('awaiting');
   });
   /*
@@ -498,13 +507,13 @@ describe('consoleColonyTrade', () => {
     it('an old trade’s SETTLE timer never finishes the trade armed inside its window', async () => {
       armColonyTrade(ColonyName.TRITON, 'red');
       detectColonyTrade(view(manifest({preTradeTrackPosition: 1, postTradeTrackPosition: 1})));
-      await runColonyTradeRewards();
+      await motion.drive(runColonyTradeRewards(), 'the reward run');
       await nextTick();
       expect(colonyTradeState.phase).eq('settle'); // trade A owes its settle timer
       const runA = colonyTradeRunId();
       armColonyTrade(ColonyName.LUNA, 'red'); // trade B, inside A's settle window
       expect(colonyTradeRunId()).gt(runA);
-      await new Promise((resolve) => setTimeout(resolve, 1_200)); // past A's settle (260 + 640 ms)
+      await motion.advance(1_200); // past A's settle (260 + 640 ms)
       expect(isColonyTradeActive(), 'B is not finished by A’s timer').eq(true);
       expect(colonyTradeState.colonyName).eq(ColonyName.LUNA);
       expect(colonyTradeState.phase).eq('armed');
@@ -513,7 +522,7 @@ describe('consoleColonyTrade', () => {
     it('an old trade’s PARKED net never concludes the next trade', async () => {
       armColonyTrade(ColonyName.TRITON, 'red');
       detectColonyTrade(view(manifest()));
-      await runColonyTradeRewards();
+      await motion.drive(runColonyTradeRewards(), 'the reward run');
       await nextTick();
       noticeColonyTradeCommit({
         colonyTradeManifest: manifest(),
@@ -523,10 +532,10 @@ describe('consoleColonyTrade', () => {
       } as unknown as PlayerViewModel);
       armColonyTrade(ColonyName.LUNA, 'red');
       detectColonyTrade(view(manifest({tradeId: 'Luna:g3:a200', colonyName: ColonyName.LUNA})));
-      await runColonyTradeRewards();
+      await motion.drive(runColonyTradeRewards(), 'the reward run');
       await nextTick();
       expect(colonyTradeState.phase).eq('awaiting');
-      await new Promise((resolve) => setTimeout(resolve, 2_800)); // past A's 2.5 s parked net
+      await motion.advance(2_800); // past A's 2.5 s parked net
       expect(isColonyTradeActive(), 'B still waits for ITS reset').eq(true);
       expect(colonyTradeState.tradeId).eq('Luna:g3:a200');
     }).timeout(6_000);
@@ -550,13 +559,13 @@ describe('consoleColonyTrade', () => {
       armColonyTrade(ColonyName.TRITON, 'red', undefined, 2);
       detectColonyTrade(view(manifest()));
       void runColonyTradeRewards(); // A's advance net (1.8 s) is armed
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await motion.advance(1_000);
       armColonyTrade(ColonyName.LUNA, 'red', undefined, 1);
       detectColonyTrade(view(manifest({tradeId: 'Luna:g3:a200', colonyName: ColonyName.LUNA, preTradeTrackPosition: 3})));
       void runColonyTradeRewards(); // B's own advance leg starts
       await nextTick();
       expect(colonyTradeState.phase).eq('advance');
-      await new Promise((resolve) => setTimeout(resolve, 1_000)); // A's net would have fired here (t = 1.8 s)
+      await motion.advance(1_000); // A's net would have fired here (t = 1.8 s)
       expect(colonyTradeState.glideKind, 'B’s advance still owed').eq('advance');
       expect(colonyTradeState.phase).eq('advance');
     }).timeout(6_000);
@@ -570,12 +579,8 @@ describe('consoleColonyTrade', () => {
   describe('the advance leg\'s net counts from the glide\'s start', () => {
     let clock: ManualFlowClock;
     beforeEach(() => {
-      clock = createManualClock(0);
-      setFlowClock(clock);
-    });
-    afterEach(() => {
-      resetColonyTrade();
-      setFlowClock(undefined);
+      // The kernel's half of the motion clock, stepped by hand (GSAP's root moves only where a row seeks it).
+      clock = motion.flow;
     });
     async function startAdvance(): Promise<void> {
       armColonyTrade(ColonyName.TRITON, 'red', undefined, 2);
