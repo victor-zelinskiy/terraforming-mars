@@ -62,6 +62,7 @@ import {cardExitState, flightEl, nextFlightId, removeFlights} from '@/client/con
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {probeTick} from '@/client/console/probeTick';
+import {motion} from '@/client/console/kernel/flowScope';
 
 export type ExitSource = {
   name: CardName,
@@ -440,6 +441,11 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
   let doneFired = false;
   const landed = new Set<CardName>();
   let spawnedAll: Array<Spawned> = [];
+  // THE CARRIES IN THE AIR: each tweens its own `drive` (`cardCarry.ts`), never the proxy, so the kill of the proxies'
+  // tweens never reached one. Every ending of the run kills them (`finish`), and the kill settles the run's wait on each
+  // (its interrupt). Before, the wait stood until the carry ran out on GSAP's clock (never, on a page that does not
+  // paint), and the carry flew on with a card the run had ended and asked the host for its slot.
+  const carries = new Set<gsap.core.Timeline>();
 
   const land = (name: CardName) => {
     if (!landed.has(name)) {
@@ -452,10 +458,14 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
       return;
     }
     doneFired = true;
+    carries.forEach((tl) => tl.kill());
+    carries.clear();
     args.picks.forEach((p) => land(p.name));
     cleanup(spawnedAll);
     args.onDone();
   };
+  /** The run is over: its host skipped it, or its safety ended it (its budget, the game screen leaving). */
+  const over = () => skipped || doneFired;
 
   if (consoleReducedMotionActive()) {
     args.onLift();
@@ -493,7 +503,7 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
       if (i > 0) {
         await span(motionMs(90) * i);
       }
-      if (skipped) {
+      if (over()) {
         return;
       }
       // THE PICK IS ONE GESTURE — take blends into the carry, never
@@ -504,7 +514,7 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
       const takeP = tween(s.el, {y: s.rect.top - lift, scale: '*=1.06', rotation: -1.6, duration: motionMs(150) / 1000, ease: 'power2.out'});
       const rect = await stableSlotRect(() => args.resolveSlot(name));
       await takeP;
-      if (skipped) {
+      if (over()) {
         return;
       }
       if (rect === undefined) {
@@ -537,11 +547,14 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
           return live !== undefined ? {left: live.left, top: live.top, width: live.width} : undefined;
         },
       });
-      await new Promise((r) => {
-        const settle = () => r(undefined);
-        tl.eventCallback('onComplete', settle).eventCallback('onInterrupt', settle).play();
+      // A MOTION of the kernel (it settles on the carry's end AND its interrupt), owned by the session as the run's safety
+      // is; its bound is the run's own budget, so the safety (armed first) is what ends it, by killing the carry.
+      carries.add(tl);
+      await consoleSessionScope().wait(motion('the carry of a draft pick to its tray slot', tl), {
+        bound: {ms: totalBudget, quiet: 'the run\'s safety ends it first — it kills the carry'},
       });
-      if (skipped) {
+      carries.delete(tl);
+      if (over()) {
         return;
       }
       // No-dip handoff: the real mini-card SNAPS visible under the
