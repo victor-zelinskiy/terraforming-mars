@@ -1506,37 +1506,67 @@ function* waitBoardScenesOwedQuiet(run: ReactionRun): RunBody<void> {
  * ones back to back is progress (a remote landing then a payout; a sitting's tail, its transfer, the board's scale
  * story). One unchanged set standing for the whole budget is said, naming that set; the hard bound ends a succession
  * that never stops. Both are ceilings over a motion (`motionCeilingMs` — longer on a slower setting, never shorter).
+ *
+ * …AND A HOLD THAT OWNS THE PLAYER'S TIME IS NO MOTION (#303 — the monkey's `parliament-biodome-enact`, seed d20261206:
+ * the one hold that stood was `parliament-reward-owed`, the sitting's rewards waiting for its walk, the walk on this
+ * seat's answer — and the budget ran out over the player's reading, a defect line over a screen doing what the law
+ * says). The same law as the sitting's own wait below: this wait's OWN clock runs only while a playing hold is a motion
+ * (`holdHeldForPlayerNow` — a hold's present-tense word, else its declaration; only while the player can answer); while
+ * every hold that stands waits for the player, the clock stands, and the node says who holds it (`heldByPlayer`).
  */
 function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
-  const start = typeof performance === 'undefined' ? 0 : performance.now();
+  const now = (): number => typeof performance === 'undefined' ? 0 : performance.now();
   const budgetMs = motionCeilingMs(BLOCKING_QUIET_MAX_MS);
-  const hard = start + motionCeilingMs(BLOCKING_QUIET_HARD_MS);
-  let deadline = start + budgetMs;
+  const hard = motionCeilingMs(BLOCKING_QUIET_HARD_MS);
+  let ownMs = 0;
+  let last = now();
+  let deadline = budgetMs;
   let playing = '';
   let wait: CeilingWait | undefined;
   try {
     while (blockingHoldsPlaying().length > 0) {
-      const now = typeof performance === 'undefined' ? 0 : performance.now();
-      const set = [...blockingHoldsPlaying()].sort().join('+');
+      const at = now();
+      const holds = blockingHoldsPlaying();
+      const set = [...holds].sort().join('+');
+      // (Every hold that stands is the player's — their reading, never a scene that does not end.)
+      const players = !playerCanAnswerNow() ? undefined : playersOwnAll(holds);
+      if (players === undefined) {
+        ownMs += at - last;
+      }
+      last = at;
       if (set !== playing) {
         playing = set;
-        deadline = Math.min(hard, Math.max(deadline, now + budgetMs));
+        deadline = Math.min(hard, Math.max(deadline, ownMs + budgetMs));
         wait?.update(set);
       }
-      if (typeof performance !== 'undefined' && now > deadline) {
-        wait?.ceiling(undefined, endedByBudget(budgetMs, now - start, {deadline, hard}));
+      if (typeof performance !== 'undefined' && ownMs > deadline) {
+        wait?.ceiling(undefined, endedByBudget(budgetMs, ownMs, {deadline, hard}));
         return;
       }
       // (The line names what it waited for — a ceiling that says only «every hold» sends its reader to reproduce it.)
       wait ??= beginCeilingWait({
-        id: 'card-reaction:blocking-quiet', owner: 'cardReactionDirector', what: 'every blocking animation hold released', maxMs: hard - start,
+        id: 'card-reaction:blocking-quiet', owner: 'cardReactionDirector', what: 'every blocking animation hold released', maxMs: hard,
         detail: set,
       });
+      wait.heldByPlayer(players);
       yield* run.step(nextPaintedFrame());
     }
   } finally {
     closeReactionWait(wait, run);
   }
+}
+
+/** Every hold given waits for the player right now — their reasons, joined — or `undefined` when one is a motion. */
+function playersOwnAll(holds: ReadonlyArray<string>): string | undefined {
+  const reasons: Array<string> = [];
+  for (const label of holds) {
+    const why = holdHeldForPlayerNow(label);
+    if (why === undefined) {
+      return undefined;
+    }
+    reasons.push(`${label}: ${why}`);
+  }
+  return reasons.length === 0 ? undefined : reasons.join(' · ');
 }
 
 /**

@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {reactive} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {Resource} from '@/common/Resource';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -201,6 +202,62 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
       current = next;
     }
     expect(ended(), 'past the hard bound').deep.eq(['card-reaction:blocking-quiet']);
+  });
+
+  // ── (A) the player's time (#303) ──────────────────────────────────────────────────────────────────────────────────
+  //   The monkey's `parliament-biodome-enact` (seed d20261206): the one blocking hold that stood was the sitting's owed
+  //   rewards (`parliament-reward-owed` — it waits for the walk, the walk for this seat's answer), and the generic wait
+  //   spent its budget over the player's reading. A hold that says it is the player's right now is no motion.
+
+  /** A supplier hold like the sitting's owed rewards: blocking, declared the player's, with its present-tense word. */
+  const playersHold = (label: string, state: {on: boolean, players: boolean}): void => {
+    registerAnimationHoldSupplier(label, () => state.on, {
+      waitsFor: 'player',
+      heldForPlayer: () => (state.players ? 'the walk stands on this seat\'s answer' : undefined),
+    });
+    suppliers.push(label);
+  };
+  const suppliers: Array<string> = [];
+  afterEach(() => {
+    suppliers.splice(0).forEach((label) => unregisterAnimationHoldSupplier(label));
+  });
+
+  it('(A) THE PLAYER\'S TIME: a blocking hold that waits for the player stands 30 s — nothing is said, and the chain goes on once it lets go', async () => {
+    const state = reactive({on: true, players: true});
+    playersHold('reward-owed-test', state);
+    await seed(804, false);
+    await pass(30);
+    expect(blocked(), 'the chain still waits for the hold').eq(true);
+    expect(ended(), 'the player\'s reading is never a ceiling').deep.eq([]);
+    state.on = false;
+    expect(await frames(() => !blocked()), 'the hold let go — the chain goes on').eq(true);
+    expect(ended()).deep.eq([]);
+  });
+
+  it('(A, control) the same hold whose own word says it is a MOTION (a record in the air) is said past the budget', async () => {
+    const state = reactive({on: true, players: false});
+    playersHold('reward-flying-test', state);
+    await seed(805, false);
+    await pass(13);
+    expect(ended(), 'past the budget').deep.eq(['card-reaction:blocking-quiet']);
+  });
+
+  it('(A, control) while the player CANNOT answer, the player\'s hold is a motion like any other — said past the budget', async () => {
+    registerPlayerCanAnswerProbe(() => false);
+    const state = reactive({on: true, players: true});
+    playersHold('reward-owed-deaf-test', state);
+    await seed(806, false);
+    await pass(13);
+    expect(ended(), 'past the budget').deep.eq(['card-reaction:blocking-quiet']);
+  });
+
+  it('(A, control) the player\'s hold BESIDE a scene that does not end: the scene is a motion — said past the budget', async () => {
+    const state = reactive({on: true, players: true});
+    playersHold('reward-owed-beside-test', state);
+    hold('stuck-beside-test');
+    await seed(807, false);
+    await pass(13);
+    expect(ended(), 'past the budget').deep.eq(['card-reaction:blocking-quiet']);
   });
 
   // ── (B) the sitting, by its walk ──────────────────────────────────────────────────────────────────────────────────
