@@ -7,7 +7,7 @@ import {
 import {armMotionWitness, MotionControl, playMotionControl} from './motionContinuity';
 import {auditLayout} from './layoutAudit';
 import {frameReading, installFrameEars, markFrameReading, PressReading} from './frameBudgetEars';
-import {layoutLines} from './layoutAuditJudge';
+import {hiddenCount, layoutLines} from './layoutAuditJudge';
 import {findingLines, judgeMotion, MotionFinding, MotionRecord, motionRuleFor, MotionVerdict, phaseWindow, trackLine} from './motionContinuityJudge';
 
 /**
@@ -104,7 +104,7 @@ async function layoutCensus(page: Page, name: string): Promise<void> {
   try {
     const audit = await auditLayout(page, name);
     const lines = layoutLines(audit.findings);
-    console.log([`[layout] ${name}: ${audit.read.texts.length} text run(s) read, ${audit.read.skipped} skipped, ${audit.findings.length} finding(s) in ${lines.length} class(es)`,
+    console.log([`[layout] ${name}: ${audit.read.texts.length} text run(s) read, ${hiddenCount(audit.read)} hidden on purpose, ${audit.read.skipped} skipped, ${audit.findings.length} finding(s) in ${lines.length} class(es)`,
       ...lines.map((l) => `[layout]   ${l}`)].join('\n'));
     fs.mkdirSync(OUT, {recursive: true});
     fs.writeFileSync(path.join(OUT, `layout-${name}.json`), JSON.stringify(audit));
@@ -395,7 +395,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
    * silent; one wider than a clipping box is a cut; the same under `text-overflow: ellipsis` is an ellipsis; one that
    * stands past the screen's edge is off-screen.
    */
-  test('the layout audit, planted: a label that fits is silent; a cut one, an ellipsized one and one off the screen are named by their class', async ({page, request}) => {
+  test('the layout audit, planted: a label that fits is silent; a cut one, an ellipsized one and one off the screen are named by their class; one hidden on purpose is not cut, one in a collapsed column is', async ({page, request}) => {
     test.setTimeout(240_000);
     const playerId = await createGameWithCards(request, []);
     await openConsole(page, playerId, FHD.query);
@@ -418,6 +418,11 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       plant('cut', 'width:60px;overflow:hidden;white-space:nowrap;', 'a label far wider than its box');
       plant('ellipsis', 'width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', 'a label far wider than its box');
       plant('off', 'position:fixed;left:-40px;top:200px;white-space:nowrap;', 'a label that begins left of the screen');
+      // TEXT HIDDEN ON PURPOSE (the visually-hidden pattern: words for a reader of the document, not of the screen) —
+      // a box of one pixel by one pixel that clips on both axes. It paints nothing; nothing of it is cut.
+      plant('veiled', 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;', 'words the screen draws as glyphs');
+      // …and its neighbour in law: a column collapsed on ONE axis (no width, a row's height) — the worst cut there is.
+      plant('collapsed', 'width:0;height:20px;overflow:hidden;white-space:nowrap;', 'a label in a column with no width');
       document.body.appendChild(host);
     });
     const audit = await auditLayout(page, 'the planted labels');
@@ -425,11 +430,14 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
     const read = audit.read.texts.filter((t) => t.sig.includes('tm-layout-control')).length;
-    expect(read, 'the four planted labels were read').toBe(4);
+    expect(read, 'the six planted labels were read').toBe(6);
     expect(own('fits'), `a label that fits is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a label wider than a clipping box is a cut · ${said}`).toEqual(['cut']);
     expect(own('ellipsis'), `…and an ellipsis under \`text-overflow\` · ${said}`).toEqual(['ellipsis']);
     expect(own('off'), `a label past the screen's edge is off-screen · ${said}`).toEqual(['off-screen']);
+    expect(own('veiled'), `text hidden on purpose is not cut · ${said}`).toEqual([]);
+    expect(hiddenCount({...audit.read, texts: audit.read.texts.filter((t) => t.sig.includes('tm-layout-control'))}), 'and the read counts it').toBe(1);
+    expect(own('collapsed'), `a column collapsed on one axis is a cut · ${said}`).toEqual(['cut']);
   });
 
   /*
