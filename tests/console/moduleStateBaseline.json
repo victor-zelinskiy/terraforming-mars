@@ -113,7 +113,6 @@
   "src/client/console/cardReaction/reactionIdentity.ts": 2,
   "src/client/console/cardReaction/reactionToldOnStage.ts": 2,
   "src/client/console/cardReaction/reactorPlaces.ts": 1,
-  "src/client/console/cardReceive/cardReceiveDirector.ts": 3,
   "src/client/console/cardReceive/promptReceive.ts": 2,
   "src/client/console/colonyBuild/consoleColonyBuild.ts": 4,
   "src/client/console/colonyCity/consoleColonyCity.ts": 2,

@@ -71,7 +71,7 @@ import {
   abortPlayedCardReturns, capturePlayedCardReturnSource, hasPendingPlayedReturns, runPlayedCardReturns,
 } from '@/client/console/played/playedCardReturn';
 import {PlayReaction, splitPlayRewards, cardTargetGroups, receiveSteps, ReceiveStep} from '@/client/console/played/receivingStageModel';
-import {runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
+import {abortCardReceive, cardReceiveActive, cardReceiveState, runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {RailAnswerCause, RailAnswerFlight, RailReward, flyRailReward, railRewardPending, releaseRailReward, seedRailReward, verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {ReactorEmergence, cardReactionAnswerFlight, composeAnswerFlights, markReactionCause, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
@@ -2123,7 +2123,13 @@ export async function endPlayedHero(): Promise<void> {
         if (!playedHeroState.active) {
           return;
         }
-        await receiveStepOnStage(step, hooks, payGains);
+        // A STEP IS A WAIT OF THE HERO'S RUN: the abort and the hold's ceiling end the run, and this wait with it — the
+        // beat never waits for a stage's move (an emergence on GSAP's clock stands while the page does not paint). The
+        // step's scene is the hero's and leaves with it (`abortPlayedHero`).
+        await raceCeiling({
+          id: 'played-hero:receive-step', owner: 'playedHero', what: 'a receive step of the played card (a target emerges, is paid, goes home)',
+          maxMs: motionCeilingMs(RECEIVE_STEP_MAX_MS), detail: playedHeroState.card ?? '',
+        }, receiveStepOnStage(step, hooks, payGains), heroRun.scope ?? consoleSessionScope());
         if (!playedHeroState.active) {
           return;
         }
@@ -2260,6 +2266,11 @@ const PAYBACK_WAIT_MAX_MS = 8000;
  * a pay-back that never ends. Never motion-scaled down.
  */
 const PAYBACK_PLAY_MAX_MS = 20_000;
+/**
+ * The ceiling of ONE receive step of the reward beat (a target emerges, is paid, goes home) that never ends — the step's
+ * own bounds come first (every leg's, every token's guard, the surface clear's 9 s). Never motion-scaled down.
+ */
+const RECEIVE_STEP_MAX_MS = 20_000;
 /** The pay-back has begun (`endPlayedHero`) — set while the gate's lift waits for it to start. */
 let payBackBegan: (() => void) | undefined;
 
@@ -2489,6 +2500,11 @@ export function abortPlayedHero(): void {
   // released, so cards the server DID move into the hand can never be lost
   // behind a failed animation.
   abortPlayedCardReturns();
+  // The receive step on stage is the hero's (a target emerged for this play's gains): it ends with the scene — its
+  // notification hold released, its next phase never played (the scene re-reads its epoch after every move).
+  if (cardReceiveActive() && cardReceiveState.host === 'played') {
+    abortCardReceive();
+  }
   releaseHeroRewards();
   releaseHeroRail('aborted');
   // The score cell's shares this scene held tick now, named (a play that landed and was not shown still scored).

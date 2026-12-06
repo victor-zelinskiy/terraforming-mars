@@ -43,6 +43,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {motionSpan} from '@/client/console/session/sessionWaits';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
+import {sessionState} from '@/client/console/session/consoleSession';
 
 /** WHERE the scene plays — the four hosts, the prompt split by its source (the colony stage is a prompt's host too). */
 export type CardReceiveHost = 'played' | 'composer' | 'prompt' | 'colony' | 'board' | 'resolution';
@@ -211,3 +212,8 @@ export function abortCardReceive(): void {
   cardReceiveState.phase = 'idle';
   payRelease();
 }
+
+// THE GAME SCREEN LEAVES: a scene still on stage goes with it, whichever host staged it — the played hero recalls its
+// own (`abortPlayedHero`, 550), the other four hosts (a prompt's reward, the action commit's rail, the sitting, the
+// city's data payout) recall none, so the scene's own state is taken down right after the hero's (idempotent).
+sessionState('card-receive', abortCardReceive, 555);

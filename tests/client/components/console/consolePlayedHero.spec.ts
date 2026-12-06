@@ -27,6 +27,7 @@ import {panelRewardHold, heldStock, heldProduction} from '@/client/console/resou
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {stagePlayedCardReturns, resetPlayedCardReturns} from '@/client/console/played/playedCardReturn';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
+import {cardReceiveActive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {LANDING_SETUP_RELEASING_ATTR, releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 
 function viewWithTableau(names: Array<CardName>): PlayerViewModel {
@@ -653,6 +654,50 @@ describe('consolePlayedHero (the animation transaction)', function() {
         expect(calls).to.deep.eq([`emerge:${CardName.BIRDS}`, `settle:${CardName.BIRDS}`]);
         expect(playedHeroState.phase).to.eq('idle');
       } finally {
+        unregister();
+      }
+    });
+
+    /*
+     * A PLAY ABORTED WHILE ITS REWARD BEAT STANDS IN A TARGET'S STEP (FREEZE ZERO, stage 3 — every wait bounded and
+     * owned). The beat awaits each receive step (the target emerges, is paid, goes home) on the receiving stage's own
+     * moves, and the abort reached none of them: the step's receive scene stood on stage (its notification hold with it)
+     * and the hero's end stood behind it until the stage's move settled by itself — on a page that does not paint, when
+     * GSAP's clock moved again. The stage's move here is such a move: it settles only when the row lets it go.
+     */
+    it('a play ABORTED while a target emerges ends its reward beat at once — and the receive scene it put on stage', async () => {
+      let emerging = false;
+      let letGo: () => void = () => {};
+      const unregister = provideReceivingEffectHooks({
+        emergeTarget: () => {
+          emerging = true;
+          return new Promise<void>((resolve) => {
+            letGo = resolve;
+          });
+        },
+        settleTarget: async () => {},
+      });
+      try {
+        armPlayedHero(CardName.LOCAL_HEAT_TRAPPING, true, {manualTableOpen: false, host: 'workspace', rewards: [
+          {channel: 'card-resource', resource: 'animal', amount: 2, targetCard: CardName.BIRDS},
+        ]});
+        expect(detectPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING])), 'premise: the play landed').to.not.be.undefined;
+        await runPlayedHero(viewWithTableau([CardName.LOCAL_HEAT_TRAPPING]));
+        let ended = false;
+        void endPlayedHero().then(() => {
+          ended = true;
+        });
+        await until(() => emerging);
+        expect({emerging, receiving: cardReceiveActive(), ended}, 'premise: the beat stands in the target\'s emergence, its scene on stage')
+          .to.deep.eq({emerging: true, receiving: true, ended: false});
+
+        abortPlayedHero();
+        await until(() => ended, 1000);
+
+        expect({ended, receiving: cardReceiveActive()}, 'the abort ends the beat and its scene — never waits for the stage\'s move')
+          .to.deep.eq({ended: true, receiving: false});
+      } finally {
+        letGo();
         unregister();
       }
     });
