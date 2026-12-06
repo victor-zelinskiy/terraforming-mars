@@ -52,7 +52,7 @@ describe('the screen census\'s judge — a moving screen is believed on its seco
     expect(classes([seen(sign, {moving: true}), seen(sign, {moving: true, confirm: true})])).to.deep.equal([[]]);
     const card: UnitMeasure = {sig: 'div.pcard', label: '', box: [100, 900, 200, 280], lost: [0, 0, 0, 0]};
     const held = read([], [card]);
-    expect(classes([seen(held, {moving: true}), seen(held, {moving: true, confirm: true})])).to.deep.equal([['unit/cut/div.pcard']]);
+    expect(classes([seen(held, {moving: true}), seen(held, {moving: true, confirm: true})])).to.deep.equal([['unit/cut/div.pcard/viewport']]);
   });
 
   it('a moving screen whose second look never came says nothing — and says that it does', () => {

@@ -589,6 +589,12 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       tile('pill', 'left:1200px;top:300px;height:46px;', (t) => t.append(num('pill', 'left:20px;top:-6px;')));
       tile('outside', 'left:0;top:480px;', (t) => t.append(num('outside', 'left:200px;top:30px;', '24')));
       tile('clipped', 'left:240px;top:480px;overflow:hidden;', (t) => t.append(num('clipped', 'left:200px;top:30px;', '24')));
+      // A GRADIENT GROUND HIDES TOO: a medallion drawn by a radial gradient over the counter beside it (the bot's door
+      // in the field, 2026-12-05) — covered; under a sheen, a gradient one sees through, the same counter is not.
+      tile('graded', 'left:480px;top:480px;', (t) => t.append(num('graded', 'left:60px;top:30px;'),
+        glyph('left:30px;top:15px;background:radial-gradient(circle at 35% 30%, rgba(44,60,82,.96), rgba(9,14,23,.98));')));
+      tile('sheened', 'left:720px;top:480px;', (t) => t.append(num('sheened', 'left:60px;top:30px;'),
+        glyph('left:30px;top:15px;background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0));')));
       // A FRAMED BAND HOLDS SOMETHING: a bordered band a third of the screen wide with nothing in it — and its twin
       // with one word. A WARNING SIGN IN THE COPY is listed.
       const strip = (name: string, text: string): void => {
@@ -634,6 +640,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('num-covered'), `a number under a glyph of its own tile is covered · ${said}`).toEqual(['covered']);
     expect(own('num-beside'), `a number beside the glyph is silent · ${said}`).toEqual([]);
     expect(own('num-veiled'), `a veil one reads through is no cover · ${said}`).toEqual([]);
+    expect(own('num-graded'), `a number under a medallion drawn by a gradient is covered · ${said}`).toEqual(['covered']);
+    expect(own('num-sheened'), `a sheen one sees through covers nothing · ${said}`).toEqual([]);
     expect(own('num-layered'), `another LAYER over a tile is not a cover of one tile · ${said}`).toEqual([]);
     expect(own('num-bubble'), `a hint's hidden bubble over a number is no cover · ${said}`).toEqual([]);
     expect(own('num-pill'), `a line a hair taller than its pill is not a number outside it · ${said}`).toEqual([]);

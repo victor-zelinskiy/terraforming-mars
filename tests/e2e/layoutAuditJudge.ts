@@ -72,6 +72,9 @@ export type TextMeasure = {
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
    *  (`whole`: a cover as large as the tile is the tile's other face — a card turned face down — not a thing in it). */
   cover?: {sig: string, at: number, of: number, shared: number, whole?: number},
+  /** Something hides the run at EVERY point asked along it (absent — at one of them nothing does): per point, the
+   *  share of the viewport the nearest common ancestor of the run and of what hides it there takes. */
+  under?: Array<number>,
   /** The nearest FRAMED ancestor that does not clip the run, when the run reaches beyond it: its signature and box. */
   frame?: {sig: string, box: [number, number, number, number]},
 };
@@ -120,7 +123,7 @@ export type LayoutRead = {
 
 export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'outside' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
-  /** `text/<kind>/<signature>` · `page/scrolls` · `cursor/cut/<signature>` · `unit/cut/<signature>`. */
+  /** `text/<kind>/<signature>` · `page/scrolls` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
   kind: LayoutFindingKind,
   sig: string,
@@ -153,6 +156,15 @@ export function hiddenOnPurpose(t: TextMeasure): boolean {
 /** How many runs of a read are hidden on purpose (said beside the count of the runs read — never silent). */
 export function hiddenCount(read: LayoutRead): number {
   return read.texts.filter(hiddenOnPurpose).length;
+}
+
+/**
+ * UNDER ANOTHER LAYER OF THE SCREEN — a workspace over the board, the start over the table: at every point asked along
+ * the run something of another layer hides it. The run is not on the screen; nothing is asked of it. (Two things of ONE
+ * tile are the cover's question — `text/covered` — never this.)
+ */
+export function underAnotherLayer(t: TextMeasure): boolean {
+  return t.under !== undefined && t.under.length > 0 && t.under.every((shared) => shared >= LOCAL_MAX_SHARE);
 }
 
 export function layoutTolerance(viewportW: number): number {
@@ -195,7 +207,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     });
   }
   for (const t of read.texts) {
-    if (hiddenOnPurpose(t)) {
+    if (hiddenOnPurpose(t) || underAnotherLayer(t)) {
       continue;
     }
     if (t.clip !== undefined && !t.scrollable) {
@@ -250,7 +262,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     }
   }
   for (const t of read.texts) {
-    if (!hiddenOnPurpose(t) && t.text.includes('⚠')) {
+    if (!hiddenOnPurpose(t) && !underAnotherLayer(t) && t.text.includes('⚠')) {
       findings.push({
         cls: `copy/warning-sign/${t.sig}`, kind: 'warning-sign', sig: t.sig, label: t.label, px: 0,
         detail: `the copy carries a warning sign: «${t.text}»`,
@@ -272,9 +284,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     if (px <= Math.max(tol, UNIT_CUT_MIN_SHARE * along) || Math.max(lost[0] + lost[2] - u.box[2], lost[1] + lost[3] - u.box[3]) >= -tol) {
       continue;
     }
-    const by = toView[lost.indexOf(px)] >= px ? 'the viewport' : (u.clipBy ?? '?');
+    const byView = toView[lost.indexOf(px)] >= px;
+    const by = byView ? 'the viewport' : (u.clipBy ?? '?');
     findings.push({
-      cls: `unit/cut/${u.sig}`, kind: 'unit-cut', sig: u.sig, label: u.label, px: r1(px),
+      // (A unit's class says WHERE it is cut: «a corporation card is cut» is one name for a pile under its band and for
+      // a plate of the bot's screen — two defects, and a ticket that holds one would hold both.)
+      cls: `unit/cut/${u.sig}/${byView ? 'viewport' : (u.clipBy ?? 'unknown')}`, kind: 'unit-cut', sig: u.sig, label: u.label, px: r1(px),
       detail: `a unit of ${u.box[2]}×${u.box[3]} at ${u.box[0]},${u.box[1]} loses ${r1(px)} px (${Math.round(100 * px / along)} % of it) on the ${side} to ${by}, and nothing scrolls it back`,
     });
   }

@@ -363,7 +363,14 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
       return true;
     }
     const cs = getComputedStyle(el);
-    return alphaOf(cs.backgroundColor) >= 0.6 || /url\(/.test(cs.backgroundImage);
+    if (alphaOf(cs.backgroundColor) >= 0.6 || /url\(/.test(cs.backgroundImage)) {
+      return true;
+    }
+    // (A GRADIENT GROUND HIDES TOO, when every stop of it does: a medallion drawn by a radial gradient stood over the
+    // counter beside it in the field, 2026-12-05, and was «no ground» for a look that asked a colour or a picture. A
+    // sheen or a vignette — a stop one sees through — hides nothing.)
+    const stops = /gradient\(/.test(cs.backgroundImage) ? cs.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [] : [];
+    return stops.length > 0 && stops.every((stop) => alphaOf(stop) >= 0.6);
   };
   const viewArea = Math.max(1, window.innerWidth * window.innerHeight);
 
@@ -410,6 +417,8 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
       }
       const covers = new Map<Element, number>();
       let asked = 0;
+      /** At each asked point where something hides the run: the share of the screen their common ancestor takes. */
+      const under: Array<number> = [];
       for (const share of [0.25, 0.5, 0.75]) {
         const x = seen[0] + seen[2] * share;
         const y = seen[1] + seen[3] / 2;
@@ -430,8 +439,19 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
             continue;
           }
           covers.set(top, (covers.get(top) ?? 0) + 1);
+          let shared: Element | null = top.parentElement;
+          while (shared !== null && !shared.contains(el)) {
+            shared = shared.parentElement;
+          }
+          const sr = (shared ?? document.documentElement).getBoundingClientRect();
+          under.push(Math.round(Math.min(1, sr.width * sr.height / viewArea) * 100) / 100);
           break;
         }
+      }
+      // (WHAT STANDS OVER THE RUN at every point asked — whatever it is, point by point: the judge reads a run that is
+      // under ANOTHER LAYER of the screen at all of them as not on the screen.)
+      if (asked > 0 && under.length === asked) {
+        m.under = under;
       }
       let cover: Element | undefined;
       let at = 0;

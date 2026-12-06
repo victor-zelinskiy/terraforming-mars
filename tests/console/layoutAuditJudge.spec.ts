@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {
-  hiddenCount, hiddenOnPurpose, judgeLayout, layoutLines, LayoutRead, layoutTolerance, overhang, RingMeasure, ringTolerance, TextMeasure, UnitMeasure,
+  hiddenCount, hiddenOnPurpose, judgeLayout, layoutLines, LayoutRead, layoutTolerance, overhang, RingMeasure, ringTolerance, TextMeasure, underAnotherLayer,
+  UnitMeasure,
 } from '../e2e/layoutAuditJudge';
 
 /**
@@ -166,15 +167,15 @@ describe('e2e layout-honesty judge', () => {
 
     it('CONTROL — the field cases: a reward card cut at the bottom by its stage, a stack cut in half by its band, the first card of a row cut at the left', () => {
       const reward = judgeLayout(cards([unit({box: [1255, 310, 340, 600], lost: [0, 0, 0, 140], clipBy: 'div.con-parl__stage'})]));
-      expect(reward.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['unit-cut', 'unit/cut/div.pcard', 140]]);
+      expect(reward.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['unit-cut', 'unit/cut/div.pcard/div.con-parl__stage', 140]]);
       expect(reward[0].detail).to.contain('bottom').and.to.contain('div.con-parl__stage').and.to.contain('23 %');
-      expect(said(cards([unit({box: [412, 850, 115, 172], lost: [0, 0, 0, 82], clipBy: 'div.con-start__played'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard', 82]]);
-      expect(said(cards([unit({box: [20, 176, 428, 610], lost: [18, 0, 0, 0], clipBy: 'div.con-legacy__row'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard', 18]]);
+      expect(said(cards([unit({box: [412, 850, 115, 172], lost: [0, 0, 0, 82], clipBy: 'div.con-start__played'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard/div.con-start__played', 82]]);
+      expect(said(cards([unit({box: [20, 176, 428, 610], lost: [18, 0, 0, 0], clipBy: 'div.con-legacy__row'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard/div.con-legacy__row', 18]]);
     });
 
     it('the viewport cuts as an ancestor does — and is named', () => {
       const off = judgeLayout(cards([unit({box: [1700, 300, 320, 448]})]));
-      expect(off.map((f) => [f.kind, f.px])).to.deep.equal([['unit-cut', 100]]);
+      expect(off.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['unit-cut', 'unit/cut/div.pcard/viewport', 100]]);
       expect(off[0].detail).to.contain('the viewport').and.to.contain('right');
     });
 
@@ -184,7 +185,7 @@ describe('e2e layout-honesty judge', () => {
 
     it('a hair of a frame is not a cut card: under 2 % of its length (and under the tolerance) it is silent; just over, it is named', () => {
       expect(said(cards([unit({lost: [0, 0, 0, 8], clipBy: 'div.band'})]))).to.deep.equal([]);
-      expect(said(cards([unit({lost: [0, 0, 0, 10], clipBy: 'div.band'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard', 10]]);
+      expect(said(cards([unit({lost: [0, 0, 0, 10], clipBy: 'div.band'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard/div.band', 10]]);
       expect(said(cards([unit({box: [600, 300, 40, 56], lost: [0, 0, 0, 1.4], clipBy: 'div.band'})])), 'a small unit: the tolerance, never less').to.deep.equal([]);
     });
 
@@ -193,7 +194,7 @@ describe('e2e layout-honesty judge', () => {
       expect(said(cards([unit({lost: [200, 0, 121, 0], clipBy: 'div.band'})]))).to.deep.equal([]);
       expect(said(cards([unit({box: [2000, 300, 320, 448]})])), 'wholly past the viewport').to.deep.equal([]);
       // …while a sliver of it IS a cut card.
-      expect(said(cards([unit({lost: [0, 400, 0, 0], clipBy: 'div.band'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard', 400]]);
+      expect(said(cards([unit({lost: [0, 400, 0, 0], clipBy: 'div.band'})]))).to.deep.equal([['unit-cut', 'unit/cut/div.pcard/div.band', 400]]);
     });
   });
 
@@ -259,6 +260,34 @@ describe('e2e layout-honesty judge', () => {
 
     it('text hidden on purpose is asked nothing', () => {
       expect(said(screen([text({tight: [1, 1], cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.1}, frame: {sig: 'section.zone', box: [0, 0, 10, 10]}})]))).to.deep.equal([]);
+    });
+  });
+  describe('UNDER ANOTHER LAYER OF THE SCREEN a run is not on the screen', () => {
+    it('hidden at every point asked by something of another layer: nothing is asked of it — no cut, no «outside», nothing off the screen, no sign', () => {
+      const under = [0.9, 0.9, 0.9];
+      expect(kinds(screen([text({box: [100, 100, 200, 24], clip: [100, 100, 150, 24], under})]))).to.deep.equal([]);
+      expect(kinds(screen([text({box: [1800, 100, 200, 24], under})]))).to.deep.equal([]);
+      expect(kinds(screen([text({frame: {sig: 'div.board-cont', box: [0, 0, 150, 110]}, under})]))).to.deep.equal([]);
+      expect(kinds(screen([text({text: '⚠ a notice', under})]))).to.deep.equal([]);
+    });
+
+    it('CONTROL — the same runs with nothing over them are named, each by its class', () => {
+      expect(kinds(screen([text({box: [100, 100, 200, 24], clip: [100, 100, 150, 24]})]))).to.deep.equal(['cut']);
+      expect(kinds(screen([text({box: [1800, 100, 200, 24]})]))).to.deep.equal(['off-screen']);
+      expect(kinds(screen([text({frame: {sig: 'div.board-cont', box: [0, 0, 150, 110]}})]))).to.deep.equal(['outside']);
+      expect(kinds(screen([text({text: '⚠ a notice'})]))).to.deep.equal(['warning-sign']);
+    });
+
+    it('a run under a thing of ITS OWN tile at every point is the question of the cover — everything else is still asked of it', () => {
+      const local = [0.04, 0.04, 0.04];
+      expect(underAnotherLayer(text({under: local}))).to.equal(false);
+      expect(kinds(screen([text({box: [100, 100, 200, 24], clip: [100, 100, 150, 24], under: local})]))).to.deep.equal(['cut']);
+      // One point of three under a thing of its own tile: half in its tile, half under a dialog — it is on the screen.
+      expect(underAnotherLayer(text({under: [0.9, 0.04, 0.9]}))).to.equal(false);
+    });
+
+    it('a read older than the question (no `under`) is asked as before', () => {
+      expect(underAnotherLayer(text())).to.equal(false);
     });
   });
 });
