@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as ts from 'typescript';
 import {DIAG_FAMILIES} from '../../src/common/diagnostics/classify';
 import {DIAG_SHAPES, declaredShapeIds, shapeOf, WAIT_GRAPH_FINDINGS} from '../../src/common/diagnostics/shapes';
+import {illegalStateLine} from '../../src/server/diagnostics/serverDiagnostics';
 
 /**
  * EVERY STALL / INTEGRITY LINE HAS A SHAPE — the guard of `src/common/diagnostics/shapes.ts`
@@ -27,6 +28,11 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const TREES = ['src/client', 'electron'];
 
 type Declared = {sample: string, shape: string, needle: string};
+
+/** An illegal state of the engine as the server's facade says it. */
+function illegalState(description: string): string {
+  return illegalStateLine(description, {gameId: 'g1a2b3c4d5e6', lastSaveId: 42, generation: 5, phase: 'action'});
+}
 
 /** file → the lines it prints that the scan cannot shape by itself. */
 const DECLARED: Readonly<Record<string, ReadonlyArray<Declared>>> = {
@@ -92,6 +98,25 @@ const DECLARED: Readonly<Record<string, ReadonlyArray<Declared>>> = {
     {sample: '[renderer-hang] the trace could not start — Error: x', shape: 'renderer-hang/trace-failed', needle: 'the trace could not start'},
     {sample: '[renderer-hang] old traces could not be pruned — Error: x', shape: 'renderer-hang/trace-failed', needle: 'old traces could not be pruned'},
     {sample: '[renderer-hang] the trace (its first seconds) could not be written — Error: x', shape: 'renderer-hang/trace-failed', needle: 'could not be written'},
+  ],
+  // THE GAME SERVER's ILLEGAL STATES (#281) — no console call of a scanned tree: `Game.logIllegalState(description, …)`
+  // says the line through the server's facade (`illegalStateLine` → `reportServerIntegrity`). The samples are built by
+  // the REAL line builder; the needle is the call site's description (the builder's own form is a row of its file).
+  'src/server/diagnostics/serverDiagnostics.ts': [
+    {sample: illegalState('Adjusting -18 megacredits when player has 6'), shape: 'illegal-state/stock', needle: '] ${description} — game ${at.gameId} · ${save} ('},
+  ],
+  'src/server/player/Stock.ts': [
+    {sample: illegalState('Adjusting -18 megacredits when player has 6'), shape: 'illegal-state/stock', needle: '`Adjusting ${amount} ${resource} when player has ${playerAmount}`'},
+  ],
+  'src/server/parliament/resolutions/DivertedTerraforming.ts': [
+    {sample: illegalState('A greenery tile reached the engine\'s seating door for blue under a law that replaces it — an entry is missing'),
+      shape: 'illegal-state/diverted-net', needle: 'tile reached the engine\'s seating door for ${player.color} under a law that replaces it'},
+  ],
+  'src/server/automa/corps/MarsBotMiningGuild.ts': [
+    {sample: illegalState('MarsBot Mining Guild bank recursion'), shape: 'illegal-state/rule', needle: 'logIllegalState(\'MarsBot Mining Guild bank recursion\''},
+  ],
+  'src/server/parliament/RallyNeutralDelegates.ts': [
+    {sample: illegalState('neutral rally: the recount disagrees with the plan'), shape: 'illegal-state/rule', needle: 'logIllegalState(\'neutral rally: the recount disagrees with the plan\''},
   ],
 };
 

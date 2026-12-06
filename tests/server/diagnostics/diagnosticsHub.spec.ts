@@ -16,6 +16,7 @@ import {HubHost} from '../../../src/server/diagnostics/hub/hubTypes';
 import {tailWithin} from '../../../src/server/diagnostics/hub/reportPackage';
 import {CAUSE_FINGERPRINT, classTitle, eventOf, extraLists, splitErrorHead} from '../../../src/server/diagnostics/hub/sentryEvent';
 import {SessionLedger} from '../../../src/server/diagnostics/hub/sessionLedger';
+import {illegalStateLine, serverIntegritySignal} from '../../../src/server/diagnostics/serverDiagnostics';
 
 /**
  * THE DIAGNOSTICS HUB (docs/claude/diagnostics.md) — the one sender. A fake host in a temp folder, a fake collector
@@ -933,6 +934,36 @@ describe('diagnostics hub — a stall is filed under its CAUSE, with what stood'
       expect(h.events()).to.have.length(4);
       const traces = h.sent.filter((s) => s.items.some((i) => i.header.filename === 'hang_trace.json')).length;
       expect(traces, 'two files a day from a player\'s device').to.eq(2);
+    } finally {
+      h.cleanup();
+    }
+  });
+});
+
+describe('diagnostics hub — an ILLEGAL STATE of the game server (#281)', () => {
+  it('leaves when it is born as ONE message filed under its class — the game and its newest save named, scrubbed', async () => {
+    const h = harness();
+    try {
+      h.hub.line({kind: 'context', context: CONTEXT});
+      const frames = 'Error\n    at reportServerIntegrity (/app/server.js:1:1)\n    at Game.logIllegalState (/app/server.js:2:2)\n    at Stock.add (/app/server.js:3:3)\n    at SomeRule.play (/app/server.js:4:4)';
+      const signal = serverIntegritySignal(illegalStateLine('Adjusting -18 megacredits when player has 6',
+        {gameId: 'gdeadbeef0002', lastSaveId: 42, generation: 5, phase: 'action'}), frames);
+      h.hub.note('server', signal.level, signal.text, signal.stack, signal.debugIds);
+      await h.settle();
+      expect(h.events(), 'an integrity defect leaves when it is born').to.have.length(1);
+      const event = h.events()[0];
+      expect(event.level).to.eq('error');
+      expect(event.fingerprint).to.deep.eq([CAUSE_FINGERPRINT, 'illegal-state/stock/megacredits']);
+      expect(event.exception, 'a message filed by its class, never an exception grouped by frames').to.eq(undefined);
+      expect(event.tags).to.deep.include({kind: 'integrity', family: 'illegal-state', runtime: 'server', cause: 'illegal-state/stock/megacredits', shape: 'illegal-state/stock', tier: 'defect'});
+      const [title, own] = event.message.formatted.split('\n');
+      expect(title, 'the issue\'s title is the class\'s').to.eq('[illegal-state] stock (megacredits)');
+      // The game is a KEY: it leaves as the fingerprint `npm run diag -- save <g#…> <n>` takes, beside its newest save.
+      expect(own).to.match(/^\[illegal-state\] Adjusting -18 megacredits when player has 6 — game g#[0-9a-f]{10} · save 41 \(generation 5, phase action\)$/);
+      expect(JSON.stringify(h.sent)).to.not.contain('gdeadbeef0002');
+      // …and the frames under the line say which rule asked.
+      expect(event.extra.text).to.contain('at SomeRule.play');
+      expect(event.extra.text).to.not.contain('reportServerIntegrity');
     } finally {
       h.cleanup();
     }

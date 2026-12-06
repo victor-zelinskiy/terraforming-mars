@@ -537,6 +537,19 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     {name: 'reasked', re: /^RE-ASKED PRE-SELECT: the (.*) was answered in the batch/, tier: 'defect', parts: [1]},
     {name: 'post-commit', re: /^POST-COMMIT CHOICE: the (\S+) of (.*) is asked after the commit/, tier: 'defect', parts: [1], dims: {source: 2}},
   ],
+  // ── THE ENGINE's ILLEGAL STATE (`Game.logIllegalState` → the server's facade `reportServerIntegrity`): a rule asked
+  //    the table for what it could not give, and the engine clamped it. The line is `<description> — game <id> · save
+  //    <n> (generation <g>, phase <p>)` (`illegalStateLine`): one class per WHAT was asked of WHICH thing — never per
+  //    amount, seat, game or save (those are the occurrence's words, and the game is how its save is fetched) ──────
+  'illegal-state': [
+    // `Stock.add`: a deduction with no source larger than the seat holds — clamped, the seat lost what it had (#281).
+    {name: 'stock', re: /^Adjusting \S+ (\S+) when player has \S+/, tier: 'defect', parts: [1]},
+    // `DivertedTerraforming.caughtAtNet`: a greenery / ocean reached the seating door under the law that replaces it.
+    {name: 'diverted-net', re: /^An? (\S+) tile reached the engine's seating door for (\S+) under a law/, tier: 'defect', parts: [1], dims: {owner: 2}},
+    // Any other rule's own check (the neutral rally's recount, the bank's recursion): its words, the numbers out
+    // (`causePart`) — a description is a literal of the code, so the class is found by it.
+    {name: 'rule', re: /^(.+?)(?: — game |$)/, tier: 'defect', parts: [1]},
+  ],
 };
 
 /** A line of a family with no row at all, or one no row matched: filed by its family, never silently merged. */

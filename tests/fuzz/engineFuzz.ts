@@ -41,6 +41,7 @@ import {AUTOMA_SUPPORTED_BOARDS} from '../../src/common/automa/automaCompatibili
 import {AutomaOptions, DifficultyLevel} from '../../src/common/automa/AutomaTypes';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {Color} from '../../src/common/Color';
+import {causeOf} from '../../src/common/diagnostics/cause';
 import {InputResponse} from '../../src/common/inputs/InputResponse';
 import {unanswerableReason} from '../../src/common/inputs/promptAnswerable';
 import {RandomMAOptionType} from '../../src/common/ma/RandomMAOptionType';
@@ -750,6 +751,14 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
   /** What the server said / overwrote since the last look, as violations of the prompt it was answering. */
   const hearServer = (type: string | undefined, source: string | undefined) => {
     for (const signal of said.splice(0)) {
+      // AN INTEGRITY LINE (`[illegal-state] …` — `reportServerIntegrity`) is filed by its CAUSE CLASS, the key the hub
+      // fingerprints it by: its amounts, its game and its save are the occurrence's words, never a class.
+      const cause = causeOf(signal.text, signal.level);
+      if (cause !== undefined) {
+        const line = signal.text.split('\n')[0];
+        violate('S', [type, source, cause.cls], `the server said «${cause.cls}» — ${line}`, {error: line, stack: signal.text});
+        continue;
+      }
       const head = /^\[[^\]]*\] ([^:]*): (.*)$/m.exec(signal.text);
       const what = head === null ? signal.text.split('\n')[0] : head[1];
       const message = head === null ? '' : normalize(head[2]);

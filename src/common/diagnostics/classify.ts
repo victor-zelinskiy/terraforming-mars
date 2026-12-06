@@ -75,6 +75,10 @@ const INTEGRITY: ReadonlyArray<string> = [
   // with the promise: a counted class in every build, where a module's own NOTE reached nobody (FREEZE ZERO, stage 8 —
   // the opening's bonus gain, issue #161, ticked the rail in CI's browser games 317 · 602 · 682 and named only a wait).
   'story',
+  // THE ENGINE's ILLEGAL STATE — a rule asked the table for what it could not give, and the engine clamped it
+  // (`Game.logIllegalState` → the server's facade `reportServerIntegrity`). Only a line of the server's log until #281:
+  // a seat charged 18 M€ while holding 6 silently lost 6, and the diagnostics heard nothing.
+  'illegal-state',
 ];
 
 const PERF: ReadonlyArray<string> = ['long-frame', 'perf', 'bot-turn', 'console-overflow'];

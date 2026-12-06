@@ -533,6 +533,19 @@ describe('engineFuzz — random legal games on the real engine', () => {
       });
       expect(invariants).to.include('S');
     });
+
+    it('…and an ILLEGAL STATE of the engine is S of its CAUSE CLASS — never of its amounts, its game or its save', () => {
+      const {result} = invariantsOf((game, step) => {
+        if (step === 4) {
+          // (Said straight through the engine's door: two deductions the seat cannot pay, of different sizes.)
+          game.logIllegalState('Adjusting -18 megacredits when player has 6', {});
+          game.logIllegalState('Adjusting -40 megacredits when player has 3', {});
+        }
+      });
+      const said = result.violations.filter((violation) => violation.invariant === 'S');
+      expect(said.map((violation) => violation.key.split('|').pop())).to.deep.eq(['illegal-state/stock/megacredits']);
+      expect(said[0].count, 'two occurrences, one class').to.eq(2);
+    });
   });
 
   it('names no violation class the baseline does not hold', () => {

@@ -142,7 +142,7 @@ a report or a Sentry issue is the skill `diagnose-report` (`npm run diag -- …`
 | --- | --- |
 | the page | `diagnosticsBoot.ts` is the FIRST import of `main.ts` → the interceptor → `DiagJournal` → the transport |
 | the main process | `electron/diagnosticsMain.ts` wraps its `console.warn/error`, `uncaughtException`, `unhandledRejection`, `child-process-gone` → `hub.note('main', …)` |
-| the game server | `reportServerError` / `installServerDiagnostics` (`serverDiagnostics.ts`) → ONE sink → (embedded) `{type: 'diag'}` to the main process → `hub.note('server', …)` |
+| the game server | `reportServerError` / `reportServerIntegrity` (an engine illegal state, `Game.logIllegalState`) / `installServerDiagnostics` (`serverDiagnostics.ts`) → ONE sink → (embedded) `{type: 'diag'}` to the main process → `hub.note('server', …)` |
 
 ## Checks
 ```bash

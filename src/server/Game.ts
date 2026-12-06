@@ -142,7 +142,7 @@ import {IStandardProjectCard} from './cards/IStandardProjectCard';
 import {BoardName} from '../common/boards/BoardName';
 import {SpaceType} from '../common/boards/SpaceType';
 import {ICard} from './cards/ICard';
-import {reportServerError} from './diagnostics/serverDiagnostics';
+import {illegalStateLine, reportServerError, reportServerIntegrity} from './diagnostics/serverDiagnostics';
 import {generateGameName} from './GameName';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 
@@ -3851,6 +3851,9 @@ export class Game implements IGame, Logger {
       metadata: metadata,
     };
     console.warn('Illegal state: ' + description, JSON.stringify(gameMetadata, null, ' '));
+    // …and an `integrity` record of its own (#281): the server's log is read by nobody in the field. The metadata
+    // stays in the log above — it may hold a seat's name; the line names the game and its newest save.
+    reportServerIntegrity(illegalStateLine(description, {gameId: this.id, lastSaveId: this.lastSaveId, generation: this.generation, phase: this.phase}));
   }
 
   public getActionCount() {

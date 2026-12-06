@@ -40,7 +40,7 @@ Three layers, one model:
 | **shared, pure** | `src/common/diagnostics/` | `DiagnosticModel` (the record), `classify` (tag → kind), `shapes` (a stall line → its shape and tier), `cause` (a stall → its CAUSE CLASS), `journal` (lines → records, episodes), `stackFrames` (a V8 stack parsed), `privacy` (the scrub), `protocol` (page ↔ hub), `debugIds` |
 | **the page** | `src/client/diagnostics/`, `src/client/components/console/diagnostics/`, `src/styles/console_diagnostics.less` | the interceptor, the journal's reactive face, the transport seam, the surface's controller and view-model, the notice, the components |
 | **the hub** | `src/server/diagnostics/hub/` (a plain Node module, bundled to `build/electron/diagnostics-hub.js` by `node scripts/build-node.mts hub` — Vite) + its host `electron/diagnosticsMain.ts` | the mirror, the session's ledger, the policy, the scrub, the sender with its outbox, the report package, the connection check |
-| **the server** | `src/server/diagnostics/serverDiagnostics.ts` | a facade with one sink; embedded → posts to the main process |
+| **the server** | `src/server/diagnostics/serverDiagnostics.ts` | a facade with one sink and two doors — `reportServerError` (an exception) · `reportServerIntegrity` (an illegal state of the engine, `[illegal-state]`); embedded → posts to the main process |
 
 **No SDK runs in the page.** The hub is the one sender; it uses only `@sentry/core`'s envelope serialiser. Nothing
 installs a second set of global handlers beside the game's own interceptor (guard: `diagnosticsClassification.spec` § the
@@ -196,6 +196,12 @@ player's device within `DAILY_FILES_MAX` files a day (≤ 8 MB). **A defect on a
 single finding alike — names where the game's save stood when it was born** — `contexts.save` = the game's FINGERPRINT + the number of its newest save (never the save:
 it is the table's keys and names). The server keeps every save (`db/files/history/<game>-<n>.json`), so `npm run diag
 -- save <g#…> <n>` fetches that very file from a machine the agent can read.
+**An ILLEGAL STATE of the engine names its game and save IN ITS LINE** (#281 — `Game.logIllegalState` →
+`reportServerIntegrity`, `[illegal-state] <description> — game <id> · save <n> (generation <g>, phase <p>)`, class
+`illegal-state/stock/<resource>` · `illegal-state/diverted-net/<tile>` · `illegal-state/rule/<words>`): a server signal
+carries no save context, and the hub's own (the PAGE's seat's) is resolved only after an integrity record — sent when
+it is born — has left. The scrub turns the id into the `g#…` the command takes: `npm run diag -- save <g#…> <n>`; the
+frames under the line (in `extra.text`) say which rule asked.
 
 **Tags of every event** (what an agent filters by): `kind` · `family` · `runtime` (`page | main | server`) · `app_mode`
 (`host | remote | web`) · `screen` · `section` · `profile` · `prompt_type` · `locale` · `seat_ref` (a fingerprint) · `head` ·
