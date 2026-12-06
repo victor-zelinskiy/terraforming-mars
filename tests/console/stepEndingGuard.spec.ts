@@ -51,15 +51,26 @@ function guardOf(lines: ReadonlyArray<string>, at: number): string | undefined {
 }
 
 describe('step-ending guard — an ending takes its own frame, never the top', () => {
+  /** The client tree, read once — a static read of the tree owns its budget, never a row's 2 s (tests.md ⑤): on a loaded
+   *  laptop the walk alone took the row past mocha's default. */
+  const tree: Array<{rel: string, lines: Array<string>}> = [];
+  before(function() {
+    // eslint-disable-next-line no-invalid-this
+    this.timeout(60_000);
+    for (const file of walk(CLIENT)) {
+      if (file !== STACK) {
+        tree.push({
+          rel: path.relative(CLIENT, file).split(path.sep).join('/'),
+          lines: stripComments(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).split('\n'),
+        });
+      }
+    }
+  });
+
   it('no pop outside the stack module is guarded by a kind\'s host alone — that ending is `endWorkspaceStep(kind, by)`', () => {
     const offenders: Array<string> = [];
     let pops = 0;
-    for (const file of walk(CLIENT)) {
-      if (file === STACK) {
-        continue;
-      }
-      const rel = path.relative(CLIENT, file).split(path.sep).join('/');
-      const lines = stripComments(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).split('\n');
+    for (const {rel, lines} of tree) {
       lines.forEach((line, i) => {
         if (!/\bpopWorkspaceFrame\(/.test(line)) {
           return;
