@@ -197,9 +197,12 @@ jobs:
       - name: What the census saw, by class
         env:
           CONTEXT: census · games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/ci/findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --context "$CONTEXT" \
-            --out ci-findings-census.json 2> census-report.txt
+          # The tickets' states: a class whose ticket is CLOSED and stands on a screen again is a regression.
+          gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 1000 --json number,state > issue-states.json || echo '[]' > issue-states.json
+          node scripts/ci/findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --issue-states issue-states.json \
+            --context "$CONTEXT" --out ci-findings-census.json 2> census-report.txt
           cat census-report.txt
       - name: Findings
         if: ${{ !cancelled() }}

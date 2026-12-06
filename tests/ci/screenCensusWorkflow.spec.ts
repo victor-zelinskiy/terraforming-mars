@@ -29,7 +29,7 @@ describe('the screen census workflow', () => {
   });
 
   it('what it saw is filed by the census reader against the baseline', () => {
-    expect(workflow).to.contain('findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json');
+    expect(workflow).to.contain('findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --issue-states issue-states.json');
     expect(workflow).to.contain('findings.mjs file ci-findings-census.json');
     expect(workflow, 'the filer may write issues').to.match(/permissions:\s*\n\s*contents: read\s*\n\s*issues: write/);
   });

@@ -714,7 +714,8 @@ function fromFuzz() {
  * (`tests/e2e/censusScreensBaseline.json`: `classes[cls]` = `{issue}` or `{accepted}`) does not hold is a NEW class, filed
  * to its owner at once (`owner: 'ui'` → the label `taken:ui`, the one-owner law). An ellipsis is an honest cut the
  * design asks for: its classes are the WORKLIST, said on the log, never filed. A pass whose census saw nothing (no
- * file, no screen read) is a broken run — «the census was blind» is said, never a quiet night.
+ * file, no screen read) is a broken run — «the census was blind» is said, never a quiet night. A class whose ticket is
+ * CLOSED (`--issue-states`) and that stands on a screen again is a REGRESSION — the baseline keeps a cured ticket's row.
  */
 const CENSUS_WORKLIST = /^text\/ellipsis\//;
 const CENSUS_OWNER = 'ui';
@@ -767,19 +768,30 @@ function fromCensus() {
   for (const cls of worklist) {
     console.error(`  worklist ${String(seen.get(cls).count).padStart(4)} × ${cls}`);
   }
+  // A CLOSED TICKET'S CLASS IS STILL WATCHED: a class held by `{issue: N}` stays in the baseline after its cure — the
+  // ticket closes, the row stays — and the class seen again while #N is CLOSED is a REGRESSION, filed to the same owner.
+  // (`--issue-states <file>`: `[{number, state}]` as `gh issue list --state all --json number,state` prints it; without
+  // it every held class is simply known.)
+  const statesFile = flag('issue-states', '');
+  const stateOf = new Map(statesFile !== '' && fs.existsSync(statesFile) ?
+    JSON.parse(fs.readFileSync(statesFile, 'utf8')).map((issue) => [Number(issue.number), String(issue.state).toUpperCase()]) : []);
   const findings = [];
   for (const [cls, at] of [...seen.entries()].sort((a, b) => b[1].count - a[1].count)) {
-    if (CENSUS_WORKLIST.test(cls) || known[cls] !== undefined) {
+    const held = known[cls];
+    const curedTicket = held?.issue !== undefined && stateOf.get(Number(held.issue)) === 'CLOSED' ? Number(held.issue) : undefined;
+    if (CENSUS_WORKLIST.test(cls) || (held !== undefined && curedTicket === undefined)) {
       continue;
     }
     const game = [...at.games][0];
     findings.push({
       key: `${source}|class|${cls}`,
-      kind: 'new-class',
+      kind: curedTicket === undefined ? 'new-class' : 'regression',
       owner: CENSUS_OWNER,
-      title: `[${source}] new class: ${cls}`.slice(0, 240),
+      title: (curedTicket === undefined ? `[${source}] new class: ${cls}` : `[${source}] seen again after #${curedTicket} closed: ${cls}`).slice(0, 240),
       body: [
-        `**A class of the screen census no baseline holds**${context === '' ? '' : ` (${context})`} — \`tests/e2e/censusScreensBaseline.json\`.`,
+        curedTicket === undefined ?
+          `**A class of the screen census no baseline holds**${context === '' ? '' : ` (${context})`} — \`tests/e2e/censusScreensBaseline.json\`.` :
+          `**A class the census had seen CURED is seen again**${context === '' ? '' : ` (${context})`}: its ticket #${curedTicket} is closed, and the class stands on a screen again.`,
         '',
         `- class: \`${cls}\` — ${at.count}× on ${at.screens.size} screen(s), in ${at.tests.size} test(s)`,
         `- the worst: ${String(at.worst.detail ?? '?').slice(0, 600)}`,

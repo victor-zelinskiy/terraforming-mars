@@ -784,6 +784,20 @@ describe('ci findings: the screen census', function() {
     expect(fromCensus(dir).map((f) => f.key).sort()).to.deep.eq(['census|class|frame/empty/d', 'census|class|text/cut/a', 'census|class|unit/cut/b']);
   });
 
+  it('a class whose ticket is CLOSED and stands on a screen again is a REGRESSION, to the same owner — an open ticket\'s is known', () => {
+    const dir = censusDir([record('autopilot · game 205006', [
+      {key: '1920×1080 | hand | | СТАРТ ПАРТИИ', findings: [finding('text/cut/cured'), finding('text/cut/open')]},
+    ])]);
+    const baseline = join(dir, 'baseline.json.txt');
+    writeFileSync(baseline, JSON.stringify({classes: {'text/cut/cured': {issue: 287}, 'text/cut/open': {issue: 293}}}));
+    const states = join(dir, 'states.json.txt');
+    writeFileSync(states, JSON.stringify([{number: 287, state: 'CLOSED'}, {number: 293, state: 'OPEN'}]));
+    const found = fromCensus(dir, '--baseline', baseline, '--issue-states', states);
+    expect(found.map((f) => [f.key, f.kind, f.owner])).to.deep.eq([['census|class|text/cut/cured', 'regression', 'ui']]);
+    expect(found[0].title).to.eq('[census] seen again after #287 closed: text/cut/cured');
+    expect(fromCensus(dir, '--baseline', baseline), 'without the states every held class is known').to.deep.eq([]);
+  });
+
   it('a pass whose census read no screen is a BROKEN RUN — never a quiet night', () => {
     const blind = fromCensus(censusDir([{file: 'x', title: 'autopilot · game 1', armed: false, errors: ['arm: no page']}]));
     expect(blind.map((f) => [f.kind, f.owner])).to.deep.eq([['broken-run', 'ui']]);
