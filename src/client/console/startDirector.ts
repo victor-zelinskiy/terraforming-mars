@@ -120,6 +120,12 @@ export type ActualStartSignals = {
   playersLook?: boolean,
   /** A bonus action is being taken on the board (`bonusTurnLive`) — the start let go for it. */
   bonusTrip?: boolean,
+  /**
+   * The start stands for its OWN story's tail — «Фора»'s gain owed or in the air (`startBonusGain.bonusGainStands`):
+   * the deployment may not settle under it (the shelf the chips come out of), so the scene keeps the screen for a beat
+   * bounded by the gain's own due.
+   */
+  ownStory?: boolean,
 };
 
 export function actualStartOwner(s: ActualStartSignals): ActualStartOwner {
@@ -178,7 +184,10 @@ export function actualStartOwner(s: ActualStartSignals): ActualStartOwner {
   case 'queue': return 'queue';
   case 'beat': return 'beat';
   case 'yielded': return 'beat';
-  default: return 'none';
+  // A scene that serves no question but tells its own story's tail is on a BEAT (#324 — Head Start's bonus turn over,
+  // the game's menu asked, the gain still flying out of the shelf: read as `none` it was a disagreement the director
+  // cured by a release, a net doing the start's own ending).
+  default: return s.ownStory === true ? 'beat' : 'none';
   }
 }
 

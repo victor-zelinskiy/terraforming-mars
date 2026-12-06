@@ -412,7 +412,12 @@ export function createStartController(shell: StartPort) {
         // serves nothing. The gate's seed of the day, 2026-11-18 · `hydro-floodgates-mix`: Poseidon's first action
         // placed its colony, the corporation answered, and at 2.5 s the watchdog named «the start serves nothing
         // while the server asks «space»» over a reaction that was still being told.
-        shell.admissionSignals.tableAnswer,
+        shell.admissionSignals.tableAnswer ||
+        // THE SCREEN IS BEING HANDED OVER (invariant 16): «Фора»'s gain is still owed or in the air — the tokens the
+        // player is owed out of the start's own shelf — so the deployment may not settle under it, and the start keeps
+        // the screen for that beat, bounded by the gain's own due; it then ends by itself (#324: read as a strand, and
+        // as `none` by the director, whose release ended it — a net doing the start's own ending).
+        bonusGainStands(),
     });
   });
 
@@ -447,6 +452,7 @@ export function createStartController(shell: StartPort) {
       stepInTransit: startStepInTransit(),
       playersLook: hostCarriesPlayersLook('start'),
       bonusTrip: bonusTurnLive.value,
+      ownStory: bonusGainStands(),
     });
     // (…and THE OPENING THAT HAS NOT COME BACK YET is held by name: the workspace it lent the screen to still shows its
     // outcome — `startReturnBehindOutcome`, the answer the frame's own door reads. Unnamed, the shadow judged the
