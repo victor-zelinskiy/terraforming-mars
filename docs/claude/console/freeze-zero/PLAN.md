@@ -2523,6 +2523,53 @@ their own. Until then the fuzz names it: `I5-half`, a throw that had changed the
 (a commit of its own: a refusal is held to the whole state a save holds too, `I5-state`, by playing its game again;
 +0.71 % of CPU time over 200 games as the night plays them).
 
+**STAGE 3 — THE CENSUS READS THE KERNEL'S IDIOMS, NARROWLY, AND ITS LOOSEST RULE IS READ SITE BY SITE (2026-12-05).**
+The census counted as open five idioms of the kernel: a scope's `.sleep`, a helper called in its own module (`motionSpan`
+→ `motionBeatGuarantee` in `sessionWaits.ts`), a one-call wrapper (`gsapWait` → `motionSpan`, a view's `frame()` →
+`whenPainted`), a deferred settled in its owner's `.defer` (the submit's ticket), a loop re-armed on a scope's `.after` /
+`.afterFrame` (directly, or through one helper of its file: the hold's ceiling under a silent wire). Each is read
+NARROWLY, because the loose form of each had already hidden a wait that stood for ever: a `.sleep` or a wrapper counts
+only where the site is its argument or calls it (the played stage's emerge stood beside a `wait(ms)` of its function, and
+four promises beside a `.sleep`); a `.defer` only when it settles the promise (a killed tween never completes — the start's
+dock); an `.after` never settles a promise (an owner that ends drops the callback); a re-arm only when EVERY way it
+re-arms is a scope's timer; one step, never a chain. Each refusal is a row of the detector (`IDIOMS`, 15 forms), and
+each rule loosened by hand turns its own row red (eight controls). 29 sites move into the kernel; the worklist falls
+162 → 133.
+*The loosest rule, read:* «the function around the site calls a kernel wait» counts VISIBILITY, not a bound —
+`beginCeilingWait` is a node of the graph, ended by its caller. A read of the 28 sites that stand in the kernel by it
+alone: 20 honest, 5 visible only (a node or a ceiling makes the wait seen, an ending leaves it standing), 3 crediting an
+unrelated call. The worst of them are cured in the entry below (the Venus bonus cell's stage wait — D5 —, the scale
+swing's, the draft pick's carry, the played hero's reward loop); one is the census's own gap (`.sleep`, above); the
+shell's mount curtain keeps a watcher armed past its hold's bound (benign: a no-op release) and the played hero's three
+pay-back races wait out their ceilings on an abort and file false lines — both named, not yet worked. The rule stays:
+dropping it reopens twenty honest sites; what it may still hide is this list.
+*Next:* the L1 releases that ride an `after` (terraformedScene's waits, the trade fleet's parked dock, the trade's
+advance safety, the deck draw's `handOver`) are now in the kernel by the census and stay a law of their own; the
+`probeTick` promises (nine) convert to `whenPainted` on their owner's scope, wave by wave.
+
+**STAGE 3 — WAVE E: FIVE WAITS AN ABORT DID NOT REACH, AND THE ZONE'S ARRIVAL DECLARED (2026-12-05).** The read of
+the census's loosest rule (above) named the waits; each is cured red-first — its file as it stood planted back under
+its spec, red for its own reason, the cure restored and compared byte for byte:
+- *the Venus bonus cell* (D5, the eleventh of wave D, held until its red was honest — its first spec passed on the old
+  code): a run aborted in the rating's wait walked into a stage wait whose first verdict was already «abort» and stood
+  for ever, and the reset left the run's flag raised, so the NEXT bonus never ran. Two rows, premises asserted (a test
+  seam says a run really started);
+- *the scale swing*: the abort bumped a plain epoch only — a run in its stage wait under a covered board heard nothing,
+  and its play loops wrote the board's display after the abort (module state that can carry into the next game). The
+  abort is a reactive edge, a verdict settles its own debt, the loops re-read their epoch after every gap — five rows;
+- *the draft pick's carry*: nothing killed the carry's timeline, so a skipped or expired pick flew on, asked the host
+  again and faded a proxy nobody owned — the run's end kills its carries, the await is a kernel `motion` wait;
+- *the start's deal glide* (`whenPageUncovered`): the look at once and the watcher read two conditions, so in the tender
+  sheet's hand-over the glide waited its whole 4 s bound — a pause the player saw; one condition now;
+- *the played hero's reward loop*: the abort reached neither the receive step in flight nor its scene — each step is a
+  wait of the hero's run on the ceiling primitive, the abort ends the scene, and the receive scene's state has its own
+  session reset (`card-receive`, 555), whichever host staged it;
+- *the zone's arrival* (asked by the command bar's step (c)): a step that waits for its host's zone is a node of the wait
+  graph on its own scope (target: a motion — `flightsInTheAir` names it), met when the zone stands, ended when the step
+  leaves, said at 15 s. The bar may now say a beat over those seconds.
+*Named, not worked:* `flyHeroReactions`'s loop has E4's shape (no red row yet — the reactions need a seeded path); a
+skipped draft pick probes its host's slot for about 2 s more (bounded, a read).
+
 **STAGE 3 — THE CENSUS READ SITE BY SITE, AND THE FIRST WAVE: TEN WAITS THAT COULD STAND FOR EVER (2026-12-05).** The
 census's 170 open sites were read one by one against their callers: 36 bounded by every caller (a declared reason
 is their road), 17 painting or measuring loops nothing awaits, 89 real waits with a bound of their own outside the
