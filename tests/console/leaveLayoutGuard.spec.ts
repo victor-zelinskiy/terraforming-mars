@@ -22,9 +22,18 @@ const sheets = (): Array<[string, string]> => fs.readdirSync(STYLES).filter((nam
 function staged(sources: ReadonlyArray<[string, string]>): Array<string> {
   const out: Array<string> = [];
   for (const [file, less] of sources) {
-    const rule = /([^{};]*--waiting[^{};]*__stage--wait[^{};]*)\{/g;
-    for (let m = rule.exec(less); m !== null; m = rule.exec(less)) {
-      out.push(`${file}: ${m[1].replace(/\s+/g, ' ').trim()}`);
+    // ONE PASS: the sheet cut at its braces and semicolons — a selector is the piece that stands before a `{`. (A
+    // pattern that looks for the two marks inside `[^{};]*…{` re-reads every piece from each of its characters: 1.7 s
+    // on the console's sheet, and a timeout on a loaded machine — the guard went red with nothing wrong, 2026-12-05.)
+    const pieces = less.split(/([{};])/);
+    for (let i = 0; i + 1 < pieces.length; i += 2) {
+      if (pieces[i + 1] !== '{') {
+        continue;
+      }
+      const waiting = pieces[i].indexOf('--waiting');
+      if (waiting !== -1 && pieces[i].indexOf('__stage--wait', waiting) !== -1) {
+        out.push(`${file}: ${pieces[i].replace(/\s+/g, ' ').trim()}`);
+      }
     }
   }
   return out;
