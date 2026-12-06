@@ -7346,9 +7346,15 @@ async function handOffSheet(keepPageParked: boolean): Promise<void> {
   handoffWaiters = [];
   waiters.forEach((w) => w());
 }
-/** Resolves once no tender layer covers the page (its un-park has begun) — bounded: a stuck cover never strands a glide. */
+/**
+ * Resolves once no tender layer covers the page (its un-park has begun) — bounded: a stuck cover never strands a glide.
+ * ONE CONDITION for the look at once and the watcher (`pageCovered`): the hand-over's sheet still stands while its hero
+ * flies home over the page that has already surfaced, and the glide goes WITH that un-park (§21.1). The look once also
+ * asked for no sheet: an answer landing in that window armed a watcher whose first value was already «uncovered» — a
+ * value it never calls back on — and the glide waited out the whole bound on a page the player saw uncovered.
+ */
 function whenPageUncovered(): Promise<void> {
-  if (!pageCovered.value && tenderSheet.value === undefined) {
+  if (!pageCovered.value) {
     return Promise.resolve();
   }
   return new Promise<void>((resolve) => {

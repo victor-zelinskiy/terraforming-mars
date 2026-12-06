@@ -50,6 +50,7 @@ import {ActionPreview} from '@/common/models/ActionPreviewModel';
 import {startShelfFaceSelector} from '../../../e2e/startShelfFace';
 import {startQueueBusy} from '../../../e2e/startQueueIdle';
 import {installConsoleReadinessProbe} from '@/client/console/e2eReadiness';
+import {motionMs} from '@/client/components/motion/motionTokens';
 
 // The children are their own specs' subjects; this one reads what the scene HANDS them. (Render functions, not template
 // strings: the runtime compiler is not in this build.)
@@ -347,6 +348,92 @@ describe('ConsoleStartScene — the game start workspace', () => {
     expect(flags(corpSlots(wrapper), 'con-deal-hold'), 'not even the deal\'s skip').to.deep.eq([true, true]);
     expect(flags(corpSlots(wrapper), 'con-cards__slot--focused')).to.deep.eq([true, false]);
     expect(consoleStartState.corp).to.eq(undefined);
+  });
+
+  /*
+   * THE GLIDE STARTS WITH THE PAGE'S OWN UN-PARK (FREEZE ZERO, stage 3 — every wait bounded and owned; the design's §21.1:
+   * the slide's proxies surface WITH the page and lie under what still flies over it — the certificate going home). A
+   * deal that grew under a tender's sheet waits for the page to be uncovered (`whenPageUncovered`). Its look AT ONCE
+   * asked one thing (no cover AND no sheet), its watcher another (no cover): an answer landing after the page surfaced
+   * but before the hero landed (the sheet still standing) was «not yet» to the look and already «uncovered» to the
+   * watcher — whose first value calls nothing back — so the glide waited out the whole 4 s bound, a pause the player
+   * SAW on a page that stood uncovered.
+   */
+  type UncoverBindings = {
+    tenderView: {phase: string, focus: number},
+    tenderSheet: {instance: string, id: string, phase: string} | undefined,
+    tenderPageRestored: boolean,
+    pageCovered: boolean,
+    whenPageUncovered: () => Promise<void>,
+  };
+  const uncoverOf = (wrapper: {vm: unknown}) => wrapper.vm as UncoverBindings;
+
+  it('a deal that grew under the sheet glides AT ONCE when it lands after the page surfaced — the hero still flying home', async () => {
+    const wrapper = mountScene(wizardView('p-start-spec-uncover-late'));
+    await flushPromises();
+    const scene = uncoverOf(wrapper);
+    // THE HAND-OVER past the page's un-park: the page surfaced (its restore beat), the hero still flies home (the sheet stands).
+    scene.tenderView.phase = 'leaving';
+    scene.tenderSheet = {instance: 'openCall-1', id: 'openCall', phase: 'leaving'};
+    scene.tenderPageRestored = true;
+    await nextTick();
+    expect({covered: scene.pageCovered, sheet: scene.tenderSheet?.phase}, 'premise: the page has surfaced while the hero still flies home')
+      .to.deep.eq({covered: false, sheet: 'leaving'});
+
+    let uncovered = false;
+    void scene.whenPageUncovered().then(() => {
+      uncovered = true;
+    });
+    await flushPromises();
+
+    expect(uncovered, 'the page stands uncovered — the glide starts now, not at the wait\'s 4 s bound').to.eq(true);
+  });
+
+  it('a deal that grew under the sheet waits while the sheet covers the page, and glides with the page\'s un-park — before the hero has landed', async () => {
+    const wrapper = mountScene(wizardView('p-start-spec-uncover-wait'));
+    await flushPromises();
+    const scene = uncoverOf(wrapper);
+    scene.tenderView.phase = 'open';
+    scene.tenderSheet = {instance: 'openCall-1', id: 'openCall', phase: 'committing'};
+    await nextTick();
+    expect(scene.pageCovered, 'premise: the sheet\'s layer covers the page').to.eq(true);
+
+    let uncovered = false;
+    void scene.whenPageUncovered().then(() => {
+      uncovered = true;
+    });
+    await flushPromises();
+    expect(uncovered, 'covered by the sheet — the glide waits').to.eq(false);
+    // The hand-over begins: the page is still parked under the folding sheet.
+    scene.tenderSheet = {instance: 'openCall-1', id: 'openCall', phase: 'leaving'};
+    scene.tenderView.phase = 'leaving';
+    await flushPromises();
+    expect(uncovered, 'the page is still parked').to.eq(false);
+    scene.tenderPageRestored = true; // its un-park
+    await flushPromises();
+    expect({uncovered, sheet: scene.tenderSheet?.phase}, 'the glide goes with the un-park, under the hero still in the air')
+      .to.deep.eq({uncovered: true, sheet: 'leaving'});
+  });
+
+  it('a cover that never lifts lets the glide go at the wait\'s bound — never a glide stranded', async () => {
+    const wrapper = mountScene(wizardView('p-start-spec-uncover-stuck'));
+    await flushPromises();
+    const scene = uncoverOf(wrapper);
+    scene.tenderView.phase = 'open';
+    scene.tenderSheet = {instance: 'openCall-1', id: 'openCall', phase: 'committing'};
+    await nextTick();
+    expect(scene.pageCovered, 'premise: the sheet\'s layer covers the page').to.eq(true);
+
+    let uncovered = false;
+    void scene.whenPageUncovered().then(() => {
+      uncovered = true;
+    });
+    clock.advance(motionMs(4000) - 1);
+    await flushPromises();
+    expect(uncovered, 'inside its bound').to.eq(false);
+    clock.advance(2);
+    await flushPromises();
+    expect(uncovered, 'let go by its bound').to.eq(true);
   });
 });
 
