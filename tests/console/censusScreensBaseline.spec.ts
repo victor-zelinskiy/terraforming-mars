@@ -49,6 +49,6 @@ describe('the screen census\'s baseline', () => {
     expect(judged({})).to.equal(false);
     expect(judged({accepted: 'fine'}), 'a reason is a sentence').to.equal(false);
     expect(KINDS.test('text/ellipsis/span.con-wshead__subject')).to.equal(false);
-    expect(KINDS.test('unit/cut/div.pcard')).to.equal(true);
+    expect(KINDS.test('unit/cut/div.pcard/div.con-start__played')).to.equal(true);
   });
 });
