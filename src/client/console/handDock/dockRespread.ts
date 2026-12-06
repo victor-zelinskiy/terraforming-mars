@@ -16,6 +16,12 @@
  *  · the wait is the birth frame's own bounded one — a page whose frames stopped still gets its poses — and its
  *    OWNER is whoever asks (`born`): the hand layer waits in its own scope, so the wait ends with the layer.
  *
+ * THE PACK'S POSE RIDE GOES THROUGH THE SAME DOOR (2026-12-05). «→ compact» is asked in the very task that mounts the
+ * surface the pack steps back for, and built there it had spent that mount by its first painted frame — 76 % of the
+ * sink and the scale at once when the wheel opened the Parliament (a 173 ms task between two ticks). A ride is asked
+ * as a re-spread is: the seat carries its own length, curve and stagger, and the layer builds no tween of a standing
+ * body anywhere else (`tests/console/dockRideBirthGuard.spec.ts`).
+ *
  * Nothing is submitted, held or released here: this is the start of a motion, and only that.
  */
 export type RespreadSeat<T> = {
