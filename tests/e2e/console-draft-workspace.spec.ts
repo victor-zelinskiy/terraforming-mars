@@ -704,6 +704,23 @@ test.describe('draft workspace · the between-generations flow', () => {
     console.log('[inspect landing]', JSON.stringify({clone: landed, card: taken, miss: Math.round(landMiss * 10) / 10, tol: landTol}));
     expect(landMiss, `the clone lands where its card rests · clone ${landed.join(' ')} · card ${taken!.join(' ')}`).toBeLessThanOrEqual(landTol);
     expect(s.railPresentation, 'the flow rail compacts under the sub-stage').toBe('compact');
+    // A PLACE KEEPS ITS OUTLINE WHILE ITS CARD STANDS AWAY: the collected card is on the big row, and the shelf seat it
+    // left is a PAINTED seat (the prepared seat's hairline and ground, its card held invisible) — never the flight's
+    // bare hold: a standing state that showed nothing read as a gap in the row («ОТОБРАННЫЕ 1/4 · [ ] [2] [3] [4]»).
+    const seats = await readSettled(page, () => page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('.con-draftws__shelf-slot')).map((el) => {
+      const cs = getComputedStyle(el);
+      const card = el.querySelector<HTMLElement>('.pcard, .card-container');
+      return {
+        away: el.classList.contains('con-draftws__shelf-slot--away'), opacity: Number(cs.opacity), ground: cs.backgroundColor, edge: cs.boxShadow,
+        card: card === null ? -1 : Number(getComputedStyle(card).opacity),
+      };
+    })), {message: 'the shelf under the inspect row'});
+    console.log('[away seats]', JSON.stringify(seats));
+    expect(seats.length, 'the shelf holds the seat of the collected card').toBeGreaterThan(0);
+    expect(seats.filter((seat) => seat.opacity < 0.99), 'no seat of the shelf is hidden while its card is looked at').toEqual([]);
+    const clear = (color: string): boolean => color === 'transparent' || color.replace(/\s/g, '').endsWith(',0)');
+    expect(seats.filter((seat) => !seat.away || seat.edge === 'none' || clear(seat.ground) || seat.card > 0.01),
+      'every seat whose card stands on the row is a painted seat with its card unseen').toEqual([]);
     await shoot(page, '04-inspect');
     await secondPicksFirstCard(request, second.id); // the packet arrives now
     await settle(page, {timeoutMs: 20_000});

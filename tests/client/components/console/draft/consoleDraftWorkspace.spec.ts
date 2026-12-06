@@ -252,7 +252,10 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
     expect(row.map((s) => s.attributes('data-inspect-slot'))).to.deep.eq([CardName.DUST_SEALS]);
     expect(row[0].classes()).to.contain('con-cards__slot--focused');
     expect(row[0].classes(), 'the card stands on the big row…').to.not.contain('con-deal-hold');
-    expect(shelf.find('[data-tray-slot]').classes(), '…so its seat on the shelf holds empty — one physical set').to.contain('con-deal-hold');
+    // …so its seat on the shelf holds its card UNSEEN — one physical set — and KEEPS ITS OUTLINE: a seat whose card
+    // stands away paints as a prepared seat (`--away`), never the flight's bare hold (a row of four read as a gap and three).
+    expect(shelf.find('[data-tray-slot]').classes(), '…so its seat on the shelf holds its card unseen — one physical set')
+      .to.contain('con-draftws__shelf-slot--away').and.to.not.contain('con-deal-hold');
     expect(head.props()).to.include({subject: 'Drafted', stage: 'Inspection'});
     expect(wrapper.find('.con-draftws__pass').exists(), 'the sub-stage passes nothing').to.eq(false);
     expect(barLabels()).to.deep.eq(['Inspect', 'Back']);

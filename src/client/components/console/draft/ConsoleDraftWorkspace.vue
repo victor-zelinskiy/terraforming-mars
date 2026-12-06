@@ -242,8 +242,9 @@
                :style="{zIndex: idx + 1}"
                :data-tray-slot="entry.name"
                :class="{
-                 'con-deal-hold': shelfHeld(entry.name) && !shelfAwaitingArrival(entry.name),
+                 'con-deal-hold': shelfHeld(entry.name) && !shelfAwaitingArrival(entry.name) && !shelfAway(entry.name),
                  'con-draftws__shelf-slot--awaiting': shelfAwaitingArrival(entry.name),
+                 'con-draftws__shelf-slot--away': shelfAway(entry.name),
                  'con-draftws__shelf-slot--landed': shelfJustLanded[entry.name] === true,
                }">
             <Card :card="entry.card" :key="entry.name" lightweight />
@@ -1555,10 +1556,19 @@ function inspectSlotHeld(name: CardName): boolean {
  *  physical set, never two copies): held from the frame its clone SPAWNS
  *  (`shelfDeparted`), revealed by its OWN return landing. */
 function shelfHeld(name: CardName): boolean {
-  if (shelfDeparted.value.includes(name) && !shelfReturned.value.includes(name)) {
+  if (shelfAway(name)) {
     return true;
   }
   return isTraySlotHeld(name);
+}
+/**
+ * The seat's card STANDS AWAY on the big row («LT Отобранные») — from the frame its clone spawns to its own return
+ * landing. A PLACE KEEPS ITS OUTLINE (what a place wears is the place's, never the card's): the slot paints as a
+ * prepared seat with its card held invisible, never the flight's bare hold — a standing state that showed NOTHING
+ * read as a gap in a row of four («ОТОБРАННЫЕ 1/4 · [ ] [2] [3] [4]»).
+ */
+function shelfAway(name: CardName): boolean {
+  return shelfDeparted.value.includes(name) && !shelfReturned.value.includes(name);
 }
 /** The seat is waiting for the neighbour's auto-passed card (the rise's
  *  arrival leg) — it paints as a prepared SEAT while the card is in the

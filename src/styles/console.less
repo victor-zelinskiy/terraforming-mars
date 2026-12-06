@@ -3490,6 +3490,11 @@ html.con-reduced-motion {
    Band-family surface: `.con-ws-stage-band()` + the `con-ws` marker on the root
    (the rail rises, the HUD stays); the frame is a strict flex column whose
    STAGE is the only flexing part, so the card fit reads honest budgets. */
+/* THE MATERIAL OF A SEAT WITHOUT ITS CARD (the draft's shelf): one hairline, one ground. */
+.con-draftws-seat-material() {
+    box-shadow: inset 0 0 0 .05rem rgba(122, 168, 214, 0.2);
+    background: rgba(12, 20, 30, 0.4);
+}
 .con-draftws {
     .con-ws-stage-band();
     z-index: 11480;
@@ -4063,9 +4068,13 @@ html.con-reduced-motion {
        arrival): paints as a prepared seat — same visual as __shelf-seat —
        with its real card held invisible until the touchdown SNAPS it in
        (no transition: the no-dip handoff, the proxy fades on top). */
-    &__shelf-slot--awaiting {
-        box-shadow: inset 0 0 0 .05rem rgba(122, 168, 214, 0.2);
-        background: rgba(12, 20, 30, 0.4);
+    /* …and a seat whose card STANDS AWAY on the big row («LT Отобранные», 2026-12-05): a place keeps its outline for
+       as long as its card is looked at elsewhere — the flight's bare hold (opacity 0) made a standing state show
+       NOTHING, and a row of four read as a gap and three. ONE material for the three ways a seat is without its card
+       (`.con-draftws-seat-material()` — awaiting, away, empty): a hairline and a ground, never a glow. */
+    &__shelf-slot--awaiting,
+    &__shelf-slot--away {
+        .con-draftws-seat-material();
 
         :is(.card-container, .pcard) { opacity: 0 !important; }
     }
@@ -4076,8 +4085,7 @@ html.con-reduced-motion {
         display: grid;
         place-items: center;
         border-radius: .3rem;
-        box-shadow: inset 0 0 0 .05rem rgba(122, 168, 214, 0.2);
-        background: rgba(12, 20, 30, 0.4);
+        .con-draftws-seat-material();
     }
     &__shelf-seatnum {
         font-size: var(--con-t-section);
