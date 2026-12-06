@@ -37,9 +37,13 @@ export const LAYOUT_UNITS = '.pcard';
 export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer';
 
 /** The page's read — self-contained (it is serialized; `screenCensus.ts` plants it in the page to take it at every rest). */
-export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: number, units: string, unitsNotAsked: string}): LayoutRead {
+export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album'}: {max: number, units: string, unitsNotAsked: string, paged?: string}): LayoutRead {
+  // A SIGNATURE IS THE FORM, NEVER THE VALUE: a class that ends in a number (`val-4`, `step-2`) is what the element
+  // SHOWS, not what it is — five marks of one scale were five classes of the census, and five tickets of one night
+  // (2026-12-06). Such a class is passed over; the form's next class takes its place.
   const sigOf = (el: Element): string => {
-    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => c !== '').slice(0, 2) : [];
+    const cls = typeof el.className === 'string' ?
+      el.className.trim().split(/\s+/).filter((c) => c !== '' && !/(?:^|[-_])\d+$/.test(c)).slice(0, 2) : [];
     return `${el.tagName.toLowerCase()}${cls.map((c) => `.${c}`).join('')}`;
   };
   // Whole pixels: two reads a frame apart must AGREE to be a read at rest, and a sub-pixel breath of an ambient loop
@@ -290,8 +294,12 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: num
     const printedOn = el.closest(unitsSelector);
     let beyondWindow = false;
     for (const c of clippers(el, true)) {
-      if (printedOn !== null && windowFor(c, printedOn) &&
-        (right <= c.box[0] + 0.5 || left >= c.box[0] + c.box[2] - 0.5 || bottom <= c.box[1] + 0.5 || top >= c.box[1] + c.box[3] - 0.5)) {
+      // (…AND ANOTHER PAGE OF A PAGER — `paged`, the hand's album: a window that shows one page of its row at a time,
+      // walked by the cursor and never scrolled. What stands wholly on another page is not on the screen — the slots'
+      // chips of the pages beside it were «cut» by the album on every screen of the hand, 2026-12-06. A run the page's
+      // edge runs THROUGH stays asked, as under a window.)
+      const whollyBeyond = right <= c.box[0] + 0.5 || left >= c.box[0] + c.box[2] - 0.5 || bottom <= c.box[1] + 0.5 || top >= c.box[1] + c.box[3] - 0.5;
+      if (whollyBeyond && ((printedOn !== null && windowFor(c, printedOn)) || (paged !== '' && c.el.matches(paged)))) {
         beyondWindow = true;
         break;
       }
@@ -697,8 +705,10 @@ export type LayoutAudit = {read: LayoutRead, findings: Array<LayoutFinding>};
  * `settle: false` skips the console's own quiet (a caller at a test's end, where a hold may legitimately stand) — the
  * read is still two reads a frame apart that agree, within `timeoutMs`.
  */
-export async function auditLayout(page: Page, what: string, opts: {max?: number, settle?: boolean, timeoutMs?: number} = {}): Promise<LayoutAudit> {
-  const read = await readSettled(page, () => page.evaluate(layoutRead, {max: opts.max ?? 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED}),
-    {message: `the layout audit of ${what}`, settle: opts.settle, timeoutMs: opts.timeoutMs});
+export async function auditLayout(page: Page, what: string, opts: {max?: number, settle?: boolean, timeoutMs?: number, paged?: string} = {}): Promise<LayoutAudit> {
+  const read = await readSettled(page, () => page.evaluate(layoutRead, {
+    max: opts.max ?? 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED, ...(opts.paged === undefined ? {} : {paged: opts.paged}),
+  }),
+  {message: `the layout audit of ${what}`, settle: opts.settle, timeoutMs: opts.timeoutMs});
   return {read, findings: judgeLayout(read)};
 }
