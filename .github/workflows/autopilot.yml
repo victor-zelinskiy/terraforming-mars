@@ -351,11 +351,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p coverage-history
-          gh run list --repo "${{ github.repository }}" --workflow Autopilot --branch "${{ github.ref_name }}" --status completed --limit 40 \
-            --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"' | while read -r id attempt; do
-            [ "$id" = "${{ github.run_id }}" ] && continue
-            gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "coverage-history/$id" >/dev/null 2>&1 || { rm -rf "coverage-history/$id"; continue; }
-            [ -f "coverage-history/$id/coverage-ledger.json" ] || { rm -rf "coverage-history/$id"; continue; }
+          # A pass on a BRANCH is judged with MAIN's earlier passes after its own: the branch is a candidate for main, and
+          # a narrow run (one game repeated) has no whole window of its own. Read alone, its one game stood against
+          # ceilings read off 24 games (2026-12-06: three repeats of game 192002 on a branch — the game clean, the zero bar
+          # passed, every run «THE LEDGER'S GATE: FAIL»). A row this pass walked still falls; only the window is main's.
+          REFS="${{ github.ref_name }}"
+          [ "$REFS" = main ] || REFS="$REFS main"
+          for ref in $REFS; do
+            gh run list --repo "${{ github.repository }}" --workflow Autopilot --branch "$ref" --status completed --limit 40 \
+              --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"' | while read -r id attempt; do
+              [ "$id" = "${{ github.run_id }}" ] && continue
+              [ -d "coverage-history/$id" ] && continue
+              gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "coverage-history/$id" >/dev/null 2>&1 || { rm -rf "coverage-history/$id"; continue; }
+              [ -f "coverage-history/$id/coverage-ledger.json" ] || { rm -rf "coverage-history/$id"; continue; }
+              [ "$(ls coverage-history | wc -l)" -ge 3 ] && break
+            done
             [ "$(ls coverage-history | wc -l)" -ge 3 ] && break
           done
           echo "earlier ledgers: $(ls coverage-history | tr '\n' ' ')"

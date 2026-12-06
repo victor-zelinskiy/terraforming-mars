@@ -114,6 +114,16 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     expect(report).to.contain('pattern: autopilot-player-${{ github.run_id }}');
   });
 
+  it('THE LEDGER\'s WINDOW of a branch pass is its own passes, then MAIN\'s — a repeat of one game is never judged alone', () => {
+    const step = WORKFLOW.slice(WORKFLOW.indexOf('- name: The earlier passes\' coverage ledgers (the window)'),
+      WORKFLOW.indexOf('- name: The coverage ledger (per world'));
+    expect(step, 'main reads its own').to.contain('REFS="${{ github.ref_name }}"');
+    expect(step, 'a branch reads main after its own').to.contain('[ "$REFS" = main ] || REFS="$REFS main"');
+    expect(step, 'every ref is listed').to.contain('--branch "$ref"');
+    expect(step, 'a pass is read once').to.contain('[ -d "coverage-history/$id" ] && continue');
+    expect(step.match(/\[ "\$\(ls coverage-history \| wc -l\)" -ge 3 \] && break/g), 'three earlier ledgers, wherever they come from').to.have.length(2);
+  });
+
   it('A WORLD THAT LEFT NO REPORT IS FILED — also when the plan itself failed and nothing was played', () => {
     const findings = WORKFLOW.slice(WORKFLOW.indexOf('- name: Findings'), WORKFLOW.indexOf('- name: Summary'));
     expect(findings).to.contain('findings.mjs broken --source autopilot');
