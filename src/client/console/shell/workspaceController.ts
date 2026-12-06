@@ -70,6 +70,7 @@ export type WorkspacePort = {
   openMandatoryAnnounce: UnwrapRef<MandatoryController['openMandatoryAnnounce']>,
   dockBehindWorkspace: UnwrapRef<HandController['dockBehindWorkspace']>,
   dockIntakeAccent: UnwrapRef<HandController['dockIntakeAccent']>,
+  dockUnderSectionRail: UnwrapRef<HandController['dockUnderSectionRail']>,
   endgameStageUp: UnwrapRef<FinaleController['endgameStageUp']>,
   handAlbumParked: UnwrapRef<HandController['handAlbumParked']>,
   infoWorkspaceUp: UnwrapRef<InfoController['infoWorkspaceUp']>,
@@ -203,6 +204,10 @@ export function createWorkspaceController(shell: WorkspacePort) {
       // cards paint over the very rail the plate just tucked behind
       // (the reported «на workspace карты поднимаются выше дока»).
       'con-root--footer-behind': shell.dockBehindWorkspace,
+      // …and, of that tuck's cases, the ONE in which a bare SECTION's bottom rail stands over the dock: the docked
+      // bodies' layer is cut at the bar's top line there (no card art between the rail and the bar). Its own class —
+      // the tuck is also on over the BOARD in the drafting phases, where that cut would hide the hand.
+      'con-root--dock-under-section': shell.dockUnderSectionRail,
       // THE BOARD PEEK (TR45): `--peeking` from the press to the workspace's full return (it carries the fade both
       // ways), `--board-peek` while the board IS the screen (the workspace and the shared dim recede).
       'con-root--peeking': boardPeekState.peek !== undefined,

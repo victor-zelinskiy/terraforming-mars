@@ -281,6 +281,32 @@ for (const preset of PRESETS) {
       for (const p of cols.plates) {
         expect(p.h - p.content, `PL-812: a payout plate is as tall as its content plus its padding (${JSON.stringify(cols)})`).toBeLessThanOrEqual(3 * cols.rem);
       }
+      // NO CARD PIXEL BETWEEN A SECTION AND THE BAR. The sitting is a section: the footer is tucked behind it, and it
+      // stops a lane short of the command bar — in that lane stood the tops of the docked bodies (15 px of card art
+      // over the starfield at 4K). While the footer is tucked the bodies' layer is not painted above the bar — read off
+      // its own clip, at rest.
+      const lane = await readSettled(page, () => page.evaluate(() => {
+        const layer = document.querySelector<HTMLElement>('.con-handreveal-layer');
+        const bar = document.querySelector<HTMLElement>('.con-cmdbar');
+        if (layer === null || bar === null) {
+          return {barTop: -1, layerHeight: -1, bodies: 0, above: false, clip: ''};
+        }
+        const barTop = bar.getBoundingClientRect().top;
+        const bodies = Array.from(layer.children).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 8 && r.height > 8);
+        return {
+          barTop: Math.round(barTop * 10) / 10,
+          layerHeight: Math.round(layer.getBoundingClientRect().height * 10) / 10,
+          bodies: bodies.length,
+          above: bodies.some((r) => r.top < barTop - 1),
+          clip: getComputedStyle(layer).clipPath,
+        };
+      }), {message: 'the docked bodies and their layer under the sitting'});
+      console.log(`[section lane] ${preset.id}`, JSON.stringify(lane));
+      expect(lane.above, `the premise: a docked body reaches above the bar's top edge (${lane.bodies} bodies)`).toBe(true);
+      const cutPx = lane.clip.startsWith('inset(calc(100% - ') ? parseFloat(lane.clip.slice('inset(calc(100% - '.length)) : NaN;
+      expect(Number.isFinite(cutPx), `the layer is cut by a shape while the sitting stands · «${lane.clip}»`).toBe(true);
+      expect(Math.abs(lane.layerHeight - cutPx - lane.barTop), 'the docked bodies are not painted above the bar: the cut stands at its top edge (px)')
+        .toBeLessThanOrEqual(1);
       await shoot(page, preset.id, '06-results');
       // B on the terminal results page is NONE — the workspace stays.
       await press(page, 'Escape', 1000);

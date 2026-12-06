@@ -400,6 +400,46 @@ export function createHandController(shell: HandPort) {
     return footerUnderScene.value || dockParkedUnderScene.value;
   });
 
+  /**
+   * A BARE SECTION'S BOTTOM RAIL STANDS OVER THE DOCK — the last case of `dockBehindWorkspace` below, named: the bare
+   * colonies / hydro / parliament section standing in `.con-main`, not hosted inside another workspace, not parked
+   * under a scene, no intake flying, no draft frame up. `dockBehindWorkspace` returns it as its last line (the same
+   * expression, extracted — the tuck is what it was), and the root wears it as a class of its own
+   * (`.con-root--dock-under-section`): the docked bodies' layer is cut at the bar's top line under a SECTION's rail,
+   * and only there — `dockBehindWorkspace` is also true on the board under the pending draft plate, where the same
+   * cut would hide the hand.
+   * ⚠ It deliberately does NOT read the drafting phase: a bare section that stands in the draft phase does stand its
+   * rail over the dock, and the cut is right there; the phase's own tuck stays `dockBehindWorkspace`'s.
+   */
+  const dockUnderSectionRail = computed((): boolean => {
+    if (dockIntakeAccent.value || workspaceFrameKnown('draft')) {
+      return false;
+    }
+    // …and NEVER while that section is a STEP INSIDE another workspace. The
+    // tuck's whole purpose is local to the BARE section standing in
+    // `.con-main` (its bottom rail, over which the dock's cards must not
+    // poke). Hosted — a colony build raised by a prelude or by the
+    // corporation's first action — the section lives inside the start
+    // workspace, whose own full-bleed plate then paints across the footer's
+    // row: the tuck puts the ONE command bar UNDER it and the player reads
+    // «А ВЫБРАТЬ · L3 ОСМОТРЕТЬ ИСТОЧНИК · B СВЕРНУТЬ» dimmed out. Same
+    // principle as the `dockParkedUnderScene` carve-out below, one nesting
+    // level further out: the bar every surface publishes its hints to may
+    // never be the thing that gets covered.
+    if (workspaceFrameHost('colonies') !== undefined || workspaceFrameHost('hydro') !== undefined || workspaceFrameHost('parliament') !== undefined) {
+      return false;
+    }
+    // The bare colonies / hydro section grid. ⚠ ONLY the bare grid — while a
+    // dimming OVERLAY is up (the trade / hydro confirm, inspect, a sheet…)
+    // the footer MUST stay at its high z so the command bar reads BRIGHT
+    // above the overlay's backdrop (dropping it left the bar dimmed under the
+    // trade confirm — "не понятно какую кнопку нажать"). Those states are
+    // exactly `dockParkedUnderScene` (where the dock is hidden anyway, so
+    // nothing needs to tuck behind) + the hydro confirm.
+    return (consoleState.section === 'colonies' || consoleState.section === 'hydro' || consoleState.section === 'parliament') &&
+      !dockParkedUnderScene.value;
+  });
+
   /** The colonies / hydro WORKSPACE sections own the bottom of the screen
    *  (colonies' focus-colony summary rail, hydro's CTA zone). The dock STAYS
    *  MOUNTED there (a Pluto card-draw trade animates INTO it), but drops
@@ -427,29 +467,8 @@ export function createHandController(shell: HandPort) {
     if (phase === Phase.DRAFTING || phase === Phase.INITIALDRAFTING) {
       return true;
     }
-    // …and NEVER while that section is a STEP INSIDE another workspace. The
-    // tuck's whole purpose is local to the BARE section standing in
-    // `.con-main` (its bottom rail, over which the dock's cards must not
-    // poke). Hosted — a colony build raised by a prelude or by the
-    // corporation's first action — the section lives inside the start
-    // workspace, whose own full-bleed plate then paints across the footer's
-    // row: the tuck puts the ONE command bar UNDER it and the player reads
-    // «А ВЫБРАТЬ · L3 ОСМОТРЕТЬ ИСТОЧНИК · B СВЕРНУТЬ» dimmed out. Same
-    // principle as the `dockParkedUnderScene` carve-out below, one nesting
-    // level further out: the bar every surface publishes its hints to may
-    // never be the thing that gets covered.
-    if (workspaceFrameHost('colonies') !== undefined || workspaceFrameHost('hydro') !== undefined || workspaceFrameHost('parliament') !== undefined) {
-      return false;
-    }
-    // The bare colonies / hydro section grid. ⚠ ONLY the bare grid — while a
-    // dimming OVERLAY is up (the trade / hydro confirm, inspect, a sheet…)
-    // the footer MUST stay at its high z so the command bar reads BRIGHT
-    // above the overlay's backdrop (dropping it left the bar dimmed under the
-    // trade confirm — "не понятно какую кнопку нажать"). Those states are
-    // exactly `dockParkedUnderScene` (where the dock is hidden anyway, so
-    // nothing needs to tuck behind) + the hydro confirm.
-    return (consoleState.section === 'colonies' || consoleState.section === 'hydro' || consoleState.section === 'parliament') &&
-      !dockParkedUnderScene.value;
+    // …and the bare colonies / hydro / parliament SECTION — named below, read by its own root class too.
+    return dockUnderSectionRail.value;
   });
 
   /** The dock (and the bar's centre bay) exists whenever a REAL hand can —
@@ -1427,6 +1446,7 @@ export function createHandController(shell: HandPort) {
     dockParkedUnderScene,
     sceneOverHand,
     dockBehindWorkspace,
+    dockUnderSectionRail,
     handDockVisible,
     dockIntakeAccent,
     handDockCompact,

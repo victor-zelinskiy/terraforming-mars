@@ -429,6 +429,15 @@ test.describe('draft workspace · the between-generations flow', () => {
       {tries: 45, settleMs: 1500}), 'the draft\'s plate presented').toBe(true);
     await expect.poll(() => page.locator('.con-draftws').count(), {message: 'the workspace never opens uninvited'}).toBe(0);
     await shoot(page, '00-draft-announce');
+    // THE BOARD UNDER THE PENDING DRAFT IS NOT A SECTION. The footer's tuck is on here (the drafting phase), and the
+    // docked hand's layer keeps its WHOLE shape: the section's cut («no card pixel between a section and the bar») is
+    // keyed on the section's own class, never on the tuck — on the tuck it cut the hand's crown on this very board.
+    await expect(page.locator('.con-root'), 'the premise: the drafting phase tucks the footer').toHaveClass(/con-root--footer-behind/);
+    await expect(page.locator('.con-root'), 'no section stands on the board').not.toHaveClass(/con-root--dock-under-section/);
+    const boardLane = await readSettled(page, () => page.locator('.con-handreveal-layer').evaluateAll(
+      (layers) => layers.map((el) => getComputedStyle(el).clipPath)), {settle: false, message: 'the hand layer\'s shape on the board'});
+    console.log('[draft board lane]', JSON.stringify(boardLane));
+    expect(boardLane.filter((clip) => clip !== 'none' && !/^inset\(0px( 0px){0,3}\)$/.test(clip)), 'the hand\'s layer is whole on the board').toEqual([]);
     // A — the one explicit door into the draft, act→verify→retry. A single
     // blind press is not enough here and never was: the announce plate is
     // presented on the ordinary feed's schedule, so an A landing while the

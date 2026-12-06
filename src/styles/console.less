@@ -2229,6 +2229,17 @@ html.console-native {
 .con-root.con-root--footer-behind:not(.con-root--dock-intake) .con-handreveal-layer {
     z-index: -2;
 }
+/* …AND NO SLIVER ABOVE THE BAR UNDER A SECTION EITHER (2026-12-05): a section stops a lane short of the command bar
+   exactly as a dock-cover sheet does, and in it stood the tops of the docked bodies — 15 px of card art over the
+   starfield at 4K under the Parliament's sitting. The same cut on the same line (the dock-cover rule above says why
+   it plays on the way in and why an intake has its bodies whole).
+   ⚠ Keyed on the SECTION's own class, never on the tuck (`--footer-behind`): the tuck is also on over the BOARD in the
+   drafting phases (the pending draft plate, a reload mid-draft), where this cut would hide the hand's crown and clip
+   the pack the wheel raises. */
+.con-root.con-root--dock-under-section:not(.con-root--dock-intake) .con-handreveal-layer {
+    clip-path: inset(calc(100% - var(--con-hud-h, 2.7rem)) 0 0 0);
+    transition: clip-path calc(180ms * var(--motion-scale, 1)) @con-ease-standard;
+}
 
 .con-wf-host {
     display: none;
