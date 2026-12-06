@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {
+  paintedBoardLook,
   BOARD_GLIDE_MAX_MS, BOARD_GLIDE_STABLE_LOOKS, BOARD_LONGEST_TRANSFORM_MS, BoardGlideEnd, BoardGlideLook, createBoardGlide,
 } from '@/client/console/boardGlide';
 import {BOARD_GEOMETRY_CEILING_MS} from '@/client/console/boardSpaceGeometry';
@@ -314,4 +315,68 @@ describe('the board glide — an owner that ends it, on every road', () => {
       expect(told, `seed ${seed}: every end but the owner's is told exactly once`).eq(falls - ownerEnds);
     });
   }
+});
+
+/*
+ * #278 — THE LOOK READS THE TRANSFORM FROM THE BOARD's OWN LAYOUT BOX. The e2e gate's Moon game: the Moon's board (570 px)
+ * stands beside Mars in the stage's centred flex row, so Mars's untransformed box sits 285 px left of the stage's
+ * centre; the look took the stage's centre for the box and read «painted s1.688 off -206,-25 vs target s1.688 off
+ * 79,-25» on 122 of 122 looks of a transform that had landed — the glide ended on its ceiling over a board at rest.
+ */
+describe('the glide\'s look reads the transform from the board\'s own layout box (#278)', () => {
+  const W = 670;
+  const H = 600;
+  const SCALE = 1.688;
+  /** The field's stage (1600 × 900): a board whose layout box starts at `offsetLeft`, painted at `dx, dy` from it. */
+  const geometry = (offsetLeft: number, dx: number, dy: number) => {
+    const layoutCx = offsetLeft + W / 2;
+    const layoutCy = (900 - H) / 2 + H / 2;
+    const pw = W * SCALE;
+    const ph = H * SCALE;
+    return {
+      stage: {left: 0, top: 0, width: 1600, height: 900, clientLeft: 0, clientTop: 0},
+      board: {
+        left: layoutCx + dx - pw / 2, top: layoutCy + dy - ph / 2, width: pw, height: ph,
+        offsetLeft, offsetTop: (900 - H) / 2, offsetWidth: W, offsetHeight: H,
+      },
+      natural: {w: W, h: H},
+      target: {x: 79, y: -25, scale: SCALE},
+      eps: {scale: 0.001, offset: 0.5},
+    };
+  };
+  // Mars and the Moon's 570 px in one centred row: the row starts at (1600 − 1240) / 2 = 180.
+  const BESIDE_THE_MOON = 180;
+  const ALONE = (1600 - W) / 2;
+
+  it('a board beside a frontier block, painted at its target, IS at its target — and the line says where its box stands', () => {
+    const look = paintedBoardLook(geometry(BESIDE_THE_MOON, 79, -25));
+    expect(look).to.deep.include({kind: 'painted', atTarget: true});
+    expect(look.words).to.equal('painted s1.688 off 79,-25 vs target s1.688 off 79,-25 (its box -285,0 off the stage\'s centre)');
+  });
+
+  it('…and the same board short of its target is not (the look still judges the transform)', () => {
+    expect(paintedBoardLook(geometry(BESIDE_THE_MOON, 69, -25))).to.deep.include({atTarget: false});
+    expect(paintedBoardLook(geometry(BESIDE_THE_MOON, 79, -24))).to.deep.include({atTarget: false});
+  });
+
+  it('a lone board whose WHOLE-PIXEL offsets put its box half a pixel off the centre still reads at its target (the box\'s e2e: «off 24,-14 vs target 24,-13»)', () => {
+    // A stage of an odd height: the board's true box is centred at 450.5, its `offsetTop` rounds to 151; the compositor
+    // paints the transform a third of a pixel from its target.
+    const g = geometry(ALONE, 24, -13.3);
+    const odd = {
+      ...g,
+      stage: {...g.stage, height: 901},
+      board: {...g.board, top: 450.5 - 13.3 - (H * SCALE) / 2, offsetTop: 151},
+      target: {...g.target, x: 24, y: -13},
+    };
+    expect(paintedBoardLook(odd), 'a lone box is AT the centre — no rounding of a layout offset stands between').to.deep.include({atTarget: true});
+    expect(paintedBoardLook(odd).words, 'and no word about a box beside a block').to.not.contain('its box');
+  });
+
+  it('a board ALONE in the stage reads exactly as before: its box at the centre, no word about it', () => {
+    const look = paintedBoardLook(geometry(ALONE, 79, -25));
+    expect(look).to.deep.include({kind: 'painted', atTarget: true});
+    expect(look.words).to.equal('painted s1.688 off 79,-25 vs target s1.688 off 79,-25');
+    expect(paintedBoardLook(geometry(ALONE, 80, -25))).to.deep.include({atTarget: false});
+  });
 });

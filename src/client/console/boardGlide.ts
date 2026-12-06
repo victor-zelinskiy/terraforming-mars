@@ -65,6 +65,54 @@ export type BoardGlideLook =
   /** The board's painted transform, read against its target. */
   | {kind: 'painted', atTarget: boolean, words: string};
 
+/** One look's measurements: the stage's box, the board's painted box and its LAYOUT box, the transform's target. */
+export type BoardGlideGeometry = {
+  stage: {left: number, top: number, width: number, height: number, clientLeft: number, clientTop: number},
+  board: {left: number, top: number, width: number, height: number, offsetLeft: number, offsetTop: number, offsetWidth: number, offsetHeight: number},
+  /** The board's natural (untransformed) size — the painted scale is the painted box over it. */
+  natural: {w: number, h: number},
+  target: {x: number, y: number, scale: number},
+  eps: {scale: number, offset: number},
+};
+
+/**
+ * THE PAINTED TRANSFORM, READ FROM THE BOARD's OWN LAYOUT BOX (#278) — never from the stage's centre. The stage is a
+ * centred flex row and the board view is multi-root: a frontier block beside the board (the Moon's board, 570 px — the
+ * classic Turmoil's, the Pathfinders' tracks) moves the board's untransformed box off the stage's centre, and a look
+ * that took that centre for the box's read «off target» on every frame of a transform that had landed (the e2e gate, a
+ * Moon game: 122 of 122 looks «off -206,-25 vs target 79,-25», the glide ended on its ceiling over a board at rest).
+ * The layout box (`offsetLeft` / `offsetTop` — no transform moves them; the stage is the offset parent) is where the
+ * board stands before its translate: the board is at target when its painted centre is that box's centre moved by the
+ * target, at the target's scale. A board alone in the row has its box at the stage's centre, and reads as it always did.
+ */
+export function paintedBoardLook(g: BoardGlideGeometry): BoardGlideLook {
+  const {stage, board, natural, target, eps} = g;
+  // Offsets are WHOLE pixels (the layout rounds them), the painted box is not: a box within a pixel of the centre is
+  // alone in the row and stands AT it, exactly as it was always read (the box steps away by rounding alone — a stage of
+  // an odd height put a lone board's `offsetTop` half a pixel off, and the box's own e2e read «off 24,-14 vs target
+  // 24,-13» on every look); a box beside a block is read to the pixel, and judged with that pixel's slack.
+  const layoutX = snapToCentre(stage.clientLeft + board.offsetLeft + board.offsetWidth / 2 - stage.width / 2);
+  const layoutY = snapToCentre(stage.clientTop + board.offsetTop + board.offsetHeight / 2 - stage.height / 2);
+  const slackX = layoutX === 0 ? 0 : 1;
+  const slackY = layoutY === 0 ? 0 : 1;
+  const scaleX = board.width / natural.w;
+  const scaleY = board.height / natural.h;
+  const x = (board.left + board.width / 2) - (stage.left + stage.width / 2) - layoutX;
+  const y = (board.top + board.height / 2) - (stage.top + stage.height / 2) - layoutY;
+  const atTarget = Math.abs(scaleX - target.scale) <= eps.scale && Math.abs(scaleY - target.scale) <= eps.scale &&
+    Math.abs(x - target.x) <= eps.offset + slackX && Math.abs(y - target.y) <= eps.offset + slackY;
+  const beside = Math.abs(layoutX) >= 1 || Math.abs(layoutY) >= 1 ? ` (its box ${Math.round(layoutX)},${Math.round(layoutY)} off the stage's centre)` : '';
+  return {
+    kind: 'painted', atTarget,
+    words: `painted s${scaleX.toFixed(3)} off ${Math.round(x)},${Math.round(y)} vs target s${target.scale.toFixed(3)} off ${Math.round(target.x)},${Math.round(target.y)}${beside}`,
+  };
+}
+
+/** A layout offset within a pixel of the stage's centre IS the centre (layout offsets are whole pixels). */
+function snapToCentre(offset: number): number {
+  return Math.abs(offset) < 1 ? 0 : offset;
+}
+
 /** How a glide ended — handed to its owner, who knows what the rest owes. */
 export type BoardGlideEnd = 'at-target' | 'off-stage' | 'no-board' | 'bound';
 

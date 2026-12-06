@@ -115,13 +115,5 @@
       "why": "the blocking hold with nothing moving that the spec stands up and the wait graph ends"
     }
   ],
-  "excused": [
-    {
-      "spec": "console-rail-value-badges.spec.ts",
-      "title": "Crescent Research Association: the Moon tag carries the «⅓» shield",
-      "cls": "wait-graph/ceiling/board-glide:at-target",
-      "max": 1,
-      "why": "the Moon is frontier: its board stands a second .board-cont in the stage, so Mars is off-centre and the glide ends on its said bound (PLAN: to be fixed on the day the Moon is adapted)"
-    }
-  ]
+  "excused": []
 }

@@ -116,7 +116,7 @@ import {terraformedSceneState} from '@/client/console/terraformedScene/terraform
 import {CeremonyBurstHandle, playCeremonyBurst} from '@/client/console/ceremony/ceremonyFx';
 import {boardBeatDisplayParams, boardBeatDisplayClaims, boardBeatDisplayHeld} from '@/client/console/boardBeatPark';
 import {registerBoardGeometryProbe, boardSpaceEpoch, bumpBoardSpaceEpoch} from '@/client/console/boardSpaceGeometry';
-import {BoardGlideEnd, BoardGlideLook, createBoardGlide} from '@/client/console/boardGlide';
+import {BoardGlideEnd, BoardGlideLook, createBoardGlide, paintedBoardLook} from '@/client/console/boardGlide';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {deferSceneReveal, loadingScreenState} from '@/client/console/loadingScreenState';
 import {cssLengthPx} from '@/client/console/cssUnits';
@@ -953,6 +953,7 @@ function publishArcBleed(scale: number): void {
  * the intended CSS duration, not the compositor's progress; on a busy 4K frame they once unlocked the calibration
  * while the old rect was still on screen, and the same offset was folded again and again (82 px → 160 px → … →
  * 4 300 px). A look that cannot measure says WHY — the glide ends by that name, never a silent return.
+ * The transform is read from the board's OWN layout box (`paintedBoardLook` — #278).
  */
 function lookAtBoard(): BoardGlideLook {
   const stageNow = stage.value ?? undefined;
@@ -973,18 +974,16 @@ function lookAtBoard(): BoardGlideLook {
   const targetScale = parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue('--board-scale'),
   ) || appliedScale.value;
-  const paintedScaleX = br.width / BOARD_CONT_W;
-  const paintedScaleY = br.height / BOARD_CONT_H;
-  const paintedX = (br.left + br.width / 2) - (sr.left + sr.width / 2);
-  const paintedY = (br.top + br.height / 2) - (sr.top + sr.height / 2);
-  const atTarget = Math.abs(paintedScaleX - targetScale) <= TWEEN_SCALE_EPS &&
-    Math.abs(paintedScaleY - targetScale) <= TWEEN_SCALE_EPS &&
-    Math.abs(paintedX - targetX) <= TWEEN_OFFSET_EPS &&
-    Math.abs(paintedY - targetY) <= TWEEN_OFFSET_EPS;
-  return {
-    kind: 'painted', atTarget,
-    words: `painted s${paintedScaleX.toFixed(3)} off ${Math.round(paintedX)},${Math.round(paintedY)} vs target s${targetScale.toFixed(3)} off ${Math.round(targetX)},${Math.round(targetY)}`,
-  };
+  return paintedBoardLook({
+    stage: {left: sr.left, top: sr.top, width: sr.width, height: sr.height, clientLeft: stageNow.clientLeft, clientTop: stageNow.clientTop},
+    board: {
+      left: br.left, top: br.top, width: br.width, height: br.height,
+      offsetLeft: board.offsetLeft, offsetTop: board.offsetTop, offsetWidth: board.offsetWidth, offsetHeight: board.offsetHeight,
+    },
+    natural: {w: BOARD_CONT_W, h: BOARD_CONT_H},
+    target: {x: targetX, y: targetY, scale: targetScale},
+    eps: {scale: TWEEN_SCALE_EPS, offset: TWEEN_OFFSET_EPS},
+  });
 }
 /**
  * THE GLIDE ENDED — what its end owes (told before its flag falls, so no waiter on the calm verdict reads a calm

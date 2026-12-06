@@ -79,6 +79,12 @@ function boardStub(page: Page) {
       const cont = this.$el as HTMLElement;
       const stage = cont.parentElement as HTMLElement;
       stage.getBoundingClientRect = () => (page.hidden ? box(0, 0, 0, 0) : box(0, 0, page.stage.w, page.stage.h));
+      // …and its LAYOUT box, which the look reads the transform from (#278): alone in the stage, centred in it.
+      const layout = (read: () => number) => ({configurable: true, get: () => (page.hidden ? 0 : read())});
+      Object.defineProperty(cont, 'offsetWidth', layout(() => CONT_W));
+      Object.defineProperty(cont, 'offsetHeight', layout(() => CONT_H));
+      Object.defineProperty(cont, 'offsetLeft', layout(() => (page.stage.w - CONT_W) / 2));
+      Object.defineProperty(cont, 'offsetTop', layout(() => (page.stage.h - CONT_H) / 2));
       cont.getBoundingClientRect = () => {
         if (page.hidden) {
           return box(0, 0, 0, 0);
