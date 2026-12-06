@@ -729,11 +729,10 @@ judged by that game reaching its final scoring (the family's root and law: stage
 *Open of stage M:* (③ is done: «STAGE M, STEP ③»; it was: the excuses — every
 `LAYOUT_BLIND` / baseline row with its browser evidence, the two rows a browser already named (`start:reactor-face`,
 `start-bonus:visible-source`) out, the counts enforced, «gone» that is not a re-tiering); (④ is done:
-«STAGE M, STEP ④»); (⑤ is done: «STAGE M, STEP ⑤»); ⑥ coverage
-per commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance) — built: «STAGE M, STEP ⑥»,
-its exit is the first green pass with all three axes; (⑦ is done: «STAGE M,
+«STAGE M, STEP ④»); (⑤ is done: «STAGE M, STEP ⑤»); (⑥ is done: «STAGE M, STEP ⑥» — its exit, the first green
+ledger gate with all three axes in every world, on 2026-12-06); (⑦ is done: «STAGE M,
 STEP ⑦»); (⑧ is done: «STAGE M, STEP ⑧», two
-halves); (⑨ is done: «STAGE M, STEP ⑨»); (⑩ is done: «STAGE M, STEP ⑩»). Open: ⑥'s exit.
+halves); (⑨ is done: «STAGE M, STEP ⑨»); (⑩ is done: «STAGE M, STEP ⑩»). Every step of stage M stands.
 
 **STAGE M, STEP ⑥ — THE THREE LEDGERS, PER PASS AND PER WORLD, PRODUCED BY CI (2026-12-05).** The exit: «coverage per
 commit and per world produced by CI (`kernel-walked --gate`, the cards with a provenance)», and the step's brief adds the
@@ -760,8 +759,19 @@ browser · player), and every key of a column reads walked · declared (with its
   11f431c224.
 - *Numbers of that pass:* the kernel union walks 286 of 359 keys (never 73: stage 4's worklist, tm-program's); the cards
   union 238 of 672; the browser answered 20 of 20 reachable input types.
-*Open of the step:* its exit is the first Autopilot pass on push C's commit with all three axes in every world it played,
-green; it re-reads the bottle's and the player's input-type ceilings.
+*The exit (2026-12-06).* The first pass with the types axis everywhere, 47588317840 (6a741eca56, 24 · 24 · 6 games), was
+red by protocol: four declared rows walked fell, and the ceilings were read in at 4a60f4b36b (the types: the bottle 3,
+the browser 0, the player 9; all 20 reachable types answered across the worlds). Two faults of the WINDOW then came to
+light, and were cured at 896e532e8a:
+- a narrow repeat stood as the window of a wide pass: one-game repeats dispatched on main to reproduce a class were the
+  newest runs. Now the window keeps COMPARABLE passes only (at least this pass's games in every shared world), and a
+  narrow pass reads the WIDER ones first; a branch's pass reads main's after its own;
+- the window's step died under `bash -e` whenever fewer candidates stood than its bound: a false `[ … ] && break` was
+  the loop's last status. The blind-rows trend step had the same ending.
+The exit: Autopilot 47617851381 on 896e532e8a (24 · 24 · 6 games, all three axes in every world): «THE LEDGER'S GATE:
+pass», with a window of comparable passes. The kernel 46 · 14 · 62, the cards 270 · 290 · 529, the types 3 · 0 · 4 open
+over the window. The falls are locked in once a second pass on the new window agrees (the cards' rule, kept now for
+every axis: the window drops its oldest pass, so one pass's low is no ceiling).
 
 **STAGE M, STEP ③ — AN EXCUSE DIES BY EVIDENCE, AND THE JUDGE READS EVERY ONE (2026-12-03).** The exit: «0 blind /
 baseline rows contradicted by a browser class of the same pass»; a row names the browser run that said «not there»,
