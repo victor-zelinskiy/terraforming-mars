@@ -21,20 +21,37 @@ import {
 import {panelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {observeMarkerPlacement} from '@/client/components/board/markerPlacementAnimation';
 import {OceanAdjacencyBonusModel} from '@/common/models/OceanAdjacencyBonusModel';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 function space(id: string, over: Partial<SpaceModel> = {}): SpaceModel {
   return {id, x: 0, y: 0, spaceType: 'land', bonus: [], ...over} as unknown as SpaceModel;
 }
 
+/*
+ * THE PHRASE'S CLOCKS ARE THE ROW'S: its beats chain the kernel's clock and GSAP's, and every row drives both
+ * (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
+}
+
+/** The clocks move until a phrase settles. */
+function drive<T>(phrase: Promise<T>): Promise<T> {
+  return motion.drive(phrase, 'a phrase of the move');
 }
 
 describe('consoleNomadMove (the animation transaction)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     abortNomadMove();
     abortRemoteNomadMoves();
     await settle(5); // the abort lowers 'failed' → 'idle' on nextTick
+    motion.uninstall();
   });
 
   it('arm is invisible: active, phase=armed, but NOT yet holding surfaces', () => {
@@ -94,7 +111,7 @@ describe('consoleNomadMove (the animation transaction)', () => {
     // PRE-COMMIT half: no measurable board under JSDOM → the graceful
     // no-flight path; the promise resolves (the commit gate NEVER hangs)
     // and the displayed view already shows the camp on its new cell.
-    await runNomadMove(prev, next);
+    await drive(runNomadMove(prev, next));
     expect(prev[0].nomads).to.be.undefined;
     expect(prev[1].nomads).to.be.true;
     expect(nomadMoveState.phase).to.eq('landed');
@@ -114,7 +131,7 @@ describe('consoleNomadMove (the animation transaction)', () => {
 
     // POST-COMMIT reward + restore beats: transfers degrade under JSDOM (no
     // panel anchors) and release; the restore has no live container → 0ms.
-    await endNomadMove();
+    await drive(endNomadMove());
     expect(panelRewardHold.active).to.be.false;
     expect(heldStock('steel')).to.eq(0);
     expect(isNomadMoveActive()).to.be.false;
@@ -127,11 +144,11 @@ describe('consoleNomadMove (the animation transaction)', () => {
     const prev = [space('05', {nomads: true}), space('06')];
     const next = [space('05'), space('06', {nomads: true})];
     expect(detectNomadMove(prev, next)).to.not.be.undefined;
-    await runNomadMove(prev, next);
+    await drive(runNomadMove(prev, next));
     seedNomadMoveRewardHold();
     expect(panelRewardHold.active).to.be.false;
     const before = Date.now();
-    await endNomadMove();
+    await drive(endNomadMove());
     expect(Date.now() - before).to.be.lessThan(120);
     expect(isNomadMoveActive()).to.be.false;
   });
@@ -147,10 +164,10 @@ describe('consoleNomadMove (the animation transaction)', () => {
       space('06', {bonus: [SpaceBonus.STEEL], tileType: TileType.EROSION_MILD, nomads: true}),
     ];
     expect(detectNomadMove(prev, next)).to.not.be.undefined;
-    await runNomadMove(prev, next);
+    await drive(runNomadMove(prev, next));
     seedNomadMoveRewardHold();
     expect(panelRewardHold.active).to.be.false; // the bonus is honestly absent
-    await endNomadMove();
+    await drive(endNomadMove());
     expect(isNomadMoveActive()).to.be.false;
   });
 
@@ -164,13 +181,13 @@ describe('consoleNomadMove (the animation transaction)', () => {
     it('holds the M€ the server granted for moving next to water, then releases it', async () => {
       armNomadMove({toSpaceId: '06'});
       expect(detectNomadMove(prev, next, {oceanBonus})).to.not.be.undefined;
-      await runNomadMove(prev, next);
+      await drive(runNomadMove(prev, next));
       seedNomadMoveRewardHold();
       // The whole payout is ONE aggregated hold entry — the counter announces
       // «+4 M€» once, when the last coin has physically landed.
       expect(panelRewardHold.active).to.be.true;
       expect(heldStock('megacredits')).to.eq(4);
-      await endNomadMove();
+      await drive(endNomadMove());
       expect(heldStock('megacredits')).to.eq(0);
       expect(panelRewardHold.active).to.be.false;
       expect(isNomadMoveActive()).to.be.false;
@@ -181,30 +198,30 @@ describe('consoleNomadMove (the animation transaction)', () => {
       const cellNext = [space('05'), space('06', {bonus: [SpaceBonus.MEGACREDITS], nomads: true})];
       armNomadMove({toSpaceId: '06'});
       detectNomadMove(cellPrev, cellNext, {oceanBonus});
-      await runNomadMove(cellPrev, cellNext);
+      await drive(runNomadMove(cellPrev, cellNext));
       seedNomadMoveRewardHold();
       expect(heldStock('megacredits')).to.eq(5); // 1 printed + 4 from the water
-      await endNomadMove();
+      await drive(endNomadMove());
       expect(heldStock('megacredits')).to.eq(0);
     });
 
     it('IGNORES a manifest that names a different space (never mis-attributes a payout)', async () => {
       armNomadMove({toSpaceId: '06'});
       detectNomadMove(prev, next, {oceanBonus: {...oceanBonus, spaceId: '19'}});
-      await runNomadMove(prev, next);
+      await drive(runNomadMove(prev, next));
       seedNomadMoveRewardHold();
       expect(panelRewardHold.active).to.be.false;
-      await endNomadMove();
+      await drive(endNomadMove());
     });
 
     it('a hop that pays nothing at all still ends immediately', async () => {
       armNomadMove({toSpaceId: '06'});
       detectNomadMove(prev, next); // no printed bonus, no ocean manifest
-      await runNomadMove(prev, next);
+      await drive(runNomadMove(prev, next));
       seedNomadMoveRewardHold();
       expect(panelRewardHold.active).to.be.false;
       const before = Date.now();
-      await endNomadMove();
+      await drive(endNomadMove());
       expect(Date.now() - before).to.be.lessThan(120);
     });
   });
@@ -214,7 +231,7 @@ describe('consoleNomadMove (the animation transaction)', () => {
     const prev = [space('05', {nomads: true}), space('06', {bonus: [SpaceBonus.STEEL]})];
     const next = [space('05'), space('06', {bonus: [SpaceBonus.STEEL], nomads: true})];
     detectNomadMove(prev, next);
-    await runNomadMove(prev, next);
+    await drive(runNomadMove(prev, next));
     seedNomadMoveRewardHold();
     expect(panelRewardHold.active).to.be.true;
     abortNomadMove();

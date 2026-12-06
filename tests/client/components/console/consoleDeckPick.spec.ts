@@ -4,6 +4,10 @@ import {
   deckPickHolding, deckPickState, disownDeckPickDeal, endDeckPickCommit, isDeckPickBusy, markBatchDealt,
   resetDeckPick, rollbackDeckPickCommit, saveDeckPickDraft, shouldDealBatch, takeDeckPickDraft,
 } from '../../../../src/client/console/deckPick/consoleDeckPick';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /**
  * THE DRAW & SELECT FLOW MODULE.
@@ -164,7 +168,14 @@ describe('consoleDeckPick', () => {
    * simply rests — never a shut pad or a hydro traversal waiting on a phase nobody will move.
    */
   describe('the deal is bounded (wait graph R13)', () => {
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    beforeEach(() => {
+      motion = installMotionClock();
+    });
+    const wait = (ms: number): Promise<void> => motion.advance(ms);
+
+    afterEach(() => {
+      motion.uninstall();
+    });
 
     it('a deal that never lands is handed over at its ceiling — input opens', async () => {
       let handed = 0;

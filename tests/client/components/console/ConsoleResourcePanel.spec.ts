@@ -15,6 +15,10 @@ import {extrasExplorerUi, resetExtrasExplorer} from '@/client/console/consoleExt
 import {beginPanelRewardHold, beginPanelVpHold, clearPanelRewardHold, releasePanelRewardHold, releasePanelVpHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {claimVpShares, releaseVpShares, resetVpShareLedgerForTests, seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 const BASE_GAME_TAGS: ReadonlyArray<Tag> = [
   Tag.BUILDING, Tag.SPACE, Tag.SCIENCE, Tag.POWER, Tag.EARTH, Tag.JOVIAN,
@@ -486,12 +490,19 @@ describe('ConsoleResourcePanel — the MarsBot participant rail', () => {
  * corner pin, present exactly while the displayed SEAT has the capability.
  */
 describe('ConsoleResourcePanel — value badges', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   function mountPlayer(player: PublicPlayerModel, extraProps: Record<string, unknown> = {}) {
     return mount(ConsoleResourcePanel, {
       global: globalConfig.global,
       props: {player, gameTags: BASE_GAME_TAGS as Array<Tag>, ...extraProps},
     });
   }
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('base game: steel «2» and titanium «3»; M€/plants/energy/heat carry none', () => {
     const w = mountPlayer(fakePlayer());
@@ -637,7 +648,7 @@ describe('ConsoleResourcePanel — value badges', () => {
     const w = mountPlayer(fakePlayer());
     expect(w.findAll('.con-valbadge--pulse')).to.have.length(0);
     await w.setProps({player: fakePlayer({}, {steelValue: 3})});
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await motion.advance(10);
     expect(w.find('[data-mc-badge="steel"]').classes()).to.include('con-valbadge--pulse');
   });
 
@@ -826,6 +837,9 @@ describe('ConsoleResourcePanel — protection marks', () => {
  * guards the coordinates; these specs pin presence + state classes.
  */
 describe('ConsoleResourcePanel — the extras satellite in info mode', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   // Module state is BUNDLE-SHARED — restore every flag we touch.
   afterEach(() => {
     infoModeState.open = false;
@@ -842,6 +856,10 @@ describe('ConsoleResourcePanel — the extras satellite in info mode', () => {
     });
   }
   const holder = (name: CardName, resources: number) => ({name, resources, calculatedCost: 0});
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('board view keeps the historical contract: unmounted without content', () => {
     const w = mountPlayer(fakePlayer(), {boardVisible: true});
@@ -905,7 +923,7 @@ describe('ConsoleResourcePanel — the extras satellite in info mode', () => {
     const after = w.find('[data-exr-type="animal"]');
     expect(after.element, 'the SAME node — identity by type key, never a re-mounted subtree').to.eq(before);
     expect(after.find('.con-res-aux__value').text(), 'the number patched under the dip').to.eq('5');
-    await new Promise((resolve) => setTimeout(resolve, 360));
+    await motion.advance(360);
     expect((w.vm as unknown as {auxSwapMode: boolean}).auxSwapMode, 'the mode releases after the beat').to.be.false;
   });
 

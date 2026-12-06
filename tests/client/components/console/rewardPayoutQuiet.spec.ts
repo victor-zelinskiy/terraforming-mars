@@ -13,9 +13,22 @@ import {remotePlacementState} from '@/client/console/tilePlacement/consoleRemote
 import {nomadMoveState} from '@/client/console/nomads/consoleNomadMove';
 import {boardCardBonusState} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {cityPayoutState} from '@/client/console/tilePlacement/cityDataPayoutBeat';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
+/*
+ * THE PHRASE'S CLOCKS ARE THE ROW'S: its beats chain the kernel's clock and GSAP's, and every row drives both
+ * (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
+}
+
+/** The clocks move until a phrase settles. */
+function drive<T>(phrase: Promise<T>): Promise<T> {
+  return motion.drive(phrase, 'the quiet the row waits for');
 }
 
 /**
@@ -25,6 +38,9 @@ function settle(ms: number): Promise<void> {
  * what keeps a flying card from being destroyed under a parked reveal.
  */
 describe('rewardPayoutQuiet (card ↔ resource payout coordination)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     // Module state is bundle-shared — leave every term lowered.
     resourceTransferState.runActive = false;
@@ -38,6 +54,7 @@ describe('rewardPayoutQuiet (card ↔ resource payout coordination)', () => {
     remotePlacementState.waitingForBoard = false;
     boardCardBonusState.active = false;
     await settle(5); // the tile abort lowers 'failed' → 'idle' on nextTick
+    motion.uninstall();
   });
 
   it('quiet by default — nothing settling on an idle screen', () => {
@@ -77,7 +94,7 @@ describe('rewardPayoutQuiet (card ↔ resource payout coordination)', () => {
 
   it('waitRewardPayoutQuiet resolves at once on a quiet screen', async () => {
     const before = Date.now();
-    await waitRewardPayoutQuiet();
+    await drive(waitRewardPayoutQuiet());
     expect(Date.now() - before).to.be.lessThan(60);
   });
 
@@ -105,24 +122,25 @@ describe('rewardPayoutQuiet (card ↔ resource payout coordination)', () => {
     await settle(80);
     expect(resolved).to.be.false;
     resourceTransferState.runActive = false;
-    await wait;
+    await drive(wait);
     expect(resolved).to.be.true;
   });
 
   it('a dead caller is never held on a foreign payout (alive gate)', async () => {
     resourceTransferState.runActive = true;
     const before = Date.now();
-    await waitRewardPayoutQuiet({alive: () => false});
+    await drive(waitRewardPayoutQuiet({alive: () => false}));
     expect(Date.now() - before).to.be.lessThan(60);
   });
 
   it('the wait is BOUNDED — a stalled payout costs the cap, never the scene', async () => {
     resourceTransferState.runActive = true;
-    const before = Date.now();
-    await waitRewardPayoutQuiet({maxMs: 60});
-    const elapsed = Date.now() - before;
-    expect(elapsed).to.be.at.least(50);
-    expect(elapsed).to.be.lessThan(400);
+    // Measured on the clock the cap runs on — the motion clock, frame by frame.
+    const before = motion.now();
+    await drive(waitRewardPayoutQuiet({maxMs: 60}));
+    const elapsed = motion.now() - before;
+    expect(elapsed).to.be.at.least(60);
+    expect(elapsed, 'the cap, to the frame').to.be.lessThan(60 + 16 * 2);
   });
 
   /**
@@ -168,7 +186,7 @@ describe('rewardPayoutQuiet (card ↔ resource payout coordination)', () => {
 
     it('waitBoardSceneQuiet resolves at once on a quiet board', async () => {
       const before = Date.now();
-      await waitBoardSceneQuiet();
+      await drive(waitBoardSceneQuiet());
       expect(Date.now() - before).to.be.lessThan(60);
     });
 
@@ -181,14 +199,14 @@ describe('rewardPayoutQuiet (card ↔ resource payout coordination)', () => {
       await settle(80);
       expect(resolved).to.be.false;
       remotePlacementState.active = false;
-      await wait;
+      await drive(wait);
       expect(resolved).to.be.true;
     });
 
     it('a superseded transition is never held on a foreign scene (alive gate)', async () => {
       boardCardBonusState.active = true;
       const before = Date.now();
-      await waitBoardSceneQuiet({alive: () => false});
+      await drive(waitBoardSceneQuiet({alive: () => false}));
       expect(Date.now() - before).to.be.lessThan(60);
     });
   });

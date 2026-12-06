@@ -12,6 +12,10 @@ import {HydroCommitRecord, hydroFlowState, resetHydroFlow} from '@/client/consol
 import {hydroMarkerState, resetHydroMarker} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /*
  * The chain waits for the Hydronetwork's story: the marker's own motion, and the player at a stop of the traversal. The
@@ -31,6 +35,9 @@ function record(seq: number): CardReactionRecord {
 }
 
 describe('the chain waits for the Hydronetwork — the player at a stop and the story\'s own motion have a clock each', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   const realNow = performance.now;
   let clock: ManualFlowClock;
   let ahead = 0;
@@ -41,14 +48,14 @@ describe('the chain waits for the Hydronetwork — the player at a stop and the 
     for (let i = 0; i < seconds * 2; i++) {
       ahead += 500;
       clock.advance(16);
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      await motion.advance(2);
     }
   };
   /** Frames, with the page's clock standing, until the chain stands where the test needs it. */
   const frames = async (until: () => boolean): Promise<boolean> => {
     for (let i = 0; i < 200 && !until(); i++) {
       clock.advance(16);
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      await motion.advance(2);
     }
     return until();
   };
@@ -91,6 +98,10 @@ describe('the chain waits for the Hydronetwork — the player at a stop and the 
     seedCardReactionHolds(view([]), view([record(seq)]), snapshotRailHolds());
     expect(await frames(atTheStop), `the chain waits on the player at the stop (phase ${cardReactionState.phase})`).eq(true);
   }
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('eleven seconds at the stop, then the marker walks on for five: the story has its whole bound, and no wait ends on one', async () => {
     await chainAtTheStop(701);

@@ -20,6 +20,12 @@
  *
  * `uninstall()` gives both back, and GSAP's root goes on from where THIS clock left it (its start is re-based on the
  * ticker), so a later spec never sees the root jump back over the time this one advanced.
+ *
+ * ⚠ What the clock does NOT move: the frame of GSAP's ticker is stamped by GSAP from the WALL (`gsap.ticker.time`, the
+ * `time` and `deltaTime` a ticker listener is handed). A listener that COUNTS frames (`gsap.ticker.frame`) hears this
+ * clock's frames; one that measures a duration off `ticker.time` reads the wall — no duration check is written against
+ * it. The same holds for a module that reads `performance.now()` / `Date.now()` itself: the row stands that clock
+ * (`commitArrival.spec`'s `withClock`), or the claim is about the wall and keeps its sleep.
  */
 import {expect} from 'chai';
 import {gsap} from 'gsap';

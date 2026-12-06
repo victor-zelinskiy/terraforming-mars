@@ -7,6 +7,10 @@ import {armPlayedHero, abortPlayedHero, playedHeroState} from '@/client/console/
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 function view(tableau: Array<CardName>): PlayerViewModel {
   const me = {color: 'red' as Color, name: 'Вы', tableau: tableau.map((n) => ({name: n}))};
@@ -18,7 +22,7 @@ function view(tableau: Array<CardName>): PlayerViewModel {
 }
 
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
 }
 
 function make(v: PlayerViewModel) {
@@ -32,9 +36,16 @@ function make(v: PlayerViewModel) {
 }
 
 describe('ConsoleStartPlayedDock (the compact «РАЗЫГРАНО · owner» destination)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     abortPlayedHero();
     await settle(5);
+  });
+
+  afterEach(() => {
+    motion.uninstall();
   });
 
   it('is the COMPACT destination shelf — owner line + both start families standing, never the tableau overview', () => {

@@ -33,6 +33,7 @@ import {
 } from '@/client/console/tilePlacement/cityStackScene';
 import {heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {cubePhase} from '@/client/components/board/cubeDropState';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /**
  * TR14 RE-SETTLEMENT — THE MOVE SCENE: the fourth legal case of the placement
@@ -79,8 +80,20 @@ function boardCell(id: string, at: {x: number, y: number}, bonusIcons = 0): () =
   return () => cell.remove();
 }
 
+/*
+ * THE PHRASE'S CLOCKS ARE THE ROW'S: its beats chain the kernel's clock and GSAP's, and every row drives both
+ * (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
+}
+
+/** The clocks move until a phrase settles. */
+function drive<T>(phrase: Promise<T>): Promise<T> {
+  return motion.drive(phrase, 'a phrase of the move scene');
 }
 
 const A = '10';
@@ -106,6 +119,12 @@ function stackMove(height = 2) {
 const record = (seq: number, from = A, to = B): TileMoveRecordModel => ({seq, from: from as SpaceId, to: to as SpaceId, tileType: TileType.CITY, color: 'red'});
 
 describe('TR14 Re-settlement — the MOVE scene', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
   describe('verifyPlacement with a DECLARED move (the fourth case)', () => {
     it('reads exactly the declared pair: the city left A whole, the same tile of the same owner stands on B', () => {
       const {prev, next} = singleMove();
@@ -452,7 +471,7 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       armTilePlacement({spaceId: B, movedFrom: A});
       const {prev, next} = singleMove();
       detectTilePlacement(prev, next);
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect(prev[0].tileType, 'A is vacated').is.undefined;
       expect(prev[0].color).is.undefined;
       expect(prev[1].tileType, 'B carries the city').eq(TileType.CITY);
@@ -460,7 +479,7 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       expect(tilePlacementState.phase).eq('landed');
       expect(tilePlacementState.moveDegraded, 'no stage is mounted under the unit runner').is.true;
       expect(cubePhase(B as SpaceId), 'the cube rode the tile — it is simply there, never thrown').not.eq('dropping');
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(isTilePlacementActive()).is.false;
       expect(tilePlacementState.move).is.undefined;
       expect(tilePlacementState.moveDegraded).is.false;
@@ -471,11 +490,11 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       armTilePlacement({spaceId: B, movedFrom: A});
       const {prev, next} = singleMove({a: [SpaceBonus.TITANIUM], b: [SpaceBonus.STEEL]});
       detectTilePlacement(prev, next);
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(heldStock('steel')).eq(1);
       expect(heldStock('titanium'), 'the cell the city LEFT pays nothing').eq(0);
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(heldStock('steel')).eq(0);
     });
 
@@ -484,12 +503,12 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       armTilePlacement({spaceId: B, movedFrom: A});
       const {prev, next} = singleMove({b: [SpaceBonus.STEEL]});
       detectTilePlacement(prev, next, {moveReward: {spaceId: B, from: A, rating: 1, reactions: [{resource: Resource.MEGACREDITS, amount: 2}]}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(heldStock('steel')).eq(1);
       expect(heldStock('rating'), 'the score cell keeps its pre-move value until the token touches down').eq(1);
       expect(heldStock('megacredits'), 'the table\'s answer waits for the rating — never netted into the price').eq(2);
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(heldStock('rating')).eq(0);
       expect(heldStock('megacredits')).eq(0);
       expect(heldStock('steel')).eq(0);
@@ -500,12 +519,12 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       armTilePlacement({spaceId: B, movedFrom: A});
       const {prev, next} = singleMove({b: [SpaceBonus.STEEL]});
       detectTilePlacement(prev, next, {moveReward: {spaceId: '12', from: A, rating: 1, reactions: [{resource: Resource.MEGACREDITS, amount: 2}]}});
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       seedTilePlacementRewardHold();
       expect(heldStock('steel')).eq(1);
       expect(heldStock('rating')).eq(0);
       expect(heldStock('megacredits')).eq(0);
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(heldStock('steel')).eq(0);
     });
 
@@ -516,12 +535,12 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       detectTilePlacement(prev, next);
       expect(tilePlacementState.move?.stack).deep.eq({from: 2, to: 1});
       expect(stackSceneState.released, 'nothing ticks before the scene owns the move').is.undefined;
-      await runTilePlacement(prev, next);
+      await drive(runTilePlacement(prev, next));
       expect('stackHeight' in prev[0]).is.false;
       expect(prev[0].tileType, 'the base stays').eq(TileType.CITY);
       expect(stackReleasedAt(A as SpaceId), 'the counter ticks down in the turn the tier stops painting').is.true;
       expect(stackUnloadingAt(A as SpaceId)).is.true;
-      await endTilePlacement();
+      await drive(endTilePlacement());
       expect(stackSceneState.released, 'released with the scene — the tick never replays').is.undefined;
       expect(stackSceneState.unloading).is.undefined;
     });
@@ -560,8 +579,8 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       armTilePlacement({spaceId: B, movedFrom: A});
       const first = singleMove();
       detectTilePlacement(first.prev, first.next);
-      await runTilePlacement(first.prev, first.next);
-      await endTilePlacement();
+      await drive(runTilePlacement(first.prev, first.next));
+      await drive(endTilePlacement());
       await settle(5);
       armTilePlacement({spaceId: '12'});
       const prev = [space('12')];
@@ -569,8 +588,8 @@ describe('TR14 Re-settlement — the MOVE scene', () => {
       expect(detectTilePlacement(prev, next), 'an ordinary landing is verified as one').deep.eq({spaceId: '12'});
       expect(tilePlacementState.move).is.undefined;
       expect(tilePlacementState.departingTile).is.undefined;
-      await runTilePlacement(prev, next);
-      await endTilePlacement();
+      await drive(runTilePlacement(prev, next));
+      await drive(endTilePlacement());
     });
   });
 

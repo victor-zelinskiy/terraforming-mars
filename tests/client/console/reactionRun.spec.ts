@@ -1,5 +1,9 @@
 import {expect} from 'chai';
 import {reactionRuns, RunBody} from '@/client/console/cardReaction/reactionRun';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /*
  * THE RUN'S DRIVER — A CUT RUN NEVER ACTS AGAIN, AT MICROTASK GRAIN (FREEZE ZERO · B2, the law's attack, PROBE A). A run
@@ -22,6 +26,13 @@ function inMicrotask(k: number, fn: () => void): void {
 }
 
 describe('reactionRun — a body resumes only in a turn its run is asked in', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
+
   for (let k = 0; k <= 6; k++) {
     it(`a cut queued ${k} microtasks after the awaited work settled: the body never resumes, and leaves through its finally`, async () => {
       const runs = reactionRuns();
@@ -144,7 +155,7 @@ describe('reactionRun — a body resumes only in a turn its run is asked in', ()
     });
     runs.cut('press:again');
     await played;
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    await motion.advance(80);
     expect(started).eq(false);
   });
 

@@ -13,6 +13,10 @@ import {
 import {CardName} from '@/common/cards/CardName';
 import {beginPanelRewardHold, clearPanelRewardHold, panelRewardHold, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 describe('consoleHydroMarker', () => {
   beforeEach(() => resetHydroMarker());
@@ -187,6 +191,9 @@ describe('consoleHydroMarker', () => {
   });
 
   describe('the TRAVERSAL plan (Delta Surge — ordered legs, stops, resume)', () => {
+    beforeEach(() => {
+      motion = installMotionClock();
+    });
     /** Auto-serve every leg's director: lock and release instantly, and
      *  re-register on each nonce bump (the layer's own contract). Reduced
      *  motion keeps the excluded-cell dwell out of the clock. */
@@ -201,22 +208,14 @@ describe('consoleHydroMarker', () => {
       return stop;
     }
 
-    /** Poll a condition on macro-ticks (the runner is async across legs). */
-    function until(cond: () => boolean, limitMs = 4000): Promise<void> {
-      return new Promise((resolve, reject) => {
-        const t0 = Date.now();
-        const tick = () => {
-          if (cond()) {
-            resolve();
-          } else if (Date.now() - t0 > limitMs) {
-            reject(new Error('condition never held'));
-          } else {
-            setTimeout(tick, 10);
-          }
-        };
-        tick();
-      });
+    /** The clocks move frame by frame to a condition (the runner is async across legs) — never the wall clock. */
+    async function until(cond: () => boolean, limitMs = 4000): Promise<void> {
+      await motion.until(cond, 'the traversal’s condition', limitMs);
     }
+
+    afterEach(() => {
+      motion.uninstall();
+    });
 
     it('arms the whole plan; the FIRST leg rides the standard transport gate', () => {
       armHydroMarkerTraversal(0, [
@@ -278,7 +277,7 @@ describe('consoleHydroMarker', () => {
         expect(hydroTraversalPending()).to.eq(true);
         expect(hydroVisualTrackPosition()).to.eq(5);
         // Nothing moves on its own.
-        await new Promise((r) => setTimeout(r, 60));
+        await motion.advance(60);
         expect(hydroTraversalPaused()).to.eq(true);
         resumeHydroMarkerTraversal();
         expect(isHydroMarkerActive()).to.eq(true);
@@ -569,6 +568,13 @@ describe('consoleHydroMarker', () => {
     // move past the cell while that card is still on stage: the section
     // reports presence, the leg awaits its full LEAVE before the next leg.
     describe('the pos-9 presented card holds the sequence until its exit', () => {
+      beforeEach(() => {
+        motion = installMotionClock();
+      });
+      afterEach(() => {
+        motion.uninstall();
+      });
+
       it('a reported presence BLOCKS the next leg; ending it releases the walk', async () => {
         const stop = autoDirector();
         try {
@@ -587,7 +593,7 @@ describe('consoleHydroMarker', () => {
           // …but the NEXT leg does not start while the card still stands —
           // its glide would re-target the marker under a face mid-payout.
           const nonceAtHold = hydroMarkerState.nonce;
-          await new Promise((r) => setTimeout(r, 60));
+          await motion.advance(60);
           expect(hydroMarkerState.nonce, 'no next-leg glide during the hold').to.eq(nonceAtHold);
           expect(hydroTraversalPending(), 'the plan stands').to.eq(true);
           // The leave transition ends → the sequence continues to 10.

@@ -7,6 +7,10 @@ import {buildMaHudZone, MaHudZone} from '@/client/console/consoleMaHudModel';
 import {ConsoleMaSource} from '@/client/components/console/consoleMaModel';
 import {flowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import type {Color} from '@/common/Color';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /**
  * P30 — the right STRATEGY RAIL (Milestones/Awards premium HUD).
@@ -111,6 +115,9 @@ function mountRail(props: Partial<{milestones: MaHudZone, awards: MaHudZone, cov
 }
 
 describe('ConsoleStrategyRail', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   // Vue's CSS-transition machinery reaches for a bare `requestAnimationFrame`
   // on every ELEMENT REMOVAL inside a <transition>/<TransitionGroup> — and the
   // shared jsdom setup deliberately does not provide one (feature detection
@@ -136,12 +143,16 @@ describe('ConsoleStrategyRail', () => {
     setFlowClock(undefined);
     // Drain in-flight transition callbacks while the polyfill (and the
     // wrapper) are still alive — before the shared bundle unmount runs.
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await motion.advance(25);
   });
   after(() => {
     const g = globalThis as RafGlobal;
     g.requestAnimationFrame = rafPrev;
     g.cancelAnimationFrame = cafPrev;
+  });
+
+  afterEach(() => {
+    motion.uninstall();
   });
 
   it('renders both zones: medal per item, LB/RB door caps, slot pips in the head, NO price', () => {

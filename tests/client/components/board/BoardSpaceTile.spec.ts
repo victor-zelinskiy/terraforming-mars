@@ -7,8 +7,12 @@ import {tileCssClassOf} from '@/client/components/board/boardSpaceTileModel';
 import {SpaceType} from '@/common/boards/SpaceType';
 import {TileType} from '@/common/TileType';
 import {HAZARD_INTENSIFY_MS, resetHazardIntensify} from '@/client/components/board/hazardIntensifyState';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
+
+const wait = (ms: number): Promise<void> => motion.advance(ms);
 
 function spaceModel(id: string, tileType: TileType | undefined) {
   return {
@@ -24,9 +28,16 @@ function spaceModel(id: string, tileType: TileType | undefined) {
 }
 
 describe('BoardSpaceTile', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => {
     // Module state is BUNDLE-SHARED in mochapack — leave nothing behind.
     resetHazardIntensify();
+  });
+
+  afterEach(() => {
+    motion.uninstall();
   });
 
   it('mounts without errors', () => {

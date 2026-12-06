@@ -6,6 +6,10 @@ import {
 } from '@/client/components/presentation/animationHold';
 import {causeOf} from '@/common/diagnostics/cause';
 import {QUEUE_STARVATION_MS, starvationHolds} from '@/client/components/notifications/notificationState';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /**
  * WHO OWNS THE WAIT DECIDES WHAT THE LINE IS (docs/claude/console/freeze-zero/PLAN.md § 8, stage 1 —
@@ -16,6 +20,9 @@ import {QUEUE_STARVATION_MS, starvationHolds} from '@/client/components/notifica
  * the tile waits for a board the viewer keeps covered (seed `fz3` · `field-hydro-terminal`, every run).
  */
 describe('playerOwnedHolds — a hold that waits on the player says so', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   const state = reactive({held: false, covered: false});
 
   beforeEach(() => {
@@ -28,6 +35,10 @@ describe('playerOwnedHolds — a hold that waits on the player says so', () => {
     unregisterAnimationHoldSupplier('tile-flight');
     registerPlayerCanAnswerProbe(undefined);
     resetAnimationHoldsForTest();
+  });
+
+  afterEach(() => {
+    motion.uninstall();
   });
 
   it('no hold stands: nobody is waited for', () => {
@@ -79,8 +90,8 @@ describe('playerOwnedHolds — a hold that waits on the player says so', () => {
    * seconds of the player's reading ended as «leaked hold?», a defect.
    */
   it('THE CEILING\'S OWN LINE: a hold that waits on the player ends PLANNED, with its reason; a motion ends as the leak it is', async () => {
-    // (REAL timers, like the registry's own spec: the ceiling under test is the kernel's timer.)
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // (The ceiling under test is the kernel's timer: the row drives it on the motion clock, like the registry's own spec.)
+    const wait = (ms: number): Promise<void> => motion.advance(ms);
     const warns: Array<string> = [];
     const original = console.warn;
     console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
@@ -116,7 +127,7 @@ describe('playerOwnedHolds — a hold that waits on the player says so', () => {
    * ended as an honest wait). The screen's own word comes down as a probe (the arbiter's `accepting`).
    */
   it('a hold that says it waits for the player over a SHUT pad waits for nobody — a defect, and the line says both halves', async () => {
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const wait = (ms: number): Promise<void> => motion.advance(ms);
     const warns: Array<string> = [];
     const original = console.warn;
     console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));

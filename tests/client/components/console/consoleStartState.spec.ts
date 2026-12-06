@@ -55,6 +55,10 @@ import * as titles from '@/common/inputs/SelectInitialCards';
 import {CardModel} from '@/common/models/CardModel';
 import {UnplayableReason} from '@/common/cards/UnplayableReason';
 import {cardCostForCorp, startingMegacredits} from '@/client/components/initialDraft/initialDraftMoney';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /**
  * CTS T5: the start-scene wizard logic. The step identification and the
@@ -957,8 +961,15 @@ describe('consoleStartState (abortStartTender — a refused tender answer lets g
 });
 
 describe('consoleStartState (wait graph R12 — the first action’s submit latch has an ending)', () => {
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  const wait = (ms: number): Promise<void> => motion.advance(ms);
   beforeEach(() => ensureStartWizard('r12', `sig-${Math.random()}`));
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('a plain REFUSAL (no view at all) lets the latch go through the transport’s refusal battery', () => {
     beginFirstActSubmit();

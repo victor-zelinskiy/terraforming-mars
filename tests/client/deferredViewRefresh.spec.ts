@@ -14,8 +14,12 @@ import {
   resetDeferredViewRefreshForTesting,
   scenesHoldingView,
 } from '../../src/client/components/deferredViewRefresh';
+import {installMotionClock, MotionClock} from './testing/motionClock';
 
-const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
+
+const tick = (ms: number): Promise<void> => motion.advance(ms);
 
 /**
  * The poll path's «refused refresh is a DEBT» waiter. The defect it removes:
@@ -24,8 +28,15 @@ const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * 21.4 s from «screen free» to «control back» after a turn-ending card play.
  */
 describe('deferredViewRefresh', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   beforeEach(() => resetDeferredViewRefreshForTesting());
   after(() => resetDeferredViewRefreshForTesting());
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('fires the refresh on the RELEASE EDGE of the blocking predicate', async () => {
     let blocked = true;

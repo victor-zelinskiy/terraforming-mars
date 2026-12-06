@@ -5,6 +5,10 @@ import ConsoleActionComposer from '@/client/components/console/ConsoleActionComp
 import {deltaRewardPickState, resolveDeltaRewardPick, resetDeltaRewardPick} from '@/client/console/hydroFlow/deltaRewardEntry';
 import {pushWorkspaceFrame, resetWorkspaceStack, workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {deltaBlockadePickState, resetDeltaBlockadePick} from '@/client/console/hydroFlow/deltaBlockadeEntry';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 // Stub the gamepad glyphs (footer decoration) — the test is about the premium
 // RENDER of branch options + inputs, not the glyph chips.
@@ -62,6 +66,13 @@ function prod(icon: string) {
 const M4 = {direction: 'cost', icon: 'megacredits', amount: 4, current: 47, resulting: 43};
 
 describe('ConsoleActionComposer — premium render', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
+
   it('a multi-branch action (Robinson) renders branch OPTION CARDS with chips, never a bare text list', () => {
     const w = factory({
       card: 'Robinson Industries', isCorporation: true, kind: 'bespoke',
@@ -1175,7 +1186,7 @@ describe('ConsoleActionComposer — premium render', () => {
     await w.vm.$nextTick();
     await w.vm.$nextTick();
     // The beat resolves (headless runner: the short no-travel path).
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    await motion.advance(260);
     expect((w.vm as any).revealGainApplied).to.eq(true);
     // ONE counter now — the disc and the plate collapsed into the CARD'S OWN
     // capsule (bottom-left, beside the expansion stamp), so the tick is

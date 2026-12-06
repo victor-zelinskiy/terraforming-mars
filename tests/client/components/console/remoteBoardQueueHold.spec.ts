@@ -16,6 +16,10 @@ import {
 } from '@/client/console/nomads/consoleNomadMove';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {activeAnimationHoldLabels, refreshAnimationHolds} from '@/client/components/presentation/animationHold';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /**
  * A REMOTE BOARD QUEUE HOLDS THE PRESENTATION FOR ITS SCENE, NEVER FOR ITS WAIT — and never across its own queue.
@@ -47,21 +51,9 @@ function boardCell(id: string, at: {x: number, y: number}): () => void {
   return () => cell.remove();
 }
 
-/** Resolve once `pred` holds (polled on short timers — they fire in due order, so a window of ≥ 60 ms is never missed). */
-function until(pred: () => boolean, what: string, maxMs = 4000): Promise<void> {
-  const started = Date.now();
-  return new Promise((resolve, reject) => {
-    const tick = () => {
-      if (pred()) {
-        resolve();
-      } else if (Date.now() - started > maxMs) {
-        reject(new Error(`timed out waiting for: ${what}`));
-      } else {
-        setTimeout(tick, 5);
-      }
-    };
-    tick();
-  });
+/** Resolve once `pred` holds — the clocks move frame by frame to it (at most `maxMs` of them), never the wall clock. */
+async function until(pred: () => boolean, what: string, maxMs = 4000): Promise<void> {
+  await motion.until(pred, what, maxMs);
 }
 
 /** Every value the predicate takes through a REACTIVE edge, the moment it takes it (the registry's own kind of read). */
@@ -74,12 +66,16 @@ function recordEdges(predicate: () => boolean): {edges: Array<boolean>, stop: Wa
 }
 
 describe('a remote board queue — the hold is for the scene, never for the wait', function() {
-  // The queues' real timers are walked (the first look's probe tick, the 140 ms board poll, the 320 ms settle).
+  // The queues' timers are walked (the first look's probe tick, the 140 ms board poll, the 320 ms settle) — on the
+  // motion clock the row drives.
   // eslint-disable-next-line no-invalid-this
   this.timeout(10_000);
   let stopEdges: WatchStopHandle | undefined;
   const teardowns: Array<() => void> = [];
 
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => {
     stopEdges?.();
     stopEdges = undefined;
@@ -89,6 +85,7 @@ describe('a remote board queue — the hold is for the scene, never for the wait
     abortRemoteNomadMoves();
     clearRemoteRevealHolds();
     resetTileMoveClaims();
+    motion.uninstall();
   });
 
   it('TILES: the second landing parks for a covered board holding NOTHING — the first one\'s stage is down', async () => {
@@ -162,7 +159,7 @@ describe('a remote board queue — the hold is for the scene, never for the wait
     const realNow = Date.now;
     /** The wall jumps (the module reads `Date.now`; the kernel's timers stay real, so the polls go on). */
     let jumped = 0;
-    const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    const pause = (ms: number): Promise<void> => motion.advance(ms);
     beforeEach(() => {
       warns.splice(0);
       jumped = 0;

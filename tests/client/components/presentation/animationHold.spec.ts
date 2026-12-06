@@ -24,23 +24,21 @@ import {
   onForegroundFreed,
   resetPresentationLeases,
 } from '@/client/components/presentation/presentationFlow';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+let motion: MotionClock;
+/** `ms` of the motion clock — the clock the ceilings run on — frame by frame. */
+const wait = (ms: number): Promise<void> => motion.advance(ms);
 
 describe('animationHold (the critical-animation registry)', function() {
-  // REAL timers, deliberately: the ceiling under test IS a `setTimeout`, so the
-  // cases that exercise it wait out a 20 ms ceiling with a 45 ms sleep. What they
-  // assert is the ceiling's BEHAVIOUR, never how promptly this machine wakes a
-  // timer — and the whole client suite is one process with several thousand live
-  // components, where a loaded box starves the event loop well past mocha's 2 s
-  // default. A verdict that flips with machine load is not a test, so these get
-  // room; a real hang still fails, just later. Same treatment, same reason, as
-  // `consolePlayedHero.spec.ts` / `boardBeatPark.spec.ts` — raise the harness
-  // ceiling, never the assertion.
+  // The ceiling under test is a timer of the flow kernel: the cases that exercise it wait out a 20 ms ceiling with
+  // 45 ms of the MOTION clock the row drives (`motionClock`) — what they assert is the ceiling's BEHAVIOUR, never how
+  // promptly a loaded machine wakes a timer.
   // eslint-disable-next-line no-invalid-this
   this.timeout(15_000);
 
   beforeEach(() => {
+    motion = installMotionClock();
     resetAnimationHoldsForTest();
     resetPresentationLeases();
   });
@@ -53,6 +51,7 @@ describe('animationHold (the critical-animation registry)', function() {
     unregisterAnimationHoldSupplier('spec-supplier-stuck');
     unregisterAnimationHoldSupplier('spec-supplier-sweep');
     resetAnimationHoldsForTest();
+    motion.uninstall();
   });
 
   it('a manual hold counts, blocks delivery, holds mandatory surfaces; release is idempotent', () => {

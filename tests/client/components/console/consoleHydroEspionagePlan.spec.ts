@@ -9,6 +9,10 @@ import {
 import {clearPanelRewardHold, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {beginHydroCommit, hydroWorkspaceBackVerb, hydroWorkspacePhase, resetHydroFlow} from '@/client/console/hydroFlow/consoleHydroFlow';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /**
  * THE MULTI-ACTOR ESPIONAGE PLAN (Corporate Espionage, DP10): a traversal
@@ -19,6 +23,9 @@ import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resou
  * intermediate phase, exactly like the stage-bound suite beside them.
  */
 describe('consoleHydroMarker — the espionage plan', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   beforeEach(() => resetHydroMarker());
   afterEach(() => {
     resetHydroMarker();
@@ -52,11 +59,15 @@ describe('consoleHydroMarker — the espionage plan', () => {
       if (Date.now() - start > ms) {
         throw new Error('until() timed out');
       }
-      await new Promise((r) => setTimeout(r, 2));
+      await motion.advance(2);
     }
   }
 
   const OWNER_REWARD: ResourceTransferSpec = {channel: 'production', resource: 'megacredits', amount: 2};
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('a DETERMINISTIC plan: the target leg glides THEIR marker first, the owner follows', async () => {
     const d = manualDirector();

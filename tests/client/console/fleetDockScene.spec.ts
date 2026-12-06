@@ -17,6 +17,10 @@ import {
   armTradeFleet, detectTradeFleet, endTradeFleet, registerTradeFleetHandle, resetTradeFleet, runTradeFleet,
   setTradeFleetLaunchPending, tradeFleetState,
 } from '@/client/console/colonyFleet/consoleTradeFleet';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 const DOCK = CardName.WATER_HAULING;
 
@@ -227,7 +231,14 @@ describe('fleetDockScene — a reward on the rail is held until its token lands'
 });
 
 describe('consoleTradeFleet — the flight\'s TARGET (a colony or a dock card)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => resetTradeFleet());
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('a CARD target names the card and leaves the colony half empty — no colony claims a dock\'s flight', () => {
     armTradeFleet({kind: 'card', card: DOCK}, 'blue');
@@ -252,7 +263,7 @@ describe('consoleTradeFleet — the flight\'s TARGET (a colony or a dock card)',
     const gate = runTradeFleet().then(() => {
       resolved = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await motion.advance(200);
     expect(resolved, 'no director yet — the gate waits (it used to resolve after 120 ms)').is.false;
     let docked = false;
     registerTradeFleetHandle({dock: (onLand) => {

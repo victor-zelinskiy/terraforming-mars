@@ -8,12 +8,23 @@ import {
   notifHoldState,
   resetNotifHold,
 } from '@/client/console/consoleNotifHold';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
-const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
+
+const tick = (ms: number): Promise<void> => motion.advance(ms);
 
 describe('consoleNotifHold (press-and-hold X on a console toast)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   beforeEach(() => resetNotifHold());
   afterEach(() => resetNotifHold());
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('exposes a fixed positive hold threshold (input ergonomics, never motion-scaled)', () => {
     expect(NOTIF_HOLD_MS).to.be.greaterThan(0);

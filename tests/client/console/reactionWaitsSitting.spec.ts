@@ -16,6 +16,10 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
 import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
 import {enterWorkspace, resetWorkspaceStack, yieldStackForStagedPlay} from '@/client/console/consoleWorkspaceStack';
 import {Phase} from '@/common/Phase';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 /*
  * #260 — THE CHAIN'S WAITS BEFORE A CARD'S ANSWER (the nightly E2E of 2026-12-02, `console-terraforming-deal` (D), the
@@ -52,6 +56,9 @@ function view(reactions: ReadonlyArray<CardReactionRecord>, sitting: boolean | '
 }
 
 describe('the chain\'s waits before a card\'s answer — a succession is progress, the sitting is read by its walk (#260)', function() {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   // (A hundred-odd seconds of the page's clock, driven a quarter second to a frame.)
   // eslint-disable-next-line no-invalid-this
   this.timeout(60_000);
@@ -68,13 +75,13 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
     for (let i = 0; i < seconds * 4; i++) {
       ahead += 250;
       clock.advance(16);
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      await motion.advance(2);
     }
   };
   const frames = async (until: () => boolean): Promise<boolean> => {
     for (let i = 0; i < 200 && !until(); i++) {
       clock.advance(16);
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      await motion.advance(2);
     }
     return until();
   };
@@ -144,6 +151,10 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
   }
 
   // ── (A) the generic wait ──────────────────────────────────────────────────────────────────────────────────────────
+
+  afterEach(() => {
+    motion.uninstall();
+  });
 
   it('(A) three different scenes back to back for 14 s: nothing is said, and the chain goes on once the last has ended', async () => {
     const first = hold('remote-landing-test');

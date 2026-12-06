@@ -11,6 +11,7 @@ import {
   patentSaleHolding,
   patentSaleState,
 } from '@/client/console/patentSale/consolePatentSale';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /** The server's rate the sale prompt carries (`PatentSaleModel.megacreditsPerCard`) — the caller passes it. */
 const SELL_PATENTS_RATE = 1;
@@ -22,14 +23,30 @@ function viewWithHand(names: Array<CardName>): PlayerViewModel {
   } as unknown as PlayerViewModel;
 }
 
+/*
+ * THE PHRASE'S CLOCKS ARE THE ROW'S: its beats chain the kernel's clock and GSAP's, and every row drives both
+ * (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function settle(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
+}
+
+/** The clocks move until a phrase settles. */
+function drive<T>(phrase: Promise<T>): Promise<T> {
+  return motion.drive(phrase, 'a phrase of the sale');
 }
 
 describe('consolePatentSale (the animation transaction)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     abortPatentSale();
     await settle(5); // the abort lowers 'failed' → 'idle' on nextTick
+    motion.uninstall();
   });
 
   it('arm closes the input gate at once and starts the client leg', async () => {
@@ -75,12 +92,12 @@ describe('consolePatentSale (the animation transaction)', () => {
 
     // The payout leg: no stage / no M€ anchor in this DOM → the graceful
     // degraded beat; the promise resolves (the commit gate NEVER hangs).
-    await runPatentSale();
+    await drive(runPatentSale());
     expect(patentSaleState.phase).to.eq('paying');
     expect(patentSaleHolding()).to.be.true; // the follow-up prompt stays held
 
     // POST-COMMIT settle → idle, transaction fully released.
-    await endPatentSale();
+    await drive(endPatentSale());
     expect(patentSaleState.phase).to.eq('idle');
     expect(isPatentSaleActive()).to.be.false;
     expect(patentSaleState.cards).to.deep.eq([]);
@@ -93,7 +110,7 @@ describe('consolePatentSale (the animation transaction)', () => {
     expect(detectPatentSale(viewWithHand([]))).to.not.be.undefined;
     const gate = runPatentSale();
     abortPatentSale();
-    await gate; // resolves — WaitingFor can always commit
+    await drive(gate); // resolves — WaitingFor can always commit
     expect(isPatentSaleActive()).to.be.false;
     await settle(5);
     expect(patentSaleState.phase).to.eq('idle');
@@ -102,7 +119,7 @@ describe('consolePatentSale (the animation transaction)', () => {
   it('endPatentSale after an abort is a clean no-op', async () => {
     armPatentSale({cards: [CardName.TREES], payoutPerCard: SELL_PATENTS_RATE});
     abortPatentSale();
-    await endPatentSale();
+    await drive(endPatentSale());
     await settle(5);
     expect(patentSaleState.phase).to.eq('idle');
   });
@@ -112,8 +129,8 @@ describe('consolePatentSale (the animation transaction)', () => {
     const firstNonce = patentSaleState.nonce;
     await settle(15);
     expect(detectPatentSale(viewWithHand([]))).to.not.be.undefined;
-    await runPatentSale();
-    await endPatentSale();
+    await drive(runPatentSale());
+    await drive(endPatentSale());
     armPatentSale({cards: [CardName.FISH], payoutPerCard: SELL_PATENTS_RATE});
     expect(patentSaleState.nonce).to.eq(firstNonce + 1);
     await settle(15);
@@ -123,9 +140,13 @@ describe('consolePatentSale (the animation transaction)', () => {
 });
 
 describe('consolePatentSale — the enacted resolution\'s action runs the SAME terminal at its own rate (Open IP Trade)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(async () => {
     abortPatentSale();
     await settle(5);
+    motion.uninstall();
   });
 
   it('the standard project keeps its flat rate and kicker by default', () => {

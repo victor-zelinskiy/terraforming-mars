@@ -4,6 +4,7 @@ import {defineComponent, nextTick} from 'vue';
 import ConsoleTeleport from '@/client/components/console/foundation/ConsoleTeleport.vue';
 import {registerEmbedZone, unregisterEmbedZone} from '@/client/console/embedZoneRegistry';
 import VaporTeleportHost from '../../vapor/fixtures/VaporTeleportHost.vue';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /*
  * A TELEPORT NEVER MOUNTS INTO NOTHING (the field crash of game-pdb19bfa,
@@ -36,14 +37,15 @@ function host(teleport: 'native' | 'console') {
   });
 }
 
+/*
+ * THE TELEPORT'S LOOKS ARE THE ROW'S: a target is looked for on the kernel's frames (fast, then a slow cadence), and
+ * every row drives them on the motion clock (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** The clocks move frame by frame until `check` holds — at most `ms` of them. */
 async function waitFor(check: () => boolean, ms = 1500): Promise<void> {
-  const until = Date.now() + ms;
-  while (!check()) {
-    if (Date.now() > until) {
-      throw new Error('condition never held');
-    }
-    await new Promise((r) => setTimeout(r, 20));
-  }
+  await motion.until(check, 'the condition the row waits for', ms);
 }
 
 function target(id: string): HTMLElement {
@@ -60,6 +62,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
   }}});
 
   beforeEach(() => {
+    motion = installMotionClock();
     errors = [];
   });
 
@@ -67,6 +70,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
     for (const id of ['tp-a', 'tp-b']) {
       document.querySelectorAll(`#${id}`).forEach((el) => el.remove());
     }
+    motion.uninstall();
   });
 
   it('CONTROL: the native teleport mounted into an absent target crashes on its next patch', async () => {
@@ -207,7 +211,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
       expect(leaf, 'it stands in the first host').to.not.eq(null);
       try {
         first.remove(); // the host goes, and the zone with it: the zone keeps its own parent
-        await new Promise((r) => setTimeout(r, 30));
+        await motion.advance(30);
         const second = hostOf();
         await waitFor(() => second.querySelector('.leaf') !== null);
         expect(second.querySelector('.leaf'), 'the same node, never a fresh one').to.eq(leaf);
@@ -238,7 +242,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
       first.top.remove();
       unregisterEmbedZone(first.zone);
       // Past every frame the wait looks on (30 frames), so only the declaration can be what brings it.
-      await new Promise((r) => setTimeout(r, 900));
+      await motion.advance(900);
       second = hostOf();
       registerEmbedZone(second.zone);
       await nextTick();
@@ -302,7 +306,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
       try {
         for (let i = 0; i < 5; i++) {
           document.body.appendChild(document.createElement('i')).remove();
-          await new Promise((r) => setTimeout(r, 5));
+          await motion.advance(5);
         }
       } finally {
         document.querySelector = query;
@@ -329,7 +333,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
       try {
         const leaf = zone.querySelector('.leaf');
         to.appendChild(inner); // (a teleport of the host's own moved it)
-        await new Promise((r) => setTimeout(r, 20));
+        await motion.advance(20);
         const second = elsewhere.appendChild(document.createElement('div'));
         second.id = 'tp-a';
         to.remove();
@@ -375,7 +379,7 @@ describe('ConsoleTeleport — a teleport never mounts into nothing', () => {
       console.warn = warn;
     });
     const WAITS = /^\[teleport\] target «#tp-[ab]» is not in the document — the content waits/;
-    const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+    const pause = (ms: number): Promise<void> => motion.advance(ms);
 
     it('CONTROL — law 1: content that stands nowhere yet says once that it waits', async () => {
       const w = mount(host('console'), {props: {to: '#tp-a'}, attachTo: document.body, global: config()});

@@ -6,8 +6,15 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {Phase} from '@/common/Phase';
 import {boardBeatParkState, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 
+/*
+ * THE STRIP'S CLOCKS ARE THE ROW'S: its debounces and beats run on the kernel's clock (and GSAP's), and every row drives
+ * them (`motionClock`) — never the wall clock.
+ */
+let motion: MotionClock;
+
+/** `ms` of the motion clock, frame by frame. */
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return motion.advance(ms);
 }
 
 /** `awaited` = the server is waiting on the VIEWER (their chip reads active). */
@@ -48,6 +55,12 @@ function mountStrip(engageMs: number, opts: {awaited?: boolean, isTerraformed?: 
 }
 
 describe('ConsoleStatusStrip attention beacon', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
   it('idle: no attention class, no beacon', () => {
     const w = mountStrip(5);
     expect(w.find('.con-status__player--attention').exists()).to.be.false;
@@ -136,6 +149,12 @@ describe('ConsoleStatusStrip attention beacon', () => {
 // i18n key, so asserting the raw label also pins every locale: a locale can
 // only translate the ONE ordinary key.
 describe('ConsoleStatusStrip — the status pill stands while a phase lasts (its sizers)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
   /** A sizer's words — the `data-sizer` of its members (it carries no text of its own). */
   const sizersOf = (w: ReturnType<typeof mountStrip>) => w.findAll('.con-status__pstatus').map((pill) =>
     pill.findAll('[data-status-sizer]').map((s) => s.findAll('[data-sizer]').map((m) => m.attributes('data-sizer')).join(' ')));
@@ -189,6 +208,12 @@ describe('ConsoleStatusStrip — the status pill stands while a phase lasts (its
 });
 
 describe('ConsoleStatusStrip generation label', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
   it('ordinary generation: the «GEN.» label without the final marker class', () => {
     const w = mountStrip(5);
     const gen = w.find('.con-status__gen');
@@ -234,6 +259,9 @@ function queuedModel(id: string) {
 
 describe('ConsoleStatusStrip pending-events signal (.con-status__evq)', () => {
   beforeEach(() => {
+    motion = installMotionClock();
+  });
+  beforeEach(() => {
     resetNotifications();
     resetPresentationLeases();
     closeRevealViewer();
@@ -245,6 +273,7 @@ describe('ConsoleStatusStrip pending-events signal (.con-status__evq)', () => {
     closeRevealViewer();
     resetNotifications();
     setStatusEventCounter(false);
+    motion.uninstall();
   });
 
   it('is OFF by default — the top bar spends no slot on it unless the setting asks', () => {
@@ -408,12 +437,16 @@ describe('ConsoleStatusStrip pending-events signal (.con-status__evq)', () => {
  * 30 s.) The ONE merge kept is a parameter SWING's peak (TR47 — the applied view's net change is zero).
  */
 describe('ConsoleStatusStrip reads the TRUTH while the board-beat park holds the board story', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => resetBoardBeatPark());
 
   it('a parked oxygen change shows on the strip at once', () => {
     boardBeatParkState.heldParams = {oxygenLevel: 1};
     const w = mountStrip(5);
     expect((w.vm as unknown as {game: {oxygenLevel: number}}).game.oxygenLevel, 'the applied 3 %, never the held 1 %').to.eq(3);
+    motion.uninstall();
   });
 
   it('a parameter swing peak is still presented until its leg (the applied net change is zero)', () => {
@@ -424,6 +457,12 @@ describe('ConsoleStatusStrip reads the TRUTH while the board-beat park holds the
 });
 
 describe('ConsoleStatusStrip — the PLANET dial (EW, 2026-11-03: the total is a dial, never a rail over the dials)', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
+  afterEach(() => {
+    motion.uninstall();
+  });
   it('the terraforming total is the group\'s FIRST parameter, its ring bound to the percent, its value the percent', () => {
     const w = mountStrip(5);
     const params = w.findAll('.con-status__terra > .con-status__param');
@@ -463,8 +502,12 @@ describe('ConsoleStatusStrip — the PLANET dial (EW, 2026-11-03: the total is a
  * reads `left: 0px`; «no chip to hang from» is `display: none`.
  */
 import {resetStatusIntakes, statusIntakeState} from '@/client/console/statusIntake';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 describe('ConsoleStatusStrip — a seat\'s intake plaque hangs from that seat\'s chip', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => resetStatusIntakes());
 
   it('a plaque opened under a standing strip is placed on its chip and prints its items; a seat with no chip is never drawn', async () => {
@@ -491,5 +534,6 @@ describe('ConsoleStatusStrip — a seat\'s intake plaque hangs from that seat\'s
     // No seat «blue» at this table: nothing to hang the plaque from — it is not drawn.
     const orphan = w.find('.con-status__intake[data-intake-seat="blue"]');
     expect((orphan.element as HTMLElement).style.display).to.eq('none');
+    motion.uninstall();
   });
 });
