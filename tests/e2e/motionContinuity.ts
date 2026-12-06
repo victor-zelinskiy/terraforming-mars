@@ -119,12 +119,15 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *     task) and its ride is built IN that task — the animation clock stands at the tick before it, so the ride is that
  *     task old at its first painted frame: more than half of its travel in one step (NAMED `eaten`);
  *   · `born` — the same press, the ride built at the tick AFTER the task, on its birth frame: its first step is one
- *     frame's (silent).
+ *     frame's (silent);
+ *   · `reworded` — A LABEL THAT SAYS OTHER WORDS: beside a clean flight stands a right-aligned text chip the witness
+ *     follows; it says longer words in one frame — its left edge is two hundred pixels further left and nothing
+ *     travelled (silent: a mover that changed its words is another picture).
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
 export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch' |
-  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled' | 'lifted' | 'offset' | 'eaten' | 'born';
+  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled' | 'lifted' | 'offset' | 'eaten' | 'born' | 'reworded';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
@@ -325,6 +328,15 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
     } else {
       host.append(real, proxy);
     }
+    // `reworded` — the chip: a text LEAF, right-aligned, with a ground of its own.
+    const chip = document.createElement('div');
+    chip.className = 'tm-motion-control__chip';
+    chip.setAttribute('data-motion-control-part', 'chip');
+    chip.style.cssText = 'position:fixed;right:300px;top:420px;padding:8px 16px;font:600 28px/1.2 sans-serif;white-space:nowrap;color:#fff;background:#1a365d;border-radius:8px;';
+    chip.textContent = 'Выбрано';
+    if (kind === 'reworded') {
+      host.append(chip);
+    }
     document.body.append(host);
     const FLIGHT = 36;
     const LIFT = 12;
@@ -434,6 +446,17 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
         i = FLIGHT; // the glide has landed (the run has arrived): the rest of the scene is the clean flight's
       }
       i++;
+      if (kind === 'reworded') {
+        if (i >= 2 && i <= 4) {
+          // A settle of its own (three writes): the witness follows the chip from here.
+          chip.style.transform = `translateY(${4 - i}px)`;
+        } else if (i === FLIGHT + 20) {
+          // OTHER WORDS, in one task: the chip is right-aligned, so its left edge stands two hundred pixels further on.
+          chip.textContent = 'Можно выбрать: 2 из 3';
+        } else if (i >= FLIGHT + 40 && i < FLIGHT + 50) {
+          chip.style.opacity = String(Math.max(0, 1 - (i - (FLIGHT + 39)) / 10));
+        }
+      }
       if (held) {
         if (heldFrame(i)) {
           host.remove();

@@ -339,4 +339,95 @@ describe('the motion witness\'s page reader — a mover that stopped stays under
     frame();
     expect(verdict().findings.map((x) => [x.kind, x.px, x.sig]), 'one miss, named once — on the card').to.deep.equal([['handoff', 12, 'div.inside']]);
   });
+
+  /*
+   * A MOVER THAT CHANGED ITS WORDS IS ANOTHER PICTURE. The start's status chip — right-aligned — said other words and
+   * had another left edge (229.6 ↔ 364.7 px wide, its right edge still): thirty «hops» in one spec, and nothing had
+   * travelled. The words of a text LEAF are kept with it; other words at the frame its box changed, and the witness
+   * says it stopped looking. The same words in another place stay a step.
+   */
+  describe('a mover that changed its words is another picture', () => {
+    /** A text chip — a leaf — that made a motion of its own and stands under the watch with these words. */
+    const chip = (words: string, box: Box): HTMLElement => {
+      const el = standing('chip', box);
+      el.textContent = words;
+      frame();
+      untilWatched(el);
+      frame();
+      return el;
+    };
+
+    it('the SAME words in another place are a step — the jump it always was', () => {
+      const el = chip('Выбрано', [100, 500, 320, 448]);
+      moveItself(el, [300, 500, 320, 448]);
+      const seen = frame()!;
+      expect(seen.p?.map((p) => [p[3], p[4], p[8]]), 'it stood there — and moves itself').to.deep.equal([[100, 500, 1]]);
+      frame();
+      expect(verdict().findings.map((x) => [x.kind, x.px])).to.deep.equal([['jump', 200]]);
+    });
+
+    it('OTHER words at the frame its box changed (layout moved its edge): nobody looked — no «it stood», no finding', () => {
+      const el = chip('Выбрано', [100, 500, 320, 448]);
+      el.textContent = 'Можно выбрать: 2 из 3';
+      displace(el, [-35, 500, 455, 448]); // right-aligned: the right edge stands at 420, the label is 135 px longer
+      const seen = frame()!;
+      expect(seen.p, 'no «it stood in that box»').to.equal(undefined);
+      expect(seen.q, 'the witness says it stopped looking').to.have.length(1);
+      frame();
+      expect(verdict().findings).to.deep.equal([]);
+    });
+
+    it('…and by a write of its own in the same frame: the same word', () => {
+      const el = chip('Выбрано', [100, 500, 320, 448]);
+      el.textContent = 'Можно выбрать: 2 из 3';
+      moveItself(el, [-35, 500, 455, 448]);
+      const seen = frame()!;
+      expect(seen.p).to.equal(undefined);
+      expect(seen.q).to.have.length(1);
+      frame();
+      expect(verdict().findings).to.deep.equal([]);
+    });
+
+    it('a mover in motion that is re-worded mid-way starts a new stretch at that frame', () => {
+      const el = card('chip', [100, 500, 320, 448]);
+      el.textContent = 'Выбрано';
+      read();
+      moveItself(el, [100, 500, 320, 448]);
+      frame();
+      moveItself(el, [102, 500, 320, 448]);
+      frame();
+      el.textContent = 'Можно выбрать: 2 из 3';
+      moveItself(el, [-33, 500, 455, 448]);
+      const seen = frame()!;
+      expect(seen.q, 'another picture: said before its pose').to.have.length(1);
+      frame();
+      expect(verdict().findings).to.deep.equal([]);
+    });
+
+    it('words that changed where it STOOD are the picture it is now — a later move with them is a step', () => {
+      const el = chip('Выбрано', [100, 500, 320, 448]);
+      el.textContent = 'Готово';
+      frame();
+      frame();
+      moveItself(el, [300, 500, 320, 448]);
+      frame();
+      frame();
+      expect(verdict().findings.map((x) => [x.kind, x.px])).to.deep.equal([['jump', 200]]);
+    });
+
+    it('only a LEAF: a holder whose child says other words is read by its box, as before', () => {
+      const el = standing('holder', [100, 500, 320, 448]);
+      const inner = document.createElement('span');
+      inner.textContent = 'Выбрано';
+      el.appendChild(inner);
+      frame();
+      untilWatched(el);
+      frame();
+      inner.textContent = 'Можно выбрать: 2 из 3';
+      moveItself(el, [300, 500, 320, 448]);
+      frame();
+      frame();
+      expect(verdict().findings.map((x) => [x.kind, x.px])).to.deep.equal([['jump', 200]]);
+    });
+  });
 });
