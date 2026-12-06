@@ -456,6 +456,159 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
   });
 
   /*
+   * A CARD IS WHOLE · NOTHING IS PAINTED OVER A TEXT · NOTHING STANDS OUTSIDE ITS TILE — the audit's questions from the
+   * field (2026-12-06), their PAGE half (the judge: `layoutAuditJudge.spec.ts`). Planted in the product's page:
+   *  · four units (`.pcard`): whole in its band — silent; cut by a band that does not scroll — named; half out of a list
+   *    that can still be scrolled towards it — silent; cut at the START of a list that stands at its start (centred
+   *    content wider than its box: nobody can scroll there) — named;
+   *  · a tile with a number UNDER a glyph of the same tile — covered; its twin with the number beside the glyph — silent;
+   *    a number under a panel of ANOTHER layer (a dialog over the tile) — silent; under a veil one reads through — silent;
+   *  · a tile whose number hangs over its border — outside; the same number under a tile that clips it is the cut's;
+ *  · and the two things that are NOT these: a hint's hidden bubble lying over a number, a line taller than its pill.
+   */
+  test('the layout audit, planted units and tiles: a card cut by its band or at the start of a list is named, a whole one and a scrollable one are not; a number under a glyph of its tile is covered, outside its tile it is outside', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.setAttribute('data-layout-control', '');
+      host.style.cssText = 'position:fixed;left:24px;top:24px;width:1500px;height:900px;z-index:2147483000;pointer-events:none;font:16px/20px sans-serif;color:#fff;';
+      const card = (name: string, css = ''): HTMLElement => {
+        const el = document.createElement('div');
+        el.className = `pcard tm-layout-control__${name}`;
+        el.style.cssText = `flex:none;width:120px;height:168px;background:#2b6cb0;border-radius:8px;${css}`;
+        return el;
+      };
+      const band = (name: string, css: string, ...cards: Array<HTMLElement>): HTMLElement => {
+        const el = document.createElement('div');
+        el.className = `tm-layout-control__band-${name}`;
+        el.style.cssText = `position:absolute;display:flex;gap:10px;${css}`;
+        el.append(...cards);
+        host.appendChild(el);
+        return el;
+      };
+      band('whole', 'left:0;top:0;width:300px;height:180px;overflow:hidden;', card('whole'));
+      band('cut', 'left:320px;top:0;width:300px;height:90px;overflow:hidden;', card('cut'));
+      // A WINDOW MADE FOR ONE CARD — the title band of a card lying in a pile: a box as wide as the card, holding it
+      // alone, showing its top 30 px. A crop by design; and the same window half under the band's edge IS a cut.
+      const windowOf = (name: string, css: string): HTMLElement => {
+        const win = document.createElement('div');
+        win.className = `tm-layout-control__window-${name}`;
+        win.style.cssText = `flex:none;width:120px;height:30px;overflow:hidden;${css}`;
+        win.appendChild(card(name));
+        return win;
+      };
+      band('pile', 'left:0;top:190px;width:300px;height:90px;overflow:hidden;align-items:flex-start;', windowOf('peek', ''), windowOf('sunkpeek', 'margin-top:75px;'));
+      // ANOTHER PAGE OF AN ALBUM: a card wholly out of its band, with a word on it — neither the card nor the word is on
+      // the screen, and neither is «cut».
+      const paged = card('paged', 'margin-left:400px;');
+      const word = document.createElement('span');
+      word.className = 'tm-layout-control__paged-word';
+      word.textContent = 'a name on a card of the next page';
+      paged.appendChild(word);
+      band('album', 'left:320px;top:100px;width:300px;height:180px;overflow:hidden;', paged);
+      // A list that scrolls DOWN: the second card is half out of it, and the list can be moved to it.
+      band('list', 'left:640px;top:0;width:140px;height:250px;overflow-y:auto;flex-direction:column;', card('listed'), card('scrollable'));
+      // Centred content wider than its box: the first card is cut at the left of a list that stands at its start.
+      band('centred', 'left:800px;top:0;width:300px;height:180px;overflow-x:auto;justify-content:center;', card('unreachable'), card('middle'), card('reachable'));
+      const tile = (name: string, css: string, inner: (t: HTMLElement) => void): void => {
+        const el = document.createElement('div');
+        el.className = `tm-layout-control__tile-${name}`;
+        el.style.cssText = `position:absolute;width:220px;height:120px;border:1px solid rgba(255,255,255,.4);background:rgba(10,20,30,.9);${css}`;
+        inner(el);
+        host.appendChild(el);
+      };
+      const num = (name: string, css: string, text = '6'): HTMLElement => {
+        const el = document.createElement('b');
+        el.className = `tm-layout-control__num-${name}`;
+        el.style.cssText = `position:absolute;font:700 48px/56px sans-serif;${css}`;
+        el.textContent = text;
+        return el;
+      };
+      const glyph = (css: string): HTMLElement => {
+        const el = document.createElement('i');
+        el.className = 'tm-layout-control__glyph';
+        el.style.cssText = `position:absolute;width:90px;height:90px;border-radius:50%;background:#c05621;${css}`;
+        return el;
+      };
+      tile('covered', 'left:0;top:300px;', (t) => t.append(num('covered', 'left:60px;top:30px;'), glyph('left:30px;top:15px;')));
+      tile('beside', 'left:240px;top:300px;', (t) => t.append(num('beside', 'left:150px;top:30px;'), glyph('left:20px;top:15px;')));
+      tile('veiled', 'left:480px;top:300px;', (t) => t.append(num('veiled', 'left:60px;top:30px;'), glyph('left:30px;top:15px;background:rgba(192,86,33,.35);')));
+      tile('layered', 'left:720px;top:300px;', (t) => t.append(num('layered', 'left:60px;top:30px;')));
+      // ANOTHER LAYER over that tile: a panel whose common ancestor with the number is the whole control (most of the screen).
+      const dialog = document.createElement('div');
+      dialog.className = 'tm-layout-control__dialog';
+      dialog.style.cssText = 'position:absolute;left:700px;top:290px;width:260px;height:140px;background:#1a202c;';
+      host.appendChild(dialog);
+      // A HIDDEN BUBBLE IS NOT A PICTURE: a hint's pseudo layer lies over the neighbouring number, unseen and taking no
+      // pointer — forced to take the hit, it answered for its host (44 «covers» in two specs' census, 2026-12-06).
+      const sheet = document.createElement('style');
+      sheet.textContent = '.tm-layout-control__tip{position:absolute;left:20px;top:15px;width:40px;height:40px;background:#c05621;}' +
+        '.tm-layout-control__tip::after{content:"a hint";position:absolute;left:40px;top:0;width:150px;height:90px;background:#000;opacity:0;pointer-events:none;}';
+      host.appendChild(sheet);
+      tile('bubble', 'left:960px;top:300px;', (t) => {
+        const tip = document.createElement('i');
+        tip.className = 'tm-layout-control__tip';
+        t.append(num('bubble', 'left:110px;top:30px;'), tip);
+      });
+      // LEADING IS NO INK: a number whose LINE is a hair taller than the pill it stands in.
+      tile('pill', 'left:1200px;top:300px;height:46px;', (t) => t.append(num('pill', 'left:20px;top:-6px;')));
+      tile('outside', 'left:0;top:480px;', (t) => t.append(num('outside', 'left:200px;top:30px;', '24')));
+      tile('clipped', 'left:240px;top:480px;overflow:hidden;', (t) => t.append(num('clipped', 'left:200px;top:30px;', '24')));
+      // A FRAMED BAND HOLDS SOMETHING: a bordered band a third of the screen wide with nothing in it — and its twin
+      // with one word. A WARNING SIGN IN THE COPY is listed.
+      const strip = (name: string, text: string): void => {
+        const el = document.createElement('div');
+        el.className = `tm-layout-control__strip-${name}`;
+        el.style.cssText = `position:absolute;left:0;top:${name === 'empty' ? 640 : 720}px;width:900px;height:60px;border:1px solid rgba(255,255,255,.4);background:rgba(10,20,30,.9);`;
+        el.textContent = text;
+        host.appendChild(el);
+      };
+      strip('empty', '');
+      strip('held', 'carried over from the last mission');
+      // …and the family's own frame: a hairline drawn by an inset shadow, no border at all.
+      const hair = document.createElement('div');
+      hair.className = 'tm-layout-control__strip-hairline';
+      hair.style.cssText = 'position:absolute;left:0;top:560px;width:900px;height:60px;box-shadow:inset 0 0 0 1px rgba(96,176,232,.2);background:rgba(13,21,32,.6);';
+      host.appendChild(hair);
+      const warn = document.createElement('div');
+      warn.className = 'tm-layout-control__warn';
+      warn.style.cssText = 'position:absolute;left:0;top:800px;white-space:nowrap;';
+      warn.textContent = '⚠ a notice in a warning voice';
+      host.appendChild(warn);
+      document.body.appendChild(host);
+    });
+    const audit = await auditLayout(page, 'the planted units and tiles');
+    await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
+    const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
+    const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
+    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the ten planted units were read').toBe(10);
+    expect(own('whole'), `a whole card is silent · ${said}`).toEqual([]);
+    expect(own('cut'), `a card cut by a band that does not scroll is named · ${said}`).toEqual(['unit-cut']);
+    expect(own('peek'), `a window made for one card is a crop by design · ${said}`).toEqual([]);
+    expect(own('sunkpeek'), `…and that window cut by its band is a cut card · ${said}`).toEqual(['unit-cut']);
+    expect(own('paged'), `a card wholly out of its band is not on the screen — and neither is the word on it · ${said}`).toEqual([]);
+    expect(own('listed'), `a card inside its list is silent · ${said}`).toEqual([]);
+    expect(own('scrollable'), `a card the list can still be scrolled to is no cut · ${said}`).toEqual([]);
+    expect(own('unreachable'), `a card cut at the start of a list that stands at its start is named · ${said}`).toEqual(['unit-cut']);
+    expect(own('reachable'), `…and the one at its far end can be scrolled to · ${said}`).toEqual([]);
+    expect(own('num-covered'), `a number under a glyph of its own tile is covered · ${said}`).toEqual(['covered']);
+    expect(own('num-beside'), `a number beside the glyph is silent · ${said}`).toEqual([]);
+    expect(own('num-veiled'), `a veil one reads through is no cover · ${said}`).toEqual([]);
+    expect(own('num-layered'), `another LAYER over a tile is not a cover of one tile · ${said}`).toEqual([]);
+    expect(own('num-bubble'), `a hint's hidden bubble over a number is no cover · ${said}`).toEqual([]);
+    expect(own('num-pill'), `a line a hair taller than its pill is not a number outside it · ${said}`).toEqual([]);
+    expect(own('num-outside'), `a number over its tile's border stands outside it · ${said}`).toEqual(['outside']);
+    expect(own('num-clipped'), `under a tile that clips it, the same number is the cut's · ${said}`).toEqual(['cut']);
+    expect(own('strip-empty'), `a framed band with nothing in it is listed · ${said}`).toEqual(['empty-frame']);
+    expect(own('strip-held'), `a band that holds a word is not · ${said}`).toEqual([]);
+    expect(own('strip-hairline'), `a band framed by the family's hairline is seen as a band · ${said}`).toEqual(['empty-frame']);
+    expect(own('warn'), `a warning sign in the copy is listed · ${said}`).toEqual(['warning-sign']);
+  });
+
+  /*
    * THE CURSOR IS WHOLE — the audit's second question, its PAGE half (the judge: `layoutAuditJudge.spec.ts`). Cursor
    * hosts planted in the product's page, each speaking the cursor's one token (`--con-cursor-on`): a 4 px hard ring on
    * the edge of a clipping box is CUT; the same host one ring inside is whole; an inset ring and an unseen host are not
