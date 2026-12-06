@@ -177,7 +177,7 @@ function boardBeatParkDiagnosis(): unknown {
     // no member busy, no batch: the line could not say which step never came): its last step, its age, and whether
     // the story's run — the scope its steps are timers of — still stands.
     ...(boardBeatParkState.draining ? {
-      step: parkWindow.drainStep, standsMs: Date.now() - parkWindow.drainAt, run: boardStoryRun.scope !== undefined, steps: drainTimers.length,
+      step: parkWindow.drainStep, standsMs: flowClock().now() - parkWindow.drainAt, run: boardStoryRun.scope !== undefined, steps: drainTimers.length,
     } : {}),
   };
 }
@@ -314,7 +314,7 @@ export function boardBeatParkWhy(): string {
     `${boardBeatParkState.heldClaims !== undefined ? ' +claims' : ''}${parkedBatchPending() ? ' +batch' : ''}` +
     `${boardBeatParkState.draining ? ' · draining' : ''}${boardBeatParkState.sceneHeld ? ' · held for a scene' : ''}` +
     `${boardBeatParkState.scaleStory ? ' · scale story' : ''}${boardBeatParkState.batchHeldByDrain ? ' · batch held by the drain' : ''}` +
-    `${boardBeatParkState.draining ? ` · the drain stands ${Math.round((Date.now() - parkWindow.drainAt) / 100) / 10}s at «${parkWindow.drainStep}»` : ''}` +
+    `${boardBeatParkState.draining ? ` · the drain stands ${Math.round((flowClock().now() - parkWindow.drainAt) / 100) / 10}s at «${parkWindow.drainStep}»` : ''}` +
     ` · members busy [${[...storyMembers.entries()].filter(([, member]) => member.busy()).map(([key]) => key).join(', ')}]` +
     ` · gated by [${[...parkWindow.gatedBy].join(', ')}] ×${parkWindow.gated} · drains ${parkWindow.drains} · looks ${parkWindow.seen}/${parkWindow.looks}`;
 }
@@ -350,6 +350,10 @@ let watchableSeen = false;
  * drain was refused by a wedge or stood behind its own lawful gate). The drain the shell registers is GATED — the
  * board's own scene settling, a reveal above it, cards in transit — and each gated re-drive says by what
  * (`noteBoardBeatDrainGated`): `gated` looks, `gatedBy` reasons. The gate has its own bound and its own line.
+ *
+ * EVERY TIME OF THE WINDOW IS THE KERNEL's (`flowClock`) — the clock the drain's steps run on (`schedule` is the
+ * story run's `after`). A decision over those steps on the wall (the gate's freshness, the sole cover's age) judged a
+ * beat by a clock it does not run on, and its spec could not move them together.
  */
 const parkWindow = {
   looks: 0, seen: 0, drains: 0, coveredAgain: 0, coveredAgainBy: new Set<string>(), gated: 0, gatedBy: new Set<string>(),
@@ -370,7 +374,7 @@ const DRAIN_GATE_FRESH_MS = 1500;
  * is not such a gate — it ends on the player's take, at no bound of the game's.
  */
 function drainStandsAtItsGate(): boolean {
-  return parkWindow.gateEndsByItself && Date.now() - parkWindow.gatedAt <= DRAIN_GATE_FRESH_MS && boardWatchable();
+  return parkWindow.gateEndsByItself && flowClock().now() - parkWindow.gatedAt <= DRAIN_GATE_FRESH_MS && boardWatchable();
 }
 
 /** The shell's guarded drain found the board watchable and did NOT open — held by its own gate (`reasons`, never empty). */
@@ -379,7 +383,7 @@ export function noteBoardBeatDrainGated(reasons: ReadonlyArray<string>): void {
   for (const reason of reasons) {
     parkWindow.gatedBy.add(reason);
   }
-  parkWindow.gatedAt = Date.now();
+  parkWindow.gatedAt = flowClock().now();
   parkWindow.gateEndsByItself = !reasons.includes('reveal-open') && !reasons.includes('reveal-pending');
 }
 
@@ -437,7 +441,7 @@ function boardGivenBackSoon(): string | undefined {
   if (cover === '') {
     return undefined;
   }
-  const stood = Date.now() - parkWindow.soleCoverSince;
+  const stood = flowClock().now() - parkWindow.soleCoverSince;
   return stood < (SELF_BOUNDED_COVERS.get(cover) ?? 0) ? `${cover} ${Math.round(stood / 1000)}s` : undefined;
 }
 
@@ -447,7 +451,7 @@ function noteSoleCover(): void {
   const sole = covers.length === 1 && SELF_BOUNDED_COVERS.has(covers[0]) ? covers[0] : '';
   if (sole !== parkWindow.soleCover) {
     parkWindow.soleCover = sole;
-    parkWindow.soleCoverSince = Date.now();
+    parkWindow.soleCoverSince = flowClock().now();
   }
 }
 
@@ -918,7 +922,7 @@ export function drainBoardBeatsIfDue(): void {
   boardBeatParkState.draining = true;
   boardBeatParkState.nonce++;
   parkWindow.drains++;
-  parkWindow.drainAt = Date.now();
+  parkWindow.drainAt = flowClock().now();
   parkWindow.drainStep = 'the settle';
   // The BLOCKING story window opens with the drain when values are owed —
   // a follow-up modal must not land during the settle gap either, or it

@@ -39,6 +39,7 @@ import {reportSurfaceBeat} from '@/client/console/workspaceBeatStall';
 import {collapseWorkspaceStack, enterWorkspace, pushWorkspaceFrame, resetWorkspaceStack, setWorkspaceFramePhase, workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {registerWaitSource, tickWaitGraph} from '@/client/console/waitGraph/waitGraph';
 import {parkWaitNodes} from '@/client/console/waitGraph/waitGraphSources';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 function gameWith(partial: Partial<GameModel>): GameModel {
   return {
@@ -65,24 +66,45 @@ function venusEntry(id = 71): DrawnCardEntry {
 
 const LIVE: HeldGlobalParams = {temperature: -28, oxygenLevel: 1, oceans: 2, venusScaleLevel: 8};
 
-function delay(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
+/*
+ * THE PARK RUNS ON THE KERNEL's CLOCK (#283): its steps are the story run's `after`s, and its window's times (the
+ * gate's freshness, the sole cover's age) read the same clock — so every row installs a manual one and moves it. A
+ * wall-clock sleep read a step at a moment the machine chose (the census's heaviest: 21 of them).
+ */
+let clock: ManualFlowClock;
+
+async function microtasks(): Promise<void> {
+  for (let i = 0; i < 10; i++) {
+    await Promise.resolve();
+  }
 }
 
-describe('boardBeatPark', function() {
-  // The drain tests walk the REAL settle + scale-beat windows (~2.2 s worst
-  // case) — the module's timers are its contract, so nothing is faked here.
-  // eslint-disable-next-line no-invalid-this
-  this.timeout(10_000);
+/** Let `ms` of the kernel's clock pass, a frame at a time — what a quiet promise arms between two frames is armed in time. */
+async function elapse(ms: number): Promise<void> {
+  for (let left = ms; left > 0; left -= 16) {
+    clock.advance(Math.min(16, left));
+    await microtasks();
+  }
+}
 
+describe('boardBeatPark', () => {
   let watchable = true;
 
   beforeEach(() => {
     resetBoardBeatPark();
     resetPresentationLedger();
     drawnCardsState.events.splice(0);
+    clock = createManualClock(0);
+    setFlowClock(clock);
     watchable = true;
     registerBoardWatchableProbe(() => watchable);
+  });
+
+  afterEach(async () => {
+    resetBoardBeatPark();
+    resetPresentationLedger();
+    await microtasks();
+    setFlowClock(undefined);
   });
 
   after(() => {
@@ -196,13 +218,13 @@ describe('boardBeatPark', function() {
     // Mid-settle: nothing released yet.
     expect(boardBeatParkState.heldParams).to.not.equal(undefined);
 
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
     // The glide half released; the batch still waits out the scale beat.
     expect(boardBeatParkState.heldParams).to.equal(undefined);
     expect(boardBeatParkState.batchHeldByDrain).to.equal(true);
     expect(boardBeatParksReveal(venus as never)).to.equal(true);
 
-    await delay(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
     expect(boardBeatParkState.batchHeldByDrain).to.equal(false);
     expect(boardBeatParkState.draining).to.equal(false);
     expect(boardBeatParksReveal(venus as never)).to.equal(false);
@@ -225,14 +247,14 @@ describe('boardBeatPark', function() {
     try {
       watchable = true;
       drainBoardBeatsIfDue();
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
       // The window has passed, but the scale step's tokens are still in the air.
       expect(boardBeatParkState.heldParams, 'the values went at the settle').to.equal(undefined);
       expect(boardBeatParkState.batchHeldByDrain, 'the cover waits for the last touchdown').to.equal(true);
       expect(boardBeatParkState.scaleStory, 'the blocking story window stretches with it').to.equal(true);
       expect(boardBeatParksReveal(venus as never)).to.equal(true);
       settle();
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 40);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 40);
       expect(boardBeatParkState.batchHeldByDrain).to.equal(false);
       expect(boardBeatParkState.draining).to.equal(false);
       expect(boardBeatParkState.scaleStory).to.equal(false);
@@ -255,7 +277,7 @@ describe('boardBeatPark', function() {
     try {
       board.value = true;
       drainBoardBeatsIfDue();
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
       expect(boardBeatParkState.scaleStory, 'the members\' story holds the window').to.equal(true);
       expect(boardBeatParkState.draining).to.equal(true);
       board.value = false;
@@ -284,7 +306,7 @@ describe('boardBeatPark', function() {
     try {
       board.value = true;
       drainBoardBeatsIfDue();
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
       expect(boardBeatParkState.heldParams, 'the first story released its values').to.equal(undefined);
       board.value = false;  // the player covers the board…
       noteBoardScaleAdvance(gameWith({temperature: -30}), gameWith({temperature: -28}));  // …and a scale moves under the cover
@@ -316,13 +338,13 @@ describe('boardBeatPark', function() {
     try {
       watchable = true;
       drainBoardBeatsIfDue();
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 40);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 40);
       expect(boardBeatParkState.heldParams, 'the values went at the settle').to.equal(undefined);
       expect(boardBeatParkState.batchHeldByDrain, 'the cover waits for the member').to.equal(true);
       settle();
-      await delay(30);
+      await elapse(30);
       expect(boardBeatParkState.batchHeldByDrain, 'one BREATH after the touchdown — the counter\'s tick is read before the cover').to.equal(true);
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 40);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 40);
       expect(boardBeatParkState.batchHeldByDrain, 'quiet member + a settle beat → the cover arms, no scale window on top').to.equal(false);
       expect(boardBeatParkState.draining).to.equal(false);
       expect(boardBeatParkState.scaleStory).to.equal(false);
@@ -339,7 +361,7 @@ describe('boardBeatPark', function() {
       drawnCardsState.events.push(venusEntry());
       watchable = true;
       drainBoardBeatsIfDue();
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
       expect(boardBeatParkState.batchHeldByDrain).to.equal(false);
       expect(boardBeatParkState.draining).to.equal(false);
     } finally {
@@ -353,13 +375,13 @@ describe('boardBeatPark', function() {
     watchable = true;
     drainBoardBeatsIfDue();
     watchable = false; // a workspace re-opened before the settle elapsed
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
     expect(boardBeatParkState.draining).to.equal(false);
     expect(boardBeatParkState.heldParams).to.deep.equal({venusScaleLevel: 6});
     // The next watchable edge runs the whole drain again.
     watchable = true;
     drainBoardBeatsIfDue();
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
     expect(boardBeatParkState.heldParams).to.equal(undefined);
     expect(boardBeatParkState.draining).to.equal(false);
   });
@@ -384,9 +406,9 @@ describe('boardBeatPark', function() {
     expect(boardBeatParkState.batchHeldByDrain).to.equal(false);
     // The parked batch is the ordinary drain's: the next one lets it go (re-driven by the park's own heartbeat, or
     // asked here — idempotent), within its settle and its window, never the 35 s ceiling.
-    await delay(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
     drainBoardBeatsIfDue();
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 120);
     expect(boardBeatParkState.scaleStory, 'the scene\'s window ends by itself').to.equal(false);
     expect(boardBeatParksReveal(venus as never), 'a drain let the batch go').to.equal(false);
     expect(boardBeatParkState.draining, 'and ended').to.equal(false);
@@ -397,10 +419,10 @@ describe('boardBeatPark', function() {
     noteBoardScaleAdvance(gameWith({temperature: -30}), gameWith({temperature: -28}));
     watchable = true;
     drainBoardBeatsIfDue();
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
     expect(boardBeatParkState.heldParams).to.equal(undefined);
     expect(boardBeatParkState.draining).to.equal(true); // the glide window
-    await delay(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
     expect(boardBeatParkState.draining).to.equal(false);
   });
 
@@ -427,7 +449,7 @@ describe('boardBeatPark', function() {
     expect(boardBeatParkState.scaleStory).to.equal(true);
     expect(boardBeatStoryPending()).to.equal(true);
 
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
     // Values released; the accent names exactly the scales that moved
     // held → live (venus 6→8 and temperature −30→−28 both moved).
     const html = document.documentElement.classList;
@@ -436,7 +458,7 @@ describe('boardBeatPark', function() {
     expect(html.contains('con-scale-focus-oxygen')).to.equal(false);
     expect(boardBeatParkState.scaleStory).to.equal(true);
 
-    await delay(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 60);
     expect(boardBeatParkState.scaleStory).to.equal(false);
     expect(html.contains('con-scale-focus-venus')).to.equal(false);
     expect(html.contains('con-scale-focus-temperature')).to.equal(false);
@@ -449,7 +471,7 @@ describe('boardBeatPark', function() {
     noteBoardScaleAdvance(gameWith({venusScaleLevel: 6}), gameWith({venusScaleLevel: 8}));
     watchable = true;
     drainBoardBeatsIfDue();
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
     expect(document.documentElement.classList.contains('con-scale-focus-venus')).to.equal(true);
     releaseBoardBeatPark();
     expect(boardBeatParkState.scaleStory).to.equal(false);
@@ -509,7 +531,7 @@ describe('boardBeatPark', function() {
       open();
       expect(boardBeatParkState.draining, 'the drain opened').to.equal(true);
       watchable = false;
-      await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
       expect(boardBeatParkState.draining, 'covered again: re-parked').to.equal(false);
     }
     const {why, tier} = tierOfTheDegrade();
@@ -554,7 +576,7 @@ describe('boardBeatPark', function() {
     watchable = true;
     settlePresentationDue();
     watchable = false;
-    await delay(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
+    await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + 60);
     const scene = tierOfTheDegrade();
     expect(scene.why).to.deep.include({drains: 1, coveredAgain: 1});
     expect(scene.tier).to.equal('defect');
@@ -571,6 +593,16 @@ describe('boardBeatPark', function() {
     const realNow = Date.now;
     let t = realNow();
     Date.now = () => t;
+    // The wall (the ledger's due) and the kernel (the park's steps and its window's times) are ONE clock in the product.
+    const both = (ms: number): void => {
+      // …a step at a time: the ledger's heartbeat is a timer of the kernel's, and a jump of the kernel past a wall that
+      // has already moved would have it judge the due at the wall's end from the kernel's first tick.
+      for (let left = ms; left > 0; left -= 100) {
+        const step = Math.min(100, left);
+        t += step;
+        clock.advance(step);
+      }
+    };
     const warn = console.warn;
     const said: Array<string> = [];
     console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
@@ -583,10 +615,10 @@ describe('boardBeatPark', function() {
       const parkAndComeBackLate = (from: number) => {
         watchable = false;
         noteBoardScaleAdvance(gameWith({oceans: from}), gameWith({oceans: from + 1}));
-        t += BOARD_BEAT_PARK_SAFETY_MS - 1_000;
+        both(BOARD_BEAT_PARK_SAFETY_MS - 1_000);
         watchable = true;
         settlePresentationDue(); // the ledger's look: the board is in view, the guarded drain stands at its gate
-        t += 1_200; // …and the due comes
+        both(1_200); // …and the due comes
         settlePresentationDue();
       };
 
@@ -594,7 +626,7 @@ describe('boardBeatPark', function() {
       expect(boardBeatParkState.heldParams, 'at its gate when the due came: not cut').to.deep.equal({oceans: 0});
       expect(said.filter((line) => line.includes('degraded after'))).to.deep.eq([]);
       // The grace is BOUNDED: a gate that never opens is a wedge — degraded, and the line names the scene behind it.
-      t += STORY_TELLING_GRACE_MS;
+      both(STORY_TELLING_GRACE_MS);
       settlePresentationDue();
       expect(boardBeatParkState.heldParams, 'past the grace').to.equal(undefined);
       expect(said.filter((line) => line.includes('degraded after')).join('\n')).to.contain('settling:remote-placement');
@@ -611,13 +643,64 @@ describe('boardBeatPark', function() {
       gate = ['scene-settling'];
       watchable = false;
       noteBoardScaleAdvance(gameWith({oceans: 2}), gameWith({oceans: 3}));
-      t += BOARD_BEAT_PARK_SAFETY_MS - 1_000;
+      both(BOARD_BEAT_PARK_SAFETY_MS - 1_000);
       watchable = true;
       settlePresentationDue();
       watchable = false;
-      t += 1_200;
+      both(1_200);
       settlePresentationDue();
       expect(boardBeatParkState.heldParams, 'covered again before the due').to.equal(undefined);
+    } finally {
+      Date.now = realNow;
+      console.warn = warn;
+    }
+  });
+
+  /*
+   * …AND BOTH TIMES OF THE WINDOW ARE THE KERNEL's (#283): the gate's freshness and the sole cover's age judge the drain
+   * and the board it waits for, and the drain's steps run on the kernel's clock. Here the kernel moves on while the wall
+   * lags behind it (the two are one clock in the product; a spec parts them to see which one a decision reads).
+   */
+  it('the gate\'s freshness and the sole cover\'s age are read on the kernel\'s clock — the one the drain\'s steps run on (#283)', () => {
+    const realNow = Date.now;
+    let t = realNow();
+    Date.now = () => t;
+    const warn = console.warn;
+    const said: Array<string> = [];
+    console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
+    const degrades = (): Array<string> => said.filter((line) => line.includes('degraded after'));
+    try {
+      let covers: Array<string> = ['placement'];
+      registerBoardCoverReasons(() => (watchable ? [] : covers));
+      registerBoardBeatRedrive(() => noteBoardBeatDrainGated(['scene-settling']));
+      watchable = false;
+      noteBoardScaleAdvance(gameWith({oceans: 0}), gameWith({oceans: 1}));
+      t += BOARD_BEAT_PARK_SAFETY_MS - 1_000;
+      clock.advance(BOARD_BEAT_PARK_SAFETY_MS - 1_000);
+      watchable = true;
+      settlePresentationDue(); // the guarded drain stands at its gate — its word is said at the kernel's now
+      clock.advance(1_600); // the kernel is past the word's freshness (1.5 s)…
+      t += 1_200; // …and the wall reaches the due inside it
+      settlePresentationDue();
+      expect(boardBeatParkState.heldParams, 'a gate\'s word 1.6 s old on the kernel is no longer «now»: no grace').to.equal(undefined);
+      expect(degrades(), 'the honest degrade at the due').to.have.length(1);
+
+      // The sole cover: a sitting on its way up, 16 s old on the kernel (its own bound is 15) — the due 0.6 s into it.
+      said.length = 0;
+      covers = ['placement'];
+      registerBoardBeatRedrive(() => {});
+      watchable = false;
+      noteBoardScaleAdvance(gameWith({oceans: 1}), gameWith({oceans: 2}));
+      t += BOARD_BEAT_PARK_SAFETY_MS - 500;
+      clock.advance(BOARD_BEAT_PARK_SAFETY_MS - 500);
+      settlePresentationDue();
+      covers = ['sitting-rise'];
+      settlePresentationDue(); // the rise is the ONE cover — timed from this look
+      clock.advance(16_000);
+      t += 600;
+      settlePresentationDue();
+      expect(degrades(), 'a rise past its own bound on the kernel is not a board about to be given back').to.have.length(1);
+      expect(degrades()[0], 'and the park does not call it self-bounded').to.not.contain('selfBounded');
     } finally {
       Date.now = realNow;
       console.warn = warn;
@@ -636,6 +719,16 @@ describe('boardBeatPark', function() {
       const realNow = Date.now;
       let t = realNow();
       Date.now = () => t;
+      // The wall (the ledger's due) and the kernel (the park's steps and its window's times) are ONE clock in the product.
+      const both = (ms: number): void => {
+        // …a step at a time: the ledger's heartbeat is a timer of the kernel's, and a jump of the kernel past a wall that
+        // has already moved would have it judge the due at the wall's end from the kernel's first tick.
+        for (let left = ms; left > 0; left -= 100) {
+          const step = Math.min(100, left);
+          t += step;
+          clock.advance(step);
+        }
+      };
       const warn = console.warn;
       const said: Array<string> = [];
       console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
@@ -643,7 +736,7 @@ describe('boardBeatPark', function() {
         run({advance: (ms) => {
           // (The heartbeat's looks, a second apart — the ledger samples whose time it is at every one.)
           for (let left = ms; left > 0; left -= 1_000) {
-            t += Math.min(1_000, left);
+            both(Math.min(1_000, left));
             settlePresentationDue();
           }
         }, said});
@@ -800,6 +893,16 @@ describe('boardBeatPark', function() {
     const realNow = Date.now;
     let t = realNow();
     Date.now = () => t;
+    // The wall (the ledger's due) and the kernel (the park's steps and its window's times) are ONE clock in the product.
+    const both = (ms: number): void => {
+      // …a step at a time: the ledger's heartbeat is a timer of the kernel's, and a jump of the kernel past a wall that
+      // has already moved would have it judge the due at the wall's end from the kernel's first tick.
+      for (let left = ms; left > 0; left -= 100) {
+        const step = Math.min(100, left);
+        t += step;
+        clock.advance(step);
+      }
+    };
     const warn = console.warn;
     const said: Array<string> = [];
     console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
@@ -814,16 +917,16 @@ describe('boardBeatPark', function() {
       watchable = false;
       noteBoardScaleAdvance(gameWith({oceans: 0}), gameWith({oceans: 1}));
       // Twenty-four seconds under the player's aim, then the sitting begins: the rise is the ONE cover.
-      t += BOARD_BEAT_PARK_SAFETY_MS - 6_000;
+      both(BOARD_BEAT_PARK_SAFETY_MS - 6_000);
       settlePresentationDue();
       covers = ['sitting-rise'];
       settlePresentationDue();
-      t += 6_200; // the due comes six seconds into the rise
+      both(6_200); // the due comes six seconds into the rise
       settlePresentationDue();
       expect(boardBeatParkState.heldParams, 'the board is about to be given back: not cut').to.deep.equal({oceans: 0});
       expect(said.filter((line) => line.includes('degraded after'))).to.deep.eq([]);
       // The rise gives the board back (its net, or the sitting standing aside): the story is told on it.
-      t += 3_000;
+      both(3_000);
       watchable = true;
       settlePresentationDue();
       expect(drained, 'the drain is driven on the board that came back').to.be.greaterThan(0);
@@ -836,14 +939,14 @@ describe('boardBeatPark', function() {
       watchable = false;
       covers = ['placement'];
       noteBoardScaleAdvance(gameWith({oceans: 1}), gameWith({oceans: 2}));
-      t += BOARD_BEAT_PARK_SAFETY_MS - 500;
+      both(BOARD_BEAT_PARK_SAFETY_MS - 500);
       settlePresentationDue();
       covers = ['sitting-rise'];
       settlePresentationDue();
-      t += 600;
+      both(600);
       settlePresentationDue();
       expect(said.filter((line) => line.includes('degraded after')), 'inside the grace').to.deep.eq([]);
-      t += STORY_TELLING_GRACE_MS;
+      both(STORY_TELLING_GRACE_MS);
       settlePresentationDue();
       const line = said.find((entry) => entry.includes('degraded after')) ?? '';
       expect(line, 'the park names the cover and how long it stood').to.match(/"selfBounded":"sitting-rise 1\ds"/);
@@ -853,11 +956,11 @@ describe('boardBeatPark', function() {
       said.length = 0;
       covers = ['placement'];
       noteBoardScaleAdvance(gameWith({oceans: 2}), gameWith({oceans: 3}));
-      t += BOARD_BEAT_PARK_SAFETY_MS - 500;
+      both(BOARD_BEAT_PARK_SAFETY_MS - 500);
       settlePresentationDue();
       covers = ['planet-focus'];
       settlePresentationDue();
-      t += 600;
+      both(600);
       settlePresentationDue();
       expect(said.filter((line) => line.includes('degraded after')), 'the camera alone: the honest degrade at the due').to.have.length(1);
       expect(said.find((entry) => entry.includes('degraded after')) ?? '', 'and the park does not call it self-bounded').to.not.contain('selfBounded');
