@@ -31,6 +31,7 @@ import {createFlowRun} from '@/client/console/session/flowRun';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {CardSceneEnd, endBatchScene, resetBatchSceneRecord} from '@/client/console/cardScene/batchSceneRecord';
+import {workspaceFrameRenders, workspaceSceneOnStage} from '@/client/console/consoleWorkspaceStack';
 
 /**
  * WHERE the lifting cover comes from. `board-cell` carries the placed
@@ -85,7 +86,14 @@ export function agendaCoverWaitsForSettle(source: BonusCoverSource): boolean {
  * verdict, so the two can never disagree about who presents the card.
  */
 export function agendaTrackOnScreen(): boolean {
-  return typeof document !== 'undefined' && document.querySelector('.con-parl:not(.con-parl--handed-over) [data-parl-agenda]') !== null;
+  // THE FRAME FIRST, AND REACTIVE (CI's Autopilot, games 192011 · 193019 · 205003 — `card-scene:board-card-bonus-
+  // no-stable-rect` in three of four whole passes): «on screen» was the section's PRESENCE in the document, and a
+  // Parliament the player had just folded away («Свернуть», `collapseWorkspaceStack`) is still in the document for its
+  // whole leave. A card reward arriving in that leave armed its cover off a step that was leaving the screen; the cover
+  // probed a rect that never stood, gave up, and the batch was shown without its scene. The stack knows the moment
+  // the frame goes — parked, aside for the board, the task set aside — and a cache reading this re-reads on that edge.
+  return workspaceSceneOnStage('parliament') && workspaceFrameRenders('parliament') &&
+    typeof document !== 'undefined' && document.querySelector('.con-parl:not(.con-parl--handed-over) [data-parl-agenda]') !== null;
 }
 
 /** The reveal source a `venus-scale` scene claims — a SCALE's printed card (the Venus 8 %; Amazonis Planitia's oxygen 7 %). */

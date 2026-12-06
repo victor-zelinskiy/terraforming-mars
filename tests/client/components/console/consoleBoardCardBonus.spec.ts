@@ -7,6 +7,7 @@ import {
   boardCardBonusClaimsReveal,
   stageBoardCardBonusReveal, BoardCardBonusAbortMode,
 } from '@/client/console/boardCardBonus/consoleBoardCardBonus';
+import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 
 const CELL = {kind: 'board-cell', spaceId: '05'} as const;
 const VENUS = {kind: 'venus-scale'} as const;
@@ -89,20 +90,31 @@ describe('consoleBoardCardBonus', () => {
     expect(revealMatchesSource({type: 'agenda'} as any, boardCardBonusState.source), 'the walk-armed scene claims the agenda batch like any agenda-step scene').to.be.true;
   });
 
-  it('agendaTrackOnScreen — the Parliament\'s track is on screen only while its section stands and is not handed over (one predicate for the scene and the deck-draw verdict)', () => {
-    expect(agendaTrackOnScreen(), 'no parliament in the document').to.be.false;
+  it('agendaTrackOnScreen — the Parliament\'s track is on screen only while its FRAME stands on stage and its section stands, not handed over (one predicate for the scene and the deck-draw verdict)', () => {
     const parl = document.createElement('div');
     parl.className = 'con-parl';
     const track = document.createElement('div');
     track.setAttribute('data-parl-agenda', '');
     parl.appendChild(track);
-    document.body.appendChild(parl);
     try {
+      expect(agendaTrackOnScreen(), 'no parliament at all').to.be.false;
+      enterWorkspace('parliament', {anchor: {type: 'always'}});
+      expect(agendaTrackOnScreen(), 'the frame stands, its section is not in the document yet').to.be.false;
+      document.body.appendChild(parl);
       expect(agendaTrackOnScreen(), 'the track stands').to.be.true;
       parl.classList.add('con-parl--handed-over');
       expect(agendaTrackOnScreen(), 'handed over to a nested scene — not on screen').to.be.false;
+      parl.classList.remove('con-parl--handed-over');
+      // THE PLAYER FOLDS THE PARLIAMENT AWAY («Свернуть»): the frame is parked at once, while its section is still in the
+      // document for its whole leave — a card reward arriving in that leave is NOT the cover's (CI's Autopilot, games
+      // 192011 · 193019 · 205003: the cover armed off the leaving step, probed a rect that never stood and gave up).
+      collapseWorkspaceStack();
+      expect(agendaTrackOnScreen(), 'folded away — the section still in the document, playing its leave').to.be.false;
+      restoreWorkspaceStack();
+      expect(agendaTrackOnScreen(), 'restored — on screen again').to.be.true;
     } finally {
       parl.remove();
+      resetWorkspaceStack();
     }
   });
 

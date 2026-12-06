@@ -101,8 +101,13 @@ function resetAll(): void {
   agendaWalkMotion.awaitingCard = undefined;
 }
 
-/** A Parliament with its Agenda track ON SCREEN (the cover scene's one precondition), torn down by the caller. */
+/**
+ * A Parliament with its Agenda track ON SCREEN (the cover scene's one precondition), torn down by the caller: its FRAME
+ * stands on stage (the stack's own fact — a Parliament folded away is still in the document for its whole leave) and
+ * its section stands in the document.
+ */
 function trackOnScreen(): HTMLElement {
+  enterWorkspace('parliament', {anchor: {type: 'always'}});
   const parl = document.createElement('div');
   parl.className = 'con-parl';
   const track = document.createElement('div');
