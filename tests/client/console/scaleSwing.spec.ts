@@ -17,12 +17,14 @@
  *     still stands as «never held twice».
  */
 import {expect} from 'chai';
+import {gsap} from 'gsap';
 import {Phase} from '@/common/Phase';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParameterSwingModel} from '@/common/models/ParameterSwingModel';
 import {
-  resetScaleSwing, scaleSwingBusy, scaleSwingState, seedParameterSwings,
+  resetScaleSwing, SCALE_SWING_KEY, scaleSwingBusy, scaleSwingState, seedParameterSwings,
 } from '@/client/console/scaleSwing/scaleSwingDirector';
+import {SWING_ARRIVAL_MAX_MS, SWING_HUD_FLIP_MS, SWING_LEG_GAP_MS, SWING_LIMIT_READ_MS} from '@/client/console/scaleSwing/scaleSwingModel';
 import {
   boardBeatDisplayHeld, boardBeatDisplayParams, boardBeatParkState, registerBoardWatchableProbe, resetBoardBeatPark, setBoardSwingDisplay,
 } from '@/client/console/boardBeatPark';
@@ -30,7 +32,10 @@ import {resetScaleStepRating, scaleStepRatingPlan, scaleStepRatingState, seedSca
 import {resetScaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {beginPanelRewardHold, clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {resetPresentationLedger} from '@/client/console/presentationLedger';
+import {presentationLedgerSnapshot, resetPresentationLedger} from '@/client/console/presentationLedger';
+import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
+import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 
 type Seat = {terraformRating?: number, megacredits?: number, color?: string};
 type Planet = {temperature?: number, oxygenLevel?: number, oceans?: number, parameterSwings?: Array<ParameterSwingModel>};
@@ -77,6 +82,29 @@ async function flush(n = 4): Promise<void> {
   for (let i = 0; i < n; i++) {
     await Promise.resolve();
   }
+}
+
+/** The waits of the scene standing now under one name (`scale-swing:stage` …) — each by what it stands on. */
+function standing(id: string): Array<string> {
+  return collectWaitNodes(Date.now()).filter((node) => node.id.startsWith(`ceiling:${id}#`)).map((node) => node.detail ?? node.id);
+}
+
+/** The story the ledger owes for the scene (its diagnose names the record), or undefined. */
+function owedSwing(): string | undefined {
+  return presentationLedgerSnapshot().stories.find((story) => story.id === SCALE_SWING_KEY)?.why;
+}
+
+/** GSAP's clock moves on by `ms` (the clock the scene's beats and nets ride) — the global timeline stands paused. */
+async function motionAhead(ms: number): Promise<void> {
+  gsap.globalTimeline.time(gsap.globalTimeline.time() + (ms + 1) / 1000);
+  await flush(30);
+}
+
+/** The swing of ONE_RESPONSE seeded for the viewer (the mover). */
+function seedOneResponse(): void {
+  seedParameterSwings(
+    view({}, {temperature: -12, oxygenLevel: 4, oceans: 9, parameterSwings: []}),
+    view({terraformRating: 22}, {temperature: -12, oxygenLevel: 4, oceans: 9, parameterSwings: [ONE_RESPONSE]}));
 }
 
 describe('scaleSwingDirector — «ОБРАТНЫЙ ХОД»', () => {
@@ -155,6 +183,115 @@ describe('scaleSwingDirector — «ОБРАТНЫЙ ХОД»', () => {
     expect(scaleSwingState.leg).eq('up:temperature');
     expect(boardBeatParkState.swingParams?.temperature, 'the raise is presented — the marker glides').eq(-10);
     expect(boardBeatParkState.swingParams?.oxygenLevel, 'the next raise waits its turn').eq(4);
+  });
+
+  /*
+   * THE ABORT ENDS EVERY WAIT OF THE RUN IT ENDED (FREEZE ZERO, stage 3 — every wait bounded and owned). The abort is the
+   * reset (the layer's unmount, the game screen leaving) or the ceiling's end (both holds' `expire`). It bumped a PLAIN
+   * epoch and settled the stage's debt — so a run standing in a wait whose watcher reads that epoch heard nothing: with
+   * the board covered (the very reason it waits for its stage) nothing it reads moves, and the node stood beside a
+   * scene that was over. And the play loops looked at the epoch after a leg's arrival, never after the GAP beat between
+   * two legs: a run aborted in that gap walked into the next leg and PRESENTED its value on the board after the reset
+   * had let the display go — a story value standing as the truth (invariant 16), module state the next game reads.
+   */
+  it('a scene aborted while it waits for a covered board ends its stage wait — no node stands, no story is owed', async () => {
+    seedOneResponse();
+    await flush(30);
+    expect(scaleSwingState.phase, 'premise: the board is covered — the scene waits for its stage').eq('waiting');
+    expect(standing('scale-swing:stage').map((detail) => detail.split(' · ')[0]), 'premise: the stage wait of swing 501 stands').deep.eq(['swing 501']);
+    expect(owedSwing(), 'premise: the ledger owes its story').to.include('"seq":501');
+
+    resetScaleSwing();
+    await flush(30);
+
+    expect(standing('scale-swing:stage'), 'the stage wait of a scene that is over stands no more').deep.eq([]);
+    expect(owedSwing(), 'no story owed for it').is.undefined;
+  });
+
+  it('a scene aborted while it waits re-seeded in the same task: the NEW scene keeps its stage wait and its owed story', async () => {
+    seedOneResponse();
+    await flush(30);
+    expect(standing('scale-swing:stage').map((detail) => detail.split(' · ')[0]), 'premise: swing 501 waits for its stage').deep.eq(['swing 501']);
+
+    resetScaleSwing();
+    seedParameterSwings(
+      view({}, {temperature: -12, oxygenLevel: 4, oceans: 9, parameterSwings: []}),
+      view({terraformRating: 22}, {temperature: -12, oxygenLevel: 4, oceans: 9, parameterSwings: [{...ONE_RESPONSE, seq: 503} as ParameterSwingModel]}));
+    expect(scaleSwingState.seq, 'premise: the new record\'s run started at once').eq(503);
+    await flush(30);
+
+    expect(standing('scale-swing:stage').map((detail) => detail.split(' · ')[0]), 'the new scene\'s stage wait alone — the aborted one\'s is gone').deep.eq(['swing 503']);
+    expect(owedSwing(), 'the story owed is the new scene\'s — the aborted wait settled only its own').to.include('"seq":503');
+  });
+
+  it('a scene aborted in the gap between two raises presents nothing after the abort — the board reads the truth', async () => {
+    gsap.globalTimeline.pause();
+    try {
+      watchable = true;
+      seedOneResponse();
+      await flush(30);
+      expect({phase: scaleSwingState.phase, leg: scaleSwingState.leg}, 'premise: the scene plays its first raise').deep.eq({phase: 'playing', leg: 'up:temperature'});
+      await motionAhead(motionMs(SWING_HUD_FLIP_MS)); // the temperature's flip (no marker on this page)
+      expect({played: scaleSwingState.played, leg: scaleSwingState.leg}, 'premise: the run stands in the gap after the first raise')
+        .deep.eq({played: ['up:temperature'], leg: ''});
+
+      resetScaleSwing();
+      expect(boardBeatParkState.swingParams, 'premise: the abort let the display go').is.undefined;
+      await motionAhead(motionMs(SWING_LEG_GAP_MS));
+
+      expect(boardBeatParkState.swingParams, 'nothing presented after the abort — the next raise is not played').is.undefined;
+      expect(scaleSwingState.leg, 'no leg on stage').eq('');
+    } finally {
+      gsap.globalTimeline.resume();
+    }
+  });
+
+  it('a scene aborted in the gap between two falls names no tag and presents nothing after the abort', async () => {
+    gsap.globalTimeline.pause();
+    try {
+      watchable = true;
+      seedOneResponse();
+      await flush(30);
+      expect(scaleSwingState.leg, 'premise: the scene plays its first raise').eq('up:temperature');
+      await motionAhead(motionMs(SWING_HUD_FLIP_MS)); // the temperature's flip
+      await motionAhead(motionMs(SWING_LEG_GAP_MS));
+      await motionAhead(motionMs(SWING_HUD_FLIP_MS)); // the oxygen's flip
+      await motionAhead(motionMs(SWING_LEG_GAP_MS));
+      await motionAhead(motionMs(SWING_LIMIT_READ_MS)); // the oceans named at their maximum
+      expect({played: scaleSwingState.played, leg: scaleSwingState.leg}, 'premise: the run stands in the gap after the first fall')
+        .deep.eq({played: ['up:temperature', 'up:oxygen', 'max:oceans'], leg: ''});
+
+      resetScaleSwing();
+      expect({display: boardBeatParkState.swingParams, degraded: scaleSwingState.degraded}, 'premise: the abort let everything go')
+        .deep.eq({display: undefined, degraded: false});
+      await motionAhead(motionMs(SWING_LEG_GAP_MS));
+
+      expect(boardBeatParkState.swingParams, 'nothing presented after the abort — the next fall is not played').is.undefined;
+      expect({leg: scaleSwingState.leg, degraded: scaleSwingState.degraded}, 'no leg on stage, no tag looked for').deep.eq({leg: '', degraded: false});
+    } finally {
+      gsap.globalTimeline.resume();
+    }
+  });
+
+  it('a scene aborted while a raise\'s marker glides ends that arrival wait at once — no node, no ceiling line later', async () => {
+    gsap.globalTimeline.pause();
+    try {
+      document.body.innerHTML = '<div class="scale-marker" data-scale-marker="temperature"></div>';
+      watchable = true;
+      seedOneResponse();
+      await flush(30);
+      expect(scaleSwingState.leg, 'premise: the scene plays its first raise').eq('up:temperature');
+      expect(standing('scale-swing:arrival').map((detail) => detail.split(' · ')[0]), 'premise: it waits for the marker to rest on -10').deep.eq(['temperature marker to -10']);
+      const hits = ceilingStats.hits;
+
+      resetScaleSwing();
+      await flush(30);
+      expect(standing('scale-swing:arrival'), 'the arrival wait of a scene that is over stands no more').deep.eq([]);
+      await motionAhead(motionCeilingMs(SWING_ARRIVAL_MAX_MS));
+      expect(ceilingStats.hits - hits, 'no ceiling is said over the run the abort ended').eq(0);
+    } finally {
+      gsap.globalTimeline.resume();
+    }
   });
 });
 

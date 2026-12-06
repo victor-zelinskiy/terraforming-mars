@@ -105,7 +105,7 @@ export const scaleSwingState = reactive({
   due: false,
   /** The last record degraded somewhere (no stage, a promise the views did not keep, no marker to be born on). */
   degraded: false,
-  /** Bumped by a redrive (the stage watcher re-asks). */
+  /** Bumped by a redrive (the stage watcher re-asks) and by the abort (every wait of the run it ended re-asks, and ends). */
   nudge: 0,
 });
 
@@ -310,7 +310,12 @@ function waitUntil(predicate: () => boolean, maxMs: number, myEpoch: number, nod
       wait.end();
       finish(false);
     });
-    const stop: WatchStopHandle = watch(() => (epoch !== myEpoch ? 'abort' : predicate() ? 'yes' : 'no'), (v) => {
+    // (`nudge` is the abort's reactive edge — `epoch` is a plain counter no watcher hears: an abort after the arm ended
+    // this wait only at its net, and the net said a ceiling over a run that was over.)
+    const stop: WatchStopHandle = watch(() => {
+      void scaleSwingState.nudge;
+      return epoch !== myEpoch ? 'abort' : predicate() ? 'yes' : 'no';
+    }, (v) => {
       if (v !== 'no') {
         if (v === 'yes') {
           wait.met();
@@ -333,7 +338,7 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
     return Promise.resolve(true);
   }
   debt?.settle();
-  debt = owePresentation({
+  const mine = owePresentation({
     id: SCALE_SWING_KEY,
     ready: () => stageReady(e),
     redrive: () => {
@@ -348,6 +353,7 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
       held: e.plan.legs.filter((leg) => boardBeatHoldsParam(leg.key)).map((leg) => leg.key),
     }),
   });
+  debt = mine;
   // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
   // Which of the stage's conditions holds the swing: the board's cover, the park's drain, a board scene, the held scales.
   const standing = (): string => {
@@ -367,8 +373,11 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
         if (verdict !== 'wait') {
           stop();
           offPlayer();
-          debt?.settle();
-          debt = undefined;
+          // (Its OWN debt — an abort's verdict comes a flush later, after a run seeded in the abort's task opened one.)
+          mine.settle();
+          if (debt === mine) {
+            debt = undefined;
+          }
           if (verdict === 'ready') {
             wait.met();
           } else if (verdict === 'due') {
@@ -513,6 +522,11 @@ async function play(e: Entry, myEpoch: number): Promise<void> {
     }
     scaleSwingState.leg = '';
     await beat(motionMs(SWING_LEG_GAP_MS));
+    // (A run aborted in the gap writes nothing more: its next leg would present a story value over the truth the abort
+    // gave the board back — module state the next game's board reads.)
+    if (epoch !== myEpoch) {
+      return;
+    }
   }
   if (e.claims !== undefined && displayClaims === e.claims) {
     displayClaims = undefined;
@@ -542,6 +556,9 @@ async function play(e: Entry, myEpoch: number): Promise<void> {
     scaleSwingState.played = [...scaleSwingState.played, `${leg.kind}:${leg.parameter}`];
     scaleSwingState.leg = '';
     await beat(motionMs(SWING_LEG_GAP_MS));
+    if (epoch !== myEpoch) {
+      return;
+    }
   }
   // READ — the tags stand for one read; then the display lets go (it presents the live values by now).
   await beat(motionMs(SWING_READ_MS));
@@ -625,6 +642,9 @@ function endScaleSwing(): void {
 /** Abort / game switch / shell teardown: stop, let go of every display key, release every held rating. Idempotent. */
 export function resetScaleSwing(): void {
   epoch++;
+  // THE ABORT IS A REACTIVE EDGE (invariant 17): `epoch` is plain, and a run standing in a wait whose watcher reads it —
+  // the stage over a covered board, a marker's arrival — heard nothing; the nudge is the edge those watchers ride.
+  scaleSwingState.nudge++;
   running = false;
   debt?.settle();
   debt = undefined;

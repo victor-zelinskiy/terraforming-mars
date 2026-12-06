@@ -2,11 +2,14 @@ import {expect} from 'chai';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardName} from '@/common/cards/CardName';
 import {
-  armVenusBonusCell, resetVenusBonusCell, seedVenusBonusCellHold, venusBonusAnswerApplied, venusBonusCellPlan, venusBonusCells, venusBonusCellState,
+  armVenusBonusCell, resetVenusBonusCell, seedVenusBonusCellHold, VENUS_BONUS_CELL_KEY, venusBonusAnswerApplied, venusBonusCellPlan, venusBonusCellRunForTest,
+  venusBonusCells, venusBonusCellState,
 } from '@/client/console/scaleStepReward/venusBonusCellBeat';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {resetPresentationLedger} from '@/client/console/presentationLedger';
-import {resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {presentationLedgerSnapshot, resetPresentationLedger} from '@/client/console/presentationLedger';
+import {registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {resetScaleStepRating, scaleStepRatingBusy, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
+import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 
 /*
  * «БОНУС ВЕНЕРЫ ПРИХОДИТ С ЯЧЕЙКИ» (P89 · ledger EE, PL-1436): the chosen resource is born on the bonus cell the step
@@ -24,12 +27,52 @@ function view(stock: {steel?: number, plants?: number, megacredits?: number}, as
   } as unknown as PlayerViewModel;
 }
 
+/** The STEP's response: Venus 16 → 18 (one step, the 16 % TR bonus already behind it) and the viewer's rating +1. */
+function stepViews(): [PlayerViewModel, PlayerViewModel] {
+  const at = (venus: number, rating: number) => ({
+    id: 'p-blue',
+    game: {phase: 'action', temperature: -30, oxygenLevel: 0, venusScaleLevel: venus, cardReactions: []},
+    thisPlayer: {color: 'blue', terraformRating: rating, megacredits: 10, tableau: []},
+    players: [],
+  } as unknown as PlayerViewModel);
+  return [at(16, 20), at(18, 21)];
+}
+
+/** The STEP'S RATING still owed: its tokens wait for a board the player keeps covered (the bonus's host stands on it). */
+function ratingBusyUnderCoveredBoard(): void {
+  resetScaleStepRating();
+  resetBoardBeatPark();
+  registerBoardWatchableProbe(() => false);
+  seedScaleStepRatingHold(...stepViews(), 0);
+  expect(scaleStepRatingBusy(), 'premise: the step\'s rating is owed — its quiet does not resolve').is.true;
+}
+
+async function microtasks(): Promise<void> {
+  for (let i = 0; i < 30; i++) {
+    await Promise.resolve();
+  }
+}
+
+/** The stage waits of the beat standing now — each named by the cell it holds (`Venus cell <to> · …`). */
+function stageWaits(): Array<string> {
+  return collectWaitNodes(Date.now()).filter((node) => node.id.startsWith('ceiling:venus-bonus-cell:stage')).map((node) => node.detail ?? node.id);
+}
+
+/** The story the ledger owes for the beat (its diagnose names the cell), or undefined. */
+function owedStory(): string | undefined {
+  return presentationLedgerSnapshot().stories.find((story) => story.id === VENUS_BONUS_CELL_KEY)?.why;
+}
+
 describe('venusBonusCellBeat — the bonus is born on its cell', () => {
-  afterEach(() => {
+  afterEach(async () => {
     resetVenusBonusCell();
+    // (The board back in view BEFORE the rating's quiet resolves: a run an abort ended, let go by that quiet, never
+    // walks into a stage wait of a covered board on its way out — the module is left at rest for the next spec.)
+    resetBoardBeatPark();
+    resetScaleStepRating();
+    await microtasks();
     clearPanelRewardHold();
     resetPresentationLedger();
-    resetBoardBeatPark();
   });
 
   it('the cells a raise reached, in the scale’s order; the 30 % finish is the gold cube', () => {
@@ -49,6 +92,64 @@ describe('venusBonusCellBeat — the bonus is born on its cell', () => {
     });
     expect(plan.map((p) => [p.spec.resource, p.cell])).deep.eq([['steel', 'venus-28'], ['plants', 'venus-30'], ['floater', 'venus-30']]);
     expect(plan[2].spec).deep.include({channel: 'card-resource', targetCard: CardName.DIRIGIBLES});
+  });
+
+  /*
+   * AN ABORT THAT LANDS WHILE THE RUN WAITS FOR THE STEP'S RATING (FREEZE ZERO, stage 3 — every wait bounded and owned).
+   * The rating is OWED (its tokens wait for a board the player keeps covered), so the bonus's run stands in its wait for
+   * the rating's quiet when the abort lands (the hold's ceiling, the game screen leaving). Two defects stood there:
+   *  · THE STALE RUN — the run walked from that await into its stage wait without a look at its epoch: the watcher it
+   *    armed there read «abort» first — a value that never changes again, so its callback never came — and the run
+   *    stood for ever beside a node of the wait graph and a story the ledger owed for a beat that was over;
+   *  · THE STUCK FLAG — the reset never lowered `running`, so while the run it ended still stood in a wait, the NEXT
+   *    bonus's `run()` returned at its door: nobody told it, its row held until the hold's ceiling.
+   *
+   * (These rows stand before the seed rows, and the stuck flag's first, on purpose: a seed row's run is let go by its
+   * reset mid-breath and stands on until GSAP's tick, and the stale run stands for ever — on a beat whose reset keeps
+   * the flag raised, either turns the next row's own run away. Each row's premise says so by name if it ever happens.)
+   */
+  it('a bonus aborted inside the rating\'s wait never turns the NEXT bonus\'s run away — the next one runs and goes on to its own stage', async () => {
+    ratingBusyUnderCoveredBoard();
+    armVenusBonusCell({units: {steel: 1}, step: {from: 16, to: 18}});
+    seedVenusBonusCellHold(view({}, true), view({steel: 1}, false));
+    expect(venusBonusCellRunForTest().live, 'premise: bonus A\'s run STARTED (never turned away by a flag an earlier run kept)').is.true;
+    await microtasks();
+    expect(stageWaits(), 'premise: A stands in its wait for the step\'s rating — not yet at its stage').deep.eq([]);
+
+    resetVenusBonusCell(); // A is aborted inside the rating's wait
+    expect(heldStock('steel'), 'A\'s row ticks at its abort').eq(0);
+    // B is another bonus than A (another cell, another row): what B does is B's own — A's run, let go, fakes none of it.
+    armVenusBonusCell({units: {plants: 1}, step: {from: 18, to: 20}});
+    seedVenusBonusCellHold(view({}, true), view({plants: 1}, false));
+    expect(heldStock('plants'), 'premise: bonus B is seeded — its row held').eq(1);
+    expect(venusBonusCellRunForTest().live, 'B\'s run STARTED — not turned back by the flag of the run A\'s abort ended').is.true;
+
+    resetScaleStepRating(); // the step's rating ends — its quiet resolves
+    await microtasks();
+
+    expect(stageWaits().map((detail) => detail.split(' · ')[0]), 'B went on to ITS stage (cell 20) — and A, let go, to none').deep.eq(['Venus cell 20']);
+    expect(owedStory(), 'the story owed is B\'s').to.include('"to":20');
+    expect(heldStock('plants'), 'B\'s row waits for its token').eq(1);
+  });
+
+  it('a run the abort ended while it waited for the step\'s rating ends there — no stage wait, no owed story, no flag', async () => {
+    ratingBusyUnderCoveredBoard();
+    armVenusBonusCell({units: {steel: 1}, step: {from: 16, to: 18}});
+    seedVenusBonusCellHold(view({}, true), view({steel: 1}, false));
+    expect(heldStock('steel'), 'premise: the bonus is seeded — its row held').eq(1);
+    expect(venusBonusCellRunForTest().live, 'premise: the bonus\'s run STARTED (never turned away by a flag an earlier run kept)').is.true;
+    await microtasks();
+    expect({stage: stageWaits(), story: owedStory(), live: venusBonusCellRunForTest().live},
+      'premise: the run stands in its wait for the step\'s rating — not yet at its stage').deep.eq({stage: [], story: undefined, live: true});
+
+    resetVenusBonusCell();
+    resetScaleStepRating(); // the step's rating ends — its quiet resolves
+    await microtasks();
+
+    expect(owedStory(), 'no story owed for a beat that is over').is.undefined;
+    expect(stageWaits(), 'no stage wait standing for it').deep.eq([]);
+    expect(venusBonusCellRunForTest().running, 'the run is over — its flag down').is.false;
+    expect(heldStock('steel'), 'the row it held ticks').eq(0);
   });
 
   it('seeds on the ANSWER only: the arm’s rows are held when the views prove them; nothing without an arm', () => {

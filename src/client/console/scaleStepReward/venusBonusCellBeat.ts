@@ -43,7 +43,8 @@ import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTran
 import {SCALE_STEP_BREATH_MS, SCALE_STEP_STAGE_DUE_MS} from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {scaleStepRatingBusy, scaleStepRatingQuiet} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {sessionState} from '@/client/console/session/consoleSession';
+import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
+import {settled} from '@/client/console/kernel/flowScope';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 
@@ -119,7 +120,7 @@ export const venusBonusCellState = reactive({
  * so every writer of the phase moves the run by construction. It stands in the flow tree with its age while the
  * flow plays and ends with its session; the module's own reset (its session state) brings it to rest.
  */
-deriveFlowRun('venus-bonus-cell', () => venusBonusCellState.phase !== 'idle', {kind: 'story'});
+const venusRun = deriveFlowRun('venus-bonus-cell', () => venusBonusCellState.phase !== 'idle', {kind: 'story'});
 
 type Entry = {plan: Array<{spec: ResourceTransferSpec, cell: string | undefined}>, held: Array<ResourceTransferSpec>, to: number, madeUnder: ScaleStepWitness};
 
@@ -190,6 +191,10 @@ registerAnimationHoldSupplier(VENUS_BONUS_CELL_KEY, venusBonusCellBusy, {
 /** The beat's abort (`resetVenusBonusCell` less the arm), plus the entry in flight. */
 function endVenusBonusCellBeat(): void {
   epoch++;
+  // THE ABORT IS A REACTIVE EDGE (invariant 17): `epoch` is a plain counter the stage wait's watcher reads — bumped
+  // alone it woke nobody, and a run standing in that wait stood on. The nudge is the edge the watcher already rides
+  // (the rating beat's own abort, `resetScaleStepRating`).
+  venusBonusCellState.nudge++;
   for (const e of [entry, paying]) {
     if (e !== undefined) {
       releaseHeld(e);
@@ -268,6 +273,12 @@ function stageReady(e: Entry): boolean {
 }
 
 function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
+  // A RUN THE ABORT ALREADY ENDED never enters: its watcher's first verdict would be «abort» — a value that never
+  // changes again, so its callback never comes — and on its way in it would settle the debt of a NEWER run and open an
+  // orphan one whose degrade marks the next bonus «due».
+  if (epoch !== myEpoch) {
+    return Promise.resolve(false);
+  }
   if (stageReady(e)) {
     return Promise.resolve(true);
   }
@@ -279,7 +290,7 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
     return Promise.resolve(false);
   }
   debt?.settle();
-  debt = owePresentation({
+  const mine = owePresentation({
     id: VENUS_BONUS_CELL_KEY,
     ready: () => stageReady(e),
     redrive: () => {
@@ -291,6 +302,7 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
     },
     diagnose: () => ({to: e.to, watchable: boardBeatBoardWatchable(), coveredBy: boardCoverReasonsNow(), parked: boardBeatHoldsParam('venusScaleLevel'), rating: scaleStepRatingBusy()}),
   });
+  debt = mine;
   // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
   // Which of the stage's conditions holds the cell: the board's cover, the park, the step's rating, the marker.
   const standing = (): string => `Venus cell ${e.to} · ${e.plan.length} rewards held · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
@@ -315,8 +327,11 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
       (verdict) => {
         if (verdict !== 'wait') {
           stop();
-          debt?.settle();
-          debt = undefined;
+          // (Its OWN debt — an abort's verdict may come after a newer run opened one.)
+          mine.settle();
+          if (debt === mine) {
+            debt = undefined;
+          }
           if (verdict === 'ready') {
             wait.met();
           } else if (verdict === 'due') {
@@ -392,8 +407,15 @@ async function run(): Promise<void> {
     while (epoch === myEpoch && entry !== undefined) {
       const e = entry;
       venusBonusCellState.phase = 'waiting';
-      // The step's rating tells first (its tokens off the marker), the chosen resource after it.
-      await scaleStepRatingQuiet();
+      // The step's rating tells first (its tokens off the marker), the chosen resource after it — a wait of this
+      // flow's run, so the abort (the hold's ceiling, the game screen leaving) ends it at once, re-read below. Bounded
+      // by the rating's own stage due: past it the stage wait still holds the cell for a rating that is busy.
+      await (venusRun.scope ?? consoleSessionScope()).wait(settled('the step\'s rating told', scaleStepRatingQuiet()), {
+        bound: {ms: SCALE_STEP_STAGE_DUE_MS, quiet: 'the stage wait below still waits for a rating that is busy'},
+      });
+      if (epoch !== myEpoch) {
+        return;
+      }
       const ready = await waitForStage(e, myEpoch);
       if (epoch !== myEpoch) {
         return;
@@ -429,6 +451,7 @@ async function run(): Promise<void> {
 /** Abort / game switch: stop and release whatever the panel still holds (a hold never strands a counter). Idempotent. */
 export function resetVenusBonusCell(): void {
   epoch++;
+  venusBonusCellState.nudge++; // (the abort is a reactive edge — see `endVenusBonusCellBeat`)
   armed = undefined;
   const e = entry;
   entry = undefined;
@@ -437,10 +460,23 @@ export function resetVenusBonusCell(): void {
   }
   debt?.settle();
   debt = undefined;
+  // THE ABORT LETS GO OF THE FLAG (as the ceiling's `endVenusBonusCellBeat` does): the run it ended may still stand in a
+  // wait that lets it go only later (the step's rating, the breath), and a flag it kept raised turned the NEXT bonus's
+  // run away at its door — its rows held until the hold's ceiling. The ended run never lowers a newer run's flag
+  // (`runOwner`), and every wait of it re-reads its epoch before it touches anything.
+  running = false;
   venusBonusCellState.phase = 'idle';
   venusBonusCellState.due = false;
   const r = quietResolve.take();
   r?.();
+}
+
+/**
+ * Test seam: does a run of the beat hold its flag (`running`), and is that run the LIVE one — the run of the current
+ * epoch, not one an abort already ended (a flag a later bonus's run would find raised and turn back from)?
+ */
+export function venusBonusCellRunForTest(): {running: boolean, live: boolean} {
+  return {running, live: running && runOwner === epoch};
 }
 
 // THE GAME SCREEN LEAVES: this state goes with it — declared here, taken down by the session's ordered pass
