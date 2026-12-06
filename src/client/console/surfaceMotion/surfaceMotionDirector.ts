@@ -311,7 +311,9 @@ function guarded(
     done();
   };
   const tween = body(finish);
-  if (tween === undefined) {
+  // (`finished`: a body with nothing to play has ENDED INSIDE THE CALL — a score with no voice. An episode registered
+  // after its own end would stand in the live registry under a net that nobody disarms.)
+  if (tween === undefined || finished) {
     finish();
     return;
   }
