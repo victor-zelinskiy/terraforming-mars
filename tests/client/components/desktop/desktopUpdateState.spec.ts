@@ -6,6 +6,10 @@ import {
   updateOverlayBlocking,
   type DesktopUpdateState,
 } from '../../../../src/client/components/desktop/desktopUpdateState';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
+
+/** The clocks a row waits on — the kernel's and GSAP's, driven by the row (`motionClock`), never the wall's. */
+let motion: MotionClock;
 
 // The main-menu update watch: entering the main menu is the whole "how do I update?" answer, so
 // the check must fire on ENTRY (not just on the next tick), keep firing while the menu is up, and
@@ -33,13 +37,20 @@ function installBridge(state: DesktopUpdateState): {calls: () => number} {
   return {calls: () => calls};
 }
 
-const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const tick = (ms: number): Promise<void> => motion.advance(ms);
 
 describe('client/desktopUpdateState menu update watch', () => {
+  beforeEach(() => {
+    motion = installMotionClock();
+  });
   afterEach(() => {
     stopMenuUpdateWatch();
     delete (window as unknown as {desktopBridge?: unknown}).desktopBridge;
     Object.assign(desktopUpdateState, {mode: 'idle', currentVersion: '', pendingReason: undefined});
+  });
+
+  afterEach(() => {
+    motion.uninstall();
   });
 
   it('checks IMMEDIATELY on entering the menu (not only on the next interval)', () => {
@@ -74,9 +85,9 @@ describe('client/desktopUpdateState menu update watch', () => {
     expect(afterEntry).to.eq(2); // one immediate check per entry, no more
     await tick(70);
     stopMenuUpdateWatch();
-    // Two stacked 20ms timers would roughly double the tick count; one timer must not.
+    // One timer on the clock's 70 ms checks at 20 · 40 · 60 — exactly three; two stacked timers would check six times.
     const ticks = bridge.calls() - afterEntry;
-    expect(ticks).to.be.lessThan(7);
+    expect(ticks, 'one timer, not two').to.eq(3);
   });
 
   it('merges the re-checked state, so the menu locks the moment a build is found', async () => {
