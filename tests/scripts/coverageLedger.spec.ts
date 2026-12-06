@@ -99,6 +99,11 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(comparablePass(full, {browser: 1}), 'a whole pass behind a repeat').to.equal(true);
     expect(comparablePass(pass(150, {bottle: 1}), {browser: 1}), 'no world shared').to.equal(false);
     expect(comparablePass(repeat, {}), 'no games named — every whole pass').to.equal(true);
+    // A ledger with no `games` is read by its kernel's `walks` — ONE PER GAME (`aggregateCoverage` counts a game's
+    // record file once), never its walked keys: an old one-game ledger is no wider pass for having walked 150 keys.
+    const old = (walks: number) => ({run: 50, whole: true, kernel: {worlds: {browser: {walks, walked: Array.from({length: 150}, (_, i) => `k${i}`)}}}});
+    expect(comparablePass(old(24), {browser: 24}), 'twenty-four games').to.equal(true);
+    expect(comparablePass(old(1), {browser: 24}), 'one game, 150 keys walked').to.equal(false);
     // The history: the three repeats are NEWER than the whole pass — a 24-game pass still reads the whole one.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-window-'));
     try {
