@@ -42,7 +42,12 @@ export const MOTION_WITNESS_DEFAULTS: MotionWitnessConfig = {
 export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null {
   /** `[x, y, w, h, opacity, painted]` — a pose without its mover's id. */
   type PoseT = [number, number, number, number, number, 0 | 1];
-  type Live = {el: Element, id: number, last: string, seen: PoseT | undefined, changedAt: number, until: number, css: boolean};
+  type Live = {
+    el: Element, id: number, last: string, seen: PoseT | undefined, changedAt: number, until: number, css: boolean,
+    /** A HOLDER's picture: the box of its visible children when it paints nothing of its own (read with `seen`) —
+     *  or `'child'`: one of them is a mover the witness follows, and the picture's question is that child's own. */
+    paint?: [number, number, number, number] | 'child',
+  };
   /** A mover under the cheap watch: the box it was last SEEN standing in (`undefined` — it is not painted), and when. */
   type Rest = {el: Element, box: [number, number, number, number] | undefined, at: number, atT: number};
   type ShiftT = {ft: number, value: number, input: boolean, sources: Array<{sig: string, from: [number, number, number, number], to: [number, number, number, number], o: number}>};
@@ -194,6 +199,40 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
       hollowKnown.set(el, known);
     }
     return known;
+  };
+  // A HOLDER IS CUT WHERE ITS PICTURE WAS. A mover that paints nothing of its own is seen in the box of its visible
+  // children — a slot whose card stands lifted by the cursor shows the CARD's box, and the proxy that takes the card
+  // over is born over that (the proxy law), 14–25 px off the slot's own box: asked of the slot's box, every such pick
+  // read as a missed hand-over (the start's deal slots in the deck pick, 2026-12-05). `undefined` — it paints itself
+  // (its own box is the picture), or nothing of it is painted. `'child'` — a visible child is itself a mover the
+  // witness follows: what took the picture's place is asked by THAT child's cut, once (a holder that asked too named
+  // one miss twice — the planted `offset` scene's first form).
+  const paintBoxOf = (el: Element): [number, number, number, number] | 'child' | undefined => {
+    if (paintsItself(el)) {
+      return undefined;
+    }
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    for (const child of Array.from(el.children)) {
+      if (!visible(child)) {
+        continue;
+      }
+      const known = s.ids.get(child);
+      if (known !== undefined && (s.live.has(known) || s.rest.has(known))) {
+        return 'child';
+      }
+      const c = child.getBoundingClientRect();
+      if (c.width <= 0 || c.height <= 0) {
+        continue;
+      }
+      left = Math.min(left, c.left);
+      top = Math.min(top, c.top);
+      right = Math.max(right, c.right);
+      bottom = Math.max(bottom, c.bottom);
+    }
+    return Number.isFinite(left) ? [left, top, right - left, bottom - top] : undefined;
   };
   // THE OPACITY A MOVER IS SEEN THROUGH — its own times every ancestor's (a card inside a zone that is fading out is
   // as faint as the zone: read by its own opacity alone, its removal at the end of that fade was «a full-opacity
@@ -399,7 +438,15 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     if (seen === undefined || seen[4] < cfg.cutOpacity) {
       return;
     }
-    const from = written !== undefined && written[2] > 0 && written[3] > 0 ? written : seen;
+    let from = written !== undefined && written[2] > 0 && written[3] > 0 ? written : seen;
+    if (live.paint === 'child') {
+      return; // the picture is a followed child's — its own cut asks
+    }
+    if (live.paint !== undefined) {
+      // (The picture's box as it was last seen, carried by the holder's own displacement since.)
+      const [px, py, pw, ph] = live.paint;
+      from = [r1(px + from[0] - seen[0]), r1(py + from[1] - seen[1]), r1(pw), r1(ph), from[4], from[5]];
+    }
     if (Math.min(from[2], from[3]) < cfg.cutMinSize) {
       return;
     }
@@ -469,6 +516,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
       (out.m ??= []).push([live.id, pose[0], pose[1], pose[2], pose[3], pose[4], pose[5]]);
       if (pose[5] === 1) {
         live.seen = pose;
+        live.paint = paintBoxOf(live.el);
       } else if (live.seen !== undefined) {
         // (A mover that only went HOLLOW was not cut: it stands where it stood, and the picture that left was its
         // child's — whose own cut asks what took its place.)

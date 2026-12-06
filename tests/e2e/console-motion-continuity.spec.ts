@@ -194,7 +194,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await layoutCensus(page, `wizard-${FHD.id}`);
     const witness = await armMotionWitness(page);
     const kinds: ReadonlyArray<MotionControl> = ['clean', 'glide', 'snap', 'miss', 'settle', 'lift', 'vanish', 'shift', 'carried', 'unseen', 'kick', 'launch',
-      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched', 'hollow', 'shelled'];
+      'fought', 'tweened', 'driven', 'crossed', 'owned', 'patched', 'hollow', 'shelled', 'lifted', 'offset'];
     for (const kind of kinds) {
       await witness.mark(kind);
       await playMotionControl(page, kind);
@@ -284,6 +284,12 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('hollow'), `a holder that paints nothing is not cut · ${said('hollow')}`).toEqual([]);
     expect(own('shelled'), `a holder that paints, cut beside the copy, is a missed hand-over · ${said('shelled')}`).toEqual(['handoff']);
     expect(verdicts.shelled.findings[0].sig, 'named on the holder').toContain('tm-motion-control__holder');
+    // A HOLDER IS CUT WHERE ITS PICTURE WAS: a slot hidden WITH its card in it — the card lifted 12 px off the slot's box
+    // — under a copy shown exactly over the CARD hands its picture over where it stood (silent); the same copy shown
+    // over the slot's BOX stands 12 px off the picture that was there — a missed hand-over, named on the holder.
+    expect(own('lifted'), `a holder cut under a copy over its lifted card hands its picture over · ${said('lifted')}`).toEqual([]);
+    expect(own('offset'), `the copy over the holder's box, off the picture that was there, is a missed hand-over · ${said('offset')}`).toEqual(['handoff']);
+    expect(verdicts.offset.findings[0].sig, 'named on the holder').toContain('tm-motion-control__holder');
     expect(own('miss'), `a real one 12 px off the flight's end is a handoff that misses · ${said('miss')}`).toEqual(['handoff']);
     expect(own('settle'), `a real one that HOPS after it took over is a settle · ${said('settle')}`).toEqual(['settle']);
     // A SETTLE IS A HOP: a real one that goes on into a motion of its own — 24 px over twelve frames, eased — is silent.
