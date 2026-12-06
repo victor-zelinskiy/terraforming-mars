@@ -18,6 +18,13 @@ name: Screen census
 # WHAT A DISPATCH SPENDS (a known spend, never a surprise): a job is a build (~5 min) and one whole game on the couch's
 # pace under the census (8 – 13 min measured) — ~20 runner-minutes a game; the tour is one more job of ~20. The default
 # 6 games + the tour: ~140 runner-minutes, about an hour from start to end at two games at a time.
+#
+# …AND THE WHOLE E2E SUITE (`suite: yes`): its specs stand on rare states BY CONSTRUCTION — a fixture, a scenario, a
+# planted board — the cheapest walks to a screen there are (a probe of 14 specs found five real classes no game and no
+# tour had seen). Twelve shards of the time-balanced plan (`tests/e2e/shardPlan.json`), each spec under the census (up
+# to 120 screens a test); a red spec is the E2E workflow's to judge, never this one's. ~12 runner-hours: a weekly
+# spend, never a nightly one. `file: no` reads and reports and files NOTHING — the first reading of a new source is
+# laid into the baseline by hand before its classes are filed.
 
 on:
   workflow_dispatch:
@@ -32,6 +39,18 @@ on:
         default: '6'
       tour:
         description: 'The visual tour too (tests/e2e/console-visual-tour.spec.ts)'
+        required: false
+        type: choice
+        options: ['yes', 'no']
+        default: 'yes'
+      suite:
+        description: 'The whole e2e suite under the census too — twelve shards, ~12 runner-hours (weekly at most)'
+        required: false
+        type: choice
+        options: ['no', 'yes']
+        default: 'no'
+      file:
+        description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
         required: false
         type: choice
         options: ['yes', 'no']
@@ -63,7 +82,7 @@ jobs:
           node -e '
             const raw = (process.env.FROM || "fresh").trim();
             const games = Number(process.env.GAMES || "6");
-            if (!Number.isInteger(games) || games < 1 || games > 24) { console.error("games is 1 … 24"); process.exit(1); }
+            if (!Number.isInteger(games) || games < 0 || games > 24) { console.error("games is 0 … 24"); process.exit(1); }
             const from = raw === "fresh" ? 300000 + 1000 * Number(process.env.RUN) : Number(raw);
             if (!Number.isInteger(from) || from < 1) { console.error("from is a game number or fresh"); process.exit(1); }
             const campaigns = Math.ceil(games * 2 / 3);
@@ -76,6 +95,7 @@ jobs:
   census:
     name: Census · game ${{ matrix.seeds }} (campaign ${{ matrix.campaign }})
     needs: plan
+    if: ${{ needs.plan.outputs.games != '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -175,9 +195,64 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  suite:
+    name: Census · the e2e suite, shard ${{ matrix.shard }}/12
+    needs: plan
+    if: ${{ inputs.suite == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
+            sleep 60
+            sudo apt-get update || true
+          done
+          exit 1
+      # (Not a verdict: a red spec is the E2E workflow's to judge — the census reads the screens its specs stand on.)
+      - name: The suite's shard under the census
+        continue-on-error: true
+        env:
+          TM_E2E_VISUAL_CENSUS: '1'
+          TM_E2E_SCREEN_CENSUS_MAX: '120'
+        run: |
+          if FILES=$(node scripts/e2e-shard-files.mjs ${{ matrix.shard }} 12); then
+            npx playwright test $FILES --workers=1 --retries=0 --reporter=list,github
+          else
+            npx playwright test tests/e2e --shard=${{ matrix.shard }}/12 --workers=1 --retries=0 --reporter=list,github
+          fi
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: census-${{ github.run_id }}-${{ github.run_attempt }}-suite-${{ matrix.shard }}
+          path: test-results/census
+          if-no-files-found: warn
+          retention-days: 14
+
   report:
     name: Report · the census of games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
-    needs: [plan, census, tour]
+    needs: [plan, census, tour, suite]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -204,8 +279,9 @@ jobs:
           node scripts/ci/findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --issue-states issue-states.json \
             --context "$CONTEXT" --out ci-findings-census.json 2> census-report.txt
           cat census-report.txt
+      # (`file: no` — the first reading of a new source: reported, laid into the baseline by hand, filed from the next one.)
       - name: Findings
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.file != 'no' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/findings.mjs file ci-findings-census.json

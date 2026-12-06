@@ -16,7 +16,7 @@ describe('the screen census workflow', () => {
   });
 
   it('every game and the tour run UNDER the census, on the couch\'s layout, by the keyboard\'s hands', () => {
-    expect(workflow.match(/TM_E2E_VISUAL_CENSUS: '1'/g), 'the games and the tour').to.have.length(2);
+    expect(workflow.match(/TM_E2E_VISUAL_CENSUS: '1'/g), 'the games, the tour and the suite').to.have.length(3);
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_PROFILE: tv');
     expect(workflow, 'a press is what re-reads a screen: the census listens for keys').to.contain('TM_E2E_AUTOPILOT_HANDS: keys');
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_CAMPAIGN: ${{ matrix.campaign }}');
@@ -25,7 +25,15 @@ describe('the screen census workflow', () => {
   it('it is no pass of the coverage ledger and no verdict of the games', () => {
     expect(workflow, 'no coverage ledger is written').not.to.contain('TM_E2E_COVERAGE');
     expect(workflow, 'no gate of the Autopilot').not.to.match(/coverage-ledger|monkey-report|--gate/);
-    expect(workflow.match(/continue-on-error: true/g), 'a red game or tour is not the census\'s verdict').to.have.length(2);
+    expect(workflow.match(/continue-on-error: true/g), 'a red game, tour or spec is not the census\'s verdict').to.have.length(3);
+  });
+
+  it('the whole suite, when asked, runs the time-balanced shards under the census — and `file: no` reports without filing', () => {
+    expect(workflow).to.contain('if: ${{ inputs.suite == \'yes\' }}');
+    expect(workflow).to.contain('node scripts/e2e-shard-files.mjs ${{ matrix.shard }} 12');
+    expect(workflow, 'the census per test is bounded on the suite').to.contain('TM_E2E_SCREEN_CENSUS_MAX: \'120\'');
+    expect(workflow, 'the report reads the suite too').to.contain('needs: [plan, census, tour, suite]');
+    expect(workflow, 'the first reading of a new source files nothing').to.contain('if: ${{ !cancelled() && inputs.file != \'no\' }}');
   });
 
   it('what it saw is filed by the census reader against the baseline', () => {
