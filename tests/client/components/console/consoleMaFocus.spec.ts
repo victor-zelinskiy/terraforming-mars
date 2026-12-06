@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {
   maFocusState,
   openMaFocus,
@@ -44,6 +45,22 @@ describe('consoleMaFocus', () => {
 
     it('a closed workspace is never armed', () => {
       expect(maFocusCommitArmed(9_999_999)).to.eq(false);
+    });
+
+    it('the arm runs on the KERNEL\'s clock — the page\'s own time, never the wall\'s (the bottle\'s monkey: A «Fund» taken for nothing)', () => {
+      const clock = createManualClock(50_000);
+      setFlowClock(clock);
+      const realNow = Date.now;
+      Date.now = () => 7; // (the wall stands — as in the bottle, where only the kernel's clock is driven)
+      try {
+        openMaFocus('award', 'Banker');
+        expect(maFocusCommitArmed(), 'just opened').to.eq(false);
+        clock.advance(COMMIT_ARM_MS);
+        expect(maFocusCommitArmed(), 'readable for COMMIT_ARM_MS of the page\'s own time — armed').to.eq(true);
+      } finally {
+        Date.now = realNow;
+        setFlowClock(undefined);
+      }
     });
   });
 
