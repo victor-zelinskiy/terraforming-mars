@@ -74,6 +74,18 @@ describe('a leave is not eaten by the mount that follows it', () => {
     expect(leave).to.match(/if \(id === 'section' && compositorLeaveSupported\(panels\)\) \{\s*guarded\(el, SECTION_OUT_MS, done, \(finish\) => sectionLeaveEpisode\(panels, finish\)\);/);
   });
 
+  it('A BODY THAT ENDED INSIDE THE CALL IS NOT AN EPISODE: nothing is registered, no net is armed after its end', () => {
+    // A score with no voice finishes inside the player's call. Registered after that, its episode stood in the live
+    // registry under a net nobody disarms.
+    const at = director.indexOf('\nfunction guarded(');
+    expect(at, 'guarded').to.be.greaterThan(-1);
+    const guardedBody = director.slice(at, director.indexOf('\n}\n', at));
+    const ended = /const tween = body\(finish\);\s*(?:\/\/[^\n]*\s*)*if \(tween === undefined \|\| finished\) \{\s*finish\(\);\s*return;\s*\}\s*liveTweens\.set\(el, tween\);/;
+    expect(guardedBody).to.match(ended);
+    // CONTROL — the check as it stood is told apart.
+    expect('  const tween = body(finish);\n  if (tween === undefined) {\n    finish();\n    return;\n  }\n  liveTweens.set(el, tween);').to.not.match(ended);
+  });
+
   it('CONTROL — the wheel\'s branch as it stood is told apart', () => {
     const stood = 'if (id === \'quick\') {\n    const chosen = takeWheelChosenSlot();\n    guarded(el, WHEEL_OUT_MS + 150, done, (finish) => {\n      const tl = gsap.timeline({onComplete: finish});\n';
     expect(onGsapsClock(stood)).to.equal(true);
