@@ -25,6 +25,7 @@ type Lib = {
   cardsOfWorld: (files: Array<unknown>, scope: Array<{name: string}>) => (Kernel & {offScope: Array<string>, notWalked: Array<string>}) | undefined,
   buildLedger: (input: {sha: string, expect: Array<string>, games: Record<string, number>, worlds: Record<string, World>, verdict: Verdict, windowPasses: number, cards?: Record<string, World>, types?: Record<string, World>}) => {whole: boolean},
   comparablePass: (earlier: unknown, games: Record<string, number>) => boolean,
+  widerPass: (earlier: unknown, games: Record<string, number>) => boolean,
   readHistory: (dir: string, k: number, games?: Record<string, number>) => Array<{run: number}>,
 };
 type Walked = {readLedger: (file: string, world?: string) => {flows: Record<string, string>, frames: Record<string, string>, moves: Record<string, Record<string, string>>}};
@@ -89,7 +90,7 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
   });
 
   it('③′ the WINDOW reads COMPARABLE passes only: a narrow repeat never stands in a wider pass\'s window, a wider pass always in a narrower one\'s', async () => {
-    const {comparablePass, readHistory} = await script<Lib>('ci/coverage-ledger.mjs');
+    const {comparablePass, widerPass, readHistory} = await script<Lib>('ci/coverage-ledger.mjs');
     const pass = (run: number, games: Record<string, number>) => ({
       run, whole: true, games, kernel: {worlds: Object.fromEntries(Object.entries(games).map(([w, n]) => [w, {walks: n, walked: []}]))},
     });
@@ -99,6 +100,9 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(comparablePass(full, {browser: 1}), 'a whole pass behind a repeat').to.equal(true);
     expect(comparablePass(pass(150, {bottle: 1}), {browser: 1}), 'no world shared').to.equal(false);
     expect(comparablePass(repeat, {}), 'no games named — every whole pass').to.equal(true);
+    expect(widerPass(full, {browser: 1}), 'a whole pass is wider than a repeat').to.equal(true);
+    expect(widerPass(repeat, {browser: 1}), 'a repeat is no wider than a repeat').to.equal(false);
+    expect(widerPass(full, {bottle: 24, browser: 24, player: 6}), 'nor a whole pass than a whole pass').to.equal(false);
     // A ledger with no `games` is read by its kernel's `walks` — ONE PER GAME (`aggregateCoverage` counts a game's
     // record file once), never its walked keys: an old one-game ledger is no wider pass for having walked 150 keys.
     const old = (walks: number) => ({run: 50, whole: true, kernel: {worlds: {browser: {walks, walked: Array.from({length: 150}, (_, i) => `k${i}`)}}}});
@@ -116,8 +120,10 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
       write(pass(201, {browser: 1}), 201);
       write(pass(202, {browser: 1}), 202);
       expect(readHistory(dir, 3, {bottle: 24, browser: 24, player: 6}).map((l) => l.run), 'a 24-game pass').to.deep.equal([100]);
-      expect(readHistory(dir, 3, {browser: 1}).map((l) => l.run), 'a repeat: the newest three, the whole pass behind them out of k').to.deep.equal([202, 201, 200]);
-      expect(readHistory(dir, 4, {browser: 1}).map((l) => l.run)).to.deep.equal([202, 201, 200, 100]);
+      // A repeat's window is the WIDER passes first — the whole pass its ceilings were read off — then its newest equals
+      // (the proof run of 2026-12-06 read three repeats and stood at 138 open against 16).
+      expect(readHistory(dir, 3, {browser: 1}).map((l) => l.run), 'a repeat: the whole pass first, then its equals').to.deep.equal([100, 202, 201]);
+      expect(readHistory(dir, 4, {browser: 1}).map((l) => l.run)).to.deep.equal([100, 202, 201, 200]);
     } finally {
       fs.rmSync(dir, {recursive: true, force: true});
     }

@@ -413,9 +413,21 @@ export function comparablePass(earlier, games) {
   if (worlds.length === 0) {
     return true;
   }
-  const shared = worlds.filter((world) => earlier?.kernel?.worlds?.[world] !== undefined);
-  return shared.length > 0 &&
-    shared.every((world) => Number(earlier.games?.[world] ?? earlier.kernel.worlds[world].walks ?? 0) >= games[world]);
+  const played = gamesOf(earlier);
+  const shared = worlds.filter((world) => played[world] !== undefined);
+  return shared.length > 0 && shared.every((world) => played[world] >= games[world]);
+}
+
+/** Did the earlier pass play MORE games than this one in a world they share (and no fewer in any — comparable)? */
+export function widerPass(earlier, games) {
+  const played = gamesOf(earlier);
+  return comparablePass(earlier, games) && Object.keys(games ?? {}).some((world) => played[world] !== undefined && played[world] > games[world]);
+}
+
+/** The games an earlier ledger played per world: its `games`, else its kernel's walks — one per GAME. */
+function gamesOf(ledger) {
+  return Object.fromEntries(Object.keys(ledger?.kernel?.worlds ?? {})
+    .map((world) => [world, Number(ledger.games?.[world] ?? ledger.kernel.worlds[world].walks ?? 0)]));
 }
 
 export function readHistory(dir, k, games) {
@@ -441,7 +453,11 @@ export function readHistory(dir, k, games) {
     }
   };
   walk(dir, 0);
-  return found.sort((a, b) => b.at - a.at).slice(0, k).map((f) => f.ledger);
+  // WIDER passes first, then the newest: a narrow repeat's window is the whole passes its ceilings were read off, never
+  // the other repeats beside it (they are comparable too, and newer — the proof run of 2026-12-06 read three of them and
+  // stood at 138 open against 16). A pass's equals fill what its wider ones leave.
+  return found.sort((a, b) => Number(widerPass(b.ledger, games)) - Number(widerPass(a.ledger, games)) || b.at - a.at)
+    .slice(0, k).map((f) => f.ledger);
 }
 
 function argValue(args, name) {
