@@ -13,7 +13,7 @@ import {ConsoleSheetRow} from '@/client/components/console/consoleSheetTypes';
 import {maFocusState} from '@/client/console/consoleMaFocus';
 import {consoleStartState} from '@/client/console/consoleStartState';
 import {firstActionBeatInFlight} from '@/client/console/startFirstAction';
-import {workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceSetAsideAsked, workspaceSetAsideRefused, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {noteSittingDoorRefused, supersedeLookAsideForSitting} from '@/client/console/parliament/sittingRise';
 import {resetStdProjectsFlow} from '@/client/console/consoleStdProjects';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
@@ -289,13 +289,20 @@ export function createWorkspaceController(shell: WorkspacePort) {
     // while a fighter flew to Arwind's capsule INSIDE it — `[transfer] surface folded under its token`). The B is OWED:
     // the collapse waits for the band surfaces' tokens to land (`surfaceClear`, bounded), then runs; a B meanwhile is
     // the same press, absorbed.
+    // …OWED FOR THE FRAME IT WAS PRESSED ON, IN THE STAND IT WAS PRESSED IN, and asked again when it comes due
+    // (`workspaceSetAsideRefused`): a frame that has meanwhile entered a beat or a verdict (B `none` — a terminal
+    // standard project confirmed under the flying token: `completing`; the sitting's walk gone on to its results) is
+    // never set aside by a press made before it, and neither is the next screen of a frame that has concluded. The
+    // owed B is DROPPED — said in the stack's trail — never replayed later.
     const carrying = Array.from(document.querySelectorAll('.con-ws')).find((el) => surfaceHoldsTokens(el));
     if (carrying !== undefined) {
       if (!collapseOwedOnTokens) {
         collapseOwedOnTokens = true;
+        const asked = workspaceSetAsideAsked();
         void surfaceClear(carrying).then(() => {
           collapseOwedOnTokens = false;
-          if (workspaceStackState.frames.length > 0 && !workspaceStackCollapsed()) {
+          if (asked !== undefined && !workspaceSetAsideRefused('owed collapse', asked) &&
+              workspaceStackState.frames.length > 0 && !workspaceStackCollapsed()) {
             collapseWorkspace();
           }
         });

@@ -1541,13 +1541,18 @@ function verbCallers(): string {
   return out.join('<');
 }
 
-function traceVerb(verb: string): void {
-  lastStackVerb = verb;
-  // (The callers of a POP only — the one verb that takes a single level off the top, whoever's frame it was.)
-  verbTrail.push({verb, at: Date.now(), depth: workspaceStackState.frames.length, callers: verb.endsWith('popWorkspaceFrame') ? verbCallers() : ''});
+/** A line of the trail. (`traceVerb` for a verb that MOVES frames — it also names itself the last verb.) */
+function noteTrail(verb: string, callers = ''): void {
+  verbTrail.push({verb, at: Date.now(), depth: workspaceStackState.frames.length, callers});
   if (verbTrail.length > VERB_TRAIL_LENGTH) {
     verbTrail.shift();
   }
+}
+
+function traceVerb(verb: string): void {
+  lastStackVerb = verb;
+  // (The callers of a POP only — the one verb that takes a single level off the top, whoever's frame it was.)
+  noteTrail(verb, verb.endsWith('popWorkspaceFrame') ? verbCallers() : '');
   if (typeof window !== 'undefined' && (window as unknown as {__wsTrace?: boolean}).__wsTrace === true) {
     console.warn('[ws-stack] ' + verb + ' depth=' + workspaceStackState.frames.length, new Error().stack);
   }
@@ -2669,10 +2674,7 @@ function writeFramePhase(frame: WorkspaceFrame, phase: WorkspacePhase): void {
   // …AND A FRAME FOLDED BACK TO ITS BROWSE PHASE (the trail, with its callers): the browse layer's B is «close», so «who
   // folded the frame» is the other half of «who popped it».
   if (phase === 'browse' && frame.phase !== 'browse') {
-    verbTrail.push({verb: `phase:${frame.kind} ${frame.phase}→browse`, at: Date.now(), depth: workspaceStackState.frames.length, callers: verbCallers()});
-    if (verbTrail.length > VERB_TRAIL_LENGTH) {
-      verbTrail.shift();
-    }
+    noteTrail(`phase:${frame.kind} ${frame.phase}→browse`, verbCallers());
   }
   const runtime = frameRuntimes.get(toRaw(frame));
   if (runtime === undefined || runtime.scope.ended !== undefined) {
@@ -2725,6 +2727,45 @@ export function workspaceFrameStand(kind: WorkspaceFrameKind): number {
   const depth = workspaceFrameIndex(kind);
   const runtime = depth === -1 ? undefined : frameRuntimes.get(toRaw(workspaceStackState.frames[depth]));
   return runtime !== undefined && runtime.scope.ended === undefined ? runtime.stand : 0;
+}
+
+/** What a set-aside decided NOW is decided for: the top frame of the live stack, in its stand (`undefined` — none stands). */
+export function workspaceSetAsideAsked(): {kind: WorkspaceFrameKind, stand: number} | undefined {
+  const top = workspaceStackTop();
+  const runtime = top === undefined ? undefined : frameRuntimes.get(toRaw(top));
+  return top === undefined || runtime === undefined || runtime.scope.ended !== undefined ? undefined : {kind: top.kind, stand: runtime.stand};
+}
+
+/**
+ * A SET-ASIDE IS ASKED OF THE TOP FRAME's OWN B, AT THE MOMENT IT WOULD BE MADE — and a beat is never set aside.
+ *
+ * The commit boundary's law: during a beat in flight (`executing` · `completing`) and on a terminal verdict B is
+ * `none` — it absorbs, nothing folds; a completing flow LEAVES by its conclusion. Three doors park the stack for the
+ * player with no phase of their own to read — the collapse OWED on flying tokens, replayed when they land
+ * (`workspaceController.collapseWorkspace`), B on a hosted hand step and B on a live shell task
+ * (`padRouterController.handleSectionBack`) — and a beat they parked was what made the frame machine's
+ * `executing.away` / `completing.away` reachable: the beat's lease then rolled an AWAY frame back on a refused press.
+ * Each asks HERE: `true` = refused. The verb is the stack's own (`workspaceStackBackVerb` → `backVerbFor`, the one
+ * source of what B means) — never a second rule; only `none` refuses. `close` and `back` stay the door's own semantics
+ * (a workspace that owns the question minimizes from its browse layer — `backVerbWithOwedPrompt`).
+ *
+ * A set-aside decided EARLIER names the frame and the stand it was decided for (`asked` — `workspaceSetAsideAsked()`
+ * then; the `workspaceFrameStand` rule): a frame that has left that stand meanwhile — concluded, or parked and brought
+ * back — voids it. A refusal is said once in the trail, `by` naming the door; the caller drops the press, it never
+ * replays it.
+ */
+export function workspaceSetAsideRefused(by: string, asked?: {kind: WorkspaceFrameKind, stand: number}): boolean {
+  const owed = asked !== undefined;
+  if (owed && !workspaceStackState.frames.some((frame) => frameRuntimes.get(toRaw(frame))?.stand === asked.stand)) {
+    noteTrail(`${by} dropped — «${asked.kind}» left the stand it was asked on`);
+    return true;
+  }
+  const top = workspaceStackTop();
+  if (top === undefined || backVerbFor(top.phase) !== 'none') {
+    return false;
+  }
+  noteTrail(`${by} ${owed ? 'dropped' : 'refused'} — «${top.kind}» stands in «${top.phase}» (B is none)`);
+  return true;
 }
 
 /*

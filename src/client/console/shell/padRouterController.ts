@@ -44,7 +44,7 @@ import ConsoleStartScene from '@/client/components/console/ConsoleStartScene.vue
 import ConsoleEndgameWorkspace from '@/client/components/console/ConsoleEndgameWorkspace.vue';
 import ConsoleRevealOverlay from '@/client/components/console/ConsoleRevealOverlay.vue';
 import ConsolePlayCardConfirm from '@/client/components/console/ConsolePlayCardConfirm.vue';
-import {endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, workspaceFrameIndex, workspaceFramePhase, workspaceStackBack, workspaceStackBackVerb, workspaceFrameHost, workspaceFrameIsOverlay, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
+import {endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, workspaceFrameIndex, workspaceFramePhase, workspaceStackBack, workspaceStackBackVerb, workspaceFrameHost, workspaceFrameIsOverlay, workspaceLateralBackTarget, workspaceSetAsideRefused, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
 import {acceptsInput, isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {requestStdProjectCancel, stdProjectsFlowLive} from '@/client/console/consoleStdProjects';
 import {handStageTransitioning} from '@/client/console/consoleHandStageMotion';
@@ -2472,8 +2472,13 @@ export function createPadRouterController(shell: PadRouterPort) {
     // A NESTED STEP (the hand hosted by the start, …): B minimizes the WHOLE
     // hosting workspace — its standard verb — never a bare close. Closing
     // just this level would leave the host standing around an empty zone.
+    // …but never over a BEAT: B is `none` there (the stack's own verb, asked at the press — `workspaceSetAsideRefused`)
+    // and the press is absorbed; parked mid-beat, the frame was `executing.away`, and a refused press rolled it back
+    // off stage.
     if (workspaceFrameHost('hand') !== undefined && !workspaceFrameIsOverlay('hand')) {
-      shell.collapseWorkspace();
+      if (!workspaceSetAsideRefused('B on the hosted hand step')) {
+        shell.collapseWorkspace();
+      }
       return;
     }
     // A REPLACEMENT's RESERVE CATALOG (the roster pick's second level): B is ONE level — back to «which tile
@@ -2533,7 +2538,10 @@ export function createPadRouterController(shell: PadRouterPort) {
         }
         return;
       }
-      shell.collapseWorkspace();
+      // (…never over a beat: B is `none` there — the hosted step's rule above.)
+      if (!workspaceSetAsideRefused('B on a shell task')) {
+        shell.collapseWorkspace();
+      }
       return;
     }
     if (consoleState.section === 'hand') {
