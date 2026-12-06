@@ -52,8 +52,8 @@
  * behaviour (desktop, tests, a torn-down shell).
  */
 
-import {reactive, ref, shallowRef, watch} from 'vue';
-import {until} from '@/client/console/kernel/flowScope';
+import {reactive, ref, shallowRef} from 'vue';
+import {until, WaitResult} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
@@ -985,55 +985,86 @@ export function drainBoardBeatsIfDue(): void {
         return;
       }
       parkWindow.drainStep = 'the members\' story';
-      let done = false;
+      // THE MEMBERS' WAIT IS THE STORY RUN'S (FREEZE ZERO, stage 3 — every wait bounded AND OWNED). It was a bare
+      // `watch` on the board, armed inside a timer's callback where no effect scope owned it, and only its own two
+      // endings stopped it: a drain taken down mid-story — released without the show (`releaseBoardBeatPark`) or
+      // orphaned (the session left under the run) — reached neither, so the watcher re-read the board for the page's
+      // life and a member quiet afterwards armed the net on whatever session stood. Now ONE kernel wait of the story's
+      // run, bounded by the hard ceiling: the run's end, or the drain's own take-down (`clearDrainTimers` — a release,
+      // the scene cutting it, a new drain), ends it on every road.
+      const taken = ref(false);
+      drainTimers.push(() => {
+        taken.value = true;
+      });
+      const told = ref(false);
+      const netCame = ref(false);
+      let over = false;
       let cancelNet: () => void = () => {};
-      let stopCover: () => void = () => {};
-      const finish = () => {
-        // A drain released / reset meanwhile (or a NEW drain running) is not this one's to end.
-        if (!done && boardBeatParkState.nonce === nonce && boardBeatParkState.draining) {
-          done = true;
-          cancelNet();
-          stopCover();
-          // ONE BREATH after the last touchdown (PL-146): the member's quiet lands on the counter's own tick, and
-          // a cover rising 23 ms later (measured) buries the number it just paid — a settle beat, never the window.
-          schedule(() => {
-            if (boardBeatParkState.nonce === nonce && boardBeatParkState.draining) {
-              run();
-            }
-          }, consoleMotionMs(BOARD_BEAT_SETTLE_MS));
-        }
-      };
-      // The net counts from the LAST member's quiet (the chain progressed), bounded by the hard ceiling.
-      const hardAt = flowClock().now() + motionCeilingMs(BOARD_BEAT_MEMBERS_HARD_MAX_MS);
+      // The net counts from the LAST member's quiet (the chain progressed); the wait's bound is the hard ceiling.
       const armNet = (): void => {
-        if (done) {
+        if (over) {
           return;
         }
         cancelNet();
-        cancelNet = schedule(finish, Math.max(0, Math.min(motionCeilingMs(BOARD_BEAT_MEMBER_WAIT_MAX_MS), hardAt - flowClock().now())));
+        cancelNet = schedule(() => {
+          netCame.value = true;
+        }, motionCeilingMs(BOARD_BEAT_MEMBER_WAIT_MAX_MS));
       };
       const quiets = owed.map((m) => m.quiet());
       for (const quiet of quiets) {
         void quiet.then(armNet, armNet);
       }
-      void Promise.all(quiets).then(finish, finish);
+      const allQuiet = (): void => {
+        told.value = true;
+      };
+      void Promise.all(quiets).then(allQuiet, allQuiet);
       armNet();
-      // THE BOARD COVERED DURING THE MEMBERS' STORY (CI #144, game 1182): the park's windows — the BLOCKING story
-      // window and the drain — are the board's, and they stood over a screen the player had opened, up to the members'
-      // net (8 s, the hard ceiling 20), the screen handoffs and the sitting's world beat waiting on them. The members
-      // keep their OWN holds (notification-only) and their own law (`scaleStepStageAway`); the park's part of the story
-      // is over the moment its board is gone — the settle's «covered again» rule, kept through the members' story.
-      stopCover = watch(() => boardWatchable(), (watchable) => {
-        if (!watchable && !done && boardBeatParkState.nonce === nonce && boardBeatParkState.draining) {
-          done = true;
-          cancelNet();
-          stopCover();
-          parkWindow.coveredAgain++;
-          for (const reason of coverReasonsProbe?.() ?? []) {
-            parkWindow.coveredAgainBy.add(reason);
-          }
-          run();
+      // A drain released / reset meanwhile (or a NEW drain running), or a run that ended under the wait (whoever ended
+      // it brought the park to rest — `orphaned`), is not this one's to end.
+      const ours = (result: WaitResult<string>): boolean =>
+        result.status !== 'cancelled' && !taken.value && boardBeatParkState.nonce === nonce && boardBeatParkState.draining;
+      void (boardStoryRun.scope ?? consoleSessionScope()).wait(
+        until('the members\' story told — or its board covered, or the story taken down', () =>
+          taken.value ? 'taken' : !boardWatchable() ? 'covered' : told.value ? 'told' : netCame.value ? 'net' : undefined),
+        {
+          bound: {
+            ms: motionCeilingMs(BOARD_BEAT_MEMBERS_HARD_MAX_MS),
+            quiet: 'a members\' story that outlasts it never wedges the board\'s: the cover rises anyway — the members keep their own holds',
+          },
+          // Told in the very task that settles the wait — the net's own timer, the hard bound's: the breath is armed
+          // there, never a microtask after the span of the clock that ended the wait.
+          onSettle: (result) => {
+            over = true;
+            cancelNet();
+            if (!ours(result) || (result.status === 'met' && result.value === 'covered')) {
+              return;
+            }
+            // Told, its net, or the hard ceiling: ONE BREATH after the last touchdown (PL-146): the member's quiet lands
+            // on the counter's own tick, and a cover rising 23 ms later (measured) buries the number it just paid — a
+            // settle beat, never the window.
+            schedule(() => {
+              if (boardBeatParkState.nonce === nonce && boardBeatParkState.draining) {
+                run();
+              }
+            }, consoleMotionMs(BOARD_BEAT_SETTLE_MS));
+          },
+        },
+      ).then((result) => {
+        // THE BOARD COVERED DURING THE MEMBERS' STORY (CI #144, game 1182): the park's windows — the BLOCKING story
+        // window and the drain — are the board's, and they stood over a screen the player had opened, up to the
+        // members' net (8 s, the hard ceiling 20), the screen handoffs and the sitting's world beat waiting on them. The
+        // members keep their OWN holds (notification-only) and their own law (`scaleStepStageAway`); the park's part of
+        // the story is over the moment its board is gone — the settle's «covered again» rule, kept through the members'
+        // story. Acted on after the stretch that covered the board (what it seeds meanwhile is this end's to re-arm —
+        // `endDrainSafety`), never inside it.
+        if (result.status !== 'met' || result.value !== 'covered' || !ours(result)) {
+          return;
         }
+        parkWindow.coveredAgain++;
+        for (const reason of coverReasonsProbe?.() ?? []) {
+          parkWindow.coveredAgainBy.add(reason);
+        }
+        run();
       });
     };
     // THE WINDOW IS THE MEMBERS' WHEN THERE ARE MEMBERS (PL-146): a story member waits for the marker's
