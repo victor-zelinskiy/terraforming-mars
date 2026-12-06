@@ -238,6 +238,14 @@ function dockedPoseOfIncoming(rank: number, incoming: number): {x: number, y: nu
  *    (rideDurationForRemainder), so a reversal caught mid-way continues
  *    from the current visual position at a natural speed — never a
  *    snap, never a full-budget crawl over 2px.
+ *    ASKED here and BUILT on its birth frame, like the re-spread below
+ *    (`handDock/dockRespread`): the flip to compact comes in the very
+ *    task that MOUNTS the surface the pack steps back for, and a ride
+ *    built there had spent that mount by its first painted frame — 76 %
+ *    of «→ compact» at once when the wheel opened the Parliament (the
+ *    probe on the Steam Machine, 2026-12-05: a 173 ms task, then the
+ *    whole sink in one step). The «lowest-attention move of the console»
+ *    was a lurch of the dock at every surface that opened.
  *  - no `ride` (composition re-spread / episode-end reconcile): the
  *    legacy 340ms power2.out response — a reaction to an event (a card
  *    landed, a flight let go), not a posture change. It is ASKED here and
@@ -252,16 +260,21 @@ function dockedPoseOfIncoming(rank: number, incoming: number): {x: number, y: nu
  */
 /** The re-spread's response time (a reaction to an event — a card landed, a flight let go). */
 const RESPREAD_MS = 340;
-type RespreadTarget = {el: HTMLElement, flip: HTMLElement | null, pose: BodyPose};
+/** One standing body's move to its seat: where, how long, on which curve, after which delay (a ride's stagger). */
+type RespreadTarget = {el: HTMLElement, flip: HTMLElement | null, pose: BodyPose, durS: number, ease: string, delayS: number};
+/**
+ * THE ONE DOOR a standing body's move is built through — a re-spread AND a pose ride: asked in the task of what
+ * caused it, built on its birth frame, one pending word at a time.
+ */
 const respread = createDockRespread<RespreadTarget>({
   // (The wait is the LAYER's own: it ends with the layer, in the scope every other wait of this component stands in.)
   born: (what) => birthFrame(what, flow),
   docked: (name) => handBodyMode(name) === 'docked',
   tween: ({target}) => {
     gsap.killTweensOf(target.el);
-    gsap.to(target.el, {...target.pose, autoAlpha: 1, duration: motionMs(RESPREAD_MS) / 1000, ease: 'power2.out', overwrite: 'auto'});
+    gsap.to(target.el, {...target.pose, autoAlpha: 1, duration: target.durS, ease: target.ease, delay: target.delayS, overwrite: 'auto'});
     if (target.flip !== null) {
-      gsap.to(target.flip, {rotationY: dockFaceRotation(), duration: motionMs(RESPREAD_MS) / 1000, ease: 'power2.inOut', overwrite: 'auto'});
+      gsap.to(target.flip, {rotationY: dockFaceRotation(), duration: target.durS, ease: 'power2.inOut', delay: target.delayS, overwrite: 'auto'});
     }
   },
 });
@@ -318,13 +331,20 @@ function applyDockedPoses(animate: boolean, ride?: {spec: PoseRide, from: PackPo
     rideDurationForRemainder(ride.spec.durationMs, maxRemaining, maxCanonical);
   const durS = motionMs(baseMs) / 1000;
   const ease = ride === undefined ? 'power2.out' : ride.spec.ease;
-  // A RE-SPREAD (animated, no ride) of a body that already stands is asked now and built on its birth frame — the
-  // body keeps whatever it was doing until then.
-  const later = seats.filter((seat) => animate && !reduced && ride === undefined && !seat.fresh);
+  // EVERY ANIMATED MOVE of a body that already stands — a re-spread and a pose ride alike — is asked now and built on
+  // its birth frame: the body keeps whatever it was doing until then (a ride caught mid-way goes on for that frame,
+  // and the new one starts from where it is).
+  const later = seats.filter((seat) => animate && !reduced && !seat.fresh);
   if (later.length > 0) {
-    respread.ask(later.map((seat) => ({name: seat.name, target: {el: seat.el, flip: seat.flip, pose: seat.pose}})));
+    respread.ask(later.map((seat) => ({
+      name: seat.name,
+      target: {
+        el: seat.el, flip: seat.flip, pose: seat.pose, durS, ease,
+        delayS: ride === undefined ? 0 : motionMs(ride.spec.delayMs + seat.norm * ride.spec.staggerMaxMs) / 1000,
+      },
+    })));
   }
-  seats.forEach(({el, flip, pose, fresh, norm, name}) => {
+  seats.forEach(({el, flip, pose, fresh, name}) => {
     if (later.some((seat) => seat.el === el)) {
       return;
     }
@@ -333,27 +353,19 @@ function applyDockedPoses(animate: boolean, ride?: {spec: PoseRide, from: PackPo
     // «Лицом») — fresh seats state it, and re-poses self-heal any
     // residue an interrupted episode left (the close already turns
     // every card on approach, so this is normally a no-op).
-    if (fresh || !animate || reduced) {
-      gsap.set(el, {...pose, autoAlpha: 1});
-      if (flip !== null) {
-        gsap.set(flip, {rotationY: dockFaceRotation()});
-      }
-      if (fresh && animate && !reduced && !heldSet.value.has(name)) {
-        // The arrival pop: rise out of the tray (the old con-hd-enter).
-        // NOT for a card an intake flight is delivering (`heldSet`): its
-        // reveal belongs to that flight's own touchdown, and this pop's
-        // inline y-offset + autoAlpha ran RACING the release — the body
-        // could be uncovered mid-pop, low and translucent under a proxy
-        // standing exactly on the pose.
-        gsap.from(el, {y: `+=${1.15 * a.remPx}`, autoAlpha: 0, duration: motionMs(300) / 1000, ease: 'power2.out'});
-      }
-      return;
-    }
-    const delayS = ride === undefined ? 0 :
-      motionMs(ride.spec.delayMs + norm * ride.spec.staggerMaxMs) / 1000;
-    gsap.to(el, {...pose, autoAlpha: 1, duration: durS, ease, delay: delayS, overwrite: 'auto'});
+    // (What is left here is SEATED, never moved: a fresh body, an instant seat, reduced motion.)
+    gsap.set(el, {...pose, autoAlpha: 1});
     if (flip !== null) {
-      gsap.to(flip, {rotationY: dockFaceRotation(), duration: durS, ease: 'power2.inOut', delay: delayS, overwrite: 'auto'});
+      gsap.set(flip, {rotationY: dockFaceRotation()});
+    }
+    if (fresh && animate && !reduced && !heldSet.value.has(name)) {
+      // The arrival pop: rise out of the tray (the old con-hd-enter).
+      // NOT for a card an intake flight is delivering (`heldSet`): its
+      // reveal belongs to that flight's own touchdown, and this pop's
+      // inline y-offset + autoAlpha ran RACING the release — the body
+      // could be uncovered mid-pop, low and translucent under a proxy
+      // standing exactly on the pose.
+      gsap.from(el, {y: `+=${1.15 * a.remPx}`, autoAlpha: 0, duration: motionMs(300) / 1000, ease: 'power2.out'});
     }
   });
 }
@@ -442,10 +454,11 @@ watch(() => compositionEpoch.value, () => {
  * The pack POSE changed (rest ↔ compact ↔ raised) — ride the pair's own
  * choreography (poseRideSpec: «→ compact» is a long quiet settle, «→
  * raised» a soft delayed rise behind the wheel's pop, returns are calm).
- * Synchronous on purpose: no DOM mounts are pending for a pure pose
- * flip, and the ride must start from the exact frame the player acted.
+ * ASKED in the reaction, BUILT on its birth frame (see applyDockedPoses):
+ * a flip to compact arrives WITH the mount of the surface the pack steps
+ * back for, and «the exact frame the player acted» is a frame nobody saw.
  * An interrupted ride restarts from the current visual position with a
- * distance-scaled duration (no snap, no syrup — see applyDockedPoses).
+ * distance-scaled duration (no snap, no syrup).
  */
 watch(() => props.pose, (now: PackPose, was: PackPose) => {
   if (handRevealState.phase !== 'docked') {
