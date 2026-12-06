@@ -742,3 +742,62 @@ describe('ci findings: a finding names its proof', function() {
     expect(readFileSync('.github/workflows/sentry-findings.yml', 'utf8'), 'the filing reads, and only reads').not.to.contain('SENTRY_WRITE_TOKEN');
   });
 });
+
+/*
+ * THE SCREEN CENSUS IS FILED TO ITS OWNER (tests/e2e/screenCensus.ts; scripts/ci/findings.mjs `from-census`). A census
+ * pass is no verdict: what it saw is filed — a class the baseline does not hold, to the UI at once (`taken:ui`, the
+ * one-owner law); an ellipsis is the worklist, never a finding; a pass that read no screen is a broken run.
+ */
+describe('ci findings: the screen census', function() {
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(20_000);
+
+  const censusDir = (records: ReadonlyArray<unknown>): string => {
+    const at = mkdtempSync(join(tmpdir(), 'ci-census-'));
+    records.forEach((record, i) => writeFileSync(join(at, `test-${i}.json`), JSON.stringify(record)));
+    return at;
+  };
+  const fromCensus = (dir: string, ...flags: Array<string>): Array<Finding & {owner?: string}> =>
+    JSON.parse(execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'from-census', dir, ...flags], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})).findings;
+  const finding = (cls: string, px = 4) => ({cls, kind: cls.split('/')[1], sig: 'sig', label: 'label', px, detail: `«a run» loses ${px} px — ${cls}`});
+  const record = (title: string, screens: Array<{key: string, findings: Array<ReturnType<typeof finding>>}>) =>
+    ({file: 'console-autopilot.spec.ts', title, armed: true, screens: screens.map((s) => ({...s, moving: false, texts: 10, units: 2}))});
+
+  it('a class the baseline does not hold is filed to the UI — a known one, an accepted one and an ellipsis are not', () => {
+    const dir = censusDir([
+      record('autopilot · game 205004', [
+        {key: '1920×1080 | hand | | СТАРТ ПАРТИИ', findings: [finding('text/cut/a'), finding('unit/cut/b'), finding('text/ellipsis/c')]},
+        {key: '1920×1080 | board | | ', findings: [finding('text/cut/a', 9), finding('frame/empty/d')]},
+      ]),
+      record('autopilot · game 205005', [{key: '3840×2160 | parliament | | ПАРЛАМЕНТ', findings: [finding('frame/empty/d')]}]),
+    ]);
+    const baseline = join(dir, 'baseline.json.txt');
+    writeFileSync(baseline, JSON.stringify({classes: {'unit/cut/b': {issue: 293}, 'frame/empty/d': {accepted: 'the design'}}}));
+    const found = fromCensus(dir, '--baseline', baseline);
+    expect(found.map((f) => f.key), 'only the new class').to.deep.eq(['census|class|text/cut/a']);
+    expect(found[0].owner, 'its owner, at once').to.eq('ui');
+    expect(found[0].kind).to.eq('new-class');
+    expect(found[0].body, 'counted, its worst named, its screen named').to.contain('2× on 2 screen(s)').and.to.contain('loses 9 px')
+      .and.to.contain('СТАРТ ПАРТИИ');
+    expect(found[0].body, 'walked again by its game, under the census').to.contain('-f where=census -f from=205004 -f games=1');
+    // With no baseline at all, every class but the ellipsis is new.
+    expect(fromCensus(dir).map((f) => f.key).sort()).to.deep.eq(['census|class|frame/empty/d', 'census|class|text/cut/a', 'census|class|unit/cut/b']);
+  });
+
+  it('a pass whose census read no screen is a BROKEN RUN — never a quiet night', () => {
+    const blind = fromCensus(censusDir([{file: 'x', title: 'autopilot · game 1', armed: false, errors: ['arm: no page']}]));
+    expect(blind.map((f) => [f.kind, f.owner])).to.deep.eq([['broken-run', 'ui']]);
+    expect(fromCensus(join(tmpdir(), 'no-such-census-dir')).map((f) => f.kind)).to.deep.eq(['broken-run']);
+  });
+
+  it('filed: an owned finding carries its owner\'s label INSTEAD of the triage queue\'s (one owner per issue)', () => {
+    const doc = join(mkdtempSync(join(tmpdir(), 'ci-census-file-')), 'census.json');
+    writeFileSync(doc, JSON.stringify({source: 'census', context: '', run: {id: '', url: '', sha: ''}, findings: [
+      {key: 'census|class|text/cut/a', kind: 'new-class', owner: 'ui', title: '[census] new class: text/cut/a', body: 'b'},
+      {key: 'e2e|failed|x', kind: 'failed', title: '[e2e] x', body: 'b'},
+    ]}));
+    const said = execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'file', doc, '--dry'], {encoding: 'utf8', env: {...process.env, GITHUB_REF: ''}});
+    expect(said).to.contain('OPEN  [census] new class: text/cut/a   [census|class|text/cut/a]   → taken:ui');
+    expect(said, 'an unowned finding goes to the triage queue as before').to.match(/OPEN {2}\[e2e\] x {3}\[e2e\|failed\|x\]\n/);
+  });
+});

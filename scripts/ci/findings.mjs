@@ -12,6 +12,8 @@
  *   node scripts/ci/findings.mjs from-e2e-gate <e2e-gate.json> --source e2e [--context "nightly"]   (the gate on records: scripts/ci/e2e-gate.mjs)
  *   node scripts/ci/findings.mjs from-fuzz <fuzz-report.json> --baseline tests/fuzz/engineFuzzBaseline.json [--context "seed 2046500000"]
  *                                                                              (the engine fuzz: a class the baseline does not hold)
+ *   node scripts/ci/findings.mjs from-census <test-results/census> --baseline tests/e2e/censusScreensBaseline.json [--context "…"]
+ *                                                                              (the screen census: a class the baseline does not hold, filed to its owner)
  *   node scripts/ci/findings.mjs broken --source <source> --context "seed fz1" --what "the gate died before its report"
  *   node scripts/ci/findings.mjs red-run --source ci|release --workflow "CI" --run-id <id>   (a red run of a push: one finding per failed job)
  *   node scripts/ci/findings.mjs from-sentry <issues.json> [<issues.json> …] [--since 26h]   (what REAL sessions reported: `node scripts/diag.mjs issues --env box|production --json`, a file per environment)
@@ -54,6 +56,8 @@
  *
  * LABELS (created on demand): `ci-finding` · `src:<source>` · `kind:<kind>` · `triage:needed` — the agent replaces the
  * last one with its verdict (`triage:real` · `triage:harness` · `triage:noise` · `triage:flake` · `triage:infra`).
+ * A finding that names its `owner` (the screen census's: `ui`) is filed with `taken:<owner>` instead of `triage:needed`
+ * — ONE owner label per issue — and an issue a session owns keeps that owner when it is reopened as a regression.
  */
 import {execFileSync} from 'node:child_process';
 import * as fs from 'node:fs';
@@ -704,6 +708,95 @@ function fromFuzz() {
   emit({source, context, run: runInfo(), findings});
 }
 
+/*
+ * THE SCREEN CENSUS (tests/e2e/screenCensus.ts — the layout audit on every screen a pass stands on). Not a verdict: a
+ * census pass is judged by nothing; what it SAW is filed — a class of `census.screens[].findings` the baseline
+ * (`tests/e2e/censusScreensBaseline.json`: `classes[cls]` = `{issue}` or `{accepted}`) does not hold is a NEW class, filed
+ * to its owner at once (`owner: 'ui'` → the label `taken:ui`, the one-owner law). An ellipsis is an honest cut the
+ * design asks for: its classes are the WORKLIST, said on the log, never filed. A pass whose census saw nothing (no
+ * file, no screen read) is a broken run — «the census was blind» is said, never a quiet night.
+ */
+const CENSUS_WORKLIST = /^text\/ellipsis\//;
+const CENSUS_OWNER = 'ui';
+
+function fromCensus() {
+  const source = flag('source', 'census');
+  const context = flag('context', '');
+  const dir = positional[0];
+  const files = dir !== undefined && fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith('.json')).sort() : [];
+  const records = files.map((name) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+    } catch {
+      return undefined;
+    }
+  }).filter((record) => record !== undefined && Array.isArray(record.screens));
+  const screens = records.reduce((n, record) => n + record.screens.length, 0);
+  if (screens === 0) {
+    emit({source, context, run: runInfo(), findings: [{
+      key: `${source}|broken-run|`, kind: 'broken-run', owner: CENSUS_OWNER, title: `[${source}] the screen census saw nothing`,
+      body: `**The census pass read no screen**${context === '' ? '' : ` (${context})`} — ${files.length} census file(s), ${records.length} with a screen census. ` +
+        'Its witness did not arm, or the pass played no game: read the run\'s log and its `census` files (`armed`, `errors`). This is the failure of the run itself, not a finding of the product.',
+    }]});
+    return;
+  }
+  const baselineFile = flag('baseline', '');
+  const known = baselineFile !== '' && fs.existsSync(baselineFile) ? (JSON.parse(fs.readFileSync(baselineFile, 'utf8')).classes ?? {}) : {};
+  /** cls → what the pass saw of it. */
+  const seen = new Map();
+  for (const record of records) {
+    const game = /\b(\d{4,})\b/.exec(String(record.title ?? ''))?.[1];
+    for (const screen of record.screens) {
+      for (const found of screen.findings ?? []) {
+        const at = seen.get(found.cls) ?? {count: 0, screens: new Set(), tests: new Set(), games: new Set(), worst: found};
+        at.count++;
+        at.screens.add(String(screen.key));
+        at.tests.add(`${record.file ?? '?'} · ${record.title ?? '?'}`);
+        if (game !== undefined) {
+          at.games.add(game);
+        }
+        if ((found.px ?? 0) > (at.worst.px ?? 0)) {
+          at.worst = found;
+        }
+        seen.set(found.cls, at);
+      }
+    }
+  }
+  const worklist = [...seen.keys()].filter((cls) => CENSUS_WORKLIST.test(cls)).sort();
+  console.error(`[census] ${records.length} test(s) · ${screens} screen read(s) · ${seen.size} class(es) · ${worklist.length} on the worklist (ellipses, never filed)`);
+  for (const cls of worklist) {
+    console.error(`  worklist ${String(seen.get(cls).count).padStart(4)} × ${cls}`);
+  }
+  const findings = [];
+  for (const [cls, at] of [...seen.entries()].sort((a, b) => b[1].count - a[1].count)) {
+    if (CENSUS_WORKLIST.test(cls) || known[cls] !== undefined) {
+      continue;
+    }
+    const game = [...at.games][0];
+    findings.push({
+      key: `${source}|class|${cls}`,
+      kind: 'new-class',
+      owner: CENSUS_OWNER,
+      title: `[${source}] new class: ${cls}`.slice(0, 240),
+      body: [
+        `**A class of the screen census no baseline holds**${context === '' ? '' : ` (${context})`} — \`tests/e2e/censusScreensBaseline.json\`.`,
+        '',
+        `- class: \`${cls}\` — ${at.count}× on ${at.screens.size} screen(s), in ${at.tests.size} test(s)`,
+        `- the worst: ${String(at.worst.detail ?? '?').slice(0, 600)}`,
+        '- screens (what stood on them — `<viewport> | <surfaces> | <scene> | <crumb>`):',
+        ...[...at.screens].slice(0, 6).map((key) => `  - \`${key.slice(0, 200).replace(/`/g, "'")}\``),
+        '- tests:',
+        ...[...at.tests].slice(0, 4).map((test) => `  - ${test.slice(0, 200)}`),
+        ...(game === undefined ? [] : ['', '**Walk it again** (the same table by its game, under the census):',
+          fence(`gh workflow run Autopilot -R ${process.env.GITHUB_REPOSITORY ?? '<repo>'} -f where=census -f from=${game} -f games=1`)]),
+        '',
+        'A class is CLOSED in the layout (the screen stops cutting), or the baseline names it: `{"issue": <this issue>}` while it is open, `{"accepted": "<why it is the design>"}` when it is.',
+      ].join('\n'),
+    });
+  }
+  emit({source, context, run: runInfo(), findings});
+}
+
 /**
  * A test's title as a `--grep` that matches it literally. The e2e workflow puts the value inside a double-quoted
  * shell word, so what a shell reads there (a quote, a backtick, a dollar, a backslash) becomes «any character» —
@@ -1092,13 +1185,19 @@ function file() {
       ensureLabel(`kind:${finding.kind}`, '1d76db', `A finding of kind «${finding.kind}»`);
       const mark = MARK(finding.key);
       const issue = known.find((candidate) => (candidate.body ?? '').includes(mark));
+      // ONE OWNER (the one-owner law): a finding whose owner is known when it is filed (the screen census's — the UI's)
+      // carries that owner's label INSTEAD of the triage queue's; every other finding waits for its triage.
+      const owner = finding.owner === undefined ? 'triage:needed' : `taken:${finding.owner}`;
+      if (finding.owner !== undefined) {
+        ensureLabel(owner, 'c5def5', `Taken by the ${finding.owner} session`);
+      }
       if (issue === undefined) {
         const body = `${finding.body}\n\n${seenBlock(1, doc)}\n\n${mark}${PROOF(finding.proof)}`;
         if (dry) {
-          console.log(`  OPEN  ${finding.title}   [${finding.key}]`);
+          console.log(`  OPEN  ${finding.title}   [${finding.key}]${finding.owner === undefined ? '' : `   → ${owner}`}`);
         } else {
           const url = gh(['issue', 'create', '--repo', repo, '--title', finding.title, '--body-file', '-',
-            '--label', 'ci-finding', '--label', `src:${doc.source}`, '--label', `kind:${finding.kind}`, '--label', 'triage:needed'], body).trim();
+            '--label', 'ci-finding', '--label', `src:${doc.source}`, '--label', `kind:${finding.kind}`, '--label', owner], body).trim();
           known.push({number: Number(url.split('/').pop()), state: 'OPEN', body, labels: []});
           console.log(`  opened ${url} — ${finding.title}`);
         }
@@ -1124,10 +1223,12 @@ function file() {
         // CLOSED AND SEEN AGAIN — a regression: back in the queue, said once.
         gh(['issue', 'reopen', String(issue.number), '--repo', repo, '--comment',
           `Seen again after it was closed${doc.run.url === '' ? '' : ` — [run ${doc.run.id}](${doc.run.url})`}${doc.context === '' ? '' : ` (${doc.context})`}.`]);
-        // (Back to the agent: its old verdict and the hand-over to a session are both withdrawn.)
-        const verdicts = (issue.labels ?? []).map((label) => label.name)
-          .filter((name) => (name.startsWith('triage:') && name !== 'triage:needed') || name === 'for:session');
-        gh(['issue', 'edit', String(issue.number), '--repo', repo, '--add-label', 'triage:needed', '--add-label', 'regression',
+        // (Back to the agent: its old verdict and the hand-over to a session are both withdrawn — unless a session OWNS it
+        // (`taken:*`): the one-owner law keeps that owner, and the regression is its own, never a second label.)
+        const names = (issue.labels ?? []).map((label) => label.name);
+        const taken = names.find((name) => name.startsWith('taken:'));
+        const verdicts = names.filter((name) => (name.startsWith('triage:') && name !== 'triage:needed') || name === 'for:session');
+        gh(['issue', 'edit', String(issue.number), '--repo', repo, '--add-label', taken ?? 'triage:needed', '--add-label', 'regression',
           ...verdicts.flatMap((name) => ['--remove-label', name])]);
         issue.state = 'OPEN';
         reopened++;
@@ -1274,11 +1375,13 @@ if (command === 'sentry-open') {
   fromE2eGate();
 } else if (command === 'from-fuzz') {
   fromFuzz();
+} else if (command === 'from-census') {
+  fromCensus();
 } else if (command === 'from-sentry') {
   fromSentry();
 } else if (command === 'file') {
   file();
 } else {
-  console.error('usage: node scripts/ci/findings.mjs from-monkey|from-playwright|from-e2e-gate|from-fuzz|from-sentry|sentry-open|sentry-settled|sentry-id-of|broken|red-run|file … (see the header)');
+  console.error('usage: node scripts/ci/findings.mjs from-monkey|from-playwright|from-e2e-gate|from-fuzz|from-census|from-sentry|sentry-open|sentry-settled|sentry-id-of|broken|red-run|file … (see the header)');
   process.exit(2);
 }
