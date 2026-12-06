@@ -1850,6 +1850,20 @@ watch(() => props.playerView, () => {
   submitting.value = false;
 });
 /** Entering the buy: freeze the set + arm the rise launch. */
+/*
+ * THE INSPECT BELONGS TO THE DRAFT's CHAPTER, AND LEAVES WITH IT (#294 — the autopilot's walks, run 47588317840: five
+ * stands of 11–18 s). The LT inspect of the drafted cards is entered from the pick or the wait; the research buy that
+ * arrives under it is a new chapter, and the inspect stood on (`draftWorkspaceState.inspecting` is module state, reset
+ * only when the flow is no longer live): the zone stayed `'inspect'`, so the buy's own edge — the only launcher of the
+ * research rise the tray had armed — never came, and A had nothing to do. The buy arriving takes the cards home (the
+ * same flight the player's B plays), and the zone's `'buy'` edge launches the rise. A flight still in the air is waited
+ * out by the watch itself (every term reactive).
+ */
+watch(() => inspecting.value && stage.value === 'buy' && !inspectFlightActive.value, (over: boolean): void => {
+  if (over) {
+    leaveInspect();
+  }
+}, {immediate: true});
 watch(() => zone.value, (next: DraftZone, prev: DraftZone) => {
   if (next === prev) {
     return;

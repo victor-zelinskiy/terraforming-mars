@@ -710,7 +710,11 @@ export function createCommandBarController(shell: CommandBarPort) {
     // host when the buy is its own) — the pad has no rung of the rise's. A rise armed while the player stands elsewhere
     // (a buy that arrived over a lateral workspace, before its plate took the screen) promised «Пропустить» over a
     // screen whose A does something else.
-    if (draftPickBeatActive() || (riseSceneEngaged() && (shell.draftWorkspaceOwnsPad || shell.taskHostOwnsInput))) {
+    // …AND NEVER OVER THE DRAFT WORKSPACE (#294): the workspace owns its pad and publishes its own contract — inside it the
+    // rise IS its deal (`deal.state.active`, a beat term of its `draftCommands`), so a skip it can take is printed there.
+    // An armed rise the workspace has not launched (the buy arrived under the LT inspect) printed «Пропустить» over a
+    // workspace whose A had nothing to skip, for up to eighteen seconds.
+    if (draftPickBeatActive() || (riseSceneEngaged() && shell.taskHostOwnsInput)) {
       noteBarRung('cinematic');
       return [{control: 'confirm', label: 'Skip'}];
     }

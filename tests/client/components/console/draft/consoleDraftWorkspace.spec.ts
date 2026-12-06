@@ -271,6 +271,40 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
   });
 
   /*
+   * #294 — THE INSPECT LEAVES WITH THE DRAFT'S CHAPTER (the autopilot's walks, run 47588317840: five stands of 11–18 s of
+   * «A Пропустить» over the research buy, A taken and dead until the seat went home and came back). The seat had its
+   * drafted cards on the stage (LT) while the other seat picked; the buy arrived under the inspect, the zone stood
+   * 'inspect' (module state, reset only when the flow is no longer live), the research rise the tray had armed was never
+   * launched — its only launcher is the zone's 'buy' edge — and nothing on the screen took A.
+   */
+  it('the research buy that arrives under the LT inspect takes the cards home: the buy stands, and the bar is the workspace\'s (#294)', async () => {
+    const pick = pickView();
+    observeDraftWorkspace(undefined, pick);
+    const wrapper = mountWorkspace(pick);
+    padOf(wrapper).handleIntent(press('triggerL'));
+    await nextTick();
+    expect(draftWorkspaceState.inspecting, 'the drafted cards are on the stage').to.eq(true);
+
+    // The other seat's last pick: the research buy arrives — the same seat, a new chapter.
+    // (The seat still owes its buy — `needsToResearch`: the research that follows the draft is the flow's LIVE chapter,
+    //  which is why nothing reset the inspect in the field.)
+    const buy = {...buyView(), id: pick.id, draftedCards: [], thisPlayer: {...ME, needsToResearch: true}} as unknown as PlayerViewModel;
+    observeDraftWorkspace(pick, buy);
+    await wrapper.setProps({playerView: buy});
+    await nextTick();
+    await nextTick();
+
+    expect(draftWorkspaceState.inspecting, 'the inspect left with its chapter').to.eq(false);
+    expect(['pick', 'wait', 'buy', 'inspect', 'done'].filter((stage) => shown(wrapper, stage)), 'the buy stands').to.deep.eq(['buy']);
+    // Whatever the buy's arrival plays, A is the workspace's: a skip it can take, then the buy's own verbs.
+    for (let i = 0; i < 3 && barLabels()[0] === 'Skip'; i++) {
+      padOf(wrapper).handleIntent(press('confirm'));
+      await nextTick();
+    }
+    expect(barLabels(), 'the buy\'s own contract').to.deep.eq(['Select', 'Inspect', 'Buy ${0}', 'Minimize']);
+  });
+
+  /*
    * A SEAT IS ITS NUMBER. The rack's empty seats were keyed by their index among the EMPTY ones, so every card that
    * landed moved each remaining seat's element one place on and re-wrote its number: the picture stood (seat «3» where
    * seat «3» was) while the browser recorded every seat displaced by a seat's pitch (the motion census, 2026-12-03:
