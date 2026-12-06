@@ -146,7 +146,6 @@ export type OutcomePort = {
   consoleRevealMode: UnwrapRef<RevealController['consoleRevealMode']>,
   revealEmbedTarget: UnwrapRef<RevealController['revealEmbedTarget']>,
   revealOverlayMode: UnwrapRef<RevealController['revealOverlayMode']>,
-  revealParliamentLatch: UnwrapRef<ParliamentController['revealParliamentLatch']>,
   sittingHostsVenusBonus: UnwrapRef<ParliamentController['sittingHostsVenusBonus']>,
   stdpHostsVenusBonus: UnwrapRef<StdProjectsController['stdpHostsVenusBonus']>,
   stuckWorkspaceIsGhost: UnwrapRef<SupervisorController['stuckWorkspaceIsGhost']>,
@@ -1004,10 +1003,11 @@ export function createOutcomeController(shell: OutcomePort) {
    * still hidden (or at a guessed rect, which this flow forbids).
    */
   function onWorkspaceResultDetached(): void {
-    // «ПРИЁМКА»: the same law at the take's staged seam (it fires FIRST for a single card).
-    if (shell.revealParliamentLatch) {
-      return;
-    }
+    // («ПРИЁМКА» — a batch the Parliament hosted is nobody's workspace outcome — is the REVEAL OVERLAY's own law, said
+    // at its own seam (`revealController.onRevealResultDetached`). It stood HERE, on the seam every host shares, and
+    // the latch it reads outlives the Parliament's draw: after one card was taken in the Parliament, the task host's
+    // purchase of Business Network / Inventors' Guild released nothing — the card-actions claim stood `presenting`
+    // until the arbiter's net (#280).)
     const host = workspaceOutcomeState.host;
     // The colony RESOLUTION's claim spans every batch — same law as the
     // drawn-complete arm above.

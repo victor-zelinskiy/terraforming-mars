@@ -949,7 +949,7 @@
                               :embedded="revealEmbedTarget !== undefined"
                               :sourceSeat="revealSourceSeatStands"
                               @dismiss-result="onDismissRevealResult"
-                              @result-detached="onWorkspaceResultDetached"
+                              @result-detached="onRevealResultDetached"
                               @drawn-complete="onEmbeddedDrawnComplete"
                               @discard-pick="onRevealDiscardPick" />
       </transition>
@@ -1777,7 +1777,7 @@ const {
   onCardActionsStagedLawPlay, onCardActionsStagedPlacement, onCardActionsStagedVote, onCardActionsSubmitBatch,
   onCardZoomClosed, onCardZoomNavigate, onColonyBuildConfirm, onColonyFlowComplete, onColonyInspectEnter,
   onColonyPickConfirm, onColonyTradeComposerConfirm, onConvertPlantsSpacePicked, onCorpFirstActionConfirm,
-  onCorpFirstActionDefer, onDismissRevealResult, onDockPage, onDraftDefer, onDraftSubmit, onEmbeddedDrawnComplete,
+  onCorpFirstActionDefer, onDismissRevealResult, onDockPage, onDraftDefer, onDraftSubmit, onEmbeddedDrawnComplete, onRevealResultDetached,
   onExternalDrawSubmit, onFleetDockConfirm, onFleetDockFlowComplete, onGovSupportLeafConfirm, onHandDockOpen,
   onHydroBlockadePicked, onHydroClose, onHydroEspionagePicked, onHydroRewardPicked, onInfoModeLeaveSettled,
   onMaCeremonyDone, onMaPick, onParliamentAfterLeave, onParliamentClose, onParliamentFlowComplete,

@@ -95,6 +95,8 @@ export type RevealPort = {
   openHandWorkspace(opts?: {overlay?: boolean}): void,
   openLedgerDiscardStep: UnwrapRef<ParliamentController['openLedgerDiscardStep']>,
   openShellTaskSurface(task: ConsoleTask): void,
+  /** The seam every host shares (`outcomeController`) — the overlay reaches it through its own (below). */
+  onWorkspaceResultDetached(): void,
   readonly outcomeAdoptionPending: boolean,
   partyDiscardStepOwed: UnwrapRef<ParliamentController['partyDiscardStepOwed']>,
   playedHeroHolds: UnwrapRef<PlayedController['playedHeroHolds']>,
@@ -749,6 +751,20 @@ export function createRevealController(shell: RevealPort) {
    * composer's `outcome-done`. Releasing here (rather than only in the
    * workspace) also covers the case where the workspace has already gone.
    */
+  /**
+   * THE OVERLAY'S «RESULT DETACHED» — its own seam, before the one every host shares. «ПРИЁМКА»: a batch the Parliament
+   * hosted was nobody's workspace outcome — its take releases nothing and folds nothing (the latch is the overlay's:
+   * where the reveal last stood). Every other take of the overlay is the workspace's (`onWorkspaceResultDetached`).
+   * The task host's purchase stage goes straight to that seam: the overlay's latch is no word of its (#280 — read there,
+   * it kept the card-actions claim of Business Network `presenting` after the purchase, until the arbiter's net).
+   */
+  function onRevealResultDetached(): void {
+    if (shell.revealParliamentLatch) {
+      return;
+    }
+    shell.onWorkspaceResultDetached();
+  }
+
   function onEmbeddedDrawnComplete(): void {
     // «ПРИЁМКА»: a batch the Parliament hosted was nobody's workspace outcome — nothing to release, nothing to fold.
     if (shell.revealParliamentLatch) {
@@ -1088,6 +1104,7 @@ export function createRevealController(shell: RevealPort) {
     onExternalDrawSubmit,
     revealBatchParked,
     onEmbeddedDrawnComplete,
+    onRevealResultDetached,
     onRevealDiscardPick,
     replayHandOpenReveal,
     onDismissRevealResult,
