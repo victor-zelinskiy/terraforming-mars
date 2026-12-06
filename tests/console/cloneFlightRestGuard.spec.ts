@@ -90,6 +90,38 @@ describe('a clone lands where its card will rest', () => {
     }
   });
 
+  it('THE ANSWER IS THIS FLIGHT\'S OR NOBODY\'S: the row\'s flight is numbered, and an answer for a flight already ended starts nothing', () => {
+    // The landing's answer has a ceiling on the wall (2 s); the flight's bound is on the motion scale (1.3 s at ×0.5).
+    // An answer that outlived its flight flew clones over real cards with the pad live — and took the layer of a
+    // second flight away at its own end.
+    const draft = read('components', 'console', 'draft', 'ConsoleDraftWorkspace.vue');
+    const bodyOf = (name: string): string => {
+      const at = draft.indexOf(`\nfunction ${name}(`);
+      return draft.slice(at, draft.indexOf('\n}\n', at));
+    };
+    const enter = bodyOf('enterInspect');
+    expect(enter, 'the flight is begun under a number').to.match(/const flight = beginInspectFlight\(\(\) => \{\s*shelfDeparted\.value = \[\.\.\.names\];\s*\}\);/);
+    const answer = enter.slice(enter.indexOf('whenLandingMeasurable('));
+    expect(answer, 'the answer\'s FIRST statement asks whose it is').to.match(
+      /^whenLandingMeasurable\(flow, names, \(n\) => inspectCardEl\(n\), \(to\) => \{\s*(?:\/\/[^\n]*\s*)*if \(flight !== inspectFlight\) \{\s*return;\s*\}/);
+    expect(bodyOf('beginInspectFlight'), 'a new flight takes a new number, and its bound lets the shelf go before it ends').to.match(
+      /const flight = \+\+inspectFlightsBegun;\s*inspectFlight = flight;[\s\S]*stranded\(\);\s*finishInspectFlight\(\);[\s\S]*return flight;/);
+    expect(bodyOf('finishInspectFlight'), 'an ended flight is nobody\'s').to.match(/inspectFlight = 0;/);
+    // THE ROOT: the flight's bound is a «never happened» ceiling — never scaled DOWN — and it outlasts the landing's
+    // own wait at every motion setting (scaled, it was 1.3 s at ×0.5 against the landing's 2 s).
+    expect(bodyOf('beginInspectFlight'), 'the bound is a ceiling').to.match(
+      /cancelInspectFlight = flow\.after\(motionCeilingMs\(INSPECT_FLIGHT_MAX_MS\), 'the inspect flight\\'s bound', \(\) => \{/);
+    const flightMax = Number(/const INSPECT_FLIGHT_MAX_MS = (\d+);/.exec(draft)?.[1]);
+    const landingMax = Number(/export const LANDING_ENTRANCE_CEILING_MS = (\d+);/.exec(flights)?.[1]);
+    expect(flightMax, 'the flight\'s ceiling is read').to.be.greaterThan(0);
+    expect(flightMax, `the flight (${flightMax} ms) outlasts its landing's wait (${landingMax} ms)`).to.be.greaterThan(landingMax);
+    expect('cancelInspectFlight = flow.after(consoleMotionMs(2600), \'the inspect flight\\\'s bound\', () => finishInspectFlight());', 'CONTROL — the bound as it stood')
+      .to.not.match(/flow\.after\(motionCeilingMs\(INSPECT_FLIGHT_MAX_MS\)/);
+    // CONTROL — the answer as it stood (no question asked) is told apart.
+    expect('whenLandingMeasurable(flow, names, (n) => inspectCardEl(n), (to) => {\n        if (to === undefined) {').to.not.match(
+      /^whenLandingMeasurable\(flow, names, \(n\) => inspectCardEl\(n\), \(to\) => \{\s*(?:\/\/[^\n]*\s*)*if \(flight !== inspectFlight\) \{/);
+  });
+
   it('the shared tool waits ON THE KERNEL only while a place awaits its entrance, under a ceiling, and then measures at rest', () => {
     const at = flights.indexOf('export function whenLandingMeasurable(');
     expect(at, 'whenLandingMeasurable').to.be.greaterThan(-1);

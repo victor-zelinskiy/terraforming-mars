@@ -419,6 +419,9 @@ let cancelDealLaunch = (() => {}) as () => void;
 let cancelDoneBeat = (() => {}) as () => void;
 /** The terminal beat's ceiling over the delivery into the dock, from its arm (a motion's: never scaled down). */
 const DONE_BEAT_DELIVERY_CEILING_MS = 9000;
+/** The inspect flight's bound, from its begin: past it a stranded flight gives the pad back (a ceiling: never scaled
+ *  down — it must outlast the landing's own wait, `LANDING_ENTRANCE_CEILING_MS`, at every motion setting). */
+const INSPECT_FLIGHT_MAX_MS = 2600;
 let cancelPass = (() => {}) as () => void;
 /** The pass-flip re-arm loop (WAAPI turn survives node renewal). */
 let cancelPassFlip = (() => {}) as () => void;
@@ -438,6 +441,9 @@ const shelfDeparted = ref<Array<CardName>>([]);
 /** Seats already re-filled by the RETURN flight (per-card landings). */
 const shelfReturned = ref<Array<CardName>>([]);
 let cancelInspectFlight = (() => {}) as () => void;
+/** THE INSPECT FLIGHT IN PROGRESS, BY NUMBER (0 — none): what an answer that arrives late is checked against. */
+let inspectFlight = 0;
+let inspectFlightsBegun = 0;
 let cloneFlight: CloneFlightHandle | undefined;
 /** The collection has handed its cards to the purchase row (lift-off):
  *  the shelf dissolves and never returns for the rest of the flow. */
@@ -1450,7 +1456,11 @@ function enterInspect(): void {
   // its own slot. The SHELF keeps painting its cards until the exact
   // frame their clones stand over them (`shelfDeparted`, set at spawn).
   inspectHeldNames.value = [...names];
-  beginInspectFlight();
+  // (A flight that ends by its bound with its landing never answered has released the row's slots: the shelf lets
+  // its cards go in that same step — a card is told by one of the two, never by both.)
+  const flight = beginInspectFlight(() => {
+    shelfDeparted.value = [...names];
+  });
   void nextTick(() => {
     fitStage();
     void nextTick(() => flow.afterFrame('the inspect row is laid out', () => {
@@ -1460,6 +1470,13 @@ function enterInspect(): void {
       // question waits for the stage's entrance to begin (`whenLandingMeasurable` — a wait of this surface's flow); the shelf keeps
       // painting its cards meanwhile.
       whenLandingMeasurable(flow, names, (n) => inspectCardEl(n), (to) => {
+        // STILL THIS FLIGHT? The landing's answer has a ceiling of its own, on the wall (2 s — bound to an event);
+        // the flight's bound is on the motion scale (1.3 s at ×0.5). An answer that comes for a flight already ended
+        // starts nothing: clones flown then would cross real cards with the pad already live, and a second flight
+        // begun meanwhile would lose its layer to the first one's end.
+        if (flight !== inspectFlight) {
+          return;
+        }
         if (to === undefined) {
           shelfDeparted.value = [...names];
           finishInspectFlight();
@@ -1524,14 +1541,23 @@ function settleLeaveInspect(): void {
   // Focus returns to the stage the player left — the packet (or the wait).
   focusIdx.value = Math.min(focusIdx.value, Math.max(0, packetEntries.value.length - 1));
 }
-function beginInspectFlight(): void {
+function beginInspectFlight(stranded: () => void = () => {}): number {
   inspectFlightActive.value = true;
   cancelInspectFlight();
-  // Bounded: a stranded flight may absorb input for at most this long.
-  cancelInspectFlight = flow.after(consoleMotionMs(2600), 'the inspect flight\'s bound', () => finishInspectFlight());
+  const flight = ++inspectFlightsBegun;
+  inspectFlight = flight;
+  // Bounded: a stranded flight may absorb input for at most this long. A «NEVER HAPPENED» CEILING, so it is never
+  // scaled DOWN: on the motion scale it was 1.3 s at ×0.5 — shorter than the landing's own wait (2 s on the wall,
+  // `whenLandingMeasurable`), which could then answer a flight already ended.
+  cancelInspectFlight = flow.after(motionCeilingMs(INSPECT_FLIGHT_MAX_MS), 'the inspect flight\'s bound', () => {
+    stranded();
+    finishInspectFlight();
+  });
+  return flight;
 }
 function finishInspectFlight(): void {
   cancelInspectFlight();
+  inspectFlight = 0;
   inspectFlightActive.value = false;
   inspectHeldNames.value = [];
   disposeClones();
