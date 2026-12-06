@@ -35,13 +35,12 @@ import {holdsJudgedStill, observeStillHold, pageMoves, StillHoldState} from '@/c
 import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
 import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
-import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
 import {noteSupervisorPass, noteSupervisorStarted, noteSupervisorStopped} from '@/client/console/session/supervisorPulse';
 import {recordFieldHeartbeat} from '@/client/console/fieldRecorder';
-import {inputTrailCount, inputTrailLine} from '@/client/console/inputEcho';
+import {inputTrailCount} from '@/client/console/inputEcho';
 import {observeOscillation, OSCILLATION_REST, oscillationTurns, OscillationState} from '@/client/console/livenessOscillation';
 import {PICTURE_SURFACES, SurfaceEdges, watchSurfaceEdges} from '@/client/console/supervisor/surfaceEdges';
 import {notePageLook, pageStarvedNow, standPagePaintWitness} from '@/client/console/kernel/frameWitness';
@@ -190,8 +189,6 @@ export function createSupervisorController(shell: SupervisorPort) {
   let statusStanding = initialStatusStanding();
   /** A VERB THAT PROMISES WHAT THE SERVER DOES NOT ASK (`screenPromise.ts`) — the broken promise standing, and the one said. */
   let promiseSpell = initialPromiseSpell();
-  /** AN OFFERED A THAT IS TAKEN AND DOES NOTHING (`unansweredIntent.ts`) — the question's book of A presses. */
-  let intentSpell = initialIntentSpell();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -352,7 +349,6 @@ export function createSupervisorController(shell: SupervisorPort) {
     statusSpellTold = '';
     statusStanding = initialStatusStanding();
     promiseSpell = initialPromiseSpell();
-    intentSpell = initialIntentSpell();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -648,22 +644,6 @@ export function createSupervisorController(shell: SupervisorPort) {
         `top: ${topWord()}; section: ${consoleState.section}/${consoleState.sheet ?? ''}. ` +
         'A verb that promises an input the question does not hold: the branch that named it read another signal than the server asked by'));
     }
-    //  · AN OFFERED VERB TAKEN FOR NOTHING (`unansweredIntent.ts` — #294: the draft's «A Пропустить» over the research buy,
-    //    A pressed and taken up to nineteen times, nothing moved, until the seat went home and came back). The bar's A
-    //    enabled, pressed and taken `UNANSWERED_PRESSES` times on one question, and no press of it moved the picture: said
-    //    ONCE per question through the one door for it, with what stood. The arbiter, above, counts only what no handler
-    //    took; this is the press a handler took and dropped.
-    const echo = inputEchoSnapshot();
-    const intentLook = observeUnansweredIntent(intentSpell, {
-      asked, type: wf?.type ?? 'none', confirm: barConfirm(), unmoved: echo.confirmUnmoved, moved: echo.confirmMoved,
-    });
-    intentSpell = intentLook.state;
-    const intentSaid = intentLook.say;
-    if (intentSaid !== undefined) {
-      withDiagEvidence(captureDiagEvidence(), () => invariantBroken(`unanswered-intent:${intentSaid.cls}`,
-        `${intentSaid.what} — task «${taskFor(shell.playerView)?.kind ?? 'none'}»; top: ${topWord()}; section: ${consoleState.section}/${consoleState.sheet ?? ''}; ` +
-        `presses: ${inputTrailLine()}. An offered verb whose press a surface took and did nothing with: the bar and the surface that takes the pad disagree`));
-    }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the
     //    picture moved» restarts the stall clock every second and no rung ever runs. Named here (the line and its
     //    evidence) — and, if it goes on for as long again, ended by THE LAST LINE, asked directly: NEVER through the
@@ -858,15 +838,6 @@ export function createSupervisorController(shell: SupervisorPort) {
   /** Does the command bar offer B right now (`ConsoleCommandBar` — `data-cmd`, the command's semantic control)? */
   function barOffersBack(): boolean {
     return document.querySelector('.con-cmdbar__cmd[data-cmd="back"]:not(.con-cmdbar__cmd--disabled)') !== null;
-  }
-
-  /** The bar's A as painted — its verb key (`data-cmd-label`, the English key) and whether it is enabled. */
-  function barConfirm(): {label: string, enabled: boolean} | undefined {
-    const cmd = document.querySelector('.con-cmdbar__cmd[data-cmd="confirm"]');
-    if (cmd === null) {
-      return undefined;
-    }
-    return {label: cmd.getAttribute('data-cmd-label') ?? '', enabled: !cmd.classList.contains('con-cmdbar__cmd--disabled')};
   }
 
   /**

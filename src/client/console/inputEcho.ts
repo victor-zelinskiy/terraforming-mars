@@ -24,7 +24,6 @@
  * `e2eReadiness.ts`) folds this snapshot in.
  */
 import {nextTick} from 'vue';
-import {flowClock} from '@/client/console/kernel/flowClock';
 
 /**
  * `absorbed` — the console TOOK the press on purpose and did nothing with it (a deliberate gate — the decision's settle,
@@ -66,16 +65,6 @@ export type InputEchoSnapshot = {
    */
   backUnmoved: number;
   /**
-   * …and the A presses a handler TOOK, judged by the PAGE itself (`openPressDomWitness`): `confirmMoved` — something of
-   * the document changed from the press to its answer (the press's own task and two painted frames); `confirmUnmoved` —
-   * nothing did. The supervisor's picture (the stack, the bar, the focus) is the B's instrument: an A answers below it —
-   * a card picked is a class on its slot, a card flying is a tween's style — and judged by it, answering presses read
-   * «unanswered» (contract 2's first draft, withdrawn on the bottle's seven files). The liveness arbiter does not count
-   * these; the supervisor's contract of the unanswered intent does, per question (`supervisor/unansweredIntent.ts`).
-   */
-  confirmMoved: number;
-  confirmUnmoved: number;
-  /**
    * …and the A / B presses a DELIBERATE GATE swallowed (`inputAbsorb.ts` — the router's own bracket says which). A gate
    * is a transient by its nature: it stands over something in flight (a batch landing, a take's turn, a settle
    * window). The arbiter counts these toward «presses with no effect» on ANY screen: while the gate's motion plays the
@@ -107,8 +96,6 @@ const state: InputEchoSnapshot = {
   verbDropped: 0,
   backTaken: 0,
   backUnmoved: 0,
-  confirmMoved: 0,
-  confirmUnmoved: 0,
   verbAbsorbed: 0,
   verbAbsorbedStill: 0,
   verbAbsorbedUnproven: 0,
@@ -176,22 +163,12 @@ export function pressPictureNow(): string | undefined {
 
 /**
  * A/B reached the console router (any device) — see `verbPresses`; `taken` = a handler consumed it. `before` — the
- * picture a taken press found (`pressPictureNow`, read before its handler): the press is judged after the render that
- * answers it (a B toward `backUnmoved`, an A toward `confirmMoved` / `confirmUnmoved`).
+ * picture a taken B found (`pressPictureNow`, read before its handler): the B is judged after the render that answers it.
  */
-export function recordVerbPress(taken: boolean, back = false, before?: string, witness?: PressDomWitness): void {
+export function recordVerbPress(taken: boolean, back = false, before?: string): void {
   state.verbPresses++;
   if (!taken) {
     state.verbDropped++;
-    witness?.drop();
-  } else if (!back) {
-    witness?.judge((moved) => {
-      if (moved) {
-        state.confirmMoved++;
-      } else {
-        state.confirmUnmoved++;
-      }
-    });
   } else if (back) {
     state.backTaken++;
     const probe = pressPicture;
@@ -211,42 +188,6 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
       }
     });
   }
-}
-
-/** The page's witness of ONE press: its verdict after the answer's frames, or dropped (the press was taken by nobody). */
-export type PressDomWitness = {judge(done: (moved: boolean) => void): void, drop(): void};
-
-/**
- * THE PAGE WITNESSES AN A (contract 2, its second form): from BEFORE the press's handler, every mutation of the document
- * — a node, an attribute (a class, a tween's style), a text — is the press doing something; the verdict is read after
- * the render that answers it and two painted frames of the kernel's clock (a press whose answer is a flight starts it in
- * that window). Conservative by construction: anything else moving the page in that window (another tween, a ticking
- * number) reads «moved» — a miss, never a false line. `undefined` where there is no document to watch.
- */
-export function openPressDomWitness(): PressDomWitness | undefined {
-  if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || document.body === null) {
-    return undefined;
-  }
-  let moved = false;
-  const observer = new MutationObserver(() => {
-    moved = true;
-  });
-  observer.observe(document.body, {subtree: true, childList: true, attributes: true, characterData: true});
-  const settle = (): boolean => {
-    if (observer.takeRecords().length > 0) {
-      moved = true;
-    }
-    observer.disconnect();
-    return moved;
-  };
-  return {
-    judge: (done) => {
-      void nextTick(() => flowClock().nextFrame(() => flowClock().nextFrame(() => done(settle()))));
-    },
-    drop: () => {
-      observer.disconnect();
-    },
-  };
 }
 
 /**
@@ -324,8 +265,6 @@ export function resetInputEchoForTest(): void {
   state.verbDropped = 0;
   state.backTaken = 0;
   state.backUnmoved = 0;
-  state.confirmMoved = 0;
-  state.confirmUnmoved = 0;
   state.verbAbsorbed = 0;
   state.verbAbsorbedStill = 0;
   state.verbAbsorbedUnproven = 0;
