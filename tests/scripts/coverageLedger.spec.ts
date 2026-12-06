@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import {pathToFileURL} from 'url';
 
@@ -23,6 +24,8 @@ type Lib = {
   worldCardLedger: (raw: unknown, world: string) => Map<string, string>,
   cardsOfWorld: (files: Array<unknown>, scope: Array<{name: string}>) => (Kernel & {offScope: Array<string>, notWalked: Array<string>}) | undefined,
   buildLedger: (input: {sha: string, expect: Array<string>, games: Record<string, number>, worlds: Record<string, World>, verdict: Verdict, windowPasses: number, cards?: Record<string, World>, types?: Record<string, World>}) => {whole: boolean},
+  comparablePass: (earlier: unknown, games: Record<string, number>) => boolean,
+  readHistory: (dir: string, k: number, games?: Record<string, number>) => Array<{run: number}>,
 };
 type Walked = {readLedger: (file: string, world?: string) => {flows: Record<string, string>, frames: Record<string, string>, moves: Record<string, Record<string, string>>}};
 
@@ -83,6 +86,36 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(column.open).to.deep.equal(['flow · b', 'flow · c']);
     const verdict = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: {kernel: k, column, windowOpen: ['flow · b', 'flow · c']}}, ceiling: {open: {bottle: 2}}});
     expect(verdict).to.deep.equal({pass: true, reasons: [], notes: []});
+  });
+
+  it('③′ the WINDOW reads COMPARABLE passes only: a narrow repeat never stands in a wider pass\'s window, a wider pass always in a narrower one\'s', async () => {
+    const {comparablePass, readHistory} = await script<Lib>('ci/coverage-ledger.mjs');
+    const pass = (run: number, games: Record<string, number>) => ({
+      run, whole: true, games, kernel: {worlds: Object.fromEntries(Object.entries(games).map(([w, n]) => [w, {walks: n, walked: []}]))},
+    });
+    const full = pass(100, {bottle: 24, browser: 24, player: 6});
+    const repeat = pass(200, {browser: 1});
+    expect(comparablePass(repeat, {bottle: 24, browser: 24, player: 6}), 'one game against 24').to.equal(false);
+    expect(comparablePass(full, {browser: 1}), 'a whole pass behind a repeat').to.equal(true);
+    expect(comparablePass(pass(150, {bottle: 1}), {browser: 1}), 'no world shared').to.equal(false);
+    expect(comparablePass(repeat, {}), 'no games named — every whole pass').to.equal(true);
+    // The history: the three repeats are NEWER than the whole pass — a 24-game pass still reads the whole one.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-window-'));
+    try {
+      const write = (ledger: unknown, id: number) => {
+        fs.mkdirSync(path.join(dir, String(id)));
+        fs.writeFileSync(path.join(dir, String(id), 'coverage-ledger.json'), JSON.stringify(ledger));
+      };
+      write(full, 100);
+      write(pass(200, {browser: 1}), 200);
+      write(pass(201, {browser: 1}), 201);
+      write(pass(202, {browser: 1}), 202);
+      expect(readHistory(dir, 3, {bottle: 24, browser: 24, player: 6}).map((l) => l.run), 'a 24-game pass').to.deep.equal([100]);
+      expect(readHistory(dir, 3, {browser: 1}).map((l) => l.run), 'a repeat: the newest three, the whole pass behind them out of k').to.deep.equal([202, 201, 200]);
+      expect(readHistory(dir, 4, {browser: 1}).map((l) => l.run)).to.deep.equal([202, 201, 200, 100]);
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true});
+    }
   });
 
   it('③ the WINDOW: what an earlier whole pass walked is not open; its open count over the ceiling is red, under it a note', async () => {

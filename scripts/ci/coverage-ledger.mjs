@@ -401,7 +401,24 @@ export function renderLedger(ledger) {
 }
 
 /** The earlier passes' ledgers under `dir` (any depth) — WHOLE ones only, newest first by their run's number, at most `k`. */
-export function readHistory(dir, k) {
+/**
+ * Is an earlier pass COMPARABLE to this one — did it play at least as many games in every world they share? A narrow
+ * pass (one game repeated, the way a class is reproduced and a cure proven) is never a point of a wider pass's window:
+ * its handful of walks would push the wider passes out of the window (2026-12-06: three one-game repeats of game 192002
+ * dispatched on main would have stood as the whole window of the next 24-game pass). A wider pass is always a point of
+ * a narrower one's. `games` — this pass's games per world (no games named: every whole pass is comparable).
+ */
+export function comparablePass(earlier, games) {
+  const worlds = Object.keys(games ?? {});
+  if (worlds.length === 0) {
+    return true;
+  }
+  const shared = worlds.filter((world) => earlier?.kernel?.worlds?.[world] !== undefined);
+  return shared.length > 0 &&
+    shared.every((world) => Number(earlier.games?.[world] ?? earlier.kernel.worlds[world].walks ?? 0) >= games[world]);
+}
+
+export function readHistory(dir, k, games) {
   if (dir === undefined || !fs.existsSync(dir)) {
     return [];
   }
@@ -414,7 +431,7 @@ export function readHistory(dir, k) {
       } else if (e.isFile() && e.name === 'coverage-ledger.json') {
         try {
           const ledger = JSON.parse(fs.readFileSync(full, 'utf8'));
-          if (ledger.whole === true) {
+          if (ledger.whole === true && comparablePass(ledger, games)) {
             found.push({ledger, at: Number(ledger.run ?? 0)});
           }
         } catch {
@@ -445,7 +462,7 @@ function main() {
   const ceilingFile = argValue(args, '--ceiling') ?? CEILING;
   const ceiling = fs.existsSync(ceilingFile) ? JSON.parse(fs.readFileSync(ceilingFile, 'utf8')) : {};
   // The window: this pass and up to k − 1 whole passes before it.
-  const history = readHistory(argValue(args, '--history'), Math.max(0, k - 1));
+  const history = readHistory(argValue(args, '--history'), Math.max(0, k - 1), games);
   const declared = flowUniverse().flows;
   const scope = JSON.parse(fs.readFileSync(argValue(args, '--scope') ?? CARD_SCOPE, 'utf8')).cards;
   const cardsRaw = JSON.parse(fs.readFileSync(argValue(args, '--cards-ledger') ?? CARDS_DECLARED, 'utf8'));

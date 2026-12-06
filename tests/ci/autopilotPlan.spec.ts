@@ -121,7 +121,7 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     expect(step, 'a branch reads main after its own').to.contain('[ "$REFS" = main ] || REFS="$REFS main"');
     expect(step, 'every ref is listed').to.contain('--branch "$ref"');
     expect(step, 'a pass is read once').to.contain('[ -d "coverage-history/$id" ] && continue');
-    expect(step.match(/\[ "\$\(ls coverage-history \| wc -l\)" -ge 3 \] && break/g), 'three earlier ledgers, wherever they come from').to.have.length(2);
+    expect(step.match(/\[ "\$\(ls coverage-history \| wc -l\)" -ge 10 \] && break/g), 'ten candidates, wherever they come from (the ledger keeps the comparable ones)').to.have.length(2);
   });
 
   it('A WORLD THAT LEFT NO REPORT IS FILED — also when the plan itself failed and nothing was played', () => {

@@ -355,6 +355,8 @@ jobs:
           # a narrow run (one game repeated) has no whole window of its own. Read alone, its one game stood against
           # ceilings read off 24 games (2026-12-06: three repeats of game 192002 on a branch — the game clean, the zero bar
           # passed, every run «THE LEDGER'S GATE: FAIL»). A row this pass walked still falls; only the window is main's.
+          # Ten candidates: the ledger keeps the three newest COMPARABLE ones (`comparablePass` — at least this pass's games
+          # in every world they share), so a narrow repeat never pushes a whole pass out of a wider pass's window.
           REFS="${{ github.ref_name }}"
           [ "$REFS" = main ] || REFS="$REFS main"
           for ref in $REFS; do
@@ -364,9 +366,9 @@ jobs:
               [ -d "coverage-history/$id" ] && continue
               gh run download "$id" --repo "${{ github.repository }}" -n "autopilot-report-$id-$attempt" -D "coverage-history/$id" >/dev/null 2>&1 || { rm -rf "coverage-history/$id"; continue; }
               [ -f "coverage-history/$id/coverage-ledger.json" ] || { rm -rf "coverage-history/$id"; continue; }
-              [ "$(ls coverage-history | wc -l)" -ge 3 ] && break
+              [ "$(ls coverage-history | wc -l)" -ge 10 ] && break
             done
-            [ "$(ls coverage-history | wc -l)" -ge 3 ] && break
+            [ "$(ls coverage-history | wc -l)" -ge 10 ] && break
           done
           echo "earlier ledgers: $(ls coverage-history | tr '\n' ' ')"
       - name: The coverage ledger (per world — walked · declared · open)
