@@ -464,7 +464,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
    *  · a tile with a number UNDER a glyph of the same tile — covered; its twin with the number beside the glyph — silent;
    *    a number under a panel of ANOTHER layer (a dialog over the tile) — silent; under a veil one reads through — silent;
    *  · a tile whose number hangs over its border — outside; the same number under a tile that clips it is the cut's;
- *  · and the two things that are NOT these: a hint's hidden bubble lying over a number, a line taller than its pill.
+ *  · and the two things that are NOT these: a hint's hidden bubble lying over a number, a line taller than its pill;
+   *  · the words of a card lying in a window made for it: under the window — asked nothing; sliced by its edge — cut.
    */
   test('the layout audit, planted units and tiles: a card cut by its band or at the start of a list is named, a whole one and a scrollable one are not; a number under a glyph of its tile is covered, outside its tile it is outside', async ({page, request}) => {
     test.setTimeout(240_000);
@@ -501,6 +502,19 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
         return win;
       };
       band('pile', 'left:0;top:190px;width:300px;height:90px;overflow:hidden;align-items:flex-start;', windowOf('peek', ''), windowOf('sunkpeek', 'margin-top:75px;'));
+      // THE WORDS OF A CARD IN ITS WINDOW: a name the window shows, a line its edge runs through, a line under it. The
+      // part of a card its window does not show is not «cut» — a word the window slices is.
+      const worded = windowOf('worded', '');
+      const face = worded.firstElementChild as HTMLElement;
+      face.style.position = 'relative';
+      for (const [name, top] of [['titled', 6], ['through', 22], ['under', 80]] as Array<[string, number]>) {
+        const line = document.createElement('span');
+        line.className = `tm-layout-control__word-${name}`;
+        line.style.cssText = `position:absolute;left:6px;top:${top}px;font:12px/16px sans-serif;white-space:nowrap;`;
+        line.textContent = name;
+        face.appendChild(line);
+      }
+      band('titled', 'left:1120px;top:0;width:140px;height:180px;', worded);
       // ANOTHER PAGE OF AN ALBUM: a card wholly out of its band, with a word on it — neither the card nor the word is on
       // the screen, and neither is «cut».
       const paged = card('paged', 'margin-left:400px;');
@@ -584,11 +598,15 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
-    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the ten planted units were read').toBe(10);
+    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the eleven planted units were read').toBe(11);
     expect(own('whole'), `a whole card is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a card cut by a band that does not scroll is named · ${said}`).toEqual(['unit-cut']);
     expect(own('peek'), `a window made for one card is a crop by design · ${said}`).toEqual([]);
     expect(own('sunkpeek'), `…and that window cut by its band is a cut card · ${said}`).toEqual(['unit-cut']);
+    expect(own('worded'), `a window with words on its card is the same crop by design · ${said}`).toEqual([]);
+    expect(own('word-titled'), `the name a window shows is silent · ${said}`).toEqual([]);
+    expect(own('word-under'), `a line of the card under its window is not on the screen, and is no cut · ${said}`).toEqual([]);
+    expect(own('word-through'), `a line the window's edge runs through IS a cut · ${said}`).toEqual(['cut']);
     expect(own('paged'), `a card wholly out of its band is not on the screen — and neither is the word on it · ${said}`).toEqual([]);
     expect(own('listed'), `a card inside its list is silent · ${said}`).toEqual([]);
     expect(own('scrollable'), `a card the list can still be scrolled to is no cut · ${said}`).toEqual([]);
