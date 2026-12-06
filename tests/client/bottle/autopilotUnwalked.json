@@ -59,8 +59,8 @@
     },
     "announce": {
      "late → acknowledged": "RARE — an announce past its bound (9 walks reach `late`) that the player then acknowledges; the walks move on or end first. To walk: stand on an announced question past the bound, then press.",
-     "late → presented": "FAILURE PATH — a first presentation past its bound: the plate's door (`mandatory-gate/overdue`, a defect the gate files — #181 was one). A whole game of the pilot walks it only by a defect.",
-     "pending → late": "FAILURE PATH — a first presentation past its bound: the plate's door (`mandatory-gate/overdue`, a defect the gate files — #181 was one). A whole game of the pilot walks it only by a defect."
+     "late → presented": "LAWFUL, NOT A FAILURE — the same road as `pending → late`: past the bound in the player's time, then the plate shows. The failure on it is only the door running (`mandatory-gate/overdue`). Unwalked in this world's passes so far.",
+     "pending → late": "LAWFUL, NOT A FAILURE — the plate's beat goes `late` on time alone (the announce machine's PENDING_MAX) when the PLAYER's time held it past the bound: the browser's game 192014 of pass 47588317840 stood in a Parliament look it had opened while the sitting rose. The door runs only on the GAME's time (`announceJudge`, consoleMandatoryGate.ts — `whoseTime` '' and the game's own clock ≥ ANNOUNCE_PENDING_MAX_MS), and only that is the failure, filed `mandatory-gate/overdue`. Unwalked in this world's passes so far."
     }
    }
   },
@@ -120,7 +120,7 @@
      "live/stage: presentingOwed → awaiting": "RARE — a release REFUSED while the claim presents (2 walks reach `presentingOwed`), then the same claim retained for the next outcome before the bound re-asks."
     },
     "announce": {
-     "late → presented": "FAILURE PATH — a first presentation past its bound: the plate's door (`mandatory-gate/overdue`, a defect the gate files — #181 was one). A whole game of the pilot walks it only by a defect."
+     "late → presented": "LAWFUL, NOT A FAILURE — the same road as `pending → late`: past the bound in the player's time, then the plate shows. The failure on it is only the door running (`mandatory-gate/overdue`). Unwalked in this world's passes so far."
     }
    }
   },
@@ -183,8 +183,8 @@
     },
     "announce": {
      "late → acknowledged": "RARE — an announce past its bound (9 walks reach `late`) that the player then acknowledges; the walks move on or end first. To walk: stand on an announced question past the bound, then press.",
-     "late → presented": "FAILURE PATH — a first presentation past its bound: the plate's door (`mandatory-gate/overdue`, a defect the gate files — #181 was one). A whole game of the pilot walks it only by a defect.",
-     "pending → late": "FAILURE PATH — a first presentation past its bound: the plate's door (`mandatory-gate/overdue`, a defect the gate files — #181 was one). A whole game of the pilot walks it only by a defect."
+     "late → presented": "LAWFUL, NOT A FAILURE — the same road as `pending → late`: past the bound in the player's time, then the plate shows. The failure on it is only the door running (`mandatory-gate/overdue`). Unwalked in this world's passes so far.",
+     "pending → late": "LAWFUL, NOT A FAILURE — the plate's beat goes `late` on time alone (the announce machine's PENDING_MAX) when the PLAYER's time held it past the bound: the browser's game 192014 of pass 47588317840 stood in a Parliament look it had opened while the sitting rose. The door runs only on the GAME's time (`announceJudge`, consoleMandatoryGate.ts — `whoseTime` '' and the game's own clock ≥ ANNOUNCE_PENDING_MAX_MS), and only that is the failure, filed `mandatory-gate/overdue`. Unwalked in this world's passes so far."
     }
    }
   }
