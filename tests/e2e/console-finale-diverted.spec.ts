@@ -24,10 +24,10 @@ test('the diverted finale answers nothing by itself — the screen stands, the p
   const id = await bootFixture(page, request, 'finale-diverted', {landing: 'prompt'});
   // The finale stands open on the screen (its plate or its own bar) — and the server is still asked: no press was made,
   // so nothing may have been converted. Read at rest, twice, a beat of the finale's own apart.
-  await expect.poll(() => bar(page), {timeout: 30_000, message: 'the finale stands on the screen'}).toMatch(/Разместить озеленение|Потратить растения|Завершить свою партию/);
+  await expect.poll(() => bar(page), {timeout: 30_000, message: 'the finale stands on the screen'}).toMatch(/Разместить озеленение|Обменять растения на данные|Потратить растения|Завершить свою партию/);
   expect(await plantsOf(request, id), 'no conversion the player did not press').toBe(16);
   await reloadConsole(page);
-  await expect.poll(() => bar(page), {timeout: 30_000, message: 'the finale stands after a reload'}).toMatch(/Разместить озеленение|Потратить растения|Завершить свою партию/);
+  await expect.poll(() => bar(page), {timeout: 30_000, message: 'the finale stands after a reload'}).toMatch(/Разместить озеленение|Обменять растения на данные|Потратить растения|Завершить свою партию/);
   expect(await plantsOf(request, id), 'a reload converts nothing either').toBe(16);
 });
 
@@ -55,12 +55,12 @@ test('the diverted finale offers its press for every conversion — the second o
   expect(await census(), 'the first data landed on Martian Census').toBe(1);
   // THE NEXT OFFER STANDS AND WAITS FOR ITS PRESS — the finale opening again is an EDGE, and an edge is no press (the
   // old road answered the offer on that edge: the second exchange made itself). Read once its verb is on the screen.
-  await expect.poll(() => bar(page), {timeout: 15_000, message: 'the next offer stands'}).toMatch(/Разместить озеленение|Потратить растения/);
+  await expect.poll(() => bar(page), {timeout: 15_000, message: 'the next offer stands'}).toMatch(/Разместить озеленение|Обменять растения на данные|Потратить растения/);
   expect(await plantsOf(request, id), 'no exchange the player did not press').toBe(8);
   // …then a press of the screen reaches it (the plate's A, or the finale's own «Потратить растения»), never a bar of
   // «Завершить · Свернуть» alone — act → verify by the server's count.
   for (let i = 0; i < 8 && await plantsOf(request, id) === 8; i++) {
-    await expect.poll(() => bar(page), {timeout: 10_000}).toMatch(/Разместить озеленение|Потратить растения/).catch(() => undefined);
+    await expect.poll(() => bar(page), {timeout: 10_000}).toMatch(/Разместить озеленение|Обменять растения на данные|Потратить растения/).catch(() => undefined);
     await press(page, 'Enter', 400);
     await expect.poll(() => plantsOf(request, id), {timeout: 5_000}).toBe(0).catch(() => undefined);
   }
@@ -82,9 +82,12 @@ test('the diverted finale with NO card to hold the data — the next offer is as
   expect(await plantsOf(request, id), 'the first conversion spent 8 plants').toBe(8);
   // The next offer stands: a verb of the screen reaches it — act → verify by the server's count.
   await expect.poll(() => bar(page), {timeout: 15_000, message: 'the next offer stands behind a verb, not behind «Завершить · Свернуть» alone'})
-    .toMatch(/Разместить озеленение|Потратить растения/);
+    .toMatch(/Разместить озеленение|Обменять растения на данные|Потратить растения/);
   // The finale's context names the stage: the offer, no cell to choose (`data-finale-offer` — the dossier's line).
   await expect(page.locator('[data-finale-offer]'), 'the context stands on its offer').toBeVisible({timeout: 10_000});
+  // …and it NAMES the law that took the cell (#279: «by the law» with no name, over a board with free cells, read as a
+  // freeze in a real game).
+  await expect(page.locator('[data-finale-offer]'), 'the offer names the law').toContainText('Перенаправленные исследования');
   expect(await plantsOf(request, id), 'no exchange the player did not press').toBe(8);
   for (let i = 0; i < 8 && await plantsOf(request, id) === 8; i++) {
     await press(page, 'Enter', 400);

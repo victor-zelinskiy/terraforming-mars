@@ -8,7 +8,10 @@ import {
   finaleQueue,
   finaleStageOf,
   finaleStock,
+  finaleOfferLine,
   finaleWaitingOn,
+  OFFER_LAW_LINE,
+  OFFER_LINE,
   finaleYieldKey,
   finalGreeneryBank,
   finalGreeneryFinishCommand,
@@ -141,6 +144,13 @@ describe('finalGreeneryModel', () => {
     expect(finaleStageOf({pickOut: false, promptStands: true, committing: true, offerStands: true})).to.eq('landing');
     expect(finaleStageOf({pickOut: false, promptStands: false, committing: false, offerStands: true}), 'no prompt of ours — the wait').to.eq('wait');
     expect(finaleStageOf({pickOut: false, promptStands: true, committing: false, offerStands: false}), 'the classic beat before the pick').to.eq('landing');
+  });
+
+  it('the offer NAMES the law that took the cell — a law the manifest cannot name keeps the plain line (#279)', () => {
+    const names = (id: string) => (id === 'RX35' ? 'Перенаправленные исследования' : undefined);
+    expect(finaleOfferLine({resolution: 'RX35'}, names)).to.deep.eq({key: OFFER_LAW_LINE, params: ['Перенаправленные исследования']});
+    expect(finaleOfferLine({resolution: 'RX99'}, names), 'no name: the plain line').to.deep.eq({key: OFFER_LINE, params: []});
+    expect(finaleOfferLine(undefined, names), 'no law').to.deep.eq({key: OFFER_LINE, params: []});
   });
 
   it("the FINALE ORDER names every seat's place: done by the server's list, placing by the asked seat's kind, the rest waiting", () => {

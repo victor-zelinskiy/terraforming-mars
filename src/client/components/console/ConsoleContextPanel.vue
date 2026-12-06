@@ -102,7 +102,7 @@
         <!-- THE OFFER (RX35 — the law REPLACES the greenery): no cell is asked, the plants buy data. The line says so —
              no pulse, nothing is pending: the exchange waits for the player's own press (the bar's verb). -->
         <div v-else-if="finale.stage === 'offer'" class="con-context__finale-wait con-context__finale-wait--offer" data-finale-offer>
-          <span class="con-context__finale-wait-text">{{ $t(OFFER_LINE) }}</span>
+          <span class="con-context__finale-wait-text">{{ finaleOfferText }}</span>
         </div>
         <div class="con-context__finale-head">
           <span class="con-context__finale-label">{{ $t(FINALE_BANK_LABEL) }}</span>
@@ -383,9 +383,11 @@ import {
 } from '@/client/console/placementDossier';
 import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {
-  BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, FinalePanelModel, FinaleSeatState, LANDING_LINE, OFFER_LINE,
+  BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, finaleOfferLine, FinalePanelModel, FinaleSeatState, LANDING_LINE,
   QUEUE_LABEL, SEAT_DONE, SEAT_PLACING, SEAT_WAITING, SEAT_YOU, STAGE_LANDING, STAGE_OFFER, STAGE_PICK, STAGE_WAIT, WAITING_ON,
 } from '@/client/console/finalGreenery/finalGreeneryModel';
+import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
+import type {ResolutionId} from '@/common/parliament/ParliamentTypes';
 import {ARC_SCALE_THEMES} from '@/client/components/board/arcScaleTheme';
 import {ScaleTooltipRow} from '@/client/components/board/scaleTooltipState';
 import {CellIdentity, CellMark, CellRingSlot, cellDossierSections, cellIdentity, cellMarks, cellOwnVp, cellRing} from '@/client/console/cellDossier';
@@ -495,6 +497,15 @@ const finaleStageKey = computed((): string => {
   case 'offer': return STAGE_OFFER;
   default: return STAGE_PICK;
   }
+});
+/** The offer's line (RX35): the law that took the cell, BY NAME — a resolution the manifest cannot name keeps the plain line (#279). */
+const finaleOfferText = computed((): string => {
+  const law = props.finale?.offerLaw;
+  const line = finaleOfferLine(law === undefined ? undefined : {resolution: law}, (id) => {
+    const name = resolutionName(id as ResolutionId);
+    return name === id ? undefined : translateText(name);
+  });
+  return line.params.length === 0 ? translateText(line.key) : translateTextWithParams(line.key, line.params);
 });
 /** «Ждём ответа: <seat>» — the seat the table waits on; the bare word when the poll has not named one yet. */
 const finaleWaitText = computed((): string => {

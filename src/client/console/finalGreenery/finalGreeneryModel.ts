@@ -102,6 +102,18 @@ export const FINISH_WAITS = 'Finish is available once ${0} has answered';
 export const LANDING_LINE = 'The greenery is landing — the next pick follows';
 /** The offer stage's line (RX35): no cell is asked, each exchange is the player's own press. */
 export const OFFER_LINE = 'Under the law the plants buy data — no cell to choose';
+/** …and the same line NAMING the law (its id → its printed name): «Закон «Перенаправленные исследования» заменяет…». */
+export const OFFER_LAW_LINE = 'The law «${0}» replaces the greenery: the plants buy data — no cell to choose';
+
+/**
+ * THE OFFER'S LINE — the law that took the cell, by NAME (#279: the line said «by the law» and named none, and a player
+ * over a board with free cells read the missing cell choice as a freeze). `name` resolves a resolution's id to its
+ * printed name (`ClientParliamentManifest.resolutionName`); an id it cannot name keeps the plain line.
+ */
+export function finaleOfferLine(diverted: {resolution: string} | undefined, name: (id: string) => string | undefined): {key: string, params: Array<string>} {
+  const law = diverted === undefined ? undefined : name(diverted.resolution);
+  return law === undefined || law === '' ? {key: OFFER_LINE, params: []} : {key: OFFER_LAW_LINE, params: [law]};
+}
 
 /**
  * Build the finale's view, or `undefined` when this prompt is not it. Like
@@ -324,6 +336,8 @@ export type FinalePanelModel = {
   queue: ReadonlyArray<FinaleSeat>;
   /** The seat the server waits on (the wait stage only). */
   waitingOn?: {color: Color, name: string};
+  /** The LAW that replaces the greenery (RX35 — its resolution id): the offer's line names it. */
+  offerLaw?: string;
 };
 
 /** What one final greenery is worth under the table's rules (classic: 1 VP for the tile; Turmoil Redux: +1 TR). */

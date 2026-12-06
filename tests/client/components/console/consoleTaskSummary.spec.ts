@@ -108,6 +108,21 @@ describe('consoleTaskSummary (no prompt is ever a bare «awaiting decision»)', 
     expect(s.ask).to.eq(msg);
   });
 
+  it('the finale\'s plate: «Разместить озеленение» — and under a law that REPLACES the greenery, the law as its source and A the exchange (#279)', () => {
+    const finale = (diverted?: {resolution: string, data: number}) => ({
+      type: 'or', title: 'Place any final greenery from plants', buttonLabel: 'Confirm',
+      options: [{type: 'space', title: 'Select space for greenery tile', spaces: []}, {type: 'option', title: 'Don\'t place a greenery'}],
+      finalGreeneryPrompt: {spaces: 3, ...(diverted !== undefined ? {diverted} : {})},
+    });
+    const classic = summaryOf(finale());
+    expect([classic.openKey, classic.sourceResolution], 'the classic finale places a tile').to.deep.eq(['Place a greenery', undefined]);
+    const diverted = summaryOf({...finale({resolution: 'RX35', data: 1}),
+      options: [{type: 'option', title: 'Convert plants'}, {type: 'option', title: 'Don\'t place a greenery'}]});
+    expect([diverted.openKey, diverted.sourceResolution], 'no tile is promised: the law is named, A is the exchange')
+      .to.deep.eq(['Exchange plants for data', 'RX35']);
+    expect(textOf(diverted.ask)).to.eq('Final greenery');
+  });
+
   // ── the individual cases the markers exist for ──────────────────────
   it('contextual choice: an ATTACK reads as an attack, and names the source card', () => {
     const s = summaryOf({type: 'or', title: 'Choose a target', options: [], choiceContext: {source: {kind: 'card', card: 'Hackers'}, mode: 'attack'}});

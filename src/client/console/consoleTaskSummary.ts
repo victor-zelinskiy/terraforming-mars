@@ -292,6 +292,14 @@ function kindSummary(
     // Разместить озеленение» — never the generic «ВЫБОР»; the board takes the pick on that A (no dialog behind it).
     // Structural (the server's marker), never the title.
     if (wf?.finalGreeneryPrompt !== undefined) {
+      // …and under a LAW THAT REPLACES THE GREENERY (RX35 Diverted Research — the server's marker): no tile is placed, so
+      // the plate never promises one. It names the law as its SOURCE and A as the exchange (#279: «Разместить
+      // озеленение» over a board with free cells, then no cell to choose, read as a freeze in a real game).
+      const diverted = wf.finalGreeneryPrompt.diverted;
+      if (diverted !== undefined) {
+        return {kickerKey: 'End of the game', ask: 'Final greenery', openKey: 'Exchange plants for data', returnKey: 'Return to the final greenery',
+          sourceResolution: diverted.resolution};
+      }
       return {kickerKey: 'End of the game', ask: 'Final greenery', openKey: 'Place a greenery', returnKey: 'Return to the final greenery'};
     }
     switch (task.flavor) {

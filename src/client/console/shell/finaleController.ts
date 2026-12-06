@@ -63,6 +63,7 @@ export function createFinaleController(shell: FinalePort) {
       waitingOn: stage === 'wait' ?
         finaleWaitingOn(shell.playerView.players, shell.thisPlayer.color, liveWaitingSignal(shell.waitingOnPlayers)) :
         undefined,
+      ...(shell.finalGreeneryRawVm?.diverted !== undefined ? {offerLaw: shell.finalGreeneryRawVm.diverted.resolution} : {}),
     };
   });
 
