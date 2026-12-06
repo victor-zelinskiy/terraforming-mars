@@ -788,7 +788,7 @@ function fromCensus() {
         '- tests:',
         ...[...at.tests].slice(0, 4).map((test) => `  - ${test.slice(0, 200)}`),
         ...(game === undefined ? [] : ['', '**Walk it again** (the same table by its game, under the census):',
-          fence(`gh workflow run Autopilot -R ${process.env.GITHUB_REPOSITORY ?? '<repo>'} -f where=census -f from=${game} -f games=1`)]),
+          fence(`gh workflow run "Screen census" -R ${process.env.GITHUB_REPOSITORY ?? '<repo>'} -f from=${game} -f games=1 -f tour=no`)]),
         '',
         'A class is CLOSED in the layout (the screen stops cutting), or the baseline names it: `{"issue": <this issue>}` while it is open, `{"accepted": "<why it is the design>"}` when it is.',
       ].join('\n'),

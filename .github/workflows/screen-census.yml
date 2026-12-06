@@ -1,0 +1,227 @@
+name: Screen census
+
+# THE SCREEN CENSUS — the layout audit on EVERY SCREEN a pass stands on (tests/e2e/screenCensus.ts, the visual-census
+# fixture of tests/e2e/consoleTest.ts). A reward card cut by its stage, two stacks cut by their band, a scale cut by a
+# scene stood in the field for weeks on screens every pass walked THROUGH: a defect the audit has a class for is still
+# not found on a screen it never reads.
+#
+# A CENSUS, NEVER A VERDICT: the games are the Autopilot's own pilot — as a player sits on the couch (the TV profile,
+# the product's own pace, the opening through the screen), four in six at the second mission of a campaign, two at a
+# plain table — and whatever the games themselves end in is the Autopilot's to judge, never this workflow's. Its
+# census writes no coverage ledger: it is no pass of the ledger's window. What it SAW is read by
+# `scripts/ci/findings.mjs from-census` against `tests/e2e/censusScreensBaseline.json`: a class the baseline does not
+# hold is filed to the UI (`taken:ui`); an ellipsis is the worklist; a census that read no screen is a broken run.
+#
+# The keyboard's hands (a press is what re-reads a screen: the census listens for keys; the gamepad's hands come when
+# the census hears them too).
+#
+# WHAT A DISPATCH SPENDS (a known spend, never a surprise): a job is a build (~5 min) and one whole game on the couch's
+# pace under the census (8 – 13 min measured) — ~20 runner-minutes a game; the tour is one more job of ~20. The default
+# 6 games + the tour: ~140 runner-minutes, about an hour from start to end at two games at a time.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 'The first game (its number is its seed) — or `fresh`: a range no census has played yet'
+        required: false
+        default: 'fresh'
+      games:
+        description: 'How many games (two in three at a campaign''s mission, the rest at a plain table) — ~20 runner-minutes each'
+        required: false
+        default: '6'
+      tour:
+        description: 'The visual tour too (tests/e2e/console-visual-tour.spec.ts)'
+        required: false
+        type: choice
+        options: ['yes', 'no']
+        default: 'yes'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-census-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.m.outputs.pages }}
+      from: ${{ steps.m.outputs.from }}
+      games: ${{ steps.m.outputs.games }}
+    steps:
+      - id: m
+        env:
+          FROM: ${{ inputs.from }}
+          GAMES: ${{ inputs.games }}
+          RUN: ${{ github.run_number }}
+        run: |
+          # A FRESH RANGE of its own: 300000 + 1000 × the run number (the Autopilot's are 100000 + …, never the same).
+          node -e '
+            const raw = (process.env.FROM || "fresh").trim();
+            const games = Number(process.env.GAMES || "6");
+            if (!Number.isInteger(games) || games < 1 || games > 24) { console.error("games is 1 … 24"); process.exit(1); }
+            const from = raw === "fresh" ? 300000 + 1000 * Number(process.env.RUN) : Number(raw);
+            if (!Number.isInteger(from) || from < 1) { console.error("from is a game number or fresh"); process.exit(1); }
+            const campaigns = Math.ceil(games * 2 / 3);
+            const pages = Array.from({length: games}, (_, i) => ({seeds: String(from + i), campaign: i < campaigns ? "always" : "off"}));
+            console.log(`pages=${JSON.stringify(pages)}`);
+            console.log(`from=${from}`);
+            console.log(`games=${games}`);
+          ' >> "$GITHUB_OUTPUT"
+
+  census:
+    name: Census · game ${{ matrix.seeds }} (campaign ${{ matrix.campaign }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.pages) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
+            sleep 60
+            sudo apt-get update || true
+          done
+          exit 1
+      # (Not a verdict: a game red by the harness's own guards is the Autopilot's to judge — the census reads its screens.)
+      - name: A whole game under the census (${{ matrix.seeds }})
+        continue-on-error: true
+        env:
+          TM_E2E_AUTOPILOT: '1'
+          TM_E2E_AUTOPILOT_GAMES: ${{ matrix.seeds }}
+          TM_E2E_AUTOPILOT_NAME: census
+          TM_E2E_AUTOPILOT_HANDS: keys
+          TM_E2E_AUTOPILOT_PROFILE: tv
+          TM_E2E_AUTOPILOT_OPENING: ui
+          TM_E2E_AUTOPILOT_CAMPAIGN: ${{ matrix.campaign }}
+          TM_E2E_MOTION: '1'
+          TM_E2E_VISUAL_CENSUS: '1'
+          TM_E2E_SCREEN_CENSUS_MAX: '400'
+        run: npx playwright test tests/e2e/console-autopilot.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: census-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: test-results/census
+          if-no-files-found: warn
+          retention-days: 14
+
+  tour:
+    name: Census · the visual tour
+    needs: plan
+    if: ${{ inputs.tour != 'no' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
+            sleep 60
+            sudo apt-get update || true
+          done
+          exit 1
+      - name: The visual tour under the census
+        continue-on-error: true
+        env:
+          TM_E2E_VISUAL_TOUR: '1'
+          TM_E2E_VISUAL_CENSUS: '1'
+          TM_E2E_SCREEN_CENSUS_MAX: '400'
+        run: npx playwright test tests/e2e/console-visual-tour.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: census-${{ github.run_id }}-${{ github.run_attempt }}-tour
+          path: test-results/census
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: Report · the census of games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
+    needs: [plan, census, tour]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Download the census files
+        uses: actions/download-artifact@v5
+        with:
+          pattern: census-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: census
+          merge-multiple: true
+      - name: What the census saw, by class
+        env:
+          CONTEXT: census · games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
+        run: |
+          node scripts/ci/findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --context "$CONTEXT" \
+            --out ci-findings-census.json 2> census-report.txt
+          cat census-report.txt
+      - name: Findings
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/findings.mjs file ci-findings-census.json
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Screen census · games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}'
+            echo '```'
+            cat census-report.txt 2>/dev/null || echo 'no report'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: census-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci-findings-census.json
+            census-report.txt
+          if-no-files-found: warn
+          retention-days: 30

@@ -779,7 +779,7 @@ describe('ci findings: the screen census', function() {
     expect(found[0].kind).to.eq('new-class');
     expect(found[0].body, 'counted, its worst named, its screen named').to.contain('2× on 2 screen(s)').and.to.contain('loses 9 px')
       .and.to.contain('СТАРТ ПАРТИИ');
-    expect(found[0].body, 'walked again by its game, under the census').to.contain('-f where=census -f from=205004 -f games=1');
+    expect(found[0].body, 'walked again by its game, under the census').to.contain('gh workflow run "Screen census"').and.to.contain('-f from=205004 -f games=1 -f tour=no');
     // With no baseline at all, every class but the ellipsis is new.
     expect(fromCensus(dir).map((f) => f.key).sort()).to.deep.eq(['census|class|frame/empty/d', 'census|class|text/cut/a', 'census|class|unit/cut/b']);
   });
