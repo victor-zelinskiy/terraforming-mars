@@ -419,12 +419,13 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       const host = document.createElement('div');
       host.setAttribute('data-layout-control', '');
       host.style.cssText = 'position:fixed;left:24px;top:24px;z-index:2147483000;pointer-events:none;font:16px/20px sans-serif;color:#fff;';
-      const plant = (name: string, boxCss: string, text: string): void => {
+      const plant = (name: string, boxCss: string, text: string, labelCss = ''): void => {
         const box = document.createElement('div');
         box.className = `tm-layout-control__${name}`;
         box.style.cssText = boxCss;
         const label = document.createElement('span');
         label.className = `tm-layout-control__${name}-text`;
+        label.style.cssText = labelCss;
         label.textContent = text;
         box.appendChild(label);
         host.appendChild(box);
@@ -438,6 +439,16 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       plant('veiled', 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;', 'words the screen draws as glyphs');
       // …and its neighbour in law: a column collapsed on ONE axis (no width, a row's height) — the worst cut there is.
       plant('collapsed', 'width:0;height:20px;overflow:hidden;white-space:nowrap;', 'a label in a column with no width');
+      // A CLIP-PATH IS A CLIPPER TOO (the board's stage clips its planet by one while a scene holds it — the oceans' scale
+      // stood cut through its digits in the field, and `overflow` alone saw nothing): a shape narrower than its label
+      // cuts it; a chamfered plate its label fits does not; the stage's own form — a polygon that BLEEDS thirty pixels
+      // under its box — keeps a label in the bleed and cuts one that stands lower; a shape that is shut hides on purpose.
+      plant('shaped', 'width:400px;white-space:nowrap;clip-path:inset(0 340px 0 0);', 'a label under a shape narrower than it');
+      plant('chamfer', 'width:400px;white-space:nowrap;clip-path:polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);', 'a label that fits its chamfered plate');
+      const stage = 'position:relative;width:400px;height:20px;margin-bottom:60px;white-space:nowrap;clip-path:polygon(0 -10px, 100% -10px, 100% calc(100% + 30px), 0 calc(100% + 30px));';
+      plant('bled', stage, 'a label in the bleed of its stage', 'position:absolute;left:0;top:25px;');
+      plant('sliced', stage, 'a label its stage cuts', 'position:absolute;left:0;top:40px;');
+      plant('shut', 'width:400px;white-space:nowrap;clip-path:inset(0 100% 0 0);', 'a label under a shape that is shut');
       document.body.appendChild(host);
     });
     const audit = await auditLayout(page, 'the planted labels');
@@ -445,14 +456,19 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
     const read = audit.read.texts.filter((t) => t.sig.includes('tm-layout-control')).length;
-    expect(read, 'the six planted labels were read').toBe(6);
+    expect(read, 'the eleven planted labels were read').toBe(11);
     expect(own('fits'), `a label that fits is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a label wider than a clipping box is a cut · ${said}`).toEqual(['cut']);
     expect(own('ellipsis'), `…and an ellipsis under \`text-overflow\` · ${said}`).toEqual(['ellipsis']);
     expect(own('off'), `a label past the screen's edge is off-screen · ${said}`).toEqual(['off-screen']);
     expect(own('veiled'), `text hidden on purpose is not cut · ${said}`).toEqual([]);
-    expect(hiddenCount({...audit.read, texts: audit.read.texts.filter((t) => t.sig.includes('tm-layout-control'))}), 'and the read counts it').toBe(1);
     expect(own('collapsed'), `a column collapsed on one axis is a cut · ${said}`).toEqual(['cut']);
+    expect(own('shaped'), `a label under a clip-path narrower than it is a cut · ${said}`).toEqual(['cut']);
+    expect(own('chamfer'), `a chamfered plate its label fits cuts nothing · ${said}`).toEqual([]);
+    expect(own('bled'), `a label in the bleed a polygon gives its stage is whole · ${said}`).toEqual([]);
+    expect(own('sliced'), `…and one that stands under the bleed is cut · ${said}`).toEqual(['cut']);
+    expect(own('shut'), `under a shape that is shut a label is hidden on purpose · ${said}`).toEqual([]);
+    expect(hiddenCount({...audit.read, texts: audit.read.texts.filter((t) => t.sig.includes('tm-layout-control'))}), 'and the read counts both hidden ones').toBe(2);
   });
 
   /*
@@ -515,6 +531,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
         face.appendChild(line);
       }
       band('titled', 'left:1120px;top:0;width:140px;height:180px;', worded);
+      // A CARD CUT BY A SHAPE: a band that clips by `clip-path`, not by `overflow` — the lower half of its card is gone.
+      band('shaped', 'left:1280px;top:0;width:200px;height:180px;clip-path:inset(0 0 90px 0);', card('shaped'));
       // ANOTHER PAGE OF AN ALBUM: a card wholly out of its band, with a word on it — neither the card nor the word is on
       // the screen, and neither is «cut».
       const paged = card('paged', 'margin-left:400px;');
@@ -598,11 +616,12 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
-    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the eleven planted units were read').toBe(11);
+    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the twelve planted units were read').toBe(12);
     expect(own('whole'), `a whole card is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a card cut by a band that does not scroll is named · ${said}`).toEqual(['unit-cut']);
     expect(own('peek'), `a window made for one card is a crop by design · ${said}`).toEqual([]);
     expect(own('sunkpeek'), `…and that window cut by its band is a cut card · ${said}`).toEqual(['unit-cut']);
+    expect(own('shaped'), `a card cut by a clip-path is a cut card · ${said}`).toEqual(['unit-cut']);
     expect(own('worded'), `a window with words on its card is the same crop by design · ${said}`).toEqual([]);
     expect(own('word-titled'), `the name a window shows is silent · ${said}`).toEqual([]);
     expect(own('word-under'), `a line of the card under its window is not on the screen, and is no cut · ${said}`).toEqual([]);
