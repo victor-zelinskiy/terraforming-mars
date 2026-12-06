@@ -59,7 +59,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     frame: number, ft: number, seq: number, ids: WeakMap<Element, number>, live: Map<number, Live>, dirty: Set<Element>,
     mo: MutationObserver, shifts: Array<ShiftT>, marks: Array<string>, animFrame: number, vpSent: boolean, dropped: number,
     /** The cheap watch (in the order its movers stopped), the frame it last looked, and the time of the frame before this one. */
-    rest: Map<number, Rest>, restFrame: number, prevFt: number,
+    rest: Map<number, Rest>, restFrame: number, prevFt: number, prev2Ft: number,
     /** Movers the witness stopped looking at with no observation to say it in (it fell asleep) — said in the next one. */
     unsaid: Array<number>,
     /** THE FIGHT (see `fought` below): the inline values last seen on a written element, and the runs still open. */
@@ -81,7 +81,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
         }
       }),
       shifts: [], marks: [], animFrame: -1, vpSent: false, dropped: 0,
-      rest: new Map(), restFrame: -1, prevFt: 0, unsaid: [],
+      rest: new Map(), restFrame: -1, prevFt: 0, prev2Ft: 0, unsaid: [],
       inline: new WeakMap(), fights: new Map(),
     };
     fresh.mo.observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['style']});
@@ -131,6 +131,7 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
   const frameTime = typeof timelineNow === 'number' ? timelineNow : performance.now();
   if (frameTime !== s.ft) {
     s.frame++;
+    s.prev2Ft = s.prevFt;
     s.prevFt = s.ft;
     s.ft = frameTime;
   }
@@ -148,7 +149,13 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
     s.shifts.length = 0;
     return null;
   }
-  const out: MotionObservation = {f: s.frame, ft: Math.round(s.ft * 10) / 10};
+  // (`pt` · `qt` — when the frame BEFORE this one was, and the one before that: the length of the frame a step is made
+  // in, and of the frame before it, said even where those frames left no observation of their own. Not a reason to file
+  // an observation by themselves.)
+  const out: MotionObservation = {
+    f: s.frame, ft: Math.round(s.ft * 10) / 10,
+    ...(s.prevFt > 0 ? {pt: Math.round(s.prevFt * 10) / 10} : {}), ...(s.prev2Ft > 0 ? {qt: Math.round(s.prev2Ft * 10) / 10} : {}),
+  };
   if (s.unsaid.length > 0) {
     out.q = s.unsaid.splice(0, s.unsaid.length);
   }

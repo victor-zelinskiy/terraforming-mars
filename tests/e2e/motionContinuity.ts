@@ -115,11 +115,16 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *   · `lifted` — the holder is hidden and a copy shown exactly over the CARD, in one task: the picture was handed
  *     over where it stood (silent — a holder is cut where its picture was, never where its box is);
  *   · `offset` — the same, the copy shown over the holder's BOX: `px` off the picture that was there (NAMED).
+ *   · `eaten` — A REST THAT ENDS UNDER A MOUNT: the card stands, a press mounts something (180 ms of script in one
+ *     task) and its ride is built IN that task — the animation clock stands at the tick before it, so the ride is that
+ *     task old at its first painted frame: more than half of its travel in one step (NAMED `eaten`);
+ *   · `born` — the same press, the ride built at the tick AFTER the task, on its birth frame: its first step is one
+ *     frame's (silent).
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
 export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch' |
-  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled' | 'lifted' | 'offset';
+  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled' | 'lifted' | 'offset' | 'eaten' | 'born';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
@@ -372,17 +377,60 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       proxy.style.transform = `translate(${START.x + Math.round(reach * 10) / 10}px, ${START.y}px)`;
       running = reach < 600;
     };
+    // `eaten` / `born` — A REST THAT ENDS UNDER A MOUNT, and its clean twin (see the head). The card settles three
+    // pixels (so the witness follows it), stands forty frames — long enough for the watch to take it — and then a
+    // press MOUNTS something: 180 ms of script in one task. `eaten` builds its ride IN that task: its clock starts at
+    // that tick (this frame's own time — an animation clock advances only at a tick), so the ride is the whole task
+    // old at its first painted frame. `born` builds it at the tick AFTER the task and stands through that frame. Both
+    // then ride the same 600 ms ease-out to the flight's end, every pose from the frame's own time.
+    const STAND = 40;
+    const MOUNT_MS = 180;
+    const RIDE_MS = 600;
+    let riding = kind === 'eaten' || kind === 'born';
+    let rode = 0;
+    let rideFrom: number | undefined;
+    const ride = (ts: number): void => {
+      rode++;
+      if (rode <= 3) {
+        proxy.style.transform = `translate(${START.x + rode}px, ${START.y}px)`;
+        return;
+      }
+      if (rode < 3 + STAND) {
+        return;
+      }
+      if (rode === 3 + STAND) {
+        if (kind === 'eaten') {
+          rideFrom = ts;
+        }
+        const until = performance.now() + MOUNT_MS;
+        while (performance.now() < until) {
+          // the mounting task
+        }
+        return;
+      }
+      if (rideFrom === undefined) {
+        rideFrom = ts; // `born`: this tick is the ride's birth frame — the card stands through it
+        return;
+      }
+      const q = Math.min(1, (ts - rideFrom) / RIDE_MS);
+      const reach = 3 + (600 - 3) * (1 - Math.pow(1 - q, 2));
+      proxy.style.transform = `translate(${START.x + Math.round(reach * 10) / 10}px, ${START.y}px)`;
+      riding = q < 1;
+    };
     const step = (ts: number) => {
       if (running) {
         run(ts);
       }
+      if (riding) {
+        ride(ts);
+      }
       // (Bound by the transition's own event; the ceiling is for an engine that never started it — the judge then
       // reads a mover that never travelled, and the spec's «followed» check says so. A run ends by its own clock.)
-      if ((gliding && performance.now() - glideFrom < 10_000) || running) {
+      if ((gliding && performance.now() - glideFrom < 10_000) || running || riding) {
         window.requestAnimationFrame(step);
         return;
       }
-      if ((kind === 'glide' || kind === 'kick' || kind === 'launch') && i < FLIGHT) {
+      if ((kind === 'glide' || kind === 'kick' || kind === 'launch' || kind === 'eaten' || kind === 'born') && i < FLIGHT) {
         i = FLIGHT; // the glide has landed (the run has arrived): the rest of the scene is the clean flight's
       }
       i++;

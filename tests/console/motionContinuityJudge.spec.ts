@@ -14,16 +14,21 @@ describe('e2e motion-continuity judge', () => {
   const FRAME = 16.7;
 
   /** A recording of ONE mover (id 1) from a list of x positions, one per frame (`null` — the mover stood that frame). */
-  const flight = (xs: ReadonlyArray<number | null>, opts: {frameMs?: number | ((i: number) => number), y?: number, o?: number, painted?: 0 | 1} = {}) => {
+  const flight = (xs: ReadonlyArray<number | null>, opts: {frameMs?: number | ((i: number) => number), y?: number, o?: number, painted?: 0 | 1, stamped?: boolean} = {}) => {
     const samples: Array<{t: number, v: MotionObservation | null, doc: string}> = [];
     let ft = 1000;
+    let earlier = ft;
     xs.forEach((x, i) => {
+      const before2 = earlier;
+      const before = ft;
+      earlier = ft;
       ft += typeof opts.frameMs === 'function' ? opts.frameMs(i) : (opts.frameMs ?? FRAME);
       if (x === null) {
         return;
       }
       const pose: MotionPoseTuple = [1, x, opts.y ?? 100, 320, 448, opts.o ?? 1, opts.painted ?? 1];
-      samples.push({t: ft, doc: DOC, v: {f: i + 1, ft, m: [pose], ...(i === 0 ? {n: [[1, 'div.proxy', 'card=Mohole']], vp: [1920, 1080]} : {})} as MotionObservation});
+      // (`stamped` — the observation says when the frame before it was, as the page does since the kind «eaten».)
+      samples.push({t: ft, doc: DOC, v: {f: i + 1, ft, ...(opts.stamped === true && i > 0 ? {pt: before} : {}), ...(opts.stamped === true && i > 1 ? {qt: before2} : {}), m: [pose], ...(i === 0 ? {n: [[1, 'div.proxy', 'card=Mohole']], vp: [1920, 1080]} : {})} as MotionObservation});
     });
     return samples;
   };
@@ -235,6 +240,100 @@ describe('e2e motion-continuity judge', () => {
     it('nobody watched, or the frames were starved: not a kick', () => {
       expect(kicks(flight(walk([1, 1, 1, 30, 44, 46, 46, 46]), {o: 0.1}))).to.deep.equal([]);
       expect(kicks(flight(walk([1, 1, 1, 30, 44, 46, 46, 46]), {frameMs: 60}))).to.deep.equal([]);
+    });
+  });
+
+  /*
+   * EATEN — the one verdict of a starved frame. The docked hand's pack stepped back into its tray under every surface
+   * that opened: its ride was built in the reaction of the press that MOUNTS the surface, the animation clock stood at
+   * the tick before that 173 ms task, and 76 % of the ride was its first painted frame (a probe on the Steam Machine,
+   * 2026-12-05). The witness named it only by an accident of its own arithmetic — a body that had stood twelve frames
+   * unrecorded had its step divided by the MEAN of the gap, «in one frame (18 ms)»; a body the watch had taken (thirty
+   * frames) was «not measured». A mover that STOOD and is far away at the end of a starved frame did not start a
+   * motion the player could see: a motion born on its birth frame makes its first step one frame after a frame it
+   * stood through.
+   */
+  describe('EATEN — a rest that ends at the end of a starved frame', () => {
+    const MOUNT = 173;
+    /** Three steps of its own (so the witness follows it), twelve frames standing, then `after` — the first of them at
+     *  the end of a frame `first` ms long. */
+    const stoodThen = (after: ReadonlyArray<number>, first = MOUNT) => {
+      const xs: Array<number | null> = [0, 2, 4, ...Array.from({length: 12}, () => null), ...after];
+      return flight(xs, {frameMs: (i) => (i === 15 ? first : FRAME), stamped: true});
+    };
+    const verdict = (samples: ReturnType<typeof flight>) => judgeMotion(foldMotion(samples), FHD);
+
+    it('CONTROL: it stood, and at the end of a 173 ms frame most of its travel is behind it — EATEN, with the frame\'s own length and its share', () => {
+      const v = verdict(stoodThen([80, 100, 104]));
+      expect(v.findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['eaten', 'motion/eaten/div.proxy', 76]]);
+      expect(v.findings[0].detail).to.contain('STARVED frame (173 ms)').and.to.contain('76 % of the 100 px').and.to.contain('goes on');
+      // (The mean of the gap — what the jump law divided by — is under 30 ms: «in one frame (18 ms)» was that mean.)
+    });
+
+    it('CONTROL: the whole motion in that one step — its only step — is named too, and says what it cannot tell apart', () => {
+      const v = verdict(stoodThen([80]));
+      expect(v.findings.map((f) => [f.kind, f.px])).to.deep.equal([['eaten', 76]]);
+      expect(v.findings[0].detail).to.contain('its only step').and.to.contain('a seat written under the frame');
+    });
+
+    it('a record that does not say when the frame before was (an older one) reads the mean of the gap — and is not judged by this law', () => {
+      const xs: Array<number | null> = [0, 2, 4, ...Array.from({length: 12}, () => null), 80, 100, 104];
+      const kindsOf = verdict(flight(xs, {frameMs: (i) => (i === 15 ? MOUNT : FRAME)})).findings.map((f) => f.kind);
+      expect(kindsOf).to.not.include('eaten');
+    });
+
+    it('BORN ON ITS BIRTH FRAME — it stands through the starved frame and its first step is one frame\'s: silent', () => {
+      // The same ride built at the tick after the mount: frame 16 is the long one (it stands), then an ease-in-out.
+      const born = flight([0, 2, 4, ...Array.from({length: 13}, () => null), 5, 14, 30, 52, 74, 90, 99, 104], {frameMs: (i) => (i === 15 ? MOUNT : FRAME), stamped: true});
+      expect(verdict(born).findings).to.deep.equal([]);
+    });
+
+    it('CONTROL: two thirds in the first step and a third in the next (a slow frame follows the mount) — eaten by its SHARE', () => {
+      // (The dock's ride in the vote panel under the census: 66 %, then 30 % — not three times the next step.)
+      const v = verdict(stoodThen([70, 100, 104]));
+      expect(v.findings.map((f) => [f.kind, f.px])).to.deep.equal([['eaten', 66]]);
+      expect(v.findings[0].detail).to.contain('66 % of the 100 px');
+    });
+
+    it('BORN, THEN STARVED — it stands through one starved frame and steps at the end of the NEXT starved one: the frame budget, not measured', () => {
+      const xs: Array<number | null> = [0, 2, 4, ...Array.from({length: 13}, () => null), 70, 100, 104];
+      const v = verdict(flight(xs, {frameMs: (i) => (i === 15 || i === 16 ? MOUNT : FRAME), stamped: true}));
+      expect(v.findings).to.deep.equal([]);
+      expect(v.unmeasured).to.be.greaterThan(0);
+    });
+
+    it('the same step on DENSE frames is not this law\'s — it is the jump it always was', () => {
+      expect(verdict(stoodThen([80, 100, 104], FRAME)).findings.map((f) => f.kind)).to.deep.equal(['jump']);
+    });
+
+    it('a mover the WATCH had taken (it stood long) is judged the same — it was «not measured» there', () => {
+      type Obs = {t: number, v: MotionObservation | null, doc: string};
+      const at = (f: number) => 1000 + f * FRAME + (f >= 120 ? MOUNT - FRAME : 0);
+      const pose = (f: number, x: number): Obs => ({t: f, doc: DOC, v: {f, ft: at(f), m: [[1, x, 100, 320, 448, 1, 1]], ...(f === 1 ? {n: [[1, 'div.body', 'card=Comet']]} : {})} as MotionObservation});
+      // «It stood at 104 through frame 119 — and at frame 120 (173 ms later) it is at 180», by its own motion.
+      const wakes: Obs = {t: 120, doc: DOC, v: {f: 120, ft: at(120), p: [[1, 119, at(119), 104, 100, 320, 448, 1, 1]], m: [[1, 180, 100, 320, 448, 1, 1]]}};
+      const v = judgeMotion(foldMotion([pose(1, 100), pose(2, 102), pose(3, 104), wakes, pose(121, 200), pose(122, 204)]), FHD);
+      expect(v.findings.map((f) => [f.kind, f.cls, f.f, f.px])).to.deep.equal([['eaten', 'motion/eaten/div.body', 120, 76]]);
+    });
+
+    it('an object LAYOUT displaced under a starved frame is not eaten (it had no motion to lose) — not judged, as before', () => {
+      type Obs = {t: number, v: MotionObservation | null, doc: string};
+      const at = (f: number) => 1000 + f * FRAME + (f >= 120 ? MOUNT - FRAME : 0);
+      const pose = (f: number, x: number): Obs => ({t: f, doc: DOC, v: {f, ft: at(f), m: [[1, x, 100, 320, 448, 1, 1]], ...(f === 1 ? {n: [[1, 'div.body', 'card=Comet']]} : {})} as MotionObservation});
+      const displaced: Obs = {t: 120, doc: DOC, v: {f: 120, ft: at(120), p: [[1, 119, at(119), 104, 100, 320, 448, 1, 0]], m: [[1, 180, 100, 320, 448, 1, 1]]}};
+      const v = judgeMotion(foldMotion([pose(1, 100), pose(2, 102), pose(3, 104), displaced]), FHD);
+      expect(v.findings).to.deep.equal([]);
+      expect(v.unmeasured).to.equal(1);
+    });
+
+    it('a motion that lost a PART of its start and goes on at steps of the same order is not named — counted «not measured»', () => {
+      const v = verdict(stoodThen([40, 70, 92, 104]));
+      expect(v.findings).to.deep.equal([]);
+      expect(v.unmeasured).to.be.greaterThan(0);
+    });
+
+    it('a nudge under a long frame is nobody\'s lost motion (three jump-sizes is the floor)', () => {
+      expect(verdict(stoodThen([14])).findings).to.deep.equal([]);
     });
   });
 
