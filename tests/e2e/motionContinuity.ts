@@ -111,11 +111,15 @@ export async function armMotionWitness(page: Page, config: Partial<MotionWitness
  *     end is no hand-over (silent — the box of a holder is where it is, never what is painted);
  *   · `shelled` — the same holder with a ground of its own: a painted box cut while the copy stands `4 × px` off it
  *     (NAMED — the witness still sees a holder that paints).
+ * And of a holder cut WITH its card in it (the card standing lifted `px` off the holder's box):
+ *   · `lifted` — the holder is hidden and a copy shown exactly over the CARD, in one task: the picture was handed
+ *     over where it stood (silent — a holder is cut where its picture was, never where its box is);
+ *   · `offset` — the same, the copy shown over the holder's BOX: `px` off the picture that was there (NAMED).
  * Each scene then leaves by a fade of its own (never a cut). Resolves when the scene is over (its own frames counted —
  * a state, never a duration).
  */
 export type MotionControl = 'clean' | 'glide' | 'snap' | 'miss' | 'settle' | 'lift' | 'vanish' | 'shift' | 'carried' | 'unseen' | 'kick' | 'launch' |
-  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled';
+  'fought' | 'tweened' | 'driven' | 'crossed' | 'owned' | 'patched' | 'hollow' | 'shelled' | 'lifted' | 'offset';
 
 export async function playMotionControl(page: Page, kind: MotionControl, px = 12): Promise<void> {
   await page.evaluate(({kind, px}) => new Promise<void>((resolve) => {
@@ -245,7 +249,9 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
     real.style.visibility = 'hidden';
     // THE HOLDER AND ITS CARD (`hollow` / `shelled`): a slot at the flight's end, its card standing `px` above the
     // slot's own box (a cursor's lift), and the copy that will take the CARD's place.
-    const held = kind === 'hollow' || kind === 'shelled';
+    const held = kind === 'hollow' || kind === 'shelled' || kind === 'lifted' || kind === 'offset';
+    /** …and the pair in which the holder is cut WITH its card in it (the copy over the card, or over the box). */
+    const whole = kind === 'lifted' || kind === 'offset';
     const holder = document.createElement('div');
     holder.className = 'tm-motion-control__holder';
     holder.setAttribute('data-motion-control-part', 'holder');
@@ -258,6 +264,26 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
     const RISE = 18;
     /** One frame of the holder's scene; `true` once it is over. */
     const heldFrame = (n: number): boolean => {
+      if (whole) {
+        // The holder's place after its settle (2 px lower); its card stands `px` above that.
+        const restY = END.y + 62;
+        if (n === 1) {
+          // (The card's lift was laid at its birth, below: the card is NO mover of its own here — a slot's card that
+          // nobody writes — so the picture's question is the holder's.)
+          holder.style.transform = `translate(${END.x}px, ${END.y + 60}px)`;
+          copy.style.transform = `translate(${END.x}px, ${kind === 'lifted' ? restY - px : restY}px)`;
+        } else if (n > HOLD_AT - 5 && n < HOLD_AT) {
+          // The holder settles a hair: it is a MOVER when it is cut (a mover hidden from rest is asked nothing).
+          holder.style.transform = `translate(${END.x}px, ${END.y + 60 + (n - (HOLD_AT - 5)) * 0.5}px)`;
+        } else if (n === HOLD_AT) {
+          // THE HAND-OVER, in one task: the holder — its card in it — hidden, the copy shown.
+          holder.style.visibility = 'hidden';
+          copy.style.visibility = 'visible';
+        } else if (n >= HOLD_AT + 70 && n < HOLD_AT + 80) {
+          copy.style.opacity = String(Math.max(0, 1 - (n - (HOLD_AT + 69)) / 10));
+        }
+        return n >= HOLD_AT + 80;
+      }
       if (n === 1) {
         // Both are WRITTEN — movers the witness follows: the holder to its place, the card lifted off it.
         holder.style.transform = `translate(${END.x}px, ${END.y + 60}px)`;
@@ -286,6 +312,9 @@ export async function playMotionControl(page: Page, kind: MotionControl, px = 12
       return n >= HOLD_AT + 80;
     };
     if (held) {
+      if (whole) {
+        lifted.style.transform = `translate(0px, ${-px}px)`;
+      }
       holder.append(lifted);
       host.append(holder, copy);
     } else {

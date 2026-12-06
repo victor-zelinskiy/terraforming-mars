@@ -288,4 +288,55 @@ describe('the motion witness\'s page reader — a mover that stopped stays under
     expect(frame(), 'said once').to.equal(null);
     expect(verdict().findings, 'a holder that went hollow was not cut: the picture that left was its card').to.deep.equal([]);
   });
+
+  // ── A HOLDER IS CUT WHERE ITS PICTURE WAS — the cut’s question is asked of the paint box, not of the holder’s box ──
+
+  /** A holder with a card in it standing LIFTED `lift` px off the holder’s own box — the card nobody writes. */
+  const lifted = (box: Box, lift: number): {slot: HTMLElement, inside: HTMLElement} => {
+    const slot = holder('slot', box);
+    const inside = card('inside', [box[0], box[1] - lift, box[2], box[3]]);
+    slot.appendChild(inside);
+    return {slot, inside};
+  };
+  /** The holder is hidden WITH its card, and a copy is shown at `at` — one task. */
+  const handOver = (pair: {slot: HTMLElement, inside: HTMLElement}, at: Box): void => {
+    displace(pair.slot, [0, 0, 0, 0]);
+    displace(pair.inside, [0, 0, 0, 0]);
+    card('copy', at);
+  };
+
+  it('the copy shown over the lifted CARD takes the picture where it stood: no hand-over is missed', () => {
+    const pair = lifted([100, 500, 320, 448], 12);
+    read();
+    moveItself(pair.slot, [100, 500, 320, 448]);
+    frame();
+    handOver(pair, [100, 488, 320, 448]);
+    const cutFrame = frame()!;
+    expect(cutFrame.h?.map((h) => h.from), 'the question is asked of the picture’s box').to.deep.equal([[100, 488, 320, 448]]);
+    frame();
+    expect(verdict().findings).to.deep.equal([]);
+  });
+
+  it('CONTROL: the copy shown over the holder’s BOX stands off the picture that was there — a missed hand-over, by the lift', () => {
+    const pair = lifted([100, 500, 320, 448], 12);
+    read();
+    moveItself(pair.slot, [100, 500, 320, 448]);
+    frame();
+    handOver(pair, [100, 500, 320, 448]);
+    frame();
+    frame();
+    expect(verdict().findings.map((x) => [x.kind, x.px, x.sig]), 'named on the holder').to.deep.equal([['handoff', 12, 'div.slot']]);
+  });
+
+  it('a card that is itself a mover asks for itself: its holder does not ask the same question twice', () => {
+    const pair = lifted([100, 500, 320, 448], 12);
+    read();
+    moveItself(pair.slot, [100, 500, 320, 448]);
+    moveItself(pair.inside, [100, 488, 320, 448]);
+    frame();
+    handOver(pair, [100, 500, 320, 448]);
+    frame();
+    frame();
+    expect(verdict().findings.map((x) => [x.kind, x.px, x.sig]), 'one miss, named once — on the card').to.deep.equal([['handoff', 12, 'div.inside']]);
+  });
 });
