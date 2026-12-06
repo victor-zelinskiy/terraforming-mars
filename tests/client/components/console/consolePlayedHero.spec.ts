@@ -609,6 +609,79 @@ describe('consolePlayedHero (the animation transaction)', function() {
       }
     });
 
+    /*
+     * THE LANDING PLACE IS ASKED FOR ON THE KERNEL'S CLOCK (FREEZE ZERO, stage 3 — every wait bounded and owned). The
+     * prewarm's look and the flight's ask were loops of the kernel's frames against a deadline of the WALL's clock — two
+     * clocks: where the wall stood still the lifted card stayed in the air for ever. Here the wall stands still and only
+     * the kernel's clock moves — the ask still ends where its budget says: the arm's 1.6 s, then the flight's 320 ms
+     * floor, the card dissolving where it stands and the line said once. And a place that came and measured no slot
+     * ended the ask by its ANSWER: the line says that, not «did not come in <the budget>».
+     */
+    describe('the landing place is asked for on the kernel\'s clock — the wall\'s may stand still', () => {
+      const box = (x: number) => ({left: x, top: 60, width: 120, height: 168, right: x + 120, bottom: 228, x, y: 60, toJSON: () => ({})}) as DOMRect;
+      let source: HTMLElement;
+      let proxy: HTMLElement;
+      let offStage: () => void = () => {};
+      let warns: Array<string>;
+      const ownWarn = console.warn;
+      const ownNow = Date.now;
+
+      beforeEach(() => {
+        source = document.createElement('div');
+        source.setAttribute('data-hero-source', '');
+        source.getBoundingClientRect = () => box(40);
+        proxy = document.createElement('div');
+        proxy.getBoundingClientRect = () => box(40);
+        document.body.append(source, proxy);
+        offStage = registerPlayedHeroStage({els: () => ({proxy, flip: undefined, shade: undefined, sweep: undefined})});
+        warns = [];
+        console.warn = (...args: Array<unknown>) => {
+          warns.push(args.map(String).join(' '));
+        };
+        const frozen = ownNow();
+        Date.now = () => frozen;
+      });
+      afterEach(() => {
+        Date.now = ownNow;
+        console.warn = ownWarn;
+        offStage();
+        source.remove();
+        proxy.remove();
+      });
+
+      const targetLines = () => warns.filter((w) => w.startsWith('[wait-graph] ceiling played-hero:target'));
+
+      it('a seat that never stands: the ask ends at the arm\'s budget and the flight\'s floor, the card dissolves in place', async () => {
+        const armedAt = motion.now();
+        armPlayedHero(CardName.TREES, false, {
+          manualTableOpen: false, host: 'workspace', sourceSelector: '[data-hero-source]', targetSelector: '[data-hero-nowhere]',
+        });
+        expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
+        void runPlayedHero(viewWithTableau([CardName.TREES]));
+        await until(() => playedHeroState.awaitingTarget, 1000);
+        expect(playedHeroState.proxy, 'premise: the card lifted and waits in the air for its place').to.not.be.undefined;
+        await until(() => playedHeroState.phase === 'landing', 2600);
+        expect(motion.now() - armedAt, 'the arm\'s 1.6 s, then the flight\'s 320 ms floor — on the kernel\'s clock').to.be.within(1920, 1920 + 3 * 16);
+        expect(playedHeroState.awaitingTarget, 'the card waits for its place no more').to.be.false;
+        expect(targetLines(), 'said once — by the flight\'s ask, never by the prewarm\'s guess').to.have.length(1);
+        expect(targetLines()[0]).to.include('«a measurable landing slot for the card» did not come in 320 ms — the wait ended on its ceiling');
+      });
+
+      it('a place that came and measured no slot: the line names the answer, and the node\'s bound kept the place\'s own measure', async () => {
+        const offPlace = providePlayedHeroTarget(() => Promise.resolve(undefined), () => undefined);
+        try {
+          armPlayedHero(CardName.TREES, false, {manualTableOpen: false, host: 'workspace', sourceSelector: '[data-hero-source]'});
+          expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
+          void runPlayedHero(viewWithTableau([CardName.TREES]));
+          await until(() => playedHeroState.phase === 'landing', 2000);
+          expect(targetLines(), 'said once').to.have.length(1);
+          expect(targetLines()[0]).to.include('did not come in 0 ms — the wait ended on its ceiling: the landing place came and measured no slot; its bound is 1500 ms');
+        } finally {
+          offPlace();
+        }
+      });
+    });
+
     it('the default host is the overlay — every existing arm is untouched', () => {
       armPlayedHero(CardName.TREES, false, {manualTableOpen: false});
       expect(playedHeroState.host).to.eq('overlay');
