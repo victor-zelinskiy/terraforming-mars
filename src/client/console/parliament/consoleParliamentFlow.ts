@@ -811,6 +811,16 @@ export function parliamentStageUp(): boolean {
   return kind === 'seat' || kind === 'sitting';
 }
 
+/**
+ * A READING THE PLAYER OPENED stands on the stage — their own effects («ВАШИ ЭФФЕКТЫ», a dossier among them). The phase's
+ * start does not fold it: the sitting takes the stage the moment the section comes back to its browse layer
+ * (`ConsoleParliamentSection` — «WHENEVER THE SECTION COMES BACK TO ITS BROWSE LAYER UNDER A SITTING THAT STANDS»), and
+ * the time until then is the PLAYER's (#275 — the autopilot's browser game 192014 read its effects through the rise).
+ */
+export function parliamentReadingHoldsStage(): boolean {
+  return parliamentStageKind() === 'effects';
+}
+
 /** The SITTING stands (its stage, or its gate answer in flight). */
 export function parliamentSittingUp(): boolean {
   return parliamentStageKind() === 'sitting';

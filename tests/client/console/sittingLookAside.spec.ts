@@ -16,6 +16,7 @@ import {createRouterController, RouterPort} from '@/client/console/shell/routerC
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {parliamentFlow, resetParliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
 
 /*
  * THE SITTING IS NEVER A LOOK THAT STOOD ASIDE BEFORE IT ROSE (FREEZE ZERO · #215 — the bottle's game ap0:795, read
@@ -138,6 +139,7 @@ describe('the sitting is never a look that stood aside before it rose (#215)', f
     clearRemoteRevealHolds();
     sittingRiseStood();
     resetWorkspaceStack();
+    resetParliamentFlow();
     handoffPendingEntries.clear();
     await microtasks();
     clock.advance(120_000);
@@ -235,6 +237,24 @@ describe('the sitting is never a look that stood aside before it rose (#215)', f
     expect(riseCeilings()[0]).to.include('(sittingRise: a Parliament frame stands with no sitting up)');
     expect(riseCeilings()[0]).to.include('«the sitting stands» did not come in 15000 ms');
     expect(riseCeilings()[0], 'a defect: no reason excuses it').not.to.include('(planned:');
+  });
+
+  /*
+   * #275 — THE PLAYER READS IN THE PARLIAMENT WHILE THE SITTING RISES (the autopilot's browser game 192014, run
+   * 47588317840: a look into the Parliament, its own effects open — «Другие эффекты» — through the rise; the door into
+   * the sitting refused by the one-instance rule, and fifteen seconds later the net's ceiling filed a defect. Three B
+   * later the sitting stood in that very look). A live Parliament whose stage is the player's reading hosts the sitting
+   * itself on its browse edge: no refusal, no line — the time is the player's.
+   */
+  it('a LIVE Parliament the player READS in is no refused door: the sitting rises in it on their browse edge, and nothing is said (#275)', async () => {
+    enterWorkspace('parliament');
+    parliamentFlow.stage = 'effects'; // the player's own effects, a dossier open
+    noteSittingRise(view(false), view(true));
+    doors().plate();
+    expect(live(), 'the reading stands — the door adds nothing beside it').deep.eq(['parliament:always']);
+    await advance(clock, SITTING_RISE_NET_MS + 1_000);
+    expect(riseCeilings(), 'the player\'s reading is no defect').deep.eq([]);
+    // (…and the same live frame in its BROWSE layer with no sitting up IS a refusal — the row above: the section owed it.)
   });
 
   it('a rise nobody asked to see is the player\'s to leave behind its plate: the net gives the board back, and nothing is said', async () => {

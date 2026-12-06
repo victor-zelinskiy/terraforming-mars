@@ -31,6 +31,7 @@ import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {infoModeState} from '@/client/console/infoModeState';
 import {ScreenHandoffOptions, screenHandoffOwed, waitScreenHandoff} from '@/client/console/screenHandoff';
 import {PARLIAMENT_DOOR} from '@/client/console/parliament/parliamentDoorHandoff';
+import {parliamentReadingHoldsStage} from '@/client/console/parliament/consoleParliamentFlow';
 import type {SeatController} from '@/client/console/shell/seatController';
 import type {MandatoryController} from '@/client/console/shell/mandatoryController';
 import type {HandController} from '@/client/console/shell/handController';
@@ -529,7 +530,14 @@ export function createWorkspaceController(shell: WorkspacePort) {
       supersedeLookAsideForSitting();
     }
     if (workspaceFrameAnywhere(kind) || handoffPendingEntries.has(kind)) {
-      if (sittingDoor && workspaceFrameAnywhere(kind)) {
+      // …BUT A LIVE PARLIAMENT THE PLAYER READS IN IS NO REFUSAL (#275 — the autopilot's browser game 192014: a look into
+      // the Parliament, its own effects open, through the rise; three B later the sitting stood in it and was collapsed
+      // by its own «Свернуть»). That frame hosts the sitting itself the moment its stage comes back to the browse layer,
+      // and the time until then is the player's — said as a refused door, the rise's net filed the player's reading as a
+      // defect. A frame that will NOT host it (parked, aside for the board, or live in its browse layer with no sitting
+      // up) is still refused, and still said.
+      const playersReading = workspaceFrameIndex(kind) !== -1 && parliamentReadingHoldsStage();
+      if (sittingDoor && workspaceFrameAnywhere(kind) && !playersReading) {
         noteSittingDoorRefused(workspaceFrameKnown(kind) ? 'a Parliament frame stands with no sitting up' : 'a Parliament frame stands aside for the board');
       }
       return;
