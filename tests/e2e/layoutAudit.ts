@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 import {readSettled} from './settledRead';
-import {judgeLayout, LayoutFinding, LayoutRead, RingMeasure} from './layoutAuditJudge';
+import {judgeLayout, LayoutFinding, LayoutRead, RingMeasure, TextMeasure, UnitMeasure} from './layoutAuditJudge';
 
 /**
  * ⭐ THE LAYOUT-HONESTY AUDIT — the page half (the judge: `layoutAuditJudge.ts`).
@@ -16,11 +16,28 @@ import {judgeLayout, LayoutFinding, LayoutRead, RingMeasure} from './layoutAudit
  * layer — and the ring's box is asked of the same clipping chain (a layer's ring is clipped by the host's own overflow
  * too; an axis an ancestor really scrolls on is left open).
  *
+ * …and three more, from the field (2026-12-06 — a reward card cut by its stage, glyphs over the numbers of a tile, a
+ * digit over the next tile's border; none of it was a word cut by its own box):
+ *   · of every UNIT — a card face (`.pcard`: the one picture of the product whose box is its content): what its
+ *     clipping ancestors take of it, side by side, with a side its list can still be SCROLLED towards left open. The
+ *     docked fan is not asked (it stands behind the bar by design: its crown is the design);
+ *   · of every run of text — WHAT IS PAINTED OVER IT: the engine's own paint order at three points along the run
+ *     (`elementsFromPoint` — for the length of the read every element takes pointer events, or the hit test would
+ *     skip most of the console's layers; one style written and removed in one task, nothing painted between). The
+ *     first thing in the stack that PAINTS decides: the run itself (or kin of it) — nothing covers it; an unrelated
+ *     picture, word or opaque ground — a cover, told with the share of the screen their common ancestor takes;
+ *   · and WHETHER IT STANDS OUTSIDE ITS TILE: the nearest ancestor that draws a frame of its own (a border or a
+ *     ground), when that ancestor does not clip the run.
+ *
  * Read through `readSettled` (two reads a frame apart that agree): a box read once is wherever the machine had got to.
  */
 
-/** The page's read — self-contained (it is serialized). */
-function layoutRead(max: number): LayoutRead {
+/** The units of a screen — pictures whose box is their content. The docked fan's bodies stand behind the bar by design. */
+export const LAYOUT_UNITS = '.pcard';
+export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer';
+
+/** The page's read — self-contained (it is serialized; `screenCensus.ts` plants it in the page to take it at every rest). */
+export function layoutRead({max, units: unitsSelector, unitsNotAsked}: {max: number, units: string, unitsNotAsked: string}): LayoutRead {
   const sigOf = (el: Element): string => {
     const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => c !== '').slice(0, 2) : [];
     return `${el.tagName.toLowerCase()}${cls.map((c) => `.${c}`).join('')}`;
@@ -33,7 +50,8 @@ function layoutRead(max: number): LayoutRead {
     return check === undefined ? true : check.call(el, {opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true});
   };
   type Box = [number, number, number, number];
-  type Clipper = {sig: string, box: Box, scrollsX: boolean, scrollsY: boolean, ellipsis: boolean, own?: [number, number]};
+  /** (`room` — how far the box can still be scrolled towards `[left, top, right, bottom]`, px; 0 where the player cannot.) */
+  type Clipper = {sig: string, box: Box, scrollsX: boolean, scrollsY: boolean, ellipsis: boolean, own?: [number, number], room: Box, el: Element};
   const meet = (a: Box, b: Box): Box => {
     const l = Math.max(a[0], b[0]);
     const t = Math.max(a[1], b[1]);
@@ -88,6 +106,7 @@ function layoutRead(max: number): LayoutRead {
       const sx = own.offsetWidth > 0 ? r.width / own.offsetWidth : 1;
       const sy = own.offsetHeight > 0 ? r.height / own.offsetHeight : 1;
       list.push({
+        el: a,
         sig: sigOf(a),
         box: [
           cx ? r.left + a.clientLeft * sx : -1e6, cy ? r.top + a.clientTop * sy : -1e6,
@@ -99,6 +118,13 @@ function layoutRead(max: number): LayoutRead {
         // (Its laid-out box in its OWN pixels, where it clips on both axes — the judge reads «one pixel by one pixel»
         // as text hidden on purpose.)
         ...(cx && cy ? {own: [a.clientWidth, a.clientHeight] as [number, number]} : {}),
+        // (Only a box the PLAYER scrolls: `hidden` can be moved by a script, never by a cursor walking a list.)
+        room: [
+          cs.overflowX === 'auto' || cs.overflowX === 'scroll' ? a.scrollLeft : 0,
+          cs.overflowY === 'auto' || cs.overflowY === 'scroll' ? a.scrollTop : 0,
+          cs.overflowX === 'auto' || cs.overflowX === 'scroll' ? a.scrollWidth - a.clientWidth - a.scrollLeft : 0,
+          cs.overflowY === 'auto' || cs.overflowY === 'scroll' ? a.scrollHeight - a.clientHeight - a.scrollTop : 0,
+        ],
       });
     }
     return list;
@@ -112,6 +138,8 @@ function layoutRead(max: number): LayoutRead {
     page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
     texts: [], skipped: 0,
   };
+  /** The runs measured, each with its element — for the two questions asked once all of them are known. */
+  const runs: Array<{el: Element, m: TextMeasure}> = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const seen = new Set<Element>();
   const range = document.createRange();
@@ -123,6 +151,11 @@ function layoutRead(max: number): LayoutRead {
     }
     seen.add(el);
     if (!visible(el)) {
+      continue;
+    }
+    // (The docked fan stands behind the bar BY DESIGN — its crown is the design: the words on its cards are no more
+    // «cut» by its layer than the cards are. 430 of one autopilot census's findings were these.)
+    if (el.closest(unitsNotAsked) !== null) {
       continue;
     }
     if (out.texts.length >= max) {
@@ -173,15 +206,256 @@ function layoutRead(max: number): LayoutRead {
       }
       clip = clip === undefined ? box : meet(clip, box);
     }
-    out.texts.push({
+    // (THE CARD IT IS PRINTED ON IS NOT ON THE SCREEN — another page of an album, a pile parked off its band: nothing
+    // of that card is left by the clip, and its words are asked nothing. A row hidden by a mask stays the cut's.)
+    if (clip !== undefined) {
+      const unit = el.closest(unitsSelector);
+      if (unit !== null) {
+        const ur = unit.getBoundingClientRect();
+        const left2 = meet([ur.left, ur.top, ur.width, ur.height], clip);
+        if (left2[2] <= 0 || left2[3] <= 0) {
+          continue;
+        }
+      }
+    }
+    const m: TextMeasure = {
       sig: sigOf(el), label: labelOf(el), text: raw.replace(/\s+/g, ' ').slice(0, 48),
       box: [r1(left), r1(top), r1(right - left), r1(bottom - top)],
       ...(clip === undefined ? {} : {clip: [r1(clip[0]), r1(clip[1]), r1(clip[2]), r1(clip[3])] as [number, number, number, number]}),
       ...(clipBy === undefined ? {} : {clipBy}),
       scrollable, ellipsis,
       ...(tight === undefined ? {} : {tight}),
+    };
+    out.texts.push(m);
+    runs.push({el, m});
+  }
+
+  // ── WHAT A BOX PAINTS ────────────────────────────────────────────────────
+  const alphaOf = (color: string): number => {
+    const m = /rgba?\(([^)]+)\)/.exec(color);
+    if (m === null) {
+      return color === 'transparent' || color === '' ? 0 : 1;
+    }
+    const parts = m[1].split(/[,/\s]+/).filter((v) => v !== '');
+    return parts.length >= 4 ? Number(parts[3].endsWith('%') ? Number(parts[3].slice(0, -1)) / 100 : parts[3]) : 1;
+  };
+  const through = (el: Element | null): number => (el === null || el === document.documentElement ? 1 : Number(getComputedStyle(el).opacity) * through(el.parentElement));
+  /** A box draws a FRAME of its own: a border one can see, or a ground. */
+  const framed = (cs: CSSStyleDeclaration): boolean =>
+    (parseFloat(cs.borderTopWidth) >= 1 && alphaOf(cs.borderTopColor) >= 0.15 && cs.borderTopStyle !== 'none') || alphaOf(cs.backgroundColor) >= 0.05 ||
+    (cs.backgroundImage !== 'none' && cs.backgroundImage !== '');
+  /** A box HIDES what is under it: a picture, words of its own, or a ground one cannot read through. */
+  const hides = (el: Element): boolean => {
+    if (/^(img|svg|canvas|video|picture)$/i.test(el.tagName) || el.closest('svg') !== null) {
+      return true;
+    }
+    if (Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.nodeValue ?? '').trim() !== '')) {
+      return true;
+    }
+    const cs = getComputedStyle(el);
+    return alphaOf(cs.backgroundColor) >= 0.6 || /url\(/.test(cs.backgroundImage);
+  };
+  const viewArea = Math.max(1, window.innerWidth * window.innerHeight);
+
+  // ── NOTHING STANDS OUTSIDE ITS TILE ──────────────────────────────────────
+  for (const {el, m} of runs) {
+    // (From the run's OWN element: a chip that draws its ground is its word's tile — a connector that sits on the edge
+    // of two tiles by design is inside itself.)
+    for (let a: Element | null = el, depth = 0; a !== null && a !== document.body && depth < 8; a = a.parentElement, depth++) {
+      const cs = getComputedStyle(a);
+      if (cs.display === 'inline' || cs.display === 'contents' || !framed(cs)) {
+        continue;
+      }
+      const r = a.getBoundingClientRect();
+      // (A tile is a PART of the screen that holds the run: the screen's own frames — a workspace, the stage — are
+      // not asked.)
+      if (r.width * r.height > 0.6 * viewArea) {
+        break;
+      }
+      const clipsIt = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
+      const out2 = m.box[0] < r.left - 0.5 || m.box[1] < r.top - 0.5 || m.box[0] + m.box[2] > r.right + 0.5 || m.box[1] + m.box[3] > r.bottom + 0.5;
+      if (out2 && !clipsIt) {
+        m.frame = {sig: sigOf(a), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)]};
+      }
+      break;
+    }
+  }
+
+  // ── NOTHING IS PAINTED OVER A TEXT ───────────────────────────────────────
+  const hitAll = document.createElement('style');
+  hitAll.setAttribute('data-layout-audit', '');
+  // (Elements only: a pseudo layer keeps what its sheet says — a tooltip's hidden bubble is `pointer-events: none`, and
+  // forced to take the hit it would answer for its HOST wherever the bubble lies.)
+  hitAll.textContent = '* { pointer-events: auto !important; }';
+  document.head.appendChild(hitAll);
+  try {
+    for (const {el, m} of runs) {
+      if (m.box[2] < 6 || m.box[3] < 6 || (m.tight !== undefined && m.tight[0] <= 1 && m.tight[1] <= 1)) {
+        continue;
+      }
+      // (What a clip leaves of the run is what can be covered.)
+      const seen: Box = m.clip === undefined ? m.box : meet(m.box, m.clip);
+      if (seen[2] < 6 || seen[3] < 6) {
+        continue;
+      }
+      const covers = new Map<Element, number>();
+      let asked = 0;
+      for (const share of [0.25, 0.5, 0.75]) {
+        const x = seen[0] + seen[2] * share;
+        const y = seen[1] + seen[3] / 2;
+        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) {
+          continue;
+        }
+        asked++;
+        for (const top of document.elementsFromPoint(x, y)) {
+          if (top === el || el.contains(top) || top.contains(el)) {
+            break; // the run itself, or kin of it, is the first thing painted here
+          }
+          if (!visible(top) || through(top) < 0.5 || !hides(top)) {
+            continue;
+          }
+          // (Hit through a layer that lies OUTSIDE its box — a bubble, a glow: the element's own picture is not here.)
+          const tr = top.getBoundingClientRect();
+          if (x < tr.left || x > tr.right || y < tr.top || y > tr.bottom) {
+            continue;
+          }
+          covers.set(top, (covers.get(top) ?? 0) + 1);
+          break;
+        }
+      }
+      let cover: Element | undefined;
+      let at = 0;
+      for (const [c, n] of Array.from(covers.entries())) {
+        if (n > at) {
+          cover = c;
+          at = n;
+        }
+      }
+      if (cover === undefined || asked === 0) {
+        continue;
+      }
+      // (A CARD OVER A CARD is a stack or a fan — the design of every pile on the table: the words of the lower card
+      // are not «covered» by the upper one. A cover is a thing of the run's own unit, or of no unit at all.)
+      const coverUnit = cover.closest(unitsSelector);
+      if (coverUnit !== null && coverUnit !== el.closest(unitsSelector)) {
+        continue;
+      }
+      let common: Element | null = cover.parentElement;
+      while (common !== null && !common.contains(el)) {
+        common = common.parentElement;
+      }
+      const cr = (common ?? document.documentElement).getBoundingClientRect();
+      const vr = cover.getBoundingClientRect();
+      m.cover = {
+        sig: sigOf(cover), at, of: asked, local: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
+        whole: Math.round(Math.min(1, vr.width * vr.height / Math.max(1, cr.width * cr.height)) * 100) / 100,
+      };
+    }
+  } finally {
+    hitAll.remove();
+  }
+
+  // ── A CARD IS WHOLE ──────────────────────────────────────────────────────
+  const units: Array<UnitMeasure> = [];
+  for (const el of Array.from(document.querySelectorAll(unitsSelector)).slice(0, 400)) {
+    if (!visible(el) || el.closest(unitsNotAsked) !== null || (el.parentElement?.closest(unitsSelector) ?? null) !== null) {
+      continue;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width < 24 || r.height < 24) {
+      continue;
+    }
+    const lost: Box = [0, 0, 0, 0];
+    let by: string | undefined;
+    let most = 0;
+    // WHAT IS SHOWN OF IT BY DESIGN — `[left, top, right, bottom]`, the whole card until a window says otherwise.
+    let shown: Box = [r.left, r.top, r.right, r.bottom];
+    for (const c of clippers(el, false)) {
+      // A WINDOW MADE FOR ONE CARD is a crop by design — the title band of a card lying in a pile: a clipping box as
+      // wide as the card that holds this card and no other. What it shows IS the card there; the boxes around it are
+      // asked of that band (the first whole-game census named seven such strips of the start's played piles as cut
+      // cards — while the open top card, the one a band really cuts in the field, is in no window).
+      const wr = c.el.getBoundingClientRect();
+      if (Math.abs(wr.width - r.width) <= 2 && c.el.querySelectorAll(unitsSelector).length === 1) {
+        shown = [Math.max(shown[0], c.box[0]), Math.max(shown[1], c.box[1]), Math.min(shown[2], c.box[0] + c.box[2]), Math.min(shown[3], c.box[1] + c.box[3])];
+        continue;
+      }
+      const o: Box = [c.box[0] - shown[0], c.box[1] - shown[1], shown[2] - (c.box[0] + c.box[2]), shown[3] - (c.box[1] + c.box[3])];
+      for (let i = 0; i < 4; i++) {
+        // (A side the list can still be scrolled towards: the unit comes whole when the cursor walks there.)
+        if (o[i] > 0.5 && c.room[i] <= 1) {
+          lost[i] = Math.max(lost[i], o[i]);
+          if (o[i] > most) {
+            most = o[i];
+            by = c.sig;
+          }
+        }
+      }
+    }
+    if (shown[2] - shown[0] < 4 || shown[3] - shown[1] < 4) {
+      continue; // its window shows nothing of it
+    }
+    units.push({
+      sig: sigOf(el), label: labelOf(el),
+      box: [r1(shown[0]), r1(shown[1]), r1(shown[2] - shown[0]), r1(shown[3] - shown[1])],
+      lost: [r1(lost[0]), r1(lost[1]), r1(lost[2]), r1(lost[3])],
+      ...(by === undefined ? {} : {clipBy: by}),
     });
   }
+  out.units = units;
+
+  // ── A FRAMED BAND HOLDS SOMETHING ────────────────────────────────────────
+  // A band: at least a third of the screen wide, a row or two tall. Asked by geometry first (the boxes are laid out
+  // already), by style only of the few that pass.
+  const empties: Array<{sig: string, label: string, box: Box}> = [];
+  for (const el of Array.from(document.querySelectorAll('div, section, article, aside, ul, footer, header'))) {
+    if (empties.length >= 40) {
+      break;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width < window.innerWidth / 3 || r.height < 28 || r.height > window.innerHeight / 4 || r.bottom <= 0 || r.top >= window.innerHeight) {
+      continue;
+    }
+    if (!visible(el)) {
+      continue;
+    }
+    // (Its own words — and nothing else yet: what it HOLDS is asked below of what one can SEE in it. A band whose
+    // rows are mounted and unseen — a shelf waiting for its cards — is as empty to the player as one with none.)
+    if (Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.nodeValue ?? '').trim() !== '')) {
+      continue;
+    }
+    const cs = getComputedStyle(el);
+    // (A frame is a border one can see — or the family's own hairline: an inset shadow with no blur. The legacy
+    // overview's empty band draws itself with the second, and a rule that asked for a `border` did not see it.)
+    const bordered = (parseFloat(cs.borderTopWidth) >= 1 && alphaOf(cs.borderTopColor) >= 0.15 && cs.borderTopStyle !== 'none') ||
+      /inset/.test(cs.boxShadow);
+    const grounded = alphaOf(cs.backgroundColor) >= 0.02 || (cs.backgroundImage !== 'none' && cs.backgroundImage !== '');
+    if (!bordered || !grounded || through(el) < 0.5) {
+      continue;
+    }
+    // (Nothing one can see in it: no visible child says a word, shows a picture, or draws a ground of its own.)
+    if (Array.from(el.querySelectorAll('*')).some((c) => {
+      if (!visible(c) || through(c) < 0.1) {
+        return false;
+      }
+      const cr = c.getBoundingClientRect();
+      if (cr.width < 2 || cr.height < 2) {
+        return false;
+      }
+      if (/^(img|svg|canvas|video|input|button)$/i.test(c.tagName)) {
+        return true;
+      }
+      if (Array.from(c.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.nodeValue ?? '').trim() !== '')) {
+        return true;
+      }
+      const s = getComputedStyle(c);
+      return alphaOf(s.backgroundColor) >= 0.05 || (s.backgroundImage !== 'none' && s.backgroundImage !== '');
+    })) {
+      continue;
+    }
+    empties.push({sig: sigOf(el), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)]});
+  }
+  out.empties = empties;
 
   // ── THE CURSORS ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** The thickness of the HARD RING a box-shadow list draws outside its box: the largest spread of a shadow that is
@@ -294,7 +568,7 @@ export type LayoutAudit = {read: LayoutRead, findings: Array<LayoutFinding>};
  * read is still two reads a frame apart that agree, within `timeoutMs`.
  */
 export async function auditLayout(page: Page, what: string, opts: {max?: number, settle?: boolean, timeoutMs?: number} = {}): Promise<LayoutAudit> {
-  const read = await readSettled(page, () => page.evaluate(layoutRead, opts.max ?? 4000),
+  const read = await readSettled(page, () => page.evaluate(layoutRead, {max: opts.max ?? 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED}),
     {message: `the layout audit of ${what}`, settle: opts.settle, timeoutMs: opts.timeoutMs});
   return {read, findings: judgeLayout(read)};
 }

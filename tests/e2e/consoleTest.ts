@@ -757,6 +757,7 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     // task the page is born in, ahead of the test's own navigation.
     let page: Page | undefined;
     let witness: import('./motionContinuity').MotionWitness | undefined;
+    let screens: import('./screenCensus').ScreenCensus | undefined;
     /** A read of the teardown, bounded: a page that does not answer costs the census this answer, never the test its timeout. */
     const within = <T>(what: string, read: Promise<T>, ms = 8_000): Promise<T> => {
       // (The bound's own timer is taken back the moment the read answers — a census leaves no live timer behind it.)
@@ -780,6 +781,13 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
           witness = w;
         }, (e) => {
           said('arm', e);
+        }));
+        // THE SCREEN CENSUS (`screenCensus.ts`): the layout audit on every screen the pass stands on — it reads, and
+        // presses nothing.
+        arming.push(import('./screenCensus').then(({armScreenCensus}) => armScreenCensus(born)).then((c) => {
+          screens = c;
+        }, (e) => {
+          said('arm-screens', e);
         }));
       };
       context.pages().forEach(arm);
@@ -814,6 +822,14 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
       }
     } catch (e) {
       said('motion', e);
+    }
+    try {
+      if (screens !== undefined && page !== undefined && !page.isClosed()) {
+        const {judgeScreens} = await import('./screenCensus');
+        census.screens = judgeScreens(await within('screens', screens.stop()));
+      }
+    } catch (e) {
+      said('screens', e);
     }
     try {
       if (page !== undefined && !page.isClosed()) {

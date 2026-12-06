@@ -17,6 +17,27 @@
  *                        stood on the edge of its scroller: a ring with no left side); the halo and the lift's soft
  *                        shadow are not judged (a blur fades into whatever cuts it), an inset ring cannot be cut.
  *
+ *   · `unit/cut`      — A CARD IS WHOLE (2026-12-06, from the field: a reward card cut by its stage, two stacks cut in
+ *                        half by their band, the outer cards of a row cut by its edges — none of it was TEXT cut by
+ *                        its own box, so none of it had a name). A UNIT is a picture whose box is its content — a card
+ *                        face; it loses a part of its box to a clipping ancestor or to the viewport, at rest, on a
+ *                        side nobody can scroll towards. A row half out of a list that still scrolls THAT way is not a
+ *                        cut; a unit of which nothing is shown is not on the screen at all;
+ *   · `text/covered`   — NOTHING IS PAINTED OVER A TEXT: at most of the points asked along the run, the engine's own
+ *                        paint order puts an UNRELATED picture on top of it (a glyph, an image, another text, an
+ *                        opaque ground) — and the two live in ONE tile (their nearest common ancestor is a part of the
+ *                        screen, not the screen). A dialog over a stage is two layers, not this; a veil one reads
+ *                        through is not a cover;
+ *   · `text/outside`   — NOTHING STANDS OUTSIDE ITS TILE: a run painted beyond the edge of the nearest FRAMED ancestor
+ *                        (a box that draws its own border or ground) that does not clip it — a number hanging over
+ *                        the border of the next tile.
+ *   · `frame/empty`    — A FRAMED BAND HOLDS SOMETHING: a box that draws its own border and ground, as wide as a
+ *                        third of the screen, with nothing painted in it (the legacy overview's band under its
+ *                        caption). A worklist class: an empty slot is a design, an empty BAND is a leftover;
+ *   · `copy/warning-sign` — the copy carries a warning sign (⚠): the family states a fact and its number, and a
+ *                        surface that still warns is listed to be read once (the start summary's tender notice).
+ *                        Counted, never a defect by itself.
+ *
  * A TEXT HIDDEN ON PURPOSE IS NOT A CUT TEXT: a run inside a box of one pixel by one pixel that clips on both axes
  * (the visually-hidden pattern — words for a reader of the DOCUMENT beside what the screen draws as glyphs) paints
  * nothing, and nothing of it is cut or off-screen (`hiddenOnPurpose`; 189 of one census's 215 cuts were the vote
@@ -46,6 +67,25 @@ export type TextMeasure = {
   /** The laid-out box, in its OWN pixels, of the tightest ancestor that clips the text on BOTH axes (absent — none
    *  does, or the read is older than the question). */
   tight?: [number, number],
+  /** An unrelated picture the engine paints OVER the run (absent — nothing does, or the read is older than the
+   *  question): its signature, at how many of the points asked, and the share of the viewport their nearest common
+   *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
+   *  (`whole`: a cover as large as the tile is the tile's other face — a card turned face down — not a thing in it). */
+  cover?: {sig: string, at: number, of: number, local: number, whole?: number},
+  /** The nearest FRAMED ancestor that does not clip the run, when the run reaches beyond it: its signature and box. */
+  frame?: {sig: string, box: [number, number, number, number]},
+};
+/** A UNIT of the screen — a picture whose box is its content (a card face). */
+export type UnitMeasure = {
+  sig: string,
+  label: string,
+  /** The unit's painted box. */
+  box: [number, number, number, number],
+  /** What its clipping ancestors take of it, px per side `[left, top, right, bottom]` — a side an ancestor can still
+   *  be SCROLLED towards is left at 0 (the unit comes whole when the list is moved). */
+  lost: [number, number, number, number],
+  /** The nearest clipping ancestor that takes a part of it. */
+  clipBy?: string,
 };
 /** A cursor of the screen: the host the cursor stands on and the hard ring it draws round it. */
 export type RingMeasure = {
@@ -72,11 +112,15 @@ export type LayoutRead = {
   skipped: number,
   /** The cursors of the screen (absent in a read older than the ring's question). */
   rings?: Array<RingMeasure>,
+  /** The units of the screen (absent in a read older than the question). */
+  units?: Array<UnitMeasure>,
+  /** The framed bands of the screen with nothing painted in them (absent in a read older than the question). */
+  empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'outside' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
-  /** `text/<kind>/<signature>` · `page/scrolls` · `cursor/cut/<signature>`. */
+  /** `text/<kind>/<signature>` · `page/scrolls` · `cursor/cut/<signature>` · `unit/cut/<signature>`. */
   cls: string,
   kind: LayoutFindingKind,
   sig: string,
@@ -124,6 +168,17 @@ export function ringTolerance(viewportW: number, ring: number): number {
   return Math.min(layoutTolerance(viewportW), Math.max(0.75, ring / 2));
 }
 
+/** A unit is CUT from this share of its length on the cut axis (under it: a hair of a frame under a rounded edge). */
+export const UNIT_CUT_MIN_SHARE = 0.02;
+/** A cover is asked at this many points of a run, and stands when most of them agree. */
+export const COVER_MIN_SHARE = 0.6;
+/** The share of a run's height that is its line's leading, not ink — asked of the top and bottom sides of «outside». */
+export const OUTSIDE_LEADING_SHARE = 0.2;
+/** A cover that takes this share of the tile it shares with the run is the tile's other FACE, not a thing in it. */
+export const COVER_WHOLE_SHARE = 0.8;
+/** Two things live in ONE tile while their nearest common ancestor takes less than this share of the viewport. */
+export const LOCAL_MAX_SHARE = 0.35;
+
 export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   const tol = layoutTolerance(read.viewport[0]);
   const findings: Array<LayoutFinding> = [];
@@ -154,6 +209,29 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
         continue;
       }
     }
+    // NOTHING IS PAINTED OVER A TEXT — in one tile (two layers of the screen are not this).
+    if (t.cover !== undefined && t.cover.of > 0 && t.cover.at / t.cover.of >= COVER_MIN_SHARE && t.cover.local < LOCAL_MAX_SHARE &&
+      (t.cover.whole ?? 0) < COVER_WHOLE_SHARE) {
+      findings.push({
+        cls: `text/covered/${t.sig}`, kind: 'covered', sig: t.sig, label: t.label, px: r1(Math.min(t.box[2], t.box[3])),
+        detail: `«${t.text}» stands under ${t.cover.sig} at ${t.cover.at} of the ${t.cover.of} points asked along it — two things of one tile ` +
+          `(their common ancestor takes ${Math.round(t.cover.local * 100)} % of the screen)`,
+      });
+    }
+    // NOTHING STANDS OUTSIDE ITS TILE. (Above and below, a run's box is its LINE's: the leading over and under the
+    // glyphs is no ink — a digit whose line is a hair taller than its pill stands inside it. A fifth of the run's
+    // height is asked of those two sides before they count.)
+    if (t.frame !== undefined) {
+      const o = overhang(t.box, t.frame.box);
+      const lead = OUTSIDE_LEADING_SHARE * t.box[3];
+      const {px, side} = worst([o[0], o[1] > lead ? o[1] : 0, o[2], o[3] > lead ? o[3] : 0]);
+      if (px > tol) {
+        findings.push({
+          cls: `text/outside/${t.sig}`, kind: 'outside', sig: t.sig, label: t.label, px: r1(px),
+          detail: `«${t.text}» stands ${r1(px)} px beyond the ${side} edge of the tile it is in (${t.frame.sig}), and nothing clips it`,
+        });
+      }
+    }
     // What a clip already cut is one finding; the viewport is asked of what is left.
     const seen: [number, number, number, number] = t.clip === undefined ? t.box : [
       Math.max(t.box[0], t.clip[0]), Math.max(t.box[1], t.clip[1]),
@@ -170,6 +248,35 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
         detail: `«${t.text}» stands ${r1(px)} px beyond the viewport's ${side}`,
       });
     }
+  }
+  for (const t of read.texts) {
+    if (!hiddenOnPurpose(t) && t.text.includes('⚠')) {
+      findings.push({
+        cls: `copy/warning-sign/${t.sig}`, kind: 'warning-sign', sig: t.sig, label: t.label, px: 0,
+        detail: `the copy carries a warning sign: «${t.text}»`,
+      });
+    }
+  }
+  for (const e of read.empties ?? []) {
+    findings.push({
+      cls: `frame/empty/${e.sig}`, kind: 'empty-frame', sig: e.sig, label: e.label, px: r1(e.box[3]),
+      detail: `a framed band of ${e.box[2]}×${e.box[3]} at ${e.box[0]},${e.box[1]} with nothing painted in it`,
+    });
+  }
+  for (const u of read.units ?? []) {
+    const toView = overhang(u.box, [0, 0, read.viewport[0], read.viewport[1]]);
+    const lost = u.lost.map((v, i) => Math.max(v, toView[i])) as [number, number, number, number];
+    const {px, side} = worst(lost);
+    const along = side === 'left' || side === 'right' ? u.box[2] : u.box[3];
+    // (Nothing of it shown on an axis: the unit is not on the screen — parked, scrolled away — and is no cut one.)
+    if (px <= Math.max(tol, UNIT_CUT_MIN_SHARE * along) || Math.max(lost[0] + lost[2] - u.box[2], lost[1] + lost[3] - u.box[3]) >= -tol) {
+      continue;
+    }
+    const by = toView[lost.indexOf(px)] >= px ? 'the viewport' : (u.clipBy ?? '?');
+    findings.push({
+      cls: `unit/cut/${u.sig}`, kind: 'unit-cut', sig: u.sig, label: u.label, px: r1(px),
+      detail: `a unit of ${u.box[2]}×${u.box[3]} at ${u.box[0]},${u.box[1]} loses ${r1(px)} px (${Math.round(100 * px / along)} % of it) on the ${side} to ${by}, and nothing scrolls it back`,
+    });
   }
   for (const g of read.rings ?? []) {
     // A LIT HOST THAT IS NOT ON THE SCREEN shows no cursor at all — nothing of it is left by its clip and the viewport
