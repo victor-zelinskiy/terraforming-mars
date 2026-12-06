@@ -116,4 +116,21 @@ describe('motionClock — the kernel\'s clock and GSAP\'s, under the spec\'s han
     motion.uninstall();
     expect(gsap.globalTimeline.rawTime(), 'uninstall is idempotent').to.be.at.least(after);
   });
+
+  // Every frame of the clock is a tick of GSAP's ticker, and a tick pushes the ticker's next-frame mark one gap ahead:
+  // 20 s of the clock parked the real loop for ~5 s of the wall, and every later spec on GSAP's own clock stood.
+  it('given back: GSAP\'s ticker runs on the wall again AT ONCE — its next frame is not parked by the clock\'s frames', async () => {
+    await motion.advance(20_000);
+    motion.uninstall();
+    const asked = Date.now();
+    // (Waited on the listener's own call — the claim is the wall's: how soon the real loop speaks again.)
+    await new Promise<void>((resolve) => {
+      const heard = (): void => {
+        gsap.ticker.remove(heard);
+        resolve();
+      };
+      gsap.ticker.add(heard);
+    });
+    expect(Date.now() - asked, 'the real loop\'s next frame, in ms of the wall').to.be.below(500);
+  }).timeout(15_000);
 });

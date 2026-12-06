@@ -28,6 +28,9 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
 /** One frame of the motion clock — the manual flow clock's (`advance(16)` paints once). */
 export const MOTION_FRAME_MS = 16;
 
+/** GSAP's ticker rate in the unit runner: GSAP's own default — the product's cap is applied by `main.ts` only. */
+const UNIT_RUNNER_TICKER_FPS = 240;
+
 export type MotionClock = {
   /** The kernel's manual clock (what stands armed: `flow.pending()`). */
   readonly flow: ManualFlowClock,
@@ -113,6 +116,14 @@ export function installMotionClock(): MotionClock {
       // ticker's listeners, where GSAP put it.
       root.startTime(gsap.ticker.time - root.rawTime());
       gsap.ticker.add(gsap.updateRoot, false, true);
+      // THE TICKER'S NEXT FRAME IS RE-ARMED. Every frame of this clock is a `tick()` of GSAP's ticker, and a tick pushes
+      // the ticker's own next-frame mark one gap ahead whatever the wall did: thousands of them parked the real loop for
+      // minutes, and every later spec on GSAP's own clock stood (the whole client suite, 2026-12-06: 44 rows of eleven
+      // files). `fps()` re-arms the mark from the ticker's time (the unit runner never sets a cap — `main.ts` does — so
+      // it is GSAP's own 240, `gsapMotionBridge.ts` · AUTO_TICKER_FPS), and `wake()` takes back the loop's request that
+      // still stands on the parked mark and asks again from the new one.
+      gsap.ticker.fps(UNIT_RUNNER_TICKER_FPS);
+      gsap.ticker.wake();
     },
   };
   return clock;
