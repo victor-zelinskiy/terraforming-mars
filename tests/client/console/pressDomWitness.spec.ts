@@ -1,0 +1,85 @@
+import {expect} from 'chai';
+import {dispatchConsoleIntent, registerConsoleIntentHandler} from '@/client/console/consoleRouter';
+import {inputEchoSnapshot, resetInputEchoForTest} from '@/client/console/inputEcho';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+
+/*
+ * THE PAGE WITNESSES AN A (contract 2 — the unanswered intent — in its second form). The first form judged a taken A
+ * by the supervisor's picture (the stack, the bar, the focus): an A answers BELOW it — a card picked is a class on its
+ * slot, a card flying is a tween's style — and the bottle's whole run filed answering presses as «unanswered» on seven
+ * files. The echo now reads the page: any mutation of the document from before the press's handler to its answer (the
+ * press's task and two painted frames of the kernel's clock) is the press doing something.
+ */
+describe('a taken A is judged by the page it changed (contract 2\'s witness)', () => {
+  let clock: ManualFlowClock;
+  const A: GamepadIntent = {kind: 'press', button: 'confirm'};
+  let slot: HTMLElement;
+
+  async function answer(): Promise<void> {
+    await Promise.resolve();
+    await Promise.resolve();
+    clock.advance(16);
+    clock.advance(16);
+    await Promise.resolve();
+  }
+
+  beforeEach(() => {
+    resetInputEchoForTest();
+    clock = createManualClock(0);
+    setFlowClock(clock);
+    slot = document.createElement('div');
+    slot.className = 'slot';
+    document.body.appendChild(slot);
+  });
+
+  afterEach(() => {
+    slot.remove();
+    setFlowClock(undefined);
+    resetInputEchoForTest();
+  });
+
+  it('an A that picks a card (a class on its slot) moved the page; one its surface took and did nothing with did not', async () => {
+    let pick = true;
+    const off = registerConsoleIntentHandler(() => {
+      if (pick) {
+        slot.classList.add('picked');
+      }
+      return true;
+    });
+    try {
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot()).to.deep.include({confirmMoved: 1, confirmUnmoved: 0});
+      pick = false;
+      dispatchConsoleIntent(A);
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot()).to.deep.include({confirmMoved: 1, confirmUnmoved: 2});
+    } finally {
+      off();
+    }
+  });
+
+  it('an A whose answer is a flight — a style written in the next frame — moved the page', async () => {
+    const off = registerConsoleIntentHandler(() => {
+      clock.nextFrame(() => {
+        slot.style.transform = 'translate(10px, 0)';
+      });
+      return true;
+    });
+    try {
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot()).to.deep.include({confirmMoved: 1, confirmUnmoved: 0});
+    } finally {
+      off();
+    }
+  });
+
+  it('an A nobody took is the arbiter\'s (dropped) — never this book\'s', async () => {
+    dispatchConsoleIntent(A);
+    await answer();
+    expect(inputEchoSnapshot()).to.deep.include({confirmMoved: 0, confirmUnmoved: 0, verbDropped: 1});
+  });
+});

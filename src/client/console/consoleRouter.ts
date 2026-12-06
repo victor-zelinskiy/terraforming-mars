@@ -19,7 +19,7 @@ import {reactive} from 'vue';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {AlbumFilter, HandTagFilter} from '@/client/components/console/consoleHandFilter';
 import {loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
-import {pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
+import {openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
 import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
 import {beginInputDispatch, endInputDispatch, noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {
@@ -371,14 +371,18 @@ function dispatchConsoleIntentInner(intent: GamepadIntent): DispatchOutcome {
     observe(intent);
   }
   const handler = handlers[handlers.length - 1];
-  // (A B is judged by what it does: the picture it finds, read BEFORE its handler — `inputEcho.backUnmoved`.)
+  // (A B — and an A — is judged by what it does: the picture it finds, read BEFORE its handler — `inputEcho.backUnmoved`,
+  //  `inputEcho.confirmUnmoved`.)
   const back = intent.kind === 'press' && intent.button === 'back';
+  const confirm = intent.kind === 'press' && intent.button === 'confirm';
   const before = back ? pressPictureNow() : undefined;
+  // (An A is judged by the PAGE — every mutation from before its handler to its answer: `inputEcho.openPressDomWitness`.)
+  const witness = confirm && verb ? openPressDomWitness() : undefined;
   const taken = handler !== undefined ? handler(intent) : false;
   // …and a press the shell CONSUMED for a surface that was not mounted to receive it was taken by nobody.
   const received = taken && takeUnreceivedPress() === undefined;
   if (verb) {
-    recordVerbPress(received, back, before);
+    recordVerbPress(received, back, before, witness);
   }
   return {taken, received};
 }
