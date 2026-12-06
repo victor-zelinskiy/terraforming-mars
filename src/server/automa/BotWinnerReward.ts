@@ -156,7 +156,8 @@ function payOcean(game: IGame, bot: IPlayer, definition: ResolutionDefinition, r
     report({kind: 'skipped', reason: 'No ocean tile is left'});
     return;
   }
-  if (game.board.getAvailableSpacesForOcean(bot).length === 0) {
+  // (The cells the bot's own placement may take — the ones it can pay for, `AutomaTilePlacer.oceanSpaces`, #295.)
+  if (AutomaTilePlacer.oceanSpaces(game, bot).length === 0) {
     game.log('No space can take an ocean — the winner\'s ocean from ${0} is skipped', (b) => b.resolution(definition.id));
     report({kind: 'skipped', reason: 'No space can take an ocean'});
     return;

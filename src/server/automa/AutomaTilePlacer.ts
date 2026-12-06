@@ -378,12 +378,23 @@ export class AutomaTilePlacer {
       return;
     }
     const bot = marsBotOf(game);
-    const available = game.board.getAvailableSpacesForOcean(bot);
+    const available = AutomaTilePlacer.oceanSpaces(game, bot);
     if (available.length === 0) {
       failedAction(game, 'no-tile-space');
       return;
     }
     const space = AutomaTilePlacer.breakTie(game, available);
     game.addOcean(bot, space);
+  }
+
+  /**
+   * THE CELLS THE BOT'S OCEAN MAY TAKE — the free ocean cells whose neighbours' charge it can pay (Ares —
+   * `MarsBoard.payableOceans`, the human path's own filter since finding #133). `addOcean` charges the bot what the
+   * cell costs, and the bot's oceans were picked from every free cell: in generation 1, with no M€, the tie-break took
+   * a cell beside a tile that charges 2 M€ and the engine threw on the bot's own turn (#295 — the engine fuzz, seed
+   * 2079301157). Every bot road to an ocean reads this list (the placer, the near-bonus push, a law's winner ocean).
+   */
+  public static oceanSpaces(game: IGame, bot: IPlayer): ReadonlyArray<Space> {
+    return game.board.payableOceans(bot, game.board.getAvailableSpacesForOcean(bot));
   }
 }

@@ -120,7 +120,8 @@ export function pushNearestBonus(game: IGame, thirdOption: 'ocean' | 'venus'): N
     return undefined;
   }
 
-  const oceanTarget = game.board.getAvailableSpacesForOcean(bot).filter((space) =>
+  // (Only the cells the bot can pay for — `AutomaTilePlacer.oceanSpaces`, #295.)
+  const oceanTarget = AutomaTilePlacer.oceanSpaces(game, bot).filter((space) =>
     game.board.getAdjacentSpaces(space).filter(Board.isOceanSpace).length >= 2);
   if (oceanTarget.length > 0) {
     AutomaTurnLog.setBonusBranch(game, {key: 'Ocean next to two oceans'});

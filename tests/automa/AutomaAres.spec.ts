@@ -82,6 +82,57 @@ describe('AutomaAres', () => {
     expect(AutomaAres.preferAwayFromHazards(game, land)).eq(land);
   });
 
+  describe('the bot\'s ocean goes only where it can pay the neighbours\' charge (#295 — engine fuzz, seed 2079301157)', () => {
+    /** Every free ocean cell but the first `free` made to cost 2 M€ (a land neighbour that charges it). */
+    function oceansThatCost(game: IGame, bot: IPlayer, free: number): Array<Space> {
+      const cells = [...game.board.getAvailableSpacesForOcean(bot)];
+      for (const cell of cells.slice(free)) {
+        const charge = game.board.getAdjacentSpaces(cell).reduce((total, space) => total + (space.adjacency?.cost ?? 0), 0);
+        const beside = game.board.getAdjacentSpaces(cell).filter((space) => !cells.includes(space));
+        if (charge === 0 && beside.length > 0) {
+          beside[0].adjacency = {bonus: [], cost: 2};
+        }
+      }
+      return cells;
+    }
+    const costOf = (game: IGame, cell: Space) =>
+      game.board.getAdjacentSpaces(cell).reduce((total, space) => total + (space.adjacency?.cost ?? 0), 0);
+
+    it('no free ocean cell it can pay for: the action fails honestly — no throw, no ocean', () => {
+      const [game, /* human */, bot] = aresGame();
+      const cells = oceansThatCost(game, bot, 0);
+      expect(cells.every((cell) => costOf(game, cell) > 0), 'every free ocean cell charges').to.equal(true);
+      bot.megaCredits = 0;
+      const failed = game.automa!.failedActions;
+      expect(() => AutomaTilePlacer.placeOcean(game), 'the bot\'s own turn never throws «Placing here costs 2 M€»').to.not.throw();
+      expect(game.board.getOceanSpaces(), 'no ocean').to.have.length(0);
+      expect(game.automa!.failedActions, 'a failed action, said as such').to.equal(failed + 1);
+    });
+
+    it('one cell it can pay for among dear ones: the ocean lands there', () => {
+      const [game, /* human */, bot] = aresGame();
+      const cells = oceansThatCost(game, bot, 1);
+      const cheap = cells.filter((cell) => costOf(game, cell) === 0);
+      expect(cheap, 'exactly one free cell costs nothing').to.have.length(1);
+      bot.megaCredits = 0;
+      expect(AutomaTilePlacer.oceanSpaces(game, bot)).to.deep.equal(cheap);
+      AutomaTilePlacer.placeOcean(game);
+      expect(game.board.getOceanSpaces().map((space) => space.id)).to.deep.equal([cheap[0].id]);
+    });
+
+    it('with M€ in hand, exactly the cells whose charge it covers are the bot\'s', () => {
+      const [game, /* human */, bot] = aresGame();
+      const cells = oceansThatCost(game, bot, 0);
+      bot.megaCredits = 2;
+      // (A cell beside two charging neighbours costs 4: still out of reach with 2.)
+      const covered = cells.filter((cell) => costOf(game, cell) <= 2);
+      expect(covered.length, 'some cells cost 2, some more').to.be.within(1, cells.length - 1);
+      expect(AutomaTilePlacer.oceanSpaces(game, bot)).to.deep.equal(covered);
+      bot.megaCredits = 100;
+      expect(AutomaTilePlacer.oceanSpaces(game, bot), 'and with enough, every free cell').to.deep.equal(cells);
+    });
+  });
+
   it('the default Ares setup still seeds the initial dust storms', () => {
     const [game] = testAutomaGame({aresExtension: true, aresHazards: true});
     const storms = game.board.spaces.filter((s) => s.tile?.tileType === TileType.DUST_STORM_MILD);
