@@ -118,6 +118,8 @@ const LOOK_KEYS: ReadonlySet<BottleKey> = new Set<BottleKey>(['KeyX', 'KeyR', 'K
 const WAIT_PRESSES_MAX = 120;
 /** The least a menu stands with a target playable in the hand: the wheel, the album's walk (16 at most), A, the composer. */
 const TARGET_MENU_PRESSES = 45;
+/** A bonus action's turn — never passed at once (it has no pass), and as long as the browser pilot's (`console-autopilot.spec`). */
+const BONUS_TURN_PRESSES = 60;
 
 /**
  * The guided pick (`monkeyWalk.guidedPick`, with the pilot's own weights: it is going somewhere — A and RT carry a
@@ -405,7 +407,8 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   };
 
   // The question the viewer stands on (the server's number), how it has been pressed at, and who answered it.
-  let standing: {promptId: number | undefined, type: string, shape: string, menu: boolean, presses: number, budget: number, byApi: boolean, waited: number,
+  // (`turn` — the thumb plays a TURN here: the menu, or a bonus action's menu, which has no pass.)
+  let standing: {promptId: number | undefined, type: string, shape: string, menu: boolean, turn: boolean, presses: number, budget: number, byApi: boolean, waited: number,
     handVisits: number, handTarget?: string, handSteps: number, startTargetTries: number} | undefined;
   const targets = new Set(options.targets ?? []);
   const startTargets = new Set(options.startTargets ?? options.targets ?? []);
@@ -504,7 +507,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     await othersMove();
     // (The question's own model is read ONCE per question — a seat's whole view is the costliest thing the server builds.)
     const asked = truth.waitingFor === undefined ? undefined :
-      standing !== undefined && standing.promptId === truth.promptId ? {type: standing.type, promptId: standing.promptId, menu: standing.menu, shape: standing.shape} :
+      standing !== undefined && standing.promptId === truth.promptId ? {type: standing.type, promptId: standing.promptId, menu: standing.menu, bonus: standing.turn && !standing.menu, shape: standing.shape} :
         await server.seatQuestion(viewer);
     if (asked === undefined) {
       // PILOT-RULE nobody-asks
@@ -553,8 +556,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       // PILOT-RULE menu-budget
       const onMenu = asked.menu ? (g() < passAtOnce ? 0 : menuMin + Math.floor(g() * (menuMax - menuMin + 1))) : 0;
       const budget = asked.menu ? (owed ? Math.max(TARGET_MENU_PRESSES, onMenu) : onMenu) :
-        asked.type === 'initialCards' ? questionBudget * 4 : questionBudget;
-      standing = {promptId: asked.promptId, type: asked.type, shape: asked.shape, menu: asked.menu, presses: 0, budget, byApi: false, waited: 0, handVisits: 0, handSteps: 0, startTargetTries: 0};
+        asked.bonus ? BONUS_TURN_PRESSES :
+          asked.type === 'initialCards' ? questionBudget * 4 : questionBudget;
+      standing = {promptId: asked.promptId, type: asked.type, shape: asked.shape, menu: asked.menu, turn: asked.menu || asked.bonus, presses: 0, budget, byApi: false, waited: 0, handVisits: 0, handSteps: 0, startTargetTries: 0};
     }
     // A PICK OPENS ON A CANDIDATE IT TAKES — the product's own first focus, held to the composer law on every look of a
     // colony question (`autopilotHands.refusedFirstFocus`, the browser pilot's check): a first focus on a tile the pick
@@ -638,7 +642,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // answered each — a row of «where the door answered» that named a habit of the pilot, never a place of the
     // product. What the door answers after this walk is a question the HOME could not serve either.)
     // PILOT-RULE half-budget-home
-    if (!standing.menu && standing.type !== 'initialCards' && standing.presses === Math.floor(standing.budget / 2)) {
+    if (!standing.turn && standing.type !== 'initialCards' && standing.presses === Math.floor(standing.budget / 2)) {
       await walkHome(false);
     }
     // THE START SCENE, WALKED AS A PLAYER WALKS IT (the browser pilot's rule — the bottle's games gave the opening to
@@ -707,7 +711,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // sixteen steps is let go.
     // PILOT-RULE hand-target
     // PILOT-RULE section-intent
-    if (standing.menu && targets.size > 0 && !sees('dialog.con-zoom[open]')) {
+    if (standing.turn && targets.size > 0 && !sees('dialog.con-zoom[open]')) {
       const top = bottle.frames()[bottle.frames().length - 1] ?? '';
       const hand = album();
       if (/^hand:browse/.test(top) && hand !== undefined && hand.focused >= 0) {
@@ -749,7 +753,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     const offeredNow = bottle.offered();
     const aNow = offeredNow.find((o) => o.key === 'Enter')?.label ?? '';
     const rtCommits = offeredNow.some((o) => o.key === 'Period' && !/^Actions/.test(o.label));
-    if (asked.type === 'card' && !standing.menu && standing.presses >= Math.floor(standing.budget / 3) && bottle.frames().length > 0 &&
+    if (asked.type === 'card' && !standing.turn && standing.presses >= Math.floor(standing.budget / 3) && bottle.frames().length > 0 &&
         !sees('dialog.con-zoom[open]') && !sees('.con-quick') && (rtCommits || barGreys('RT')) && aNow !== '') {
       // (…the card under the cursor READ as a player reads it — its slot taken (the hand's «✓», a slot's band) or refused —
       // never off A's label: a multi pick's A reads «Select / Deselect» whatever stands under it, and the thumb took one
@@ -853,7 +857,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       await press(toTaken, pause());
       continue;
     }
-    await press(pilotPick(bottle, g, lastKey, !standing.menu && standing.presses >= Math.floor(standing.budget / 2)), pause());
+    await press(pilotPick(bottle, g, lastKey, !standing.turn && standing.presses >= Math.floor(standing.budget / 2)), pause());
   }
 
   // (Asked again here: the press that reached the cap may have been the one.)

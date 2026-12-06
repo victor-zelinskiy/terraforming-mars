@@ -366,12 +366,13 @@ export function bootPilotTable(seed: number, idSuffix: string, deal: boolean = f
  * THE QUESTION A SEAT STANDS ON, as the autopilot needs it: its type, its number, and whether it is the ACTION MENU
  * (the one question that carries the pass — the option the engine itself marks, never a title).
  */
-export async function seatQuestion(playerId: string): Promise<{type: string, promptId: number | undefined, menu: boolean, shape: string} | undefined> {
+export async function seatQuestion(playerId: string): Promise<{type: string, promptId: number | undefined, menu: boolean, bonus: boolean, shape: string} | undefined> {
   const truth = seatTruth(playerId);
   if (truth.waitingFor === undefined) {
     return undefined;
   }
   let menu = false;
+  let bonus = false;
   if (truth.waitingFor === 'or') {
     const view = await request('GET', `/api/player?id=${playerId}`);
     const model = (JSON.parse(view.body) as {waitingFor?: PlayerInputModel}).waitingFor;
@@ -381,8 +382,13 @@ export async function seatQuestion(playerId: string): Promise<{type: string, pro
     // PILOT-RULE first-action-kept
     menu = model?.type === 'or' && model.startGamePrompt?.kind !== 'corporationInitialAction' &&
       model.options.some((option) => option.type === 'option' && option.warnings?.includes('pass') === true);
+    // A BONUS ACTION's MENU (the server's marker — «Фора»'s two actions, a card's granted one): an action menu with NO
+    // PASS — the player must act. It is a TURN for the thumb, never a question whose options the screen lists (the
+    // browser's pilot learned it on the third hundred's game 906; this pilot thumbed the board through the budget of a
+    // question and the door answered for it — CI's Autopilot 47630187851, game ap0:205002, Head Start's second action).
+    bonus = model?.type === 'or' && !menu && model.bonusActionPrompt !== undefined;
   }
-  return {type: truth.waitingFor, promptId: truth.promptId, menu, shape: seatQuestionShape(playerId, truth.waitingFor, menu)};
+  return {type: truth.waitingFor, promptId: truth.promptId, menu, bonus, shape: seatQuestionShape(playerId, truth.waitingFor, menu)};
 }
 
 /**
