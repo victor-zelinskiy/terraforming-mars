@@ -69,6 +69,10 @@ describe('a unit spec waits on the kernel\'s clock — wall-clock sleeps may onl
     expect(sleeps('const t = window.setInterval(f, 16);')).to.deep.equal(['setInterval sampler']);
     expect(sleeps('scanOf(\'await page.waitForTimeout(500); window.setInterval(f, 16);\');')).to.deep.equal([]);
     expect(sleeps('clearInterval(poll);')).to.deep.equal([]);
+    // A scanner's fixture inside a template or a string is TEXT about a wait — the code around it still counts.
+    expect(sleeps('const planted = `\nexport function later() {\n  return new Promise((resolve) => setTimeout(resolve, 10));\n}`;\n' +
+      'await new Promise((r) => setTimeout(r, 30));'), 'the planted site is text; the line after it is a sleep').to.deep.equal(['setTimeout 30 ms']);
+    expect(sleeps('keysOf(\'export const ready = new Promise<void>((r) => setTimeout(r, 1));\');')).to.deep.equal([]);
   });
 
   it('the baseline carries the total the files sum to', () => {

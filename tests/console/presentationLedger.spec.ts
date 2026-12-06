@@ -184,15 +184,26 @@ describe('presentationLedger', function() {
   });
 
   it('the heartbeat ticks on its own while something is owed', async () => {
-    let redriven = 0;
-    owePresentation({
-      id: 'story',
-      ready: () => true,
-      redrive: () => redriven++,
-      dueMs: 60_000,
-    });
-    await delay(LEDGER_TICK_MS * 3 + 80);
-    expect(redriven).to.be.greaterThan(0);
+    // The heartbeat is an owned interval of the kernel: the row drives the kernel's clock, never the wall's.
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    try {
+      let redriven = 0;
+      owePresentation({
+        id: 'story',
+        ready: () => true,
+        redrive: () => redriven++,
+        dueMs: 60_000,
+      });
+      expect(redriven, 'nothing before a beat of the heartbeat').to.equal(0);
+      clock.advance(LEDGER_TICK_MS * 3 + 80);
+      await new Promise((r) => setImmediate(r));
+      expect(redriven).to.be.greaterThan(0);
+    } finally {
+      // (The heartbeat stands on this clock: it ends with the ledger, before the clock goes.)
+      resetPresentationLedger();
+      setFlowClock(undefined);
+    }
   });
 
   /*

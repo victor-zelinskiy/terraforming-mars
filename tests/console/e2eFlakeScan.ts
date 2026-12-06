@@ -72,7 +72,8 @@ export function matchingClose(text: string, open: number): number {
   return -1;
 }
 
-function skipQuoted(text: string, at: number, quote: string): number {
+/** The index of the quote closing the string opened at `at` (a string ends at its line). */
+export function skipQuoted(text: string, at: number, quote: string): number {
   for (let i = at + 1; i < text.length; i++) {
     if (text[i] === '\\') {
       i++;
@@ -83,7 +84,8 @@ function skipQuoted(text: string, at: number, quote: string): number {
   return text.length;
 }
 
-function skipTemplate(text: string, at: number): number {
+/** The index of the backtick closing the template opened at `at` (a `${…}` inside is skipped whole). */
+export function skipTemplate(text: string, at: number): number {
   for (let i = at + 1; i < text.length; i++) {
     if (text[i] === '\\') {
       i++;

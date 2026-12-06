@@ -14,7 +14,8 @@
  *   · a SAMPLER — `setInterval(` — polls a transient on the wall clock: on a loaded runner (or on a motion clock, where
  *     the whole phrase passes between two of its polls) it sleeps through the edge it waits for. A transient is
  *     recorded at its own edge (`watch(…, {flush: 'sync'})`), never sampled.
- * `setTimeout(r, 0)` and `setImmediate` drain a queue and wait for nothing. Comments are never read.
+ * `setTimeout(r, 0)` and `setImmediate` drain a queue and wait for nothing. Comments are never read, nor the inside of a
+ * string or a template: a scanner's own fixtures are TEXT about a wait (`waitCensus.spec`'s planted sites), never one.
  *
  * Usage:
  *   tsx tests/console/unitClockScan.ts --write     — regenerate `unitClockBaseline.json`
@@ -23,7 +24,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import {lineOf, stripComments} from './e2eFlakeScan';
+import {lineOf, skipQuoted, skipTemplate, stripComments} from './e2eFlakeScan';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 /** The unit trees (the e2e tree has its own ratchet, `e2eFlakeScan.ts`; a bottle file runs on its own manual clock). */
@@ -72,9 +73,25 @@ function sleepHelpers(text: string): Map<string, string> {
   return helpers;
 }
 
+/** `text` with the inside of every string and template blanked — its length and its lines kept, so a line stays a line. */
+function blankLiterals(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c !== '\'' && c !== '"' && c !== '`') {
+      out += c;
+      continue;
+    }
+    const end = Math.min(c === '`' ? skipTemplate(text, i) : skipQuoted(text, i, c), text.length);
+    out += c + text.slice(i + 1, end).replace(/[^\n]/g, ' ') + text.slice(end, end + 1);
+    i = end;
+  }
+  return out;
+}
+
 /** Every wall sleep of a spec's text: its line and what it is. */
 export function wallSleeps(source: string): Array<{line: number, what: string}> {
-  const text = stripComments(source);
+  const text = blankLiterals(stripComments(source));
   const out: Array<{line: number, what: string}> = [];
   const helpers = sleepHelpers(text);
   for (const {index, delay} of timerPromises(text)) {
@@ -85,14 +102,7 @@ export function wallSleeps(source: string): Array<{line: number, what: string}> 
     out.push({line: lineOf(text, index), what: `setTimeout ${delay} ms`});
   }
   for (const m of text.matchAll(/(?<![\w$])setInterval\s*\(/g)) {
-    const index = m.index ?? 0;
-    // A mention inside a string on its line (a scanner's own control text) is no sampler: an odd count of one quote
-    // kind before it on the line means the match stands inside that quote.
-    const lineHead = text.slice(text.lastIndexOf('\n', index) + 1, index).replace(/\\./g, '');
-    if ([`'`, '"', '`'].some((q) => lineHead.split(q).length % 2 === 0)) {
-      continue;
-    }
-    out.push({line: lineOf(text, index), what: 'setInterval sampler'});
+    out.push({line: lineOf(text, m.index ?? 0), what: 'setInterval sampler'});
   }
   const params = new Set(helpers.values());
   for (const name of helpers.keys()) {
