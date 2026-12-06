@@ -164,6 +164,11 @@ export function endInputDispatch(): ReadonlyArray<string> {
   return lastDispatchNoted;
 }
 
+/** A gate has ALREADY swallowed the dispatch that is open (inside the bracket) — the press is the arbiter's, not a verb's answer. */
+export function absorbedInDispatch(): boolean {
+  return dispatchDepth > 0 && noted.length > 0;
+}
+
 /** The gates that swallowed the LAST closed dispatch — the key bridge's echo reads it. */
 export function lastDispatchAbsorbedBy(): ReadonlyArray<string> {
   return lastDispatchNoted;
