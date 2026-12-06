@@ -1051,6 +1051,10 @@ describe('consoleStartSceneState — the handles the start scene keeps for the P
     // the corporation's face: «nothing is coming, the stage is right at once» (CI, CPU x4: the ceiling 8 runs of 8).
     expect(startOffersReactorPlace({carries: true, buried: false, painting: true, putAway: true}), 'a home the scene put away is no place').to.eq(false);
     expect(startOffersReactorPlace({carries: true, buried: false, painting: true, putAway: false})).to.eq(true);
+    // The shelf's face is covered by a composer the PLAYER opened (a play from the hand in the opening — #199, browser
+    // game 192002): no face can show until the player ends that decision, and a decision never waits on a story.
+    expect(startOffersReactorPlace({carries: true, buried: false, painting: true, underDecision: true}), 'a home under the player\'s decision is no place').to.eq(false);
+    expect(startOffersReactorPlace({carries: true, buried: false, painting: true, underDecision: false})).to.eq(true);
   });
 
   it('the queue box is observed once per box: a new box answers «solve now», the same one does not, the release lets it go', () => {

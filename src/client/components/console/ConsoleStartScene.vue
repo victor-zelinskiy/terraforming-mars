@@ -9265,6 +9265,23 @@ function startReactorPutAway(card: CardName): boolean {
   const verdict = transferEndVerdict(slot);
   return !verdict.visible && verdict.why === 'hidden';
 }
+/**
+ * `card`'s home stands UNDER THE PLAYER'S OWN DECISION: its slot on the shelf is mounted and painted, a COMPOSER the
+ * player opened covers it (a play from the hand in the opening), and nothing is bringing `card` anywhere. Until the
+ * player ends that decision no face of it can show — the start is not its place (`startOffersReactorPlace`), and a
+ * wait for it that is already standing is over (`startReactorFace`).
+ */
+function startReactorUnderDecision(card: CardName): boolean {
+  if (embedSourceShown.value === card || embedSourceIncoming.value === card || reactorPlaceArriving(card)) {
+    return false;
+  }
+  const slot = startShelfFace(card);
+  if (slot === undefined) {
+    return false;
+  }
+  const verdict = transferEndVerdict(slot);
+  return !verdict.visible && verdict.why === 'covered' && /(^|\.)con-composer(\.|$)/.test(verdict.by ?? '');
+}
 /** The carried card's face as painted in the start right now — the seat first, the shelf's top slot second. */
 function startVisibleFace(card: CardName): HTMLElement | undefined {
   const root = sceneRoot();
@@ -9334,10 +9351,12 @@ async function startReactorFace(card: CardName, wait: boolean, signal?: AbortSig
     const box = el.getBoundingClientRect();
     return box.width <= 0 || box.height <= 0;
   };
+  // …AND WITH A HOME THE PLAYER'S OWN DECISION COVERS (#199, browser game 192002): a composer opened over the shelf
+  // while the wait stood — no face can show until the player ends it, and the reaction never waits for a decision.
   const {face} = await awaitArrivingFace({
     find: () => startVisibleFace(card),
     live: () => embedSourceIncoming.value === card || reactorPlaceArriving(card),
-    over: () => gone() || paintsNothing(),
+    over: () => gone() || paintsNothing() || startReactorUnderDecision(card),
     abandoned: gone,
     budgetMs: START_REACTOR_FACE_WAIT_MS,
     ceilingMs: START_REACTOR_FACE_CEILING_MS,
@@ -11634,6 +11653,7 @@ onMounted(() => {
       const carries = startCarriesReactor(card);
       return startOffersReactorPlace({
         carries, buried: carries && startReactorBuried(card), painting: !props.yielded, putAway: carries && startReactorPutAway(card),
+        underDecision: carries && startReactorUnderDecision(card),
       });
     },
     face: (card, wait, signal) => startReactorFace(card, wait, signal),

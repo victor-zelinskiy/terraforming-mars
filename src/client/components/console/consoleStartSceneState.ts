@@ -124,9 +124,15 @@ export function standStartReactorPlace(place: ReactorPlace): void {
  * and the scene itself has put the shelf away: an EMBEDDED STEP of another card spans the row, and that card presides
  * in the seat. Nothing is bringing the corporation's face anywhere until the player ends the step — the framework's
  * own law for a receded card («nothing is coming, the stage is right at once»), which the start's promise overrode.
+ *
+ * …AND ITS HOME IS NOT UNDER THE PLAYER'S OWN DECISION (#199 again — CI's autopilot, run 47588317840, browser game
+ * 192002: «seat none; shelf covered by con-composer.con-composer--play; scene ceremony; seat shows nothing, receives
+ * nothing; arriving false»). The face stands on the shelf, painted, and a COMPOSER the player opened over the opening (a
+ * play from the hand) covers it. No face of the card can show until the player ends that decision. A decision never
+ * waits on a story, so the reactor must not wait for the decision either: no place, the stage at once.
  */
-export function startOffersReactorPlace(s: {carries: boolean, buried: boolean, painting: boolean, putAway?: boolean}): boolean {
-  return s.carries && !s.buried && s.painting && s.putAway !== true;
+export function startOffersReactorPlace(s: {carries: boolean, buried: boolean, painting: boolean, putAway?: boolean, underDecision?: boolean}): boolean {
+  return s.carries && !s.buried && s.painting && s.putAway !== true && s.underDecision !== true;
 }
 
 /** The start is no reactor's place any more (its scene unmounts); nothing to do when it was none. */
