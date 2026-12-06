@@ -1,0 +1,173 @@
+import {expect} from 'chai';
+import {screenReader, ScreenCensusConfig, ScreenSeen} from '../e2e/screenReader';
+import {createPilotPad, PAD_TAP_MS} from '../testing/padHands';
+import type {LayoutRead} from '../e2e/layoutAuditJudge';
+
+/*
+ * THE PAGE HALF OF THE SCREEN CENSUS, on a document whose clock and pad are scripted (`tests/e2e/screenReader.ts`; what
+ * a read MEANS is the layout audit's judge — `tests/console/layoutAuditJudge.spec.ts`).
+ *
+ * A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT — and a press is not always a key. The census re-read a screen after a
+ * `keydown`; a pilot that plays with a GAMEPAD (`tests/testing/padHands.ts`) emits none — the page polls its pad — so
+ * under those hands a notice that surfaced under the pressed button, on the crumb it was pressed on, was never read.
+ * The census hears a pad by the hardware's own word that its state moved (`Gamepad.timestamp`), and it NEVER reads a
+ * button: a read of a button's state is what lets the pilot's press go, and a census that took it would take the press
+ * away from the product.
+ */
+describe('the screen census\'s page reader — a screen is read at rest, and again after a press', () => {
+  const FRAME = 16.7;
+  const CFG: ScreenCensusConfig = {restFrames: 3, standMs: 1500, maxScreens: 40, max: 4000, units: '.pcard', unitsNotAsked: '.con-handreveal-layer'};
+  type Pad = {index: number, timestamp?: number, buttons?: unknown};
+  let clock = 1000;
+  let reads = 0;
+  let pads: Array<Pad | null> = [];
+  let ownGetGamepads: PropertyDescriptor | undefined;
+
+  const page = window as unknown as {__tmScreens?: unknown, __tmMotion?: {live: Set<number>}, __tmLayoutRead?: () => LayoutRead};
+  const forget = () => {
+    delete page.__tmScreens;
+    delete page.__tmMotion;
+    delete page.__tmLayoutRead;
+  };
+
+  beforeEach(() => {
+    forget();
+    clock = 1000;
+    reads = 0;
+    pads = [];
+    document.body.innerHTML = '<div class="con-root"><div class="con-wshead">ДЕЙСТВИЯ КАРТ › ПОКУПКА</div></div>';
+    Object.defineProperty(document, 'timeline', {configurable: true, value: {get currentTime() {
+      return clock;
+    }}});
+    page.__tmMotion = {live: new Set()};
+    page.__tmLayoutRead = () => {
+      reads++;
+      return {viewport: [1920, 1080], page: [1920, 1080], texts: [], skipped: 0};
+    };
+    ownGetGamepads = Object.getOwnPropertyDescriptor(navigator, 'getGamepads');
+    Object.defineProperty(navigator, 'getGamepads', {configurable: true, writable: true, value: () => pads});
+  });
+  afterEach(() => {
+    // (The page's own globals go back as they were: this suite shares its document with every spec after it.)
+    if (ownGetGamepads === undefined) {
+      delete (navigator as unknown as {getGamepads?: unknown}).getGamepads;
+    } else {
+      Object.defineProperty(navigator, 'getGamepads', ownGetGamepads);
+    }
+    delete (document as unknown as {timeline?: unknown}).timeline;
+    forget();
+    document.body.innerHTML = '';
+  });
+
+  /** `n` frames of the page, a look of the census in each; the screens it read. */
+  const frames = (n: number, cfg = CFG): Array<ScreenSeen> => {
+    const seen: Array<ScreenSeen> = [];
+    for (let i = 0; i < n; i++) {
+      clock += FRAME;
+      const v = screenReader(cfg);
+      if (v !== null) {
+        seen.push(v);
+      }
+    }
+    return seen;
+  };
+  const key = (): void => {
+    window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Enter'}));
+  };
+
+  it('a screen at rest is read ONCE — and not again while nobody pressed anything', () => {
+    const seen = frames(40);
+    expect(seen.map((s) => s.moving)).to.deep.equal([false]);
+    expect(seen[0].key).to.contain('ДЕЙСТВИЯ КАРТ › ПОКУПКА');
+    expect(reads).to.equal(1);
+  });
+
+  it('a screen that never rests is read once its key has STOOD, and said to be moving', () => {
+    page.__tmMotion!.live.add(1);
+    expect(frames(60)).to.deep.equal([]);
+    const seen = frames(40);
+    expect(seen.map((s) => s.moving)).to.deep.equal([true]);
+  });
+
+  it('after a KEY the same screen is read again — once the page has rested after the press, never in its frame', () => {
+    frames(10);
+    key();
+    expect(frames(CFG.restFrames - 1), 'the press begins a new rest').to.deep.equal([]);
+    expect(frames(10).length).to.equal(1);
+    expect(reads).to.equal(2);
+  });
+
+  it('after a PAD\'s press the same screen is read again — the pad\'s own word that its state moved', () => {
+    const pad: Pad = {index: 0, timestamp: 1};
+    pads = [pad, null, null, null];
+    frames(10);
+    expect(reads, 'the screen was read before the press').to.equal(1);
+    pad.timestamp = 2; // (a button went down)
+    expect(frames(CFG.restFrames - 1), 'the press begins a new rest').to.deep.equal([]);
+    expect(frames(10).length).to.equal(1);
+    expect(reads).to.equal(2);
+    // …and a pad that says nothing new is no press.
+    expect(frames(40)).to.deep.equal([]);
+  });
+
+  it('a pad that APPEARS is a press (the browser shows a pad at its first press)', () => {
+    frames(10);
+    pads = [{index: 0, timestamp: 1}, null, null, null];
+    expect(frames(10).length).to.equal(1);
+    expect(reads).to.equal(2);
+  });
+
+  it('a pad with no timestamp of its own (a spec\'s plain stub) is never a press, and never an error', () => {
+    pads = [{index: 0}, null, null, null];
+    expect(frames(40).length).to.equal(1);
+    expect(reads).to.equal(1);
+  });
+
+  it('a screen is read three times at most, whatever is pressed on it', () => {
+    const pad: Pad = {index: 0, timestamp: 1};
+    pads = [pad];
+    frames(10);
+    for (let i = 0; i < 6; i++) {
+      pad.timestamp = (pad.timestamp ?? 0) + 1;
+      key();
+      frames(10);
+    }
+    expect(reads).to.equal(3);
+  });
+
+  describe('THE CENSUS TAKES NO PRESS AWAY — it never reads a button', () => {
+    it('the pilot\'s pad, pressed under the census, is still DOWN for the product\'s first read of it', () => {
+      const pad = createPilotPad('Xbox 360 Controller (XInput STANDARD GAMEPAD)', () => clock);
+      pads = [pad];
+      frames(10);
+      pad.press(0, PAD_TAP_MS);
+      // The census looks at the page for far longer than a tap lasts…
+      frames(Math.ceil(PAD_TAP_MS / FRAME) + 20);
+      expect(pad.idle(), 'the press is still the product\'s to read').to.equal(false);
+      // …and the product's poll, coming late, still finds the button down.
+      expect(pad.buttons[0].pressed).to.equal(true);
+      expect(reads, 'the press was heard all the same').to.equal(2);
+    });
+
+    it('a pad whose buttons count their reads is read zero times', () => {
+      let buttonReads = 0;
+      const pad = {index: 0, timestamp: 1, get buttons() {
+        buttonReads++;
+        return [];
+      }};
+      pads = [pad];
+      frames(10);
+      pad.timestamp = 2;
+      frames(20);
+      expect(buttonReads).to.equal(0);
+    });
+
+    it('CONTROL — a look that DID read the button lets the press go before the product has seen it', () => {
+      const pad = createPilotPad('Xbox 360 Controller (XInput STANDARD GAMEPAD)', () => clock);
+      pad.press(0, PAD_TAP_MS);
+      expect(pad.buttons[0].pressed, 'the look that is not the product\'s').to.equal(true);
+      clock += PAD_TAP_MS + FRAME;
+      expect(pad.buttons[0].pressed, 'the product\'s poll comes late — and finds nothing').to.equal(false);
+    });
+  });
+});
