@@ -6,7 +6,8 @@
  * scene torn down under it, or a layer that left, kept looking for up to two seconds. Now:
  *  · it ends with the rect once two looks agree, and the two looks stand on two different instants of the kernel's
  *    clock;
- *  · its bound is the copies' own forty looks — the last look's rect when that look saw a box, nothing otherwise;
+ *  · its bound is the copies' own forty looks — the last look's rect when that look saw a box, nothing otherwise (or
+ *    nothing at all, for a caller whose box that never stood still is no box — `atBound: 'nothing'`, the cards' exit);
  *  · it is a row of its OWNER in the wait table while it stands, and the owner's end ends it at once, with nothing,
  *    and leaves no timer and no row behind.
  */
@@ -124,6 +125,42 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
     expect(rect?.left, 'where the LAST look saw the box').to.eq(STABLE_RECT_LOOKS - 1);
     expect(rowsOfOwner()).to.deep.eq([]);
     expect(clock.pending()).to.eq(0);
+  });
+
+  it('`atBound: \'nothing\'` — a box that never stood still is no box: nothing at the bound, never where it passed', async () => {
+    let step = 0;
+    const moving = (): HTMLElement => {
+      const at = step++;
+      return {getBoundingClientRect: () => rectOf({left: at, top: 0, width: 50, height: 50})} as unknown as HTMLElement;
+    };
+    let done = false;
+    let rect: DOMRect | undefined = rectOf({left: -1, top: 0, width: 1, height: 1});
+    void stableRect(owner, WHAT, moving, {atBound: 'nothing'}).then((r) => {
+      done = true;
+      rect = r;
+    });
+    clock.advance(BOUND_MS - 1);
+    await microtasks();
+    expect(done, 'still looking before its bound').to.eq(false);
+    clock.advance(1);
+    await microtasks();
+    expect(done, 'the bound ends it').to.eq(true);
+    expect(rect, 'with nothing — the caller\'s honest fallback').to.eq(undefined);
+    expect(rowsOfOwner()).to.deep.eq([]);
+    expect(clock.pending()).to.eq(0);
+  });
+
+  it('`atBound: \'nothing\'` changes only the bound: a box that settles is still handed over', async () => {
+    box = {left: 70, top: 30, width: 90, height: 120};
+    const m = {done: false, rect: undefined as DOMRect | undefined};
+    void stableRect(owner, WHAT, read, {atBound: 'nothing'}).then((r) => {
+      m.done = true;
+      m.rect = r;
+    });
+    clock.advance(STABLE_RECT_LOOK_MS);
+    await microtasks();
+    expect(m.done).to.eq(true);
+    expect(m.rect?.left).to.eq(70);
   });
 
   it('a box gone on the last look: nothing at the bound — only the last look\'s box is handed over', async () => {

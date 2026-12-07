@@ -56,7 +56,7 @@ import {netEnded} from '@/client/diagnostics/netEnded';
 import {gsap} from 'gsap';
 import {CardName} from '@/common/cards/CardName';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {beginDockIntakeAccent} from '@/client/console/handDock/consoleDockAccent';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -64,7 +64,9 @@ import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {dockFaceRotation} from '@/client/console/handDock/handDockPresentation';
 import {handBodiesOracle, BodyPose} from '@/client/console/handDock/handBodies';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
-import {PROBE_TICK_FALLBACK_MS, probeTick, ProbeTickVia} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
+import {FlowScope, polled} from '@/client/console/kernel/flowScope';
+import {STABLE_RECT_LOOK_MS} from '@/client/console/stableRect';
 import {
   deliveryEl, handDeliveryState, nextDeliveryId, clearDeliveryFlights,
   releaseInFlight, removeDeliveryFlights,
@@ -172,8 +174,8 @@ let gen = 0;
  * buy under Helion (or Luna Trade Federation): the buy submits at lift-off,
  * but `ChooseCards` grants the bought cards only in `SelectPaymentDeferred`'s
  * `andThen`, so the answer is a `payment` prompt and `cardsInHand` does NOT
- * grow. Left alone, each flight would poll its dock pose for the full
- * `POLL_FRAMES` budget — a stale `cardArrival` admission claim GATING the
+ * grow. Left alone, each flight would look for its dock pose for the full
+ * `TARGET_POSE_BUDGET_MS` — a stale `cardArrival` admission claim GATING the
  * very payment prompt that releases the cards (a deadlock the foreground
  * watchdog then "cures" with «Экран завис»). A refuted target skips the poll
  * and degrades to the honest quiet fade at once.
@@ -316,27 +318,17 @@ const FADE_MS = 200; // budget slack only — the handoff itself is next-frame
 const GATHER_MS = 340; // stack mode: the fan converges
 const PEEL_MS = 420; // stack mode: one card slips into its slot
 const PEEL_STEP_MS = 60; // stack mode: bottom-first landing cascade
-/** The target-slot poll budget (frames ≈ 1.8s): covers the research buy's
- *  server round-trip + the pack's own 340ms re-spread transition. */
-const POLL_FRAMES = 110;
 /**
- * What ONE TIMER tick of the poll costs, in frames. `probeTick` falls back to a
- * 50 ms timer when no frame comes — i.e. when the compositor is IDLE — and
- * counting such a tick as one frame inflated the ~1.8 s budget ×3, to 5.5 s of
- * a flight waiting for a card that is not coming (a refused or stubbed take).
- * That is long enough for the foreground watchdog to call the flight's hold a
- * stuck foreground and expire it (`console-reveal-remote-bonus-collision`).
- * An idle tick therefore spends the frames its interval spans, a frame tick
- * spends one, and a STARVED tick (a long task delayed both paths) spends at
- * most the timer's few frames however long the stall was — so a slow machine
- * still gets its whole budget of the server's answer.
+ * THE LANDING POSE'S BUDGET (ms of the kernel's clock — the 110 frames of a 60 Hz page it was counted in): covers the
+ * research buy's server round-trip + the pack's own 340 ms re-spread transition. A CEILING of «the card never reached
+ * the hand» (`motionCeilingMs` — a slower motion setting lengthens it, a faster one never shortens it).
+ *
+ * It was counted in TICKS of `probeTick` (a frame, or 50 ms when none came — a timer tick cost three frames): 1.8 s on a
+ * page that paints at 60 Hz or not at all, and no time anybody wrote down on one that paints slowly — 110 frames of
+ * 300 ms are 33 s of a card hovering over a hand it never reaches, while the run's own safety reckoned the look at
+ * 1.8 s. Now the look's bound and the safety's share of it are one number, on one clock.
  */
-export const POLL_TIMER_TICK_FRAMES = Math.max(1, Math.round(PROBE_TICK_FALLBACK_MS / (1000 / 60)));
-
-/** One poll tick's cost against `POLL_FRAMES` (pure — pinned by a spec). */
-export function pollTickCost(via: ProbeTickVia | undefined): number {
-  return via === 'timer' ? POLL_TIMER_TICK_FRAMES : 1;
-}
+export const TARGET_POSE_BUDGET_MS = 1833;
 /** How many times the run's safety net may re-arm while its proxies are
  *  still MOVING (see `armSafety` in `fly`) — bounded, so a stuck run ends. */
 export const SAFETY_EXTENSIONS_MAX = 4;
@@ -409,8 +401,8 @@ function usable(r: {width: number} | undefined): r is DOMRect {
 
 /**
  * Resolve the LANDING POSE for one arriving copy of `name` — the bodies
- * layer's ANALYTIC docked pose (position + scale + the fan TILT), polled
- * until it is defined and STABLE across two consecutive frames (the card
+ * layer's ANALYTIC docked pose (position + scale + the fan TILT), looked at
+ * until it is defined and STABLE across two consecutive looks (the card
  * joins the hand on the server response; the growing fan re-tunes every
  * pose for a flush or two). This is the SAME pure function that seats the
  * real body, so the handoff is pixel-exact — tilt included — by
@@ -425,60 +417,61 @@ function usable(r: {width: number} | undefined): r is DOMRect {
  * the single-owner rework moved every card body onto the reveal layer, so
  * that query found nothing, every flight «gracefully» degraded and arriving
  * cards simply materialized: the reported «карты испаряются».)
+ *
+ * A WAIT OF THE RUN (`owner` — the intake run's scope): the looks are taken by the kernel's `polled`, one every
+ * `STABLE_RECT_LOOK_MS` (the console's one cadence for «it stands still» — `console/stableRect.ts`), bounded by
+ * `TARGET_POSE_BUDGET_MS` on the kernel's clock; the run's end ends it at once, with nothing.
  */
-function stableTargetPose(name: CardName, seqFromEnd: number, isAborted: () => boolean): Promise<BodyPose | undefined> {
-  return new Promise((done) => {
-    // Budget spent, in FRAMES — an idle timer tick spends the frames it spans
-    // (`pollTickCost`), so the ~1.8 s budget stays ~1.8 s on a quiet screen.
-    let tries = 0;
-    let lastSig = '';
-    const poll = (via?: ProbeTickVia) => {
-      tries += pollTickCost(via);
-      if (isAborted()) {
-        done(undefined);
-        return;
-      }
-      // The server refuted this arrival (withheld behind a follow-up payment):
-      // waiting out the budget would only stand as a stale card-arrival claim
-      // over the prompt that releases the card — degrade NOW, honestly.
-      if (refutedTargets.has(name as string)) {
-        done(undefined);
-        return;
-      }
-      const oracle = handBodiesOracle();
-      if (oracle !== undefined) {
-        const p = oracle.poseForCopy(name as string, seqFromEnd);
-        if (p !== undefined) {
-          const sig = `${Math.round(p.x)},${Math.round(p.y)},${p.scale.toFixed(3)},${p.rotation.toFixed(1)}`;
-          if (sig === lastSig) {
-            done(p);
-            return;
-          }
-          lastSig = sig;
+async function stableTargetPose(owner: FlowScope, name: CardName, seqFromEnd: number, isAborted: () => boolean): Promise<BodyPose | undefined> {
+  let lastSig = '';
+  const result = await owner.wait(polled('the arriving card\'s pose in the hand standing still', (): {pose: BodyPose | undefined} | undefined => {
+    // The run was reset under the look (a new generation): nothing to land.
+    if (isAborted()) {
+      return {pose: undefined};
+    }
+    // The server refuted this arrival (withheld behind a follow-up payment):
+    // waiting out the budget would only stand as a stale card-arrival claim
+    // over the prompt that releases the card — degrade NOW, honestly.
+    if (refutedTargets.has(name as string)) {
+      return {pose: undefined};
+    }
+    const oracle = handBodiesOracle();
+    if (oracle !== undefined) {
+      const p = oracle.poseForCopy(name as string, seqFromEnd);
+      if (p !== undefined) {
+        const sig = `${Math.round(p.x)},${Math.round(p.y)},${p.scale.toFixed(3)},${p.rotation.toFixed(1)}`;
+        if (sig === lastSig) {
+          return {pose: p};
         }
-      } else {
-        const els = document.querySelectorAll<HTMLElement>(`.con-handreveal-layer [data-hand-dock-card="${esc(name)}"]`);
-        const el = els[els.length - 1 - seqFromEnd];
-        const r = el?.getBoundingClientRect();
-        if (usable(r)) {
-          const sig = `r${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
-          if (sig === lastSig) {
-            done({x: r.left, y: r.top, scale: r.width / CARD_NATURAL_W, rotation: 0});
-            return;
-          }
-          lastSig = sig;
+        lastSig = sig;
+      }
+    } else {
+      const els = document.querySelectorAll<HTMLElement>(`.con-handreveal-layer [data-hand-dock-card="${esc(name)}"]`);
+      const el = els[els.length - 1 - seqFromEnd];
+      const r = el?.getBoundingClientRect();
+      if (usable(r)) {
+        const sig = `r${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+        if (sig === lastSig) {
+          return {pose: {x: r.left, y: r.top, scale: r.width / CARD_NATURAL_W, rotation: 0}};
         }
+        lastSig = sig;
       }
-      if (tries < POLL_FRAMES) {
-        probeTick(poll);
-      } else {
-        // Named in the flights' trail: a card that never stood still in the hand flies no arc (`__conReady().transfer`).
-        noteTransferTrail('hand-intake:no-pose', {name, seqFromEnd, oracle: handBodiesOracle() !== undefined, lastSig});
-        done(undefined);
-      }
-    };
-    probeTick(poll);
+    }
+    return undefined;
+  }, STABLE_RECT_LOOK_MS), {
+    bound: {
+      ms: motionCeilingMs(TARGET_POSE_BUDGET_MS),
+      quiet: 'a card that never stood still in the hand flies no arc — named in the flights\' trail',
+    },
   });
+  if (result.status === 'met') {
+    return result.value.pose;
+  }
+  if (result.status === 'bound') {
+    // Named in the flights' trail: a card that never stood still in the hand flies no arc (`__conReady().transfer`).
+    noteTransferTrail('hand-intake:no-pose', {name, seqFromEnd, oracle: handBodiesOracle() !== undefined, lastSig});
+  }
+  return undefined;
 }
 
 /**
@@ -520,8 +513,8 @@ type Landing = {
   answered: () => {pose: BodyPose | undefined} | undefined,
 };
 
-function landingFor(name: CardName, seq: number, isAborted: () => boolean): Landing {
-  const confirmed = stableTargetPose(name, seq, isAborted);
+function landingFor(owner: FlowScope, name: CardName, seq: number, isAborted: () => boolean): Landing {
+  const confirmed = stableTargetPose(owner, name, seq, isAborted);
   let answer: {pose: BodyPose | undefined} | undefined;
   void confirmed.then((pose) => {
     answer = {pose};
@@ -739,6 +732,12 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   };
   let aborted = false;
   const isAborted = () => aborted || gen !== ctx.myGen;
+  /**
+   * THE RUN'S OWN SCOPE (`scene:hand-intake`, in the session that stands) — what the run waits for while its cards are
+   * in the air (each card's landing pose) is a wait of it, and the run's end (`finish` — every ending there is: its
+   * safety, the hold's ceiling, the flight done) ends those waits at once. The session's end ends it too.
+   */
+  const runScope = consoleSessionScope().open('scene', 'hand-intake');
   const finish = () => {
     if (!aborted && gen !== ctx.myGen) {
       noteTransferTrail('hand-intake:aborted', {why: 'reset (a new generation)'});
@@ -748,6 +747,7 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
       safety();
       safety = undefined;
     }
+    runScope.end();
     ctx.releaseRemaining();
     // (A leg that already completed is killed for nothing: GSAP interrupts only what has not reached its end.)
     timelines.forEach((tl) => tl.kill());
@@ -876,7 +876,8 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
 
   const n = live.length;
   const step = stagger(n);
-  const pollBudget = (POLL_FRAMES / 60) * 1000;
+  // (The landing pose's own bound — the same ceiling its wait carries: `stableTargetPose`.)
+  const pollBudget = motionCeilingMs(TARGET_POSE_BUDGET_MS);
   const budget = mode === 'stack' ?
     motionMs(GATHER_MS + 45 * n + 200 + PEEL_STEP_MS * n + PEEL_MS + SETTLE_PRESS_MS + SETTLE_BACK_MS + FADE_MS) + pollBudget + 2000 :
     motionMs(LIFT_MS + ARC_MS + step * n + SETTLE_PRESS_MS + SETTLE_BACK_MS + FADE_MS) + pollBudget + 2000;
@@ -948,9 +949,9 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   };
 
   if (mode === 'stack') {
-    await flyStack(live, dockR, {ui, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline});
+    await flyStack(live, dockR, {ui, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline, runScope});
   } else {
-    await flyCascade(live, dockR, {ui, step, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline});
+    await flyCascade(live, dockR, {ui, step, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline, runScope});
   }
   finish();
 }
@@ -969,6 +970,8 @@ type FlightTools = {
   ctx: RunCtx,
   /** A leg's timeline, kept by the run — its end kills it (see `fly`). */
   timeline: () => gsap.core.Timeline,
+  /** The run's own scope — what a leg waits for (its landing pose) is a wait of it (see `fly`). */
+  runScope: FlowScope,
 };
 
 /**
@@ -993,7 +996,7 @@ async function flyCascade(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTool
     // pose is defined the frame the card joins the hand model). The lift
     // is AWAITED before the arc: two live tweens on one property fight
     // and read as jitter.
-    const landing = landingFor(f.name, seq, t.isAborted);
+    const landing = landingFor(t.runScope, f.name, seq, t.isAborted);
     const lift = f.src !== undefined ?
       tween(f.el, {
         y: f.src.top - 24 * t.ui,
@@ -1167,7 +1170,7 @@ async function flyStack(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTools)
     if (t.isAborted()) {
       return;
     }
-    const landing = landingFor(f.name, seq, t.isAborted);
+    const landing = landingFor(t.runScope, f.name, seq, t.isAborted);
     const pose = await aimPose(landing, t.predict === undefined ? undefined : () => t.predict?.(f, seq));
     if (t.isAborted()) {
       return;

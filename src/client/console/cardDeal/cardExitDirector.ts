@@ -61,8 +61,8 @@ import {birthFrame} from '@/client/console/cardFlight/birthFrame';
 import {cardExitState, flightEl, nextFlightId, removeFlights} from '@/client/console/cardDeal/cardExitState';
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {probeTick} from '@/client/console/probeTick';
-import {motion} from '@/client/console/kernel/flowScope';
+import {FlowScope, motion} from '@/client/console/kernel/flowScope';
+import {STABLE_RECT_LOOK_MS, STABLE_RECT_LOOKS, stableRect} from '@/client/console/stableRect';
 
 export type ExitSource = {
   name: CardName,
@@ -80,9 +80,30 @@ function cardRect(el: HTMLElement): DOMRect {
   return card.getBoundingClientRect();
 }
 
+/** A side of this many pixels or fewer is no card yet (a slot still collapsed, a fold in flight). */
+const CARD_MIN_PX = 10;
+
 function usable(r: DOMRect): boolean {
-  return r.width > 10 && r.height > 10;
+  return r.width > CARD_MIN_PX && r.height > CARD_MIN_PX;
 }
+
+/** The card a slot holds (the inner `.card-container` / `.pcard` is preferred) — what a landing is measured on. */
+function cardIn(slot: HTMLElement | null): HTMLElement | null {
+  return slot === null ? null : (slot.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? slot);
+}
+
+/**
+ * WHERE A CARD LANDS, ONCE ITS SLOT STANDS STILL — the shared measure (`console/stableRect.ts`), as a wait of the BEAT
+ * that flies the card: the beat's end ends it at once, with nothing, so no look of it outlives the beat (the slot's
+ * host is not asked again, its card is not touched). A slot that never stands still within the measure's bound is no
+ * slot (`atBound: 'nothing'`): the caller answers it with the honest dive, as the cards' exit always has.
+ */
+function landingSlot(beat: FlowScope, what: string, resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
+  return stableRect(beat, what, () => cardIn(resolve()), {minPx: CARD_MIN_PX, atBound: 'nothing'});
+}
+
+/** The measure's own bound: a beat that waits for its landing slot is given this much more by its safety. */
+const LANDING_SLOT_BOUND_MS = STABLE_RECT_LOOKS * STABLE_RECT_LOOK_MS;
 
 type Spawned = {id: number, el: HTMLElement, rect: DOMRect};
 
@@ -152,11 +173,20 @@ function gatherPoint(): {x: number, y: number} {
   return {x: window.innerWidth / 2, y: window.innerHeight * 0.6};
 }
 
-/** (Exported for its spec: the one guard every beat of the cards' exit runs under.) */
-export function guarded(run: (done: () => void) => void, budgetMs: number): Promise<void> {
+/**
+ * (Exported for its spec: the one guard every beat of the cards' exit runs under.)
+ *
+ * THE BEAT IS A SCOPE (`scene:card-exit`, in the session that stands): its safety is the beat's own guarantee, and
+ * whatever the beat waits for while it is built — the landing slot it measures — is a wait of the beat, handed to
+ * `run` as `beat`. Every ending of the beat (its `done`, its safety, a throw, the game screen leaving) ends that scope,
+ * so nothing the beat started acts after the promise it backs has been let go. `run` may be async: a rejection ends the
+ * beat with that error, as a throw does.
+ */
+export function guarded(run: (done: () => void, beat: FlowScope) => void | Promise<void>, budgetMs: number): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     let settled = false;
     let safety: (() => void) | undefined;
+    const beat = consoleSessionScope().open('scene', 'card-exit');
     const settle = (end: () => void) => {
       if (!settled) {
         settled = true;
@@ -164,13 +194,14 @@ export function guarded(run: (done: () => void) => void, budgetMs: number): Prom
           safety(); // a completed beat leaves no live timer behind
           safety = undefined;
         }
+        beat.end(); // …and nothing it waits for: a look that stands is over, with nothing
         end();
       }
     };
     const done = () => settle(resolve);
-    // rAF-stall safety — a GUARANTEED release of the session (the kernel's): the beat's promise is resolved at its
-    // budget, or when the game screen leaves.
-    safety = consoleSessionScope().guarantee(budgetMs + 1200, 'a beat of the cards\' exit', done);
+    // rAF-stall safety — a GUARANTEED release of the beat (the kernel's): the beat's promise is resolved at its budget,
+    // or when the beat's session ends (the game screen leaves).
+    safety = beat.guarantee(budgetMs + 1200, 'a beat of the cards\' exit', done);
     // BORN, THEN FLOWN (`cardFlight/birthFrame.ts`): the copies stand where their cards stood for one painted frame and
     // the beat is built on THAT frame's clock. Built here — in the task that mounted the copies — its first tween was
     // already that task long at the first frame the player saw (a lift of 150 ms showed two thirds of itself at
@@ -183,7 +214,10 @@ export function guarded(run: (done: () => void) => void, budgetMs: number): Prom
       // (a throw in the executor rejected this very promise). Left to this continuation it would be an unhandled
       // rejection, and an exit standing until its safety.
       try {
-        run(done);
+        const built = run(done, beat);
+        if (built !== undefined) {
+          built.then(undefined, (error: unknown) => settle(() => reject(error)));
+        }
       } catch (error) {
         settle(() => reject(error));
       }
@@ -386,33 +420,6 @@ export type DraftPickToTrayArgs = {
   onDone: () => void,
 };
 
-/** One stable-rect probe of a tray slot (the transfer-language poll). */
-function stableSlotRect(resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
-  return new Promise((done) => {
-    let tries = 0;
-    let lastSig = '';
-    const poll = () => {
-      tries++;
-      const slot = resolve();
-      const card = slot !== null ? (slot.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? slot) : null;
-      const r = card !== null ? card.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && usable(r);
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (ok && sig === lastSig) {
-        done(r);
-        return;
-      }
-      lastSig = sig;
-      if (tries < 45) {
-        probeTick(poll);
-      } else {
-        done(undefined);
-      }
-    };
-    probeTick(poll);
-  });
-}
-
 /**
  * ⚠️ Settles on INTERRUPT as well as completion. GSAP fires `onComplete` only
  * for a natural finish, so a killed tween (unmount, `killTweensOf`, overwrite)
@@ -446,6 +453,13 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
   // (its interrupt). Before, the wait stood until the carry ran out on GSAP's clock (never, on a page that does not
   // paint), and the carry flew on with a card the run had ended and asked the host for its slot.
   const carries = new Set<gsap.core.Timeline>();
+  /**
+   * THE RUN'S OWN SCOPE (`scene:card-exit-draft-pick`, in the session that stands) — its safety is the run's guarantee,
+   * and every wait of the run (the stagger, the tray slot's measure, the carry) is a wait of it: every ending of the run
+   * (`finish` — its skip, its safety, the game screen leaving) ends them at once. Before, the slot's measure was a look
+   * of its own that went on asking the host for its slot after the run was over.
+   */
+  const beat = consoleSessionScope().open('scene', 'card-exit-draft-pick');
 
   const land = (name: CardName) => {
     if (!landed.has(name)) {
@@ -462,6 +476,7 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
     carries.clear();
     args.picks.forEach((p) => land(p.name));
     cleanup(spawnedAll);
+    beat.end();
     args.onDone();
   };
   /** The run is over: its host skipped it, or its safety ended it (its budget, the game screen leaving). */
@@ -473,8 +488,9 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
     return {skip: () => finish()};
   }
 
+  // (The budget already covers the slot's measure standing to its bound under the take: 2 s + the carry + the fade.)
   const totalBudget = motionMs(150 + 110 + 440 + 160) + 900 + motionMs(90) * args.picks.length + 1200;
-  const safety = consoleSessionScope().guarantee(totalBudget, 'the cards\' exit to the tray', finish);
+  const safety = beat.guarantee(totalBudget, 'the cards\' exit to the tray', finish);
 
   const run = async () => {
     // holdSource: the strip slot empties the FRAME its proxy stands over it
@@ -501,7 +517,7 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
         return;
       }
       if (i > 0) {
-        await span(motionMs(90) * i);
+        await span(motionMs(90) * i, beat);
       }
       if (over()) {
         return;
@@ -509,10 +525,10 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
       // THE PICK IS ONE GESTURE — take blends into the carry, never
       // take → FULL STOP → carry (the measured «дёрганый» beat: the card
       // came to a dead stop in mid-air and re-accelerated on four unrelated
-      // ease clocks). The slot poll runs UNDER the take, not after it.
+      // ease clocks). The slot's measure runs UNDER the take, not after it.
       const lift = 22 * ui;
       const takeP = tween(s.el, {y: s.rect.top - lift, scale: '*=1.06', rotation: -1.6, duration: motionMs(150) / 1000, ease: 'power2.out'});
-      const rect = await stableSlotRect(() => args.resolveSlot(name));
+      const rect = await landingSlot(beat, 'the tray slot of a draft pick standing still', () => args.resolveSlot(name));
       await takeP;
       if (over()) {
         return;
@@ -547,10 +563,10 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
           return live !== undefined ? {left: live.left, top: live.top, width: live.width} : undefined;
         },
       });
-      // A MOTION of the kernel (it settles on the carry's end AND its interrupt), owned by the session as the run's safety
-      // is; its bound is the run's own budget, so the safety (armed first) is what ends it, by killing the carry.
+      // A MOTION of the kernel (it settles on the carry's end AND its interrupt), a wait of the run as its safety is; its
+      // bound is the run's own budget, so the safety (armed first) is what ends it, by killing the carry.
       carries.add(tl);
-      await consoleSessionScope().wait(motion('the carry of a draft pick to its tray slot', tl), {
+      await beat.wait(motion('the carry of a draft pick to its tray slot', tl), {
         bound: {ms: totalBudget, quiet: 'the run\'s safety ends it first — it kills the carry'},
       });
       carries.delete(tl);
@@ -753,50 +769,46 @@ export async function runCardTransfer(args: TransferArgs): Promise<void> {
       preCard.classList.add(HOLD_CLASS);
     }
   }
-  await guarded((done) => {
-    let tries = 0;
-    let lastSig = '';
-    const dive = () => {
+  // THE LANDING SLOT IS A WAIT OF THE BEAT (`guarded` hands it over): the beat's safety — its budget, or the game screen
+  // leaving — ends the measure with it. The look used to be a poll of its own that outlived the safety: after the safety
+  // path had released the destination, it could still find the slot standing, hide it again (`HOLD_CLASS`) and fly a
+  // proxy that had already been taken off the layer. The safety's budget gives the measure its whole bound on top of
+  // the flight's own (a slot that stands only late is landed, never cut by the safety under its fade).
+  await guarded(async (done, beat) => {
+    /** The slot the measure looked at last — the one whose card stood still. */
+    let seen: HTMLElement | null = null;
+    const r = await landingSlot(beat, 'the landing slot of a card transfer standing still', () => {
+      seen = args.resolveTo();
+      return seen;
+    });
+    if (beat.ended !== undefined) {
+      return; // the beat is over (its safety, the game screen leaving): nothing of it acts after its release
+    }
+    if (r === undefined) {
       touchdown(); // no believable slot — reveal the host state honestly
       const tl = gsap.timeline({onComplete: done});
       tl.to(s.el, {y: `+=${26 * conUiScale()}`, scale: '*=0.92', autoAlpha: 0, duration: motionMs(200) / 1000, ease: 'power2.in'});
-    };
-    const poll = () => {
-      tries++;
-      const slot = args.resolveTo();
-      const card = slot !== null ? (slot.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? slot) : null;
-      const r = card !== null ? card.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && usable(r);
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (!ok || sig !== lastSig) {
-        lastSig = sig;
-        if (tries < 45) {
-          probeTick(poll);
-        } else {
-          dive();
-        }
-        return;
-      }
-      if (args.holdTarget === true && card !== null && held !== card) {
-        held?.classList.remove(HOLD_CLASS);
-        held = card;
-        card.classList.add(HOLD_CLASS);
-      }
-      const scale = r.width / CARD_NATURAL_W;
-      const tl = gsap.timeline({onComplete: done});
-      tl.to(s.el, {
-        x: r.left, y: r.top, scale, rotation: 0,
-        duration: motionMs(340) / 1000,
-        ease: 'power3.inOut',
-      });
-      tl.call(() => {
-        held?.classList.remove(HOLD_CLASS);
-        touchdown();
-      });
-      tl.to(s.el, {autoAlpha: 0, duration: motionMs(130) / 1000, ease: 'power1.out'});
-    };
-    probeTick(poll);
-  }, motionMs(340) + 900);
+      return;
+    }
+    const card = cardIn(seen);
+    if (args.holdTarget === true && card !== null && held !== card) {
+      held?.classList.remove(HOLD_CLASS);
+      held = card;
+      card.classList.add(HOLD_CLASS);
+    }
+    const scale = r.width / CARD_NATURAL_W;
+    const tl = gsap.timeline({onComplete: done});
+    tl.to(s.el, {
+      x: r.left, y: r.top, scale, rotation: 0,
+      duration: motionMs(340) / 1000,
+      ease: 'power3.inOut',
+    });
+    tl.call(() => {
+      held?.classList.remove(HOLD_CLASS);
+      touchdown();
+    });
+    tl.to(s.el, {autoAlpha: 0, duration: motionMs(130) / 1000, ease: 'power1.out'});
+  }, LANDING_SLOT_BOUND_MS + motionMs(340) + 900);
   if (held !== null) {
     (held as HTMLElement).classList.remove(HOLD_CLASS); // safety-path release
   }

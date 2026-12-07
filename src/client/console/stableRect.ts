@@ -25,9 +25,11 @@
  * painted frame while anything can move the box) is not built here.
  *
  * THE END — met: the rect of the second of the agreeing looks. The bound (`STABLE_RECT_LOOKS` looks — the copies' own
- * two seconds): the last look's rect when that look saw a box, otherwise nothing. The owner ended, or had already
- * ended: nothing, at once. The caller decides what nothing means (a degraded scene, no flight); the measure never
- * throws and never stands longer than its bound.
+ * two seconds): the last look's rect when that look saw a box, otherwise nothing — or nothing at all, for a caller
+ * whose rule is that a box that never stood still is no box (`atBound: 'nothing'` — the cards' exit: an unstable slot
+ * is answered by the honest dive, never a flight to a place the box only passed through). The owner ended, or had
+ * already ended: nothing, at once. The caller decides what nothing means (a degraded scene, no flight); the measure
+ * never throws and never stands longer than its bound.
  */
 import {FlowScope, polled} from '@/client/console/kernel/flowScope';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
@@ -42,6 +44,11 @@ const DEFAULT_MIN_PX = 2;
 export type StableRectOptions = {
   /** A side of this many pixels or fewer is no box yet (default 2). */
   minPx?: number,
+  /**
+   * What the BOUND hands over: the last look's box when that look saw one (`'last'`, the default), or nothing
+   * (`'nothing'` — two looks never agreed, so there is no box to fly to).
+   */
+  atBound?: 'last' | 'nothing',
 };
 
 /** The left / top / width of a look, rounded — what «it moved» compares. */
@@ -77,7 +84,7 @@ export async function stableRect(
   });
   switch (result.status) {
   case 'met': return result.value;
-  case 'bound': return latest;
+  case 'bound': return options.atBound === 'nothing' ? undefined : latest;
   default: return undefined;
   }
 }

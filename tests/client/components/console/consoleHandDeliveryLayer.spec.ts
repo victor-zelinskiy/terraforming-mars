@@ -12,9 +12,13 @@ import {gsap} from 'gsap';
 import {globalConfig} from '../getLocalVue';
 import {CardName} from '@/common/cards/CardName';
 import {clearDeliveryFlights, deliveryEl, handDeliveryState} from '@/client/console/handDock/handDeliveryState';
-import {isHandDeliveryActive, resetHandDelivery, runHandIntake} from '@/client/console/handDock/handDeliveryDirector';
+import {isHandDeliveryActive, resetHandDelivery, runHandIntake, TARGET_POSE_BUDGET_MS} from '@/client/console/handDock/handDeliveryDirector';
 import {handBodiesOracle, setHandBodiesOracle} from '@/client/console/handDock/handBodies';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {waitTable} from '@/client/console/kernel/flowScope';
+import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
+import {transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import ConsoleHandDeliveryLayer from '@/client/components/console/ConsoleHandDeliveryLayer.vue';
 
 // (A render function, not a template string: the runtime compiler is not in this build.)
@@ -165,4 +169,108 @@ describe('handDeliveryDirector — a run whose leg cannot move ends with its saf
       wrapper.unmount();
     }
   }).timeout(10_000);
+});
+
+/*
+ * THE LANDING POSE IS A WAIT OF THE RUN (FREEZE ZERO, stage 3 — every wait bounded and owned). Each card in the air
+ * looks for its pose in the hand until two looks agree (the card joins the hand with the server's answer). That look was
+ * a `probeTick` loop owned by nobody, its budget COUNTED in ticks priced in frames — 1.8 s on a page that paints at
+ * 60 Hz or not at all, and up to 33 s on one that paints slowly. Now it is a `polled` wait of the intake run's own scope
+ * (`scene:hand-intake`), bounded by `TARGET_POSE_BUDGET_MS` of the kernel's clock — the budget the run's safety counts —
+ * and the run's end (its session's too) ends it at once. GSAP's clock is stopped (the leg stands at its lift); the
+ * kernel's is manual. The card never reaches the hand: the bodies layer holds no body of it.
+ */
+describe('handDeliveryDirector — the landing pose is a wait of the run', () => {
+  let clock: ManualFlowClock;
+  let oracleWas: ReturnType<typeof handBodiesOracle>;
+  let warnWas: typeof console.warn;
+  const placed: Array<HTMLElement> = [];
+  const POSE = 'the arriving card\'s pose in the hand standing still';
+
+  function boxed<T extends HTMLElement>(el: T, left: number, top: number, width: number, height: number): T {
+    el.getBoundingClientRect = () => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})}) as DOMRect;
+    return el;
+  }
+
+  /** The dock on the page, and the hand's bodies layer WITHOUT the arriving card. */
+  function dockWithoutTheCard(): void {
+    const dock = boxed(document.createElement('div'), 400, 900, 640, 120);
+    dock.className = 'con-handdock';
+    const bodies = document.createElement('div');
+    bodies.className = 'con-handreveal-layer';
+    document.body.append(dock, bodies);
+    placed.push(dock, bodies);
+  }
+
+  /** The rows of the kernel's wait table that the intake run owns. */
+  const runRows = () => waitTable().filter((row) => row.owner.startsWith('scene:hand-intake#'))
+    .map((row) => ({family: row.family, what: row.what, boundMs: row.boundMs}));
+  /** How many times the flights' trail said «a card that never stood still in the hand flies no arc». */
+  const noPose = () => transferTrailTail(60).filter((e) => e.ev === 'hand-intake:no-pose').length;
+
+  /** The kernel's clock in steps, every continuation run between them. */
+  async function pass(ms: number, step = 10): Promise<void> {
+    for (let at = 0; at < ms; at += step) {
+      clock.advance(step);
+      await flushPromises();
+    }
+  }
+
+  beforeEach(() => {
+    clock = createManualClock(0);
+    setFlowClock(clock);
+    gsap.globalTimeline.pause();
+    oracleWas = handBodiesOracle();
+    setHandBodiesOracle(undefined);
+    beginConsoleSession();
+    warnWas = console.warn;
+    console.warn = () => {};
+  });
+
+  afterEach(() => {
+    resetHandDelivery();
+    endConsoleSession('the spec is over');
+    console.warn = warnWas;
+    placed.splice(0).forEach((el) => el.remove());
+    setHandBodiesOracle(oracleWas);
+    gsap.globalTimeline.resume();
+    setFlowClock(undefined);
+    clearDeliveryFlights();
+  });
+
+  it('the look stands under the intake run, bounded by the budget of the kernel\'s clock — and ends there, said in the trail', async () => {
+    const wrapper = layerOf();
+    dockWithoutTheCard();
+    const said = noPose();
+    try {
+      void runHandIntake([{name: CardName.ANTS}]);
+      await pass(100);
+      expect(runRows(), 'the look for the pose is a row of the run, with its bound').to.deep.eq([
+        {family: 'condition', what: POSE, boundMs: motionCeilingMs(TARGET_POSE_BUDGET_MS)},
+      ]);
+      await pass(1600);
+      expect({said: noPose() - said, rows: runRows().length}, 'still looking inside its budget').to.deep.eq({said: 0, rows: 1});
+      await pass(300);
+      expect({said: noPose() - said, rows: runRows()}, 'its budget of the kernel\'s clock ends it, once, said in the trail')
+        .to.deep.eq({said: 1, rows: []});
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('the game screen leaving under the run ends the look at once — nothing said, nothing left standing', async () => {
+    const wrapper = layerOf();
+    dockWithoutTheCard();
+    const said = noPose();
+    try {
+      void runHandIntake([{name: CardName.ANTS}]);
+      await pass(100);
+      expect(runRows().map((row) => row.what), 'premise: the run looks for the pose').to.deep.eq([POSE]);
+      endConsoleSession('the game screen left');
+      await flushPromises();
+      expect({rows: runRows(), said: noPose() - said}, 'over with its run, the clock unmoved').to.deep.eq({rows: [], said: 0});
+    } finally {
+      wrapper.unmount();
+    }
+  });
 });
