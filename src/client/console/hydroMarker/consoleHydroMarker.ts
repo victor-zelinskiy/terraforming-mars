@@ -236,6 +236,15 @@ const glide = createFlowRun('hydro-marker:glide', {
 function markerRun(): FlowScope<'scene'> {
   return markerFlow.scope ?? markerFlow.begin();
 }
+
+/**
+ * The OWNER of a wait that serves the advance from outside the module — the layer's measure of the two stops
+ * (`stableRect`): the transaction's run that stands, so the measure ends with the advance by every path. Never opens
+ * one (a measure is no net); with no advance standing, the session's.
+ */
+export function hydroMarkerOwner(): FlowScope {
+  return markerFlow.scope ?? consoleSessionScope();
+}
 /** The reward the advance grants — flown to the panel when the marker locks
  *  (the resource-transfer reward beat). Empty for a tag / VP / flow reward. */
 let pendingRewards: ReadonlyArray<ResourceTransferSpec> = [];

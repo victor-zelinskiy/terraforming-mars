@@ -54,7 +54,7 @@ import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCar
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {presentationTarget} from '@/client/console/boardCardBonus/boardCardBonusModel';
-import {probeTick} from '@/client/console/probeTick';
+import {stableRect} from '@/client/console/stableRect';
 import {polled, until} from '@/client/console/kernel/flowScope';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
@@ -96,32 +96,6 @@ const CHIP_WAIT_CEILING_MS = 20_000;
 
 /** One flying cover: a real card ('' name + `sealedPlace` for a settlement table's later place — no face). */
 type CoverCard = {name: CardName | '', role: 'income' | 'bonus', sealedPlace?: number};
-
-/** Read a fresh, stable rect (bounded rAF double-probe — layout settled). */
-function stableRect(resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
-  return new Promise((done) => {
-    let tries = 0;
-    let last = '';
-    const poll = () => {
-      tries++;
-      const el = resolve();
-      const r = el !== null ? el.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && r.width > 2 && r.height > 2;
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (ok && sig === last) {
-        done(r);
-        return;
-      }
-      last = sig;
-      if (tries < 40) {
-        probeTick(poll);
-      } else {
-        done(ok ? r : undefined);
-      }
-    };
-    probeTick(poll);
-  });
-}
 
 /**
  * THE WHOLE DESTINATION ROW, MEASURED AT ONE INSTANT AND AT REST.
@@ -577,8 +551,9 @@ async function runCoverScene(e: DrawnCardEntry): Promise<void> {
     `${tileSel} [data-colony-bonus-source]`,
     tileSel,
   ];
-  const incomeRect = await stableRect(() => pickAnchor(incomeLadder));
-  const bonusRect = await stableRect(() => pickAnchor(bonusLadder));
+  // Each source measured at rest, as a wait of the layer's own scope (`stableRect`).
+  const incomeRect = await stableRect(flow, 'the income cover\'s source standing still', () => pickAnchor(incomeLadder));
+  const bonusRect = await stableRect(flow, 'the bonus cover\'s source standing still', () => pickAnchor(bonusLadder));
   // The SOURCE CELL answers each departure: a one-shot press as every
   // card separates — an ATTRIBUTE (`data-dealt`), self-clean: the cell is a v-for row of the track instrument whose
   // classes are bound, and a marker beat inside the 420 ms window rewrote its `className` whole (Vapor's non-root

@@ -59,7 +59,7 @@ import {concurrentResourcePayout, waitRewardPayoutQuiet} from '@/client/console/
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {boardBeatParksReveal} from '@/client/console/boardBeatPark';
 import {markAgendaCardLifted, parliamentParksReveal} from '@/client/console/parliament/parliamentRewardBeat';
-import {probeTick} from '@/client/console/probeTick';
+import {stableRect} from '@/client/console/stableRect';
 import {until} from '@/client/console/kernel/flowScope';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
@@ -102,35 +102,6 @@ const NO_REVEAL_GRACE_MS = 1600;
  * edge claim, a parked overlay) must still free the input gate promptly.
  */
 const ZOOM_TAKEOVER_MAX_MS = 2500;
-
-/** Read a fresh, stable rect (bounded double-probe — layout settled).
- *  `probeTick`, never bare rAF: a measurement probe may not depend on the
- *  compositor for liveness (the console-wide law) — this scene arms on a
- *  screen that is often otherwise quiet, which is exactly where rAF stalls. */
-function stableRect(resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
-  return new Promise((done) => {
-    let tries = 0;
-    let last = '';
-    const poll = () => {
-      tries++;
-      const el = resolve();
-      const r = el !== null ? el.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && r.width > 2 && r.height > 2;
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (ok && sig === last) {
-        done(r);
-        return;
-      }
-      last = sig;
-      if (tries < 40) {
-        probeTick(poll);
-      } else {
-        done(ok ? r : undefined);
-      }
-    };
-    probeTick(poll);
-  });
-}
 
 function cssEscape(value: string): string {
   return typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/"/g, '\\"');
@@ -319,9 +290,10 @@ async function beginScene(): Promise<void> {
   }
   // The paying TILE has no printed icon (its cell is covered by its own
   // art) — the cover rises out of the tile itself, anchored on a
-  // card-proportioned patch at the hex's centre.
+  // card-proportioned patch at the hex's centre. (Each measured at rest, as a wait of the layer's own scope — on the
+  // kernel's clock, never a bare rAF: this scene arms on a screen that is often otherwise quiet — `stableRect`.)
   const from = icons.length > 0 ?
-    await stableRect(() => icons[0]) :
+    await stableRect(flow, 'the source icon standing still', () => icons[0]) :
     await tileCoverRect((source as {spaceId: string}).spaceId);
   if (from === undefined || !boardCardBonusState.active) {
     if (boardCardBonusState.active) {
@@ -359,7 +331,7 @@ async function beginScene(): Promise<void> {
  * separates from the tile at a familiar scale.
  */
 async function tileCoverRect(spaceId: string): Promise<RectLike | undefined> {
-  const hex = await stableRect(() => document.querySelector<HTMLElement>(
+  const hex = await stableRect(flow, 'the paying tile standing still', () => document.querySelector<HTMLElement>(
     `.board-space[data_space_id="${cssEscape(spaceId)}"]`));
   if (hex === undefined) {
     return undefined;
@@ -594,7 +566,7 @@ async function startMulti(e: DrawnCardEntry): Promise<void> {
   }
   setBoardCardBonusPhase('gather');
   const keys = e.cards.slice(0, ownCount).map((c, i) => `${c.name}#${i}`);
-  const targets = await Promise.all(keys.map((key) => stableRect(() => document.querySelector<HTMLElement>(
+  const targets = await Promise.all(keys.map((key) => stableRect(flow, 'a reveal slot standing still', () => document.querySelector<HTMLElement>(
     `.con-reveal [data-zoom-slot="${cssEscape(key)}"] :is(.card-container, .pcard)`,
   ))));
   if (!boardCardBonusState.active || boardCardBonusState.stagedEventId !== e.id) {

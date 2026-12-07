@@ -19,36 +19,10 @@
  */
 import {nextTick, onBeforeUnmount, useTemplateRef, watch} from 'vue';
 import {
-  hydroMarkerState, registerHydroMarkerHandle, setHydroMarkerPhase,
+  hydroMarkerOwner, hydroMarkerState, registerHydroMarkerHandle, setHydroMarkerPhase,
 } from '@/client/console/hydroMarker/consoleHydroMarker';
 import {runHydroMarkerGlide, MarkerPhaseName} from '@/client/console/hydroMarker/hydroMarkerDirector';
-import {probeTick} from '@/client/console/probeTick';
-
-/** Read a fresh, stable rect for a stop marker-slot (bounded rAF probe). */
-function stableRect(resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
-  return new Promise((done) => {
-    let tries = 0;
-    let last = '';
-    const poll = () => {
-      tries++;
-      const el = resolve();
-      const r = el !== null ? el.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && r.width > 2 && r.height > 2;
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (ok && sig === last) {
-        done(r);
-        return;
-      }
-      last = sig;
-      if (tries < 40) {
-        probeTick(poll);
-      } else {
-        done(ok ? r : undefined);
-      }
-    };
-    probeTick(poll);
-  });
-}
+import {stableRect} from '@/client/console/stableRect';
 
 defineOptions({name: 'ConsoleHydroMarkerLayer'});
 
@@ -63,9 +37,13 @@ async function glide(): Promise<void> {
   if (markerNow === null) {
     return;
   }
+  // Both stops measured at rest, as waits of the advance's run: a recall ends them at once (`stableRect`).
+  const owner = hydroMarkerOwner();
   const [from, to] = await Promise.all([
-    stableRect(() => document.querySelector<HTMLElement>(`[data-hydro-marker="${hydroMarkerState.fromPosition}"]`)),
-    stableRect(() => document.querySelector<HTMLElement>(`[data-hydro-marker="${hydroMarkerState.toPosition}"]`)),
+    stableRect(owner, 'the marker\'s old stop standing still',
+      () => document.querySelector<HTMLElement>(`[data-hydro-marker="${hydroMarkerState.fromPosition}"]`)),
+    stableRect(owner, 'the marker\'s new stop standing still',
+      () => document.querySelector<HTMLElement>(`[data-hydro-marker="${hydroMarkerState.toPosition}"]`)),
   ]);
   if (!hydroMarkerState.active) {
     return; // aborted while probing

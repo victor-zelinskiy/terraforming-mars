@@ -104,7 +104,7 @@ import {colonyBonusPayoutParksReveal} from '@/client/console/colonyLedger/colony
 import {colonyTradeClaimsReveal, isColonyTradeRevealStaged, isPresentedTradeReveal} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {colonyResolutionUi, remoteColonyBonusHold} from '@/client/console/colonyTrade/colonyResolution';
 import {adoptSettlementDeck, settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
-import {probeTick} from '@/client/console/probeTick';
+import {stableRect} from '@/client/console/stableRect';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {until} from '@/client/console/kernel/flowScope';
@@ -151,32 +151,6 @@ const GUEST_HOVER_MAX_MS = 4_000;
  * is never held by the theatre and never judged.
  */
 type SceneStep = {name: CardName, matched: boolean, tail?: true};
-
-/** Read a fresh, stable rect (bounded rAF double-probe — layout settled). */
-function stableRect(resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
-  return new Promise((done) => {
-    let tries = 0;
-    let last = '';
-    const poll = () => {
-      tries++;
-      const el = resolve();
-      const r = el !== null ? el.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && r.width > 2 && r.height > 2;
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (ok && sig === last) {
-        done(r);
-        return;
-      }
-      last = sig;
-      if (tries < 40) {
-        probeTick(poll);
-      } else {
-        done(ok ? r : undefined);
-      }
-    };
-    probeTick(poll);
-  });
-}
 
 function cssEscape(value: string): string {
   return typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/"/g, '\\"');
@@ -530,7 +504,9 @@ async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boole
   if (!deckDrawState.active) {
     return;
   }
-  const deckRect = await stableRect(() => document.querySelector<HTMLElement>(DECK_SEL));
+  // Every measure of the scene stands still on the kernel as a wait of the SCENE's scope (`stableRect`): its teardown
+  // ends the measure at once, with nothing, and the checks of the batch after it let the dead scene go.
+  const deckRect = await stableRect(sceneScope(), 'the deck standing still', () => document.querySelector<HTMLElement>(DECK_SEL));
   if (deckRect === undefined || !deckDrawState.active) {
     // No believable deck anchor (an unmounted HUD, JSDOM): abort, which
     // releases every gate — the stock modal shows at once. Never a
@@ -709,7 +685,7 @@ async function runPlainBatch(e: DrawnCardEntry): Promise<void> {
   // One stable probe on the first slot — the veiled overlay's fit pass has
   // settled once it answers; the director then measures RESTING rects for
   // every slot itself.
-  await stableRect(() => slotOf(keys[0]));
+  await stableRect(sceneScope(), 'the first reveal slot standing still', () => slotOf(keys[0]));
   if (!deckDrawState.active || deckDrawState.stagedEventId !== e.id) {
     return;
   }
@@ -874,7 +850,7 @@ async function assemblyGeometry(e: DrawnCardEntry, alive: () => boolean): Promis
   const keys = e.cards.map((c, i) => `${c.name}#${i}`);
   const slotOf = (key: string) => document.querySelector<HTMLElement>(
     `.con-reveal [data-zoom-slot="${cssEscape(key)}"] :is(.card-container, .pcard)`);
-  await stableRect(() => slotOf(keys[0]));
+  await stableRect(sceneScope(), 'the first reveal slot standing still', () => slotOf(keys[0]));
   if (!alive()) {
     return undefined;
   }
@@ -1036,7 +1012,7 @@ async function assembleReveal(): Promise<void> {
     return;
   }
   const keys = e.cards.map((c, i) => `${c.name}#${i}`);
-  const targets = await Promise.all(keys.map((key) => stableRect(() => document.querySelector<HTMLElement>(
+  const targets = await Promise.all(keys.map((key) => stableRect(sceneScope(), 'a reveal slot standing still', () => document.querySelector<HTMLElement>(
     `.con-reveal [data-zoom-slot="${cssEscape(key)}"] :is(.card-container, .pcard)`,
   ))));
   if (!deckDrawState.active || deckDrawState.stagedEventId !== e.id) {

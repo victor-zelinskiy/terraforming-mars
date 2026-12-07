@@ -26,38 +26,13 @@ import {
   registerTradeFleetHandle, setTradeFleetLaunchPending, setTradeFleetPhase, tradeFleetOwner, tradeFleetState,
 } from '@/client/console/colonyFleet/consoleTradeFleet';
 import {runTradeFleetFlight, FleetPhaseName} from '@/client/console/colonyFleet/tradeFleetDirector';
-import {probeTick} from '@/client/console/probeTick';
+import {stableRect} from '@/client/console/stableRect';
 
 /**
- * Read a fresh, stable rect for a launch/berth anchor (a bounded probe). Ticks
- * on `probeTick` — the next frame OR a short timer — never on a bare rAF: on a
- * quiet or slow compositor (a 4K headless frame, a throttled handheld) a rAF
- * probe outlived the server's answer and the flight never started.
+ * A launch / berth anchor is a box once it is more than this many pixels on a side — the ship's anchors are icons, so
+ * a sliver of a fold in flight is no anchor yet.
  */
-function stableRect(resolve: () => HTMLElement | null): Promise<DOMRect | undefined> {
-  return new Promise((done) => {
-    let tries = 0;
-    let last = '';
-    const poll = () => {
-      tries++;
-      const el = resolve();
-      const r = el !== null ? el.getBoundingClientRect() : undefined;
-      const ok = r !== undefined && r.width > 4 && r.height > 4;
-      const sig = ok ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
-      if (ok && sig === last) {
-        done(r);
-        return;
-      }
-      last = sig;
-      if (tries < 40) {
-        probeTick(poll);
-      } else {
-        done(ok ? r : undefined);
-      }
-    };
-    probeTick(poll);
-  });
-}
+const ANCHOR_MIN_PX = 4;
 
 defineOptions({name: 'ConsoleTradeFleetLayer'});
 
@@ -107,9 +82,12 @@ async function launch(): Promise<void> {
   // (a fold in flight) would win the query and the ship would dock at
   // nothing while the visible tile berth was never tried.
   const berth = () => (target?.kind === 'card' ? cardBerthEl(target.card) : berthEl(target?.colonyName ?? ''));
+  // Both anchors measured at rest, as waits of the flight's run: a recall ends them at once (`stableRect` — the kernel's
+  // clock, never a bare rAF: on a quiet or slow compositor a rAF probe outlived the server's answer).
+  const owner = tradeFleetOwner();
   const [from, to] = await Promise.all([
-    stableRect(() => document.querySelector<HTMLElement>('[data-fleet-launch]')),
-    stableRect(berth),
+    stableRect(owner, 'the fleet\'s launch pad standing still', () => document.querySelector<HTMLElement>('[data-fleet-launch]'), {minPx: ANCHOR_MIN_PX}),
+    stableRect(owner, 'the fleet\'s berth standing still', berth, {minPx: ANCHOR_MIN_PX}),
   ]);
   if (!tradeFleetState.active) {
     setTradeFleetLaunchPending(false);
