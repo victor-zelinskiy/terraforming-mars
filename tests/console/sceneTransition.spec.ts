@@ -17,99 +17,80 @@ import {
   onSceneRevealed,
   resetSceneTransitionForTest,
   sceneTransitionInputLocked,
-  setSceneTransitionSchedulerForTest,
 } from '@/client/console/loadingScreenState';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {waitTable} from '@/client/console/kernel/flowScope';
 
 /**
  * SCENE TRANSITION DIRECTOR — the readiness-gated state machine of every
- * screen boundary (menu ⇄ game ⇄ campaign). These specs drive it with a
- * MANUAL scheduler, so every race (fast load, slow load, bounded hold, stale
- * release, a hold registered mid-settle) is deterministic — none of them
- * passes because of a real timeout.
+ * screen boundary (menu ⇄ game ⇄ campaign). These specs drive it on the flow
+ * kernel's MANUAL clock — every wait of the director is a wait of the kernel
+ * (its beats, its holds' bounds, the text's dwell, the settle's two painted
+ * frames: a frame of the manual clock is 16 ms of it) — so every race (fast
+ * load, slow load, bounded hold, stale release, a hold registered mid-settle)
+ * is deterministic: none of them passes because of a real timeout.
  */
 
-type Timer = {id: number, at: number, fn: () => void};
+/** The settle's two painted frames on the manual clock (16 ms each). */
+const SETTLE_FRAMES_MS = 2 * 16;
 
-class ManualScheduler {
-  time = 0;
-  private seq = 1;
-  private timers: Array<Timer> = [];
-  private settleQueue: Array<() => void> = [];
+/** Let every promise chain run (the settle's continuation is one). */
+async function microtasks(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
 
-  now(): number {
-    return this.time;
-  }
-  later(fn: () => void, ms: number): number {
-    const id = this.seq++;
-    this.timers.push({id, at: this.time + ms, fn});
-    return id;
-  }
-  cancel(id: number): void {
-    this.timers = this.timers.filter((t) => t.id !== id);
-  }
-  settle(fn: () => void): void {
-    this.settleQueue.push(fn);
-  }
-  /** Advance the clock, firing due timers in order. */
+/** The director's clock under the spec's hand: its timers (sync) and its settle (two frames, then its continuation). */
+class SceneClock {
+  constructor(private readonly clock: ManualFlowClock) {}
+  /** Advance the clock, firing due timers and frames in order. */
   advance(ms: number): void {
-    const target = this.time + ms;
-    for (;;) {
-      const due = this.timers.filter((t) => t.at <= target).sort((a, b) => a.at - b.at)[0];
-      if (due === undefined) {
-        break;
-      }
-      this.time = due.at;
-      this.timers = this.timers.filter((t) => t.id !== due.id);
-      due.fn();
-    }
-    this.time = target;
+    this.clock.advance(ms);
   }
-  /** Drain the settle queue, including entries queued by the drained ones. */
-  flushSettle(): void {
-    for (let guard = 0; this.settleQueue.length > 0 && guard < 20; guard++) {
-      const batch = this.settleQueue;
-      this.settleQueue = [];
-      for (const fn of batch) {
-        fn();
-      }
-    }
+  /** Let the settle window pass: its two painted frames, then the continuation that re-verifies and reveals. */
+  async flushSettle(): Promise<void> {
+    await microtasks();
+    this.clock.advance(SETTLE_FRAMES_MS);
+    await microtasks();
   }
-  get pendingSettles(): number {
-    return this.settleQueue.length;
+  /** Is the settle standing (its two frames a wait of the transition's run)? */
+  get settling(): boolean {
+    return waitTable().some((row) => row.owner.startsWith('scene:scene-transition') && row.what === '2 frames');
   }
 }
 
 describe('sceneTransition (the director state machine)', () => {
-  let sched: ManualScheduler;
-  let restore: () => void;
+  let sched: SceneClock;
 
   beforeEach(() => {
     resetSceneTransitionForTest();
-    sched = new ManualScheduler();
-    restore = setSceneTransitionSchedulerForTest(sched);
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    sched = new SceneClock(clock);
   });
 
   afterEach(() => {
-    restore();
     resetSceneTransitionForTest();
+    setFlowClock(undefined);
   });
 
   /** Run the settle window + the reveal dissolve to completion. */
-  function finishReveal(): void {
-    sched.flushSettle();
+  async function finishReveal(): Promise<void> {
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('revealing');
     sched.advance(REVEAL_MS + 1);
     expect(loadingScreenState.phase).to.eq('idle');
     expect(loadingScreenState.active).to.eq(false);
   }
 
-  it('fast path: an unaware screen reveals after a settled frame, with no text ever shown', () => {
+  it('fast path: an unaware screen reveals after a settled frame, with no text ever shown', async () => {
     beginLoading('sync');
     expect(loadingScreenState.phase).to.eq('covering');
     expect(sceneTransitionInputLocked()).to.eq(true);
     noteScreenResolved('cards');
     expect(loadingScreenState.phase).to.eq('covering'); // still settling
-    finishReveal();
+    await finishReveal();
     expect(loadingScreenState.textShown).to.eq(false);
     // The text timer must be dead: advancing past TEXT_APPEAR_MS after the
     // reveal may not resurrect the status line (epoch guard).
@@ -118,35 +99,35 @@ describe('sceneTransition (the director state machine)', () => {
     expect(sceneTransitionInputLocked()).to.eq(false);
   });
 
-  it('an aware screen holds the curtain until the destination arms and every hold releases', () => {
+  it('an aware screen holds the curtain until the destination arms and every hold releases', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('covering'); // not armed yet
 
     const release = deferSceneReveal('board-fit');
     armSceneDestination();
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('covering'); // hold outstanding
 
     release();
-    finishReveal();
+    await finishReveal();
   });
 
-  it('a hold registered DURING the settle window postpones the reveal', () => {
+  it('a hold registered DURING the settle window postpones the reveal', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     armSceneDestination();
-    expect(sched.pendingSettles).to.be.greaterThan(0);
+    expect(sched.settling, 'the settle stands').to.eq(true);
     // A surface mounts late and registers its hold mid-settle.
     const release = deferSceneReveal('late-surface');
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('covering');
     release();
-    finishReveal();
+    await finishReveal();
   });
 
-  it('text policy: a wait past TEXT_APPEAR_MS shows the status block and holds it readable', () => {
+  it('text policy: a wait past TEXT_APPEAR_MS shows the status block and holds it readable', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     const release = deferSceneReveal('slow-data');
@@ -156,13 +137,13 @@ describe('sceneTransition (the director state machine)', () => {
     // The data lands right after the text appeared — the reveal must wait
     // out the dwell, not flash the line.
     release();
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('covering');
     sched.advance(TEXT_MIN_DWELL_MS + 10);
-    finishReveal();
+    await finishReveal();
   });
 
-  it('text policy: the readable dwell counts from the PAINT of the line, never from the flag (a busy boot paints late)', () => {
+  it('text policy: the readable dwell counts from the PAINT of the line, never from the flag (a busy boot paints late)', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     const release = deferSceneReveal('slow-data');
@@ -173,13 +154,13 @@ describe('sceneTransition (the director state machine)', () => {
     sched.advance(500);
     noteCurtainTextPainted();
     release();
-    sched.flushSettle();
+    await sched.flushSettle();
     // The flag's own dwell has run out — the painted line has not been read for its dwell yet.
     sched.advance(TEXT_MIN_DWELL_MS - 500 + 10);
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase, 'the line was on screen for less than its dwell').to.eq('covering');
     sched.advance(500);
-    finishReveal();
+    await finishReveal();
   });
 
   it('long wait flips the long-wait phrasing', () => {
@@ -191,20 +172,20 @@ describe('sceneTransition (the director state machine)', () => {
     expect(loadingScreenState.longWait).to.eq(true);
   });
 
-  it('every hold is BOUNDED: an unreleased hold force-releases at its max', () => {
+  it('every hold is BOUNDED: an unreleased hold force-releases at its max', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     armSceneDestination();
     deferSceneReveal('stuck');
     sched.advance(DEFAULT_HOLD_MAX_MS + TEXT_MIN_DWELL_MS + TEXT_APPEAR_MS + 10);
-    finishReveal();
+    await finishReveal();
   });
 
-  it('arm watchdog: an aware screen whose destination never arms reveals anyway', () => {
+  it('arm watchdog: an aware screen whose destination never arms reveals anyway', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     sched.advance(ARM_WATCHDOG_MS + TEXT_MIN_DWELL_MS + TEXT_APPEAR_MS + 10);
-    finishReveal();
+    await finishReveal();
   });
 
   it('boot stall: covering with no route resolution becomes the error state', () => {
@@ -217,7 +198,7 @@ describe('sceneTransition (the director state machine)', () => {
     expect(sceneTransitionInputLocked()).to.eq(false);
   });
 
-  it('a stale release after the transition ended is a no-op', () => {
+  it('a stale release after the transition ended is a no-op', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     const release = deferSceneReveal('old');
@@ -226,12 +207,12 @@ describe('sceneTransition (the director state machine)', () => {
     expect(loadingScreenState.phase).to.eq('idle');
     release(); // must not throw, must not resurrect anything
     sched.advance(60000);
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('idle');
     expect(loadingScreenState.active).to.eq(false);
   });
 
-  it('a stale async completion from a PREVIOUS transition cannot touch the next one', () => {
+  it('a stale async completion from a PREVIOUS transition cannot touch the next one', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     const staleRelease = deferSceneReveal('previous-attempt');
@@ -242,26 +223,26 @@ describe('sceneTransition (the director state machine)', () => {
     const release = deferSceneReveal('current');
     armSceneDestination();
     staleRelease(); // the old attempt's completion lands late — ignored
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('covering');
     release();
-    finishReveal();
+    await finishReveal();
   });
 
-  it('failLoading during covering becomes the readable error state; resolution is ignored', () => {
+  it('failLoading during covering becomes the readable error state; resolution is ignored', async () => {
     beginLoading('sync');
     failLoading('Error getting game data');
     expect(loadingScreenState.error).to.eq('Error getting game data');
     expect(loadingScreenState.textShown).to.eq(true);
     noteScreenResolved('player-home');
     armSceneDestination();
-    sched.flushSettle();
+    await sched.flushSettle();
     sched.advance(60000);
     expect(loadingScreenState.active).to.eq(true);
     expect(loadingScreenState.error).to.eq('Error getting game data');
   });
 
-  it('onSceneRevealed fires at the reveal, and immediately when nothing covers', () => {
+  it('onSceneRevealed fires at the reveal, and immediately when nothing covers', async () => {
     let calls = 0;
     onSceneRevealed(() => calls++);
     expect(calls).to.eq(1); // idle → immediate
@@ -270,7 +251,7 @@ describe('sceneTransition (the director state machine)', () => {
     onSceneRevealed(() => calls++);
     noteScreenResolved('cards');
     expect(calls).to.eq(1); // still covering
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('revealing');
     expect(calls).to.eq(2); // fired at the reveal
     sched.advance(REVEAL_MS + 1);
@@ -288,16 +269,16 @@ describe('sceneTransition (the director state machine)', () => {
     expect(loadingScreenState.context).to.deep.eq({kind: 'campaign-mission', mission: 2, missionCount: 4, resume: true});
   });
 
-  it('duplicate hold names stay independent', () => {
+  it('duplicate hold names stay independent', async () => {
     beginLoading('sync');
     noteScreenResolved('player-home');
     const a = deferSceneReveal('fonts');
     const b = deferSceneReveal('fonts');
     armSceneDestination();
     a();
-    sched.flushSettle();
+    await sched.flushSettle();
     expect(loadingScreenState.phase).to.eq('covering');
     b();
-    finishReveal();
+    await finishReveal();
   });
 });

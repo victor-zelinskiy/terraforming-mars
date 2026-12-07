@@ -22,7 +22,7 @@
  *    its own visual readiness: it registers HOLDS (`deferSceneReveal`) and
  *    ARMS itself (`armSceneDestination`); the reveal happens only when the
  *    destination is armed, every hold is released, and the frame has been
- *    SETTLED (two probe ticks with the conditions re-verified after them).
+ *    SETTLED (two painted frames — bounded — with the conditions re-verified after them).
  *    Route resolution only reports itself (`noteScreenResolved`); legacy
  *    screens that never learned the contract reveal immediately, readiness-
  *    aware ones wait — with a bounded watchdog, because an unbounded hold
@@ -46,7 +46,9 @@ import {raceCeiling} from '@/client/console/waitGraph/ceilingWait';
 import {reactive} from 'vue';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {fastBootRequested} from '@/client/components/boot/bootWarmupState';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {FlowScope} from '@/client/console/kernel/flowScope';
 import {consoleAppScope, sessionState} from '@/client/console/session/consoleSession';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {whenPainted} from '@/client/console/session/sessionWaits';
@@ -200,59 +202,33 @@ export const loadingScreenState = reactive({
   longWait: false,
 });
 
-// ── Test seam: the director's clock/scheduler is injectable ────────────────
-type SceneScheduler = {
-  now(): number;
-  /** `fn` after `ms` — returns its id (the real one is an owned timer of the page scope). */
-  later(fn: () => void, ms: number): number;
-  cancel(id: number): void;
-  /** One settled-paint tick (rAF with a timer fallback — see probeTick). */
-  settle(fn: () => void): void;
-};
-
-/**
- * THE REAL SCHEDULER STANDS ON THE FLOW KERNEL (architecture v2 — PLAN §10 · C4): every timer of the director is an
- * owned timer of the PAGE's scope (`consoleAppScope()` — a transition crosses game screens, so it is never a game
- * session's) and a row of the wait table while it stands. The director keeps its own ids and its epoch guard; only
- * the clock under them changed.
- */
-const realTimers = new Map<number, () => void>();
-let realTimerSeq = 0;
-const realScheduler: SceneScheduler = {
-  now: () => Date.now(),
-  later: (fn, ms) => {
-    const id = ++realTimerSeq;
-    realTimers.set(id, consoleAppScope().after(ms, 'a beat of the scene transition', () => {
-      realTimers.delete(id);
-      fn();
-    }));
-    return id;
-  },
-  cancel: (id) => {
-    realTimers.get(id)?.();
-    realTimers.delete(id);
-  },
-  settle: probeTick,
-};
-
 /**
  * THE TRANSITION'S RUN: `scene:scene-transition#n` under the page's scope, DERIVED from the director's own state — it
  * stands exactly while the curtain is up (`active`), whoever raised or dropped it.
  */
-deriveFlowRun('scene-transition', () => loadingScreenState.active, {
+const transitionRun = deriveFlowRun('scene-transition', () => loadingScreenState.active, {
   owner: () => consoleAppScope(),
   detail: () => loadingScreenState.phase,
 });
 
-let sched: SceneScheduler = realScheduler;
-
-/** TEST ONLY — replace the scheduler (returns the restore function). */
-export function setSceneTransitionSchedulerForTest(s: SceneScheduler): () => void {
-  sched = s;
-  return () => {
-    sched = realScheduler;
-  };
+/**
+ * THE DIRECTOR STANDS ON THE FLOW KERNEL (architecture v2 — PLAN §10 · C4; FREEZE ZERO, stage 3 — every wait bounded and
+ * owned): every wait of the director — a beat, a hold's bound, the text's readable dwell, the settle's painted frames —
+ * is a wait of the TRANSITION's run while the curtain is up (the PAGE's scope otherwise: a transition crosses game
+ * screens, so none of it is ever a game session's), a row of the wait table while it stands, taken back with the run.
+ * «Now» is the kernel's clock as well, so ONE clock drives the whole director — a spec installs a manual one
+ * (`setFlowClock`). The director keeps its epoch guard: a beat of a superseded transition stays quiet.
+ */
+function transitionScope(): FlowScope {
+  return transitionRun.scope ?? consoleAppScope();
 }
+
+function now(): number {
+  return flowClock().now();
+}
+
+/** The settle's bound: a page that paints no frame goes on after the two probe ticks it was always given. */
+const SETTLE_BOUND_MS = 2 * PROBE_TICK_FALLBACK_MS;
 
 // ── Director internals (non-reactive) ──────────────────────────────────────
 /** Stale-async guard: every scheduled callback captures the epoch. */
@@ -263,29 +239,29 @@ let armed = false;
 let screenState: 'none' | 'aware' | 'unaware' = 'none';
 let settling = false;
 let navPending = false;
-const holds = new Map<string, number>(); // name → bound-timer id
-const timers = new Set<number>();
+const holds = new Map<string, () => void>(); // name → its bound's cancel
+const timers = new Set<() => void>();
 let revealedCallbacks: Array<() => void> = [];
 
-function schedule(ms: number, fn: () => void): number {
+/** `fn` after `ms` — a beat of the transition (`what` names its row); a beat of a superseded transition stays quiet. */
+function schedule(ms: number, what: string, fn: () => void): void {
   const at = epoch;
-  const id = sched.later(() => {
-    timers.delete(id);
+  const cancel = transitionScope().after(ms, what, () => {
+    timers.delete(cancel);
     if (at === epoch) {
       fn();
     }
-  }, ms);
-  timers.add(id);
-  return id;
+  });
+  timers.add(cancel);
 }
 
 function clearAllTimers(): void {
-  for (const id of timers) {
-    sched.cancel(id);
+  for (const cancel of timers) {
+    cancel();
   }
   timers.clear();
-  for (const id of holds.values()) {
-    sched.cancel(id);
+  for (const cancel of holds.values()) {
+    cancel();
   }
   holds.clear();
 }
@@ -326,24 +302,25 @@ export function beginLoading(stage: LoadingStage = 'sync', context?: TransitionC
   loadingScreenState.context = context ?? contextForStage(stage);
   loadingScreenState.textShown = false;
   loadingScreenState.longWait = false;
-  coverT0 = t0 ?? sched.now();
-  const elapsed = Math.max(0, sched.now() - coverT0);
+  coverT0 = t0 ?? now();
+  const elapsed = Math.max(0, now() - coverT0);
   // The status block appears only if the wait is real; once shown it is held
   // readable by the dwell rule inside maybeReveal().
-  schedule(Math.max(0, curtainMs(TEXT_APPEAR_MS) - elapsed), () => {
+  schedule(Math.max(0, curtainMs(TEXT_APPEAR_MS) - elapsed), 'the status line of the curtain appears', () => {
     if (loadingScreenState.phase === 'covering') {
       loadingScreenState.textShown = true;
-      textShownAt = sched.now();
+      textShownAt = now();
     }
   });
-  schedule(Math.max(0, LONG_WAIT_MS - elapsed), () => { // a LOAD's length — a wall-clock fact, never motion-scaled
+  // (A LOAD's length — a wall-clock fact, never motion-scaled.)
+  schedule(Math.max(0, LONG_WAIT_MS - elapsed), 'the long-wait phrasing of the curtain', () => {
     if (loadingScreenState.phase === 'covering') {
       loadingScreenState.longWait = true;
     }
   });
   // A boot whose route never resolves is a hung fetch — become the error
   // state instead of an infinite atmosphere loop.
-  schedule(BOOT_STALL_MS, () => {
+  schedule(BOOT_STALL_MS, 'a boot whose route never resolves', () => {
     if (loadingScreenState.phase === 'covering' && screenState === 'none') {
       failLoading('Error getting game data');
     }
@@ -364,10 +341,13 @@ export function noteScreenResolved(screen: string): void {
   }
   screenState = READINESS_AWARE_SCREENS.has(screen) ? 'aware' : 'unaware';
   if (screenState === 'aware') {
-    schedule(ARM_WATCHDOG_MS, () => {
+    schedule(ARM_WATCHDOG_MS, 'the destination arms itself', () => {
       if (loadingScreenState.phase === 'covering' && !armed) {
         console.warn('[scene-transition] destination never armed — revealing anyway');
         armed = true;
+        for (const cancel of holds.values()) {
+          cancel();
+        }
         holds.clear();
         maybeReveal();
       }
@@ -408,22 +388,21 @@ export function deferSceneReveal(name: string, maxMs: number = DEFAULT_HOLD_MAX_
     key = `${name}#${i}`;
   }
   const release = () => {
-    const boundTimer = holds.get(key);
-    if (at !== epoch || boundTimer === undefined) {
+    const cancelBound = holds.get(key);
+    if (at !== epoch || cancelBound === undefined) {
       return;
     }
-    sched.cancel(boundTimer);
+    cancelBound();
     holds.delete(key);
     maybeReveal();
   };
-  const boundId = sched.later(() => {
+  holds.set(key, transitionScope().after(maxMs, `the readiness hold «${key}»'s bound`, () => {
     if (at === epoch && holds.has(key)) {
       console.warn(`[scene-transition] hold "${key}" hit its ${maxMs}ms bound — force-released${standingWord(standing)}`);
       holds.delete(key);
       maybeReveal();
     }
-  }, maxMs);
-  holds.set(key, boundId);
+  }));
   return release;
 }
 
@@ -461,7 +440,7 @@ function readyNow(): boolean {
  */
 export function noteCurtainTextPainted(): void {
   if (loadingScreenState.textShown && loadingScreenState.phase === 'covering') {
-    textShownAt = Math.max(textShownAt, sched.now());
+    textShownAt = Math.max(textShownAt, now());
   }
 }
 
@@ -471,26 +450,36 @@ function maybeReveal(): void {
   }
   // The dwell rule: text that was shown must have been readable.
   if (loadingScreenState.textShown) {
-    const dwellLeft = textShownAt + curtainMs(TEXT_MIN_DWELL_MS) - sched.now();
+    const dwellLeft = textShownAt + curtainMs(TEXT_MIN_DWELL_MS) - now();
     if (dwellLeft > 0) {
-      schedule(dwellLeft, maybeReveal);
+      schedule(dwellLeft, 'the status line is held readable', maybeReveal);
       return;
     }
   }
-  // SETTLE: two painted frames, then RE-verify — a hold registered while we
-  // were settling (a late-mounting surface) postpones the reveal honestly.
+  void settleThenReveal();
+}
+
+/**
+ * SETTLE: two painted frames, then RE-verify — a hold registered while we were settling (a late-mounting surface)
+ * postpones the reveal honestly. The frames are a wait of the TRANSITION (`whenPainted` on its run — a page that paints
+ * none goes on at the bound): never the game screen's, whose end would stand in for a painted frame and whose wait
+ * table would carry the curtain's settle. `settling` falls with the wait however it ends (a superseded transition's
+ * settle leaves the next one's alone).
+ */
+async function settleThenReveal(): Promise<void> {
   settling = true;
   const at = epoch;
-  sched.settle(() => sched.settle(() => {
-    if (at !== epoch) {
-      return;
+  try {
+    await whenPainted(2, SETTLE_BOUND_MS, transitionScope());
+  } finally {
+    if (at === epoch) {
+      settling = false;
     }
-    settling = false;
-    if (!readyNow()) {
-      return; // the releasing hold will re-trigger maybeReveal
-    }
-    startReveal();
-  }));
+  }
+  if (at !== epoch || !readyNow()) {
+    return; // the releasing hold will re-trigger maybeReveal
+  }
+  startReveal();
 }
 
 function startReveal(): void {
@@ -509,7 +498,7 @@ function startReveal(): void {
       console.warn('[scene-transition] onSceneRevealed callback failed', e);
     }
   }
-  schedule(curtainMs(REVEAL_MS), () => endLoading());
+  schedule(curtainMs(REVEAL_MS), 'the reveal dissolve of the curtain', () => endLoading());
 }
 
 /** Tear the curtain down (also the terminal step of a finished reveal). */

@@ -347,9 +347,6 @@
   "src/client/console/hydroMarker/consoleHydroMarker.ts#startNextLeg#claimed#split": {
     "reason": "not yet read — stage 3 worklist"
   },
-  "src/client/console/loadingScreenState.ts#maybeReveal#settling#split": {
-    "reason": "not yet read — stage 3 worklist"
-  },
   "src/client/console/nomads/consoleNomadMove.ts#flyRemoteHop#nomadMoveState.remoteActive#split": {
     "reason": "not yet read — stage 3 worklist"
   },
