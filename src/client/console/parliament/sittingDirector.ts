@@ -77,7 +77,7 @@ import {motionNetGuarantee, motionSpan} from '@/client/console/session/sessionWa
 import {resolutionPremiumVmById} from '@/client/components/premiumCard/resolutionPremiumVm';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
-import {createFlowSignal, FlowScope, settled, signalled, until, waitTable} from '@/client/console/kernel/flowScope';
+import {createFlowSignal, FlowScope, motion, polled, settled, signalled, until, waitTable} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {descendCascade} from '@/client/console/surfaceMotion/workspaceDescend';
 import {resolveActionCommitAnchors, resolveGainIconOrigins, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
@@ -298,13 +298,14 @@ type StageRun = {
   kills: Array<() => void>;
   /** The Agenda CARD bonus taken by this run's glide — its parked reveal is released when the run is at rest. */
   releaseAgendaCard?: boolean;
-  finished: boolean;
   /**
-   * THE RUN'S OWN PROMISE (wait graph R4): `runBeat` resolves it at rest — and a KILL resolves it too, keyed on this
-   * very run. A kill that only dropped the module's pointer left the awaiting `playSittingStage` (and the section's
-   * `runWalk` above it) suspended for good: its `finally` never ran and `walking` stood raised for the section's life.
+   * The run is AT REST or CUT. Every way it gets there ends its hold's scope too (`settle` and a kill release the hold;
+   * the hold's ceiling and the session's end drop it, then run its `expire`) — so every wait of the run (`runBeat`'s
+   * storyboard and its flights, a beat's own walks) has ended with it. (Wait graph R4: the run's `await` in
+   * `playSittingStage`, and the section's `runWalk` above it, is never left suspended — a kill that only dropped the
+   * module's pointer once left `walking` raised for the section's life.)
    */
-  resolve: () => void;
+  finished: boolean;
 };
 
 /**
@@ -1296,6 +1297,15 @@ function pulseCareerInsignia(runState: StageRun, k: number): void {
  * lifted off the step into the dock; another seat's lands with no chip — its rail is not on this screen) → a gap →
  * the next seat. The walks are the PHASE'S records (`careerGrantBeat.ts`), never `lastAdvance`. «Дожать» drives
  * every wait at once (the hurried clock); an abort releases the walking seat's hold and every hold still owed.
+ *
+ * THE WALKS ARE A RUN OF THE BEAT (FREEZE ZERO, stage 3): `the career walks`, a child of the beat's hold scope — every
+ * wait of a seat's phrase (its lead, its walk's landing with the step's bonus, the gap after it) is a row of it, so
+ * whatever ends the beat ends them at once, and the run's end is the walks' ONE ending: done — the seats have walked;
+ * anything else — the hold's ceiling, a kill, the session leaving — releases what is still owed (`abort`). The chain
+ * was a function that re-armed itself on the hurried clock, ended only by a kill: the tier's `skip()` (its unmount)
+ * never calls the landing hook, so a walk that never landed stood until the beat's ceiling — whose `expire` runs no
+ * kill — and left the run's wave counted, the walking seat's marker held and the walk's phase standing after the beat
+ * had come to rest.
  */
 function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: number, runState: StageRun): number {
   const count = careerGrantState.owed.length;
@@ -1327,53 +1337,82 @@ function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
     finish();
   };
   runState.kills.push(abort);
-  const next = (): void => {
-    if (runState.finished) {
+  tl.call(() => {
+    const beat = runState.hold?.scope;
+    if (beat === undefined || runState.finished) {
       abort();
       return;
     }
-    const walk = takeCareerWalk();
-    if (walk === undefined) {
-      finish();
-      return;
-    }
-    careerGrantState.current = {...walk, phase: 'impulse'};
-    pulseCareerInsignia(runState, k);
-    const lead = scheduleHurriedParliamentBeat(CAREER_IMPULSE_MS * k, () => {
-      if (runState.finished) {
-        abort();
-        return;
-      }
-      // The seat's marker leaves its hold for the tier's walk — the one-walk hold the phrase moves leg by leg.
-      parliamentHolds.agendaGrantAwaits.delete(walk.player);
-      parliamentHolds.agendaAwaits = {player: walk.player, from: walk.from, to: walk.to};
-      careerGrantState.current = {...walk, phase: 'walk'};
-      const toNext = (): void => {
-        if (runState.finished) {
-          abort();
-          return;
+    void beat.run('the career walks', async (walks) => {
+      for (;;) {
+        const walk = takeCareerWalk();
+        if (walk === undefined) {
+          return true;
         }
-        const gapBeat = scheduleHurriedParliamentBeat(AGENDA_BEAT_GAP_MS * k, next);
-        runState.kills.push(() => gapBeat.kill());
-      };
-      walkAgenda({player: walk.player, from: walk.from, to: walk.to, steps: walk.steps}, {
-        beat: scheduleHurriedParliamentBeat,
-        // An intermediate step pays the VIEWER's rail only; another seat's lands with no chip.
-        rewardStep: (leg, done) => (walk.viewer ? deliverAgendaStepReward(ctx.root, walk.generation, leg.to, done) : done()),
-        onLanded: () => {
-          careerGrantState.current = {...walk, phase: 'landed'};
-          if (walk.viewer) {
-            deliverAgendaStepReward(ctx.root, walk.generation, walk.to, toNext);
-          } else {
-            toNext();
-          }
-        },
-      });
+        careerGrantState.current = {...walk, phase: 'impulse'};
+        pulseCareerInsignia(runState, k);
+        if (!await hurriedBeatOf(walks, CAREER_IMPULSE_MS * k, `the career insignia's impulse before the walk of ${walk.player}`) || runState.finished) {
+          return false;
+        }
+        // The seat's marker leaves its hold for the tier's walk — the one-walk hold the phrase moves leg by leg.
+        parliamentHolds.agendaGrantAwaits.delete(walk.player);
+        parliamentHolds.agendaAwaits = {player: walk.player, from: walk.from, to: walk.to};
+        careerGrantState.current = {...walk, phase: 'walk'};
+        // THE WALK LANDS — and the step's bonus with it (the viewer's): one wait of the walks, armed before the walk
+        // starts. A walk that never lands (its tier gone) stands only as long as the beat does.
+        const landed = createFlowSignal();
+        const touchdown = walks.wait(signalled(`the career walk of ${walk.player} to step ${walk.to}, its bonus landed`, landed),
+          {bound: {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'}});
+        walkAgenda({player: walk.player, from: walk.from, to: walk.to, steps: walk.steps}, {
+          beat: scheduleHurriedParliamentBeat,
+          // An intermediate step pays the VIEWER's rail only; another seat's lands with no chip.
+          rewardStep: (leg, done) => (walk.viewer ? deliverAgendaStepReward(ctx.root, walk.generation, leg.to, done) : done()),
+          onLanded: () => {
+            // (A landing after the beat ended tells nothing: the walks' end released the holds and flushed the bonus.)
+            if (walks.ended !== undefined) {
+              return;
+            }
+            careerGrantState.current = {...walk, phase: 'landed'};
+            if (walk.viewer) {
+              deliverAgendaStepReward(ctx.root, walk.generation, walk.to, () => landed.emit());
+            } else {
+              landed.emit();
+            }
+          },
+        });
+        if ((await touchdown).status !== 'met' || runState.finished) {
+          return false;
+        }
+        if (!await hurriedBeatOf(walks, AGENDA_BEAT_GAP_MS * k, 'the gap after a seat\'s walk of the career') || runState.finished) {
+          return false;
+        }
+      }
+    }).then((outcome) => {
+      if (outcome.status === 'done' && outcome.value) {
+        finish();
+      } else {
+        abort();
+      }
     });
-    runState.kills.push(() => lead.kill());
-  };
-  tl.call(next, undefined, 0);
+  }, undefined, 0);
   return s(count * (CAREER_IMPULSE_MS + CAREER_SEAT_BUDGET_MS + AGENDA_BEAT_GAP_MS)) * k;
+}
+
+/**
+ * A HURRIED BEAT AS A WAIT OF `owner` (a seat's lead, the gap after its walk): over at its time on the motion clock, at
+ * once under «дожать» (armed, or pressed mid-wait — `scheduleHurriedParliamentBeat`), and the moment `owner` ends — the
+ * beat is taken off with it. `true` — the beat came.
+ */
+async function hurriedBeatOf(owner: FlowScope, delayMs: number, what: string): Promise<boolean> {
+  const due = createFlowSignal();
+  // Armed BEFORE the beat is scheduled: under an armed hurry the beat fires in the very call.
+  const came = owner.wait(signalled(what, due),
+    {bound: {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'}});
+  const beat = scheduleHurriedParliamentBeat(delayMs, () => due.emit());
+  const off = owner.defer(() => beat.kill());
+  const result = await came;
+  off();
+  return result.status === 'met';
 }
 
 // ── ОТВЕТ СТОЛА (TR78) ──────────────────────────────────────────────────────
@@ -2268,36 +2307,27 @@ function settleStagePoses(stage: SittingStage): void {
 
 /**
  * ONE RUN — a master timeline under its named hold; resolves when at rest
- * (naturally, by «дожать», or by the ceiling). `build` adds the beat's calls
+ * (naturally, by «дожать», or by the ceiling) — or when a kill CUT it. `build` adds the beat's calls
  * and returns the storyboard's arithmetic (seconds).
+ *
+ * THE RUN WAITS AS ITS HOLD (FREEZE ZERO, stage 3): its two waits — the storyboard (the master), then the flights and
+ * waves it launched touching down — are rows of the hold's scope, so whatever ends the beat ends them at once: the run
+ * at rest, the hold's ceiling (`expire`), a kill (the hold's release), the session leaving. The run's own end is
+ * `settle`, and nothing of it stands past it. It was a promise a hand-kept resolver settled, and a look at the
+ * flights that re-armed itself on the probe clock until the MODULE's run pointer moved — never on the run's own end:
+ * the ceiling settles a run without its kills, so a wave that never reported (a walk whose tier left) kept that look
+ * re-arming after the beat had come to rest, for as long as no newer beat came (after a page's last beat: for good).
  */
-function runBeat(stage: SittingStage, beat: '' | 'agenda' | 'support' | 'enact' | 'banner' | 'career' | 'receipt' | 'answer', compact: boolean,
+async function runBeat(stage: SittingStage, beat: '' | 'agenda' | 'support' | 'enact' | 'banner' | 'career' | 'receipt' | 'answer', compact: boolean,
   build: (tl: gsap.core.Timeline, runState: StageRun) => number, bounds: {ceilingMs?: number} = {}): Promise<void> {
   const master = gsap.timeline({paused: true});
-  const runState: StageRun = {stage, master, hold: undefined, flights: new Set(), pending: 0, kills: [], finished: false, resolve: () => undefined};
+  const runState: StageRun = {stage, master, hold: undefined, flights: new Set(), pending: 0, kills: [], finished: false};
   const total = build(master, runState);
   // The master spans the storyboard's arithmetic; the run is AT REST only once its last flight has landed (the
   // flights fly on their own timelines), so the hold is the director's own and releases on that touchdown.
   master.to({}, {duration: Math.max(0.01, total + (compact ? 0 : s(80)))}, 0);
   run = runState;
   sittingMotion.beat = beat;
-  runState.hold = beginAnimationHold(sittingHoldLabel(stage, beat), {
-    maxHoldMs: bounds.ceilingMs ?? STAGE_HOLD_CEILING_MS,
-    diagnose: () => ({stage, beat, flights: Array.from(runState.flights).filter((id) => flightRegistered(id)), waves: runState.pending, holds: {
-      returns: parliamentHolds.returns.size, incoming: parliamentHolds.supportIncoming.size, support: parliamentHolds.support.size,
-      fresh: parliamentHolds.freshFaces.size, cubes: parliamentHolds.hiddenCubes.size, lobby: parliamentHolds.lobby.size,
-      renewalReturns: parliamentHolds.renewalReturns.size, pile: parliamentHolds.pile, renewal: sittingMotion.renewal?.kind,
-      gov: parliamentHolds.govBefore !== undefined, ruler: parliamentHolds.rulerBefore,
-    }}),
-    expire: () => {
-      if (run === runState) {
-        finishSittingMotion();
-        settleStagePoses(stage);
-        settle();
-      }
-    },
-  });
-  const resolveRun = (): void => runState.resolve();
   const settle = (): void => {
     if (run !== runState || runState.finished) {
       return;
@@ -2310,34 +2340,49 @@ function runBeat(stage: SittingStage, beat: '' | 'agenda' | 'support' | 'enact' 
       runState.releaseAgendaCard = false;
       markAgendaBonusLanded();
     }
-    resolveRun();
   };
-  const awaitFlights = (): void => {
-    if (run !== runState) {
-      resolveRun();
-      return;
-    }
-    const airborne = runState.pending > 0 || Array.from(runState.flights).some((id) => flightRegistered(id));
-    if (airborne) {
-      probeTick(awaitFlights);
-    } else {
+  // The hold's ceiling (or the run's own net under it) brings the run to rest as it stands: the poses at once.
+  const toRest = (): void => {
+    if (run === runState) {
+      finishSittingMotion();
+      settleStagePoses(stage);
       settle();
     }
   };
-  return new Promise<void>((resolve) => {
-    let over = false;
-    runState.resolve = () => {
-      if (!over) {
-        over = true;
-        resolve();
-      }
-    };
-    master.eventCallback('onComplete', awaitFlights);
-    master.play();
-    if (hurry) {
-      finishSittingMotion();
-    }
+  const hold = beginAnimationHold(sittingHoldLabel(stage, beat), {
+    maxHoldMs: bounds.ceilingMs ?? STAGE_HOLD_CEILING_MS,
+    diagnose: () => ({stage, beat, flights: Array.from(runState.flights).filter((id) => flightRegistered(id)), waves: runState.pending, holds: {
+      returns: parliamentHolds.returns.size, incoming: parliamentHolds.supportIncoming.size, support: parliamentHolds.support.size,
+      fresh: parliamentHolds.freshFaces.size, cubes: parliamentHolds.hiddenCubes.size, lobby: parliamentHolds.lobby.size,
+      renewalReturns: parliamentHolds.renewalReturns.size, pile: parliamentHolds.pile, renewal: sittingMotion.renewal?.kind,
+      gov: parliamentHolds.govBefore !== undefined, ruler: parliamentHolds.rulerBefore,
+    }}),
+    expire: toRest,
   });
+  runState.hold = hold;
+  // (A net far over every beat's hold ceiling, ≤ 40 s: the ceiling — or the beat's end — ends both waits first.)
+  const net = {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'};
+  const over = (): boolean => runState.finished || run !== runState;
+  const airborne = (): boolean => runState.pending > 0 || Array.from(runState.flights).some((id) => flightRegistered(id));
+  // THE STORYBOARD — armed before the master plays («дожать» may drive it to its end in this very call).
+  const storyboard = hold.scope.wait(motion(`the storyboard of ${sittingHoldLabel(stage, beat)}`, master), {bound: net});
+  master.play();
+  if (hurry) {
+    finishSittingMotion();
+  }
+  let told = (await storyboard).status;
+  // …THEN ITS FLIGHTS AND WAVES TOUCH DOWN. Their records are plain (a count, a registry of elements): re-read every
+  // frame of the kernel's clock — and the look ends with the run, whatever ends it.
+  if (told === 'met' && !over() && airborne()) {
+    told = (await hold.scope.wait(polled('the flights and waves of the beat touching down', () => over() || !airborne(), SIT_WAIT_LOOK_MS),
+      {bound: net})).status;
+  }
+  if (told === 'bound') {
+    toRest();
+  } else {
+    // At rest — or the beat had ended already, and whatever ended it brought the run to rest (`settle` is then a no-op).
+    settle();
+  }
 }
 
 /**
@@ -2514,8 +2559,9 @@ export function finishSittingMotion(): void {
 
 /**
  * Abort (unmount, a stage change mid-beat, the ceiling) — nothing stays posed, and NOTHING STAYS SUSPENDED (wait graph
- * R4): the cut play is marked, every gap it waits in ends now, and the killed run's own promise resolves — keyed on
- * that run — so the awaiting `playSittingStage` returns `killed` and its caller's `finally` runs.
+ * R4): the cut play is marked, every gap it waits in ends now, and the killed run's hold is released — its scope ends,
+ * and with it every wait of that run (`runBeat`'s storyboard and flights, its beat's own walks) — so the awaiting
+ * `playSittingStage` returns `killed` and its caller's `finally` runs.
  */
 export function killSittingMotion(): void {
   const current = run;
@@ -2550,7 +2596,8 @@ export function killSittingMotion(): void {
   }
   current.finished = true;
   current.master.kill();
-  // (The hold's release ends the beat's scope: every wait the beat owns ends with it — the receipt's included.)
+  // (The hold's release ends the beat's scope: every wait the beat owns ends with it — the run's own, the career's walks,
+  // the receipt's. Their continuations run after this call: only once the abort below has torn everything down.)
   current.hold?.release();
   for (const id of current.flights) {
     dropFlight(id);
@@ -2563,8 +2610,6 @@ export function killSittingMotion(): void {
     current.releaseAgendaCard = false;
     markAgendaBonusLanded();
   }
-  // LAST: the run's awaiting continuation may only run once the abort above has torn everything down.
-  current.resolve();
 }
 
 /** The director's whole reset (the section's unmount): the flights and the poses of the motion; the display holds stay (they outlive the section). */
