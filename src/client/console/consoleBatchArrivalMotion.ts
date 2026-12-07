@@ -43,7 +43,7 @@ import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {DEAL_TURN_GLINT, addPremiumTurn} from '@/client/console/cardDeal/premiumTurn';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {runDeckSettleTick} from '@/client/console/deckDraw/deckDrawDirector';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {restingRectOf} from '@/client/console/surfaceMotion/workspaceDescend';
 import {deckPeelDy} from '@/client/console/deckDraw/deckPeel';
 import {probeTick} from '@/client/console/probeTick';
@@ -543,8 +543,11 @@ export function settleBatchProxiesOnto(args: {
   // precedent) — the aim loop then never re-runs, the travel tween never
   // starts, and `con-deal-hold` strands the real cards invisible. The wall
   // clock covers the whole poll budget + the travel leg; `finish` is
-  // idempotent, so a normal completion makes this a no-op.
-  aimSafety = consoleSessionScope().guarantee(motionMs(190) + 1800, 'consoleBatchArrivalMotion: a beat\'s safety', finish);
+  // idempotent, so a normal completion makes this a no-op. A «never
+  // happened» ceiling over a motion is `motionCeilingMs` — it never shrinks
+  // with a faster setting (the functional e2e's ×0.5), whose frames are as
+  // long as ever (CLAUDE.md invariant 18).
+  aimSafety = consoleSessionScope().guarantee(motionCeilingMs(190) + 1800, 'consoleBatchArrivalMotion: a beat\'s safety', finish);
   const aim = (): void => {
     if (done) {
       return;
@@ -571,7 +574,7 @@ export function settleBatchProxiesOnto(args: {
           duration: s(190), ease: 'power3.inOut', onComplete: one,
         });
       });
-      consoleSessionScope().guarantee(motionMs(190) + 400, 'consoleBatchArrivalMotion: a release\'s bound', finish);
+      consoleSessionScope().guarantee(motionCeilingMs(190) + 400, 'consoleBatchArrivalMotion: a release\'s bound', finish);
       return;
     }
     prev = sig;

@@ -1,7 +1,7 @@
 {
   "src/client/components/card/CardZoomModal.vue": 2,
   "src/client/components/cardAnnotations/CardAnnotationsLayer.vue": 1,
-  "src/client/components/console/ConsoleActionComposer.vue": 2,
+  "src/client/components/console/ConsoleActionComposer.vue": 1,
   "src/client/components/console/ConsolePlayCardConfirm.vue": 1,
   "src/client/components/console/ConsoleRevealOverlay.vue": 1,
   "src/client/components/console/ConsoleStartPlayedDock.vue": 1,

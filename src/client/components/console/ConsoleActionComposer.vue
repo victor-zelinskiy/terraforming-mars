@@ -1188,7 +1188,7 @@ import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {ActionCommitMotionHandle, COMMIT_HANDOFF_AT_MS, centreEndOf, pulseDeckPile, resolveActionCommitAnchors, resolveGainIconEnds, resolveResultIcon, resolveSpendIconEnds, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {gsap} from 'gsap';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import ConsoleColonyLedger from '@/client/components/console/parliament/ConsoleColonyLedger.vue';
 import {cardColonyLedgerOf, COLONY_LEDGER_KICKER, ColonyLedgerReading} from '@/client/console/parliament/colonyLedgerModel';
 import {AllColonyBonusesModel} from '@/common/models/ColonyBonusLedgerModel';
@@ -1240,6 +1240,7 @@ import {IntakeTriggerFace, planAssemblyFor} from '@/client/console/cardIntake/in
 // The merged batch's assembly in flight is module state (one handle per page) — it lives beside the component.
 import {composerAssemblyInFlight, killComposerAssembly, playComposerAssembly} from '@/client/components/console/consoleActionComposerState';
 import {probeTick} from '@/client/console/probeTick';
+import {untilCeiling} from '@/client/console/waitGraph/ceilingWait';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {motionBeat, motionNet} from '@/client/console/session/sessionWaits';
 import {netEnded} from '@/client/diagnostics/netEnded';
@@ -1525,6 +1526,12 @@ const LEDGER_STALL_MS = 9000;
 /** How long a SEARCH's draw beat waits for the server to say which cards it threw away (PL-261) — past it the find
  *  flies as before and the pile reads the server's count through the reveal. */
 const BEAT_SEARCH_ANSWER_NET_MS = 2500;
+
+/**
+ * How long the draw beat's hand-over waits for the re-homed surface to show its cards before the landed proxies leave
+ * where they are — the forty probe ticks it was always given on a starved compositor (a mount, a «never happened»).
+ */
+const BEAT_HANDOFF_SEEK_MAX_MS = 2000;
 
 /**
  * A STAGED ACTION VOTE's locked receipt — what the commit charges for the card: the branch's own COST chip on the
@@ -7438,27 +7445,35 @@ function handOffBeatBatch(): void {
   // The landed proxies cover their own rects meanwhile, so the wait is
   // invisible; it is bounded so a surface that never comes cannot strand
   // the flight layer.
-  let frames = 0;
-  const seek = (): void => {
-    if (!beatFlightOn.value) {
-      return;
-    }
-    // The re-homed surface's own cards, in ITS layout order — the batch's
-    // order is the server's order, and both surfaces render it verbatim,
-    // so index i is the same card on both sides.
-    const targets = Array.from(root.querySelectorAll<HTMLElement>(
-      '[data-outcome-zone] :is(.con-cards__slot, .con-reveal__bonus-slot) :is(.card-container, .pcard)'));
-    if (targets.length === 0 && frames < 40) {
-      frames++;
-      probeTick(seek); // the same clock as the gate below (PL-294) — 40 ticks ≤ 2 s on a starved compositor
-      return;
-    }
+  //
+  // The re-homed surface's own cards, in ITS layout order — the batch's
+  // order is the server's order, and both surfaces render it verbatim,
+  // so index i is the same card on both sides.
+  const targetsNow = (): Array<HTMLElement> => Array.from(root.querySelectorAll<HTMLElement>(
+    '[data-outcome-zone] :is(.con-cards__slot, .con-reveal__bonus-slot) :is(.card-container, .pcard)'));
+  const settleOnto = (targets: ReadonlyArray<HTMLElement>): void => {
     settleBatchProxiesOnto({
       pairs: proxies.map((proxy, i) => ({proxy, target: targets[i]})),
       onDone: clear,
     });
   };
-  seek();
+  const standing = targetsNow();
+  if (standing.length > 0) {
+    settleOnto(standing);
+    return;
+  }
+  // A WAIT OF THIS STAGE'S OWN SCOPE (`flow`), re-read about once a frame on the kernel's clock and bounded by a
+  // ceiling that never shrinks with the motion setting. Its end — met or not — hands over whatever stands: a surface
+  // that never came lets the proxies leave where they are. The beat torn down meanwhile (`abortBeatFlight`, the
+  // stage's unmount — which also ends this scope) has already let the arrival go: nothing is handed over then.
+  void untilCeiling({
+    id: 'composer:beat-handoff-seek', owner: 'ConsoleActionComposer', what: 'the re-homed surface takes the drawn cards',
+    maxMs: motionCeilingMs(BEAT_HANDOFF_SEEK_MAX_MS), detail: `${proxies.length} landed proxies over the zone, no card of the surface yet`,
+  }, () => !beatFlightOn.value || targetsNow().length > 0, flow, 16).then(() => {
+    if (beatFlightOn.value) {
+      settleOnto(targetsNow());
+    }
+  });
 }
 /** Tear the beat down for good (cancel / unmount / phase abort). */
 function abortBeatFlight(): void {

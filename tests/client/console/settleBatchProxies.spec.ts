@@ -9,6 +9,8 @@
  * proxy on the NEXT frame. Pinned here on the reduced-motion road, which hands over at once — the same `finish`.
  */
 import {expect} from 'chai';
+import {gsap} from 'gsap';
+import {__resetMotionTokensForTesting, motionCeilingMs, setMotionSpeedPreset} from '@/client/components/motion/motionTokens';
 import {settleBatchProxiesOnto} from '@/client/console/consoleBatchArrivalMotion';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
@@ -66,6 +68,44 @@ describe('settleBatchProxiesOnto — show the real card, then take the proxy (PL
     }), 'the hand-over');
     expect(done, 'handed over on the probe clock, not on the 2 s rAF-starvation net').is.below(1400);
     expect(target.classList.contains('con-deal-hold'), 'and the real card is released').is.false;
+  });
+
+  /**
+   * A CEILING NEVER SHRINKS WITH THE MOTION SETTING (CLAUDE.md invariant 18; `.claude/rules/animations.md` § A MOTION
+   * IS RIGHT ON A SLOW FRAME, law 11). The travel leg's release bound and the aim's safety are «never happened» bounds
+   * over a motion: sized by `motionMs` they ran out SOONER on a faster setting — the functional e2e's ×0.5, the `swift`
+   * preset — while the page's frame is as long as ever, and let the real card snap in under a proxy still in the air.
+   */
+  it('a travel the page gives no time is let go at its ceiling — as late on a faster motion setting as on the standard one', async () => {
+    reduceMotionOverrideState.enabled = false;
+    setMotionSpeedPreset('swift');
+    try {
+      const target = document.createElement('div');
+      target.getBoundingClientRect = () => ({left: 10, top: 20, width: 120, height: 168, right: 130, bottom: 188, x: 10, y: 20, toJSON: () => ({})} as DOMRect);
+      document.body.appendChild(target);
+      const proxy = document.createElement('div');
+      document.body.appendChild(proxy);
+      // The page gives the motion no time: GSAP's root stands, the kernel's clock runs.
+      gsap.globalTimeline.pause();
+      let doneAt: number | undefined;
+      settleBatchProxiesOnto({pairs: [{proxy, target}], onDone: () => {
+        doneAt = motion.now();
+      }});
+      await motion.until(() => gsap.getTweensOf(proxy).some((t) => t.duration() > 0), 'the travel leg leaves', 1000);
+      const leftAt = motion.now();
+      const ceiling = motionCeilingMs(190) + 400;
+      await motion.advance(ceiling - 40 - (motion.now() - leftAt));
+      expect(target.classList.contains('con-deal-hold'),
+        `the real card stays held under its proxy until the travel's ceiling (${ceiling} ms after it left) — it never shrinks at ×0.65`).to.eq(true);
+      expect(doneAt, 'and nothing is handed over').to.eq(undefined);
+      await motion.advance(40 + PROBE_TICK_FALLBACK_MS + 20);
+      expect(doneAt, 'past the ceiling the hand-over is made').to.not.eq(undefined);
+      expect(target.classList.contains('con-deal-hold'), 'and the real card is released').to.eq(false);
+    } finally {
+      gsap.globalTimeline.resume();
+      setMotionSpeedPreset('standard');
+      __resetMotionTokensForTesting();
+    }
   });
 
   it('a pair with no real counterpart still finishes (nothing is held, nothing waits)', () => {

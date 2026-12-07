@@ -1,6 +1,5 @@
 {
   "src/client/components/console/ConsoleActionComposer.vue#fitBeatStage#self-rearm#1": "A PAINTING LOOP NOTHING AWAITS — a void fit of the beat stage; it re-arms on `probeTick` only while the slot has no box, at most 20 times (`beatFitRetries`), reset on a fit.",
-  "src/client/components/console/ConsoleActionComposer.vue#seek#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/components/console/ConsoleContextPanel.vue#measureScroll#self-rearm#1": "A PAINTING LOOP NOTHING AWAITS — a void scroll-affordance measure; it re-arms on `nextTick` only when it flips `portraitYield` or `portraitTight` false → true, so at most twice.",
   "src/client/components/console/ConsoleFleetDockStage.vue#decodeCardArt#promise#1": "BOUNDED BY ITS CALLERS — its one caller `upgradeHeroArt` never waits (`void decodeCardArt(…).then(…)` only swaps the art in); the `onload` / `onerror` fallback is dead where `img.decode` exists.",
   "src/client/components/console/ConsoleParliamentSection.vue#runWalk#loop-await#1": "ITS EVERY AWAIT IS BOUNDED BY ITS CALLEE — at most 16 rounds (`guard < 16`), `walking` lowered in `finally`; `playSittingStage` ends at its beat holds (`STAGE_HOLD_CEILING_MS`…, 12–40 s), `parliamentDrawsSettled` at its 180 s net, the tail likewise.",
