@@ -1583,15 +1583,17 @@ finaleRichFixture('finale-rich-2p', 2);
   const floodgates = new ModularFloodgates();
   floodgates.resourceCount = 2;
   p1.playedCards.push(new SolarPower(), new AdaptedLichen(), new RegolithEaters(), new IoMiningIndustries(), new Pets(), new DeltaWorks(), dutch, floodgates);
+  // …and Corporate Espionage in hand (`deltaEspionage` — another seat pushed back, the owner's own step), through the
+  // factory: a new top-level card import would move the order the decks are composed in for every later fixture.
+  const espionage = newProjectCard(CardName.CORPORATE_ESPIONAGE) as IProjectCard;
+  // The scenario is played to its end: none of these may be dealt a second time (#359).
+  offThePiles(game, ...p1.playedCards, espionage);
   p1.deltaProjectData!.position = 5;
   p2.deltaProjectData!.position = 2;
   p1.energy = 9;
   p1.steel = 2;
   p1.megaCredits = 50;
   p1.drawCard(3);
-  // …and Corporate Espionage in hand (`deltaEspionage` — another seat pushed back, the owner's own step), through the
-  // factory: a new top-level card import would move the order the decks are composed in for every later fixture.
-  const espionage = newProjectCard(CardName.CORPORATE_ESPIONAGE) as IProjectCard;
   p1.cardsInHand.push(espionage);
   p2.megaCredits = 40;
   runAllActions(game);
@@ -4892,6 +4894,29 @@ parliamentFixture('fringe-colony', {
  * the discard, a hand, a dealt / draft pool): the game keeps ONE instance of every card, so a fixture that wants
  * a set card on top takes the game's own copy instead of pushing a second.
  */
+/**
+ * A CARD EXISTS ONCE. A fixture that puts a card on a table or in a hand by an instance of its OWN (`new X()`, a
+ * factory) takes the game's copy of that name out of the piles — the project deck and its discard, the prelude deck
+ * and its discard. A copy left there is dealt again later in a long game, the server offers it, and its play is
+ * refused («<card> already exists» — the autopilot's scenario-delta stood 136 refused plays on its own Modular
+ * Floodgates and ended on the pilot's cap, #359). The instances stay the fixture's own: a card class imported only for
+ * a type would leave the file's imports, and the order the decks are composed in moves for every later fixture.
+ */
+function offThePiles(game: IGame, ...cards: ReadonlyArray<{name: CardName}>): void {
+  const piles: Array<Array<{name: CardName}>> = [
+    game.projectDeck.drawPile, game.projectDeck.discardPile, game.preludeDeck.drawPile, game.preludeDeck.discardPile,
+  ];
+  for (const card of cards) {
+    for (const pile of piles) {
+      for (let i = pile.length - 1; i >= 0; i--) {
+        if (pile[i].name === card.name) {
+          pile.splice(i, 1);
+        }
+      }
+    }
+  }
+}
+
 function moveToDeckTop(game: IGame, name: CardName): void {
   const pools: Array<Array<IProjectCard>> = [game.projectDeck.drawPile, game.projectDeck.discardPile];
   for (const player of game.players) {
@@ -16143,6 +16168,8 @@ function oneTagCardFor(trackTags: ReadonlyArray<Tag>, avoid: ReadonlyArray<CardN
   p1.playedCards.push(science, market);
   const insulation = new Insulation();
   p1.cardsInHand.push(insulation);
+  // The scenario is played to its end: none of these may be dealt a second time (#359).
+  offThePiles(game, science, market, insulation);
   p1.production.override({...p1.production.asUnits(), heat: 2});
   p1.megaCredits = 50;
   p1.energy = 3;

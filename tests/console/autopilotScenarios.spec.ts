@@ -18,10 +18,42 @@ function viewerHand(name: string): Array<string> {
   return game.players.find((p) => p.id === game.activePlayer)?.cardsInHand ?? [];
 }
 
+type SerializedPiles = {drawPile?: Array<string>, discardPile?: Array<string>};
+type SerializedTable = {
+  projectDeck?: SerializedPiles, preludeDeck?: SerializedPiles,
+  players: Array<{color: string, cardsInHand?: Array<string>, preludeCardsInHand?: Array<string>, playedCards?: Array<{name: string}>}>,
+};
+/** Every card name of a fixture's game that stands in more than one place, with its places (`deck`, `blue:played`, …). */
+function cardsInTwoPlaces(name: string): Array<string> {
+  const game = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, `${name}.json`), 'utf8')) as SerializedTable;
+  const places = new Map<string, Array<string>>();
+  const at = (card: string, place: string) => places.set(card, [...places.get(card) ?? [], place]);
+  for (const [deck, piles] of [['project', game.projectDeck], ['prelude', game.preludeDeck]] as const) {
+    (piles?.drawPile ?? []).forEach((card) => at(card, `${deck} deck`));
+    (piles?.discardPile ?? []).forEach((card) => at(card, `${deck} discard`));
+  }
+  for (const seat of game.players) {
+    (seat.cardsInHand ?? []).forEach((card) => at(card, `${seat.color}:hand`));
+    (seat.preludeCardsInHand ?? []).forEach((card) => at(card, `${seat.color}:preludes`));
+    (seat.playedCards ?? []).forEach((card) => at(card.name, `${seat.color}:played`));
+  }
+  return [...places].filter(([, where]) => where.length > 1).map(([card, where]) => `${card} (${where.join(', ')})`);
+}
+
 describe('autopilot scenarios', () => {
   for (const name of AUTOPILOT_SCENARIOS) {
     it(`${name} has its fixture`, () => {
       expect(fs.existsSync(path.join(FIXTURES_DIR, `${name}.json`)), `tests/e2e/fixtures/${name}.json — FIXTURES=${name} npm run e2e:fixtures`).to.eq(true);
+    });
+  }
+
+  // A CARD EXISTS ONCE. A scenario is played to its end: a card a fixture put on a table or in a hand by an instance of
+  // its own, with the game's copy left in a pile, is dealt again in a long game — the server offers it and refuses its
+  // play («<card> already exists»; scenario-delta's Modular Floodgates, 136 refused plays and a capped game, #359).
+  for (const name of AUTOPILOT_SCENARIOS) {
+    it(`${name} holds each card once — none in a pile that is also on a table or in a hand`, () => {
+      const twice = cardsInTwoPlaces(name);
+      expect(twice, `${name}: cards in two places — take them off the piles in generate.ts (offThePiles), then FIXTURES=${name} npm run e2e:fixtures`).to.deep.eq([]);
     });
   }
 
