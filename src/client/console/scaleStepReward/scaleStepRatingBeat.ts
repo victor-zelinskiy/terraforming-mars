@@ -49,7 +49,7 @@
  * not left to the phase gate alone: both tellers CLAIM the unit for the response (`resourceTransfer/oneTeller.ts`), the
  * second yields and the sentinel `[transfer] told twice` turns every e2e spec red.
  */
-import {reactive, watch, WatchStopHandle} from 'vue';
+import {reactive} from 'vue';
 import {motionSpan} from '@/client/console/session/sessionWaits';
 import {Phase} from '@/common/Phase';
 import {getGlobalParameterTracks} from '@/common/boards/GlobalParameterTracks';
@@ -61,7 +61,7 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {ScaleMarkerAccent, scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
+import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
 import {HeldGlobalParams} from '@/client/console/planetFocus';
 import {
   boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
@@ -79,9 +79,10 @@ import {freshCardReactions} from '@/client/console/cardReaction/cardReactionMode
 import {SCALE_STEP_RATING_UNIT, claimTeller} from '@/client/console/resourceTransfer/oneTeller';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {sessionState} from '@/client/console/session/consoleSession';
-import {deriveFlowRun} from '@/client/console/session/flowRun';
-import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
+import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flowRun';
+import {FlowScope, joined, until} from '@/client/console/kernel/flowScope';
+import {flowClock} from '@/client/console/kernel/flowClock';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const SCALE_STEP_RATING_KEY = 'scale-step-rating';
@@ -290,8 +291,13 @@ export const scaleStepRatingState = reactive({
  * THE FLOW IS A RUN OF THE TREE (architecture v2 — PLAN §10 · C4, the phase-keyed flows): DERIVED from its own phase,
  * so every writer of the phase moves the run by construction. It stands in the flow tree with its age while the
  * flow plays and ends with its session; the module's own reset (its session state) brings it to rest.
+ *
+ * …AND THE STAGE WAIT IS THE RUN's (FREEZE ZERO, stage 3 — every wait bounded and OWNED): it stands on this run's scope,
+ * so whatever ends the beat ends it in the same stroke — the reset and the hold's ceiling put the phase back to idle
+ * (the run ends), a session that ends under the beat ends the run (and `orphaned` brings the module to rest). The
+ * beat's QUIET is this run's end too (`scaleStepRatingQuiet`).
  */
-deriveFlowRun('scale-step-rating', () => scaleStepRatingState.phase !== 'idle', {kind: 'story'});
+const ratingRun = deriveFlowRun('scale-step-rating', () => scaleStepRatingState.phase !== 'idle', {kind: 'story', orphaned: () => resetScaleStepRating()});
 
 type Entry = {
   plan: ScaleStepRatingPlan;
@@ -312,21 +318,6 @@ let runOwner = 0;
 /** The entry whose tokens are in flight (already taken off `entry`; its unflown tokens still held). */
 let paying: Entry | undefined;
 let debt: OwedStoryHandle | undefined;
-const quietResolve = owedAnswer('scale-step-rating:quiet', {orphaned: () => []});
-let quietPromise: Promise<void> = Promise.resolve();
-
-function openQuiet(): void {
-  if (!quietResolve.armed) {
-    quietPromise = new Promise<void>((resolve) => {
-      quietResolve.arm(resolve);
-    });
-  }
-}
-
-function resolveQuiet(): void {
-  const r = quietResolve.take();
-  r?.();
-}
 
 /**
  * THE RATING'S STORY WAITS FOR A BOARD THE PLAYER KEEPS COVERED — the reason its ceilings are honest ends ('' = they
@@ -360,9 +351,21 @@ export function scaleStepRatingBusy(): boolean {
   return scaleStepRatingState.phase !== 'idle';
 }
 
-/** Resolves once the beat is quiet (at once when idle). */
+/**
+ * Resolves once the beat is quiet (at once when idle) — the END OF THE BEAT's RUN (`ratingRun`: it stands exactly while
+ * the phase is not idle, so the run's own end, the abort, the hold's ceiling and a session ending under it all end it),
+ * joined by the session it stands in. The join's bound is only the promise's own net — every waiter nets it shorter
+ * (the park's member net, the Venus cell's stage due), so it ends nothing a waiter still waits for.
+ */
 export function scaleStepRatingQuiet(): Promise<void> {
-  return scaleStepRatingState.phase === 'idle' ? Promise.resolve() : quietPromise;
+  const run = ratingRun.scope;
+  const owner = run?.parent;
+  if (scaleStepRatingState.phase === 'idle' || run === undefined || owner === undefined) {
+    return Promise.resolve();
+  }
+  return owner.wait(joined(run, 'the scale step rating goes quiet'), {
+    bound: {ms: SCENE_RUN_CEILING_MS, quiet: 'the waiters net it themselves: the park\'s member net, the Venus cell\'s stage due'},
+  }).then(() => undefined);
 }
 
 /**
@@ -409,7 +412,7 @@ registerAnimationHoldSupplier(SCALE_STEP_RATING_KEY, () => scaleStepRatingBusy()
   heldForPlayer: scaleStepRatingHeldForPlayer,
   // THE CEILING ENDS THE WEDGE, NOT JUST THE COUNT: a flight that never reported its touchdowns ends by the abort of
   // the beat (`resetScaleStepRating`) — every held rating / answer released (the rows read the applied view), the quiet
-  // resolved so the drain of the park goes on; the wedged run lets go of `running` so the next beat can play.
+  // resolved so the drain of the park goes on; the wedged run lets go of `running` (the abort's own) so the next beat can play.
   expire: () => {
     if (scaleStepRatingState.phase === 'idle') {
       return;
@@ -422,7 +425,6 @@ registerAnimationHoldSupplier(SCALE_STEP_RATING_KEY, () => scaleStepRatingBusy()
       releaseHeld(flying);
     }
     scaleStepRatingState.degraded = true;
-    running = false;
   },
 });
 
@@ -542,7 +544,6 @@ export function seedScaleStepRatingHold(before: PlayerViewModel | undefined, aft
   scaleStepRatingState.tokens = entry.cause.length;
   scaleStepRatingState.due = false;
   scaleStepRatingState.degraded = false;
-  openQuiet();
   scaleStepRatingState.phase = 'waiting';
   void run();
 }
@@ -580,26 +581,68 @@ function stageReady(e: Entry): boolean {
   return true;
 }
 
-/** Wait for the stage — resolves `true` on the stage, `false` past its due or on an abort. */
-function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
+/** The stage wait's name — a row of the kernel's wait table under the beat's run. */
+const STAGE_WHAT = 'the stage of the scale step rating';
+
+/**
+ * Past the ledger's due, the stage wait's own bound stands a few of the ledger's ticks longer: the due is the wait's
+ * honest end (the debt's `degrade` writes `due`, the wait reads it — said by the heartbeat within a tick); the bound
+ * ends only a wait whose due never came (a debt the ledger no longer keeps), never a healthy one.
+ */
+const STAGE_BOUND_SLACK_MS = 4 * LEDGER_TICK_MS;
+
+/**
+ * THE ENTRY's ONE DUE — set the first time the entry has to wait for its stage (a stage that stands at once owes nothing),
+ * and never again: a wait taken up again (a cover that came inside the breath) owes, bounds and names only what is LEFT
+ * of it. (It once began a fresh 32 s due on every re-entry: a cover that came inside the breath and went, again and
+ * again, kept the beat waiting for ever.)
+ */
+type StageBudget = {deadline?: number};
+
+/** What the stage wait reads: the ledger's due came, the player went away, the stage stands — or not yet. */
+type StageVerdict = 'ready' | 'due' | 'away';
+
+/** How an entry's stage ended: it stood, its due came (or its bound), the player went away, or the beat was over under it. */
+type StageEnd = StageVerdict | 'over';
+
+function stageVerdict(e: Entry): StageVerdict | undefined {
+  // (`nudge` — the ledger's redrive: the stage's end verdict reads the DOM, which no watcher hears.)
+  void scaleStepRatingState.nudge;
+  if (scaleStepRatingState.due) {
+    return 'due';
+  }
+  if (scaleStepStageAway(e.madeUnder) !== undefined) {
+    return 'away';
+  }
+  return stageReady(e) ? 'ready' : undefined;
+}
+
+/**
+ * WAIT FOR THE STAGE — `ready` at once when it stands. Else a wait of the beat's OWN RUN (`owner` — whatever ends the
+ * beat ends it, in the same stroke) with its books beside it — the ledger's debt (its redrive, its due, its degrade) and
+ * the wait graph's node — all on what is LEFT of the entry's one due (`budget`), closed in one place on the wait's result.
+ */
+async function waitForStage(e: Entry, budget: StageBudget, owner: FlowScope, myEpoch: number): Promise<StageEnd> {
   if (stageReady(e)) {
-    return Promise.resolve(true);
+    return 'ready';
   }
   // THE PLAYER HAS GONE TO DO SOMETHING ELSE (`scaleStepStageAway`): the rail is an instrument in view — the hold is let
   // go at once (the cell ticks, nothing flies), never kept for a stage that is not coming.
   const away = scaleStepStageAway(e.madeUnder);
   if (away !== undefined) {
     noteStepAway('rating', away);
-    return Promise.resolve(false);
+    return 'away';
   }
+  const deadline = (budget.deadline ??= flowClock().now() + SCALE_STEP_STAGE_DUE_MS);
+  const dueMs = Math.max(0, deadline - flowClock().now());
   debt?.settle();
-  debt = owePresentation({
+  const mine = owePresentation({
     id: SCALE_STEP_RATING_KEY,
     ready: () => stageReady(e),
     redrive: () => {
       scaleStepRatingState.nudge++;
     },
-    dueMs: SCALE_STEP_STAGE_DUE_MS,
+    dueMs,
     degrade: () => {
       scaleStepRatingState.due = true;
     },
@@ -608,48 +651,45 @@ function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
       moves: e.plan.moves.map((m) => `${m.accent}:${m.steps}→${m.after} parked=${boardBeatHoldsParam(m.key)} marker=${JSON.stringify(scaleMarkerPoses[m.accent])}`),
     }),
   });
+  debt = mine;
   // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
   // What the stage stands on: the rating owed, each scale's move — parked or its marker not arrived — and the board's cover.
   const standing = (): string => `TR +${e.plan.rating} · ` +
     `${e.plan.moves.map((m) => `${m.accent} ${m.steps} steps to ${m.after}${boardBeatHoldsParam(m.key) ? ' parked' : ''}${scaleMarkerArrived(m.accent, m.after) ? '' : ' not arrived'}`).join(', ')} · ` +
     `board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}`;
-  const wait = beginCeilingWait({id: 'scale-step-rating:stage', owner: 'scaleStepRatingBeat', what: 'the stage of the scale step rating', maxMs: SCALE_STEP_STAGE_DUE_MS, detail: standing()});
-  return new Promise<boolean>((resolve) => {
-    const stop: WatchStopHandle = watch(
-      () => {
-        void scaleStepRatingState.nudge;
-        if (epoch !== myEpoch) {
-          return 'abort';
-        }
-        if (scaleStepRatingState.due) {
-          return 'due';
-        }
-        if (scaleStepStageAway(e.madeUnder) !== undefined) {
-          return 'away';
-        }
-        return stageReady(e) ? 'ready' : 'wait';
-      },
-      (verdict) => {
-        if (verdict !== 'wait') {
-          stop();
-          debt?.settle();
-          debt = undefined;
-          if (verdict === 'ready') {
-            wait.met();
-          } else if (verdict === 'due') {
-            // (The debt is settled above — the fact is the board's own, asked directly: `scaleStepRatingStageCovered`'s reason.)
-            wait.update(standing());
-            wait.ceiling(boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the rating is applied at its due, untold');
-          } else {
-            if (verdict === 'away') {
-              noteStepAway('rating', scaleStepStageAway(e.madeUnder) ?? 'away');
-            }
-            wait.end();
-          }
-          resolve(verdict === 'ready');
-        }
-      });
-  });
+  // (Its bound never below one look of the ledger: a wait taken up at the very end of the due is ended by that look.)
+  const wait = beginCeilingWait({id: 'scale-step-rating:stage', owner: 'scaleStepRatingBeat', what: STAGE_WHAT, maxMs: Math.max(dueMs, LEDGER_TICK_MS), detail: standing()});
+  // (`until` reads its condition INSIDE the stretch that moved it; the run reads it again once that stretch is over — a
+  // microtask later. A verdict gone by then — a stage given and taken back in one stretch, a screen read between two
+  // writes of the stack — is waited for again: the same books, on what is left of the same due.)
+  let end: StageEnd | undefined;
+  while (end === undefined) {
+    const result = await owner.wait(until(STAGE_WHAT, () => stageVerdict(e)), {
+      bound: {ms: Math.max(0, deadline - flowClock().now()) + STAGE_BOUND_SLACK_MS, quiet: 'said by the ceiling line'},
+    });
+    end = epoch !== myEpoch || result.status === 'cancelled' || result.status === 'cycle' ? 'over' :
+      result.status === 'bound' ? 'due' : stageVerdict(e);
+  }
+  // (Its OWN debt — a beat ended under its wait comes back a microtask later, after a beat seeded in the abort's task
+  // opened one.)
+  mine.settle();
+  if (debt === mine) {
+    debt = undefined;
+  }
+  if (end === 'ready') {
+    wait.met();
+  } else if (end === 'due') {
+    // (The debt is settled above — the fact is the board's own, asked directly: `scaleStepRatingStageCovered`'s reason.)
+    wait.update(standing());
+    wait.ceiling(boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the rating is applied at its due, untold');
+  } else {
+    if (end === 'away') {
+      noteStepAway('rating', scaleStepStageAway(e.madeUnder) ?? 'away');
+    }
+    // (Or the beat was over under the wait: nothing is said — whatever ended it says why.)
+    wait.end();
+  }
+  return end;
 }
 
 /** A wait on the GSAP clock — the clock the tokens animate on. */
@@ -743,27 +783,40 @@ async function run(): Promise<void> {
     while (epoch === myEpoch && entry !== undefined) {
       const e = entry;
       scaleStepRatingState.phase = 'waiting';
-      const ready = await waitForStage(e, myEpoch);
+      // STAGE — a wait of the beat's OWN RUN (`ratingRun`), on the entry's ONE due (`budget`). (The owner is taken ONCE:
+      // a wait taken up again after an abort asks an ended run and comes back cancelled at once — never a fresh wait in
+      // the next beat's run.)
+      const owner = ratingRun.scope ?? consoleSessionScope();
+      const budget: StageBudget = {};
+      let end: StageEnd | undefined;
+      while (end === undefined) {
+        end = await waitForStage(e, budget, owner, myEpoch);
+        if (end === 'ready') {
+          // The marker's settle accent is the step's own last word — the token leaves on its breath, and the stage is
+          // asked AGAIN after it: a surface that came over the marker inside it (a plate re-judged, a scene's card
+          // standing up) is waited out — a token is never born on a stage it only had a breath ago. Waited out on what
+          // is LEFT of the entry's due: a cover that comes and goes inside the breath, again and again, never renews it.
+          await gsapWait(motionMs(SCALE_STEP_BREATH_MS));
+          // (A response merged into a new entry inside the breath: that entry carries these tokens.)
+          end = epoch !== myEpoch || entry !== e ? 'over' : stageReady(e) ? 'ready' : undefined;
+        }
+      }
       if (epoch !== myEpoch) {
         return;
       }
-      if (!ready) {
-        // Past its due: the player never came back to the board — the cell ticks, nothing flies.
-        entry = undefined;
-        releaseHeld(e);
-        continue;
-      }
-      // The marker's settle accent is the step's own last word — the token leaves on its breath.
-      await gsapWait(motionMs(SCALE_STEP_BREATH_MS));
-      if (epoch !== myEpoch || entry !== e) {
-        continue;
-      }
-      // The stage is asked AGAIN after the breath: a surface that came over the marker inside it (a plate re-judged, a
-      // scene's card standing up) is waited out — a token is never born on a stage it only had a breath ago.
-      if (!stageReady(e)) {
+      if (entry !== e) {
+        // A response merged into a new entry meanwhile: it carries these tokens — it is the one to wait for its stage, on a
+        // due of its own (this entry's due is not its: the seed of the merge had put it down).
+        scaleStepRatingState.due = false;
         continue;
       }
       entry = undefined;
+      if (end !== 'ready') {
+        // Past its due: the player never came back to the board — the cell ticks, nothing flies. (Or the player went
+        // away, or the run ended under the wait with no abort of the module's: the same honest letting go.)
+        releaseHeld(e);
+        continue;
+      }
       paying = e;
       await pay(e, myEpoch);
       if (paying === e) {
@@ -775,9 +828,9 @@ async function run(): Promise<void> {
       running = false;
     }
     if (epoch === myEpoch) {
+      // (The phase written idle ends the beat's run — and with it its quiet.)
       scaleStepRatingState.phase = 'idle';
       scaleStepRatingState.tokens = 0;
-      resolveQuiet();
     } else if (entry !== undefined) {
       void run();
     }
@@ -787,12 +840,17 @@ async function run(): Promise<void> {
 /** Abort / game switch: stop, release whatever the panel still holds for this beat (a hold never strands a counter). Idempotent. */
 export function resetScaleStepRating(): void {
   epoch++;
-  // THE ABORT IS A REACTIVE EDGE (CLAUDE.md invariant 17): `epoch` is a plain counter, and the stage wait's watcher
-  // reads it inside a reactive source — bumped alone it woke nobody, the watcher never said «abort», and the wait's
-  // node stood in the graph for the rest of the game (the bottle's monkey, seed `fz7` · `venus-bonus-inspection`:
-  // «overdue ceiling:scale-step-rating:stage#2 — past its 32 s bound», a minute after the beat had ended). The nudge
-  // is the edge that watcher already rides.
+  // THE ABORT ENDS THE STAGE WAIT (CLAUDE.md invariant 17): `epoch` is a plain counter no watcher hears — bumped alone it
+  // once woke nobody, and the wait's node stood in the graph for the rest of the game (the bottle's monkey, seed `fz7` ·
+  // `venus-bonus-inspection`: «overdue ceiling:scale-step-rating:stage#2 — past its 32 s bound», a minute after the beat
+  // had ended). The wait is the beat's run's now: the phase written idle below ends the run, and the run's end cancels
+  // it in the same stroke. (The nudge stays the redrive's edge.)
   scaleStepRatingState.nudge++;
+  // …AND IT LETS GO OF `running`: the run it ended may still stand in an await it no longer owns (its breath, its
+  // flight), and a beat seeded meanwhile did not run until that await came back (the hold's ceiling already let go of
+  // it; now every abort does). Every await of the run is read against its epoch; it never clears a newer run's flag
+  // (`runOwner`).
+  running = false;
   const e = entry;
   entry = undefined;
   debt?.settle();
@@ -804,7 +862,6 @@ export function resetScaleStepRating(): void {
   scaleStepRatingState.tokens = 0;
   scaleStepRatingState.due = false;
   scaleStepRatingState.degraded = false;
-  resolveQuiet();
 }
 
 // THE GAME SCREEN LEAVES: this state goes with it — declared here, taken down by the session's ordered pass

@@ -204,7 +204,7 @@
   "src/client/console/railValueModel.ts": 2,
   "src/client/console/resourceTransfer/consoleResourceTransfer.ts": 8,
   "src/client/console/resourceTransfer/oneTeller.ts": 1,
-  "src/client/console/scaleStepReward/scaleStepRatingBeat.ts": 4,
+  "src/client/console/scaleStepReward/scaleStepRatingBeat.ts": 2,
   "src/client/console/scaleStepReward/scaleStepRewardBeat.ts": 2,
   "src/client/console/scaleStepReward/venusBonusCellBeat.ts": 4,
   "src/client/console/scaleSwing/scaleSwingDirector.ts": 3,
