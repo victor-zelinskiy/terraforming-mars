@@ -150,6 +150,23 @@ export function guardedDescend(
   safety = consoleSessionScope().guarantee(motionMs(totalMs) + 450, 'workspaceDescend: a beat\'s safety', finish);
 }
 
+/**
+ * Start one motion episode on an element and HAND ITS MOTION BACK — the previous episode dies first, exactly as with
+ * `guardedDescend`, and this one is the element's live episode (the next one kills it, `hurryDescendEpisode` hurries
+ * it). For a caller that WAITS for the motion itself, on the kernel: `owner.wait(motion(what, tween), {bound})` settles
+ * on its completion AND on its interrupt (a killed tween never completes), and the caller's bound is a CEILING that
+ * catches the motion up (`progress(1)`), never a safety that lets it go mid-arc. No `done`, no safety of its own.
+ * `undefined` — the body made no motion.
+ */
+export function descendEpisode(el: Element, body: () => gsap.core.Timeline | gsap.core.Tween | undefined): gsap.core.Timeline | gsap.core.Tween | undefined {
+  killDescendEpisode(el);
+  const tween = body();
+  if (tween !== undefined) {
+    liveTweens.set(el, tween);
+  }
+  return tween;
+}
+
 // ── The FLIP math (zoom-compensated) ────────────────────────────────────────
 
 /**

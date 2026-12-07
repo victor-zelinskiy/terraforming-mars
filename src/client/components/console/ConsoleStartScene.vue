@@ -1475,9 +1475,9 @@ import {gameStateVersion} from '@/client/console/gameStateVersion';
 import {
   armPlayedHero, isPlayedHeroActive, playedHeroHolding, playedHeroOwns, playedHeroState,
 } from '@/client/console/played/consolePlayedHero';
-import {until} from '@/client/console/kernel/flowScope';
+import {motion, until} from '@/client/console/kernel/flowScope';
 import {
-  descendRecede, descendReturn, guardedDescend,
+  descendEpisode, descendRecede, descendReturn, guardedDescend,
 } from '@/client/console/surfaceMotion/workspaceDescend';
 import ConsoleStartPlayedDock from '@/client/components/console/ConsoleStartPlayedDock.vue';
 import ConsolePlayedCardLite from '@/client/components/console/played/ConsolePlayedCardLite.vue';
@@ -9631,13 +9631,37 @@ async function runPlayedDockReturn(): Promise<void> {
     gsap.set(dock, {clearProps: 'transform,opacity,visibility'});
     return;
   }
-  await new Promise<void>((resolve) => {
-    guardedDescend(dock, 460, resolve, (finish) => {
-      const tl = gsap.timeline({onComplete: finish});
-      descendReturn(tl, dock, motionMs(400) / 1000, 0);
-      return tl;
-    });
+  await roomComesBack(dock, 'the played shelf comes back', 400, 460);
+}
+/**
+ * What a room's return may stand beyond its own length before its wait ends on its ceiling — a page whose GSAP clock
+ * stands (a window that does not paint), never a slow frame: far longer than any lag GSAP's own smoothing lets a
+ * half-second return take.
+ */
+const ROOM_RETURN_SLACK_MS = 1400;
+/**
+ * A PART OF THE ROOM COMES BACK — the reverse of its recede (`descendReturn`), as a WAIT OF THE SCENE's own flow on the
+ * motion (`flow.wait(motion(…))`, FREEZE ZERO stage 3): met when the timeline completes AND when the next episode of the
+ * same element kills it (the room is somebody else's again — nothing is left to wait for), over at once with the scene.
+ * Its bound is a CEILING over the motion (`motionCeilingMs` — never shrunk by a faster setting), and at the ceiling the
+ * room is CAUGHT UP (`progress(1)` — it stands where its return ends), never let go mid-arc: what the return is awaited
+ * for — the source card's continuation flight, the deal — measures «РАЗЫГРАНО» and the queue right after, and a room
+ * still receded is a place where nothing lands. (It was a promise resolved by the episode's wall-clock safety:
+ * `motionMs(…) + 450` — shorter at ×0.5, a resolve in mid-arc, and the only end of a return the next episode killed.)
+ */
+async function roomComesBack(el: HTMLElement, what: string, durationMs: number, baseMs: number): Promise<void> {
+  const tl = descendEpisode(el, () => {
+    const timeline = gsap.timeline();
+    descendReturn(timeline, el, motionMs(durationMs) / 1000, 0);
+    return timeline;
   });
+  if (tl === undefined) {
+    return;
+  }
+  const back = await flow.wait(motion(what, tl), {bound: {ms: motionCeilingMs(baseMs) + ROOM_RETURN_SLACK_MS}});
+  if (back.status === 'bound') {
+    tl.progress(1);
+  }
 }
 /** The shelf's root element (it is a component: it hands its root over as `rootEl`). */
 function playedDockRoot(): HTMLElement | null {
@@ -9662,13 +9686,7 @@ async function runQueueReturn(): Promise<void> {
     gsap.set(queue, {clearProps: 'transform,opacity,visibility'});
     return;
   }
-  await new Promise<void>((resolve) => {
-    guardedDescend(queue, 470, resolve, (finish) => {
-      const tl = gsap.timeline({onComplete: finish});
-      descendReturn(tl, queue, motionMs(430) / 1000, 0);
-      return tl;
-    });
-  });
+  await roomComesBack(queue, 'the queue comes back', 430, 470);
 }
 /**
  * THE RETURN HALF of the effect flow (the claim released), in order: the

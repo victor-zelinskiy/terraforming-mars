@@ -50,7 +50,8 @@ import {ActionPreview} from '@/common/models/ActionPreviewModel';
 import {startShelfFaceSelector} from '../../../e2e/startShelfFace';
 import {startQueueBusy} from '../../../e2e/startQueueIdle';
 import {installConsoleReadinessProbe} from '@/client/console/e2eReadiness';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {killDescendEpisode} from '@/client/console/surfaceMotion/workspaceDescend';
 
 // The children are their own specs' subjects; this one reads what the scene HANDS them. (Render functions, not template
 // strings: the runtime compiler is not in this build.)
@@ -853,6 +854,85 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
     await settleScene();
     expect(seatColumn(wrapper).exists(), 'the seat is empty once the card is home').to.eq(false);
     expect(unheld(document.querySelectorAll(startShelfFaceSelector(MERGED))), 'its face is the shelf\'s again').to.have.length(1);
+  });
+
+  /**
+   * The merge's draw played out to its end — the step presenting beside the seated card, the room receded behind it —
+   * and its reveal taken: the claim lets go and the ROOM starts to come back (the queue, «РАЗЫГРАНО»). Returns the
+   * shelf, caught at the start of its return.
+   */
+  async function roomStartsBack(id: string, wrapper: ReturnType<typeof mountMerge>): Promise<HTMLElement> {
+    const before = mergeView(id);
+    await settleScene();
+    await pressMerge(wrapper);
+    const answer = answerView(id);
+    const flown = runPlayedHero(answer, before);
+    await settleScene(3000, 60);
+    await flown;
+    reconcileDrawnCards(answer.cardDrawReveals ?? []);
+    await wrapper.setProps({playerView: answer});
+    measurePlaces();
+    const ended = startPostCommit();
+    let over = false;
+    void ended.then(() => {
+      over = true;
+    });
+    for (let turn = 0; turn < 80 && !over; turn++) {
+      landEveryMotion();
+      await settleScene(200, 4);
+    }
+    expect(over, `the hero's transaction ended (it stood in «${playedHeroState.phase}»)`).to.eq(true);
+    expect(seatCard(wrapper).classes(), 'the step presents beside the seated card').to.not.contain('con-deal-hold');
+    // The page gives the motion no time from here: GSAP's root stands, the kernel's clock runs.
+    gsap.globalTimeline.pause();
+    reconcileDrawnCards([]);
+    await settleScene();
+    const shelf = wrapper.find('.con-start__played').element as HTMLElement;
+    expect(motions(shelf), 'the shelf is coming back').to.be.greaterThan(0);
+    return shelf;
+  }
+  const seatDeparting = (wrapper: ReturnType<typeof mountMerge>) => wrapper.find('.con-start__embedsource--departing').exists();
+
+  /**
+   * THE ROOM IS BACK BEFORE THE SEAT LETS GO — ON EVERY PAGE (FREEZE ZERO stage 3; `.claude/rules/animations.md` § A
+   * MOTION IS RIGHT ON A SLOW FRAME, laws 1 and 11). The return of «РАЗЫГРАНО» was awaited through the episode's
+   * wall-clock safety (`motionMs(460) + 450`): on a page that gave the motion no time it RESOLVED mid-arc — the shelf
+   * still transparent — and the seat sent its card home onto a place that was not there; a faster motion setting only
+   * shortened it. Now the return is a wait of the scene's flow on the motion: its bound is a ceiling that never shrinks,
+   * and at the ceiling the shelf is CAUGHT UP — it stands — before the seat lets go.
+   */
+  it('THE ROOM IS BACK BEFORE THE SEAT LETS GO — a return the page gives no time is caught up at its ceiling, never let go mid-arc', async () => {
+    previews.set(MERGED, drawingPreview(MERGED));
+    const id = 'p-merge-room-ceiling';
+    const wrapper = mountMerge(mergeView(id));
+    const shelf = await roomStartsBack(id, wrapper);
+    // Past the episode's old safety: the return has had no time at all.
+    await settleScene(motionMs(470) + 450 + 200, 12);
+    expect(seatDeparting(wrapper), 'the seat keeps its card while the shelf it flies home to is still away').to.eq(false);
+    expect(shelf.style.opacity, 'the shelf is still away').to.eq('0');
+    // The ceiling: the shelf is put where its return ends, and only then does the seat let its card go.
+    await settleScene(motionCeilingMs(470) + 1400, 24);
+    expect(seatDeparting(wrapper), 'the seat lets its card go once the room is back').to.eq(true);
+    expect([shelf.style.opacity, shelf.style.visibility], 'the shelf stands where its return ends — caught up, not let go').to.deep.eq(['', '']);
+  });
+
+  /**
+   * A RETURN THE NEXT EPISODE KILLS IS OVER (a killed tween never completes): the room is that episode's now, and the
+   * scene does not hold the seat for a wall-clock safety of a motion that will never end — its wait settles on the
+   * interrupt.
+   */
+  it('a return the next episode of its element kills is over at once — the seat is not held for a safety of a motion that will never end', async () => {
+    previews.set(MERGED, drawingPreview(MERGED));
+    const id = 'p-merge-room-killed';
+    const wrapper = mountMerge(mergeView(id));
+    const shelf = await roomStartsBack(id, wrapper);
+    killDescendEpisode(shelf);
+    const queue = document.querySelector('.con-start__queue');
+    if (queue !== null) {
+      killDescendEpisode(queue);
+    }
+    await settleScene(80, 4);
+    expect(seatDeparting(wrapper), 'the room\'s return is over with its motion: the seat goes on').to.eq(true);
   });
 
   /**
