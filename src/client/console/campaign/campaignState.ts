@@ -88,6 +88,18 @@ export async function openCampaign(id: CampaignId): Promise<void> {
   await refreshCampaign();
 }
 
+/**
+ * How long the campaign's own answer may take before it is aborted as a failed one — the list's bound
+ * (`campaignsState.LOCAL_CAMPAIGNS_TIMEOUT_MS`).
+ */
+const CAMPAIGN_ANSWER_TIMEOUT_MS = 12_000;
+
+/**
+ * BOUNDED, as the campaigns list is (stage 3, the census of waits): the poll floor re-arms only when this refresh ends
+ * (`rearmPoll` → `refreshCampaign().finally`), and a fetch has no timeout of its own — a stalled server or a half-open
+ * socket held the floor for the life of the page, the screen fed only by the push channel's health callback. The abort
+ * ends it as a failed answer (the rows kept, the lobby rule); the floor asks again.
+ */
 export async function refreshCampaign(): Promise<void> {
   const id = campaignState.id;
   if (id === undefined) {
@@ -96,8 +108,11 @@ export async function refreshCampaign(): Promise<void> {
   if (campaignState.model === undefined) {
     campaignState.status = 'loading';
   }
+  const controller = new AbortController();
+  // A RELEASE: the abort is what lets the awaited fetch (and the poll floor behind it) go.
+  const disarm = consoleAppScope().guarantee(CAMPAIGN_ANSWER_TIMEOUT_MS, 'the campaign answer', () => controller.abort());
   try {
-    const res = await fetch(campaignUrl(id));
+    const res = await fetch(campaignUrl(id), {signal: controller.signal});
     if (!res.ok) {
       throw new Error(`campaign fetch failed: ${res.status}`);
     }
@@ -112,6 +127,8 @@ export async function refreshCampaign(): Promise<void> {
     // A failed refresh keeps its rows (lobby rule): only the STATUS flips.
     campaignState.status = campaignState.model === undefined ? 'error' : 'ok';
     campaignState.error = campaignState.model === undefined ? 'Could not load the campaign. Please try again.' : '';
+  } finally {
+    disarm();
   }
 }
 
