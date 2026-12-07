@@ -2533,6 +2533,61 @@ their own. Until then the fuzz names it: `I5-half`, a throw that had changed the
 (a commit of its own: a refusal is held to the whole state a save holds too, `I5-state`, by playing its game again;
 +0.71 % of CPU time over 200 games as the night plays them).
 
+**STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
+census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
+reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
+worklist was 170 on 2026-12-05, 68 at the night's start).
+
+It took five waves; each site was cured red-first where the reading named a defect. Four pushes:
+- `eff10ffb45` — stack 15: the board park's members, the colony track wave, the scale swing, the played card's place,
+  the campaign's answer;
+- `f45f851d44` — stack 16: the sitting's receipt, the colony roster's beats, the cell resource beat, the rating beat's
+  budget;
+- `5250fa396d` — waves 3 to 5 as one stack of 26 commits:
+  - one shared `stableRect` instead of five copies, then `cardExitDirector` / `handDeliveryDirector` /
+    `surfaceMotionDirector` on it;
+  - the sitting's run; the neutral rally's phrase as a run; the terraformed scene; the Agenda walk;
+  - the remote landings and the nomad hops as runs of their stage;
+  - the action commit's rail; the deck draw and the deal;
+  - the Parliament's one hurried clock (`hurriedParliamentWait`, the sitting's copy gone);
+  - the hand intake's legs; the played card's absorbs; the reacting card's rise;
+  - the printed-bonus passes; the Hydronetwork card exit; the start room's returns; the curtain; the menu viewer; the
+    composer's hand-over.
+
+*Defects the waves found beside the census, each red-first:*
+- a landing or a hop that throws stranded the remote queue behind it;
+- a covered board kept a foreign tile off the board for ever;
+- a commit link's throw hung the price chain for nine seconds;
+- the deck's tick pacer never released the composer on a page that does not paint;
+- an old deal's probe finished the next deal;
+- the hand intake's stack pulse stood to the hold's ceiling;
+- a played card's old fold took a new play's absorbs;
+- a Hydronetwork leave that never reported aborted the walk after 30 s;
+- `killParliamentFlights` stranded the rally and the walk;
+- a rally phrase played on after its session.
+
+*The bottle stopped the stack twice, and each was cured as a law rather than as a case:*
+1. The shared measure looked every 50 ms instead of on frames. The deck draw's stock reveal came 1.4 s late, and «the
+   start minimized on the first action» stood. Cure: the kernel's own `polledOnFrames` — the probe tick's look, a frame
+   or its fallback — and a count of forty looks.
+2. The composer's new hand-over ceiling waited for a released claim's surface: «a drawing card action the server
+   NEVER ANSWERS». Cure: the seek ends with the claim it serves.
+
+*The nightly monkey's hidden pass on main named two instruments that did not know the page's paint:*
+- the kernel's own motion bound, #361: it is now judged against the frames the page painted, like a ceiling (planned
+  when starved);
+- contract 2's press witness: 130 lines of `unanswered-intent`, all from the hidden pass. A press in an unpainted
+  window is now unproven, never «taken for nothing».
+
+*Open, by name:*
+- looks that agree ACROSS a painted frame while something can move a box (the 2026-12-01 question; `stableRect`'s
+  header);
+- the city payout: a step that throws leaves the steps behind it unplayed (outside the census);
+- `intakeAssemblyDirector`'s `kill` leaves a sequence's await unresolved (a leak, nothing waits on it);
+- two client specs pass only in the suite's order (`consoleHydroFlow` alone; `consoleDraftWorkspace` +
+  `taskHostDiscardExit` together) — CI support's lane;
+- contract 2's waiting room (#360): measured anew by the next hidden pass, then raised to the defect tier only at zero.
+
 **STAGE 3 — THE CENSUS READS THE KERNEL'S IDIOMS, NARROWLY, AND ITS LOOSEST RULE IS READ SITE BY SITE (2026-12-05).**
 The census counted as open five idioms of the kernel: a scope's `.sleep`, a helper called in its own module (`motionSpan`
 → `motionBeatGuarantee` in `sessionWaits.ts`), a one-call wrapper (`gsapWait` → `motionSpan`, a view's `frame()` →
