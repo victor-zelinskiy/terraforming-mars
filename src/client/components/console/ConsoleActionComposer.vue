@@ -7466,10 +7466,14 @@ function handOffBeatBatch(): void {
   // ceiling that never shrinks with the motion setting. Its end — met or not — hands over whatever stands: a surface
   // that never came lets the proxies leave where they are. The beat torn down meanwhile (`abortBeatFlight`, the
   // stage's unmount — which also ends this scope) has already let the arrival go: nothing is handed over then.
+  // …AND THE OUTCOME IT SERVES ENDS IT: the re-homed surface is the claim's answer, shown. A claim RELEASED without it
+  // (the server never answered, the transport ended the request and the setup is back — the bottle's replay «a drawing
+  // card action the server NEVER ANSWERS») brings no surface ever: the wait is over at once, and the proxies leave where
+  // they are. A wait for a surface no answer will bring stood to its ceiling, filed as a lost signal.
   void untilCeiling({
     id: 'composer:beat-handoff-seek', owner: 'ConsoleActionComposer', what: 'the re-homed surface takes the drawn cards',
     maxMs: motionCeilingMs(BEAT_HANDOFF_SEEK_MAX_MS), detail: `${proxies.length} landed proxies over the zone, no card of the surface yet`,
-  }, () => !beatFlightOn.value || targetsNow().length > 0, flow, 16).then(() => {
+  }, () => !beatFlightOn.value || targetsNow().length > 0 || workspaceOutcomeState.stage === 'idle', flow, 16).then(() => {
     if (beatFlightOn.value) {
       settleOnto(targetsNow());
     }
