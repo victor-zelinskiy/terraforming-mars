@@ -29,7 +29,7 @@
  * derived facts stay Vue computeds. This module owns lifetimes and waits, nothing else.
  */
 import {effectScope, shallowRef, watch} from 'vue';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {FlowClock, flowClock} from '@/client/console/kernel/flowClock';
 import {FlowKind, mayWaitOn, WaitsOn} from '@/client/console/kernel/flowKinds';
 import {flowAnomaly, traceFlow} from '@/client/console/kernel/flowTrace';
 
@@ -919,6 +919,66 @@ export function polled<T>(what: string, read: () => T | undefined | null | false
       return () => {
         stopped = true;
         flowClock().clearTimeout(timer);
+      };
+    },
+  };
+}
+
+/**
+ * A condition RE-READ ON THE PAGE's FRAMES: on the kernel clock's next frame, or after `fallbackMs` on a page that does
+ * not paint — whichever comes first (the look `probeTick` takes) — and only there (true now resolves now). For a measure
+ * of the page's own layout (a box standing still): each look stands on an instant of its own, a frame apart on a page
+ * that paints, the fallback apart on one that does not. A fixed `polled` cadence there made a box at rest wait out its
+ * period and a box that is not there wait out its whole count at the slow pace (the deck's anchor missing: the drawn
+ * cards' stock reveal two seconds late instead of the forty frames it had).
+ */
+export function polledOnFrames<T>(what: string, read: () => T | undefined | null | false | 0 | '', fallbackMs: number): WaitTarget<T> {
+  return {
+    family: 'condition',
+    what,
+    arm: (met) => {
+      let stopped = false;
+      let armedOn: FlowClock | undefined;
+      let cancelFrame: () => void = () => {};
+      let timer: unknown;
+      const disarm = (): void => {
+        cancelFrame();
+        cancelFrame = () => {};
+        armedOn?.clearTimeout(timer);
+        armedOn = undefined;
+      };
+      const check = (): boolean => {
+        let value: T | undefined | null | false | 0 | '';
+        try {
+          value = read();
+        } catch (error) {
+          flowAnomaly(flowClock().now(), 'wait', `the condition «${what}» threw — read as not yet`, error);
+          value = undefined;
+        }
+        if (value === undefined || value === null || value === false || value === 0 || value === '') {
+          return false;
+        }
+        met(value as T);
+        return true;
+      };
+      const look = (): void => {
+        disarm();
+        if (!stopped && !check()) {
+          rearm();
+        }
+      };
+      const rearm = (): void => {
+        const clock = flowClock();
+        armedOn = clock;
+        cancelFrame = clock.nextFrame(look);
+        timer = clock.setTimeout(look, Math.max(1, fallbackMs));
+      };
+      if (!check()) {
+        rearm();
+      }
+      return () => {
+        stopped = true;
+        disarm();
       };
     },
   };

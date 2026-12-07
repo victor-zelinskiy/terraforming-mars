@@ -5,8 +5,8 @@
  * It stood five times as a promise made by hand, its look re-armed on `probeTick` forty times and owned by nobody: a
  * scene torn down under it, or a layer that left, kept looking for up to two seconds. Now:
  *  · it ends with the rect once two looks agree, and the two looks stand on two different instants of the kernel's
- *    clock;
- *  · its bound is the copies' own forty looks — the last look's rect when that look saw a box, nothing otherwise (or
+ *    clock — a frame apart on a page that paints, the probe tick's fallback apart on one that does not;
+ *  · its count is the copies' own forty looks — the last look's rect when that look saw a box, nothing otherwise (or
  *    nothing at all, for a caller whose box that never stood still is no box — `atBound: 'nothing'`, the cards' exit);
  *  · it is a row of its OWNER in the wait table while it stands, and the owner's end ends it at once, with nothing,
  *    and leaves no timer and no row behind.
@@ -16,7 +16,12 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
 import {FlowScope, liveScopeCount, openFlowRoot, waitTable} from '@/client/console/kernel/flowScope';
 import {STABLE_RECT_LOOK_MS, STABLE_RECT_LOOKS, stableRect} from '@/client/console/stableRect';
 
+/** The time bound behind the count: forty looks of a page that does not paint. */
 const BOUND_MS = STABLE_RECT_LOOK_MS * STABLE_RECT_LOOKS;
+/** The manual clock's frame (`createManualClock`: `advance(16)` paints once) — a look on a page that paints. */
+const FRAME_MS = 16;
+/** When the fortieth look is taken on a page that paints: the first at the arm, then one a frame. */
+const COUNT_MS = (STABLE_RECT_LOOKS - 1) * FRAME_MS;
 const WHAT = 'the berth standing still';
 
 type Box = {left: number, top: number, width: number, height: number};
@@ -83,26 +88,26 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
       .to.deep.eq([{family: 'condition', what: WHAT, boundMs: BOUND_MS}]);
 
     box = {left: 24, top: 40, width: 120, height: 160}; // the fit is still solving
-    clock.advance(STABLE_RECT_LOOK_MS);
+    clock.advance(FRAME_MS);
     await microtasks();
     expect(m.done(), 'a box that moved is not at rest').to.eq(false);
 
-    clock.advance(STABLE_RECT_LOOK_MS - 1);
+    clock.advance(FRAME_MS - 1);
     await microtasks();
-    expect(m.done(), 'no look comes between two looks of the clock').to.eq(false);
+    expect(m.done(), 'no look comes between two frames of the clock').to.eq(false);
     clock.advance(1);
     await microtasks();
     expect(m.done(), 'two looks agree').to.eq(true);
     expect(m.rect()?.left, 'the rect where the box stands').to.eq(24);
-    expect(looks).to.deep.eq([0, STABLE_RECT_LOOK_MS, 2 * STABLE_RECT_LOOK_MS]);
+    expect(looks).to.deep.eq([0, FRAME_MS, 2 * FRAME_MS]);
     const [first, second] = looks.slice(-2);
-    expect(second - first, 'the agreeing looks are a look apart on the kernel\'s clock — never one read taken twice')
-      .to.eq(STABLE_RECT_LOOK_MS);
+    expect(second - first, 'the agreeing looks are a frame apart on the kernel\'s clock — never one read taken twice')
+      .to.eq(FRAME_MS);
     expect(rowsOfOwner(), 'nothing of it stands').to.deep.eq([]);
     expect(clock.pending(), 'no look and no bound left armed').to.eq(0);
   });
 
-  it('a box that keeps moving: the bound — forty looks — ends it with the last look\'s rect', async () => {
+  it('a box that keeps moving: the count — forty looks, a frame apart — ends it with the last look\'s rect', async () => {
     let step = 0;
     const moving = (): HTMLElement => {
       looks.push(clock.now());
@@ -115,19 +120,19 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
       done = true;
       rect = r;
     });
-    clock.advance(BOUND_MS - 1);
+    clock.advance(COUNT_MS - 1);
     await microtasks();
-    expect(done, 'still looking before its bound').to.eq(false);
+    expect(done, 'still looking before its fortieth look').to.eq(false);
     clock.advance(1);
     await microtasks();
-    expect(done, 'the bound ends it').to.eq(true);
+    expect(done, 'the fortieth look ends it').to.eq(true);
     expect(looks.length, 'the copies\' own forty looks').to.eq(STABLE_RECT_LOOKS);
     expect(rect?.left, 'where the LAST look saw the box').to.eq(STABLE_RECT_LOOKS - 1);
     expect(rowsOfOwner()).to.deep.eq([]);
     expect(clock.pending()).to.eq(0);
   });
 
-  it('`atBound: \'nothing\'` — a box that never stood still is no box: nothing at the bound, never where it passed', async () => {
+  it('`atBound: \'nothing\'` — a box that never stood still is no box: nothing at the count\'s end, never where it passed', async () => {
     let step = 0;
     const moving = (): HTMLElement => {
       const at = step++;
@@ -139,12 +144,12 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
       done = true;
       rect = r;
     });
-    clock.advance(BOUND_MS - 1);
+    clock.advance(COUNT_MS - 1);
     await microtasks();
-    expect(done, 'still looking before its bound').to.eq(false);
+    expect(done, 'still looking before its fortieth look').to.eq(false);
     clock.advance(1);
     await microtasks();
-    expect(done, 'the bound ends it').to.eq(true);
+    expect(done, 'the fortieth look ends it').to.eq(true);
     expect(rect, 'with nothing — the caller\'s honest fallback').to.eq(undefined);
     expect(rowsOfOwner()).to.deep.eq([]);
     expect(clock.pending()).to.eq(0);
@@ -157,7 +162,7 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
       m.done = true;
       m.rect = r;
     });
-    clock.advance(STABLE_RECT_LOOK_MS);
+    clock.advance(FRAME_MS);
     await microtasks();
     expect(m.done).to.eq(true);
     expect(m.rect?.left).to.eq(70);
@@ -176,15 +181,15 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
       done = true;
       rect = r;
     });
-    clock.advance(BOUND_MS);
+    clock.advance(COUNT_MS);
     await microtasks();
     expect(done).to.eq(true);
     expect(rect).to.eq(undefined);
   });
 
-  it('a missing box: nothing, at the bound', async () => {
+  it('a missing box: nothing, at the fortieth look — the forty frames the copies gave it, never the slow bound', async () => {
     const m = measure();
-    clock.advance(BOUND_MS - 1);
+    clock.advance(COUNT_MS - 1);
     await microtasks();
     expect(m.done()).to.eq(false);
     clock.advance(1);
@@ -198,7 +203,7 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
     box = {left: 300, top: 20, width: 3, height: 3};
     const thin = measure({minPx: 4});
     const taken = measure();
-    clock.advance(STABLE_RECT_LOOK_MS);
+    clock.advance(FRAME_MS);
     await microtasks();
     expect(taken.done(), 'two looks of a 3 px box agree').to.eq(true);
     expect(taken.rect()?.left).to.eq(300);
@@ -207,6 +212,27 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
     await microtasks();
     expect(thin.done()).to.eq(true);
     expect(thin.rect(), 'never a box — nothing at the bound').to.eq(undefined);
+  });
+
+  it('a page that does not paint: a look every fallback, and the count ends it at the slow pace', async () => {
+    // (The same manual clock whose frames never come: the page gives no frame, the probe tick's fallback looks.)
+    setFlowClock({...clock, nextFrame: () => () => {}});
+    const m = measure();
+    clock.advance(STABLE_RECT_LOOK_MS - 1);
+    await microtasks();
+    expect(looks, 'no frame, no look before the fallback').to.deep.eq([0]);
+    clock.advance(1);
+    await microtasks();
+    expect(looks, 'the fallback looks').to.deep.eq([0, STABLE_RECT_LOOK_MS]);
+    clock.advance((STABLE_RECT_LOOKS - 1) * STABLE_RECT_LOOK_MS - STABLE_RECT_LOOK_MS - 1);
+    await microtasks();
+    expect(m.done(), 'still looking').to.eq(false);
+    clock.advance(1);
+    await microtasks();
+    expect(m.done(), 'over at the fortieth fallback look').to.eq(true);
+    expect(m.rect()).to.eq(undefined);
+    expect(looks.length).to.eq(STABLE_RECT_LOOKS);
+    expect(clock.pending(), 'no look and no bound left armed').to.eq(0);
   });
 
   it('its OWNER ends mid-wait: nothing, at once — no look after it, no row, no timer, no scope left standing', async () => {
@@ -223,7 +249,7 @@ describe('stableRect — a box standing still is a wait of its owner, bounded, g
       done = true;
       rect = r;
     });
-    clock.advance(3 * STABLE_RECT_LOOK_MS);
+    clock.advance(3 * FRAME_MS);
     await microtasks();
     expect(done).to.eq(false);
     expect(rowsOfOwner()).to.have.length(1);

@@ -15,10 +15,11 @@ import {gsap} from 'gsap';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {resetFlowKernel, waitTable} from '@/client/console/kernel/flowScope';
 import {beginConsoleSession, endConsoleSession, resetConsoleSession} from '@/client/console/session/consoleSession';
-import {STABLE_RECT_LOOK_MS} from '@/client/console/stableRect';
 import {carryAnchorsHome} from '@/client/console/surfaceMotion/surfaceMotionDirector';
 import {captureSurfaceDeparture, resetSurfaceMotion, surfaceMotionState} from '@/client/console/surfaceMotion/surfaceMotionState';
 
+/** The manual clock's frame (`createManualClock`: `advance(16)` paints once): a look of the measure on a page that paints. */
+const FRAME_MS = 16;
 const WHAT = 'the carried objects\' destination stands still';
 
 type Box = {left: number, top: number, width: number, height: number};
@@ -92,13 +93,13 @@ describe('the anchor carry — its destination\'s settle is one wait of the game
     expect(rows().map((row) => row.owner), 'one row, the game screen\'s').to.have.length(1);
     expect(rows()[0].owner).to.match(/^session:game#/);
     expect(travels(), 'pinned at its departure — nothing travels yet').to.eq(0);
-    clock.advance(STABLE_RECT_LOOK_MS);
+    clock.advance(FRAME_MS);
     await microtasks();
     expect(rows(), 'two looks agreed').to.deep.eq([]);
     expect(travels(), 'the object travels home').to.eq(1);
   });
 
-  it('a destination that never stands still: the travel goes at the bound of twelve looks — never stranded on its pin', async () => {
+  it('a destination that never stands still: the travel goes at the twelfth look — never stranded on its pin', async () => {
     beginConsoleSession();
     let moved = 0;
     const arriving = departAndArrive();
@@ -109,13 +110,13 @@ describe('the anchor carry — its destination\'s settle is one wait of the game
       return moving.call(card);
     };
     carryAnchorsHome(arriving, 'reveal');
-    clock.advance(11 * STABLE_RECT_LOOK_MS);
+    clock.advance(11 * FRAME_MS - 1);
     await microtasks();
-    expect(travels(), 'still looking before its bound').to.eq(0);
+    expect(travels(), 'still looking before its twelfth look').to.eq(0);
     expect(rows()).to.have.length(1);
-    clock.advance(STABLE_RECT_LOOK_MS + 1);
+    clock.advance(1);
     await microtasks();
-    expect(rows(), 'the wait ended on its bound').to.deep.eq([]);
+    expect(rows(), 'the wait ended on its twelfth look').to.deep.eq([]);
     expect(travels(), 'and the object travels from wherever the box is').to.eq(1);
   });
 
@@ -130,11 +131,11 @@ describe('the anchor carry — its destination\'s settle is one wait of the game
       return moving.call(card);
     };
     carryAnchorsHome(arriving, 'reveal');
-    clock.advance(3 * STABLE_RECT_LOOK_MS);
+    clock.advance(3 * FRAME_MS);
     endConsoleSession('the game screen left', session);
     await microtasks();
     expect(rows(), 'the wait went with the screen').to.deep.eq([]);
-    clock.advance(20 * STABLE_RECT_LOOK_MS);
+    clock.advance(20 * FRAME_MS);
     await microtasks();
     expect(travels(), 'no travel for a screen that left').to.eq(0);
     expect(surfaceMotionState.carrying, 'the carry\'s pose is released with the screen').to.eq(false);

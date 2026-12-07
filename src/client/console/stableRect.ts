@@ -15,17 +15,21 @@
  * the flight, the layer's own scope). It is bounded, and it ends AT ONCE, with nothing, when that owner ends.
  *
  * THE RULE — two consecutive looks agree on the box's rounded left / top / width, and each look saw a box larger than
- * `minPx` on both sides. The looks are taken by `polled`: the first when the wait is armed, then one every
- * `STABLE_RECT_LOOK_MS` on the KERNEL's clock, each in a timer task of its own. So the two looks that agree are never
- * one read taken twice. They stand on two different instants of the kernel's clock, at least a look apart, with the
- * rest of the page's work between them: a fit that solves over a flush, a task or a frame shows its move to the next
- * look, and two looks inside one step of a fit (one synchronous stretch) cannot happen. What this does NOT claim (the
- * PLAN's stage 3 entry of 2026-12-01, still open): on a page whose frames come slower than a look, both looks can fall
- * between two paints of a tween or a transition that is still moving the box. That cure (looks that agree ACROSS a
- * painted frame while anything can move the box) is not built here.
+ * `minPx` on both sides. The looks are taken by `polledOnFrames`: the first when the wait is armed, then one on each
+ * frame of the KERNEL's clock — or, on a page that does not paint, one every `STABLE_RECT_LOOK_MS` (the look the copies'
+ * `probeTick` took). So the two looks that agree are never one read taken twice. They stand on two different instants of
+ * the kernel's clock, a frame (or the fallback) apart, with the rest of the page's work between them: a fit that solves
+ * over a flush, a task or a frame shows its move to the next look, and two looks inside one step of a fit (one
+ * synchronous stretch) cannot happen. (A fixed 50 ms cadence was tried and cost the page: a box at rest waited out its
+ * period, and an anchor that is not there — the deck's, in a stock reveal — waited out forty slow looks, two seconds
+ * instead of the forty frames it had.) What this does NOT claim (the PLAN's stage 3 entry of 2026-12-01, still open):
+ * on a page whose frames come slower than a look, both looks can fall between two paints of a tween or a transition that
+ * is still moving the box. That cure (looks that agree ACROSS a painted frame while anything can move the box) is not
+ * built here.
  *
- * THE END — met: the rect of the second of the agreeing looks. The bound (`STABLE_RECT_LOOKS` looks — the copies' own
- * two seconds): the last look's rect when that look saw a box, otherwise nothing — or nothing at all, for a caller
+ * THE END — met: the rect of the second of the agreeing looks. The count (`STABLE_RECT_LOOKS` looks — the copies' own
+ * forty; the time bound behind it is forty fallback looks, two seconds, for a page that gives no look at all): the last
+ * look's rect when that look saw a box, otherwise nothing — or nothing at all, for a caller
  * whose rule is that a box that never stood still is no box (`atBound: 'nothing'` — the cards' exit: an unstable slot
  * is answered by the honest dive, never a flight to a place the box only passed through). The owner ended, or had
  * already ended: nothing, at once. The caller decides what nothing means (a degraded scene, no flight); the measure
@@ -36,12 +40,12 @@
  * — the carried anchors). Every box of a look must be a box, and two consecutive looks agree on all of them; the bound
  * is the caller's count of looks.
  */
-import {FlowScope, polled} from '@/client/console/kernel/flowScope';
+import {FlowScope, polledOnFrames} from '@/client/console/kernel/flowScope';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 
-/** One look at the box: the probe tick's own fallback cadence — the measure no longer depends on a painted frame. */
+/** A look at the box on a page that does not paint: the probe tick's own fallback (on a page that paints, each frame). */
 export const STABLE_RECT_LOOK_MS = PROBE_TICK_FALLBACK_MS;
-/** How many looks the measure takes before it settles for what it has (the bound is this many looks of the clock). */
+/** How many looks the measure takes before it settles for what it has (the time bound is this many fallback looks). */
 export const STABLE_RECT_LOOKS = 40;
 /** The default: a side of this many pixels or fewer is no box yet (a node collapsed, a fold in flight). */
 const DEFAULT_MIN_PX = 2;
@@ -65,35 +69,44 @@ function sigOf(r: DOMRect): string {
 type Look<T> = {sig: string, value: T};
 
 /**
- * THE ONE RULE, as a wait of `owner`: `look` is taken on the kernel's clock, every `STABLE_RECT_LOOK_MS`; the wait is
- * met by the second of two consecutive looks that saw something and agree on it. Bounded by `looks` looks; over at once
- * (`undefined`) when the owner ends.
+ * THE ONE RULE, as a wait of `owner`: `look` is taken on the kernel clock's frames (`STABLE_RECT_LOOK_MS` apart on a page
+ * that does not paint); the wait is met by the second of two consecutive looks that saw something and agree on it.
+ * Counted to `looks` looks, bounded by as many fallback looks of time; over at once (`undefined`) when the owner ends.
  */
 async function standingStill<T>(
   owner: FlowScope, what: string, look: () => Look<T> | undefined, looks: number, atBound: 'last' | 'nothing' | undefined,
 ): Promise<T | undefined> {
   /** The last look's signature ('' — it saw nothing). */
   let last = '';
-  /** What the last look saw, when it saw something: what the bound hands over. */
+  /** What the last look saw, when it saw something: what the count's end hands over. */
   let latest: T | undefined;
-  const result = await owner.wait(polled(what, () => {
+  /** Looks taken so far — the count ends the measure as the copies' forty probe ticks did. */
+  let taken = 0;
+  const result = await owner.wait(polledOnFrames<{agreed: true, value: T} | {agreed: false}>(what, () => {
+    taken++;
     const seen = look();
     latest = seen?.value;
     const sig = seen === undefined ? '' : seen.sig;
     const agreed = seen !== undefined && sig === last;
     last = sig;
-    return agreed ? seen.value : undefined;
+    if (agreed) {
+      return {agreed: true, value: seen.value};
+    }
+    return taken >= looks ? {agreed: false} : undefined;
   }, STABLE_RECT_LOOK_MS), {
     bound: {
       ms: looks * STABLE_RECT_LOOK_MS,
       quiet: 'a box that never stands still is measured where the last look saw it — the caller degrades on nothing',
     },
   });
-  switch (result.status) {
-  case 'met': return result.value;
-  case 'bound': return atBound === 'nothing' ? undefined : latest;
-  default: return undefined;
+  const counted = result.status === 'met' && !result.value.agreed;
+  if (result.status === 'met' && result.value.agreed) {
+    return result.value.value;
   }
+  if (counted || result.status === 'bound') {
+    return atBound === 'nothing' ? undefined : latest;
+  }
+  return undefined;
 }
 
 /**
