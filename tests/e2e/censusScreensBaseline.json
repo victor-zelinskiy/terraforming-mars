@@ -216,6 +216,24 @@
     },
     "copy/warning-sign/span.con-forecast__skip": {
       "accepted": "the play composer's mark of an effect the play will skip — a true caution (no silent loss): the sign is its tone"
+    },
+    "unit/cut/div.pcard.pcard--theme-corporation/aside.con-start__played.con-splayed": {
+      "issue": 286
+    },
+    "unit/cut/div.pcard.pcard--theme-prelude/aside.con-start__played.con-splayed": {
+      "issue": 286
+    },
+    "text/cut/span.pcard-mi__inside": {
+      "issue": 286
+    },
+    "text/cut/span.pcard-mi__digit": {
+      "issue": 286
+    },
+    "text/cut/span.con-start__embedsource-cap": {
+      "issue": 286
+    },
+    "unit/cut/div.pcard.pcard--theme-corporation/div.con-start__body.con-start__ceremony": {
+      "issue": 286
     }
   }
 }
