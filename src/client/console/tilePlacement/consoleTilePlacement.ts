@@ -124,7 +124,8 @@ import {
   holdCubeForHeroPlacement, dropCubeForHeroPlacement, restCubeForHeroPlacement,
 } from '@/client/components/board/cubeDropState';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {FlowScope, settled} from '@/client/console/kernel/flowScope';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {OceanAdjacencyBonusModel} from '@/common/models/OceanAdjacencyBonusModel';
@@ -1483,11 +1484,7 @@ export async function endTilePlacement(): Promise<void> {
   if (bonuses.length > 0) {
     // A MULTIPLIED printed bonus (TR79 — the owner's decision: every icon pays twice) is the printed beat played once per
     // multiple: each icon sends one token per pass, the counter ticking on every touchdown — never one token marked «×2».
-    wave.push(async () => {
-      for (let pass = 0; pass < repeats && tilePlacementState.active; pass++) {
-        await runPrintedBonusBeat(bonuses);
-      }
-    });
+    wave.push(() => runPrintedBonusPasses(bonuses, repeats));
   }
   if (ocean !== undefined) {
     wave.push(() => runOceanBonusBeat(ocean, 0));
@@ -1572,8 +1569,8 @@ async function runLawWave(wave: PlacementLawWave): Promise<void> {
     }
     // The law repeats the payout WHOLE — a multiplied printed bonus (P74 / TR79) is its beat once per multiple, the
     // counter ticking on every touchdown, as the landing's own wave plays it.
-    for (let pass = 0; pass < wave.repeats && wave.printed.length > 0 && tilePlacementState.active; pass++) {
-      await runPrintedBonusBeat(wave.printed, originOf);
+    if (wave.printed.length > 0) {
+      await runPrintedBonusPasses(wave.printed, wave.repeats, originOf);
     }
     if (wave.ocean !== undefined && tilePlacementState.active) {
       await runOceanBonusBeat(wave.ocean, undefined, originOf);
@@ -1732,10 +1729,40 @@ async function runGroveBonusBeat(bonus: GreeneryAdjacencyBonusModel, originOf?: 
 }
 
 /**
- * The PRINTED-BONUS beat (the cell's own icons). Unchanged behaviour, lifted
- * into its own function so the ocean beat can follow it.
+ * How long ONE pass of the printed icons may stand before it is called lost — far past its breath and its wave, whose
+ * touchdowns the transfer framework guarantees by their own budget (a few seconds). A ceiling: never shrunk by a faster
+ * motion setting.
  */
-async function runPrintedBonusBeat(bonuses: ReadonlyArray<PlacementBonus>, originOf?: ReactorOrigin): Promise<void> {
+const PRINTED_PASS_CEILING_MS = 15000;
+
+/**
+ * THE CELL'S PRINTED ICONS, ONCE PER MULTIPLE (TR79's doubled first city; a law that repeats the payout — P74 / TR79):
+ * the printed beat played once per pass, the counter ticking on every touchdown. EACH PASS IS A RUN OF THE PLACEMENT's
+ * (`task:tile-placement:printed bonus pass <n>`), its beat a wait of that run: whatever ends the placement ends the
+ * pass, and a pass that THROWS is its run's failed end, said once by the kernel — the landing goes on to its next beat
+ * and to its end (`finish`). A throw used to reject the whole reward beat: `endTilePlacement` never reached `finish`,
+ * the placement stood `rewarding` under its blocking hold until the hold registry's ceiling ran its abort, and the throw
+ * reached nobody (an unhandled rejection). A pass past `PRINTED_PASS_CEILING_MS` is said once (`[flow] bound …`) and
+ * the landing goes on: what it still holds snaps to the truth at the landing's end (`clearPanelRewardHold`).
+ */
+async function runPrintedBonusPasses(bonuses: ReadonlyArray<PlacementBonus>, repeats: number, originOf?: ReactorOrigin): Promise<void> {
+  const placement = placementRun.scope;
+  for (let n = 1; n <= repeats && placement !== undefined && placementRun.scope === placement; n++) {
+    await placement.run(`tile-placement:printed bonus pass ${n}`, async (pass) => {
+      const played = await pass.wait(settled(`the cell's printed icons, pass ${n} of ${repeats}`, runPrintedBonusBeat(bonuses, pass, originOf)),
+        {bound: {ms: motionCeilingMs(PRINTED_PASS_CEILING_MS)}});
+      if (played.status === 'met' && !played.value.ok) {
+        throw played.value.error; // the pass's failed end — said once by the kernel
+      }
+    });
+  }
+}
+
+/**
+ * The PRINTED-BONUS beat (the cell's own icons) — one pass of it (`runPrintedBonusPasses`), its breath a wait of that
+ * pass.
+ */
+async function runPrintedBonusBeat(bonuses: ReadonlyArray<PlacementBonus>, pass: FlowScope, originOf?: ReactorOrigin): Promise<void> {
   const els = stage?.els();
   const ui = conUiScale();
   const hoverPx = Math.round(BONUS_HOVER_PX * ui);
@@ -1753,8 +1780,7 @@ async function runPrintedBonusBeat(bonuses: ReadonlyArray<PlacementBonus>, origi
   });
   // One calm breath: the player reads the bonuses hovering over the placed
   // tile (the commit just ticked the non-held metrics), then the wave goes.
-  await placementRun.sleep(motionMs(BONUS_HANDOFF_BREATH_MS));
-  if (!tilePlacementState.active) {
+  if (!await pass.sleep(motionMs(BONUS_HANDOFF_BREATH_MS)) || !tilePlacementState.active) {
     return;
   }
   if (els !== undefined && bonusesHovering) {
