@@ -41,8 +41,8 @@ import {
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import type {HydroMarkerDirectorHandle} from '@/client/console/hydroMarker/hydroMarkerDirector';
 import {arriveReadyMs, markerTimings, reducedMarkerTimings} from '@/client/console/hydroMarker/hydroMarkerModel';
-import {motionMs} from '@/client/components/motion/motionTokens';
-import {FlowScope} from '@/client/console/kernel/flowScope';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -429,47 +429,65 @@ export function recordHydroStepEvent(event: string): void {
  * goodbye, and a chip may never fly at a slot that has already unmounted.
  *
  * The section REPORTS presence (`noteHydroLandPresence`: the card-land block
- * mounted / finished its leave); the sequence AWAITS absence
+ * mounted / finished its leave); the sequence WAITS for absence
  * (`awaitHydroLandExit`) after the wave, before the cursor moves on. A card
- * that never presented (collapsed workspace, reduced screen) resolves at
- * once — the wait is keyed on REPORTED presence, never on a guess about the
- * DOM. Aborts resolve the waiter (the epoch guard stops the sequence).
+ * that never presented (collapsed workspace, reduced screen) is no wait at
+ * all — the wait is keyed on REPORTED presence, never on a guess about the
+ * DOM. The presence is REACTIVE: the wait is a level of it.
  */
-const landPresence = new Set<number>();
-let landExitWaiter: {position: number, resolve: () => void} | undefined;
+const landPresence = reactive(new Set<number>());
+
+/** The pos-9 card's leave — `.con-hydro-landexit-leave-active` (`calc(240ms * var(--motion-scale, 1))`). */
+const LAND_EXIT_LEAVE_MS = 240;
+/** What the leave's REPORT may take beyond the leave itself: the cursor's render, the transition's frames and its end
+ *  on a starved renderer. */
+const LAND_EXIT_REPORT_SLACK_MS = 1000;
 
 /** The section's card-land block for `position` is on stage (true) or has
  *  fully left — its leave transition ENDED (false). */
 export function noteHydroLandPresence(position: number, on: boolean): void {
   if (on) {
     landPresence.add(position);
+  } else {
+    landPresence.delete(position);
+  }
+}
+
+/**
+ * Wait until the presented card of `position` has fully LEFT the stage — no wait when it never presented. A WAIT OF THE
+ * WALK's RUN (`scene:hydro-marker`) and a node of the wait graph (`hydro-marker:land-exit`), bounded by the leave's
+ * ceiling (`motionCeilingMs` — scaled up with a slower motion setting, never down): a leave that never reports (a leave
+ * hook that never ran) costs that ceiling, is said once (`[wait-graph] ceiling hydro-marker:land-exit …`), and the walk
+ * goes on DEGRADED — the card's presence is let go (a late report changes nothing) and the next leg glides. It used to
+ * be a raw single-slot waiter whose only bound was the plan's progress net: thirty seconds of a marker standing on its
+ * cell, then the abort of the whole walk — the «завис и отлип сам» class. Whatever ends the walk (its abort, the game
+ * screen leaving) ends the wait: the caller's epoch guard then stops the sequence.
+ */
+async function awaitHydroLandExit(position: number): Promise<void> {
+  const walk = markerFlow.scope;
+  if (walk === undefined || !landPresence.has(position)) {
     return;
   }
-  landPresence.delete(position);
-  if (landExitWaiter !== undefined && landExitWaiter.position === position) {
-    const w = landExitWaiter;
-    landExitWaiter = undefined;
-    w.resolve();
-  }
-}
-
-/** Resolve when the presented card of `position` has fully LEFT the stage —
- *  immediately when it never presented. One waiter at a time by construction
- *  (the sequence is serial). */
-function awaitHydroLandExit(position: number): Promise<void> {
-  if (!landPresence.has(position)) {
-    return Promise.resolve();
-  }
-  return new Promise<void>((resolve) => {
-    landExitWaiter = {position, resolve};
+  const what = `the presented card of stage ${position} left the stage`;
+  const maxMs = motionCeilingMs(LAND_EXIT_LEAVE_MS) + LAND_EXIT_REPORT_SLACK_MS;
+  const node = beginCeilingWait({
+    id: 'hydro-marker:land-exit', owner: 'consoleHydroMarker', what, maxMs,
+    detail: `the section's leave of the stage-${position} card · plan ${hydroMarkerState.planCursor}/${hydroMarkerState.planLength}`,
   });
+  const left = await walk.wait(until(what, () => !landPresence.has(position)), {bound: {ms: maxMs, quiet: 'said by the ceiling line'}});
+  if (left.status === 'met') {
+    node.met();
+  } else if (left.status === 'bound') {
+    node.ceiling();
+    landPresence.delete(position);
+  } else {
+    node.end();
+  }
 }
 
-function resolveLandExitWaiter(): void {
-  const w = landExitWaiter;
-  landExitWaiter = undefined;
+/** The presented cards' presence is let go (the walk aborted, the module reset). */
+function clearLandPresence(): void {
   landPresence.clear();
-  w?.resolve();
 }
 /** A short readable dwell on the crossed-without-reward cell (the 2 VP
  *  exclusion): pacing inside the sequence, never a business signal. */
@@ -1195,7 +1213,7 @@ export function abortHydroMarker(): void {
   pendingRewards = [];
   pendingAnswers = [];
   rewardHoldSeeded = false;
-  resolveLandExitWaiter();
+  clearLandPresence();
   abortResourceTransfers();
   clearPanelRewardHold();
   const r = lockResolve.take();
@@ -1210,7 +1228,7 @@ export function resetHydroMarker(): void {
   clearPendingLockSafety();
   clearPlanProgressNet();
   pendingLock = undefined;
-  resolveLandExitWaiter();
+  clearLandPresence();
   settleSeq++; // a glow still owed is not this game's any more
   markerFlow.end({how: 'cancelled', reason: 'reset'});
   handle = undefined;
