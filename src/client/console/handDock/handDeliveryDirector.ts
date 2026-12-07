@@ -65,7 +65,7 @@ import {dockFaceRotation} from '@/client/console/handDock/handDockPresentation';
 import {handBodiesOracle, BodyPose} from '@/client/console/handDock/handBodies';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
-import {FlowScope, polled} from '@/client/console/kernel/flowScope';
+import {FlowScope, motion, polled} from '@/client/console/kernel/flowScope';
 import {STABLE_RECT_LOOK_MS} from '@/client/console/stableRect';
 import {
   deliveryEl, handDeliveryState, nextDeliveryId, clearDeliveryFlights,
@@ -362,7 +362,7 @@ function delay(ms: number): Promise<void> {
 }
 
 /*
- * ⚠️ BOTH awaits below MUST settle on an INTERRUPT, not only on completion.
+ * ⚠️ The await below MUST settle on an INTERRUPT, not only on completion.
  * GSAP fires `onComplete` only for a natural finish: a killed tween (element
  * unmounted, `killTweensOf`, an overwrite, a teardown mid-flight) never calls
  * it. A bare `onComplete` promise therefore hangs FOREVER, `fly()` never
@@ -379,20 +379,27 @@ function tween(el: HTMLElement, vars: gsap.TweenVars): Promise<void> {
   });
 }
 
-function awaitTimeline(tl: gsap.core.Timeline): Promise<void> {
-  return new Promise((r) => {
-    const settle = () => r(undefined);
-    tl.eventCallback('onComplete', settle);
-    // Chained, never clobbering: composed timelines set their own onInterrupt.
-    const previous = tl.eventCallback('onInterrupt');
-    tl.eventCallback('onInterrupt', function(this: unknown, ...args: Array<unknown>) {
-      if (typeof previous === 'function') {
-        (previous as (...a: Array<unknown>) => void).apply(this, args);
-      }
-      settle();
-    });
-    tl.play();
+/**
+ * A LEG OF THE RUN IS A WAIT OF THE RUN — the run's own scope (`scene:hand-intake`) waits for the leg's timeline as a
+ * MOTION (`kernel/flowScope.ts` `motion`): met when the leg ends, completed or interrupted, and cancelled the moment the
+ * run ends (`finish` — its safety, the hold's ceiling, the flight done, the game screen leaving), whatever GSAP's clock
+ * does. A leg used to be a promise of its timeline's own `onComplete` / `onInterrupt`: it ended with the run only
+ * because the run's end KILLED the timeline — a motion the run's end did not reach (the stack's pulse: a tween of many
+ * proxies, killed one proxy at a time before its first render, is never interrupted) left `fly()` standing on it while
+ * GSAP's clock stood, and its callers with it.
+ *
+ * Its bound is the run's whole HORIZON (`fly`: the safety's budget and every extension it may grant a run still moving),
+ * so the safety always ends it first — a slow leg is never cut by its own bound (THE NET CUTS A STALL, NEVER A SLOW
+ * FLIGHT); a leg that outlived even that is put where it ends.
+ */
+async function playLeg(runScope: FlowScope, horizonMs: number, what: string, tl: gsap.core.Timeline): Promise<void> {
+  tl.play();
+  const ended = await runScope.wait(motion(what, tl), {
+    bound: {ms: horizonMs, quiet: 'the run\'s safety ends the run first — its `finish` kills the leg'},
   });
+  if (ended.status === 'bound') {
+    tl.progress(1);
+  }
 }
 
 function usable(r: {width: number} | undefined): r is DOMRect {
@@ -718,11 +725,10 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   /** The run's net — a GUARANTEED release of the session (the kernel's); called to disarm it. */
   let safety: (() => void) | undefined;
   /**
-   * THE RUN'S TIMELINES — every leg's (`timeline()`), kept so that the run's END kills them. An await on a leg
-   * (`awaitTimeline`) settles on its interrupt, so it ends with EVERY ending of the run (its safety, the hold's ceiling,
-   * a reset). The end used to kill only the proxies' own tweens: a leg also holds the flip of the proxy's child, and on
-   * a page that does not paint GSAP's clock stands, so the leg never completed — the cards were landed, but `fly()`
-   * stood on the leg's await and its callers with it, and acted late when the clock came back.
+   * THE RUN'S TIMELINES — every leg's (`timeline()`), kept so that the run's END kills them: what the run set moving
+   * stops with it. The end used to kill only the proxies' own tweens: a leg also holds the flip of the proxy's child,
+   * and on a page that does not paint GSAP's clock stands. The AWAIT on a leg is the run's own wait (`playLeg`), so the
+   * run's end ends it whether or not the kill reached the leg.
    */
   const timelines = new Set<gsap.core.Timeline>();
   const timeline = (): gsap.core.Timeline => {
@@ -734,8 +740,8 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   const isAborted = () => aborted || gen !== ctx.myGen;
   /**
    * THE RUN'S OWN SCOPE (`scene:hand-intake`, in the session that stands) — what the run waits for while its cards are
-   * in the air (each card's landing pose) is a wait of it, and the run's end (`finish` — every ending there is: its
-   * safety, the hold's ceiling, the flight done) ends those waits at once. The session's end ends it too.
+   * in the air (each card's landing pose, each leg's motion) is a wait of it, and the run's end (`finish` — every ending
+   * there is: its safety, the hold's ceiling, the flight done) ends those waits at once. The session's end ends it too.
    */
   const runScope = consoleSessionScope().open('scene', 'hand-intake');
   const finish = () => {
@@ -905,6 +911,10 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
     });
   };
   armSafety(budget);
+  // THE RUN'S HORIZON — the safety's budget and every extension it may grant a run still moving: the bound of each leg's
+  // wait (`playLeg`), which the safety therefore always ends first.
+  const horizon = budget + SAFETY_EXTENSIONS_MAX * motionMs(ARC_MS + SETTLE_PRESS_MS + SETTLE_BACK_MS);
+  const leg = (what: string, tl: gsap.core.Timeline): Promise<void> => playLeg(runScope, horizon, what, tl);
 
   // Per-run copy claims: entry k of name X targets that name's k-th copy
   // from the hand's END (the newest copies are the arriving ones).
@@ -929,7 +939,7 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
       duration: s(SETTLE_PRESS_MS), ease: 'power1.out',
     }, 0);
     tl.to(f.el, {y: fresh.y, scale: fresh.scale, duration: s(SETTLE_BACK_MS), ease: 'power2.out'}, s(SETTLE_PRESS_MS));
-    await awaitTimeline(tl);
+    await leg('a card\'s settle press into the pack', tl);
     // THE HANDOFF, in the batch family's own grammar: the real body
     // materializes UNDER a proxy standing exactly on its pose, and the proxy
     // leaves on the NEXT painted frame — never a long fade that keeps a
@@ -949,9 +959,9 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   };
 
   if (mode === 'stack') {
-    await flyStack(live, dockR, {ui, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline, runScope});
+    await flyStack(live, dockR, {ui, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline, leg, runScope});
   } else {
-    await flyCascade(live, dockR, {ui, step, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline, runScope});
+    await flyCascade(live, dockR, {ui, step, claimSeq, isAborted, touchdown, quietOut, predict, ctx, timeline, leg, runScope});
   }
   finish();
 }
@@ -970,6 +980,8 @@ type FlightTools = {
   ctx: RunCtx,
   /** A leg's timeline, kept by the run — its end kills it (see `fly`). */
   timeline: () => gsap.core.Timeline,
+  /** Play a leg's timeline and wait for it — a wait of the run, bounded by the run's horizon (`playLeg`). */
+  leg: (what: string, tl: gsap.core.Timeline) => Promise<void>,
   /** The run's own scope — what a leg waits for (its landing pose) is a wait of it (see `fly`). */
   runScope: FlowScope,
 };
@@ -1058,7 +1070,7 @@ async function flyCascade(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTool
         ease: 'power2.inOut',
       }, flight * FLIP_LEAD);
     }
-    await awaitTimeline(tl);
+    await t.leg('a card\'s carry into the hand', tl);
     await landOnConfirmed(f, landing, seq, t);
   }));
 }
@@ -1136,25 +1148,23 @@ async function flyStack(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTools)
       gather.to(flipEl, {rotationY: 180, duration: s(300), ease: 'power2.inOut'}, at + s(50));
     }
   });
-  await awaitTimeline(gather);
+  await t.leg('the fan gathering into one stack', gather);
   if (t.isAborted()) {
     return;
   }
 
-  // The confirmation pulse — the stack acknowledges the take.
-  const els = live.map((f) => f.el);
-  await new Promise((r) => {
-    const settle = () => r(undefined);
-    gsap.to(els, {
-      scale: stackScale * 1.05,
-      duration: s(80),
-      yoyo: true,
-      repeat: 1,
-      ease: 'power1.inOut',
-      onComplete: settle,
-      onInterrupt: settle, // see the `tween` note — a killed pulse must not hang the run
-    });
+  // The confirmation pulse — the stack acknowledges the take. A leg of the run like every other (its end kills it, and
+  // ends the wait on it): it was a tween of its own over every proxy, and the run's end kills the proxies' tweens one
+  // proxy at a time — a pulse not yet rendered is never interrupted that way, and the run stood on it.
+  const pulse = t.timeline();
+  pulse.to(live.map((f) => f.el), {
+    scale: stackScale * 1.05,
+    duration: s(80),
+    yoyo: true,
+    repeat: 1,
+    ease: 'power1.inOut',
   });
+  await t.leg('the stack\'s confirmation pulse', pulse);
   if (t.isAborted()) {
     return;
   }
@@ -1184,7 +1194,7 @@ async function flyStack(live: Array<LiveFlight>, dockR: DOMRect, t: FlightTools)
     tl.to(f.el, {y: pose.y, duration: s(PEEL_MS), ease: 'power2.inOut'}, 0);
     tl.to(f.el, {scale: pose.scale, duration: s(PEEL_MS), ease: 'power2.inOut'}, 0);
     tl.to(f.el, {rotation: pose.rotation, duration: s(PEEL_MS) * 0.7, ease: 'power2.out'}, 0);
-    await awaitTimeline(tl);
+    await t.leg('a card peeling off the stack into its slot', tl);
     await landOnConfirmed(f, landing, seq, t);
   }));
 }

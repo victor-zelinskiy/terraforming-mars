@@ -12,14 +12,17 @@ import {gsap} from 'gsap';
 import {globalConfig} from '../getLocalVue';
 import {CardName} from '@/common/cards/CardName';
 import {clearDeliveryFlights, deliveryEl, handDeliveryState} from '@/client/console/handDock/handDeliveryState';
-import {isHandDeliveryActive, resetHandDelivery, runHandIntake, TARGET_POSE_BUDGET_MS} from '@/client/console/handDock/handDeliveryDirector';
+import {
+  isHandDeliveryActive, resetHandDelivery, runHandIntake, SAFETY_EXTENSIONS_MAX, TARGET_POSE_BUDGET_MS,
+} from '@/client/console/handDock/handDeliveryDirector';
 import {handBodiesOracle, setHandBodiesOracle} from '@/client/console/handDock/handBodies';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {waitTable} from '@/client/console/kernel/flowScope';
 import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
 import {transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import ConsoleHandDeliveryLayer from '@/client/components/console/ConsoleHandDeliveryLayer.vue';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 // (A render function, not a template string: the runtime compiler is not in this build.)
 const FaceStub = defineComponent({
@@ -269,6 +272,117 @@ describe('handDeliveryDirector — the landing pose is a wait of the run', () =>
       endConsoleSession('the game screen left');
       await flushPromises();
       expect({rows: runRows(), said: noPose() - said}, 'over with its run, the clock unmoved').to.deep.eq({rows: [], said: 0});
+    } finally {
+      wrapper.unmount();
+    }
+  });
+});
+
+/*
+ * A LEG OF THE RUN IS A WAIT OF THE RUN (FREEZE ZERO, stage 3 — every wait bounded and owned). The run awaits each leg it
+ * plays: the fan's gather, the stack's pulse, a card's carry, its peel, its settle press. Those awaits were promises of
+ * the leg's own `onComplete` / `onInterrupt`, ended only where the run's end happened to INTERRUPT the motion. The
+ * stack's confirmation pulse was a tween of its own over every proxy, and the run's end kills the proxies' tweens one
+ * proxy at a time — GSAP never interrupts a tween of many targets killed that way before its first render. So on a page
+ * that stopped painting between the gather and the pulse, the run's safety landed the cards and `fly()` stood on the
+ * pulse: the run never ended, its count held the `hand-delivery` hold up, and every caller of the intake waited with it.
+ * Now every leg is a `motion` row of the run's own scope (`scene:hand-intake`), bounded by the run's horizon, and the
+ * run's end ends it. Both clocks are the spec's (`motionClock`); the page «stops painting» when only the KERNEL's moves.
+ */
+describe('handDeliveryDirector — a leg of the run is a wait of the run', () => {
+  let motion: MotionClock;
+  let oracleWas: ReturnType<typeof handBodiesOracle>;
+  let warnWas: typeof console.warn;
+  const placed: Array<HTMLElement> = [];
+  /** Where a taken card lifts from (a pre-measured departure — the surface that held it already left). */
+  const from = (left: number) => ({left, top: 300, width: 120, height: 168});
+
+  function boxed<T extends HTMLElement>(el: T, left: number, top: number, width: number, height: number): T {
+    el.getBoundingClientRect = () => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})}) as DOMRect;
+    return el;
+  }
+
+  /** The dock on the page (the hand's bodies layer holds neither card: the stack never reaches its peel here). */
+  function dockOnThePage(): void {
+    const dock = boxed(document.createElement('div'), 400, 900, 640, 120);
+    dock.className = 'con-handdock';
+    document.body.append(dock);
+    placed.push(dock);
+  }
+
+  /** The rows of the kernel's wait table that the intake run owns. */
+  const runRows = () => waitTable().filter((row) => row.owner.startsWith('scene:hand-intake#'))
+    .map((row) => ({family: row.family, what: row.what, boundMs: row.boundMs}));
+
+  /** The stack's confirmation pulse (the yoyo over every proxy), once it is built. */
+  const pulse = (): gsap.core.Tween | undefined => handDeliveryState.flights
+    .flatMap((f) => {
+      const el = deliveryEl(f.id);
+      return el === undefined ? [] : gsap.getTweensOf(el);
+    })
+    .find((tween) => tween.vars.yoyo === true);
+
+  /** The page paints nothing: the kernel's clock alone moves, in frames — GSAP's stands. */
+  async function kernelOnly(ms: number, step = 16): Promise<void> {
+    for (let at = 0; at < ms; at += step) {
+      motion.flow.advance(step);
+      await flushPromises();
+    }
+  }
+
+  beforeEach(() => {
+    motion = installMotionClock();
+    oracleWas = handBodiesOracle();
+    setHandBodiesOracle(undefined);
+    beginConsoleSession();
+    warnWas = console.warn;
+    console.warn = () => {};
+  });
+
+  afterEach(() => {
+    resetHandDelivery();
+    endConsoleSession('the spec is over');
+    console.warn = warnWas;
+    placed.splice(0).forEach((el) => el.remove());
+    setHandBodiesOracle(oracleWas);
+    motion.uninstall();
+    clearDeliveryFlights();
+  });
+
+  it('the fan\'s gather is a motion row of the run, bounded by the run\'s horizon — past the safety and every extension it may grant', async () => {
+    const wrapper = layerOf();
+    dockOnThePage();
+    try {
+      void runHandIntake([{name: CardName.ANTS, rect: from(200)}, {name: CardName.BIRDS, rect: from(360)}], {mode: 'stack'});
+      await motion.until(() => runRows().length > 0, 'the run waits on its first leg', 500);
+      // The safety's budget for two cards in a stack (the gather 340 + 2 × 45 + 200, the peel 2 × 60 + 420, the press
+      // 90 + 150, the fade 200; the pose's own budget; 2 s), then the four extensions a run still moving may get.
+      const budget = motionMs(340 + 2 * 45 + 200 + 2 * 60 + 420 + 90 + 150 + 200) + motionCeilingMs(TARGET_POSE_BUDGET_MS) + 2000;
+      expect(runRows()).to.deep.eq([
+        {family: 'motion', what: 'the fan gathering into one stack', boundMs: budget + SAFETY_EXTENSIONS_MAX * motionMs(820 + 90 + 150)},
+      ]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('a run whose page stops painting before the stack\'s pulse plays ends with its safety — never parked on the pulse', async () => {
+    const wrapper = layerOf();
+    dockOnThePage();
+    let ended = false;
+    try {
+      void runHandIntake([{name: CardName.ANTS, rect: from(200)}, {name: CardName.BIRDS, rect: from(360)}], {mode: 'stack'}).then(() => {
+        ended = true;
+      });
+      await motion.until(() => pulse() !== undefined, 'the fan gathered and the pulse is built', 2000);
+      expect({progress: pulse()?.progress(), ended, flights: handDeliveryState.flights.length},
+        'premise: the pulse stands built and has not played a frame, the two cards in the air').to.deep.eq({progress: 0, ended: false, flights: 2});
+      // The page stops painting: GSAP's clock stands, the kernel's goes on — past the run's safety (5.4 s of it).
+      await kernelOnly(8_000);
+      expect({ended, active: isHandDeliveryActive(), flights: handDeliveryState.flights.length, inFlight: handDeliveryState.inFlight},
+        'the safety landed the cards and the run ENDED — its count given back, never parked on the pulse')
+        .to.deep.eq({ended: true, active: false, flights: 0, inFlight: []});
+      expect(runRows(), 'nothing of the run stands').to.deep.eq([]);
     } finally {
       wrapper.unmount();
     }
