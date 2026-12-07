@@ -186,7 +186,7 @@ describe('the wait graph law — a wait on a reactive condition is a node of the
   it('reads a real corpus (anti-vacuous): the waits of the scale beats, the sitting\'s draw and the Parliament\'s leave are found', () => {
     const found = reactiveWaits().map((w) => w.rel);
     expect(found).to.include.members([
-      'console/parliament/consoleParliamentFlow.ts', 'console/parliament/parliamentDraw.ts', 'console/cellResource/cellResourceBeat.ts',
+      'console/parliament/consoleParliamentFlow.ts', 'console/parliament/parliamentDraw.ts', 'console/scaleStepReward/venusBonusCellBeat.ts',
       'console/scaleStepReward/scaleStepRewardBeat.ts', 'console/scaleSwing/scaleSwingDirector.ts',
     ]);
     expect(found.length).to.be.greaterThan(8);
