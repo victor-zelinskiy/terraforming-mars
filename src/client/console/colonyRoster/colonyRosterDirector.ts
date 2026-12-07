@@ -24,6 +24,8 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {ROSTER_ARRIVE_MS, ROSTER_DEPART_MS} from '@/client/console/colonyRoster/colonyRosterModel';
 
 export type RosterMotionHandle = {
+  /** The beat's own timeline — what the ceremony's run WAITS on (`motion(…)` of the flow kernel). */
+  readonly timeline: gsap.core.Timeline;
   /** Jump to the final pose NOW (A during the ceremony — «дожать»): `onDone` fires. */
   finish(): void;
   /** Tear down (abort / unmount): the final pose is restored, `onDone` fires. */
@@ -51,6 +53,7 @@ function once(build: (tl: gsap.core.Timeline) => void, owned: ReadonlyArray<Elem
   const tl = gsap.timeline({onComplete: end, onInterrupt: end});
   build(tl);
   return {
+    timeline: tl,
     finish: () => {
       if (!ended) {
         tl.progress(1);
@@ -109,13 +112,23 @@ export function playTileDepart(tile: HTMLElement, onDone: () => void): RosterMot
   }, owned, onDone);
 }
 
-/** Before the first paint of an arriving tile: everything but the slot's own plate is held dark. */
-export function holdTileForArrival(tile: HTMLElement): void {
+/**
+ * Before the first paint of an arriving tile: everything but the slot's own plate is held dark. Returns the hold's
+ * RELEASE — the layers back to their CSS: the arrival's own end does that when it plays; the release is for the road
+ * where it never does (the ceremony ended first), so an aborted arrival never leaves a tile dark.
+ */
+export function holdTileForArrival(tile: HTMLElement): () => void {
   const {words, objects, planet} = tileLayers(tile);
+  const held = [...words, ...objects, ...(planet === null ? [] : [planet])];
   gsap.set([...words, ...objects], {opacity: 0});
   if (planet !== null) {
     gsap.set(planet, {opacity: 0, scale: 0.55, y: -6, transformOrigin: '50% 50%'});
   }
+  return () => {
+    if (held.length > 0) {
+      gsap.set(held, {clearProps: 'transform,opacity,visibility'});
+    }
+  };
 }
 
 /**
@@ -226,6 +239,20 @@ export function playReseatOut(grid: HTMLElement, onDone: () => void): RosterMoti
       tl.to({}, {duration: 0.001});
     }
   }, [], onDone);
+}
+
+/**
+ * The out-half's tiles, GIVEN BACK to their CSS — taken before `playReseatOut`, called when the ceremony ends. On the
+ * happy road the in-half has already done it (its end clears what it brought back); this is the road where the in-half
+ * never plays — the ceremony ended during the out-half or between the halves — so the tiles never stay let go.
+ */
+export function reseatGiveBack(grid: HTMLElement): () => void {
+  const tiles = all(grid, '.con-coltile');
+  return () => {
+    if (tiles.length > 0) {
+      gsap.set(tiles, {clearProps: 'opacity'});
+    }
+  };
 }
 
 export function playReseatIn(grid: HTMLElement, except: HTMLElement | null, onDone: () => void): RosterMotionHandle {

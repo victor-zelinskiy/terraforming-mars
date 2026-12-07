@@ -52,8 +52,6 @@
   "src/client/console/colonyCity/consoleColonyCity.ts#runColonyCity#promise#1": "BOUNDED BY ITS CALLERS — awaited only by the transport's `gate` (`GATE_MAX_MS`); the `colony-city:gate` owedAnswer is freed at contact, by every `end()` / `abortColonyCity` (run safety, hold expire, `orphaned`) and at the session's end.",
   "src/client/console/colonyFleet/consoleTradeFleet.ts#runTradeFleet#promise#1": "BOUNDED BY ITS CALLERS — awaited only by the transport's `gate` (`GATE_MAX_MS`); the `trade-fleet:dock` owedAnswer is answered by the director's dock, the parked `run.after(LAUNCH_WAIT_MS)`, `run.sleep`, `abortTradeFleet` and the session's end.",
   "src/client/console/colonyLedger/colonyLedgerWave.ts#step#self-rearm#1": "ITS EVERY AWAIT IS BOUNDED BY ITS CALLEE — `flyLedgerRows` walks the given rows once, one `runResourceTransfers` (guarded touchdowns) per row, re-armed by `probeTick`; `finished()` releases the rest at once.",
-  "src/client/console/colonyRoster/consoleColonyRoster.ts#beat#promise#1": "not yet classified — stage 3 worklist",
-  "src/client/console/colonyRoster/consoleColonyRoster.ts#playOnStage#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/colonyRoster/consoleColonyRoster.ts#runColonyRosterCeremony#promise#1": "BOUNDED BY ITS CALLERS — awaited only by the transport's `gate` (`GATE_MAX_MS`); the `colony-roster:gate` owedAnswer is settled by `end()` on every path (`playOnStage().finally`, `abortColonyRoster`, `orphaned`) and at the session's end.",
   "src/client/console/consoleActionCommitRail.ts#flyActionCommitRail#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/consoleActionCommitRail.ts#land#promise#1": "not yet classified — stage 3 worklist",

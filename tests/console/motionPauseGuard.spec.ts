@@ -30,6 +30,9 @@ const EXPORTS = ['flightGuarantee', 'motionBeat', 'motionBeatGuarantee', 'motion
 const NETS: Readonly<Record<string, string>> = {
   'src/client/components/console/ConsoleActionComposer.vue::the ledger walk\'s stall net':
     'runs only when the next row never came — the walk\'s pace is its `motionBeat` (the next row), this ends a stalled walk',
+  'src/client/console/colonyRoster/consoleColonyRoster.ts::the ceremony\'s safety':
+    'the ceremony ends by its last beat (each a wait of the run, caught up at its own ceiling); this aborts one that never ' +
+    'did — on the motion clock its beats ride, so a starved frame never fires it early (it was a wall-clock `run.after`)',
   'src/client/console/colonyTrade/consoleColonyTrade.ts::the advance leg\'s landing':
     'the glide\'s own completion lands the leg (`finishColonyTrackAdvance`); this lands it only when the tween never completed',
   'src/client/console/colonyTrade/consoleColonyTrade.ts::the wave\'s net':
@@ -47,7 +50,7 @@ const NETS: Readonly<Record<string, string>> = {
     'the intake folds when its tokens land (the read that follows is a beat); this folds one whose tokens never came',
 };
 /** THE RATCHET: the number of nets may only fall. A new net raises this in the same diff, and says why it is no beat. */
-const NET_CEILING = 8;
+const NET_CEILING = 9;
 
 function files(dir: string): Array<string> {
   const out: Array<string> = [];

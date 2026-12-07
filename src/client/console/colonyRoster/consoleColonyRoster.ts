@@ -35,10 +35,13 @@
  * and never a second submit).
  *
  * THE CEREMONY IS A RUN OF THE FLOW TREE (architecture v2 — PLAN §10 · C4): `begin` opens it (`scene:colony-roster#n`
- * in the session), `end` ends it. The run owns its safety and its reduced-motion beat (`run.after` / `run.sleep`):
- * they are taken back when it ends, on every path — there is no timer id to clear — and when the game screen leaves
- * under it the ceremony is aborted (`orphaned`), so no `reset…()` row is what keeps it out of the next game. The HOLD
- * stays what it was: derived from `live` by the registry, on every path.
+ * in the session), `end` ends it. The run owns its BEATS — each a wait of its scope on the beat's own motion
+ * (`playBeat`), bounded by a ceiling and caught up (the final pose) past it — its SAFETY (a net on the motion clock,
+ * over the whole ceremony) and its reduced-motion beat: all of them are taken back when it ends, on every path — there
+ * is no timer id to clear. A beat never STARTS on an ended run, and what a beat left let go (the reseat's tiles, a tile
+ * held dark for its arrival) is given back by the run's end. When the game screen leaves under it the ceremony is
+ * aborted (`orphaned`), so no `reset…()` row is what keeps it out of the next game. A ceremony's tail ends only its OWN
+ * run — never a newer one. The HOLD stays what it was: derived from `live` by the registry, on every path.
  */
 import {nextTick, reactive} from 'vue';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -47,13 +50,16 @@ import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
 import {ColonyRosterChange} from '@/common/colonies/ColonyRoster';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {createFlowRun} from '@/client/console/session/flowRun';
-import {ROSTER_REDUCED_MS, rosterBeats, rosterCeremonyMs, rosterDiff} from '@/client/console/colonyRoster/colonyRosterModel';
-import {whenPainted} from '@/client/console/session/sessionWaits';
+import {FlowScope, motion, WaitResult, WaitTarget} from '@/client/console/kernel/flowScope';
+import {
+  ROSTER_ARRIVE_MS, ROSTER_DEPART_MS, ROSTER_REDUCED_MS, ROSTER_RESEAT_MS, rosterBeats, rosterCeremonyMs, rosterDiff,
+} from '@/client/console/colonyRoster/colonyRosterModel';
+import {motionNet, whenPainted} from '@/client/console/session/sessionWaits';
 import {
   RosterMotionHandle, holdTileForArrival, playHeroDepart, playReseatIn, playReseatOut, playStageArrive, playStageDepart,
-  playTileArrive, playTileDepart,
+  playTileArrive, playTileDepart, reseatGiveBack,
 } from '@/client/console/colonyRoster/colonyRosterDirector';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
@@ -192,35 +198,75 @@ function seatEl(): HTMLElement | null {
   return stageEl()?.querySelector<HTMLElement>('[data-roster-outgoing-seat]') ?? null;
 }
 
-/** A beat as a promise: resolved by the handle's end — natural, hurried or killed. */
-function beat(play: (done: () => void) => RosterMotionHandle | undefined): Promise<void> {
-  return new Promise<void>((resolve) => {
-    const started = play(() => {
-      handle = undefined;
-      resolve();
+/** A beat's ceiling over its own motion: a few frames of a starved 4K page (the class of the played stage's wave legs). */
+const ROSTER_BEAT_SLACK_MS = 1500;
+/** The ceremony's safety over its whole motion — the run's last net before its hold's own ceiling. */
+const ROSTER_SAFETY_SLACK_MS = 4000;
+
+type BeatPlay = (done: () => void) => RosterMotionHandle | undefined;
+
+/**
+ * A BEAT OF THE CEREMONY IS A WAIT OF ITS RUN on the beat's own motion (`kernel/flowScope.ts` `motion`): met when its
+ * timeline ends — completed, hurried by A (`finish`), killed by the abort — and cancelled when the run ends under it, on
+ * every road (an abort, the safety, the hold's expiry, the session leaving). Its bound is a CEILING (`motionCeilingMs` —
+ * a faster setting shortens the motion, never the machine's frame); past it the beat is put where it ends (its final
+ * pose), never waited out.
+ */
+function playBeat(scope: FlowScope<'scene'>, step: string, baseMs: number, play: BeatPlay): Promise<WaitResult<{completed: boolean}>> {
+  return scope.wait(beatMotion(scope, step, play), {bound: {ms: motionCeilingMs(baseMs) + ROSTER_BEAT_SLACK_MS}});
+}
+
+/**
+ * THE BEAT'S MOTION — started only while its ceremony stands: a beat NEVER starts on an ended run (an abort between the
+ * reseat's two halves leaves the second one unplayed — the run's end gives the tiles back). With nothing to move (no
+ * element, an ended run) it is a motion already over. However its wait settles, the beat stands at its final pose after
+ * it (`finish` — a no-op on a timeline that has ended).
+ */
+function beatMotion(scope: FlowScope<'scene'>, step: string, play: BeatPlay): WaitTarget<{completed: boolean}> {
+  const what = `roster ${step}`;
+  let started: RosterMotionHandle | undefined = undefined;
+  if (scope.ended === undefined) {
+    started = play(() => {
+      if (handle === started) {
+        handle = undefined;
+      }
     });
-    if (started === undefined) {
-      resolve();
-      return;
-    }
-    handle = started;
-  });
+  }
+  const playing = started;
+  if (playing === undefined) {
+    return {family: 'motion', what, arm: (met) => {
+      met({completed: true});
+      return () => {};
+    }};
+  }
+  handle = playing;
+  const own = motion(what, playing.timeline);
+  return {...own, arm: (met) => {
+    const stop = own.arm(met);
+    return () => {
+      stop();
+      playing.finish();
+    };
+  }};
 }
 
 /** The reduced-motion beat: a span of the run — over at once when the run ends first. */
-async function reducedBeat(): Promise<void> {
-  await run.sleep(motionMs(ROSTER_REDUCED_MS));
+async function reducedBeat(scope: FlowScope<'scene'>): Promise<void> {
+  await scope.sleep(motionMs(ROSTER_REDUCED_MS));
 }
 
-function begin(change: ColonyRosterChange, scale: 'stage' | 'tile'): void {
+function begin(change: ColonyRosterChange, scale: 'stage' | 'tile'): FlowScope<'scene'> {
   colonyRosterState.change = change;
   colonyRosterState.scale = scale;
-  // THE RUN OPENS where the ceremony goes live — its flag with it; its SAFETY is the run's own timer: a ceremony
-  // that ended took it back, nothing to clear.
-  run.begin(`${change.kind} on the ${scale}`);
+  // THE RUN OPENS where the ceremony goes live — its flag with it.
+  const scope = run.begin(`${change.kind} on the ${scale}`);
   colonyRosterState.beat = '';
   colonyRosterState.degraded = '';
-  run.after(motionMs(rosterCeremonyMs(change)) + 4000, 'the ceremony\'s safety', () => abortColonyRoster('safety'));
+  // ITS SAFETY IS A NET OF THE RUN ON THE MOTION CLOCK: the beats it nets ride GSAP's clock, and a wall timer beside
+  // them fires early on a starved frame. Taken back when the run ends, on every road. Its span is a CEILING over the
+  // ceremony's motion: a faster setting shortens the beats, never the net.
+  motionNet(motionCeilingMs(rosterCeremonyMs(change)) + ROSTER_SAFETY_SLACK_MS, 'the ceremony\'s safety', () => abortColonyRoster('safety'), scope);
+  return scope;
 }
 
 function end(): void {
@@ -230,6 +276,13 @@ function end(): void {
   run.end();
   const resolve = runResolve.take();
   resolve?.();
+}
+
+/** A ceremony's TAIL ends its own run only: one that a newer ceremony replaced ends nothing of the newer one. */
+function endOwn(scope: FlowScope<'scene'>): void {
+  if (run.scope === scope) {
+    end();
+  }
 }
 
 // ── THE PLAYER'S OWN FLOW — the armed transport gate ────────────────────────
@@ -280,13 +333,13 @@ export function runColonyRosterCeremony(change: ColonyRosterChange, builds: bool
   return new Promise<void>((resolve) => {
     runResolve.arm(resolve);
     ownPlayed = signature(change);
-    begin(change, 'stage');
+    const scope = begin(change, 'stage');
     colonyRosterState.receipt = {removed: change.removed, added: change.added, built: builds};
-    void playOnStage(change).finally(() => end());
+    void playOnStage(scope, change).finally(() => endOwn(scope));
   });
 }
 
-async function playOnStage(change: ColonyRosterChange): Promise<void> {
+async function playOnStage(scope: FlowScope<'scene'>, change: ColonyRosterChange): Promise<void> {
   const stage = stageEl();
   if (consoleReducedMotionActive() || stage === null) {
     if (stage === null) {
@@ -294,26 +347,32 @@ async function playOnStage(change: ColonyRosterChange): Promise<void> {
     }
     colonyRosterState.seatGone = true;
     colonyRosterState.docked = true;
-    await reducedBeat();
+    await reducedBeat(scope);
     return;
   }
   for (const step of rosterBeats(change)) {
-    if (!colonyRosterState.live) {
+    if (scope.ended !== undefined) {
       return;
     }
     if (step === 'depart') {
       colonyRosterState.beat = 'depart';
       const seat = seatEl();
       // A replacement lets the leaving tile's SEAT go; a bare removal lets the HERO itself go.
-      await beat((done) => change.kind === 'replace' ?
+      await playBeat(scope, 'depart', ROSTER_DEPART_MS, (done) => change.kind === 'replace' ?
         (seat === null ? undefined : playStageDepart(seat, done)) :
         playHeroDepart(stage, done));
+      if (scope.ended !== undefined) {
+        return; // (the end put the final poses — and a flow that cleared them after it is never written over)
+      }
       colonyRosterState.seatGone = true;
     } else if (step === 'arrive') {
       colonyRosterState.beat = 'arrive';
-      await beat((done) => playStageArrive(stage, () => {
+      await playBeat(scope, 'arrive', ROSTER_ARRIVE_MS, (done) => playStageArrive(stage, () => {
         colonyRosterState.docked = true;
       }, done));
+      if (scope.ended !== undefined) {
+        return;
+      }
       colonyRosterState.docked = true;
     }
     // (RESEAT is never played on the stage: the grid is parked under it, and its one fit happens there, unseen.)
@@ -350,37 +409,47 @@ export function seedColonyRosterHolds(before: PlayerViewModel | ViewModel | unde
     return;
   }
   colonyRosterState.held = was;
-  begin(change, 'tile');
+  const scope = begin(change, 'tile');
   // After the view applied and the DOM patched: the grid still shows the held table.
   void nextTick(() => {
-    void playOnGrid(change).finally(() => {
-      colonyRosterState.held = undefined;
-      end();
+    void playOnGrid(scope, change).finally(() => {
+      // Its OWN held table and its OWN run only: an older ceremony's tail never releases, or ends, a newer one.
+      if (colonyRosterState.held === was) {
+        colonyRosterState.held = undefined;
+      }
+      endOwn(scope);
     });
   });
 }
 
-/** Two frames: the released table has rendered and the section's one fit has landed. */
-function settled(): Promise<void> {
-  return whenPainted();
+/** Two frames of the run: the released table has rendered and the section's one fit has landed (bounded, as ever). */
+function settled(scope: FlowScope<'scene'>): Promise<void> {
+  return whenPainted(2, 400, scope);
 }
 
-async function playOnGrid(change: ColonyRosterChange): Promise<void> {
+async function playOnGrid(scope: FlowScope<'scene'>, change: ColonyRosterChange): Promise<void> {
+  if (scope.ended !== undefined) {
+    return; // (ended before its first look — the abort put the final poses)
+  }
   const grid = gridEl();
   if (consoleReducedMotionActive() || grid === null) {
     if (grid === null) {
       colonyRosterState.degraded = `${change.kind}: no grid`;
     }
     colonyRosterState.held = undefined;
-    await reducedBeat();
+    await reducedBeat(scope);
     return;
   }
   const release = async (): Promise<void> => {
     colonyRosterState.held = undefined;
     await nextTick();
   };
+  // (Every `scope.ended` below is the same law: past an await the ceremony may have ended — then nothing of it is
+  // written, held or played any more; its end has put the final poses.)
+  /** The arriving tile's hold, given back by the run's end — dropped once its arrival has played (its end gives it back). */
+  let arrivalOwed: () => void = () => {};
   for (const step of rosterBeats(change)) {
-    if (!colonyRosterState.live) {
+    if (scope.ended !== undefined) {
       return;
     }
     colonyRosterState.beat = step;
@@ -389,36 +458,56 @@ async function playOnGrid(change: ColonyRosterChange): Promise<void> {
       if (tile === null) {
         colonyRosterState.degraded = `${change.kind}: no tile ${change.removed}`;
       } else {
-        await beat((done) => playTileDepart(tile, done));
+        await playBeat(scope, 'depart', ROSTER_DEPART_MS, (done) => playTileDepart(tile, done));
       }
       if (change.kind === 'replace' && change.added !== undefined) {
+        if (scope.ended !== undefined) {
+          return;
+        }
         // THE SLOT EXISTS BEFORE THE OBJECT: the new tile mounts in the very slot, dark — the free orbit.
         colonyRosterState.orbit = change.added;
         await release();
         const arriving = tileEl(change.added);
+        if (scope.ended !== undefined) {
+          return;
+        }
         if (arriving !== null) {
-          holdTileForArrival(arriving);
+          // (Held dark until it arrives — and given back by the run's end if it never does.)
+          arrivalOwed = scope.defer(holdTileForArrival(arriving));
         }
       }
     } else if (step === 'reseat') {
-      // The NUMBER of tiles changes: content lets go, the table is released, the ONE fit lands, content returns.
-      await beat((done) => playReseatOut(grid, done));
+      // The NUMBER of tiles changes: content lets go, the table is released, the ONE fit lands, content returns. The
+      // content comes back on every road: the in-half brings it, or — the ceremony ended first — the run's end does.
+      const contentOwed = scope.defer(reseatGiveBack(grid));
+      await playBeat(scope, 'reseat out', ROSTER_RESEAT_MS, (done) => playReseatOut(grid, done));
+      if (scope.ended !== undefined) {
+        return;
+      }
       if (change.kind === 'add' && change.added !== undefined) {
         colonyRosterState.orbit = change.added;
       }
       await release();
-      await settled();
+      await settled(scope);
+      if (scope.ended !== undefined) {
+        return; // A BEAT NEVER STARTS ON AN ENDED CEREMONY — the in-half is not played over an abort
+      }
       const arriving = change.kind === 'add' && change.added !== undefined ? tileEl(change.added) : null;
       if (arriving !== null) {
-        holdTileForArrival(arriving);
+        arrivalOwed = scope.defer(holdTileForArrival(arriving));
       }
-      await beat((done) => playReseatIn(grid, arriving, done));
+      await playBeat(scope, 'reseat in', ROSTER_RESEAT_MS, (done) => playReseatIn(grid, arriving, done));
+      contentOwed(); // (the in-half has ended — whichever way — and its end brought the content back)
     } else {
       const tile = change.added === undefined ? null : tileEl(change.added);
       if (tile === null) {
         colonyRosterState.degraded = `${change.kind}: no tile ${change.added}`;
       } else {
-        await beat((done) => playTileArrive(tile, done));
+        await playBeat(scope, 'arrive', ROSTER_ARRIVE_MS, (done) => playTileArrive(tile, done));
+        arrivalOwed(); // (the arrival has ended — whichever way — and its end gave the layers back)
+      }
+      if (scope.ended !== undefined) {
+        return;
       }
       colonyRosterState.orbit = '';
     }
