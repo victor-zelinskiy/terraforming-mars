@@ -145,4 +145,17 @@ describe('the Autopilot\'s pass is decided in one place', () => {
       .to.match(/needs\.plan\.result \}\}" != "success" \] && \[ "\$\{\{ github\.event_name \}\}" != "schedule" \]; then\n[^\n]*exit 0/);
     expect(findings.indexOf('!= "schedule"'), 'it is asked before anything is filed').to.be.lessThan(findings.indexOf('findings.mjs'));
   });
+
+  it('A WORLD OF THE PAGES IS RED BY ITS OWN SHARDS — the job\'s result is both worlds\', and never reds one of them (#364)', () => {
+    // (Run 47877411546: the browser's gate passed, a player's game failed, and the browser was filed «red with nothing
+    // named» — the Findings step read `needs.browser.result`, the result of the ONE job of both worlds.)
+    const findings = WORKFLOW.slice(WORKFLOW.indexOf('- name: Findings'), WORKFLOW.indexOf('- name: Summary'));
+    expect(findings, 'no world is judged by the pages\' job result').not.to.contain('needs.browser.result');
+    expect(findings).to.contain('shards_red browser-results');
+    expect(findings).to.contain('shards_red player-results');
+    expect(findings, 'no pipeline in the test: under pipefail a grep\'s «nothing found» would answer it').to.match(/shards_red\(\) \{\n\s*for f in "\$1"\/\*\/shard-outcome\.txt; do/);
+    const pages = WORKFLOW.slice(WORKFLOW.indexOf('  browser:'), WORKFLOW.indexOf('  report:'));
+    expect(pages, 'each page shard leaves its own outcome beside its games').to.contain('run: echo "${{ steps.games.outcome }}" > shard-outcome.txt');
+    expect(pages).to.match(/path: \|\n\s*shard-outcome\.txt/);
+  });
 });

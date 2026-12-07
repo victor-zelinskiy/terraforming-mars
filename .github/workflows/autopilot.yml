@@ -184,6 +184,7 @@ jobs:
       # A game that names a class still PASSES (the class is filed — the report is read); what fails a game is the
       # harness's own guards (a stall nobody cured, a Vue error, a page that died) and a table nobody moves.
       - name: Whole games in a real browser (${{ matrix.seeds }})
+        id: games
         env:
           TM_E2E_AUTOPILOT: '1'
           TM_E2E_AUTOPILOT_GAMES: ${{ matrix.seeds }}
@@ -199,12 +200,19 @@ jobs:
       - name: The report
         if: ${{ !cancelled() }}
         run: node scripts/monkey-report.mjs test-results --out autopilot-browser-report.json | tee autopilot-browser-report.txt | head -60
+      # THE SHARD'S OWN OUTCOME, beside its world's games: the browser's and the player's games are ONE job, so the job's
+      # result cannot say whose game failed — a player's red filed the browser «red with nothing named» (#364). The
+      # report judges each world by its own shards' files.
+      - name: The shard's outcome
+        if: always()
+        run: echo "${{ steps.games.outcome }}" > shard-outcome.txt
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: autopilot-${{ matrix.world }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: |
+            shard-outcome.txt
             test-results/cause-classes
             test-results/**/autopilot-walk.txt
             test-results/**/*.png
@@ -395,6 +403,15 @@ jobs:
           if [ "${{ needs.plan.result }}" != "success" ] && [ "${{ github.event_name }}" != "schedule" ]; then
             echo "the plan refused what was asked by hand — nothing was played, nothing is filed"; exit 0
           fi
+          # A WORLD OF THE PAGES IS RED BY ITS OWN SHARDS: each page shard leaves its outcome beside its games
+          # (`shard-outcome.txt`), so a player's failed game never reds the browser (#364). (No pipeline: under `-o
+          # pipefail` a grep's «nothing found» would be the test's answer.)
+          shards_red() {
+            for f in "$1"/*/shard-outcome.txt; do
+              if [ -f "$f" ] && [ "$(cat "$f")" != success ]; then return 0; fi
+            done
+            return 1
+          }
           for world in ${WORLDS:-bottle browser player}; do
             # A WORLD THAT WAS ASKED FOR AND LEFT NO REPORT IS SAID (a plan, a build or a download that failed): a red
             # night with nothing filed would read as a quiet one.
@@ -406,9 +423,8 @@ jobs:
             fi
             RED=""
             if [ "$world" = bottle ] && { [ "${{ steps.bottle.outcome }}" != "success" ] || [ "${{ needs.play.result }}" != "success" ]; }; then RED="--gate-red"; fi
-            if [ "$world" = browser ] && { [ "${{ steps.browser.outcome }}" != "success" ] || [ "${{ needs.browser.result }}" != "success" ]; }; then RED="--gate-red"; fi
-            # (The pages are one job: a red of the player's games alone can't be told apart by its result. The gate can.)
-            if [ "$world" = player ] && [ "${{ steps.player.outcome }}" != "success" ]; then RED="--gate-red"; fi
+            if [ "$world" = browser ] && { [ "${{ steps.browser.outcome }}" != "success" ] || shards_red browser-results; }; then RED="--gate-red"; fi
+            if [ "$world" = player ] && { [ "${{ steps.player.outcome }}" != "success" ] || shards_red player-results; }; then RED="--gate-red"; fi
             node scripts/ci/findings.mjs from-monkey "autopilot-$world.json" --source autopilot --context "$world · $CONTEXT" $RED \
               --repro "gh workflow run Autopilot -f from=<game> -f games=1 -f name=${{ needs.plan.outputs.name }} -f where=$world   # the bottle on a laptop: TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_SEEDS=<game> TM_BOTTLE_AUTOPILOT_DEBUG=1 NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
               --out "ci-findings-$world.json"
