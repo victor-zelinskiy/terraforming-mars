@@ -70,11 +70,11 @@ import {
 } from '@/client/console/planetFocus';
 import {boardBeatParkState, holdBoardScaleForScene, releaseBoardScaleForScene} from '@/client/console/boardBeatPark';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
-import {until} from '@/client/console/kernel/flowScope';
+import {createFlowSignal, signalled, until} from '@/client/console/kernel/flowScope';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
-import {whenPainted} from '@/client/console/session/sessionWaits';
+import {span, whenPainted} from '@/client/console/session/sessionWaits';
 
 export type TerraformedScenePhase = 'idle' | 'armed' | 'recede' | 'focus' | 'show' | 'return';
 
@@ -163,13 +163,15 @@ registerAnimationHoldSupplier('terraformed-scene', terraformedSceneUp, {
 
 let seeded = false;
 let wasTerraformed = false;
-let wake: (() => void) | undefined;
+
+/** A press that SKIPS the scene (from the camera's arrival on): it wakes the beat that stands, and only that one. */
+const skipPress = createFlowSignal();
 
 /**
  * THE SCENE IS A RUN (architecture v2 — PLAN §10 · C4): derived from its phase (anything but `idle`), so every road
- * into and out of the scene moves it by construction. Its beats are the run's own timers — the run ending (the
- * phase back at `idle`) takes every pending beat back, which is what the hand-kept `timers` list did; a scene whose
- * game screen left ends honestly (`orphaned`).
+ * into and out of the scene moves it by construction. Its beats are WAITS of this run (`wait` · `waitUnskippable`) —
+ * the run ending (the phase back at `idle`) settles every beat that stands, so the phrase is told and leaves; a scene
+ * whose game screen left ends honestly (`orphaned`).
  */
 const sceneRun = deriveFlowRun('terraformed-scene', () => terraformedSceneState.phase !== 'idle', {
   kind: 'scene',
@@ -224,7 +226,7 @@ export function skipTerraformedScene(): boolean {
   }
   if (terraformedSceneState.phase === 'focus' || terraformedSceneState.phase === 'show') {
     terraformedSceneState.skipped = true;
-    wake?.();
+    skipPress.emit();
   }
   return true;
 }
@@ -274,29 +276,21 @@ function scheduleStart(nonce: number): void {
 /** The slow re-read of the world's quiet, for a probe term computed outside Vue. */
 const ARMED_QUIET_REREAD_MS = 100;
 
-/** One bounded wait on the animation clock; a skip wakes it early. */
-function wait(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) {
-        return;
-      }
-      done = true;
-      cancel();
-      if (wake === finish) {
-        wake = undefined;
-      }
-      resolve();
-    };
-    const cancel = (sceneRun.scope ?? consoleSessionScope()).after(Math.max(0, ms), 'a beat of the terraformed scene', finish);
-    wake = finish;
+/**
+ * ONE BEAT OF THE PHRASE — a wait of the scene's RUN (FREEZE ZERO, stage 3 — every wait bounded and OWNED): its bound
+ * IS its length (an honest schedule, said quietly), a press wakes it early (`skipPress`), and the run ending first
+ * SETTLES it — the phrase is told and leaves on its next `alive()`. (It was `after(ms, …, resolve)`: a release riding a
+ * pacing timer — the run's end took the timer back, the promise never resolved and `play()` stayed suspended for good.)
+ * No run standing: the scene is over, there is no beat to wait.
+ */
+async function wait(ms: number): Promise<void> {
+  const run = sceneRun.scope;
+  if (run === undefined) {
+    return;
+  }
+  await run.wait(signalled('a beat of the terraformed scene (a press skips it)', skipPress, 'motion'), {
+    bound: {ms: Math.max(0, ms), quiet: 'the beat\'s own length — it ends there unless a press cuts it short'},
   });
-}
-
-/** The pending beats go with the run (the phase back at `idle`); the skip's wake is dropped here. */
-function clearTimers(): void {
-  wake = undefined;
 }
 
 /** The fade's grace past its own duration before the flip goes ahead anyway (a bound, never a beat). */
@@ -405,6 +399,9 @@ async function play(nonce: number): Promise<void> {
         // The board dissolves over the last part of the glide; the section comes back under a dark frame.
         const fade = consoleMotionMs(TERRAFORMED_STAGE_FADE_MS);
         await waitUnskippable(Math.max(0, exitMs - fade));
+        if (!alive()) {
+          return;
+        }
         terraformedSceneState.stage = 'dark';
         await waitUnskippable(fade);
       } else {
@@ -446,11 +443,16 @@ async function play(nonce: number): Promise<void> {
   }
 }
 
-/** A wait of the RETURN — a skip never cuts the return short (the camera must land where it left from). */
-function waitUnskippable(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    (sceneRun.scope ?? consoleSessionScope()).after(Math.max(0, ms), 'a beat of the terraformed scene\'s return', resolve);
-  });
+/**
+ * A beat of the RETURN — a skip never cuts the return short (the camera must land where it left from). A declared beat
+ * of the scene's RUN (`span`): over at its length, or at once when the run ends first — never a promise left standing.
+ */
+async function waitUnskippable(ms: number): Promise<void> {
+  const run = sceneRun.scope;
+  if (run === undefined) {
+    return;
+  }
+  await span(Math.max(0, ms), run);
 }
 
 /**
@@ -461,7 +463,6 @@ export function endTerraformedScene(reason: string): void {
   if (terraformedSceneState.phase === 'idle') {
     return;
   }
-  clearTimers();
   if (boardBeatParkState.sceneHeld) {
     releaseBoardScaleForScene();
   }

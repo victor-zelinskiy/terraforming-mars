@@ -80,8 +80,6 @@
   "src/client/console/scaleSwing/scaleSwingDirector.ts#openQuiet#promise#1": "DEAD EXPORT — the promise is handed out only by `scaleSwingQuiet()`, which has no caller; it is the `scale-swing:quiet` owedAnswer, settled by the scene's end, its abort and the session's end.",
   "src/client/console/shell/outcomeController.ts#runCommitRewardWave#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/surfaceMotion/surfaceMotionDirector.ts#sample#self-rearm#1": "not yet classified — stage 3 worklist",
-  "src/client/console/terraformedScene/terraformedScene.ts#wait#promise#1": "not yet classified — stage 3 worklist",
-  "src/client/console/terraformedScene/terraformedScene.ts#waitUnskippable#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/tilePlacement/cityDataPayoutBeat.ts#runCityPayoutSequence#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/tilePlacement/cityDataPayoutBeat.ts#tweenTo#promise#1": "BOUNDED BY ITS CALLERS — settles on complete and interrupt; the scene stands under the `city-data-payout` hold (expire → `abortCityPayoutBeat` → `killTweensOf`), or, `inPrompt`, under the transport's `gate` (`GATE_MAX_MS`) with only its own duration.",
   "src/client/console/tilePlacement/consoleRemotePlacement.ts#awaitBoardStage#loop-await#1": "not yet classified — stage 3 worklist",
