@@ -515,6 +515,13 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
   ],
   // ── «this cannot happen, and it did» (`client/diagnostics/invariant.ts`): one class per invariant id ──────────────
   'invariant': [
+    // CONTRACT 2 — an offered A taken for nothing (`supervisor/unansweredIntent.ts`): a WAITING ROOM while its windows are
+    // cured one by one. Its first form went in at the defect tier and the Freeze gate's bottle monkey named 14 – 19 verbs
+    // at once (b4dd0fd146, reverted): real windows where the bar and the pad part — a workspace's entry routing A to the
+    // section below while the bar already offers the workspace's verb. Counted by verb and prompt; it rises to the defect
+    // tier once the bottle's monkey and the real browser hold it at zero.
+    {name: 'unanswered-intent', re: /^unanswered-intent:(\S+) — /, tier: 'info', parts: [1],
+      why: 'a waiting room: the windows where an offered A is taken for nothing are counted and cured one by one — the class rises to defect at zero'},
     {name: 'broken', re: /^(\S+) — /, tier: 'defect', parts: [1]},
   ],
   // ── a module's own net ended a wait (`client/diagnostics/netEnded.ts`): one class per net, counted until judged ───

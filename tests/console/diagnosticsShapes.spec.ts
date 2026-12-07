@@ -41,6 +41,9 @@ const DECLARED: Readonly<Record<string, ReadonlyArray<Declared>>> = {
     // `why ?? (…)` — the stuck workspace's default line; the beat's own line is passed in by the rung.
     {sample: '[workspace-stall] «hand» reported finished but could not dismiss for 11s with nothing served — forcing teardown (held: live-outcome)', shape: 'workspace-stall/ghost-forced', needle: 'reported finished but could not dismiss for'},
     {sample: '[workspace-stall] beat «hydro:executing» torn down by the liveness arbiter', shape: 'workspace-stall/beat-arbiter', needle: 'torn down by the liveness arbiter'},
+    // Contract 2 — the class word is the verb and the prompt type, interpolated (`unansweredIntentClass`): the waiting room's row.
+    {sample: '[invariant] unanswered-intent:skip:card — the bar offers «Skip» (A) on card#401, A was pressed and taken 3×, and no press moved the picture',
+      shape: 'invariant/unanswered-intent', needle: 'invariantBroken(`unanswered-intent:'},
   ],
   'src/client/console/shell/wiringController.ts': [
     {sample: '[workspace-stall] beat «hand:executing» torn down at the frame\'s own bound', shape: 'workspace-stall/beat-bound', needle: 'torn down at the frame\'s own bound'},
