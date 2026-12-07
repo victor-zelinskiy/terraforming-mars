@@ -82,4 +82,47 @@ describe('a motion\'s bound in the kernel — judged against the frames the page
     expect(line).to.not.match(/planned/);
     expect(shapeOf(line).tier).to.eq('defect');
   });
+
+  /*
+   * …AND A RUN's BOUND (the nightly hidden monkey on main, 2026-12-07: «[flow] bound task:the rail chain#2 — the run did
+   * not end in 9000 ms» — the action commit's rail chain, its motions standing on a hidden page). Its id carries the
+   * label's words, and the shape read the id to the first space: `flow/unshaped`, a defect with no class. Now the id is
+   * read to the line's own dash, and a run whose bound came while a MOTION stood under it on a page that did not paint
+   * is planned — as a wait's.
+   */
+  async function boundOfARun(inside: 'motion' | 'condition'): Promise<string> {
+    const owner = openFlowRoot('surface', 'action-commit-rail');
+    const ran = owner.run('the rail chain', async (run) => {
+      await (inside === 'motion' ? run.wait(motion('a token leaves the row', stuckMotion()), {bound: {ms: 60_000, quiet: 'the run is bounded'}}) :
+        run.wait({family: 'condition', what: 'a flag that never rises', arm: () => () => {}}, {bound: {ms: 60_000, quiet: 'the run is bounded'}}));
+    }, {bound: {ms: 9_000}});
+    clock.advance(9_000);
+    expect((await ran).status, 'the run ended on its bound').to.eq('expired');
+    owner.end();
+    const lines = warned.filter((line) => line.startsWith('[flow] bound '));
+    expect(lines, 'the bound is said once').to.have.length(1);
+    return lines[0];
+  }
+
+  it('a run\'s bound with a motion standing under it, on a page that does not paint: planned, under its class', async () => {
+    setFlowClock({...clock, nextFrame: () => () => {}});
+    const line = await boundOfARun('motion');
+    expect(line).to.match(/^\[flow\] bound task:the rail chain#\d+ — the run did not end in 9000 ms; ended on its bound \(planned: the page gave the motion 0 of 9000 ms[^)]*\)$/);
+    const shape = shapeOf(line);
+    expect(shape.id, 'an id with words is read whole — never unshaped').to.eq('flow/bound-run');
+    expect(shape.tier).to.eq('planned');
+  });
+
+  it('a run\'s bound on a page that painted, or with no motion under it: a defect, under its class', async () => {
+    setFlowClock(clock);
+    const painted = await boundOfARun('motion');
+    expect(painted).to.not.match(/planned/);
+    expect(shapeOf(painted).id).to.eq('flow/bound-run');
+    expect(shapeOf(painted).tier).to.eq('defect');
+    warned = [];
+    setFlowClock({...clock, nextFrame: () => () => {}});
+    const noMotion = await boundOfARun('condition');
+    expect(noMotion, 'no motion stood under it: the page\'s paint is no excuse').to.not.match(/planned/);
+    expect(shapeOf(noMotion).tier).to.eq('defect');
+  });
 });
