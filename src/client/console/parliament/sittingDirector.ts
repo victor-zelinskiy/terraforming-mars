@@ -1366,7 +1366,7 @@ function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
         walkAgenda({player: walk.player, from: walk.from, to: walk.to, steps: walk.steps}, {
           beat: scheduleHurriedParliamentBeat,
           // An intermediate step pays the VIEWER's rail only; another seat's lands with no chip.
-          rewardStep: (leg, done) => (walk.viewer ? deliverAgendaStepReward(ctx.root, walk.generation, leg.to, done) : done()),
+          rewardStep: (leg, done, run) => (walk.viewer ? deliverAgendaStepReward(ctx.root, walk.generation, leg.to, done, run) : done()),
           onLanded: () => {
             // (A landing after the beat ended tells nothing: the walks' end released the holds and flushed the bonus.)
             if (walks.ended !== undefined) {

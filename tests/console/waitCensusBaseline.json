@@ -57,7 +57,6 @@
   "src/client/console/hydroMarker/consoleHydroMarker.ts#runHydroMarker#promise#1": "BOUNDED BY ITS CALLERS — the transport's `gate` (`GATE_MAX_MS`) and `startNextLeg` under `PLAN_PROGRESS_MAX_MS`; the `hydro-marker:lock` owedAnswer is answered by the director's lock guarantee, `markerRun().sleep`, `abortHydroMarker` and the session's end.",
   "src/client/console/loadingScreenState.ts#maybeReveal#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/console/nomads/consoleNomadMove.ts#drainRemoteQueue#loop-await#1": "not yet classified — stage 3 worklist",
-  "src/client/console/parliament/agendaWalkDirector.ts#deliverAgendaCardStep#one-shot-watch#1": "not yet classified — stage 3 worklist",
   "src/client/console/parliament/agendaWalkDirector.ts#play#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/console/parliament/bannerCubeStage.ts#carry#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/parliament/bannerCubeStage.ts#wait#promise#1": "not yet classified — stage 3 worklist",

@@ -139,7 +139,8 @@ import {AgendaAwaits, parliamentHolds} from '@/client/console/parliament/parliam
 import {sittingMotion} from '@/client/console/parliament/sittingDirector';
 import {AgendaVm, ParliamentViewVm} from '@/client/console/parliament/consoleParliamentModel';
 import {
-  AgendaWalkBeatScheduler, AgendaWalkHandle, AgendaWalkLeg, AgendaWalkRecordLike, agendaWalkHoldMs, agendaWalkMotion, agendaWalkPlan, deliverAgendaStepReward, runAgendaWalk,
+  AgendaWalkBeatScheduler, AgendaWalkHandle, AgendaWalkLeg, AgendaWalkRecordLike, AgendaWalkRewardStep, agendaWalkHoldMs, agendaWalkMotion, agendaWalkPlan, deliverAgendaStepReward,
+  runAgendaWalk,
 } from '@/client/console/parliament/agendaWalkDirector';
 import {agendaWalkFlow, releaseAgendaWalkHolds} from '@/client/console/parliament/agendaWalk';
 import {$t} from '@/client/directives/i18n';
@@ -345,7 +346,7 @@ function segmentLit(step: number): boolean {
  * animation hold sized to the walk.
  */
 function playAgendaWalk(record: AgendaWalkRecordLike, opts?: {
-  rewardStep?: (leg: AgendaWalkLeg, done: () => void) => void,
+  rewardStep?: AgendaWalkRewardStep,
   onStep?: (leg: AgendaWalkLeg) => void,
   onLanded?: () => void,
   /** The clock of the phrase's waits — a director's «дожать»-able one, or the motion clock. */
@@ -386,7 +387,7 @@ function playAgendaWalk(record: AgendaWalkRecordLike, opts?: {
   agendaGlideStep.value = record.to;
   raiseAgendaGlideHold();
   const reduced = consoleReducedMotionActive();
-  const rewardStep = opts?.rewardStep ?? ((leg: AgendaWalkLeg, done: () => void) => deliverAgendaStepReward(root, undefined, leg.to, done));
+  const rewardStep: AgendaWalkRewardStep = opts?.rewardStep ?? ((leg, done, walk) => deliverAgendaStepReward(root, undefined, leg.to, done, walk));
   const cubeRect = (step: number): DOMRect | undefined => {
     const r = root.querySelector<HTMLElement>(`[data-agenda-markers="${step}"] [data-agenda-cube="${color}"]`)?.getBoundingClientRect();
     return r !== undefined && r.width >= 2 ? r : undefined;

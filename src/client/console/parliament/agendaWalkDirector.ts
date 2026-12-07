@@ -31,8 +31,14 @@
  * the ORDER and the WAITS. Beats ride the motion clock (`parliamentBeat.ts`),
  * never a wall clock; `skip()` is idempotent and tears down the beats — the
  * tier's own teardown takes the poses to their final state.
+ *
+ * THE WALK IS A RUN (FREEZE ZERO, stage 3 — every wait bounded and OWNED): `scene:agenda-walk-phrase#n`, opened in
+ * the session that stands. A step's reward that WAITS (a card step's take — `deliverAgendaCardStep`) is a wait of that
+ * run, handed to the reward as `walk`: the walk's `skip()` ends it, and so does the session leaving under the walk.
  */
 import {reactive, watch} from 'vue';
+import {FlowScope, until} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {Color} from '@/common/Color';
 import {AgendaAdvanceStep} from '@/common/parliament/ParliamentTypes';
 import {markerTimings, reducedMarkerTimings} from '@/client/console/hydroMarker/hydroMarkerModel';
@@ -123,6 +129,13 @@ export function agendaWalkBudgetMs(record: AgendaWalkRecordLike, reduced = false
   return total + (legs.length > 0 ? t.pulseMs : 0);
 }
 
+/**
+ * The reward of an INTERMEDIATE step — `done` once it has LANDED (a chip on the rail, a cover released; at once for
+ * influence). `walk` is the walk's RUN: what the reward waits for is a wait of it (`deliverAgendaStepReward`'s `walk`),
+ * so the walk's end — its skip, the session leaving under it — ends that wait too.
+ */
+export type AgendaWalkRewardStep = (leg: AgendaWalkLeg, done: () => void, walk: FlowScope) => void;
+
 /** What the tier gives the phrase — the DOM half, one callback per physical act. */
 export type AgendaWalkStage = {
   /** The segment the marker is about to cross lights. */
@@ -131,8 +144,8 @@ export type AgendaWalkStage = {
   glide: (leg: AgendaWalkLeg, onLocked: () => void) => void;
   /** After the LAST leg's lock: the proxy crossfades onto the real cube; `onGone` when it has. */
   release: (onGone: () => void) => void;
-  /** The reward of an INTERMEDIATE step — `done` once it has LANDED (a chip on the rail, a cover released; at once for influence). */
-  rewardStep: (leg: AgendaWalkLeg, done: () => void) => void;
+  /** The reward of an INTERMEDIATE step (`AgendaWalkRewardStep`). */
+  rewardStep: AgendaWalkRewardStep;
   /** Every landed step, in order (the band grows). */
   onStep?: (leg: AgendaWalkLeg) => void;
   /** The marker has settled on the last step and the proxy is gone. The LAST step's reward is the caller's. */
@@ -156,9 +169,9 @@ export type AgendaWalkHooks = {
   /**
    * The reward of an INTERMEDIATE step, when the caller owns it (the sitting's КАРЬЕРА beat: a seat other than the
    * viewer's pays nothing onto the viewer's rail, so its steps land with no chip). Default: the ledger's own
-   * delivery off the step's node (`deliverAgendaStepReward`).
+   * delivery off the step's node (`deliverAgendaStepReward`, handed the walk's run).
    */
-  rewardStep?: (leg: AgendaWalkLeg, done: () => void) => void;
+  rewardStep?: AgendaWalkRewardStep;
 };
 
 export type AgendaWalkHandle = {
@@ -179,6 +192,22 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
   let done = false;
   const beats: Array<ParliamentBeat> = [];
   const schedule = stage.beat ?? scheduleParliamentBeat;
+  const kill = (): void => {
+    if (killed) {
+      return;
+    }
+    killed = true;
+    beats.splice(0).forEach((b) => b.kill());
+  };
+  // THE WALK's RUN: done at its landing, cancelled by its skip — and a walk whose run ended under it (the session left)
+  // is over: its beats are dropped, it paces no dead screen.
+  const run = consoleSessionScope().open('scene', 'agenda-walk-phrase');
+  run.detail = `${record.player} ${record.from}→${record.to}`;
+  run.onEnd((end) => {
+    if (end.how !== 'done') {
+      kill();
+    }
+  });
   const beat = (ms: number, fn: () => void): void => {
     if (killed) {
       return;
@@ -194,6 +223,7 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
       return;
     }
     done = true;
+    run.end();
     stage.onLanded();
   };
   const play = (index: number): void => {
@@ -217,7 +247,8 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
           return;
         }
         // The next segment waits for THIS step's reward to land — the cause before the effect, a hold, never a clock.
-        stage.rewardStep(leg, () => beat(AGENDA_BEAT_GAP_MS, () => play(index + 1)));
+        // What the reward waits for is a wait of the walk's run (`run`): the walk's end ends it.
+        stage.rewardStep(leg, () => beat(AGENDA_BEAT_GAP_MS, () => play(index + 1)), run);
       });
     });
   };
@@ -231,8 +262,9 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
       if (killed) {
         return;
       }
-      killed = true;
-      beats.splice(0).forEach((b) => b.kill());
+      kill();
+      // (The tier tears its director down on every ending, the landing among them — `finishAgendaGlide`: said as that.)
+      run.end({how: 'cancelled', reason: 'the walk\'s director was torn down (skip)'});
     },
     active: () => !killed && !done,
   };
@@ -248,15 +280,19 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
  * (`deliverAgendaCardStep`); nothing owed → nothing flies. An unmeasurable
  * step releases the hold at once (honestly late, never lost). `generation`
  * undefined accepts any owed entry of the step (the tier's own watcher path).
+ * `walk` — the run of the walk whose step this is (an intermediate step's, from
+ * `AgendaWalkRewardStep`): a card step's wait is ITS wait, and ends with it. A
+ * step delivered after the walk has landed (its last) names none: its wait is
+ * the session's.
  */
-export function deliverAgendaStepReward(root: HTMLElement, generation: number | undefined, step: number, done: () => void): void {
+export function deliverAgendaStepReward(root: HTMLElement, generation: number | undefined, step: number, done: () => void, walk?: FlowScope): void {
   const bonus = takeAgendaBonus(generation, step);
   if (bonus === undefined) {
     done();
     return;
   }
   if (bonus.kind === 'card') {
-    deliverAgendaCardStep(step, done);
+    deliverAgendaCardStep(step, done, walk);
     return;
   }
   if (bonus.spec === undefined) {
@@ -292,49 +328,51 @@ export function deliverAgendaStepReward(root: HTMLElement, generation: number | 
  * signal: the dock's touchdown of one of THIS batch's cards, the ledger's
  * entry leaving the queue (the touchdown, a flush, the registry's ceiling),
  * the scene's own end. Nothing to lift (an empty deck dealt no card), no
- * track on screen, reduced motion, or another scene owning the layer →
- * released at once, honestly — the standard draw presents what there is.
+ * track on screen, reduced motion, another scene owning the layer, or a walk
+ * already over → released at once, honestly — the standard draw presents what
+ * there is.
+ *
+ * THE STEP IS A WAIT OF THE WALK's RUN (FREEZE ZERO, stage 3 — every wait
+ * bounded and OWNED): `task:agenda-card-step#n` in `walk` (the session's for a
+ * step delivered after the walk), and everything it arms — the touchdown's
+ * listener, the scene's watcher, the «awaiting the card» mark the walk's holds
+ * stand down for — goes with it. It ends on the card's landing (`done`) or with
+ * the walk (its skip, a session that left under it): then the step's entry is
+ * let go — the walk that owed it plays no more, and whoever holds the batch
+ * presents it, honestly late, never lost. (Its watchers once outlived the walk:
+ * `awaitingCard` stood after a skip with the walk's glide hold stood down.)
+ * While the card stands before the PLAYER the wait has no clock (`bound:
+ * 'player'` — they read it as long as they like, while the walk stands to take
+ * it); the motions around the take are bounded by the ledger's own ceiling.
  */
-function deliverAgendaCardStep(step: number, done: () => void): void {
+function deliverAgendaCardStep(step: number, done: () => void, walk: FlowScope | undefined): void {
   // THIS step's batch: a walk with two card steps deals two batches, each named by its step (a legacy batch with no
   // step is any step's).
   const batch = pendingRevealEvents().find((e) => isAgendaReveal(e.source) && e.cards.length > 0 &&
     (e.source?.type !== 'agenda' || e.source.step === undefined || e.source.step === step));
-  if (batch === undefined || !agendaTrackOnScreen() || consoleReducedMotionActive() || boardCardBonusState.active) {
+  if (batch === undefined || !agendaTrackOnScreen() || consoleReducedMotionActive() || boardCardBonusState.active || walk?.ended !== undefined) {
     markAgendaBonusLanded(step);
     done();
     return;
   }
   const names = batch.cards.map((c) => c.name);
+  const scope = (walk ?? consoleSessionScope()).open('task', 'agenda-card-step');
+  scope.detail = `step ${step}`;
   armBoardCardBonus({kind: 'agenda-step', step, landed: true});
   agendaWalkMotion.awaitingCard = step;
-  let finished = false;
-  const finish = (): void => {
-    if (finished) {
-      return;
-    }
-    finished = true;
-    stopOwed();
-    stopScene();
-    offTouchdown();
+  // The take's mark falls with the step, whichever way it ends (unless a later step has raised its own).
+  scope.defer(() => {
     if (agendaWalkMotion.awaitingCard === step) {
       agendaWalkMotion.awaitingCard = undefined;
     }
-    done();
-  };
+  });
   // THE TOUCHDOWN: one of the batch's cards landed in the dock — the step's reward has LANDED.
   const offTouchdown = onIntakeTouchdown((name) => {
     if (names.includes(name)) {
       markAgendaBonusLanded(step);
     }
   });
-  // The entry leaves the queue — by the touchdown above, by a flush (the section unmounts, the motion is cut), or
-  // by the registry's ceiling: the walk goes on either way, never earlier.
-  const stopOwed = watch(() => agendaCardOwed(step), (owed) => {
-    if (!owed) {
-      finish();
-    }
-  }, {flush: 'sync'});
+  scope.defer(offTouchdown);
   // The scene ended before its cover lifted (no measurable node, its own safety): the park may not outlive the
   // scene — lifted or not, the batch is free for the standard draw to present, and the walk still waits for the
   // card to land.
@@ -343,4 +381,23 @@ function deliverAgendaCardStep(step: number, done: () => void): void {
       markAgendaCardLifted(step);
     }
   }, {flush: 'sync'});
+  scope.defer(stopScene);
+  // The entry leaves the queue — by the touchdown above, by a flush (the section unmounts, the motion is cut), or
+  // by the registry's ceiling: the walk goes on either way, never earlier. Told in the very call that settles it
+  // (`onSettle`), as the watcher it replaces did: the next leg's beat is armed in the touchdown's own stretch.
+  void scope.wait(until('the card of the walk\'s step has landed in the dock', () => !agendaCardOwed(step)), {
+    bound: 'player',
+    accepts: walk ?? scope,
+    onSettle: (result) => {
+      const landed = result.status === 'met';
+      if (!landed) {
+        // The walk is over under its step (skipped, or its session left): the step's entry is let go.
+        markAgendaBonusLanded(step);
+      }
+      scope.end();
+      if (landed) {
+        done();
+      }
+    },
+  });
 }

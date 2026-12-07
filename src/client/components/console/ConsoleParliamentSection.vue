@@ -373,7 +373,7 @@ import {supportAreaOf, supportCursorOrder, supportStartParty, supportStepStageOf
 import {BandBanner, BandDelegate, BandFocus, BandRally, BandSupport} from '@/client/console/parliament/parliamentBand';
 import {BannerPromptMeta, DelegatePromptMeta, GrantSeries, SupportPromptMeta} from '@/common/models/PlayerInputModel';
 import {
-  AGENDA_WALK_READ_MS, AgendaWalkHooks, AgendaWalkLeg, AgendaWalkRecordLike, agendaWalkHoldMs, agendaWalkMotion, deliverAgendaStepReward,
+  AGENDA_WALK_READ_MS, AgendaWalkHooks, AgendaWalkLeg, AgendaWalkRecordLike, AgendaWalkRewardStep, agendaWalkHoldMs, agendaWalkMotion, deliverAgendaStepReward,
 } from '@/client/console/parliament/agendaWalkDirector';
 import {ParliamentBeat} from '@/client/console/parliament/parliamentBeat';
 import {finishParliamentFlights, flyDelegate, flySeatDelegate, killParliamentFlights, parliamentFlightsAirborne, placeFigureRect, scheduleHurriedParliamentBeat, setParliamentFlightsHurried} from '@/client/console/parliament/parliamentFlights';
@@ -2536,7 +2536,7 @@ function playOwedWalk(onDone: () => void): void {
   setParliamentFlightsHurried(false);
   void agendaNow.playAgendaWalk(owed, {
     beat: scheduleHurriedParliamentBeat,
-    rewardStep: (leg: AgendaWalkLeg, done: () => void) => deliverAgendaStepReward(root, generation, leg.to, done),
+    rewardStep: ((leg, done, walk) => deliverAgendaStepReward(root, generation, leg.to, done, walk)) satisfies AgendaWalkRewardStep,
     onStep: (leg: AgendaWalkLeg) => {
       if (alive()) {
         agendaWalkFlow.landed.push(leg.step);
