@@ -73,11 +73,11 @@ import {ParliamentModel, ParliamentPhaseSummaryModel} from '@/common/models/Parl
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
-import {motionNetGuarantee} from '@/client/console/session/sessionWaits';
+import {motionNetGuarantee, motionSpan} from '@/client/console/session/sessionWaits';
 import {resolutionPremiumVmById} from '@/client/components/premiumCard/resolutionPremiumVm';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
-import {until} from '@/client/console/kernel/flowScope';
+import {createFlowSignal, FlowScope, settled, signalled, until, waitTable} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {descendCascade} from '@/client/console/surfaceMotion/workspaceDescend';
 import {resolveActionCommitAnchors, resolveGainIconOrigins, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
@@ -101,7 +101,7 @@ import {
 } from './parliamentFlights';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {cardResourceIconKey} from './influenceYieldModel';
-import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
+import {scheduleParliamentBeat} from './parliamentBeat';
 import {Rect, runCardDealFlight} from './consoleParliamentVoteMotion';
 import {SittingBeat} from './sittingBeats';
 import {BandRenewalCue} from './parliamentBand';
@@ -284,7 +284,12 @@ export type SittingDirectorContext = {
 type StageRun = {
   stage: SittingStage;
   master: gsap.core.Timeline;
-  hold: Pick<AnimationHold, 'release'>;
+  /**
+   * The run's hold — and its SCOPE is the beat's (`hold.scope`): it ends with the beat, whatever ends it (the run at
+   * rest, «дожать»'s rest, the hold's ceiling, a kill, the session leaving), so a wait the beat owns ends with it.
+   * (`undefined` only while `runBeat` builds the master — no beat's call has run yet.)
+   */
+  hold: AnimationHold | undefined;
   /** Flights launched by this run (their ids) — «дожать» drives them to rest. */
   flights: Set<string>;
   /** Waves / glides in the air the run launched — the run rests once they have touched down. */
@@ -306,16 +311,18 @@ type StageRun = {
  * ONE PLAY of a stage (`playSittingStage`) — its own identity (wait graph R4). A killed play's continuation resolves
  * (its run's promise, its gap) and reads THIS record to learn it was cut: it never plays the next beat of a stage a new
  * play now owns, even the same stage replayed (a global `stagePlaying === stage` cannot tell the two apart).
+ *
+ * `scope` is the play's run in the flow tree (`scene:parliament-sitting#n`): the pauses BETWEEN its beats are its own
+ * (`gap`), so the kill that cuts the play — or its session leaving — ends every one of them at once (FREEZE ZERO,
+ * stage 3: no hand-kept list of pending gaps for a kill to remember).
  */
-type StagePlay = {stage: SittingStage, killed: boolean};
+type StagePlay = {stage: SittingStage, killed: boolean, scope: FlowScope<'scene'>};
 
 let run: StageRun | undefined;
 let play: StagePlay | undefined;
 /** The STAGE whose beats are playing (a multi-beat stage spans several runs) and whether A asked to hurry it. */
 let stagePlaying: SittingStage | '' = '';
 let hurry = false;
-/** The gaps between two beats now pending — a kill resolves them at once (never a continuation left suspended). */
-const pendingGaps = new Set<{beat: ParliamentBeat, resolve: () => void}>();
 
 const s = (baseMs: number): number => motionMs(baseMs) / 1000;
 
@@ -329,9 +336,12 @@ export function sittingMotionActive(): boolean {
  * stage that never comes to rest is read by it — which beat, or which pause between two.
  */
 export function sittingDirectorDiag(): {stage: string, beat: string, play: string, run: string, gaps: number} {
+  const playing = play;
   return {
-    stage: stagePlaying, beat: sittingMotion.beat, play: play === undefined ? '' : `${play.stage}${play.killed ? '/killed' : ''}`,
-    run: run === undefined ? '' : `${run.stage}${run.finished ? '/finished' : ''}`, gaps: pendingGaps.size,
+    stage: stagePlaying, beat: sittingMotion.beat, play: playing === undefined ? '' : `${playing.stage}${playing.killed ? '/killed' : ''}`,
+    run: run === undefined ? '' : `${run.stage}${run.finished ? '/finished' : ''}`,
+    // (The play's scope owns nothing but its gaps — each one a row of the wait table while it stands.)
+    gaps: playing === undefined ? 0 : waitTable().filter((row) => row.owner === playing.scope.id).length,
   };
 }
 
@@ -1402,11 +1412,12 @@ function beatTableAnswer(tl: gsap.core.Timeline, runState: StageRun, cause: 'pha
 
 /**
  * Wait (on the probe clock, never a wall-clock timer) until `ready()` — or the bound, on the motion clock: `true` the
- * condition came, `false` the bound did. An abort of the run ends the wait at once (`false`).
+ * condition came, `false` the bound did. The wait is the BEAT's (`beat` — its hold's scope): whatever ends the beat ends
+ * it at once (`false`).
  */
-function waitUntil(runState: StageRun, ready: () => boolean, maxMs: number, node: {id: string, what: string, standing: () => string}): Promise<boolean> {
+function waitUntil(runState: StageRun, beat: FlowScope, ready: () => boolean, maxMs: number, node: {id: string, what: string, standing: () => string}): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
-    if (runState.finished) {
+    if (runState.finished || beat.ended !== undefined) {
       resolve(false);
       return;
     }
@@ -1440,11 +1451,11 @@ function waitUntil(runState: StageRun, ready: () => boolean, maxMs: number, node
       wait.end();
       end(false);
     });
-    // A ROW OF THE SESSION's WAIT TABLE (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick
+    // A ROW OF THE BEAT's WAIT TABLE (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a probe-tick
     // poll. The condition reads the stage's DOM and its states — re-read on the kernel's clock (`polledMs`, a frame) as
     // well as on any reactive edge; the BOUND stays the motion-clock ceiling above (a beat's ceiling, never the wall's),
-    // with a wall net far over it for a page whose animation clock never moves.
-    void consoleSessionScope().wait(until(node.what, () => over.value || runState.finished || ready(), {polledMs: SIT_WAIT_LOOK_MS}),
+    // with a wall net far over it for a page whose animation clock never moves. The beat's end cancels it.
+    void beat.wait(until(node.what, () => over.value || runState.finished || ready(), {polledMs: SIT_WAIT_LOOK_MS}),
       {bound: {ms: Math.max(motionCeilingMs(maxMs) * 4, SIT_WAIT_WALL_NET_MS), quiet: 'the motion-clock ceiling above ends it first'}}).then((result) => {
       if (over.value) {
         return;
@@ -1564,50 +1575,54 @@ function beatReceipt(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: num
     finish();
   };
   runState.kills.push(abort);
-  const leave = async (): Promise<void> => {
+  const leave = async (beat: FlowScope): Promise<void> => {
     tableReceiptState.phase = 'leave';
     // The pane folds down (the zone's own phrase); the field folds back once the receipt is no longer owed.
     endTableReceipt();
-    await waitUntil(runState, () => root.querySelector('[data-sit-receipt]') === null, RECEIPT_LEAVE_WAIT_MS,
+    await waitUntil(runState, beat, () => root.querySelector('[data-sit-receipt]') === null, RECEIPT_LEAVE_WAIT_MS,
       {id: 'sitting:receipt-leave', what: 'the receipt pane leaving the table',
         standing: () => `receipt pane ${root.querySelector('[data-sit-receipt]') !== null ? 'still in the DOM' : 'gone'} · phase ${tableReceiptState.phase || 'none'} · ` +
           `${tableReceiptState.owed.length} receipts owed`});
   };
-  const play = async (receipt: TableReceipt): Promise<void> => {
+  const play = async (receipt: TableReceipt, beat: FlowScope): Promise<void> => {
     // THE PANE STANDS (its entrance is the zone's layer phrase) — the wave measures capsules that have stopped moving.
-    if (!await waitUntil(runState, () => tableReceiptState.paneIn, RECEIPT_PANE_WAIT_MS,
+    // (Its ceiling lets the receipt play on an entrance that never reported — only the beat's end stops it here.)
+    await waitUntil(runState, beat, () => tableReceiptState.paneIn, RECEIPT_PANE_WAIT_MS,
       {id: 'sitting:receipt-pane', what: 'the entrance of the receipt pane',
         standing: () => `receipt ${receipt.key} of ${receipt.player} · ${receipt.cards.length} cards · pane node ` +
-          `${root.querySelector('[data-sit-receipt]') !== null ? 'in the DOM' : 'absent'}, entrance ${tableReceiptState.paneIn ? 'played' : 'not played'}`}) && runState.finished) {
+          `${root.querySelector('[data-sit-receipt]') !== null ? 'in the DOM' : 'absent'}, entrance ${tableReceiptState.paneIn ? 'played' : 'not played'}`});
+    if (runState.finished || beat.ended !== undefined) {
       return;
     }
     const card = enactedCardEl();
     const sourceIcon = card === undefined ? undefined : receiptSourceIcon(card);
     // THE LAW FIXES FIRST: the impulse over its printed graphic lands on the «?» — the cause before the effect.
     tableReceiptState.phase = 'impulse';
-    await new Promise<void>((resolve) => {
-      let settled = false;
-      const done = (): void => {
-        if (!settled) {
-          settled = true;
-          resolve();
-        }
-      };
-      const handle = runActionCommitMotion({
-        cardWrapEl: card,
-        ctaEl: undefined,
-        actionNode: undefined,
-        kind: 'resources',
-        firstResource: 'wild',
-        onHandoff: done,
-        onSettled: done,
-      });
-      runState.kills.push(() => {
-        handle.kill();
-        done();
-      });
+    // THE IMPULSE IS A WAIT OF THE BEAT (FREEZE ZERO, stage 3): it ends on the motion's handoff (or its settle) — or
+    // the moment the BEAT ends, whatever ends it: the hold's ceiling (which runs no kill), a kill, the session leaving.
+    // It was a promise only the motion's own callbacks resolved — on GSAP's clock: a ceiling that came while GSAP did
+    // not tick left this continuation suspended past its beat, to wake on a later tick and sweep a receipt that was no
+    // longer its own. The wait is armed BEFORE the motion starts (a card that is not on screen settles it at once).
+    const landed = createFlowSignal();
+    const impulse = beat.wait(signalled('the receipt law\'s commit impulse', landed, 'motion'),
+      {bound: {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'}});
+    const handle = runActionCommitMotion({
+      cardWrapEl: card,
+      ctaEl: undefined,
+      actionNode: undefined,
+      kind: 'resources',
+      firstResource: 'wild',
+      onHandoff: () => landed.emit(),
+      onSettled: () => landed.emit(),
     });
-    if (runState.finished) {
+    // …and the motion goes WITH the beat: its end takes the impulse off the card (its latch lands — nobody chained on
+    // «the impulse has landed» is left behind it).
+    beat.defer(() => handle.kill());
+    const fixed = await impulse;
+    if (fixed.status !== 'met') {
+      handle.kill();
+    }
+    if (runState.finished || fixed.status !== 'met') {
       return;
     }
     const origin = centerOf(sourceIcon);
@@ -1647,10 +1662,18 @@ function beatReceipt(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: num
     });
   };
   tl.call(() => {
+    // THE BEAT's SCOPE (its hold's): every wait of the receipt below is ITS row, and ends with it.
+    const beat = runState.hold?.scope;
+    if (beat === undefined || runState.finished) {
+      abort();
+      return;
+    }
     void (async () => {
+      // A receipt whose step did not come to its end (the beat ended under it, or its net) — what it held ticks now.
+      let cut = false;
       try {
         // THE TAKE GOES FIRST: the draw's surface leaves the zone and its cards reach the hand before the receipt stands.
-        await waitUntil(runState, () => receiptStageClear(root), RECEIPT_READY_WAIT_MS,
+        await waitUntil(runState, beat, () => receiptStageClear(root), RECEIPT_READY_WAIT_MS,
           {id: 'sitting:receipt-ready', what: 'the take of the draw leaving the stage',
             standing: () => `zone step ${root.querySelector('[data-sit-zone-step]') !== null ? 'still standing' : 'gone'} · external draw ` +
               `${isExternalDrawBusy() ? 'busy' : 'idle'}${externalDrawState.committing ? ' committing' : ''} · hand delivery ${isHandDeliveryActive() ? 'flying' : 'idle'}`});
@@ -1659,14 +1682,24 @@ function beatReceipt(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: num
           if (receipt === undefined) {
             break;
           }
-          await play(receipt);
+          // ONE RECEIPT IS ONE STEP OF THE BEAT: the walk goes on when it has played — or the moment the beat ends
+          // (its hold's ceiling, a kill, the session leaving), never left awaiting a motion the beat no longer owns.
+          const step = await beat.wait(settled(`the receipt ${receipt.key}`, play(receipt, beat)),
+            {bound: {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'}});
+          if (step.status === 'met' && !step.value.ok) {
+            throw step.value.error;
+          }
+          if (step.status !== 'met') {
+            cut = true;
+            break;
+          }
           if (runState.finished) {
             break;
           }
-          await leave();
+          await leave(beat);
         }
       } finally {
-        if (runState.finished) {
+        if (runState.finished || cut) {
           releaseTableReceipts();
         }
         finish();
@@ -2241,7 +2274,7 @@ function settleStagePoses(stage: SittingStage): void {
 function runBeat(stage: SittingStage, beat: '' | 'agenda' | 'support' | 'enact' | 'banner' | 'career' | 'receipt' | 'answer', compact: boolean,
   build: (tl: gsap.core.Timeline, runState: StageRun) => number, bounds: {ceilingMs?: number} = {}): Promise<void> {
   const master = gsap.timeline({paused: true});
-  const runState: StageRun = {stage, master, hold: {release: () => undefined}, flights: new Set(), pending: 0, kills: [], finished: false, resolve: () => undefined};
+  const runState: StageRun = {stage, master, hold: undefined, flights: new Set(), pending: 0, kills: [], finished: false, resolve: () => undefined};
   const total = build(master, runState);
   // The master spans the storyboard's arithmetic; the run is AT REST only once its last flight has landed (the
   // flights fly on their own timelines), so the hold is the director's own and releases on that touchdown.
@@ -2270,7 +2303,7 @@ function runBeat(stage: SittingStage, beat: '' | 'agenda' | 'support' | 'enact' 
       return;
     }
     runState.finished = true;
-    runState.hold.release();
+    runState.hold?.release();
     sittingMotion.beat = '';
     sittingMotion.supportWave = '';
     if (runState.releaseAgendaCard) {
@@ -2307,19 +2340,16 @@ function runBeat(stage: SittingStage, beat: '' | 'agenda' | 'support' | 'enact' 
   });
 }
 
-/** A pause between two beats on the motion clock (instant under «дожать» / reduced motion; a kill ends it at once). */
-function gap(baseMs: number): Promise<void> {
-  if (hurry || consoleReducedMotionActive()) {
+/**
+ * A pause between two beats of `mine` on the motion clock — a declared beat of the PLAY's scope (`motionSpan`): instant
+ * under «дожать» / reduced motion, and over at once when the play's scope ends (a kill, a newer play, the session
+ * leaving) — the kernel releases it, nobody keeps a list of it.
+ */
+function gap(baseMs: number, mine: StagePlay): Promise<void> {
+  if (hurry || consoleReducedMotionActive() || mine.scope.ended !== undefined) {
     return Promise.resolve();
   }
-  return new Promise<void>((resolve) => {
-    const wait = {beat: {kill: () => undefined} as ParliamentBeat, resolve: () => {
-      pendingGaps.delete(wait);
-      resolve();
-    }};
-    pendingGaps.add(wait);
-    wait.beat = scheduleParliamentBeat(baseMs, wait.resolve);
-  });
+  return motionSpan(consoleMotionMs(baseMs), mine.scope);
 }
 
 /** How a stage's play ended: at rest (naturally, «дожать», the ceiling) or CUT by a kill (a newer play, a close). */
@@ -2334,8 +2364,10 @@ export type SittingStageEnd = 'settled' | 'killed';
  */
 export async function playSittingStage(stage: SittingStage, beats: ReadonlyArray<SittingBeat>, ctx: SittingDirectorContext, opts: {compact: boolean}): Promise<SittingStageEnd> {
   killSittingMotion();
-  // THIS play's identity (wait graph R4): every «go on?» below asks it — a kill marks it, a newer play replaces it.
-  const mine: StagePlay = {stage, killed: false};
+  // THIS play's identity (wait graph R4): every «go on?» below asks it — a kill marks it, a newer play replaces it. Its
+  // scope is its run in the session (the gaps between its beats are its own); it ends with the play, or with its cut.
+  const mine: StagePlay = {stage, killed: false, scope: consoleSessionScope().open('scene', 'parliament-sitting')};
+  mine.scope.detail = stage;
   play = mine;
   const alive = (): boolean => play === mine && !mine.killed;
   const own = beats.filter((b) => b.stage === stage);
@@ -2391,10 +2423,10 @@ export async function playSittingStage(stage: SittingStage, beats: ReadonlyArray
         ctx.onCareerTold?.();
         break;
       }
-      await gap(BEAT_GAP_MS);
+      await gap(BEAT_GAP_MS, mine);
       if (alive()) {
         await runBeat(stage, 'support', opts.compact, (tl, r) => beatSupport(tl, ctx, k, r));
-        await gap(BEAT_GAP_MS);
+        await gap(BEAT_GAP_MS, mine);
       }
       if (alive()) {
         await runBeat(stage, 'enact', opts.compact, (tl, r) => beatEnactMove(tl, ctx, k, r));
@@ -2402,7 +2434,7 @@ export async function playSittingStage(stage: SittingStage, beats: ReadonlyArray
       // …THEN «КУБ НА ЗНАМЯ» (Septem Tribus:redux): the winner's cube is carried from their seat onto the banner of the
       // party that has just come to power — the record's own cubes, one flight each; nothing when none is owed.
       if (alive() && bannerCubesOwed(ctx)) {
-        await gap(BEAT_GAP_MS);
+        await gap(BEAT_GAP_MS, mine);
         if (alive()) {
           await runBeat(stage, 'banner', opts.compact, (tl, r) => beatBanner(tl, ctx, k, r));
         }
@@ -2412,7 +2444,7 @@ export async function playSittingStage(stage: SittingStage, beats: ReadonlyArray
       await runBeat(stage, '', opts.compact, (tl, r) => beatReward(tl, ctx, k, r));
       // …THEN THE CAREER, seat by seat (Reds Budget): the seat's own money first, the steps of every seat after it.
       if (alive() && careerWalksOwed()) {
-        await gap(BEAT_GAP_MS);
+        await gap(BEAT_GAP_MS, mine);
         if (alive()) {
           await runBeat(stage, 'career', opts.compact, (tl, r) => beatCareer(tl, ctx, k, r), {ceilingMs: CAREER_HOLD_CEILING_MS});
         }
@@ -2446,6 +2478,7 @@ export async function playSittingStage(stage: SittingStage, beats: ReadonlyArray
     if (play === mine) {
       play = undefined;
     }
+    mine.scope.end();
   }
   return endOf(mine);
 }
@@ -2454,6 +2487,8 @@ function endOf(mine: StagePlay): SittingStageEnd {
   if (play === mine) {
     play = undefined;
   }
+  // (Idempotent — a cut play's scope ended with its cut.)
+  mine.scope.end();
   return mine.killed ? 'killed' : 'settled';
 }
 
@@ -2499,10 +2534,8 @@ export function killSittingMotion(): void {
     // …and its TAIL (TR62): the card it would have handed to the draw stage takes the ordinary road now.
     letRulingChangeParkGo();
   }
-  for (const wait of Array.from(pendingGaps)) {
-    wait.beat.kill();
-    wait.resolve();
-  }
+  // …and every gap it waits in ends NOW: they are its scope's own (`gap`), released with it.
+  cut?.scope.end({how: 'cancelled', reason: 'the play was cut'});
   stagePlaying = '';
   hurry = false;
   sittingMotion.stage = '';
@@ -2517,7 +2550,8 @@ export function killSittingMotion(): void {
   }
   current.finished = true;
   current.master.kill();
-  current.hold.release();
+  // (The hold's release ends the beat's scope: every wait the beat owns ends with it — the receipt's included.)
+  current.hold?.release();
   for (const id of current.flights) {
     dropFlight(id);
   }
