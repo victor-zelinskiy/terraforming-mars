@@ -100,6 +100,31 @@ describe('a taken A is judged by the page it changed (contract 2\'s witness)', (
     }
   });
 
+  it('an A on a page that does not paint (hidden: a frame a second) is UNPROVEN — never «taken for nothing»', async () => {
+    // (The page the browser hid: its frames come a throttled second apart, GSAP's time crawls, a flight shows nothing.)
+    setFlowClock({
+      ...clock,
+      nextFrame: (fn: () => void) => {
+        const id = clock.setTimeout(fn, 1_000);
+        return () => clock.clearTimeout(id);
+      },
+    });
+    const off = registerConsoleIntentHandler(() => true);
+    try {
+      dispatchConsoleIntent(A);
+      dispatchConsoleIntent(A);
+      dispatchConsoleIntent(A);
+      await Promise.resolve();
+      await Promise.resolve();
+      clock.advance(1_000);
+      clock.advance(1_000);
+      await Promise.resolve();
+      expect(inputEchoSnapshot()).to.deep.include({confirmMoved: 0, confirmUnmoved: 0, confirmUnproven: 3});
+    } finally {
+      off();
+    }
+  });
+
   it('an A nobody took is the arbiter\'s (dropped) — never this book\'s', async () => {
     dispatchConsoleIntent(A);
     await answer();

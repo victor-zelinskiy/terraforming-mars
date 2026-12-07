@@ -25,6 +25,7 @@
  */
 import {nextTick} from 'vue';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {pageStarvedNow, watchFrames} from '@/client/console/kernel/frameWitness';
 
 /**
  * `absorbed` — the console TOOK the press on purpose and did nothing with it (a deliberate gate — the decision's settle,
@@ -76,6 +77,13 @@ export type InputEchoSnapshot = {
   confirmMoved: number;
   confirmUnmoved: number;
   /**
+   * …and the taken A presses the page could NOT judge: its answer window was a page that did not paint (hidden, behind
+   * another window, starved — the frame witness, `kernel/frameWitness.ts`). A press answered by a flight shows nothing
+   * there; it is neither moved nor unmoved, never «taken for nothing» (the nightly monkey's hidden pass on main, 130
+   * lines of the unanswered intent where the bottle, whose page paints, named none).
+   */
+  confirmUnproven: number;
+  /**
    * …and the A / B presses a DELIBERATE GATE swallowed (`inputAbsorb.ts` — the router's own bracket says which). A gate
    * is a transient by its nature: it stands over something in flight (a batch landing, a take's turn, a settle
    * window). The arbiter counts these toward «presses with no effect» on ANY screen: while the gate's motion plays the
@@ -109,6 +117,7 @@ const state: InputEchoSnapshot = {
   backUnmoved: 0,
   confirmMoved: 0,
   confirmUnmoved: 0,
+  confirmUnproven: 0,
   verbAbsorbed: 0,
   verbAbsorbedStill: 0,
   verbAbsorbedUnproven: 0,
@@ -185,11 +194,13 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
     state.verbDropped++;
     witness?.drop();
   } else if (!back) {
-    witness?.judge((moved) => {
-      if (moved) {
+    witness?.judge((verdict) => {
+      if (verdict === 'moved') {
         state.confirmMoved++;
-      } else {
+      } else if (verdict === 'unmoved') {
         state.confirmUnmoved++;
+      } else {
+        state.confirmUnproven++;
       }
     });
   } else if (back) {
@@ -214,7 +225,8 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
 }
 
 /** The page's witness of ONE press: its verdict after the answer's frames, or dropped (the press was taken by nobody). */
-export type PressDomWitness = {judge(done: (moved: boolean) => void): void, drop(): void};
+export type PressVerdict = 'moved' | 'unmoved' | 'unproven';
+export type PressDomWitness = {judge(done: (verdict: PressVerdict) => void): void, drop(): void};
 
 /**
  * THE PAGE WITNESSES AN A (contract 2, its second form): from BEFORE the press's handler, every mutation of the document
@@ -222,6 +234,10 @@ export type PressDomWitness = {judge(done: (moved: boolean) => void): void, drop
  * the render that answers it and two painted frames of the kernel's clock (a press whose answer is a flight starts it in
  * that window). Conservative by construction: anything else moving the page in that window (another tween, a ticking
  * number) reads «moved» — a miss, never a false line. `undefined` where there is no document to watch.
+ *
+ * A PAGE THAT DOES NOT PAINT CANNOT ANSWER A PRESS ON SCREEN — the law every judge of the page keeps (the frame witness,
+ * `kernel/frameWitness.ts`): a press whose window the page did not paint — or that stood while the page was starved —
+ * and that moved nothing is UNPROVEN, never «unmoved».
  */
 export function openPressDomWitness(): PressDomWitness | undefined {
   if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || document.body === null) {
@@ -232,6 +248,7 @@ export function openPressDomWitness(): PressDomWitness | undefined {
     moved = true;
   });
   observer.observe(document.body, {subtree: true, childList: true, attributes: true, characterData: true});
+  const painted = watchFrames();
   const settle = (): boolean => {
     if (observer.takeRecords().length > 0) {
       moved = true;
@@ -241,9 +258,14 @@ export function openPressDomWitness(): PressDomWitness | undefined {
   };
   return {
     judge: (done) => {
-      void nextTick(() => flowClock().nextFrame(() => flowClock().nextFrame(() => done(settle()))));
+      void nextTick(() => flowClock().nextFrame(() => flowClock().nextFrame(() => {
+        const starved = painted.starved() ?? pageStarvedNow();
+        painted.stop();
+        done(settle() ? 'moved' : starved !== undefined ? 'unproven' : 'unmoved');
+      })));
     },
     drop: () => {
+      painted.stop();
       observer.disconnect();
     },
   };
@@ -326,6 +348,7 @@ export function resetInputEchoForTest(): void {
   state.backUnmoved = 0;
   state.confirmMoved = 0;
   state.confirmUnmoved = 0;
+  state.confirmUnproven = 0;
   state.verbAbsorbed = 0;
   state.verbAbsorbedStill = 0;
   state.verbAbsorbedUnproven = 0;
