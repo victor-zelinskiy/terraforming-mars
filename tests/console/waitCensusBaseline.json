@@ -31,7 +31,6 @@
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#playOpen#promise#1": "BOUNDED BY ITS CALLERS — `flown` resolves in `finalize`: the held episode starts after the bounded `unfoldFloor`, then `playEpisode`'s bound (`finishCategoryInstant`); run in `flow.run` (`runTransition`), a kill without `onSettled` ends it `cancelled`.",
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#unfoldFloor#promise#1": "BOUNDED BY ITS CALLERS — its resolver runs at once with no fade, else in the `onSettle` of `flow.wait(settled(…fade.ready), {bound: motionCeilingMs(FLOOR_START_CEILING_MS)})`, which fires on every ending, the view's unmount included.",
   "src/client/components/presentation/animationHold.ts#whenAnimationsSettled#promise#1": "DEAD EXPORT — no product caller (only `animationHold.spec` and `marsBotStagedCommits.spec`); its `settleResolvers` outlive the session, so a product use must first become a bounded kernel wait.",
-  "src/client/console/boardBeatPark.ts#afterMembers#one-shot-watch#1": "not yet classified — stage 3 worklist",
   "src/client/console/campaign/campaignState.ts#rearmPoll#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/console/campaign/campaignsState.ts#refreshCampaigns#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/console/cardDeal/cardDealSequence.ts#launch#self-rearm#1": "not yet classified — stage 3 worklist",
