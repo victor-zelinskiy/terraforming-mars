@@ -22,6 +22,7 @@
  */
 
 import {reactive} from 'vue';
+import {flowClock} from '@/client/console/kernel/flowClock';
 import {MaKind} from '@/client/components/ma/maArt';
 import {WorkspacePhase, WorkspaceBackVerb, backVerbFor} from '@/client/console/consoleWorkspaceFlow';
 
@@ -109,7 +110,7 @@ export function setMaPayFocus(focus: number): void {
 export const COMMIT_ARM_MS = 400;
 
 /** Enter the detail stage for one item (the descend). */
-export function openMaFocus(kind: MaKind, name: string, now: number = Date.now()): void {
+export function openMaFocus(kind: MaKind, name: string, now: number = flowClock().now()): void {
   maFocusState.open = true;
   maFocusState.kind = kind;
   maFocusState.name = name;
@@ -122,7 +123,7 @@ export function openMaFocus(kind: MaKind, name: string, now: number = Date.now()
 }
 
 /** Is the stage old enough to accept its own commit? (See COMMIT_ARM_MS.) */
-export function maFocusCommitArmed(now: number = Date.now()): boolean {
+export function maFocusCommitArmed(now: number = flowClock().now()): boolean {
   return maFocusState.open && now - maFocusState.openedAt >= COMMIT_ARM_MS;
 }
 
