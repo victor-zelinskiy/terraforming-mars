@@ -611,6 +611,14 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       tile('pill', 'left:1200px;top:300px;height:46px;', (t) => t.append(num('pill', 'left:20px;top:-6px;')));
       tile('outside', 'left:0;top:480px;', (t) => t.append(num('outside', 'left:200px;top:30px;', '24')));
       tile('clipped', 'left:240px;top:480px;overflow:hidden;', (t) => t.append(num('clipped', 'left:200px;top:30px;', '24')));
+      // A PICTURE IS NOT A TILE: a box that only carries a picture (the planet's disc under its scales) — a mark that
+      // stands beyond it is its legend, by design.
+      const picture = document.createElement('div');
+      picture.className = 'tm-layout-control__tile-picture';
+      picture.style.cssText = 'position:absolute;left:960px;top:480px;width:220px;height:120px;' +
+        'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E");';
+      picture.appendChild(num('legend', 'left:200px;top:30px;', '24'));
+      host.appendChild(picture);
       // A GRADIENT GROUND HIDES TOO: a medallion drawn by a radial gradient over the counter beside it (the bot's door
       // in the field, 2026-12-05) — covered; under a sheen, a gradient one sees through, the same counter is not.
       tile('graded', 'left:480px;top:480px;', (t) => t.append(num('graded', 'left:60px;top:30px;'),
@@ -669,6 +677,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('num-pill'), `a line a hair taller than its pill is not a number outside it · ${said}`).toEqual([]);
     expect(own('num-outside'), `a number over its tile's border stands outside it · ${said}`).toEqual(['outside']);
     expect(own('num-clipped'), `under a tile that clips it, the same number is the cut's · ${said}`).toEqual(['cut']);
+    expect(own('num-legend'), `a mark beyond a box that only carries a picture is its legend, not a number outside a tile · ${said}`).toEqual([]);
     expect(own('strip-empty'), `a framed band with nothing in it is listed · ${said}`).toEqual(['empty-frame']);
     expect(own('strip-held'), `a band that holds a word is not · ${said}`).toEqual([]);
     expect(own('strip-hairline'), `a band framed by the family's hairline is seen as a band · ${said}`).toEqual(['empty-frame']);

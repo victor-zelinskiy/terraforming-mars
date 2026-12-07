@@ -358,10 +358,14 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     return parts.length >= 4 ? Number(parts[3].endsWith('%') ? Number(parts[3].slice(0, -1)) / 100 : parts[3]) : 1;
   };
   const through = (el: Element | null): number => (el === null || el === document.documentElement ? 1 : Number(getComputedStyle(el).opacity) * through(el.parentElement));
-  /** A box draws a FRAME of its own: a border one can see, or a ground. */
+  /**
+   * A box draws a FRAME of its own: a border one can see, or a GROUND — a colour or a gradient. A box that only carries
+   * a PICTURE is an object, never a tile: what stands around it is its legend (the planet's disc is the board's box, and
+   * the marks of its scales stand round it by design — they were «outside their tile» on every board a pass could see).
+   */
   const framed = (cs: CSSStyleDeclaration): boolean =>
     (parseFloat(cs.borderTopWidth) >= 1 && alphaOf(cs.borderTopColor) >= 0.15 && cs.borderTopStyle !== 'none') || alphaOf(cs.backgroundColor) >= 0.05 ||
-    (cs.backgroundImage !== 'none' && cs.backgroundImage !== '');
+    /gradient\(/.test(cs.backgroundImage);
   /** A box HIDES what is under it: a picture, words of its own, or a ground one cannot read through. */
   const hides = (el: Element): boolean => {
     if (/^(img|svg|canvas|video|picture)$/i.test(el.tagName) || el.closest('svg') !== null) {
