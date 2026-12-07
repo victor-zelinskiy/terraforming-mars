@@ -21,6 +21,9 @@ import {closeConsoleCardZoom, consoleCardZoom, openConsoleCardZoom} from '@/clie
 import {consoleState} from '@/client/console/consoleRouter';
 import {menuZoomIntent} from '@/client/console/menu/consoleMenuZoomBridge';
 import ConsoleMenuZoomHost from '@/client/components/console/menu/ConsoleMenuZoomHost.vue';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {waitTable} from '@/client/console/kernel/flowScope';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 const CARDS = [{name: CardName.ALGAE} as CardModel, {name: CardName.BUSHES} as CardModel];
 
@@ -31,8 +34,8 @@ const B: GamepadIntent = {kind: 'press', button: 'back'};
 // (Render functions, not template strings: the runtime compiler is not in this build.)
 /** The viewer's stand-in: its props, its two emits, its slots — and a record of what the host asked of it. */
 const asked: Array<string> = [];
-/** What breaks in the opening (a test of «a step that throws»). */
-let broken: 'measure' | 'show' | undefined;
+/** What breaks in the opening (a test of «a step that throws»; `'root'` — a dialog that never hands its root over). */
+let broken: 'measure' | 'show' | 'root' | undefined;
 const ZoomStub = defineComponent({
   name: 'CardZoomModal',
   props: {
@@ -68,7 +71,7 @@ const ZoomStub = defineComponent({
         asked.push('close');
         emit('close');
       },
-      rootEl: root,
+      rootEl: broken === 'root' ? undefined : root,
     });
     return () => h('div', {ref: root, class: 'zoom-stub'}, [slots.side?.({nonce: 1, closing: false}), slots.actions?.()]);
   },
@@ -261,5 +264,49 @@ describe('ConsoleMenuZoomHost — the fullscreen viewer\'s host outside a game',
     expect(consoleCardZoom.card, 'a screen switch never leaves the module open').to.eq(undefined);
     expect(bodyOwned()).to.eq(false);
     expect(menuZoomIntent(B), 'the bridge lost its handler with the host').to.eq(false);
+  });
+
+  /**
+   * THE OPEN WAITS FOR ITS DIALOG AS A WAIT OF THE HOST (FREEZE ZERO, stage 3 — every wait bounded and owned): a row of
+   * the host's own scope in the kernel's table while the dialog has not handed its root over, and at its bound the
+   * module is let go — never an open-but-empty viewer. The host's unmount ends the wait with it.
+   */
+  it('the open waits for its dialog as a row of the host\'s own scope — bounded: a dialog that never stands lets the module go', async () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    try {
+      broken = 'root';
+      const first = mountUnderHost();
+      openConsoleCardZoom(CARDS, 0);
+      await settle();
+      const rows = () => waitTable().filter((row) => row.what === 'the menu zoom dialog mounts');
+      expect(rows().map((row) => row.owner), 'one row, the host\'s own').to.have.length(1);
+      expect(rows()[0].owner).to.contain('console-menu-zoom-host');
+      expect(asked, 'nothing is shown before the dialog stands').to.deep.eq([]);
+      expect(consoleCardZoom.card?.name, 'the module waits for its viewer').to.eq(CardName.ALGAE);
+      clock.advance(motionCeilingMs(500) - 20);
+      await settle();
+      expect(consoleCardZoom.card?.name, 'not before its bound').to.eq(CardName.ALGAE);
+      clock.advance(40);
+      await settle();
+      expect(consoleCardZoom.card, 'a dialog that never stands lets the module go').to.eq(undefined);
+      expect(bodyOwned()).to.eq(false);
+      expect(rows(), 'and the wait is over').to.deep.eq([]);
+      first.unmount();
+
+      // The host leaving mid-wait ends the wait with it.
+      const wrapper = mountUnderHost();
+      openConsoleCardZoom(CARDS, 1);
+      await settle();
+      expect(rows()).to.have.length(1);
+      wrapper.unmount();
+      expect(rows(), 'the leaving host\'s wait went with it').to.deep.eq([]);
+      expect(consoleCardZoom.card, 'and the module with it').to.eq(undefined);
+    } finally {
+      broken = undefined;
+      closeConsoleCardZoom();
+      await settle();
+      setFlowClock(undefined);
+    }
   });
 });

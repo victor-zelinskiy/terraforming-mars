@@ -169,7 +169,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
-import {probeTick} from '@/client/console/probeTick';
+import {polled} from '@/client/console/kernel/flowScope';
 import CardZoomModal from '@/client/components/card/CardZoomModal.vue';
 import CardZoomCard from '@/client/components/card/CardZoomCard.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -208,7 +208,7 @@ import {beginZoomOpen, cancelZoomOpen, playZoomClose, playZoomOpenFlight, releas
 import {setMenuZoomIntentHandler} from '@/client/console/menu/consoleMenuZoomBridge';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {cardHasRules, denserRulesTier, RulesLengthTier, rulesLengthTier} from '@/client/components/console/consoleCardRules';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 
 defineOptions({name: 'ConsoleMenuZoomHost'});
 
@@ -536,25 +536,41 @@ watch(() => consoleCardZoom.card, (card: ZoomCard | undefined, prev: ZoomCard | 
     zoomClosing.value = false;
     zoomOpening.value = true;
     document.body.classList.add('con-zoom-open');
-    const tryOpen = (attempt: number) => {
-      if (consoleCardZoom.card === undefined) {
-        return; // closed before it ever opened
-      }
-      const zoom = cardZoom.value ?? undefined;
-      const el = zoom?.rootEl ?? undefined;
-      if (zoom === undefined || el === undefined || typeof el.querySelector !== 'function') {
-        if (attempt < 10) {
-          probeTick(() => tryOpen(attempt + 1));
-        } else {
-          onCardZoomClosed(); // never strand an open-but-empty zoom state
-        }
-        return;
-      }
-      void runZoomOpen(zoom);
-    };
-    void nextTick(() => tryOpen(0));
+    void openOnceMounted();
   }
 });
+/**
+ * How long the viewer's dialog may take to mount before the open gives up — about the ten looks it was always given
+ * (ten probe ticks of a frame or 50 ms). A «never happened» ceiling: it never shrinks with the motion setting.
+ */
+const ZOOM_DIALOG_MOUNT_MAX_MS = 500;
+/**
+ * THE VIEWER OPENS ONCE ITS DIALOG STANDS — a wait of this host's own scope (`flow`), re-read on the kernel's clock
+ * about once a frame (`polled`: the dialog mounts in the flush that set the card, and its root is handed over by the
+ * time that flush is done — the first look, a tick later, normally finds it). Bounded: a dialog that never mounts is a
+ * viewer that never opens, and the module is let go rather than left open-but-empty. A card closed meanwhile ends the
+ * wait with nothing to open; the host's unmount ends it at once (its `onBeforeUnmount` clears the module).
+ */
+async function openOnceMounted(): Promise<void> {
+  await nextTick();
+  const mounted = await flow.wait(polled('the menu zoom dialog mounts', (): ExposedOf<typeof CardZoomModal> | 'closed' | undefined => {
+    if (consoleCardZoom.card === undefined) {
+      return 'closed'; // closed before it ever opened
+    }
+    const zoom = cardZoom.value ?? undefined;
+    const el = zoom?.rootEl ?? undefined;
+    return zoom !== undefined && el !== undefined && typeof el.querySelector === 'function' ? zoom : undefined;
+  }, 16), {bound: {ms: motionCeilingMs(ZOOM_DIALOG_MOUNT_MAX_MS)}});
+  if (mounted.status === 'met') {
+    if (mounted.value !== 'closed') {
+      void runZoomOpen(mounted.value);
+    }
+    return;
+  }
+  if (mounted.status === 'bound') {
+    onCardZoomClosed(); // never strand an open-but-empty zoom state
+  }
+}
 
 onMounted(() => {
   offZoomIntent = setMenuZoomIntentHandler((intent) => onIntent(intent));
