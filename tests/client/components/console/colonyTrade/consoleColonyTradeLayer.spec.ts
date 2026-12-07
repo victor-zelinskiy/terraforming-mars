@@ -32,6 +32,7 @@ import {resetColonyResolutionUi} from '@/client/console/colonyTrade/colonyResolu
 import {armSettlementTable, clearSettlementTable, settlementTable} from '@/client/console/colonyTrade/settlementTable';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {__resetFrameWitnessForTesting} from '@/client/console/kernel/frameWitness';
 import {ctx} from '@/client/components/console/colonyTrade/consoleColonyTradeLayerState';
 import ConsoleColonyTradeLayer from '@/client/components/console/colonyTrade/ConsoleColonyTradeLayer.vue';
 
@@ -130,6 +131,10 @@ describe('ConsoleColonyTradeLayer — the stage of the trade\'s covers and the t
   }
 
   beforeEach(() => {
+    // (The page's frame witness is the page's: a watch an earlier spec left open — a motion wait orphaned on a clock it
+    // swapped away — keeps ITS frame armed on every clock. This spec counts what the layer leaves armed, so it starts
+    // from a page nobody watches.)
+    __resetFrameWitnessForTesting();
     clock = createManualClock(0);
     setFlowClock(clock);
     reconcileDrawnCards([]);

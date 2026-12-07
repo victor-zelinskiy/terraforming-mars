@@ -66,7 +66,9 @@ describe('consoleDockAccent — the intake accent is a BOUNDED lease', () => {
 
   /** THE LOAD-BEARING GUARANTEE: a lease nobody releases still expires. */
   it('a LEAKED lease expires on its own ceiling', async () => {
-    // The ceiling is an OWNED timer of the flow kernel (architecture v2): the spec drives the kernel's clock.
+    // The ceiling is an OWNED timer of the flow kernel (architecture v2): the spec drives the kernel's clock — on a page
+    // nobody else watches (a watch an earlier spec left open keeps ITS frame armed on every clock).
+    __resetFrameWitnessForTesting();
     const clock = createManualClock(0);
     setFlowClock(clock);
     const warn = console.warn;

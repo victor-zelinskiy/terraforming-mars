@@ -32,6 +32,7 @@ import {effectScope, shallowRef, watch} from 'vue';
 import {FlowClock, flowClock} from '@/client/console/kernel/flowClock';
 import {FlowKind, mayWaitOn, WaitsOn} from '@/client/console/kernel/flowKinds';
 import {flowAnomaly, traceFlow} from '@/client/console/kernel/flowTrace';
+import {watchFrames} from '@/client/console/kernel/frameWitness';
 
 // ── how a scope ends ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -494,6 +495,11 @@ class ScopeImpl implements FlowScope {
       edges.add(row);
     }
     traceFlow(since, 'wait', this.id, `${target.family} «${target.what}»${boundMs === undefined ? '' : ` ≤${boundMs}ms`}`);
+    // A MOTION'S BOUND IS JUDGED AGAINST THE FRAMES THE PAGE PAINTED — the law the wait graph's ceilings keep
+    // (`waitGraph/ceilingWait.ts`): a page that does not paint (hidden, behind another window, starved) cannot end a
+    // motion, and a bound that ends one there is the wait's honest end, said `(planned: …)` with the page's reason.
+    // A bound that ends a motion on a page that painted stays what it was: a lost signal, said as a defect.
+    const painted = target.family === 'motion' && options.bound !== 'player' && options.bound.quiet === undefined ? watchFrames() : undefined;
     return new Promise<WaitResult<T>>((resolve) => {
       let settled = false;
       let stopArm: (() => void) | undefined;
@@ -510,13 +516,17 @@ class ScopeImpl implements FlowScope {
         clock.clearTimeout(timer);
         offAccepts?.();
         stopArm?.();
+        // (No parenthesis may stand inside the reason: the line prints it as `(planned: …)`, read to its first `)`.)
+        const starved = result.status === 'bound' ? painted?.starved()?.replace(/[()]/g, '') : undefined;
+        painted?.stop();
         const now = clock.now();
         if (result.status === 'met') {
           traceFlow(now, 'met', this.id, `«${target.what}» after ${now - since}ms`);
         } else if (result.status === 'bound') {
           traceFlow(now, 'bound', this.id, `«${target.what}» ${result.afterMs}ms`);
           if (options.bound !== 'player' && options.bound.quiet === undefined) {
-            console.warn(`[flow] bound ${this.id} — «${target.what}» did not come in ${result.afterMs} ms; the wait ended on its bound`);
+            console.warn(`[flow] bound ${this.id} — «${target.what}» did not come in ${result.afterMs} ms; the wait ended on its bound` +
+              (starved !== undefined ? ` (planned: ${starved})` : ''));
           }
         } else if (result.status === 'cancelled') {
           traceFlow(now, 'cancel', this.id, `«${target.what}» — ${result.reason}`);

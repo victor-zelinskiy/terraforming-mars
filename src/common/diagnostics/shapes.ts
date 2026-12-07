@@ -430,7 +430,12 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
   ],
   'flow': [
     {name: 'bound-run', re: /^bound (\S+) — the run did not end in /, tier: 'defect', parts: [1]},
-    {name: 'bound-wait', re: /^bound (\S+) — «(.*)» did not come in /, tier: 'defect', parts: [1, 2]},
+    {
+      name: 'bound-wait', re: /^bound (\S+) — «(.*)» did not come in /, tier: 'defect', parts: [1, 2],
+      // A motion's bound on a page that did not paint is the wait's honest end (the kernel judges it against the frames
+      // the page painted, as the wait graph's ceilings do) — counted, never an event.
+      read: (_m, body) => (/ \(planned: [^)]*\)$/.test(body) ? {tier: 'planned'} : {}),
+    },
     {name: 'cycle-refused', re: /^cycle refused (.*?) — «/, tier: 'defect', parts: [1]},
     {name: 'law-refused', re: /^(\S+) — LAW — /, tier: 'defect', parts: [1]},
     {
