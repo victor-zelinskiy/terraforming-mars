@@ -125,6 +125,33 @@ describe('a taken A is judged by the page it changed (contract 2\'s witness)', (
     }
   });
 
+  it('a taken A is booked under the A the bar OFFERED at its press — a disabled A under none (a book per verb, #360)', async () => {
+    const bar = document.createElement('div');
+    bar.className = 'con-cmdbar__cmd';
+    bar.setAttribute('data-cmd', 'confirm');
+    bar.setAttribute('data-cmd-label', 'Open');
+    document.body.appendChild(bar);
+    const off = registerConsoleIntentHandler(() => true);
+    try {
+      dispatchConsoleIntent(A);
+      await answer();
+      bar.setAttribute('data-cmd-label', 'Fund'); // (the player walked to the awards between two presses)
+      await answer();
+      dispatchConsoleIntent(A);
+      await answer();
+      bar.classList.add('con-cmdbar__cmd--disabled');
+      await answer();
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot().confirmByVerb, 'each press under its own A; the disabled one under none').to.deep.equal({
+        Open: {unmoved: 1, moved: 0}, Fund: {unmoved: 1, moved: 0},
+      });
+    } finally {
+      off();
+      bar.remove();
+    }
+  });
+
   it('an A nobody took is the arbiter\'s (dropped) — never this book\'s', async () => {
     dispatchConsoleIntent(A);
     await answer();
