@@ -55,7 +55,6 @@
   "src/client/console/colonyRoster/consoleColonyRoster.ts#beat#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/colonyRoster/consoleColonyRoster.ts#playOnStage#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/colonyRoster/consoleColonyRoster.ts#runColonyRosterCeremony#promise#1": "BOUNDED BY ITS CALLERS — awaited only by the transport's `gate` (`GATE_MAX_MS`); the `colony-roster:gate` owedAnswer is settled by `end()` on every path (`playOnStage().finally`, `abortColonyRoster`, `orphaned`) and at the session's end.",
-  "src/client/console/colonyTrade/consoleColonyTrade.ts#requestColonyTrackWave#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/consoleActionCommitRail.ts#flyActionCommitRail#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/consoleActionCommitRail.ts#land#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/consoleActionCommitRail.ts#run#loop-await#1": "not yet classified — stage 3 worklist",
