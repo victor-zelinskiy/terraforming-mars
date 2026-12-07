@@ -176,8 +176,9 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
   of it** (`stage.run('tile-placement-remote:landing <space>', …)`): its links of an `await` (the next look at a
   covered board, the settle before a landing, the calm board, the scene itself) are waits and `guarantee`s of THAT run,
   a throw is its failed end (said once — the queue goes on), and it carries ONE safety spent by every moment it does
-  not wait on purpose for a covered board — never renewed by a lap (`landingSafety`). Never `remoteRun.begin()` from
-  inside a look (a look after the end must not open a run).
+  not wait on purpose for a covered board — never renewed by a lap (`landingSafety`). The nomads' leg is the same
+  shape: each hop is `leg.run('nomad-move-remote:hop <from>→<to>', …)`, its carry a wait of that run under the leg's
+  safety. Never `remoteRun.begin()` from inside a look (a look after the end must not open a run).
 - **A module flow's run is a scope** — `run.begin()` where it starts, `run.end()` beside every line that lowers its
   flag, its timers `run.after` (no timer id, no `clearTimeout`), its beats `await run.sleep(ms)` (over at once when
   the run is aborted — re-check the flag after it), `orphaned` = its abort (the session ended under it). **Its hold

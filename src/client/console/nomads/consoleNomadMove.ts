@@ -41,7 +41,7 @@
  */
 
 import {reactive, nextTick} from 'vue';
-import {until} from '@/client/console/kernel/flowScope';
+import {FlowScope, settled, until} from '@/client/console/kernel/flowScope';
 import {SpaceId} from '@/common/Types';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
 import {SpaceModel} from '@/common/models/SpaceModel';
@@ -49,7 +49,7 @@ import {Phase} from '@/common/Phase';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {consoleModeState} from '@/client/console/consoleModeState';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {adoptMarkerSilently, forgetMarkerSilently} from '@/client/components/board/markerPlacementAnimation';
 import {
@@ -89,8 +89,11 @@ import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 
-/** A queued remote hop can wait for a covered board — far past this,
- *  something stalled and the committed truth must show. */
+/** A remote hop's carry, once its board is back — far past this, something
+ *  stalled and the committed truth must show. ONE PER HOP, never the queue
+ *  counted from its staging, and never spent by the wait for a covered board
+ *  (that wait has its own clock and ceiling — `awaitWatchableBoard`). A
+ *  ceiling, so never scaled down with a faster motion setting. */
 const NOMAD_REMOTE_SAFETY_MS = 15000;
 /** How long a remote hop will wait for a board the player can see. */
 const NOMAD_BOARD_WAIT_MAX_MS = 20000;
@@ -157,9 +160,11 @@ const nomadRun = createFlowRun('nomad-move', {
   orphaned: () => abortNomadMove(),
 });
 /**
- * THE REMOTE LEG'S RUN: `scene:nomad-move-remote#n`, from the first staged hop to the queue's end. It owns the leg's
- * safety (re-armed while a hop waits for a board the player can see); when the game screen leaves under it the leg is
- * aborted — every held token visible, every ghost dropped — instead of a hidden camp standing into the next game.
+ * THE REMOTE LEG'S RUN: `scene:nomad-move-remote#n`, from the first staged hop to the queue's end. EACH HOP IS A RUN OF
+ * IT (`task:nomad-move-remote:hop <from>→<to>` — `drainRemoteQueue`): the hop's every wait is a row of that run, its
+ * carry bounded by the leg's safety, and a hop that throws is its run's failed end, said once — the queue goes on. When
+ * the game screen leaves under it the leg is aborted — every held token visible, every ghost dropped — instead of a
+ * hidden camp standing into the next game.
  */
 const remoteRun = createFlowRun('nomad-move-remote', {orphaned: () => abortRemoteNomadMoves()});
 const NO_TIMER = (): void => {};
@@ -664,7 +669,6 @@ const remoteQueue: Array<RemoteNomadEvent> = [];
 let remoteDraining = false;
 /** Bumped by abort — a drain loop mid-await sees the change and exits. */
 let remoteEpoch = 0;
-let cancelRemoteSafety: () => void = NO_TIMER;
 
 export type RemoteNomadStageOpts = {
   gamePhase?: string,
@@ -711,7 +715,7 @@ export function stageRemoteNomadMove(
   hiddenCells.add(diff.toId);
   remoteQueue.push(diff);
   nomadMoveState.remoteQueued = remoteQueue.length;
-  armRemoteSafety();
+  // (The drain opens the leg's run, or the one draining takes the new hop in turn — each with its own bound.)
   void drainRemoteQueue();
 }
 
@@ -732,44 +736,66 @@ export function abortRemoteNomadMoves(): void {
   remoteDraining = false;
   nomadMoveState.remoteActive = false;
   nomadMoveState.remoteWaiting = false;
-  clearRemoteSafety();
+  endLeg();
 }
 
+/**
+ * Carry every queued hop in turn. EACH HOP IS A RUN OF THE LEG (`task:nomad-move-remote:hop <from>→<to>`): its waits are
+ * rows of that run — whatever ends the leg ends them — and a hop that THROWS is its run's failed end, said once by the
+ * kernel: the queue goes on. It used to break out of the loop, and the drain's `finally` then ended the leg with every
+ * hop behind it still queued — their camps hidden, their ghosts standing, the blocking hold over every prompt surface
+ * until the hold registry's ceiling.
+ */
 async function drainRemoteQueue(): Promise<void> {
   if (remoteDraining) {
     return;
   }
   remoteDraining = true;
   const myEpoch = remoteEpoch;
+  // THE LEG's RUN — opened by the first staged hop, ended where the queue drains or aborts (`endLeg`).
+  const leg = remoteRun.scope ?? remoteRun.begin();
   try {
     while (remoteQueue.length > 0 && remoteEpoch === myEpoch) {
       const ev = remoteQueue[0];
-      try {
-        await flyRemoteHop(ev, myEpoch);
-      } finally {
-        if (remoteEpoch === myEpoch) {
-          // Whatever happened, the COMMITTED truth must be visible.
-          hiddenCells.delete(ev.toId);
-          ghostCells.delete(ev.fromId);
-          remoteQueue.shift();
-          nomadMoveState.remoteQueued = remoteQueue.length;
+      // (A run never rejects: what follows it runs on every road, as the `finally` it replaces did.)
+      await leg.run(`nomad-move-remote:hop ${ev.fromId}→${ev.toId}`, async (hop) => {
+        // ① THE BOARD IS ITS STAGE — a hop nobody can see is not a hop (`awaitHopStage`).
+        if (!await awaitHopStage(myEpoch, hop)) {
+          return;
         }
+        // ② THE CARRY — a wait of its run on the flight, bounded by the leg's safety: past it the leg aborts (every
+        // camp shows where it went).
+        const carried = await hop.wait(settled(`the remote nomad hop ${ev.fromId} → ${ev.toId}`, flyRemoteHop(ev, myEpoch)),
+          {bound: {ms: motionCeilingMs(NOMAD_REMOTE_SAFETY_MS)}});
+        if (carried.status === 'bound' && remoteEpoch === myEpoch) {
+          abortRemoteNomadMoves();
+        } else if (carried.status === 'met' && !carried.value.ok) {
+          throw carried.value.error; // the hop's failed end — said once by the kernel
+        }
+      });
+      if (remoteEpoch === myEpoch) {
+        // Whatever happened, the COMMITTED truth must be visible.
+        hiddenCells.delete(ev.toId);
+        ghostCells.delete(ev.fromId);
+        remoteQueue.shift();
+        nomadMoveState.remoteQueued = remoteQueue.length;
       }
     }
   } finally {
     if (remoteEpoch === myEpoch) {
       remoteDraining = false;
       nomadMoveState.remoteActive = false;
-      clearRemoteSafety();
+      endLeg();
     }
   }
 }
 
-async function flyRemoteHop(ev: RemoteNomadEvent, myEpoch: number): Promise<void> {
-  // A hop nobody can see is not a hop (the remote-tile lesson): wait for a
-  // watchable board — the wait costs nothing, the source keeps its ghost
-  // and the destination reads untouched. Bounded: a hidden camp is a worse
-  // lie than a missed animation.
+/**
+ * THE HOP's STAGE — a hop nobody can see is not a hop (the remote-tile lesson): it waits for a watchable board — the
+ * wait costs nothing, the source keeps its ghost and the destination reads untouched. Bounded: a hidden camp is a worse
+ * lie than a missed animation. `false` = the leg ended meanwhile.
+ */
+async function awaitHopStage(myEpoch: number, hop: FlowScope): Promise<boolean> {
   if (boardCovered()) {
     // PARKED: the wait holds nothing, and nothing of the previous hop stands through it (a hop that found no stage
     // returns past `remoteActive = true` — the remote-tile lesson, 2026-10-23).
@@ -777,13 +803,15 @@ async function flyRemoteHop(ev: RemoteNomadEvent, myEpoch: number): Promise<void
     nomadMoveState.remoteActive = false;
   }
   try {
-    await awaitWatchableBoard(myEpoch);
+    await awaitWatchableBoard(myEpoch, hop);
   } finally {
     nomadMoveState.remoteWaiting = false;
   }
-  if (remoteEpoch !== myEpoch) {
-    return;
-  }
+  return remoteEpoch === myEpoch;
+}
+
+/** The hop's carry — its board is the stage already (`awaitHopStage`). */
+async function flyRemoteHop(ev: RemoteNomadEvent, myEpoch: number): Promise<void> {
   const srcHex = measureBoardHexRect(ev.fromId);
   const dstHex = measureBoardHexRect(ev.toId);
   if (srcHex === undefined || dstHex === undefined) {
@@ -823,7 +851,8 @@ async function flyRemoteHop(ev: RemoteNomadEvent, myEpoch: number): Promise<void
   await disposeNomadProxy(els, motionMs(110));
 }
 
-async function awaitWatchableBoard(myEpoch: number): Promise<void> {
+/** The hop waits for an uncovered board — every look, and the settle after it, a row of the HOP's run. */
+async function awaitWatchableBoard(myEpoch: number, hop: FlowScope): Promise<void> {
   if (!boardCovered()) {
     return;
   }
@@ -844,7 +873,8 @@ async function awaitWatchableBoard(myEpoch: number): Promise<void> {
   const coverKey = (): string => `${remoteEpoch === myEpoch ? 'leg' : 'over'}|${boardCovered() ? boardCoverTerms().join('+') : ''}`;
   // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
   // Each look waits for what it reads to MOVE — the cover's terms (reactive) and the leg's epoch (a plain counter: the
-  // `polledMs` re-read, the old look's cadence, sees it) — each look bounded short of the leg's safety it re-arms.
+  // `polledMs` re-read, the old look's cadence, sees it) — each look a row of the hop's run, bounded short of the wait's
+  // own ceiling (the leg's safety bounds the carry, never this wait for a covered board).
   for (;;) {
     const covered = boardCovered();
     const terms = covered ? boardCoverTerms() : [];
@@ -864,19 +894,18 @@ async function awaitWatchableBoard(myEpoch: number): Promise<void> {
         wait.update(verdict.detail);
         wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the move lands without its flight`);
       }
-      // The hop awaits this — a RELEASE: it answers when the settle has passed, or when the leg is over.
-      await new Promise<void>((settled) => (remoteRun.scope ?? consoleSessionScope()).guarantee(remoteEpoch === myEpoch ? motionMs(NOMAD_BOARD_SETTLE_MS) : 0,
-        'the board\'s settle before the hop', settled));
+      // The hop awaits this — a RELEASE: it answers when the settle has passed, or when the hop is over.
+      await new Promise<void>((passed) => hop.guarantee(remoteEpoch === myEpoch ? motionMs(NOMAD_BOARD_SETTLE_MS) : 0,
+        'the board\'s settle before the hop', passed));
       return;
     }
-    armRemoteSafety();
     const seen = coverKey();
-    const result = await (remoteRun.scope ?? consoleSessionScope()).wait(
+    const result = await hop.wait(
       until('an uncovered board for the remote nomad move — or what covers it moved', () => coverKey() !== seen, {polledMs: NOMAD_BOARD_REREAD_MS}),
       {bound: {ms: behind ? NOMAD_BOARD_LOOK_MS : Math.min(NOMAD_BOARD_LOOK_MS, Math.max(1, NOMAD_BOARD_WAIT_MAX_MS - stoodMs + 1)), quiet: 'the wait\'s next look — its own ceiling is said'}},
     );
     if (result.status === 'cancelled' || result.status === 'cycle') {
-      // The leg's run ended under the look: the leg is over — nothing waits any more, nothing is said.
+      // The hop's run ended under the look (the leg with it): nothing waits any more, nothing is said.
       wait.end();
       return;
     }
@@ -885,18 +914,11 @@ async function awaitWatchableBoard(myEpoch: number): Promise<void> {
 
 /** The re-read of what one look stands on — the leg's epoch is a plain counter (the old look's cadence). */
 const NOMAD_BOARD_REREAD_MS = 140;
-/** …and the longest one look sleeps: well inside the leg's safety it re-arms at every look. */
+/** …and the longest one look sleeps before it reads the board again (inside the wait's own ceiling). */
 const NOMAD_BOARD_LOOK_MS = 5_000;
 
-function armRemoteSafety(): void {
-  cancelRemoteSafety();
-  cancelRemoteSafety = (remoteRun.scope ?? remoteRun.begin()).after(NOMAD_REMOTE_SAFETY_MS, 'the remote leg\'s safety', () => abortRemoteNomadMoves());
-}
-
-/** The leg is over (the queue drained, or it was aborted): its safety goes, and so does its run. */
-function clearRemoteSafety(): void {
-  cancelRemoteSafety();
-  cancelRemoteSafety = NO_TIMER;
+/** The leg is over (the queue drained, or it was aborted): its run ends, and every hop's run and wait with it. */
+function endLeg(): void {
   remoteRun.end();
 }
 
