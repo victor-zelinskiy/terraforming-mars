@@ -318,7 +318,7 @@ export function surfaceClear(surface: Element | null | undefined): Promise<void>
 }
 
 /** Past every honest flight (a pop, an arc, an absorb, a detached wait) — the ceiling of one `surfaceClear`, never its signal. */
-const SURFACE_CLEAR_CEILING_MS = 9000;
+export const SURFACE_CLEAR_CEILING_MS = 9000;
 
 function liveEndsOn(surface: Element): Array<string> {
   return [...liveEnds.values()]

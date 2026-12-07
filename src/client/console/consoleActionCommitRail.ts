@@ -61,22 +61,30 @@
  * (`seedRailReward` refuses), so the counters tick with the commit. Every way a
  * half begins and ends is written into the flights' trail (`rail:seed` by the
  * rail module, `rail:end {why}` here).
+ *
+ * EVERY WAIT OF THE FLIGHT HAS AN OWNER (FREEZE ZERO, stage 3): the chain is a run of the half's own run (its links are
+ * waits of that run — whatever ends the half ends them, and the chain carries its own bound), and the fold is a debt of
+ * its own in the session (it may outlive the chain), answered by the surface's clear and released by every way the
+ * debt ends.
  */
 import {reactive, shallowRef, toRaw} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {ActionCommitPlan, ActionCommitRail, actionCommitState, onActionCommitRelease} from '@/client/console/consoleActionCommit';
 import {centreEndOf, pulseCommitRing} from '@/client/console/consoleActionCommitMotion';
 import {ResourceTransferSpec, TransferEnd, TransferEndLike} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {RailAnswerFlight, flyRailReward, flyRailRewardLink, railRewardHoldsAnswer, railRewardOwed, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {cardReactionAnswerFlight, composeAnswerFlights, markReactionCause, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
-import {noteTransferTrail, surfaceClear, surfaceHoldsTokens} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {SURFACE_CLEAR_CEILING_MS, noteTransferTrail, surfaceClear, surfaceHoldsTokens} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {RECEIVE_READ_MS, runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {claimVpShares, dropVpClaim, releaseVpShares} from '@/client/console/scoreCell/vpShareLedger';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {FlowScope, WaitResult, settled} from '@/client/console/kernel/flowScope';
 
 /** The score cell's ledger owner of an action's chain (TR55): the cards its links feed score on their touchdowns. */
 export const ACTION_COMMIT_VP_OWNER = 'action-commit';
@@ -105,9 +113,11 @@ export const actionCommitRailState = reactive({
 /*
  * THE FLOW IS A RUN OF THE TREE (architecture v2 — PLAN §10 · C4, the phase-keyed flows): DERIVED from its own phase,
  * so every writer of the phase moves the run by construction. It stands in the flow tree with its age while the
- * flow plays and ends with its session; the module's own reset (its session state) brings it to rest.
+ * flow plays and ends with its session; the module's own reset (its session state) brings it to rest. It is the OWNER
+ * of the flight's chain (`flyActionCommitRail`): a half that ends — its hold's ceiling, superseded, a reset — ends
+ * every wait of its chain in the same stroke.
  */
-deriveFlowRun('action-commit-rail', () => actionCommitRailState.phase !== 'idle');
+const railRun = deriveFlowRun('action-commit-rail', () => actionCommitRailState.phase !== 'idle');
 
 /**
  * THE ARMED PLAN'S LAST LINK LANDS ON A COMPOSER ROW's card (TR53 iteration — a unit onto the card the player CHOSE in
@@ -152,6 +162,35 @@ let seededReactionBlock: number | undefined;
 const OWED_FLY_MS = 6000;
 /** The chain's own ceiling: three short flights and a beat — anything past this is a wedge. */
 const CHAIN_MAX_MS = 9000;
+
+/**
+ * THE CHAIN'S BOUND as a run of the half's run — a ceiling over a motion, so it scales UP with a slower setting and
+ * never down (`motionCeilingMs`). On a page that paints, the half's own hold (`action-commit-rail`, the same
+ * `CHAIN_MAX_MS` of painted motion) ends a wedged chain first; this bound ends one the hold does not (a page that
+ * does not paint, a hold masked as expired) — and the ending is the same either way: every row still held ticks, named.
+ */
+function chainBoundMs(): number {
+  return motionCeilingMs(CHAIN_MAX_MS);
+}
+
+/** What a step of the chain settles with: the flight's own value, or its throw. */
+type ChainStep = WaitResult<{ok: true, value: unknown} | {ok: false, error: unknown}>;
+
+/**
+ * A STEP OF THE CHAIN — one link's flight (or the receive scene around it) awaited as a WAIT OF THE CHAIN'S OWN RUN: a
+ * row of the kernel's table while it stands, ended by whatever ends the chain (the half's end, the session's, the
+ * chain's own bound) and never standing longer than the chain may live.
+ */
+function chainStep(chain: FlowScope, what: string, step: PromiseLike<unknown>): Promise<ChainStep> {
+  return chain.wait(settled(what, step), {bound: {ms: chainBoundMs()}});
+}
+
+/** A step that THREW fails the chain — said once by the kernel (its run ends `failed`), never swallowed by a `void`. */
+function stepThrew(result: ChainStep): void {
+  if (result.status === 'met' && !result.value.ok) {
+    throw result.value.error;
+  }
+}
 
 function resetHalf(why: string): void {
   if (actionCommitRailState.phase !== 'idle' || why !== '') {
@@ -323,10 +362,12 @@ export type ActionCommitRailFlight = {
   holdsSurface: boolean;
   /**
    * The workspace may fold now: the chain's last tokens have STARTED and the surface is CLEAR of them — no token still
-   * to be born on it, none still to be absorbed on it (`surfaceClear`, the law of the fold — T09 / BY).
+   * to be born on it, none still to be absorbed on it (`surfaceClear`, the law of the fold — T09 / BY). The answer of
+   * the flight's fold DEBT (`step:action-commit-rail:fold#n`): it comes within the chain's bound and the surface's
+   * clear, or when the game screen leaves — a caller waits for it as a bounded wait of its own scope.
    */
   foldable: Promise<void>;
-  /** Every row of the half has ticked (the table's answer included). */
+  /** Every row of the half has ticked (the table's answer included) — however the chain ended. */
   done: Promise<void>;
 };
 
@@ -347,6 +388,9 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
     return {holdsSurface: false, foldable: Promise.resolve(), done: Promise.resolve()};
   }
   actionCommitRailState.phase = 'flying';
+  // THE HALF'S OWN RUN OWNS THE CHAIN (`scene:action-commit-rail#n`, derived from the phase and standing since the
+  // seed): whatever ends the half ends every wait of its chain.
+  const owner: FlowScope = railRun.scope ?? consoleSessionScope();
   const card = plan.sourceCard;
   const surfaceEl = (): Element | null => (surface !== undefined && surface !== null && surface.isConnected ? surface : commitSurface());
   // The card-level fallback: the hero's spawn band as an OBJECT (T06 — re-measured at the birth), else its point.
@@ -356,16 +400,26 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
     const at = rail.reward.cause.indexOf(toRaw(spec));
     return at >= 0 ? (rail.origins[at] ?? fallback) : fallback;
   };
+  /*
+   * THE FOLD IS A DEBT OF ITS OWN — `step:action-commit-rail:fold#n` in the session that stands, never the chain's: a
+   * token the chain started may still be absorbing on the surface after its last link. Its answer (`foldable`) is
+   * given when the debt ends — by its door below, or by the game screen leaving — so nobody waits for a fold that
+   * cannot come; the tree names the debt with its age for as long as it is owed.
+   */
+  const foldDebt = consoleSessionScope().open('step', 'action-commit-rail:fold');
+  foldDebt.detail = card;
   let markFoldable: () => void = () => {};
   const foldable = new Promise<void>((resolve) => {
     markFoldable = resolve;
   });
+  foldDebt.defer(() => markFoldable());
   let foldAsked = false;
   /**
    * THE LAW OF THE FOLD (T09 / BY), the one door of `foldable`: asked once the chain's last tokens that may touch the
    * surface have STARTED (a run registers its tokens in the call) — then the engine, which knows both ends of every token
    * as objects, says when the surface is neither the source nor the destination of one of them. No pop on the clock, no
-   * contact beat on the clock: the absorb IS the token's own end.
+   * contact beat on the clock: the absorb IS the token's own end. The wait for it is the debt's own (`surfaceClear` is
+   * bounded by its own ceiling, said by its line).
    */
   const foldWhenClear = (): void => {
     if (foldAsked) {
@@ -374,9 +428,10 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
     foldAsked = true;
     const el = surfaceEl();
     if (surfaceHoldsTokens(el)) {
-      void surfaceClear(el).then(() => markFoldable());
+      void foldDebt.wait(settled('the surface clear of the chain\'s tokens', surfaceClear(el)),
+        {bound: {ms: SURFACE_CLEAR_CEILING_MS, quiet: 'surfaceClear ends it on its own ceiling and says so'}}).then(() => foldDebt.end());
     } else {
-      markFoldable(); // nothing of the chain stands on the surface — at once, in this very call
+      foldDebt.end(); // nothing of the chain stands on the surface — at once, in this very call
     }
   };
   const last = rail.links.length - 1;
@@ -425,10 +480,17 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
     }
     return point;
   };
-  const run = async (): Promise<void> => {
+  /** The chain still stands — its run lives and the half is still this flight's. */
+  const stands = (chain: FlowScope): boolean => chain.ended === undefined && actionCommitRailState.phase === 'flying' && seededRailRef.value === rail;
+  /**
+   * THE CHAIN — the links in the printed order, a run of the half's run (`task:the rail chain`): every await is a step
+   * of it (`chainStep`), so the half's end, the session's or the chain's own bound ends the step that stands, and
+   * nothing of the chain acts after it (`stands`). A step that threw fails the chain, said once.
+   */
+  const run = async (chain: FlowScope): Promise<void> => {
     for (let k = 0; k <= last; k++) {
-      if (actionCommitRailState.phase !== 'flying' || seededRailRef.value !== rail) {
-        break; // ended from outside (the ceiling, a reset) — whatever was held has ticked
+      if (!stands(chain)) {
+        return; // ended from outside (the ceiling, a reset, the session) — whatever was held has ticked
       }
       actionCommitRailState.link = k;
       const indices = rail.links[k];
@@ -450,29 +512,35 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
           // onto the Census's miniature — one link, two touchdowns; one destination for all sent the data into the
           // hero's capsule).
           const landingOf = (spec: ResourceTransferSpec): TransferEndLike | undefined => points[specs.indexOf(spec)] ?? points[landing];
-          const land = (): Promise<void> => new Promise<void>((resolve) => {
-            void flyRailRewardLink(rail.key, onSurface, originOf, {destination: points[landing], destinationOf: landingOf, absorb: 'quick', onAbsorbed: resolve});
-          });
+          // The link is over when its tokens are ABSORBED — or when its run THREW (an async throw before the run's own
+          // `try` never absorbs): the throw ends the step and fails the chain, said once — never a `void` that swallows
+          // it and an absorb nobody will ever hear.
+          const land = (): Promise<ChainStep> => chainStep(chain, 'the last link absorbed on the surface', new Promise<void>((resolve, reject) => {
+            flyRailRewardLink(rail.key, onSurface, originOf, {destination: points[landing], destinationOf: landingOf, absorb: 'quick', onAbsorbed: resolve})
+              .catch(reject);
+          }));
           // A card the player CHOSE in a composer row receives in the ONE grammar (TR53 iteration, case 2 — the parity
           // with the «Разыграно» stage): PRESENT (the miniature lifts as the token is born — never a wait before it),
           // PAY (the link), READ (a short beat over «1 → 2»), RETURN (the miniature settles). The hero's own capsule
           // keeps the plain link.
           const rowCard = onSurface.find((spec) => spec.targetCard !== undefined && spec.targetCard !== card)?.targetCard;
+          // (How the link ended — a throw fails the chain AFTER the receive scene has let its miniature go.)
+          let landed = undefined as ChainStep | undefined;
           if (rowCard === undefined) {
-            await land();
+            landed = await land();
           } else {
-            await runCardReceive({
+            stepThrew(await chainStep(chain, 'the composer row receives the last link', runCardReceive({
               host: 'composer',
               card: rowCard,
               readMs: RECEIVE_READ_MS.composer,
-              alive: () => actionCommitRailState.phase === 'flying',
+              alive: () => stands(chain),
               present: () => {
                 presentComposerCard(rowCard, true);
                 return Promise.resolve(true);
               },
               pay: async () => {
-                await land();
-                return true;
+                landed = await land();
+                return landed.status === 'met' && landed.value.ok;
               },
               // RETURN: the miniature settles back (its CSS transition) WHILE the flow goes on — the workspace's own
               // fold (or the draw's door) carries it; the A/B budget of the parity is the READ alone (≤ +0.3 s).
@@ -481,10 +549,16 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
                 return Promise.resolve();
               },
               release: () => presentComposerCard(rowCard, false),
-            });
+            })));
+          }
+          if (landed !== undefined) {
+            stepThrew(landed);
+          }
+          if (!stands(chain)) {
+            return;
           }
           foldUnlessAnswering();
-          await flyRailReward(rail.key, originOf, answer);
+          stepThrew(await chainStep(chain, 'the table\'s answer after the last link', flyRailReward(rail.key, originOf, answer)));
         } else if (specs.every((spec) => spec.direction === 'loss')) {
           // THE PRICE IS THE LAST LINK (PL-099 — TR41's 8 heat into the printed heat before a scale step, a tile's price
           // before the board, a spend off the capsule with no rail result): a loss is ABSORBED at the hero's own printed
@@ -493,30 +567,42 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
           // resource leaving (a draw's spend — PL-201) departs from its card's face as the player sees it, drawn into the
           // printed result QUICKLY, exactly as a spend before a result does; a rail price keeps its row.
           const departure = points.find((p) => p !== undefined);
-          await flyRailRewardLink(rail.key, specs, originOf, {
+          stepThrew(await chainStep(chain, 'the price off the rail', flyRailRewardLink(rail.key, specs, originOf, {
             ...(departure !== undefined ? {destination: departure, absorb: 'quick' as const} : {}),
             onLeft: foldUnlessAnswering,
-          });
-          await flyRailReward(rail.key, originOf, answer);
+          })));
+          if (!stands(chain)) {
+            return;
+          }
+          stepThrew(await chainStep(chain, 'the table\'s answer after the price', flyRailReward(rail.key, originOf, answer)));
         } else {
           // The surface is let go once EVERY token of the last link has left its printed icon (the run's own `onLeft`)
           // and nothing else stands on it (`surfaceClear`).
-          await flyRailReward(rail.key, originOf, answer, foldUnlessAnswering);
+          stepThrew(await chainStep(chain, 'the last link and the table\'s answer', flyRailReward(rail.key, originOf, answer, foldUnlessAnswering)));
         }
       } else {
         const destination = points.find((p) => p !== undefined);
         // A SPEND drawn into the printed result it buys is absorbed QUICKLY (PL-140): no settle on the box, one short
         // beat, the result born out of it — a token standing on the result for half a second read as a pause.
-        await flyRailRewardLink(rail.key, specs, originOf, destination !== undefined ? {destination, absorb: 'quick'} : {});
+        stepThrew(await chainStep(chain, `the link ${k + 1} of ${last + 1}`,
+          flyRailRewardLink(rail.key, specs, originOf, destination !== undefined ? {destination, absorb: 'quick'} : {})));
         actionCommitRailState.link = -1;
       }
     }
   };
-  const done = run().finally(() => {
+  // (The task starts in this very call — the first link registers its tokens before the fold is asked below.)
+  const done = owner.run('the rail chain', run, {bound: {ms: chainBoundMs()}}).then((outcome) => {
     // Every way the chain ends asks the surface too: what it started may still be absorbing on it.
     foldWhenClear();
-    if (seededRailRef.value === rail) {
+    if (seededRailRef.value !== rail) {
+      return; // ended from outside (the half's hold's ceiling, superseded, a reset) — whatever was held has ticked
+    }
+    if (outcome.status === 'done') {
       resetHalf('');
+    } else {
+      // The chain did not run its course — its bound came, a step threw, its owner ended under it: every row it still
+      // holds ticks now, named (honestly late, never lost).
+      endHalf(outcome.status === 'expired' ? 'ceiling' : outcome.status);
     }
   });
   if (!rail.holdsSurface && !answerFlies) {

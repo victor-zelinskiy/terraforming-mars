@@ -11,7 +11,8 @@ import {conclusionDoorInit, freeTurnConclusionCandidate, observeConclusionDoor} 
 import {noteBeatSpan, noteConcludeSpan, noteOwedSpan} from '@/client/console/servingOwnerMeasure';
 import {isTransientBeat, transientSurfaceBeats} from '@/client/console/workspaceBeatStall';
 import {flightsInTheAir} from '@/client/console/waitGraph/flightsInTheAir';
-import {flowTreeDigest} from '@/client/console/kernel/flowScope';
+import {flowTreeDigest, settled} from '@/client/console/kernel/flowScope';
+import {raceCeiling} from '@/client/console/waitGraph/ceilingWait';
 import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
@@ -46,17 +47,17 @@ import {applyOutcomeAdoption, outcomeAdoptionHost, resolveOutcomeAdoption, sameA
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, touchdownTickAt} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {runResourceTransfers, releasePanelRewardHold, surfaceClear, surfaceHoldsTokens, beginPanelRewardHold, surfaceKeepsItsFrame, boundSurfaceFrameHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {ActionCommitPlan, actionCommitHolding, releaseActionCommit, consumeActionCommitPlan} from '@/client/console/consoleActionCommit';
+import {ActionCommitPlan, actionCommitHolding, actionCommitScope, releaseActionCommit, consumeActionCommitPlan} from '@/client/console/consoleActionCommit';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
 import {clearLawPlayDraft, endLawPlayLanding, lawPlayLandingOf} from '@/client/console/consolePlayPick';
 import {conclusionRefusal, conclusionRefusalOf} from '@/client/console/shell/shellFlowState';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {stagedPlayState, stagedHostedTarget, armStagedPlay} from '@/client/console/stagedPlay';
 import type {StagedPlayArm} from '@/client/console/stagedPlay';
 import {PendingPlayCard, STAGED_VOTE_RELEASE_MS, PARLIAMENT_LEAVE_NET_MS} from '@/client/console/shell/shellShared';
 import type {ParliamentController} from '@/client/console/shell/parliamentController';
-import type {CardActionsController} from '@/client/console/shell/cardActionsController';
+import {AWAITING_FOLD_OWED_MAX_MS, type CardActionsController} from '@/client/console/shell/cardActionsController';
 import type {ColonyController} from '@/client/console/shell/colonyController';
 import type {RevealController} from '@/client/console/shell/revealController';
 import type {SupervisorController} from '@/client/console/supervisor/supervisorController';
@@ -73,6 +74,13 @@ import {betweenGenResearchLive} from '@/client/console/draft/consoleDraftFlow';
 
 /** PL-127: the composer's unfold is over by then — the warm mount of a declared hosted step lands in the reading pause. */
 const PARLIAMENT_WARM_SETTLE_MS = 450;
+
+/**
+ * THE ACTION COMMIT's WAVE HAS LEFT ITS ICONS — the ceiling of that wait (`runCommitRewardWave`): past every honest birth
+ * of a commit's wave (its stagger, a pop, the transfer run's own safety on a stalled frame). A ceiling over a motion, so
+ * `motionCeilingMs` — never shrunk by a faster setting.
+ */
+const COMMIT_WAVE_LEFT_CEILING_MS = 9000;
 
 /**
  * WHICH PROMPTS A CARD PLAY'S CLAIM ANSWERS FOR — the card questions its own
@@ -1088,17 +1096,19 @@ export function createOutcomeController(shell: OutcomePort) {
    * printed icon ELEMENTS, re-measured at each token's birth — never the
    * points of the press, which described a pose the composer may have left —
    * and the workspace folds only once EVERY token has LEFT its icon (the
-   * resolved promise: the run's own `onLeft`, bounded by the caller). A
-   * staggered wave used to be born over a composer already dissolving under it.
+   * resolved promise: the run's own `onLeft`). A staggered wave used to be
+   * born over a composer already dissolving under it.
+   *
+   * «LEFT» IS A WAIT OF THE COMMIT's OWN RUN (`scene:action-commit#n` — the
+   * fold it feeds is what releases it): a node of the wait graph bounded by
+   * its ceiling on the motion clock (`action-commit:wave-left`, said once if it
+   * comes), ended by the commit's every other ending (a refusal, a reset, a
+   * commit armed over it, the game screen leaving).
    */
   function runCommitRewardWave(plan: ActionCommitPlan): Promise<void> {
     if (plan.specs.length === 0) {
       return Promise.resolve();
     }
-    let leave: () => void = () => {};
-    const left = new Promise<void>((resolve) => {
-      leave = resolve;
-    });
     // The wave's net releases ITS OWN rows only: a blanket clear here once
     // dropped every other hold on the rail with it — the rail half of the
     // same commit (its TR still in the air) included.
@@ -1122,29 +1132,33 @@ export function createOutcomeController(shell: OutcomePort) {
         flow.guarantee(lastTick - now, 'a touchdown\'s tick stands its gap', apply);
       }
     };
-    void runResourceTransfers({
-      specs: plan.specs,
-      origins: plan.origins,
-      source: plan.source !== undefined ? {end: plan.source} : {point: plan.sourcePoint},
-      arrival: 'auto',
-      detachCovered: true,
-      onLeft: () => leave(),
-      onDetach: (spec) => detached.add(spec),
-      onArrive: (spec) => {
-        if (pending.delete(spec)) {
-          tickAt(() => releasePanelRewardHold(spec));
-        }
-      },
-    }).finally(() => {
-      leave();
-      pending.forEach((spec) => {
-        if (!detached.has(spec)) {
-          releasePanelRewardHold(spec);
-          pending.delete(spec);
-        }
+    return raceCeiling({
+      id: 'action-commit:wave-left', owner: 'outcomeController', what: 'every token of the commit\'s wave left its printed icon',
+      maxMs: motionCeilingMs(COMMIT_WAVE_LEFT_CEILING_MS), detail: plan.sourceCard,
+    }, new Promise<void>((leave) => {
+      void runResourceTransfers({
+        specs: plan.specs,
+        origins: plan.origins,
+        source: plan.source !== undefined ? {end: plan.source} : {point: plan.sourcePoint},
+        arrival: 'auto',
+        detachCovered: true,
+        onLeft: () => leave(),
+        onDetach: (spec) => detached.add(spec),
+        onArrive: (spec) => {
+          if (pending.delete(spec)) {
+            tickAt(() => releasePanelRewardHold(spec));
+          }
+        },
+      }).finally(() => {
+        leave();
+        pending.forEach((spec) => {
+          if (!detached.has(spec)) {
+            releasePanelRewardHold(spec);
+            pending.delete(spec);
+          }
+        });
       });
-    });
-    return left;
+    }), actionCommitScope() ?? flow).then(() => undefined);
   }
 
   /**
@@ -1878,9 +1892,17 @@ export function createOutcomeController(shell: OutcomePort) {
           // to host is released there and the workspace concludes — a
           // conclusion in this flush folded it under the spend still
           // flying off its capsule. Nothing on the surface → at once, as
-          // before.
+          // before. (The commit is released above: the settle waits as this
+          // controller's own — a row of its scope, bounded by the owed
+          // fold's ceiling on the motion clock; a shell that left settles
+          // nothing.)
           if (claimedRail.holdsSurface || surfaceHoldsTokens(claimedSurface)) {
-            void claimedRail.foldable.then(() => surfaceClear(claimedSurface)).then(() => reconcileWorkspaceOutcome());
+            void flow.wait(settled('the rail half\'s tokens away from the claimed surface', claimedRail.foldable.then(() => surfaceClear(claimedSurface))),
+              {bound: {ms: motionCeilingMs(AWAITING_FOLD_OWED_MAX_MS)}}).then((away) => {
+              if (away.status !== 'cancelled') {
+                reconcileWorkspaceOutcome();
+              }
+            });
           } else {
             reconcileWorkspaceOutcome();
           }
@@ -1951,12 +1973,30 @@ export function createOutcomeController(shell: OutcomePort) {
             // never a departure alone — a price LEAVES the rail and is still
             // flying into this surface.
             const tokensAway = (): Promise<void> => Promise.all([rail.foldable, waveLeft]).then(() => surfaceClear(surfaceEl));
+            // THE OWED FOLD IS A WAIT OF THE COMMIT's OWN RUN
+            // (`scene:action-commit#n` — the fold is what releases it): a row
+            // of the kernel's table while the tokens are away, bounded by the
+            // owed fold's ceiling on the motion clock (past it the fold comes
+            // late, said by the kernel). A commit that ended under it (a
+            // commit armed over it, the game screen leaving) owes this fold
+            // no more: its latch falls, and nothing of the fold acts on a
+            // screen that is no longer its.
+            const foldOnceAway = (): void => {
+              void (actionCommitScope() ?? flow).wait(settled('the commit\'s tokens away from its surface', tokensAway()),
+                {bound: {ms: motionCeilingMs(AWAITING_FOLD_OWED_MAX_MS)}}).then((away) => {
+                if (away.status === 'met' || away.status === 'bound') {
+                  fold();
+                } else {
+                  commitFoldOwed.value = false;
+                }
+              });
+            };
             if (rail.holdsSurface && actionCommitRailState.phase === 'flying') {
               // The awaiting handoff stays up (the pad stays inert — the
               // phrase cannot be cut by a press) and a view arriving
               // mid-phrase must not resolve it a second time.
               commitFoldOwed.value = true;
-              void tokensAway().then(fold);
+              foldOnceAway();
             } else if (lawPlayLandingOf() !== undefined && isPlayedHeroActive()) {
               // THE LAW'S CARD IS LANDING IN THIS STAGE (PL-726): the fold waits for the scene to tell its story —
               // the scene's own `closing` runs it (`playedHeroState.phase` watcher), the workspace dissolving with
@@ -1968,7 +2008,7 @@ export function createOutcomeController(shell: OutcomePort) {
               // its printed icon): the surface stands until the tokens have
               // left it — one pop, told by the tokens.
               commitFoldOwed.value = true;
-              void tokensAway().then(fold);
+              foldOnceAway();
             } else {
               fold();
             }

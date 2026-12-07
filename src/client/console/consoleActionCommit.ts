@@ -245,6 +245,16 @@ export function markActionCommitSettled(): void {
   actionCommitState.settled = true;
 }
 
+/**
+ * THE COMMIT'S OWN RUN while it stands (`scene:action-commit#n`) — the OWNER of what waits on the commit's behalf after
+ * its answer (the reward wave's departure, the fold that releases it): ended by the commit's every ending — its fold, a
+ * hosted claim, a refusal, a reset, a commit armed over it, the game screen leaving — and with it every such wait.
+ * `undefined` at rest.
+ */
+export function actionCommitScope(): FlowScope | undefined {
+  return run.scope;
+}
+
 /** Is the minimum readable commit still owed? (The shell's dismiss gate.) */
 export function actionCommitHolding(): boolean {
   return actionCommitState.active && !actionCommitState.settled;

@@ -99,7 +99,10 @@ describe('the law of the fold — source guard', () => {
 
   it('the action commit\'s chain folds through the law and keeps no clock of its own', () => {
     const rail = read('src/client/console/consoleActionCommitRail.ts');
-    expect(rail).to.include('void surfaceClear(el).then(() => markFoldable())');
+    // The fold is a DEBT of its own (FREEZE ZERO, stage 3): the surface's clear answers it, as a wait of the debt, and
+    // its answer is given by every way the debt ends.
+    expect(rail).to.include('foldDebt.wait(settled(\'the surface clear of the chain\\\'s tokens\', surfaceClear(el))');
+    expect(rail).to.include('foldDebt.defer(() => markFoldable())');
     expect(rail, 'no beat of the animation clock as a fold or a net').not.to.match(/gsap\.delayedCall|TRANSFER_BEAT_MS|TRANSFER_QUICK_ABSORB_MS/);
     expect(rail, 'a seeded half waits under a named hold whose ceiling is the registry\'s').to.include('\'action-commit-rail-owed\'');
   });
@@ -107,7 +110,8 @@ describe('the law of the fold — source guard', () => {
   it('the shell folds the workspace through the law, the claimed path settles after it, the commit resolves ONCE', () => {
     const shell = shellCode({comments: true});
     expect(shell).to.include('Promise.all([rail.foldable, waveLeft]).then(() => surfaceClear(surfaceEl))');
-    expect(shell).to.include('claimedRail.foldable.then(() => surfaceClear(claimedSurface)).then(() => this.reconcileWorkspaceOutcome())');
+    expect(shell, 'the claim settles after the half\'s tokens are away — a bounded wait of the shell\'s own')
+      .to.match(/claimedRail\.foldable\.then\(\(\) => surfaceClear\(claimedSurface\)\)\),[\s\S]{0,240}?this\.reconcileWorkspaceOutcome\(\)/);
     expect(shell, 'H5b — the parked dismissal is the commit\'s owed fold from the moment it is parked')
       .to.match(/this\.commitFoldOwed = true;\s*\n\s*this\.pendingCommitDismiss = finishDismiss;/);
   });
