@@ -40,6 +40,8 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {ExitSource, runDraftPickToTray, DraftPickHandle} from '@/client/console/cardDeal/cardExitDirector';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {FlowScope, until} from '@/client/console/kernel/flowScope';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 export const draftTrayState = reactive({
   /** Optimistic additions (hero in flight / landed, not yet in the server list). */
@@ -120,22 +122,28 @@ export function riseSceneEngaged(): boolean {
 // ── pick-beat lifecycle ────────────────────────────────────────────────
 
 let pickHandle: DraftPickHandle | undefined;
-let pickWaiters: Array<() => void> = [];
 let responseSeen = false;
 let cancelSafety: () => void = () => {};
 
-function flushPickWaiters(): void {
-  const waiters = pickWaiters;
-  pickWaiters = [];
-  waiters.forEach((w) => w());
-}
+/**
+ * How long a caller waits for the pick beat to land — a NET over the beat's own bound: the hero flight is settled by
+ * its safety (`runDraftPickToTray` — a guarantee of its whole budget, about three seconds at ×1), and the settle lowers
+ * `pickActive`. A ceiling, never motion-scaled down (`motionCeilingMs`).
+ */
+export const PICK_BEAT_WAIT_MS = 8_000;
 
-/** Resolves once the hero flight has fully landed (deal launches wait here). */
-export function whenPickBeatDone(): Promise<void> {
-  if (!draftTrayState.pickActive) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => pickWaiters.push(resolve));
+/**
+ * The hero flight has fully landed (deal launches wait here) — a WAIT of the caller's own scope (FREEZE ZERO, stage 3:
+ * every wait bounded and owned). It was a mailbox of resolvers nobody owned: a surface that left kept its continuation
+ * there until the beat settled. Now the wait is a row of `owner` while it stands, bounded by `PICK_BEAT_WAIT_MS`, and
+ * gone with it. `true` — go on (the beat landed, or the net let the flow go on); `false` — the owner ended first:
+ * nothing is left to launch.
+ */
+export async function whenPickBeatDone(owner: FlowScope): Promise<boolean> {
+  const landed = await owner.wait(until('the draft pick beat landed', () => !draftTrayState.pickActive), {
+    bound: {ms: motionCeilingMs(PICK_BEAT_WAIT_MS)},
+  });
+  return landed.status === 'met' || landed.status === 'bound';
 }
 
 function holdSlot(name: CardName): void {
@@ -164,7 +172,6 @@ function clearSafety(): void {
  */
 function settlePickBeat(): void {
   draftTrayState.pickActive = false;
-  flushPickWaiters();
   if (responseSeen) {
     draftTrayState.processing = false;
     if (!riseSceneEngaged()) {
@@ -249,7 +256,6 @@ export function recoverDraftBeat(): void {
   draftTrayState.processing = false;
   draftTrayState.tableView = false;
   draftTrayState.recoverNonce++;
-  flushPickWaiters();
 }
 
 // ── the research-rise arming (the draft → research transition) ────────
@@ -422,5 +428,4 @@ export function resetDraftTray(): void {
   draftTrayState.pulseNonce = 0;
   draftTrayState.lastLand = {n: 0, name: ''};
   draftTrayState.recoverNonce = 0;
-  flushPickWaiters();
 }

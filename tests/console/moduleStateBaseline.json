@@ -105,7 +105,7 @@
   "src/client/console/cardDeal/cardDealMemory.ts": 1,
   "src/client/console/cardDeal/cardExitDirector.ts": 1,
   "src/client/console/cardDeal/cardExitState.ts": 3,
-  "src/client/console/cardDeal/consoleDraftTray.ts": 4,
+  "src/client/console/cardDeal/consoleDraftTray.ts": 3,
   "src/client/console/cardDiscard/cardDiscardState.ts": 1,
   "src/client/console/cardReaction/cardReactionDirector.ts": 10,
   "src/client/console/cardReaction/cardReactionScope.ts": 1,

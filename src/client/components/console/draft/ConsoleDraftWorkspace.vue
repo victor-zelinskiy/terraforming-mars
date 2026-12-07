@@ -1153,7 +1153,12 @@ function preparePacketArrival(): void {
     cancelDealLaunch = flow.after(motionMs(300), 'the packet\'s deal launches', () => {
       // The first packet comes off the HUD deck over a CLEAR screen: a Parliament that handed the screen over
       // («К драфту» — P89 · EA) finishes its leave first; the slots hold the cards hidden until then.
-      void whenPickBeatDone().then(() => whenParliamentSurfaceGone()).then(() => flow.afterFrame('the packet\'s deal launches on a frame', () => launchPacketDeal()));
+      void whenPickBeatDone(flow).then(async (landed) => {
+        if (landed) {
+          await whenParliamentSurfaceGone();
+          flow.afterFrame('the packet\'s deal launches on a frame', () => launchPacketDeal());
+        }
+      });
     });
   }
 }
@@ -1228,7 +1233,12 @@ function prepareBuyArrival(): void {
   const dealKey = `draft-buy|${props.playerView.id}|${props.playerView.game.generation}`;
   if (deal.value.prepare(dealKey, names, keys)) {
     cancelDealLaunch = flow.after(motionMs(300), 'the buy row\'s deal launches', () => {
-      void whenPickBeatDone().then(() => whenParliamentSurfaceGone()).then(() => flow.afterFrame('the buy row\'s deal launches on a frame', () => launchBuyDeal()));
+      void whenPickBeatDone(flow).then(async (landed) => {
+        if (landed) {
+          await whenParliamentSurfaceGone();
+          flow.afterFrame('the buy row\'s deal launches on a frame', () => launchBuyDeal());
+        }
+      });
     });
   } else if (riseSceneEngaged()) {
     // Already presented once (defer/restore) — never replay the scene.

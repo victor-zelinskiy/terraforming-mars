@@ -5,8 +5,10 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {
   draftTrayState, draftPickBeatActive, finishRiseScene, observeDraftTransition, resetDraftTray,
   riseSceneEngaged, riseLiftOff, riseArrivalLanded, runDraftPickBeat, trayDisplayCards, whenPickBeatDone,
-  recoverDraftBeat, isTraySlotHeld,
+  recoverDraftBeat, isTraySlotHeld, PICK_BEAT_WAIT_MS,
 } from '@/client/console/cardDeal/consoleDraftTray';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {FlowScope, openFlowRoot, waitTable} from '@/client/console/kernel/flowScope';
 
 const A = CardName.ANTS;
 const B = CardName.BIRDS;
@@ -26,8 +28,16 @@ function view(opts: {
 }
 
 describe('consoleDraftTray', () => {
-  beforeEach(() => resetDraftTray());
-  afterEach(() => resetDraftTray());
+  /** The scope of the surface that waits for the pick beat (the task host's, the draft workspace's). */
+  let caller: FlowScope;
+  beforeEach(() => {
+    resetDraftTray();
+    caller = openFlowRoot('test', 'a surface that deals after the pick');
+  });
+  afterEach(() => {
+    caller.end();
+    resetDraftTray();
+  });
 
   it('renders server drafted cards plus optimistic pending, deduped', () => {
     draftTrayState.pending = [B, A];
@@ -46,7 +56,7 @@ describe('consoleDraftTray', () => {
     expect(trayDisplayCards([])).to.deep.eq([A]); // optimistic from the same frame
     // The server answered (any fresh view while the beat is live).
     observeDraftTransition(view({phase: Phase.DRAFTING}), view({phase: Phase.DRAFTING, drafted: [A]}));
-    await whenPickBeatDone();
+    expect(await whenPickBeatDone(caller), 'the beat landed').to.eq(true);
     await Promise.resolve();
     // Degenerate rects (JSDOM) degrade to an instant commit + settle.
     expect(committed).to.eq(1);
@@ -57,7 +67,7 @@ describe('consoleDraftTray', () => {
   it('pick beat with NO response yet lands in the honest «processing» state', async () => {
     const el = document.createElement('div');
     runDraftPickBeat({picks: [{name: A, el}], commit: () => {}});
-    await whenPickBeatDone();
+    expect(await whenPickBeatDone(caller), 'the beat landed').to.eq(true);
     await Promise.resolve();
     expect(draftTrayState.processing).to.eq(true);
     // The late response settles it.
@@ -182,6 +192,58 @@ describe('consoleDraftTray', () => {
     expect(draftTrayState.pickActive).to.eq(false);
     expect(draftTrayState.tableView).to.eq(false);
     expect(draftTrayState.recoverNonce).to.eq(before + 1);
+  });
+
+  describe('the wait for the pick beat is a wait of its CALLER — bounded, gone with it (FREEZE ZERO, stage 3)', () => {
+    const rowsOf = (scope: FlowScope) => waitTable().filter((row) => row.owner === scope.id).map((row) => ({what: row.what, boundMs: row.boundMs}));
+    afterEach(() => setFlowClock(undefined));
+
+    it('while the hero flies, the wait is a row of the caller\'s scope with its bound; the landing lets it go on', async () => {
+      setFlowClock(createManualClock(0));
+      draftTrayState.pickActive = true;
+      let landed: boolean | undefined;
+      void whenPickBeatDone(caller).then((v) => {
+        landed = v;
+      });
+      expect(rowsOf(caller)).to.deep.eq([{what: 'the draft pick beat landed', boundMs: PICK_BEAT_WAIT_MS}]);
+      recoverDraftBeat();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(landed, 'go on — the deal launches').to.eq(true);
+      expect(rowsOf(caller)).to.deep.eq([]);
+    });
+
+    it('a caller that LEAVES while the hero flies takes its wait with it — nothing is left to launch', async () => {
+      setFlowClock(createManualClock(0));
+      draftTrayState.pickActive = true;
+      let landed: boolean | undefined;
+      void whenPickBeatDone(caller).then((v) => {
+        landed = v;
+      });
+      caller.end({how: 'cancelled', reason: 'the surface unmounted'});
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(landed, 'the owner ended first').to.eq(false);
+      expect(rowsOf(caller)).to.deep.eq([]);
+    });
+
+    it('a beat that never lands lets the caller go on at its bound — never a launch that waits for ever', async () => {
+      const clock = createManualClock(0);
+      setFlowClock(clock);
+      draftTrayState.pickActive = true;
+      let landed: boolean | undefined;
+      void whenPickBeatDone(caller).then((v) => {
+        landed = v;
+      });
+      clock.advance(PICK_BEAT_WAIT_MS - 1);
+      await Promise.resolve();
+      expect(landed).to.eq(undefined);
+      clock.advance(1);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(landed, 'the net lets the flow go on').to.eq(true);
+      draftTrayState.pickActive = false;
+    });
   });
 
   it('self-heals stale optimistic state outside any beat', () => {

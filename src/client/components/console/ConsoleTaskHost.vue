@@ -2731,7 +2731,11 @@ function prepareDeal(): void {
     // A still-landing draft pick (the hero flying into the tray) is
     // AWAITED first: consequences never precede their explanation.
     cancelDealLaunch = flow.after(motionMs(260), 'the task frame settles before the deal', () => {
-      void whenPickBeatDone().then(() => flow.afterFrame('the deal launches', () => launchDeal()));
+      void whenPickBeatDone(flow).then((landed) => {
+        if (landed) {
+          flow.afterFrame('the deal launches', () => launchDeal());
+        }
+      });
     });
   } else if (riseSceneEngaged() && isBuyMode.value) {
     // The buy set was already dealt once (defer/restore path) — never

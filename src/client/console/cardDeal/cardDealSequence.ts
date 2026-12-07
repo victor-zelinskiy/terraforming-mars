@@ -13,9 +13,10 @@
  *      shift (the grid is final from frame one).
  *
  *  launch(opts)                 — after the frame settled (nextTick +
- *      swap-transition delay), measures the real slots and starts the
- *      director. Any degenerate measure (JSDOM, zero rects, missing layer)
- *      finishes instantly — a held slot can never strand the prompt.
+ *      swap-transition delay), measures the real slots (a wait of the
+ *      deal's own hold — it ends with the deal) and starts the director.
+ *      A degenerate measure (JSDOM, zero rects, missing layer) finishes
+ *      once its looks run out — a held slot can never strand the prompt.
  *
  *  skip()                       — any gamepad press mid-deal jumps to the
  *      final state (the host swallows that press).
@@ -37,7 +38,8 @@ import {dealTimings, REDUCED_REVEAL_STEP_MS, riseTimings} from '@/client/console
 import {DealHandle, DealTargetRect, runCardDealTimeline} from '@/client/console/cardDeal/cardDealDirector';
 import {runCardRiseTimeline} from '@/client/console/cardDeal/cardRiseDirector';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
+import {FlowScope, frames} from '@/client/console/kernel/flowScope';
 
 /**
  * The RESEARCH-RISE variant (the draft→research transition): instead of
@@ -105,7 +107,11 @@ export type DealLaunchArgs = {
   rise?: RiseLaunchExtras,
 };
 
-/** Measure retry budget: layout / fit-zoom may need a few frames to settle. */
+/**
+ * THE MEASURE OF THE SLOTS — how many looks it may take after the first: layout / fit-zoom may need a few frames to
+ * settle. Each look waits for the next frame or, on a page that does not paint, a probe tick's fallback
+ * (`PROBE_TICK_FALLBACK_MS`): the twelve probe ticks the measure always took, now waits of the deal's own hold.
+ */
 const MEASURE_RETRIES = 12;
 
 export type CardDealSequence = ReturnType<typeof createCardDealSequence>;
@@ -124,8 +130,11 @@ export function createCardDealSequence() {
 
   let keys: Array<string> = [];
   let handle: DealHandle | undefined;
-  let retries = 0;
-  let probeSig = '';
+  /**
+   * The deal whose slots are being measured (its nonce) and the elements the measure reads — a launch asked again while
+   * it measures hands it the fresh ones. `undefined` once the measure has ended, or the deal it measured has.
+   */
+  let measure: {nonce: number, args: DealLaunchArgs} | undefined;
   /** The reduced-motion reveals still owed (their disarms) — GUARANTEED releases of the session (PLAN §10 · C1). */
   let reducedTimers: Array<() => void> = [];
   /** Presentation hold for the whole cinematic (finish() is the ONE funnel
@@ -145,6 +154,7 @@ export function createCardDealSequence() {
     state.active = false;
     state.cards = [];
     handle = undefined;
+    measure = undefined;
     presentationHold?.release();
     presentationHold = undefined;
   };
@@ -164,6 +174,107 @@ export function createCardDealSequence() {
         'a slot\'s reduced-motion reveal', () => state.revealed.add(k));
       reducedTimers.push(t);
     });
+  };
+
+  /** The measured slots fly: the deck deal, or the research rise. */
+  const fly = (args: DealLaunchArgs, targets: Array<DealTargetRect>): void => {
+    const {proxies, deck} = args;
+    const layerH = window.innerHeight;
+    const layerW = window.innerWidth;
+    const onReveal = (i: number) => {
+      const k = keys[i];
+      if (k !== undefined) {
+        state.revealed.add(k);
+      }
+    };
+    // The dealer sits bottom-centre, above the command bar band — UNLESS the
+    // caller named a real on-screen source, in which case the cards leave
+    // from its live centre (the HUD project pile for an action that took the
+    // top card). Measured here, at launch, so a scrolled / rescaled HUD can
+    // never be dealt from a stale rect; a degenerate rect falls back.
+    const originRect = args.originEl?.getBoundingClientRect();
+    const deckAnchor = args.originPoint ??
+      (originRect !== undefined && originRect.width > 4 ?
+        {x: originRect.left + originRect.width / 2, y: originRect.top + originRect.height / 2} :
+        {x: layerW / 2, y: layerH - 200});
+    const rise = args.rise;
+    if (rise !== undefined && rise.sources.length === targets.length) {
+      handle = runCardRiseTimeline({
+        proxies,
+        targets,
+        sources: rise.sources,
+        arrivals: rise.arrivals,
+        arrivalOrigin: rise.arrivalOrigin,
+        deck,
+        deckAnchor,
+        timings: riseTimings(keys.length),
+        onArrivalLanded: rise.onArrivalLanded,
+        onSetComplete: rise.onSetComplete,
+        onLiftOff: rise.onLiftOff,
+        onFrameReveal: rise.onFrameReveal,
+        onReveal,
+        onDone: finish,
+      });
+      return;
+    }
+    handle = runCardDealTimeline({
+      proxies,
+      targets,
+      deck,
+      deckAnchor,
+      originScale: args.originScale,
+      timings: dealTimings(keys.length),
+      onReveal,
+      onDone: finish,
+    });
+  };
+
+  /**
+   * THE MEASURE — a wait of the deal's own HOLD (FREEZE ZERO, stage 3: every wait bounded and owned). RESTING rects: a
+   * slot measured while its host zone is still entering yields the box it will SETTLE on, so a launch whose budget runs
+   * out on a live entry deals at the resting geometry instead of a mid-flight snapshot (= no snap at the handoff). The
+   * layout may not be ready (fit-zoom mid-retry / fonts / a frame swap still in flight): the slots are looked at again —
+   * the next frame, or a probe tick's fallback on a page that does not paint — until the rects are non-degenerate AND
+   * stable across two consecutive looks. The budget exhausted → a degenerate row reveals instantly (JSDOM / a broken
+   * layout), a merely-unstable grid deals on the last look — never a stranded prompt.
+   *
+   * Its looks re-armed themselves on the session's probe tick before, owned by nobody: a deal that ENDED under its
+   * measure (disposed, re-prepared for the next set) kept looking, and its last look then acted on whatever deal stood
+   * by then — a measure of the old set's elements finished the NEW deal on the spot (its cards revealed, no flight).
+   * Now every look is a wait of the hold that IS this deal's life: whatever ends the deal (`finish` — onDone, skip,
+   * dispose, a re-prepare — its hold's ceiling, the game screen leaving) ends the measure with it, and nothing acts.
+   */
+  const measureThenFly = async (m: {nonce: number, args: DealLaunchArgs}, owner: FlowScope): Promise<void> => {
+    let lastSig = '';
+    for (let look = 0; ; look++) {
+      if (measure !== m) {
+        return; // the deal it measured is over
+      }
+      const {slotCards, proxies} = m.args;
+      if (slotCards.length !== keys.length || proxies.length !== keys.length) {
+        finish();
+        return;
+      }
+      const targets: Array<DealTargetRect> = slotCards.map((el) => restingRectOf(el));
+      const degenerate = targets.some((r) => r.width < 10 || r.height < 10);
+      const sig = targets.map((r) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`).join('|');
+      if (look >= MEASURE_RETRIES || (!degenerate && sig === lastSig)) {
+        measure = undefined;
+        if (degenerate) {
+          finish();
+          return;
+        }
+        fly(m.args, targets);
+        return;
+      }
+      lastSig = sig;
+      const next = await owner.wait(frames(1), {
+        bound: {ms: PROBE_TICK_FALLBACK_MS, quiet: 'a probe tick — the next frame, or this on a page that does not paint'},
+      });
+      if (next.status === 'cancelled' || next.status === 'cycle') {
+        return; // the deal's hold ended under the look: the deal is over, nothing acts
+      }
+    }
   };
 
   return {
@@ -223,89 +334,27 @@ export function createCardDealSequence() {
       return true;
     },
 
-    /** Measure + run (host calls after nextTick + swap-transition delay). */
+    /**
+     * Measure + run (host calls after nextTick + swap-transition delay). The first look is taken in this very call; the
+     * measure then stands as a wait of the deal's hold (`measureThenFly`). Asked again while it measures, the measure
+     * reads the elements of the LATEST ask — never a second measure beside the first.
+     */
     launch(args: DealLaunchArgs): void {
       if (!state.active || handle !== undefined) {
         return;
       }
-      const {slotCards, proxies, deck} = args;
-      if (slotCards.length !== keys.length || proxies.length !== keys.length) {
+      if (measure !== undefined && measure.nonce === state.nonce) {
+        measure.args = args;
+        return;
+      }
+      const owner = presentationHold?.scope;
+      if (owner === undefined) {
         finish();
         return;
       }
-      // RESTING rects: a slot measured while its host zone is still entering
-      // yields the box it will SETTLE on. The stability retry below still
-      // guards the fit-zoom case, but when the budget runs out on a live
-      // entry, the deal now launches at the resting geometry instead of a
-      // mid-flight snapshot (= no snap at the handoff).
-      const targets: Array<DealTargetRect> = slotCards.map((el) => restingRectOf(el));
-      // Layout not ready (fit-zoom mid-retry / fonts / a frame swap still in
-      // flight): retry until the rects are non-degenerate AND stable across
-      // two consecutive frames. Budget exhausted → degenerate reveals
-      // instantly (JSDOM / broken layout), a merely-unstable grid deals on
-      // the last measure — never strand the prompt.
-      const degenerate = targets.some((r) => r.width < 10 || r.height < 10);
-      const sig = targets.map((r) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`).join('|');
-      if (retries < MEASURE_RETRIES && (degenerate || sig !== probeSig)) {
-        probeSig = sig;
-        retries++;
-        probeTick(() => this.launch(args));
-        return;
-      }
-      if (degenerate) {
-        finish();
-        return;
-      }
-      retries = 0;
-      probeSig = '';
-      const layerH = window.innerHeight;
-      const layerW = window.innerWidth;
-      const onReveal = (i: number) => {
-        const k = keys[i];
-        if (k !== undefined) {
-          state.revealed.add(k);
-        }
-      };
-      // The dealer sits bottom-centre, above the command bar band — UNLESS the
-      // caller named a real on-screen source, in which case the cards leave
-      // from its live centre (the HUD project pile for an action that took the
-      // top card). Measured here, at launch, so a scrolled / rescaled HUD can
-      // never be dealt from a stale rect; a degenerate rect falls back.
-      const originRect = args.originEl?.getBoundingClientRect();
-      const deckAnchor = args.originPoint ??
-        (originRect !== undefined && originRect.width > 4 ?
-          {x: originRect.left + originRect.width / 2, y: originRect.top + originRect.height / 2} :
-          {x: layerW / 2, y: layerH - 200});
-      const rise = args.rise;
-      if (rise !== undefined && rise.sources.length === targets.length) {
-        handle = runCardRiseTimeline({
-          proxies,
-          targets,
-          sources: rise.sources,
-          arrivals: rise.arrivals,
-          arrivalOrigin: rise.arrivalOrigin,
-          deck,
-          deckAnchor,
-          timings: riseTimings(keys.length),
-          onArrivalLanded: rise.onArrivalLanded,
-          onSetComplete: rise.onSetComplete,
-          onLiftOff: rise.onLiftOff,
-          onFrameReveal: rise.onFrameReveal,
-          onReveal,
-          onDone: finish,
-        });
-        return;
-      }
-      handle = runCardDealTimeline({
-        proxies,
-        targets,
-        deck,
-        deckAnchor,
-        originScale: args.originScale,
-        timings: dealTimings(keys.length),
-        onReveal,
-        onDone: finish,
-      });
+      const m = {nonce: state.nonce, args};
+      measure = m;
+      void measureThenFly(m, owner);
     },
 
     /** Any input mid-deal: jump to the final state (host swallows the press). */
@@ -328,7 +377,7 @@ export function createCardDealSequence() {
       if (state.active) {
         finish();
       }
-      retries = 0;
+      measure = undefined;
     },
   };
 }
