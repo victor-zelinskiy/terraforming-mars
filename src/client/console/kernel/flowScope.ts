@@ -436,12 +436,19 @@ class ScopeImpl implements FlowScope {
       }
       const bound = options?.bound;
       if (bound !== undefined) {
+        // …AND A RUN's BOUND, the same law as a wait's: a run that could not end because a MOTION inside it stood on a
+        // page that did not paint ended on its bound honestly — said `(planned: …)` with the page's reason. A run whose
+        // bound came with no motion standing under it, or on a page that painted, is a lost signal, as it was.
+        const painted = bound.quiet === undefined ? watchFrames() : undefined;
+        child.onEnd(() => painted?.stop());
         timer = flowClock().setTimeout(() => {
           if (child.ended !== undefined) {
             return;
           }
           if (bound.quiet === undefined) {
-            console.warn(`[flow] bound ${child.id} — the run did not end in ${bound.ms} ms; ended on its bound`);
+            const starved = motionStandsUnder(child) ? painted?.starved()?.replace(/[()]/g, '') : undefined;
+            console.warn(`[flow] bound ${child.id} — the run did not end in ${bound.ms} ms; ended on its bound` +
+              (starved !== undefined ? ` (planned: ${starved})` : ''));
           }
           traceFlow(flowClock().now(), 'bound', child.id, `run ${bound.ms}ms`);
           child.end({how: 'expired', bound: `${label} ${bound.ms}ms`});
@@ -1193,6 +1200,16 @@ export function motionUnder(scope: FlowScope): MotionUnder | undefined {
     }
   }
   return beat;
+}
+
+/** Whether a MOTION stands under `scope` right now (a wait of the motion family, its own or a descendant's). */
+function motionStandsUnder(scope: ScopeImpl): boolean {
+  for (const row of table.values()) {
+    if (row.family === 'motion' && isWithin(row.owner, scope)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Every wait standing now — the wait graph, exact. */

@@ -429,9 +429,17 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     {name: 'reload', re: /^reload — /, tier: 'info', why: 'the product announces a reload it is about to make — the harness names it'},
   ],
   'flow': [
-    {name: 'bound-run', re: /^bound (\S+) — the run did not end in /, tier: 'defect', parts: [1]},
+    // (A scope's id carries its label's WORDS — `task:the rail chain#2` — so the id is read up to the line's own dash,
+    //  never to the first space: `\S+` left a run's bound `flow/unshaped`, a defect with no class — the nightly hidden
+    //  monkey on main, 2026-12-07.)
     {
-      name: 'bound-wait', re: /^bound (\S+) — «(.*)» did not come in /, tier: 'defect', parts: [1, 2],
+      name: 'bound-run', re: /^bound (.+?) — the run did not end in /, tier: 'defect', parts: [1],
+      // A run that could not end because a motion under it stood on a page that did not paint (the kernel's `run`,
+      // judged against the frames the page painted) — counted, never an event.
+      read: (_m, body) => (/ \(planned: [^)]*\)$/.test(body) ? {tier: 'planned'} : {}),
+    },
+    {
+      name: 'bound-wait', re: /^bound (.+?) — «(.*)» did not come in /, tier: 'defect', parts: [1, 2],
       // A motion's bound on a page that did not paint is the wait's honest end (the kernel judges it against the frames
       // the page painted, as the wait graph's ceilings do) — counted, never an event.
       read: (_m, body) => (/ \(planned: [^)]*\)$/.test(body) ? {tier: 'planned'} : {}),
