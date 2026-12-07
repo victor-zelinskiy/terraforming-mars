@@ -4,6 +4,7 @@ import {Color} from '@/common/Color';
 import {PremiumCardVM} from '@/client/components/premiumCard/premiumCardViewModel';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
+import {createFlowSignal, FlowSignal} from '@/client/console/kernel/flowScope';
 import {addCard3DTurn, FACE_DOWN_DEG, FACE_UP_DEG, readCard3DInner, setCard3DFace} from '@/client/console/cardFlight/card3dInner';
 import {DEAL_TURN_GLINT} from '@/client/console/cardDeal/premiumTurn';
 import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
@@ -152,9 +153,18 @@ let flightBeats: Record<string, {beat: ParliamentBeat, fire: () => void}> = {};
  * The ONE exception is a SILENT teardown — `killParliamentFlights()` (the whole scene goes) and
  * `dropFlight(id, {silent: true})` (an owner tearing down its own run, settling its state by name): the waiters are
  * forgotten unfired. A waiter fires only while it is REGISTERED here, so a late ending after a silent teardown is a no-op.
+ * A phrase that WAITS on its flight as a wait of its run hears that teardown instead (`parliamentFlightsTornDown`).
  */
 let flightWaiters: Record<string, () => void> = {};
 let flightSerial = 0;
+/**
+ * THE WHOLE SCENE'S TEARDOWN, HEARD (FREEZE ZERO, stage 3). `killParliamentFlights` forgets every waiter unfired: right
+ * for a continuation that would start a motion on a table that is gone, and a wedge for a phrase that AWAITS its flight
+ * (the neutral rally's cube: its phrase stood suspended until the rally hold's ceiling). Such a phrase waits on the
+ * kernel — `scope.wait(signalled(…), {bound})` met by the touchdown — and hears this beside it: emitted once per
+ * teardown, after every flight is gone. A listener is its wait's own: taken off when that wait settles (its `onSettle`).
+ */
+export const parliamentFlightsTornDown: FlowSignal<void> = createFlowSignal<void>();
 /**
  * «ДОЖАТЬ» IS ARMED: every flight born from now on launches at once and is
  * driven straight to its touchdown. The director's hurry fires the flights
@@ -430,6 +440,8 @@ export function killParliamentFlights(): void {
   parliamentFlights.sparkFlights = [];
   parliamentFlights.sealFlights = [];
   parliamentFlights.sparksAloft = [];
+  // …and a phrase that waits on one of them as a wait of its run hears it (its waiter was forgotten above).
+  parliamentFlightsTornDown.emit();
 }
 
 /** Whether any proxy is on screen (the section's `--flying` class). */

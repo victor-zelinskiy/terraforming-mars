@@ -20,17 +20,27 @@
  *   COUNT   — the RECOUNT: every neutral cube in use is MARKED in the table's
  *             order (the ribbons by slot, then the six plaques' places — the
  *             record's `counted`, never the live table), the kicker's number
- *             growing by one per mark; a TASK PER TICK on the motion clock
- *             (`gsap.delayedCall`s fired in one tick batch into one render),
+ *             growing by one per mark; one mark per beat of the motion clock,
  *             fourteen marks inside ≈ 1.7 s;
  *   COIN    — ONE «+N M€» born at the kicker's counter, flying to the rail's
  *             M€ row (`flyRailReward` — the row held since the answer, ticking
  *             on the touchdown with its delta chip);
  * then the READ (`RALLY_READ_MS`) and `onDone`. A rally whose card pays no recount
  * (`recount: false` — the Prelude campaigns, TRP2…: one party's area filled) has
- * no COUNT and no COIN: the READ follows the last area. Beats ride the motion clock
- * (`parliamentBeat.ts`), never a wall clock; `skip()` is idempotent and tears
- * the pending beats down — the holds go with the caller's teardown.
+ * no COUNT and no COIN: the READ follows the last area.
+ *
+ * THE PHRASE IS ONE RUN (FREEZE ZERO, stage 3 — every wait bounded and owned): `scene:neutral-rally-phrase#n`, opened
+ * inside the rally's own run (`neutralRallyRun` — derived from the record). EVERY wait of it is a row of that run:
+ *  · a pause between two acts is a declared beat on the motion clock (`motionSpan` of the run's scope) — never a wall
+ *    clock, and over at once when the run ends;
+ *  · a cube in the air is `scope.wait(signalled(…), {bound})`, armed BEFORE the flight is asked for and met by the
+ *    flight's ending: its touchdown (a drop settles it too), and the silent teardown of every Parliament flight
+ *    (`killParliamentFlights` — heard through `parliamentFlightsTornDown`; it forgets the flight's own waiter). A cube
+ *    whose flight ended without a touchdown still leaves the supply and stands at its place: the record is the truth;
+ *  · the coin is `scope.wait(settled(…), {bound})` over its flight's promise.
+ * The run ends by its own read (`onDone` comes after it), by `skip()` (the section's hold expiring, its unmount, a
+ * cut), by a newer phrase, by the rally's record being reset, and with its session — and whatever ends it ends every
+ * wait of it in the same stroke: nothing of a phrase acts after its end, and nothing of it is left standing.
  *
  * The DOM half is handed in (`NeutralRallyStage`): the section measures the
  * places and flies the cubes; this file owns the ORDER and the WAITS, so the
@@ -38,12 +48,17 @@
  */
 import {ParliamentRallyModel, ParliamentRallySupportModel, ParliamentRallyVoteModel} from '@/common/models/ParliamentModel';
 import {ReduxParty, ResolutionInstanceId} from '@/common/parliament/ParliamentTypes';
-import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {createFlowSignal, FlowScope, settled, signalled} from '@/client/console/kernel/flowScope';
+import {createFlowRun} from '@/client/console/session/flowRun';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {motionSpan} from '@/client/console/session/sessionWaits';
 import {Rect} from './consoleParliamentVoteMotion';
-import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
+import {CUBE_FLIGHT_MS, parliamentFlightsTornDown} from './parliamentFlights';
 import {SUPPORT_CUBE_STAGGER_MS} from './consoleParliamentModel';
-import {rallyPlaceKey, rallyVoteKey} from './neutralRally';
+import {neutralRallyRun, rallyPlaceKey, rallyVoteKey} from './neutralRally';
 
 /** The breath between a cube's touchdown and the next cube's launch. */
 export const RALLY_CUBE_GAP_MS = 140;
@@ -56,6 +71,17 @@ export const RALLY_READ_MS = 520;
 /** The rally's animation hold: a base, plus one per cube flown and per mark counted. */
 export const RALLY_HOLD_BASE_MS = 6000;
 export const RALLY_HOLD_ITEM_MS = 700;
+/**
+ * How long past a cube's own flight its wait may stand before its bound ends it (`motionCeilingMs(CUBE_FLIGHT_MS)` +
+ * this): the flight's ending is the wait's honest end — a touchdown, a drop, the scene's teardown. Past this nothing
+ * answered (a flight whose landing was lost): the cube stands at its place, the phrase goes on, and the kernel says it.
+ */
+export const RALLY_CUBE_BOUND_SLACK_MS = 4000;
+/**
+ * The coin's last bound — the rally hold's own base (`motionCeilingMs` of it): the transfer framework ends its flights
+ * by its own safeties long before. Past it the rail answered nothing: the read follows, and the kernel says it.
+ */
+export const RALLY_COIN_BOUND_MS = RALLY_HOLD_BASE_MS;
 
 /** ONE item of the recount, in the order it is marked. */
 export type RallyCountItem =
@@ -106,19 +132,18 @@ export function neutralRallyBudgetMs(record: Pick<ParliamentRallyModel, 'votes' 
   return total;
 }
 
-/** The clock a director hands in (the motion clock by default). */
-export type RallyBeatScheduler = (ms: number, fire: () => void) => ParliamentBeat;
-
 /** What the section gives the phrase — the DOM half, one callback per physical act. Every measure is made at the launch. */
 export type NeutralRallyStage = {
-  beat?: RallyBeatScheduler;
   /** The common supply's place on the bench (the source of every cube). */
   pool: () => Rect | undefined;
   /** The ribbon place of a neutral vote (`[data-instance] [data-seq]`). */
   votePlace: (vote: ParliamentRallyVoteModel) => Rect | undefined;
   /** The `place`-th socket of `party`'s plaque. */
   supportPlace: (party: ReduxParty, place: number) => Rect | undefined;
-  /** FLY one neutral cube; `onLanded` on the touchdown, `onLifted` when the proxy stands over the source. Returns the flight's id (undefined = settled on the spot). */
+  /**
+   * FLY one neutral cube; `onLanded` on the touchdown (and on any other ending that settles the flight's waiter — a
+   * drop), `onLifted` when the proxy stands over the source. Returns the flight's id (undefined = settled on the spot).
+   */
   fly: (from: Rect | undefined, to: Rect | undefined, onLanded: () => void, onLifted: () => void) => string | undefined;
   /** The kicker's counter — where the coin is born. */
   coinOrigin: () => TransferPoint | undefined;
@@ -137,7 +162,7 @@ export type NeutralRallyStage = {
 };
 
 export type NeutralRallyHandle = {
-  /** Tear the pending beats down (idempotent); the flights already in the air are the caller's. */
+  /** End THIS phrase's run (idempotent): every wait of it ends with it; the flights already in the air are the caller's. */
   skip: () => void;
   active: () => boolean;
   /** The flights launched so far (the caller drops them on an abort). */
@@ -145,143 +170,164 @@ export type NeutralRallyHandle = {
 };
 
 /**
+ * THE PHRASE'S RUN — one at a time: a phrase begun over a standing one ends it first (two phrases never share a beat).
+ * Its owner is the rally's run (`neutralRallyRun` — the record's own life), the session's when no record stands (a
+ * phrase played by hand). Nothing of the phrase outlives its scope, so its end has nothing to bring to rest: the
+ * record's holds are the record's (its reset), the section's hold the section's.
+ */
+const phraseRun = createFlowRun('neutral-rally-phrase', {owner: () => neutralRallyRun.scope ?? consoleSessionScope()});
+
+/** How a cube's flight ended, as its wait hears it. */
+type CubeEnding = 'landed' | 'torn down';
+
+/**
  * THE PHRASE: votes → support → the recount → the coin → the read. Each wait is
- * a real callback (a touchdown, the coin's promise) or a beat on the clock
- * handed in; nothing here is a timer.
+ * a wait of the phrase's run — a cube's ending, the coin's promise, a beat on
+ * the motion clock; nothing here is a timer.
  */
 export function runNeutralRally(record: ParliamentRallyModel, stage: NeutralRallyStage): NeutralRallyHandle {
-  const beat: RallyBeatScheduler = stage.beat ?? scheduleParliamentBeat;
-  const reduced = consoleReducedMotionActive();
+  const scope = phraseRun.begin(`#${record.seq}`);
   const flights: Array<string> = [];
-  let pending: ParliamentBeat | undefined;
-  let active = true;
-  const wait = (ms: number, then: () => void): void => {
-    pending?.kill();
-    pending = beat(ms, () => {
-      pending = undefined;
-      if (active) {
-        then();
-      }
-    });
+  /** End this phrase's own run — never a newer one's. */
+  const endOwn = (cut: boolean): void => {
+    if (phraseRun.scope === scope) {
+      phraseRun.end(cut ? {how: 'cancelled', reason: 'the rally was cut'} : {how: 'done'});
+    }
   };
-  const flyOne = (from: Rect | undefined, to: Rect | undefined, what: string, onLanded: () => void): void => {
+  void playNeutralRallyPhrase(record, stage, scope, flights).then((ended) => {
+    // THE RUN ENDS BEFORE THE STAGE HEARS IT: a host that reads `active()` from `onDone` reads it over.
+    if (ended && scope.ended === undefined) {
+      endOwn(false);
+      stage.onDone();
+    }
+  }, (error: unknown) => {
+    // A phrase that threw is over, said once — the host ends the flow rather than wait out its hold's ceiling.
+    if (scope.ended === undefined) {
+      console.warn(`[parliament] rally #${record.seq}: the phrase threw — ended`, error);
+      if (phraseRun.scope === scope) {
+        phraseRun.end({how: 'failed', error});
+      }
+      stage.onDone();
+    }
+  });
+  return {
+    skip: () => endOwn(true),
+    active: () => scope.ended === undefined,
+    flights,
+  };
+}
+
+/**
+ * The phrase's body on its run's `scope`. Resolves `true` when the phrase reached its end (the read, or a coin that
+ * failed — the host ends the flow), `false` when the run ended under it (nothing more is played).
+ */
+async function playNeutralRallyPhrase(record: ParliamentRallyModel, stage: NeutralRallyStage, scope: FlowScope<'scene'>, flights: Array<string>): Promise<boolean> {
+  const reduced = consoleReducedMotionActive();
+  const live = (): boolean => scope.ended === undefined;
+  /**
+   * ONE cube, from the supply to its place — a wait of the run, armed BEFORE the flight is asked for (a flight settled
+   * on the spot — nothing measurable, reduced motion — meets it at once). `false`: the run ended under it.
+   */
+  const flyCube = async (from: Rect | undefined, to: Rect | undefined, what: string): Promise<boolean> => {
     if (!reduced && (from === undefined || to === undefined)) {
       stage.onDegraded(from === undefined ? `${what}: the neutral supply has no measurable place` : `${what}: no measurable place`);
     }
-    const id = stage.fly(from, to, () => {
-      if (active) {
-        onLanded();
-      }
-    }, () => {
-      if (active) {
+    let lifted = false;
+    const lift = (): void => {
+      if (!lifted && live()) {
+        lifted = true;
         stage.onLifted();
       }
+    };
+    const ending = createFlowSignal<CubeEnding>();
+    // The scene's teardown forgets the flight's own waiter: the wait hears the teardown itself (taken off on its settle).
+    const unhear = parliamentFlightsTornDown.once(() => ending.emit('torn down'));
+    const landing = scope.wait(signalled(`a neutral cube lands — ${what}`, ending, 'motion'), {
+      bound: {ms: motionCeilingMs(CUBE_FLIGHT_MS) + RALLY_CUBE_BOUND_SLACK_MS},
+      onSettle: () => unhear(),
     });
+    const id = stage.fly(from, to, () => ending.emit('landed'), lift);
     if (id !== undefined) {
       flights.push(id);
     }
+    await landing;
+    if (!live()) {
+      return false;
+    }
+    // A flight that ended with no touchdown (torn down with the scene's flights, or never heard of within its bound)
+    // still took its cube off the supply: the record is the truth, the flight only its story.
+    lift();
+    return true;
   };
 
-  // ── the read, the phrase's last beat ──
-  const read = (): void => {
-    stage.onBeat('read');
-    wait(RALLY_READ_MS, () => {
-      active = false;
-      stage.onDone();
-    });
-  };
+  // ── beat 1: the votes, in the record's order — a breath after each touchdown ──
+  stage.onBeat('votes');
+  for (const vote of record.votes) {
+    if (!await flyCube(stage.pool(), stage.votePlace(vote), `vote ${vote.resolution}`)) {
+      return false;
+    }
+    stage.onVoteLanded(vote);
+    await motionSpan(consoleMotionMs(RALLY_CUBE_GAP_MS), scope);
+    if (!live()) {
+      return false;
+    }
+  }
+  if (record.votes.length === 0) {
+    await motionSpan(consoleMotionMs(0), scope);
+    if (!live()) {
+      return false;
+    }
+  }
 
-  // ── beat 4: the coin, then the read ──
-  const coin = (): void => {
-    stage.onBeat('coin');
-    void stage.coin(stage.coinOrigin()).then(() => {
-      if (!active) {
-        return;
-      }
-      read();
-    }, () => {
-      if (active) {
-        active = false;
-        stage.onDone();
-      }
-    });
-  };
-
-  // ── beat 3: the recount, a task per tick ──
-  const order = rallyCountOrder(record);
-  const count = (index: number): void => {
-    if (index === 0) {
-      stage.onBeat('count');
-    }
-    if (index >= order.length) {
-      coin();
-      return;
-    }
-    stage.onCounted(order[index]);
-    wait(RALLY_COUNT_TICK_MS, () => count(index + 1));
-  };
-
-  // ── beat 2: the areas, in the record's order ──
-  const support = (index: number): void => {
-    if (index === 0) {
-      stage.onBeat('support');
-    }
-    if (index >= record.support.length) {
-      if (record.recount === false) {
-        // No recount printed: no count, no coin — the read follows the last area (its gap already breathed).
-        read();
-      } else {
-        wait(RALLY_COUNT_LEAD_MS, () => count(0));
-      }
-      return;
-    }
-    const entry = record.support[index];
+  // ── beat 2: the areas, in the record's order — an area that takes none is READ for a beat ──
+  stage.onBeat('support');
+  for (const entry of record.support) {
     if (entry.gained <= 0) {
       stage.onSupportRead(entry);
-      wait(SUPPORT_CUBE_STAGGER_MS, () => support(index + 1));
-      return;
-    }
-    const cube = (n: number): void => {
-      if (n >= entry.gained) {
-        wait(RALLY_CUBE_GAP_MS, () => support(index + 1));
-        return;
-      }
-      flyOne(stage.pool(), stage.supportPlace(entry.party, entry.current + n + 1), `support ${entry.party}`, () => {
+      await motionSpan(consoleMotionMs(SUPPORT_CUBE_STAGGER_MS), scope);
+    } else {
+      for (let n = 0; n < entry.gained; n++) {
+        if (!await flyCube(stage.pool(), stage.supportPlace(entry.party, entry.current + n + 1), `support ${entry.party}`)) {
+          return false;
+        }
         stage.onSupportLanded(entry);
-        cube(n + 1);
-      });
-    };
-    cube(0);
-  };
-
-  // ── beat 1: the votes, in the record's order ──
-  const votes = (index: number): void => {
-    if (index === 0) {
-      stage.onBeat('votes');
-    }
-    if (index >= record.votes.length) {
-      wait(index === 0 ? 0 : RALLY_CUBE_GAP_MS, () => support(0));
-      return;
-    }
-    const vote = record.votes[index];
-    flyOne(stage.pool(), stage.votePlace(vote), `vote ${vote.resolution}`, () => {
-      stage.onVoteLanded(vote);
-      if (index + 1 < record.votes.length) {
-        wait(RALLY_CUBE_GAP_MS, () => votes(index + 1));
-      } else {
-        votes(index + 1);
       }
-    });
-  };
+      await motionSpan(consoleMotionMs(RALLY_CUBE_GAP_MS), scope);
+    }
+    if (!live()) {
+      return false;
+    }
+  }
 
-  votes(0);
-  return {
-    skip: () => {
-      active = false;
-      pending?.kill();
-      pending = undefined;
-    },
-    active: () => active,
-    flights,
-  };
+  if (record.recount !== false) {
+    await motionSpan(consoleMotionMs(RALLY_COUNT_LEAD_MS), scope);
+    if (!live()) {
+      return false;
+    }
+    // ── beat 3: the recount, one mark per beat ──
+    stage.onBeat('count');
+    for (const item of rallyCountOrder(record)) {
+      stage.onCounted(item);
+      await motionSpan(consoleMotionMs(RALLY_COUNT_TICK_MS), scope);
+      if (!live()) {
+        return false;
+      }
+    }
+    // ── beat 4: the coin ──
+    stage.onBeat('coin');
+    const coin = await scope.wait(settled('the rally\'s coin reaches the rail', stage.coin(stage.coinOrigin()), 'motion'),
+      {bound: {ms: motionCeilingMs(RALLY_COIN_BOUND_MS)}});
+    if (!live()) {
+      return false;
+    }
+    if (coin.status === 'met' && !coin.value.ok) {
+      // A coin that failed ends the phrase where it stands — no read over a row that never ticked.
+      return true;
+    }
+  }
+
+  // ── the read, the phrase's last beat ──
+  stage.onBeat('read');
+  await motionSpan(consoleMotionMs(RALLY_READ_MS), scope);
+  return live();
 }

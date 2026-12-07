@@ -11,9 +11,12 @@ import {
   NEUTRAL_RALLY_RAIL_KEY,
 } from '@/client/console/parliament/neutralRally';
 import {
-  RALLY_COUNT_LEAD_MS, RALLY_COUNT_TICK_MS, RALLY_CUBE_GAP_MS, RALLY_READ_MS, RallyBeatScheduler, neutralRallyBudgetMs, neutralRallyHoldMs, rallyCountOrder,
+  RALLY_COUNT_LEAD_MS, RALLY_COUNT_TICK_MS, RALLY_CUBE_GAP_MS, RALLY_READ_MS, neutralRallyBudgetMs, neutralRallyHoldMs, rallyCountOrder,
   runNeutralRally,
 } from '@/client/console/parliament/neutralRallyDirector';
+import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
+import {waitTable} from '@/client/console/kernel/flowScope';
+import {installMotionClock, MOTION_FRAME_MS, MotionClock} from '../testing/motionClock';
 import {dropHostedStepPromises, hostedStepLiveBeat, hostedStepLiveIn, hostedStepOwedTo, hostedStepToEnter, startHostedStepToEnter} from '@/client/console/parliament/hostedParliamentStep';
 import {agendaWalkFlow, resetAgendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {parliamentHolds, resetParliamentHolds} from '@/client/console/parliament/parliamentDisplayHolds';
@@ -420,40 +423,54 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
       expect(neutralRallyHoldMs(RALLY)).to.be.greaterThan(budget + RALLY_READ_MS);
     });
 
-    it('THE ORDER: a cube lifts, lands, the next one waits a gap; an area that takes none is READ for a beat; the recount ticks each key on the clock; the coin is born on the kicker; the read ends it', () => {
+    // The phrase's beats ride the MOTION clock as waits of its run (`motionSpan`): both clocks are the spec's.
+    let clock: MotionClock;
+    beforeEach(() => {
+      clock = installMotionClock();
+    });
+    afterEach(() => {
+      clock.uninstall();
+    });
+
+    /** How long, in motion time, one beat of `baseMs` stands on the frame-stepped clock: its length, up to the next frame. */
+    function beatLasted(ms: number, baseMs: number): void {
+      expect(ms).to.be.within(consoleMotionMs(baseMs), consoleMotionMs(baseMs) + MOTION_FRAME_MS);
+    }
+
+    it('THE ORDER: a cube lifts, lands, the next one waits a gap; an area that takes none is READ for a beat; the recount ticks each key on the clock; the coin is born on the kicker; the read ends it', async () => {
       const trail: Array<string> = [];
-      const asked: Array<number> = [];
-      const beat: RallyBeatScheduler = (ms, fire) => {
-        asked.push(ms);
-        fire();
-        return {kill: () => undefined};
+      const at: Array<number> = [];
+      const note = (what: string): void => {
+        trail.push(what);
+        at.push(clock.now());
       };
+      const when = (what: string): number => at[trail.indexOf(what)];
       let coinResolve: (() => void) | undefined;
       const handle = runNeutralRally(RALLY, {
-        beat,
         pool: () => ({left: 0, top: 0, width: 10, height: 10}),
         votePlace: (vote) => ({left: 100, top: vote.seq, width: 10, height: 10}),
         supportPlace: (_party, place) => ({left: 200, top: place, width: 10, height: 10}),
         fly: (_from, to, onLanded, onLifted) => {
-          trail.push(`fly:${to?.left}:${to?.top}`);
+          note(`fly:${to?.left}:${to?.top}`);
           onLifted();
           onLanded();
           return `f${trail.length}`;
         },
         coinOrigin: () => ({x: 5, y: 5}),
         coin: () => new Promise<void>((resolve) => {
-          trail.push('coin');
+          note('coin');
           coinResolve = resolve;
         }),
-        onBeat: (b) => trail.push(`beat:${b}`),
-        onLifted: () => trail.push('lift'),
-        onVoteLanded: (vote) => trail.push(`vote:${vote.instance}`),
-        onSupportLanded: (entry) => trail.push(`support:${entry.party}`),
-        onSupportRead: (entry) => trail.push(`read:${entry.party}`),
-        onCounted: (item) => trail.push(`count:${item.key}`),
-        onDegraded: (why) => trail.push(`degraded:${why}`),
-        onDone: () => trail.push('done'),
+        onBeat: (b) => note(`beat:${b}`),
+        onLifted: () => note('lift'),
+        onVoteLanded: (vote) => note(`vote:${vote.instance}`),
+        onSupportLanded: (entry) => note(`support:${entry.party}`),
+        onSupportRead: (entry) => note(`read:${entry.party}`),
+        onCounted: (item) => note(`count:${item.key}`),
+        onDegraded: (why) => note(`degraded:${why}`),
+        onDone: () => note('done'),
       });
+      await clock.until(() => trail.includes('coin'), 'the coin is asked');
       expect(trail.slice(0, 9)).deep.eq([
         'beat:votes', 'fly:100:11', 'lift', `vote:${HC}`, 'fly:100:12', 'lift', `vote:${AA}`,
         'beat:support', 'fly:200:2',
@@ -465,26 +482,28 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
       expect(counts[13]).eq(`count:${rallyPlaceKey(U, 2)}`);
       expect(trail[trail.length - 2], 'the coin is asked once the recount is over').eq('beat:coin');
       expect(trail[trail.length - 1]).eq('coin');
-      expect(asked.filter((ms) => ms === RALLY_COUNT_TICK_MS), 'one beat per mark — a task per tick').has.lengthOf(14);
-      expect(asked).includes(SUPPORT_CUBE_STAGGER_MS);
-      expect(asked).includes(RALLY_COUNT_LEAD_MS);
+      // THE TIMING IS THE CARD'S: a gap after each touchdown, the area's read, the lead, one beat per mark.
+      beatLasted(when('fly:100:12') - when(`vote:${HC}`), RALLY_CUBE_GAP_MS);
+      beatLasted(when('beat:support') - when(`vote:${AA}`), RALLY_CUBE_GAP_MS);
+      beatLasted(when(`read:${M}`) - when(`support:${R}`), RALLY_CUBE_GAP_MS);
+      expect(when('beat:count') - when(`read:${M}`), 'the area\'s read, then the lead').to.be.within(
+        consoleMotionMs(SUPPORT_CUBE_STAGGER_MS) + consoleMotionMs(RALLY_COUNT_LEAD_MS),
+        consoleMotionMs(SUPPORT_CUBE_STAGGER_MS) + consoleMotionMs(RALLY_COUNT_LEAD_MS) + 2 * MOTION_FRAME_MS);
+      const markAt = counts.map((key) => when(key));
+      markAt.slice(1).forEach((t, i) => beatLasted(t - markAt[i], RALLY_COUNT_TICK_MS));
+      beatLasted(when('beat:coin') - markAt[13], RALLY_COUNT_TICK_MS);
       expect(handle.active(), 'the coin is in the air').is.true;
       expect(handle.flights).has.lengthOf(3);
       coinResolve?.();
-      return new Promise<void>((resolve) => setTimeout(resolve, 0)).then(() => {
-        expect(trail.slice(-2)).deep.eq(['beat:read', 'done']);
-        expect(asked[asked.length - 1]).eq(RALLY_READ_MS);
-        expect(handle.active()).is.false;
-      });
+      await clock.until(() => trail.includes('done'), 'the read ends the phrase');
+      expect(trail.slice(-2)).deep.eq(['beat:read', 'done']);
+      beatLasted(when('done') - when('beat:read'), RALLY_READ_MS);
+      expect(handle.active()).is.false;
     });
 
-    it('a place that cannot be measured is NAMED, never silent — and the cube still lands', () => {
+    it('a place that cannot be measured is NAMED, never silent — and the cube still lands', async () => {
       const trail: Array<string> = [];
       runNeutralRally({...RALLY, support: [], counted: {votes: [], support: []}, megacredits: 0}, {
-        beat: (_ms, fire) => {
-          fire();
-          return {kill: () => undefined};
-        },
         pool: () => undefined,
         votePlace: () => ({left: 1, top: 1, width: 1, height: 1}),
         supportPlace: () => undefined,
@@ -505,20 +524,16 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
         onDone: () => undefined,
       });
       expect(trail[0]).match(/^degraded:vote RDX_REDS_HEAT_CAPTURE: the neutral supply has no measurable place/);
-      expect(trail).includes(`vote:${HC}`);
+      await clock.until(() => trail.includes(`vote:${HC}`), 'the unmeasured cube lands all the same');
     });
 
-    it('a rally that pays NO recount (a Prelude campaign): the area\'s cubes, then the READ — no count, no coin, no mark', () => {
+    it('a rally that pays NO recount (a Prelude campaign): the area\'s cubes, then the READ — no count, no coin, no mark', async () => {
       expect(rallyCountOrder(CAMPAIGN)).deep.eq([]);
       const beats: Array<string> = [];
       const trail: Array<string> = [];
       let coins = 0;
       let marks = 0;
       const handle = runNeutralRally(CAMPAIGN, {
-        beat: (_ms, fire) => {
-          fire();
-          return {kill: () => undefined};
-        },
         pool: () => ({left: 0, top: 0, width: 1, height: 1}),
         votePlace: () => undefined,
         supportPlace: (_party, place) => ({left: place, top: 0, width: 1, height: 1}),
@@ -541,6 +556,7 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
         onDegraded: (why) => trail.push(`degraded:${why}`),
         onDone: () => trail.push('done'),
       });
+      await clock.until(() => trail.includes('done'), 'the read ends the campaign\'s phrase');
       expect(beats).deep.eq(['votes', 'support', 'read']);
       expect(trail).deep.eq([`support:${U}`, `support:${U}`, `support:${U}`, 'done']);
       expect(coins, 'no coin').eq(0);
@@ -549,16 +565,9 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
       expect(neutralRallyBudgetMs(CAMPAIGN, 400)).eq(3 * (400 + RALLY_CUBE_GAP_MS));
     });
 
-    it('SKIP tears the pending beats down: nothing fires after it', () => {
+    it('SKIP tears the pending beats down: nothing fires after it', async () => {
       const trail: Array<string> = [];
-      let fire: (() => void) | undefined;
       const handle = runNeutralRally(RALLY, {
-        beat: (_ms, f) => {
-          fire = f;
-          return {kill: () => {
-            fire = undefined;
-          }};
-        },
         pool: () => undefined,
         votePlace: () => undefined,
         supportPlace: () => undefined,
@@ -577,11 +586,15 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
         onDegraded: () => undefined,
         onDone: () => trail.push('done'),
       });
+      await clock.until(() => trail.includes(`vote:${HC}`), 'the first vote landed');
       expect(trail).deep.eq(['votes', `vote:${HC}`]);
+      const gap = waitTable().filter((row) => row.owner.startsWith('scene:neutral-rally-phrase#'));
+      expect(gap.map((row) => row.family), 'premise: the gap after the touchdown stands, a beat of the phrase').deep.eq(['motion']);
       handle.skip();
       handle.skip();
-      expect(fire, 'the pending gap was killed').is.undefined;
+      expect(waitTable().filter((row) => row.owner.startsWith('scene:neutral-rally-phrase#')), 'the pending gap was taken down').deep.eq([]);
       expect(handle.active()).is.false;
+      await clock.advance(2_000);
       expect(trail).deep.eq(['votes', `vote:${HC}`]);
     });
   });

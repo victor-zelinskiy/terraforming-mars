@@ -108,9 +108,11 @@ export const neutralRallyFlow = reactive(freshFlow());
 /**
  * THE RALLY'S RUN (architecture v2 — PLAN §10 · C4): `scene:neutral-rally#n` in the flow tree, DERIVED from the record —
  * it stands while a rally is promised, owed, playing or queued, whoever wrote that, and when the game screen leaves
- * under it the record is reset (`orphaned`).
+ * under it the record is reset (`orphaned`). The PHRASE the director plays on the record
+ * (`scene:neutral-rally-phrase`, `neutralRallyDirector.ts`) is opened INSIDE it: a record reset under a playing phrase
+ * ends the phrase in the same stroke.
  */
-deriveFlowRun('neutral-rally',
+export const neutralRallyRun = deriveFlowRun('neutral-rally',
   () => neutralRallyFlow.promised !== undefined || neutralRallyFlow.owed !== undefined || neutralRallyFlow.live || neutralRallyFlow.queued.length > 0, {
     orphaned: () => resetNeutralRallyFlow(),
     detail: () => neutralRallyFlow.owed?.host ?? neutralRallyFlow.promised?.host ?? '',
