@@ -654,9 +654,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     //    ONCE per question through the one door for it, with what stood. The arbiter, above, counts only what no handler
     //    took; this is the press a handler took and dropped.
     const echo = inputEchoSnapshot();
-    const intentLook = observeUnansweredIntent(intentSpell, {
-      asked, type: wf?.type ?? 'none', confirm: barConfirm(), unmoved: echo.confirmUnmoved, moved: echo.confirmMoved,
-    });
+    const intentLook = observeUnansweredIntent(intentSpell, {asked, type: wf?.type ?? 'none', byVerb: echo.confirmByVerb});
     intentSpell = intentLook.state;
     const intentSaid = intentLook.say;
     if (intentSaid !== undefined) {
@@ -858,15 +856,6 @@ export function createSupervisorController(shell: SupervisorPort) {
   /** Does the command bar offer B right now (`ConsoleCommandBar` — `data-cmd`, the command's semantic control)? */
   function barOffersBack(): boolean {
     return document.querySelector('.con-cmdbar__cmd[data-cmd="back"]:not(.con-cmdbar__cmd--disabled)') !== null;
-  }
-
-  /** The bar's A as painted — its verb key (`data-cmd-label`, the English key) and whether it is enabled. */
-  function barConfirm(): {label: string, enabled: boolean} | undefined {
-    const cmd = document.querySelector('.con-cmdbar__cmd[data-cmd="confirm"]');
-    if (cmd === null) {
-      return undefined;
-    }
-    return {label: cmd.getAttribute('data-cmd-label') ?? '', enabled: !cmd.classList.contains('con-cmdbar__cmd--disabled')};
   }
 
   /**

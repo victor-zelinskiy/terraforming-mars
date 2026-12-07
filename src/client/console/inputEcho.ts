@@ -84,6 +84,11 @@ export type InputEchoSnapshot = {
    */
   confirmUnproven: number;
   /**
+   * …and the same presses BOOKED PER VERB: the A the bar offered, enabled, at the press (its `data-cmd-label`, read by
+   * the page's witness before the handler). Contract 2's judge reads a promise per verb (`unansweredIntent.ts`).
+   */
+  confirmByVerb: Record<string, {unmoved: number, moved: number}>;
+  /**
    * …and the A / B presses a DELIBERATE GATE swallowed (`inputAbsorb.ts` — the router's own bracket says which). A gate
    * is a transient by its nature: it stands over something in flight (a batch landing, a take's turn, a settle
    * window). The arbiter counts these toward «presses with no effect» on ANY screen: while the gate's motion plays the
@@ -118,6 +123,7 @@ const state: InputEchoSnapshot = {
   confirmMoved: 0,
   confirmUnmoved: 0,
   confirmUnproven: 0,
+  confirmByVerb: {},
   verbAbsorbed: 0,
   verbAbsorbedStill: 0,
   verbAbsorbedUnproven: 0,
@@ -202,6 +208,12 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
       } else {
         state.confirmUnproven++;
       }
+      // (…booked under the A the bar OFFERED, enabled, at this press — never the one that stands when the judge looks.)
+      const offered = witness.offered;
+      if (offered !== undefined && verdict !== 'unproven') {
+        const book = state.confirmByVerb[offered] ?? {unmoved: 0, moved: 0};
+        state.confirmByVerb[offered] = verdict === 'moved' ? {...book, moved: book.moved + 1} : {...book, unmoved: book.unmoved + 1};
+      }
     });
   } else if (back) {
     state.backTaken++;
@@ -226,7 +238,12 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
 
 /** The page's witness of ONE press: its verdict after the answer's frames, or dropped (the press was taken by nobody). */
 export type PressVerdict = 'moved' | 'unmoved' | 'unproven';
-export type PressDomWitness = {judge(done: (verdict: PressVerdict) => void): void, drop(): void};
+export type PressDomWitness = {
+  judge(done: (verdict: PressVerdict) => void): void,
+  drop(): void,
+  /** The A the bar offered, ENABLED, when the press came (its `data-cmd-label`) — `undefined`: no A, or a disabled one. */
+  readonly offered?: string,
+};
 
 /**
  * THE PAGE WITNESSES AN A (contract 2, its second form): from BEFORE the press's handler, every mutation of the document
@@ -243,6 +260,10 @@ export function openPressDomWitness(): PressDomWitness | undefined {
   if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || document.body === null) {
     return undefined;
   }
+  // THE A THE BAR OFFERS AT THIS PRESS — read before its handler (the bar's own word, `ConsoleCommandBar`'s
+  // `data-cmd-label`): the press is booked under it. A disabled A carries its reason and promises nothing.
+  const cmd = document.querySelector('.con-cmdbar__cmd[data-cmd="confirm"]');
+  const offered = cmd !== null && !cmd.classList.contains('con-cmdbar__cmd--disabled') ? cmd.getAttribute('data-cmd-label') ?? undefined : undefined;
   let moved = false;
   const observer = new MutationObserver(() => {
     moved = true;
@@ -268,6 +289,7 @@ export function openPressDomWitness(): PressDomWitness | undefined {
       painted.stop();
       observer.disconnect();
     },
+    offered,
   };
 }
 
@@ -323,7 +345,11 @@ export function inputTrailLine(now: number = Date.now(), maxAgeMs = 120_000): st
 }
 
 export function inputEchoSnapshot(): InputEchoSnapshot {
-  return {...state, last: state.last === undefined ? undefined : {...state.last},
+  const confirmByVerb: Record<string, {unmoved: number, moved: number}> = {};
+  for (const [label, book] of Object.entries(state.confirmByVerb)) {
+    confirmByVerb[label] = {...book};
+  }
+  return {...state, confirmByVerb, last: state.last === undefined ? undefined : {...state.last},
     lastPress: state.lastPress === undefined ? undefined : {...state.lastPress}, trail: inputTrailLine()};
 }
 
@@ -349,6 +375,7 @@ export function resetInputEchoForTest(): void {
   state.confirmMoved = 0;
   state.confirmUnmoved = 0;
   state.confirmUnproven = 0;
+  state.confirmByVerb = {};
   state.verbAbsorbed = 0;
   state.verbAbsorbedStill = 0;
   state.verbAbsorbedUnproven = 0;
