@@ -101,7 +101,6 @@
   "src/client/console/scaleStepReward/scaleStepRewardBeat.ts#scaleStepRewardsQuiet#promise#1": "BOUNDED BY ITS CALLERS — read only by the board-beat park's member drain (`registerBoardBeatStoryMember`), netted by `BOARD_BEAT_MEMBER_WAIT_MAX_MS` under `BOARD_BEAT_MEMBERS_HARD_MAX_MS`; `resolveQuiet` also runs at `run`'s end and every abort.",
   "src/client/console/scaleStepReward/venusBonusCellBeat.ts#seedVenusBonusCellHold#promise#1": "BOUNDED BY ITS CALLERS — `quietPromise` arms the `venus-bonus-cell:quiet` owedAnswer (settled at the run's end, by `endVenusBonusCellBeat` on the hold expire, at the session's end); read only by the park's member drain under `BOARD_BEAT_MEMBERS_HARD_MAX_MS`.",
   "src/client/console/scaleSwing/scaleSwingDirector.ts#openQuiet#promise#1": "DEAD EXPORT — the promise is handed out only by `scaleSwingQuiet()`, which has no caller; it is the `scale-swing:quiet` owedAnswer, settled by the scene's end, its abort and the session's end.",
-  "src/client/console/scaleSwing/scaleSwingDirector.ts#run#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/shell/outcomeController.ts#runCommitRewardWave#promise#1": "not yet classified — stage 3 worklist",
   "src/client/console/surfaceMotion/surfaceMotionDirector.ts#sample#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/console/terraformedScene/terraformedScene.ts#wait#promise#1": "not yet classified — stage 3 worklist",
