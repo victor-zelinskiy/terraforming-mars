@@ -12,7 +12,7 @@ import {
 import {heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  AGENDA_BEAT_GAP_MS, AGENDA_SEGMENT_MS, AGENDA_WALK_HOLD_BASE_MS, AGENDA_WALK_HOLD_STEP_MS, AgendaWalkBeatScheduler, AgendaWalkLeg, agendaWalkBudgetMs,
+  AGENDA_BEAT_GAP_MS, AGENDA_SEGMENT_MS, AGENDA_WALK_HOLD_BASE_MS, AGENDA_WALK_HOLD_STEP_MS, AgendaWalkLeg, AgendaWalkPause, agendaWalkBudgetMs,
   agendaWalkHoldMs, agendaWalkPlan, runAgendaWalk,
 } from '@/client/console/parliament/agendaWalkDirector';
 import {
@@ -35,6 +35,8 @@ import {agendaWalkForYouAnnotation, agendaWalkNextRows, agendaWalkWhy, agendaWal
 import {AGENDA_WALK_SEAT_STEP_STAGE, AGENDA_WALK_STEP_STAGE} from '@/client/console/consoleTaskRouter';
 import {ActionPreviewBranch, AgendaWalkModel} from '@/common/models/ActionPreviewModel';
 import {thresholdBreakdown} from '@/common/parliament/resolutionCounts';
+import {FlowScope, waitTable} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /*
@@ -546,17 +548,18 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
       expect(handle.active()).is.false;
     });
 
-    it('THE CLOCK is the caller\'s: the lead and the gaps go through the scheduler a director hands in; the waits for a lock and a landing stay real', () => {
+    it('THE CLOCK is the caller\'s: the lead and the gaps are pauses a director hands in, waits of the walk\'s run; the waits for a lock and a landing stay real', async () => {
       const trail: Array<string> = [];
       const asked: Array<number> = [];
-      const beat: AgendaWalkBeatScheduler = (ms, fire) => {
+      const owners: Array<string> = [];
+      const pause: AgendaWalkPause = (walk, ms) => {
         asked.push(ms);
-        fire();
-        return {kill: () => undefined};
+        owners.push(walk.id);
+        return Promise.resolve(true);
       };
       let rewardDone: (() => void) | undefined;
       runAgendaWalk({player: BLUE, from: 1, to: 3, steps: [{to: 2, bonus: 'tr'}, {to: 3}]}, {
-        beat,
+        pause,
         onLead: (leg) => trail.push(`lead:${leg.to}`),
         glide: (leg, onLocked) => {
           trail.push(`glide:${leg.to}`);
@@ -572,11 +575,15 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
         },
         onLanded: () => trail.push('landed'),
       });
-      expect(asked, 'the lead asked the caller\'s clock').deep.eq([AGENDA_SEGMENT_MS]);
+      expect(asked, 'the lead asked the caller\'s clock — in the very call that started the walk').deep.eq([AGENDA_SEGMENT_MS]);
+      await motion.advance(0);
       expect(trail, 'the reward\'s landing is still waited for').deep.eq(['lead:2', 'glide:2', 'reward:2']);
       rewardDone?.();
+      await motion.advance(0);
       expect(asked, 'the gap and the next lead too').deep.eq([AGENDA_SEGMENT_MS, AGENDA_BEAT_GAP_MS, AGENDA_SEGMENT_MS]);
       expect(trail).deep.eq(['lead:2', 'glide:2', 'reward:2', 'lead:3', 'glide:3', 'release', 'landed']);
+      expect(new Set(owners).size, 'every pause is a wait of ONE run').eq(1);
+      expect(owners[0], '…the walk\'s').to.match(/agenda-walk-phrase/);
     });
 
     it('«ДОЖАТЬ» owns the sitting\'s clock: an armed hurry fires a beat at once, a pending beat goes with the flights (once), a killed one never', () => {
@@ -600,55 +607,83 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
   /*
    * A WAIT ON THE HURRIED CLOCK ALWAYS ENDS (`hurriedParliamentWait`). A hurried beat is dropped UNFIRED by a silent
    * teardown of the flights — right for a callback, fatal for a promise a scene awaits: the sitting's receipt stood in
-   * «present» for the card-receive hold's whole 35 s (the autopilot in a real browser, game 56 — finding #137).
+   * «present» for the card-receive hold's whole 35 s (the autopilot in a real browser, game 56 — finding #137). It is a
+   * wait of its OWNER (FREEZE ZERO, stage 3): the clock, «ДОЖАТЬ» or the teardown meet it; the owner's end ends it.
    */
-  describe('a WAIT on the hurried clock always ends — the clock, «ДОЖАТЬ», or its own net', () => {
-    const settled = (wait: Promise<void>): {done: boolean} => {
-      const state = {done: false};
-      void wait.then(() => {
+  describe('a WAIT on the hurried clock always ends — the clock, «ДОЖАТЬ», the teardown, or its owner\'s end', () => {
+    const settled = (wait: Promise<boolean>): {done: boolean, came: boolean | undefined} => {
+      const state: {done: boolean, came: boolean | undefined} = {done: false, came: undefined};
+      void wait.then((came) => {
         state.done = true;
+        state.came = came;
       });
       return state;
     };
-    // The beats and their nets ride the motion clock: the rows drive it (`advance(0)` only settles the chains).
+    // The beats ride the motion clock: the rows drive it (`advance(0)` only settles the chains).
     let motion: MotionClock;
+    let owner: FlowScope;
     beforeEach(() => {
       motion = installMotionClock();
+      owner = consoleSessionScope().open('scene', 'hurried-wait-row');
     });
     afterEach(() => {
+      owner.end();
       setParliamentFlightsHurried(false);
+      killParliamentFlights();
       motion.uninstall();
     });
     const tick = (ms: number): Promise<void> => motion.advance(ms);
+    const rowsOfOwner = (): Array<string> => waitTable().filter((row) => row.owner === owner.id).map((row) => `${row.family} «${row.what}»`);
+
+    it('its time on the motion clock meets it — a declared beat of its owner while it stands', async () => {
+      const wait = settled(hurriedParliamentWait(owner, 300, 'a spec beat'));
+      expect(rowsOfOwner(), 'a row of its owner').deep.eq(['motion «a spec beat»']);
+      await tick(250);
+      expect(wait.done, 'still waiting').is.false;
+      await tick(80);
+      expect(wait).deep.eq({done: true, came: true});
+      expect(rowsOfOwner()).deep.eq([]);
+    });
 
     it('an armed hurry ends it at once', async () => {
       setParliamentFlightsHurried(true);
-      const wait = settled(hurriedParliamentWait(60_000));
+      const wait = settled(hurriedParliamentWait(owner, 60_000, 'a spec beat'));
       await tick(0);
-      expect(wait.done).is.true;
+      expect(wait).deep.eq({done: true, came: true});
     });
 
     it('«ДОЖАТЬ» pressed mid-wait ends it with the flights', async () => {
-      const wait = settled(hurriedParliamentWait(60_000));
+      const wait = settled(hurriedParliamentWait(owner, 60_000, 'a spec beat'));
       await tick(0);
       expect(wait.done, 'still waiting').is.false;
       finishParliamentFlights();
       await tick(0);
-      expect(wait.done).is.true;
+      expect(wait).deep.eq({done: true, came: true});
     });
 
-    it('THE SILENT TEARDOWN drops the beat unfired — and the wait still ends, by its own net', async () => {
-      const wait = settled(hurriedParliamentWait(5, 20));
+    it('THE SILENT TEARDOWN drops the beat unfired — and the wait HEARS it: over at once, as under «дожать»', async () => {
+      const wait = settled(hurriedParliamentWait(owner, 60_000, 'a spec beat'));
+      await tick(0);
+      expect(wait.done, 'premise: the beat stands').is.false;
       killParliamentFlights();
       await tick(0);
-      expect(wait.done, 'the beat was dropped: nothing has ended it yet').is.false;
-      await tick(250);
-      expect(wait.done, 'the net ended the wait the teardown orphaned').is.true;
+      expect(wait, 'the teardown is heard — no net to wait out').deep.eq({done: true, came: true});
+    });
+
+    it('its OWNER\'s end ends it — `false` — and takes the beat back: nothing fires after', async () => {
+      const wait = settled(hurriedParliamentWait(owner, 300, 'a spec beat'));
+      await tick(0);
+      owner.end({how: 'cancelled', reason: 'the row ends the owner'});
+      await tick(0);
+      expect(wait).deep.eq({done: true, came: false});
+      expect(rowsOfOwner()).deep.eq([]);
+      // …and an owner already gone waits for nothing.
+      expect(await hurriedParliamentWait(owner, 300, 'a spec beat'), 'an ended owner').eq(false);
     });
 
     it('…while a bare hurried beat awaited as a promise never ends after the same teardown (what the receipt did)', async () => {
-      const wait = settled(new Promise<void>((resolve) => {
-        scheduleHurriedParliamentBeat(5, resolve);
+      const wait = settled(new Promise<boolean>((resolve) => {
+        scheduleHurriedParliamentBeat(5, () => resolve(true));
       }));
       killParliamentFlights();
       await tick(250);

@@ -376,7 +376,10 @@ import {
   AGENDA_WALK_READ_MS, AgendaWalkHooks, AgendaWalkLeg, AgendaWalkRecordLike, AgendaWalkRewardStep, agendaWalkHoldMs, agendaWalkMotion, deliverAgendaStepReward,
 } from '@/client/console/parliament/agendaWalkDirector';
 import {ParliamentBeat} from '@/client/console/parliament/parliamentBeat';
-import {finishParliamentFlights, flyDelegate, flySeatDelegate, killParliamentFlights, parliamentFlightsAirborne, placeFigureRect, scheduleHurriedParliamentBeat, setParliamentFlightsHurried} from '@/client/console/parliament/parliamentFlights';
+import {
+  finishParliamentFlights, flyDelegate, flySeatDelegate, hurriedParliamentWait, killParliamentFlights, parliamentFlightsAirborne, placeFigureRect, scheduleHurriedParliamentBeat,
+  setParliamentFlightsHurried,
+} from '@/client/console/parliament/parliamentFlights';
 import {rivalVotes, runRivalVotes, settleRivalVotes} from '@/client/console/parliament/parliamentRivalVotes';
 import {fitParliamentCards, freezeParliamentFit} from '@/client/console/parliament/parliamentCardFit';
 import {parliamentCommandsOf} from '@/client/console/parliament/parliamentCommands';
@@ -2535,7 +2538,7 @@ function playOwedWalk(onDone: () => void): void {
   // marker NOW (`hurryOwedWalk`); the legs and the rewards' flights are never cut. A fresh walk starts unhurried.
   setParliamentFlightsHurried(false);
   void agendaNow.playAgendaWalk(owed, {
-    beat: scheduleHurriedParliamentBeat,
+    pause: hurriedParliamentWait,
     rewardStep: ((leg, done, walk) => deliverAgendaStepReward(root, generation, leg.to, done, walk)) satisfies AgendaWalkRewardStep,
     onStep: (leg: AgendaWalkLeg) => {
       if (alive()) {

@@ -4,7 +4,9 @@ import {Color} from '@/common/Color';
 import {PremiumCardVM} from '@/client/components/premiumCard/premiumCardViewModel';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {probeTick} from '@/client/console/probeTick';
-import {createFlowSignal, FlowSignal} from '@/client/console/kernel/flowScope';
+import {createFlowSignal, FlowScope, FlowSignal, signalled} from '@/client/console/kernel/flowScope';
+import {BEAT_SAFETY_MS} from '@/client/console/session/sessionWaits';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {addCard3DTurn, FACE_DOWN_DEG, FACE_UP_DEG, readCard3DInner, setCard3DFace} from '@/client/console/cardFlight/card3dInner';
 import {DEAL_TURN_GLINT} from '@/client/console/cardDeal/premiumTurn';
 import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
@@ -218,43 +220,46 @@ function scheduleLaunch(id: string, delayMs: number, fire: () => void): void {
 
 let hurriedBeatSerial = 0;
 
-/** How long past its own length a hurried WAIT's net stands (`hurriedParliamentWait`). */
-export const HURRIED_WAIT_NET_SLACK_MS = 400;
-
 /**
- * A WAIT ON THE HURRIED CLOCK THAT ALWAYS ENDS — for a scene that AWAITS the beat instead of being called by it.
+ * A HURRIED BEAT AS A WAIT OF `owner` — the ONE form of a scene that AWAITS the hurried clock instead of being called by
+ * it: a seat's lead and the gap after its walk of the Career, the receipt card's lift and return, the banner stage's
+ * phrase, the lead and the gaps of an Agenda walk the sitting plays. `true` — the beat came; `false` — `owner` ended
+ * first (or had already ended).
  *
- * A hurried beat (`scheduleHurriedParliamentBeat`) is dropped UNFIRED by a kill, and `killParliamentFlights` — the
- * silent teardown: a stage's ceiling recovering its poses, the section's unmount — drops every pending one. That is
- * right for a callback that would start a motion on a table that is gone, and fatal for a PROMISE: nobody resolves it.
- * The sitting's receipt scene awaited two such beats (its lift and its return); the teardown fell inside one, the
- * card-receive scene stood in «present» for the hold registry's whole 35 s, the notifications waited behind it and the
- * receipt's counters ticked half a minute late (the autopilot in a real browser, CI run 45494668264 — game 56,
- * finding #137: «"card-receive" held for over 35000ms — force-released by the safety ceiling (leaked hold?)»).
+ * The beat comes by whichever is first: its time on the motion clock, «ДОЖАТЬ» (armed: in this very call; pressed
+ * mid-wait: with the flights — `scheduleHurriedParliamentBeat`), or the whole scene's TEARDOWN. `killParliamentFlights`
+ * — a stage's ceiling recovering its poses, the section's unmount — drops every pending hurried beat UNFIRED: right for
+ * a callback that would start a motion on a table that is gone, and fatal for a scene that AWAITS one. The sitting's
+ * receipt stood in «present» for the card-receive hold's whole 35 s (the autopilot in a real browser, CI run
+ * 45494668264 — game 56, finding #137); the banner stage's card stood on the table («помогало только B»). The wait
+ * HEARS that teardown (`parliamentFlightsTornDown`) as its beat: the poses are forced, as «дожать» forces them, and the
+ * caller asks whether its stage still stands, as it does after every await. The owner's end takes the beat back.
  *
- * So the wait ends by whichever comes first: the clock, «ДОЖАТЬ» (at once when armed; with the flights when pressed
- * mid-wait), or its own NET on the plain beat clock, which no teardown of the flights touches. What the caller does
- * next is its own question — it asks whether its stage is still alive, as it does after every await.
+ * FREEZE ZERO, stage 3 — every wait bounded and OWNED: it was a promise owned by nobody, raced with a net of its own on
+ * the plain beat clock (the beat's length plus 400 ms here, plus 900 ms in the banner stage's copy): a scene that ended
+ * under it stood until that net, and a teardown cost the net's whole length. Now it is a row of the owner's wait table,
+ * armed BEFORE the beat is scheduled (an armed hurry fires it in the very call), DECLARED as a beat (in flight for the
+ * doors, as the hurried beat's own row is) and bounded as every declared beat is (`motionBeat`'s own bound: the
+ * beat's clock, the hurry, the teardown or the owner end it long before).
  */
-export function hurriedParliamentWait(delayMs: number, netSlackMs: number = HURRIED_WAIT_NET_SLACK_MS): Promise<void> {
-  return new Promise<void>((resolve) => {
-    let over = false;
-    let net: ParliamentBeat = {kill: () => undefined};
-    const done = (): void => {
-      if (over) {
-        return;
-      }
-      over = true;
-      net.kill();
-      resolve();
-    };
-    net = scheduleParliamentBeat(delayMs + netSlackMs, done);
-    scheduleHurriedParliamentBeat(delayMs, done);
-    if (over) {
-      // (An armed hurry fired it synchronously — before the net's handle was the one `done` could reach.)
-      net.kill();
-    }
+export async function hurriedParliamentWait(owner: FlowScope, delayMs: number, what: string): Promise<boolean> {
+  if (owner.ended !== undefined) {
+    return false;
+  }
+  const due = createFlowSignal();
+  // The teardown dropped the beat unfired: heard as the beat itself. A listener of this wait only — off on its settle.
+  const unhear = parliamentFlightsTornDown.once(() => due.emit());
+  const came = owner.wait({...signalled(what, due, 'motion'), pause: {ms: consoleMotionMs(delayMs), beat: true}}, {
+    bound: {ms: motionCeilingMs(delayMs) + BEAT_SAFETY_MS, quiet: 'the beat ends it first — its time, «дожать», the teardown, its owner\'s end'},
+    onSettle: () => unhear(),
   });
+  const beat = scheduleHurriedParliamentBeat(delayMs, () => due.emit());
+  // …and the owner's end takes the beat back (a beat that has fired is gone already: the kill is idempotent).
+  const off = owner.defer(() => beat.kill());
+  const result = await came;
+  off();
+  beat.kill();
+  return result.status === 'met';
 }
 
 /**

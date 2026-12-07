@@ -78,9 +78,12 @@ import {
 } from '@/client/console/parliament/allianceImpulse';
 import {sittingMotion} from '@/client/console/parliament/sittingDirector';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
-import {probeTick} from '@/client/console/probeTick';
+import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {FlowScope, polled} from '@/client/console/kernel/flowScope';
+import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 /**
@@ -130,6 +133,8 @@ const allyPulse = ref<ReduxParty | undefined>(undefined);
 const impulseRunning = ref(false);
 /** The tier is still mounted (a wait outliving it gives up — the impulse stays owed). */
 const impulseAlive = ref(true);
+/** The tier's own scope — the impulse's wait for its seals is a row of it, and ends with the tier (`flow` is the Parliament's flow state). */
+const flowScope = useFlowScope('console-parliament-parties');
 /**
  * THE ACCESS AS SHOWN — the live key, FROZEN while the sitting holds the old government: the response that carries
  * the new ruler arrives at the sitting's start, and the gain/loss pulses fired then (the 1080 storyboard: the new
@@ -275,55 +280,117 @@ function playOwedAllianceImpulses(): void {
     return;
   }
   impulseRunning.value = true;
-  const clock = flowClock();
-  const started = clock.now();
-  // The window counts from the chamber's REST: re-armed while a sitting's beat plays (ceilings, never scaled down).
-  let restSince = started;
-  // THE SEALS STAND STILL (П6): «at rest» is also the chamber's own ENTRY — on the first open after the play the
-  // seals are visible while the surface still rises, and a spark aimed then was born ~80 px off its seal. Two equal
-  // measurements in a row (the cursor's settle rule, TR58) cover the entry, a FLIP and a late re-fit alike.
-  let lastRects = '';
-  const attempt = () => {
-    if (!impulseAlive.value) {
+  // ONE IMPULSE IS ONE RUN OF THE TIER's scope: it stands exactly while its seals are waited for, and its end — by
+  // whatever path the wait ends, the tier's unmount among them — lets the next one play.
+  void flowScope.run('the alliance impulse', (impulse) => {
+    impulse.defer(() => {
       impulseRunning.value = false;
-      return;
+    });
+    return awaitImpulseSeals(impulse, party, partner, (still) => playImpulse(party, partner, still));
+  });
+}
+/** The impulse's seals were seen and still (`still`) — the spark leaves; or never in the window — it stays owed. */
+function playImpulse(party: ReduxParty, partner: ReduxParty, still: boolean): void {
+  if (!still) {
+    // Never seen in the window (the chamber stayed covered) — or the tier left: still owed, the next mount or change
+    // plays it.
+    if (impulseAlive.value) {
+      allianceImpulseState.prospect = 'covered';
     }
+    return;
+  }
+  noteAllianceImpulseSeen(party);
+  sendAllianceSpark({
+    from: sealRect(partner),
+    to: sealRect(party),
+    accent: partyAccent(partner),
+    onLanded: () => {
+      if (impulseAlive.value) {
+        allyPulse.value = party;
+        playOwedAllianceImpulses();
+      }
+    },
+  });
+}
+/**
+ * THE TWO SEALS SEEN AND STANDING STILL, WITH THE CHAMBER AT REST — the impulse's wait, a wait of the tier's own scope
+ * and a node of the wait graph while it stands (FREEZE ZERO, stage 3: it was a look that re-armed itself on the probe
+ * tick, owned by nobody). `told` is called EXACTLY ONCE, however the wait ends — `true`: the spark may leave (told in
+ * the very look that saw the seals still, as the probe tick's look sent it: the flight's proxy registers on the flush
+ * that follows); `false`: never in the window, or the tier left.
+ *
+ * THE WINDOW COUNTS FROM THE CHAMBER'S REST (`ALLIANCE_IMPULSE_WAIT_MS`, restarted while a sitting's beat plays — a
+ * budget inside the hard ceiling `ALLIANCE_IMPULSE_HARD_MAX_MS`, both ceilings never scaled down). Its end is the
+ * player's screen, not a defect: the impulse stays owed to the next mount or change, and the line says so (`planned`).
+ * THE SEALS STAND STILL (П6): «at rest» is also the chamber's own ENTRY — on the first open after the play the seals are
+ * visible while the surface still rises, and a spark aimed then was born ~80 px off its seal. Two equal looks in a row
+ * (the cursor's settle rule, TR58 — `stableRect`'s own cadence: two looks never inside one step of a fit) cover the
+ * entry, a FLIP and a late re-fit alike.
+ */
+async function awaitImpulseSeals(impulse: FlowScope, party: ReduxParty, partner: ReduxParty, told: (still: boolean) => void): Promise<void> {
+  let telling = true;
+  const tell = (still: boolean): void => {
+    if (telling) {
+      telling = false;
+      told(still);
+    }
+  };
+  const clock = flowClock();
+  const start = clock.now();
+  const budget = motionCeilingMs(ALLIANCE_IMPULSE_WAIT_MS);
+  const hard = start + motionCeilingMs(ALLIANCE_IMPULSE_HARD_MAX_MS);
+  let deadline = Math.min(hard, start + budget);
+  const node = beginCeilingWait({
+    id: 'parliament:alliance-impulse', owner: 'ConsoleParliamentParties',
+    what: `the seals of ${partner} and ${party} seen and standing still, the chamber at rest`,
+    maxMs: motionCeilingMs(ALLIANCE_IMPULSE_HARD_MAX_MS), detail: `the alliance impulse ${partner} → ${party}`,
+  });
+  let lastRects = '';
+  const sealsStill = (): boolean => {
     const atRest = chamberAtRest();
     const seen = atRest && sealSeen(partner) && sealSeen(party);
-    // (Said every tick: the enactment's tail waits on this prospect — a chamber that cannot show it is waited for by nobody.)
+    // (Said every look: the enactment's tail waits on this prospect — a chamber that cannot show it is waited for by nobody.)
     allianceImpulseState.prospect = !atRest ? 'resting' : seen ? 'arming' : 'covered';
     const rects = seen ? [sealRect(partner), sealRect(party)].map((r) => r === undefined ? '-' : `${Math.round(r.left)},${Math.round(r.top)}`).join('|') : '';
     const still = seen && rects === lastRects;
     lastRects = rects;
-    if (!still) {
+    if (!atRest) {
       const now = clock.now();
-      if (!atRest) {
-        restSince = now;
-      }
-      if (now - restSince < motionCeilingMs(ALLIANCE_IMPULSE_WAIT_MS) && now - started < motionCeilingMs(ALLIANCE_IMPULSE_HARD_MAX_MS)) {
-        probeTick(attempt);
-      } else {
-        // Never seen in the window (the chamber stayed covered): still owed — the next mount or change plays it.
-        impulseRunning.value = false;
-        allianceImpulseState.prospect = 'covered';
-      }
-      return;
+      deadline = Math.min(hard, Math.max(deadline, now + budget));
     }
-    impulseRunning.value = false;
-    noteAllianceImpulseSeen(party);
-    sendAllianceSpark({
-      from: sealRect(partner),
-      to: sealRect(party),
-      accent: partyAccent(partner),
-      onLanded: () => {
-        if (impulseAlive.value) {
-          allyPulse.value = party;
-          playOwedAllianceImpulses();
-        }
-      },
-    });
+    node.update(`the alliance impulse ${partner} → ${party} · the chamber ${atRest ? 'at rest' : 'busy'} · the seals ${seen ? 'seen' : 'out of sight'}`);
+    return still;
   };
-  attempt();
+  try {
+    for (;;) {
+      const left = deadline - clock.now();
+      if (left <= 0) {
+        node.ceiling(chamberAtRest() ? 'the chamber stood at rest with a seal out of sight — the impulse stays owed to the next look' :
+          'the chamber never came to rest — the impulse stays owed to the next mount', endedByBudget(budget, clock.now() - start, {deadline, hard}));
+        return;
+      }
+      const result = await impulse.wait(polled('the two seals seen and standing still, the chamber at rest', sealsStill, PROBE_TICK_FALLBACK_MS), {
+        bound: {ms: left, quiet: 'said by the ceiling line'},
+        // THE SPARK LEAVES ON THE LOOK THAT SAW THE SEALS STILL — told in that very call.
+        onSettle: (settled) => {
+          if (settled.status === 'met') {
+            node.met();
+            tell(impulseAlive.value);
+          }
+        },
+      });
+      if (result.status === 'met') {
+        return;
+      }
+      if (result.status !== 'bound' || !impulseAlive.value) {
+        // The tier left under it: nobody waits any more, nothing is said.
+        node.end();
+        return;
+      }
+    }
+  } finally {
+    tell(false);
+  }
 }
 /** A plaque's one-shot pulse played out — clear exactly the flag that raised it (one plaque may run two). */
 function onPulseEnd(event: AnimationEvent, party: ReduxParty): void {

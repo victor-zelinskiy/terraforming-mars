@@ -97,7 +97,7 @@ import {
 import {
   CUBE_FLIGHT_MS, DEAL_FLIGHT_MS, DEAL_STAGGER_MS, dealResolutionCard, dropFlight, ENACT_MOVE_MS, finishParliamentFlights, flightEl, flightRegistered,
   flyCardOffTable, flyDelegate, killParliamentFlights, LEAVE_CARRY_MS, LEAVE_TURN_LEAD_MS, nextFlightId, placeFigureRect, pushCardFlight, rectOf,
-  hurriedParliamentWait, registerFlightHandle, RESHUFFLE_MS, riseToken, runReshuffle, scheduleHurriedParliamentBeat, setParliamentFlightsHurried, TOKEN_RISE_MS,
+  hurriedParliamentWait, registerFlightHandle, RESHUFFLE_MS, riseToken, runReshuffle, setParliamentFlightsHurried, TOKEN_RISE_MS,
 } from './parliamentFlights';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {cardResourceIconKey} from './influenceYieldModel';
@@ -542,7 +542,7 @@ function beatAgenda(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
   // `call` at 0.01 started the lead one tick late: +28 ms on the beat, measured A/B against the v4 window).
   runState.pending++;
   walk(record, {
-    beat: scheduleHurriedParliamentBeat,
+    pause: hurriedParliamentWait,
     onLanded: () => {
       sittingMotion.agendaSegment = undefined;
       parliamentHolds.agendaAwaits = undefined;
@@ -1351,7 +1351,7 @@ function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
         }
         careerGrantState.current = {...walk, phase: 'impulse'};
         pulseCareerInsignia(runState, k);
-        if (!await hurriedBeatOf(walks, CAREER_IMPULSE_MS * k, `the career insignia's impulse before the walk of ${walk.player}`) || runState.finished) {
+        if (!await hurriedParliamentWait(walks, CAREER_IMPULSE_MS * k, `the career insignia's impulse before the walk of ${walk.player}`) || runState.finished) {
           return false;
         }
         // The seat's marker leaves its hold for the tier's walk — the one-walk hold the phrase moves leg by leg.
@@ -1364,7 +1364,7 @@ function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
         const touchdown = walks.wait(signalled(`the career walk of ${walk.player} to step ${walk.to}, its bonus landed`, landed),
           {bound: {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'}});
         walkAgenda({player: walk.player, from: walk.from, to: walk.to, steps: walk.steps}, {
-          beat: scheduleHurriedParliamentBeat,
+          pause: hurriedParliamentWait,
           // An intermediate step pays the VIEWER's rail only; another seat's lands with no chip.
           rewardStep: (leg, done, run) => (walk.viewer ? deliverAgendaStepReward(ctx.root, walk.generation, leg.to, done, run) : done()),
           onLanded: () => {
@@ -1383,7 +1383,7 @@ function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
         if ((await touchdown).status !== 'met' || runState.finished) {
           return false;
         }
-        if (!await hurriedBeatOf(walks, AGENDA_BEAT_GAP_MS * k, 'the gap after a seat\'s walk of the career') || runState.finished) {
+        if (!await hurriedParliamentWait(walks, AGENDA_BEAT_GAP_MS * k, 'the gap after a seat\'s walk of the career') || runState.finished) {
           return false;
         }
       }
@@ -1396,23 +1396,6 @@ function beatCareer(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
     });
   }, undefined, 0);
   return s(count * (CAREER_IMPULSE_MS + CAREER_SEAT_BUDGET_MS + AGENDA_BEAT_GAP_MS)) * k;
-}
-
-/**
- * A HURRIED BEAT AS A WAIT OF `owner` (a seat's lead, the gap after its walk): over at its time on the motion clock, at
- * once under «дожать» (armed, or pressed mid-wait — `scheduleHurriedParliamentBeat`), and the moment `owner` ends — the
- * beat is taken off with it. `true` — the beat came.
- */
-async function hurriedBeatOf(owner: FlowScope, delayMs: number, what: string): Promise<boolean> {
-  const due = createFlowSignal();
-  // Armed BEFORE the beat is scheduled: under an armed hurry the beat fires in the very call.
-  const came = owner.wait(signalled(what, due),
-    {bound: {ms: SIT_WAIT_WALL_NET_MS, quiet: 'the beat ends it first — its hold\'s ceiling, a kill, the session leaving'}});
-  const beat = scheduleHurriedParliamentBeat(delayMs, () => due.emit());
-  const off = owner.defer(() => beat.kill());
-  const result = await came;
-  off();
-  return result.status === 'met';
 }
 
 // ── ОТВЕТ СТОЛА (TR78) ──────────────────────────────────────────────────────
@@ -1672,10 +1655,11 @@ function beatReceipt(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: num
       alive: () => !runState.finished && root.isConnected,
       present: async () => {
         tableReceiptState.phase = 'present';
-        // (A wait that always ends — `hurriedParliamentWait`: a teardown of the flights inside this lift used to leave
-        // the scene in «present» for the receive hold's whole 35 s.)
-        await hurriedParliamentWait(RECEIPT_LIFT_MS * k);
-        return root.querySelector('[data-sit-receipt] [data-receipt-card]') !== null;
+        // (A wait of the BEAT that hears the teardown — `hurriedParliamentWait`: a teardown of the flights inside this
+        // lift used to leave the scene in «present» for the receive hold's whole 35 s. A beat that ended under the lift
+        // ends it at once: the scene degrades, what it held ticks.)
+        const lifted = await hurriedParliamentWait(beat, RECEIPT_LIFT_MS * k, `the receipt ${receipt.key}: its card lifts`);
+        return lifted && root.querySelector('[data-sit-receipt] [data-receipt-card]') !== null;
       },
       pay: async () => {
         tableReceiptState.phase = 'pay';
@@ -1694,7 +1678,7 @@ function beatReceipt(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: num
       },
       ret: async () => {
         tableReceiptState.phase = 'return';
-        await hurriedParliamentWait(RECEIPT_LIFT_MS * k);
+        await hurriedParliamentWait(beat, RECEIPT_LIFT_MS * k, `the receipt ${receipt.key}: its card returns`);
       },
       // Every way out (done, degraded, aborted, reduced): what is still held ticks now — never lost.
       release: () => receipt.specs.forEach((spec) => markReceiptSpecLanded(spec)),

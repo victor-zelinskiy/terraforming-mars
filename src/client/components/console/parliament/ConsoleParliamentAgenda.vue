@@ -139,7 +139,7 @@ import {AgendaAwaits, parliamentHolds} from '@/client/console/parliament/parliam
 import {sittingMotion} from '@/client/console/parliament/sittingDirector';
 import {AgendaVm, ParliamentViewVm} from '@/client/console/parliament/consoleParliamentModel';
 import {
-  AgendaWalkBeatScheduler, AgendaWalkHandle, AgendaWalkLeg, AgendaWalkRecordLike, AgendaWalkRewardStep, agendaWalkHoldMs, agendaWalkMotion, agendaWalkPlan, deliverAgendaStepReward,
+  AgendaWalkHandle, AgendaWalkLeg, AgendaWalkPause, AgendaWalkRecordLike, AgendaWalkRewardStep, agendaWalkHoldMs, agendaWalkMotion, agendaWalkPlan, deliverAgendaStepReward,
   runAgendaWalk,
 } from '@/client/console/parliament/agendaWalkDirector';
 import {agendaWalkFlow, releaseAgendaWalkHolds} from '@/client/console/parliament/agendaWalk';
@@ -349,8 +349,8 @@ function playAgendaWalk(record: AgendaWalkRecordLike, opts?: {
   rewardStep?: AgendaWalkRewardStep,
   onStep?: (leg: AgendaWalkLeg) => void,
   onLanded?: () => void,
-  /** The clock of the phrase's waits — a director's «дожать»-able one, or the motion clock. */
-  beat?: AgendaWalkBeatScheduler,
+  /** The clock of the phrase's pauses — a director's «дожать»-able one, or the motion clock. */
+  pause?: AgendaWalkPause,
 }): void {
   const root = parliamentRootEl();
   const legs = agendaWalkPlan(record);
@@ -495,7 +495,7 @@ function playAgendaWalk(record: AgendaWalkRecordLike, opts?: {
     rewardStep,
     onStep: opts?.onStep,
     onLanded: () => landed(),
-    beat: opts?.beat,
+    pause: opts?.pause,
   });
   agendaWalk = markRaw(walk);
 }

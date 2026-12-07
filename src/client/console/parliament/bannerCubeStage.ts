@@ -15,13 +15,12 @@
  *   CARRY (the cube leaves the glyph for the plaque's socket — the hold drops on the touchdown) · READ · SINK (the
  *   card goes back down, the table comes back).
  *
- * Every wait rides the parliament's hurried beat (`scheduleHurriedParliamentBeat` — «дожать» cuts it), the carry is
- * the parliament's own flight (`landBannerCube` → `flyBannerCube`). Reduced motion plays no stage: the cubes are
- * released where they stand (the same numbers, no flight). `abortBannerCubeStage` ends a run at once (the director's
- * kill, the section's unmount) — every cube of the run shown, the card gone.
+ * Every pause is a wait of the phrase's run on the parliament's hurried clock (`hurriedParliamentWait` — «дожать» cuts
+ * it), the carry is the parliament's own flight (`landBannerCube` → `flyBannerCube`). Reduced motion plays no stage: the
+ * cubes are released where they stand (the same numbers, no flight). `abortBannerCubeStage` ends a run at once (the
+ * director's kill, the section's unmount, the session leaving under it) — every cube of the run shown, the card gone.
  */
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
-import {netEnded} from '@/client/diagnostics/netEnded';
 import {reactive} from 'vue';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
@@ -29,8 +28,11 @@ import {ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {BANNER_CUBE_FLIGHT_MS, rectOf, scheduleHurriedParliamentBeat} from './parliamentFlights';
-import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
+import {FlowScope} from '@/client/console/kernel/flowScope';
+import {createFlowRun} from '@/client/console/session/flowRun';
+import {raceCeiling} from '@/client/console/waitGraph/ceilingWait';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {BANNER_CUBE_FLIGHT_MS, hurriedParliamentWait, parliamentFlightsTornDown, rectOf} from './parliamentFlights';
 import {Rect} from './consoleParliamentVoteMotion';
 import {landBannerCube, releaseBannerCube} from './bannerCubeScene';
 import {whenPainted} from '@/client/console/session/sessionWaits';
@@ -69,8 +71,22 @@ export function bannerCubeStageUp(): boolean {
   return bannerCubeStage.card !== undefined;
 }
 
-type StageRun = {beats: Set<ParliamentBeat>, cubes: ReadonlyArray<BannerStageCube>, over: boolean, resolve: (result: 'played' | 'aborted') => void};
+/**
+ * ONE RUN OF THE PHRASE — its cubes, its scope (`scene:banner-cube-stage`: every wait of the phrase is a row of it, and
+ * ends with it), and the caller's answer.
+ */
+type StageRun = {cubes: ReadonlyArray<BannerStageCube>, scope: FlowScope<'scene'>, over: boolean, resolve: (result: 'played' | 'aborted') => void};
 let current: StageRun | undefined;
+
+/**
+ * THE PHRASE IS A RUN (FREEZE ZERO, stage 3 — every wait bounded and OWNED). Its waits were promises owned by nobody,
+ * each raced with a net of its own on the session's beat clock: a cut killed the beats without resolving them (the run
+ * was answered `aborted`, its phrase stood suspended for good), and a session that ended under the phrase FIRED every
+ * net — a guaranteed release of the session — so the phrase played on, act by act, over a screen that was gone. Now
+ * whatever ends the run ends the wait that stands, and the session leaving under it brings the stage to rest (`orphaned`
+ * — the cut: every cube shown, the card gone, the caller answered).
+ */
+const stageRun = createFlowRun('banner-cube-stage', {orphaned: () => abortBannerCubeStage()});
 
 function clearStage(): void {
   bannerCubeStage.card = undefined;
@@ -80,83 +96,47 @@ function clearStage(): void {
 }
 
 /**
- * How long past its nominal length any wait of the phrase may stand before its NET ends it. A wait is the parliament's
- * hurried beat («дожать» cuts it) — and that beat can be killed WITHOUT firing (`killParliamentFlights` /
- * `dropFlight` drop every beat and flight of the registry), which stood the card on the table for good (the field
- * report of 2026-10-26: «карта появлялась и workspace так и зависал — помогало только B»). The net is a beat of the
- * motion clock the registry does not own, so nothing but this run can kill it.
+ * How long past its flight the cube's touchdown may stand before its CEILING ends the carry (twice this slack): a
+ * flight the registry dropped with no touchdown and no teardown is a lost signal upstream, said by the ceiling's line.
  */
 export const BANNER_STAGE_NET_SLACK_MS = 900;
 
 /**
- * ONE WAIT THAT ALWAYS ENDS: the hurried beat (the phrase's length, cut by «дожать»), raced with the net. Under an
- * ARMED hurry the beat fires synchronously inside its own scheduling call — `end` therefore reads nothing that is not
- * yet assigned (a `const` read there was a TDZ throw that killed the whole phrase with the card standing).
+ * THE CARRY THAT ALWAYS LANDS: the cube's flight onto the banner, a ceiling wait of the run (`raceCeiling` — a node of
+ * the wait graph while it stands). The touchdown lands it; the scene's TEARDOWN (`killParliamentFlights` forgets the
+ * flight's own waiter — heard through `parliamentFlightsTornDown`) and the ceiling (said once: `[wait-graph] ceiling
+ * banner-stage:cube-touchdown`) SHOW the cube where it stands — the same numbers, no flight: a hidden cube is a worse
+ * lie than a missed one. A run cut under the carry shows nothing here: the cut has shown every cube of it.
  */
-function wait(run: StageRun, ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    let over = false;
-    // A holder, never a `const` per handle: the beat may call `end` before its own handle exists.
-    const h: {beat?: ParliamentBeat, net?: ParliamentBeat} = {};
-    const end = (): void => {
-      if (over) {
-        return;
-      }
-      over = true;
-      for (const b of [h.beat, h.net]) {
-        if (b !== undefined) {
-          b.kill();
-          run.beats.delete(b);
-        }
-      }
+async function carry(run: StageRun, cube: BannerStageCube, origin: BannerStageOrigin, onLanded: () => void): Promise<void> {
+  let ending: 'landed' | 'torn down' | undefined;
+  let unhear: () => void = () => {};
+  const touchdown = new Promise<void>((resolve) => {
+    unhear = parliamentFlightsTornDown.once(() => {
+      ending ??= 'torn down';
       resolve();
-    };
-    h.beat = scheduleHurriedParliamentBeat(ms, end);
-    if (over) {
-      return;
-    }
-    h.net = scheduleParliamentBeat(ms + BANNER_STAGE_NET_SLACK_MS, end);
-    run.beats.add(h.beat);
-    run.beats.add(h.net);
+    });
+    landBannerCube(cube.party, cube.color, bannerStageCubeOrigin(origin), () => {
+      ending ??= 'landed';
+      resolve();
+    });
   });
+  await raceCeiling({
+    id: 'banner-stage:cube-touchdown', owner: 'bannerCubeStage', what: `the cube onto ${cube.party} touches down on its banner`,
+    maxMs: motionCeilingMs(BANNER_CUBE_FLIGHT_MS) + BANNER_STAGE_NET_SLACK_MS * 2, detail: `the ${cube.color} cube off its ${origin} row`,
+  }, touchdown, run.scope);
+  unhear();
+  if (run.over) {
+    return;
+  }
+  if (ending !== 'landed') {
+    releaseBannerCube(cube.party, cube.color, true);
+  }
+  onLanded();
 }
 
-/**
- * THE CARRY THAT ALWAYS LANDS: the cube's flight onto the banner, raced with a net past its length. A flight dropped by
- * the registry never calls back; the net then SHOWS the cube where it stands (the same numbers, no flight — a hidden
- * cube is a worse lie than a missed one) and names itself.
- */
-function carry(run: StageRun, cube: BannerStageCube, origin: BannerStageOrigin, onLanded: () => void): Promise<void> {
-  return new Promise<void>((resolve) => {
-    let over = false;
-    const h: {net?: ParliamentBeat} = {};
-    const end = (how: 'landed' | 'net'): void => {
-      if (over) {
-        return;
-      }
-      over = true;
-      if (h.net !== undefined) {
-        h.net.kill();
-        run.beats.delete(h.net);
-      }
-      if (how === 'net') {
-        netEnded('banner-stage:cube-touchdown', `the cube onto ${cube.party} never touched down — shown where it stands`);
-        releaseBannerCube(cube.party, cube.color, true);
-      }
-      onLanded();
-      resolve();
-    };
-    landBannerCube(cube.party, cube.color, bannerStageCubeOrigin(origin), () => end('landed'));
-    if (over) {
-      return;
-    }
-    h.net = scheduleParliamentBeat(BANNER_CUBE_FLIGHT_MS + BANNER_STAGE_NET_SLACK_MS * 2, () => end('net'));
-    run.beats.add(h.net);
-  });
-}
-
-function nextProbe(): Promise<void> {
-  return whenPainted(1, PROBE_TICK_FALLBACK_MS);
+function nextProbe(owner: FlowScope): Promise<void> {
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS, owner);
 }
 
 /**
@@ -206,7 +186,8 @@ export function playBannerCubeStage(
     return Promise.resolve('played');
   }
   return new Promise<'played' | 'aborted'>((resolve) => {
-    const run: StageRun = {beats: new Set(), cubes, over: false, resolve};
+    const scope = stageRun.begin(cubes.map((cube) => `${cube.color}→${cube.party}`).join(' '));
+    const run: StageRun = {cubes, scope, over: false, resolve};
     current = run;
     const finish = (result: 'played' | 'aborted'): void => {
       if (run.over) {
@@ -216,9 +197,16 @@ export function playBannerCubeStage(
       if (current === run) {
         current = undefined;
       }
+      // The run's scope ends with the phrase — a cut takes the wait that stands with it.
+      if (stageRun.scope === scope) {
+        stageRun.end(result === 'played' ? {how: 'done'} : {how: 'cancelled', reason: 'the banner stage was cut'});
+      }
       resolve(result);
     };
     run.resolve = finish;
+    /** A beat of the phrase on the hurried clock («дожать» cuts it), a wait of the run: `false` — the run is over. */
+    const pause = async (ms: number, what: string): Promise<boolean> =>
+      await hurriedParliamentWait(scope, ms, `the banner stage — ${what}`) && !run.over;
     // THE PHRASE NEVER STRANDS ITS CARD: any throw inside it ends the run the way a cut does — every cube shown, the
     // card taken away — and the caller is answered (a phrase that dies silently is a workspace that stands forever).
     void (async () => {
@@ -232,14 +220,15 @@ export function playBannerCubeStage(
         bannerCubeStage.party = cube.party;
         bannerCubeStage.origin = opts.origin;
         bannerCubeStage.phase = 'rise';
-        await wait(run, BANNER_STAGE_RISE_MS);
-        if (run.over) {
+        if (!await pause(BANNER_STAGE_RISE_MS, `the card of ${cube.party}'s cube rises`)) {
           return;
         }
         bannerCubeStage.phase = 'stand';
-        await wait(run, BANNER_STAGE_STAND_MS);
+        if (!await pause(BANNER_STAGE_STAND_MS, 'the card stands and fixes')) {
+          return;
+        }
         // The glyph is measured on a laid-out frame (the face mounted with the rise; a probe tick, never rAF alone).
-        await nextProbe();
+        await nextProbe(scope);
         if (run.over) {
           return;
         }
@@ -249,13 +238,11 @@ export function playBannerCubeStage(
           return;
         }
         bannerCubeStage.phase = 'read';
-        await wait(run, BANNER_STAGE_READ_MS);
-        if (run.over) {
+        if (!await pause(BANNER_STAGE_READ_MS, 'the card and the seated cube read together')) {
           return;
         }
         bannerCubeStage.phase = 'sink';
-        await wait(run, BANNER_STAGE_SINK_MS);
-        if (run.over) {
+        if (!await pause(BANNER_STAGE_SINK_MS, 'the card sinks back into the table')) {
           return;
         }
         clearStage();
@@ -272,16 +259,15 @@ export function playBannerCubeStage(
   });
 }
 
-/** Cut the run (the director's kill, an unmount): every cube of it shown where it stands, the card gone at once. */
+/**
+ * Cut the run (the director's kill, an unmount, the session leaving under it): every cube of it shown where it stands,
+ * the card gone at once, the caller answered — and the run's end ends the wait that stands.
+ */
 export function abortBannerCubeStage(): void {
   const run = current;
   if (run === undefined) {
     return;
   }
-  for (const beat of run.beats) {
-    beat.kill();
-  }
-  run.beats.clear();
   for (const cube of run.cubes) {
     releaseBannerCube(cube.party, cube.color);
   }

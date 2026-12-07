@@ -21,6 +21,7 @@ import {resetParliamentHolds} from '@/client/console/parliament/parliamentDispla
 import {allianceImpulseState, resetAllianceImpulse, seedAllianceSeen} from '@/client/console/parliament/allianceImpulse';
 import {sittingMotion} from '@/client/console/parliament/sittingDirector';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {dumpFlowTree, waitTable} from '@/client/console/kernel/flowScope';
 import ConsoleParliamentParties from '@/client/components/console/parliament/ConsoleParliamentParties.vue';
 
 const BLUE: Color = 'blue';
@@ -140,6 +141,44 @@ describe('ConsoleParliamentParties — the alliance\'s impulse waits for the cha
       expect(allianceImpulseState.pending.has(R), 'played at the chamber\'s rest — seen once').is.false;
     } finally {
       wrapper.unmount();
+    }
+  });
+
+  it('the wait for the seals is a row of the tier\'s own scope (FREEZE ZERO, stage 3) — and the tier\'s unmount ends it, the impulse still owed', async () => {
+    sittingMotion.beat = 'enact';
+    const v = view([marsRuling(), redsAllied()]);
+    const wrapper = mount(ConsoleParliamentParties as any, {
+      ...globalConfig,
+      attachTo: document.body,
+      props: {
+        view: v, partyStates: v.parties.map((p) => partyStateOf(p, true)), viewerColor: BLUE,
+        partyActionStates: REDUX_PARTIES.map((): PartyActionStateVm => ({kind: 'none', label: '', reason: undefined, usesLeft: 0, usesPerGeneration: 0})),
+      },
+      global: {...globalConfig.global, stubs: {ConsoleTeleport: TeleportStub, ConsolePartyPlaque: PlaqueStub}},
+    });
+    const tierRows = () => waitTable().filter((row) => row.owner.startsWith('task:the alliance impulse#')).map((row) => `${row.family} «${row.what}»`);
+    /** The impulse's run, as the tree draws it: under the tier's own scope. */
+    const impulseInTheTier = (): boolean => {
+      const tree = dumpFlowTree();
+      const at = tree.findIndex((line) => line.trim().startsWith('task:the alliance impulse#'));
+      return at > 0 && tree[at - 1].trim().startsWith('surface:console-parliament-parties#');
+    };
+    let unmounted = false;
+    try {
+      sealsOnScreen();
+      clock.advance(500);
+      await microtasks();
+      expect(tierRows(), 'the impulse waits as a row of its run').deep.eq(['condition «the two seals seen and standing still, the chamber at rest»']);
+      expect(impulseInTheTier(), 'the impulse\'s run is the tier\'s').eq(true);
+      wrapper.unmount();
+      unmounted = true;
+      await microtasks();
+      expect(tierRows(), 'the tier\'s end ended it').deep.eq([]);
+      expect(allianceImpulseState.pending.has(R), 'still owed to the next mount').is.true;
+    } finally {
+      if (!unmounted) {
+        wrapper.unmount();
+      }
     }
   });
 });

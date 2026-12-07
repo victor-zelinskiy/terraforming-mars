@@ -23,7 +23,7 @@ import {agendaViewOf, buildParliamentView} from '@/client/console/parliament/con
 import {consoleParliamentUi, parliamentFlow, resetParliamentFlow, setParliamentRootEl} from '@/client/console/parliament/consoleParliamentFlow';
 import {parliamentHolds, resetParliamentHolds} from '@/client/console/parliament/parliamentDisplayHolds';
 import {sittingMotion} from '@/client/console/parliament/sittingDirector';
-import {AgendaWalkBeatScheduler, agendaWalkMotion, AgendaWalkRecordLike} from '@/client/console/parliament/agendaWalkDirector';
+import {agendaWalkMotion, AgendaWalkPause, AgendaWalkRecordLike} from '@/client/console/parliament/agendaWalkDirector';
 import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
 
 const BLUE = 'blue' as Color;
@@ -32,7 +32,7 @@ const SEATS = [{color: BLUE, name: 'Blue'}, {color: RED, name: 'Red'}];
 
 /** What the section reads through its ref — the component's whole contract with its parent. */
 type AgendaReach = {
-  playAgendaWalk(record: AgendaWalkRecordLike, opts?: {onLanded?: () => void, beat?: AgendaWalkBeatScheduler}): void,
+  playAgendaWalk(record: AgendaWalkRecordLike, opts?: {onLanded?: () => void, pause?: AgendaWalkPause}): void,
   stopAgendaGlide(): void,
 };
 
@@ -95,11 +95,18 @@ const glideHeld = (): boolean => activeAnimationHoldLabels().some((label) => lab
 /** The walk's own clock, in the spec's hands (`opts.beat`): a beat fires when the spec says so. */
 function handClock() {
   const due: Array<() => void> = [];
-  const beat: AgendaWalkBeatScheduler = (_delayMs, fire) => {
-    due.push(fire);
-    return {kill: () => {}};
-  };
-  return {beat, fireAll: () => due.splice(0).forEach((fire) => fire())};
+  // A pause of the walk's run on the row's hand: over when the row fires it (the walk asks after it whether it stands).
+  const pause: AgendaWalkPause = () => new Promise<boolean>((resolve) => {
+    due.push(() => resolve(true));
+  });
+  return {pause, fireAll: () => due.splice(0).forEach((fire) => fire())};
+}
+
+/** The walk's phrase goes on in the continuations of its waits: let them run. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) {
+    await Promise.resolve();
+  }
 }
 
 const WALK: AgendaWalkRecordLike = {player: BLUE, from: 2, to: 3, steps: []};
@@ -197,7 +204,7 @@ describe('ConsoleParliamentAgenda — the Career tier and the marker\'s walk', (
     setParliamentRootEl(wrapper.element as HTMLElement);
     const clock = handClock();
     let landed = 0;
-    reach().playAgendaWalk(WALK, {beat: clock.beat, onLanded: () => landed++});
+    reach().playAgendaWalk(WALK, {pause: clock.pause, onLanded: () => landed++});
     await nextTick();
 
     const dot = proxy();
@@ -219,6 +226,7 @@ describe('ConsoleParliamentAgenda — the Career tier and the marker\'s walk', (
 
     // The lead is over; the leg leaves — and cannot be measured here.
     clock.fireAll();
+    await settle();
     expect(landed, 'the owner\'s continuation ran, once').to.eq(1);
     expect(glideHeld()).to.eq(false);
     expect(consoleParliamentUi.agendaSettling).to.eq(false);
@@ -230,6 +238,7 @@ describe('ConsoleParliamentAgenda — the Career tier and the marker\'s walk', (
     expect(step(3).classes()).to.not.include('con-parl__step--segment');
 
     clock.fireAll();
+    await settle();
     expect(landed, 'nothing lands twice').to.eq(1);
   });
 
@@ -239,8 +248,8 @@ describe('ConsoleParliamentAgenda — the Career tier and the marker\'s walk', (
     const clock = handClock();
     let first = 0;
     let second = 0;
-    reach().playAgendaWalk(WALK, {beat: clock.beat, onLanded: () => first++});
-    reach().playAgendaWalk({player: RED, from: 0, to: 1, steps: []}, {beat: clock.beat, onLanded: () => second++});
+    reach().playAgendaWalk(WALK, {pause: clock.pause, onLanded: () => first++});
+    reach().playAgendaWalk({player: RED, from: 0, to: 1, steps: []}, {pause: clock.pause, onLanded: () => second++});
     expect(first, 'the flow waiting on the displaced walk continues from its landing').to.eq(1);
     expect(second).to.eq(0);
     await nextTick();
@@ -253,9 +262,10 @@ describe('ConsoleParliamentAgenda — the Career tier and the marker\'s walk', (
     expect(glideHeld()).to.eq(false);
     expect(consoleParliamentUi.agendaSettling).to.eq(false);
     clock.fireAll();
-    expect([first, second], 'a stopped walk fires no beat and no hook').to.deep.eq([1, 0]);
+    await settle();
+    expect([first, second], 'a stopped walk plays no more and calls no hook').to.deep.eq([1, 0]);
 
-    reach().playAgendaWalk(WALK, {beat: clock.beat});
+    reach().playAgendaWalk(WALK, {pause: clock.pause});
     expect(glideHeld()).to.eq(true);
     wrapper.unmount();
     expect(glideHeld(), 'the tier leaves nothing held behind it').to.eq(false);

@@ -10,7 +10,8 @@ import * as path from 'node:path';
  * (`killParliamentFlights` — a stage's ceiling recovering its poses, the section's unmount) drops every pending one.
  * A CALLBACK scheduled that way simply never runs; a PROMISE resolved only by it never ends — and whatever awaits it
  * (a scene, with its hold) stands until a ceiling. A scene that awaits the hurried clock takes
- * `hurriedParliamentWait`, which carries its own net.
+ * `hurriedParliamentWait(owner, ms, what)`: a wait of its owner that hears the teardown as its beat and ends with
+ * its owner (FREEZE ZERO, stage 3).
  */
 const ROOT = path.resolve('src', 'client');
 
@@ -28,7 +29,7 @@ function sources(dir: string): Array<string> {
 }
 
 describe('a promise never awaits a bare hurried Parliament beat', () => {
-  it('every awaited wait on the hurried clock goes through `hurriedParliamentWait` (its own net ends it)', () => {
+  it('every awaited wait on the hurried clock goes through `hurriedParliamentWait` (a wait of its owner that hears the teardown)', () => {
     const found: Array<string> = [];
     for (const file of sources(ROOT)) {
       const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);

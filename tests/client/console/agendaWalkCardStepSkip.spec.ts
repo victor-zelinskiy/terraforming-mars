@@ -126,7 +126,9 @@ describe('«КАРЬЕРА» · a card step\'s take is a wait of the walk\'s run
 
   it('the take is the walk\'s wait, the PLAYER\'s — no clock: a reading past every ceiling around it holds the walk, the card\'s landing moves it on', async () => {
     await walkToTheCardStep();
-    expect(walkWaits(), 'a wait of the walk\'s run, with no bound').to.deep.eq(['task:agenda-card-step · condition']);
+    // (The walk waits for its step's reward to report — the PLAYER's too while the card is theirs: no bound; the take
+    // itself is the card step's wait, in the walk's run.)
+    expect(walkWaits(), 'waits of the walk\'s run, with no bound').to.deep.eq(['scene:agenda-walk-phrase · signal', 'task:agenda-card-step · condition']);
     // The cover has lifted and the scene has handed the card over: it stands before the player, waiting for «Взять» (the
     // ledger stands down — the take is theirs).
     markAgendaCardLifted(2);

@@ -65,6 +65,8 @@ import {
 import {cardReactionAnswerFlight} from '@/client/console/cardReaction/cardReactionDirector';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
+import {FlowScope} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {consoleParliamentUi} from './consoleParliamentFlow';
 import {generationSceneRisesIntoSitting} from '@/client/console/generationScene/generationScene';
 import {workspaceFrameKnown} from '@/client/console/consoleWorkspaceStack';
@@ -264,28 +266,35 @@ const answering = shallowReactive(new Map<number, {beat: ParliamentBeat, specs: 
  */
 const answersFlying = shallowReactive(new Set<number>());
 /**
- * THE LANDING OF A STEP'S ANSWER, owed from `answerAgendaStep` to the flight's end — or to the flush that lets it go:
- * what `agendaAnswerSettled` hands the host that plays ПОВЕСТКА.
+ * THE LANDING OF A STEP'S ANSWER — what `agendaAnswerSettled` hands the host that plays ПОВЕСТКА — is the END of the
+ * answer's RUN (`scene:agenda-answer#n`, one per step, opened by `answerAgendaStep` in the session that stands). The
+ * run ends with the answer's flight (done), with a FLUSH (the beat still pending AND an answer already in the air: the
+ * flush lets the host go; a flight in the air keeps its holds — every touchdown releases its own), or with the session
+ * leaving under it. Whatever ends it resolves the landing: no exit path keeps a resolver to remember.
+ *
+ * (FREEZE ZERO, stage 3: the landing was a promise whose resolver an entry here kept, settled by the flight's end, by
+ * the flush and by the reset — and the flush settled only the answers whose beat had not fired yet: a host waiting on
+ * an answer IN THE AIR stood past the flush that ended its stage, until the flight came down.)
  */
-const answerLandings = new Map<number, {landed: Promise<void>, settle: () => void}>();
+const answerLandings = new Map<number, {run: FlowScope, landed: Promise<void>}>();
 
-function answerLandingOf(step: number): {landed: Promise<void>, settle: () => void} {
+function answerLandingOf(step: number): {run: FlowScope, landed: Promise<void>} {
   const known = answerLandings.get(step);
-  if (known !== undefined) {
+  if (known !== undefined && known.run.ended === undefined) {
     return known;
   }
-  let resolve: () => void = () => undefined;
-  const landed = new Promise<void>((r) => {
-    resolve = r;
-  });
+  const run = consoleSessionScope().open('scene', 'agenda-answer');
+  run.detail = `step ${step}`;
   const entry = {
-    landed,
-    settle: (): void => {
-      if (answerLandings.get(step) === entry) {
-        answerLandings.delete(step);
-      }
-      resolve();
-    },
+    run,
+    landed: new Promise<void>((resolve) => {
+      run.defer(() => {
+        if (answerLandings.get(step) === entry) {
+          answerLandings.delete(step);
+        }
+        resolve();
+      });
+    }),
   };
   answerLandings.set(step, entry);
   return entry;
@@ -300,7 +309,7 @@ function answerAgendaStep(step: number, specs: ReadonlyArray<ResourceTransferSpe
     answersFlying.add(step);
     void flyAgendaAnswer(specs).finally(() => {
       answersFlying.delete(step);
-      landing.settle();
+      landing.run.end();
     });
   });
   answering.set(step, {beat, specs});
@@ -353,10 +362,17 @@ function flushAgendaAnswers(why: RewardReleaseReason | string): void {
   for (const [step, pending] of answering) {
     pending.beat.kill();
     pending.specs.forEach((spec) => releasePanelRewardHold(spec));
-    answerLandings.get(step)?.settle();
     trail('flush-answer', {why, step});
   }
   answering.clear();
+  // …and EVERY landing a host waits on goes with the flush — an answer in the air too: its flight keeps its holds (its
+  // touchdowns release them), the host that plays ПОВЕСТКА is let go now.
+  for (const [step, landing] of [...answerLandings]) {
+    if (answersFlying.has(step)) {
+      trail('flush-answer-landing', {why, step});
+    }
+    landing.run.end({how: 'cancelled', reason: `the agenda bonus was flushed (${why})`});
+  }
 }
 
 /** The Agenda bonuses ride the same law: held until each step's own landing, bounded by the registry's ceiling alone. */
@@ -858,8 +874,7 @@ export function rewardLanded(outcome: ParliamentEnactOutcomeModel): boolean {
 export function resetParliamentRewards(): void {
   flushParliamentRewards('reset');
   flushAgendaBonus('reset');
-  // …and a flight a test left in the air: its landing is let go (nothing waits on a reset).
-  [...answerLandings.values()].forEach((entry) => entry.settle());
+  // (A flight a test left in the air: its landing was let go by the flush above — nothing waits on a reset.)
   answersFlying.clear();
   resetCareerGrantBeat();
   resetTableReceiptBeat();

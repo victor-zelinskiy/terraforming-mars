@@ -28,26 +28,32 @@
  *
  * The DOM is the tier's (`ConsoleParliamentAgenda.playAgendaWalk` measures
  * the rows, owns the proxy, hides the cubes, moves the hold); this file owns
- * the ORDER and the WAITS. Beats ride the motion clock (`parliamentBeat.ts`),
- * never a wall clock; `skip()` is idempotent and tears down the beats — the
- * tier's own teardown takes the poses to their final state.
+ * the ORDER and the WAITS. Pauses ride the motion clock, never a wall clock;
+ * `skip()` is idempotent and ends every wait of the phrase — the tier's own
+ * teardown takes the poses to their final state.
  *
  * THE WALK IS A RUN (FREEZE ZERO, stage 3 — every wait bounded and OWNED): `scene:agenda-walk-phrase#n`, opened in
- * the session that stands. A step's reward that WAITS (a card step's take — `deliverAgendaCardStep`) is a wait of that
- * run, handed to the reward as `walk`: the walk's `skip()` ends it, and so does the session leaving under the walk.
+ * the session that stands, and the phrase is a sequence of WAITS OF THAT RUN — the lead and the gap (`AgendaWalkPause`:
+ * a declared beat of the motion clock, or the sitting's hurried clock), the leg's glide to its lock and the release
+ * (`motion` waits), the step's reward (its report). Whatever ends the run — the walk's landing, its `skip()`, the
+ * session leaving under it — ends the wait that stands, and the phrase asks after every one whether the walk still
+ * stands. A step's reward that WAITS (a card step's take — `deliverAgendaCardStep`) is a wait of that run too, handed
+ * to the reward as `walk`. (The phrase was a function that re-armed itself from the callbacks of its beats: a hurried
+ * beat the scene's teardown dropped unfired — `killParliamentFlights` — stalled the walk until its glide hold's
+ * ceiling skipped it. The sitting's pause hears that teardown now.)
  */
 import {reactive, watch} from 'vue';
-import {FlowScope, until} from '@/client/console/kernel/flowScope';
+import {createFlowSignal, FlowScope, signalled, until} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {motionSpan} from '@/client/console/session/sessionWaits';
 import {Color} from '@/common/Color';
 import {AgendaAdvanceStep} from '@/common/parliament/ParliamentTypes';
 import {markerTimings, reducedMarkerTimings} from '@/client/console/hydroMarker/hydroMarkerModel';
 import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 import {agendaTrackOnScreen, armBoardCardBonus, boardCardBonusState, isAgendaReveal} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {onIntakeTouchdown} from '@/client/console/handDock/handDeliveryState';
-import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
 import {agendaCardOwed, flushAgendaBonus, markAgendaBonusLanded, markAgendaCardLifted, takeAgendaBonus} from './parliamentRewardBeat';
 
 /**
@@ -151,21 +157,38 @@ export type AgendaWalkStage = {
   /** The marker has settled on the last step and the proxy is gone. The LAST step's reward is the caller's. */
   onLanded: () => void;
   /**
-   * The clock of the phrase's own waits (the lead, the gaps between legs) —
+   * The clock of the phrase's own pauses (the lead, the gaps between legs) —
    * the motion clock by default; the sitting hands the one «дожать» fires at
-   * once (`scheduleHurriedParliamentBeat`), so a press mid-lead moves the
-   * marker NOW, as the sitting's every other wait does.
+   * once (`hurriedParliamentWait`), so a press mid-lead moves the marker NOW,
+   * as the sitting's every other wait does.
    */
-  beat?: AgendaWalkBeatScheduler;
+  pause?: AgendaWalkPause;
 };
 
-/** A beat on the motion clock, or on one a director may hurry. */
-export type AgendaWalkBeatScheduler = (delayMs: number, fire: () => void) => ParliamentBeat;
+/**
+ * A PAUSE OF THE WALK (the lead before a leg, the gap after a landed reward) as a WAIT of the walk's run (`walk`):
+ * `true` — it passed; `false` — the walk ended under it. A declared beat of the motion clock by default; the sitting's
+ * is its hurried clock (`hurriedParliamentWait` — «дожать» cuts it, the scene's teardown is heard as it).
+ */
+export type AgendaWalkPause = (walk: FlowScope, delayMs: number, what: string) => Promise<boolean>;
+
+/** The walk's own pause: a declared beat of its run on the motion clock (the base ms through the console's scale). */
+async function motionClockPause(walk: FlowScope, delayMs: number): Promise<boolean> {
+  await motionSpan(consoleMotionMs(delayMs), walk);
+  return walk.ended === undefined;
+}
+
+/**
+ * How long ONE physical act of the walk (a leg's glide to its lock, the proxy's release) may stand before the kernel
+ * ends it. The tier's glide hold (`agendaWalkHoldMs`) skips a walk that stands long before that: this is the bound of
+ * a walk nothing else ended — said by the kernel (`[flow] bound …`), and the walk is over.
+ */
+const AGENDA_WALK_ACT_NET_MS = 60_000;
 
 /** What a CALLER of the tier's walk hands it (`ConsoleParliamentAgenda.playAgendaWalk`) — the landing, and its clock if it owns one. */
 export type AgendaWalkHooks = {
   onLanded: () => void;
-  beat?: AgendaWalkBeatScheduler;
+  pause?: AgendaWalkPause;
   /**
    * The reward of an INTERMEDIATE step, when the caller owns it (the sitting's КАРЬЕРА beat: a seat other than the
    * viewer's pays nothing onto the viewer's rail, so its steps land with no chip). Default: the ledger's own
@@ -175,98 +198,95 @@ export type AgendaWalkHooks = {
 };
 
 export type AgendaWalkHandle = {
-  /** Tear the beats down (idempotent) — the tier takes the poses to their end. */
+  /** End the walk (idempotent): every wait of its phrase ends — the tier takes the poses to their end. */
   skip: () => void;
   /** The walk has NOT finished (its last leg is not released yet). */
   active: () => boolean;
 };
 
 /**
- * RUN the phrase over `stage`. Every wait is a real callback (the leg's lock,
- * the reward's landing) or a beat on the motion clock; nothing here reads
- * the DOM.
+ * RUN the phrase over `stage`. Every wait is a WAIT OF THE WALK's RUN — a pause (`stage.pause`, the motion clock by
+ * default), a real callback of the stage (the leg's lock, the release, the reward's landing); nothing here reads the
+ * DOM. The lead of the first leg starts in this very call.
  */
 export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkStage): AgendaWalkHandle {
   const legs = agendaWalkPlan(record);
-  let killed = false;
-  let done = false;
-  const beats: Array<ParliamentBeat> = [];
-  const schedule = stage.beat ?? scheduleParliamentBeat;
-  const kill = (): void => {
-    if (killed) {
-      return;
-    }
-    killed = true;
-    beats.splice(0).forEach((b) => b.kill());
-  };
+  const pause = stage.pause ?? motionClockPause;
   // THE WALK's RUN: done at its landing, cancelled by its skip — and a walk whose run ended under it (the session left)
-  // is over: its beats are dropped, it paces no dead screen.
+  // is over: the wait that stands ends with it, the phrase paces no dead screen.
   const run = consoleSessionScope().open('scene', 'agenda-walk-phrase');
   run.detail = `${record.player} ${record.from}→${record.to}`;
-  run.onEnd((end) => {
-    if (end.how !== 'done') {
-      kill();
-    }
-  });
-  const beat = (ms: number, fn: () => void): void => {
-    if (killed) {
-      return;
-    }
-    beats.push(schedule(ms, () => {
-      if (!killed) {
-        fn();
-      }
-    }));
-  };
+  /** A wait came AND the walk still stands (a run ended in the very stretch that met it plays nothing more). */
+  const stands = (came: boolean): boolean => came && run.ended === undefined;
   const finish = (): void => {
-    if (killed || done) {
+    if (run.ended !== undefined) {
       return;
     }
-    done = true;
     run.end();
     stage.onLanded();
   };
-  const play = (index: number): void => {
-    if (killed) {
-      return;
+  /** The phrase, leg by leg: `true` — the last leg has been released (the walk lands); `false` — it ended under it. */
+  const play = async (): Promise<boolean> => {
+    for (const leg of legs) {
+      stage.onLead(leg);
+      if (!stands(await pause(run, AGENDA_SEGMENT_MS, `the lead of the segment ${leg.from}→${leg.to}`))) {
+        return false;
+      }
+      // THE LEG: the marker glides ONE segment and LOCKS on its step — a motion of the stage, armed before it starts.
+      const locked = createFlowSignal();
+      const lock = run.wait(signalled(`the marker glides ${leg.from}→${leg.to} and locks`, locked, 'motion'), {bound: {ms: AGENDA_WALK_ACT_NET_MS}});
+      stage.glide(leg, () => locked.emit());
+      if (!stands((await lock).status === 'met')) {
+        return false;
+      }
+      stage.onStep?.(leg);
+      if (leg.last) {
+        // THE RELEASE: the proxy crossfades onto the real cube — the walk has landed once it is gone.
+        const gone = createFlowSignal();
+        const released = run.wait(signalled('the proxy crossfades onto the real cube', gone, 'motion'), {bound: {ms: AGENDA_WALK_ACT_NET_MS}});
+        stage.release(() => gone.emit());
+        return stands((await released).status === 'met');
+      }
+      // The next segment waits for THIS step's reward to land — the cause before the effect, a hold, never a clock. Its
+      // motions are its own rows (a chip's flight); a card step's take is the PLAYER's (`deliverAgendaCardStep`, a wait
+      // of this run too): the walk waits for the report as long as it stands, and its end ends this wait.
+      const rewarded = createFlowSignal();
+      const reward = run.wait(signalled(`the reward of step ${leg.to} has landed`, rewarded), {bound: 'player', accepts: run});
+      stage.rewardStep(leg, () => rewarded.emit(), run);
+      if (!stands((await reward).status === 'met')) {
+        return false;
+      }
+      if (!stands(await pause(run, AGENDA_BEAT_GAP_MS, `the gap after step ${leg.to}`))) {
+        return false;
+      }
     }
-    const leg = legs[index];
-    if (leg === undefined) {
-      finish();
-      return;
-    }
-    stage.onLead(leg);
-    beat(AGENDA_SEGMENT_MS, () => {
-      stage.glide(leg, () => {
-        if (killed) {
-          return;
-        }
-        stage.onStep?.(leg);
-        if (leg.last) {
-          stage.release(() => finish());
-          return;
-        }
-        // The next segment waits for THIS step's reward to land — the cause before the effect, a hold, never a clock.
-        // What the reward waits for is a wait of the walk's run (`run`): the walk's end ends it.
-        stage.rewardStep(leg, () => beat(AGENDA_BEAT_GAP_MS, () => play(index + 1)), run);
-      });
-    });
+    return true;
   };
   if (legs.length === 0) {
     finish();
   } else {
-    play(0);
+    void play().then((landed) => {
+      if (landed) {
+        finish();
+      } else if (run.ended === undefined) {
+        // (An act's bound ended it — the kernel said which: the walk is over, its owner's hold recovers the poses.)
+        run.end({how: 'expired', bound: 'an act of the walk outlived its bound'});
+      }
+    }, (error: unknown) => {
+      if (run.ended === undefined) {
+        console.warn(`[parliament] agenda walk ${run.detail}: the phrase threw — ended`, error);
+        run.end({how: 'failed', error});
+      }
+    });
   }
   return {
     skip: () => {
-      if (killed) {
-        return;
-      }
-      kill();
       // (The tier tears its director down on every ending, the landing among them — `finishAgendaGlide`: said as that.)
-      run.end({how: 'cancelled', reason: 'the walk\'s director was torn down (skip)'});
+      if (run.ended === undefined) {
+        run.end({how: 'cancelled', reason: 'the walk\'s director was torn down (skip)'});
+      }
     },
-    active: () => !killed && !done,
+    active: () => run.ended === undefined,
   };
 }
 
@@ -384,7 +404,8 @@ function deliverAgendaCardStep(step: number, done: () => void, walk: FlowScope |
   scope.defer(stopScene);
   // The entry leaves the queue — by the touchdown above, by a flush (the section unmounts, the motion is cut), or
   // by the registry's ceiling: the walk goes on either way, never earlier. Told in the very call that settles it
-  // (`onSettle`), as the watcher it replaces did: the next leg's beat is armed in the touchdown's own stretch.
+  // (`onSettle`), as the watcher it replaces did: the step reports in the touchdown's own stretch (the walk's own wait for
+  // that report then arms the gap in its continuation).
   void scope.wait(until('the card of the walk\'s step has landed in the dock', () => !agendaCardOwed(step)), {
     bound: 'player',
     accepts: walk ?? scope,

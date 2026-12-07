@@ -183,7 +183,7 @@
   "src/client/console/parliament/parliamentDraw.ts": 1,
   "src/client/console/parliament/parliamentEffectsHost.ts": 1,
   "src/client/console/parliament/parliamentFlights.ts": 2,
-  "src/client/console/parliament/parliamentRewardBeat.ts": 2,
+  "src/client/console/parliament/parliamentRewardBeat.ts": 1,
   "src/client/console/parliament/parliamentSittingSeed.ts": 2,
   "src/client/console/parliament/parliamentWorldBeat.ts": 1,
   "src/client/console/parliament/questCeremony.ts": 1,
