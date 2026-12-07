@@ -80,6 +80,7 @@ import {bareWildIcons, centreEndOf, iconNeedlesFor, resolveActionCommitAnchors, 
 import type {PlayCardPrice} from '@/client/console/consoleActionCommit';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {polled} from '@/client/console/kernel/flowScope';
+import {flowClock} from '@/client/console/kernel/flowClock';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
 import {Tag} from '@/common/cards/Tag';
 import {VpShare} from '@/common/game/vpAttribution';
@@ -116,6 +117,12 @@ const HERO_RESOLVED_BEAT_MS = 260;
 const TARGET_WAIT_BUDGET_MS = 1600;
 /** …and the least the FLIGHT still gives a place after a prewarm that spent that budget (a few frames of a mount). */
 const TARGET_FLIGHT_FLOOR_MS = 320;
+/** A look for the landing place, on the kernel's clock — a frame's length. Re-read, never woken: the place is LAYOUT (the
+ *  arm's seat measured at rest) or a plain stack of providers, and no reactive edge says when either changes. */
+const TARGET_LOOK_MS = 16;
+/** What a registered place's OWN measure may take once it came: its stability loop — at most 30 looks, each a painted
+ *  frame or 50 ms on the kernel's clock (the receiving stage, the table's overlay, the start's shelf). */
+const TARGET_MEASURE_MAX_MS = 30 * 50;
 /** A guarded beat of the hero's director catches its motion up at its budget + this (`playedHeroDirector.guarded`). */
 const HERO_BEAT_GUARD_MS = 1200;
 /** The lift's source poll (`executeFlight`): at most 26 probe frames, each bounded at 50 ms. */
@@ -1088,7 +1095,9 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
  * stays the fallback for a place the peek cannot read yet.
  */
 async function prewarmTargetRect(): Promise<{rect: HeroRect | undefined, deadline: number}> {
-  const deadline = Date.now() + TARGET_WAIT_BUDGET_MS;
+  // (On the KERNEL's clock, the one every look that spends it runs on: a deadline read off the wall beside looks timed by
+  // the kernel is two clocks — where the kernel's clock moves and the wall's does not, the looks went on for ever.)
+  const deadline = flowClock().now() + TARGET_WAIT_BUDGET_MS;
   return {rect: await prewarmLook(deadline), deadline};
 }
 
@@ -1105,10 +1114,16 @@ async function prewarmLook(deadline: number): Promise<HeroRect | undefined> {
   if (rect !== undefined) {
     return rect;
   }
-  while (playedHeroState.active && frontTarget()?.peek === undefined && targetSelectorOverride === undefined && Date.now() < deadline) {
-    await frame();
+  // A place that can be PEEKED (or the arm's own seat, which the peek reads) — a wait of the hero's run on the kernel's
+  // clock: its end ends the look, and the arm's budget bounds it.
+  const run = heroRun.scope;
+  if (run === undefined || !playedHeroState.active) {
+    return undefined;
   }
-  if (!playedHeroState.active) {
+  const peekable = await run.wait(
+    polled('a landing place the prewarm can peek', () => targetSelectorOverride !== undefined || frontTarget()?.peek !== undefined, TARGET_LOOK_MS),
+    {bound: {ms: Math.max(0, deadline - flowClock().now()), quiet: 'the prewarm is a guess taken early — the flight asks for its place at its own time'}});
+  if ((peekable.status !== 'met' && peekable.status !== 'bound') || !playedHeroState.active) {
     return undefined;
   }
   rect = peekTargetRect();
@@ -1122,7 +1137,7 @@ async function prewarmLook(deadline: number): Promise<HeroRect | undefined> {
   // place registered`. Nothing stands on that look: the flight asks for its place at its own time
   // (`prewarmed.then((r) => r ?? awaitTargetRect())`), with the whole budget, and THAT wait is the one the graph
   // judges. The look itself stays — measured, never said.
-  return measureTargetRect(Math.max(200, deadline - Date.now()));
+  return measureTargetRect(Math.max(200, deadline - flowClock().now()));
 }
 
 /**
@@ -1426,7 +1441,7 @@ async function executeFlight(): Promise<void> {
     // registered … did not come in 1600 ms», CI run 45110190541). The flight takes what is LEFT of the arm's budget,
     // and never less than a short floor (a place that registers on the answer's own flush still gets its frames).
     (prewarmed !== undefined ?
-      prewarmed.then((aim) => aim.rect ?? awaitTargetRect(Math.max(TARGET_FLIGHT_FLOOR_MS, aim.deadline - Date.now()))) :
+      prewarmed.then((aim) => aim.rect ?? awaitTargetRect(Math.max(TARGET_FLIGHT_FLOOR_MS, aim.deadline - flowClock().now()))) :
       awaitTargetRect()) :
     Promise.resolve(undefined)).then((r) => {
     targetSettled = true;
@@ -3151,7 +3166,11 @@ function peekTargetRect(): HeroRect | undefined {
   }
 }
 
-/** `measureTargetRect` on the wait graph: a landing slot that never became measurable within the budget is said once. */
+/**
+ * THE FLIGHT'S ASK FOR ITS LANDING PLACE, ON THE WAIT GRAPH — ONE node over the whole ask: the look for the place AND
+ * the place's own measure. A place that never came and a place that came and measured no slot are the same «no
+ * measurable landing slot» for the card (it dissolves where it stands), said once.
+ */
 async function awaitTargetRect(budgetMs = TARGET_WAIT_BUDGET_MS): Promise<HeroRect | undefined> {
   // (The line says what it stood on — WHICH place was asked, and whether one was there to ask: «did not come in 200 ms»
   // under a green `console-sponsor-colony` named the card and nothing a reader could act on.)
@@ -3159,51 +3178,95 @@ async function awaitTargetRect(budgetMs = TARGET_WAIT_BUDGET_MS): Promise<HeroRe
     (targetSelectorOverride !== undefined ? `the arm's own seat «${targetSelectorOverride}» (${document.querySelectorAll(targetSelectorOverride).length} in the DOM)` :
       frontTarget() === undefined ? 'no landing place registered' : `a registered place${frontTarget()?.peek === undefined ? '' : ' with a peek'}`);
   const node = beginCeilingWait({id: 'played-hero:target', owner: 'playedHero', what: 'a measurable landing slot for the card', maxMs: budgetMs, detail: standing()});
-  const rect = await measureTargetRect(budgetMs);
+  const since = flowClock().now();
+  const place = await lookForTargetPlace(budgetMs);
+  if (place !== undefined && 'measure' in place) {
+    // THE PLACE CAME, AND ITS OWN MEASURE FOLLOWS — a stability loop of its own, up to `TARGET_MEASURE_MAX_MS` more. The
+    // node's bound is the one the ask now keeps: left at the look's budget, the graph would judge «overdue» an ask whose
+    // place is still measuring inside its own bound.
+    node.bound(Math.round(flowClock().now() - since) + TARGET_MEASURE_MAX_MS);
+  }
+  const rect = place === undefined ? undefined : await rectOfPlace(place);
   if (rect !== undefined) {
     node.met();
   } else if (playedHeroState.active) {
     node.update(standing());
-    node.ceiling();
+    // (A place that came and measured nothing ended the ask by its ANSWER, not by a budget: the line says so, and when —
+    // «did not come in <the budget>» over an answer given at once named a wait that never stood.)
+    node.ceiling(undefined, place === undefined ? undefined :
+      {limit: 'the landing place came and measured no slot', afterMs: Math.round(flowClock().now() - since)});
   } else {
     node.end();
   }
   return rect;
 }
 
+/** The prewarm's look (`prewarmLook`): the same ask, said by nobody — a guess taken early. */
 async function measureTargetRect(budgetMs: number): Promise<HeroRect | undefined> {
-  const deadline = Date.now() + budgetMs;
-  // An ARM-SCOPED target override (the start scene's effect-source column):
-  // this transaction's card deliberately lands at an INTERMEDIATE position —
-  // the source seat of the effect it is about to run — instead of the
-  // registered tableau anchor. Poll until it is measurable (it mounts in the
-  // same press that armed us), first measurable match wins.
+  const place = await lookForTargetPlace(budgetMs);
+  return place === undefined ? undefined : rectOfPlace(place);
+}
+
+/** What the look for the landing place found: the arm's own seat, measured at rest — or the place in front of the registry. */
+type TargetPlace = {seat: HeroRect} | {measure: HeroTargetMeasure};
+
+/**
+ * THE LOOK FOR THE LANDING PLACE — a wait of the hero's RUN on the KERNEL's clock: re-read every `TARGET_LOOK_MS`,
+ * bounded by `budgetMs`, ended with the run (FREEZE ZERO, stage 3 — every wait bounded and owned). It was a loop of the
+ * session's frames against a deadline of the WALL's clock: two clocks, and where the wall stood still it never ended;
+ * the run's end reached it only through a flag it re-read. Quiet: its caller says it — the flight's ask by its ceiling
+ * node — or nobody does (the prewarm's guess).
+ *
+ * An ARM-SCOPED target override (the start scene's effect-source column): this transaction's card deliberately lands
+ * at an INTERMEDIATE position — the source seat of the effect it is about to run — instead of the registered tableau
+ * anchor. It is looked for until it is measurable (it mounts in the same press that armed us), first measurable match
+ * wins. Otherwise the look waits for a place to register, and that place's own measure answers.
+ */
+async function lookForTargetPlace(budgetMs: number): Promise<TargetPlace | undefined> {
+  const run = heroRun.scope;
+  if (run === undefined || !playedHeroState.active) {
+    return undefined;
+  }
   const override = targetSelectorOverride;
-  if (override !== undefined) {
-    while (playedHeroState.active && Date.now() < deadline) {
-      for (const el of document.querySelectorAll<HTMLElement>(override)) {
-        // RESTING: the effect-source seat mounts inside a zone that is still
-        // running `con-start-embed-in` (translate+scale) at this very frame —
-        // a raw first-measurable rect made the hero land where the seat was
-        // PASSING, then the card snapped the remaining entry travel.
-        const r = restingRectOf(el);
-        if (r.width >= 10 && r.height >= 10) {
-          return {x: r.left, y: r.top, w: r.width, h: r.height};
-        }
-      }
-      await frame();
+  const placeNow = (): TargetPlace | undefined => {
+    if (override !== undefined) {
+      const seat = seatRestRect(override);
+      return seat === undefined ? undefined : {seat};
     }
+    const front = frontTarget();
+    return front === undefined ? undefined : {measure: front.measure};
+  };
+  const found = await run.wait(
+    polled(override !== undefined ? 'the arm\'s own seat, measurable at rest' : 'a registered landing place', placeNow, TARGET_LOOK_MS),
+    {bound: {ms: Math.max(0, budgetMs), quiet: 'said by the caller — the flight\'s ask by its ceiling node, the prewarm\'s guess by nobody'}});
+  if (!playedHeroState.active) {
     return undefined;
   }
-  while (playedHeroState.active && frontTarget() === undefined && Date.now() < deadline) {
-    await frame();
+  // (A place that came in the bound's own task is not lost: the last look is taken at the bound.)
+  return found.status === 'met' ? found.value : found.status === 'bound' ? placeNow() : undefined;
+}
+
+/** The arm's own seat at REST — the first match measurable, or `undefined`. */
+function seatRestRect(override: string): HeroRect | undefined {
+  for (const el of document.querySelectorAll<HTMLElement>(override)) {
+    // RESTING: the effect-source seat mounts inside a zone that is still running `con-start-embed-in` (translate+scale)
+    // at this very frame — a raw first-measurable rect made the hero land where the seat was PASSING, then the card
+    // snapped the remaining entry travel.
+    const r = restingRectOf(el);
+    if (r.width >= 10 && r.height >= 10) {
+      return {x: r.left, y: r.top, w: r.width, h: r.height};
+    }
   }
-  const measure = frontTarget()?.measure;
-  if (!playedHeroState.active || measure === undefined) {
-    return undefined;
+  return undefined;
+}
+
+/** What the place found answers with: the seat its rest rect, a registered place its own measure. */
+async function rectOfPlace(place: TargetPlace): Promise<HeroRect | undefined> {
+  if ('seat' in place) {
+    return place.seat;
   }
   try {
-    return await measure();
+    return await place.measure();
   } catch (e) {
     reportDiagnosticError(pageErrorLine('caught by the played hero\'s landing measure — no landing rect', e), e);
     return undefined;

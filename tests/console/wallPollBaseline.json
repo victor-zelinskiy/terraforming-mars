@@ -1,6 +1,5 @@
 {
   "src/client/console/handDock/handRevealDirector.ts": 1,
-  "src/client/console/played/consolePlayedHero.ts": 2,
   "src/client/console/supervisor/supervisorController.ts": 1,
   "src/client/console/workspaceConclusionOwe.ts": 1
 }
