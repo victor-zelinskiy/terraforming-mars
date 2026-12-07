@@ -25,6 +25,8 @@ import {consoleDraftUi, resetConsoleDraftUi} from '@/client/console/draft/consol
 import {resetDraftTray, resolveTraySlot} from '@/client/console/cardDeal/consoleDraftTray';
 import {pressesCanBeMade, unwindUnlandedPress} from '@/client/console/transport/pressUnwind';
 import {announceSubmitTicket, SubmitSettle} from '@/client/console/transport/submitTicket';
+import {resetConsoleSession} from '@/client/console/session/consoleSession';
+import {cardExitBusy} from '@/client/console/cardDeal/cardExitDirector';
 
 // The children are their own specs' subjects; this one reads what the workspace HANDS them. (Render functions, not
 // template strings: the runtime compiler is not in this build.)
@@ -123,6 +125,16 @@ function resetDraftModules(): void {
 describe('ConsoleDraftWorkspace — the draft and the research buy as one workspace', () => {
   beforeEach(resetDraftModules);
   afterEach(resetDraftModules);
+  // A PICK'S DISCARD EXIT IS A RUN OF THE SESSION — by design it outlives the surface (the rejects tumble as the screen
+  // changes), bounded by its own net (~1.5 s of the real clock). A row that commits a pick left that run standing into
+  // the next spec of the bundle, whose barrier then read busy (`taskHostDiscardExit.spec` right after this one: «the
+  // last animationend ends the run», expected false). The session ends with the row, and its runs are released with it.
+  afterEach(async () => {
+    resetConsoleSession();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(cardExitBusy(), 'no discard exit of this row outlives it').to.eq(false);
+  });
 
   it('a reload straight into the buy: the set on the table, nothing dealt, the bar\'s verbs published before the first render', () => {
     const wrapper = mountWorkspace(buyView());

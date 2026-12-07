@@ -15,6 +15,11 @@ import {hydroMarkerState, resetHydroMarker} from '@/client/console/hydroMarker/c
 import {enterWorkspace, resetWorkspaceStack, resumeStackFromBoard, yieldStackForStagedPlay} from '@/client/console/consoleWorkspaceStack';
 import {presentationLedgerSnapshot} from '@/client/console/presentationLedger';
 import {setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
+// THE ROUTER HANDS THE STACK ITS «SET ASIDE» FLAG at its module's load (`registerWorkspaceTaskSetAside` — the stack cannot
+// import the router). The rows below set the question aside and ask `hydroFlowSetAside()`; alone in a bundle nothing
+// had loaded the router, the stack answered «not aside», and two rows were red — green only behind a spec that had
+// imported it. The spec loads what it stands on.
+import '@/client/console/consoleRouter';
 
 function commitRec(over: Partial<Omit<HydroCommitRecord, 'phase'>> = {}): Omit<HydroCommitRecord, 'phase'> {
   return {

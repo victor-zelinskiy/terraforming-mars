@@ -27,7 +27,12 @@ async function flushPromises(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-describe('App', () => {
+describe('App', function() {
+  // EACH ROW MOUNTS THE WHOLE APP — its own work, owning its budget (tests.md ⑤), never mocha's default 2 s: alone the
+  // poll-refresh row takes ~0.15 s, but in a landing run on a loaded laptop it timed out at 2 s (2026-12-06) — a red
+  // that named nothing of the App. What the rows assert is unchanged.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(10_000);
   let originalFetch: unknown;
 
   beforeEach(() => {
