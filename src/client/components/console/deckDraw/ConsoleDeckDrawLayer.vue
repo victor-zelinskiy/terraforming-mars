@@ -82,8 +82,8 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {currentRevealEvent, DrawnCardEntry} from '@/client/components/drawnCards/drawnCardsState';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {
-  abortDeckDraw, armDeckDraw, DECK_DRAW_STAGE_CEILING_MS, DECK_DRAW_STAGE_WAIT_MS, deckDrawState, deckDrawVerdict, DeckDrawVerdict,
-  DiscardStreamRequest, endDeckDraw, releaseDeckDrawSeed, isDeckDrawSource, markDeckCardDrawn, markDeckDrawDealing, markDeckDrawDiscarded,
+  abortDeckDraw, armDeckDraw, DECK_DRAW_SCENE_SAFETY_MS, DECK_DRAW_STAGE_CEILING_MS, DECK_DRAW_STAGE_WAIT_MS, deckDrawState, deckDrawVerdict,
+  DeckDrawVerdict, DiscardStreamRequest, endDeckDraw, releaseDeckDrawSeed, isDeckDrawSource, markDeckCardDrawn, markDeckDrawDealing, markDeckDrawDiscarded,
   markDeckDrawStageReady, markDeckDrawZoomReady, noteDeckDrawForeign, registerDeckDrawHandle, registerDeckDrawZoomOrigin,
   markDiscardStreaming, registerDiscardStreamPlayer, setDeckDrawPhase,
 } from '@/client/console/deckDraw/consoleDeckDraw';
@@ -107,7 +107,7 @@ import {adoptSettlementDeck, settlementClaimsBatch} from '@/client/console/colon
 import {stableRect} from '@/client/console/stableRect';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
-import {until} from '@/client/console/kernel/flowScope';
+import {FlowScope, settled, until} from '@/client/console/kernel/flowScope';
 import {hydroStepQueuedFor} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {markWorkspaceOutcomeArrivalDone, workspaceClaimOwnsArrival, workspaceClaimsColonyRevealBatch, workspaceClaimsRevealBatch} from '@/client/console/consoleWorkspaceOutcome';
 import {
@@ -427,86 +427,90 @@ function claimScene(e: DrawnCardEntry): void {
  * seconds flew over a card still landing. A scene that stops moving for the
  * budget is a stuck neighbour; the hard ceiling bounds a chain of them. When
  * the wait ends the stage is ours — the deal's start window opens there.
+ *
+ * A WAIT OF THE SCENE'S SCOPE, start to end (FREEZE ZERO, stage 3): `true` — the stage is ours (the neighbour ended,
+ * the budget or the ceiling let the deal go on, the draw itself ended); `false` — the scene's scope ended under the
+ * wait (its teardown): nothing is left to deal. It was a promise made by hand whose teardown branch never settled it —
+ * the scene's whole continuation then stood for the rest of the page, owned by nobody.
  */
-function waitForStage(): Promise<void> {
-  return new Promise((resolve) => {
-    const done = (): void => {
-      markDeckDrawStageReady();
-      resolve();
-    };
-    if (!otherSceneOwnsScreen.value) {
-      done();
-      return;
+async function waitForStage(scope: FlowScope): Promise<boolean> {
+  if (!otherSceneOwnsScreen.value) {
+    markDeckDrawStageReady();
+    return true;
+  }
+  const clock = flowClock();
+  const started = clock.now();
+  const budget = motionCeilingMs(DECK_DRAW_STAGE_WAIT_MS);
+  const hard = started + motionCeilingMs(DECK_DRAW_STAGE_CEILING_MS);
+  let deadline = started + budget;
+  let progress = earningSceneProgress();
+  // The wait has to wait: a node of the wait graph, its bound ending it said (`ceilingWait.ts`). A teardown drops
+  // the poll's timer — the node is abandoned with it (a killed handle of the scene).
+  // Which neighbour holds the screen, and where its own story stands.
+  const standing = (): string => [
+    isPlayedHeroActive() ? `played hero ${playedHeroState.card ?? ''} ${playedHeroState.phase}` : '',
+    isPatentSaleActive() ? `patent sale ${patentSaleState.phase}` : '',
+    tilePlacementHolding() ? `tile placement ${tilePlacementState.phase}` : '',
+    nomadMoveHolding() ? `nomad move ${nomadMoveState.phase}` : '',
+    isBoardCardBonusActive() ? `board card bonus ${boardCardBonusState.phase}` : '',
+  ].filter((s) => s !== '').join(' · ');
+  const wait = beginCeilingWait({id: 'deck-draw:stage', owner: 'ConsoleDeckDrawLayer', what: 'the end of the scene that earned the draw', maxMs: hard - started, detail: standing()});
+  ctx.beatHandles.push({kill: () => wait.end()});
+  // ROWS OF THE SCENE's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a 120 ms look on a
+  // deadline of its own. Each look waits on the kernel for the screen to come free, the draw to end, or the earning
+  // scene to take its next step (their states are reactive — a slow `polledMs` re-read for any term that is not),
+  // bounded by what is left of the budget. A teardown takes the wait back with the scene's scope, and the scene's own
+  // teardown owns the outcome — as the poll's dropped timer did.
+  for (;;) {
+    const now = clock.now();
+    const mark = earningSceneProgress();
+    if (mark !== progress) {
+      // The earning scene moved on — its story is still being told: the budget restarts, bounded by the ceiling.
+      progress = mark;
+      deadline = Math.min(hard, Math.max(deadline, now + budget));
     }
-    const clock = flowClock();
-    const started = clock.now();
-    const budget = motionCeilingMs(DECK_DRAW_STAGE_WAIT_MS);
-    const hard = started + motionCeilingMs(DECK_DRAW_STAGE_CEILING_MS);
-    let deadline = started + budget;
-    let progress = earningSceneProgress();
-    // The wait has to wait: a node of the wait graph, its bound ending it said (`ceilingWait.ts`). A teardown drops
-    // the poll's timer — the node is abandoned with it (a killed handle of the scene).
-    // Which neighbour holds the screen, and where its own story stands.
-    const standing = (): string => [
-      isPlayedHeroActive() ? `played hero ${playedHeroState.card ?? ''} ${playedHeroState.phase}` : '',
-      isPatentSaleActive() ? `patent sale ${patentSaleState.phase}` : '',
-      tilePlacementHolding() ? `tile placement ${tilePlacementState.phase}` : '',
-      nomadMoveHolding() ? `nomad move ${nomadMoveState.phase}` : '',
-      isBoardCardBonusActive() ? `board card bonus ${boardCardBonusState.phase}` : '',
-    ].filter((s) => s !== '').join(' · ');
-    const wait = beginCeilingWait({id: 'deck-draw:stage', owner: 'ConsoleDeckDrawLayer', what: 'the end of the scene that earned the draw', maxMs: hard - started, detail: standing()});
-    ctx.beatHandles.push({kill: () => wait.end()});
-    // ROWS OF THE SCENE's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): it was a 120 ms look on a
-    // deadline of its own. Each look waits on the kernel for the screen to come free, the draw to end, or the earning
-    // scene to take its next step (their states are reactive — a slow `polledMs` re-read for any term that is not),
-    // bounded by what is left of the budget. A teardown takes the wait back with the scene's scope, and the scene's own
-    // teardown owns the outcome — as the poll's dropped timer did.
-    const look = async (): Promise<void> => {
-      for (;;) {
-        const now = clock.now();
-        const mark = earningSceneProgress();
-        if (mark !== progress) {
-          // The earning scene moved on — its story is still being told: the budget restarts, bounded by the ceiling.
-          progress = mark;
-          deadline = Math.min(hard, Math.max(deadline, now + budget));
-        }
-        if (!deckDrawState.active || !otherSceneOwnsScreen.value || now >= deadline) {
-          if (!deckDrawState.active) {
-            wait.end();
-          } else if (!otherSceneOwnsScreen.value) {
-            wait.met();
-          } else {
-            wait.update(standing());
-            wait.ceiling(undefined, endedByBudget(budget, now - started, {deadline, hard}));
-          }
-          done();
-          return;
-        }
-        const seen = progress;
-        const result = await sceneScope().wait(until('the end of the scene that earned the draw — or its next step',
-          () => !deckDrawState.active || !otherSceneOwnsScreen.value || earningSceneProgress() !== seen, {polledMs: STAGE_REREAD_MS}),
-        {bound: {ms: deadline - now, quiet: 'said by the ceiling line'}});
-        if (result.status === 'cancelled' || result.status === 'cycle') {
-          wait.end();
-          return;
-        }
+    if (!deckDrawState.active || !otherSceneOwnsScreen.value || now >= deadline) {
+      if (!deckDrawState.active) {
+        wait.end();
+      } else if (!otherSceneOwnsScreen.value) {
+        wait.met();
+      } else {
+        wait.update(standing());
+        wait.ceiling(undefined, endedByBudget(budget, now - started, {deadline, hard}));
       }
-    };
-    void look();
-  });
+      markDeckDrawStageReady();
+      return true;
+    }
+    const seen = progress;
+    const result = await scope.wait(until('the end of the scene that earned the draw — or its next step',
+      () => !deckDrawState.active || !otherSceneOwnsScreen.value || earningSceneProgress() !== seen, {polledMs: STAGE_REREAD_MS}),
+    {bound: {ms: deadline - now, quiet: 'said by the ceiling line'}});
+    if (result.status === 'cancelled' || result.status === 'cycle') {
+      wait.end();
+      return false;
+    }
+  }
 }
 /** The slow re-read of the stage's terms, for one computed outside Vue (the old look's cadence). */
 const STAGE_REREAD_MS = 120;
-/** Play the whole scene (the batch is already claimed + in the state). */
+/**
+ * Play the whole scene (the batch is already claimed + in the state).
+ *
+ * EVERY WAIT OF IT IS A WAIT OF THE SCENE'S SCOPE, taken once, here (FREEZE ZERO, stage 3): the stage, the deck's
+ * measure, the runs a mixed scene deals before its search. Nothing awaits the scene itself (the claim fires it and
+ * goes on), so a wait that a teardown never settled was a continuation that stood for the rest of the page — the
+ * stage wait's teardown branch, and the prologue's promise, which only the runs' `onDone` resolved (never fired on a
+ * kill, nor once the runs were dead). Now the scene's end ends every one of them, and the scene returns.
+ */
 async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boolean): Promise<void> {
+  const scope = sceneScope();
   const reduced = deckDrawState.reducedMotion;
-  await waitForStage();
-  if (!deckDrawState.active) {
+  if (!await waitForStage(scope) || !deckDrawState.active) {
     return;
   }
   // Every measure of the scene stands still on the kernel as a wait of the SCENE's scope (`stableRect`): its teardown
   // ends the measure at once, with nothing, and the checks of the batch after it let the dead scene go.
-  const deckRect = await stableRect(sceneScope(), 'the deck standing still', () => document.querySelector<HTMLElement>(DECK_SEL));
+  const deckRect = await stableRect(scope, 'the deck standing still', () => document.querySelector<HTMLElement>(DECK_SEL));
   if (deckRect === undefined || !deckDrawState.active) {
     // No believable deck anchor (an unmounted HUD, JSDOM): abort, which
     // releases every gate — the stock modal shows at once. Never a
@@ -565,7 +569,9 @@ async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boole
       releaseAndHandoff(mixedProxies());
       return;
     }
-    await new Promise<void>((resolve) => {
+    // The prologue's runs report their end on `onDone` alone — a wait of the scene's scope, bounded by the scene's own
+    // safety (which aborts it, and with it this wait, long before): a teardown ends it at once, and the scene returns.
+    const prologue = await scope.wait(settled('the runs before the search, dealt from their own places', new Promise<void>((resolve) => {
       assemblyRun.value = 0;
       playAssemblyRuns(e, geometry, 0, {
         alive,
@@ -577,8 +583,8 @@ async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boole
         onFirstApproach: () => setDeckDrawPhase('frame'),
         onDone: resolve,
       });
-    });
-    if (!alive()) {
+    })), {bound: {ms: DECK_DRAW_SCENE_SAFETY_MS}});
+    if (prologue.status !== 'met' || !alive()) {
       return;
     }
   }
@@ -615,7 +621,7 @@ async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boole
       landed++;
       return;
     }
-    sceneScope().after(motionMs(beat.atMs), 'a beat of the search leaves the deck', () => {
+    scope.after(motionMs(beat.atMs), 'a beat of the search leaves the deck', () => {
       if (!deckDrawState.active) {
         return;
       }
@@ -1203,16 +1209,15 @@ function playDiscardStream(req: DiscardStreamRequest): boolean {
   // on the green retry). A card that leaves the deck OWES a tick; the pacer writes the first at once and every
   // further one a frame later, and the owner hears «all peeled» (its flight then releases the hold to the server's
   // number) only a frame after the last tick was written — the beats starting on one starved GSAP tick can no
-  // longer merge their ticks, nor the owner's release swallow the last one.
+  // longer merge their ticks, nor the owner's release swallow the last one. Its frames are the scene's (a teardown
+  // takes them back), and a page that stops painting still lets the owner go (`DECK_TICK_NO_FRAME_MS`).
   const counted = new Set<number>();
   const pacer = createDeckTickPacer({
     tick: () => {
       tickDeckDisplay();
       tickDeck();
     },
-    nextFrame: (fn) => {
-      sceneScope().afterFrame('a tick of the discard stream', fn);
-    },
+    owner: sceneScope(),
   });
   const owe = (index: number) => {
     if (!counted.has(index)) {

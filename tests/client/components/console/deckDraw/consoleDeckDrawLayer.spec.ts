@@ -19,14 +19,15 @@ import {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {currentRevealEvent, DrawnCardEntry, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {
-  abortDeckDraw, armDeckDraw, DECK_DRAW_STAGE_CEILING_MS, DECK_DRAW_STAGE_WAIT_MS, deckDrawHolds, deckDrawState, isDeckDrawForeign,
-  isDeckDrawStaged, markDiscardStreaming, requestDiscardStream, resetDeckDraw,
+  abortDeckDraw, armDeckDraw, DECK_DRAW_SCENE_SAFETY_MS, DECK_DRAW_STAGE_CEILING_MS, DECK_DRAW_STAGE_WAIT_MS, deckDrawHolds, deckDrawState,
+  isDeckDrawForeign, isDeckDrawStaged, markDiscardStreaming, requestDiscardStream, resetDeckDraw,
 } from '@/client/console/deckDraw/consoleDeckDraw';
 import {playedHeroState} from '@/client/console/played/consolePlayedHero';
 import {continueIntakeAssembly, resetIntakeAssembly} from '@/client/console/cardIntake/intakeAssembly';
 import {discardPileHeldBy, discardPileState, resetDiscardPile} from '@/client/console/discardPile/discardPile';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {waitTable} from '@/client/console/kernel/flowScope';
 import {ctx} from '@/client/components/console/deckDraw/consoleDeckDrawLayerState';
 import ConsoleDeckDrawLayer from '@/client/components/console/deckDraw/ConsoleDeckDrawLayer.vue';
 
@@ -326,6 +327,69 @@ describe('ConsoleDeckDrawLayer — the stage of the deck draw', () => {
       continueIntakeAssembly({id: 17, cards: [card(CardName.ANTS), card(CardName.BIRDS)]} as unknown as DrawnCardEntry, 1, () => done++);
       expect(done, 'the continuation resolves at once').to.eq(1);
       expect(deckDrawState.active).to.eq(false);
+    });
+  });
+
+  /*
+   * EVERY WAIT OF THE SCENE IS THE SCENE'S (FREEZE ZERO, stage 3). A MIXED scene (the search run of a merged batch) deals
+   * the runs BEFORE its search first and waits for them — that wait was a promise only the runs' `onDone` resolved
+   * (never fired on a kill): a teardown left the scene's continuation standing for the rest of the page. Now it is a row
+   * of the scene's own scope, and the teardown ends it with the scene.
+   */
+  describe('a MIXED scene waits for the runs before its search as a wait of its own scope', () => {
+    let reveal: HTMLElement | undefined;
+    afterEach(() => {
+      reveal?.remove();
+      reveal = undefined;
+    });
+
+    /** The veiled reveal's slots, laid out (JSDOM lays nothing out — the layer measures these). */
+    function standRevealSlots(keys: ReadonlyArray<string>): void {
+      reveal = document.createElement('div');
+      reveal.className = 'con-reveal';
+      keys.forEach((key, i) => {
+        const slot = document.createElement('div');
+        slot.setAttribute('data-zoom-slot', key);
+        const face = document.createElement('div');
+        face.className = 'pcard';
+        const left = 300 + i * 240;
+        face.getBoundingClientRect = () => ({left, top: 400, right: left + 200, bottom: 688, width: 200, height: 288, x: left, y: 400, toJSON: () => ({})});
+        slot.appendChild(face);
+        reveal!.appendChild(slot);
+      });
+      document.body.appendChild(reveal);
+    }
+
+    const prologueRows = () => waitTable().filter((row) => row.what === 'the runs before the search, dealt from their own places');
+
+    it('the prologue is a row of the scene\'s scope while its runs deal — and the scene\'s teardown takes it at once', async () => {
+      standDeckPile();
+      standRevealSlots([`${CardName.ANTS}#0`, `${CardName.BIRDS}#1`]);
+      layer();
+      // A trigger card's own draw (one card), then a search that threw one card away for the one it found.
+      reconcileDrawnCards([{
+        id: 40,
+        cards: [card(CardName.ANTS), card(CardName.BIRDS)],
+        segments: [
+          {source: {type: 'card', cardName: CardName.MARS_UNIVERSITY}, count: 1},
+          {count: 1, sequence: [{card: card(CardName.ALGAE), matched: false}, {card: card(CardName.BIRDS), matched: true}]},
+        ],
+      } as unknown as CardDrawRevealModel]);
+      await nextTick();
+      expect(deckDrawState.active, 'the merged batch is the scene\'s').to.eq(true);
+      // The deck stands still, the scene deals, the overlay's slots stand still — then the runs before the search go.
+      for (let i = 0; i < 20 && prologueRows().length === 0; i++) {
+        clock.advance(PROBE_TICK_FALLBACK_MS);
+        await flushPromises();
+      }
+      const rows = prologueRows();
+      expect(rows, 'the scene waits for its prologue in the kernel\'s table').to.have.length(1);
+      expect(rows[0].owner, 'as a row of the scene\'s own scope').to.match(/^scene:deck-draw-layer#/);
+      expect(rows[0].boundMs, 'bounded by the scene\'s own safety').to.eq(DECK_DRAW_SCENE_SAFETY_MS);
+
+      abortDeckDraw();
+      await flushPromises();
+      expect(prologueRows(), 'the teardown ended it — nothing of the scene waits on').to.deep.eq([]);
     });
   });
 

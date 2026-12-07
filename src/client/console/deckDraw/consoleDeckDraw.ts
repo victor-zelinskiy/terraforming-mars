@@ -164,7 +164,7 @@ const run = createFlowRun('deck-draw', {
  * a backgrounded tab freezing rAF) can never withhold the reveal forever:
  * the abort releases every gate and the batch falls back to the stock modal.
  */
-const SCENE_SAFETY_MS = 30_000;
+export const DECK_DRAW_SCENE_SAFETY_MS = 30_000;
 
 /**
  * …AND A MUCH TIGHTER ONE ON THE PART THAT WITHHOLDS A SURFACE.
@@ -364,7 +364,7 @@ export function armDeckDraw(eventId: number, opts: {hasDiscards: boolean, preDra
   // answered). Hold the pre-draw number so the counter ticks down with the
   // cards physically leaving, then release to the server's truth at the end.
   holdDeckDisplay(opts.preDrawSize);
-  run.after(SCENE_SAFETY_MS, 'the scene\'s safety', () => abortDeckDraw({kind: 'given-up', why: 'scene-safety'}));
+  run.after(DECK_DRAW_SCENE_SAFETY_MS, 'the scene\'s safety', () => abortDeckDraw({kind: 'given-up', why: 'scene-safety'}));
   // The deal's start window opens when the stage is ours (`markDeckDrawStageReady`); until then only the «never
   // happened» net stands — the stage wait's own ceiling plus the window.
   armDealStartSafety(motionCeilingMs(DECK_DRAW_STAGE_CEILING_MS) + DEAL_START_SAFETY_MS);
