@@ -59,7 +59,7 @@ import {
 } from '@/client/console/surfaceMotion/promptHandoffModel';
 import {EPISODE_NET_CEILING_MS, episodeNet, NetEpisode, playPromptArrive, playPromptRelease, promptComposeItems} from '@/client/console/surfaceMotion/promptHandoffMotion';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {probeTick} from '@/client/console/probeTick';
+import {stableRects} from '@/client/console/stableRect';
 import {leavingRectOf} from '@/client/console/surfaceMotion/rowLeaveRect';
 import {leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {ownLeave, releaseLeave} from '@/client/console/surfaceMotion/tweenOwnership';
@@ -925,30 +925,29 @@ function restingBoxOf(node: HTMLElement): DOMRect {
   return rect;
 }
 
+/** How many looks the carry gives its destination to stand still before it travels anyway (the bound of the wait). */
+const CARRY_SETTLE_LOOKS = 12;
+
 /**
  * `done` ONCE `nodes` HAVE STOPPED MOVING.
  *
- * Two agreeing frames, bounded — the project's own settle rule, and the only
- * honest way to time a FLIP against a surface that lays ITSELF out after
- * mounting. Falls through on the bound, so a target that never settles
- * degrades to a slightly-early travel rather than to no travel at all.
+ * Two agreeing looks, bounded — the project's own settle rule (`stableRects` — a box standing still, one wait of the
+ * kernel), and the only honest way to time a FLIP against a surface that lays ITSELF out after mounting. Each box is
+ * read without its own pin (`restingBoxOf`), and a side of 9 px or fewer is no box yet. Falls through on the bound, so a
+ * target that never settles degrades to a slightly-early travel rather than to no travel at all. The wait is a row of
+ * the game screen's scope (the session's — a module with no run of its own): a screen that leaves ends it, and nothing
+ * travels on it (the carry's own pose is the session's release — `surfaceMotionState.endAnchorCarry`).
  */
 function settledRects(nodes: ReadonlyArray<HTMLElement>, done: () => void): void {
-  const MAX_FRAMES = 12;
-  let frames = 0;
-  let last = '';
-  const sample = () => {
-    frames++;
-    const rects = nodes.map((n) => restingBoxOf(n));
-    const sig = rects.map((r) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`).join('|');
-    if ((sig === last && rects.every((r) => r.width >= 10)) || frames >= MAX_FRAMES) {
+  const owner = consoleSessionScope();
+  void stableRects(owner, 'the carried objects\' destination stands still', () => nodes.map((n) => restingBoxOf(n)), {
+    minPx: 9, looks: CARRY_SETTLE_LOOKS,
+  }).then(() => {
+    // Stood still, or its bound came (the travel goes from wherever the box is) — never for a screen that left.
+    if (owner.ended === undefined) {
       done();
-      return;
     }
-    last = sig;
-    probeTick(sample);
-  };
-  probeTick(sample);
+  });
 }
 
 // ── the wheel's COMMIT PIN ──────────────────────────────────────────────────

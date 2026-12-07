@@ -19,6 +19,5 @@
   "src/client/console/parliament/tableAnswerBeat.ts": 1,
   "src/client/console/played/consolePlayedHero.ts": 1,
   "src/client/console/shell/revealController.ts": 1,
-  "src/client/console/startDockMotion.ts": 1,
-  "src/client/console/surfaceMotion/surfaceMotionDirector.ts": 1
+  "src/client/console/startDockMotion.ts": 1
 }

@@ -30,6 +30,11 @@
  * is answered by the honest dive, never a flight to a place the box only passed through). The owner ended, or had
  * already ended: nothing, at once. The caller decides what nothing means (a degraded scene, no flight); the measure
  * never throws and never stands longer than its bound.
+ *
+ * SEVERAL BOXES AT ONCE (`stableRects`) — the same rule over a set of boxes the caller measures itself: a carry that
+ * flies several objects into a surface still laying itself out, measured without their own pins (`surfaceMotionDirector`
+ * — the carried anchors). Every box of a look must be a box, and two consecutive looks agree on all of them; the bound
+ * is the caller's count of looks.
  */
 import {FlowScope, polled} from '@/client/console/kernel/flowScope';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
@@ -56,35 +61,67 @@ function sigOf(r: DOMRect): string {
   return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
 }
 
+/** A look that saw what it looks for: what «it moved» compares, and what the measure hands over. */
+type Look<T> = {sig: string, value: T};
+
 /**
- * The rect of the element `read` names once two consecutive looks agree on it, as a wait of `owner`. Bounded by
- * `STABLE_RECT_LOOKS` looks; over at once (`undefined`) when the owner ends. `what` names the row in the wait table.
+ * THE ONE RULE, as a wait of `owner`: `look` is taken on the kernel's clock, every `STABLE_RECT_LOOK_MS`; the wait is
+ * met by the second of two consecutive looks that saw something and agree on it. Bounded by `looks` looks; over at once
+ * (`undefined`) when the owner ends.
  */
-export async function stableRect(
-  owner: FlowScope, what: string, read: () => HTMLElement | null | undefined, options: StableRectOptions = {},
-): Promise<DOMRect | undefined> {
-  const minPx = options.minPx ?? DEFAULT_MIN_PX;
-  /** The last look's signature ('' — it saw no box). */
+async function standingStill<T>(
+  owner: FlowScope, what: string, look: () => Look<T> | undefined, looks: number, atBound: 'last' | 'nothing' | undefined,
+): Promise<T | undefined> {
+  /** The last look's signature ('' — it saw nothing). */
   let last = '';
-  /** The last look's rect, when that look saw a box: what the bound hands over. */
-  let latest: DOMRect | undefined;
+  /** What the last look saw, when it saw something: what the bound hands over. */
+  let latest: T | undefined;
   const result = await owner.wait(polled(what, () => {
-    const el = read();
-    const r = el === null || el === undefined ? undefined : el.getBoundingClientRect();
-    latest = r !== undefined && r.width > minPx && r.height > minPx ? r : undefined;
-    const sig = latest === undefined ? '' : sigOf(latest);
-    const agreed = latest !== undefined && sig === last;
+    const seen = look();
+    latest = seen?.value;
+    const sig = seen === undefined ? '' : seen.sig;
+    const agreed = seen !== undefined && sig === last;
     last = sig;
-    return agreed ? latest : undefined;
+    return agreed ? seen.value : undefined;
   }, STABLE_RECT_LOOK_MS), {
     bound: {
-      ms: STABLE_RECT_LOOKS * STABLE_RECT_LOOK_MS,
+      ms: looks * STABLE_RECT_LOOK_MS,
       quiet: 'a box that never stands still is measured where the last look saw it — the caller degrades on nothing',
     },
   });
   switch (result.status) {
   case 'met': return result.value;
-  case 'bound': return options.atBound === 'nothing' ? undefined : latest;
+  case 'bound': return atBound === 'nothing' ? undefined : latest;
   default: return undefined;
   }
+}
+
+/**
+ * The rect of the element `read` names once two consecutive looks agree on it, as a wait of `owner`. Bounded by
+ * `STABLE_RECT_LOOKS` looks; over at once (`undefined`) when the owner ends. `what` names the row in the wait table.
+ */
+export function stableRect(
+  owner: FlowScope, what: string, read: () => HTMLElement | null | undefined, options: StableRectOptions = {},
+): Promise<DOMRect | undefined> {
+  const minPx = options.minPx ?? DEFAULT_MIN_PX;
+  return standingStill(owner, what, () => {
+    const el = read();
+    const r = el === null || el === undefined ? undefined : el.getBoundingClientRect();
+    return r !== undefined && r.width > minPx && r.height > minPx ? {sig: sigOf(r), value: r} : undefined;
+  }, STABLE_RECT_LOOKS, options.atBound);
+}
+
+/**
+ * The boxes `measure` reads once two consecutive looks agree on every one of them, as a wait of `owner` — each box
+ * larger than `minPx` on both sides (a look with one box that is not a box saw nothing). Bounded by `looks` looks
+ * (`STABLE_RECT_LOOKS` by default); over at once (`undefined`) when the owner ends. `what` names the row.
+ */
+export function stableRects(
+  owner: FlowScope, what: string, measure: () => ReadonlyArray<DOMRect>, options: StableRectOptions & {looks?: number} = {},
+): Promise<ReadonlyArray<DOMRect> | undefined> {
+  const minPx = options.minPx ?? DEFAULT_MIN_PX;
+  return standingStill(owner, what, () => {
+    const rects = measure();
+    return rects.length > 0 && rects.every((r) => r.width > minPx && r.height > minPx) ? {sig: rects.map(sigOf).join('|'), value: rects} : undefined;
+  }, options.looks ?? STABLE_RECT_LOOKS, options.atBound);
 }
