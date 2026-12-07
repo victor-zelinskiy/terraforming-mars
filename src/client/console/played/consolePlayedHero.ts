@@ -415,7 +415,9 @@ let heldAnswerTags: Readonly<Partial<Record<string, ReadonlyArray<RailAnswerCaus
 /**
  * THE ABSORBS THE STAGE OWES (T06 — «оба конца живые»): the card-target groups land their tokens ON this scene's cards,
  * and a token's contact beat runs on past its touchdown — the scene closes only once every such token is absorbed
- * (every run's `onAbsorbed` resolves: the director guards each absorb).
+ * (every run's `onAbsorbed` resolves: the director guards each absorb). They are THIS PLAY's: each is settled by the
+ * hero's run when it ends (`stageAbsorb`), and only the play that owes them takes them (`endPlayedHero` — the fold asks
+ * `mine()` in the turn it takes the list, and waits on its run's ceiling).
  */
 const stageAbsorbs: Array<Promise<void>> = [];
 
@@ -428,7 +430,8 @@ const stageAbsorbs: Array<Promise<void>> = [];
  * badge had been. The lift waits for the beat AND for every token's own `onAbsorbed` (bounded below).
  */
 const shipAbsorbs: Array<Promise<void>> = [];
-/** How long past the beat the lift may wait for a shipment's absorbs before it goes anyway (a lost callback). */
+/** How long past the beat the lift may wait for a shipment's absorbs before it goes anyway (a lost callback) — and the
+ *  fold for the stage's (`endPlayedHero`): a token's absorb ends one beat after its touchdown either way. */
 const SHIP_ABSORB_GRACE_MS = 400;
 
 /** A shipment run's `onAbsorbed`, registered with the lift — the card stands until it fires. */
@@ -440,13 +443,20 @@ function shipAbsorb(): () => void {
   return () => done();
 }
 
-/** A run's `onAbsorbed`, registered with the stage — the close waits for it. */
+/**
+ * A run's `onAbsorbed`, registered with the stage — the close waits for it. Owed to THIS play: the hero's run settles it
+ * when it ends (an abort, the safety, the game screen leaving), so nothing of an ended play stands owed.
+ */
 function stageAbsorb(): () => void {
   let done: () => void = () => {};
   stageAbsorbs.push(new Promise<void>((resolve) => {
     done = resolve;
   }));
-  return () => done();
+  const forget = (heroRun.scope ?? consoleSessionScope()).defer(() => done());
+  return () => {
+    forget();
+    done();
+  };
 }
 
 /**
@@ -2104,11 +2114,11 @@ export async function endPlayedHero(): Promise<void> {
     // the wave returned early and the printed «+31» / the rating ticked with no token at all. The beat waits for the
     // place it is born on (bounded — a place that never paints degrades exactly as before, by name).
     await heroPlacePainted(playedHeroState.card ?? '');
-    if (!playedHeroState.active) {
+    if (!mine()) {
       return;
     }
     await wait(motionMs(TRANSFER_READ_MS));
-    if (!playedHeroState.active) {
+    if (!mine()) {
       return;
     }
     const source = {selectors: heroRewardSourceSelectors(playedHeroState.card ?? '')};
@@ -2135,7 +2145,7 @@ export async function endPlayedHero(): Promise<void> {
         return runResourceTransfers({specs, source, ...(origins !== undefined ? {origins} : {}), arrival: 'auto', onArrive: release, onAbsorbed: stageAbsorb()});
       };
       for (const step of receiveSteps(cardTargetGroups(cardSpecs, playedHeroState.card as CardName), hooks)) {
-        if (!playedHeroState.active) {
+        if (!mine()) {
           return;
         }
         // A STEP IS A WAIT OF THE HERO'S RUN: the abort and the hold's ceiling end the run, and this wait with it — the
@@ -2145,17 +2155,17 @@ export async function endPlayedHero(): Promise<void> {
           id: 'played-hero:receive-step', owner: 'playedHero', what: 'a receive step of the played card (a target emerges, is paid, goes home)',
           maxMs: motionCeilingMs(RECEIVE_STEP_MAX_MS), detail: playedHeroState.card ?? '',
         }, receiveStepOnStage(step, hooks, payGains), heroRun.scope ?? consoleSessionScope());
-        if (!playedHeroState.active) {
+        if (!mine()) {
           return;
         }
       }
-      if (playedHeroState.active) {
+      if (mine()) {
         await railWaveWithPrintedVp(railSpecs, source, release);
       }
     } else {
       await railWaveWithPrintedVp(rewards, source, release);
     }
-    if (!playedHeroState.active) {
+    if (!mine()) {
       return;
     }
     // THE TABLE'S ANSWER ON THE CARDS (К-S1): the holders the play woke, each its own group after the card's own
@@ -2169,7 +2179,7 @@ export async function endPlayedHero(): Promise<void> {
     releaseHeroRewards();
     // …and a fed card's points whose token never reached it tick now, NAMED beside the score cell (TR55).
     releaseVpShares(PLAYED_HERO_VP_OWNER, {why: 'a fed card was not reached by its token'});
-    if (!playedHeroState.active) {
+    if (!mine()) {
       return;
     }
     if (railKey !== undefined) {
@@ -2183,7 +2193,7 @@ export async function endPlayedHero(): Promise<void> {
       await flyRailReward(railKey, (spec) => heroRailOrigin(playedHeroState.card ?? '', spec, born),
         heroAnswerFlight(playedHeroState.card ?? '', heldRailAnswerTags));
       heldRailKey = undefined;
-      if (!playedHeroState.active) {
+      if (!mine()) {
         return;
       }
     }
@@ -2199,7 +2209,7 @@ export async function endPlayedHero(): Promise<void> {
     playedHeroState.told = true;
     await skippablePause(motionMs(pauseMs));
   }
-  if (!playedHeroState.active) {
+  if (!mine()) {
     return;
   }
   if (hasPendingPlayedReturns()) {
@@ -2212,7 +2222,7 @@ export async function endPlayedHero(): Promise<void> {
     // (Where the played card stands NOW — the packet lifts from it when the play's host opened no table.)
     const landed = peekTargetRect();
     await runPlayedCardReturns(landed !== undefined ? {left: landed.x, top: landed.y, width: landed.w, height: landed.h} : undefined);
-    if (!playedHeroState.active) {
+    if (!mine()) {
       return;
     }
   }
@@ -2221,9 +2231,20 @@ export async function endPlayedHero(): Promise<void> {
   // (the stand: Pets' animal, 1094 px off any object at fhd, 2094 at 4K). Every absorb resolves (the director's guard).
   // …and THE LAW OF THE FOLD (T09 / BY) asks the stage itself: no token still to be born on it (a TR off the landed card,
   // an answer off its printed tag), none still to be absorbed on it — whichever run flew it.
-  await Promise.all(stageAbsorbs.splice(0));
+  // THE ABSORBS ARE THIS PLAY'S (FREEZE ZERO, stage 3): the list is taken in the turn this episode was asked for
+  // (`mine()` above — a fold that outlived its play never takes the next play's), and the wait is a row of the hero's
+  // run, bounded by a ceiling — the twin of the lift's (`played-hero:ship-absorb`): every touchdown is behind us, so what
+  // is still owed is one absorb's beat; a run that lost its callback never holds the fold.
+  const owed = stageAbsorbs.splice(0);
+  if (owed.length > 0) {
+    await raceCeiling({
+      id: 'played-hero:stage-absorb', owner: 'playedHero', what: 'every token landed on the stage absorbed',
+      // (A CEILING, never a duration: it does not shorten with a faster motion setting — `motionCeilingMs`.)
+      maxMs: motionCeilingMs(TRANSFER_BEAT_MS) + SHIP_ABSORB_GRACE_MS, detail: playedHeroState.card ?? '',
+    }, Promise.all(owed), heroRun.scope ?? consoleSessionScope());
+  }
   await surfaceClear(typeof document === 'undefined' ? null : document.querySelector('.con-recv'));
-  if (!playedHeroState.active) {
+  if (!mine()) {
     return;
   }
   playedHeroState.phase = 'closing';
@@ -2236,6 +2257,10 @@ export async function endPlayedHero(): Promise<void> {
     // dissolve so follow-up surfaces arrive onto a settled board, mirroring
     // the overlay's own close beat.
     await wait(motionMs(HERO_CLOSE_MS));
+  }
+  // (Its own play only — a fold that outlived it never finishes the next one.)
+  if (!mine()) {
+    return;
   }
   finish();
 }

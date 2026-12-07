@@ -223,6 +223,28 @@ describe('consolePlayedHero (the animation transaction)', function() {
     expect(playedHeroState.card).to.eq(CardName.ASTEROID);
   });
 
+  /*
+   * A FOLD THAT OUTLIVED ITS PLAY NEVER FOLDS THE NEXT ONE (FREEZE ZERO, stage 3 — the stage's absorbs are the play's).
+   * Past its reveal the fold asked «is A play active?» after every wait, never «is it MINE?» — and the flag is the run's
+   * life, raised again by the next arm. A play armed while the previous one read its result: the old fold woke from its
+   * pause, took the new play's stage absorbs (the list it waits on before it closes), published `closing` over it and
+   * FINISHED it — the new play gone before its answer had come.
+   */
+  it('a play armed while the previous one reads its result is never folded by the previous one', async () => {
+    armPlayedHero(CardName.TREES, false, {manualTableOpen: false});
+    expect(detectPlayedHero(viewWithTableau([CardName.TREES]))).to.not.be.undefined;
+    await drive(runPlayedHero(viewWithTableau([CardName.TREES])));
+    void endPlayedHero();
+    await until(() => playedHeroState.phase === 'showing-result');
+    // The NEXT play is armed while the first one still reads its result (its pause stands).
+    armPlayedHero(CardName.ASTEROID, false, {manualTableOpen: false});
+    expect({phase: playedHeroState.phase, card: playedHeroState.card}, 'premise: the next play is armed').to.deep.eq({phase: 'armed', card: CardName.ASTEROID});
+    // Past the first play's result beat (620 ms) — and short of the new arm's own safety (6 s).
+    await settle(1000);
+    expect({phase: playedHeroState.phase, card: playedHeroState.card, active: isPlayedHeroActive()}, 'the new play is untouched, still merely armed')
+      .to.deep.eq({phase: 'armed', card: CardName.ASTEROID, active: true});
+  });
+
   it('endPlayedHero after an abort is a clean no-op', async () => {
     armPlayedHero(CardName.TREES, false, {manualTableOpen: false});
     abortPlayedHero();
