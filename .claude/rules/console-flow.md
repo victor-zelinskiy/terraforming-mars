@@ -172,9 +172,12 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
   flag, so no writer can forget it (the Parliament's walk / rally / quest, the board's story, the terraformed scene,
   the loading curtain). One writer → `createFlowRun` with `begin` / `end` beside the flag.
 - **A remote queue is a run too** (`consoleRemotePlacement`, the nomads' remote leg): opened by the first staged
-  event (`remoteRun.scope ?? remoteRun.begin()`), ended where the queue drains or aborts; its links of an `await`
-  (the settle before a landing, the next look at a covered board) are `guarantee`s of `remoteRun.scope ??
-  consoleSessionScope()` — never `remoteRun.begin()` from inside a look (a look after the end must not open a run).
+  event (`remoteRun.scope ?? remoteRun.begin()`), ended where the queue drains or aborts — and **each landing is a run
+  of it** (`stage.run('tile-placement-remote:landing <space>', …)`): its links of an `await` (the next look at a
+  covered board, the settle before a landing, the calm board, the scene itself) are waits and `guarantee`s of THAT run,
+  a throw is its failed end (said once — the queue goes on), and it carries ONE safety spent by every moment it does
+  not wait on purpose for a covered board — never renewed by a lap (`landingSafety`). Never `remoteRun.begin()` from
+  inside a look (a look after the end must not open a run).
 - **A module flow's run is a scope** — `run.begin()` where it starts, `run.end()` beside every line that lowers its
   flag, its timers `run.after` (no timer id, no `clearTimeout`), its beats `await run.sleep(ms)` (over at once when
   the run is aborted — re-check the flag after it), `orphaned` = its abort (the session ended under it). **Its hold

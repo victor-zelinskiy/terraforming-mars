@@ -76,9 +76,6 @@
   "src/client/console/surfaceMotion/surfaceMotionDirector.ts#sample#self-rearm#1": "not yet classified — stage 3 worklist",
   "src/client/console/tilePlacement/cityDataPayoutBeat.ts#runCityPayoutSequence#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/tilePlacement/cityDataPayoutBeat.ts#tweenTo#promise#1": "BOUNDED BY ITS CALLERS — settles on complete and interrupt; the scene stands under the `city-data-payout` hold (expire → `abortCityPayoutBeat` → `killTweensOf`), or, `inPrompt`, under the transport's `gate` (`GATE_MAX_MS`) with only its own duration.",
-  "src/client/console/tilePlacement/consoleRemotePlacement.ts#awaitBoardStage#loop-await#1": "not yet classified — stage 3 worklist",
-  "src/client/console/tilePlacement/consoleRemotePlacement.ts#drainEvents#loop-await#1": "not yet classified — stage 3 worklist",
-  "src/client/console/tilePlacement/consoleRemotePlacement.ts#drainQueue#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/tilePlacement/consoleTilePlacement.ts#endTilePlacement#loop-await#1": "not yet classified — stage 3 worklist",
   "src/client/console/tilePlacement/consoleTilePlacement.ts#runLawWave#loop-await#1": "not yet classified — stage 3 worklist"
 }

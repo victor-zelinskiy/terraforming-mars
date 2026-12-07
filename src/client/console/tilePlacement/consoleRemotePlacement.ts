@@ -80,7 +80,9 @@ import {SpaceId} from '@/common/Types';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
-import {polled, until} from '@/client/console/kernel/flowScope';
+import {FlowScope, polled, settled, until} from '@/client/console/kernel/flowScope';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowAnomaly} from '@/client/console/kernel/flowTrace';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {
   AresAdjacencyFlight, ARES_WAVE_LEAD_MS,
@@ -133,11 +135,14 @@ import {createFlowRun} from '@/client/console/session/flowRun';
 /** A whole queue can legitimately take several seconds (N sequential
  *  flights) — far past that, something stalled and every held tile must
  *  become visible. Deliberately under the animation-hold 35 s ceiling.
- *  RE-ARMED PER LANDING (FLAKE ZERO Ф4, class N): it bounds ONE landing (and
+ *  ONE PER LANDING (FLAKE ZERO Ф4, class N): it bounds ONE landing (and
  *  the score's tokens after the last), never the queue counted from its
  *  staging — a queue of landings plays at the machine's pace, and on a slow
  *  renderer three of them outlasted it: the abort revealed the rest at once,
- *  mid-flight. A ceiling, so never scaled down with a faster motion setting. */
+ *  mid-flight. …AND NEVER RENEWED BY A LAP of that landing (FREEZE ZERO,
+ *  stage 3 — `landingSafety`): a wait for a covered board is excused from it,
+ *  never a fresh start. A ceiling, so never scaled down with a faster motion
+ *  setting. */
 export const REMOTE_STAGE_SAFETY_MS = 15000;
 
 /**
@@ -486,10 +491,11 @@ function remoteVpOrigin(share: VpShare, cells: ReadonlyArray<string>): TransferP
 let epoch = 0;
 /**
  * THE REMOTE STAGE'S RUN (architecture v2 — PLAN §10 · C4): `scene:tile-placement-remote#n` in the session, from the
- * first staged event to the queue's end. It owns the stage's safety (re-armed while an event waits for a board the
- * player can see); when the game screen leaves under it the stage is aborted (`orphaned` → `abortRemotePlacements`:
- * every held reveal let go, the queue emptied) instead of a hidden tile standing into the next game. The HOLD stays
- * derived from the stage's state.
+ * first staged event to the queue's end. EACH LANDING IS A RUN OF IT (`task:tile-placement-remote:landing <space>` —
+ * `drainEvents`): the landing's every wait is a row of that run, bounded by the landing's ONE safety
+ * (`landingSafety`), and a landing that throws is its run's failed end, said once — the queue goes on. When the game
+ * screen leaves under it the stage is aborted (`orphaned` → `abortRemotePlacements`: every held reveal let go, the
+ * queue emptied) instead of a hidden tile standing into the next game. The HOLD stays derived from the stage's state.
  */
 const remoteRun = createFlowRun('tile-placement-remote', {orphaned: () => abortRemotePlacements()});
 /**
@@ -510,7 +516,6 @@ function proxyOnStage(): void {
     proxyRun.begin();
   }
 }
-let cancelStageSafety: () => void = () => {};
 
 /**
  * THE HOLD IS FOR THE SCENE, NEVER FOR THE WAIT: a proxy on stage or a queued landing holds — except while the queue
@@ -789,7 +794,7 @@ export function stageRemoteTileEvents(
   }
   if (queued) {
     claimRemoteVp();
-    armStageSafety();
+    // (The drain opens the stage's run, or the one draining takes the new landing in turn — each with its own safety.)
     void drainQueue();
   }
 }
@@ -964,7 +969,7 @@ export function abortRemotePlacements(): void {
   remotePlacementState.waitingForBoard = false;
   remotePlacementState.awaitingGeometry = false;
   clearRemoteStage();
-  clearStageSafety();
+  endStage();
 }
 
 /**
@@ -1019,15 +1024,22 @@ async function drainQueue(): Promise<void> {
   }
   setDraining(true);
   const myEpoch = epoch;
+  // THE STAGE's RUN — opened by the first staged event, ended where the queue drains or aborts (`endStage`).
+  const stage = remoteRun.scope ?? remoteRun.begin();
   try {
     // A tile queued WHILE the score's tokens fly is drained after them — the outer loop re-reads the queue.
     do {
-      await drainEvents(myEpoch);
+      await drainEvents(stage, myEpoch);
       // THE VIEWER'S SCORE answers the tiles it just watched land (TR55): their shares fly now, each from its cause —
-      // a beat of its own under the stage's safety.
+      // a wait of the stage's run, bounded by a landing's safety: past it the stage aborts (every share ticks, named).
       if (epoch === myEpoch) {
-        armStageSafety();
-        await flyRemoteVp();
+        const flown = await stage.wait(settled('the viewer\'s score answers the tiles it watched land', flyRemoteVp()),
+          {bound: {ms: motionCeilingMs(REMOTE_STAGE_SAFETY_MS)}});
+        if (flown.status === 'bound' && epoch === myEpoch) {
+          abortRemotePlacements();
+        } else if (flown.status === 'met' && !flown.value.ok) {
+          flowAnomaly(flowClock().now(), stage.id, 'the score\'s tokens of the landed tiles threw — the stage goes on', flown.value.error);
+        }
       }
     } while (queue.length > 0 && epoch === myEpoch);
     if (epoch === myEpoch) {
@@ -1038,36 +1050,100 @@ async function drainQueue(): Promise<void> {
       handedOver = false;
       setDraining(false);
       clearRemoteStage();
-      clearStageSafety();
+      endStage();
     }
   }
 }
 
-/** Land every queued event in turn (the drain's inner loop). */
-async function drainEvents(myEpoch: number): Promise<void> {
+/**
+ * THE LANDING's SAFETY — ONE per landing (FLAKE ZERO Ф4: it bounds one landing, never the queue counted from its
+ * staging), on the kernel's clock, SPENT by every moment the landing does not wait ON PURPOSE: its first look, the
+ * settle, the leave of the surface that uncovered the board, the wait for a calm coordinate space, the flight and its
+ * wave. A wait for a board the player or the game's scenes keep covered is that purpose (its own clock and ceiling
+ * bound it — `watchableBoardAfterTick`): its time is EXCUSED — never a renewal. It was renewed: every busy look re-armed
+ * the stage's safety and every lap started a fresh board clock, so a cover that came and went while the landing waited
+ * for a calm board kept the landing — and the `remote-landing` block it raises — for ever. What is left bounds the
+ * landing's own waits (`left`); when nothing is, the stage's safety aborts the stage: every held tile shows at once.
+ */
+type LandingSafety = {
+  /** What is left of it now (never below zero). */
+  left(): number,
+  /** A stretch the landing waited on purpose for a covered board — not spent. */
+  excuse(ms: number): void,
+};
+
+function landingSafety(): LandingSafety {
+  const clock = flowClock();
+  const since = clock.now();
+  const budget = motionCeilingMs(REMOTE_STAGE_SAFETY_MS);
+  let excused = 0;
+  return {
+    left: () => Math.max(0, budget - (clock.now() - since - excused)),
+    excuse: (ms) => {
+      excused += Math.max(0, ms);
+    },
+  };
+}
+
+/**
+ * Land every queued event in turn (the drain's inner loop). EACH LANDING IS A RUN OF THE STAGE
+ * (`task:tile-placement-remote:landing <space>`): its waits are rows of that run — whatever ends the stage ends them —
+ * and a landing that THROWS is its run's failed end, said once by the kernel: the queue goes on. It used to break out
+ * of the loop, and the drain's `finally` then ended the stage with every landing behind it still queued — their tiles
+ * held off the board, the `remote-landing` block over the viewer's next grid and the blocking hold over every prompt
+ * surface until the hold registry's ceiling.
+ */
+async function drainEvents(stage: FlowScope, myEpoch: number): Promise<void> {
   while (queue.length > 0 && epoch === myEpoch) {
     const ev = queue[0];
-    // The stage's safety bounds THIS landing — the queue progressed (see `REMOTE_STAGE_SAFETY_MS`).
-    armStageSafety();
-    try {
-      if (ev.move !== undefined) {
-        await moveRemote(ev, ev.move, myEpoch);
-      } else if (ev.removal === true) {
-        await liftRemote(ev, myEpoch);
-      } else {
-        await flyRemote(ev, myEpoch);
+    // (A run never rejects: what follows it runs on every road, as the `finally` it replaces did.)
+    const landed = await stage.run(`tile-placement-remote:landing ${ev.spaceId}`, async (landing) => {
+      const safety = landingSafety();
+      // ① THE BOARD IS ITS STAGE — a board the player can see, its coordinate space at rest (`awaitBoardStage`).
+      if (!await awaitBoardStage(ev, myEpoch, landing, safety)) {
+        return;
       }
-    } finally {
-      if (epoch === myEpoch) {
-        // Whatever happened, the COMMITTED cell must be visible (a tile, or the bare hex it became).
-        releaseRemoteReveal(ev.spaceId);
-        releaseMoveSource(ev);
-        queue.shift();
-        remotePlacementState.queued = queue.length;
-        remoteVpCells.push(ev.spaceId);
+      // ② THE LANDING ITSELF — a wait of its run on its scene, bounded by what is left of its safety.
+      const played = await landing.wait(settled(`the landing on ${ev.spaceId}`, playLanding(ev, myEpoch)), {bound: {ms: safety.left()}});
+      if (played.status === 'bound' && epoch === myEpoch) {
+        abortRemotePlacements(); // THE STAGE's SAFETY: every held tile shows at once
+      } else if (played.status === 'met' && !played.value.ok) {
+        throw played.value.error; // the landing's failed end — said once by the kernel
       }
+    });
+    if (epoch === myEpoch) {
+      if (landed.status === 'failed') {
+        // A landing that threw shows what was committed: its cube (and the ring it brought) at rest, its payouts let go.
+        settleFailedLanding(ev);
+      }
+      // Whatever happened, the COMMITTED cell must be visible (a tile, or the bare hex it became).
+      releaseRemoteReveal(ev.spaceId);
+      releaseMoveSource(ev);
+      queue.shift();
+      remotePlacementState.queued = queue.length;
+      remoteVpCells.push(ev.spaceId);
     }
   }
+}
+
+/** The landing's scene by its kind — the board is its stage already (`awaitBoardStage`). */
+function playLanding(ev: RemoteEvent, myEpoch: number): Promise<void> {
+  if (ev.move !== undefined) {
+    return moveRemote(ev, ev.move, myEpoch);
+  }
+  if (ev.removal === true) {
+    return liftRemote(ev, myEpoch);
+  }
+  return flyRemote(ev, myEpoch);
+}
+
+/** A landing that threw: its cube and its ring at rest, its card payouts' holds let go (each once — idempotent). */
+function settleFailedLanding(ev: RemoteEvent): void {
+  if (ev.color !== undefined) {
+    restCubeForHeroPlacement(ev.spaceId);
+  }
+  (ev.ring ?? []).forEach((id) => restCubeForHeroPlacement(id));
+  releaseCityPayoutHolds(ev);
 }
 
 /**
@@ -1078,9 +1154,10 @@ async function drainEvents(myEpoch: number): Promise<void> {
  * polling off stage), so the wait spent its whole ceiling on a board nobody could see and the tile then degraded over
  * the cover. A cover arriving during the geometry wait now sends the landing back to the watchable-board wait — whose
  * clock runs only while the board is in the player's view (the landing law) — and the viewer's holds tick at once.
- * `false` = this landing's epoch ended meanwhile.
+ * Every lap is spent from the landing's ONE safety (`landingSafety` — a wait for a covered board excused): a lap never
+ * starts the landing over. `false` = this landing's epoch ended meanwhile (an abort — its safety's among them).
  */
-async function awaitBoardStage(ev: RemoteEvent, myEpoch: number): Promise<boolean> {
+async function awaitBoardStage(ev: RemoteEvent, myEpoch: number, landing: FlowScope, safety: LandingSafety): Promise<boolean> {
   for (;;) {
     if (boardCovered()) {
       // TRUTH BEFORE STORY: the viewer's income and payouts of this landing tick NOW, named by their chips — never held
@@ -1089,7 +1166,7 @@ async function awaitBoardStage(ev: RemoteEvent, myEpoch: number): Promise<boolea
       parkForBoard();
     }
     try {
-      await awaitWatchableBoard(myEpoch);
+      await awaitWatchableBoard(myEpoch, landing, safety);
     } finally {
       remotePlacementState.waitingForBoard = false;
     }
@@ -1108,11 +1185,18 @@ async function awaitBoardStage(ev: RemoteEvent, myEpoch: number): Promise<boolea
     // 3097: four seconds of the blocking hold over a board at rest); its LEAD-IN keeps the order of delivery instead
     // (`remoteLandingLeadIn`). Its terms need nothing the landing holds: the board's glide ends on every road by itself
     // (`boardGlide.ts`) — never by the viewer's own placement rising, which the admission keeps behind this very landing.
+    // …and inside what is left of the landing's safety: a board that never comes to rest between two covers is spent
+    // from it, lap after lap.
     if (!boardGeometryStable()) {
       remotePlacementState.awaitingGeometry = true;
       try {
         // (An abort bumps the epoch AND ends the run: the owner's end is what takes the wait back.)
-        await waitBoardGeometryStable({alive: () => epoch === myEpoch && !boardCovered(), owner: remoteRun.scope ?? consoleSessionScope()});
+        const calm = await landing.wait(settled(`a calm board for the landing on ${ev.spaceId} — inside its safety`,
+          waitBoardGeometryStable({alive: () => epoch === myEpoch && !boardCovered(), owner: landing})), {bound: {ms: safety.left()}});
+        if (calm.status === 'bound' && epoch === myEpoch) {
+          abortRemotePlacements(); // THE STAGE's SAFETY: every held tile shows at once
+          return false;
+        }
       } finally {
         if (epoch === myEpoch) {
           remotePlacementState.awaitingGeometry = false;
@@ -1146,9 +1230,6 @@ async function awaitBoardStage(ev: RemoteEvent, myEpoch: number): Promise<boolea
  * stand — named (`moveDegraded`), never a hidden city.
  */
 async function moveRemote(ev: RemoteEvent, move: RemoteMove, myEpoch: number): Promise<void> {
-  if (!await awaitBoardStage(ev, myEpoch)) {
-    return;
-  }
   const dest = measureBoardHexRect(ev.spaceId);
   const sourceHex = measureBoardHexRect(move.from);
   if (dest === undefined || sourceHex === undefined) {
@@ -1255,8 +1336,8 @@ async function degradeMove(ev: RemoteEvent, myEpoch: number): Promise<void> {
 /**
  * THE LIFT — a REMOVAL's scene (Water Export's ocean, the Reds' action): the
  * departure half of the remove-and-replace beat, on the shared remote stage,
- * for every viewer alike. Waits for a watchable board and stable geometry
- * exactly as a flight does, then:
+ * for every viewer alike. On a watchable board at rest — its landing's stage,
+ * exactly as for a flight (`awaitBoardStage`):
  *   1. the departure proxy is posed 1:1 over the held cell and the hold is
  *      RELEASED in the same synchronous turn — the real cell paints the bare
  *      hex under a proxy that looks exactly like the tile that stood there
@@ -1270,9 +1351,6 @@ async function degradeMove(ev: RemoteEvent, myEpoch: number): Promise<void> {
  * no proxy): the cell is never left hidden.
  */
 async function liftRemote(ev: RemoteEvent, myEpoch: number): Promise<void> {
-  if (!await awaitBoardStage(ev, myEpoch)) {
-    return;
-  }
   const hex = measureBoardHexRect(ev.spaceId);
   if (hex === undefined) {
     degradeReveal(ev);
@@ -1326,18 +1404,13 @@ async function liftRemote(ev: RemoteEvent, myEpoch: number): Promise<void> {
 }
 
 async function flyRemote(ev: RemoteEvent, myEpoch: number): Promise<void> {
-  // THE BOARD MUST BE WATCHABLE FIRST. A landing nobody can see is not a
-  // landing — and it is worse than that here, because the board section is
-  // `display: none` behind a workspace, so the flight would not even resolve
-  // a rect: it would degrade to an instant reveal and the tile would simply
-  // BE there when the workspace folds. This is the whole reason the tile
-  // stays held: the wait costs nothing (the cell reads untouched) and buys
-  // the player the one moment the placement actually happens.
-  if (!await awaitBoardStage(ev, myEpoch)) {
-    return;
-  }
-  // (…and on stable geometry — asked inside `awaitBoardStage`: past its cap the flight flies at the best measure it
-  // can take, and the retarget / verify below own the residue.)
+  // THE BOARD IS WATCHABLE ALREADY — the landing's run waited for it first (`awaitBoardStage`). A landing nobody can
+  // see is not a landing — and it is worse than that here, because the board section is `display: none` behind a
+  // workspace, so the flight would not even resolve a rect: it would degrade to an instant reveal and the tile would
+  // simply BE there when the workspace folds. This is the whole reason the tile stays held: the wait costs nothing (the
+  // cell reads untouched) and buys the player the one moment the placement actually happens.
+  // (…and on stable geometry — asked there too: past its cap the flight flies at the best measure it can take, and the
+  // retarget / verify below own the residue.)
   let hex = measureBoardHexRect(ev.spaceId);
   if (hex === undefined) {
     degradeReveal(ev); // still unmeasurable (a hidden section) — no flight
@@ -1812,15 +1885,17 @@ export function boardCoverTerms(): Array<string> {
  * `BOARD_WAIT_MAX_MS`) — past that the tile shows without its flight, the same
  * honest degradation as an unmeasurable board.
  *
- * The stage safety is re-armed while we wait ON PURPOSE: nothing is stalled
- * here, so its 15 s stall clock must not spend itself on a deliberate hold —
- * it starts counting when the flight can actually run.
+ * The wait for a covered board is the landing waiting ON PURPOSE: nothing is
+ * stalled here, so its time is excused from the landing's safety (never a
+ * renewal of it — `landingSafety`); the safety spends itself on what the
+ * landing does once the board is back. Every wait here is a row of the
+ * landing's run.
  */
-function awaitWatchableBoard(myEpoch: number): Promise<void> {
+function awaitWatchableBoard(myEpoch: number, landing: FlowScope, safety: LandingSafety): Promise<void> {
   // ONE TICK BEFORE THE FIRST LOOK (RX38): this landing is staged INSIDE the apply block, while the SAME response's
   // own presentations register only after it (the viewer's own tile hero ends on this very commit and starts its
   // reward wave on the next tick). A tick is free; a race lost is a landing the player never sees.
-  return whenPainted(1, PROBE_TICK_FALLBACK_MS).then(() => watchableBoardAfterTick(myEpoch));
+  return whenPainted(1, PROBE_TICK_FALLBACK_MS, landing).then(() => watchableBoardAfterTick(myEpoch, landing, safety));
 }
 
 /**
@@ -1897,7 +1972,7 @@ function boardBusyForRemote(): boolean {
   return boardCovered() || ownPlacementStoryLive();
 }
 
-async function watchableBoardAfterTick(myEpoch: number): Promise<void> {
+async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safety: LandingSafety): Promise<void> {
   if (epoch !== myEpoch) {
     return;
   }
@@ -1905,6 +1980,8 @@ async function watchableBoardAfterTick(myEpoch: number): Promise<void> {
     return;
   }
   parkForBoard();
+  // From here to the board's return the landing waits ON PURPOSE: that time is excused from its safety (never renewed).
+  const onPurposeSince = flowClock().now();
   // THE WAIT's CLOCK RUNS ONLY WHILE THE BOARD COULD SHOW THE LANDING (`boardCoverWitness.boardWaitClock` — the story
   // law). Behind the player's own screen the tile waits for its stage, however long: the cell reads untouched to
   // nobody (the board is not on screen), and the tile flies when the board is back — it is never «revealed without
@@ -1927,8 +2004,8 @@ async function watchableBoardAfterTick(myEpoch: number): Promise<void> {
     `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${boardWaitKeeper?.() === true ? 'kept' : ''}`;
   // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
   // Each look waits for what it reads to MOVE — the cover's terms and the own placement's story (reactive), the stage's
-  // epoch and the hand-over (plain flags: the `polledMs` re-read, the old look's cadence, sees them) — each look bounded
-  // short of the stage's safety it re-arms, and of the wait's own ceiling.
+  // epoch and the hand-over (plain flags: the `polledMs` re-read, the old look's cadence, sees them) — each look a row of
+  // the landing's run, bounded short of the wait's own ceiling.
   for (;;) {
     const busy = boardBusyForRemote();
     const behind = busy && boardBehindPlayersScreen();
@@ -1968,22 +2045,22 @@ async function watchableBoardAfterTick(myEpoch: number): Promise<void> {
       // the air, `surfaceLeaveHook` · `leaveAfterTokens` — inside its motion ceiling. The wait that CAN stand long, the
       // one for a calm board, holds no blocking hold: `awaitBoardStage`.)
       remotePlacementState.waitingForBoard = false;
+      safety.excuse(flowClock().now() - onPurposeSince);
       // The event awaits this — a RELEASE: it answers when the settle has passed AND the surface that uncovered the
-      // board has left (both — the settle is the floor, the leave its event), or when the stage is over.
-      const settled = new Promise<void>((passed) => (remoteRun.scope ?? consoleSessionScope()).guarantee(
+      // board has left (both — the settle is the floor, the leave its event), or when the landing is over.
+      const settle = new Promise<void>((passed) => landing.guarantee(
         epoch === myEpoch ? motionMs(BOARD_SETTLE_MS) : 0, 'the board\'s settle before the landing', passed));
-      await Promise.all([settled, awaitSurfacesLeft(myEpoch)]);
+      await Promise.all([settle, awaitSurfacesLeft(myEpoch, landing)]);
       return;
     }
-    armStageSafety();
     const seen = boardKey();
     const limit = boardWaitKeeper?.() === true ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS;
-    const result = await (remoteRun.scope ?? consoleSessionScope()).wait(
+    const result = await landing.wait(
       until('a board free for the landing of another seat — or what keeps it moved', () => boardKey() !== seen, {polledMs: BOARD_LOOK_REREAD_MS}),
       {bound: {ms: behind ? BOARD_LOOK_MAX_MS : Math.min(BOARD_LOOK_MAX_MS, Math.max(1, limit - stoodMs + 1)), quiet: 'the wait\'s next look — its own ceiling is said'}},
     );
     if (result.status === 'cancelled' || result.status === 'cycle') {
-      // The stage's run ended under the look: the stage is over — nothing waits any more, nothing is said.
+      // The landing's run ended under the look (the stage with it): nothing waits any more, nothing is said.
       wait.end();
       remotePlacementState.waitingForBoard = false;
       return;
@@ -1993,14 +2070,14 @@ async function watchableBoardAfterTick(myEpoch: number): Promise<void> {
 
 /** The re-read of what one look stands on — the stage's epoch and the hand-over are plain flags (the old look's cadence). */
 const BOARD_LOOK_REREAD_MS = 140;
-/** …and the longest one look sleeps: well inside the stage's safety it re-arms at every look. */
+/** …and the longest one look sleeps before it reads the board again (inside the wait's own ceiling). */
 const BOARD_LOOK_MAX_MS = 5_000;
 
 /**
  * Wait for every band surface still LEAVING to be gone (see `SURFACE_LEAVE_WAIT_MAX_MS`) — the landing never flies
- * under a dissolving surface. Ends at once with the stage (an epoch moved on), and on its ceiling, named.
+ * under a dissolving surface. Ends at once with the stage (an epoch moved on) or the landing, and on its ceiling, named.
  */
-async function awaitSurfacesLeft(myEpoch: number): Promise<void> {
+async function awaitSurfacesLeft(myEpoch: number, landing: FlowScope): Promise<void> {
   if (epoch !== myEpoch || !surfaceStillLeaving()) {
     return;
   }
@@ -2009,10 +2086,10 @@ async function awaitSurfacesLeft(myEpoch: number): Promise<void> {
     id: 'remote-placement:surface-leave', owner: 'consoleRemotePlacement', what: 'the leave of the surface that uncovered the board',
     maxMs,
   });
-  // A ROW OF THE STAGE's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): a leaving surface is a node
-  // of the DOM no reactive edge announces, so the kernel re-reads it on the clock (`polled`); the stage ending (its
-  // run, or an epoch moved on) lets it go.
-  const result = await (remoteRun.scope ?? consoleSessionScope()).wait(
+  // A ROW OF THE LANDING's WAIT TABLE (the wall-poll worklist — `ceilingPollRatchet.spec`): a leaving surface is a node
+  // of the DOM no reactive edge announces, so the kernel re-reads it on the clock (`polled`); the landing ending (its
+  // run, the stage's, or an epoch moved on) lets it go.
+  const result = await landing.wait(
     polled('the leave of the surface that uncovered the board — or the stage over', () => epoch !== myEpoch || !surfaceStillLeaving(), SURFACE_LEAVE_POLL_MS),
     {bound: {ms: maxMs, quiet: 'said by the ceiling line'}},
   );
@@ -2053,15 +2130,8 @@ export function remoteOriginPoint(color: Color | undefined, ui: number): Transfe
   return seatChipPoint(color, ui);
 }
 
-function armStageSafety(): void {
-  cancelStageSafety();
-  cancelStageSafety = (remoteRun.scope ?? remoteRun.begin()).after(motionCeilingMs(REMOTE_STAGE_SAFETY_MS), 'the remote stage\'s safety', () => abortRemotePlacements());
-}
-
-/** The stage is over (the queue drained, or it was aborted): its safety goes, and so does its run. */
-function clearStageSafety(): void {
-  cancelStageSafety();
-  cancelStageSafety = () => {};
+/** The stage is over (the queue drained, or it was aborted): its run ends, and every landing's run and wait with it. */
+function endStage(): void {
   remoteRun.end();
 }
 

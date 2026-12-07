@@ -121,8 +121,9 @@ describe('the remote stage — its safety bounds ONE landing; a held cube waits 
    * 3097's round trip through «hidden» inside one long frame), over and over. Each blink ends the geometry wait it
    * interrupts (its waiter gone — silently) and is over again before the landing's next look at the board: the landing
    * parks, finds the board free at its next look, and starts a NEW geometry wait with its own whole ceiling. The
-   * watchable-board wait re-arms the safety only while the board is BUSY at a look, so nothing re-arms it here: the
-   * landing never lands, no ceiling of its own ever comes — only the safety ends it.
+   * watchable-board wait excuses from the landing's ONE safety only a look that finds the board BUSY, so nothing is
+   * excused here: the landing never lands, no ceiling of its own ever comes — only the safety ends it (and every lap is
+   * spent from it — `remoteLandingRun.spec` has the laps whose busy looks the old safety's re-arm renewed for ever).
    */
   it('a landing that NEVER ends by itself is still bounded: the stage\'s safety aborts it, every tile and cube shown', async () => {
     const covered = ref(false);
