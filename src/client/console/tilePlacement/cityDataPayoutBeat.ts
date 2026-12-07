@@ -62,6 +62,8 @@ import {
 } from '@/client/console/tilePlacement/cityDataPayoutModel';
 import {motionSpan, span} from '@/client/console/session/sessionWaits';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowAnomaly} from '@/client/console/kernel/flowTrace';
 
 export type CityPayoutPhase = 'idle' | 'waiting' | 'rising' | 'paying' | 'reading' | 'returning' | 'answering';
 
@@ -811,6 +813,13 @@ export async function runRemoteCityPayoutBeat(opts: RemoteCityPayoutOpts): Promi
  * stage, one record at a time (the own card rising and going home, then the
  * next). An abort stops the sequence, and what the records not played yet owe
  * is released at once (`release`) — a hold never strands.
+ *
+ * A RECORD WHOSE SCENE THROWS ENDS ITSELF, NEVER THE SEQUENCE: the throw is
+ * said once (`[flow] city-payout — …`, a defect), what that record still owes
+ * is released (`release` pays only what its scene had not let go), and the
+ * records behind it play as they would have. A throw used to leave the loop:
+ * every record behind it never played and never released, their holds
+ * frozen on the rail over the committed truth.
  */
 export async function runCityPayoutSequence(steps: ReadonlyArray<{play: () => Promise<void>, release: () => void}>): Promise<void> {
   const before = aborts;
@@ -819,7 +828,12 @@ export async function runCityPayoutSequence(steps: ReadonlyArray<{play: () => Pr
       steps.slice(i).forEach((step) => step.release());
       return;
     }
-    await steps[i].play();
+    try {
+      await steps[i].play();
+    } catch (error) {
+      flowAnomaly(flowClock().now(), 'city-payout', `the scene of record ${i + 1} of ${steps.length} threw — what it owed is released, the records behind it play`, error);
+      steps[i].release();
+    }
   }
 }
 

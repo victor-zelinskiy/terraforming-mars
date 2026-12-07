@@ -1673,29 +1673,50 @@ function startCityPayouts(list: ReadonlyArray<PendingCityPayout>, tileRect: Tile
   beginPanelRewardHold(ownCityPayoutHolds(list));
   beginPanelVpHold(ownCityPayoutVp(list));
   const ui = conUiScale();
-  void runCityPayoutSequence(list.map((item) => ({
-    play: () => item.own ? runCityPayoutBeat({
-      payout: item.payout,
-      tileRect,
-      cardModel: item.cardModel,
-      uiScale: ui,
-      pace: 1,
-      alive: () => true,
-      releaseCard: () => releasePanelRewardHold(cityPayoutHoldSpec(item.payout)),
-      releaseReaction: (spec) => releasePanelRewardHold(spec),
-      vpSteps: item.vpSteps,
-      releaseVp: (points) => releasePanelVpHold(points),
-    }) : runRemoteCityPayoutBeat({
-      payout: item.payout,
-      tileRect,
-      uiScale: ui,
-      seat: item.payout.color,
-    }),
-    release: () => {
-      ownCityPayoutHolds([item]).forEach((spec) => releasePanelRewardHold(spec));
-      releasePanelVpHold(ownCityPayoutVp([item]));
-    },
-  })));
+  void runCityPayoutSequence(list.map((item) => {
+    // WHAT THIS RECORD's SCENE HAS LET GO — the sequence's release pays only the rest. The rail's holds are counters:
+    // a hold taken twice takes ANOTHER record's share, and that record's row ticks before its token lands (a scene that
+    // threw midway, then released by the sequence, would have done it).
+    const letGo = new Set<string>();
+    let vpLetGo = 0;
+    const releaseSpec = (spec: ResourceTransferSpec): void => {
+      const key = JSON.stringify(spec);
+      if (!letGo.has(key)) {
+        letGo.add(key);
+        releasePanelRewardHold(spec);
+      }
+    };
+    const releaseVp = (points: number): void => {
+      vpLetGo += points;
+      releasePanelVpHold(points);
+    };
+    return {
+      play: () => item.own ? runCityPayoutBeat({
+        payout: item.payout,
+        tileRect,
+        cardModel: item.cardModel,
+        uiScale: ui,
+        pace: 1,
+        alive: () => true,
+        releaseCard: () => releaseSpec(cityPayoutHoldSpec(item.payout)),
+        releaseReaction: (spec) => releaseSpec(spec),
+        vpSteps: item.vpSteps,
+        releaseVp,
+      }) : runRemoteCityPayoutBeat({
+        payout: item.payout,
+        tileRect,
+        uiScale: ui,
+        seat: item.payout.color,
+      }),
+      release: () => {
+        ownCityPayoutHolds([item]).forEach(releaseSpec);
+        const rest = ownCityPayoutVp([item]) - vpLetGo;
+        if (rest > 0) {
+          releaseVp(rest);
+        }
+      },
+    };
+  }));
 }
 
 /**
