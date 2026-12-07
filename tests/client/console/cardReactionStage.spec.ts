@@ -6,6 +6,9 @@ import {
   cardReactionState, dropWarmFacesOf, dropWarmReactors, registerCardReactionStage, riseReactor, seatReactor, unseatAllReactors, warmReactorFaces,
 } from '@/client/console/cardReaction/cardReactionStage';
 import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {FlowScope, waitTable} from '@/client/console/kernel/flowScope';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 /**
  * A RISE STARTS ON A PAINTED FACE (iteration 3 — the Steam Deck's one-frame rise): the faces a chain will rise are
@@ -119,5 +122,75 @@ describe('cardReactionStage — warm faces and their take-over', () => {
       face.remove();
       setFlowClock(undefined);
     }
+  });
+
+  /*
+   * THE RISE IS A WAIT OF ITS OWNER (FREEZE ZERO, stage 3 — every wait bounded and owned). The rise ended on its tween's
+   * own callbacks alone: on a page that stopped painting GSAP's clock stands, and the intake assembly — which awaits its
+   * trigger's rise with no owner of its own — stood on it with nothing to end it. Now the rise is a `motion` row of its
+   * owner (the reaction run's scope; the session's for the assembly), bounded by a ceiling: past it the face is put where
+   * its rise ends; the owner's end ends it at once. Both clocks are the spec's (`motionClock`) and only the KERNEL's
+   * moves: GSAP renders nothing (the page paints nothing), its `set` still applies at once.
+   */
+  describe('the rise is a wait of its owner', () => {
+    const t = {riseMs: 420, holdMs: 480, settleMs: 240, recedeMs: 320, overlapMs: 0, staggerMs: 0};
+    const RISE = 'a reacting card rising at its seat';
+    let motion: MotionClock;
+    let owner: FlowScope;
+    let face: HTMLElement;
+
+    const rows = () => waitTable().filter((row) => row.owner === owner.id).map((row) => ({family: row.family, what: row.what, boundMs: row.boundMs}));
+    /** The kernel's clock alone, in frames — GSAP's stands. */
+    async function pass(ms: number, step = 16): Promise<void> {
+      for (let at = 0; at < ms; at += step) {
+        motion.flow.advance(step);
+        await flushPromises();
+      }
+    }
+
+    beforeEach(() => {
+      motion = installMotionClock();
+      owner = consoleSessionScope().open('scene', 'reaction-rise-spec');
+      face = document.createElement('div');
+      document.body.appendChild(face);
+    });
+    afterEach(() => {
+      owner.end();
+      gsap.killTweensOf(face);
+      face.remove();
+      motion.uninstall();
+    });
+
+    it('a rise the page never plays ends at its ceiling — the face put where its rise ends', async () => {
+      const warnWas = console.warn;
+      console.warn = () => {};
+      try {
+        let risen = false;
+        void riseReactor(face, seat, t, false, undefined, owner).then(() => {
+          risen = true;
+        });
+        await pass(1_700);
+        expect({risen, opacity: Number(gsap.getProperty(face, 'opacity')) < 0.01}, 'premise: the rise stands posed, its tween unplayed').to.deep.eq({risen: false, opacity: true});
+        // Its ceiling: the rise's own 420 ms and the slack of a starved page's frames (1.4 s).
+        await pass(200);
+        expect({risen, opacity: Number(gsap.getProperty(face, 'opacity')), y: Number(gsap.getProperty(face, 'y'))}, 'over at its ceiling — the face where its rise ends')
+          .to.deep.eq({risen: true, opacity: 1, y: seat.top});
+      } finally {
+        console.warn = warnWas;
+      }
+    });
+
+    it('its painted frames and its tween are rows of the owner; the owner\'s end ends the rise at once', async () => {
+      let risen = false;
+      void riseReactor(face, seat, t, false, undefined, owner).then(() => {
+        risen = true;
+      });
+      expect(rows(), 'the first painted frame — a row of the owner').to.deep.eq([{family: 'motion', what: 'the next frame', boundMs: 50}]);
+      await pass(48);
+      expect(rows(), 'the tween — a motion row of the owner, bounded by its ceiling').to.deep.eq([{family: 'motion', what: RISE, boundMs: 420 + 1_400}]);
+      owner.end();
+      await flushPromises();
+      expect({risen, rows: rows()}, 'over with its owner, the clock unmoved').to.deep.eq({risen: true, rows: []});
+    });
   });
 });

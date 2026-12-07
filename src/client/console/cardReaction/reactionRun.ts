@@ -51,6 +51,11 @@ export type ReactionRun = {
   readonly label: string;
   /** Aborted when the run ends — handed to a place whose emergence WAITS: it never lifts for a run that ended. */
   readonly signal: AbortSignal;
+  /**
+   * THE RUN'S SCOPE while it stands (`undefined` before its first play and once it ended) — handed to a module whose
+   * motion the run waits for (the stage's rise): that module's waits are then rows of the run, and its end ends them.
+   */
+  owner(): FlowScope | undefined;
   /** The run stands: not cut, not ended (a run not played yet stands while no cut came since it was begun). */
   stands(): boolean;
   /**
@@ -198,6 +203,7 @@ export function reactionRuns(options: ReactionRunsOptions = {}): ReactionRuns {
     const run: ReactionRun = {
       label,
       signal: controller.signal,
+      owner: () => (stands() ? scope : undefined),
       stands,
       * step<W>(work: W): RunBody<Awaited<W>> {
         return (yield work) as Awaited<W>;

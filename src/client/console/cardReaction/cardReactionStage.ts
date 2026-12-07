@@ -34,7 +34,7 @@ import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
 import {CardModel} from '@/common/models/CardModel';
 import {CardReactionRecord} from '@/common/models/CardReactionModel';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {RectLike} from '@/client/console/cardIntake/intakeAssemblyPlan';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
@@ -45,6 +45,7 @@ import {effectRowFor} from '@/client/console/cardReaction/effectIconEnds';
 import {ReactionCausePlate} from '@/client/console/cardReaction/reactionCausePlate';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {whenPainted} from '@/client/console/session/sessionWaits';
+import {FlowScope, motion} from '@/client/console/kernel/flowScope';
 
 export {REACTOR_NATURAL_H};
 
@@ -228,15 +229,27 @@ const RISE_LIFT_SHARE = 0.06;
 const RISE_SCALE_FROM = 0.96;
 const RECEDE_DROP_SHARE = 0.04;
 const RECEDE_SCALE_TO = 0.97;
+/** What a rise may stand beyond its own length before its wait ends on its ceiling: a few frames of a starved 4K page
+ *  (the class of the played stage's wave legs). */
+const RISE_SLACK_MS = 1400;
 
 /**
  * RISE — the face surfaces at its seat: sized to the seat (scale off the natural frame), a lift from a hair below with
  * a hair of scale, opacity 0 → 1. The tween starts only after the posed face has been PAINTED once (a probe tick) —
- * a tween begun in the mount's own task is swallowed by the layout + decode stall on a slow device. Resolves on the
- * tween's completion (or at once for a killed tween — nothing here can hang). `signal` is the reaction RUN's: a run
- * cut while the rise waits for its painted frames starts no tween (A CUT RUN NEVER ACTS AGAIN — FREEZE ZERO · B2).
+ * a tween begun in the mount's own task is swallowed by the layout + decode stall on a slow device. `signal` is the
+ * reaction RUN's: a run cut while the rise waits for its painted frames starts no tween (A CUT RUN NEVER ACTS AGAIN —
+ * FREEZE ZERO · B2).
+ *
+ * THE RISE IS A WAIT OF ITS OWNER (FREEZE ZERO, stage 3): its two painted frames and its tween — a MOTION of the kernel
+ * (`kernel/flowScope.ts` `motion`), met on the tween's end AND its interrupt — are rows of `owner`'s wait table: the
+ * reaction run's scope (`ReactionRun.owner`), or the session's for a caller with no run (the intake assembly's
+ * trigger). Their end comes with the owner's. The rise used to be a promise of the tween's own callbacks: on a page
+ * that does not paint GSAP's clock stands, and the assembly's scene — which awaits the rise with no owner of its own —
+ * stood on it with nothing to end it. Its bound is a CEILING (`motionCeilingMs`): past it the face is put where its
+ * rise ends, never waited out.
  */
-export async function riseReactor(face: HTMLElement, seat: RectLike, t: ReactionTempo, reduced: boolean, signal?: AbortSignal): Promise<void> {
+export async function riseReactor(face: HTMLElement, seat: RectLike, t: ReactionTempo, reduced: boolean, signal?: AbortSignal,
+  owner: FlowScope = consoleSessionScope()): Promise<void> {
   const scale = Math.max(0.05, seat.height / REACTOR_NATURAL_H);
   gsap.killTweensOf(face);
   gsap.set(face, {
@@ -246,13 +259,20 @@ export async function riseReactor(face: HTMLElement, seat: RectLike, t: Reaction
     // Painted at (almost) zero, never `visibility: hidden`: the layer rasters the face BEFORE its first visible frame.
     opacity: 0.002, visibility: 'visible',
   });
-  await nextPaintedFrame();
-  await nextPaintedFrame();
-  if (signal?.aborted === true) {
+  await whenPainted(1, PROBE_TICK_FALLBACK_MS, owner);
+  await whenPainted(1, PROBE_TICK_FALLBACK_MS, owner);
+  if (signal?.aborted === true || owner.ended !== undefined) {
     return;
   }
-  return new Promise<void>((resolve) => {
-    gsap.to(face, {opacity: 1, y: seat.top, scale, duration: motionMs(t.riseMs) / 1000, ease: 'power3.out', onComplete: resolve, onInterrupt: resolve});
+  const rise = gsap.to(face, {opacity: 1, y: seat.top, scale, duration: motionMs(t.riseMs) / 1000, ease: 'power3.out'});
+  await owner.wait(motion('a reacting card rising at its seat', rise), {
+    bound: {ms: motionCeilingMs(t.riseMs) + RISE_SLACK_MS},
+    // (Told in the call that ends the wait — the bound's own act, never a step after the await.)
+    onSettle: (risen) => {
+      if (risen.status === 'bound') {
+        rise.progress(1);
+      }
+    },
   });
 }
 

@@ -786,7 +786,7 @@ function* riseAtSeat(run: ReactionRun, group: CardReactionGroup, key: string, se
     return {group, key, face: undefined, via: 'none'};
   }
   noteReactorRising({key: seated.key, seq: group.record.seq, card: group.card, via: 'seat'});
-  yield* run.step(riseReactor(seated.el, seat, tempoFor(cardReactionState.chain?.cards.length ?? 1), consoleReducedMotionActive(), run.signal));
+  yield* run.step(riseReactor(seated.el, seat, tempoFor(cardReactionState.chain?.cards.length ?? 1), consoleReducedMotionActive(), run.signal, run.owner()));
   if (opts.owe !== undefined) {
     oweSurfaceTokens(opts.owe, seated.el);
   }
