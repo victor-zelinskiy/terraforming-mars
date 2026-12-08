@@ -29802,6 +29802,28 @@ body.con-start-barshold .con-status {
        (#373, the stand's second reading: the lines FIT their box — what did not was what hangs over them). There the
        room is the box's own padding: the lines are laid out under it, and what a low box cannot hold goes down. */
     &__queue[data-queue-tight] { padding-top: .8rem; }
+    /* A VERDICT NEVER LEAVES ITS CARD'S COLUMN. The reading line is a root-rem word hung under its card, out of flow;
+       a card of a low queue is narrower than «Можно разыграть», and two neighbours' lines stood over each other —
+       «Можно разыграМожно разыграть» (the Deck's tight queue and the 720p frame, 2026-12-08: it came with the queue's
+       lower floor, and no detector names a word laid over a word). A line that is a verdict alone:
+         · is bound by its card's width and most of the row's gap (the gap is .9rem — two neighbours keep a third of
+           it between them);
+         · follows a low card with its TYPE: «Можно разыграть» is 8.7 of its own em wide, so a type of the bound over
+           8.8 holds it whole — never under .66rem, never over its comfortable .82rem (a card wide enough keeps .82rem:
+           a comfortable queue does not change);
+         · and what is longer still ends in an ellipsis in its own box (the status rail says the sentence whole).
+       A line that also names a choice's branches («Выбор: …») is not touched: it is the hero's, and wider by design. */
+    &__qread:not(:has(> &__qread-variants)) {
+        box-sizing: border-box;
+        max-width: calc(100% + .6rem);
+        font-size: clamp(.66rem, calc((320px * var(--con-start-qzoom, calc(0.62 * var(--con-ui-scale, 1))) + .6rem) / 8.8), .82rem);
+    }
+    &__qread:not(:has(> &__qread-variants)) > &__qread-verdict {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     &__buy-meta {
         display: flex;
         align-items: center;
