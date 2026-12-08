@@ -73,6 +73,7 @@ import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {until, WaitResult} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {declareStory} from '@/client/console/story/storyBook';
 
 /** The scene's own name — its holds, its ledger story. */
 export const SCALE_SWING_KEY = 'scale-swing';
@@ -245,9 +246,7 @@ export function seedParameterSwings(before: PlayerViewModel | undefined, after: 
         entry.rating = [...verdict.cause];
       } else {
         scaleSwingState.degraded = true;
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn(`[scale-swing] the raise's rating is not flown — ${verdict.mismatches.join('; ')}`);
-        }
+        SWING_RATING_STORY.untold('mismatch', 'ticked', verdict.mismatches.join('; '), {units: plan.rating});
       }
     }
     if (plan.legs.some((leg) => leg.kind === 'up') && displayClaims === undefined) {
@@ -353,6 +352,17 @@ function stageVerdict(e: Entry): 'ready' | 'due' | undefined {
  * came — a debt the ledger no longer keeps — and never a healthy one.
  */
 const STAGE_BOUND_MS = SWING_STAGE_DUE_MS + 4 * LEDGER_TICK_MS;
+
+/**
+ * THE STORY — the raise of a parameter swing pays its rating: one token per step off the marker onto the rating cell
+ * (FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by its DOOR only today (slice 1b): a rating the views did not keep
+ * ticks, said untold in every build — it was a line behind a build flag.
+ */
+const SWING_RATING_STORY = declareStory('token:swing-rating', {
+  says: 'the raise of a parameter swing pays its rating: one token per step off the marker onto the rating cell',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** How a stage wait ended: the stage stood, its due came (or its bound), or the scene was over under it. */
 type StageEnd = 'ready' | 'due' | 'over';
