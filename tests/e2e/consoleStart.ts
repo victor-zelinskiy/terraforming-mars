@@ -3731,7 +3731,7 @@ export type FixtureName = 'solo-actions' | 'astra-mechanica-return' | 'nomads-re
   // TR76 Vote Of No Confidence:redux — the chair, then the Career, as the outcome of a play; the four blockers.
   'vonc' | 'vonc-locked' | 'vonc-vacant' | 'vonc-self' | 'vonc-no-reserve' |
   'parliament' | 'parliament-actions' | 'parliament-recap' |
-  'parliament-dense' | 'parliament-seat' | 'parliament-paid' | 'parliament-aquifer-vote' | 'parliament-aquifer-enact' |
+  'parliament-dense' | 'parliament-ribbon-crowd' | 'parliament-seat' | 'parliament-paid' | 'parliament-aquifer-vote' | 'parliament-aquifer-enact' |
   // TR80 Hartlan Heating + the card-reaction framework: blue on Hartlan alone / blue waking five reactors with one play.
   'hartlan-heating' | 'card-reaction-many' | 'card-reaction-rival' | 'card-reaction-scale' | 'card-reaction-fiber' | 'lotus-innovations' |
   // TR82 Proteus: a Building play beside two Building Preludes, then the 6-data action (a colony / an ocean); its futile twin.

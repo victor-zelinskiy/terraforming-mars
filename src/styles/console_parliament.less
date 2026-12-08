@@ -1812,8 +1812,9 @@ html.con-profile-handheld .con-parl {
     &__tally-key { font-size: .48rem; }
     &__tally-row { font-size: .62rem; gap: .15rem; b { font-size: .78rem; } }
     &__place { width: .74rem; height: .9rem; }
-    &__ribbon { padding: .1rem .25rem; gap: .12rem; }
-    &__vote-cube { width: 1.05rem; height: 1.05rem; --pd-host: .95rem; }
+    /* (The ribbon's gap and its figures' size are the chamber sheet's — `--con-parl-ribbon-gap` / `--con-parl-cube`:
+       a size written here would outrank the one the ribbon derives from its own room.) */
+    &__ribbon { padding: .1rem .25rem; }
     &__tally-line { height: 1rem; gap: .5rem; }
     &__tally-line--mine { height: .85rem; }
     &__tally-held { font-size: .46rem; }
@@ -1925,7 +1926,8 @@ html.con-profile-tv .con-parl {
     &__tally-unit, &__tally-key { font-size: .8rem; }
     &__tally-row { font-size: .9rem; b { font-size: 1.1rem; } }
     &__ribbon-empty { font-size: .8rem; }
-    &__vote-stack { font-size: .8rem; }
+    /* (An owner's count reads at the couch floor — .8rem beside a 1.05rem figure: `--con-parl-stack-type`, the chamber
+       sheet's; a `font-size` written here would outrank the one the ribbon derives from its own room.) */
     /* The zone at five seats: couch type, compact groups; the head line wraps
        the zone under the crumb only when it truly does not fit — never a
        cut name (the neutral word is never cut: the host-doubled rule). */

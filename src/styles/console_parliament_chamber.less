@@ -68,6 +68,15 @@
     --con-parl-start-w: 3.8rem;
     --con-parl-tile-medal: 2.3rem;
     --con-parl-slot-rail-h: 2.7rem;
+    /* THE RIBBON'S PIECES (see `&__ribbon`) — what a profile may say of them: the gap between two pieces; a figure's
+       box and the share of it the figure stands in; an owner's count — its figure, its type as a share of the
+       figure's height, the plate's own side padding. Sizes that FIT are derived from these, never written. */
+    --con-parl-ribbon-gap: .2rem;
+    --con-parl-cube: 1.3rem;
+    --con-parl-cube-fig: .885;
+    --con-parl-stack-fig: 1.05rem;
+    --con-parl-stack-type: .667;
+    --con-parl-stack-pad: .45rem;
     --con-pseal-row-seal: 2.7rem;
     --con-pseal-ruler-seal: 5.2rem;
     --con-parl-engine-zoom: calc(1.2 * var(--con-ui-scale, 1));
@@ -525,13 +534,62 @@
         box-shadow: inset .05rem 0 0 rgba(150, 180, 210, 0.2), inset 0 .05rem 0 rgba(150, 180, 210, 0.2), inset 0 -.05rem 0 rgba(150, 180, 210, 0.2);
         overflow: visible;
     }
+    /* THE RIBBON SHOWS EVERY DELEGATE WHOLE — its pieces take their size from ITS room, on any frame. The ribbon's box
+       is the rail's (fixed: it never grows by what stands in it), so a piece that wrapped under it was simply GONE: on
+       the Deck two of a bill's six figures and an owner's whole count (the census of 2026-12-08: «×1» loses 24 px to
+       the ribbon — 32 screens), on the wide frames a third of the second row of seven figures.
+       So the ribbon is a CONTAINER (`cqw` / `cqh` — its content box) and a count is asked of the DOM (`:has`):
+         · FIGURES — six in a row at their own size while six fit the row; a seventh piece opens a second row, and
+           then both rows are sized to stand whole (a dozen is the form's ceiling — `DENSE_RIBBON`; the hollow place
+           of the next delegate is a piece like any other: the thirteenth sizes the rows for seven);
+         · OWNERS' COUNTS — three in a row, two rows (six owners is the table's ceiling: five seats and the neutrals).
+           Every length of a count derives from ONE figure height, and that height is bounded by a third of the row
+           over the count's own width-per-height (`--parl-stack-k`: the figure and «×NN» in the count's type) — a
+           count never outgrows its third; six counts AND the place size the second row for three counts and a figure.
+       Never a table of sizes per profile: the room is the cascade's own measure, the number is the DOM's.
+       (`align-content: center` — two rows stand in the rail as one block, as one row did.) */
     &__ribbon {
         grid-area: ribbon;
+        container-type: size;
         justify-content: flex-start;
+        align-content: center;
+        gap: var(--con-parl-ribbon-gap);
         border-radius: 0 .6rem .6rem 0;
         padding: .18rem .5rem .18rem .2rem;
         background: rgba(7, 12, 20, 0.82);
         box-shadow: inset -.05rem 0 0 rgba(150, 180, 210, 0.2), inset 0 .05rem 0 rgba(150, 180, 210, 0.2), inset 0 -.05rem 0 rgba(150, 180, 210, 0.2);
+    }
+    &__ribbon > * {
+        --parl-stack-k: calc(.8 + 1.8 * var(--con-parl-stack-type));
+        --parl-stack-own: calc(.12rem + var(--con-parl-stack-pad));
+        --parl-third: calc(((100cqw - 2 * var(--con-parl-ribbon-gap)) / 3 - var(--parl-stack-own)) / var(--parl-stack-k));
+        --parl-half: calc((100cqh - var(--con-parl-ribbon-gap)) / 2);
+        --parl-six: calc((100cqw - 5 * var(--con-parl-ribbon-gap)) / 6);
+        --parl-stack-fit: var(--parl-third);
+        --parl-cube-fit: var(--parl-six);
+        --parl-stack-fig: max(.5rem, min(var(--con-parl-stack-fig), var(--parl-stack-fit)));
+        --parl-cube: max(.5rem, min(var(--con-parl-cube), var(--parl-cube-fit)));
+    }
+    &__ribbon:has(> :nth-child(4)) > * { --parl-stack-fit: min(var(--parl-third), calc(var(--parl-half) - .1rem)); }
+    &__ribbon:has(> :nth-child(7)) > * {
+        --parl-cube-fit: min(var(--parl-six), var(--parl-half));
+        --parl-stack-fit: min(calc((100cqw - 3 * var(--con-parl-ribbon-gap) - 3 * var(--parl-stack-own)) / (3 * var(--parl-stack-k) + 1.1)), calc(var(--parl-half) - .1rem));
+    }
+    &__ribbon:has(> :nth-child(13)) > * { --parl-cube-fit: min(calc((100cqw - 6 * var(--con-parl-ribbon-gap)) / 7), var(--parl-half)); }
+    &__ribbon > &__vote-cube {
+        width: var(--parl-cube);
+        height: var(--parl-cube);
+        --pd-host: calc(var(--parl-cube) * var(--con-parl-cube-fig));
+    }
+    /* …and the place of the next delegate AMONG the counts is a figure of the counts' own height. */
+    &__ribbon:has(> .con-parl__vote-stack) > &__vote-cube { --parl-cube: calc(var(--parl-stack-fig) * 1.1); }
+    &__ribbon > &__vote-stack {
+        --pd-host: var(--parl-stack-fig);
+        flex: none;
+        padding: .05rem calc(var(--con-parl-stack-pad) * .667) .05rem calc(var(--con-parl-stack-pad) * .333);
+        font-size: calc(var(--parl-stack-fig) * var(--con-parl-stack-type));
+        line-height: 1;
+        white-space: nowrap;
     }
     &__slot--winning &__tally, &__slot--winning &__ribbon { background: rgba(26, 20, 8, 0.86); }
     &__tally-line { height: auto; gap: .4rem; }
@@ -1258,6 +1316,10 @@ html.con-profile-handheld .con-parl {
     --con-parl-start-w: 2.8rem;
     --con-parl-tile-medal: 1.7rem;
     --con-parl-slot-rail-h: 2.4rem;
+    --con-parl-ribbon-gap: .12rem;
+    --con-parl-cube: 1.05rem;
+    --con-parl-cube-fig: .905;
+    --con-parl-stack-pad: .25rem;
     --con-pseal-row-seal: 1.7rem;
     --con-pseal-ruler-seal: 3.4rem;
     --con-parl-engine-zoom: calc(0.8 * var(--con-ui-scale, 1));
@@ -1286,6 +1348,35 @@ html.con-profile-handheld .con-parl {
     &__inf-band-chip { padding: 0 .3rem 0 .25rem; gap: .15rem; }
     &__slot, &__slot-empty { padding-top: 1.3rem; row-gap: .3rem; }
     &__vrow > .con-parl__slot { padding-top: 1.3rem; }
+    /* THE DECK'S RAIL STANDS IN TWO FLOORS. Beside the tally the ribbon had 55 px of a 149 px stand: room for four
+       figures of a dozen, for one owner's count of six — and no size a figure can be read at fits six counts there.
+       So the count's medallion and the leader keep the upper floor, and the delegates take the lower one at the
+       stand's WHOLE width: six figures in a row, three counts. The stand grows by one rail's height into the slack
+       its column already had (the bill is width-bound here). The rail stays ONE object — a count over its delegates:
+       the lower floor RISES over the gap between the two rows (its own box, its own hairlines — nothing hangs out of
+       a block, so «every block fits» keeps reading the truth). `fitParliamentCards` reads the two floors off the
+       layout as two rows and two gaps: it reserves the one gap the joined floors do not take — the safe side. */
+    --con-parl-slot-gap: .3rem;
+    &__slot, &__slot-empty {
+        row-gap: var(--con-parl-slot-gap);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto var(--con-parl-slot-rail-h) var(--con-parl-slot-rail-h);
+        grid-template-areas: "card" "tally" "ribbon";
+    }
+    &__tally {
+        justify-content: center;
+        padding: 0 .4rem;
+        border-radius: .6rem .6rem 0 0;
+        box-shadow: inset .05rem 0 0 rgba(150, 180, 210, 0.2), inset -.05rem 0 0 rgba(150, 180, 210, 0.2), inset 0 .05rem 0 rgba(150, 180, 210, 0.2);
+    }
+    &__ribbon {
+        justify-content: center;
+        height: auto;
+        margin-top: calc(-1 * var(--con-parl-slot-gap));
+        padding-top: calc(var(--con-parl-slot-gap) + .1rem);
+        border-radius: 0 0 .6rem .6rem;
+        box-shadow: inset .05rem 0 0 rgba(150, 180, 210, 0.2), inset -.05rem 0 0 rgba(150, 180, 210, 0.2), inset 0 -.05rem 0 rgba(150, 180, 210, 0.2);
+    }
     &__chamber { column-gap: .7rem; }
     &__agenda { column-gap: .7rem; }
     &__step::before { display: none; }
@@ -1341,6 +1432,7 @@ html.con-profile-tv .con-parl {
     --con-parl-quest-w: 20.4rem;
     --con-parl-effects-h: 12.4rem;
     --con-parl-slot-rail-h: 2.9rem;
+    --con-parl-stack-type: .762;
     --con-pseal-row-seal: 2.6rem;
     --con-pseal-ruler-seal: 5.4rem;
     --con-parl-engine-zoom: calc(1.25 * var(--con-ui-scale, 1));
