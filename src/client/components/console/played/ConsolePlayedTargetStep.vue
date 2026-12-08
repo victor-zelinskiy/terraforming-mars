@@ -440,7 +440,7 @@ import {
   PlayedTargetModel, PlayedTargetLayout, PlayedTargetFocus, PlayedTargetOwner,
   PlayedTargetCandidate, PlayedTargetSection, PlayedTargetSelection,
   PlayedTargetSizing, PlayedTargetCell, PlayedTargetQuickImpact, PlayedTargetTag, PlayedTargetPayload, playedTargetTagOfPreview, playedTargetTagStacked,
-  PLAYED_TARGET_RAIL_IMPACT_CAP, PLAYED_TARGET_FOCUS_SCALE, playedTargetSelfBox,
+  PLAYED_TARGET_RAIL_IMPACT_CAP, PLAYED_TARGET_FOCUS_SCALE, playedTargetRailKeep, playedTargetSelfBox,
   playedTargetSections, playedTargetShowsCategoryRails, playedTargetAt,
   playedTargetShowsOwnerTargetCount, playedTargetShowsResource,
   playedTargetReadingImpacts, planPlayedTargetSizing,
@@ -625,11 +625,17 @@ const railQuick = computed((): ReadonlyArray<PlayedTargetQuickImpact> => {
 const focusedSelfHarm = computed((): boolean => {
   return props.model.owners.some((o) => o.id === props.focus.ownerId && o.selfHarm);
 });
+/**
+ * HOW MANY READINGS THE RAIL'S LINE HOLDS — the cap («beyond this the line stops being glanceable»), then BY MEASURE
+ * (`fitRail`, at the end of this script): a reading that does not fit the line folds into the «+N» the cap already
+ * speaks in — the QUIET ones first, the reading with numbers last (`playedTargetRailKeep`).
+ */
+const railRoom = ref(PLAYED_TARGET_RAIL_IMPACT_CAP);
 const railImpacts = computed((): ReadonlyArray<PlayedTargetQuickImpact> => {
-  return railQuick.value.slice(0, PLAYED_TARGET_RAIL_IMPACT_CAP);
+  return playedTargetRailKeep(railQuick.value.slice(0, PLAYED_TARGET_RAIL_IMPACT_CAP), Math.min(PLAYED_TARGET_RAIL_IMPACT_CAP, Math.max(1, railRoom.value)));
 });
 const railOverflow = computed((): number => {
-  return Math.max(0, railQuick.value.length - PLAYED_TARGET_RAIL_IMPACT_CAP);
+  return Math.max(0, railQuick.value.length - railImpacts.value.length);
 });
 /**
  * THE SOLVED CELL WIDTH — derived ONCE.
@@ -1144,6 +1150,81 @@ onBeforeUnmount(() => {
   stopResizeObs?.();
   stopResizeObs = undefined;
   resetPlayedTargetSelf();
+});
+
+/*
+ * THE RAIL HOLDS WHAT ITS LINE HOLDS — BY MEASURE, NEVER BY ITS EDGE (the one-line law; the screen census at 4K,
+ * 2026-12-08: a card with three readings stood «· PLAYER2 → [Ресурсы на этой карте 3 → 2] [Потратьте 2 отсюда: +1
+ * Температура] [Дей» — the card's NAME squeezed to nothing, the last reading cut mid-word by the panel, and on a
+ * paged band the pager's «RB» under the same edge).
+ *
+ * The rail is one clipped line of a fixed height (moving the cursor must not move the cards), and a count cannot know
+ * what a line holds: three readings fit one card and not the next. So the line is MEASURED, on the element itself,
+ * and it yields in one order:
+ *   1. the NAME takes what the rest leaves (`flex-basis: 0`), down to a floor that is still a name — its own width,
+ *      or `RAIL_NAME_FLOOR_REM` when it is longer (`--con-ptsel-rail-name-floor`, measured: CSS cannot say «the
+ *      shorter of my content and a length» of a minimum);
+ *   2. then a reading folds into «+N», one at a time, while the line still does not fit — the QUIET ones first, from
+ *      the tail (`playedTargetRailKeep`): the loud reading, the `current → resulting` no target is confirmed without,
+ *      stays to the last;
+ *   3. with ONE reading left and no room still, the name gives up its floor (`data-rail-tight`: «БА…» — the card
+ *      stands under the cursor, on screen).
+ * A new subject (another card under the cursor, a page turned) is measured from the cap again. Every step is one
+ * mutation and one reaction: the fold is a change of `railRoom`, and the measure that follows it is the SAME watcher
+ * (it runs after the patch, in the same task — nothing is painted in between).
+ */
+const RAIL_NAME_FLOOR_REM = 8;
+/** What the rail's line says — its subject. A change of it is measured from the cap. */
+const railSubject = computed((): string => {
+  const candidate = focused.value;
+  return [
+    props.focus.ownerId, String(props.focus.index), candidate?.cardName ?? '', candidate?.blocked?.reason ?? '',
+    railQuick.value.map((imp) => imp.key).join(','), String(showsRailCard.value), String(showsOwnerTargets.value),
+    String(focusedSelfHarm.value), railPageOwner.value?.id ?? '', pageKey.value,
+  ].join('|');
+});
+function fitRail(): void {
+  const line = rail.value ?? undefined;
+  if (line === undefined) {
+    return;
+  }
+  const name = line.querySelector<HTMLElement>('.con-ptsel__railcard');
+  // `scrollWidth` of a clipped one-line box is its content's own width, whatever the box was squeezed to. A name that
+  // has no width yet (not laid out) declares no floor: the sheet's own fallback stands until the line is measured.
+  const natural = name?.scrollWidth ?? 0;
+  if (natural > 0) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    line.style.setProperty('--con-ptsel-rail-name-floor', `${Math.min(natural, RAIL_NAME_FLOOR_REM * rem)}px`);
+  } else {
+    line.style.removeProperty('--con-ptsel-rail-name-floor');
+  }
+  if (line.scrollWidth <= line.clientWidth + 1) {
+    return;
+  }
+  if (railImpacts.value.length > 1) {
+    railRoom.value = railImpacts.value.length - 1;
+  } else {
+    line.setAttribute('data-rail-tight', '');
+  }
+}
+watch(() => railSubject.value, (): void => {
+  rail.value?.removeAttribute('data-rail-tight');
+  railRoom.value = PLAYED_TARGET_RAIL_IMPACT_CAP;
+});
+watch(() => `${railSubject.value}#${railRoom.value}`, (): void => {
+  fitRail();
+}, {flush: 'post'});
+onMounted(() => {
+  fitRail();
+});
+useResizeObserver(rail, () => {
+  // The line itself changed (a profile switch, the band re-solved): measured from the cap again.
+  rail.value?.removeAttribute('data-rail-tight');
+  if (railRoom.value === PLAYED_TARGET_RAIL_IMPACT_CAP) {
+    fitRail();
+  } else {
+    railRoom.value = PLAYED_TARGET_RAIL_IMPACT_CAP;
+  }
 });
 // (`rootEl` is the root's own ref — the one name a parent reads a child's root by, components/rootEl.ts.)
 defineExpose({cells, ensureFocusVisible, payloadEl, rootEl: root, scrollBy, navigate, turnPage});

@@ -22,7 +22,7 @@ import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProf
 import {playedTargetSelfState, resetPlayedTargetSelf} from '@/client/console/played/consolePlayedTargetSelf';
 import {
   PlayedTargetCell, PlayedTargetFocus, PlayedTargetLayout, PlayedTargetModel, PlayedTargetNavDir, PlayedTargetPayload,
-  buildPlayedTargetModel, planPlayedTargetSizing,
+  PlayedTargetPreviewSection, buildPlayedTargetModel, planPlayedTargetSizing,
 } from '@/client/console/played/consolePlayedTargetModel';
 import ConsolePlayedTargetStep from '@/client/components/console/played/ConsolePlayedTargetStep.vue';
 
@@ -44,14 +44,14 @@ const NAMES = [
 const card = (name: CardName): CardModel => ({name} as CardModel);
 
 /** The viewer's own table (red), every card of one family — so a band's render order is the candidates' own. */
-function modelOf(count: number, opts: {source?: CardName, payload?: PlayedTargetPayload} = {}): PlayedTargetModel {
+function modelOf(count: number, opts: {source?: CardName, payload?: PlayedTargetPayload, preview?: () => ReadonlyArray<PlayedTargetPreviewSection>} = {}): PlayedTargetModel {
   return buildPlayedTargetModel({
     candidates: NAMES.slice(0, count).map(card),
     players: [{name: 'victor', color: 'red', tableau: NAMES.map((name) => ({name}))}],
     viewerColor: 'red',
     ask: '',
     typeOf: () => CardType.ACTIVE,
-    preview: () => [],
+    preview: opts.preview ?? (() => []),
     sourceCardName: opts.source,
     payload: opts.payload,
   });
@@ -304,5 +304,58 @@ describe('ConsolePlayedTargetStep — the embedded played-card target step', () 
     expect(wrapper.find('[data-ptsel-turn="next"]').classes()).to.include('con-ptsel__turn--off');
     expect(reach.cells(), 'a page turn moves every cell').to.not.eq(measured);
     expect(reach.cells().map((cell) => cell.index)).to.deep.eq([4, 5, 6, 7]);
+  });
+
+  it('the rail holds what its line holds, by measure: the last reading folds into «+N», the first never — and a new subject is measured from the cap', async () => {
+    // Three readings on every card: the loud one first (the model's own order), two facts after it.
+    const preview = (): ReadonlyArray<PlayedTargetPreviewSection> => [{
+      key: 'target', title: 'Target', entity: 'target',
+      impacts: [
+        {label: 'Resources on this card', from: 3, to: 2},
+        {label: 'Spend ${0} from here: +${1}', params: ['2', '1']},
+        {label: 'The action stays open: ${0} → ${1} / ${2}', params: ['3', '2', '2']},
+      ],
+    }];
+    const wrapper = step({model: modelOf(3, {preview})});
+    const line = wrapper.find('footer.con-ptsel__rail').element as HTMLElement;
+    const readings = (): number => line.querySelectorAll('.con-ptsel__imp:not(.con-ptsel__imp--more)').length;
+    const more = (): string => (line.querySelector('.con-ptsel__imp--more')?.textContent ?? '').trim();
+    // No layout in this DOM (every width reads 0): nothing is measured as too long, the cap alone speaks.
+    expect(readings(), 'the cap: three readings').to.eq(3);
+    expect(more()).to.eq('');
+    expect(line.hasAttribute('data-rail-tight')).to.eq(false);
+
+    // A line of 500 px whose content is 100 px of identity and 200 px a reading (the «+N» is 60).
+    let widthOf = (count: number, folded: boolean): number => 100 + 200 * count + (folded ? 60 : 0);
+    Object.defineProperty(line, 'clientWidth', {configurable: true, get: () => 500});
+    Object.defineProperty(line, 'scrollWidth', {configurable: true, get: () => widthOf(readings(), more() !== '')});
+
+    // Another card under the cursor: measured from the cap — 700 does not fit, 560 does not, 360 does.
+    await wrapper.setProps({focus: at(1)});
+    await nextTick();
+    await nextTick();
+    expect(readings(), 'two of the three fold, one at a time, until the line fits').to.eq(1);
+    expect(more(), 'the «+N» the cap speaks in names what folded').to.eq('+2');
+    expect(line.querySelector('.con-ptsel__imp')?.textContent ?? '', 'the FIRST reading — the loud one — is what stays').to.include('3');
+    expect(line.hasAttribute('data-rail-tight'), 'the line fits: the name keeps its floor').to.eq(false);
+
+    // A line nothing fits: one reading left and still no room — the name gives up its floor, and nothing folds further.
+    widthOf = () => 9999;
+    await wrapper.setProps({focus: at(2)});
+    await nextTick();
+    await nextTick();
+    await nextTick();
+    expect(readings(), 'the first reading never folds').to.eq(1);
+    expect(more()).to.eq('+2');
+    expect(line.hasAttribute('data-rail-tight'), 'the last resort is declared on the line').to.eq(true);
+
+    // A roomy line again: the next subject is measured from the cap, and the last resort is taken back.
+    widthOf = () => 300;
+    await wrapper.setProps({focus: at(0)});
+    await nextTick();
+    await nextTick();
+    expect(readings(), 'a new subject is measured from the cap').to.eq(3);
+    expect(more()).to.eq('');
+    expect(line.hasAttribute('data-rail-tight')).to.eq(false);
   });
 });

@@ -5,6 +5,7 @@ import {
   bootFixture, closeZoomViewer, createGameWithCards, openZoomViewer, crumbText, fetchPlayerModel, openActionFocus, openCardActions, openConsole, pickCards, playQueueCard,
   press, pressUntil, settle, soloGameConfig, submitSummary, waitQueueIdle, walkFocusUntil, walkToSummary,
 } from './consoleStart';
+import {expectRailHonest} from './parliamentDrive';
 import {readSettled} from './settledRead';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 
@@ -364,6 +365,10 @@ test.describe(`P43 Applied Science · the shared wild-resource choice · ${PRESE
     await expect(pages).toHaveAttribute('data-ptsel-page', '1');
     await expect(page.locator(`${INNER} .con-ptsel__cell`), 'seven on a page (balanced 7 + 6)').toHaveCount(7);
     await shoot(page, 'l-crowd');
+    // THE PAGER AT THE RAIL'S END IS NEVER UNDER THE RAIL'S EDGE (the screen census, 2026-12-08: «RB» lost 41 px to the
+    // rail on this page — the readings before it could not yield, so the line's last member paid): no member of the
+    // rail is cut by an ancestor, a member that yields ends in an ellipsis of its own.
+    await expectRailHonest(page, 'the paged band\'s rail', 'footer.con-ptsel__rail');
     const g = await cellsAtRest(page, 'a page of seven');
     expect(g.rows, 'the page stands two rows').toBe(2);
     expect(g.cut, 'nothing cut at the bottom — the selector does not scroll').toBeLessThanOrEqual(1);
@@ -388,6 +393,9 @@ test.describe(`P43 Applied Science · the shared wild-resource choice · ${PRESE
     expect(second.some((n) => first.includes(n)), 'a page is a different set').toBe(false);
     await expect(pages, 'the range names the tail').toContainText('из 13');
     await shoot(page, 'm-crowd-last');
+    // …and on the LAST page, where the census read it: the cursor stands on a card whose name and readings fill the
+    // line («Поедатели реголита»), and the pager at the line's end is still whole.
+    await expectRailHonest(page, 'the paged band\'s rail on its last page', 'footer.con-ptsel__rail');
     // The d-pad against the page's LEFT edge turns back (the album's grammar).
     for (let i = 0; i < 8 && (await pages.getAttribute('data-ptsel-page')) === '2'; i++) {
       await press(page, 'ArrowLeft', 260);
