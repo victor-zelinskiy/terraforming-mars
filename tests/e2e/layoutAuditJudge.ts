@@ -83,6 +83,10 @@ export type TextMeasure = {
   under?: Array<number>,
   /** The nearest FRAMED ancestor that does not clip the run, when the run reaches beyond it: its signature and box. */
   frame?: {sig: string, box: [number, number, number, number]},
+  /** ANOTHER RUN whose ink stands over this one's (absent — none does, or the read is older than the question): where
+   *  it is in `texts` (`at`), its signature and words, the box the two inks share (`w` × `h`, px) and the height of the
+   *  lower of the two lines (`line`). Written once a pair, on the run that comes first in the document. */
+  over?: {at: number, sig: string, text: string, w: number, h: number, line: number},
 };
 /** A UNIT of the screen — a picture whose box is its content (a card face). */
 export type UnitMeasure = {
@@ -129,7 +133,7 @@ export type LayoutRead = {
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'outside' | 'empty-frame' | 'warning-sign';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'overlap' | 'outside' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -198,6 +202,9 @@ export const OUTSIDE_LEADING_SHARE = 0.2;
 export const COVER_WHOLE_SHARE = 0.8;
 /** Two things live in ONE tile while their nearest common ancestor takes less than this share of the viewport. */
 export const LOCAL_MAX_SHARE = 0.35;
+/** Two runs stand OVER each other from this share of the lower line's height (under it: two lines set close — the
+ *  leading of one over the leading of the other, no glyph on a glyph). */
+export const OVERLAP_MIN_LINE_SHARE = 0.4;
 
 export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   const tol = layoutTolerance(read.viewport[0]);
@@ -249,6 +256,21 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
         detail: `«${t.text}» stands under ${t.cover.sig} at ${t.cover.at} of the ${t.cover.of} points asked along it — two things of one tile ` +
           `(their common ancestor takes ${Math.round(t.cover.shared * 100)} % of the screen)`,
       });
+    }
+    // A WORD IS NEVER LAID OVER A WORD — the ink of two runs meets. (The cover above is asked at three points ALONG a run:
+    // a neighbour that lies over most of it. Two neighbours that only meet at their ENDS — a line a little wider than
+    // its column over the head of the next — stand over each other between those points: «Можно разыграМожно
+    // разыграть» under two cards of a low queue, 2026-12-08, seen by no detector. A run the cover already named is not
+    // named twice; a pair one of which is hidden on purpose, or under another layer, is not on the screen together.)
+    const covered = findings.length > 0 && findings[findings.length - 1].kind === 'covered' && findings[findings.length - 1].sig === t.sig;
+    if (t.over !== undefined && !covered && t.over.w > tol && t.over.h > tol && t.over.h >= OVERLAP_MIN_LINE_SHARE * t.over.line) {
+      const other = read.texts[t.over.at];
+      if (other === undefined || !(hiddenOnPurpose(other) || underAnotherLayer(other))) {
+        findings.push({
+          cls: `text/overlap/${t.sig}/${t.over.sig}`, kind: 'overlap', sig: t.sig, label: t.label, px: r1(t.over.w),
+          detail: `«${t.text}» and «${t.over.text}» (${t.over.sig}) stand over each other: their inks share ${r1(t.over.w)}×${r1(t.over.h)} px`,
+        });
+      }
     }
     // NOTHING STANDS OUTSIDE ITS TILE. (Above and below, a run's box is its LINE's: the leading over and under the
     // glyphs is no ink — a digit whose line is a hair taller than its pill stands inside it. A fifth of the run's

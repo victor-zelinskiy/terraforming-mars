@@ -605,6 +605,70 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         break;
       }
     }
+
+    // ── A WORD IS NEVER LAID OVER A WORD ───────────────────────────────────
+    // THE INK OF TWO RUNS MEETS. A run under another's words is the cover's when the other lies over most of it — the
+    // cover is asked at three points along the run. Two neighbours that only meet at their ENDS stand over each other
+    // between those points. So one line of every run's ink — what a clip leaves of it — is asked against the runs
+    // beside it. Not of this law: a run and its own kin; words on two CARDS (a pile, a fan — the design of every
+    // stack); a pair that is not drawn together where it meets (the first thing painted there is neither of them).
+    const seenOf = runs.map(({m, ink}): Box => (m.clip === undefined ? ink : meet(ink, m.clip)));
+    const ranked = runs.map((_, i) => i)
+      .filter((i) => seenOf[i][2] >= 6 && seenOf[i][3] >= 6 && !(runs[i].m.tight !== undefined && runs[i].m.tight[0] <= 1 && runs[i].m.tight[1] <= 1))
+      .sort((a, b) => seenOf[a][1] - seenOf[b][1]);
+    for (let p = 0; p < ranked.length; p++) {
+      const i = ranked[p];
+      const a = seenOf[i];
+      for (let q = p + 1; q < ranked.length; q++) {
+        const j = ranked[q];
+        const b = seenOf[j];
+        // (Sorted by their tops: nothing further on starts inside this one.)
+        if (b[1] >= a[1] + a[3]) {
+          break;
+        }
+        const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]);
+        const h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
+        if (w <= 0 || h <= 0) {
+          continue;
+        }
+        const ea = runs[i].el;
+        const eb = runs[j].el;
+        if (ea.contains(eb) || eb.contains(ea)) {
+          continue;
+        }
+        const ua = ea.closest(unitsSelector);
+        const ub = eb.closest(unitsSelector);
+        if (ua !== null && ub !== null && ua !== ub) {
+          continue;
+        }
+        const x = Math.max(a[0], b[0]) + w / 2;
+        const y = Math.max(a[1], b[1]) + h / 2;
+        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) {
+          continue;
+        }
+        let first: Element | undefined;
+        for (const hit of document.elementsFromPoint(x, y)) {
+          if (!visible(hit) || through(hit) < 0.5) {
+            continue;
+          }
+          const ofThem = hit === ea || hit === eb || ea.contains(hit) || eb.contains(hit);
+          if (ofThem || hides(hit)) {
+            first = ofThem ? hit : undefined;
+            break;
+          }
+        }
+        if (first === undefined) {
+          continue;
+        }
+        // (Once a pair, on the run that comes first in the document; the widest meeting of a run is the one kept.)
+        const lo = Math.min(i, j);
+        const hi = Math.max(i, j);
+        const kept = runs[lo].m.over;
+        if (kept === undefined || w * h > kept.w * kept.h) {
+          runs[lo].m.over = {at: hi, sig: runs[hi].m.sig, text: runs[hi].m.text, w: r1(w), h: r1(h), line: r1(Math.min(a[3], b[3]))};
+        }
+      }
+    }
   } finally {
     hitAll.remove();
   }

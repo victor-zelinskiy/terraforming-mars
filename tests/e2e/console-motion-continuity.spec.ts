@@ -770,6 +770,43 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       warn.style.cssText = 'position:absolute;left:0;top:800px;white-space:nowrap;';
       warn.textContent = '⚠ a notice in a warning voice';
       host.appendChild(warn);
+      // A WORD IS NEVER LAID OVER A WORD — the ink of two runs meets. The cover is asked at three points ALONG a run: a
+      // neighbour over most of it. Two neighbours that only meet at their ends stand over each other between those
+      // points (the field: «Можно разыграМожно разыграть» under two cards of a low queue). Planted: a line whose tail
+      // lies twelve pixels over the head of the next — named, once; the same two a hair apart — silent; two lines set
+      // close, leading over leading — silent; words on two cards of a pile — silent; a pair under a plate that is
+      // neither's — silent (they are not drawn together there).
+      const lineOf = (name: string, css: string, words: string): HTMLElement => {
+        const el = document.createElement('span');
+        el.className = `tm-layout-control__over-${name}`;
+        el.style.cssText = `flex:none;white-space:nowrap;font:16px/20px sans-serif;${css}`;
+        el.textContent = words;
+        return el;
+      };
+      const rowOf = (name: string, css: string, ...lines: Array<HTMLElement>): HTMLElement => {
+        const el = document.createElement('div');
+        el.className = `tm-layout-control__overrow-${name}`;
+        el.style.cssText = `position:absolute;display:flex;${css}`;
+        el.append(...lines);
+        host.appendChild(el);
+        return el;
+      };
+      rowOf('meet', 'left:1010px;top:790px;', lineOf('tail', '', 'a line that runs'), lineOf('head', 'margin-left:-12px;', 'over the next one'));
+      rowOf('apart', 'left:1010px;top:820px;', lineOf('first', '', 'a line that stops'), lineOf('second', 'margin-left:4px;', 'before the next'));
+      rowOf('close', 'left:1010px;top:850px;flex-direction:column;', lineOf('upper', 'font:16px/16px sans-serif;', 'two lines set'), lineOf('lower', 'font:16px/16px sans-serif;', 'close together'));
+      const pile = rowOf('pile', 'left:1330px;top:790px;');
+      for (const [name, left] of [['under', 0], ['upon', 30]] as Array<[string, number]>) {
+        const face = document.createElement('div');
+        face.className = `pcard tm-layout-control__pilecard-${name}`;
+        face.style.cssText = `position:absolute;left:${left}px;top:0;width:90px;height:40px;background:#2b6cb0;border-radius:6px;`;
+        face.appendChild(lineOf(`pile-${name}`, 'position:absolute;left:4px;top:10px;', 'a name'));
+        pile.appendChild(face);
+      }
+      const veiled = rowOf('veiled', 'left:1010px;top:764px;', lineOf('veil-tail', '', 'a line that runs'), lineOf('veil-head', 'margin-left:-12px;', 'over the next one'));
+      const plate = document.createElement('div');
+      plate.className = 'tm-layout-control__overplate';
+      plate.style.cssText = 'position:absolute;left:84px;top:-4px;width:32px;height:28px;background:#1a202c;';
+      veiled.appendChild(plate);
       document.body.appendChild(host);
       for (const list of Array.from(host.querySelectorAll('[data-layout-control-scroll="end"]'))) {
         list.scrollTop = list.scrollHeight;
@@ -779,7 +816,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
-    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the fourteen planted units were read').toBe(14);
+    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the sixteen planted units were read').toBe(16);
     expect(own('whole'), `a whole card is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a card cut by a band that does not scroll is named · ${said}`).toEqual(['unit-cut']);
     expect(own('peek'), `a window made for one card is a crop by design · ${said}`).toEqual([]);
@@ -792,6 +829,14 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('word-lip'), `a line of which the window holds the lesser part is the row under its edge — a lip, no cut · ${said}`).toEqual([]);
     expect(own('plainlip'), `…and the same quarter of a line left by an ordinary box is a cut · ${said}`).toEqual(['cut']);
     expect(own('paged'), `a card wholly out of its band is not on the screen — and neither is the word on it · ${said}`).toEqual([]);
+    expect(own('over-tail'), `a line whose tail lies over the head of the next is named · ${said}`).toEqual(['overlap']);
+    expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__over-tail')).map((f) => f.cls), `…by both of their signatures · ${said}`)
+      .toEqual(['text/overlap/span.tm-layout-control__over-tail/span.tm-layout-control__over-head']);
+    expect(own('over-head'), `…once a pair, on the run that comes first · ${said}`).toEqual([]);
+    expect([...own('over-first'), ...own('over-second')], `two lines a hair apart are silent · ${said}`).toEqual([]);
+    expect([...own('over-upper'), ...own('over-lower')], `two lines set close — leading over leading — are silent · ${said}`).toEqual([]);
+    expect([...own('over-pile-under'), ...own('over-pile-upon')], `words on two cards of a pile are the pile's design · ${said}`).toEqual([]);
+    expect([...own('over-veil-tail'), ...own('over-veil-head')], `a pair under a plate that is neither's is not drawn together · ${said}`).toEqual([]);
     expect(own('listed'), `a card inside its list is silent · ${said}`).toEqual([]);
     expect(own('scrollable'), `a card the list can still be scrolled to is no cut · ${said}`).toEqual([]);
     expect(own('shelled'), `a card inside a list in a clipping shell is silent · ${said}`).toEqual([]);
