@@ -524,7 +524,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
    *    a number under a panel of ANOTHER layer (a dialog over the tile) — silent; under a veil one reads through — silent;
    *  · a tile whose number hangs over its border — outside; the same number under a tile that clips it is the cut's;
  *  · and the two things that are NOT these: a hint's hidden bubble lying over a number, a line taller than its pill;
-   *  · the words of a card lying in a window made for it: under the window — asked nothing; sliced by its edge — cut.
+   *  · the words of a card lying in a window made for it: under the window — asked nothing; sliced by its edge — cut;
+   *    a line of which the window holds the lesser part — the lip of the row under its edge — asked nothing.
    */
   test('the layout audit, planted units and tiles: a card cut by its band or at the start of a list is named, a whole one and a scrollable one are not; a number under a glyph of its tile is covered, outside its tile it is outside', async ({page, request}) => {
     test.setTimeout(240_000);
@@ -563,17 +564,32 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       band('pile', 'left:0;top:190px;width:300px;height:90px;overflow:hidden;align-items:flex-start;', windowOf('peek', ''), windowOf('sunkpeek', 'margin-top:75px;'));
       // THE WORDS OF A CARD IN ITS WINDOW: a name the window shows, a line its edge runs through, a line under it. The
       // part of a card its window does not show is not «cut» — a word the window slices is.
+      // …AND THE LIP OF THE NEXT ROW: the window is a crop along ONE line of its card, and the row under that line
+      // shows its top edge (a peeked card's requirements plate under its title). A line of which the window holds the
+      // LESSER part (a quarter here) is that row's — the part of the card the window does not show; a line of which it
+      // holds the greater part (ten of sixteen) is the band's own, and the edge through it is a cut.
       const worded = windowOf('worded', '');
       const face = worded.firstElementChild as HTMLElement;
       face.style.position = 'relative';
-      for (const [name, top] of [['titled', 6], ['through', 22], ['under', 80]] as Array<[string, number]>) {
+      for (const [name, top, left] of [['titled', 6, 6], ['through', 20, 6], ['lip', 26, 64], ['under', 80, 6]] as Array<[string, number, number]>) {
         const line = document.createElement('span');
         line.className = `tm-layout-control__word-${name}`;
-        line.style.cssText = `position:absolute;left:6px;top:${top}px;font:12px/16px sans-serif;white-space:nowrap;`;
+        line.style.cssText = `position:absolute;left:${left}px;top:${top}px;font:12px/16px sans-serif;white-space:nowrap;`;
         line.textContent = name;
         face.appendChild(line);
       }
       band('titled', 'left:1120px;top:0;width:140px;height:180px;', worded);
+      // …THE LAW IS THE CARD WINDOW'S ALONE: the same quarter of a line left by an ORDINARY box — nobody's card lies in
+      // it — is a cut, as it always was.
+      const plainBox = document.createElement('div');
+      plainBox.className = 'tm-layout-control__plainbox';
+      plainBox.style.cssText = 'position:absolute;left:1300px;top:200px;width:120px;height:30px;overflow:hidden;';
+      const plainLip = document.createElement('span');
+      plainLip.className = 'tm-layout-control__plainlip';
+      plainLip.style.cssText = 'position:absolute;left:6px;top:26px;font:12px/16px sans-serif;white-space:nowrap;';
+      plainLip.textContent = 'lip';
+      plainBox.appendChild(plainLip);
+      host.appendChild(plainBox);
       // A CARD CUT BY A SHAPE: a band that clips by `clip-path`, not by `overflow` — the lower half of its card is gone.
       band('shaped', 'left:1280px;top:0;width:200px;height:180px;clip-path:inset(0 0 90px 0);', card('shaped'));
       // ANOTHER PAGE OF AN ALBUM: a card wholly out of its band, with a word on it — neither the card nor the word is on
@@ -773,6 +789,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('word-titled'), `the name a window shows is silent · ${said}`).toEqual([]);
     expect(own('word-under'), `a line of the card under its window is not on the screen, and is no cut · ${said}`).toEqual([]);
     expect(own('word-through'), `a line the window's edge runs through IS a cut · ${said}`).toEqual(['cut']);
+    expect(own('word-lip'), `a line of which the window holds the lesser part is the row under its edge — a lip, no cut · ${said}`).toEqual([]);
+    expect(own('plainlip'), `…and the same quarter of a line left by an ordinary box is a cut · ${said}`).toEqual(['cut']);
     expect(own('paged'), `a card wholly out of its band is not on the screen — and neither is the word on it · ${said}`).toEqual([]);
     expect(own('listed'), `a card inside its list is silent · ${said}`).toEqual([]);
     expect(own('scrollable'), `a card the list can still be scrolled to is no cut · ${said}`).toEqual([]);
