@@ -321,6 +321,16 @@
 .mb-glyph--advance { color: @mb-accent; font-size: 14px; line-height: 1; }
 .mb-glyph--ma { font-size: 11px; }
 .mb-glyph__multi { font-size: 8px; color: @mb-text-dim; }
+/* A CELL'S MULTIPLIER IS ITS ICON'S BADGE — it stands ON the icon's corner, inside the cell. Beside the icon it made the
+   glyph wider than a cell of the mat (an icon, a gap and «×2» in a nineteenth of the strip): the mark ran over the next
+   cell — 7 px at 1080, 15 at 4K (the screen census, 2026-12-06, `text/outside`). The glyph's box is the icon's now. */
+.mb-glyph { position: relative; }
+.mb-ico + .mb-glyph__multi {
+    position: absolute; right: -2px; bottom: -4px;
+    padding: 0 1px; border-radius: 2px;
+    line-height: 1; color: @mb-text;
+    background: rgba(5, 9, 10, 0.84);
+}
 .mb-glyph .tag-count { transform: scale(0.8); margin: -3px; }
 .mb-ico {
     display: inline-block; width: 16px; height: 16px;
@@ -370,6 +380,7 @@
     .mb-glyph--ma { font-size: 16px; }
     .mb-glyph .tag-count { transform: scale(1); margin: 0; }
     .mb-ico { width: 24px; height: 24px; }
+    .mb-ico + .mb-glyph__multi { right: -3px; bottom: -5px; padding: 0 2px; font-size: 11px; }
     .mb-track__pos { flex-basis: 60px; font-size: 19px; }
     .mb-track__pos-max { font-size: 13px; }
 }
