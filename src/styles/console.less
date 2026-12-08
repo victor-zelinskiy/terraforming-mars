@@ -30875,14 +30875,15 @@ body.con-start-barshold .con-status {
        reserve is NOT a visible empty field.
        ⚠️ IT IS ALSO A CLIP (`overflow: hidden`), so it must fit the WIDEST
        composition the flow can reach — a reserve smaller than the content
-       silently eats the LAST stage. Measured at FHD (rem = 20px) on the
-       deployment's full house — КОРПОРАЦИЯ + ПРОЕКТЫ + ПРОЛОГИ + ПЕРВОЕ
-       ДЕЙСТВИЕ + ГОТОВО: 44.25rem, i.e. exactly 0.25rem past the old 44rem
-       reserve, which is how «ГОТОВО» went missing the day the conditional
-       first-action stage joined the rail. The headroom below is for longer
-       labels (and other locales); the guard is the e2e assertion that the
-       last item is fully inside this box, never this number. */
-    --con-jrail-expanded-w: min(50rem, 100%);
+       silently eats the LAST stage. THE RESERVE IS THE RAIL'S OWN ROW, never
+       a number: the rail stands alone on the second tier of its head (the
+       start's flow host, the workspace head's `__flow` — both the row's whole
+       width), so nothing beside it can be moved by an exchange. It was a
+       measured number twice — 44 rem lost «ГОТОВО» the day the conditional
+       first-action stage joined the rail, 50 rem lost «ПЕРВОЕ ДЕЙСТВИЕ» on a
+       campaign's opening (КОРПОРАЦИЯ + СЛИЯНИЕ + ПРОЕКТЫ + НАСЛЕДИЕ ПРОЕКТОВ
+       + ПРОЛОГ + …: the step the player stood on, 2026-12-05). */
+    --con-jrail-expanded-w: 100%;
     --con-jrail-compact-w: min(18rem, 100%);
     --con-jrail-terminal-w: min(9rem, 100%);
     position: relative;
@@ -30899,6 +30900,10 @@ body.con-start-barshold .con-status {
 
     &--presentation-compact { width: var(--con-jrail-compact-w); }
     &--presentation-complete { width: var(--con-jrail-terminal-w); }
+    /* A rail that went compact BY ITSELF — its composition is wider than its row (`fit/journeyRailFit`) — speaks on
+       that whole row's terms: the step it names is the rail's own label («НАСЛЕДИЕ ПРОЕКТОВ», «БОНУСНЫЕ ДЕЙСТВИЯ»),
+       longer than the five words a host's nested step is named by. */
+    &[data-rail-crowded] { --con-jrail-compact-w: min(34rem, 100%); }
 
     &__viewport {
         display: grid;
@@ -31066,29 +31071,40 @@ body.con-start-barshold .con-status {
     &__phase--locked &__phase-num { color: rgba(132, 177, 211, 0.72); }
     &__phase--locked &__phase-index::before { box-shadow: inset 0 0 0 .05rem rgba(126, 165, 197, 0.28); }
 
-    &__phase-body {
+    /* THE FOLD OPENS TO ITS CONTENT, NEVER TO A CAP. One grid track ridden
+       `0fr → 1fr`: at `1fr` the track is the body's own max-content width —
+       whatever chapters the flow has — and at `0fr` nothing (the body's
+       `min-width: 0` lets it go). No number of rem stands between a long
+       opening and its last step. */
+    &__phase-fold {
         position: relative;
         z-index: 2;
         flex: 0 0 auto;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: 0fr;
+        opacity: 0;
+        transform: scaleX(.985);
+        transform-origin: left center;
+        transition:
+            grid-template-columns calc(280ms * var(--motion-scale, 1)) @con-ease-enter,
+            opacity calc(160ms * var(--motion-scale, 1)) ease,
+            transform calc(260ms * var(--motion-scale, 1)) @con-ease-enter;
+    }
+    &__phase--open &__phase-fold {
+        grid-template-columns: 1fr;
+        opacity: 1;
+        transform: scaleX(1);
+    }
+    &__phase-body {
+        /* (Positioned: the glide reads its members' `offsetLeft` against it.) */
+        position: relative;
         min-width: 0;
         display: flex;
         align-items: center;
         justify-content: flex-start;
         gap: 0;
-        max-width: 0;
-        opacity: 0;
         overflow: hidden;
-        transform: scaleX(.985);
-        transform-origin: left center;
-        transition:
-            max-width calc(280ms * var(--motion-scale, 1)) @con-ease-enter,
-            opacity calc(160ms * var(--motion-scale, 1)) ease,
-            transform calc(260ms * var(--motion-scale, 1)) @con-ease-enter;
-    }
-    &__phase--open &__phase-body {
-        max-width: 36rem;
-        opacity: 1;
-        transform: scaleX(1);
     }
 
     &__item {
@@ -31517,9 +31533,6 @@ body.con-start-barshold .con-status {
    currently navigating. The second tier remains exactly one row. */
 @media (max-width: 1600px) {
     .con-jrail {
-        /* The same measured need, minus the ~2rem this tier's tightened
-           paddings/connectors shave off it. */
-        --con-jrail-expanded-w: min(47rem, 100%);
         &__phase { padding-left: .08rem; padding-right: .08rem; }
         &__phase-head { gap: .28rem; padding-right: .18rem; }
         &__bridge { flex-basis: .76rem; width: .76rem; }
@@ -31565,7 +31578,7 @@ body.con-start-barshold .con-status {
     .con-jrail,
     .con-jrail__view,
     .con-jrail__phase,
-    .con-jrail__phase-body,
+    .con-jrail__phase-fold,
     .con-jrail__item-node,
     .con-jrail__connector-line,
     .con-jrail__terminal-mark { transition: none; animation: none; }
