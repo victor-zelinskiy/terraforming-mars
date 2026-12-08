@@ -265,6 +265,13 @@ export const presentationLedgerStats = {
 export type OwedStoryHandle = {
   /** The work is DONE (or no longer applies) — retire the story. Idempotent. */
   settle: () => void,
+  /**
+   * How long the story has been the OWNER's to tell — its age as its due counts it, less every spell it waited on
+   * somebody else (`waitsOn`). `undefined` once THIS owe is no longer kept (settled, degraded, re-owed by a newer one).
+   * For an owner whose own wait backs the due up with a bound: that bound follows the debt's age, never the wall —
+   * the player's screen is not the story's time (#377).
+   */
+  owedMs: () => number | undefined,
 };
 
 function now(): number {
@@ -352,6 +359,10 @@ export function owePresentation(story: OwedStory): OwedStoryHandle {
         retireStory(entry, 'settled');
         stopHeartbeatIfIdle();
       }
+    },
+    owedMs: () => {
+      const entry = stories.get(story.id);
+      return entry !== undefined && entry.owner === owner ? owedAgeOf(entry, now()) : undefined;
     },
   };
 }

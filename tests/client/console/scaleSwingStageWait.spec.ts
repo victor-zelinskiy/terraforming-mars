@@ -26,7 +26,7 @@ import {resetScaleStepRating} from '@/client/console/scaleStepReward/scaleStepRa
 import {resetScaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {presentationLedgerSnapshot, resetPresentationLedger} from '@/client/console/presentationLedger';
+import {presentationLedgerSnapshot, resetPresentationLedger, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
 import {waitTable} from '@/client/console/kernel/flowScope';
@@ -118,7 +118,8 @@ describe('scaleSwingDirector — the stage wait is a wait of the scene\'s own ru
 
     const rows = stageRows();
     expect(rows.map((row) => row.owner), 'the stage wait is the scene\'s run\'s own').deep.eq(['story:scale-swing']);
-    expect(rows[0].boundMs, 'bounded: the ledger\'s due ends it, its own bound stands just past it').to.be.within(SWING_STAGE_DUE_MS, SWING_STAGE_DUE_MS + 2_000);
+    expect(rows[0].boundMs, 'bounded: the ledger\'s due ends it (or its telling\'s grace), its own bound stands just past it')
+      .to.be.within(SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS, SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 2_000);
 
     resetScaleSwing();
     await flush();
@@ -165,7 +166,7 @@ describe('scaleSwingDirector — the stage wait is a wait of the scene\'s own ru
       expect(owedSwing(), 'premise: no story owed — no due will come').is.undefined;
       const hits = ceilingStats.hits;
 
-      clock.advance(SWING_STAGE_DUE_MS + 2_000);
+      clock.advance(SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 2_000);
       await flush();
 
       expect(standingStage(), 'the wait ended on its own bound').deep.eq([]);
@@ -201,5 +202,109 @@ describe('scaleSwingDirector — the stage wait is a wait of the scene\'s own ru
     await flush();
     expect({phase: scaleSwingState.phase, leg: scaleSwingState.leg}, 'the drain over: the scene plays its first raise').deep.eq({phase: 'playing', leg: 'up:temperature'});
     expect(standingStage(), 'the stage wait met').deep.eq([]);
+  });
+
+  /*
+   * THE PLAYER's SCREEN IS NOT THE SWING's TIME (#377 — the bottle's game 229015): the swing is a story owed on the
+   * board like every other, so behind a screen of the player's own its debt does not age. It aged there: the player
+   * read their section and workspace for thirty-eight seconds, came back, the park's drain opened on the board — and the
+   * swing's due fell 1.1 s into the drain («degraded after 40s — watchable, draining»: a story nobody was shown).
+   * …and a due that falls while the park glides these very scales is the story being TOLD: the ledger's bounded grace.
+   */
+  describe('its due counts the time it could have been told — never the player\'s screen, never the park telling its scales', () => {
+    let clock: ReturnType<typeof createManualClock>;
+    let previous: ReturnType<typeof setFlowClock>;
+    let realNow: () => number;
+    let t = 0;
+    let said: Array<string> = [];
+    let realWarn: typeof console.warn;
+    let covers: Array<string> = [];
+    /** The wall (the ledger's due) and the kernel (the run's bound, the ledger's heartbeat) are ONE clock in the product. */
+    const both = async (ms: number): Promise<void> => {
+      for (let left = ms; left > 0; left -= 100) {
+        const step = Math.min(100, left);
+        t += step;
+        clock.advance(step);
+        await flush(4);
+      }
+    };
+    const lost = (): Array<string> => said.filter((line) => line.includes('degraded after') || line.includes('ceiling scale-swing:stage'));
+
+    beforeEach(() => {
+      clock = createManualClock(0);
+      previous = setFlowClock(clock);
+      realNow = Date.now;
+      t = realNow();
+      Date.now = () => t;
+      said = [];
+      realWarn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      covers = [];
+      registerBoardCoverReasons(() => covers);
+    });
+
+    afterEach(() => {
+      boardBeatParkState.draining = false;
+      console.warn = realWarn;
+      Date.now = realNow;
+      setFlowClock(previous);
+    });
+
+    it('thirty-eight seconds behind the player\'s section and workspace, then the board back and the park draining when the wall\'s due falls: the swing waits, then plays', async () => {
+      covers = ['section', 'workspace'];
+      seedOneResponse();
+      await flush();
+      expect(scaleSwingState.phase, 'premise: the scene waits for its stage').eq('waiting');
+
+      await both(SWING_STAGE_DUE_MS - 1_500);
+      // The player comes back: the board in view, and the same edge opens the park's drain on it.
+      covers = [];
+      watchable = true;
+      boardBeatParkState.draining = true;
+      scaleSwingState.nudge++;
+      await both(2_000);
+
+      expect({phase: scaleSwingState.phase, degraded: scaleSwingState.degraded, lost: lost()},
+        'forty seconds of the wall, two of them the swing\'s own: nothing is owed yet — it waits for the drain').deep.eq({phase: 'waiting', degraded: false, lost: []});
+
+      boardBeatParkState.draining = false;
+      await flush();
+      expect({phase: scaleSwingState.phase, leg: scaleSwingState.leg}, 'the drain over: the scene plays its first raise').deep.eq({phase: 'playing', leg: 'up:temperature'});
+    });
+
+    // (The board IN VIEW under the player's own aim: the debt ages — the story could be read there — and the scene's owed
+    // hold stands down, the player's time. The rows below spend the swing's whole due that way.)
+    it('the board in view under the player\'s own aim, then the park draining when the due falls: the telling\'s grace — the swing plays', async () => {
+      covers = ['placement'];
+      seedOneResponse();
+      await flush();
+      expect(scaleSwingState.phase, 'premise: the scene waits for its stage').eq('waiting');
+
+      await both(SWING_STAGE_DUE_MS - 1_000);
+      covers = [];
+      watchable = true;
+      boardBeatParkState.draining = true;
+      scaleSwingState.nudge++;
+      await both(2_500);
+      expect({phase: scaleSwingState.phase, degraded: scaleSwingState.degraded, lost: lost()},
+        'the due fell inside the drain gliding these scales: the story being told is not cut').deep.eq({phase: 'waiting', degraded: false, lost: []});
+
+      boardBeatParkState.draining = false;
+      await flush();
+      expect({phase: scaleSwingState.phase, leg: scaleSwingState.leg}, 'the drain over: the scene plays').deep.eq({phase: 'playing', leg: 'up:temperature'});
+    });
+
+    it('…and the debt still ages where the story could be read: the player\'s aim held past the due is degraded at the due, said once — the player\'s time, planned', async () => {
+      covers = ['placement'];
+      seedOneResponse();
+      await flush();
+      await both(SWING_STAGE_DUE_MS + 1_000);
+      expect({phase: scaleSwingState.phase, degraded: scaleSwingState.degraded}, 'degraded at the due: the display let go').deep.eq({phase: 'idle', degraded: true});
+      expect(said.filter((line) => line.includes('degraded after')), 'said once').to.have.length(1);
+      expect(said.filter((line) => line.includes('ceiling scale-swing:stage') && line.includes('planned: the player keeps the board covered')),
+        'the ceiling says whose time it was').to.have.length(1);
+    });
   });
 });
