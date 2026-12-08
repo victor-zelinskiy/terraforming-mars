@@ -29751,6 +29751,12 @@ body.con-start-barshold .con-status {
     &__queue[data-queue-tight] &__buycard > :is(.card-container, .pcard) {
         zoom: calc(0.224 * var(--con-ui-scale, 1));
     }
+    /* …AND A TIGHT QUEUE KEEPS THE HEAD ROOM ITS SOLVER RESERVED (`QUEUE_CARD_HEAD_REM`). The focused card's step up
+       and the band riding a card's top edge hang ABOVE their line — thirteen pixels on the Deck. A centred queue has
+       that room by itself while its box is generous; a tight one had eight, and the rail's edge took the other five
+       (#373, the stand's second reading: the lines FIT their box — what did not was what hangs over them). There the
+       room is the box's own padding: the lines are laid out under it, and what a low box cannot hold goes down. */
+    &__queue[data-queue-tight] { padding-top: .8rem; }
     &__buy-meta {
         display: flex;
         align-items: center;

@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
+import {QUEUE_CARD_HEAD_REM} from '@/client/console/startQueueLayout';
 
 /*
  * THE DEPLOYMENT'S QUEUE ON A LOW SCREEN — the static guard of the sheet's half of #373 (the Deck, a campaign's second
@@ -12,6 +13,8 @@ import * as path from 'path';
  *  · WHILE THE QUEUE STANDS TIGHT ITS GROUPS STAND SMALLER — a group's plate is its mini cards plus a caption, and a
  *    plate taller than the hero is the tallest thing of its row. A state, never a function of the queue's size: the
  *    solver measures these plates' width.
+ *  · …AND IT KEEPS THE HEAD ROOM ITS SOLVER RESERVED: the focused card's step up and the band on a card's top edge
+ *    hang above their line, and a tight queue has no spare room of its own to give them.
  *
  * What a browser shows is the visual tour's, read under the screen census (the start of a campaign's second mission on
  * the handheld's frame).
@@ -60,6 +63,11 @@ describe('the deployment\'s queue on a low screen: it stands from its head, and 
     expect(low, 'the low screen\'s size').to.be.greaterThan(0);
     expect(tight, 'tight is the smaller of the two').to.be.lessThan(low);
     expect(sheet, 'the size never reads the queue\'s own zoom').to.not.match(/&__buycard[^{]*\{[^}]*--con-start-qzoom/);
+  });
+
+  it('a tight queue keeps the head room its solver reserved: the box\'s padding IS `QUEUE_CARD_HEAD_REM`', () => {
+    const room = Number(/&__queue\[data-queue-tight\] \{ padding-top: ([\d.]+)rem; \}/.exec(sheet)?.[1] ?? NaN);
+    expect(room, 'the sheet\'s room over a tight queue\'s lines').to.equal(QUEUE_CARD_HEAD_REM);
   });
 
   it('CONTROL — the queue as it stood is told apart', () => {
