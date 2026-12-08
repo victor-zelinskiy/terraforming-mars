@@ -7398,7 +7398,7 @@ html.con-section-leaving .con-strat {
         text-transform: uppercase;
         color: @con-text-dim;
     }
-    &__stop-noreward { color: @con-text-dim; }
+    &__stop-noreward { color: @con-text-dim; font-size: 16px; } /* keep-px: inside the ×ui-scale reward zoom (it took the page's rem) */
     &__stop-markers {
         margin-top: auto;
         display: flex;
@@ -22497,6 +22497,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         gap: .1rem;
         zoom: var(--con-ui-scale, 1);
         .benefit-glyph__num { display: none; }
+        > span { font-size: 19px; } /* keep-px: the «+» after the glyph, inside the ×ui-scale zoom (it took its row's rem) */
     }
     &__trackread-qty--levy { color: @con-amber; }
     &__trackread-arrow { color: fade(@con-text-dim, 85%); font-weight: 600; margin-left: .1rem; }
@@ -22599,6 +22600,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
            метка» — is sized in rem, which already carries that scale. The scale is divided back out of the word once,
            here: it keeps the slot's own emphasis (the «lg» slot's 1.25) and one size on every profile. */
         > .con-colfocus__rlabel { zoom: calc(1 / var(--con-ui-scale, 1)); }
+        /* …and its SMALL MARKS are sized in px, as every other mark that lives inside a zoom (the Hydronetwork's «или»):
+           the joint between two icons and the count beside a granted glyph took their size in rem — the first its own,
+           the second its row's — and stood at twice it on the couch's 4K (the class's guard, `scaleOnceGuard.spec.ts`). */
+        > .con-colfocus__ror { font-size: 10px; } /* keep-px: inside the ×ui-scale zoom */
+        > b { font-size: 18px; } /* keep-px: inside the ×ui-scale zoom */
         /* PRODUCTION is a different thing from stock, and the board says so
            with a frame — the rail borrows the same brown plate rather than
            printing an identical icon for two different rewards. */
@@ -23490,6 +23496,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         align-items: center;
         zoom: var(--con-ui-scale, 1);
         gap: .06rem;
+        /* A WORD IN THE GLYPH'S SLOT IS SCALED ONCE — the dossier's twin of the stage's result (`&__rglyph`): a reward
+           named by a word keeps its place on the type scale and gives the slot's scale back; the joint between two icons
+           is a mark of the slot, in px. */
+        > .con-colinspect__gain-label { zoom: calc(1 / var(--con-ui-scale, 1)); }
+        > .con-colinspect__gain-or { font-size: 10px; } /* keep-px: inside the ×ui-scale zoom */
 
         /* PRODUCTION is a different thing from stock, and the board says so
            with a frame — the same brown plate the stage's rail borrows. */
@@ -33205,6 +33216,9 @@ html.console-mode {
         /* The action-graphic icons are CSS-scoped under `.card-container` (added
            on the wrapper); strip the legacy card margin here. */
         > .card-container, &.card-container { margin: 0; }
+        /* An action with no printed graphic is named by WORDS in the same slot — and words give the slot's scale back
+           (they take the page's rem, which already carries it: the class's guard, `scaleOnceGuard.spec.ts`). */
+        > .con-composer__graphic-text { zoom: calc(1 / var(--con-ui-scale, 1)); }
     }
     &-name { font-size: 1.05rem; font-weight: 700; color: @con-text; }
 }

@@ -1,18 +1,9 @@
 {
   "//": "A WORD IS SCALED ONCE — the ledger of tests/console/scaleOnceGuard.spec.ts: the places `node scripts/console-scale-once.mjs` still reads as scaled twice on the TV profile. It may only SHRINK: a new pair fails the guard by its name, a cured pair leaves the ledger in the same change. A row names its ticket (`issue`) or the reason it is the design (`accepted`).",
   "pairs": {
-    "con-colfocus__rglyph ⊃ b (inherited)": {"issue": 376},
-    "con-colfocus__rglyph ⊃ con-colfocus__ror (rem)": {"issue": 376},
-    "con-colfocus__trackread-fixed ⊃ span (inherited)": {"issue": 376},
-    "con-colinspect__gain-glyph ⊃ con-colinspect__gain-label (rem)": {"issue": 376},
-    "con-colinspect__gain-glyph ⊃ con-colinspect__gain-or (rem)": {"issue": 376},
-    "con-composer__repeatpick-graphic ⊃ con-composer__graphic-text (inherited)": {"issue": 376},
     "con-exr__slot ⊃ con-exr__slot-count (rem)": {"issue": 376},
     "con-exr__slot ⊃ con-exr__slot-vp (rem)": {"issue": 376},
-    "con-hydro__stop-reward ⊃ con-hydro__stop-noreward (inherited)": {"issue": 376},
     "con-reveal__source ⊃ con-start__section-title (rem)": {"issue": 376},
-    "con-start__qcard ⊃ con-cards__reason (rem)": {"issue": 376},
-    "desktop-update__panel ⊃ desktop-update__pad-hints (rem)": {"issue": 376},
-    "rematch-modal ⊃ span (inherited)": {"issue": 376}
+    "con-start__qcard ⊃ con-cards__reason (rem)": {"issue": 376}
   }
 }

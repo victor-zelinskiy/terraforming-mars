@@ -169,6 +169,13 @@ function readSelector(selector) {
   return [{tag, classes, context, holds, holdsNot}];
 }
 
+/** A selector's weight in the cascade, near enough: its classes, attributes and pseudo-classes over its tags. */
+function weightOf(selector) {
+  const classes = (selector.match(/\.[A-Za-z0-9_-]+|\[[^\]]*\]|:(?!not\(|is\(|where\(|has\(|:)[\w-]+/g) ?? []).length;
+  const tags = selector.trim().split(/\s*[>+~]\s*|\s+/).filter((c) => /^[a-zA-Z]/.test(c)).length;
+  return classes * 100 + tags;
+}
+
 /** `rem` — carries the scale · `px` — does not · `inherit` — relative to what stands above. */
 function fontKind(value) {
   if (/var\(--con-t-|\d\s*rem\b|\drem\b|--con-ui-scale/.test(value)) {
@@ -179,9 +186,21 @@ function fontKind(value) {
   }
   return 'inherit';
 }
+/**
+ * THE TOKENS THAT CARRY THE SCALE: the scale itself, and every custom property the sheet reads with a fallback made of
+ * it — `var(--con-start-qzoom, calc(0.52 * var(--con-ui-scale, 1)))` says the queue's zoom is a product of the scale, so
+ * `zoom: calc(1 / var(--con-start-qzoom))` on the pill under a queue card gives the scale back.
+ */
+const carriers = new Set(['--con-ui-scale']);
+function readCarriers(css) {
+  for (const m of css.matchAll(/var\((--[\w-]+),\s*calc\([^;{}]*?--con-ui-scale/g)) {
+    carriers.add(m[1]);
+  }
+}
 /** `multiply` — zoomed by the scale · `divide` — gives the scale back · undefined — not the scale's business. */
 function zoomKind(value) {
-  const at = value.indexOf('--con-ui-scale');
+  const hits = [...carriers].map((token) => value.indexOf(token)).filter((i) => i >= 0);
+  const at = hits.length === 0 ? -1 : Math.min(...hits);
   if (at < 0) {
     return undefined;
   }
@@ -191,6 +210,7 @@ function zoomKind(value) {
 }
 
 function readSheet(css) {
+  readCarriers(css);
   const rules = [];
   let order = 0;
   const walk = (text) => {
@@ -226,7 +246,7 @@ function readSheet(css) {
               continue;
             }
             for (const read of readSelector(selector)) {
-              rules.push({...read, tv: TV_PROFILE.test(selector), order: order++, zoom, font});
+              rules.push({...read, tv: TV_PROFILE.test(selector), weight: weightOf(selector), order: order++, zoom, font});
             }
           }
         }
@@ -299,12 +319,13 @@ function readTemplates(sheet, sources) {
     }
     return out;
   };
-  /** The winning declaration on the TV profile: its own rule over the base, the later over the earlier. */
+  /** The winning declaration, as the cascade picks it: the more specific selector, then the later one. (The TV's own
+   *  rule — `html.con-profile-tv .x` — outweighs a bare `.x` by its own selector; a rule that names the slot
+   *  — `.slot > .x` — outweighs both where it has more classes.) */
   const winning = (rules, prop) => {
     const candidates = rules.filter((r) => r[prop] !== undefined);
-    const tv = candidates.filter((r) => r.tv);
-    const pool = tv.length > 0 ? tv : candidates;
-    return pool.length === 0 ? undefined : pool.reduce((a, b) => (b.order > a.order ? b : a))[prop];
+    return candidates.length === 0 ? undefined :
+      candidates.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.order > a.order) ? b : a))[prop];
   };
 
   const visit = (node, file, chain) => {

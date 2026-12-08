@@ -2164,6 +2164,10 @@ html.con-profile-tv.console-mode {
     .mandatory-input-modal { zoom: var(--con-ui-scale, 1); }
     .rematch-modal { zoom: var(--con-ui-scale, 1); }
     .desktop-update--cover .desktop-update__panel { zoom: var(--con-ui-scale, 1); }
+    /* …and what the console ADDED to those px surfaces in rem gives the scale back: the pad hints of the update's
+       panel (a rem row of glyphs), the glyph of the rematch plate's corner button (it inherits the page's rem). */
+    .desktop-update--cover .desktop-update__pad-hints { zoom: calc(1 / var(--con-ui-scale, 1)); }
+    .rematch-modal__min > span { zoom: calc(1 / var(--con-ui-scale, 1)); }
 }
 /* The app BOOT LOADER (shader warm-up curtain) is px-authored — on the tv
    profile its foreground members ride the profile scale like every lifecycle
