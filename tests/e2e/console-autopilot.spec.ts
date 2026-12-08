@@ -2103,6 +2103,13 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
                 row.trail = trail;
               }, () => undefined);
           }
+          // (PROBE — local, never committed: the fold sentinel's line takes the page's transfer trail and the flow table with it.)
+          if (text.includes('surface folded under its token')) {
+            void page.evaluate(() => {
+              const w = window as unknown as {__conReady?: () => {transfer?: {trail: ReadonlyArray<unknown>}, holds?: Array<string>}, __conFlow?: () => unknown};
+              return JSON.stringify({trail: w.__conReady?.()?.transfer?.trail ?? [], holds: w.__conReady?.()?.holds ?? [], flow: w.__conFlow?.()});
+            }).then((dump) => console.log(`[probe-fold] ${text.slice(0, 200)}\n[probe-fold] ${dump.slice(0, 60000)}`), () => undefined);
+          }
           if (text.includes('[long-frame]')) {
             ears.longFrames++;
           }
