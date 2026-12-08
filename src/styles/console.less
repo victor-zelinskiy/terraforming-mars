@@ -29821,42 +29821,47 @@ body.con-start-barshold .con-status {
        flight aims at this shelf). Dropped the moment the pose is applied. */
     &--roomheld &__queuecol { visibility: hidden; }
 
-    /* ── «РАЗЫГРАНО» STAYS ON STAGE ───────────────────────────────────────
+    /* ── «РАЗЫГРАНО» STAYS ON STAGE — WHOLE ───────────────────────────────
        The seated card comes OUT of this shelf and settles back INTO it, and
        inside the bonus window it does both again when the corporation takes
        the seat. With the shelf receded every one of those flights ended in
-       nothing — the card shrank toward a place the player could not see.
+       nothing — the card shrank toward a place the player could not see. So
+       the shelf keeps its light while a stage panel owns the room.
 
-       So the shelf keeps its light and TUCKS instead: the band caps at a peek
-       (`--con-start-shelf-peek`), the stacks align to its TOP so their names
-       and art stay readable, and the crop's inner shadow says the cards
-       continue below the edge. The stage's own zone stops at that band
-       (`&__embed--shelfstage`), so seat and plate are laid out ABOVE the
-       shelf rather than over it — one bit drives both, so they cannot drift.
-       Deliberately NOT transitioned: `max-height` is layout, and the change
-       always happens under a bigger motion (the queue's recede, the seat's
-       rise). */
+       IT IS NEVER CROPPED. It used to TUCK: the band was capped at a peek of
+       9 rem and its stacks, aligned to the top, ran under the band's edge
+       «on purpose». A player read exactly what was drawn — cards cut in half
+       by a box (a field game, 2026-12-05: «карты в стопке обрезаны наполовину»;
+       the screen census: `unit/cut/…/aside.con-start__played`). The shelf
+       stands as it stands under the queue — every pile whole, on its floor —
+       and THE STAGE'S ZONE ENDS WHERE THE SHELF BEGINS: its bottom edge is
+       anchored to the shelf's own top (`anchor()`), whatever the piles hold,
+       so the seat and the plate are laid out ABOVE the shelf and the two can
+       never drift (it was one constant written twice). The seat is fitted to
+       the zone that is left (`--con-fa-seat-zoom`, below). */
     --con-start-shelf-peek: 9rem;
 
-    &--shelfstage .con-splayed {
-        max-height: var(--con-start-shelf-peek);
-        align-items: flex-start;
-        box-shadow:
-            inset 0 0 0 .06rem rgba(96, 176, 232, 0.15),
-            inset 0 -1.2rem 1.5rem -.7rem rgba(0, 0, 0, 0.6);
+    &__played { anchor-name: ~"--con-start-shelf"; }
+    &__embed--shelfstage {
+        /* (An engine with no anchor positioning keeps the constant: the first declaration stands where the second is
+           dropped.) */
+        bottom: calc(var(--con-start-shelf-peek) + .9rem);
+        bottom: ~"calc(anchor(--con-start-shelf top) + .9rem)";
     }
-    /* The caption rides the band's top with the stacks — bottom-aligned it
-       would sit on the crop line, reading as text falling off an edge. */
-    &--shelfstage .con-splayed__head { justify-content: flex-start; }
-    &__embed--shelfstage { bottom: calc(var(--con-start-shelf-peek) + .9rem); }
 
     /* ── THE FIRST-ACTION STAGE ───────────────────────────────────────────
        The corporation is the SUBJECT here, not the context it is inside an
        embedded reveal — so its seat carries a HERO-sized card (the compact
        0.42 thumbnail read as a leftover of another screen, and on a 4K TV it
        left the whole zone empty around a small plate). One token drives both
-       the card and the briefing's offset, so the pair can never drift apart. */
-    --con-fa-seat-w: calc(320px * 0.92 * var(--con-ui-scale, 1));
+       the card and the briefing's offset, so the pair can never drift apart.
+       THE SEAT IS FITTED TO ITS ZONE (`stageSeatZoom`): the design's 0.92 wherever
+       the zone holds it; in a lower zone the scene writes the zoom the zone
+       holds (`--con-fa-seat-zoom`, inline on the scene's root) — the card was
+       ONE size on every screen, and on the handheld layout it stood past both
+       edges of its zone, cut by the stage's body. */
+    --con-fa-seat-zoom: calc(0.92 * var(--con-ui-scale, 1));
+    --con-fa-seat-w: calc(320px * var(--con-fa-seat-zoom));
 
     /* The seat returns to its context size the instant a step takes the room.
        Deliberately NOT transitioned: `width` is not animatable here by
@@ -29869,7 +29874,7 @@ body.con-start-barshold .con-status {
         width: var(--con-fa-seat-w);
         border-radius: .6rem;
 
-        > * { zoom: calc(0.92 * var(--con-ui-scale, 1)); }
+        > * { zoom: var(--con-fa-seat-zoom); }
     }
     /* (The larger seat wears a deeper shadow — on the place's own element, like the small one.) */
     &__embed--firstact &__embedsource-ring,
