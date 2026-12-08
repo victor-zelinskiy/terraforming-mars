@@ -234,6 +234,21 @@
     },
     "unit/cut/div.pcard.pcard--theme-corporation/div.con-start__body.con-start__ceremony": {
       "issue": 286
+    },
+    "text/covered/span.con-info__chip.con-info__chip--readonly": {
+      "issue": 284
+    },
+    "text/cut/span.pcard-plate.pcard-plate--waived": {
+      "issue": 286
+    },
+    "text/cut/span.pcard__vp-value": {
+      "issue": 286
+    },
+    "unit/cut/div.pcard.pcard--theme-emerald/aside.con-start__played.con-splayed": {
+      "issue": 286
+    },
+    "text/outside/span.con-start__hudprev-corp": {
+      "issue": 289
     }
   }
 }
