@@ -34,7 +34,14 @@ import {judgeLayout, LayoutFinding, LayoutRead, RingMeasure, TextMeasure, UnitMe
 
 /** The units of a screen — pictures whose box is their content. The docked fan's bodies stand behind the bar by design. */
 export const LAYOUT_UNITS = '.pcard';
-export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer';
+/**
+ * …and the hand's INTAKE with it (`ConsoleHandDeliveryLayer`): a card that arrives in the hand flips to its back and
+ * dives BEHIND the bar into the dock — its layer stands under the footer by design, and its proxy at its landing is a
+ * card in the dock's own pose (a census of whole games named one, 2026-12-06: «a unit of 170×244 at 876,1064 loses
+ * 228 px on the bottom to the viewport» — sixteen pixels of a back above the screen's edge, where the pack's backs
+ * stand). Whether a proxy LEAVES is the delivery's own contract (its hold and its watchdog), never a question of layout.
+ */
+export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer, .con-handdelivery-layer';
 
 /** The page's read — self-contained (it is serialized; `screenCensus.ts` plants it in the page to take it at every rest). */
 export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album, .con-album'}: {max: number, units: string, unitsNotAsked: string, paged?: string}): LayoutRead {

@@ -589,6 +589,12 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       shell.appendChild(inner);
       // Centred content wider than its box: the first card is cut at the left of a list that stands at its start.
       band('centred', 'left:800px;top:0;width:300px;height:180px;overflow-x:auto;justify-content:center;', card('unreachable'), card('middle'), card('reachable'));
+      // THE HAND's INTAKE (the product's own layer, by its class): a card that arrives dives behind the bar into the
+      // dock — its proxy at its landing is a card in the dock's pose, sixteen pixels of it above its box's edge. Not
+      // asked, as the docked fan is not.
+      const intake = band('intake', 'left:1120px;top:300px;width:140px;height:16px;overflow:hidden;', card('intake'));
+      intake.classList.add('con-handdelivery-layer');
+      intake.style.position = 'absolute';
       const tile = (name: string, css: string, inner: (t: HTMLElement) => void): void => {
         const el = document.createElement('div');
         el.className = `tm-layout-control__tile-${name}`;
@@ -706,6 +712,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('shellscroll'), `…and the shell cuts no card its list can still be scrolled to · ${said}`).toEqual([]);
     expect(own('unreachable'), `a card cut at the start of a list that stands at its start is named · ${said}`).toEqual(['unit-cut']);
     expect(own('reachable'), `…and the one at its far end can be scrolled to · ${said}`).toEqual([]);
+    expect(own('intake'), `a card of the hand's intake at its landing is not asked — it dives behind the bar by design · ${said}`).toEqual([]);
     expect(own('num-covered'), `a number under a glyph of its own tile is covered · ${said}`).toEqual(['covered']);
     expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__num-covered')).map((f) => f.cls), `…and its class names what covers it · ${said}`)
       .toEqual(['text/covered/b.tm-layout-control__num-covered/i.tm-layout-control__glyph']);
