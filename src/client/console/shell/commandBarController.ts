@@ -433,7 +433,9 @@ export function createCommandBarController(shell: CommandBarPort) {
       return followUpStepStage(shell.hostTask.kind, agendaReactionOf(wf) !== undefined ? wf : undefined) ??
         activeTaskSummary.value?.kickerKey ?? 'Awaiting decision';
     }
-    if (shell.taskHostOwnsInput) {
+    // (Not while «Разыграно» stands: the pad's ladder routes to it ABOVE the host — the bar names what takes the press,
+    // #113 — and the context below names it.)
+    if (shell.taskHostOwnsInput && !shell.playedTableVisible) {
       // The bar names the KIND of decision the host is serving ("ОПЛАТА" /
       // "ДРАФТ"), not a generic "awaiting" — the host's own header carries
       // the full ask right under it.
@@ -908,7 +910,11 @@ export function createCommandBarController(shell: CommandBarPort) {
         [{control: 'confirm', label: 'Convert plants', promise: promiseOf('Convert plants', 'option')}, finalGreeneryFinishCommand(), {control: 'back', label: 'Minimize'}] :
         [finalGreeneryFinishCommand(), {control: 'back', label: 'Minimize'}];
     }
-    if (shell.taskHostOwnsInput) {
+    // THE BAR FOLLOWS THE PAD's LADDER (#113): «Разыграно» stands ABOVE the task host there — a view surface the player or
+    // the played-card hero opened owns the pad while it stands, a mandatory surface closes it (at the hero's end when the
+    // hero holds it). Tested first here, the host's contract («X Забрать») stood on the bar while the press went to
+    // «Разыграно» — the real browser's `bar-APART · taskHost > played` (CI's Autopilot, game 221002).
+    if (shell.taskHostOwnsInput && !shell.playedTableVisible) {
       noteBarRung('taskHost');
       // The task host publishes its live contract (browse / pick / lanes /
       // payment differ) — the bar renders it; no in-frame footer anymore.
