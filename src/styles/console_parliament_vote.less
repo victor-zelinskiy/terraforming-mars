@@ -473,6 +473,20 @@
         &.con-parl__fact--dim { opacity: 1; .con-parl__fact-val--objects { opacity: .62; } }
     }
     &__fact-val--objects { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 0; }
+    /* A TILE WHOSE FACT IS WORDS — the alliance has no object of its own: «Красные → эффект и карты ваши». A row's value
+       is one unbroken line (it has the row); in a tile that line was wider than the tile — it stood 131 px over the
+       tile beside it at 4K and lost its end to the block's edge (the screen census with pictures, 2026-12-08). In a
+       tile the words BREAK inside the tile, at the caption's size. */
+    &__fact--tile > .con-parl__fact-val:not(.con-parl__fact-val--objects) {
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: .12rem;
+        max-width: 100%;
+        min-width: 0;
+        white-space: normal;
+        text-align: center;
+        b { font-size: .8rem; white-space: normal; }
+    }
     &__fact-obj { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
     /* The party effect crossed: its word on its own line under the places. */
     &__fact-yours { border-bottom: none; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
