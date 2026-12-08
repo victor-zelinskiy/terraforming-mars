@@ -34522,6 +34522,16 @@ html.console-mode {
     &__detail[data-fit="5"] &__detail-rule, &__detail[data-fit="6"] &__detail-rule { font-size: .78rem; line-height: 1.3; }
     &__detail[data-fit="4"] &__detail-name, &__detail[data-fit="5"] &__detail-name,
     &__detail[data-fit="6"] &__detail-name { font-size: 1rem; }
+    /* THE LAST RUNGS COMPOSE — THEY NEVER LEAVE THE REST TO THE CLIP (the screen census, 2026-12-08: the «Эффекты»
+       layer inside a colony's trade stage is a short, wide room on the couch — the source card took the column's
+       whole height, and «Что произойдёт», its three answers and the rule stood CUT under it by up to 588 px; rung 6
+       was a smaller card, and `overflow: hidden` «guarded the outlier» by hiding the very thing the player opened the
+       layer for). Rung 5: the PICTURE gives way to the answer — the card leaves (X still inspects it), the questions
+       and the rule stay. Rung 6: the Deck's own plate — the name, the group and the three lines ЧТО · ПОЧЕМУ · КОГДА
+       (`.con-efx-forecast-plate()` hides the same members). */
+    &__detail[data-fit="5"] &__detail-cardwrap, &__detail[data-fit="6"] &__detail-cardwrap { display: none; }
+    &__detail[data-fit="6"] &__detail-rule, &__detail[data-fit="6"] &__detail-count { display: none; }
+    &__detail[data-fit="6"] &__fq-row--condition, &__detail[data-fit="6"] &__fq-row--whom { display: none; }
     &__detail-name { font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
     &__detail-count { font-size: .75rem; color: fade(@con-text, 70%); }
     &__detail-cardwrap {

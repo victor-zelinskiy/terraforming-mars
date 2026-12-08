@@ -2,6 +2,7 @@ import * as path from 'path';
 import {test, expect, Page} from './consoleTest';
 import {bootFixtureSeats, press, pressUntil, settle} from './consoleStart';
 import {DOCK_WALK} from './fleetDockDriver';
+import {auditLayout} from './layoutAudit';
 
 /**
  * THE TABLE'S ANSWER HAS A DOOR ON EVERY STAGE (PL-066, 2026-10-06) — the «⚡ сработает» group a composer draws is the
@@ -102,6 +103,15 @@ for (const preset of PRESETS) {
       await expect(page.locator('.con-colfocus .con-colfocus__trackzone'), 'the track instrument stays in view').toBeVisible();
       await settle(page, {timeoutMs: 15_000});
       await page.screenshot({path: path.join(OUT, `${preset.id}-02-colony-layer.png`)});
+      // THE DOSSIER ANSWERS IN THE ROOM IT HAS (the screen census, 2026-12-08 — this very layer on the couch's 4K: the
+      // source card took the column's whole height, and «Что произойдёт» with its answers stood cut under it by up to
+      // 588 px). The layer is a short, wide room: the dossier's ladder gives its picture up before its answers — the
+      // questions stand, and the audit names nothing of the dossier cut.
+      await expect(page.locator('.con-colfocus [data-forecast-layer] .con-efx__detail [data-forecast-questions]'), 'the dossier asks its questions').toBeVisible();
+      const cutInDossier = (await auditLayout(page, 'the dossier of the «Эффекты» layer in the trade stage')).findings
+        .filter((f) => f.kind === 'cut' && /con-efx__detail/.test(f.detail))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(cutInDossier, 'nothing of the dossier is cut').toEqual([]);
 
       // ── 3. B → the stage back, whole; nothing reached the server.
       expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-colfocus [data-forecast-layer]').count() === 0, {tries: 3, settleMs: 1100}),
