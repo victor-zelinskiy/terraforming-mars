@@ -233,8 +233,20 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     // NOTHING STANDS OUTSIDE ITS TILE. (Above and below, a run's box is its LINE's: the leading over and under the
     // glyphs is no ink — a digit whose line is a hair taller than its pill stands inside it. A fifth of the run's
     // height is asked of those two sides before they count.)
+    // WHAT IS SEEN OF THE RUN — what its clipping ancestors leave of it. Its tile and the viewport are asked of THAT:
+    // the lines a clamp holds back (a caption of a list's row, clamped to two lines) are not «outside» the tile under
+    // them, they are not drawn.
+    const seen: [number, number, number, number] = t.clip === undefined ? t.box : [
+      Math.max(t.box[0], t.clip[0]), Math.max(t.box[1], t.clip[1]),
+      Math.min(t.box[0] + t.box[2], t.clip[0] + t.clip[2]) - Math.max(t.box[0], t.clip[0]),
+      Math.min(t.box[1] + t.box[3], t.clip[1] + t.clip[3]) - Math.max(t.box[1], t.clip[1]),
+    ];
+    if (seen[2] <= 0 || seen[3] <= 0) {
+      continue;
+    }
     if (t.frame !== undefined) {
-      const o = overhang(t.box, t.frame.box);
+      const o = overhang(seen, t.frame.box);
+      // (The leading is the LINE's — asked only where the side is the run's own, not a clip's.)
       const lead = OUTSIDE_LEADING_SHARE * t.box[3];
       const {px, side} = worst([o[0], o[1] > lead ? o[1] : 0, o[2], o[3] > lead ? o[3] : 0]);
       if (px > tol) {
@@ -243,15 +255,6 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
           detail: `«${t.text}» stands ${r1(px)} px beyond the ${side} edge of the tile it is in (${t.frame.sig}), and nothing clips it`,
         });
       }
-    }
-    // What a clip already cut is one finding; the viewport is asked of what is left.
-    const seen: [number, number, number, number] = t.clip === undefined ? t.box : [
-      Math.max(t.box[0], t.clip[0]), Math.max(t.box[1], t.clip[1]),
-      Math.min(t.box[0] + t.box[2], t.clip[0] + t.clip[2]) - Math.max(t.box[0], t.clip[0]),
-      Math.min(t.box[1] + t.box[3], t.clip[1] + t.clip[3]) - Math.max(t.box[1], t.clip[1]),
-    ];
-    if (seen[2] <= 0 || seen[3] <= 0) {
-      continue;
     }
     const {px, side} = worst(overhang(seen, [0, 0, read.viewport[0], read.viewport[1]]));
     if (px > tol) {

@@ -619,6 +619,21 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
         'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E");';
       picture.appendChild(num('legend', 'left:200px;top:30px;', '24'));
       host.appendChild(picture);
+      // A TILE IS ASKED OF WHAT IS SEEN OF A RUN: a caption clamped to two lines, in a row of a list that scrolls — the
+      // lines its clamp holds back stay in the tree under the tile, and are not drawn there.
+      const rows = document.createElement('div');
+      rows.className = 'tm-layout-control__rows';
+      rows.style.cssText = 'position:absolute;left:1200px;top:480px;width:240px;height:150px;overflow-y:auto;';
+      const row = document.createElement('div');
+      row.className = 'tm-layout-control__tile-row';
+      row.style.cssText = 'width:220px;height:60px;margin-bottom:200px;border:1px solid rgba(255,255,255,.4);background:rgba(10,20,30,.9);';
+      const caption = document.createElement('p');
+      caption.className = 'tm-layout-control__clamped';
+      caption.style.cssText = 'margin:0;font:14px/18px sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;';
+      caption.textContent = 'a caption of many lines that its clamp shows two of, in a row of a list that scrolls: the rest is held back. '.repeat(3);
+      row.appendChild(caption);
+      rows.appendChild(row);
+      host.appendChild(rows);
       // A GRADIENT GROUND HIDES TOO: a medallion drawn by a radial gradient over the counter beside it (the bot's door
       // in the field, 2026-12-05) — covered; under a sheen, a gradient one sees through, the same counter is not.
       tile('graded', 'left:480px;top:480px;', (t) => t.append(num('graded', 'left:60px;top:30px;'),
@@ -678,6 +693,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('num-outside'), `a number over its tile's border stands outside it · ${said}`).toEqual(['outside']);
     expect(own('num-clipped'), `under a tile that clips it, the same number is the cut's · ${said}`).toEqual(['cut']);
     expect(own('num-legend'), `a mark beyond a box that only carries a picture is its legend, not a number outside a tile · ${said}`).toEqual([]);
+    expect(own('clamped'), `the lines a clamp holds back are not «outside» the tile under them · ${said}`).toEqual([]);
     expect(own('strip-empty'), `a framed band with nothing in it is listed · ${said}`).toEqual(['empty-frame']);
     expect(own('strip-held'), `a band that holds a word is not · ${said}`).toEqual([]);
     expect(own('strip-hairline'), `a band framed by the family's hairline is seen as a band · ${said}`).toEqual(['empty-frame']);

@@ -402,7 +402,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         break;
       }
       const clipsIt = cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || clipPathBox(a, cs) !== undefined;
-      const out2 = m.box[0] < r.left - 0.5 || m.box[1] < r.top - 0.5 || m.box[0] + m.box[2] > r.right + 0.5 || m.box[1] + m.box[3] > r.bottom + 0.5;
+      // (WHAT IS SEEN of the run — what a clipper BETWEEN it and the tile leaves: a caption clamped to its lines keeps
+      // the rest of its text in the tree, and that rest is not drawn «outside» the tile under it.)
+      const vis: Box = m.clip === undefined ? m.box : meet(m.box, m.clip);
+      const out2 = vis[2] > 0 && vis[3] > 0 &&
+        (vis[0] < r.left - 0.5 || vis[1] < r.top - 0.5 || vis[0] + vis[2] > r.right + 0.5 || vis[1] + vis[3] > r.bottom + 0.5);
       if (out2 && !clipsIt) {
         m.frame = {sig: sigOf(a), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)]};
       }

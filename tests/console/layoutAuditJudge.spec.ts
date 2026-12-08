@@ -249,6 +249,22 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({box: [636, 774, 60, 72], frame: pill})])), '4 px over the LEFT is ink').to.deep.equal([['outside', 'text/outside/b.con-bot__num']]);
     });
 
+    it('A TILE IS ASKED OF WHAT IS SEEN OF THE RUN: the lines a clamp holds back are not «outside» the tile under them', () => {
+      // A caption of a row in a list that scrolls, clamped to two lines of five: its text's box runs 41 px under its
+      // tile, its own clamp shows two lines of it (the first nightly census named it «outside»: the «cut» of a row in a
+      // scrolling list is not asked, and the tile was asked of the whole text).
+      const tile = {sig: 'div.con-cardactions__tile', box: [300, 200, 400, 120] as [number, number, number, number]};
+      const caption = text({sig: 'p.con-cardactions__desc', box: [320, 261, 360, 100], clip: [320, 261, 360, 44], scrollable: true, ellipsis: true, frame: tile});
+      expect(said(screen([caption]))).to.deep.equal([]);
+      // CONTROL — the same text with nothing clamping it DOES stand under its tile.
+      const px = (read: LayoutRead) => judgeLayout(read).map((f) => [f.kind, f.cls, f.px]);
+      expect(px(screen([text({sig: 'p.con-cardactions__desc', box: [320, 261, 360, 100], frame: tile})])))
+        .to.deep.equal([['outside', 'text/outside/p.con-cardactions__desc', 41]]);
+      // …and what a clip leaves of a run may itself stand outside (a clip wider than the tile): asked of what is seen.
+      expect(px(screen([text({sig: 'p.con-cardactions__desc', box: [320, 261, 360, 100], clip: [320, 261, 360, 80], scrollable: true, frame: tile})])))
+        .to.deep.equal([['outside', 'text/outside/p.con-cardactions__desc', 21]]);
+    });
+
     it('A FRAMED BAND HOLDS SOMETHING, and a warning sign in the copy is listed — two worklist classes', () => {
       const band = judgeLayout({viewport: [1920, 1080], page: [1920, 1080], texts: [], skipped: 0, empties: [{sig: 'div.con-start__carried', label: '', box: [38, 860, 1844, 60]}]});
       expect(band.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['empty-frame', 'frame/empty/div.con-start__carried', 60]]);
