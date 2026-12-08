@@ -475,9 +475,6 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     {name: 'hold-bound', re: /^hold "([^"]*)" hit its \S+ bound/, tier: 'defect', parts: [1]},
     {name: 'callback-threw', re: /^onSceneRevealed callback failed/, tier: 'defect'},
   ],
-  'cursor': [
-    {name: 'backstop', re: /^«([^»]*)» never signalled ready in /, tier: 'defect', parts: [1]},
-  ],
   'realtime': [
     {name: 'listener-threw', re: /^wake listener failed/, tier: 'defect'},
   ],

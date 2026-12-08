@@ -5,6 +5,7 @@ import {
 } from '@/client/console/cursorArrival';
 import {setReduceMotionOverride} from '@/client/utils/reducedMotion';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /*
  * THE CURSOR ARRIVES — it never appears (TR58). The arrival is a gate on the cursor's POSE, never on input:
@@ -102,5 +103,31 @@ describe('cursorArrival — the default cursor ARRIVES', () => {
 
   it('the backstop is bounded', () => {
     expect(CURSOR_PENDING_MAX_MS).to.be.within(1000, 6000);
+  });
+
+  it('the backstop is a WAIT of the graph: a ready edge that never comes is said ONCE, in every build — the pose let go; an arrival says nothing (stage 8, slice 1b)', () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      const late = createCursorArrival('a sheet that never readies');
+      holdCursor(late);
+      clock.advance(CURSOR_PENDING_MAX_MS + 10);
+      expect(late.pending, 'the backstop let the pose go').to.eq(false);
+      const pressed = createCursorArrival('a sheet the player stepped on');
+      holdCursor(pressed);
+      releaseCursor(pressed);
+      clock.advance(CURSOR_PENDING_MAX_MS + 10);
+    } finally {
+      console.warn = warn;
+      setFlowClock(undefined);
+    }
+    // (It was a warn behind a build flag — compiled out of every measured build.)
+    expect(said.filter((line) => line.startsWith('[wait-graph] ceiling cursor:ready (cursorArrival: «a sheet that never readies»)')), 'said once').to.have.length(1);
+    expect(said.filter((line) => line.includes('a sheet the player stepped on')), 'a press is the arrival: nothing to say').to.deep.eq([]);
   });
 });

@@ -35,10 +35,6 @@
     "count": 1,
     "reason": "a guard's switch (on in development, `?conOverflow=1` elsewhere), not a print"
   },
-  "src/client/console/cursorArrival.ts": {
-    "count": 1,
-    "reason": "slice 1b worklist: a ready edge that never came (the cursor arrives by its backstop) — loses the flag into the wait graph"
-  },
   "src/client/console/handDock/handRevealDirector.ts": {
     "count": 1,
     "reason": "a verbose arm trace (`armLog`); stays"
