@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
+import {CardName} from '@/common/cards/CardName';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
 import {activeAnimationHoldLabels, blockingAnimationHoldCount} from '@/client/components/presentation/animationHold';
 import {clearPanelRewardHold, heldCardResource, heldProduction, heldStock, heldVictoryPoints} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -107,6 +108,26 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
     it('a production row reads the production field', () => {
       const spec: ResourceTransferSpec = {channel: 'production', resource: 'megacredits', amount: 1};
       expect(verifyRailReward({cause: [spec], reactions: []}, view({mcProd: 2}), view({mcProd: 3})).cause).deep.eq([spec]);
+    });
+
+    it('a CARD THAT ENTERED THE TABLE in this very response counts from zero — «including this» lands on the card just played (stage 8: Olympus Conference, Carbon Nanosystems)', () => {
+      // The card's own effect answers its own tag: the table's answer targets the card the play just put down. The view
+      // before has no such card on the tableau — it was «not a rail row», the token never flew, the capsule ticked.
+      const spec: ResourceTransferSpec = {channel: 'card-resource', resource: 'science', amount: 1, targetCard: CardName.OLYMPUS_CONFERENCE};
+      const withTableau = (tableau: Array<{name: CardName, resources?: number}>): PlayerViewModel => {
+        const v = view({});
+        (v.thisPlayer as unknown as {tableau: typeof tableau}).tableau = tableau;
+        return v;
+      };
+      const entered = verifyRailReward({cause: [spec], reactions: []}, withTableau([]), withTableau([{name: CardName.OLYMPUS_CONFERENCE, resources: 1}]));
+      expect(entered.mismatches, 'read from zero').deep.eq([]);
+      expect(entered.cause).deep.eq([spec]);
+      // …and only then: a card on neither view is still no row the page can read.
+      const nowhere = verifyRailReward({cause: [spec], reactions: []}, withTableau([]), withTableau([]));
+      expect(nowhere.mismatches).deep.eq(['card-resource:science@Olympus Conference: not a rail row']);
+      // A card that moved otherwise after entering is still named.
+      const otherwise = verifyRailReward({cause: [spec], reactions: []}, withTableau([]), withTableau([{name: CardName.OLYMPUS_CONFERENCE, resources: 2}]));
+      expect(otherwise.mismatches).deep.eq(['card-resource:science@Olympus Conference: expected +1, applied +2']);
     });
 
     it('no pair of views of ONE seat (a first view, another seat\'s): nothing is held', () => {
