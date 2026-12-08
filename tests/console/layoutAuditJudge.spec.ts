@@ -84,6 +84,13 @@ describe('e2e layout-honesty judge', () => {
     expect(findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['scrolls', 'page/scrolls', 220]]);
   });
 
+  it('…and it is named WITH what stands on the page: a console screen and a desktop page are two classes', () => {
+    const named = (root: string) => judgeLayout({...screen([], {page: [1920, 1300]}), root}).map((f) => f.cls);
+    expect(named('div.topmost-player-home')).to.deep.equal(['page/scrolls/div.topmost-player-home']);
+    expect(named('div.topmost-game-home')).to.deep.equal(['page/scrolls/div.topmost-game-home']);
+    expect(named(''), 'a page with no root keeps the bare class').to.deep.equal(['page/scrolls']);
+  });
+
   it('the report groups a class and leads with its worst member', () => {
     const lines = layoutLines(judgeLayout(screen([
       text({box: [100, 100, 200, 24], clip: [100, 100, 190, 24], clipBy: 'div.a'}),
