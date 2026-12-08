@@ -7791,6 +7791,43 @@ parliamentFixture('parliament-devaction-assembly', familyTable(DEV_ACTION_RESOLU
   write('parliament-chairman-quest', game);
 }
 
+// ── parliament-chairman-quest-card: the SAME table with the marker one step below the track's first CARD reward
+//    (step 7) — the Agenda step the quest pays DRAWS a card, and the Parliament receives it in its own stage
+//    («ПРИЁМКА»: the received card is the stage's whole subject). The field report of 2026-12-05: that card stood
+//    cut by the bottom edge of its stage. ──
+{
+  const pinned = NO_FIRST_ACTION_CORPORATIONS.slice(0, 2);
+  const [game, p1, p2] = testGame(2, {
+    skipInitialCardSelection: false, coloniesExtension: true, turmoilReduxExpansion: true,
+    startingCorporations: 1, customCorporationsList: [...pinned],
+  });
+  assignPinnedCorporations('parliament-chairman-quest-card', [p1, p2], pinned);
+  if (!(p1.getWaitingFor() instanceof SelectInitialCards)) {
+    throw new Error('parliament-chairman-quest-card: expected SelectInitialCards');
+  }
+  answerStartFlow(game, [p1, p2]);
+  const parliament = game.parliament;
+  if (parliament === undefined || parliament.slots.length !== 3) {
+    throw new Error('the parliament-chairman-quest-card fixture has no voting area');
+  }
+  parliament.chairman = p2.id;
+  parliament.agenda.set(p1.id, 6);
+  const quest = parliament.quest;
+  if (quest === undefined || parliament.addQuestProgress(p1, quest.definition.count) !== 'completed') {
+    throw new Error('parliament-chairman-quest-card: the quest did not complete');
+  }
+  ChairmanSeat.onQuestCompleted(p1);
+  p1.megaCredits = 40;
+  runAllActions(game);
+  if (p1.getWaitingFor()?.chairmanQuestPrompt === undefined) {
+    throw new Error('parliament-chairman-quest-card: the gate did not stand');
+  }
+  if (parliament.chairman !== p2.id || parliament.agendaOf(p1) !== 6) {
+    throw new Error('parliament-chairman-quest-card: the server applied something before the answer');
+  }
+  write('parliament-chairman-quest-card', game);
+}
+
 // ── parliament-chairman-quest-last-action: the SAME table, but the quest was closed by the seat's SECOND action —
 //    the gate's answer ENDS THE TURN, so the response that carries the office and the Agenda step hands the turn to
 //    the other seat and carries NO prompt for the viewer (`waitingFor === undefined`). The field report of
