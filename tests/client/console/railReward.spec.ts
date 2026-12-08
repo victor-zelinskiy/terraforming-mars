@@ -208,9 +208,20 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       expect(railRewardState.degraded).deep.eq({key: KEY, why: 'no-destination', detail: 'stock:rating+1'});
     });
 
-    it('no origin (the paying icon could not be measured): named `no-origin`, nothing hangs', async () => {
+    it('no origin (the paying icon could not be measured): named `no-origin`, nothing hangs — and SAID through the story book\'s door, in every build (stage 8, slice 1b)', async () => {
       seedRailReward(KEY, {cause: [TR], reactions: []}, view({tr: 20}), view({tr: 21}));
-      expect(await flyRailReward(KEY, () => undefined)).eq('degraded');
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        expect(await flyRailReward(KEY, () => undefined)).eq('degraded');
+      } finally {
+        console.warn = warn;
+      }
+      // (Nobody else shows a token that has nowhere to be born: the door — no-source, the counter ticked.)
+      expect(said.filter((line) => line.startsWith(`[story] untold token:rail-reward — no-source, shown ticked — ${KEY}: no origin painted to be born on`)), 'the door said it once').to.have.length(1);
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
       expect(railRewardState.degraded).deep.eq({key: KEY, why: 'no-origin', detail: 'stock:rating+1'});
       expect(railRewardPending(KEY)).is.false;
