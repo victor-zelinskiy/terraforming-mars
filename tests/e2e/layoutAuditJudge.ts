@@ -27,7 +27,9 @@
  *                        paint order puts an UNRELATED picture on top of it (a glyph, an image, another text, an
  *                        opaque ground) — and the two live in ONE tile (their nearest common ancestor is a part of the
  *                        screen, not the screen). A dialog over a stage is two layers, not this; a veil one reads
- *                        through is not a cover;
+ *                        through is not a cover; and a thing that STICKS to the edge of the run's own scroller — the
+ *                        pill that names the scroll, a head that stays — covers no row the list can still carry out
+ *                        from under it (`passing`: a row at the edge of a list that scrolls, as with a cut);
  *   · `text/outside`   — NOTHING STANDS OUTSIDE ITS TILE: a run painted beyond the edge of the nearest FRAMED ancestor
  *                        (a box that draws its own border or ground) that does not clip it — a number hanging over
  *                        the border of the next tile.
@@ -72,8 +74,10 @@ export type TextMeasure = {
   /** An unrelated picture the engine paints OVER the run (absent — nothing does, or the read is older than the
    *  question): its signature, at how many of the points asked, and the share of the viewport their nearest common
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
-   *  (`whole`: a cover as large as the tile is the tile's other face — a card turned face down — not a thing in it). */
-  cover?: {sig: string, at: number, of: number, shared: number, whole?: number},
+   *  (`whole`: a cover as large as the tile is the tile's other face — a card turned face down — not a thing in it).
+   *  `passing`: the cover sticks to an edge of the run's own scroller, and that scroller can still carry the run out
+   *  from under it — the run is a row passing the list's edge. */
+  cover?: {sig: string, at: number, of: number, shared: number, whole?: number, passing?: boolean},
   /** Something hides the run at EVERY point asked along it (absent — at one of them nothing does): per point, the
    *  share of the viewport the nearest common ancestor of the run and of what hides it there takes. */
   under?: Array<number>,
@@ -236,7 +240,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     }
     // NOTHING IS PAINTED OVER A TEXT — in one tile (two layers of the screen are not this).
     if (t.cover !== undefined && t.cover.of > 0 && t.cover.at / t.cover.of >= COVER_MIN_SHARE && t.cover.shared < LOCAL_MAX_SHARE &&
-      (t.cover.whole ?? 0) < COVER_WHOLE_SHARE) {
+      (t.cover.whole ?? 0) < COVER_WHOLE_SHARE && t.cover.passing !== true) {
       findings.push({
         // (A cover's class says WHAT covers: «the rail's digits are covered» is one name for a reason ticket that
         // stands over them for a beat by design and for a plate laid over them by a defect — as a unit's class says

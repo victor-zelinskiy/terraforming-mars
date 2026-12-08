@@ -541,6 +541,34 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         sig: sigOf(cover), at, of: asked, shared: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
         whole: Math.round(Math.min(1, vr.width * vr.height / Math.max(1, cr.width * cr.height)) * 100) / 100,
       };
+      // (THE EDGE OF A LIST THAT STILL SCROLLS. A thing that STICKS to an edge of the run's own scroller — the pill that
+      // names the scroll, a head that stays — stands over whatever row is passing under it. While that scroller can
+      // still carry the run out from under it, the run is a row at the list's edge: the measure says so, the judge
+      // decides.)
+      let stuck: Element | null = cover;
+      while (stuck !== null && getComputedStyle(stuck).position !== 'sticky') {
+        stuck = stuck.parentElement;
+      }
+      for (let scroller = stuck?.parentElement ?? null; stuck !== null && scroller !== null; scroller = scroller.parentElement) {
+        const cs = getComputedStyle(scroller);
+        const onY = /auto|scroll/.test(cs.overflowY) && scroller.scrollHeight > scroller.clientHeight + 1;
+        const onX = /auto|scroll/.test(cs.overflowX) && scroller.scrollWidth > scroller.clientWidth + 1;
+        if (!onY && !onX) {
+          continue;
+        }
+        // (The sticky thing's own scroller is the nearest one that scrolls; the run must be a row of the same list.)
+        if (scroller.contains(el)) {
+          const sr = scroller.getBoundingClientRect();
+          const kr = stuck.getBoundingClientRect();
+          const room = onY ?
+            ((kr.top + kr.bottom) / 2 > (sr.top + sr.bottom) / 2 ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop : scroller.scrollTop) :
+            ((kr.left + kr.right) / 2 > (sr.left + sr.right) / 2 ? scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft : scroller.scrollLeft);
+          if (room > 1) {
+            m.cover.passing = true;
+          }
+        }
+        break;
+      }
     }
   } finally {
     hitAll.remove();

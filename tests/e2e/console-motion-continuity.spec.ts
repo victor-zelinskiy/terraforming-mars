@@ -625,6 +625,33 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       tile('covered', 'left:0;top:300px;', (t) => t.append(num('covered', 'left:60px;top:30px;'), glyph('left:30px;top:15px;')));
       tile('beside', 'left:240px;top:300px;', (t) => t.append(num('beside', 'left:150px;top:30px;'), glyph('left:20px;top:15px;')));
       tile('veiled', 'left:480px;top:300px;', (t) => t.append(num('veiled', 'left:60px;top:30px;'), glyph('left:30px;top:15px;background:rgba(192,86,33,.35);')));
+      // THE EDGE OF A LIST THAT STILL SCROLLS: a pill that STICKS to the bottom of a list stands over the row passing
+      // under it. With the list able to carry the row out — a row at its edge; at the END of the list, with the pill
+      // still over the number — covered.
+      const listed = (name: string, css: string, atEnd: boolean): void => tile(name, css, (t) => {
+        const list = document.createElement('div');
+        list.style.cssText = 'height:120px;overflow-y:auto;';
+        const filler = (): HTMLElement => {
+          const el = document.createElement('div');
+          el.style.cssText = `height:${atEnd ? 200 : 64}px;`;
+          return el;
+        };
+        const number = document.createElement('b');
+        number.className = `tm-layout-control__num-${name}`;
+        number.style.cssText = 'display:block;width:60px;margin-left:60px;font:700 48px/56px sans-serif;';
+        number.textContent = '6';
+        const tail = document.createElement('div');
+        tail.style.cssText = `height:${atEnd ? 0 : 200}px;`;
+        const pill = document.createElement('i');
+        pill.className = 'tm-layout-control__pill';
+        pill.style.cssText = 'display:block;position:sticky;bottom:0;width:200px;height:56px;margin-top:-56px;background:#c05621;';
+        list.append(filler(), number, tail, pill);
+        // (Its place in the list is set once the scene stands in the page — a box out of the document scrolls nowhere.)
+        list.setAttribute('data-layout-control-scroll', atEnd ? 'end' : 'start');
+        t.appendChild(list);
+      });
+      listed('passing', 'left:240px;top:700px;', false);
+      listed('stuckend', 'left:480px;top:700px;', true);
       tile('layered', 'left:720px;top:300px;', (t) => t.append(num('layered', 'left:60px;top:30px;')));
       // ANOTHER LAYER over that tile: a panel whose common ancestor with the number is the whole control (most of the screen).
       const dialog = document.createElement('div');
@@ -697,6 +724,9 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       warn.textContent = '⚠ a notice in a warning voice';
       host.appendChild(warn);
       document.body.appendChild(host);
+      for (const list of Array.from(host.querySelectorAll('[data-layout-control-scroll="end"]'))) {
+        list.scrollTop = list.scrollHeight;
+      }
     });
     const audit = await auditLayout(page, 'the planted units and tiles');
     await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
@@ -725,6 +755,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       .toEqual(['text/covered/b.tm-layout-control__num-covered/i.tm-layout-control__glyph']);
     expect(own('num-beside'), `a number beside the glyph is silent · ${said}`).toEqual([]);
     expect(own('num-veiled'), `a veil one reads through is no cover · ${said}`).toEqual([]);
+    expect(own('num-passing'), `a row under the pill that sticks to the edge of a list that still scrolls is passing, not covered · ${said}`).toEqual([]);
+    expect(own('num-stuckend'), `…and at the END of the list the same pill over the number covers it · ${said}`).toEqual(['covered']);
     expect(own('num-graded'), `a number under a medallion drawn by a gradient is covered · ${said}`).toEqual(['covered']);
     expect(own('num-sheened'), `a sheen one sees through covers nothing · ${said}`).toEqual([]);
     expect(own('num-layered'), `another LAYER over a tile is not a cover of one tile · ${said}`).toEqual([]);
