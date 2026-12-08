@@ -16,6 +16,16 @@ import {watchFrames} from '@/client/console/kernel/frameWitness';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {declareWait} from '@/client/console/waitGraph/waitGraph';
 import {WaitNode} from '@/client/console/waitGraph/waitGraphModel';
+import type {Story, StoryWaitedOn} from '@/client/console/story/storyBook';
+import type {StoryInstead} from '@/common/diagnostics/stories';
+
+/**
+ * THE STORY A WAIT STANDS FOR (FREEZE ZERO stage 8, slice 2 — `story/storyBook.ts`; the ledger's own form is
+ * `presentationLedger.ts` `LedgerStory`): the open story whose end the wait was for, what the player is shown instead
+ * when the ceiling lets it go, and whether the wait stood on a MEASURED end (a rect, a painted pose — the default) or on
+ * the game's own state (`logical`: judged in every world, the bottle's included).
+ */
+export type CeilingStory = {readonly of: Pick<Story, 'untoldBy'>, readonly shown: StoryInstead, readonly on?: () => StoryWaitedOn};
 
 export type CeilingWaitSpec = {
   /** The wait's name — stable per call site (`played-hero:payback`); the run is numbered by the primitive. */
@@ -38,7 +48,29 @@ export type CeilingWaitSpec = {
    * never a way to silence a line.
    */
   planned?: string,
+  /**
+   * THE STORY IT WAITS FOR — a ceiling that ends the wait ENDS that story by the net's own name (`untold ceiling`, shown
+   * what the story says), and the line carries the story's tail: one incident, ONE record (the tail is the record's
+   * second key — `common/diagnostics/stories.ts` `storyClassOf`). A story its teller already ended gives no tail; a
+   * wait that is met or ended leaves the story to its teller.
+   */
+  story?: CeilingStory,
 };
+
+/** END THE STORY A WAIT STOOD FOR, by the ceiling that let it go — the tail for the ceiling's own line (`''` — none to carry). */
+function endCeilingStory(spec: CeilingWaitSpec): string {
+  const told = spec.story;
+  if (told === undefined) {
+    return '';
+  }
+  let on: StoryWaitedOn = 'measured';
+  try {
+    on = told.on?.() ?? 'measured';
+  } catch (err) {
+    console.error(`[wait-graph] on() of the story of «${spec.id}» failed`, err);
+  }
+  return told.of.untoldBy('ceiling', told.shown, `wait-graph/ceiling/${spec.id}`, on);
+}
 
 /** A shorter limit of the caller's that ended its wait, and how long the wait had stood by then, on its OWN clock. */
 export type CeilingEnd = {limit: string, afterMs: number};
@@ -146,8 +178,10 @@ export function beginCeilingWait(spec: CeilingWaitSpec, now: number = Date.now()
       // bracket would end the `(planned: …)` early, so it is said without. The bound only stands beside it: after one
       // late frame both may have passed, so the line never says «before its bound».)
       const limit = endedBy === undefined ? '' : `: ${endedBy.limit.replace(/[()]/g, '')}; its bound is ${boundMs} ms`;
+      // (…and the story it stood for ends here, by this net: its tail before the line's own `(planned: …)`.)
+      const tail = endCeilingStory(spec);
       console.warn(`[wait-graph] ceiling ${spec.id} (${spec.owner}${said !== undefined && said !== '' ? `: ${said}` : ''}) — ` +
-        `«${spec.what}» did not come in ${endedBy?.afterMs ?? boundMs} ms — the wait ended on its ceiling${limit}${planned !== undefined ? ` (planned: ${planned})` : ''}`);
+        `«${spec.what}» did not come in ${endedBy?.afterMs ?? boundMs} ms — the wait ended on its ceiling${limit}${tail}${planned !== undefined ? ` (planned: ${planned})` : ''}`);
     },
     end: () => {
       if (open) {
