@@ -652,6 +652,20 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       });
       listed('passing', 'left:240px;top:700px;', false);
       listed('stuckend', 'left:480px;top:700px;', true);
+      // A RUN THAT WRAPS: its box is the union of both its lines — the chip that stands beside its first words is inside
+      // that box and over no letter of it (the journal's «…[a card's chip] чтобы выложить / озеленение»).
+      tile('wrapped', 'left:720px;top:700px;', (t) => {
+        const line = document.createElement('p');
+        line.style.cssText = 'margin:8px;width:200px;font:16px/24px sans-serif;';
+        const chip = document.createElement('i');
+        chip.className = 'tm-layout-control__chip';
+        chip.style.cssText = 'display:inline-block;width:120px;height:40px;vertical-align:top;background:#c05621;';
+        const words = document.createElement('span');
+        words.className = 'tm-layout-control__num-wrapped';
+        words.textContent = 'words that wrap under';
+        line.append(chip, words);
+        t.appendChild(line);
+      });
       tile('layered', 'left:720px;top:300px;', (t) => t.append(num('layered', 'left:60px;top:30px;')));
       // ANOTHER LAYER over that tile: a panel whose common ancestor with the number is the whole control (most of the screen).
       const dialog = document.createElement('div');
@@ -757,6 +771,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('num-veiled'), `a veil one reads through is no cover · ${said}`).toEqual([]);
     expect(own('num-passing'), `a row under the pill that sticks to the edge of a list that still scrolls is passing, not covered · ${said}`).toEqual([]);
     expect(own('num-stuckend'), `…and at the END of the list the same pill over the number covers it · ${said}`).toEqual(['covered']);
+    expect(own('num-wrapped'), `a chip beside the first words of a run that wraps is inside its box and over none of its letters · ${said}`).toEqual([]);
     expect(own('num-graded'), `a number under a medallion drawn by a gradient is covered · ${said}`).toEqual(['covered']);
     expect(own('num-sheened'), `a sheen one sees through covers nothing · ${said}`).toEqual([]);
     expect(own('num-layered'), `another LAYER over a tile is not a cover of one tile · ${said}`).toEqual([]);
