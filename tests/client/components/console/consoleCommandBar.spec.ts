@@ -31,12 +31,26 @@ function bar(commands: ReadonlyArray<ConsoleCommand>, over: {context?: string, b
 
 describe('ConsoleCommandBar — the one bottom bar', () => {
   // The hold gate is a MODULE (one ring for the whole console): every test leaves it at rest.
+  // …and the page keeps its own width (a row that plans a run says how wide its page is — `pageWide`).
+  const ownWidth = window.innerWidth;
   afterEach(() => {
     holdConfirmState.key = '';
     holdConfirmState.progress = 0;
+    if (window.innerWidth !== ownWidth) {
+      (window as unknown as {innerWidth: number}).innerWidth = ownWidth;
+      window.dispatchEvent(new window.Event('resize'));
+    }
   });
+  /** The page is `px` wide from here to the end of the test — the room a bar plans its run in. */
+  async function pageWide(px: number): Promise<void> {
+    (window as unknown as {innerWidth: number}).innerWidth = px;
+    window.dispatchEvent(new window.Event('resize'));
+    await nextTick();
+  }
 
-  it('the classic bar: the context, then a command per entry, THE SPINE AT THE EDGE (hints · Y · X · B · A) — glyph(s), label, badge and registers; no bay, nothing on the left', () => {
+  it('the classic bar: the context, then a command per entry, THE SPINE AT THE EDGE (hints · Y · X · B · A) — glyph(s), label, badge and registers; no bay, nothing on the left', async () => {
+    // (A couch's width: the run fits, and every entry is drawn.)
+    await pageWide(1920);
     const w = bar([
       {control: 'confirm', label: 'Select'},
       {control: 'back', label: 'Back', enabled: false},
@@ -181,10 +195,43 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     const hints = all.slice(2);
     expect(shown).to.deep.eq([...hints.filter((label) => shown.includes(label)), 'Back', 'Select']);
 
-    // The same run without the bay: every command renders (the classic bars are hint-light).
+    // The same run without the bay: ONE zone, the same law — whole hints drop, A and B never, at the edge.
     await w.setProps({bay: false});
-    expect(w.findAll('.con-cmdbar__cmd').length).to.eq(all.length);
+    const classic = w.findAll('.con-cmdbar__cmd').map((c) => c.find('.con-cmdbar__label').text());
+    expect(classic.length, 'the classic bar plans its run too').to.be.lessThan(all.length);
+    expect(classic.length, '…and its one zone holds more than the right zone of the bay did').to.be.greaterThan(2);
+    expect(classic.slice(-2)).to.deep.eq(['Back', 'Select']);
     expect(w.find('.con-cmdbar__bay').exists()).to.eq(false);
+    expect(w.find('.con-cmdbar__cmds--left').exists(), 'one zone: nothing flows to the left').to.eq(false);
+  });
+
+  it('THE CLASSIC BAR NEVER CUTS A HINT — a word that is a sentence takes the room of the hints, and they leave whole; A and B stay, and A is the same element', async () => {
+    // The campaign's waiting room (the couch, 4K at scale 2 — the page's own 1920 of layout): the navigation hint, three
+    // face verbs and an A that said a whole sentence. The run was wider than the bar, and the first hint stood cut in
+    // half under the context.
+    await pageWide(1920);
+    const short: Array<ConsoleCommand> = [
+      {control: 'dpad', label: 'Navigate'},
+      {control: 'inspect', label: 'Change the legacy'},
+      {control: 'secondary', label: 'Inspect the mission'},
+      {control: 'back', label: 'Main menu'},
+      {control: 'confirm', label: 'Waiting for the launch', enabled: false},
+    ];
+    const w = bar(short, {context: 'Campaign'});
+    await nextTick();
+    const labels = () => w.findAll('.con-cmdbar__cmd').map((c) => c.find('.con-cmdbar__label').text());
+    expect(labels(), 'a run that fits is drawn whole').to.deep.eq(['Navigate', 'Change the legacy', 'Inspect the mission', 'Main menu', 'Waiting for the launch']);
+    const a = w.find('.con-cmdbar__cmd[data-cmd="confirm"]').element;
+
+    const sentence = 'You are ready — the mission starts when the host launches it, so stay on this very screen until the launch comes and the mission opens from here by itself';
+    await w.setProps({commands: [...short.slice(0, 4), {control: 'confirm', label: sentence, enabled: false}]});
+    await nextTick();
+    const kept = labels();
+    expect(kept, 'the sentence takes the room of every command that may leave — they leave WHOLE; B and A never do').to.deep.eq(['Main menu', sentence]);
+    const after = w.find('.con-cmdbar__cmd[data-cmd="confirm"]');
+    expect(after.element, 'A is the same element — a hint that left redrew nothing of it').to.equal(a);
+    expect(after.classes()).to.include('con-cmdbar__cmd--disabled');
+    expect(after.attributes('data-cmd-label')).to.eq(sentence);
   });
 
   it('a verb\'s PROMISE is painted beside it — `data-promise` / `data-promise-verb`, what the supervisor holds to the server\'s question; a verb with none carries nothing', async () => {

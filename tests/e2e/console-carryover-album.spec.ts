@@ -3,6 +3,7 @@ import * as path from 'path';
 import {expect, test, Page} from './consoleTest';
 import {cinematicBeat, press} from './consoleStart';
 import {campaignBase, campaignModelAs, createCampaign, devCommit, launchMission, openMapAs} from './campaignFixtures';
+import {auditLayout} from './layoutAudit';
 import {readSettled} from './settledRead';
 import {readTransient, recordTransient} from './transientRecorder';
 import {armWitness} from './witness';
@@ -187,6 +188,15 @@ test.describe('«Наследие проектов» — the hand album\'s chass
     await exit.stop();
     await expect(page.locator('[data-cmap-seat-you] [data-cmap-seat-carry]')).toBeVisible();
     await shoot(page, 'a-06-ready');
+    // THE WAITING ROOM's BAR IS WHOLE (the screen census, 2026-12-08 — this very screen on the couch's 4K: A said the
+    // readiness strip's whole sentence again, the run was wider than the bar, and «Навигация» stood cut in half under
+    // the context). A says its wait in a word — read by its KEY: the box's locale bundle is one shared copy, the word
+    // may stand in either language — and the audit names nothing of the bar cut.
+    await expect(page.locator('.con-cmdbar__cmd[data-cmd="confirm"]'), 'A says its wait in a word').toHaveAttribute('data-cmd-label', 'Waiting for the launch');
+    const cutInBar = (await auditLayout(page, 'the bar of the waiting room')).findings
+      .filter((f) => (f.kind === 'cut' || f.kind === 'off-screen') && (f.sig.includes('con-cmdbar') || /con-cmdbar/.test(f.detail)))
+      .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+    expect(cutInBar, 'nothing of the bar is cut').toEqual([]);
     const model = await campaignModelAs(request, id, 'Bruno');
     const seat = model.carryover!.bySeat.find((s) => s.seat === 1)!;
     expect(seat.status).toBe('confirmed');
