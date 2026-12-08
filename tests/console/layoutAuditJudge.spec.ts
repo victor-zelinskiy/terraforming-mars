@@ -248,6 +248,14 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({cover: {sig: 'span.con-bot__glyph', at: 3, of: 3, shared: 0.09, whole: 0.05}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num/span.con-bot__glyph']]);
     });
 
+    it('THE EDGE OF A LIST THAT STILL SCROLLS: a row passing under the pill that sticks to its list\'s edge is not «covered»', () => {
+      // (The context panel on the handheld, 2026-12-08: a dossier row's «0», «→», «/3» under the «scroll» pill that
+      // rides the bottom fade — one push of the stick from whole.)
+      expect(said(screen([text({cover: {sig: 'div.con-inspector__more', at: 3, of: 3, shared: 0.2, passing: true}})]))).to.deep.equal([]);
+      expect(said(screen([text({cover: {sig: 'div.con-inspector__more', at: 3, of: 3, shared: 0.2}})])), 'CONTROL — the same pill over a row the list cannot carry out')
+        .to.deep.equal([['covered', 'text/covered/b.con-bot__num/div.con-inspector__more']]);
+    });
+
     it('CONTROL — the field case: a number that hangs over the border of the next tile stands OUTSIDE its own', () => {
       const findings = judgeLayout(screen([text({text: '2', box: [866, 770, 36, 56], frame: {sig: 'section.con-info__zone', box: [372, 643, 493, 368]}})]));
       expect(findings.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['outside', 'text/outside/b.con-bot__num', 37]]);
