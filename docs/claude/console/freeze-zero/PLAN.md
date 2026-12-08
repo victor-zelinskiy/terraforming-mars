@@ -2593,6 +2593,60 @@ the preview, the check and the ledger move together, in slice 3.
 - a new once-a-page `Set` is a row of `moduleStateGuard`'s page-lifetime table — the whole `tests/console/**` before a
   landing names it, a sample of guards does not.
 
+*The evening of 2026-12-08 — stage 8's slice 1b lands, and four tickets of the program with it:*
+
+**Stage 8, slice 1b — nothing the player is shown is said behind a build flag.** The whole slice lands in one push
+with the evening's cures: 14 commits; the branch's CI, whole E2E and Freeze gate green; the laptop's whole bottle 377
+of 377.
+- The guard: `buildFlagPrintGuard.spec`, a per-file ratchet with a reason on every row.
+- The doors whose mismatch means NOBODY shows the unit:
+  - the cell's resource, the Venus bonus cell, the scale step's rating;
+  - the played card's capsules and shipment, a swing's rating;
+  - the rail reward's engine reasons and an origin not painted;
+  - the commit's spend born on the satellite.
+- The broken invariant `score-cell:writer-disagrees`.
+- Three shaped lines printed in every build.
+- The cursor's backstop as a ceiling wait (and its family left the stall list with its only line).
+
+The slice's law — **a door only where the mismatch means that NOBODY shows the unit** — was read three times by
+measured runs, and four checks went back to the worklist by name. Each one's row carries other tellers' units of the
+same response:
+- the table's rail answer (the card reaction stage);
+- the law's bill;
+- the rail reward's mismatch (the reaction stage, the party, a price split);
+- **the tile's price**: the whole bottle, `replayPressWhileAnswering`. The conversion that ends the turn lets MarsBot
+  play in the same response — B01 Meteor Shower took the cell's plant back, «plants 8 → 0, the price promised 1».
+The cell's resource and the Venus bonus cell have the same view-diff shape. No measured run has reached them with a
+bot's turn; if one does, they go back by the same law.
+
+**A door that was right found a defect of the product** — the measure is what the slice is for. CI's whole e2e
+(48125110440) filed `token:rail-reward/no-destination` on Applied Science «на карту» → Birds: the animal flew nowhere.
+The commit's contract says every target card of a gain stands in a composer row as `data-composer-card`; the answered
+wild row drew only a glyph and a name. Now the row is the card's end.
+
+**Cured, red first:**
+- **#374 · #375** (`B-parted` around «Neptunian Power Consultants») were the batch twin's JUDGE, not the engine.
+  - A «pay» posted behind a play waits: it answers a question MarsBot's inline turn raised, not one the play raised.
+  - Its price is deferred, so the two tables read alike, and the twin called the pair «landed». It went on a step out
+    of step with its own game.
+  - The table line now carries what the engine still owes every seat (its deferred queue). Both seeds play through.
+  - The tools could not see it: neither the replay nor the proof played the twin. A B class is now replayed and
+    proven with the reload check on.
+- **#377 · #167**: the scale swing was the one board story whose debt aged behind the player's own screen.
+  - The bottle's game 229015 replays deterministically: 38 s in the player's section and workspace, then the due fell
+    1.1 s into the park's drain.
+  - It now waits on `boardOutOfViewForStory` like every board story, and the park gliding its scales is its telling.
+  - The run's own bound counts the debt's age (`OwedStoryHandle.owedMs`). The game replayed clean.
+
+*The lessons:*
+- **the laptop is quiet during one's own row** — written down, and broken in the same day. Four bottle replays beside
+  the row's own whole bottle stretched it from about an hour to more than three, and the next session's row waited
+  into the evening;
+- **a removed shape row takes its family's place in the stall list with it** — the server run (`tests/common/**`)
+  guards the classification, and the laptop's row runs only `tests/console/**`;
+- **a judge that compares tables compares what it can SEE** — a twin, a reload or a replay that leaves the deferred
+  queue out calls two places one.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
