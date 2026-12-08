@@ -145,8 +145,9 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
       expect(heldStock('megacredits')).eq(0);
       expect(railRewardState.degraded?.why).eq('mismatch');
-      // …SAID in every build, through the story book's door (stage 8, slice 1b — it was a line behind a build flag).
-      expect(said.filter((line) => line.startsWith('[story] untold token:rail-reward — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
+      // …and NO DOOR for a mismatch (stage 8's worklist): the rows the reward is checked on carry other tellers' units
+      // too, so «not the applied view» there is not «nobody showed it» — CI read stories told as untold (48024622506).
+      expect(said.filter((line) => line.startsWith('[story]')), 'no story line for a mismatch').to.deep.eq([]);
     });
 
     it('an answer that disagrees is dropped alone — the TR stays held', () => {

@@ -157,11 +157,8 @@ const RAIL_REWARD_STORY = declareStory('token:rail-reward', {
   measured: true,
 });
 
-/** What a degrade of the rail reward tells the book: the views' mismatch, an origin not painted, or the engine's word. */
-function railRewardUntold(why: RailRewardDegrade): Untold {
-  if (why === 'mismatch') {
-    return {untold: 'mismatch', shown: 'ticked', what: 'not the applied view'};
-  }
+/** What a degrade of the rail reward tells the book: an origin not painted, or the engine's own word (a mismatch is the worklist's). */
+function railRewardUntold(why: Exclude<RailRewardDegrade, 'mismatch'>): Untold {
   if (why === 'no-origin') {
     return {untold: 'no-source', shown: 'ticked', what: 'no origin painted to be born on'};
   }
@@ -363,6 +360,17 @@ function dropEntry(key: string): void {
 
 function noteDegrade(key: string, why: RailRewardDegrade, detail?: string): void {
   railRewardState.degraded = {key, why, ...(detail !== undefined ? {detail} : {})};
+  if (why === 'mismatch') {
+    // (Stage 8's worklist, by design not a door yet: the rows the reward is checked on carry OTHER tellers' units too —
+    // the table's answers the card reaction stage flies (Venus Contract's +3 under Venus Shuttles), the party's (the
+    // Greens' +2), a price split between a row and a card (Reprocessing Plant's heat and Stormcraft's floaters). A door
+    // here said «untold» over stories told (CI 48024622506). It becomes one once the check asks the one-teller ledger —
+    // slice 3. The engine's own words and an origin not painted are doors below: nobody else shows those units.)
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn(`[rail-reward] ${key}: not shown as promised — ${why}${detail !== undefined ? ` (${detail})` : ''}`);
+    }
+    return;
+  }
   const told = railRewardUntold(why);
   RAIL_REWARD_STORY.untold(told.untold, told.shown, `${key}: ${told.what ?? ''}${detail !== undefined ? ` — ${detail}` : ''}`);
 }
