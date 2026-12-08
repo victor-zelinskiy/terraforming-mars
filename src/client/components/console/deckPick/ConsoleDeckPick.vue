@@ -1884,7 +1884,13 @@ watch(() => stageKey.value, (key: string): void => {
 watch(() => props.embedded, (on: boolean): void => {
   setWorkspaceOutcomePhase(on ? stageKey.value : '');
 });
-watch(() => entries.value.length, (): void => {
+// THE FIT FOLLOWS THE STAGE'S OWN FOOT, not only its cards and its host's box. The row's budget is the frame less the
+// chrome MEASURED (`rowBudgetPx` — the head, the status, the verdict's rows or the payment in their place). When the
+// payment takes the rows' place it is taller than they were and the row gives it the difference: a card solved for
+// the verdict stood cut by its own row, head and foot, for as long as the payment stood (P45 on Helion — a card of
+// 1138 px in a row of 906 on the couch's 4K). ONE watch, one reaction: the frame that swaps the foot re-solves the
+// card (the fit runs on the tick the swap is patched in — before it is painted).
+watch(() => `${entries.value.length}|${payStage.value}|${verdictRows.value.length}`, (): void => {
   scheduleFit();
 });
 

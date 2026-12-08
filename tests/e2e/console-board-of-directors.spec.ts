@@ -5,6 +5,7 @@ import {
   bootFixture, createGameWithCards, crumbText, fetchPlayerModel, openActionFocus, openCardActions, openConsole, pickCards, placeTile,
   playQueueCard, press, reloadConsole, settle, soloGameConfig, submitSummary, waitQueueIdle, walkFocusUntil, walkToSummary,
 } from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {armWitness, witnessOf} from './witness';
 
@@ -396,11 +397,20 @@ test.describe(`P45 Board of Directors · the verdict after the reveal · ${PRESE
     await expect(page.locator(VERDICT), 'the rows give it their place').toHaveCount(0);
     await expect.poll(async () => (await crumbText(page)).toUpperCase(), {message: '… › ОПЛАТА'}).toMatch(/ОПЛАТА/);
     expect(posts.length, 'nothing sent before the payment').toBe(n);
+    // THE CARD IS RE-SOLVED WITH ITS STAGE'S FOOT. The payment is taller than the rows it replaced; the row gave it the
+    // difference — and a card solved for the verdict stood cut by its own row, head and foot, for as long as the
+    // payment stood (a card of 1138 px in a row of 906 on the couch's 4K). The audit's own word on the stage, with the
+    // payment standing and again back at the verdict: the drawn card is whole.
+    const cardCuts = async (what: string) => (await auditLayout(page, what)).findings
+      .filter((f) => (f.kind === 'unit-cut' || f.kind === 'cut') && /con-ws-stage-row/.test(`${f.cls} ${f.detail}`))
+      .map((f) => `${f.cls} · ${f.detail.slice(0, 120)}`);
+    expect(await cardCuts('the verdict stage with its payment standing'), 'the drawn card stands whole over its payment').toEqual([]);
     await shoot(page, 'j-pay');
     await press(page, 'Escape', 400);
     await expect(page.locator(VERDICT), 'B: back to the verdict').toHaveCount(1);
     await expect(page.locator(`${PICK} [data-deckpick-pay]`)).toHaveCount(0);
     expect(posts.length, 'nothing sent').toBe(n);
+    expect(await cardCuts('back at the verdict'), 'back at the verdict the drawn card is whole').toEqual([]);
     await press(page, 'Enter', 500);
     await expect(page.locator(`${PICK} [data-deckpick-pay]`)).toHaveCount(1);
     await armTransferWitness(page);
