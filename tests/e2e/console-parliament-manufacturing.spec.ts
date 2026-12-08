@@ -2,6 +2,7 @@ import {test, expect, Page, APIRequestContext} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootFixtureSeats, crumbText, fetchPlayerModel, openCardActions, press, pressUntil, settle, waitForBoardHome, walkFocusUntil} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {readSettled} from './settledRead';
 import {armWitness} from './witness';
@@ -166,6 +167,13 @@ for (const preset of PRESETS) {
       await focusLawTile(page);
       await expect.poll(() => lawUsesText(page), {message: 'the tile reads the live count'}).toMatch(/2\D+2/);
       await settle(page, {timeoutMs: 10_000});
+      // A FORMULA IS WHOLE ON ITS STAGE (the law's action is five members wide — «2 [influence] → 2 floaters or a fighter
+      // or a mech» — and at the fit's old floor it stood wider than its stage: the stage took the leading «2», its
+      // price). The audit's own word on the menu: no stage cuts a formula.
+      const formulaCuts = (await auditLayout(page, 'the card actions with the law\'s tile')).findings
+        .filter((f) => f.kind === 'cut' && /con-cardactions__canvas/.test(f.detail))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(formulaCuts, 'no stage cuts its formula').toEqual([]);
       await shoot(page, preset.id, '01-card-actions-law-tile');
 
       // ── ② THE STAGE: «РЕСУРС» with three variants, then «КАРТА-ЦЕЛЬ» for the mech: Construction Mechs 0 → 1.
