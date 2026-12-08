@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {bootFixture, fetchPlayerModel, focusCard, press, pressUntil, settle} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {focusParliamentZone, openParliament} from './parliamentDrive';
 
 /**
@@ -184,6 +185,13 @@ for (const preset of PRESETS) {
       await expect(page.locator('.con-parl__slot--mine'), 'one slot is blue\'s lead').toHaveCount(1);
       await expect(page.locator('.con-parl__slot--mine[data-party="Industrialists"]')).toHaveCount(1);
       await shoot(page, preset.id, 'a-parliament-one');
+      // A NAME OF ONE LONG WORD STANDS WHOLE IN ITS TILE (the screen census, 2026-12-08: «ИНДУСТРИАЛИСТЫ» lost 25 px to the
+      // edge of blue's effect tile — fourteen letters with no space to wrap at): no name of an effects tile is cut.
+      const effects = await auditLayout(page, `${preset.id}: the Parliament's overview with the Industrialists' effect`);
+      expect(effects.findings.filter((f) => f.sig.includes('con-parl__effects-name')).map((f) => `${f.cls} · ${f.detail}`),
+        'no name of an effects tile is cut').toEqual([]);
+      await expect(page.locator('.con-parl__effects-row[data-party="Industrialists"] .con-parl__effects-name'), 'the tile of the Industrialists stands')
+        .toHaveCount(1);
       await focusParliamentZone(page, 'voting');
       const onTie = page.locator('.con-parl__slot--focus[data-party="Mars First"]');
       for (let i = 0; i < 6 && await onTie.count() === 0; i++) {
@@ -212,6 +220,10 @@ for (const preset of PRESETS) {
       await openParliament(page);
       await expect(page.locator('.con-parl__slot--mine'), 'now two slots are blue\'s lead').toHaveCount(2);
       await shoot(page, preset.id, 'a-parliament-two');
+      // …and after the vote, with one more effect on the plate — the tiles a size smaller, the same name in less room.
+      const effectsAfter = await auditLayout(page, `${preset.id}: the Parliament's overview after the vote`);
+      expect(effectsAfter.findings.filter((f) => f.sig.includes('con-parl__effects-name')).map((f) => `${f.cls} · ${f.detail}`),
+        'no name of an effects tile is cut after the vote').toEqual([]);
       expect(pageErrors, 'no page error').toEqual([]);
     });
 
