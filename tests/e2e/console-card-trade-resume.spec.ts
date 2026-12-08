@@ -5,6 +5,7 @@ import {bootWithCards, cinematicBeat, openCardActions, openActionFocus, press, p
 import {
   LAUNCHPAD, TRADE_CORP, cardTradeConfig, playLaunchpad, focusTradeVariantTile,
 } from './cardTradeDoor';
+import {auditLayout} from './layoutAudit';
 import {readSettled} from './settledRead';
 
 /**
@@ -113,6 +114,17 @@ async function buildOnPluto(page: Page): Promise<void> {
     await page.locator('.con-colfocus').count() === 0, {tries: 1, settleMs: 2600});
   // Collect the build's two bonus cards (A per focused card — each take act → verify on the reveal's own take state).
   await page.locator('.con-reveal').first().waitFor({timeout: 15_000}).catch(() => undefined);
+  // THE DRAW's STATUS LINE YIELDS, IT IS NEVER CUT (the handheld: «…рибы-симбионты ◆ ТРЕБОВАНИЕ ПОКА НЕ ВЫПОЛНЕНО
+  // Температура -30/-14°» lost both its ends to the stage). The audit's own word on the line, once the batch stands:
+  // nothing of it is cut by an ancestor, and the reason — the one thing only this line says — keeps every letter:
+  // the name, printed on the card above it, is the member that yields.
+  await page.locator('.con-reveal .con-reveal__namebar:not(.con-reveal__namebar--held) .con-cards__verdict-name').first()
+    .waitFor({state: 'visible', timeout: 20_000}).catch(() => undefined);
+  const statusLine = (await auditLayout(page, 'the status line of the draw')).findings
+    .filter((f) => /con-cards__verdict-name|con-cardavail/.test(f.cls));
+  expect(statusLine.filter((f) => f.kind !== 'ellipsis').map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`), 'nothing of the status line is cut').toEqual([]);
+  expect(statusLine.filter((f) => /con-cardavail/.test(f.cls)).map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`), 'the reason keeps every letter — the name yields first')
+    .toEqual([]);
   for (let i = 0; i < 4 && await page.locator('.con-reveal').count() > 0; i++) {
     if (!await takeRevealCard(page)) {
       break;

@@ -1453,6 +1453,12 @@ html.console-native {
     align-items: center;
     justify-content: center;
     gap: .6rem;
+    /* THE LINE IS NEVER WIDER THAN ITS STAGE. In a centring column a one-line row takes the width of its words — and
+       on the handheld a name beside a verdict with its reason is wider than the stage: the line stood out of both
+       edges and the STAGE cut it, «…рибы-симбионты ◆ ТРЕБОВАНИЕ ПОКА НЕ ВЫПОЛНЕНО Температура -30/-14°» (the screen
+       census, 2026-12-08). Bounded by its column, the line's own members yield instead — each in its own box. */
+    max-width: 100%;
+    min-width: 0;
 }
 /* HELD: the line keeps its reserved row while the batch is still arriving —
    only its content hides. Publishing a name + a verdict for a slot the card
@@ -1461,12 +1467,16 @@ html.console-native {
     opacity: 0;
     transition: opacity calc(160ms * var(--motion-scale, 1)) ease;
 }
-/* The drawn reveal's availability line (the shared one-row register) — the
-   flex member that yields width inside the fixed chassis; its own register
-   ellipsizes, so the row can never grow or wrap. */
+/* The drawn reveal's availability line (the shared one-row register) inside the fixed chassis; its own register
+   ellipsizes, so the row can never grow or wrap.
+   IT YIELDS LAST — the strict order of a one-line status rail (PL-092: «the NAME is the one member that yields»). The
+   verdict and its reason are the one thing only this line says; the name is printed on the card above it. So the
+   reason keeps its words while the name has anything left to give (it does not shrink), and it is bounded by the line
+   less the name's gap — a reason longer than the whole line still ellipsizes in its own box, never under the stage. */
 .con-reveal__avail {
     min-width: 0;
-    flex: 0 1 auto;
+    flex: 0 0 auto;
+    max-width: calc(100% - .6rem);
 }
 
 /* The plate's SOURCE TETHER — the quiet accent segment on the card-facing
