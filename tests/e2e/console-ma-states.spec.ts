@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootIntoGame, cinematicBeat, fetchPlayerModel, NO_PAYMENT, press, reloadConsole, sendPlayerInput, settle, soloGameConfig, waitForBoardHome} from './consoleStart';
 import {readSettled} from './settledRead';
+import {auditLayout} from './layoutAudit';
 import {isActionMenuTitle} from '../../src/common/inputs/actionMenuTitles';
 
 /**
@@ -389,6 +390,14 @@ test.describe('console MA workspace · browse state matrix (4K TV)', () => {
       // dimmed «Заявить» (FB).
       await expect.poll(() => page.locator('[data-ma-history]').count(), {message: 'the history row of the claim'}).toBe(1);
       await expect.poll(() => barText(page), {message: 'no claim verb on a taken item', timeout: 10_000}).not.toContain('ЗАЯВИТЬ');
+      // …AND ITS DECISION BAND SAYS NOTHING, SO IT DRAWS NO FRAME (#297 — the screen census in whole games: «a framed
+      // band of 1641×64 with nothing painted in it»). The rail of a taken item is silent by the family's law; the band
+      // keeps its box and gives its frame up — the audit names no empty frame of it.
+      await expect(page.locator('.con-mafocus__decision'), 'the silent band gives its frame up').toHaveClass(/con-mafocus__decision--quiet/);
+      const emptyBand = (await auditLayout(page, 'the detail of a taken milestone')).findings
+        .filter((f) => f.kind === 'empty-frame' && f.sig.includes('con-mafocus__decision'))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 100)}`);
+      expect(emptyBand, 'no framed band stands empty').toEqual([]);
       await shoot(page, '51-detail-taken-mine');
       await press(page, 'Escape', 1000);
     }

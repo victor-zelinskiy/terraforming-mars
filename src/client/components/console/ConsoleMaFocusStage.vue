@@ -181,7 +181,7 @@
            the inline reason). The verbs live in the global command bar. ── -->
       <!-- ONE cell, two faces that CROSS by opacity (FB — the old `v-if` swap blinked on every press): the rail
            while the decision is the player's, the commit's own line once A was pressed (or a refusal's reason). -->
-      <div class="con-mafocus__decision" data-ma-detail data-unfold-item
+      <div class="con-mafocus__decision" :class="{'con-mafocus__decision--quiet': decisionQuiet}" data-ma-detail data-unfold-item
            :data-ma-block-reason="blockReason !== '' ? blockReason : undefined">
         <ConsoleMaRail class="con-mafocus__face" :class="{'con-mafocus__face--off': commitStatus !== ''}" :view="railView" />
         <span class="con-mafocus__face con-mafocus__status" :class="[statusClass, {'con-mafocus__face--off': commitStatus === ''}]"
@@ -486,6 +486,15 @@ const commitStatus = computed((): string => {
 const statusClass = computed((): string => {
   return phase.value === 'committing' ?
     'con-mafocus__status--wait' : 'con-mafocus__status--blocked';
+});
+/**
+ * THE BAND HAS NOTHING TO SAY — a TAKEN item: its rail is silent by the family's law (the row and the badge above
+ * already name who took it — `buildMaRail`), and no commit speaks. A framed band with nothing in it reads as something
+ * that failed to load (the screen census in whole games, 2026-12-06: `frame/empty/div.con-mafocus__decision`): the
+ * band keeps its BOX — the foot's height is the stage's layout, nothing re-lays — and gives its frame up.
+ */
+const decisionQuiet = computed((): boolean => {
+  return commitStatus.value === '' && railView.value.chips.length === 0 && railView.value.message === '';
 });
 const ceremonyKicker = computed((): string => {
   if (kind.value === 'milestone') {

@@ -119,6 +119,23 @@ describe('ConsoleMaFocusStage — the detail stage of the Milestones / Awards wo
     expect((cold.find('.con-mafocus__meter > i').element as HTMLElement).style.width).to.eq('57%');
   });
 
+  it('A BAND WITH NOTHING TO SAY HAS NO FRAME: a TAKEN item\'s rail is silent — the decision band keeps its box and wears `--quiet`; a decision that speaks (a projection, a blocker, a commit) is framed', async () => {
+    // On offer: the rail projects the transaction — the band is framed.
+    const offered = stage();
+    expect(offered.find('.con-mafocus__decision').classes(), 'a projection is framed').to.not.include('con-mafocus__decision--quiet');
+    // Short of its threshold: the rail states the gap — framed.
+    const cold = stage({item: item({available: false, myReady: false, myScore: 20}), view: confirm({myScore: 20, thresholdMet: false}), available: false});
+    expect(cold.find('.con-mafocus__decision').classes(), 'a blocker is framed').to.not.include('con-mafocus__decision--quiet');
+    // TAKEN (the screen census in whole games: a framed band of 1641×64 with nothing in it): the row and the badge
+    // above already name who — the rail says nothing, and the band gives its frame up. Its element stays (the foot's box).
+    const taken = stage({item: item({available: false, takenBy: {color: 'blue', name: 'Ben'}}), available: false});
+    const band = taken.find('.con-mafocus__decision');
+    expect(band.exists(), 'the band keeps its box').to.eq(true);
+    expect(taken.findComponent(RailStub).props('view'), 'the premise: a taken item\'s rail is silent').to.include({message: ''});
+    expect((taken.findComponent(RailStub).props('view') as {chips: ReadonlyArray<unknown>}).chips).to.deep.eq([]);
+    expect(band.classes(), 'nothing to say — no frame').to.include('con-mafocus__decision--quiet');
+  });
+
   it('an award: the sponsorship ladder — a funded step in its sponsor\'s seat, the next step the one the press charges, the rest at the table\'s price — and the standing names the leader', () => {
     const w = stage({
       item: item({key: 'award:Banker', name: 'Banker', kind: 'award', threshold: undefined, raceTone: 'behind', leaderScore: 7, cost: 14}),
