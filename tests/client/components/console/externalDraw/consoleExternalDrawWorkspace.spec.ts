@@ -33,6 +33,7 @@ import {clearDeckPickFlight, deckPickFlightState} from '@/client/console/deckPic
 import {EXTDRAW_REFLOW_ATTR, externalDrawHolding, externalDrawState, resetExternalDraw} from '@/client/console/externalDraw/consoleExternalDraw';
 import {activeInputAbsorbers} from '@/client/console/inputAbsorb';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {transportState} from '@/client/console/transport/gameTransport';
 import ConsoleExternalDrawWorkspace from '@/client/components/console/externalDraw/ConsoleExternalDrawWorkspace.vue';
 
 /** What the pad router reads through the registry — the surface's whole contract with the shell. */
@@ -369,6 +370,44 @@ describe('ConsoleExternalDrawWorkspace — the mandatory take of an external dra
     // …and the submission is re-armed: the same press answers again.
     reach()!.handleIntent(press('confirm'));
     expect(surface().emitted('submit')).to.have.length(2);
+  });
+
+  it('an answer IN and still PRESENTED is no refusal (#363): while the submit stands under its gates the grace starts over, and the applied view ends the wait met', async () => {
+    // The Autopilot's bottle, Solar Logistics' take of «Cryo-Sleep»: the answer came, the transport held its commit
+    // through the answer's cinematic gates, the view kept the answered question — and the wait called the take
+    // unanswered after its 1.5 s grace, the move applied a moment later.
+    const {reach, surface, props} = await standing(viewOf(take([A], 1)));
+    const before = {requestInProgress: transportState.requestInProgress, responseArrived: transportState.responseArrived, phase: transportState.phase};
+    try {
+      reach()!.handleIntent(press('confirm'));
+      expect(surface().emitted('submit')).to.have.length(1);
+      // The transport's own facts for that window: the request still raised, its answer in, the presentation playing.
+      transportState.requestInProgress = true;
+      transportState.responseArrived = true;
+      transportState.phase = 'presenting';
+      await flushPromises();
+      const said = await saidDuring(async () => {
+        clock.advance(10_000);
+        await flushPromises();
+      });
+      expect(said.filter((line) => line.includes('external-draw:prompt-moved')), 'nothing is called unanswered while the answer is presented').to.deep.eq([]);
+      expect(externalDrawState.taken, 'the take still stands').to.deep.eq([A]);
+      expect(externalDrawHolding(), 'the take waits for its own answer').to.eq(true);
+
+      // The presentation ends: the submit is over and its view applied — the question has moved on.
+      transportState.requestInProgress = false;
+      transportState.phase = 'idle';
+      props.playerView = viewOf(undefined);
+      await flushPromises();
+      const after = await saidDuring(async () => {
+        clock.advance(5_000);
+        await flushPromises();
+      });
+      expect(after, 'the wait was met, nothing is said').to.deep.eq([]);
+      expect(externalDrawHolding()).to.eq(false);
+    } finally {
+      Object.assign(transportState, before);
+    }
   });
 
   it('THE SURFACE LEFT WITH ITS QUESTION: an unmount releases the take\'s wait at once — no grace, no refusal — and takes its registrations back', async () => {

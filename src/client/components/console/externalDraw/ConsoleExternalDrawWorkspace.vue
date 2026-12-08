@@ -179,7 +179,7 @@ import {
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {onSubmitSettled, transportState} from '@/client/console/transport/gameTransport';
-import {SUBMIT_NO_RESPONSE_MS} from '@/client/console/transport/submitMachine';
+import {SUBMIT_NO_RESPONSE_MS, SUBMIT_PRESENT_MAX_MS} from '@/client/console/transport/submitMachine';
 import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 // `console-source-dock` is the lazy binding of `asyncComponents.ts` (async on purpose: it renders the real premium card
@@ -826,11 +826,11 @@ function awaitPromptMoved(key: string, early?: ReturnType<typeof catchSubmitSett
     return Promise.resolve();
   }
   // The wait has to wait: a node of the wait graph, its grace ending it said (`ceilingWait.ts`). WHAT IT WAITS FOR
-  // IS THE SERVER'S WORD ON THE ANSWER, so its bound is the answer's own: the transport's minute of silence, then the
-  // grace for an answer that came and left the prompt standing.
+  // IS THE SERVER'S WORD ON THE ANSWER, APPLIED, so its bound is the submit's own: the transport's minute of silence
+  // and its presentation's ceiling, then the grace for an answer that came, was applied and left the prompt standing.
   const wait = beginCeilingWait({
     id: 'external-draw:prompt-moved', owner: 'ConsoleExternalDrawWorkspace', what: 'the server moving off the answered prompt',
-    maxMs: SUBMIT_NO_RESPONSE_MS + motionMs(REFUSAL_GRACE_MS), target: 'server',
+    maxMs: SUBMIT_NO_RESPONSE_MS + SUBMIT_PRESENT_MAX_MS + motionMs(REFUSAL_GRACE_MS), target: 'server',
     detail: `answered intake · ${remaining.value.length} cards still on it: ${remaining.value.slice(0, 3).join(', ')}`,
   });
   return new Promise<void>((resolve) => {
@@ -864,18 +864,23 @@ function awaitPromptMoved(key: string, early?: ReturnType<typeof catchSubmitSett
       });
     // PACING: the grace's end is SAID (the ceiling line) — a surface that leaves lets the wait go silently
     // (`goneWaiters`, below), never through this timer.
-    // THE GRACE IS FOR A SERVER THAT ANSWERED AND STAYED ON THE PROMPT (a refusal). While the answer is still on the
-    // wire the server has said nothing yet — the silence is the transport's to bound (its minute), and the grace
-    // starts over when it ends (FREEZE ZERO, stage 4 — the fault pass: this wait ended on its 1.5 s under a request
-    // the server took a minute not to answer).
+    // THE GRACE IS FOR A SERVER THAT ANSWERED AND STAYED ON THE PROMPT (a refusal), and until the SUBMIT HAS ENDED the
+    // page cannot know that. On the wire the server has said nothing yet — its silence is the transport's to bound (its
+    // minute). An answer that came is PRESENTED before it is applied: the transport holds its commit through the
+    // answer's cinematic gates (a landing, a draw, a rival's paced turn — the presentation's own ceiling bounds them),
+    // and the view keeps the answered question until then. So the grace starts over while the submit stands
+    // (`requestInProgress` is raised from the press to the applied view). FREEZE ZERO, stage 4 — the fault pass: this
+    // wait ended on its 1.5 s under a request the server took a minute not to answer. #363 — the Autopilot's bottle,
+    // Solar Logistics' take of «Cryo-Sleep»: the answer in, its gates playing, the take called unanswered after the
+    // grace and the move applied a moment later.
     let cancelGrace = (): void => {};
     const armGrace = (): void => {
       cancelGrace = flowScope.after(motionMs(REFUSAL_GRACE_MS), 'the server moving off the answered prompt', () => {
-        if (transportState.requestInProgress && !transportState.responseArrived) {
+        if (transportState.requestInProgress) {
           armGrace();
           return;
         }
-        wait.update(`answered intake still standing · ${remaining.value.length} cards on it · response ${transportState.responseArrived ? 'arrived' : 'not arrived'}`);
+        wait.update(`answered intake still standing · ${remaining.value.length} cards on it · the answer applied`);
         wait.ceiling();
         finish();
       });
