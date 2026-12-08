@@ -151,6 +151,20 @@
         font-weight: 500;
         color: fade(@con-text, 52%);
     }
+    /* …AND THE KICKER YIELDS WITH THE FORMULA — the family's own rule for a line's kicker (the Parliament's band): it
+       takes the line's free room alone, up to its own words, and ends in an ellipsis in its own box. It was RIGID: on
+       the hand's head of the couch's 4K, a five-tag filter beside the strip, the formula and the expiry were already
+       at nothing and the line was still longer than the strip — so the strip took the END of its last member, the
+       plate, the one member that never yields (`text/cut/span.con-armed__struck`, 8 px — the screen census,
+       2026-12-08). The label gives its room before the plate loses a letter: the spark, the card's art and name and
+       the plate say «armed» without it. */
+    &--strip &__kicker {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: max-content;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     &__chip {
         display: inline-flex;
         align-items: center;
