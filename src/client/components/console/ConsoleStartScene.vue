@@ -1428,7 +1428,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {gateCursorUntilAnimationsEnd} from '@/client/console/cursorArrival';
 import {ConsoleTask, corpFirstActionInStartFlow, startPlacementOrderOf, startStepDiscardOf, taskFor} from '@/client/console/consoleTaskRouter';
 import {
-  buildInitialCardsResponse, campaignStartMoney, campaignWizardExtra, clearDockDrift, committedStartJourneyItems, consoleStartState, deploymentCrumb, deploymentJourneyItems,
+  buildInitialCardsResponse, campaignLineageOfView, campaignStartMoney, campaignWizardExtra, clearDockDrift, committedStartJourneyItems, consoleStartState, deploymentCrumb, deploymentJourneyItems,
   driftDockPile, ensureStartWizard, holdStartScene, initialCardsInputOf, initialCardsSignature,
   markStartDeploymentBegun, setStartCampaignCorpStage, startAwaitingOthers, startDeploymentBegun,
   picksForStep, projectsChapterExists, releaseStartScene, setStartHeroPlaying, StartCrewMate, StartCrumb, StartDockPileModel, startFlowBusy,
@@ -4315,11 +4315,9 @@ const legacyPrompt = computed((): {cards: number} | undefined => {
 /** The viewer's frozen campaign lineage (the established corporations).
  *  What tells the MERGE hero apart from a lineage corp's own play. */
 const campaignLineage = computed((): ReadonlyArray<CardName> => {
-  const contract = props.playerView.game.gameOptions.campaign;
-  const color = props.playerView.thisPlayer.color;
   // The self model names the lineage this mission DEPLOYS (a «Реструктуризация» at the finale's start rewrites
-  // it); the frozen grant is the fallback.
-  return props.playerView.campaignLineage ?? contract?.grants.find((g) => g.color === color)?.corporations ?? [];
+  // it); the frozen grant is the fallback — ONE reader (`campaignLineageOfView`), which says a name no card answers.
+  return campaignLineageOfView(props.playerView);
 });
 /**
  * The ADDITIONAL corporations of this mission, in deployment order:

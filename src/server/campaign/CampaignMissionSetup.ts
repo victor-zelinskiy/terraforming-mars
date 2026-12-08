@@ -7,6 +7,7 @@
 
 import * as constants from '../../common/constants';
 import {CardName} from '../../common/cards/CardName';
+import {canonicalCardNames} from './campaignCardNames';
 import {ALL_TAGS, Tag} from '../../common/cards/Tag';
 import {Resource} from '../../common/Resource';
 import {CampaignGameContract, CampaignGrant} from '../game/GameOptions';
@@ -69,7 +70,9 @@ export function campaignGrantFor(player: IPlayer): CampaignGrant | undefined {
  * corporation swapped in place). Every deployment reader asks here.
  */
 export function campaignLineageOf(player: IPlayer): ReadonlyArray<CardName> {
-  return player.campaignLineageOverride ?? campaignGrantFor(player)?.corporations ?? [];
+  // (The cards' own names — a contract written before its campaign spoke canonical names still deploys and READS as the
+  // table does: the self model hands this list to the client, which compares it with the tableau by name — #366.)
+  return canonicalCardNames(player.campaignLineageOverride ?? campaignGrantFor(player)?.corporations ?? []);
 }
 
 /**
