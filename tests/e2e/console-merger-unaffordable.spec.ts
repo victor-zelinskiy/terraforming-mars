@@ -44,7 +44,7 @@ const PRESETS = [
   {id: 'deck-handheld', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld', rem: 0.6},
 ] as const;
 
-type Plate = {slot: string, text: string, zoom: number, drawn: number, plate: [number, number, number, number], card: [number, number, number, number]};
+type Plate = {slot: string, text: string, zoom: number, drawn: number, plate: [number, number, number, number], card: [number, number, number, number], art: [number, number, number, number] | null};
 
 for (const preset of PRESETS) {
   test.describe(`console · the start's queue: a refused Merger candidate · ${preset.id}`, () => {
@@ -93,6 +93,7 @@ for (const preset of PRESETS) {
             drawn: Math.round(parseFloat(getComputedStyle(el).fontSize) * zoom / root * 1000) / 1000,
             plate: box(el),
             card: box(card),
+            art: card.querySelector('.pcard__art') === null ? null : box(card.querySelector('.pcard__art') as Element),
           };
         });
         return {root, plates};
@@ -113,11 +114,19 @@ for (const preset of PRESETS) {
         expect(p.plate[1], `the plate of ${p.slot} stands inside its card (top) · ${said}`).toBeGreaterThanOrEqual(p.card[1] - 1);
         expect(p.plate[3], `the plate of ${p.slot} stands inside its card (bottom) · ${said}`).toBeLessThanOrEqual(p.card[3] + 1);
         expect(p.plate[3] - p.plate[1], `the plate of ${p.slot} does not swallow the face · ${said}`).toBeLessThanOrEqual(0.3 * (p.card[3] - p.card[1]));
+        // …AND IT STANDS ON THE PICTURE, NEVER ON THE PRINT: its foot on the bottom edge of the card's picture (the
+        // album's grammar for a reason) — the refused corporation's own numbers under the picture stay readable.
+        expect(p.art, `the refused card of ${p.slot} shows its picture · ${said}`).not.toBeNull();
+        expect(p.plate[3], `the plate of ${p.slot} ends on its card's picture (${JSON.stringify(p.art)}) · ${said}`).toBeLessThanOrEqual(p.art![3] + 1);
+        expect(p.plate[1], `the plate of ${p.slot} begins on its card's picture (${JSON.stringify(p.art)}) · ${said}`).toBeGreaterThanOrEqual(p.art![1] - 1);
       }
       // 3 · THE WORD IS WHOLE — the audit's own word for the plate's run.
       const audit = await auditLayout(page, `the refused Merger candidates on the start's queue (${preset.id})`);
       const own = audit.findings.filter((f) => f.sig.includes('con-cards__reason'));
       expect(own.map((f) => `${f.cls} · ${f.detail}`), `the audit finds the reason whole · ${said}`).toEqual([]);
+      // …and nothing of a card's print stands under the plate.
+      const under = audit.findings.filter((f) => f.kind === 'covered' && f.cls.endsWith('/div.con-cards__reason'));
+      expect(under.map((f) => `${f.cls} · ${f.detail.slice(0, 90)}`), `no print of a card stands under its reason · ${said}`).toEqual([]);
     });
   });
 }
