@@ -176,6 +176,23 @@ test.describe('«Наследие проектов» — the hand album\'s chass
     await page.waitForSelector('.con-zoom', {state: 'detached', timeout: 10_000});
     expect(posts.length, 'nothing sent before RT').toBe(0);
     await shoot(page, 'a-05-two-kept');
+    // A KEPT CARD's BAND STANDS ON ITS PICTURE, NEVER ON ITS PRINT (#370 — this very album on the couch's 4K: «✓ В
+    // МИССИЮ 2 · 2» lay over the kept card's header, its cost and its name under it). The audit names nothing under a
+    // band, and each band's box lies within its own card's picture.
+    const underBand = (await auditLayout(page, 'the kept cards of the album')).findings
+      .filter((f) => f.kind === 'covered' && /con-cards__pickband/.test(f.detail))
+      .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+    expect(underBand, 'nothing of a kept card stands under its band').toEqual([]);
+    const bands = await readSettled(page, () => page.evaluate((slot) => Array.from(document.querySelectorAll(`${slot}--picked`)).map((el) => {
+      const band = el.querySelector('.con-cards__pickband')?.getBoundingClientRect();
+      const art = el.querySelector('.pcard__art')?.getBoundingClientRect();
+      if (band === undefined || art === undefined) {
+        return {inside: false, band: [0, 0], art: [0, 0]};
+      }
+      return {inside: band.top >= art.top - 1 && band.bottom <= art.bottom + 1, band: [Math.round(band.top), Math.round(band.bottom)], art: [Math.round(art.top), Math.round(art.bottom)]};
+    }), SLOT), {message: 'the kept cards\' bands at rest'});
+    expect(bands.length, 'two cards are kept').toBe(2);
+    expect(bands.filter((b) => !b.inside), `every band lies within its card's picture · ${JSON.stringify(bands)}`).toEqual([]);
 
     // RT — ONE POST in seat order; the kept cards fly into the next mission's card, which answers the touch.
     const exit = await armCarryFlights(page, 'carry-exit');

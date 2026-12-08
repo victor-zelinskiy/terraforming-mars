@@ -86,6 +86,19 @@
        rendered ~5× on a showcase page). Dividing the card zoom back out gives the band a CONSTANT screen size at
        every density (the `__chip` precedent, same 0.99 base × the band's own 1.35 emphasis). */
     .con-cards__pickband { zoom: ~"calc(1.35 / var(--con-hand-zoom, 0.66))"; }
+
+    /* …AND IT STANDS ON THE PICTURE, NEVER ON THE PRINT (#370 — the screen census with its camera, 2026-12-08: the
+       band of a marked card — «⌫ СБРОШЕНА», «✓ В МИССИЮ 2 · 2» — lay over the card's header, and the one card the
+       player had just marked was the one whose cost and NAME could not be read). The album's own grammar already
+       says it of the reason chip («over the ART, never over the mechanics plate») and of the price plate (the bottom
+       edge of the picture): a mark rides the PICTURE, the print stays readable. The band hangs from the top edge of
+       its own card's picture (anchored to it — the header's height differs between a project, an event and a
+       corporation); where an anchor cannot be resolved it keeps the base's place on the card's top edge. */
+    anchor-scope: ~"--con-hand-art";
+    .pcard__art { anchor-name: ~"--con-hand-art"; }
+    /* (Twice the class: the handheld's own `top` of the band — `html.con-profile-handheld .con-cards__pickband` —
+       must not win it back onto the header.) */
+    .con-cards__pickband.con-cards__pickband { top: ~"calc(anchor(--con-hand-art top) + .25rem)"; }
 }
 
 /* A CHOSEN card — a KANT, never a glow (VISUAL RESTRAINT): a solid hairline
