@@ -42,7 +42,9 @@
               <svg v-else viewBox="0 0 16 16"><path d="M3 8.4 6.5 12 13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </span>
           </span>
-          <span class="con-parl__effects-name">{{ item.kind === 'law' ? $t(item.lawName ?? '') : $t(partyNameKey(item.party)) }}</span>
+          <!-- A name of ONE long word («ИНДУСТРИАЛИСТЫ») takes the second line the head reserves by a SOFT hyphen
+               (`softHyphenate`): it has no space to wrap at, and ran out of its column under the tile's edge. -->
+          <span class="con-parl__effects-name">{{ breakable(item.kind === 'law' ? $t(item.lawName ?? '') : $t(partyNameKey(item.party))) }}</span>
           <!-- WHY it is yours, by a MARK: the ruler's crown (everyone's), your two delegates, a card's grant, the law. -->
           <span class="con-parl__effects-why" :class="'con-parl__effects-why--' + item.why" :data-parl-effects-why="item.why" :aria-label="$t(whyKey(item.why))">
             <template v-if="item.why === 'ruling'">
@@ -101,6 +103,7 @@ import {ParliamentViewVm, PartyActionStateVm} from '@/client/console/parliament/
 import {EffectItem, effectsTileSize, EffectsTileSize, EffectWhy, parliamentEffectItems} from '@/client/console/parliament/parliamentEffectsModel';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {delegateFigurePx} from '@/client/components/playerToken/delegateFigureSize';
+import {softHyphenate} from '@/client/console/softHyphen';
 
 defineOptions({name: 'ConsoleParliamentEffects'});
 const props = defineProps({
@@ -161,4 +164,6 @@ function whyKey(why: EffectWhy): string {
   }
 }
 const emblemUrl = partyEmblemUrl;
+/** A tile's name as drawn: a long word of it may break at a syllable, with a hyphen (display text — never compared). */
+const breakable = softHyphenate;
 </script>
