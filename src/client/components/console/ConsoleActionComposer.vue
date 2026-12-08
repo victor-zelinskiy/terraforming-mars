@@ -476,9 +476,13 @@
               <span v-else-if="wildRowAnswerOf(item)?.kind === 'standard'" class="con-composer__wildrow-answer" data-wild-row-answer="standard">
                 <i class="con-composer__wildrow-icon" :class="iconClass(wildRowStandard(item))" aria-hidden="true"></i><b>{{ wildRowAnswerOf(item)?.mode === 'spend' ? '−' : '+' }}{{ wildRowAnswerOf(item)?.amount }}</b>
               </span>
+              <!-- The card the player PICKED stands in this row — so the row is where its resource LANDS (`data-composer-card`,
+                   the commit's contract: every target card of a gain is the hero or a card a composer step shows): its
+                   resource glyph, else its name. Applied Science «на карту» → Birds flew nowhere without it (stage 8 —
+                   `token:rail-reward/no-destination`, the whole e2e on CI). -->
               <span v-else-if="wildAnswer !== undefined && wildAnswer.kind === 'card'" class="con-composer__wildrow-answer" data-wild-row-answer="card" :data-wild-row-card="wildAnswer.card">
-                <i v-if="wildResourceByCard[wildAnswer.card] !== undefined" class="con-composer__wildrow-icon" :class="iconClass(wildResourceByCard[wildAnswer.card] ?? '')" aria-hidden="true"></i><b>+{{ wildAnswer.amount }}</b>
-                <span class="con-composer__wildrow-card">{{ $t(wildAnswer.card) }}</span>
+                <i v-if="wildResourceByCard[wildAnswer.card] !== undefined" class="con-composer__wildrow-icon" :class="iconClass(wildResourceByCard[wildAnswer.card] ?? '')" :data-composer-card="wildAnswer.card" aria-hidden="true"></i><b>+{{ wildAnswer.amount }}</b>
+                <span class="con-composer__wildrow-card" :data-composer-card="wildResourceByCard[wildAnswer.card] === undefined ? wildAnswer.card : undefined">{{ $t(wildAnswer.card) }}</span>
               </span>
               <span class="con-composer__wildrow-door" aria-hidden="true">›</span>
             </div>
