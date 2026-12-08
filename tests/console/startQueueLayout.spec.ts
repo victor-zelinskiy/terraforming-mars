@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {
-  QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
+  QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_LINE_SLACK, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
   SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
   startQueueLayout, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
@@ -62,6 +62,37 @@ describe('startQueueLayout — the queue card sized from the box', () => {
       const before = Math.max(QUEUE_MIN_ZOOM * s, Math.min(QUEUE_MAX_ZOOM * s, (box.width - 3 * QUEUE_GAP_REM * rem) / (4 * 320), ((box.height - 5 * rem) * QUEUE_AIR) / 460));
       expect(startQueueLayout(box, 3, rem, s).zoom).to.be.closeTo(before, 1e-12);
     }
+  });
+
+  it('…AND IT YIELDS TO THE WIDTH TOO, by the cards of the moment: cards at the floor that would WRAP stand smaller in ONE line — a line that holds them keeps the floor', () => {
+    // The Deck, a campaign's second mission with a merger, as it was measured (#373): a row of 1075 px, «Куплено карт»
+    // and «Наследие» 668 px of it, three cards. At the floor they fell into a second row nobody had solved for.
+    const deck = {width: 1075, height: 347, othersWidth: 668, others: 2};
+    const gap = QUEUE_GAP_REM * 20;
+    const line = (zoom: number, n: number): number => n * 320 * zoom + deck.othersWidth + (n - 1 + deck.others) * gap;
+    expect(line(QUEUE_MIN_ZOOM, 3), 'the premise: at the floor the three do not stand in one line').to.be.above(deck.width);
+    const three = startQueueLayout(deck, 3, 20, 1);
+    expect(three.rows).eq(1);
+    expect(three.zoom).to.be.below(QUEUE_MIN_ZOOM).and.to.be.at.least(QUEUE_HARD_MIN_ZOOM);
+    expect(line(three.zoom, 3), 'the three stand in one line').to.be.at.most(deck.width);
+    // …with a hair of room for the focused card's step up.
+    expect(deck.width - line(three.zoom, 3)).to.be.at.least(3 * 320 * three.zoom * (1 - QUEUE_LINE_SLACK) - 0.001);
+    // Two cards stand in that line at the floor: the floor is kept.
+    expect(line(QUEUE_MIN_ZOOM, 2)).to.be.at.most(deck.width);
+    expect(startQueueLayout(deck, 2, 20, 1).zoom).eq(QUEUE_MIN_ZOOM);
+    // A line that cannot hold its cards even at the hard minimum stops there (it wraps; its blocks follow the card's size — the sheet's).
+    expect(startQueueLayout({...deck, width: 900}, 4, 20, 1).zoom).eq(QUEUE_HARD_MIN_ZOOM);
+    // THE ROW IS «TIGHT» ONLY AT THE HARD MINIMUM — the solver's word for the sheet (the groups stand smaller with
+    // it); a card that merely yielded to its line is not: the plates' width is what the solver measured, and a size
+    // that followed its answer would be a loop.
+    expect([three.tight, startQueueLayout(deck, 2, 20, 1).tight, startQueueLayout({...deck, width: 900}, 4, 20, 1).tight]).to.deep.equal([false, false, true]);
+    // Five cards on the same Deck: two rows, the height binds, the card is at its minimum — tight.
+    const five = startQueueLayout(deck, 5, 20, 1);
+    expect([five.rows, five.zoom, five.tight]).to.deep.equal([2, QUEUE_HARD_MIN_ZOOM, true]);
+    // The couch is untouched: its width binds ABOVE the floor, by the row's capacity.
+    const couch = {width: 3240, height: 1066, othersWidth: 700, others: 1};
+    const before = Math.max(QUEUE_MIN_ZOOM * 2, Math.min(QUEUE_MAX_ZOOM * 2, (couch.width - 700 - 4 * QUEUE_GAP_REM * 40) / (4 * 320), ((couch.height - 5 * 40) * QUEUE_AIR) / 460));
+    expect(startQueueLayout(couch, 3, 40, 2).zoom).to.be.closeTo(before, 1e-12);
   });
 });
 

@@ -637,6 +637,7 @@
             <div class="con-start__queuecol">
               <div class="con-start__queue" ref="queueEl"
                    :class="{'con-start__queue--solved': queueZoom !== undefined}"
+                   :data-queue-tight="queueTight ? '' : undefined"
                    :style="queueZoom !== undefined ? {'--con-start-qzoom': String(queueZoom)} : undefined">
                 <!-- ONE transition-group holds the whole reading order of the
                      start: КОРПОРАЦИЯ (order 1) → КУПЛЕННЫЕ ПРОЕКТЫ (the buy
@@ -1904,6 +1905,8 @@ const playRails = new Map<CardName, RailReward>();
 const playForecasts = ref(new Map<CardName, EffectForecast>());
 /** THE QUEUE CARD'S ZOOM solved from the queue's box (TRP0 · DE — `startQueueLayout`); undefined until measured. */
 const queueZoom = ref<number | undefined>(undefined);
+/** The queue's card stands at its hard minimum (the solver's word — `StartQueueLayout.tight`): the row's groups stand smaller too (#373). */
+const queueTight = ref(false);
 /** THE SHELF'S FIT (`startShelfLayout`) — the design's size wherever the deployment holds the queue beside it; on a
  *  low screen the shelf yields first. `undefined` until measured (the shelf stands at the design's size). */
 const shelfFit = ref<StartShelfLayout | undefined>(undefined);
@@ -5598,6 +5601,9 @@ function solveQueueZoom(): void {
   const zoom = Math.round(plan.zoom * 1000) / 1000;
   if (zoom !== queueZoom.value) {
     queueZoom.value = zoom;
+  }
+  if (plan.tight !== queueTight.value) {
+    queueTight.value = plan.tight;
   }
 }
 /** Shared step/frame settle: reseed focus, mark visited, refit. */

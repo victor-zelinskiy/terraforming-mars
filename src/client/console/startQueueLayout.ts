@@ -46,6 +46,8 @@ export const QUEUE_MIN_ZOOM = 0.52;
 export const QUEUE_MAX_ZOOM = 1;
 /** The size under which a queue card is not shrunk even by a box too low for it (× uiScale). */
 export const QUEUE_HARD_MIN_ZOOM = 0.34;
+/** The share of a line's exact fit a row's cards take when the floor yields to the WIDTH — the focused card stands a step larger. */
+export const QUEUE_LINE_SLACK = 0.985;
 /** THE SHELF «РАЗЫГРАНО»: its face zoom by design, and the floor it may yield to on a low screen (both × uiScale). */
 export const SHELF_ZOOM = 0.42;
 export const SHELF_MIN_ZOOM = 0.26;
@@ -75,6 +77,8 @@ export type StartQueueLayout = {
   /** The card's rendered box at that zoom (px). */
   cardW: number;
   cardH: number;
+  /** The card stands at its hard minimum: the row has no size left to give — its groups stand smaller too (the sheet's `data-queue-tight`). */
+  tight: boolean;
 };
 
 /** Solve the queue card's zoom for `count` cards in `box`, at `remPx` px per root rem and the profile's `uiScale`. */
@@ -96,7 +100,21 @@ export function startQueueLayout(box: StartQueueBox, count: number, remPx: numbe
   if (fits < QUEUE_MIN_ZOOM * s) {
     zoom = Math.max(QUEUE_HARD_MIN_ZOOM * s, Math.min(zoom, fits));
   }
-  return {zoom, rows, cols, cardW: CARD_NATURAL_W * zoom, cardH: CARD_NATURAL_H * zoom};
+  // …AND A BOX TOO NARROW FOR IT (#373 — the Deck, a campaign's second mission with a merger: three cards beside
+  // «Куплено карт» and «Наследие», 668 px of a 1075 px row before a single card). The row is a WRAPPING line: cards
+  // at the floor that do not fit it fall into a second row nobody solved for — two cards' height in a box solved for
+  // one, centred, its top under the journey rail (a card of 176×254 stood at y = 16). The floor yields to the width
+  // as it yields to the height, by the cards OF THE MOMENT (a row's capacity is what the size is solved for while
+  // the floor holds; past it the question is whether THESE cards stand in one line), with a hair of room for the
+  // focused card's step up. A row that holds its cards at the floor keeps every number it had.
+  // (Asked only where the FLOOR overrode the width — a row whose width binds above the floor is solved by it already.)
+  if (rows === 1 && widthZoom < QUEUE_MIN_ZOOM * s) {
+    const lineZoom = (box.width - box.othersWidth - (n - 1 + box.others) * gap) / (n * CARD_NATURAL_W) * QUEUE_LINE_SLACK;
+    if (lineZoom < zoom) {
+      zoom = Math.max(QUEUE_HARD_MIN_ZOOM * s, Math.min(zoom, lineZoom));
+    }
+  }
+  return {zoom, rows, cols, cardW: CARD_NATURAL_W * zoom, cardH: CARD_NATURAL_H * zoom, tight: zoom <= QUEUE_HARD_MIN_ZOOM * s + 1e-9};
 }
 
 /** The height a queue of `rows` rows needs to stand at its FLOOR card with its reserves (px). */
