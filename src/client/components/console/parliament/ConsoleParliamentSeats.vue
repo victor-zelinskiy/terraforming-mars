@@ -16,13 +16,12 @@
           </span>
         </span>
       </span>
-      <span class="con-parl__seat-place" :class="{'con-parl__seat-place--source': seatSourceOf(seat) === 'reserve', 'con-parl__seat-place--incoming': seat.incoming > 0, 'con-parl__seat-place--carrying': carryingFrom(seat.color) === 'reserve'}" data-parl-seat-place="reserve" :data-parl-carrying="carryingFrom(seat.color) === 'reserve' ? '' : undefined" :aria-label="$t('Reserve')">
-        <!-- A delegate is on its way HOME (the sitting's enactment beat): the
-             reserve's key says so with a quiet arrow — a mark that lives on
-             the key's own line (absolute, opacity only: nothing shifts). -->
-        <!-- The «→ reserve» mark exists ONLY while a cube is on its way back (absolute, zero layout — a
-             standing invisible glyph read as cut text to the fit probes). -->
-        <span v-if="seat.incoming > 0" class="con-parl__seat-incoming con-parl__seat-incoming--on" :data-parl-seat-incoming="seat.incoming" aria-hidden="true">←</span>
+      <span class="con-parl__seat-place" :class="{'con-parl__seat-place--source': seatSourceOf(seat) === 'reserve', 'con-parl__seat-place--incoming': seat.incoming > 0, 'con-parl__seat-place--carrying': carryingFrom(seat.color) === 'reserve'}" data-parl-seat-place="reserve" :data-parl-carrying="carryingFrom(seat.color) === 'reserve' ? '' : undefined"
+            :data-parl-seat-incoming="seat.incoming > 0 ? seat.incoming : undefined" :aria-label="$t('Reserve')">
+        <!-- A delegate is on its way HOME (the sitting's enactment beat): its PLACE says so — the reserve wears the
+             gold hairline (`--incoming`) for as long as a cube is in the air, as a place a delegate is carried FROM
+             wears the warm one. (It was an arrow hung beside the place: outside the seat's own plate, in the gap to
+             the next seat — a mark of nobody's.) -->
         <span class="con-parl__seat-obj">
           <!-- THE LANDING FRAME: a returning delegate's touchdown re-keys the stack, whose one-shot ring plays
                on mount and ends on its own animationend — the reserve place answers the arrival where the eye

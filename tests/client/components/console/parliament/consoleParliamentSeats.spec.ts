@@ -128,6 +128,11 @@ describe('ConsoleParliamentSeats — the delegates zone', () => {
     expect(blue.find('.con-parl__seat-count').text()).to.eq('×1');
     expect(blue.find('[data-parl-seat-place="reserve"]').classes()).to.include('con-parl__seat-place--incoming');
     expect(blue.find('[data-parl-seat-incoming]').attributes('data-parl-seat-incoming')).to.eq('1');
+    // THE MARK IS THE PLACE'S OWN (its gold hairline) — never a glyph hung beside it: an arrow stood past the seat's
+    // plate, in the gap to the next seat (the screen census, 2026-12-06: `text/outside/span.con-parl__seat-incoming`).
+    expect(blue.find('[data-parl-seat-incoming]').element, 'the place itself carries the count').to.eq(blue.find('[data-parl-seat-place="reserve"]').element);
+    expect(w.find('.con-parl__seat-incoming').exists(), 'no arrow outside the seat').to.eq(false);
+    expect(blue.text(), 'no glyph stands for it').to.not.contain('←');
     expect(w.find('[data-parl-seat="red"] [data-parl-seat-incoming]').exists(), 'the mark exists only where a cube is in the air').to.eq(false);
 
     expect(w.find('[data-parl-neutral-cube]').attributes('data-count')).to.eq('5');
