@@ -593,4 +593,69 @@ test.describe('«Марс терраформирован» — the planet shows 
     expect(((await getModel(request, seats[0])).game as {isTerraformed?: boolean}).isTerraformed, 'the server still says terraformed').toBe(true);
     await expect.poll(() => page.locator('.con-status__terra').textContent(), {message: 'the HUD reads the finished planet'}).toMatch(/9\/9/);
   });
+
+  /*
+   * (K) THE SCALES ARE WHOLE WHILE THE SCENE HOLDS THE SCREEN — on a table that plays VENUS (four scales: the frame's
+   * tallest case). A field game (2026-12-05) stood for the whole scene with the oceans' scale cut through its digits by
+   * the stage: the ceremony left the placement's «push the instruments out of orbit» on the arcs (5 %, the oceans'
+   * 10 %) — outside the frame the camera had measured at rest. RECORDED on every frame the camera holds (the scene
+   * never rests — a read «after» is a read of another screen): how far the lowest / highest / outermost static mark
+   * of the arc band (a rail, an edge, a digit) stands beyond the stage's own clip.
+   */
+  for (const preset of PRESETS) {
+    test(`(K · ${preset.id}) with Venus on: every mark of every scale stands inside the stage's clip while the camera holds`, async ({page, request}) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize(preset.viewport);
+      const {seats} = await bootFixtureSeats(page, request, 'terraformed-brink-rival', {
+        query: preset.query,
+        // (ONE declared difference from the generated fixture: the table's fourth scale — the engine still judges the game.)
+        arrange: (serialized) => {
+          const options = serialized.gameOptions as {expansions: Record<string, boolean>, venusNextExtension?: boolean};
+          options.expansions.venus = true;
+          if (options.venusNextExtension !== undefined) {
+            options.venusNextExtension = true;
+          }
+        },
+      });
+      await settle(page).catch(() => undefined);
+      type Held = {held: boolean, scales: number, marks: number, over: number, worst: string};
+      const band = await armWitness<Held>(page, 'terraformed-band', () => {
+        const stage = document.querySelector<HTMLElement>('.con-board__stage');
+        const board = document.querySelector('.con-board');
+        const clip = stage === null ? null : /^polygon\(0px (-?[\d.]+)px,.*calc\(100% \+ ([\d.]+)px\)\)$/.exec(getComputedStyle(stage).clipPath);
+        if (stage === null || board === null || clip === null ||
+          !board.classList.contains('con-board--pfocus-ceremony') || !board.classList.contains('con-board--pfocus-settled')) {
+          return {held: false, scales: 0, marks: 0, over: 0, worst: ''};
+        }
+        const sr = stage.getBoundingClientRect();
+        const top = sr.top + Number(clip[1]);
+        const bottom = sr.bottom + Number(clip[2]);
+        let over = 0;
+        let worst = '';
+        let marks = 0;
+        for (const el of Array.from(stage.querySelectorAll<HTMLElement>('.arc-scale__rail, .arc-scale__edge, .arc-scale__digit'))) {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) {
+            continue;
+          }
+          marks++;
+          const out = Math.max(r.bottom - bottom, top - r.top, sr.left - r.left, r.right - sr.right);
+          if (out > over) {
+            over = out;
+            worst = `${Array.from(el.closest('.arc-scale')?.classList ?? []).find((c) => c.startsWith('arc-scale--')) ?? '?'} «${(el.textContent ?? '').trim()}»`;
+          }
+        }
+        return {held: true, scales: stage.querySelectorAll('.arc-scale').length, marks, over: Math.round(over * 10) / 10, worst};
+      });
+      await finishFromApi(request, seats);
+      await waitSceneOver(page);
+      const held = (await band.stop()).map((s) => s.v).filter((v) => v.held);
+      const worst = held.reduce((a, b) => (b.over > a.over ? b : a), {held: true, scales: 0, marks: 0, over: 0, worst: ''});
+      console.log(`[terraformed band · ${preset.id}] ${held.length} held frame(s), ${held[0]?.scales ?? 0} scale(s), ${held[0]?.marks ?? 0} mark(s), worst ${worst.over}px ${worst.worst}`);
+      expect(held.length, 'the camera held the screen, and the recorder saw it').toBeGreaterThan(0);
+      expect(held[0].scales, 'the table plays its fourth scale').toBe(4);
+      expect(held[0].marks, 'the band\'s marks were read').toBeGreaterThan(40);
+      expect(worst.over, `no mark of a scale stands beyond the stage's clip while the camera holds (the worst: ${worst.worst})`).toBeLessThanOrEqual(1.5);
+    });
+  }
 });
