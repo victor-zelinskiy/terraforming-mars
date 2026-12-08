@@ -4394,6 +4394,16 @@ html.con-reduced-motion {
 .con-board--pfocus-ceremony.con-board--pfocus-settled .con-board__stage .global-numbers {
     display: block;
 }
+/* …AND THE ARCS KEEP THEIR ORBIT. A placement PUSHES the instruments out of orbit as they dissolve (`scale(1.05)` on
+   every arc and on the ocean band — whose own arc is an arc too, so it is pushed twice). The rule above undid that for
+   the SHELLS and only tied with the push on the arcs themselves — which is declared later, and won: through the whole
+   ceremony the arcs stood 5 % off their orbit (the oceans' 10 %), outside the frame the camera had measured at rest,
+   and the stage cut the oceans' scale through its digits (a field game with Venus, 2026-12-05: 24 px at 1080p).
+   Named by what the push names, two classes heavier — the order of two rules never decides it again. */
+.con-board.con-board--pfocus-ceremony.con-board--pfocus .con-board__stage .global-numbers .arc-scale,
+.con-board.con-board--pfocus-ceremony.con-board--pfocus .con-board__stage .global-numbers .global-numbers-oceans {
+    transform: none;
+}
 
 /* 4 · THE BREATH — the atmosphere on the REAL disc: a layer in board px over
    the alpha-measured circle (keep-px — it rides the planet's transform like
