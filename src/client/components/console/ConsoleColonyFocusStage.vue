@@ -644,7 +644,7 @@
           <!-- THE COMPOSITION — where each part came from. The track's own
                value keeps `data-colony-trade-source`: the reward chips and
                card covers physically leave THAT number. -->
-          <div v-if="rewardPackage.sources.length > 0" class="con-colfocus__rsec" data-unfold-late>
+          <div v-if="rewardPackage.sources.length > 0" class="con-colfocus__rsec con-colfocus__rsec--parts" data-unfold-late>
             <div class="con-colfocus__rsec-label">{{ $t('Reward breakdown') }}</div>
             <div v-for="row in rewardPackage.sources" :key="row.key" class="con-colfocus__rrow con-colfocus__rrow--part" :class="{'con-colfocus__rrow--unit': row.icons !== undefined}">
               <span class="con-colfocus__rpart">{{ sourceRowLabel(row) }}</span>
@@ -666,7 +666,7 @@
 
           <!-- THE OTHER OWNERS — what the trade pays everyone else. Their
                names, their amounts, and nothing of theirs in your total. -->
-          <div class="con-colfocus__rsec" data-unfold-late>
+          <div class="con-colfocus__rsec" :class="{'con-colfocus__rsec--none': otherOwnerRows.length === 0}" data-unfold-late>
             <div class="con-colfocus__rsec-label">{{ $t('To other players') }}</div>
             <div v-for="row in otherOwnerRows" :key="row.color" class="con-colfocus__rrow con-colfocus__rrow--gain">
               <span class="con-colfocus__rowner">
@@ -849,6 +849,7 @@ import {$t, translateMessage, translateText, translateTextWithParams} from '@/cl
 import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf, ConsoleAction} from '@/client/console/composables/consoleActionModel';
 import {consoleColoniesUi, setColonyFocusStage, ColonyFocusIntent} from '@/client/console/consoleColoniesModel';
+import {resolveDetailFit} from '@/client/console/consoleDetailFit';
 import {
   paymentLanes,
   megacreditsAvailable,
@@ -3078,16 +3079,30 @@ function measureFit(): void {
     if (viewport !== null && viewport !== undefined && content !== null && content !== undefined) {
       need = Math.max(need, panelH - viewport.clientHeight + content.scrollHeight);
     }
-    // …and the SUMMARY RAIL, which has no scroller and would simply clip.
+    // …and the SUMMARY RAIL, which has no scroller and would simply clip. The room it ASKS for is its comfortable
+    // composition's (rung 0 of its ladder), whatever rung it stands on — a need read off a folded rail would shrink
+    // the stage under the very sections it folded.
     const rail = root.querySelector<HTMLElement>('.con-colfocus__result');
     if (rail !== null && rail !== undefined) {
+      const rung = rail.getAttribute('data-fit');
+      rail.setAttribute('data-fit', '0');
       need = Math.max(need, panelH - rail.clientHeight + rail.scrollHeight);
+      rail.setAttribute('data-fit', rung ?? '0');
     }
     const rounded = Math.ceil(need);
     // A tolerance, so sub-pixel layout noise can never re-write the token
     // every frame (each write is a layout the next measure reads back).
     if (Math.abs(rounded - fitNeedPx.value) > 2) {
       fitNeedPx.value = rounded;
+      // The stage has not been given this request yet: the rail's ladder is judged on the NEXT measure, in the box the
+      // request produced — never on the box that stood before it (a stage that can grow would fold for a frame).
+      measureFit();
+      return;
+    }
+    // THE RAIL'S LADDER — only what the stage could NOT give (a hosted stage's box is its workspace's band): the
+    // gentlest rung at which the rail's content stands inside it (the shared composer; the rungs are the sheet's).
+    if (rail !== null && rail !== undefined) {
+      resolveDetailFit(rail, rail, (level) => rail.setAttribute('data-fit', String(level)));
     }
   });
 }
