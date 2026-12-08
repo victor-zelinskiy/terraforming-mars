@@ -176,10 +176,21 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
       it('a counter that moved OTHERWISE is not held: it names itself and is tallied as landed (the capsule reads the commit at once)', () => {
         armPlayedHero(CardName.RESEARCH, false, {manualTableOpen: false, reactions: [reaction(2)]});
-        seedPlayedHeroRewardHold(withHolder({tr: 20, mc: 60, data: 0}), withHolder({tr: 20, mc: 49, data: 3}));
+        const said: Array<string> = [];
+        const warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+        try {
+          seedPlayedHeroRewardHold(withHolder({tr: 20, mc: 60, data: 0}), withHolder({tr: 20, mc: 49, data: 3}));
+        } finally {
+          console.warn = warn;
+        }
         expect(heldCardCapsule(HOLDER)).eq(0);
         expect(playedHeroState.reactions).match(/^mismatch: card-resource:data@Vector Computations/);
         expect(cardResourceLanded(HOLDER), 'tallied as landed without a flight').eq(2);
+        // …and SAID in every build, through the story book's door (stage 8, slice 1b — it was a line behind a build flag).
+        expect(said.filter((line) => line.startsWith('[story] untold token:played-answer — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
       });
 
       it('each holder on its own: one that disagrees is dropped alone, the other stays held', () => {

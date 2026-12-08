@@ -81,6 +81,7 @@ import type {PlayCardPrice} from '@/client/console/consoleActionCommit';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {declareStory} from '@/client/console/story/storyBook';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
 import {Tag} from '@/common/cards/Tag';
 import {VpShare} from '@/common/game/vpAttribution';
@@ -101,6 +102,31 @@ import {settleLandingSetupRelease} from '@/client/console/played/landingSetupRel
 export const PLAYED_HERO_VP_OWNER = 'played-hero';
 /** A card's own play outranks a tile scene of the same response (both may match the card's share). */
 const PLAYED_HERO_VP_RANK = 10;
+
+/*
+ * THE PLAY's STORIES (FREEZE ZERO, stage 8 — `story/storyBook.ts`): what the card's landing promises the rail, by what
+ * is promised. Each is told by its DOOR only today (slice 1b): a part the views did not keep ticks with the commit and is
+ * said untold in every build — they were lines behind a build flag. A full teller (opened at the hold, told at the
+ * touchdown) is slice 3.
+ */
+/** The TABLE's answer to the play — the tokens the table's cards answer it with, off their printed cause. */
+const PLAYED_ANSWER_STORY = declareStory('token:played-answer', {
+  says: 'the table answers the play: tokens off the answering cards, onto the rail or their capsules',
+  witness: 'touchdown',
+  measured: true,
+});
+/** A LAW's bill the play pays — its token off the rail into the law. */
+const PLAYED_BILL_STORY = declareStory('token:played-bill', {
+  says: 'the play pays an enacted law: its token leaves the rail into the law that bills it',
+  witness: 'touchdown',
+  measured: true,
+});
+/** The play's SHIPMENT — its price off the rail, absorbed into the standing card's printed cost. */
+const PLAYED_SHIPMENT_STORY = declareStory('token:played-shipment', {
+  says: 'the play ships its price: tokens leave the rail and are absorbed into the printed cost of the standing card',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** Is this share a card row of `cards`? */
 function cardShareOf(cards: ReadonlySet<string>): (share: VpShare) => boolean {
@@ -586,9 +612,7 @@ function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: Pla
   const verdict = verifyRailReward({cause: [], reactions: rail.reactions, known: rail.known}, before, after);
   if (verdict.mismatches.length > 0) {
     playedHeroState.reactions = `mismatch: ${verdict.mismatches.join('; ')}`;
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[played-hero] ${playedHeroState.card}: the table's rail answer was not shown as promised — ${verdict.mismatches.join('; ')}`);
-    }
+    PLAYED_ANSWER_STORY.untold('mismatch', 'ticked', `${playedHeroState.card}: the rail answer — ${verdict.mismatches.join('; ')}`);
   }
   if (verdict.reactions.length === 0) {
     return;
@@ -1829,9 +1853,7 @@ function shipLawBill(mine: () => boolean): Promise<void> | undefined {
   const verdict = verifyRailReward(bill.reward, beforeView, landingView);
   if (verdict.cause.length === 0) {
     playedHeroState.bill = `mismatch: ${verdict.mismatches.join('; ')}`;
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[played-hero] ${playedHeroState.card}: the law's bill was not shown as promised — ${verdict.mismatches.join('; ')}`);
-    }
+    PLAYED_BILL_STORY.untold('mismatch', 'ticked', `${playedHeroState.card}: ${verdict.mismatches.join('; ')}`);
     return undefined;
   }
   const el = firstVisibleEnd(bill.targetSelector) as HTMLElement | undefined;
@@ -1886,9 +1908,7 @@ function shipStockSpends(mine: () => boolean): Promise<void> | undefined {
   const verdict = verifyRailReward(reward, beforeView, landingView);
   if (verdict.cause.length === 0) {
     playedHeroState.shipment = `mismatch: ${verdict.mismatches.join('; ')}`;
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[played-hero] ${card}: the shipment was not shown as promised — ${verdict.mismatches.join('; ')}`);
-    }
+    PLAYED_SHIPMENT_STORY.untold('mismatch', 'ticked', `${card}: ${verdict.mismatches.join('; ')}`);
     return undefined;
   }
   // The standing card — the first MEASURABLE match of the source selector (a parked layer may hold the same
@@ -2782,9 +2802,7 @@ function seedReactions(before?: PlayerViewModel, after?: PlayerViewModel): void 
   }
   if (mismatches.length > 0) {
     playedHeroState.reactions = `mismatch: ${mismatches.join('; ')}`;
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[played-hero] ${playedHeroState.card}: the table's answer was not shown as promised — ${mismatches.join('; ')}`);
-    }
+    PLAYED_ANSWER_STORY.untold('mismatch', 'ticked', `${playedHeroState.card}: the capsules — ${mismatches.join('; ')}`);
   } else {
     playedHeroState.reactions = verified.length > 0 ? 'held' : '';
   }
