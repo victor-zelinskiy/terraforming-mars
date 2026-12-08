@@ -465,6 +465,10 @@ test.describe('campaign «Тендеры» — the finale\'s start', () => {
     await press(page, 'Enter', 700);
     await expect(page.locator('[data-start-tender-warning]')).toBeVisible();
     await expect(page.locator('[data-start-tender-warning]')).toContainText(/Субсидия/i);
+    // …AS A NOTE, NEVER AN ALARM: what the buyback is worth is a NUMBER on the row (one tender, the catalog's price),
+    // and nothing of the note speaks in a warning's voice.
+    await expect(page.locator('[data-start-note-buyback]')).toHaveText('+3');
+    await expect(page.locator('[data-start-note]')).not.toContainText('⚠');
     await press(page, 'Enter', 900);
     await page.waitForSelector('[data-tender-compensation]', {timeout: 60_000});
     await expect(page.locator('[data-buyout-card]')).toHaveCount(1);
