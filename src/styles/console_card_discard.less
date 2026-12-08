@@ -343,10 +343,19 @@ html.con-profile-tv .con-hand__fresh { zoom: ~"calc(1.2 / var(--con-hand-zoom, 0
     color: @con-amber;
     white-space: nowrap;
 }
+/* WHAT THE CARD PAYS IF THROWN stands on the card's PICTURE — the one part of a face that says nothing the decision
+   needs. At the card's foot it stood on the rule text it prices: a word, a «/», a figure of the card's own rules were
+   under the plate (the screen census, `text/covered/span.pcard-sym`; its picture, 2026-12-08). The plate rides the
+   picture's own bottom edge, from inside it: ANCHORED to this card's picture (each slot scopes the anchor to its own
+   face — a picture ends where its card's rules begin, and that is not one height for every card); the album's thumb
+   ends its picture at four fifths of the face — the fallback where an engine knows no anchors. */
+.con-hand__slot { anchor-scope: ~"--con-hand-art"; }
+.con-hand__slot .pcard__art { anchor-name: ~"--con-hand-art"; }
 .con-hand__payplate {
     position: absolute;
     left: 50%;
-    bottom: .35rem;
+    bottom: 21.5%;
+    bottom: ~"calc(anchor(--con-hand-art bottom) + .3rem)";
     transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
