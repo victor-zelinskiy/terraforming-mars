@@ -18463,6 +18463,17 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         /* The participant SUBJECT is the crumb's brightest voice; give it
            the workspace-standard weight (it is a proper name, subjectRaw). */
         .con-wshead__subject { font-weight: 700; }
+
+        /* THE CRUMB HAS THE LINE; THE META TAKES WHAT IS LEFT OF IT. The chassis lays a crumb's tail OVER its aux zone —
+           an overlay sized by a browse tier, which the Information does not have — so nothing told the meta where the
+           crumb ended: on a deep route «ПОБЕДНЫЕ ОЧКИ · РЕЙТИНГ ТЕРРАФОРМИРОВАНИЯ» ran under the read-only chip and
+           the seat's name was squeezed to nothing (the screen census, 2026-12-08, `text/covered`). Here the tail
+           stands IN THE FLOW: the zone is as wide as its crumb, and the meta is the row's one flexible member — it
+           yields in its own boxes (the corporation's line by an ellipsis; the chip says its two words inside a detail). */
+        .con-wshead__aux { flex: 0 1 auto; }
+        .con-wshead__layer--browse { display: none; }
+        .con-wshead__layer--deep { position: relative; inset: auto; width: auto; margin-left: -.5rem; }
+        .con-wshead__trailing { flex: 1 1 0; margin-left: 0; justify-content: flex-end; }
     }
     /* The trailing meta (dot + state chips + corp/difficulty) — the LB/RB
        recompose target (data-insp-slide, inspectSwitchMotion). */
@@ -18487,7 +18498,10 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         /* Another seat's dossier: a hollow, DASHED chip — the shape says «a read, not yours» with no colour needed. */
         &--readonly { background: transparent; outline: .07rem dashed rgba(150, 175, 205, 0.55); outline-offset: -.07rem; color: @con-text-dim; text-transform: none; letter-spacing: .02rem; }
     }
-    &__corp { color: @con-text-dim; font-size: 1.05rem; }
+    /* A chip never yields a letter; the corporation's line is the meta's one member that does — by an ellipsis in its
+       OWN box (its whole text is the summary's, one B away). */
+    &__chip { flex: none; white-space: nowrap; }
+    &__corp { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: @con-text-dim; font-size: 1.05rem; }
 
     /* FOUNDATION documented exception (CONSOLE_FOUNDATION.md §3.3): the shared
        chrome-less DISPLAY-scroll utility for read-only info surfaces (Info Mode

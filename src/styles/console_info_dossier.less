@@ -1105,6 +1105,42 @@ html.con-profile-handheld {
     .con-dscore__ledger.con-infovp__legend { column-gap: .9rem; }
     .con-dscore__value { min-width: 0; font-size: calc(var(--con-t-body) * 1.15); }
     .con-dscore { --dscore-disc: 1.35rem; }
+    /* THE SEALED SCORE in a 7-inch frame: its words need the zone's WIDTH. Beside the public facts the sealed cell was
+       fifteen rem — the title three lines, the reason six: the shield stood above the cell, the reason under it and a
+       fact's name beyond the zone (the screen census, 2026-12-06). Here the seal is a BAND — the mark beside its two
+       lines — and the three public facts are one row of medallions under it, each over its value and its name. */
+    .con-dossier__zone .con-dsealed { flex-direction: column; gap: .6rem; }
+    .con-dossier__zone .con-dsealed__cell {
+        flex: none;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: .15rem .9rem;
+        padding: .6rem .9rem;
+        text-align: left;
+    }
+    .con-dossier__zone .con-dsealed__seal { grid-row: 1 / span 2; width: 3.2rem; height: 3.6rem; }
+    .con-dossier__zone .con-dsealed__lock .vp-private { transform: scale(1.05); }
+    .con-dossier__zone .con-dsealed__title { align-self: end; font-size: var(--con-t-body); }
+    .con-dossier__zone .con-dsealed__why { align-self: start; max-width: none; font-size: var(--con-t-caption); }
+    .con-dossier__zone .con-dsealed__public { flex: none; gap: .45rem; }
+    .con-dossier__zone .con-dsealed__facts { flex-direction: row; gap: .6rem; }
+    .con-dossier__zone .con-dsealed__fact {
+        flex: 1 1 0;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        justify-items: center;
+        row-gap: .15rem;
+        text-align: center;
+    }
+    .con-dossier__zone .con-dsealed__fact > .con-dsealed__disc { grid-row: auto; width: 2.8rem; height: 2.8rem; }
+    .con-dossier__zone .con-dsealed__disc > .con-dsealed__glyph { width: 1.9rem; height: 1.9rem; }
+    .con-dossier__zone .con-dsealed__emblem { width: 1.7rem; height: 1.7rem; }
+    .con-dossier__zone .con-dsealed__emblem + .con-dsealed__emblem { margin-left: -1.15rem; }
+    .con-dossier__zone .con-dsealed__value { font-size: 1.5rem; }
+    .con-dossier__zone .con-dsealed__label { font-size: var(--con-t-caption); }
     .con-dparl { gap: .45rem; }
     .con-dparl__infval { font-size: 2rem; }
     .con-dparl__delegates { gap: .5rem .7rem; }
