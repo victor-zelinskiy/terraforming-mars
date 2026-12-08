@@ -275,7 +275,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   const windowFor = (c: Clipper, unit: Element): boolean =>
     c.el !== unit && c.el.contains(unit) && Math.abs(widthOf(c.el) - widthOf(unit)) <= 2 && c.el.querySelectorAll(unitsSelector).length === 1;
   /** The runs measured, each with its element — for the two questions asked once all of them are known. */
-  const runs: Array<{el: Element, m: TextMeasure}> = [];
+  // (`ink` — ONE LINE OF THE RUN'S INK, its widest: where a cover is asked. A run wrapped over two lines has a box
+  // that is the union of both — the whole width of each — and whatever stands beside its words on either line is
+  // inside that box without being over a letter of it.)
+  const runs: Array<{el: Element, m: TextMeasure, ink: Box}> = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const seen = new Set<Element>();
   const range = document.createRange();
@@ -305,6 +308,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     let bottom = -Infinity;
     // (ONE LINE of it — the tallest of its line boxes: what the judge reads the leading from.)
     let line = 0;
+    let ink: Box | undefined;
     for (const child of Array.from(el.childNodes)) {
       if (child.nodeType !== Node.TEXT_NODE || (child.nodeValue ?? '').trim() === '') {
         continue;
@@ -319,6 +323,9 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         right = Math.max(right, r.right);
         bottom = Math.max(bottom, r.bottom);
         line = Math.max(line, r.height);
+        if (ink === undefined || r.width > ink[2]) {
+          ink = [r.left, r.top, r.width, r.height];
+        }
       }
     }
     if (left === Infinity) {
@@ -390,7 +397,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       ...(tight === undefined ? {} : {tight}),
     };
     out.texts.push(m);
-    runs.push({el, m});
+    runs.push({el, m, ink: ink ?? [left, top, right - left, bottom - top]});
   }
 
   // ── WHAT A BOX PAINTS ────────────────────────────────────────────────────
@@ -467,12 +474,14 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   hitAll.textContent = '* { pointer-events: auto !important; }';
   document.head.appendChild(hitAll);
   try {
-    for (const {el, m} of runs) {
+    for (const {el, m, ink} of runs) {
       if (m.box[2] < 6 || m.box[3] < 6 || (m.tight !== undefined && m.tight[0] <= 1 && m.tight[1] <= 1)) {
         continue;
       }
-      // (What a clip leaves of the run is what can be covered.)
-      const seen: Box = m.clip === undefined ? m.box : meet(m.box, m.clip);
+      // (What a clip leaves of the run is what can be covered — asked along ONE LINE of its ink, never along the box
+      // of a run that wraps: the journal's «…[a card's chip] чтобы выложить / озеленение» read its own chip as a cover
+      // of the words after it, the box of the two lines taking the chip in — the screen census, 2026-12-08.)
+      const seen: Box = m.clip === undefined ? ink : meet(ink, m.clip);
       if (seen[2] < 6 || seen[3] < 6) {
         continue;
       }
