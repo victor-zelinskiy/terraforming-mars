@@ -516,6 +516,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     let most = 0;
     // WHAT IS SHOWN OF IT BY DESIGN — `[left, top, right, bottom]`, the whole card until a window says otherwise.
     let shown: Box = [r.left, r.top, r.right, r.bottom];
+    // THE ROOM A LIST INSIDE STILL HAS, per side — carried OUTWARD: a frame round a scrolling list (the console's own
+    // scroll area: a clipping shell round the viewport that scrolls) takes from a card exactly what the list does, and
+    // the list can still be walked to it. Asked of the frame alone, every card of a gallery below its first row was
+    // «cut, and nothing scrolls it back» — 140 findings of the first whole-suite census, on three stands (2026-12-08).
+    const reach: Box = [0, 0, 0, 0];
     for (const c of clippers(el, false)) {
       if (c.shut === true) {
         shown = [0, 0, 0, 0]; // under a shape that is shut: not on the screen
@@ -528,14 +533,18 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       }
       const o: Box = [c.box[0] - shown[0], c.box[1] - shown[1], shown[2] - (c.box[0] + c.box[2]), shown[3] - (c.box[1] + c.box[3])];
       for (let i = 0; i < 4; i++) {
-        // (A side the list can still be scrolled towards: the unit comes whole when the cursor walks there.)
-        if (o[i] > 0.5 && c.room[i] <= 1) {
+        // (A side the list can still be scrolled towards: the unit comes whole when the cursor walks there — this
+        // clipper's own room, or a list's inside it.)
+        if (o[i] > 0.5 && c.room[i] <= 1 && reach[i] <= 1) {
           lost[i] = Math.max(lost[i], o[i]);
           if (o[i] > most) {
             most = o[i];
             by = c.sig;
           }
         }
+      }
+      for (let i = 0; i < 4; i++) {
+        reach[i] = Math.max(reach[i], c.room[i]);
       }
     }
     if (shown[2] - shown[0] < 4 || shown[3] - shown[1] < 4) {

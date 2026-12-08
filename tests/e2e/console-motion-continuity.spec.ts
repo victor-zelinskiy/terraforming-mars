@@ -566,6 +566,14 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       band('album', 'left:320px;top:100px;width:300px;height:180px;overflow:hidden;', paged);
       // A list that scrolls DOWN: the second card is half out of it, and the list can be moved to it.
       band('list', 'left:640px;top:0;width:140px;height:250px;overflow-y:auto;flex-direction:column;', card('listed'), card('scrollable'));
+      // THE CONSOLE'S SCROLL AREA: a clipping SHELL round the viewport that scrolls — the card half out of the list is
+      // half out of the shell too, and the list can be walked to it; the shell's own cut of a card NO list reaches stays.
+      const shell = band('shell', 'left:0;top:650px;width:140px;height:230px;overflow:hidden;');
+      const inner = document.createElement('div');
+      inner.className = 'tm-layout-control__shell-list';
+      inner.style.cssText = 'display:flex;flex-direction:column;gap:10px;width:100%;height:100%;overflow-y:auto;';
+      inner.append(card('shelled'), card('shellscroll'));
+      shell.appendChild(inner);
       // Centred content wider than its box: the first card is cut at the left of a list that stands at its start.
       band('centred', 'left:800px;top:0;width:300px;height:180px;overflow-x:auto;justify-content:center;', card('unreachable'), card('middle'), card('reachable'));
       const tile = (name: string, css: string, inner: (t: HTMLElement) => void): void => {
@@ -668,7 +676,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
-    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the twelve planted units were read').toBe(12);
+    expect((audit.read.units ?? []).filter((u) => u.sig.includes('tm-layout-control')).length, 'the fourteen planted units were read').toBe(14);
     expect(own('whole'), `a whole card is silent · ${said}`).toEqual([]);
     expect(own('cut'), `a card cut by a band that does not scroll is named · ${said}`).toEqual(['unit-cut']);
     expect(own('peek'), `a window made for one card is a crop by design · ${said}`).toEqual([]);
@@ -681,6 +689,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('paged'), `a card wholly out of its band is not on the screen — and neither is the word on it · ${said}`).toEqual([]);
     expect(own('listed'), `a card inside its list is silent · ${said}`).toEqual([]);
     expect(own('scrollable'), `a card the list can still be scrolled to is no cut · ${said}`).toEqual([]);
+    expect(own('shelled'), `a card inside a list in a clipping shell is silent · ${said}`).toEqual([]);
+    expect(own('shellscroll'), `…and the shell cuts no card its list can still be scrolled to · ${said}`).toEqual([]);
     expect(own('unreachable'), `a card cut at the start of a list that stands at its start is named · ${said}`).toEqual(['unit-cut']);
     expect(own('reachable'), `…and the one at its far end can be scrolled to · ${said}`).toEqual([]);
     expect(own('num-covered'), `a number under a glyph of its own tile is covered · ${said}`).toEqual(['covered']);
