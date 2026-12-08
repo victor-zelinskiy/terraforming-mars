@@ -29656,6 +29656,15 @@ body.con-start-barshold .con-status {
             filter: saturate(0.7) brightness(0.9);
         }
         .con-cards__pickband { zoom: calc(1.15 / var(--con-ui-scale, 1)); }
+        /* THE REASON OF A REFUSED CANDIDATE (Merger's corporation the player cannot pay for — «Недостаточно M€») IS A
+           WORD LIKE THE READING LINE: counter-zoomed to the root rem. The card's zoom is the queue's solved size and
+           carries the profile's scale, so the plate's .75rem was drawn at under half a rem on a 1080p frame (7–8 px)
+           and at nearly a whole one on the couch's 4K (#376). Its insets and its padding become the root's with it. */
+        > .con-cards__reason { zoom: calc(1 / var(--con-start-qzoom, calc(0.62 * var(--con-ui-scale, 1)))); }
+        /* …and on the couch's 4K it speaks the 1080p frame's size — the two rasters are one design at two scales. The
+           TV ladder gives this plate the ALBUM's body type (a hand card's reason, `--con-t-body`): scaled once, that
+           is 46 px on a queue card 256 px wide — a plate over a third of its card. */
+        html.con-profile-tv & > .con-cards__reason { font-size: .75rem; }
     }
     /* THE READING LINE under every queue card (TRP0 · DE — S2): the verdict word + what the table answers, one quiet
        line hanging under the card's foot (below the A pill), out of flow — the solver reserved its room. Counter-zoomed
