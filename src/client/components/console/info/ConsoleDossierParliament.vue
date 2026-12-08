@@ -7,11 +7,15 @@
           <i class="con-dparl__inficon" aria-hidden="true"></i>
           <b class="con-dparl__infval" data-parl-zone-influence>{{ reading.influence.total }}</b>
           <ConsoleInfluenceMod :reading="reading.influence" />
-          <span class="con-dparl__inflabel">{{ $t('Influence') }}</span>
         </span>
-        <span v-if="reading.chairman" class="con-dparl__chair" data-parl-zone-chairman>
-          <PremiumChairGlyph class="con-dparl__chairicon" />
-          <span>{{ $t('Chairman') }}</span>
+        <!-- The figure's NAME and the chair's mark are ONE wrapping line beside the figure: side by side in a wide
+             plate, the mark under the name in a narrow one (never a word over the plate's edge). -->
+        <span class="con-dparl__leadread">
+          <span class="con-dparl__inflabel">{{ $t('Influence') }}</span>
+          <span v-if="reading.chairman" class="con-dparl__chair" data-parl-zone-chairman>
+            <PremiumChairGlyph class="con-dparl__chairicon" />
+            <span>{{ $t('Chairman') }}</span>
+          </span>
         </span>
       </div>
       <div class="con-dparl__career" data-parl-zone-career>
