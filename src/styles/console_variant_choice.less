@@ -504,9 +504,12 @@
         height: 1.4rem;
         object-fit: contain;
     }
+    /* …and a tile is no narrower than the WIDEST READING of the row (`--vchoice-need`, measured by the group —
+       `ConsoleVariantChoice` § `fitPalette`): a reading's NUMBERS have no part that may go («277 → 278» stood as
+       «'77 → 27(» on a tile of the floor's width). The floor outranks the cap: equal tiles, one need. */
     &--palette &__opt {
         flex: 1 1 0;
-        min-width: 4.6rem;
+        min-width: max(4.6rem, var(--vchoice-need, 0px));
         max-width: 7.5rem;
         justify-content: flex-start;
         gap: .3rem;

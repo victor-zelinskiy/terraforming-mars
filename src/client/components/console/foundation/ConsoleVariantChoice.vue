@@ -113,7 +113,8 @@
 </template>
 
 <script setup vapor lang="ts">
-import {computed, PropType, useSlots, useTemplateRef} from 'vue';
+import {computed, onMounted, PropType, useSlots, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import PremiumMechNode from '@/client/components/premiumCard/PremiumMechNode.vue';
 import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
 import {
@@ -196,5 +197,56 @@ function hasText(opt: VariantChoiceOption): boolean {
 }
 // Its root: the host reads the group's AXIS off the rendered tiles (components/rootEl.ts).
 const root = useTemplateRef<HTMLElement>('root');
+
+/*
+ * A PALETTE'S TILES ARE NO NARROWER THAN THEIR WIDEST READING (the screen census at 4K, 2026-12-08 — «Выберите
+ * стандартный ресурс» with 277 M€ in the pool: the tile's reading «277 → 278» stood as «'77 → 27(», both numbers cut
+ * by the chip's own box).
+ *
+ * The tiles share one row as equals (`flex: 1 1 0` between a floor and a cap), and a reading «shrinks with its tile,
+ * never past it» — which is right for a word and wrong for the `current → resulting` a choice is made on: a number has
+ * no part that may go. A sheet cannot size six equal tiles to the widest content of one of them and still fold them
+ * 3 + 3; so the group MEASURES: the widest reading of any tile (its members' own layout boxes — a clipped chip's
+ * scroll width forgets the half that overflows to the left of a centred line) plus the tile's own padding is the floor
+ * of EVERY tile (`--vchoice-need`). Equal tiles still, a fold still, and a number whole.
+ */
+function fitPalette(): void {
+  const group = root.value ?? undefined;
+  if (group === undefined || typeof window === 'undefined') {
+    return;
+  }
+  let need = 0;
+  if (props.layout === 'palette') {
+    for (const tile of Array.from(group.querySelectorAll<HTMLElement>('.con-vchoice__opt'))) {
+      const cs = window.getComputedStyle(tile);
+      const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      for (const reading of Array.from(tile.querySelectorAll<HTMLElement>('.con-vchoice__body > *'))) {
+        const first = reading.firstElementChild as HTMLElement | null;
+        const last = reading.lastElementChild as HTMLElement | null;
+        if (first === null || last === null) {
+          continue;
+        }
+        const rs = window.getComputedStyle(reading);
+        const own = (parseFloat(rs.paddingLeft) || 0) + (parseFloat(rs.paddingRight) || 0);
+        need = Math.max(need, last.offsetLeft + last.offsetWidth - first.offsetLeft + own + pad);
+      }
+    }
+  }
+  if (need > 0) {
+    group.style.setProperty('--vchoice-need', `${Math.ceil(need) + 1}px`);
+  } else {
+    group.style.removeProperty('--vchoice-need');
+  }
+}
+watch(() => [props.options, props.layout], (): void => {
+  fitPalette();
+}, {flush: 'post'});
+onMounted(() => {
+  fitPalette();
+});
+// (The floor it writes sizes the tiles, never a reading's own members: a second pass measures the same need.)
+useResizeObserver(root, () => {
+  fitPalette();
+});
 defineExpose({rootEl: root});
 </script>
