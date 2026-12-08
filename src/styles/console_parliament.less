@@ -1019,20 +1019,10 @@
     }
     &__seat-key { position: relative; font-size: .44rem; line-height: 1; letter-spacing: .1em; text-transform: uppercase; opacity: .55; }
 
-    /* A DELEGATE ON ITS WAY HOME (the sitting's return flights): a quiet
-       arrow beside the reserve's key — absolute, opacity only, so the mark
-       never moves the socket or its neighbours; the key brightens with it. */
-    &__seat-incoming {
-        position: absolute;
-        left: calc(100% + .12rem);
-        top: 50%;
-        transform: translateY(-50%);
-        opacity: 0;
-        color: @con-parl-gold;
-        font-weight: 700;
-        transition: opacity calc(160ms * var(--motion-scale, 1)) @con-ease-standard;
-        &--on { opacity: 1; }
-    }
+    /* A DELEGATE ON ITS WAY HOME (the sitting's return flights): the reserve PLACE wears the gold hairline while a cube
+       is in the air — the same grammar as the place a delegate is carried from (the state is the place's own kant,
+       inside the seat's plate; nothing moves, nothing stands outside the seat). The landing answers with its ring. */
+    &__seat-place--incoming { background: fade(@con-parl-gold, 8%); box-shadow: inset 0 0 0 .07rem fade(@con-parl-gold, 62%); }
     &__seat-place--incoming .con-parl__seat-key { opacity: .95; color: @con-parl-gold; }
     /* THE LANDING RING — the reserve place lights in the frame a returning delegate touches down
        (the stack is re-keyed on the landing; the ring plays once on mount and ends on its own
