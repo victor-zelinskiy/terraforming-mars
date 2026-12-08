@@ -40669,7 +40669,10 @@ dialog.con-zoom {
 
 /* R-20 (final polish C): a crowded status ribbon — four seats and more — gives the name its room: the waiting
    seats' pills keep only their dot (no width floor), the name may take 12rem. Two and three seats: unchanged. */
-.con-status__ribbon--dense .con-status__pstatus { min-width: 0; }
+/* (NO FLOOR IN REM — AND NEVER UNDER ITS OWN WORD: `min-width: 0` let the pill SHRINK with the name in a crowded chip, and
+   the word stood out of its own pill — «✓ ЗАВЕРШЕНО» 55 px past it at the final scoring of five seats on the couch's
+   4K, «1/2» 14 px past it in a vote. The name gives way first; the pill is as wide as what it says.) */
+.con-status__ribbon--dense .con-status__pstatus { min-width: min-content; }
 .con-status__ribbon--dense .con-status__pname { max-width: 12rem; }
 
 /* A deferred table question keeps the console's focus ring when the cursor is on it — the row's cursor LAYER paints
