@@ -14487,6 +14487,16 @@ html.console-mode {
         overflow: hidden;
         border-top: .05rem solid fade(@con-cyan, 16%);
         background: rgba(8, 13, 21, 0.7);
+        transition:
+            background-color calc(180ms * var(--motion-scale, 1)) @con-ease-standard,
+            border-color calc(180ms * var(--motion-scale, 1)) @con-ease-standard;
+    }
+    /* A BAND WITH NOTHING TO SAY HAS NO FRAME (`decisionQuiet` — a TAKEN item: its rail is silent, no commit speaks).
+       The box stays — the foot's height is the stage's layout — the hairline and the ground go: an empty framed band
+       is a promise of content. (After the award's own ground above, at its specificity: the last word is this one.) */
+    & &__decision--quiet {
+        border-top-color: transparent;
+        background: transparent;
     }
     &__face {
         grid-area: 1 / 1;
