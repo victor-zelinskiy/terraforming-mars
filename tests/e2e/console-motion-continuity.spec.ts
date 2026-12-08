@@ -602,6 +602,23 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       const intake = band('intake', 'left:1120px;top:300px;width:140px;height:16px;overflow:hidden;', card('intake'));
       intake.classList.add('con-handdelivery-layer');
       intake.style.position = 'absolute';
+      // THE BOARD OF AN EXPANSION NOT TAKEN YET (the Moon's root, by its class): a digit of its scale under the clip
+      // of a stage never fitted to it is not asked — and the same digit on a board that IS the console's stays named.
+      for (const [name, root] of [['frontier', 'moon-board'], ['taken', '']] as Array<[string, string]>) {
+        const stage = document.createElement('div');
+        stage.className = `tm-layout-control__stage-${name}`;
+        stage.style.cssText = `position:absolute;left:${name === 'frontier' ? 1000 : 1140}px;top:700px;width:100px;height:60px;overflow:hidden;`;
+        const board = document.createElement('div');
+        board.className = root;
+        board.style.cssText = 'position:relative;width:200px;height:60px;';
+        const digit = document.createElement('div');
+        digit.className = `tm-layout-control__scale-${name}`;
+        digit.style.cssText = 'position:absolute;left:88px;top:10px;font:700 24px/28px sans-serif;white-space:nowrap;';
+        digit.textContent = '88';
+        board.appendChild(digit);
+        stage.appendChild(board);
+        host.appendChild(stage);
+      }
       const tile = (name: string, css: string, inner: (t: HTMLElement) => void): void => {
         const el = document.createElement('div');
         el.className = `tm-layout-control__tile-${name}`;
@@ -764,6 +781,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('unreachable'), `a card cut at the start of a list that stands at its start is named · ${said}`).toEqual(['unit-cut']);
     expect(own('reachable'), `…and the one at its far end can be scrolled to · ${said}`).toEqual([]);
     expect(own('intake'), `a card of the hand's intake at its landing is not asked — it dives behind the bar by design · ${said}`).toEqual([]);
+    expect(own('scale-frontier'), `a digit of the Moon's board — an expansion the console has not taken — is not asked · ${said}`).toEqual([]);
+    expect(own('scale-taken'), `…and the same digit cut on a board that is the console's own is named · ${said}`).toEqual(['cut']);
     expect(own('num-covered'), `a number under a glyph of its own tile is covered · ${said}`).toEqual(['covered']);
     expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__num-covered')).map((f) => f.cls), `…and its class names what covers it · ${said}`)
       .toEqual(['text/covered/b.tm-layout-control__num-covered/i.tm-layout-control__glyph']);
