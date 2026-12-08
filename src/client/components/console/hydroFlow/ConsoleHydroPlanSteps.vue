@@ -45,7 +45,7 @@
             </span>
             <span class="con-hydro__choice-read">
               <span v-if="opt.line.labelKey" class="con-hydro__choice-name">{{ $t(opt.line.labelKey) }}</span>
-              <span class="con-hydro__choice-values">
+              <span class="con-hydro__choice-values" :class="{'con-hydro__choice-values--wide': choiceValuesWide(opt.line.before, opt.line.after)}">
                 <b>{{ opt.line.before }}</b>
                 <i class="con-hydro__choice-arrow" aria-hidden="true">→</i>
                 <b class="con-hydro__choice-after">{{ opt.line.after }}</b>
@@ -97,7 +97,7 @@ import ConsoleForecastReactions from '@/client/components/console/ConsoleForecas
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
-import {HydroPlanDecision, hydroPlanProgress, HydroPlanProgress} from '@/client/console/hydroFlow/hydroPlanSteps';
+import {choiceValuesWide, HydroPlanDecision, hydroPlanProgress, HydroPlanProgress} from '@/client/console/hydroFlow/hydroPlanSteps';
 
 defineOptions({name: 'ConsoleHydroPlanSteps'});
 const props = defineProps({

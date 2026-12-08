@@ -6,6 +6,7 @@ import {
   waitForBoardHome,
 } from './consoleStart';
 import {readSettled} from './settledRead';
+import {auditLayout} from './layoutAudit';
 import {recordTransient, stopTransient} from './transientRecorder';
 import {armWitness, witnessOf} from './witness';
 
@@ -167,6 +168,7 @@ async function answerOwnerChoiceRow(page: Page, log?: {sawRewardPick?: boolean, 
   }
   let shotRewardPick = false;
   let shotChoice = false;
+  let choiceAudited = false;
   for (let i = 0; i < 24; i++) {
     const state = await page.evaluate(() => ({
       missingFocused: document.querySelector('.con-composer__row--focused.con-composer__row--missing') !== null,
@@ -187,6 +189,15 @@ async function answerOwnerChoiceRow(page: Page, log?: {sawRewardPick?: boolean, 
         shotChoice = true;
         await shoot(page, 'owner-reward-choice');
       }
+    }
+    // A CHOICE CARD CUTS NOTHING OF ITS OWN (the screen census, 2026-12-08 — this very choice on the couch's 4K with a
+    // stock of three digits: «500 → 502» and the pill «+2» cut by the card's edge). Asked once, when the selector stands.
+    if (state.choiceOpen && !choiceAudited) {
+      choiceAudited = true;
+      const cutInChoice = (await auditLayout(page, 'the reward choice of the Hydronetwork')).findings
+        .filter((f) => f.kind === 'cut' && /con-hydro__choice-card/.test(f.detail))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(cutInChoice, 'nothing of a choice card is cut by its own edge').toEqual([]);
     }
     // The hydro descent's three beats, each one A: the stage's own choice
     // selector picks the FOCUSED option; the reward-pick CTA opens the ask
