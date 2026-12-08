@@ -755,6 +755,11 @@ describe('engineFuzz — random legal games on the real engine', () => {
       reloadEvery > 0 ? {reload: {every: reloadEvery}, snapshots: SNAPSHOTS} : {});
     // (…and the pages' reads, off the copies it loads: a class of theirs is named with it on.)
     await judgeReads(result);
+    // (…and the game again in batches, as the long run plays it beside the reload check: a `B-parted` class is named
+    // by the twin alone — a replay without it played the seed and named nothing, #374.)
+    if (reloadEvery > 0) {
+      addTwin(newReport(), result, batchTwin(fuzzConfig(Number(replaySeed), {space: askedSpace(), maxSteps: Number(process.env.TM_FUZZ_STEPS ?? 4000), viewEvery: 1_000_000})));
+    }
     delete result.snapshots;
     const {violations, config, ...rest} = result;
     console.log(JSON.stringify({config, ...rest, refusals: undefined}, null, 1));

@@ -135,6 +135,15 @@ describe('ci findings: a finding names its proof', function() {
     expect(finding.proof?.inputs).to.deep.include({seed: '1200002', games: '1', reload: '1', space: '2'});
   });
 
+  it('a class of the batch twin is replayed and proven with the reload check on — the twin plays beside it only (#374)', () => {
+    const [finding] = findingsOf('from-fuzz', {
+      games: 1, firstSeed: 7, space: 2,
+      classes: [{key: 'B-parted|or|or|.activePlayer', invariant: 'B-parted', count: 1, games: 1, firstSeed: 2079520090, first: {step: 82, what: 'an answer by itself leads to another table'}}],
+    });
+    expect(finding.body).to.include('TM_FUZZ_RELOAD=1 TM_FUZZ_SPACE=2 TM_FUZZ_REPLAY=2079520090 npm run fuzz:engine');
+    expect(finding.proof?.inputs, 'a proof without the twin plays the seed and names nothing — a false «cured»').to.deep.include({seed: '2079520090', games: '1', reload: '1'});
+  });
+
   // …AND BY ITS SMALLEST GAME (`tests/fuzz/shrink.ts`): the table's rules it needs, and every answer that leads to it.
   it('a class that was shrunk shows its smallest game — the table, the answers, and how to play it again', () => {
     const [finding] = findingsOf('from-fuzz', {

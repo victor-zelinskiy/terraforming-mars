@@ -34,12 +34,23 @@ function followsOn(before: TraceStep, after: TraceStep): boolean {
 /**
  * The table, and what every seat is asked of it — without the clock: two games are made at two moments, and a line of
  * the log (and of MarsBot's last turn) says when it was written. The two histories are here as their lengths.
+ *
+ * …AND WHAT THE ENGINE STILL OWES EVERY SEAT — its deferred queue, which no save holds. Without it two tables can read
+ * alike while the game stands in two places: an option whose price is DEFERRED changes nothing a save shows, and the
+ * question after it can read exactly like the one it answered (two oceans of one bot turn, each asking «Neptunian
+ * Power Consultants» the same thing). A batch whose second answer WAITED was then judged «landed» — the judge went on
+ * a step out of step with its own game and named the next answer (#374, seed 2079520090).
  */
 function tableLine(game: IGame): string {
   const saved = game.serialize();
   const histories = {gameLog: saved.gameLog.length, gameEvents: (saved.gameEvents ?? []).length};
   return JSON.stringify({...saved, ...histories}, (key, value: unknown) => (CLOCKS.has(key) ? undefined : value)) +
-    '\n' + game.players.map(questionLine).join('\n');
+    '\n' + game.players.map(questionLine).join('\n') +
+    '\n' + game.players.map((player) => game.deferredActions.queuedFor(player).map(owedLine).join(' ') || '(owes nothing)').join('\n');
+}
+/** A deferred action as the queue holds it: its kind and its turn in the queue — never its id (a process counter). */
+function owedLine(action: {constructor: {name: string}, priority: number}): string {
+  return `${action.constructor.name}/${action.priority}`;
 }
 const CLOCKS: ReadonlySet<string> = new Set(['createdTimeMs', 'timestamp', 'timer', 'lastSaveId']);
 
@@ -51,8 +62,10 @@ function where(expected: string, actual: string): string {
   if (field !== undefined) {
     return `${field.path}: ${field.live} → ${field.loaded}`;
   }
+  // (A seat's question per seat, then what the engine owes each seat — `tableLine`.)
   const at = questionsA.findIndex((question, i) => question !== questionsB[i]);
-  return `a seat's question: ${questionsA[at]?.slice(0, 160)} → ${questionsB[at]?.slice(0, 160)}`;
+  const seats = questionsA.length / 2;
+  return `${at < seats ? 'a seat\'s question' : 'what the engine owes a seat'}: ${questionsA[at]?.slice(0, 160)} → ${questionsB[at]?.slice(0, 160)}`;
 }
 
 export function batchTwin(config: FuzzConfig): BatchTwin {
