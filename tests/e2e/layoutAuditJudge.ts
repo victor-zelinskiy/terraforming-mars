@@ -110,6 +110,8 @@ export type LayoutRead = {
   viewport: [number, number],
   /** The document's scroll size. */
   page: [number, number],
+  /** The application's root on the page, by its form (absent in a read older than the question; `''` — none). */
+  root?: string,
   texts: Array<TextMeasure>,
   /** Text runs not measured because the cap was reached (said, never silent). */
   skipped: number,
@@ -123,7 +125,7 @@ export type LayoutRead = {
 
 export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'outside' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
-  /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
+  /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
   kind: LayoutFindingKind,
   sig: string,
@@ -201,7 +203,9 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   };
   if (read.page[0] > read.viewport[0] + tol || read.page[1] > read.viewport[1] + tol) {
     findings.push({
-      cls: 'page/scrolls', kind: 'scrolls', sig: 'html', label: '',
+      // (The class names WHAT stands on the page: a console screen that scrolls and a desktop page the console does
+      // not own are two things.)
+      cls: read.root !== undefined && read.root !== '' ? `page/scrolls/${read.root}` : 'page/scrolls', kind: 'scrolls', sig: 'html', label: '',
       px: r1(Math.max(read.page[0] - read.viewport[0], read.page[1] - read.viewport[1])),
       detail: `the document is ${read.page[0]}×${read.page[1]} in a ${read.viewport[0]}×${read.viewport[1]} viewport`,
     });

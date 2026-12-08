@@ -234,6 +234,20 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   const out: LayoutRead = {
     viewport: [window.innerWidth, window.innerHeight],
     page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+    // WHAT STANDS ON THE PAGE — the application's own root, by its form (`div.topmost-player-home` is a game,
+    // `div.topmost-game-home` the old page of a game's links): a page that scrolls is named WITH it. Nameless,
+    // «the page scrolls» was one class for a console screen taller than its frame — a defect of the project's first
+    // goal — and for a desktop page the console does not own (the first whole-suite census, 2026-12-08).
+    root: ((): string => {
+      const app = document.querySelector('#app');
+      for (const el of Array.from(app?.children ?? [])) {
+        const named = formOf(el);
+        if (named !== '') {
+          return named;
+        }
+      }
+      return app === null ? '' : formOf(app);
+    })(),
     texts: [], skipped: 0,
   };
   /**
