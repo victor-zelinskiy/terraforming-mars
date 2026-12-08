@@ -35,10 +35,6 @@
     "count": 1,
     "reason": "a guard's switch (on in development, `?conOverflow=1` elsewhere), not a print"
   },
-  "src/client/console/consoleActionCommitRail.ts": {
-    "count": 1,
-    "reason": "slice 1b worklist: a spend born on the satellite (its face not on screen) → the door, a unit of the rail reward's story"
-  },
   "src/client/console/cursorArrival.ts": {
     "count": 1,
     "reason": "slice 1b worklist: a ready edge that never came (the cursor arrives by its backstop) — loses the flag into the wait graph"
@@ -60,8 +56,8 @@
     "reason": "slice 3 worklist: the engine's «no visible end» becomes the reason / tail of the story its caller opened, never a class of its own"
   },
   "src/client/console/resourceTransfer/railReward.ts": {
-    "count": 2,
-    "reason": "slice 1b worklist: the rail reward not shown as promised / released before its flight finished → the door (one class for its nine hosts)"
+    "count": 1,
+    "reason": "slice 2 worklist: «released before its flight had finished» — its fifteen callers name their own reasons (host gone · ceiling · a scene aborted · re-seed); the nets name the story"
   },
   "src/client/console/scoreCell/vpShareLedger.ts": {
     "count": 1,

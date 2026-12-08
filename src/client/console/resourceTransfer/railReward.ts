@@ -65,6 +65,8 @@ import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
 import {SCALE_STEP_RATING_UNIT, claimTeller} from '@/client/console/resourceTransfer/oneTeller';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
+import {declareStory} from '@/client/console/story/storyBook';
+import {transferDegraded, Untold} from '@/client/console/story/storyWitness';
 
 /** One printed cause of a card's answer on a played card: the tag that woke it and the share it pays (T06). */
 export type RailAnswerCause = {tag: Tag, amount: number};
@@ -142,6 +144,29 @@ export type RailAnswerFlight = {
 export type RailRewardDegrade = TransferDegradeReason | 'mismatch' | 'no-origin';
 
 export type RailRewardOutcome = 'landed' | 'degraded' | 'none';
+
+/**
+ * THE STORY — a press pays the rail: its reward tokens, born on their source (the card, the cell, the plate), land on
+ * their rows (PL-001 — the rail half of every host). FREEZE ZERO, stage 8 — `story/storyBook.ts`. Told by its DOOR only
+ * today (slice 1b): a token not shown as promised is said untold in every build, with the engine's own reason — it was a
+ * line behind a build flag. The full teller (opened at the seed, told at the touchdown) is slice 3.
+ */
+const RAIL_REWARD_STORY = declareStory('token:rail-reward', {
+  says: 'a press pays the rail: its reward tokens, born on their source, land on their rows',
+  witness: 'touchdown',
+  measured: true,
+});
+
+/** What a degrade of the rail reward tells the book: the views' mismatch, an origin not painted, or the engine's word. */
+function railRewardUntold(why: RailRewardDegrade): Untold {
+  if (why === 'mismatch') {
+    return {untold: 'mismatch', shown: 'ticked', what: 'not the applied view'};
+  }
+  if (why === 'no-origin') {
+    return {untold: 'no-source', shown: 'ticked', what: 'no origin painted to be born on'};
+  }
+  return transferDegraded(why);
+}
 
 type Entry = {
   key: string;
@@ -334,9 +359,8 @@ function dropEntry(key: string): void {
 
 function noteDegrade(key: string, why: RailRewardDegrade, detail?: string): void {
   railRewardState.degraded = {key, why, ...(detail !== undefined ? {detail} : {})};
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn(`[rail-reward] ${key}: not shown as promised — ${why}${detail !== undefined ? ` (${detail})` : ''}`);
-  }
+  const told = railRewardUntold(why);
+  RAIL_REWARD_STORY.untold(told.untold, told.shown, `${key}: ${told.what ?? ''}${detail !== undefined ? ` — ${detail}` : ''}`);
 }
 
 /** Release ONE held spec of an entry (idempotent per spec: a spec leaves the entry as it is released) — and the points it carried. */

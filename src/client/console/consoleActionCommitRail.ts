@@ -85,6 +85,18 @@ import {claimVpShares, dropVpClaim, releaseVpShares} from '@/client/console/scor
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {FlowScope, WaitResult, settled} from '@/client/console/kernel/flowScope';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/**
+ * THE STORY — a commit's SPEND is born on the face of the card it leaves (the hero's capsule, a composer row's
+ * miniature). FREEZE ZERO, stage 8 — `story/storyBook.ts`; told by its DOOR only today (slice 1b): a spend whose face
+ * is not on screen is born on the satellite, said untold (no source, shown synthetic) in every build.
+ */
+const COMMIT_SPEND_STORY = declareStory('token:commit-spend', {
+  says: 'a commit spends a card resource: its token is born on the face of the card it leaves',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** The score cell's ledger owner of an action's chain (TR55): the cards its links feed score on their touchdowns. */
 export const ACTION_COMMIT_VP_OWNER = 'action-commit';
@@ -474,9 +486,7 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
     const point = spec.targetCard === card ? capsuleEnd(card) : composerCardEnd(spec.targetCard);
     if (point === undefined && spends.has(index)) {
       actionCommitRailState.fallback = `satellite:${spec.targetCard}`;
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(`[action-commit-rail] ${card}: the spend leaves ${spec.targetCard}, whose face is not on screen — born on the satellite`);
-      }
+      COMMIT_SPEND_STORY.untold('no-source', 'synthetic', `${card}: the spend leaves ${spec.targetCard}, whose face is not on screen — born on the satellite`);
     }
     return point;
   };
