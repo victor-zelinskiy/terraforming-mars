@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
+import {h, nextTick} from 'vue';
 import {globalConfig} from '../getLocalVue';
 import ConsoleVariantChoice from '@/client/components/console/foundation/ConsoleVariantChoice.vue';
 import {VariantChoiceOption} from '@/client/console/variantChoiceModel';
@@ -167,6 +168,44 @@ describe('ConsoleVariantChoice', () => {
       expect(w.findAll('.con-vchoice__heroplate--prod')).has.length(2);
       expect(w.findAll('[data-vchoice-figure]').map((f) => f.text())).deep.eq(['−1', '−1']);
       expect(w.find('.con-vchoice__figure').classes()).to.include('con-vchoice__figure--loss');
+    });
+
+    it('a tile is no narrower than the WIDEST READING of the row: the group measures it and every tile takes it as its floor', async () => {
+      // (A render function for the host's reading — the runtime compiler is not in this build.)
+      const reading = () => h('span', {class: 'reading-probe'}, [h('b', {class: 'cur'}, '277'), h('i', '→'), h('b', {class: 'res'}, '278')]);
+      const w = mount(ConsoleVariantChoice as any, {
+        ...globalConfig,
+        props: {options: six(), label: 'Choose', layout: 'palette'},
+        slots: {body: reading},
+      });
+      const group = w.element as HTMLElement;
+      // No layout in this DOM (every box reads 0): nothing is measured, the sheet's own floor stands.
+      expect(group.style.getPropertyValue('--vchoice-need')).to.eq('');
+
+      // The first tile's reading: its members span 10…100 inside a chip of 6 + 8 px padding, on a tile of 8 + 8.
+      const tiles = w.findAll('.con-vchoice__opt');
+      const wide = tiles[0].find('.reading-probe').element as HTMLElement;
+      wide.style.paddingLeft = '6px';
+      wide.style.paddingRight = '8px';
+      (tiles[0].element as HTMLElement).style.paddingLeft = '8px';
+      (tiles[0].element as HTMLElement).style.paddingRight = '8px';
+      Object.defineProperty(wide.firstElementChild, 'offsetLeft', {get: () => 10});
+      Object.defineProperty(wide.lastElementChild, 'offsetLeft', {get: () => 60});
+      Object.defineProperty(wide.lastElementChild, 'offsetWidth', {get: () => 40});
+      // …and a second tile with a short one.
+      const short = tiles[1].find('.reading-probe').element as HTMLElement;
+      Object.defineProperty(short.lastElementChild, 'offsetLeft', {get: () => 20});
+      Object.defineProperty(short.lastElementChild, 'offsetWidth', {get: () => 12});
+
+      await w.setProps({options: six()});
+      await nextTick();
+      // 90 of members + 14 of the chip's padding + 16 of the tile's, and a pixel of air.
+      expect(group.style.getPropertyValue('--vchoice-need'), 'the widest reading is every tile\'s floor').to.eq('121px');
+
+      // Another layout has no such floor: the variable is taken back.
+      await w.setProps({layout: 'compare'});
+      await nextTick();
+      expect(group.style.getPropertyValue('--vchoice-need')).to.eq('');
     });
   });
 });

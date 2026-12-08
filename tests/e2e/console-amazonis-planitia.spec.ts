@@ -5,6 +5,7 @@ import {
   bootFixture, bootFixtureSeats, bootSeededGame, commitFocusedSpace, createGameWithCards, fetchPlayerModel, placeTile, press, pressUntil,
   sendPlayerInput, settle, soloGameConfig, takeRevealCard, walkToSpace,
 } from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {readSettled} from './settledRead';
 
 /**
@@ -250,6 +251,17 @@ for (const profile of PROFILES) {
       await expect(palette, 'the palette').toBeVisible({timeout: 20_000});
       await expect(page.locator('.con-task .con-src'), 'the source plate — the cell').toBeVisible();
       await shoot(page, '11-standard-resource-question');
+      // A PALETTE'S READING KEEPS ITS NUMBERS (the screen census at 4K, 2026-12-08 — with 277 M€ in the pool the first
+      // tile's «277 → 278» stood as «'77 → 27(», both numbers cut by the chip's own box): no reading of a tile is cut,
+      // and the tiles of the row are still equals — the widest reading is the floor of every one of them.
+      const paletteAudit = await auditLayout(page, 'the standard resource palette');
+      expect(paletteAudit.findings.filter((f) => f.sig.includes('action-effect-chip')).map((f) => `${f.cls} · ${f.detail}`),
+        'no number of a tile’s reading is cut').toEqual([]);
+      const tileWidths = await readSettled(page, () => page.evaluate(() =>
+        Array.from(document.querySelectorAll('.con-task__palette .con-vchoice__opt')).map((el) => Math.round(el.getBoundingClientRect().width))),
+      {message: 'the palette’s tiles'});
+      expect(tileWidths.length, 'the palette’s tiles').toBeGreaterThan(1);
+      expect(Math.max(...tileWidths) - Math.min(...tileWidths), `the tiles of the row are equals (${tileWidths.join(' · ')})`).toBeLessThanOrEqual(1);
       const focusedIcon = () => page.evaluate(() => document.querySelector('.con-task__palette .con-vchoice__opt--focused [data-vchoice-hero-icon]')?.getAttribute('data-vchoice-hero-icon') ?? '');
       for (let i = 0; i < 8 && !/steel/.test(await focusedIcon()); i++) {
         await press(page, 'ArrowRight', 260);
