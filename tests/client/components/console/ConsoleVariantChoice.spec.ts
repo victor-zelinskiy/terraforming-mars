@@ -185,25 +185,37 @@ describe('ConsoleVariantChoice', () => {
       // No layout in this DOM (every box reads 0): nothing is measured, the sheet's own floor stands.
       expect(group.style.getPropertyValue('--vchoice-need')).to.eq('');
 
-      // The first tile's reading: its members span 10…100 inside a chip of 6 + 8 px padding, on a tile of 8 + 8.
+      // The first tile's reading AS DRAWN: its members span 10…100 on the screen, inside a chip of 6 + 8 px padding of
+      // its own space, on a tile of 8 + 8.
+      const drawn = (el: Element | null, left: number, right: number): void => {
+        (el as Element).getBoundingClientRect = () => ({left, right, top: 0, bottom: 10, width: right - left, height: 10, x: left, y: 0, toJSON: () => ({})}) as DOMRect;
+      };
       const tiles = w.findAll('.con-vchoice__opt');
       const wide = tiles[0].find('.reading-probe').element as HTMLElement;
       wide.style.paddingLeft = '6px';
       wide.style.paddingRight = '8px';
       (tiles[0].element as HTMLElement).style.paddingLeft = '8px';
       (tiles[0].element as HTMLElement).style.paddingRight = '8px';
-      Object.defineProperty(wide.firstElementChild, 'offsetLeft', {get: () => 10});
-      Object.defineProperty(wide.lastElementChild, 'offsetLeft', {get: () => 60});
-      Object.defineProperty(wide.lastElementChild, 'offsetWidth', {get: () => 40});
+      drawn(wide.firstElementChild, 10, 30);
+      drawn(wide.lastElementChild, 60, 100);
       // …and a second tile with a short one.
       const short = tiles[1].find('.reading-probe').element as HTMLElement;
-      Object.defineProperty(short.lastElementChild, 'offsetLeft', {get: () => 20});
-      Object.defineProperty(short.lastElementChild, 'offsetWidth', {get: () => 12});
+      drawn(short.firstElementChild, 0, 8);
+      drawn(short.lastElementChild, 20, 32);
 
       await w.setProps({options: six()});
       await nextTick();
       // 90 of members + 14 of the chip's padding + 16 of the tile's, and a pixel of air.
       expect(group.style.getPropertyValue('--vchoice-need'), 'the widest reading is every tile\'s floor').to.eq('121px');
+
+      // UNDER THE PROFILE'S ZOOM (the couch's 4K): the same chip drawn at twice its own pixels — its members span 180 px
+      // on the screen and its padding is drawn 28 px wide; the tile stands at a zoom of 1, and its floor is in ITS pixels.
+      Object.defineProperty(wide, 'currentCSSZoom', {configurable: true, get: () => 2});
+      drawn(wide.firstElementChild, 20, 60);
+      drawn(wide.lastElementChild, 120, 200);
+      await w.setProps({options: six()});
+      await nextTick();
+      expect(group.style.getPropertyValue('--vchoice-need'), 'a reading is measured as it is drawn').to.eq('225px');
 
       // Another layout has no such floor: the variable is taken back.
       await w.setProps({layout: 'compare'});

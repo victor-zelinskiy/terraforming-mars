@@ -217,18 +217,29 @@ function fitPalette(): void {
   }
   let need = 0;
   if (props.layout === 'palette') {
+    // A READING IS MEASURED AS IT IS DRAWN. The host's reading is px content under the profile's zoom (on the couch's 4K
+    // a chip is drawn at twice its own pixels), and the floor it sets is the TILE's — a length of the tile's own space.
+    // Offsets are the element's own pixels: taken as they are, a 4K reading asked for half the room it is drawn in, and
+    // «277 → 278» stayed cut on the very screen the floor was made for (the batch's own stand, 2026-12-08). So: the
+    // drawn span of the members, the chip's padding as drawn, both brought into the tile's space by the tile's zoom.
+    const zoomOf = (el: Element): number => (el as Element & {currentCSSZoom?: number}).currentCSSZoom ?? 1;
     for (const tile of Array.from(group.querySelectorAll<HTMLElement>('.con-vchoice__opt'))) {
       const cs = window.getComputedStyle(tile);
       const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const tileZoom = zoomOf(tile) || 1;
       for (const reading of Array.from(tile.querySelectorAll<HTMLElement>('.con-vchoice__body > *'))) {
-        const first = reading.firstElementChild as HTMLElement | null;
-        const last = reading.lastElementChild as HTMLElement | null;
+        const first = reading.firstElementChild;
+        const last = reading.lastElementChild;
         if (first === null || last === null) {
           continue;
         }
+        const span = last.getBoundingClientRect().right - first.getBoundingClientRect().left;
+        if (!(span > 0)) {
+          continue;
+        }
         const rs = window.getComputedStyle(reading);
-        const own = (parseFloat(rs.paddingLeft) || 0) + (parseFloat(rs.paddingRight) || 0);
-        need = Math.max(need, last.offsetLeft + last.offsetWidth - first.offsetLeft + own + pad);
+        const own = ((parseFloat(rs.paddingLeft) || 0) + (parseFloat(rs.paddingRight) || 0)) * zoomOf(reading);
+        need = Math.max(need, (span + own) / tileZoom + pad);
       }
     }
   }
