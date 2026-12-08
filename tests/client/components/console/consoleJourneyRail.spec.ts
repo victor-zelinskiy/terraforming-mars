@@ -154,7 +154,7 @@ describe('ConsoleJourneyRail — a chapter that joins opens its place', () => {
     ['con-jrail__item', 200], ['con-jrail__connector', 24], ['con-jrail__phase-lead', 10],
     ['con-jrail__phase-head', 120], ['con-jrail__bridge', 30],
   ];
-  const BLOCKS = '.con-jrail__bridge, .con-jrail__phase, .con-jrail__phase-head, .con-jrail__phase-body, ' +
+  const BLOCKS = '.con-jrail__bridge, .con-jrail__phase, .con-jrail__phase-head, .con-jrail__phase-fold, ' +
     '.con-jrail__phase-lead, .con-jrail__connector, .con-jrail__item';
   const widthOf = (el: Element): number => {
     const own = WIDTHS.find(([cls]) => el.classList.contains(cls));
@@ -271,7 +271,7 @@ describe('ConsoleJourneyRail — a chapter that joins opens its place', () => {
     const corp = wrapper.find('[data-phase="deployment"] [data-item="corp"]').element;
     expect(glides.some((g) => g.el === corp), 'nothing before the newcomer is displaced').to.equal(false);
     // A chapter displaced with nothing inside it re-laid: its head and body are not moved a second time.
-    expect(glides.some((g) => /phase-head|phase-body|con-jrail__phase\b/.test(g.el.className))).to.equal(false);
+    expect(glides.some((g) => /phase-head|phase-fold|phase-body|con-jrail__phase\b/.test(g.el.className))).to.equal(false);
   });
 
   it('a change of STATE alone reads no layout and moves nothing', async () => {

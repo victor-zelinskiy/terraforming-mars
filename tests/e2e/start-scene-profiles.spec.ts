@@ -167,9 +167,9 @@ async function assertFlowGeometry(page: Page, preset: Preset): Promise<void> {
       if (body === null) {
         return -999;
       }
-      // The cap is what it may grow to; scrollWidth is what it wants.
-      const cap = parseFloat(getComputedStyle(body).maxWidth);
-      return Number.isFinite(cap) ? Math.round(cap - body.scrollWidth) : -999;
+      // THE OPEN CHAPTER SHOWS ALL OF ITS MAP: its body is as wide as what it holds (the fold opens to its content —
+      // it was a cap, and a long opening lost its last step to it). What the body has against what it wants.
+      return Math.round(body.clientWidth - body.scrollWidth);
     })();
     return {
       count: document.querySelectorAll('.con-start__wshead .con-jrail').length,
@@ -213,7 +213,7 @@ async function assertFlowGeometry(page: Page, preset: Preset): Promise<void> {
   expect(flow.expandedOpacity, `${preset.id}: top-level active chapter stays expanded`).toBeGreaterThan(flow.compactOpacity);
   expect(flow.flowLabelsFit, `${preset.id}: expanded flow keeps every active stage named`).toBeTruthy();
   expect(flow.railRoom, `${preset.id}: the journey fits its geometry reserve (px to spare)`).toBeGreaterThanOrEqual(0);
-  expect(flow.chapterRoom, `${preset.id}: the open chapter fits its own cap (px to spare)`).toBeGreaterThanOrEqual(0);
+  expect(flow.chapterRoom, `${preset.id}: the open chapter's body holds its whole map (px clipped: none)`).toBeGreaterThanOrEqual(0);
   // Report the MARGIN, not just the verdict: these two reserves are what a
   // type-ladder change spends, and a pass with 2px left is worth seeing.
   console.log(`[ok] ${preset.id} journey: ${flow.railRoom}px reserve / ${flow.chapterRoom}px chapter to spare`);
