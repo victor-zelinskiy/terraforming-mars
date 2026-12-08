@@ -17,20 +17,21 @@
                      :stage="stagePhrase"
                      stageRaw>
         <template #trailing>
-          <span class="con-info__meta" data-insp-slide>
+          <span class="con-info__meta" data-insp-slide :data-info-head-depth="headDepth">
             <span :class="'con-status__dot player_bg_color_' + viewed.color"></span>
             <span v-if="isSelf" class="con-info__chip con-info__chip--you">{{ $t('You') }}</span>
             <span v-if="isSelf && myTurn" class="con-info__chip con-info__chip--turn">{{ $t('Your turn') }}</span>
             <span v-if="isPassed" class="con-info__chip con-info__chip--passed">{{ $t('passed') }}</span>
             <!-- Another seat is a READ: the head says so once, in words and by shape (a hollow dashed chip — never a
                  tint alone), so no zone below needs to repeat it (TR60 2.В). -->
-            <span v-if="!isSelf" class="con-info__chip con-info__chip--readonly" data-info-readonly>{{ $t('Opponent state is read-only') }}</span>
+            <!-- (Inside a detail the head is the PATH's: the chip says the same in two words, its dashed shape unchanged.) -->
+            <span v-if="!isSelf" class="con-info__chip con-info__chip--readonly" data-info-readonly>{{ headDepth === 0 ? $t('Opponent state is read-only') : $t('Read-only view') }}</span>
             <!-- The bot with a corporation wears it as its primary identity,
                  difficulty second: «CrediCor · Обычный». A multi-corporation
                  human (campaign lineage) NAMES the count — a single name must
                  never read as the whole composition. -->
-            <span v-if="corpName !== ''" class="con-info__corp" :class="{'con-info__corp--bot': viewedIsBot}">{{ $t(corpName) }}<template v-if="corpExtraCount > 0"> · {{ corpExtraText }}</template><template v-if="viewedIsBot"> · {{ $t(botDifficultyLabel) }}</template></span>
-            <span v-else-if="viewedIsBot" class="con-info__corp con-info__corp--bot">{{ $t(botDifficultyLabel) }}</span>
+            <span v-if="corpName !== ''" class="con-info__corp" :class="{'con-info__corp--bot': viewedIsBot}">{{ $t(corpName) }}<template v-if="corpExtraCount > 0"> · {{ corpExtraText }}</template><template v-if="viewedIsBot"> · {{ botDifficultyText }}</template></span>
+            <span v-else-if="viewedIsBot" class="con-info__corp con-info__corp--bot">{{ botDifficultyText }}</span>
           </span>
         </template>
       </ConsoleWsHead>
@@ -443,15 +444,15 @@ const isVpRouteUp = computed((): boolean => {
  *  step phrase («ЭКРАН БОТА · ПЛАНШЕТ»). The vp subtree names its tail
  *  DYNAMICALLY (the selected category / family — `scoreStagePath`).
  *  Already translated (stageRaw). */
-const stagePhrase = computed((): string => {
+const stageSegments = computed((): ReadonlyArray<string> => {
   if (infoModeState.route === 'campaign') {
     // The campaign overview names its own tail (its nested layers).
-    return campaignStagePath().join(' · ');
+    return campaignStagePath();
   }
   if (infoModeState.route === 'effects') {
     // The effects explorer names its tail dynamically (its detail layer
     // adds the card name — «ЭФФЕКТЫ · <КАРТА>», the tail only advances).
-    return effectsStagePath().join(' · ');
+    return effectsStagePath();
   }
   const path = isVpRouteUp.value ?
     scoreStagePath(infoModeState.route, infoModeState.vpCategoryKey, infoModeState.vpCardsGroup) :
@@ -459,10 +460,13 @@ const stagePhrase = computed((): string => {
   // The embedded table's open CATEGORY is the route's own tail («РАЗЫГРАНО · АКТИВНЫЕ») — the category view
   // never titles itself (the host's crumb is the one place a stage is named).
   if (infoModeState.route === 'played' && consolePlayedUi.categoryOpen && consolePlayedUi.categoryLabel !== '') {
-    return [...path, consolePlayedUi.categoryLabel].map((key) => translateText(key)).join(' · ');
+    return [...path, consolePlayedUi.categoryLabel].map((key) => translateText(key));
   }
-  return path.map((key) => translateText(key)).join(' · ');
+  return path.map((key) => translateText(key));
 });
+const stagePhrase = computed((): string => stageSegments.value.join(' · '));
+/** How deep the crumb stands — 0 the summary, 1 a zone's detail, 2 a level inside it: what the head's meta yields by. */
+const headDepth = computed((): number => Math.min(2, stageSegments.value.length));
 // ── the «КАМПАНИЯ» zone (campaign missions only) ────────────────────
 const campaignContract = computed((): CampaignGameContract | undefined => {
   return props.playerView.game.gameOptions.campaign;
@@ -587,8 +591,13 @@ const corpName = computed((): string => {
 const corpExtraCount = computed((): number => {
   return Math.max(0, corpNames.value.length - 1);
 });
+/** «ещё 2 корпорации» — the count NAMES what it counts (a bare «ещё 2» beside a name read as nothing in particular). */
 const corpExtraText = computed((): string => {
-  return translateTextWithParams('and ${0} more', [String(corpExtraCount.value)]);
+  return translateTextWithParams('and ${0} more corporation(s)', [String(corpExtraCount.value)]);
+});
+/** «Сложность: Сложный» — the bot's difficulty under its own name, never a bare adjective after a corporation. */
+const botDifficultyText = computed((): string => {
+  return botDifficultyLabel.value === '' ? '' : translateTextWithParams('Difficulty: ${0}', [translateText(botDifficultyLabel.value)]);
 });
 // ── the LIVE SCORE (shared with the endgame's category system) ────────
 /** VP visibility: self always; the bot always (its state is open
