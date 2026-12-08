@@ -2,15 +2,16 @@
   <div ref="root"
        class="con-jrail"
        :class="[
-         'con-jrail--presentation-' + presentation,
+         'con-jrail--presentation-' + shown,
          {'con-jrail--committing': committing},
        ]"
-       :data-presentation="presentation"
+       :data-presentation="shown"
+       :data-rail-crowded="crowded ? '' : undefined"
        role="group"
        :aria-label="$t('Stages')">
     <div class="con-jrail__viewport">
       <div class="con-jrail__view con-jrail__view--expanded"
-           :aria-hidden="presentation === 'expanded' ? undefined : 'true'">
+           :aria-hidden="shown === 'expanded' ? undefined : 'true'">
         <template v-for="(phase, phaseIndex) in phases" :key="phase.id">
           <span v-if="phaseIndex > 0"
                 class="con-jrail__bridge"
@@ -48,6 +49,11 @@
                  for one entrance beat (see the phases watcher) — the node and
                  its connector MATERIALIZE instead of popping. The initial
                  mount stays silent, exactly as before. -->
+            <!-- THE FOLD — the body's width is ITS CONTENT's, whatever the flow's composition: the fold's one track
+                 opens from nothing to the map's own width (`0fr → 1fr`), never to a cap. (It was a `max-width`
+                 ridden to 36 rem: a campaign's opening has seven chapters, and the cap took the last of them — the
+                 one the player stood on.) -->
+            <div class="con-jrail__phase-fold">
             <div class="con-jrail__phase-body"
                  :role="phase.mode === 'tabs' ? 'tablist' : 'list'"
                  :aria-hidden="phase.state === 'current' || phase.state === 'waiting' ? undefined : 'true'">
@@ -90,6 +96,7 @@
                 </span>
               </template>
             </div>
+            </div>
 
           </section>
         </template>
@@ -99,26 +106,26 @@
       </div>
 
       <div class="con-jrail__view con-jrail__view--compact"
-           :aria-hidden="presentation === 'compact' ? undefined : 'true'">
+           :aria-hidden="shown === 'compact' ? undefined : 'true'">
         <span class="con-jrail__compact-index">
-          <span class="con-jrail__compact-num">{{ compactContext.ordinal }}</span>
+          <span class="con-jrail__compact-num">{{ compactShown.ordinal }}</span>
         </span>
-        <span class="con-jrail__compact-phase">{{ $t(compactContext.phaseLabel) }}</span>
+        <span class="con-jrail__compact-phase">{{ $t(compactShown.phaseLabel) }}</span>
         <span class="con-jrail__compact-track" aria-hidden="true">
           <i class="con-jrail__compact-line"></i>
           <i class="con-jrail__compact-node"></i>
         </span>
         <span class="con-jrail__compact-swap">
           <transition name="con-jrail-context">
-            <span :key="compactContext.itemLabel" class="con-jrail__compact-item">
-              {{ $t(compactContext.itemLabel) }}
+            <span :key="compactShown.itemLabel" class="con-jrail__compact-item">
+              {{ $t(compactShown.itemLabel) }}
             </span>
           </transition>
         </span>
       </div>
 
       <div class="con-jrail__view con-jrail__view--terminal"
-           :aria-hidden="presentation === 'complete' ? undefined : 'true'">
+           :aria-hidden="shown === 'complete' ? undefined : 'true'">
         <span class="con-jrail__terminal-lead" aria-hidden="true"></span>
         <span class="con-jrail__terminal-mark" aria-hidden="true"><i>✓</i></span>
         <span class="con-jrail__terminal-label">{{ $t(terminalLabel) }}</span>
@@ -135,43 +142,17 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {nextTick, PropType, ref, useTemplateRef, watch} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import {$t} from '@/client/directives/i18n';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {glideFromLefts, layoutLefts} from '@/client/console/surfaceMotion/layoutGlide';
+import {railCrowded, railNaturalWidth, railOwnContext, railRoomOf} from '@/client/console/fit/journeyRailFit';
+import type {JourneyCompactContext, JourneyItem, JourneyItemState, JourneyPhase, JourneyPresentation} from '@/client/console/journeyRailModel';
 
-export type JourneyItemState = 'completed' | 'current' | 'available' | 'locked';
-
-export type JourneyItem = {
-  id: string,
-  /** i18n key. */
-  label: string,
-  state: JourneyItemState,
-};
-
-export type JourneyPhaseState = 'completed' | 'current' | 'waiting' | 'locked';
-
-export type JourneyPhase = {
-  id: string,
-  /** Stable, already formatted phase ordinal (for example `01`). */
-  ordinal: string,
-  /** i18n key. */
-  label: string,
-  state: JourneyPhaseState,
-  /** Editable navigation and irreversible progress intentionally keep their
-   *  different semantics while sharing one visual language. */
-  mode: 'tabs' | 'progress',
-  items: ReadonlyArray<JourneyItem>,
-};
-
-export type JourneyCompactContext = {
-  ordinal: string,
-  /** i18n keys owned by the host flow. */
-  phaseLabel: string,
-  itemLabel: string,
-};
-
-export type JourneyPresentation = 'expanded' | 'compact' | 'complete';
+// (The rail's map lives in `journeyRailModel` — plain TypeScript, read by the fit and by the test tree's compiler; a
+// host that composes a flow imports it from here, as it always did.)
+export type {JourneyCompactContext, JourneyItem, JourneyItemState, JourneyPhase, JourneyPhaseState, JourneyPresentation} from '@/client/console/journeyRailModel';
 
 /**
  * Pure flow presentation. The host owns business state and supplies two or
@@ -202,14 +183,54 @@ const props = defineProps({
 const flow = useFlowScope('console-journey-rail');
 const root = useTemplateRef<HTMLElement>('root');
 /**
- * THE BLOCKS A CHANGE OF COMPOSITION DISPLACES (`surfaceMotion/layoutGlide`): the chapters and their bridges in the
- * view, a chapter's head and body, the body's lead, connectors and items. Each sits in a POSITIONED parent (the view,
- * its chapter, the chapter's body) — the glide's one requirement, and why a block displaced WITH its parent gets no
- * second motion.
+ * THE RAIL STANDS IN ITS ROW, OR SPEAKS COMPACT (`fit/journeyRailFit`). The host asks for a presentation; an EXPANDED
+ * composition wider than the row the rail is given is shown COMPACT — the chapter and the step the player stands on,
+ * by the rail's own map — never an expanded rail whose clip took its last step. Measured: at the mount, when the row's
+ * box changes and when the composition does.
  */
-const RAIL_BLOCKS = '.con-jrail__bridge, .con-jrail__phase, .con-jrail__phase-head, .con-jrail__phase-body, ' +
+const crowded = ref(false);
+const shown = computed((): JourneyPresentation => props.presentation === 'expanded' && crowded.value ? 'compact' : props.presentation);
+const compactShown = computed((): JourneyCompactContext => {
+  return props.presentation === 'expanded' && crowded.value ? (railOwnContext(props.phases) ?? props.compactContext) : props.compactContext;
+});
+/**
+ * WHAT THE COMPOSITION'S WIDTH STANDS ON: which chapter is open and the steps it names. A step that changes its STATE
+ * (the ordinary beat of the flow) changes no width — and reads no layout: the rail is measured only when this moves.
+ */
+const compositionKey = computed((): string => props.phases.map((phase) => {
+  const open = phase.state === 'current' || phase.state === 'waiting';
+  return `${phase.id}:${phase.label}:${open ? 'open' : 'shut'}:${phase.items.map((item) => `${item.id}=${item.label}`).join(',')}`;
+}).join(';'));
+function measureRail(): void {
+  const el = root.value;
+  const view = el?.querySelector<HTMLElement>('.con-jrail__view--expanded') ?? null;
+  if (el === null || el === undefined || view === null) {
+    return;
+  }
+  crowded.value = railCrowded(railNaturalWidth(view), railRoomOf(el));
+}
+let stopRowObs: (() => void) | undefined;
+let stopComposition: (() => void) | undefined;
+onMounted(() => {
+  measureRail();
+  // The ROW is what gives the room (the rail's own box follows the presentation it is deciding — never observed).
+  stopRowObs = useResizeObserver(root.value?.parentElement ?? undefined, () => measureRail()).stop;
+  // (Armed at the mount: after the patch that composed the rail, its blocks are where they will stand.)
+  stopComposition = watch(compositionKey, () => measureRail(), {flush: 'post'});
+});
+onBeforeUnmount(() => {
+  stopRowObs?.();
+  stopComposition?.();
+});
+/**
+ * THE BLOCKS A CHANGE OF COMPOSITION DISPLACES (`surfaceMotion/layoutGlide`): the chapters and their bridges in the
+ * view, a chapter's head and the fold of its body, the body's lead, connectors and items. Each sits in a POSITIONED
+ * parent (the view, its chapter, the chapter's body) — the glide's one requirement, and why a block displaced WITH its
+ * parent gets no second motion. (The body itself never moves in its fold: the fold is the chapter's block.)
+ */
+const RAIL_BLOCKS = '.con-jrail__bridge, .con-jrail__phase, .con-jrail__phase-head, .con-jrail__phase-fold, ' +
   '.con-jrail__phase-lead, .con-jrail__connector, .con-jrail__item';
-/** The rail's own exchange time (`width`, the chapter body's `max-width`): a place opens at the pace a chapter does. */
+/** The rail's own exchange time (`width`, the chapter's fold): a place opens at the pace a chapter does. */
 const RAIL_GLIDE_MS = 280;
 /**
  * Items that JOINED the rail after its initial composition (a merger
