@@ -1257,6 +1257,25 @@ html.con-profile-handheld {
         grid-template-columns: minmax(0, .74fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr);
         grid-template-areas: "corp decks bonus x1" "corp board scoring x2";
     }
+    /* THREE (the set's briefing, the shipping storage, the Hydronetwork): the fourth column in thirds — six row
+       tracks, each of the opening's two rows three of them. */
+    &[data-botscr-extras="3"] {
+        grid-template-columns: minmax(0, .74fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr);
+        grid-template-rows: repeat(6, minmax(0, 1fr));
+        grid-template-areas:
+            "corp decks bonus x1"
+            "corp decks bonus x1"
+            "corp decks bonus x2"
+            "corp board scoring x2"
+            "corp board scoring x3"
+            "corp board scoring x3";
+    }
+    /* EVERY PLATE HAS AN AREA, OR THE GRID HAS NO ROOM FOR IT — never a track of its own. A plate past the areas the
+       template names would take an implicit column sized by its longest line and starve the opening's own columns
+       (`minmax(0, …)` yields all of it): an implicit track is given nothing here, so a miscount shows as a missing
+       plate in a test, never as a collapsed screen in a game. */
+    grid-auto-columns: 0;
+    grid-auto-rows: 0;
 
     &__plate {
         position: relative;
@@ -1278,6 +1297,7 @@ html.con-profile-handheld {
     &__plate--scoring { grid-area: scoring; }
     &__plate--extra { grid-area: x1; }
     &__plate--extra ~ &__plate--extra { grid-area: x2; }
+    &__plate--extra ~ &__plate--extra ~ &__plate--extra { grid-area: x3; }
 
     &__kicker {
         flex: none;

@@ -94,6 +94,25 @@ describe('ConsoleMarsBotSections — the MarsBot internals of the Information wo
     expect(wide.find('[data-bot-pile="recurring"] .con-botscr__count').text()).to.eq('1');
   });
 
+  it('THE GRID IS LAID OUT FOR EVERY PLATE IT HOLDS: the count the hub declares is the number of extra plates it renders — the set\'s briefing too', () => {
+    // A table with a RANDOM set of milestones and awards has a briefing plate. It was not counted: with Colonies the
+    // hub rendered two extra plates into a grid laid out for one, the second took a track of its own as wide as its
+    // longest line, and the plates of the opening collapsed into slivers (a field table at 1920×1080, 2026-12-06).
+    const briefing = [{message: 'The set of this game moved a track', data: []}] as unknown as MarsBotModel['briefing'];
+    for (const set of [false, true]) {
+      for (const colonies of [false, true]) {
+        for (const deltaProject of [false, true]) {
+          const w = sections('botScreen', {ctx: {venus: false, colonies, deltaProject}, automa: automa(set ? {briefing} : {})});
+          const rendered = w.findAll('.con-botscr__plate--extra').length;
+          const word = `briefing ${set} · colonies ${colonies} · the Hydronetwork ${deltaProject}`;
+          expect(rendered, word).to.eq((set ? 1 : 0) + (colonies ? 1 : 0) + (deltaProject ? 1 : 0));
+          expect(w.attributes('data-botscr-extras'), `the grid's count · ${word}`).to.eq(String(rendered));
+          expect(w.classes().includes('con-botscr--wide'), word).to.eq(rendered > 0);
+        }
+      }
+    }
+  });
+
   it('the hub sits in its opening: the prose steps down until no plate overflows — measured on the hub\'s own ref at mount and after every update', async () => {
     const w = sections('botScreen');
     const fit = () => (w.element as HTMLElement).dataset.botscrFit;
