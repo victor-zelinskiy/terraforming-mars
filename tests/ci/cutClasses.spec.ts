@@ -13,8 +13,9 @@ import {CAUSE_CLASS_MAX, causeClass, causePart} from '../../src/common/diagnosti
  * give the line a shorter head (so that what tells the defects apart fits), or name the row here and say why it can
  * hide nothing.
  *
- * What this can't see: a class cut somewhere else (a fuzz key's message, a reader's own cut), and a list whose file is
- * named otherwise than the ones below.
+ * What this can't see: a class cut somewhere else (a fuzz key's message, a reader's own cut), a list whose file is
+ * named otherwise than the ones below — and `tests/e2e/censusScreensBaseline.json`, which it does not read (`NOT_CUT`):
+ * a class of the screen census is the layout audit's own signature, and no word of it ever passes through `causePart`.
  */
 const ROOT = path.join(__dirname, '..', '..');
 /** The bound of one word, read off the function that cuts it. */
@@ -23,21 +24,23 @@ const PART_MAX = causePart('x'.repeat(CAUSE_CLASS_MAX * 2)).length;
 /** Every committed list that may hold a class: baselines, ledgers, what is unwalked, planned or in quarantine. */
 const LIST = /(?:aseline|edger|nwalked|uarantine|lanned)\w*\.json$/;
 
+/**
+ * A list whose classes are NEVER CUT is not read — with the reason, and the second test checks it against the code.
+ * THE SCREEN CENSUS: its class is a kind and the layout audit's signature — a tag with at most two classes of the
+ * element, taken by COUNT, and the tag of a nameless child after `>` (`tests/e2e/layoutAudit.ts`); the census's reader
+ * (`fromCensus` in `scripts/ci/findings.mjs`) keys by that string as it is. A word of sixty letters there is sixty
+ * letters of two class names (`span.con-handdock__pager-now.con-handdock__pager-now--next>b` reddened main on
+ * 2026-12-08), and every long pair of names would redden it again for nothing.
+ */
+const NOT_CUT: Readonly<Record<string, string>> = {
+  'tests/e2e/censusScreensBaseline.json': 'the layout audit\'s signatures, keyed as written: neither the audit nor the census\'s reader calls the cut',
+};
+
 /** The classes of a committed list that stand at a bound — and what each one is. */
 const KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'tests/e2e/e2eGateBaseline.json': {
     'flow/anomaly/session:game/the-tick-threw-error:-the-supervisors-pass-is-broken-on-purp':
       'planted by console-stall-cause: its whole word is «…broken on purpose», and nothing else throws those words',
-  },
-  // THE SCREEN CENSUS's classes are the layout audit's own signatures — a kind, then a tag with at most two classes of
-  // the element (and the tag of a nameless child after `>`): `tests/e2e/layoutAudit.ts` § `sigOf` takes classes by
-  // COUNT and cuts no letter, and the census's reader (`scripts/ci/findings.mjs from-census`) keys by that string as
-  // it is — `causePart` never touches it. A word of sixty letters there is sixty letters of two class names.
-  'tests/e2e/censusScreensBaseline.json': {
-    'text/cut/span.con-handdock__pager-now.con-handdock__pager-now--next>b':
-      'whole — the hand dock\'s pager digit on its «next» pill: `span` + two classes + `>b` are sixty letters by the names\' own length',
-    'text/cut/span.con-handdock__pager-now.con-handdock__pager-now--prev>b':
-      'whole — the hand dock\'s pager digit on its «prev» pill: `span` + two classes + `>b` are sixty letters by the names\' own length',
   },
   // (`tests/client/bottle/monkeyBaseline.json` held the excused `…deck-draw-lease:mandatory-choice×n-result-modaldra` here
   // until stage M ③ judged it on 2026-12-03: named by none of eight seed passes over three nights, it fell with the
@@ -80,7 +83,7 @@ describe('a class cut at its bound', () => {
   const read = files.map((file) => ({
     file: path.relative(ROOT, file).replace(/\\/g, '/'),
     classes: [...new Set(strings(JSON.parse(fs.readFileSync(file, 'utf8'))).filter(isClass))],
-  }));
+  })).filter((one) => NOT_CUT[one.file] === undefined);
 
   it('every committed row of one is named here, with what it is — a new one is red, and one that goes is taken out', () => {
     const found: Record<string, Array<string>> = {};
@@ -106,6 +109,24 @@ describe('a class cut at its bound', () => {
     ]);
     expect(read.find((one) => one.file === 'tests/e2e/e2eGateBaseline.json')?.classes.length ?? 0, 'the gate\'s classes').to.be.above(10);
     expect(PART_MAX, 'a word is cut').to.be.within(20, CAUSE_CLASS_MAX - 1);
+
+    // A list that is not read is one whose classes NOTHING cuts — read off the code that writes them and keys by them.
+    expect(read.map((one) => one.file), 'a list never cut is not read').to.not.include.members(Object.keys(NOT_CUT));
+    for (const [file, why] of Object.entries(NOT_CUT)) {
+      expect(fs.existsSync(path.join(ROOT, file)), `${file}: the list stands`).to.eq(true);
+      expect(why.length, `${file}: a reason a reader can check`).to.be.above(40);
+    }
+    const source = (file: string): string => fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const callsTheCut = (text: string): boolean => /\bcause(?:Part|Class)\b/.test(text) || text.includes('diagnostics/cause');
+    for (const file of ['tests/e2e/layoutAudit.ts', 'tests/e2e/layoutAuditJudge.ts', 'tests/e2e/screenCensus.ts']) {
+      expect(callsTheCut(source(file)), `${file}: the census's writer never calls the cut`).to.eq(false);
+    }
+    const findings = source('scripts/ci/findings.mjs');
+    const from = findings.indexOf('function fromCensus()');
+    const next = findings.indexOf('\nfunction ', from + 1);
+    expect(from, 'the census\'s reader stands where this looks for it').to.be.above(0);
+    expect(callsTheCut(findings.slice(from, next === -1 ? undefined : next)), 'the census\'s reader keys by the class as written').to.eq(false);
+    expect(callsTheCut('const cls = causeClass(shape, words);'), 'CONTROL — a call of the cut is seen').to.eq(true);
 
     const word = 'a'.repeat(PART_MAX);
     expect(atBound(causeClass('liveness/stall', [`${word} and what tells it apart`])), 'a word that was cut').to.eq(true);
