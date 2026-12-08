@@ -23,11 +23,12 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
   let pads: Array<Pad | null> = [];
   let ownGetGamepads: PropertyDescriptor | undefined;
 
-  const page = window as unknown as {__tmScreens?: unknown, __tmMotion?: {live: Set<number>}, __tmLayoutRead?: () => LayoutRead};
+  const page = window as unknown as {__tmScreens?: unknown, __tmMotion?: {live: Set<number>}, __tmLayoutRead?: () => LayoutRead, __tmCensusShot?: (name: string) => unknown};
   const forget = () => {
     delete page.__tmScreens;
     delete page.__tmMotion;
     delete page.__tmLayoutRead;
+    delete page.__tmCensusShot;
   };
 
   beforeEach(() => {
@@ -184,6 +185,41 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
       frames(10);
     }
     expect(reads).to.equal(3);
+  });
+
+  describe('«WALK IT AGAIN, WITH PICTURES» — a look names its picture only where a camera stands', () => {
+    it('with no camera a look carries no picture', () => {
+      const seen = frames(10);
+      expect(seen.length).to.equal(1);
+      expect('shot' in seen[0]).to.equal(false);
+    });
+
+    it('with a camera every look asks for ITS picture once — after its read — and carries the name of that picture', () => {
+      const asked: Array<{name: string, readsThen: number}> = [];
+      page.__tmCensusShot = (name) => {
+        asked.push({name, readsThen: reads});
+      };
+      const first = frames(10);
+      key();
+      const second = frames(10);
+      expect([first.length, second.length]).to.deep.equal([1, 1]);
+      expect(asked.map((a) => a.name)).to.deep.equal([first[0].shot, second[0].shot]);
+      expect(asked.map((a) => a.readsThen), 'the read is taken before the picture is asked').to.deep.equal([1, 2]);
+      expect(first[0].shot).to.not.equal(second[0].shot);
+      // (A name a file can wear: the viewport, a stamp, the look's own number — nothing else.)
+      expect(first[0].shot).to.match(/^\d+x\d+-[0-9a-z]+-1$/);
+      expect(second[0].shot).to.match(/^\d+x\d+-[0-9a-z]+-2$/);
+    });
+
+    it('a camera that throws costs the look nothing but its picture', () => {
+      page.__tmCensusShot = () => {
+        throw new Error('the page closed under the camera');
+      };
+      const seen = frames(10);
+      expect(seen.length).to.equal(1);
+      expect('shot' in seen[0]).to.equal(false);
+      expect(reads).to.equal(1);
+    });
   });
 
   describe('THE CENSUS TAKES NO PRESS AWAY — it never reads a button', () => {

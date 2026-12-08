@@ -10,6 +10,8 @@ export type ScreenVerdict = {
   moving: boolean,
   /** Read while moving, and its second look never came (the screen was gone first): nothing of it is said. */
   unconfirmed?: boolean,
+  /** The picture of the screen's first look, by its name (a pass with pictures only). */
+  shot?: string,
   texts: number,
   units: number,
   findings: Array<LayoutFinding>,
@@ -36,7 +38,7 @@ export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVe
       continue; // (a second look is its first look's — never a screen of its own)
     }
     const all = judgeLayout(s.read);
-    const base = {key: s.key, moving: s.moving, texts: s.read.texts.length, units: (s.read.units ?? []).length};
+    const base = {key: s.key, moving: s.moving, ...(s.shot !== undefined ? {shot: s.shot} : {}), texts: s.read.texts.length, units: (s.read.units ?? []).length};
     if (!s.moving) {
       verdicts.push({...base, findings: all});
       continue;

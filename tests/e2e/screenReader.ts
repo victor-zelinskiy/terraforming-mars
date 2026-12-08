@@ -14,6 +14,8 @@ export type ScreenSeen = {
   moving: boolean,
   /** The SECOND look of a screen read while moving (`confirmMs` after the first): what both looks name is HELD. */
   confirm?: boolean,
+  /** The PICTURE of this look, by its name — only on a pass that asked for pictures (`TM_E2E_SCREEN_CENSUS_SHOTS`). */
+  shot?: string,
   read: LayoutRead,
 };
 export type ScreenCensusConfig = {
@@ -40,6 +42,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
     __tmLayoutRead?: (a: {max: number, units: string, unitsNotAsked: string}) => LayoutRead,
+    __tmCensusShot?: (name: string) => unknown,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
   const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0});
@@ -92,7 +95,18 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   const look = (moving: boolean, confirm: boolean): ScreenSeen => {
     s.n++;
     const read = w.__tmLayoutRead!({max: args.max, units: args.units, unitsNotAsked: args.unitsNotAsked});
-    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {}), read};
+    // «WALK IT AGAIN, WITH PICTURES»: a pass that asked for them planted a camera (`screenCensus.ts`); the look names
+    // its picture and asks for it AFTER its read — a camera that fails, or is slow, costs the look nothing.
+    let shot: string | undefined;
+    if (typeof w.__tmCensusShot === 'function') {
+      shot = `${window.innerWidth}x${window.innerHeight}-${Date.now().toString(36)}-${s.n}`;
+      try {
+        void w.__tmCensusShot(shot);
+      } catch {
+        shot = undefined;
+      }
+    }
+    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {}), ...(shot !== undefined ? {shot} : {}), read};
   };
   if (key !== s.key) {
     s.key = key;
