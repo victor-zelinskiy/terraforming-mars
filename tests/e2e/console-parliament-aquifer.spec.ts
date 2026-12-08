@@ -193,6 +193,15 @@ for (const preset of PRESETS) {
     test(`the enactment: the shared picker inside the Parliament, the payout, the winner's ocean, the other seat, the next generation (${preset.id})`, async ({page, request}) => {
       test.setTimeout(360_000);
       const {playerId, seats} = await bootFixtureSeats(page, request, 'parliament-aquifer-enact', {query: preset.query, landing: 'prompt'});
+      // A NUMBER OF THE BAND IS NEVER CUT BY ITS ROW — a label yields first, in its own box (the Deck's «Обновление» read
+      // «Красные · Народная поддержка становится делегатами · Делегаты 1» with the count 92 px past the chips' row,
+      // under its edge). Those lines are transient: a witness from before the first press holds every line the band
+      // shows through the whole sitting, as the numbers that stood past their row.
+      const bandNumbers = await armWitness(page, 'band-numbers', () => Array.from(document.querySelectorAll('.con-band [data-parl-band-line] .con-band__chips')).map((chips) => {
+        const edge = chips.getBoundingClientRect().right;
+        const over = Math.round(Math.max(0, ...Array.from(chips.querySelectorAll('.con-band__num')).map((n) => n.getBoundingClientRect().right - edge)));
+        return over > 2 ? `«${(chips.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 70)}» +${over} px` : '';
+      }).filter((line) => line !== '').join(' ¦ '));
       const before = await wireOf(request, playerId);
       expect(before.game.phase, 'the political phase stands').toBe('parliament');
       expect(before.waitingFor?.cards?.map((c) => c.name).sort()).toEqual(['Fish', 'Pets']);
@@ -326,6 +335,8 @@ for (const preset of PRESETS) {
       expect(redAfter.thisPlayer.tableau.find((c) => c.name === 'Birds')?.resources).toBe(3);
       await waitForBoardHome(page);
       await shoot(page, preset.id, '06-after');
+      expect(await bandNumbers.ever(() => true), 'the witness of the band recorded').toBe(true);
+      expect((await bandNumbers.values()).filter((line) => line !== ''), 'no number of the band ever stood past its row').toEqual([]);
     });
   });
 }

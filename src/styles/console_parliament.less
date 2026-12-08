@@ -1388,6 +1388,12 @@
            Deck's focus line on a slot («Открытая торговля патентами · Принимается · Делегаты 0 · Ваши 0/2») ran 100 px
            past the strip and lost the counts — the numbers are what the line is for. Its emblem stays. */
         &--res { flex: 1 1 0; min-width: 2.6rem; max-width: max-content; }
+        /* A LABEL — a sentence of the line — yields the same way, in its OWN box. It was rigid: on the Deck «Обновление»
+           read «Красные · Народная поддержка становится делегатами · Делегаты 1» with the COUNT — the number the line
+           is for — 92 px past the row and under its edge, whole (the screen census, 2026-12-08, `text/cut/b.con-band__num`
+           to `span.con-band__chips`). With room the label stands whole; without it the label ends in an ellipsis and
+           the count stands. */
+        &--label { flex: 1 1 0; min-width: 2.6rem; max-width: max-content; }
         /* THE PLANET'S OWN MOVE. A RAISE nobody is credited for is a calm neutral statement — not a
            celebration, because nobody earned it; a LOWERING takes the console's own LOSS register (the
            amber of a struck amount), which is what tells the player at a glance that the world went
