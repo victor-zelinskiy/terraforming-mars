@@ -132,10 +132,21 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
     it('a rating that moved by anything else holds NOTHING and names itself', () => {
       armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
-      seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 23, mc: 57}));
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 23, mc: 57}));
+      } finally {
+        console.warn = warn;
+      }
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
       expect(heldStock('megacredits')).eq(0);
       expect(railRewardState.degraded?.why).eq('mismatch');
+      // …SAID in every build, through the story book's door (stage 8, slice 1b — it was a line behind a build flag).
+      expect(said.filter((line) => line.startsWith('[story] untold token:rail-reward — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
     });
 
     it('an answer that disagrees is dropped alone — the TR stays held', () => {
