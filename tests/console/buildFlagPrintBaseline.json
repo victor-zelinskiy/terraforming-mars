@@ -59,6 +59,10 @@
     "count": 1,
     "reason": "slice 1b worklist: a share ticked without a token (host gone · ceiling · superseded · no destination · not measured) → the door"
   },
+  "src/client/console/tilePlacement/consoleTilePlacement.ts": {
+    "count": 1,
+    "reason": "slice 1b worklist, read by the bottle: the tile's PRICE — its row carries other tellers' units of the same response (a bot's turn that ends the player's own: B01 Meteor Shower took the cell's plant back), so its door waits for the one-teller ledger (slice 3)"
+  },
   "src/client/directives/i18n.ts": {
     "count": 1,
     "reason": "a translator's hint, kept out of production on purpose (its cost on every render); i18n.spec asserts it"

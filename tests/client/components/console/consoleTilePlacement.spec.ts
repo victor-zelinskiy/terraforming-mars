@@ -751,8 +751,10 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       await drive(runTilePlacement(prev, next));
       expect(tilePlacementState.price).to.match(/^mismatch: plants 16 → 5/);
       expect(heldStock('plants')).to.eq(0);
-      // …and SAID in every build, through the story book's door (stage 8, slice 1b — it was a line behind a build flag).
-      expect(said.filter((line) => line.startsWith('[story] untold token:tile-price — mismatch, shown ticked — plants 16 → 5')), 'the door said it once').to.have.length(1);
+      // …said to the developer, and through NO door: the row carries other tellers' units of the same response (a bot's turn
+      // that ends the player's own), so «moved otherwise» is not «nobody showed the price» — the one-teller ledger's (slice 3).
+      expect(said.filter((line) => line.startsWith('[tile-placement] the price was not shown as promised — plants 16 → 5')), 'said once').to.have.length(1);
+      expect(said.filter((line) => line.startsWith('[story]')), 'no story said untold').to.deep.eq([]);
     });
 
     it('an unmeasurable cell flies no token: the row ticks with the commit and the account says why', async () => {
