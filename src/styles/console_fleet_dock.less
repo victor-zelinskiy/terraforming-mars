@@ -126,8 +126,15 @@ html.con-profile-tv .con-coltile--dock .con-coltile__kicker { font-size: var(--c
     }
     /* The configuration stands from the TOP of its column: rows arriving with the preview grow downward and move
        nothing above them. */
-    &__main { justify-content: flex-start; }
-    &__config { flex: 0 1 auto; }
+    &__main { justify-content: flex-start; position: relative; }
+    /* …AND THE «ЭФФЕКТЫ» LAYER STANDS IN THE COLUMN, NOT IN THE ROWS. The layer fills its host's positioned box; the
+       colony's stage gives it the configuration, which fills its column there. Here the configuration is as tall as
+       its rows — three ways to pay — so the explorer was squeezed into 213 px of a 700 px column: its dossier lost
+       «Почему» and «Когда» under its own edge and the tile beside it its lower half, with the whole column empty
+       under them (the screen census on the couch's 4K, `text/cut/span.con-efx__fq-label`, `…fq-text`, 66 – 184 px).
+       The configuration gives the layer's box to its column: the layer covers the rows it parks AND the room under
+       them. */
+    &__config { flex: 0 1 auto; position: static; }
 
     /* «ИТОГ ТОРГОВЛИ» — the rail's own rows; the fleet's ship sits at the icon's place. */
     &__fleeticon.colony-fleet-icon {
