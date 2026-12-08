@@ -391,6 +391,12 @@ test.describe(`P45 Board of Directors · the verdict after the reveal · ${PRESE
     await openSetup(page);
     await drawToVerdict(page, posts);
     await focusRow(page, 'play');
+    // THE VERDICT PROMISES NO WALLET IT CANNOT KEEP. Helion holds 5 M€ and pays the rest of the 12 in heat: the server
+    // offers the play, and the row used to read «5 → −7». How the price is split is the payment step's — the row names
+    // the price and the director's «4 → 3», and prints no M€ chip.
+    await expect(page.locator(`${row('play')} [data-verdict-chip="card-resource"]`), 'the director\'s chip stands').toContainText('4 → 3');
+    await expect(page.locator(`${row('play')} [data-verdict-chip="megacredits"]`), 'no M€ chip where the M€ alone do not cover the price').toHaveCount(0);
+    await expect(page.locator(row('play')), 'no number under zero on the play\'s row').not.toHaveText(/→\s*[-−]\d/);
     const n = posts.length;
     await press(page, 'Enter', 500);
     await expect(page.locator(`${PICK} [data-deckpick-pay]`), 'the payment stands in the verdict\'s place').toHaveCount(1);

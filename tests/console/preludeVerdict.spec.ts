@@ -38,6 +38,19 @@ describe('preludeVerdict', () => {
     expect(initialVerdictFocus(rows), 'the cursor opens on the play').eq(0);
   });
 
+  it('an affordable price the M€ alone do not cover (Helion, the rest in heat) prints NO M€ chip — never a wallet below zero', () => {
+    const rows = preludeVerdictRows(price, {megacredits: 5, max: 1, burns: false});
+    expect(rows[0].available, 'the server offers the play').is.true;
+    expect(rows[0].chips, 'the director\'s chip stands alone: how the 12 M€ are split is the payment step\'s').deep.eq([
+      {kind: 'card-resource', resource: CardResource.DIRECTOR, from: 4, to: 3},
+    ]);
+    expect(rows[0].detail, 'the row still names the price').deep.eq({key: 'Pay ${0} M€ and 1 director to play it', params: ['12']});
+    const exact = preludeVerdictRows(price, {megacredits: 12, max: 1, burns: false});
+    expect(exact[0].chips[0], 'M€ that cover the price exactly promise «12 → 0»').deep.eq({kind: 'megacredits', from: 12, to: 0});
+    const burning = preludeVerdictRows(price, {megacredits: 5, max: 1, burns: true});
+    expect(burning[0].chips.filter((c) => c.kind === 'megacredits'), 'a burn the M€ do not cover promises no wallet either').deep.eq([]);
+  });
+
   it('a burn is honest: −12 and +15 on one chip, the label says it burns', () => {
     const rows = preludeVerdictRows(price, {megacredits: 40, max: 1, burns: true});
     expect(rows[0].burns).is.true;

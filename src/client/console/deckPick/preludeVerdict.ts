@@ -60,9 +60,14 @@ export function preludeVerdictRows(price: DeckPickPlayPrice, o: {
   burns: boolean,
 }): Array<PreludeVerdictRow> {
   const playable = o.max >= 1 && price.affordable;
-  const chips: Array<PreludeVerdictChip> = [
-    {kind: 'megacredits', from: o.megacredits, to: o.megacredits - price.megacredits + (o.burns ? BURN_MEGACREDITS : 0)},
-  ];
+  // THE M€ CHIP IS A PROMISE, MADE ONLY WHERE IT CAN BE KEPT. The server may call the price affordable while the M€
+  // alone do not cover it — Helion pays the rest in heat — and «5 → −7» then names a wallet nobody will have (read on
+  // a picture of the stand, 2026-12-08). How the price is split is the player's, on the payment step «РАЗЫГРАТЬ»
+  // opens, and that step shows every source's `current → resulting` before its own A; the row's sentence still names
+  // the price. So the chip stands only when the M€ cover the price.
+  const chips: Array<PreludeVerdictChip> = o.megacredits >= price.megacredits ?
+    [{kind: 'megacredits', from: o.megacredits, to: o.megacredits - price.megacredits + (o.burns ? BURN_MEGACREDITS : 0)}] :
+    [];
   const here = price.resourcesHere;
   if (here !== undefined) {
     chips.push({kind: 'card-resource', resource: here.resource, from: here.have, to: Math.max(0, here.have - here.count)});
