@@ -139,8 +139,24 @@ for (const c of CASES) {
       await expect(page.locator('.con-startdock-layer .con-startdock-proxy')).toHaveCount(0);
       await expect(page.locator('.con-start__summary .con-deal-hold')).toHaveCount(0);
 
-      // The summary still submits (the fit must not break the flow).
+      // 3 · THE SUMMARY SUBMITS, AND THE DEPLOYMENT'S QUEUE COMES TO REST. The queue's card is SOLVED from its box and
+      //     from the width of the groups beside it — and a tight row makes those groups smaller. Asked of the width the
+      //     groups had at the moment, the solve undid its own answer: with twelve bought projects on this screen the
+      //     queue stood flickering between two layouts on EVERY frame (cards of 109 and 166 px, the plate 991 and
+      //     1437 px), and the hero's wait for «a still slot» ran to its ceiling — the E2E gate's record, 2026-12-08.
+      //     A RECORDED witness of the queue's (zoom, tight) from before the press: unsolved → solved, a correction at
+      //     most — never a run of them.
+      const queue = await armWitness(page, 'summary-fit-queue', () => {
+        const q = document.querySelector<HTMLElement>('.con-start__queue');
+        return q === null ? '' : `${q.style.getPropertyValue('--con-start-qzoom')}|${q.hasAttribute('data-queue-tight') ? 'tight' : 'roomy'}`;
+      });
       await submitSummary(page);
+      await expect(page.locator('.con-start__queue .con-start__slot-a'), 'the deployment stands: its first card offers its press').toHaveCount(1, {timeout: 90_000});
+      const states = (await queue.values()).filter((v) => v !== '');
+      const turns = states.filter((v, i) => i === 0 || v !== states[i - 1]);
+      console.log(`[queue ${c.tag}] ${turns.length} state(s): ${turns.slice(0, 8).join(' → ')}${turns.length > 8 ? ' → …' : ''}`);
+      expect(turns.length, `the queue comes to rest — its (zoom | tight) through the deployment: ${turns.slice(0, 12).join(' → ')}`).toBeLessThanOrEqual(4);
+      expect(turns.at(-1)?.startsWith('|'), `…and it is solved: ${turns.at(-1)}`).toBe(false);
     });
   });
 }

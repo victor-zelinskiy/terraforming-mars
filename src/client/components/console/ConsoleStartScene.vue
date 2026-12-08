@@ -1597,7 +1597,7 @@ import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {solveSharedZoom} from '@/client/console/fit/sharedZoomFit';
 import {
   QUEUE_ROW_CAPACITY, shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
-  startQueueLayout, startQueueReading, startShelfLayout,
+  startQueuePlan, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
@@ -5592,11 +5592,25 @@ function solveQueueZoom(): void {
       // its old size — the shelf's own arithmetic says what it will leave.
       deploy.deployHeight - deploy.gap - deploy.chrome - kept;
   }
-  const plan = startQueueLayout({
+  // THE ROW'S GROUPS ARE MEASURED IN BOTH OF THEIR SIZES, IN THIS ONE TASK — the comfortable one decides «tight», the
+  // tight one fits a tight row's card (`startQueuePlan`: the decision never reads its own effect — asked of the width
+  // the groups had at the moment, it undid itself on every frame). The attribute is the sheet's switch: it is turned
+  // and turned back before anything is painted, and stands as the binding left it.
+  const othersWidth = (): number => others.reduce((sum, o) => sum + o.getBoundingClientRect().width, 0);
+  const tightNow = el.hasAttribute('data-queue-tight');
+  const asStands = others.length === 0 ? 0 : othersWidth();
+  let asOther = asStands;
+  if (others.length > 0) {
+    el.toggleAttribute('data-queue-tight', !tightNow);
+    asOther = othersWidth();
+    el.toggleAttribute('data-queue-tight', tightNow);
+  }
+  const plan = startQueuePlan({
     width: el.clientWidth,
     height,
-    othersWidth: others.reduce((sum, o) => sum + o.getBoundingClientRect().width, 0),
     others: others.length,
+    othersComfortable: tightNow ? asOther : asStands,
+    othersTight: tightNow ? asStands : asOther,
   }, count, remPx, conUiScale());
   const zoom = Math.round(plan.zoom * 1000) / 1000;
   if (zoom !== queueZoom.value) {
