@@ -11,6 +11,7 @@
 
 import {DiagEntry, DiagRuntime} from './DiagnosticModel';
 import {DiagChange} from './journal';
+import type {StoryTally} from './stories';
 
 /** What kind of deployment the page runs in — a tag of every event, and what decides whether a save can be attached. */
 export type DiagAppMode =
@@ -160,8 +161,10 @@ export type DiagSend =
   /**
    * The page's own minute — a sign of life, and whether a game screen stands and ticks under it. What the session's
    * play time is counted from (`sessionLedger.ts`): a page that hangs sends none, and its silence is not play.
+   * `stories`: the story book's counts since the last pulse (stage 8, slice 2 — the field counts TOLD stories too, which
+   * print nothing: the denominator of `diag trend`'s stories). Absent when nothing was counted.
    */
-  {kind: 'pulse', inGame: boolean} |
+  {kind: 'pulse', inGame: boolean, stories?: StoryTally} |
   /** The page's script files and their debug ids (file URL → id) — what resolves a stack to `src/…:line`. */
   {kind: 'debug-ids', ids: Record<string, string>};
 

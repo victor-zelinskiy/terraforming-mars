@@ -76,7 +76,7 @@ import {captureDiagEvidence, withDiagEvidence} from '@/client/diagnostics/diagno
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {
   DesignMode, emptyStoryCount, isStoryId, LAYOUT_REASONS, PlayerCut, storyCutUnlandedLine, StoryId, StoryInstead, storyLine,
-  storyNeverEndedLine, StoryPage, storyTail, StoryTally, unbalanced, untoldColumn, UntoldReason, WitnessKind,
+  storyNeverEndedLine, StoryCount, StoryPage, storyTail, StoryTally, unbalanced, untoldColumn, UntoldReason, WitnessKind,
 } from '@/common/diagnostics/stories';
 
 /** The book's bound on a story's whole life (owed + telling), in PAINTED time: past it the story is NAMED — nothing more. */
@@ -247,6 +247,13 @@ let leaving = false;
 let tally: StoryTally = {};
 /** The id of the game session the tally belongs to (an id — never the scope itself: a session that ended is no root to hold). */
 let tallyOf = '';
+/**
+ * THE FIELD's COUNT — what the page counted and has not yet said to the session's ledger (stage 8, slice 2: the minute's
+ * pulse takes it — `takeFieldStories` → `protocol.ts` `pulse.stories` → `sessionLedger.ts` → `diag trend`). The
+ * page's, never a session's: the session's leave only counts ITS ends into it, the take alone empties it — a promise and
+ * its end counted on two sides of a session's roll are both said; the roll's carried promises are not said twice.
+ */
+let unsent: StoryTally = {};
 /** Every story that stands. */
 const standing = new Set<StoryRecord>();
 /** `<id>|<key>` → the story a re-promise under that key joins while it is owed. */
@@ -276,6 +283,7 @@ function ledger(): StoryTally {
 function countOpened(id: StoryId): void {
   const book = ledger();
   (book[id] ??= emptyStoryCount()).opened++;
+  (unsent[id] ??= emptyStoryCount()).opened++;
 }
 
 /**
@@ -288,6 +296,12 @@ function countEnd(id: StoryId, end: StoryEnd): void {
     invariantBroken('story-book:end-with-no-promise', `${id} — ${describeStoryEnd(end)} — no promise of the story stands in the tally it ended in`);
     return;
   }
+  countEndInto(row, end);
+  // (The field's row may have been taken by a pulse since the promise: the end is said on its own.)
+  countEndInto(unsent[id] ??= emptyStoryCount(), end);
+}
+
+function countEndInto(row: StoryCount, end: StoryEnd): void {
   switch (end.is) {
   case 'told':
     row.told[end.by] = (row.told[end.by] ?? 0) + 1;
@@ -990,6 +1004,19 @@ export function declareStory(id: StoryId, traits: StoryTraits): StoryClass {
 }
 
 // ── reading the book (the harness, the bottle, a spec) ──────────────────────────────────────────────────────────────
+
+/**
+ * THE FIELD TAKES WHAT THE PAGE COUNTED since its last take — and the page forgets it (the hub sums: a count is said
+ * once). `undefined` when nothing was counted. Read by the diagnostics journal's minute (`diagnosticsJournalState.ts`).
+ */
+export function takeFieldStories(): StoryTally | undefined {
+  if (Object.keys(unsent).length === 0) {
+    return undefined;
+  }
+  const taken = unsent;
+  unsent = {};
+  return taken;
+}
 
 /** The tally of the session, the stories open now, and what the page is. A copy: nothing a reader does reaches the book. */
 export function storyBookSnapshot(): StoryBookSnapshot {

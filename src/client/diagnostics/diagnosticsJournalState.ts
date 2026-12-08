@@ -20,6 +20,7 @@ import {DiagEntry, DiagKind} from '@/common/diagnostics/DiagnosticModel';
 import {DiagChange} from '@/common/diagnostics/journal';
 import {DiagPush} from '@/common/diagnostics/protocol';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
+import {takeFieldStories} from '@/client/console/story/storyBook';
 import {announceDiagnosticEntry, diagnosticsGameAlive, onDiagnosticEntry, pageJournal} from '@/client/diagnostics/diagnosticsCapture';
 import {publishDebugIds} from '@/client/diagnostics/diagnosticsContext';
 import {noteDiagnosticsHubStatus, refreshDiagnosticsHubStatus} from '@/client/diagnostics/diagnosticsHubState';
@@ -197,9 +198,11 @@ export function installDiagnosticsJournal(): void {
     for (const entry of journal?.tick(Date.now()) ?? []) {
       announceDiagnosticEntry(entry, 'close');
     }
-    // …and once a minute the page says it lives (the same tick — no timer of its own): the hub's play clock.
+    // …and once a minute the page says it lives (the same tick — no timer of its own): the hub's play clock — and what the
+    // story book counted since (stage 8, slice 2: told stories print nothing, so the field's denominator rides here).
     if (++ticks % PULSE_TICKS === 0 && transport.kind !== 'none') {
-      transport.send({kind: 'pulse', inGame: diagnosticsGameAlive()});
+      const stories = takeFieldStories();
+      transport.send({kind: 'pulse', inGame: diagnosticsGameAlive(), ...(stories !== undefined ? {stories} : {})});
     }
   });
   // The page is leaving under an open episode: it was never cured here, and the next page must read it so.
