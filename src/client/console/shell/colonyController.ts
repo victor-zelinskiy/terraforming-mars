@@ -21,7 +21,7 @@ import {displayNameForColor, participantDisplayName} from '@/client/components/m
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
-import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
@@ -1306,7 +1306,12 @@ export function createColonyController(shell: ColonyPort) {
    * or not), so this can never swap the section under a hosting workspace.
    */
   function bringColoniesHome(): void {
-    if (workspaceFrameMounted('colonies')) {
+    // …AND NEVER BESIDE ITSELF: a colonies frame standing ANYWHERE — live, PARKED by «Свернуть», aside for the board — is
+    // the trade's home, and a second instance beside it is a duplicate (`workspaceFrameKnown`). The Autopilot's browser
+    // games 209020 / 209022: B parked a trade before its closing glide, the glide's nonce brought a SECOND colonies frame
+    // up on the board the player had cleared, it played the glide and was popped — and the parked one, whose trade it
+    // was, never ended. A beat of a hidden scene degrades on its own (the track layer reports back unmeasured).
+    if (workspaceFrameMounted('colonies') || workspaceFrameKnown('colonies') || workspaceFrameOffStage('colonies')) {
       return;
     }
     enterWorkspace('colonies', {anchor: {type: 'prompt', promptType: 'colony'}});
@@ -2876,6 +2881,17 @@ export function createColonyController(shell: ColonyPort) {
         // watcher), so the close is bounded by the evidence's lifetime,
         // never by the 20 s claim safety.
         colonyResolutionReleaseOwed.value = !releaseWorkspaceOutcome('resolution-end');
+      }
+      // …AND A TRADE THAT ENDED WHILE ITS FRAME IS OFF STAGE (parked by «Свернуть», aside for the board) REPORTS ITS
+      // ENDING HERE. Its only other reporter is the section (`completeFlow` — its read pause and its watchers), and the
+      // park unmounted it: the trade ended unseen, nothing was owed, and the plate's way back brought a `committed`
+      // frame with nothing to do, left by the conclusion's level door (the Autopilot's browser class
+      // `workspace-conclusion/level-door/colonies` — `owed: no · refused: never`). The ONE guarded conclusion holds it
+      // (`parked` / `off-stage`) and OWES it in the frame's own scope; the frame's return re-asks it, and it leaves in
+      // the restore's own tick. (A LIVE frame is not this: the section stands and reads its own ending below.)
+      if (!workspaceFrameMounted('colonies') && workspaceFrameOffStage('colonies') &&
+          isCommitted(workspaceFrameKnownPhase('colonies') ?? 'browse')) {
+        shell.concludeWorkspaceFlowOrOwe('colonies');
       }
       if (workspaceFrameMounted('colonies')) {
         const depth = colonyFocusState.open ? 'configure' : 'browse';
