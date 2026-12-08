@@ -513,6 +513,20 @@ test.describe('TR32 Red Tech Convention · the Deck, reduced motion', () => {
     await expectStageRowAsSolved(page, '.con-hand__outcome .con-reveal__strip', 'the Deck\'s drawn reveal');
     const reveal = await auditLayout(page, 'the Deck\'s drawn reveal of Red Tech Convention');
     expect(reveal.findings.filter((f) => f.kind === 'unit-cut').map((f) => `${f.cls} · ${f.detail}`), 'no received card is cut by its row').toEqual([]);
+    // THE HEAD STANDS CLEAR OF THE DISCARD PILE (the same screen, the same census): the summary «ВСКРЫТО 6 · ПОЛУЧЕНО 3 ·
+    // СБРОШЕНО 3 — БЕЗ МЕТОК …» ran under the plate «СБРОШЕННЫЕ 3» with the very tags it names — the plate is a fixed
+    // object of the HUD over the stage's corner, and the head's centred line knew nothing of it.
+    const under = await readSettled(page, () => page.evaluate(() => {
+      const plate = document.querySelector('[data-discard-pile] .con-dpile__plate')?.getBoundingClientRect();
+      if (plate === undefined) {
+        return ['no pile'];
+      }
+      return Array.from(document.querySelectorAll('.con-hand__outcome .con-reveal__head > *'))
+        .map((el) => ({r: el.getBoundingClientRect(), name: el.className.toString().split(' ')[0]}))
+        .filter(({r}) => r.width > 0 && r.right > plate.left && r.left < plate.right && r.bottom > plate.top && r.top < plate.bottom)
+        .map(({r, name}) => `${name} ${Math.round(r.left)}..${Math.round(r.right)} under the plate from ${Math.round(plate.left)}`);
+    }), {message: 'the head against the discard pile'});
+    expect(under, 'no member of the reveal\'s head stands under the discard pile').toEqual([]);
     // The summary is ONE line and is never cut by its row (the head reserves one row).
     // Measured at REST (C — `readSettled`: the same reading twice, a frame apart).
     const fits = await readSettled(page, () => summary.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= window.innerWidth),

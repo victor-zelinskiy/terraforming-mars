@@ -234,6 +234,55 @@ export function discardPileSlotEl(): HTMLElement | undefined {
   return discardPileState.visible ? slotEl : undefined;
 }
 
+/**
+ * THE PLATE AT REST — where it STANDS once it is out, in screen px (`undefined` while the pile is in). Read off the
+ * anchor and the plate's LAYOUT box, never off its painted rect: the plate slides out from under the strip, and a
+ * rect read during the slide is a place it is only passing through.
+ */
+export function discardPilePlateBox(): PileRect | undefined {
+  const anchor = discardPileState.anchor;
+  if (!discardPileState.visible || anchor === undefined || typeof document === 'undefined' || typeof window === 'undefined') {
+    return undefined;
+  }
+  // The pile's own element, read off the page — never the registered ones: who is told first that the pile came out
+  // (the pile's component, or a line that asks about it) is not a contract of the reactivity.
+  const plate = document.querySelector<HTMLElement>('[data-discard-pile] .con-dpile__plate') ?? undefined;
+  const clip = plate?.parentElement ?? undefined;
+  if (plate === undefined || clip === undefined) {
+    return undefined;
+  }
+  const cs = window.getComputedStyle(clip);
+  // The clip hangs from the anchor (its own left margin taken back by its padding); the plate rests a chip lane lower.
+  const left = anchor.left + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.paddingLeft) || 0);
+  const top = anchor.top + (parseFloat(cs.paddingTop) || 0);
+  return plate.offsetWidth > 0 && plate.offsetHeight > 0 ? {left, top, width: plate.offsetWidth, height: plate.offsetHeight} : undefined;
+}
+
+/**
+ * HOW MUCH A CENTRED LINE DRAWS IN TO STAND CLEAR OF THE PLATE — the right padding (px) of a line whose box is `line`
+ * and whose content, centred in that box, ends at `contentRight`. The plate is a fixed object of the HUD: a line of a
+ * workspace that runs under it loses its tail to it (the Deck, a drawn reveal of Red Tech Convention: «ВСКРЫТО 6 ·
+ * ПОЛУЧЕНО 3 · СБРОШЕНО 3 — БЕЗ МЕТОК» with the very tags it names under the plate).
+ *
+ * Nothing when the plate is in, stands above or below the line, or the content already ends before it. Otherwise the
+ * LEAST that clears it: a centred content moves left by half of what its box loses, so the box gives up TWICE the
+ * overlap — and never more than the whole of what the plate covers of the line (past that the content cannot be
+ * centred clear: its own members yield in the room that is left). Pure.
+ */
+export function discardPileClearance(o: {line: PileRect, contentRight: number, plate: PileRect | undefined, gapPx: number}): number {
+  const {line, plate} = o;
+  if (plate === undefined || plate.top >= line.top + line.height || plate.top + plate.height <= line.top) {
+    return 0;
+  }
+  const limit = plate.left - o.gapPx;
+  const covered = line.left + line.width - limit;
+  const overlap = o.contentRight - limit;
+  if (covered <= 0 || overlap <= 0) {
+    return 0;
+  }
+  return Math.round(Math.min(2 * overlap, covered));
+}
+
 /** The stack as painted — the fullscreen viewer of the thrown-away cards lifts out of it. */
 export function discardPileStackEl(): HTMLElement | null {
   return discardPileState.visible ? stackEl ?? null : null;

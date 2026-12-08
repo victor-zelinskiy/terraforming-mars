@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  discardPileAnchorOf, discardPileHeldBy, discardPileState, ensureDiscardPileCount, expectDiscardPileCount,
+  discardPileAnchorOf, discardPileClearance, discardPileHeldBy, discardPileState, ensureDiscardPileCount, expectDiscardPileCount,
   landOnDiscardPile, noteDiscardPileClosed, openDiscardPile, releaseDiscardPile, releaseDiscardPileExcept,
   resetDiscardPile, settleDiscardPile, whenDiscardPileClosed,
 } from '@/client/console/discardPile/discardPile';
@@ -41,6 +41,37 @@ describe('discardPile', () => {
       expect(viaCount.left).eq(3300);
       const corner = discardPileAnchorOf({...base, deck: undefined, count: undefined});
       expect(corner).deep.eq({left: 3840 - 36 - 424, top: 104});
+    });
+  });
+
+  describe('the clearance — a centred line of a workspace draws in to stand clear of the plate, by the least that clears it', () => {
+    // The Deck's drawn reveal, as measured: the head's line 197…1236 on the row 100…136, the plate from 1050.
+    const line = {left: 197, top: 100, width: 1039, height: 36};
+    const plate = {left: 1050, top: 62, width: 212, height: 88};
+
+    it('a content that ends under the plate: the box gives up TWICE the overlap — a centred content moves by half of it', () => {
+      // «Получены карты» + the search's summary: 823 px centred in 1039 → ends at 1128; the limit is 1050 − 10.
+      const clear = discardPileClearance({line, contentRight: 1128, plate, gapPx: 10});
+      expect(clear).eq(2 * (1128 - 1040));
+      // …and with that padding the same content, centred in what is left, ends exactly at the limit.
+      const left = line.left + (line.width - clear - 823) / 2;
+      expect(left + 823).eq(1040);
+    });
+
+    it('never more than what the plate covers of the line: a content too wide to be centred clear yields in the room that is left', () => {
+      expect(discardPileClearance({line, contentRight: 1230, plate, gapPx: 10})).eq(line.left + line.width - 1040);
+    });
+
+    it('nothing when the content already ends before the plate — the head keeps its centre (the wide frames)', () => {
+      expect(discardPileClearance({line, contentRight: 1040, plate, gapPx: 10})).eq(0);
+      expect(discardPileClearance({line, contentRight: 900, plate, gapPx: 10})).eq(0);
+    });
+
+    it('nothing when the plate is in, stands above or below the line, or lies beyond its end', () => {
+      expect(discardPileClearance({line, contentRight: 1128, plate: undefined, gapPx: 10})).eq(0);
+      expect(discardPileClearance({line, contentRight: 1128, plate: {...plate, top: 20, height: 80}, gapPx: 10}), 'above: it ends where the line begins').eq(0);
+      expect(discardPileClearance({line, contentRight: 1128, plate: {...plate, top: 136}, gapPx: 10}), 'below').eq(0);
+      expect(discardPileClearance({line, contentRight: 1128, plate: {...plate, left: 1300}, gapPx: 10}), 'beyond the line\'s end').eq(0);
     });
   });
 
