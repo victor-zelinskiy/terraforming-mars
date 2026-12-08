@@ -639,7 +639,9 @@ export function tradeOutcome(args: TradeOutcomeArgs): {cost: Array<TradeOutcomeC
       // Turmoil Redux: the delegates are a REWARD the player will address in
       // the Parliament's vote step (hosted inside the workspace) — a chip with
       // the count, so «ВЫ ПОЛУЧИТЕ» names it like every other payout.
-      gains.push({...tag, direction: 'gain', label: 'Delegates to a resolution', amount: quantity, note});
+      // (…and the Parliament's own delegate for its picture: a reward with only WORDS for a unit stood in the result's
+      // glyph slot as a sentence — «+2 ДЕЛЕГАТЫ НА РЕЗОЛЮЦИЮ» across the whole panel on the couch's 4K.)
+      gains.push({...tag, direction: 'gain', icon: 'delegate', label: 'Delegates to a resolution', amount: quantity, note});
       return;
     default:
       // Board / turmoil follow-ups (ocean, delegates, hazards, WGT) surface
@@ -942,7 +944,7 @@ export function describeBenefit(
   case ColonyBenefit.GAIN_SCIENCE_TAGS_AND_CLONE_TAG:
     return {amount: 2, label: 'Science tag'};
   case ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION:
-    return {amount, label: 'Delegates to a resolution'};
+    return {amount, icon: 'delegate', label: 'Delegates to a resolution'};
   default:
     // A board / turmoil follow-up has no per-owner amount worth printing.
     return undefined;

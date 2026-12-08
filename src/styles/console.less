@@ -22550,6 +22550,12 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         gap: .06rem;
 
         &--lg { zoom: calc(1.25 * var(--con-ui-scale, 1)); }
+        /* A WORD IN THE GLYPH'S SLOT IS NOT SCALED TWICE (the TV double-scale class — the screen census, 2026-12-08:
+           «+2 ДЕЛЕГАТЫ НА РЕЗОЛЮЦИЮ» stood across the whole result panel on the couch's 4K). The slot is zoomed by the
+           UI scale for its SPRITES (they are sized in px); a unit that has only words — «ПО», «Влияние», «Научная
+           метка» — is sized in rem, which already carries that scale. The scale is divided back out of the word once,
+           here: it keeps the slot's own emphasis (the «lg» slot's 1.25) and one size on every profile. */
+        > .con-colfocus__rlabel { zoom: calc(1 / var(--con-ui-scale, 1)); }
         /* PRODUCTION is a different thing from stock, and the board says so
            with a frame — the rail borrows the same brown plate rather than
            printing an identical icon for two different rewards. */

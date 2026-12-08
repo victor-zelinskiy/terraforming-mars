@@ -666,9 +666,10 @@ describe('a FIXED trade income beside the marker\'s bonus (the Redux Venus)', ()
 
   it('the delegate positions read as a labelled reward with its destination', () => {
     const out = tradeOutcome({...args, rewardPosition: 6});
-    expect(out.gains[1]).to.include({label: 'Delegates to a resolution', amount: 2, benefit: ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION});
+    // (Its picture is the Parliament's own delegate: a unit with only words stood in the result's glyph slot as a sentence.)
+    expect(out.gains[1]).to.include({icon: 'delegate', label: 'Delegates to a resolution', amount: 2, benefit: ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION});
     expect(rewardDestinationKey(ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION)).to.eq('To a resolution');
-    expect(describeBenefit(ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION, 2, undefined, VENUS_REDUX_META)).to.deep.eq({amount: 2, label: 'Delegates to a resolution'});
+    expect(describeBenefit(ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION, 2, undefined, VENUS_REDUX_META)).to.deep.eq({amount: 2, icon: 'delegate', label: 'Delegates to a resolution'});
   });
 
   it('the notice for the delegates names the Parliament step', () => {
