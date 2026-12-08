@@ -3,6 +3,7 @@ import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {bootFixtureSeats, fetchPlayerModel, focusCard, openConsole, press, pressUntil, settle} from './consoleStart';
 import {openColoniesSection} from './cardTradeDoor';
+import {auditLayout} from './layoutAudit';
 import {ObservedSample} from './observeCore';
 import {readSettled} from './settledRead';
 import {armWitness, witnessOf} from './witness';
@@ -634,6 +635,19 @@ for (const preset of PRESETS) {
       expect(await focusedTile(page), 'the cursor stands on the first candidate (A only descends)').toBe('Luna');
       await expect(page.locator(`${grid} [data-colonies-rail-city-count]`), 'the rail: «Космические города 1 → 2»').toContainText(/1\s*→\s*2/);
       await expect(page.locator(`${grid} [data-colonies-rail-city-vp]`), 'the rail: «ПО +4»').toContainText('+4');
+      // THE RAIL SPEAKS IN ONE SCALE (the TV double-scale class — the couch's 4K drew the receive cell's labels at
+      // twice their size, over values half their height, and cut its arrow): the audit's own word on the rail, and the
+      // hierarchy the picture showed upside down — a label is never taller than the colony's name that leads the line.
+      const railCuts = (await auditLayout(page, 'the rail of a city on the chosen tile')).findings
+        .filter((f) => /con-colonies__rail/.test(f.cls))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(railCuts, 'nothing of the rail is cut').toEqual([]);
+      const railVoices = await readSettled(page, async () => await page.locator(`${grid} .con-colonies__rail`).evaluate((rail) => {
+        const tallest = (sel: string) => Math.round(Math.max(0, ...Array.from(rail.querySelectorAll(sel)).map((el) => el.getBoundingClientRect().height)));
+        return {name: tallest('.con-colonies__rail-name'), label: tallest('.con-colonies__rail-label'), arrow: tallest('.con-colonies__rail-arrow')};
+      }), {message: 'the voices of the rail'});
+      expect(railVoices.name, `the rail names its colony (${JSON.stringify(railVoices)})`).toBeGreaterThan(0);
+      expect(railVoices.label, `a label is never taller than the name that leads the line (${JSON.stringify(railVoices)})`).toBeLessThanOrEqual(railVoices.name);
       const walkBefore = await tilesOf(page, grid);
       await walkTo(page, 'Titan');
       await expect(page.locator(`${grid} [data-colonies-rail-city]`), 'an inactive tile is a lawful place — the rail reads the same act').toHaveCount(1);

@@ -20642,10 +20642,14 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
 
         b { font-size: .95rem; font-weight: 800; color: @con-mint; font-variant-numeric: tabular-nums; }
     }
-    /* The receive cell's glyphs ride the ui-scale zoom (px BenefitGlyph). */
+    /* The receive cell's GLYPH rides the ui-scale zoom (a px BenefitGlyph) — THE GLYPH, NEVER THE CELL. The cell's words
+       (its label, its arrow, its numbers) and its gap are sized in rem, and a rem already carries the scale: with the
+       zoom on the cell they were scaled TWICE on a profile whose scale is 2 — «КОСМИЧЕСКИЕ ГОРОДА» across the rail over
+       values half its height, the arrow cut by the rail's edge (the screen census on the couch's 4K, 2026-12-08;
+       the class's guard: `tests/console/scaleOnceGuard.spec.ts`). On every other profile the scale is 1: nothing moves. */
     &__rail-cell--get {
-        zoom: var(--con-ui-scale, 1);
-        b { font-size: 16px; } /* keep-px: inside the ×ui-scale zoom */
+        b { font-size: .8rem; }
+        .benefit-glyph { zoom: var(--con-ui-scale, 1); }
         .benefit-glyph__num { display: none; }
     }
     &__rail-label {
