@@ -2,6 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {bootFixture, fetchPlayerModel, openActionFocus, openCardActions, press, pressUntil, settle, walkFocusUntil} from './consoleStart';
+import {expectRailHonest} from './parliamentDrive';
+import {readSettled} from './settledRead';
 
 /**
  * «ЦЕЛЬ НА СТОЛЕ — ОДНА ЗОНА» (the owner, 2026-10-28). Ants against a table with MarsBot used to ask in TWO steps — a
@@ -92,6 +94,27 @@ test.describe(`console · the table's targets are ONE zone · ${PRESET.id}`, () 
     expect(Number(delta![1]) - Number(delta![2]), 'one microbe').toBe(1);
     await expect(tile.locator('[data-ptsel-bot-icon]')).toHaveAttribute('data-ptsel-bot-icon', 'Microbe');
     await shoot(page, 'a1-one-zone');
+    // THE RAIL YIELDS IN ITS MEMBERS' OWN BOXES, NEVER BY ITS EDGE (the screen census, 2026-12-08 — this very line at 4K:
+    // red's card under the cursor has three readings, and the rail stood «· PLAYER2 → [Ресурсы на этой карте 3 → 2]
+    // [Потратьте 2 отсюда: +1 Температура] [Дей» — the card's name squeezed to nothing, the last reading cut mid-word by
+    // the panel). The name keeps a floor, a quiet reading's words end in an ellipsis of their own, nothing is cut by an
+    // ancestor — and the loud reading, the `current → resulting`, stands whole.
+    await expectRailHonest(page, 'the target pick\'s rail under a card with three readings', 'footer.con-ptsel__rail');
+    const rail = await readSettled(page, () => page.evaluate(() => {
+      const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const name = document.querySelector<HTMLElement>('footer.con-ptsel__rail .con-ptsel__railcard');
+      const loud = Array.from(document.querySelectorAll<HTMLElement>('footer.con-ptsel__rail .con-ptsel__imp'))
+        .filter((chip) => !/--(?:static|value|kept|already|more)(?:\s|$)/.test(chip.className));
+      return {
+        nameRem: name === null ? 0 : name.getBoundingClientRect().width / root,
+        name: (name?.textContent ?? '').trim(),
+        loudCut: loud.filter((chip) => Array.from(chip.querySelectorAll<HTMLElement>('*')).some((el) => el.scrollWidth > el.clientWidth + 1)).map((chip) => (chip.textContent ?? '').trim()),
+        loud: loud.length,
+      };
+    }), {message: 'the rail\'s name and its loud readings'});
+    expect(rail.nameRem, `the card's name is never squeezed to nothing («${rail.name}»)`).toBeGreaterThanOrEqual(2.3);
+    expect(rail.loud, 'a loud reading stands on the rail').toBeGreaterThan(0);
+    expect(rail.loudCut, 'a loud reading never yields a letter').toEqual([]);
 
     // LB/RB — band to band; the cursor lands on the bot's tile in its own band.
     const seen = new Set<string>();
