@@ -193,6 +193,28 @@ for (const profile of PROFILES) {
       await shoot(page, `${profile.tag}-02-embedded-verdict`);
       expect(fits.ok, `the verdict stage must fit its zone: ${fits.why}`).toBeTruthy();
 
+      // A WORD IS SCALED ONCE — «ИСТОЧНИК» is the column's kicker, the same voice as the «ВСКРЫВАЕТ» beside it (the
+      // couch's 4K: the column's zoom and the rem both carried the UI scale, and the title stood at twice its size,
+      // louder than the card's own name). Read as DRAWN: the font's own size times the zoom the element stands under.
+      const kickers = await readSettled(page, () => page.evaluate(() => {
+        const drawn = (el: Element | null | undefined): number => {
+          if (el === null || el === undefined) {
+            return 0;
+          }
+          const zoom = (el as Element & {currentCSSZoom?: number}).currentCSSZoom;
+          return typeof zoom === 'number' ? parseFloat(getComputedStyle(el).fontSize) * zoom : -1;
+        };
+        const body = document.querySelector('.con-reveal__body--result');
+        return {
+          title: drawn(body?.querySelector('.con-reveal__source > .con-start__section-title')),
+          link: drawn(body?.querySelector('.con-reveal__link-label')),
+        };
+      }), {settle: false, message: 'the source column’s title beside the link’s label'});
+      expect(kickers.link, 'the link’s label is drawn (and the browser says the zoom it stands under)').toBeGreaterThan(0);
+      expect(kickers.title, 'the source column’s title is drawn').toBeGreaterThan(0);
+      expect(kickers.title, `«ИСТОЧНИК» (${kickers.title.toFixed(1)} px drawn) speaks in the kickers’ voice («ВСКРЫВАЕТ»: ${kickers.link.toFixed(1)} px)`)
+        .toBeLessThanOrEqual(kickers.link * 1.3);
+
       // …AND IT MUST SPEND IT. «Fits» and «uses» are different claims, and only
       // the first was ever asserted: the verdict is a row of NATURAL-size cards
       // centred in whatever band it is given, so it reads as a small cluster

@@ -27378,6 +27378,11 @@ body.con-start-ceremony {
             .con-reveal__source {
                 zoom: calc(0.82 * var(--con-ui-scale, 1) * var(--con-reveal-verdict-fit, 1));
             }
+            /* A WORD IS SCALED ONCE: the column's `zoom` carries the UI scale for its CARD, which is px; its title is
+               authored in rem, which carries it already — on the couch's 4K «ИСТОЧНИК» stood over the card at twice its
+               size, louder than the card's own name and twice the «ВСКРЫВАЕТ» beside it. The title takes the scale
+               back; the column's step-down and the solved fit keep acting on it. */
+            .con-reveal__source > .con-start__section-title { zoom: calc(1 / var(--con-ui-scale, 1)); }
             .con-reveal__revealed {
                 zoom: calc(1 * var(--con-ui-scale, 1) * var(--con-reveal-verdict-fit, 1));
             }
