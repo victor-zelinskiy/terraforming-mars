@@ -245,11 +245,8 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       }
       console.log(`[visual tour · start · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
       expect(stops.length, 'the tour stood on the start').toBeGreaterThan(6);
-      // A KNOWN DEFECT, BOUND TO ITS TICKET (#366): this walk ends on a bare board — the start scene serves nothing
-      // while the server asks, and the fixture's strand guard is red by the scene's own «cure … by level» lines (three
-      // of three display profiles, on two builds). Declared HERE, after the whole walk: a red of the walk itself stays
-      // red, and the day the opening is cured this test says «expected to fail» — the line leaves in that same change.
-      test.fail(true, 'the opening ends stranded on a bare board — #366');
+      // (The lineage above names «Thorgate» in its OLD spelling — #366: the dev door now writes the card's own name, so
+      // the opening deploys and hands the screen to the free turn; the strand guard of the fixture judges it.)
     });
 
     for (const table of ['plain', 'campaign'] as const) {

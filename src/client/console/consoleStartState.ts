@@ -34,6 +34,7 @@ import {PlayerInputModel, SelectCardModel, SelectInitialCardsModel} from '@/comm
 import {CardModel} from '@/common/models/CardModel';
 import {buildCardAvailability, CardAvailabilityView} from '@/client/console/cardAvailability';
 import {getCard} from '@/client/cards/ClientCardManifest';
+import {invariantBroken} from '@/client/diagnostics/invariant';
 import type {StartServes} from '@/client/console/startServing';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {InputResponse, SelectInitialCardsResponse} from '@/common/inputs/InputResponse';
@@ -876,6 +877,29 @@ export function setStartCampaignCorpStage(stage: 'merge' | 'hq' | undefined): vo
  * bill is charged at that same price, from that same capital). Zeros
  * everywhere outside a campaign.
  */
+/** The lineage names already said broken (each said ONCE a page — the class is the invariant, not the read). */
+const unknownLineageSaid = new Set<string>();
+/**
+ * THE LINEAGE THIS MISSION DEPLOYS, as the page reads it — the self model's (a «Реструктуризация» at the finale's start
+ * rewrites it), else the contract's grant for the viewer's colour. The ONE client reader: the wizard's budget and the
+ * start's merge queue compare these names with the manifest and the tableau BY NAME, so a name no client card answers
+ * is a broken contract — the server sends the cards' own names (`server/campaign/campaignCardNames.ts`). A lineage
+ * written «Thorgate» never matched the table's «ThorGate»: the start held the hand as «bought» cards and served nothing
+ * over the action menu (#366). Such a name is SAID (`invariant/broken/campaign-lineage:unknown-card`) and kept: the
+ * reader that meets it degrades as before, never silently.
+ */
+export function campaignLineageOfView(view: PlayerViewModel): ReadonlyArray<CardName> {
+  const lineage = view.campaignLineage ??
+    view.game.gameOptions.campaign?.grants.find((g) => g.color === view.thisPlayer.color)?.corporations ?? [];
+  for (const name of lineage) {
+    if (getCard(name) === undefined && !unknownLineageSaid.has(name)) {
+      unknownLineageSaid.add(name);
+      invariantBroken('campaign-lineage:unknown-card', `the lineage names «${name}», a corporation the page has no card for — the deployment compares it with the table by name and never finds it`);
+    }
+  }
+  return lineage;
+}
+
 export function campaignWizardExtra(view: PlayerViewModel, pick?: CardName): {megaCredits: number, cardCostDelta: number, mergeFee: number, subsidies: number} {
   const contract = view.game.gameOptions.campaign;
   const grant = contract?.grants.find((g) => g.color === view.thisPlayer.color);
@@ -886,7 +910,7 @@ export function campaignWizardExtra(view: PlayerViewModel, pick?: CardName): {me
   let cardCostDelta = 0;
   // The lineage this mission DEPLOYS — a «Реструктуризация» at the finale's start rewrites it (the self model says).
   // (Mission 1 deploys none: the pick is the base, nothing merges — only what the pick's own deployment takes counts.)
-  const lineage = view.campaignLineage ?? grant.corporations;
+  const lineage = campaignLineageOfView(view);
   for (const name of lineage) {
     const corp = getCard(name);
     megaCredits += corp?.startingMegaCredits ?? 0;

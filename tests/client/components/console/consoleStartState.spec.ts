@@ -8,6 +8,7 @@ import {
   endFirstActSubmit,
   armStartRedealRestore,
   buildInitialCardsResponse,
+  campaignLineageOfView,
   campaignStartMoney,
   campaignWizardExtra,
   clearDockDrift,
@@ -142,6 +143,33 @@ describe('consoleStartState (T5 wizard logic)', () => {
       grants: [{seat: 0, color: 'red', bonusMegaCredits: 0, corporations: [], titlePoints: []}],
     };
     expect(campaignWizardExtra(viewOf(mission1))).to.deep.eq({megaCredits: 0, cardCostDelta: 0, mergeFee: 0, subsidies: 0});
+  });
+
+  it('the ONE lineage reader (#366): the self model first, the grant after — and a name no card answers is SAID once, never silently kept', () => {
+    const viewOf = (corporations: Array<string>, selfModel?: Array<string>) => ({
+      thisPlayer: {color: 'red'},
+      ...(selfModel !== undefined ? {campaignLineage: selfModel} : {}),
+      game: {gameOptions: {campaign: {final: false, missionSlot: 1, grants: [{seat: 0, color: 'red', bonusMegaCredits: 0, corporations, titlePoints: []}]}}},
+    } as unknown as PlayerViewModel);
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      // The cards' own names: read as they are, nothing said.
+      expect(campaignLineageOfView(viewOf([CardName.ECOLINE, CardName.THORGATE]))).deep.eq([CardName.ECOLINE, CardName.THORGATE]);
+      // The self model outranks the grant (a «Реструктуризация» rewrites the lineage this mission deploys).
+      expect(campaignLineageOfView(viewOf([CardName.ECOLINE], [CardName.HELION]))).deep.eq([CardName.HELION]);
+      expect(said).deep.eq([]);
+      // An old spelling — the name the server resolves and the client has no card for — is a broken contract, said ONCE.
+      expect(campaignLineageOfView(viewOf([CardName.ECOLINE, 'Thorgate']))).deep.eq([CardName.ECOLINE, 'Thorgate']);
+      campaignLineageOfView(viewOf(['Thorgate']));
+      expect(said).to.have.length(1);
+      expect(said[0]).to.match(/^\[invariant\] campaign-lineage:unknown-card — the lineage names «Thorgate»/);
+    } finally {
+      console.warn = warn;
+    }
   });
 
   it('«Тендеры»: an ARMED restore carries the picks the redeal still holds across the new deal identity, clamps to the new limits and keeps the page', () => {

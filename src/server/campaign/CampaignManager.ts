@@ -110,6 +110,7 @@ export type CampaignCreateOptions = {
   tenderOffer?: CampaignTenderOffer;
 };
 import {carryoverLimitFor, carryoverLimitOf} from './carryoverLimit';
+import {canonicalizeCampaignCardNames, devCardNamesBySeat} from './campaignCardNames';
 
 /** The ONE reader of a document's reward mode — a document written before the mode existed is a titles campaign. */
 export function campaignRewardMode(campaign: Pick<SerializedCampaign, 'rewardMode'>): CampaignRewardMode {
@@ -247,6 +248,8 @@ export class CampaignManager {
       if (stored === undefined) {
         return undefined;
       }
+      // (Read CANONICAL whatever wrote it — an old spelling of a renamed card is a name no client finds: #366.)
+      canonicalizeCampaignCardNames(stored);
       this.cache.set(id, stored);
       if (stored.deletingAtMs !== undefined) {
         // Crash-recovery: a tombstoned campaign resumes its cascade on the
@@ -984,6 +987,7 @@ export class CampaignManager {
     try {
       const stored = await Database.getInstance().getCampaign(id);
       if (stored !== undefined) {
+        canonicalizeCampaignCardNames(stored);
         this.cache.set(id, stored);
       }
       return stored;
@@ -1566,6 +1570,15 @@ export class CampaignManager {
     /** The «Тендеры» mode: seat → the played preludes a CONFIRMED carryover carries («Продление программы» realized by the stand). */
     carryoverPreludes?: Record<number, Array<CardName>>,
   }): Promise<SerializedCampaign> {
+    // THE DOOR's NAMES ARE THE CARDS' OWN (#366): an old spelling written canonical, a name no card answers refused —
+    // a lineage «Thorgate» deployed «ThorGate» on the server while the client never found it on the table.
+    fixture = fixture === undefined ? undefined : {
+      ...fixture,
+      lineages: devCardNamesBySeat(fixture.lineages, 'corporation'),
+      carryover: devCardNamesBySeat(fixture.carryover, 'project'),
+      finalPreludes: devCardNamesBySeat(fixture.finalPreludes, 'prelude'),
+      carryoverPreludes: devCardNamesBySeat(fixture.carryoverPreludes, 'prelude'),
+    };
     const campaign = await this.load(id);
     if (campaign === undefined) {
       throw new Error('Campaign not found');

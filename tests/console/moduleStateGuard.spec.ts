@@ -70,6 +70,9 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
     trailCount: 'how many presses the router ever saw — a count that only grows; its readers compare it with their own last look',
     pressPicture: 'an injected probe (this module stands below the supervisor): registered by the console\'s supervisor at its start and withdrawn at its stop — the supervisor\'s own life is what reaches it',
   },
+  'src/client/console/consoleStartState.ts': {
+    unknownLineageSaid: 'a lineage name the page has no card for is a broken contract of the server — said ONCE a page (#366): in the next game it is the same defect, and a second line of it would only be one more of the same class',
+  },
   'src/client/console/inputAbsorb.ts': {
     shutAtStart: 'the gates that read shut as ONE press came — rewritten at the start of every dispatch and read only inside it, like the bracket beside it',
     openGatesNamed: 'a gate and its swallow deciding by two conditions is a defect of the code, not of a game: said once for the page, never again in the next game',
