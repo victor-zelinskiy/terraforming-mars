@@ -2533,6 +2533,66 @@ their own. Until then the fuzz names it: `I5-half`, a throw that had changed the
 (a commit of its own: a refusal is held to the whole state a save holds too, `I5-state`, by playing its game again;
 +0.71 % of CPU time over 200 games as the night plays them).
 
+**THE NIGHT OF 2026-12-08 — EVERY TICKET OF THE PROGRAM CURED AND LANDED, AND STAGE 8's SLICE 1b MEASURED.** Every
+ticket on `taken:fz-program` was carried to a cure — red first, the laptop whole, the Steam Machine — and landed:
+- **`3c0f319360` (1.2.3753) — the five cures of the census's open list:**
+  - the city payout: a step that throws ends itself, never the sequence;
+  - the colonies' level door: a trade that finishes while its frame is parked ends by its own ending (#365 — the player
+    world's game 212005: 0 records);
+  - a run's bound judged like a wait's (#362);
+  - contract 2 keeps a book per verb (#360);
+  - a start that paints nothing says none of the start's geometry invariants.
+  Box: 64 tests, a record file each, no defect.
+- **`d029b0e11d` (1.2.3754) — the two found that night:**
+  - **#366**: the visual tour's stranded opening was the tour's own lineage in an OLD spelling, «Thorgate»
+    (`CardRenames`). The server resolved it and the client compared it raw. The start's merge queue never found the
+    corporation on the table, the purchase window stood open, the hand was withheld as «bought» cards.
+    - The cure: the dev door writes the cards' own names and refuses an unknown one; a stored campaign is read
+      canonical; `campaignLineageOf` answers canonical names; ONE client lineage reader says a name it has no card for
+      (`invariant/broken/campaign-lineage:unknown-card`).
+    - Its replay `replayCampaignLineageOldSpelling.bottle.ts` is red without the cure. The tour's `test.fail` left
+      with it: 3 of 3 profiles, no record.
+  - **#363**: the external draw's take began its refusal grace when the answer ARRIVED, not when it was APPLIED, so a
+    take still under the transport's cinematic gates was called unanswered. The grace now starts over while the submit
+    stands.
+
+*Found in the morning, in flight:*
+- **#113**, the one-owner law's `bar-APART · taskHost > played` — replayed on the Steam Machine (game 221002). Road:
+  - Philares' reward distribution is asked inside the opening while the start has yielded for a placement;
+  - «Разыграно» stands then, system-opened for the hero's landing;
+  - the pad's ladder routes to «Разыграно» (above the host by design) while the bar named the host.
+  The bar follows the ladder now (`playedOverHostRung.spec`); its proof is chain P21.
+- **#368**, a start-bonus story untold (`no-source`): it did not recur on the box. A timing road; a browser rate first.
+
+*Stage 8, slice 1b — nothing the player is shown is said behind a build flag* (branch `fz/stage8-1b-engine`, not
+landed). A guard (`buildFlagPrintGuard.spec`, a per-file ratchet with a reason per row) and the first doors. Read 25 →
+19:
+- the story book's door with `mismatch` for the cell resource, the Venus bonus cell, the scale step's rating, the tile's
+  price, the played card's capsules and shipment, and a swing's rating;
+- `invariant/broken/score-cell:writer-disagrees`;
+- three shaped defect lines printed in every build — the start director's «went backwards», the raw template, the
+  unclassified notification;
+- the cursor's backstop as a ceiling wait, `wait-graph/ceiling/cursor:ready`.
+
+**The first CI measurement of the doors** (the whole e2e suite, run 47972890760) spoke in six specs. Its findings fall
+in two kinds:
+- **stories truly untold** — «including this» (Olympus Conference's science, Carbon Nanosystems' graphene) never flew
+  onto the card just played: cured, a card that entered the table in this very response counts from zero;
+- **a check that is not the only teller** — under Business Empire, P63's +2 is told by the card reaction stage while
+  the played card's rail-answer check disagreed (the prelude's price is no chip of its preview).
+
+**The law for the rest of the slice:** a site becomes a door only where its mismatch means that NOBODY shows the unit.
+Where another teller may own it, the door waits for the one-teller ledger (slice 3); the rail answer and the law's
+bill went back to the worklist by name. The preview of a prelude with a negative `startingMegacredits` carries no
+price chip. Adding one would make that check agree and the played card hold the +2 the reaction stage already flies:
+the preview, the check and the ledger move together, in slice 3.
+
+*The lessons of the night:*
+- a cure that touches `tests/` is type-checked (`npm run build:test`) before it is pushed — a branch's whole E2E died at
+  «Compile the test tree» on a `CardName` literal;
+- a new once-a-page `Set` is a row of `moduleStateGuard`'s page-lifetime table — the whole `tests/console/**` before a
+  landing names it, a sample of guards does not.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
