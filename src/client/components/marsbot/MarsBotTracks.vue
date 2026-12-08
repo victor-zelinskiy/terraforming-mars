@@ -44,7 +44,7 @@
               <i class="mb-ico mb-ico--floater" aria-hidden="true"></i>
               <span v-if="floaterCount(cell) === 2" class="mb-glyph__multi">×2</span>
             </span>
-            <span v-else-if="glyphFor(cell).kind === 'colony'" class="mb-glyph mb-glyph--ma">◉<span v-if="colonyPrice(cell) !== undefined" class="mb-glyph__multi">−{{ colonyPrice(cell) }}</span></span>
+            <span v-else-if="glyphFor(cell).kind === 'colony'" class="mb-glyph mb-glyph--ma" :class="{'mb-glyph--priced': colonyPrice(cell) !== undefined}">◉<span v-if="colonyPrice(cell) !== undefined" class="mb-glyph__multi">−{{ colonyPrice(cell) }}</span></span>
             <span v-else-if="glyphFor(cell).kind === 'ma'" class="mb-glyph mb-glyph--ma">{{ maGlyph(cell) }}</span>
             <span v-else-if="glyphFor(cell).kind === 'token'" class="mb-glyph" :data-token-cell="tokenKind(cell)">
               <i class="mb-ico" :class="'mb-ico--' + tokenKind(cell)" aria-hidden="true"></i>

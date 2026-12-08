@@ -331,6 +331,11 @@
     line-height: 1; color: @mb-text;
     background: rgba(5, 9, 10, 0.84);
 }
+/* A COLONY CELL'S PRICE STANDS UNDER ITS MARK — a mark with no icon has no corner to carry a badge, and beside the mark
+   «−5» made the glyph wider than its cell: the price ran under the next cell's glyph, its digit covered (6 px at 4K — the
+   screen census, 2026-12-08, `text/outside`). The glyph is a column of two short lines, both inside the cell. */
+.mb-glyph--priced { flex-direction: column; gap: 0; line-height: 1; }
+.mb-glyph--priced > .mb-glyph__multi { line-height: 1; color: @mb-text; }
 .mb-glyph .tag-count { transform: scale(0.8); margin: -3px; }
 .mb-ico {
     display: inline-block; width: 16px; height: 16px;

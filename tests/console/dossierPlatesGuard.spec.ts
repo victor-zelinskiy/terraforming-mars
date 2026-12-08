@@ -271,6 +271,38 @@ describe('a plate of the Information asks its own width', () => {
       expect(marsbot).to.match(/\.mb-ico \+ \.mb-glyph__multi \{\s*position: absolute;/);
     });
 
+    /** Every glyph of the board's template that prints a multiple, with how that multiple stands in its cell. */
+    function multiplesOf(template: string): Array<{glyph: string, stands: 'badge' | 'column' | 'beside'}> {
+      const out: Array<{glyph: string, stands: 'badge' | 'column' | 'beside'}> = [];
+      const glyph = /<span v-else-if="glyphFor\(cell\)\.kind === '(\w+)'" class="mb-glyph([^"]*)"([^>]*)>([\s\S]*?)(?=<span v-else-if="glyphFor|<\/template>)/g;
+      for (let m = glyph.exec(template); m !== null; m = glyph.exec(template)) {
+        const body = m[4];
+        if (!body.includes('mb-glyph__multi')) {
+          continue;
+        }
+        const badge = /<i class="mb-ico[^>]*><\/i>\s*<span[^>]*class="mb-glyph__multi"/.test(body);
+        const column = /mb-glyph--priced/.test(m[2] + m[3]);
+        out.push({glyph: m[1], stands: badge ? 'badge' : column ? 'column' : 'beside'});
+      }
+      return out;
+    }
+
+    it('a multiple NEVER stands beside its mark: it is the icon\'s badge, or — a mark with no icon — a line under it', () => {
+      const template = read('src', 'client', 'components', 'marsbot', 'MarsBotTracks.vue');
+      const multiples = multiplesOf(template);
+      expect(multiples.map((x) => x.glyph), 'the glyphs that print a multiple').to.include.members(['param', 'floater', 'colony', 'token']);
+      expect(multiples.filter((x) => x.stands === 'beside').map((x) => x.glyph), 'a multiple beside its mark').to.deep.equal([]);
+      expect(marsbot).to.match(/\.mb-glyph--priced \{ flex-direction: column;[^}]*line-height: 1;/);
+    });
+
+    it('CONTROL — a multiple written beside a text mark is told apart', () => {
+      const planted = '<template>' +
+        '<span v-else-if="glyphFor(cell).kind === \'colony\'" class="mb-glyph mb-glyph--ma">◉<span class="mb-glyph__multi">−5</span></span>' +
+        '<span v-else-if="glyphFor(cell).kind === \'token\'" class="mb-glyph"><i class="mb-ico"></i>\n<span v-if="x" class="mb-glyph__multi">×2</span></span>' +
+        '</template>';
+      expect(multiplesOf(planted)).to.deep.equal([{glyph: 'colony', stands: 'beside'}, {glyph: 'token', stands: 'badge'}]);
+    });
+
     it('on the handheld the sealed score is a band over a row of facts — its words take the zone\'s width', () => {
       const at = dossier.indexOf('\nhtml.con-profile-handheld {');
       const handheld = dossier.slice(at, dossier.indexOf('\n}\n', at));
