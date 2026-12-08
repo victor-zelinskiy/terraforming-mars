@@ -1,7 +1,6 @@
 {
   "//": "A WORD IS SCALED ONCE — the ledger of tests/console/scaleOnceGuard.spec.ts: the places `node scripts/console-scale-once.mjs` still reads as scaled twice on the TV profile. It may only SHRINK: a new pair fails the guard by its name, a cured pair leaves the ledger in the same change. A row names its ticket (`issue`) or the reason it is the design (`accepted`).",
   "pairs": {
-    "con-reveal__source ⊃ con-start__section-title (rem)": {"issue": 376},
     "con-start__qcard ⊃ con-cards__reason (rem)": {"issue": 376}
   }
 }

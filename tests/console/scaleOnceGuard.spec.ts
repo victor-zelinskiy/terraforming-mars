@@ -74,7 +74,7 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
       .filter(([, row]) => !(typeof row.issue === 'number' && row.issue > 0) && !(typeof row.accepted === 'string' && row.accepted.length > 20))
       .map(([k]) => k);
     expect(unnamed, 'a row with neither a ticket nor a reason').to.deep.equal([]);
-    expect(Object.keys(ledger.pairs).length, 'the ledger as it stood on 2026-12-08 (thirteen at its first reading, four that noon) — it never grows').to.be.at.most(2);
+    expect(Object.keys(ledger.pairs).length, 'the ledger as it stood on 2026-12-08 (thirteen at its first reading, four that noon) — it never grows').to.be.at.most(1);
   });
 
   it('the colonies\' rail: the glyph rides the zoom, never the cell that holds the words', () => {
