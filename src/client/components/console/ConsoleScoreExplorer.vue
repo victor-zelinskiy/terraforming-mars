@@ -53,6 +53,9 @@
               <!-- The SOURCE LEDGER — what the subtotal is MADE OF (the top
                    bar already owns «share of the total»; no track here). -->
               <span class="con-vpx__tile-ledger">
+                <!-- The well's LINES: one text of pieces, clamped to two lines — what does not fit is said by the
+                     clamp's ellipsis, never cut by the well. -->
+                <span class="con-vpx__lg-lines">
                 <template v-if="tile.ledger.kind === 'chain'">
                   <span v-for="(p, j) in tile.ledger.pieces" :key="p.key" class="con-vpx__lg-piece">
                     <b v-if="p.value !== undefined" class="con-vpx__lg-num">{{ ledgerNum(p.value, j) }}</b>
@@ -66,6 +69,7 @@
                   <span class="con-vpx__lg-word">{{ factText(tile.ledger.caption) }}</span>
                 </template>
                 <span v-else class="con-vpx__lg-empty">{{ factText(tile.ledger.empty) }}</span>
+                </span>
               </span>
               <span class="con-vpx__chev" aria-hidden="true">›</span>
             </button>
