@@ -229,6 +229,22 @@ describe('ConsoleInfoMode — the information workspace', () => {
     expect(consolePanelUi.commands[1].labelParams).to.deep.eq([$t('Played cards')]);
   });
 
+  it('the head\'s meta yields by the crumb\'s depth: on the summary the read says itself whole, inside a detail in two words', async () => {
+    const {wrapper} = mountUnderHost();
+    infoModeState.playerColor = 'red';
+    await nextTick();
+    const meta = () => wrapper.find('.con-info__meta');
+    expect(meta().attributes('data-info-head-depth'), 'the summary').to.eq('0');
+    expect(wrapper.find('[data-info-readonly]').text()).to.eq($t('Opponent state is read-only'));
+
+    infoModeState.route = 'played';
+    await nextTick();
+    expect(meta().attributes('data-info-head-depth'), 'a zone\'s detail').to.eq('1');
+    expect(wrapper.find('[data-info-readonly]').text(), 'the same fact, the path\'s line kept for the path').to.eq($t('Read-only view'));
+    // (The chip is the SAME node on every route: its dashed shape — «a read, not yours» — never leaves the head.)
+    expect(wrapper.find('[data-info-readonly]').classes()).to.include('con-info__chip--readonly');
+  });
+
   it('a PARENT\'s ref sees the nine functions the pad router calls and nothing else; with no hosted surface each is a calm no', () => {
     const {reach} = mountUnderHost();
     const view = reach();

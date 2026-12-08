@@ -219,4 +219,64 @@ describe('a plate of the Information asks its own width', () => {
       ]);
     });
   });
+
+  describe('⑥ the Information\'s head: the crumb has the line, the meta takes what is left', () => {
+    const headAt = consoleLess.indexOf('\n    &__head {', consoleLess.indexOf('\n.con-info {'));
+    const head = consoleLess.slice(headAt, consoleLess.indexOf('\n    }', headAt));
+    /** What lets the meta stand over the crumb — an empty list is a head where the row itself tells them apart. */
+    const metaOverCrumb = (text: string): Array<string> => {
+      const found: Array<string> = [];
+      if (!/\.con-wshead__layer--deep \{[^}]*position:\s*relative;/.test(text)) {
+        found.push('the crumb\'s tail is an overlay (the row does not know where it ends)');
+      }
+      if (!/\.con-wshead__trailing \{[^}]*flex:\s*1 1 0;/.test(text)) {
+        found.push('the meta never yields');
+      }
+      return found;
+    };
+
+    it('the crumb\'s tail stands in the flow, and the meta is the row\'s one flexible member', () => {
+      expect(headAt, 'the head\'s rule').to.be.greaterThan(-1);
+      expect(metaOverCrumb(head)).to.deep.equal([]);
+      expect(head).to.match(/\.con-wshead__aux \{ flex: 0 1 auto; \}/);
+    });
+
+    it('inside the meta a chip never yields a letter; the corporation\'s line yields by an ellipsis in its own box', () => {
+      expect(consoleLess).to.match(/&__chip \{ flex: none; white-space: nowrap; \}/);
+      expect(consoleLess).to.match(/&__corp \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;/);
+    });
+
+    it('the meta\'s copy names what it counts: the other corporations, the bot\'s difficulty', () => {
+      const vue = read('src', 'client', 'components', 'console', 'ConsoleInfoMode.vue');
+      expect(vue).to.contain('translateTextWithParams(\'and ${0} more corporation(s)\'');
+      expect(vue).to.contain('translateTextWithParams(\'Difficulty: ${0}\'');
+      const ru = read('src', 'locales', 'ru', 'console.json');
+      expect(ru).to.contain('"and ${0} more corporation(s)": "ещё ${0} {корпорация|корпорации|корпораций}"');
+      expect(ru).to.contain('"Difficulty: ${0}": "Сложность: ${0}"');
+    });
+
+    it('CONTROL — the chassis\'s own head (the tail an overlay, the meta rigid) is told apart', () => {
+      expect(metaOverCrumb('.con-wshead__subject { font-weight: 700; }')).to.deep.equal([
+        'the crumb\'s tail is an overlay (the row does not know where it ends)',
+        'the meta never yields',
+      ]);
+    });
+  });
+
+  describe('⑦ what stood outside its box on the bot\'s board and in the sealed score', () => {
+    const marsbot = sheet('marsbot.less');
+
+    it('a cell\'s multiplier is its icon\'s badge — the glyph\'s box is the icon\'s', () => {
+      expect(marsbot).to.match(/\.mb-glyph \{ position: relative; \}/);
+      expect(marsbot).to.match(/\.mb-ico \+ \.mb-glyph__multi \{\s*position: absolute;/);
+    });
+
+    it('on the handheld the sealed score is a band over a row of facts — its words take the zone\'s width', () => {
+      const at = dossier.indexOf('\nhtml.con-profile-handheld {');
+      const handheld = dossier.slice(at, dossier.indexOf('\n}\n', at));
+      expect(handheld).to.match(/\.con-dossier__zone \.con-dsealed \{ flex-direction: column;/);
+      expect(handheld).to.match(/\.con-dossier__zone \.con-dsealed__cell \{[^}]*grid-template-columns:\s*auto minmax\(0, 1fr\);/);
+      expect(handheld).to.match(/\.con-dossier__zone \.con-dsealed__facts \{ flex-direction: row;/);
+    });
+  });
 });
