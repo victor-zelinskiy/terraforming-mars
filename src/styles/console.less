@@ -23847,10 +23847,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
             height: 22px; /* keep-px */
             background-size: 32px 22px;
         }
-        /* The «draw, then discard» glyph hangs its cycle arrow over the card's corner — four pixels ABOVE the card.
-           This column clips: the arrow lost its top (the screen census on «Осмотр», 2026-12-06). Here it stands in
-           the corner. */
-        .benefit-glyph__card-cycle-arrow { top: 0; }
+        /* The «draw, then discard» glyph hangs its cycle arrow over the card's corner — four pixels ABOVE the card
+           and eight to its RIGHT. This column clips: the arrow lost its top (the screen census on «Осмотр»,
+           2026-12-06), and — the half that cure left — five pixels of its right (2026-12-08). Here it stands in the
+           corner, on both axes. */
+        .benefit-glyph__card-cycle-arrow { top: 0; right: 0; }
     }
     /* The COMPOSITE income's pair: the fixed part, a «+», the marker's part —
        the tile's own grammar. The panel widens its ONE glyph column to hold it. */
