@@ -19,14 +19,6 @@
     "count": 1,
     "reason": "telemetry of a workaround that keeps the pass flip told (the re-arm puts the turn back in phase); stays"
   },
-  "src/client/components/notifications/notificationFeedPolicy.ts": {
-    "count": 1,
-    "reason": "slice 1b worklist: a variant with no feed classification ships silently — loses the flag (or a unit guard over the variants)"
-  },
-  "src/client/components/premiumCard/premiumCardIcons.ts": {
-    "count": 1,
-    "reason": "slice 1b worklist: a kind with no icon renders a fallback chip in production — loses the flag"
-  },
   "src/client/components/realtime/realtimeConfig.ts": {
     "count": 1,
     "reason": "a config switch (the realtime debug default), not a print"
