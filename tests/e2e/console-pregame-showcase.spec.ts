@@ -221,6 +221,11 @@ for (const preset of PRESETS) {
     test(`C — «Мои кампании»: the campaign card, its name whole, its route; A opens the map (${preset.id})`, async ({page, request}) => {
       test.setTimeout(180_000);
       const {name} = await createCampaign(request);
+      // …and four more: a campaign's name is the SERVER's (a dealt one), and the column's law below is asked of every
+      // card whatever it was dealt — five names make a long one (two lines on the card) the likely case, never a claim.
+      for (let i = 0; i < 4; i++) {
+        await createCampaign(request);
+      }
       await seedIdentity(page, NAME);
       await toMenu(page, preset);
       await openItem(page, 'campaigns');
@@ -232,6 +237,27 @@ for (const preset of PRESETS) {
         () => card.locator('.cm-lcard__name').evaluate((n) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1),
         {message: 'the campaign\'s name'});
       expect(cut, 'the campaign\'s name is never cut while the card has room').toBe(false);
+      // EVERY CARD'S COLUMN HOLDS ITS ROWS WHOLE (the screen census on the couch's 4K, 2026-12-08: under a name of two
+      // lines and a state of two lines the crew's pills stood cut in half — the one row of the column that may shrink
+      // shrank by what the others overran). A crew row stands whole or leaves whole; no column is longer than its card.
+      const columns = await readSettled(page, () => page.evaluate(() => Array.from(document.querySelectorAll('.cm-lcard.cm-camp')).map((el) => {
+        const body = el.querySelector<HTMLElement>('.cm-lcard__body');
+        const crew = el.querySelector<HTMLElement>('.cm-lcard__crew');
+        const title = el.querySelector<HTMLElement>('.cm-lcard__name');
+        const shown = crew !== null && getComputedStyle(crew).display !== 'none';
+        return {
+          name: (title?.textContent ?? '').trim(),
+          lines: title === null ? 0 : Math.round(title.offsetHeight / (parseFloat(getComputedStyle(title).lineHeight) || 1)),
+          fit: body?.getAttribute('data-fit') ?? '',
+          over: body === null ? 0 : body.scrollHeight - body.clientHeight,
+          crewCut: shown && crew !== null ? crew.scrollHeight - crew.clientHeight : 0,
+        };
+      })), {message: 'the columns of the campaign cards'});
+      const told = columns.map((c) => `«${c.name}» ${c.lines} line(s), fit «${c.fit}», over ${c.over}, crew −${c.crewCut}`).join(' · ');
+      console.log(`[lobby columns ${preset.id}] ${told}`);
+      expect(columns.length, 'the five campaigns stand').toBe(5);
+      expect(columns.filter((c) => c.crewCut > 1).map((c) => c.name), `no crew row is cut: it stands whole or leaves whole · ${told}`).toEqual([]);
+      expect(columns.filter((c) => c.over > 1).map((c) => c.name), `no column is longer than its card · ${told}`).toEqual([]);
       await expect(card.locator('.cm-lcard__node'), 'the route: one node per mission').toHaveCount(4);
       await expect(card.locator('.cm-lcard__node--current')).toHaveCount(1);
       await expect(card.locator('.cm-lcard__map .map-fp')).toHaveCount(1);
