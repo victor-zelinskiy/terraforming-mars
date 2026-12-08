@@ -74,7 +74,7 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
       .filter(([, row]) => !(typeof row.issue === 'number' && row.issue > 0) && !(typeof row.accepted === 'string' && row.accepted.length > 20))
       .map(([k]) => k);
     expect(unnamed, 'a row with neither a ticket nor a reason').to.deep.equal([]);
-    expect(Object.keys(ledger.pairs).length, 'the ledger as it stood on 2026-12-08 — it never grows').to.be.at.most(13);
+    expect(Object.keys(ledger.pairs).length, 'the ledger as it stood on 2026-12-08 (thirteen at its first reading) — it never grows').to.be.at.most(4);
   });
 
   it('the colonies\' rail: the glyph rides the zoom, never the cell that holds the words', () => {
@@ -121,6 +121,21 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
       // Another profile's rule is not the TV's.
       expect(planted('profile', `${SLOT}.word{font-size:11px}html.con-profile-handheld .word{font-size:.6rem}`, '<div class="slot"><span class="word">or</span></div>'))
         .to.deep.equal([]);
+    });
+
+    it('the cascade it must follow: the rule that names the slot outweighs the word\'s bare rule wherever it stands in the sheet', () => {
+      // (`.slot > .or { font-size: 10px }` is written INSIDE the slot's block, before the word's own `.or { .5rem }`.)
+      expect(planted('weight', `${SLOT}.slot > .or{font-size:10px}.or{font-size:.5rem}`, '<span class="slot"><small class="or">or</small></span>')).to.deep.equal([]);
+      expect(planted('weight-tv', `${SLOT}html.con-profile-tv .or{font-size:var(--con-t-floor)}.or{font-size:10px}`, '<span class="slot"><small class="or">or</small></span>'))
+        .to.deep.equal(['slot ⊃ or (rem)']);
+    });
+
+    it('a token that CARRIES the scale is the scale: a slot zoomed by it holds a word, and one over it gives the scale back', () => {
+      const QUEUE = '.qcard{zoom:var(--qzoom, calc(0.52 * var(--con-ui-scale, 1)))}';
+      expect(planted('carrier', `${QUEUE}.reason{font-size:var(--con-t-body)}`, '<div class="qcard"><div class="reason">{{ x }}</div></div>'))
+        .to.deep.equal(['qcard ⊃ reason (rem)']);
+      expect(planted('carrier-back', `${QUEUE}.pill{font-size:.78rem}.queue .qcard .pill{zoom:calc(1 / var(--qzoom))}`,
+        '<div class="queue"><div class="qcard"><span class="pill">{{ x }}</span></div></div>')).to.deep.equal([]);
     });
 
     it('the rail as it stood is told apart', () => {
