@@ -3,7 +3,7 @@ import {CardName} from '../../src/common/cards/CardName';
 import {
   QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_LINE_SLACK, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
   SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
-  startQueueLayout, startQueueReading, startShelfLayout,
+  startQueueLayout, startQueuePlan, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
 import {seedInside} from '../../src/client/console/consoleForecastFocusMotion';
 import {preludeRisk} from '../../src/client/console/startPreludeRisk';
@@ -93,6 +93,34 @@ describe('startQueueLayout — the queue card sized from the box', () => {
     const couch = {width: 3240, height: 1066, othersWidth: 700, others: 1};
     const before = Math.max(QUEUE_MIN_ZOOM * 2, Math.min(QUEUE_MAX_ZOOM * 2, (couch.width - 700 - 4 * QUEUE_GAP_REM * 40) / (4 * 320), ((couch.height - 5 * 40) * QUEUE_AIR) / 460));
     expect(startQueueLayout(couch, 3, 40, 2).zoom).to.be.closeTo(before, 1e-12);
+  });
+
+  it('THE ROW IS DECIDED ON ITS COMFORTABLE GEOMETRY AND FITTED ON THE ONE IT DECIDED — one answer from either state (the twelve-project row flickered)', () => {
+    // As measured on 1920 × 1080 (the probe of 2026-12-08): a queue of 1645 px, three cards, ONE group — «Куплено карт · 12»,
+    // 1437 px comfortable and 991 px while the queue is tight.
+    const box = {width: 1645, height: 567, others: 1};
+    // The old question — asked of the width the group HAS — answers itself away: each answer makes the other true.
+    expect(startQueueLayout({...box, othersWidth: 1437}, 3, 20, 1).tight, 'asked of the comfortable group: tight').to.equal(true);
+    expect(startQueueLayout({...box, othersWidth: 991}, 3, 20, 1).tight, 'asked of the group it made smaller: not tight — the loop').to.equal(false);
+    // The plan: decided on the comfortable row, fitted on the tight one. The same inputs whatever stands on the screen.
+    const plan = startQueuePlan({...box, othersComfortable: 1437, othersTight: 991}, 3, 20, 1);
+    expect(plan.tight, 'the row is tight').to.equal(true);
+    expect(plan.zoom, 'its card takes the room the smaller group gave — the floor').to.be.closeTo(QUEUE_MIN_ZOOM, 1e-9);
+    expect(3 * plan.cardW + 991 + 3 * QUEUE_GAP_REM * 20, 'three cards, the tight group and their gaps stand in ONE line').to.be.at.most(1645);
+    // A tight row whose groups leave little even when tight keeps what its line holds, never under the hard floor.
+    const narrow = startQueuePlan({...box, othersComfortable: 1437, othersTight: 1300}, 3, 20, 1);
+    expect(narrow.tight).to.equal(true);
+    expect(narrow.zoom).to.be.closeTo(QUEUE_HARD_MIN_ZOOM, 1e-9);
+  });
+
+  it('a row that is not tight with its groups comfortable is solved as it always was — the tight width is never read', () => {
+    const box = {width: 1645, height: 567, others: 1};
+    const plain = startQueueLayout({...box, othersWidth: 700}, 3, 20, 1);
+    expect(plain.tight).to.equal(false);
+    expect(startQueuePlan({...box, othersComfortable: 700, othersTight: 1}, 3, 20, 1)).to.deep.equal(plain);
+    // …and a row with no groups at all.
+    expect(startQueuePlan({width: 1645, height: 567, others: 0, othersComfortable: 0, othersTight: 0}, 3, 20, 1))
+      .to.deep.equal(startQueueLayout({width: 1645, height: 567, others: 0, othersWidth: 0}, 3, 20, 1));
   });
 });
 
