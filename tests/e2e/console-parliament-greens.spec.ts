@@ -176,6 +176,25 @@ test.describe('Greens Budget · standard-1080', () => {
 
   test('the vote reads the levy, the three-tag breakdown, the net and the two flat portions; the sitting pays the money first, then asks the SAME seat twice — animals, then microbes — each landing on its chosen card, and the results name all four', async ({page, request}) => {
     test.setTimeout(600_000);
+    // THE BAND'S MEMBERS NEVER STAND OVER EACH OTHER, AND NONE RUNS PAST THE ROW. This budget's reward line is the widest
+    // the band prints — «−10 → 1 + 2 + 2 + 2 → +7 = −3», then two «каждому игроку» readings: 920 px of members in a
+    // 744 px row on this frame — and its readings shrank under their own content, one across the next («+2 [icons]
+    // КАЖДОМУ ИГРОК+3…»). The lines are transient: a witness from before the first press holds every line the band
+    // shows through the vote and the sitting, as the members that stood past their row or over a neighbour.
+    const bandMembers = await armWitness(page, 'band-members', () => Array.from(document.querySelectorAll('.con-band [data-parl-band-line] .con-band__chips')).map((chips) => {
+      const edge = chips.getBoundingClientRect().right;
+      const said: Array<string> = [];
+      const past = Math.round(Math.max(0, ...Array.from(chips.children).map((c) => c.getBoundingClientRect().right - edge)));
+      if (past > 2) {
+        said.push(`a member ${past} px past the row`);
+      }
+      for (const group of Array.from(chips.querySelectorAll('.con-iyield__group'))) {
+        if (group.scrollWidth > group.clientWidth + 2) {
+          said.push(`a reading ${group.scrollWidth - group.clientWidth} px wider than its box`);
+        }
+      }
+      return said.length === 0 ? '' : `«${(chips.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)}»: ${said.join(', ')}`;
+    }).filter((line) => line !== '').join(' ¦ '));
 
     // ════════════════ PART 1 · THE VOTE — the net at the tail, the portions as rows of their own ════════════════
     {
@@ -377,5 +396,7 @@ test.describe('Greens Budget · standard-1080', () => {
     await expect.poll(async () => (await wireOf(request, playerId)).game.parliament.phase, {timeout: 30_000, message: 'the viewer has left its sitting'}).toBeUndefined();
     expect((await wireOf(request, playerId)).game.generation, 'the next generation runs').toBe(2);
     await closeSittingAs(request, red);
+    expect(await bandMembers.ever(() => true), 'the witness of the band recorded').toBe(true);
+    expect((await bandMembers.values()).filter((line) => line !== ''), 'no member of the band ever stood past its row or over a neighbour').toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 <template>
   <div class="con-band"
+       ref="bandEl"
        :class="{'con-band--committed': line.committed}"
        :data-parl-band="line.key"
        :data-parl-band-kicker="line.kicker"
@@ -202,7 +203,8 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
-import {computed, PropType} from 'vue';
+import {computed, onMounted, PropType, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import {Color} from '@/common/Color';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParliamentEnactOutcomeModel, ParliamentModel, ParliamentPhaseSummaryModel} from '@/common/models/ParliamentModel';
@@ -246,6 +248,7 @@ import {worldMoveReadingOf, worldParameterUnit} from '@/client/console/parliamen
 import {COLONY_TRACK_SUMMARY_KEY, ColonyTrackMoveChip, colonyTrackChipsOf, colonyTrackReadingOf} from '@/client/console/parliament/colonyTrackModel';
 import {tileRemovalChipOf, tileRemovalReadingOf, tileRemovalTableOf} from '@/client/console/parliament/tileRemovalModel';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
+import {resolveLineFit} from '@/client/console/consoleDetailFit';
 import {ParameterMoveId} from '@/common/parliament/parameterMove';
 
 defineOptions({name: 'ConsoleParliamentBand'});
@@ -730,4 +733,36 @@ function skipUnitClass(outcome: ParliamentEnactOutcomeModel): string {
   }
   return outcome.kind === 'cards' ? iconClassFor('cards') : '';
 }
+
+/*
+ * THE LINE'S LADDER — measured, because a rail cannot know its own words. The band is ONE line in a strip of a fixed
+ * width, and what a line says is the game's: a budget's reward («−10 → 1 + 2 + 2 + 2 → +7 = −3», then two «каждому
+ * игроку» readings) is 920 px of members in a 744 px row on a 1920×1080 desk. The handheld gave up the plate's inputs
+ * and a reaction's party name by a PROFILE rule; every other frame had no rung at all — the readings shrank under
+ * their own content and stood over each other, the kicker at «ВА…» (the screen census, `text/cut/span.con-iyield__who`).
+ *
+ * The same two concessions are RUNGS now, taken by the line that needs them on any frame (`resolveLineFit` — the
+ * gentlest rung at which the members stand inside their row; the rungs themselves are the sheet's, on the line's own
+ * `data-band-fit`). Every line of the strip is read — the entering one and, for the length of its crossfade, the one
+ * that leaves — so a rung never re-composes a line the player is still reading out.
+ *
+ * (Here, under every `const` the line reads: a watcher evaluates its source when it is created.)
+ */
+const BAND_FIT_MAX = 2;
+const bandEl = useTemplateRef<HTMLElement>('bandEl');
+function fitLines(): void {
+  const band = bandEl.value ?? undefined;
+  if (band === undefined || band === null) {
+    return;
+  }
+  for (const lineEl of Array.from(band.querySelectorAll<HTMLElement>('[data-parl-band-line]'))) {
+    const row = lineEl.querySelector<HTMLElement>('.con-band__chips');
+    if (row !== null) {
+      resolveLineFit(row, (level) => lineEl.setAttribute('data-band-fit', String(level)), BAND_FIT_MAX);
+    }
+  }
+}
+watch(line, fitLines, {flush: 'post'});
+onMounted(fitLines);
+useResizeObserver(bandEl, fitLines);
 </script>
