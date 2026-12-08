@@ -29721,6 +29721,17 @@ body.con-start-barshold .con-status {
         &__qcard { zoom: var(--con-start-qzoom, calc(0.52 * var(--con-ui-scale, 1))); }
         &__buycard > :is(.card-container, .pcard) { zoom: calc(0.28 * var(--con-ui-scale, 1)); }
     }
+    /* THE ROW's GROUPS FOLLOW THE QUEUE's CARD AT ITS LOW END (#373 — the Deck, a campaign's second mission with a
+       merger). A group's plate is its mini cards plus its caption and paddings (56 px there); its mini cards had ONE
+       size, so with the queue's card at its minimum (156 px) the plates stood 185 – 188 px — the tallest things of
+       their rows, and two rows of them 44 px taller than the queue's box: the top row under the journey rail. While
+       the queue stands TIGHT (`data-queue-tight` — the solver's word: its card is at the minimum) a group's card is
+       two thirds of the queue's: the plate (103 + 56) stands under the hero's row height. A STATE, never a function
+       of the queue's size: the solver measures these plates' width, and a size that followed its answer would be a
+       loop (smaller plates → a larger card → larger plates → a wrapped row). */
+    &__queue[data-queue-tight] &__buycard > :is(.card-container, .pcard) {
+        zoom: calc(0.224 * var(--con-ui-scale, 1));
+    }
     &__buy-meta {
         display: flex;
         align-items: center;
