@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootSeededGame, cinematicBeat, press, settle, soloGameConfig} from './consoleStart';
 import {seedIdentity} from './campaignFixtures';
+import {auditLayout} from './layoutAudit';
 
 /**
  * THE TURMOIL REDUX PLUTO on the console (docs/claude/turmoil-redux-colonies.md).
@@ -135,6 +136,11 @@ test('Pluto Redux: the tile, the dossier and the stage name the refusal; the lob
   expect(dossier.lost.length, 'the lost line names the data that cannot land').toBeGreaterThan(3);
   expect(dossier.cells, 'the track: five data cells, two card cells').toEqual(['0', '0', '0', '0', '0', '3', '3']);
   expect(dossier.lore).toMatch(/Хароном/);
+  // THE CYCLE ARROW OF «draw, then discard» STANDS INSIDE ITS GLYPH (the screen census, 2026-12-08: «↻» lost 5 px on
+  // the right to the dossier's glyph column — its top was cured there two days earlier, its right hang was not).
+  const dossierAudit = await auditLayout(page, 'the dossier of Pluto Redux', {settle: false});
+  expect(dossierAudit.findings.filter((f) => f.sig.includes('benefit-glyph__card-cycle-arrow')).map((f) => `${f.cls} · ${f.detail}`),
+    'the cycle arrow of the owner’s bonus is whole').toEqual([]);
 
   // ── B → back; A → the stage carries the refusal with its reason. ──
   await press(page, 'Escape', 1600);
