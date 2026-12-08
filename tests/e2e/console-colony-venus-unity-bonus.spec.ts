@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootFixture, cinematicBeat, fetchPlayerModel, openCardActions, press, pressUntil, settle, walkFocusUntil} from './consoleStart';
 import type {FixtureName} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {readSettled} from './settledRead';
 
 /**
@@ -24,6 +25,8 @@ import {readSettled} from './settledRead';
 const OUT = path.resolve('screenshots', 'venus-unity-bonus');
 const VENUS = 'Venus Redux';
 const TABLES = ['field-venus-unity-trade', 'venus-trade-unity-bonus', 'venus-trade-unity-bonus-2p'] as const satisfies ReadonlyArray<FixtureName>;
+/** The tables whose trade pays the rich reward (three totals, their arithmetic, a notice) — the result rail runs out of room there. */
+const RICH_REWARD: ReadonlySet<FixtureName> = new Set<FixtureName>(['venus-trade-unity-bonus', 'venus-trade-unity-bonus-2p']);
 
 async function shoot(page: Page, name: string): Promise<void> {
   fs.mkdirSync(OUT, {recursive: true});
@@ -111,6 +114,26 @@ for (const fixture of TABLES) {
       await press(page, 'Enter', 900);
     }
     await shoot(page, `${fixture}-01-trade-ready`);
+
+    // ── THE RESULT RAIL OF A HOSTED STAGE CONCEDES IN ITS OWN ORDER, AND NEVER ITS PRICE. Hosted by the card actions
+    //    the stage cannot grow; this trade's reward is a rich one (three totals, their arithmetic, a notice), and the
+    //    rail's last section — «ОПЛАТА» — stood under its edge: the heading shown, its row lost. The audit's own word on
+    //    the rail, and what its ladder kept: the total and the price whole, the rung taken a real one.
+    const railCuts = (await auditLayout(page, 'the result rail of the hosted trade')).findings
+      .filter((f) => f.kind === 'cut' && /con-colfocus__result/.test(f.detail))
+      .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+    expect(railCuts, 'nothing of the result rail is cut').toEqual([]);
+    const rail = page.locator('.con-colfocus__result');
+    await expect(rail.locator('.con-colfocus__rsec--pay .con-colfocus__rrow--cost'), 'the price stands in the rail').toBeVisible();
+    await expect(rail.locator('.con-colfocus__rsec--lead').first(), 'the total stands in the rail').toBeVisible();
+    // (The field's table holds a lean reward that fits the rail whole; the two rehearsal tables hold the rich one.)
+    const rung = Number(await rail.getAttribute('data-fit'));
+    test.info().annotations.push({type: 'rail-rung', description: `${fixture}: ${rung}`});
+    if (RICH_REWARD.has(fixture)) {
+      expect(rung, 'the rail took a rung of its ladder — the stage had no room to give').toBeGreaterThan(0);
+    } else {
+      expect(rung, 'a reward that fits is conceded nothing').toBe(0);
+    }
 
     // ── THE COMMIT: Venus moves by the trade's fixed step.
     const before = await fetchPlayerModel(request, playerId) as unknown as {game: {venusScaleLevel: number}};
