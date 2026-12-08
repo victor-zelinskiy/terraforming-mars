@@ -36,6 +36,20 @@ describe('batchTwin — a batch lands where its answers do', () => {
     expect(total.waited, 'and some wait for their own question — the batch\'s tail, never applied to another').to.be.greaterThan(0);
   }).timeout(60_000);
 
+  it('a batch whose second answer WAITED is told from one that landed, though the two tables read alike — the judge reads what the engine still owes (#374, #375)', () => {
+    // Seed 2079520090 (version 2): a play, then MarsBot's turn inline lays two oceans and «Neptunian Power Consultants»
+    // asks the same question twice; its paid option DEFERS the price. The play and the first «pay» posted as one batch:
+    // the «pay» answers a question the play did not raise, so it waits — and the table after it reads exactly like the
+    // table after the «pay». Judged «landed», the twin went on a step behind its own game and named the next answer
+    // (`B-parted|or|or|.activePlayer`). Seed 2079530160: the same step out of step, named sixty answers later as a batch
+    // «neither of its answers» leads to (`B-parted|or|payment|.gameAge`, #375).
+    for (const seed of [2079520090, 2079530160]) {
+      const twin = batchTwin(game(seed));
+      expect(twin.parted, `seed ${seed}: the twin plays it through`).to.eq(undefined);
+      expect(twin.waited, `seed ${seed}: a «pay» behind another answer waited for its own question`).to.be.greaterThan(0);
+    }
+  }).timeout(60_000);
+
   it('where they part is a violation of the game — its class the two questions and the field, never the card of the moment', () => {
     const report = newReport();
     const config = game(7);

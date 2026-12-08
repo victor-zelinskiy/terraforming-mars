@@ -653,7 +653,9 @@ function fromFuzz() {
     }
     const seed = String(entry.firstSeed ?? '');
     // (The reload's classes, and the pages' reads — which are read off the copies it loads.)
-    const reload = /^[RP]/.test(String(entry.invariant ?? ''));
+    // (…and the batch twin's — `B-parted`: the twin plays beside the reload check only, so a B class replayed or proved
+    // without it is a game that names nothing, #374.)
+    const reload = /^[RPB]/.test(String(entry.invariant ?? ''));
     const shrunk = entry.shrunk;
     // (A class a campaign named is replayed by its campaign; its proof is the same: a run of one game with the reload
     // check on plays that seed's campaign beside its game.)
