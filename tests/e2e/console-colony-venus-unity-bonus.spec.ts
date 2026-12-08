@@ -126,13 +126,34 @@ for (const fixture of TABLES) {
     const rail = page.locator('.con-colfocus__result');
     await expect(rail.locator('.con-colfocus__rsec--pay .con-colfocus__rrow--cost'), 'the price stands in the rail').toBeVisible();
     await expect(rail.locator('.con-colfocus__rsec--lead').first(), 'the total stands in the rail').toBeVisible();
-    // (The field's table holds a lean reward that fits the rail whole; the two rehearsal tables hold the rich one.)
-    const rung = Number(await rail.getAttribute('data-fit'));
-    test.info().annotations.push({type: 'rail-rung', description: `${fixture}: ${rung}`});
+    // THE RUNG IS THE GENTLEST THAT HOLDS THE RAIL — asked of the rail itself, on every table: it stands inside its box
+    // on the rung it took, and on no gentler one. (The contract first said «the field's table holds a lean reward that
+    // fits whole — rung 0»: a guess about a fixture, never run. On the couch's 4K that table's comfortable composition
+    // does not fit the band either, and the rail rightly gives up its statement of a null — the first stand of the
+    // ladder read the guess red, 2026-12-08. A rung is now read against the measure the product's own composer takes:
+    // `scrollHeight` against `clientHeight`, one pixel of rounding.)
+    const ladder = await readSettled(page, () => page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.con-colfocus__result');
+      if (el === null) {
+        return {rung: -1, holds: [] as Array<boolean>};
+      }
+      const rung = Number(el.getAttribute('data-fit') ?? '0');
+      const holds: Array<boolean> = [];
+      for (let level = 0; level <= rung; level++) {
+        el.setAttribute('data-fit', String(level));
+        holds.push(el.scrollHeight <= el.clientHeight + 1);
+      }
+      el.setAttribute('data-fit', String(rung));
+      return {rung, holds};
+    }));
+    const rung = ladder.rung;
+    test.info().annotations.push({type: 'rail-rung', description: `${fixture}: ${rung} (holds, rung by rung: ${ladder.holds.join(', ')})`});
+    expect(rung, 'the rail carries its rung').toBeGreaterThanOrEqual(0);
+    expect(ladder.holds[rung], `the rail stands inside its box on the rung it took (${rung})`).toBe(true);
+    expect(ladder.holds.slice(0, rung), `…and no gentler rung holds it — a concession is never made with room to spare (rung ${rung})`).toEqual(new Array<boolean>(rung).fill(false));
+    // (The two rehearsal tables hold the rich reward — three totals, their arithmetic, a notice: the stage has no room for it.)
     if (RICH_REWARD.has(fixture)) {
       expect(rung, 'the rail took a rung of its ladder — the stage had no room to give').toBeGreaterThan(0);
-    } else {
-      expect(rung, 'a reward that fits is conceded nothing').toBe(0);
     }
 
     // ── THE COMMIT: Venus moves by the trade's fixed step.
