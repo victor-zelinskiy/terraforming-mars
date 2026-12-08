@@ -16,7 +16,7 @@
       <PremiumMapFingerprint :map-id="view.board" variant="card" :accent="accent" :reveal="reveal" :reveal-delay-ms="revealDelayMs" />
     </span>
 
-    <span class="cm-lcard__body">
+    <span ref="body" class="cm-lcard__body">
       <span v-if="kickerText !== ''" class="cm-lcard__kicker" :class="{'cm-game__campaign': view.kind === 'game'}">{{ kickerText }}</span>
       <span class="cm-lcard__name cm-game__name">{{ view.name }}</span>
 
@@ -84,7 +84,8 @@
  * `lobbyCardModel`; the host owns the cursor and every verb (the card renders zero controller hints). The legacy
  * `.cm-game__*` hooks ride the same nodes, so the lobby's e2e contracts read the card as they read the row.
  */
-import {computed, PropType} from 'vue';
+import {computed, onMounted, PropType, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import PremiumMapFingerprint from '@/client/components/create/premium/PremiumMapFingerprint.vue';
 import {LobbyCardView, LobbyText} from '@/client/console/menu/lobbyCardModel';
 import {mapLabelKey, mapMeta} from '@/client/components/create/premium/createGameMeta';
@@ -137,4 +138,48 @@ const expansions = computed((): ReadonlyArray<{id: Expansion, url: string, label
 function textOf(text: LobbyText): string {
   return text.params !== undefined && text.params.length > 0 ? translateTextWithParams(text.key, [...text.params]) : $t(text.key);
 }
+
+/*
+ * THE CARD'S COLUMN GIVES WAY BY WHOLE ROWS, BY MEASURE (the screen census on the couch's 4K, 2026-12-08 — «Мои
+ * кампании»: under a name of two lines and a state of two lines the crew's pills stood CUT IN HALF).
+ *
+ * The card's height is the grid's (two rows fill the stage — `showcaseGrid`), so the column cannot grow; and its one
+ * row that may shrink — the crew — shrank by whatever the others overran, 27 px of its 55. A row of pills cut at the
+ * waist is neither shown nor hidden. So the column is measured, and it concedes in an order, each rung a whole thing:
+ *   0  as composed;
+ *   1  the AIR between its rows goes first — the cheapest room of the card, invisible when taken;
+ *   2  the crew leaves WHOLE (the state chip still says whose turn it is; the map, the name and the route stay).
+ * One element, one attribute (`data-fit`), the sheet below it — the same ladder the detail panel stands on.
+ */
+const LCARD_FIT_MAX = 2;
+const body = useTemplateRef<HTMLElement>('body');
+function fitBody(): void {
+  const column = body.value ?? undefined;
+  if (column === undefined) {
+    return;
+  }
+  // The crew is the one row that can be squeezed: «it does not fit» is a crew shorter than its own content — or,
+  // once it is gone, a column longer than its box.
+  const short = (): boolean => {
+    const crew = column.querySelector<HTMLElement>('.cm-lcard__crew');
+    const shown = crew !== null && typeof window !== 'undefined' && window.getComputedStyle(crew).display !== 'none';
+    return column.scrollHeight > column.clientHeight + 1 || (shown && crew.scrollHeight > crew.clientHeight + 1);
+  };
+  let level = 0;
+  column.setAttribute('data-fit', '0');
+  while (level < LCARD_FIT_MAX && short()) {
+    level += 1;
+    column.setAttribute('data-fit', String(level));
+  }
+}
+watch(() => [props.view, props.age], (): void => {
+  fitBody();
+}, {flush: 'post'});
+onMounted(() => {
+  fitBody();
+});
+// (A rung changes what the column HOLDS, never its box — the observer has nothing new to tell after it.)
+useResizeObserver(body, () => {
+  fitBody();
+});
 </script>

@@ -1084,6 +1084,14 @@
     min-height: 0;
     overflow: hidden;
 }
+/* THE COLUMN GIVES WAY BY WHOLE ROWS (`ConsoleLobbyCard` § `fitBody` — measured, `data-fit`): the crew above is the
+   one row that can be squeezed, and squeezed it stood CUT AT THE WAIST under a name and a state of two lines each
+   (the couch's 4K). First the air between the rows and the leading of the one-line rows; then the crew leaves whole. */
+.cm-lobby .cm-lcard__body:is([data-fit="1"], [data-fit="2"]) {
+    gap: .28rem;
+    > .cm-lcard__kicker, > .cm-lcard__meta { line-height: 1.2; }
+}
+.cm-lobby .cm-lcard__body[data-fit="2"] > .cm-lcard__crew { display: none; }
 .cm-lobby .cm-lcard__member {
     gap: .4rem;
     padding: .22rem .65rem .22rem .45rem;
