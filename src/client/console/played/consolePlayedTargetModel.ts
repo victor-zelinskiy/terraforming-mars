@@ -278,6 +278,28 @@ export type PlayedTargetQuickImpact = PlayedTargetImpact & {
 /** The focus rail's line. Beyond this the line stops being glanceable. */
 export const PLAYED_TARGET_RAIL_IMPACT_CAP = 3;
 
+/**
+ * WHICH READINGS A RAIL OF `room` KEEPS — the rest fold into the «+N» the cap speaks in. The QUIET readings go first (a
+ * fact without a change: a rule named, a static count), from the tail; a LOUD one — the `current → resulting` a target
+ * is chosen by — goes only when no quiet one is left, from the tail too. So a card that has a reading with numbers
+ * keeps it to the last: on the couch's 4K TR46's «Карт к вскрытию: 2 → 4» folded into «+1» behind its own rule line
+ * («Все отсюда: …», the model's first) — the one fact the pick is made on (E2E, `console-supercomputer` C,
+ * 2026-12-09). LOUD is what this pick DOES to the candidate: a `current → resulting` of its own, or an OUTCOME the
+ * preview names (a gain, a threshold reached, a loss) — «Карт к вскрытию» prints its two numbers through its label's
+ * params, never `from` / `to`, and a rule that only read `from` / `to` took it for a quiet fact. The kept readings keep
+ * the model's order; at least one is kept.
+ */
+export function playedTargetRailKeep(impacts: ReadonlyArray<PlayedTargetQuickImpact>, room: number): ReadonlyArray<PlayedTargetQuickImpact> {
+  const keep = Math.max(1, Math.floor(room));
+  if (impacts.length <= keep) {
+    return impacts;
+  }
+  const loud = (imp: PlayedTargetQuickImpact): number => (imp.static !== true && ((imp.from !== undefined && imp.to !== undefined) || imp.outcome !== undefined) ? 1 : 0);
+  const order = impacts.map((_, i) => i).sort((a, b) => loud(impacts[a]) - loud(impacts[b]) || b - a);
+  const dropped = new Set(order.slice(0, impacts.length - keep));
+  return impacts.filter((_, i) => !dropped.has(i));
+}
+
 /** The most cards one row of the target step lays out when a composition of rows reads as well (see `solveSizing`). */
 export const PLAYED_TARGET_MAX_PER_ROW = 6;
 

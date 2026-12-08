@@ -37054,11 +37054,20 @@ html.con-profile-tv {
         border-top: .05rem solid rgba(120, 155, 190, 0.2);
         overflow: hidden;
     }
+    /* THE NAME YIELDS FIRST, TO A FLOOR THAT IS STILL A NAME — and the line is then MEASURED (`fitRail` in
+       `ConsolePlayedTargetStep`: a reading that does not fit folds into «+N»; the one-line law). The name was the one
+       member of the rail that could shrink, with no floor: under three readings at 4K it stood as «·» — squeezed to
+       nothing — while the last reading was cut mid-word by the panel's edge.
+       By the house recipe it has no basis (it takes what the rest leaves — never part of a shrink), its own content
+       at most, and a floor the step measures: its own width, or a length when it is longer
+       (`--con-ptsel-rail-name-floor`; the fallback stands for the first layout only). `data-rail-tight` is the last
+       resort the step declares: one reading left and still no room. */
     &__railcard {
-        flex-shrink: 1;
+        flex: 1 1 0; min-width: var(--con-ptsel-rail-name-floor, 2.4rem); max-width: max-content;
         font-size: 1rem; font-weight: 800; letter-spacing: .03rem; text-transform: uppercase;
         color: @con-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    &__rail[data-rail-tight] &__railcard { min-width: 2.4rem; }
     &__railsep { flex-shrink: 0; color: fade(@con-cyan, 40%); }
     &__railowner {
         flex-shrink: 0;
@@ -37078,7 +37087,7 @@ html.con-profile-tv {
         color: #ffd79a;
     }
     &__railarrow { flex-shrink: 0; color: fade(@con-cyan, 55%); font-size: .9rem; }
-    /* NEVER SHRINKS, and the card name (`__railcard`, `flex-shrink: 1` +
+    /* NEVER SHRINKS, and the card name (`__railcard`: no basis, a floor, an
        ellipsis) is what gives way instead. The reading IS the payload — the
        `current → resulting` this fork refuses to let a player confirm a target
        without — while the name is an identity that ellipsizes honestly. Left to
