@@ -1453,6 +1453,19 @@
        flex COLUMN, so a resolution with two effects (Climate Research: heat production, then a draw) stood
        66 px tall inside a 39 px strip and was cut in half. In a rail the groups are a row. */
     &__yield, &__reaction, &__winner { flex-shrink: 0; min-width: 0; }
+    /* THE LINE'S LADDER (measured — the band's `fitLines`, the shared composer's `resolveLineFit`; the rung stands on
+       the LINE, `data-band-fit`). A reading's groups never shrink under their own content: a group that does stands
+       OVER its neighbour — a budget's line on a 1920×1080 desk read «+2 [icons] КАЖДОМУ ИГРОК+3…», one reading across
+       the next (the screen census, 2026-12-08) — and the row that should have measured the overflow measured nothing.
+       Rigid, they run past the row instead; the row sees it and the line concedes, in the order the handheld had as a
+       PROFILE rule:
+         1  the inputs of a plate («1 + 2 + 2 + 2 →») — what made the result is the vote panel's and the dossier's;
+         2  a reaction's party name — its emblem says the party.
+       The levy, the result, who receives and every number are on no rung. */
+    &__yield .con-iyield__group { flex-shrink: 0; }
+    &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in,
+    &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in + .con-iyield__arrow { display: none; }
+    &__line[data-band-fit]:not([data-band-fit="0"]):not([data-band-fit="1"]) &__reaction .con-preact__party { display: none; }
     &__yield.con-iyield {
         flex-direction: row;
         align-items: center;

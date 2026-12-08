@@ -52,6 +52,23 @@ const SLACK = 10;
 const TOLERANCE = 1;
 
 /**
+ * THE SAME LADDER FOR A ONE-LINE RAIL — judged on WIDTH. `row` is the rail's clipping row: its `scrollWidth` is the
+ * true run of its members (which must not shrink under their own content — a member that does overlaps its neighbour
+ * instead of running past the row, and the row then measures nothing). The gentlest rung, 0 … `max`, at which the
+ * members stand inside the row; always re-resolved from 0, so a rail with room again takes its concessions back
+ * without a hysteresis of its own (a rail is re-read when its LINE changes, not while it is being resized by a hair).
+ */
+export function resolveLineFit(row: HTMLElement, apply: (level: number) => void, max: number): number {
+  let level = 0;
+  apply(level);
+  while (level < max && row.scrollWidth > row.clientWidth + TOLERANCE) {
+    level += 1;
+    apply(level);
+  }
+  return level;
+}
+
+/**
  * Resolve the gentlest fit level at which the content fits its box.
  *
  * `apply` sets the level (the caller writes the attribute); the function

@@ -1,0 +1,78 @@
+import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
+
+/*
+ * THE PARLIAMENT BAND'S LINE CONCEDES BY MEASURE, ON ANY FRAME — the static guard of the line's ladder (the screen
+ * census on a 1920×1080 desk, 2026-12-08: a budget's reward line — «−10 → 1 + 2 + 2 + 2 → +7 = −3», then two «каждому
+ * игроку» readings, 920 px of members in a 744 px row — stood with its readings over each other and its kicker at
+ * «ВА…»; `text/cut/span.con-iyield__who` to `span.con-band__chips`).
+ *
+ * The handheld gave up the plate's inputs and a reaction's party name by a PROFILE rule; every other frame had no rung
+ * at all, and the readings were allowed to shrink under their own content — so they overlapped instead of overflowing,
+ * and nothing could even measure it. Three things make the ladder:
+ *
+ *   · a reading's groups are RIGID in the band — what does not fit runs past the row, where it is measured;
+ *   · the band reads every line of its strip after each change of the line and of its own box, and gives the line the
+ *     gentlest rung at which its members stand inside the row (`resolveLineFit`, the shared composer);
+ *   · the rungs are the sheet's, on the line itself: 1 — a plate's inputs, 2 — a reaction's party name. The levy, the
+ *     result, who receives and every number are on no rung.
+ *
+ * What a browser shows is the contract's (`console-parliament-greens.spec.ts`: a witness over every line of the vote
+ * and the sitting — no member past the row, no reading wider than its box).
+ */
+const ROOT = path.resolve(__dirname, '..', '..');
+const read = (...parts: Array<string>): string => fs.readFileSync(path.join(ROOT, ...parts), 'utf8').replace(/\r\n/g, '\n');
+const sheet = read('src', 'styles', 'console_parliament.less').replace(/\/\*[\s\S]*?\*\//g, '');
+const band = read('src', 'client', 'components', 'console', 'parliament', 'ConsoleParliamentBand.vue');
+const fit = read('src', 'client', 'console', 'consoleDetailFit.ts');
+
+/** The line's ladder as the sheet states it: per rung, what goes at it. */
+function rungsOf(text: string): Array<{from: number, goes: string}> {
+  const out: Array<{from: number, goes: string}> = [];
+  const rule = /&__line\[data-band-fit\]((?::not\(\[data-band-fit="\d"\]\))+) &__(?:yield|reaction) (\.[a-z_-]+(?: \+ \.[a-z_-]+)?)[,\s]*(?=[^{]*\{ display: none; \})/g;
+  for (let m = rule.exec(text); m !== null; m = rule.exec(text)) {
+    out.push({from: (m[1].match(/:not/g) ?? []).length, goes: m[2]});
+  }
+  return out;
+}
+
+describe('the Parliament band\'s line concedes by measure, on any frame', () => {
+  it('a reading\'s groups are rigid in the band — an overflow runs past the row, where it is measured', () => {
+    expect(sheet).to.match(/\n\s{4}&__yield \.con-iyield__group \{ flex-shrink: 0; \}/);
+    const at = sheet.indexOf('\n    &__chips {', sheet.indexOf('\n.con-band {'));
+    expect(sheet.slice(at, sheet.indexOf('\n    }', at)), 'the row clips').to.match(/overflow: hidden;/);
+  });
+
+  it('THE ORDER: a plate\'s inputs (with their arrow) first, a reaction\'s party name second — nothing else', () => {
+    expect(rungsOf(sheet)).to.deep.equal([
+      {from: 1, goes: '.con-iyield__in'},
+      {from: 1, goes: '.con-iyield__in + .con-iyield__arrow'},
+      {from: 2, goes: '.con-preact__party'},
+    ]);
+  });
+
+  it('the band reads every line of its strip, after each change of the line and of its box', () => {
+    expect(band).to.match(/const BAND_FIT_MAX = 2;/);
+    expect(band).to.match(/for \(const lineEl of Array\.from\(band\.querySelectorAll<HTMLElement>\('\[data-parl-band-line\]'\)\)\) \{/);
+    expect(band).to.match(/resolveLineFit\(row, \(level\) => lineEl\.setAttribute\('data-band-fit', String\(level\)\), BAND_FIT_MAX\);/);
+    expect(band).to.match(/watch\(line, fitLines, \{flush: 'post'\}\);/);
+    expect(band).to.match(/onMounted\(fitLines\);/);
+    expect(band).to.match(/useResizeObserver\(bandEl, fitLines\);/);
+    // (A watcher evaluates its source when it is created: it stands under every `const` the line reads.)
+    expect(band.indexOf('watch(line, fitLines'), 'the watcher stands at the end of the script').to.be.greaterThan(band.indexOf('function skipUnitClass('));
+  });
+
+  it('the composer judges a rail on WIDTH, from rung 0 every time', () => {
+    const at = fit.indexOf('export function resolveLineFit(');
+    const body = fit.slice(at, fit.indexOf('\n}\n', at));
+    expect(body).to.match(/let level = 0;\s*apply\(level\);/);
+    expect(body).to.match(/while \(level < max && row\.scrollWidth > row\.clientWidth \+ TOLERANCE\)/);
+  });
+
+  it('CONTROL — a ladder that gives up the result, or in the other order, is told apart', () => {
+    const wrong = '&__line[data-band-fit]:not([data-band-fit="0"]) &__reaction .con-preact__party { display: none; }\n' +
+      '&__line[data-band-fit]:not([data-band-fit="0"]):not([data-band-fit="1"]) &__yield .con-iyield__result { display: none; }';
+    expect(rungsOf(wrong)).to.deep.equal([{from: 1, goes: '.con-preact__party'}, {from: 2, goes: '.con-iyield__result'}]);
+  });
+});
