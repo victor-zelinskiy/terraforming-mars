@@ -2093,8 +2093,11 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
           if (!text.startsWith('Failed to load resource')) {
             said(message.type(), text);
           }
-          // A STORY's FIRST LINE OF ITS KIND takes the page's transfer trail with it (the teller's road — `LogBook`).
-          const row = text.startsWith('[story]') ? book.get(logKey(message.type(), text)) : undefined;
+          // A STORY's FIRST LINE OF ITS KIND takes the page's transfer trail with it (the teller's road — `LogBook`) — and so
+          // does a TRANSFER sentinel's (`[transfer] surface folded under its token`, `… end not painted`): #290's fold of a
+          // commit's surface under its spend's birth did not recur in eleven replays, so the next one that comes in a
+          // nightly game brings the tokens' road with it.
+          const row = text.startsWith('[story]') || text.startsWith('[transfer]') ? book.get(logKey(message.type(), text)) : undefined;
           if (row !== undefined && row.trail === undefined) {
             row.trail = '';
             void page.evaluate(() => JSON.stringify(
