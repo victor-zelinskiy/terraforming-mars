@@ -363,13 +363,35 @@
                  that carries the very A to press again stood a warning lower in that frame (235 px at 4K), then
                  jumped back as it left. Under the plate it surfaces in room the column has; nothing the player looks
                  at moves at the press. -->
-            <div v-if="armedSkip" class="con-start__skipwarn">
-              ⚠ {{ $t('You are not buying any project cards') }} — {{ $t('Press again to confirm') }}
-            </div>
-            <!-- THE TERMINAL WARNING (§16.4): tenders of the start window still held — after this press they cannot be
-                 executed; the Committee buys them back. A conscious second press begins anyway. -->
-            <div v-if="armedTenders" class="con-start__skipwarn" data-start-tender-warning>
-              ⚠ {{ tenderWarningText }}
+            <!-- IT IS A NOTE, NEVER AN ALARM (the owner, 2026-12-06: «выглядит дёшево — нет ясной суммы, душный текст;
+                 не использовать тендер — нормально»). Leaving a tender unexecuted, or buying no project, is a choice
+                 the game allows: the note says WHAT stays behind and WHAT it is worth as a number with its coin — a
+                 ledger row of the family, no warning sign, no amber wash — and the one verb that goes on. ONE plate
+                 for both facts: the player never reads a chain of them. (`con-start__skipwarn` is the hook the e2e
+                 drivers wait for; the styles are the note's own.) -->
+            <div v-if="armedSkip || armedTenders" class="con-start__startnote con-start__skipwarn" data-start-note>
+              <div v-if="armedSkip" class="con-start__startnote-row" data-start-note-row="projects">
+                <span class="con-start__startnote-kicker">{{ $t('No projects bought') }}</span>
+                <span class="con-start__startnote-line">
+                  <span class="con-start__startnote-what">{{ $t('The opening hand') }}</span>
+                  <b class="con-start__startnote-amount">{{ $t('0 cards') }}</b>
+                </span>
+              </div>
+              <!-- THE TERMINAL NOTE (§16.4): tenders of the start window still held — after the second press they
+                   cannot be executed; the Committee buys them back. -->
+              <div v-if="armedTenders" class="con-start__startnote-row" data-start-note-row="tenders" data-start-tender-warning>
+                <span class="con-start__startnote-kicker">{{ tenderNoteHead }}</span>
+                <span class="con-start__startnote-names">
+                  <span v-for="name in openTenderNames" :key="name" class="con-start__startnote-name">{{ name }}</span>
+                </span>
+                <span class="con-start__startnote-line">
+                  <span class="con-start__startnote-what">{{ $t('Committee buyback after the start') }}</span>
+                  <b class="con-start__startnote-amount" data-start-note-buyback>+{{ tenderBuyback }}<i class="resource_icon resource_icon--megacredits con-start__mc" aria-hidden="true"></i></b>
+                </span>
+              </div>
+              <div class="con-start__startnote-again">
+                <GamepadGlyph control="confirm" /><span>{{ $t('Once more — begin the game') }}</span>
+              </div>
             </div>
           </aside>
         </div>
@@ -4596,10 +4618,15 @@ const tenderListFacts = computed((): {enabled: boolean} | undefined => {
 const openStartTenders = computed((): ReadonlyArray<TenderPortfolioEntry> => {
   return portfolioEntries.value.filter((e) => e.state === 'ready' || e.state === 'elsewhere');
 });
-const tenderWarningText = computed((): string => {
-  const names = openStartTenders.value.map((e) => translateText(tenderPortfolioName(e.id))).join(' · ');
-  return translateTextWithParams('Unexecuted: ${0}', [names]) + ' — ' +
-    translateTextWithParams('Unexecuted tenders are bought back for ${0} M€ each after the start — press again to begin anyway', [String(TENDER_COMPENSATION_MC)]);
+/** The start note's tender row: whose names stay behind, how many, and what the Committee pays for them — a NUMBER. */
+const openTenderNames = computed((): ReadonlyArray<string> => {
+  return openStartTenders.value.map((e) => translateText(tenderPortfolioName(e.id)));
+});
+const tenderNoteHead = computed((): string => {
+  return translateTextWithParams('Tenders left unexecuted · ${0}', [String(openStartTenders.value.length)]);
+});
+const tenderBuyback = computed((): number => {
+  return openStartTenders.value.length * TENDER_COMPENSATION_MC;
 });
 /** The dock's «ТЕНДЕРЫ» block — every holding in acquisition order. */
 const dockTenders = computed((): ReadonlyArray<{instance: string, id: TenderId, status: 'held' | 'executed' | 'cashed'}> => {

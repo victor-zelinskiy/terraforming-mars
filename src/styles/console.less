@@ -25399,7 +25399,7 @@ html.con-scale-focus-oceans .global-numbers-oceans {
     0%, 100% { opacity: 0.25; transform: translateY(0); }
     50% { opacity: 1; transform: translateY(-.1rem); }
 }
-@keyframes con-start-skipwarn-in {
+@keyframes con-start-startnote-in {
     from { opacity: 0; }
     to { opacity: 1; }
 }
@@ -26940,17 +26940,87 @@ body.con-start-ceremony {
             b { color: @con-mint; font-size: 1.2rem; }
         }
     }
-    &__skipwarn {
-        padding: .5rem .7rem;
-        border-radius: .5rem;
-        background: fade(@con-amber, 12%);
-        box-shadow: inset 0 0 0 .05rem fade(@con-amber, 60%);
-        color: #ffe3b0;
-        font-size: .95rem;
-        font-weight: 700;
+    /* THE START NOTE — what the two-press gate says under the launch plate. A NOTE OF THE FAMILY, NEVER AN ALARM (the
+       owner, 2026-12-06): it was an amber wash under an amber ring with a warning sign and one dense sentence — a
+       legacy warning box about a choice the game allows. It is the summary's own material now (the calm glass of the
+       wait plate, one hairline), and it is READ AS A LEDGER: a tracked-caps kicker names what stays behind, the names
+       stand in the text's voice, and what it is worth is a NUMBER with its coin on the row's right edge — the one
+       bright thing of the plate. The verb that goes on is the launch plate's own colour, so the eye ties the two. */
+    &__startnote {
+        display: flex;
+        flex-direction: column;
+        gap: .5rem;
+        padding: .6rem .75rem .55rem;
+        border-radius: .6rem;
+        background: rgba(14, 22, 33, 0.6);
+        box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 22%);
+        color: @con-text;
         /* It SURFACES under the launch plate (one shot, the family's curve) — it never arrives as a block that was
            not there a frame ago. */
-        animation: con-start-skipwarn-in calc(200ms * var(--motion-scale, 1)) @con-ease-enter both;
+        animation: con-start-startnote-in calc(200ms * var(--motion-scale, 1)) @con-ease-enter both;
+    }
+    &__startnote-row {
+        display: flex;
+        flex-direction: column;
+        gap: .28rem;
+        /* (Two facts in one plate are two rows of one ledger: a hairline between them, never a second plate.) */
+        & + & {
+            padding-top: .5rem;
+            border-top: .05rem solid fade(@con-cyan, 14%);
+        }
+    }
+    &__startnote-kicker {
+        font-size: .62rem;
+        font-weight: 700;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: @con-text-dim;
+    }
+    &__startnote-names {
+        display: flex;
+        flex-direction: column;
+        gap: .1rem;
+    }
+    &__startnote-name {
+        font-size: .95rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: @con-text;
+    }
+    &__startnote-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: .8rem;
+    }
+    &__startnote-what {
+        min-width: 0;
+        font-size: .8rem;
+        line-height: 1.25;
+        color: @con-text-dim;
+    }
+    &__startnote-amount {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        font-size: 1.3rem;
+        font-weight: 800;
+        line-height: 1;
+        white-space: nowrap;
+        color: #f2e9d8;
+    }
+    &__startnote-again {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        padding-top: .5rem;
+        border-top: .05rem solid fade(@con-cyan, 14%);
+        font-size: .74rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: @con-mint;
     }
 
     /* (The old iteration-2 ceremony centre columns — __corps / __corp /
@@ -39238,7 +39308,12 @@ html.con-profile-handheld {
         &__wait-cta { font-size: .575rem; padding: .22rem .4rem; }
         &__money { padding: .4rem .6rem; }
         &__money-line { font-size: .7rem; &--total { font-size: .8rem; b { font-size: .95rem; } } }
-        &__skipwarn { font-size: .75rem; }
+        &__startnote { padding: .45rem .55rem .4rem; gap: .38rem; }
+        &__startnote-kicker { font-size: .55rem; }
+        &__startnote-name { font-size: .78rem; }
+        &__startnote-what { font-size: .66rem; }
+        &__startnote-amount { font-size: 1.05rem; }
+        &__startnote-again { font-size: .6rem; padding-top: .38rem; }
         &__ceremony { gap: .9rem; }
         &__corp { zoom: 0.74; }
         &__prelude { zoom: 0.62; }
