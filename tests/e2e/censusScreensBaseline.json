@@ -7,8 +7,62 @@
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
   ],
   "classes": {
-    "text/outside/b": {
-      "issue": 284
+    "text/cut/span.con-handdock__pager-now.con-handdock__pager-now--next>b": {
+      "accepted": "the hand dock's pager digit: a few pixels of its line's leading under the foot of its pill — no ink is lost"
+    },
+    "copy/warning-sign/span.con-composer__warn-glyph": {
+      "accepted": "the composer's own caution glyph beside a real warning of a play — a sign that is the icon of its row, not a note dressed as a warning"
+    },
+    "copy/warning-sign/span.con-start__bonusact-note-glyph": {
+      "accepted": "the bonus window's constraint (no pass and no end of turn until its actions are spent) — the line that says why the wheel will refuse «Пас»: a caution of a refusal, never a note dressed as a warning"
+    },
+    "text/outside/span.mb-cell__threshold": {
+      "accepted": "the trophy of a milestone's threshold on the bot's printed board is pinned ON its cell's top edge by design (a mark of the edge, like the cube beside it)"
+    },
+    "text/cut/span.pcard-mi__inside": {
+      "issue": 372
+    },
+    "text/cut/span.con-parl__vote-stack>b": {
+      "issue": 378
+    },
+    "unit/cut/div.pcard.pcard--theme-emerald/viewport": {
+      "issue": 319
+    },
+    "text/covered/span.pcard-sym/span.con-ptsel__blocked": {
+      "issue": 378
+    },
+    "copy/warning-sign/span.con-colonies__rail-warn": {
+      "accepted": "a true caution of a loss on the colonies rail («the resource is lost — no card to hold it»): the sign is its tone; the class exists to find a note dressed as a warning"
+    },
+    "text/cut/div.con-colfocus__rrow.con-colfocus__rrow--cost>b": {
+      "issue": 372
+    },
+    "text/cut/span.pcard__vp-value": {
+      "issue": 371
+    },
+    "text/cut/span.con-reveal__bonus-zone-label>b": {
+      "issue": 371
+    },
+    "text/cut/span.benefit-glyph__card-cycle-arrow": {
+      "issue": 378
+    },
+    "copy/warning-sign/span.con-forecast__skip": {
+      "accepted": "the play composer's mark of an effect the play will skip — a true caution (no silent loss): the sign is its tone"
+    },
+    "text/cut/span.con-handdock__pager-now.con-handdock__pager-now--prev>b": {
+      "accepted": "the hand dock's pager digit: a few pixels of its line's leading under the foot of its pill — no ink is lost"
+    },
+    "copy/warning-sign/span.con-cards__verdict.con-cards__verdict--blocked>span": {
+      "accepted": "the spread's blocked verdict («Осталось разложить: N») — the reason the commit is closed, in the status line's own voice"
+    },
+    "text/cut/span.con-band__bonus>b": {
+      "issue": 378
+    },
+    "text/cut/span.pcard__res-count": {
+      "issue": 371
+    },
+    "text/cut/span.con-tans__why-gain>b": {
+      "issue": 371
     },
     "text/outside/span.con-dcmp__corps": {
       "issue": 284
@@ -17,9 +71,6 @@
       "issue": 284
     },
     "text/outside/span.con-info__note.con-info__note--tp": {
-      "issue": 284
-    },
-    "text/off-screen/b": {
       "issue": 284
     },
     "text/off-screen/span.con-dcmp__corps": {
@@ -33,12 +84,6 @@
     },
     "copy/warning-sign/div.con-start__skipwarn": {
       "issue": 289
-    },
-    "text/outside/span": {
-      "issue": 292
-    },
-    "text/off-screen/span": {
-      "issue": 292
     },
     "text/cut/div.con-context__reason": {
       "issue": 293
@@ -58,55 +103,22 @@
     "frame/empty/div.con-mafocus__decision": {
       "issue": 297
     },
-    "text/covered/span.pcard-mi__text.pcard-mi__text--uc": {
-      "issue": 297
-    },
-    "text/covered/span.pcard-sym": {
-      "issue": 297
-    },
-    "text/covered/span.pcard-sym.pcard-sym--or": {
-      "issue": 297
-    },
-    "text/covered/span.pcard-mi__digit": {
-      "issue": 297
-    },
-    "text/cut/b": {
-      "accepted": "the hand dock's pager digit: three pixels of its line's leading over the top of its pill — no ink is lost (the audit asks leading of `outside`, not yet of `cut`)"
-    },
     "text/outside/span.mb-glyph__multi": {
       "issue": 284
     },
     "text/cut/span.mb-glyph__multi": {
       "issue": 284
     },
-    "text/outside/span.mb-cell__threshold": {
-      "accepted": "the trophy of a milestone's threshold on the bot's printed board is pinned ON its cell's top edge by design (a mark of the edge, like the cube beside it)"
-    },
-    "text/covered/b.con-deff__count": {
-      "issue": 284
-    },
     "text/outside/b.con-deff__count": {
       "issue": 284
     },
-    "text/covered/b.con-vpx__tile-value": {
-      "issue": 284
-    },
-    "text/covered/span.con-vpx__tile-label": {
-      "issue": 284
-    },
     "text/outside/b.con-info__cmp-tp": {
-      "issue": 284
-    },
-    "text/outside/text": {
       "issue": 284
     },
     "text/outside/span.con-dsealed__why": {
       "issue": 284
     },
     "text/outside/span.con-dsealed__label": {
-      "issue": 284
-    },
-    "text/cut/sup": {
       "issue": 284
     },
     "text/cut/div.card-text-size--S.card-text-normal": {
@@ -160,17 +172,11 @@
     "text/cut/b.con-botscr__count.con-botscr__count--loss": {
       "issue": 284
     },
-    "text/cut/span.pcard__res-count": {
-      "issue": 284
-    },
     "unit/cut/div.pcard.pcard--theme-corporation/section.con-botscr__plate.con-botscr__plate--corp": {
       "issue": 284
     },
     "text/outside/span.con-dparl__tokenlabel": {
       "issue": 292
-    },
-    "text/covered/span.con-ptsel__imp-tail": {
-      "issue": 297
     },
     "text/cut/span.con-jrail__label": {
       "issue": 302
@@ -181,12 +187,6 @@
     "cursor/cut/div.con-start__qcard.con-start__deal": {
       "issue": 302
     },
-    "copy/warning-sign/span.con-colonies__rail-warn": {
-      "accepted": "a true caution of a loss on the colonies rail («the resource is lost — no card to hold it»): the sign is its tone; the class exists to find a note dressed as a warning"
-    },
-    "copy/warning-sign/span.con-composer__warn-glyph": {
-      "accepted": "the composer's own caution glyph beside a real warning of a play — a sign that is the icon of its row, not a note dressed as a warning"
-    },
     "text/cut/div.global-numbers-value.arc-scale__digit": {
       "issue": 288
     },
@@ -195,9 +195,6 @@
     },
     "text/outside/span.con-parl__seat-incoming.con-parl__seat-incoming--on": {
       "issue": 315
-    },
-    "unit/cut/div.pcard.pcard--theme-emerald/viewport": {
-      "issue": 319
     },
     "text/off-screen/span.pcard__cost-value": {
       "issue": 319
@@ -208,22 +205,10 @@
     "text/off-screen/span.pcard-req__suffix": {
       "issue": 319
     },
-    "text/cut/span.benefit-glyph__card-cycle-arrow": {
-      "issue": 321
-    },
-    "copy/warning-sign/span": {
-      "issue": 322
-    },
-    "copy/warning-sign/span.con-forecast__skip": {
-      "accepted": "the play composer's mark of an effect the play will skip — a true caution (no silent loss): the sign is its tone"
-    },
     "unit/cut/div.pcard.pcard--theme-corporation/aside.con-start__played.con-splayed": {
       "issue": 286
     },
     "unit/cut/div.pcard.pcard--theme-prelude/aside.con-start__played.con-splayed": {
-      "issue": 286
-    },
-    "text/cut/span.pcard-mi__inside": {
       "issue": 286
     },
     "text/cut/span.pcard-mi__digit": {
@@ -235,13 +220,7 @@
     "unit/cut/div.pcard.pcard--theme-corporation/div.con-start__body.con-start__ceremony": {
       "issue": 286
     },
-    "text/covered/span.con-info__chip.con-info__chip--readonly": {
-      "issue": 284
-    },
     "text/cut/span.pcard-plate.pcard-plate--waived": {
-      "issue": 286
-    },
-    "text/cut/span.pcard__vp-value": {
       "issue": 286
     },
     "unit/cut/div.pcard.pcard--theme-emerald/aside.con-start__played.con-splayed": {
@@ -253,8 +232,230 @@
     "copy/warning-sign/span.con-colfocus__notice-sign": {
       "accepted": "the colony stage's caution of a loss («the resource is lost — no card to hold it»): a true caution, a named member of its notice"
     },
-    "copy/warning-sign/span.con-start__bonusact-note-glyph": {
-      "accepted": "the bonus window's constraint (no pass and no end of turn until its actions are spent) — the line that says why the wheel will refuse «Пас»: a caution of a refusal, never a note dressed as a warning"
+    "text/cut/span.con-ptsel__imp-label": {
+      "issue": 378
+    },
+    "unit/cut/div.pcard.pcard--theme-corporation/div.con-parl__stage.con-parl__stage--answer": {
+      "issue": 371
+    },
+    "text/cut/span.con-cards__impact-nums>span": {
+      "issue": 371
+    },
+    "text/cut/span.con-cards__impact-nums": {
+      "issue": 371
+    },
+    "text/cut/span.con-tans__arrow": {
+      "issue": 371
+    },
+    "text/cut/span.con-tans__why-walk": {
+      "issue": 371
+    },
+    "text/cut/span.con-tans__why-kicker": {
+      "issue": 371
+    },
+    "text/cut/div.global-numbers-value.zero-gap": {
+      "issue": 378
+    },
+    "text/cut/div.global-numbers-value": {
+      "issue": 378
+    },
+    "text/cut/div.board-space-text": {
+      "issue": 378
+    },
+    "text/cut/text.board-caption.board_caption--black": {
+      "issue": 378
+    },
+    "text/cut/text.board-caption>tspan": {
+      "issue": 378
+    },
+    "text/cut/span.pcard-req__value": {
+      "issue": 378
+    },
+    "text/covered/span.con-valbadge__text/span.delta-chip.delta-chip--resource-stock": {
+      "issue": 371
+    },
+    "copy/warning-sign/span.con-composer__opt-warn": {
+      "accepted": "a true caution: the target is the player's own seat or cards («Это вы», «Ваши карты»)"
+    },
+    "text/cut/div.card-text-size--L.card-text-bold": {
+      "issue": 378
+    },
+    "text/covered/div.pcard__title.pcard-nameplate__text>span/span.con-cards__pickband.con-album__band": {
+      "issue": 370
+    },
+    "text/covered/span.pcard__cost-value/span.con-cards__pickband.con-album__band": {
+      "issue": 370
+    },
+    "text/cut/span.con-efx__fq-text": {
+      "issue": 378
+    },
+    "text/cut/span.con-efx__fq-label": {
+      "issue": 378
+    },
+    "page/scrolls/div.topmost-game-home": {
+      "accepted": "the legacy game page (a lobby fixture's landing, not a console screen) — a document that scrolls by its own old design"
+    },
+    "frame/empty/div.con-cards__verdictbar.con-ws-stage-status": {
+      "issue": 371
+    },
+    "unit/cut/div.pcard.pcard--theme-crimson/viewport": {
+      "accepted": "the premium card's title stand — a developer's gallery; its last row stands on the fold"
+    },
+    "text/cut/span.con-reveal__sealcond-text": {
+      "issue": 371
+    },
+    "text/cut/span.con-reveal__sealcond-cost": {
+      "issue": 371
+    },
+    "text/cut/span.con-reveal__bonus-zone-label": {
+      "issue": 371
+    },
+    "copy/warning-sign/span.con-composer__cta-block": {
+      "accepted": "a true caution: the commit is blocked / the payment does not cover the price — the sign is the block's own mark"
+    },
+    "unit/cut/div.pcard.pcard--theme-emerald/div.con-start__body.con-start__ceremony": {
+      "issue": 371
+    },
+    "text/cut/b.con-recv__caption-count": {
+      "issue": 371
+    },
+    "text/cut/span.con-recv__caption-label": {
+      "issue": 371
+    },
+    "text/cut/b.con-recv__mini-count": {
+      "issue": 371
+    },
+    "text/cut/span.con-recv__mini-label": {
+      "issue": 371
+    },
+    "text/cut/span.con-armed__badge": {
+      "issue": 371
+    },
+    "text/cut/span.con-armed__source": {
+      "issue": 371
+    },
+    "text/cut/div.con-colfocus__desc": {
+      "issue": 371
+    },
+    "text/cut/span.cm-lcard__you.cm-game__ptag": {
+      "issue": 378
+    },
+    "text/cut/span.con-iyield__who": {
+      "issue": 378
+    },
+    "text/cut/div.con-colfocus__rrow.con-colfocus__rrow--cost>em": {
+      "issue": 372
+    },
+    "text/cut/div.con-colfocus__rsec-label": {
+      "issue": 372
+    },
+    "text/cut/span.con-cardavail__text": {
+      "issue": 372
+    },
+    "text/cut/span.con-cards__verdict-name": {
+      "issue": 372
+    },
+    "text/cut/span.gp-glyph.gp-glyph--pill": {
+      "issue": 378
+    },
+    "text/cut/b.con-band__num": {
+      "issue": 372
+    },
+    "text/covered/div.pcard__title.pcard-nameplate__text>span/span.con-cards__pickband.con-cards__pickband--sale": {
+      "issue": 370
+    },
+    "unit/cut/div.pcard.pcard--theme-crimson/div.con-cards__strip.con-reveal__strip": {
+      "issue": 378
+    },
+    "unit/cut/div.pcard.pcard--theme-emerald/div.con-cards__strip.con-reveal__strip": {
+      "issue": 378
+    },
+    "text/cut/span.pcard-sym": {
+      "issue": 378
+    },
+    "text/cut/span.pcard__cost-delta": {
+      "issue": 378
+    },
+    "text/cut/span.pcard__cost-value": {
+      "issue": 378
+    },
+    "text/covered/span.con-dossier-row__prog-tgt/div.con-inspector__more": {
+      "issue": 372
+    },
+    "text/covered/span.con-dossier-row__arrow/div.con-inspector__more>span": {
+      "issue": 372
+    },
+    "text/covered/span.con-dossier-row__cur/div.con-inspector__more": {
+      "issue": 372
+    },
+    "text/cut/span.action-effect-chip__res": {
+      "issue": 378
+    },
+    "text/cut/span.action-effect-chip__cur": {
+      "issue": 378
+    },
+    "copy/warning-sign/span.con-ptsel__ownerwarn": {
+      "accepted": "a true caution: the target is the player's own seat or cards («Это вы», «Ваши карты»)"
+    },
+    "cursor/cut/div.con-ptsel__slot.con-ptsel__slot--focused": {
+      "issue": 378
+    },
+    "unit/cut/div.pcard.pcard--theme-resolution/viewport": {
+      "accepted": "the resolutions' playground — a developer's gallery whose grid runs under the fold of its own page"
+    },
+    "unit/cut/div.pcard.pcard--theme-azure/viewport": {
+      "accepted": "the premium card's title stand — a developer's gallery; its last row stands on the fold"
+    },
+    "text/cut/div.card-text-size--S.card-text-uppercase": {
+      "issue": 378
+    },
+    "unit/cut/div.pcard.pcard--theme-prelude/div.con-cards__strip.con-ws-stage-row": {
+      "issue": 372
+    },
+    "text/cut/span.con-cards__pickband.con-cards__pickband--select": {
+      "issue": 372
+    },
+    "text/cut/span.con-armed__struck": {
+      "issue": 378
+    },
+    "copy/warning-sign/span.con-start__risk-flag": {
+      "accepted": "a true caution: the prelude would be played with no effect («Сейчас нечего повторять») — the sign marks a real loss"
+    },
+    "text/cut/span.con-parl__effects-name": {
+      "issue": 378
+    },
+    "text/cut/span.con-colonies__rail-arrow": {
+      "issue": 372
+    },
+    "text/covered/span.con-res__prod/span.con-score__reason-label": {
+      "accepted": "the reason of a scored point stands over the first rows of the rail for ONE reading, out of the flow, by design (the score cell's ticket) — the rows are read again the moment it leaves"
+    },
+    "text/covered/span.con-res__digits/div.con-score__reason": {
+      "accepted": "the reason of a scored point stands over the first rows of the rail for ONE reading, out of the flow, by design (the score cell's ticket) — the rows are read again the moment it leaves"
+    },
+    "text/cut/span.con-lawst__uses": {
+      "issue": 371
+    },
+    "text/cut/span.con-lawst__words": {
+      "issue": 371
+    },
+    "text/cut/span.con-lawst__arrow": {
+      "issue": 371
+    },
+    "text/cut/b.con-lawst__num": {
+      "issue": 371
+    },
+    "text/covered/span.con-res__prod.con-res__prod--negative/span.con-score__reason-label": {
+      "accepted": "the reason of a scored point stands over the first rows of the rail for ONE reading, out of the flow, by design (the score cell's ticket) — the rows are read again the moment it leaves"
+    },
+    "text/covered/span.con-res__digits/span.con-score__reason-label": {
+      "accepted": "the reason of a scored point stands over the first rows of the rail for ONE reading, out of the flow, by design (the score cell's ticket) — the rows are read again the moment it leaves"
+    },
+    "text/cut/span.con-start__bonusact-cta-tail": {
+      "issue": 371
+    },
+    "text/cut/span.con-start__bonusact-cta-label": {
+      "issue": 371
     }
   }
 }
