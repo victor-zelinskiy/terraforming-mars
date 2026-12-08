@@ -7665,6 +7665,94 @@ parliamentFixture('parliament-climate-recap', climateTable(4, 2, 'done', {
   write('parliament-dense', game);
 }
 
+// ── parliament-ribbon-crowd: the same FIVE-seat table in generation 2 (the opening is `parliament-dense`'s, line for
+//    line), arranged for ONE question — does a bill's ribbon show every delegate WHOLE. Its three bills are the three
+//    forms a ribbon takes at their ceilings:
+//      · V1 — TWELVE figures (the bill's neutral and every seat's, two or three of each): the dozen `DENSE_RIBBON`
+//        still draws as figures — two rows of six;
+//      · V2 — SIX OWNERS' COUNTS (every seat and the whole neutral supply), the neutrals' in two digits: two rows
+//        of three;
+//      · V3 — SEVEN figures: a seventh piece opens the second row.
+//    The viewer keeps ONE delegate in the reserve and the price of a vote, so the vote mode draws the hollow PLACE of
+//    the next delegate on the bill under the cursor — the thirteenth piece of V1, the seventh of V2. ──
+{
+  const pinned = NO_FIRST_ACTION_CORPORATIONS.slice(0, 5);
+  const players = testGame(5, {
+    skipInitialCardSelection: false, coloniesExtension: true, turmoilReduxExpansion: true,
+    startingCorporations: 1, customCorporationsList: [...pinned],
+  });
+  const game = players[0];
+  const seats = players.slice(1) as Array<TestPlayer>;
+  assignPinnedCorporations('parliament-ribbon-crowd', seats, pinned);
+  if (!(seats[0].getWaitingFor() instanceof SelectInitialCards)) {
+    throw new Error('parliament-ribbon-crowd: expected SelectInitialCards');
+  }
+  answerStartFlow(game, seats);
+  const parliament = game.parliament;
+  if (parliament === undefined || parliament.slots.length !== 3) {
+    throw new Error('the parliament-ribbon-crowd fixture has no voting area');
+  }
+  seatResolution(parliament, 1, ARCHITECTURE_AWARD_ID);
+  parliament.placeVote(seats[1], parliament.slots[1], 'lobby');
+  runAllActions(game);
+  endGenerationThroughParliament(game);
+  for (const player of seats) {
+    if (player.getWaitingFor() instanceof SelectCard) {
+      player.process({type: 'card', cards: []});
+    }
+  }
+  runAllActions(game);
+  const [viewer, rival, lead2, minor, far] = game.playersInGenerationOrder as Array<TestPlayer>;
+  const [v1, v2, v3] = parliament.slots;
+  if (parliament.enacted === undefined || v3 === undefined) {
+    throw new Error('parliament-ribbon-crowd: the first political phase did not leave three bills on the table');
+  }
+  const neutral = (slot: typeof v1, count: number): void => {
+    for (let i = 0; i < count; i++) {
+      if (parliament.addNeutralVote(slot) === undefined) {
+        throw new Error('parliament-ribbon-crowd: the neutral supply ran out');
+      }
+    }
+  };
+  // Every bill of a new generation already holds ONE neutral delegate; the rest of the neutral supply is V2's, whole.
+  if ([v1, v2, v3].some((slot) => slot.votes.length !== 1)) {
+    throw new Error(`parliament-ribbon-crowd: a fresh bill is expected to hold one neutral delegate (${v1.votes.length} / ${v2.votes.length} / ${v3.votes.length})`);
+  }
+  // V1 — a dozen figures: the neutral, every seat's free delegate, then six of the seats' own from the reserve.
+  for (const seat of [viewer, rival, lead2, minor, far]) {
+    parliament.placeVote(seat, v1, 'lobby');
+  }
+  for (const [seat, count] of [[viewer, 1], [rival, 2], [lead2, 1], [minor, 1], [far, 1]] as Array<[TestPlayer, number]>) {
+    for (let i = 0; i < count; i++) {
+      parliament.placeVote(seat, v1, 'reserve');
+    }
+  }
+  // V2 — six owners' counts, the neutrals' in two digits (the bill's own and the whole supply).
+  for (const [seat, count] of [[viewer, 3], [rival, 2], [lead2, 2], [minor, 3], [far, 2]] as Array<[TestPlayer, number]>) {
+    for (let i = 0; i < count; i++) {
+      parliament.placeVote(seat, v2, 'reserve');
+    }
+  }
+  const supply = parliament.neutralSupply();
+  neutral(v2, supply);
+  // V3 — seven figures: the neutral and six of the seats'.
+  for (const [seat, count] of [[rival, 2], [lead2, 2], [minor, 1], [viewer, 1]] as Array<[TestPlayer, number]>) {
+    for (let i = 0; i < count; i++) {
+      parliament.placeVote(seat, v3, 'reserve');
+    }
+  }
+  if (v1.votes.length !== 12 || supply < 9 || v2.votes.length !== 13 + supply || v3.votes.length !== 7 || parliament.reserve(viewer) !== 1) {
+    throw new Error(`parliament-ribbon-crowd: the table is not the one the ribbon is asked on (${v1.votes.length} / ${v2.votes.length} / ${v3.votes.length} delegates, a neutral supply of ${supply}, the viewer's reserve ${parliament.reserve(viewer)})`);
+  }
+  // The viewer can pay for the one delegate left; nobody else is asked anything.
+  for (const player of seats) {
+    player.megaCredits = player === viewer ? 30 : 3;
+  }
+  parliament.assertLedger(game);
+  runAllActions(game);
+  write('parliament-ribbon-crowd', game);
+}
+
 // ── THE FAMILIES REHEARSAL (final polish D.1) — the dev examples that stand
 //    for the catalog's next families: RDX_DEV_PASSIVE (an effect while enacted,
 //    no immediate step) and RDX_DEV_ACTION (a card action while enacted). Seated
