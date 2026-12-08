@@ -382,8 +382,19 @@ describe('consolePlayedHero (the animation transaction)', function() {
       const before = seat(5, 4, 30, []);
       const after = seat(5, 4, 13, [CardName.SHIPMENT_TO_EARTH]); // the plants and the steel never left
       expect(detectPlayedHero(after)).to.not.be.undefined;
-      await drive(runPlayedHero(after, before));
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        await drive(runPlayedHero(after, before));
+      } finally {
+        console.warn = warn;
+      }
       expect(playedHeroState.shipment).to.match(/^mismatch:/);
+      // …SAID in every build, through the story book's door (stage 8, slice 1b — it was a line behind a build flag).
+      expect(said.filter((line) => line.startsWith('[story] untold token:played-shipment — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
       expect(panelRewardHold.active, 'no departure hold on a promise the answer broke').to.be.false;
       seedPlayedHeroRewardHold(before, after);
       await drive(endPlayedHero());

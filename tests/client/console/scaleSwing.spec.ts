@@ -149,6 +149,26 @@ describe('scaleSwingDirector — «ОБРАТНЫЙ ХОД»', () => {
     expect(scaleSwingBusy()).is.false;
   });
 
+  it('a raise\'s rating the views did not keep is not held — the cell ticks, and the story book\'s door SAYS it in every build', () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      // The record's two raises — and the viewer's rating did not move in the views.
+      seedParameterSwings(
+        view({}, {temperature: -12, oxygenLevel: 4, oceans: 9, parameterSwings: []}),
+        view({}, {temperature: -12, oxygenLevel: 4, oceans: 9, parameterSwings: [ONE_RESPONSE]}));
+    } finally {
+      console.warn = warn;
+    }
+    expect(heldStock(RATING_RAIL_KEY), 'nothing is held for it').eq(0);
+    expect(scaleSwingState.degraded).is.true;
+    // (FREEZE ZERO, stage 8, slice 1b — it was a line behind a build flag, compiled out of every measured build.)
+    expect(said.filter((line) => line.startsWith('[story] untold token:swing-rating — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
+  });
+
   it('a RIVAL watches the same scene and holds no rating of the mover\'s; a first view (a reload) seeds nothing', () => {
     const rival = (planet: Planet) => ({...view({color: 'red'}, planet), thisPlayer: {color: 'red', terraformRating: 20, megacredits: 20}} as unknown as PlayerViewModel);
     seedParameterSwings(rival({oceans: 9, parameterSwings: []}), rival({oceans: 9, parameterSwings: [ONE_RESPONSE]}));
