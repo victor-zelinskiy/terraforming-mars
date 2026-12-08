@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
+import {auditLayout} from './layoutAudit';
 import {
   bootFixtureSeats, createGameWithCards, fetchPlayerModel, openActionFocus, openCardActions, openConsole, pickCards, playQueueCard, press,
   sendPlayerInput, settle, soloGameConfig, submitSummary, waitQueueIdle, walkFocusUntil, walkToSummary,
@@ -193,6 +194,14 @@ test.describe(`console · TRP0 Corridors of Power · ${PRESET.id}`, () => {
     await expect(tile.locator('[data-tile-futile]'), '…in words').toContainText('Нет резолюции с 2 вашими делегатами');
     await shoot(page, 'c1-futile-tile');
     await focusPreludeTile(page);
+    // THE DOSSIER'S CHIP IS READ WHOLE (the screen census, 2026-12-08 — this very tile on the couch's 4K: «+0 взять ·
+    // без эффекта | Резолюции с 2+ вашими деле…» ran off the dossier's edge): the reason of a chip goes under its
+    // value, whole words — the audit names nothing of the dossier cut.
+    await expect(page.locator('.con-cardactions__detail-chips .action-effect-chip__basis'), 'the chip carries its counted term').not.toHaveCount(0);
+    const cutInDossier = (await auditLayout(page, 'the dossier of the focused action')).findings
+      .filter((f) => f.kind === 'cut' && /con-cardactions__detail/.test(f.detail))
+      .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+    expect(cutInDossier, 'nothing of the dossier is cut').toEqual([]);
     await openActionFocus(page);
     await settle(page);
     await expect(page.locator(ACTION_COMPOSER), 'the action is available — its composer opens').toHaveCount(1);

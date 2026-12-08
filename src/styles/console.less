@@ -33979,6 +33979,26 @@ html.console-mode {
     &__detail-block { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
     &__detail-label { font-size: .65rem; letter-spacing: .06rem; text-transform: uppercase; color: @con-text-dim; }
     &__detail-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+    /* A CHIP IS NEVER WIDER THAN ITS COLUMN (the screen census, 2026-12-08 — «+0 взять · без эффекта | Резолюции с 2+
+       вашими деле…» ran off the dossier's edge on the couch's 4K, «пока без изменений · до следующего ещё 3» on the
+       handheld): the row wraps WHOLE chips, and one chip with its reason was wider than the row itself. In this
+       column a chip keeps its value on its first line and lets its REASON — the note, the basis — go under it, whole
+       words; the reason is read, never cut. (A plate's radius: a pill of two lines would be a lozenge.) */
+    &__detail-chips > .action-effect-chip {
+        max-width: 100%;
+        flex-wrap: wrap;
+        row-gap: .2rem;
+        border-radius: .8rem;
+        .action-effect-chip__note,
+        .action-effect-chip__basis,
+        .action-effect-chip__basis-term,
+        .action-effect-chip__basis-label {
+            min-width: 0;
+            white-space: normal;
+            line-height: 1.2;
+        }
+        .action-effect-chip__basis { flex-wrap: wrap; }
+    }
     &__detail-res { display: inline-flex; align-items: center; gap: .4rem; b { font-size: 1.1rem; font-weight: 800; } }
     &__detail-next {
         display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: fade(@con-cyan, 92%);
