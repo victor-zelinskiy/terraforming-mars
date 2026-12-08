@@ -175,4 +175,31 @@ describe('ConsoleLobbyCard — one card of the pregame showcase', () => {
     expect(w.emitted('hover')).to.have.length(1);
     expect(w.emitted('activate')).to.have.length(2);
   });
+
+  it('the column gives way by whole rows, by measure: the air first, then the crew leaves whole — and a roomy card takes both back', async () => {
+    const w = card({view: view(), age: '5 min ago'});
+    const column = w.find('.cm-lcard__body').element as HTMLElement;
+    const crew = w.find('.cm-lcard__crew').element as HTMLElement;
+    // No layout in this DOM (every height reads 0): nothing is short — the card as composed.
+    expect(column.getAttribute('data-fit')).to.eq('0');
+
+    // A column of 600 px whose rows need 630 as composed, 590 with the air taken (the crew squeezed meanwhile).
+    let need = (fit: string | null): number => (fit === '0' ? 630 : 590);
+    Object.defineProperty(column, 'clientHeight', {configurable: true, get: () => 600});
+    Object.defineProperty(column, 'scrollHeight', {configurable: true, get: () => 600});
+    Object.defineProperty(crew, 'scrollHeight', {configurable: true, get: () => 55});
+    Object.defineProperty(crew, 'clientHeight', {configurable: true, get: () => Math.min(55, 55 - (need(column.getAttribute('data-fit')) - 600))});
+    await w.setProps({age: '6 min ago'});
+    expect(column.getAttribute('data-fit'), 'the air between the rows is enough').to.eq('1');
+
+    // Rows that need 640 even with the air taken: the crew cannot stand whole — it leaves whole.
+    need = () => 640;
+    await w.setProps({age: '7 min ago'});
+    expect(column.getAttribute('data-fit'), 'the crew leaves').to.eq('2');
+
+    // A roomy card again: measured from the top of the ladder.
+    need = () => 500;
+    await w.setProps({age: '8 min ago'});
+    expect(column.getAttribute('data-fit')).to.eq('0');
+  });
 });
