@@ -34,7 +34,7 @@ describe('Campaign card names are the cards\' own (#366)', () => {
   it('the dev door writes an old spelling as the card spells it — the lineage, and the contract the next mission launches with', async () => {
     const campaign = await manager.createCampaign(key(), campaignTestConfig(), {missionCount: 3});
     await manager.devCommit(campaign.id, [0, 1], {
-      lineages: {0: ['Ecoline', 'Thorgate' as CardName, 'PhoboLog'], 1: ['EcoLine' as CardName]},
+      lineages: {0: [CardName.ECOLINE, 'Thorgate' as CardName, CardName.PHOBOLOG], 1: ['EcoLine' as CardName]},
       carryover: {0: [], 1: []},
     });
     const loaded = (await manager.load(campaign.id))!;
@@ -67,10 +67,10 @@ describe('Campaign card names are the cards\' own (#366)', () => {
 
   it('a stored campaign is read canonical, whatever wrote it — its lineages and the standings it recorded', async () => {
     const campaign = await manager.createCampaign(key(), campaignTestConfig(), {missionCount: 3});
-    await manager.devCommit(campaign.id, [0, 1], {lineages: {0: ['Ecoline'], 1: ['Helion']}, carryover: {0: [], 1: []}});
+    await manager.devCommit(campaign.id, [0, 1], {lineages: {0: [CardName.ECOLINE], 1: [CardName.HELION]}, carryover: {0: [], 1: []}});
     // The store as an older writer left it: the old spelling in the lineage and in the recorded standings.
     const raw = db.campaigns.get(campaign.id)!;
-    raw.progression.lineages[0] = ['Ecoline', 'Thorgate' as CardName];
+    raw.progression.lineages[0] = [CardName.ECOLINE, 'Thorgate' as CardName];
     raw.missions[0].result!.standings = raw.missions[0].result!.standings.map((s) => s.seat === 0 ? {...s, corporations: ['Thorgate' as CardName]} : s);
     CampaignManager.resetForTesting();
     const read = (await CampaignManager.getInstance().load(campaign.id))!;
