@@ -236,6 +236,31 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({cover: {sig: 'img.icon', at: 0, of: 0, shared: 0.09}})])), 'no point could be asked').to.deep.equal([]);
     });
 
+    it('A WORD IS NEVER LAID OVER A WORD: two runs whose inks meet are named once, by both of their signatures', () => {
+      // The field case: «Можно разыграть» under two neighbouring queue cards, the first line's tail over the second's head.
+      const line = (over: Partial<TextMeasure> = {}): TextMeasure => text({sig: 'span.con-start__qread-verdict', text: 'Можно разыграть', box: [584, 376, 142, 20], line: 20, ...over});
+      const pair = [line({over: {at: 1, sig: 'span.con-start__qread-verdict', text: 'Можно разыграть', w: 7, h: 20, line: 20}}), line({box: [719, 376, 142, 20]})];
+      const findings = judgeLayout(screen(pair));
+      expect(findings.map((f) => [f.kind, f.cls])).to.deep.equal([['overlap', 'text/overlap/span.con-start__qread-verdict/span.con-start__qread-verdict']]);
+      expect(findings[0].detail).to.contain('«Можно разыграть» and «Можно разыграть»').and.to.contain('7×20 px');
+    });
+
+    it('…and what is NOT that: two lines set close (leading on leading), a hair of a meeting, a partner hidden on purpose, a run the cover already named', () => {
+      const a = (over: TextMeasure['over'], more: Partial<TextMeasure> = {}): TextMeasure => text({sig: 'span.a', text: 'first', box: [100, 100, 120, 20], line: 20, over, ...more});
+      const b = (more: Partial<TextMeasure> = {}): TextMeasure => text({sig: 'span.b', text: 'second', box: [100, 116, 120, 20], line: 20, ...more});
+      // Stacked lines: the inks share a strip a fifth of a line high — leading over leading.
+      expect(said(screen([a({at: 1, sig: 'span.b', text: 'second', w: 120, h: 4, line: 20}), b()])), 'leading on leading').to.deep.equal([]);
+      // …from two fifths of the lower line it is a glyph on a glyph.
+      expect(said(screen([a({at: 1, sig: 'span.b', text: 'second', w: 120, h: 8, line: 20}), b()])).map(([kind]) => kind), 'two fifths of a line').to.deep.equal(['overlap']);
+      // A hair: under the audit's tolerance on either axis.
+      expect(said(screen([a({at: 1, sig: 'span.b', text: 'second', w: 1, h: 20, line: 20}), b()])), 'a hair').to.deep.equal([]);
+      // The partner is hidden on purpose (a shape that is shut): the two are not on the screen together.
+      expect(said(screen([a({at: 1, sig: 'span.b', text: 'second', w: 40, h: 20, line: 20}), b({tight: [0, 0]})])), 'a partner that is shut').to.deep.equal([]);
+      // The cover named the run already: once is enough.
+      expect(said(screen([a({at: 1, sig: 'span.b', text: 'second', w: 100, h: 20, line: 20}, {cover: {sig: 'span.b', at: 3, of: 3, shared: 0.05}}), b()])).map(([kind]) => kind),
+        'covered, and not named twice').to.deep.equal(['covered']);
+    });
+
     it('TWO LAYERS ARE NOT ONE TILE: a dialog over a stage covers its words by design — the common ancestor is the screen', () => {
       expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 1}})]))).to.deep.equal([]);
       expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 0.35}})]))).to.deep.equal([]);
