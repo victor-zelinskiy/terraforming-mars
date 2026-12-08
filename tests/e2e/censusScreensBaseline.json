@@ -29,7 +29,7 @@
       "issue": 319
     },
     "text/covered/span.pcard-sym/span.con-ptsel__blocked": {
-      "issue": 378
+      "accepted": "a REFUSED candidate of a target pick: its card stands dimmed and the refusal's mark («✕ 1 / 2») stands over its foot by design — the card is not a target here, the rail says why, and X opens it whole"
     },
     "copy/warning-sign/span.con-colonies__rail-warn": {
       "accepted": "a true caution of a loss on the colonies rail («the resource is lost — no card to hold it»): the sign is its tone; the class exists to find a note dressed as a warning"
