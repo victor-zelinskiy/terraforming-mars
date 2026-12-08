@@ -2,6 +2,7 @@ import {test, expect, Page, APIRequestContext, Route} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootSeededGame, openMandatoryAnnounce, press, pressUntil, reloadConsole, settle} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import type {ExternalDrawTakeMeta} from '../../src/common/models/ExternalDrawPromptModel';
 import type {CardName} from '../../src/common/cards/CardName';
 
@@ -316,6 +317,13 @@ test('a take the server refuses at once: the card comes back into the row, and n
   expect((await snapshot(page)).slots, 'the row is whole').toBe(3);
   expect(sequence.taken(), 'nothing was taken').toBe(0);
   expect(ceilings, 'the refusal ended the wait — never its ceiling').toEqual([]);
+  // WHILE ITS WORDS ARE HELD THE STATUS LINE IS ITS ROOM ALONE — the refusal's alert stood over a framed, empty band
+  // (1074×44 under the cards: its ground and its hairline round nothing). The audit's own word on the stage as the
+  // refusal leaves it: no framed band of the status line stands empty.
+  const emptyStatus = (await auditLayout(page, 'the draw stage after a refused take')).findings
+    .filter((f) => f.kind === 'empty-frame' && /con-cards__verdictbar/.test(f.cls))
+    .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+  expect(emptyStatus, 'the held status line paints no frame').toEqual([]);
 });
 
 test('the workspace is LOCKED: B with one card left neither takes nor closes', async ({page, request}) => {

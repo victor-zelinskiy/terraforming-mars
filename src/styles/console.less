@@ -25456,6 +25456,19 @@ html.con-scale-focus-oceans .global-numbers-oceans {
         opacity: 0;
         pointer-events: none;
     }
+    /* THE FRAME ARRIVES WITH ITS WORDS. The row is reserved from the first frame (the fit measures it) — its ROOM, not
+       its paint: while the words are held the bar drew its ground and its hairline round nothing, a framed empty band
+       under the cards for as long as the hold stood (a refused take's alert over a 1074×44 box — the screen census,
+       `frame/empty/div.con-cards__verdictbar.con-ws-stage-status`, #371). Held, the bar is its room alone. */
+    &__verdictbar {
+        transition:
+            background-color calc(160ms * var(--motion-scale, 1)) @con-ease-standard,
+            box-shadow calc(160ms * var(--motion-scale, 1)) @con-ease-standard;
+    }
+    &__verdictbar--held {
+        background-color: transparent;
+        box-shadow: none;
+    }
     &__verdict-name {
         font-size: .9rem;
         font-weight: 700;

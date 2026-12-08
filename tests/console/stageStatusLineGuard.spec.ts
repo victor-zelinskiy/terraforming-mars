@@ -61,6 +61,31 @@ describe('a stage\'s status line is never wider than its stage, and its reason y
     expect(chassis, 'the gap the bound speaks of').to.match(/\n\s*gap:\s*\.6rem;/);
   });
 
+  /** What a held status bar still paints — an empty list is a bar that is its room alone. */
+  function paintsHeld(text: string): Array<string> {
+    const at = text.indexOf('\n    &__verdictbar--held {');
+    const held = at < 0 ? '' : text.slice(at, text.indexOf('\n    }', at));
+    const out: Array<string> = [];
+    if (!/background-color:\s*transparent;/.test(held)) {
+      out.push('its ground');
+    }
+    if (!/box-shadow:\s*none;/.test(held)) {
+      out.push('its hairline');
+    }
+    return out;
+  }
+
+  it('THE FRAME ARRIVES WITH ITS WORDS: held, the status bar is its room alone — no ground, no hairline round nothing', () => {
+    // (#371: a refused take's alert stood over a framed, empty band of 1074×44 — `frame/empty/div.con-cards__verdictbar…`.)
+    expect(paintsHeld(sheet)).to.deep.equal([]);
+    expect(sheet, 'the words of a held bar are hidden, its row stays').to.match(/&__verdictbar--held > \.con-cards__verdict-inner \{\s*opacity: 0;/);
+    expect(sheet, 'the frame comes and goes on the family\'s curve').to.match(/&__verdictbar \{\s*transition:\s*background-color calc\(160ms \* var\(--motion-scale, 1\)\) @con-ease-standard,/);
+  });
+
+  it('CONTROL — a held bar that keeps its frame is told apart', () => {
+    expect(paintsHeld('\n    &__verdictbar--held > .con-cards__verdict-inner {\n        opacity: 0;\n    }')).to.deep.equal(['its ground', 'its hairline']);
+  });
+
   it('CONTROL — the chassis as it stood is told apart', () => {
     const stood = '.con-deckpick__status.con-ws-stage-status {\n    height: 2.4rem;\n    min-height: 0;\n    display: flex;\n    justify-content: center;\n    gap: .6rem;\n';
     expect(unbounded(stood)).to.deep.equal([
