@@ -633,7 +633,7 @@
             </template>
             <div v-if="rewardPackage.totals.length === 0" class="con-colfocus__muted" data-unfold-late>{{ $t('No reward at this level') }}</div>
             <div v-if="resourceLost" class="con-colfocus__notice con-colfocus__notice--warn" data-unfold-late>
-              <span aria-hidden="true">⚠</span>
+              <span class="con-colfocus__notice-sign" aria-hidden="true">⚠</span>
               <span>{{ $t('Resource will be lost — no card') }}</span>
             </div>
             <!-- WHAT THE TABLE ANSWERS to the income — the composers' «⚡ сработает» group, and the DOOR of the R3
@@ -739,7 +739,7 @@
               </div>
             </template>
             <div v-if="buildLost" class="con-colfocus__notice con-colfocus__notice--warn" data-unfold-late>
-              <span aria-hidden="true">⚠</span>
+              <span class="con-colfocus__notice-sign" aria-hidden="true">⚠</span>
               <span>{{ $t('Resource will be lost — no card') }}</span>
             </div>
           </div>
