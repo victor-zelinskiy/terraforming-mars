@@ -553,6 +553,11 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
     standing.push(wrapper);
     return wrapper;
   }
+  /** The start PAINTS: its fixed flight layer has the screen's box (jsdom lays nothing out — `startPaintsNothing`). */
+  function paintTheStart(wrapper: ReturnType<typeof mountMerge>): void {
+    const layer = wrapper.find('.con-startdock-layer').element as HTMLElement;
+    layer.getBoundingClientRect = () => ({left: 0, top: 0, width: 1920, height: 1080, right: 1920, bottom: 1080, x: 0, y: 0, toJSON: () => ({})}) as DOMRect;
+  }
   /**
    * Let every microtask and the scene's owned waits run (the kernel's clock — a probe tick, a frame, a beat are its
    * waits): `steps` turns of the clock, `ms` in all — one turn per await of a loop that waits a frame at a time.
@@ -1058,9 +1063,11 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
   });
 
   it('AN EMERGE WITH NOTHING TO FLY IS A COUNTED DEFECT — never a silent landing of a card that did not travel', async () => {
-    // jsdom lays nothing out: neither the shelf face nor the seat measures, so the reseat can fly nothing.
+    // jsdom lays nothing out: neither the shelf face nor the seat measures, so the reseat can fly nothing — on a start
+    // that PAINTS (its fixed flight layer has the screen's box: the start is on a screen the player sees).
     const id = 'p-merge-no-geometry';
     const wrapper = mountMerge(mergeView(id));
+    paintTheStart(wrapper);
     await settleScene();
     await pressMerge(wrapper);
     await landAndAnswer(wrapper, id);
@@ -1071,6 +1078,23 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
     expect(reseatProxies(), 'nothing flew').to.have.length(0);
     expect(warns.filter((w) => w.startsWith('[invariant] start-emerge:no-geometry')), 'the untold flight is ONE defect line').to.have.length(1);
     expect(seatCard(wrapper).exists(), 'the source still presides over its step (shown in place, the defect named)').to.eq(true);
+  });
+
+  it('…AND A START THAT PAINTS NOTHING TELLS NOTHING UNTOLD: no layout, no flight layer box — the emerge seats its card with no line', async () => {
+    // (The bottle's whole games named `start-emerge:no-geometry` in a world with no layout — a border row, `LAYOUT_BLIND`.
+    //  A start whose own fixed flight layer has no box shows no card appearing: the law `startPaintsNothing`.)
+    const id = 'p-merge-paints-nothing';
+    const wrapper = mountMerge(mergeView(id));
+    await settleScene();
+    await pressMerge(wrapper);
+    await landAndAnswer(wrapper, id);
+    const ended = startPostCommit();
+    await settleScene(3000, 60);
+    await ended;
+    await settleScene();
+    expect(reseatProxies(), 'nothing flew').to.have.length(0);
+    expect(warns.filter((w) => w.startsWith('[invariant] start-emerge:no-geometry')), 'a screen that paints nothing shows no card appearing').to.deep.equal([]);
+    expect(seatCard(wrapper).exists(), 'the source still presides over its step').to.eq(true);
   });
 
   it('A FACE THAT NEVER COMES IS ONE STALL LINE — never a NOTE, never two ceilings and an invariant for one story', async () => {
