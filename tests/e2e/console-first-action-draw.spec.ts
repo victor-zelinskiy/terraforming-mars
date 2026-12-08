@@ -97,17 +97,45 @@ test.describe('console first action · a drawn pick (Valley Trust)', () => {
     const laid = await readSettled(page, async () => ({
       stage: await stage.boundingBox(),
       shelf: await page.locator('.con-splayed').boundingBox(),
+      // …and what the shelf and the stage's zone HOLD (px beyond their own boxes: none).
+      held: await page.evaluate(() => {
+        const shelf = document.querySelector<HTMLElement>('.con-splayed');
+        const zone = document.querySelector<HTMLElement>('.con-start__embed');
+        const seat = document.querySelector<HTMLElement>('.con-start__embedsource-card');
+        if (shelf === null || zone === null || seat === null) {
+          return undefined;
+        }
+        const sr = shelf.getBoundingClientRect();
+        const zr = zone.getBoundingClientRect();
+        const tr = seat.getBoundingClientRect();
+        const tops = Array.from(shelf.querySelectorAll<HTMLElement>('.con-splayed__top')).map((el) => el.getBoundingClientRect());
+        return {
+          piles: tops.length,
+          cropped: Math.round(Math.max(0, shelf.scrollHeight - shelf.clientHeight, ...tops.map((r) => r.bottom - sr.bottom))),
+          seatOut: Math.round(Math.max(0, zr.top - tr.top, tr.bottom - zr.bottom)),
+          zoneOverShelf: Math.round(Math.max(0, zr.bottom - sr.top)),
+        };
+      }),
     }), {settle: false, message: 'the briefing and the shelf at rest'});
     await shoot(page, '01-stage');
+
+    // «РАЗЫГРАНО» STANDS WHOLE UNDER THE STAGE. It used to tuck — a band capped at a peek, its piles running under the
+    // band's edge «on purpose»: a player saw cards cut in half by a box (a field game, 2026-12-05). Every pile's open
+    // card ends inside the band, the stage's zone ends where the band begins, and the seat stands inside that zone.
+    expect(laid.held, 'the shelf, the zone and the seat were read').toBeDefined();
+    expect(laid.held?.piles, 'the shelf holds its piles').toBeGreaterThan(0);
+    expect(laid.held?.cropped, 'no pile of the shelf is cropped by its band (px)').toBe(0);
+    expect(laid.held?.zoneOverShelf, 'the stage\'s zone ends where the shelf begins (px over it)').toBe(0);
+    expect(laid.held?.seatOut, 'the seated card stands inside the stage\'s zone (px beyond it)').toBe(0);
 
     // THE BRIEFING OWNS THE ROOM — but «РАЗЫГРАНО» IS NOT PART OF IT.
     //
     // It used to recede with the queue, and that made both halves of the seat
     // swap fly into nothing: the corporation EMERGES from this shelf and
     // SETTLES back into it, so a receded shelf is a card shrinking toward a
-    // place the player cannot see. It stays lit and merely TUCKS to its peek
-    // band (`--shelfstage`), with the stage laid out ABOVE it. The seat's own
-    // place in it stands EMPTY, which is the visible half of the same fact.
+    // place the player cannot see. It stays lit and WHOLE (`--shelfstage`),
+    // with the stage laid out ABOVE it. The seat's own place in it stands
+    // EMPTY, which is the visible half of the same fact.
     await expect.poll(() => painted(page, '.con-splayed'),
       {message: 'the shelf stays on stage — it is the seat\'s own home'}).toBe(true);
     const stageBox = laid.stage;
