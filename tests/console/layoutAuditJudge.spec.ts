@@ -207,26 +207,26 @@ describe('e2e layout-honesty judge', () => {
 
     it('CONTROL — the field case: a number under a glyph of its own tile is COVERED', () => {
       const findings = judgeLayout(screen([text({cover: {sig: 'span.con-bot__glyph', at: 3, of: 3, shared: 0.09}})]));
-      expect(findings.map((f) => [f.kind, f.cls])).to.deep.equal([['covered', 'text/covered/b.con-bot__num']]);
+      expect(findings.map((f) => [f.kind, f.cls])).to.deep.equal([['covered', 'text/covered/b.con-bot__num/span.con-bot__glyph']]);
       expect(findings[0].detail).to.contain('span.con-bot__glyph').and.to.contain('3 of the 3').and.to.contain('9 %');
     });
 
     it('most of the points must agree: one corner of an icon over one end of a word is not a cover', () => {
       expect(said(screen([text({cover: {sig: 'img.icon', at: 1, of: 3, shared: 0.09}})]))).to.deep.equal([]);
-      expect(said(screen([text({cover: {sig: 'img.icon', at: 2, of: 3, shared: 0.09}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num']]);
+      expect(said(screen([text({cover: {sig: 'img.icon', at: 2, of: 3, shared: 0.09}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num/img.icon']]);
       expect(said(screen([text({cover: {sig: 'img.icon', at: 0, of: 0, shared: 0.09}})])), 'no point could be asked').to.deep.equal([]);
     });
 
     it('TWO LAYERS ARE NOT ONE TILE: a dialog over a stage covers its words by design — the common ancestor is the screen', () => {
       expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 1}})]))).to.deep.equal([]);
       expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 0.35}})]))).to.deep.equal([]);
-      expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 0.34}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num']]);
+      expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 0.34}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num/div.con-confirm__panel']]);
     });
 
     it('A COVER AS LARGE AS THE TILE IS ITS OTHER FACE: the words of a card turned face down are not «covered»', () => {
       expect(said(screen([text({cover: {sig: 'img.con-deal-proxy__back', at: 3, of: 3, shared: 0.12, whole: 0.97}})]))).to.deep.equal([]);
       expect(said(screen([text({cover: {sig: 'img.con-deal-proxy__back', at: 3, of: 3, shared: 0.12, whole: 0.8}})]))).to.deep.equal([]);
-      expect(said(screen([text({cover: {sig: 'span.con-bot__glyph', at: 3, of: 3, shared: 0.09, whole: 0.05}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num']]);
+      expect(said(screen([text({cover: {sig: 'span.con-bot__glyph', at: 3, of: 3, shared: 0.09, whole: 0.05}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num/span.con-bot__glyph']]);
     });
 
     it('CONTROL — the field case: a number that hangs over the border of the next tile stands OUTSIDE its own', () => {
@@ -239,7 +239,7 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({frame: {sig: 'section.zone', box: [600, 700, 200, 200]}})]))).to.deep.equal([]);
       expect(said(screen([text({box: [741, 770, 60, 80], frame: {sig: 'section.zone', box: [600, 700, 200, 200]}})]))).to.deep.equal([]);
       expect(said(screen([text({box: [790, 770, 60, 80], cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.1}, frame: {sig: 'section.zone', box: [600, 700, 200, 200]}})])))
-        .to.deep.equal([['covered', 'text/covered/b.con-bot__num'], ['outside', 'text/outside/b.con-bot__num']]);
+        .to.deep.equal([['covered', 'text/covered/b.con-bot__num/img.icon'], ['outside', 'text/outside/b.con-bot__num']]);
     });
 
     it('ABOVE AND BELOW the box of a run is the box of its LINE — leading is no ink: a digit a hair taller than its pill stands inside it; sideways there is no leading', () => {

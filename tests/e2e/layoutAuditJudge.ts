@@ -123,7 +123,7 @@ export type LayoutRead = {
 
 export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'outside' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
-  /** `text/<kind>/<signature>` · `page/scrolls` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
+  /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
   kind: LayoutFindingKind,
   sig: string,
@@ -225,7 +225,10 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     if (t.cover !== undefined && t.cover.of > 0 && t.cover.at / t.cover.of >= COVER_MIN_SHARE && t.cover.shared < LOCAL_MAX_SHARE &&
       (t.cover.whole ?? 0) < COVER_WHOLE_SHARE) {
       findings.push({
-        cls: `text/covered/${t.sig}`, kind: 'covered', sig: t.sig, label: t.label, px: r1(Math.min(t.box[2], t.box[3])),
+        // (A cover's class says WHAT covers: «the rail's digits are covered» is one name for a reason ticket that
+        // stands over them for a beat by design and for a plate laid over them by a defect — as a unit's class says
+        // what cuts it.)
+        cls: `text/covered/${t.sig}/${t.cover.sig}`, kind: 'covered', sig: t.sig, label: t.label, px: r1(Math.min(t.box[2], t.box[3])),
         detail: `«${t.text}» stands under ${t.cover.sig} at ${t.cover.at} of the ${t.cover.of} points asked along it — two things of one tile ` +
           `(their common ancestor takes ${Math.round(t.cover.shared * 100)} % of the screen)`,
       });

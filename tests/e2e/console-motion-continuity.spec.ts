@@ -465,6 +465,17 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       mark.textContent = 'a mark far wider than its scale';
       scale.appendChild(mark);
       host.appendChild(scale);
+      // …AND A NAMELESS ELEMENT IS NAMED BY WHERE IT STANDS: a bare `<b>` in a bare `<span>` wears its nearest NAMED
+      // ancestor before its tag (`text/outside/b` was one name for two defects of two screens — 2026-12-08).
+      const pill = document.createElement('div');
+      pill.className = 'tm-layout-control__pill';
+      pill.style.cssText = 'width:60px;overflow:hidden;white-space:nowrap;';
+      const wrap = document.createElement('span');
+      const bare = document.createElement('b');
+      bare.textContent = 'a bare word far wider than its pill';
+      wrap.appendChild(bare);
+      pill.appendChild(wrap);
+      host.appendChild(pill);
       document.body.appendChild(host);
     });
     // (The two planted pagers, by their planted names — the audit is TOLD which boxes page.)
@@ -473,8 +484,10 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
     const read = audit.read.texts.filter((t) => t.sig.includes('tm-layout-control')).length;
-    // (Fourteen of the fifteen: the chip of the next page is not on the screen, and is not read.)
-    expect(read, 'the planted labels were read').toBe(14);
+    // (Fifteen of the sixteen: the chip of the next page is not on the screen, and is not read.)
+    expect(read, 'the planted labels were read').toBe(15);
+    expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__pill')).map((f) => f.cls), `a nameless element is named by where it stands · ${said}`)
+      .toEqual(['text/cut/div.tm-layout-control__pill>b']);
     expect(own('paged'), `a chip wholly on another page of a pager is not on the screen · ${said}`).toEqual([]);
     expect(own('edgeofpage'), `a chip the edge of its page runs through is cut · ${said}`).toEqual(['cut']);
     expect(own('masked'), `the same chip in a mask nobody pages is a cut · ${said}`).toEqual(['cut']);
@@ -694,6 +707,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('unreachable'), `a card cut at the start of a list that stands at its start is named · ${said}`).toEqual(['unit-cut']);
     expect(own('reachable'), `…and the one at its far end can be scrolled to · ${said}`).toEqual([]);
     expect(own('num-covered'), `a number under a glyph of its own tile is covered · ${said}`).toEqual(['covered']);
+    expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__num-covered')).map((f) => f.cls), `…and its class names what covers it · ${said}`)
+      .toEqual(['text/covered/b.tm-layout-control__num-covered/i.tm-layout-control__glyph']);
     expect(own('num-beside'), `a number beside the glyph is silent · ${said}`).toEqual([]);
     expect(own('num-veiled'), `a veil one reads through is no cover · ${said}`).toEqual([]);
     expect(own('num-graded'), `a number under a medallion drawn by a gradient is covered · ${said}`).toEqual(['covered']);

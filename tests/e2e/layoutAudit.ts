@@ -37,14 +37,31 @@ export const LAYOUT_UNITS = '.pcard';
 export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer';
 
 /** The page's read — self-contained (it is serialized; `screenCensus.ts` plants it in the page to take it at every rest). */
-export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album'}: {max: number, units: string, unitsNotAsked: string, paged?: string}): LayoutRead {
+export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album, .con-album'}: {max: number, units: string, unitsNotAsked: string, paged?: string}): LayoutRead {
   // A SIGNATURE IS THE FORM, NEVER THE VALUE: a class that ends in a number (`val-4`, `step-2`) is what the element
   // SHOWS, not what it is — five marks of one scale were five classes of the census, and five tickets of one night
-  // (2026-12-06). Such a class is passed over; the form's next class takes its place.
+  // (2026-12-06). Such a class is passed over; the form's next class takes its place. (The ATTRIBUTE, never
+  // `className`: an SVG element's is no string, and a classed `<text>` of the board read as nameless.)
+  const formOf = (el: Element): string => {
+    const cls = (el.getAttribute('class') ?? '').trim().split(/\s+/).filter((c) => c !== '' && !/(?:^|[-_])\d+$/.test(c)).slice(0, 2);
+    return cls.length === 0 ? '' : `${el.tagName.toLowerCase()}${cls.map((c) => `.${c}`).join('')}`;
+  };
+  // …AND A NAMELESS ELEMENT IS NAMED BY WHERE IT STANDS: a bare `<b>`, `<em>`, `<span>` is no class of anything —
+  // `text/outside/b` was one name for a counter of the top strip and for a word of a vote's fact tile, and the ticket
+  // that held the first hid the second for a night (2026-12-08). Its nearest named ancestor comes first: `<that> > b`.
   const sigOf = (el: Element): string => {
-    const cls = typeof el.className === 'string' ?
-      el.className.trim().split(/\s+/).filter((c) => c !== '' && !/(?:^|[-_])\d+$/.test(c)).slice(0, 2) : [];
-    return `${el.tagName.toLowerCase()}${cls.map((c) => `.${c}`).join('')}`;
+    const own = formOf(el);
+    if (own !== '') {
+      return own;
+    }
+    const tag = el.tagName.toLowerCase();
+    for (let a = el.parentElement, depth = 0; a !== null && a !== document.body && depth < 6; a = a.parentElement, depth++) {
+      const named = formOf(a);
+      if (named !== '') {
+        return `${named}>${tag}`;
+      }
+    }
+    return tag;
   };
   // Whole pixels: two reads a frame apart must AGREE to be a read at rest, and a sub-pixel breath of an ambient loop
   // is not a move of the layout.
@@ -294,7 +311,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     const printedOn = el.closest(unitsSelector);
     let beyondWindow = false;
     for (const c of clippers(el, true)) {
-      // (…AND ANOTHER PAGE OF A PAGER — `paged`, the hand's album: a window that shows one page of its row at a time,
+      // (…AND ANOTHER PAGE OF A PAGER — `paged`: the hand's album, and the shared card album every other pick of cards
+      // stands on (the campaign's carry-over — its band of the next page was «cut by 851 px» in the first whole-suite
+      // census, 2026-12-08; the default is a LITERAL of this function — it is serialized into the page): a window that
+      // shows one page of its row at a time,
       // walked by the cursor and never scrolled. What stands wholly on another page is not on the screen — the slots'
       // chips of the pages beside it were «cut» by the album on every screen of the hand, 2026-12-06. A run the page's
       // edge runs THROUGH stays asked, as under a window.)
