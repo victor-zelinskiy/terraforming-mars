@@ -192,6 +192,20 @@ for (const preset of PRESETS) {
       await expect(petsSlot.locator('.con-exr__slot-count')).toHaveText(/×1/);
       // Per-card flooring: 1 animal under «2 → 1 VP» is honestly 0.
       await expect(petsSlot.locator('.con-exr__slot-vp')).toHaveText(/0 ПО/);
+      // A WORD IS SCALED ONCE — the plate under a card rides the card's scale, on every frame (the couch's 4K, read
+      // against this very screen at 1080: the count's pill stood at twice its size beside the card — the slot's zoom
+      // and the rem both carried the UI scale). One proportion on the three frames: the pill is a fourteenth of its
+      // card's height, give or take a ladder's own type step (measured: 0.069 at 1080, 0.079 on the couch); scaled
+      // twice it was a sixth (0.158).
+      const plate = await readSettled(page, () => page.evaluate(() => {
+        const slot = document.querySelector('.con-exr [data-exr-card="Pets"]');
+        const face = slot?.querySelector('.pcard, .card-container')?.getBoundingClientRect();
+        const pill = slot?.querySelector('.con-exr__slot-count')?.getBoundingClientRect();
+        return face === undefined || pill === undefined || face.height === 0 ? {ratio: 0, face: 0, pill: 0} :
+          {ratio: pill.height / face.height, face: Math.round(face.height), pill: Math.round(pill.height)};
+      }), {message: 'the plate under the card'});
+      expect(plate.ratio, `${preset.id}: the count's pill (${plate.pill}px) beside its card (${plate.face}px)`).toBeGreaterThan(0.035);
+      expect(plate.ratio, `${preset.id}: the count's pill (${plate.pill}px) is scaled once with its card (${plate.face}px)`).toBeLessThan(0.1);
       await expect(explorer.locator('.con-exr__detail-count')).toHaveText(/×1/);
       await expect(explorer.locator('.con-exr__detail-now')).toHaveText(/Сейчас: 0 ПО/);
       await expect(explorer.locator('.con-exr__detail-next')).toHaveText(/1 до следующего ПО/);

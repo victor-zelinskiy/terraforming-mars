@@ -19038,6 +19038,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         gap: .5rem;
         height: 1.7rem;
         max-width: 100%;
+        /* A WORD IS SCALED ONCE. The slot's `zoom` carries the UI scale for the face, which is authored in px; this
+           plate is authored in rem, and rem carries the scale already — on the couch's 4K the count and its points
+           stood at TWICE their size beside the card (read against the same screen at 1080: a pill of 80 px under a
+           card of 315 there, 110 px under a card of 265 here). The plate takes the scale back; the face keeps it. */
+        zoom: calc(1 / var(--con-ui-scale, 1));
     }
     &__slot-count {
         display: inline-flex;
