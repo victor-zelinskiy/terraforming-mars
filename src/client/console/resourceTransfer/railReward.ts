@@ -295,8 +295,12 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   const bad = new Set<string>();
   const applied = new Map<string, number>();
   for (const [row, amount] of promised) {
-    const a = rowValue(was, row);
     const b = rowValue(now, row);
+    // A CARD THAT ENTERED THE TABLE in this very response holds nothing before it (FREEZE ZERO, stage 8 — the door named
+    // it in CI's browser: «including this», the card's own effect answering its own tag — Olympus Conference's science,
+    // Carbon Nanosystems' graphene — targets the card the play just put down, and the view before has no such card: the
+    // row was «not a rail row», the token never flew, the capsule ticked). A card on neither view is still no row.
+    const a = rowValue(was, row) ?? (b !== undefined && row.startsWith('card-resource:') ? 0 : undefined);
     const expected = amount + (reward.known?.[row] ?? 0);
     if (a === undefined || b === undefined) {
       bad.add(row);
