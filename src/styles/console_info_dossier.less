@@ -37,6 +37,11 @@
         box-shadow: inset 0 0 0 .05rem rgba(130, 165, 200, 0.2), inset 0 .06rem 0 rgba(190, 225, 255, 0.07), 0 .4rem 1.4rem rgba(0, 0, 0, 0.35);
     }
     &__zone[data-zone="played"] { flex-grow: 1.4; }
+    /* EVERY PLATE OF THE LOWER TIER IS A CONTAINER. How many plates stand in the tier is the TABLE's business (a
+       Parliament, a campaign: two, three or four of them), so a plate's content asks the width the plate HAS —
+       `@container dossier-plate` — never the display profile alone: the couch's scale of a door that spans the tier
+       stood in a third of it with its counters under the next medallion (2026-12-05, the field). */
+    &__tier--plates > &__zone { container: dossier-plate / inline-size; }
     &__zone > .con-info__block-title {
         flex: none;
         margin-bottom: .5rem;
@@ -686,9 +691,20 @@
         color: fade(@con-mint, 85%);
         font-variant-numeric: tabular-nums;
     }
-    /* The bot's door stands where a player's two plates stand: its four medallions take the one row that width gives. */
+    /* The bot's door stands where a player's plates stand and reads at THEIR scale: the effects plate's medallions two
+       by two, every count beside its disc and over its NAME (a deck's name takes two lines before it is cut). Four in
+       one row only in a plate that has the width for four with their names — `@container` below. */
     &--bot { justify-content: center; gap: 1.1rem; }
-    &--bot &__families { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    &--bot .con-deff__label {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        line-height: 1.15;
+    }
+}
+@container dossier-plate (min-width: 46rem) {
+    .con-deffs--bot .con-deffs__families { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .con-deff {
     --deff-c: fade(@con-mint, 90%);
@@ -763,12 +779,25 @@
     &__lead {
         display: flex;
         align-items: center;
-        gap: 1.2rem;
+        gap: .55rem;
+        min-width: 0;
     }
     &__inf {
+        flex: none;
         display: inline-flex;
         align-items: center;
         gap: .55rem;
+    }
+    /* WHAT THE FIGURE IS, AND THE CHAIR BESIDE IT — one line where the plate has the width for both; in a plate that
+       has not, the chair's mark goes UNDER the figure's name, beside the figure (the line yields by WRAPPING, in the
+       box the plate gives it — «Председатель» stood 38 px over the plate's edge and 12 px off the screen, #292). */
+    &__leadread {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .1rem 1.2rem;
     }
     &__inficon {
         width: 2.5rem;
@@ -787,6 +816,7 @@
         color: @con-text-dim;
     }
     &__chair {
+        min-width: 0;
         display: inline-flex;
         align-items: center;
         gap: .4rem;
@@ -837,11 +867,16 @@
     &__delegates {
         margin-top: auto;
         display: flex;
-        /* The sockets stand on ONE line whatever their captions do (a long caption may take two lines under its own token). */
+        /* The sockets stand on ONE line whatever their captions do (a long caption takes two lines under its own token):
+           ONE ROW BY CONSTRUCTION — the row never wraps by what happened to fit; the resolutions' token is the member
+           that yields (its caption breaks at its word). The plate too narrow for that row has a rule of its own
+           (`@container` below). */
         align-items: flex-start;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: .6rem 1.1rem;
     }
+    &__token:not(&__token--slots) { flex: none; }
+    &__token--slots { flex: 0 1 auto; min-width: min-content; }
     &__token {
         display: flex;
         flex-direction: column;
@@ -883,6 +918,39 @@
         text-transform: uppercase;
         color: @con-text-dim;
     }
+}
+
+/* THE PARLIAMENT PLATE IN A NARROW PLATE (four plates in the tier — a Parliament AND a campaign; a third of the tier
+   is 20 rem on the 7-inch frame and 22 on the couch and holds the row, a quarter is 15 – 17 and does not — the bound
+   stands between them): the delegates stand in TWO rows by RULE — the lobby and
+   the reserve, then the resolutions' socket on a row of its own (it is the one that grows: an emblem per resolution
+   the seat stands on). One row of three ran its last caption over the plate's edge on the handheld (51 px) and
+   wrapped to a second row past the plate's floor on the couch; the sockets and the chair's mark step down a size so
+   the three blocks stand inside the plate's height. */
+@container dossier-plate (max-width: 18.5rem) {
+    .con-dparl { gap: .6rem; }
+    .con-dparl__chairicon { width: 1.5rem; height: 1.5rem; }
+    .con-dparl__delegates { flex-wrap: wrap; gap: .45rem .9rem; }
+    /* The resolutions' row reads ALONG itself — the socket, then its caption beside it (the row has the plate's whole
+       width, and a caption under it was the line that stood past the plate's floor); a socket of three emblems lets
+       the caption go under it. */
+    .con-dparl__token--slots { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+    .con-dparl__socket { min-height: 2.2rem; }
+    /* THE 7-INCH FRAME's quarter of the tier is the shortest plate there is (its type is the largest for its box): the
+       Parliament's three blocks close their rhythm, and the campaign's holdings speak at the body's size — one line
+       beside their certificates, where the larger figure wrapped to two and pushed the note and the count past the
+       plate's floor (measured on the tour's passes, 2026-12-08: 36 px and 25 px on the handheld, nothing on the
+       couch). The note stays: the value never stands without its meaning. */
+    html.con-profile-handheld .con-dparl { gap: .3rem; }
+    html.con-profile-handheld .con-dparl__inficon { width: 2rem; height: 2rem; }
+    html.con-profile-handheld .con-dparl__infval { font-size: 1.7rem; }
+    html.con-profile-handheld .con-dparl__career { gap: .25rem; }
+    html.con-profile-handheld .con-dparl__delegates { gap: .3rem .7rem; }
+    html.con-profile-handheld .con-dcmp__tp .con-info__cmp-tp { font-size: var(--con-t-body); }
+    /* …its board's miniature steps out (a map of 48 px names nothing; the route and the mission's name take its
+       line), and the note speaks at the floor size — four lines of it were the 25 px. */
+    html.con-profile-handheld .con-dcmp__board { display: none; }
+    html.con-profile-handheld .con-dcmp__tpnote.con-info__note--tp { font-size: var(--con-t-floor, .7rem); line-height: 1.25; }
 }
 
 /* ── «ЗОНА РАСКРЫВАЕТСЯ ИЗ ПЛИТКИ» — a detail arrives AS its zone's glass plate (same gradient, same edge), unfolds
@@ -987,21 +1055,25 @@
     }
 }
 html.con-profile-tv .con-dgal { .con-act-slot-tokens-tv(); }
-/* The bot's door on the couch: its one plate spans the whole plates tier, so its four medallions take the tier's scale —
-   the same objects in the same grammar, the room filled (the owner's decision 2026-10-19, «крупнее на TV»). */
-html.con-profile-tv .con-deffs--bot {
-    gap: 1.8rem;
-    .con-deffs__families { gap: 1.2rem 1rem; }
-    .con-deff { column-gap: .9rem; }
-    .con-deff__disc {
-        width: 5.2rem;
-        height: 5.2rem;
-        box-shadow: inset 0 0 0 .2rem var(--deff-c), 0 .25rem .8rem rgba(0, 0, 0, 0.5);
+/* The bot's door on the couch, WHEN ITS PLATE SPANS THE TIER (a table with no Parliament and no campaign): its four
+   medallions take the tier's scale — the same objects in the same grammar, the room filled (the owner's decision
+   2026-10-19, «крупнее на TV»). Beside another plate the door keeps the players' scale (the rule above): four 5.2 rem
+   discs need 52 rem with their names, and a third of the tier is 25. */
+@container dossier-plate (min-width: 62rem) {
+    html.con-profile-tv .con-deffs--bot {
+        gap: 1.8rem;
+        .con-deffs__families { gap: 1.2rem 1rem; }
+        .con-deff { column-gap: .9rem; }
+        .con-deff__disc {
+            width: 5.2rem;
+            height: 5.2rem;
+            box-shadow: inset 0 0 0 .2rem var(--deff-c), 0 .25rem .8rem rgba(0, 0, 0, 0.5);
+        }
+        .con-deff__glyph { font-size: 2.5rem; }
+        .con-deff__count { font-size: 2.9rem; }
+        .con-deff__label { font-size: calc(var(--con-t-caption) * 1.12); }
+        .con-deffs__note { font-size: calc(var(--con-t-caption) * 1.2); }
     }
-    .con-deff__glyph { font-size: 2.5rem; }
-    .con-deff__count { font-size: 2.9rem; }
-    .con-deff__label { font-size: calc(var(--con-t-caption) * 1.12); }
-    .con-deffs__note { font-size: calc(var(--con-t-caption) * 1.2); }
 }
 
 /* ── THE HANDHELD — the same dossier in a 7-inch frame: the history's faces and the parliament's tokens step down so
@@ -1035,7 +1107,7 @@ html.con-profile-handheld {
     .con-dscore { --dscore-disc: 1.35rem; }
     .con-dparl { gap: .45rem; }
     .con-dparl__infval { font-size: 2rem; }
-    .con-dparl__delegates { flex-wrap: nowrap; gap: .5rem .7rem; }
+    .con-dparl__delegates { gap: .5rem .7rem; }
     .con-dparl__socket { min-height: 2.1rem; padding: 0 .4rem; }
     .con-dparl__token--empty .con-dparl__socket { min-width: 2.1rem; }
     .con-dparl__emblem { width: 1.4rem; height: 1.4rem; }
@@ -1602,31 +1674,40 @@ html.con-profile-handheld {
     .con-botbonus__faces { --bonus-face-zoom: .7; }
 }
 
-/* ── «КАМПАНИЯ» — the mission's board in miniature, the route as nodes, the titles with their points ─────────── */
+/* ── «КАМПАНИЯ» — the mission's board in miniature, the route as nodes, the titles with their points ───────────
+   TWO LAYOUTS, CHOSEN BY THE PLATE'S OWN WIDTH (`dossier-plate`). A plate that shares its tier with two or three
+   others is a COLUMN: the board's miniature beside the route and the mission's name, then the holdings, the note and
+   the count — each on the plate's whole width, so the name stays one line and the note two. A board 8.5 rem wide
+   beside a reading column left that column six rem in a quarter of the tier: the name broke in two, the note ran to
+   six lines, and the plate's content stood above and below its glass (2026-12-06, the screen census:
+   `text/outside` ×4, `text/off-screen` ×4). The side-by-side composition is the WIDE plate's (`@container` below). */
 .con-dcmp {
     flex: 1;
+    min-width: 0;
     min-height: 0;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    /* (A SAFE centre: a column taller than its plate starts at the plate's top — it never climbs over the plate's title.) */
+    align-content: safe center;
     align-items: center;
-    gap: 1.4rem;
+    row-gap: .45rem;
 
     &__board {
-        flex: none;
-        width: 8.5rem;
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 5rem;
+        margin-right: .9rem;
         border-radius: .6rem;
         overflow: hidden;
         box-shadow: inset 0 0 0 .05rem rgba(150, 175, 205, 0.2), 0 .4rem 1.2rem rgba(0, 0, 0, 0.45);
         > * { display: block; width: 100%; }
     }
-    &__read {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: .45rem;
-    }
+    /* The reading column is the WIDE layout's box; in the column its lines are the plate's own rows. */
+    &__read { display: contents; }
     &__route {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: end;
         display: flex;
         align-items: center;
         gap: .35rem;
@@ -1643,10 +1724,15 @@ html.con-profile-handheld {
     &__node--done { background: #e6c77a; box-shadow: none; }
     &__node--now { box-shadow: inset 0 0 0 .14rem @con-cyan, 0 0 0 .2rem fade(@con-cyan, 18%); }
     &__mission {
-        font-size: calc(var(--con-t-body) * 1.15);
+        grid-column: 2;
+        grid-row: 2;
+        align-self: start;
+        min-width: 0;
+        font-size: var(--con-t-body);
         font-weight: 700;
         color: #eef0f2;
     }
+    &__tp, &__tpnote, &__corps { grid-column: 1 / -1; min-width: 0; }
     &__tp.con-info__cmp-tprow { padding: .3rem 0 0; }
     &__tp .con-info__cmp-tp { font-size: calc(var(--con-t-body) * 1.25); }
     &__tp .con-info__ctitle { width: 1.9rem; height: 1.9rem; }
@@ -1658,8 +1744,31 @@ html.con-profile-handheld {
         b { color: #eef0f2; font-size: var(--con-t-secondary); margin-right: .2rem; font-variant-numeric: tabular-nums; }
     }
 }
-html.con-profile-handheld .con-dcmp { gap: .8rem; }
-html.con-profile-handheld .con-dcmp__board { width: 5.5rem; }
+html.con-profile-handheld .con-dcmp__board { width: 3.6rem; margin-right: .6rem; }
+html.con-profile-handheld .con-dcmp { row-gap: .3rem; }
+/* THE WIDE PLATE (it shares the tier with one other, or with none): the board at the scene's scale beside the reading
+   column — the composition of 2026-10-19, kept where its column has the width for the name on one line. */
+@container dossier-plate (min-width: 30rem) {
+    .con-dcmp {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+    }
+    .con-dcmp__board { flex: none; width: 8.5rem; margin-right: 0; }
+    .con-dcmp__read {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .45rem;
+    }
+    /* (The column's own placements are the grid's: in the reading column a line starts at the column's edge.) */
+    .con-dcmp__route, .con-dcmp__mission { align-self: auto; }
+    .con-dcmp__mission { font-size: calc(var(--con-t-body) * 1.15); }
+    html.con-profile-handheld .con-dcmp { gap: .8rem; }
+    html.con-profile-handheld .con-dcmp__board { width: 5.5rem; margin-right: 0; }
+}
 
 /* ── THE SEALED DOSSIER under the RATING VETO (RX42): the fact beside the rating — the law named. ── */
 .con-dsealed__veto {

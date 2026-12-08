@@ -1,0 +1,220 @@
+import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
+
+/*
+ * A PLATE OF THE INFORMATION ASKS ITS OWN WIDTH — the static guard of the lower tier of the dossier (the field,
+ * 2026-12-05: «ЭКРАН БОТА» with its counters under the next medallion and a digit over the Parliament plate; the screen
+ * census of 2026-12-06 on a campaign table: `text/covered/b.con-deff__count`, `text/outside/span.con-dcmp__*`,
+ * `text/outside/span.con-dparl__tokenlabel`, `text/covered/b.con-vpx__tile-value`).
+ *
+ * How many plates stand in the tier is the TABLE's business — a Parliament, a campaign: two, three or four of them —
+ * so a layout that needs a width asks the PLATE for it (`@container dossier-plate`), never the display profile alone
+ * and never «the door is alone in its tier». What a browser shows is the census's; this guard holds the construction.
+ *
+ * ① every plate of the lower tier is the container;
+ * ② the bot's door stands two by two at the players' scale — four in a row, and the couch's large scale, only inside a
+ *   container condition;
+ * ③ the campaign plate is a column by default — the board beside a reading column only in a wide plate;
+ * ④ the Parliament plate's lines yield by wrapping: the chair's mark inside the figure's reading line, the delegates
+ *   never forced onto one row;
+ * ⑤ earned emblems are sized FROM their disc and their count (the points explorer's tile).
+ */
+const ROOT = path.resolve(__dirname, '..', '..');
+const read = (...parts: Array<string>): string => fs.readFileSync(path.join(ROOT, ...parts), 'utf8').replace(/\r\n/g, '\n');
+const sheet = (name: string): string => read('src', 'styles', name).replace(/\/\*[\s\S]*?\*\//g, '');
+const dossier = sheet('console_info_dossier.less');
+const consoleLess = sheet('console.less');
+
+/** The bodies of every `@container dossier-plate (…) { … }` block of a sheet, by their condition. */
+function containerBlocks(text: string): Array<{condition: string, body: string}> {
+  const blocks: Array<{condition: string, body: string}> = [];
+  const head = /@container dossier-plate \(([^)]*)\) \{/g;
+  for (let m = head.exec(text); m !== null; m = head.exec(text)) {
+    let depth = 1;
+    let at = head.lastIndex;
+    while (depth > 0 && at < text.length) {
+      const ch = text[at++];
+      depth += ch === '{' ? 1 : ch === '}' ? -1 : 0;
+    }
+    blocks.push({condition: m[1], body: text.slice(head.lastIndex, at - 1)});
+  }
+  return blocks;
+}
+/** A sheet with its `@container dossier-plate` blocks cut out — what applies whatever the plate's width is. */
+function outsideContainers(text: string): string {
+  let out = text;
+  for (const block of containerBlocks(text)) {
+    out = out.replace(block.body, '');
+  }
+  return out;
+}
+
+/** What makes a door's layout depend on the tier's composition — an empty list is a door that asks its plate. */
+function doorAsksTheTier(text: string): Array<string> {
+  const found: Array<string> = [];
+  const bare = outsideContainers(text);
+  if (/--bot[^{}]*\{[^{}]*grid-template-columns:\s*repeat\(4/.test(bare) || /&--bot &__families \{ grid-template-columns: repeat\(4/.test(bare)) {
+    found.push('four medallions in one row whatever the plate\'s width');
+  }
+  if (/html\.con-profile-tv \.con-deffs--bot \{/.test(bare)) {
+    found.push('the couch\'s large scale whatever the plate\'s width');
+  }
+  return found;
+}
+
+describe('a plate of the Information asks its own width', () => {
+  const blocks = containerBlocks(dossier);
+  const wide = (min: number): string => blocks.filter((b) => new RegExp(`min-width:\\s*${min}rem`).test(b.condition)).map((b) => b.body).join('\n');
+  const narrow = blocks.filter((b) => /max-width/.test(b.condition)).map((b) => b.body).join('\n');
+
+  it('① every plate of the lower tier is the container `dossier-plate`', () => {
+    expect(dossier).to.match(/&__tier--plates > &__zone \{ container: dossier-plate \/ inline-size; \}/);
+    // …and a zone's width never comes from its content (an inline-size container's intrinsic width is zero).
+    const zoneAt = dossier.indexOf('\n    &__zone {');
+    const zone = dossier.slice(zoneAt, dossier.indexOf('\n    }', zoneAt));
+    expect(zone).to.match(/flex:\s*1 1 0;/);
+    expect(zone).to.match(/min-width:\s*0;/);
+  });
+
+  describe('② the bot\'s door stands at the players\' scale unless its plate has the width', () => {
+    it('four in a row and the couch\'s scale live inside a container condition only', () => {
+      expect(doorAsksTheTier(dossier)).to.deep.equal([]);
+      expect(blocks.some((b) => /\.con-deffs--bot \.con-deffs__families \{ grid-template-columns: repeat\(4/.test(b.body)), 'four in a row — inside a condition').to.eq(true);
+      expect(blocks.some((b) => /html\.con-profile-tv \.con-deffs--bot \{/.test(b.body)), 'the couch\'s scale — inside a condition').to.eq(true);
+    });
+
+    it('a deck\'s name takes two lines before it is cut', () => {
+      const at = dossier.indexOf('&--bot .con-deff__label {');
+      expect(at, 'the door\'s label rule').to.be.greaterThan(-1);
+      const label = dossier.slice(at, dossier.indexOf('}', at));
+      expect(label).to.match(/-webkit-line-clamp:\s*2;/);
+      expect(label).to.match(/white-space:\s*normal;/);
+    });
+
+    it('the couch\'s scale asks for more width than four of its medallions with their names take (52 rem)', () => {
+      const couch = blocks.find((b) => /html\.con-profile-tv \.con-deffs--bot \{/.test(b.body));
+      const min = Number(/min-width:\s*([\d.]+)rem/.exec(couch?.condition ?? '')?.[1] ?? '0');
+      expect(min).to.be.greaterThan(52);
+    });
+
+    it('CONTROL — the door as it stood is told apart', () => {
+      const stood = [
+        '.con-deffs {',
+        '    &--bot { justify-content: center; gap: 1.1rem; }',
+        '    &--bot &__families { grid-template-columns: repeat(4, minmax(0, 1fr)); }',
+        '}',
+        'html.con-profile-tv .con-deffs--bot {',
+        '    .con-deff__disc { width: 5.2rem; height: 5.2rem; }',
+        '}',
+      ].join('\n');
+      expect(doorAsksTheTier(stood)).to.deep.equal([
+        'four medallions in one row whatever the plate\'s width',
+        'the couch\'s large scale whatever the plate\'s width',
+      ]);
+    });
+  });
+
+  describe('③ the campaign plate is a column unless its plate is wide', () => {
+    const cmpAt = dossier.indexOf('\n.con-dcmp {');
+    const cmp = dossier.slice(cmpAt, dossier.indexOf('\n}\n', cmpAt));
+
+    it('by default the board stands beside the route and the name only — every other line takes the plate\'s width', () => {
+      expect(cmpAt, 'the plate\'s sheet').to.be.greaterThan(-1);
+      expect(cmp).to.match(/display:\s*grid;/);
+      expect(cmp).to.match(/grid-template-columns:\s*auto minmax\(0, 1fr\);/);
+      expect(cmp).to.match(/&__read \{ display: contents; \}/);
+      expect(cmp).to.match(/&__tp, &__tpnote, &__corps \{ grid-column: 1 \/ -1; min-width: 0; \}/);
+      expect(cmp, 'no 8.5 rem board in a plate of any width').to.not.match(/width:\s*8\.5rem;/);
+    });
+
+    it('the side-by-side composition is the wide plate\'s', () => {
+      const body = wide(30);
+      expect(body).to.match(/\.con-dcmp \{[^}]*display:\s*flex;/);
+      expect(body).to.match(/\.con-dcmp__board \{[^}]*width:\s*8\.5rem;/);
+      expect(body).to.match(/\.con-dcmp__read \{[^}]*display:\s*flex;/);
+    });
+  });
+
+  describe('④ the Parliament plate\'s lines yield by wrapping', () => {
+    const parlAt = dossier.indexOf('\n.con-dparl {');
+    const parl = dossier.slice(parlAt, dossier.indexOf('\n}\n', parlAt));
+    const rule = (name: string): string => {
+      const at = parl.indexOf(`\n    &__${name} {`);
+      return at < 0 ? '' : parl.slice(at, parl.indexOf('\n    }', at));
+    };
+
+    it('the chair\'s mark stands inside the figure\'s reading line, and that line wraps', () => {
+      const vue = read('src', 'client', 'components', 'console', 'info', 'ConsoleDossierParliament.vue');
+      expect(vue).to.match(/<span class="con-dparl__leadread">\s*<span class="con-dparl__inflabel">[\s\S]*?<span v-if="reading\.chairman" class="con-dparl__chair" data-parl-zone-chairman>/);
+      expect(rule('leadread')).to.match(/flex-wrap:\s*wrap;/);
+      expect(rule('leadread')).to.match(/min-width:\s*0;/);
+      expect(rule('inf'), 'the figure itself never yields').to.match(/flex:\s*none;/);
+    });
+
+    it('the delegates are ONE ROW by construction: the row never wraps by what fitted, the resolutions\' token is the one that yields', () => {
+      expect(rule('delegates')).to.match(/flex-wrap:\s*nowrap;/);
+      expect(parl).to.match(/&__token:not\(&__token--slots\) \{ flex: none; \}/);
+      expect(parl).to.match(/&__token--slots \{ flex: 0 1 auto; min-width: min-content; \}/);
+      // (One rule for every profile: a profile that states the row's wrap states a second construction.)
+      expect(dossier, 'no profile restates the row').to.not.match(/html\.con-profile-\w+[^{}]*\{[^{}]*\.con-dparl__delegates \{[^}]*wrap/);
+    });
+
+    it('in a plate too narrow for that row the resolutions\' socket takes a row of its own — by rule, and only there', () => {
+      expect(narrow).to.match(/\.con-dparl__delegates \{ flex-wrap: wrap;/);
+      expect(narrow).to.match(/\.con-dparl__token--slots \{ flex: 1 1 100%; flex-direction: row; flex-wrap: wrap;/);
+      // A third of the tier (20 rem on the 7-inch frame, 22 on the couch) holds the row; a quarter (15 – 17) does not.
+      const max = Number(/max-width:\s*([\d.]+)rem/.exec(blocks.find((b) => /\.con-dparl__token--slots/.test(b.body))?.condition ?? '')?.[1] ?? '0');
+      expect(max).to.be.greaterThan(17);
+      expect(max).to.be.lessThan(20);
+    });
+  });
+
+  describe('⑤ earned emblems stand inside their disc — the points explorer\'s tile', () => {
+    /** What lets a cluster of emblems run over its tile's words — an empty list is a cluster sized from its disc. */
+    const runsOver = (text: string): Array<string> => {
+      const found: Array<string> = [];
+      if (!/&__tile-disc \.con-dscore__emblem \{[^}]*--con-vpx-emblem:[^;]*var\(--con-vpx-disc[^;]*var\(--con-vpx-n\)/.test(text)) {
+        found.push('an emblem\'s size does not come from the disc and the count');
+      }
+      if (!/&__tile-disc \.con-dscore__emblem \+ \.con-dscore__emblem \{ margin-left: calc\(var\(--con-vpx-emblem\) \* -\.46\); \}/.test(text)) {
+        found.push('the overlap is not the emblem\'s own share');
+      }
+      return found;
+    };
+
+    it('an emblem is sized from the disc and from how many were earned', () => {
+      expect(runsOver(consoleLess)).to.deep.equal([]);
+      for (const n of [1, 2, 3, 4, 5]) {
+        expect(consoleLess, `the count ${n}`).to.contain(`&__tile-disc .con-dscore__emblems[data-emblems="${n}"] { --con-vpx-n: ${n}; }`);
+      }
+    });
+
+    it('every profile sizes the DISC by the one token the emblems read', () => {
+      expect(consoleLess).to.match(/&__tile-disc\.con-dscore__disc \{ flex: none; width: var\(--con-vpx-disc, 3\.6rem\); height: var\(--con-vpx-disc, 3\.6rem\); \}/);
+      expect(consoleLess).to.match(/&__tile-disc\.con-dscore__disc \{ --con-vpx-disc: 2\.4rem; \}/);
+      expect(sheet('console_tv.less')).to.match(/&__tile-disc\.con-dscore__disc \{ --con-vpx-disc: 5\.2rem; \}/);
+      for (const text of [consoleLess, sheet('console_tv.less')]) {
+        expect(text, 'no profile sets the disc\'s width past the token').to.not.match(/&__tile-disc\.con-dscore__disc \{ width: [\d.]+rem;/);
+      }
+    });
+
+    it('the arithmetic: a cluster of n emblems is never wider than its disc', () => {
+      // e = min(2.8, D × .92 / (1 + (n − 1) × .54)); the cluster is e × (1 + (n − 1) × .54).
+      for (const disc of [2.4, 3.6, 5.2]) {
+        for (const n of [1, 2, 3, 4, 5, 6]) {
+          const emblem = Math.min(2.8, disc * .92 / (1 + (n - 1) * .54));
+          expect(emblem * (1 + (n - 1) * .54), `${n} emblem(s) in a ${disc} rem disc`).to.be.at.most(disc);
+        }
+      }
+    });
+
+    it('CONTROL — the cluster as it stood is told apart', () => {
+      const stood = '&__tile-disc.con-dscore__disc { flex: none; width: 3.6rem; height: 3.6rem; }';
+      expect(runsOver(stood)).to.deep.equal([
+        'an emblem\'s size does not come from the disc and the count',
+        'the overlap is not the emblem\'s own share',
+      ]);
+    });
+  });
+});

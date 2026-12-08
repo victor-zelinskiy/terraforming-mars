@@ -19426,9 +19426,25 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         min-width: 0;
     }
     /* The category's MEDALLION — the dossier's own disc (`ConsoleScoreDisc`), ringed in the category's hue. */
-    &__tile-disc.con-dscore__disc { flex: none; width: 3.6rem; height: 3.6rem; }
+    &__tile-disc.con-dscore__disc { flex: none; width: var(--con-vpx-disc, 3.6rem); height: var(--con-vpx-disc, 3.6rem); }
     &__tile-disc.con-dscore__disc > .con-dscore__glyph { width: 2.3rem; height: 2.3rem; }
     &__tile-disc.con-dscore__disc > .con-dscore__glyph--mark { width: 1rem; height: 1rem; }
+    /* EARNED EMBLEMS STAND INSIDE THEIR DISC — however many were earned. The cluster is sized FROM the disc and from
+       its own count (each next emblem shows 54 % of itself beside the one before), so the ring holds one emblem at its
+       full size and three at theirs: at a fixed 2.8 rem two of them were 4.3 rem in a 2.4 rem disc on the handheld and
+       stood over the tile's name and its points (the screen census, `text/covered`). */
+    &__tile-disc .con-dscore__emblems { --con-vpx-n: 6; }
+    &__tile-disc .con-dscore__emblems[data-emblems="1"] { --con-vpx-n: 1; }
+    &__tile-disc .con-dscore__emblems[data-emblems="2"] { --con-vpx-n: 2; }
+    &__tile-disc .con-dscore__emblems[data-emblems="3"] { --con-vpx-n: 3; }
+    &__tile-disc .con-dscore__emblems[data-emblems="4"] { --con-vpx-n: 4; }
+    &__tile-disc .con-dscore__emblems[data-emblems="5"] { --con-vpx-n: 5; }
+    &__tile-disc .con-dscore__emblem {
+        --con-vpx-emblem: ~"min(2.8rem, calc(var(--con-vpx-disc, 3.6rem) * .92 / (1 + (var(--con-vpx-n) - 1) * .54)))";
+        width: var(--con-vpx-emblem);
+        height: var(--con-vpx-emblem);
+    }
+    &__tile-disc .con-dscore__emblem + .con-dscore__emblem { margin-left: calc(var(--con-vpx-emblem) * -.46); }
     &__tile-id {
         flex: 1;
         min-width: 0;
@@ -39148,7 +39164,7 @@ html.con-profile-handheld {
         &__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
         &__tile { min-height: 5.6rem; padding: .5rem 1.3rem .45rem .6rem; }
         &__tile-head { gap: .55rem; }
-        &__tile-disc.con-dscore__disc { width: 2.4rem; height: 2.4rem; }
+        &__tile-disc.con-dscore__disc { --con-vpx-disc: 2.4rem; }
         &__tile-disc.con-dscore__disc > .con-dscore__glyph { width: 1.55rem; height: 1.55rem; }
         &__tile-label { font-size: .8rem; }
         &__tile-value { font-size: 1.5rem; }
