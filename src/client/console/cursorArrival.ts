@@ -19,7 +19,9 @@
  *  · NO TIMER STANDS FOR A SIGNAL — `arrive` is called by the surface's own ready edge; the only clock here is the
  *    one painted frame between that edge and the release (`probeTick`, never a bare rAF — a quiet compositor
  *    withholds frames), plus a bounded backstop so a surface whose ready edge never comes cannot keep its cursor
- *    invisible (`CURSOR_PENDING_MAX_MS`, named in a dev warn);
+ *    invisible (`CURSOR_PENDING_MAX_MS`) — a WAIT whose only way out is that ceiling, so it stands on the wait graph
+ *    (`waitGraph/ceilingWait.ts`): its end is said in every build, `planned` when the page did not paint (FREEZE ZERO,
+ *    stage 8, slice 1b — it was a warn behind a build flag);
  *  · REDUCED MOTION HAS NO GATE — the cursor simply stands.
  * A reactive record per surface instance (Options API `data()` friendly); pure besides `probeTick` / the timer.
  */
@@ -28,6 +30,7 @@ import {reactive} from 'vue';
 import {probeTick} from '@/client/console/probeTick';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 
 /** The longest a cursor may stay unposed waiting for its surface's ready edge. */
 export const CURSOR_PENDING_MAX_MS = 4000;
@@ -43,8 +46,9 @@ export type CursorArrival = {
   label: string;
 };
 
-/** `backstop` — the cancel of the hold's backstop (its timer and its silent release at the session's end). */
-type Timers = {backstop?: () => void};
+/** `backstop` — the cancel of the hold's backstop (its timer and its silent release at the session's end); `wait` — the
+ *  hold's node on the wait graph (met by the arrival or a press, ended by a re-hold or the session, ceiling by the backstop). */
+type Timers = {backstop?: () => void, wait?: CeilingWait};
 const timers = new WeakMap<object, Timers>();
 
 function timersOf(a: CursorArrival): Timers {
@@ -81,11 +85,19 @@ export function holdCursor(a: CursorArrival): void {
   if (t.backstop !== undefined) {
     t.backstop();
   }
+  // A re-hold is a new wait: the old one ends with no word (nothing was late).
+  t.wait?.end();
+  const wait = beginCeilingWait({
+    id: 'cursor:ready', owner: 'cursorArrival', what: 'the surface signalling its cursor ready',
+    maxMs: CURSOR_PENDING_MAX_MS, target: 'motion', detail: `«${a.label}»`,
+  });
+  t.wait = wait;
   const epoch = a.epoch;
   // The backstop WARNS, so it is a pacing timer (it must not come due — and say «never signalled ready» — because the
   // session ended); the gate is still let go then, silently: nothing was late.
   const owner = consoleSessionScope();
   const forget = owner.defer(() => {
+    wait.end();
     if (a.epoch === epoch && a.pending) {
       releaseCursor(a);
     }
@@ -93,10 +105,11 @@ export function holdCursor(a: CursorArrival): void {
   const cancel = owner.after(CURSOR_PENDING_MAX_MS, 'a cursor\'s ready edge (backstop)', () => {
     forget();
     if (a.epoch === epoch && a.pending) {
-      if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-        console.warn(`[cursor] «${a.label}» never signalled ready in ${CURSOR_PENDING_MAX_MS} ms — the cursor arrives by the backstop`);
-      }
+      // The ready edge never came: said once, by the wait graph's own line (planned on a page that did not paint).
+      wait.ceiling();
       releaseCursor(a);
+    } else {
+      wait.end();
     }
   });
   t.backstop = () => {
@@ -125,6 +138,9 @@ export function arriveCursor(a: CursorArrival): void {
 /** Let the gate go NOW — a press during the pending window, a teardown. */
 export function releaseCursor(a: CursorArrival): void {
   const t = timersOf(a);
+  // The arrival or a press: what the wait waited for came (a node already ended says nothing more).
+  t.wait?.met();
+  t.wait = undefined;
   if (t.backstop !== undefined) {
     t.backstop();
     t.backstop = undefined;
