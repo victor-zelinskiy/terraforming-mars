@@ -1,12 +1,14 @@
 <template>
-  <header class="con-ws-stage-head" :class="{'con-ws-stage-head--badged': hasBadges}">
-    <span class="con-ws-stage-head__title con-ws-stage-title">{{ title }}</span>
-    <span v-if="hasBadges" class="con-ws-stage-head__badges"><slot name="badges" /></span>
+  <header ref="head" class="con-ws-stage-head" :class="{'con-ws-stage-head--badged': hasBadges}">
+    <span ref="titleEl" class="con-ws-stage-head__title con-ws-stage-title">{{ title }}</span>
+    <span v-if="hasBadges" ref="badgesEl" class="con-ws-stage-head__badges"><slot name="badges" /></span>
   </header>
 </template>
 
 <script setup vapor lang="ts">
-import {computed, useSlots} from 'vue';
+import {computed, onMounted, useSlots, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
+import {discardPileClearance, discardPilePlateBox, discardPileState} from '@/client/console/discardPile/discardPile';
 
 /**
  * @console-shared LIVE — console native stands on this file.
@@ -44,5 +46,60 @@ defineProps({
 const slots = useSlots();
 const hasBadges = computed((): boolean => {
   return slots.badges !== undefined;
+});
+
+/*
+ * THE HEAD STANDS CLEAR OF THE DISCARD PILE (the screen census on the Deck, 2026-12-08 — a drawn reveal of Red Tech
+ * Convention: «ВСКРЫТО 6 · ПОЛУЧЕНО 3 · СБРОШЕНО 3 — БЕЗ МЕТОК» ran under the plate «СБРОШЕННЫЕ 3» with the very
+ * tags the line is there to name).
+ *
+ * The pile is a fixed object of the HUD: it hangs under the status strip, over the top right corner of whatever
+ * workspace stands there. The cards of a stage keep clear of it by the stage's own solve; its HEAD is a centred line
+ * that knew nothing of it. So the head asks the pile's module how far a centred line must draw in
+ * (`discardPileClearance` — the least that clears the plate, nothing when the content already ends before it: on
+ * the wide frames the head keeps its centre) and takes that as its right padding. Its own box never changes by it
+ * (the padding is inside), so the measure cannot feed itself; its members then yield as the line always did — the
+ * title by its own ellipsis.
+ */
+const HEAD_CLEAR_GAP_REM = 0.5;
+const head = useTemplateRef<HTMLElement>('head');
+const titleEl = useTemplateRef<HTMLElement>('titleEl');
+const badgesEl = useTemplateRef<HTMLElement>('badgesEl');
+function standClear(): void {
+  const line = head.value ?? undefined;
+  if (line === undefined || typeof window === 'undefined') {
+    return;
+  }
+  const plate = discardPilePlateBox();
+  if (plate === undefined) {
+    line.style.removeProperty('--con-ws-head-clear');
+    return;
+  }
+  // Measured with the head at its own centre: where the content ends when nothing is given up.
+  line.style.removeProperty('--con-ws-head-clear');
+  const last = line.lastElementChild;
+  const box = line.getBoundingClientRect();
+  const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+  const clear = discardPileClearance({
+    line: {left: box.left, top: box.top, width: box.width, height: box.height},
+    contentRight: last === null ? box.left : last.getBoundingClientRect().right,
+    plate,
+    gapPx: HEAD_CLEAR_GAP_REM * rem,
+  });
+  if (clear > 0) {
+    line.style.setProperty('--con-ws-head-clear', `${clear}px`);
+  }
+}
+watch(() => `${discardPileState.visible}|${discardPileState.anchor?.left ?? ''}|${discardPileState.anchor?.top ?? ''}`, (): void => {
+  standClear();
+}, {flush: 'post'});
+onMounted(() => {
+  standClear();
+});
+// The line's box, and what it holds: a badge that arrives or grows moves the content's end without moving the line.
+// (The measure's own padding moves the members, never sizes them — but for a title it pushes into its ellipsis: one
+// more pass then reads the same end and writes the same padding, and the observer has nothing new to tell.)
+useResizeObserver([head, titleEl, badgesEl], () => {
+  standClear();
 });
 </script>

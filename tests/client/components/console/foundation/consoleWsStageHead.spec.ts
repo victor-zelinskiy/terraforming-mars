@@ -5,11 +5,23 @@
  */
 import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
-import {h} from 'vue';
+import {h, nextTick} from 'vue';
 import {globalConfig} from '../../getLocalVue';
+import {discardPileState, resetDiscardPile} from '@/client/console/discardPile/discardPile';
 import ConsoleWsStageHead from '@/client/components/console/foundation/ConsoleWsStageHead.vue';
 
+/** A box on the page: the rect a measure reads off an element with no layout of its own. */
+function standAt(el: Element, left: number, top: number, width: number, height: number): void {
+  (el as HTMLElement).getBoundingClientRect = () => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})}) as DOMRect;
+}
+
 describe('ConsoleWsStageHead — the embedded stage heading', () => {
+  afterEach(() => {
+    // The pile is module state, shared by the whole bundle; its plate on the page is this spec's.
+    resetDiscardPile();
+    document.querySelectorAll('[data-discard-pile]').forEach((el) => el.remove());
+  });
+
   it('prints the host\'s sentence as it is — and with no badges there is no badge cell', () => {
     const w = mount(ConsoleWsStageHead, {...globalConfig, props: {title: 'Получены карты'}});
     expect((w.element as HTMLElement).tagName).to.eq('HEADER');
@@ -38,5 +50,42 @@ describe('ConsoleWsStageHead — the embedded stage heading', () => {
     });
     expect(w.classes()).to.include.members(['con-ws-stage-head', 'con-task__head']);
     expect(w.attributes('data-from-host')).to.eq('yes');
+  });
+
+  it('stands clear of the discard pile: the line gives up twice what its content loses to the plate — and takes it back when the pile goes in', async () => {
+    const w = mount(ConsoleWsStageHead as any, {
+      ...globalConfig,
+      props: {title: 'Получены карты'},
+      slots: {badges: () => h('b', {class: 'badge-probe'}, 'ВСКРЫТО 6')},
+      attachTo: document.body,
+    });
+    const line = w.element as HTMLElement;
+    expect(line.style.getPropertyValue('--con-ws-head-clear'), 'no pile out — the head keeps its centre').to.eq('');
+
+    // The Deck's drawn reveal, as measured: the line 197…1236, its content ends at 1128; the plate hangs from 1050.
+    standAt(line, 197, 100, 1039, 36);
+    standAt(w.find('.con-ws-stage-head__badges').element, 538, 104, 590, 28);
+    const pile = document.createElement('div');
+    pile.setAttribute('data-discard-pile', '');
+    const plate = document.createElement('div');
+    plate.className = 'con-dpile__plate';
+    Object.defineProperty(plate, 'offsetWidth', {get: () => 212});
+    Object.defineProperty(plate, 'offsetHeight', {get: () => 88});
+    pile.appendChild(plate);
+    document.body.appendChild(pile);
+
+    discardPileState.visible = true;
+    discardPileState.anchor = {left: 1050, top: 62};
+    await nextTick();
+    await nextTick();
+    // The limit is the plate's left edge less half a rem of air (8 px here): 1128 − 1042 = 86 lost, twice given up.
+    expect(line.style.getPropertyValue('--con-ws-head-clear')).to.eq('172px');
+
+    // The pile goes in: the head takes its centre back.
+    discardPileState.visible = false;
+    await nextTick();
+    await nextTick();
+    expect(line.style.getPropertyValue('--con-ws-head-clear')).to.eq('');
+    w.unmount();
   });
 });

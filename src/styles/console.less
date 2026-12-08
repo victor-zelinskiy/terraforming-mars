@@ -1243,6 +1243,11 @@ html.console-native {
     min-height: 1.8rem;
     margin-bottom: .3rem;
     padding-top: 0;
+    /* THE HEAD STANDS CLEAR OF THE DISCARD PILE: what a centred line gives up at its right end so its content ends
+       before the plate that hangs over the stage's corner — measured by the head itself (`ConsoleWsStageHead` §
+       `standClear`), nothing when the content already ends before it. No transition on it: the measure reads the
+       line at its own centre first, and a padding in transit would be read as the centre. */
+    padding-right: var(--con-ws-head-clear, 0px);
     text-align: center;
 }
 .con-ws-stage-head__title {
