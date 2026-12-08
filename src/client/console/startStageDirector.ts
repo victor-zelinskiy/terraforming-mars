@@ -323,12 +323,13 @@ export function beginStartTransition(kind: StartTransitionKind, from: number, to
 /**
  * Advance the director. Phases may be SKIPPED (a step with nothing to do —
  * an empty projects buy has no cards to lift) but never REORDERED: going
- * backwards through the order is a bug in the caller, and in dev it says so
- * rather than silently producing the old out-of-order behaviour.
+ * backwards through the order is a bug in the caller, and it says so in
+ * every build rather than silently producing the old out-of-order behaviour.
  */
 export function setStartTransitionPhase(phase: StartTransitionPhase): void {
   const kind = startTransition.kind;
-  if (kind !== undefined && process.env.NODE_ENV !== 'production') {
+  // (Said in every build — it is a defect of the caller, and its line is shaped as one: FREEZE ZERO, stage 8, slice 1b.)
+  if (kind !== undefined) {
     const order = phasesFor(kind);
     const now = order.indexOf(startTransition.phase);
     const next = order.indexOf(phase);

@@ -48,7 +48,9 @@ export function readingText(reading: Reading): string {
   const text = params.length === 0 && !RAW_TEMPLATE.test(reading.label) ?
     translateText(reading.label) :
     translateTextWithParams(reading.label, [...params]);
-  if (process.env.NODE_ENV !== 'production' && RAW_TEMPLATE.test(text)) {
+  // (Said in every build — a placeholder on the player's screen is a defect of the shipped page, never of a build flag:
+  // FREEZE ZERO, stage 8, slice 1b.)
+  if (RAW_TEMPLATE.test(text)) {
     console.warn(`[reading] RAW TEMPLATE on screen: «${text}» — key «${reading.label}», params ${JSON.stringify(params)}`);
   }
   return text;

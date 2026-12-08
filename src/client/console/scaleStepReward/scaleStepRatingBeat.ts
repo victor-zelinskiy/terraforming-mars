@@ -83,6 +83,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flowRun';
 import {FlowScope, joined, until} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {declareStory} from '@/client/console/story/storyBook';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const SCALE_STEP_RATING_KEY = 'scale-step-rating';
@@ -107,6 +108,18 @@ function temperatureProductionSteps(game: GameModel, resource: 'heat' | 'plants'
 }
 /** The ruling Greens' answer per rating step (`PartyEffects.GREENS_MEGACREDITS_PER_TR`) — the only answer this beat recognizes. */
 const GREENS_MEGACREDITS_PER_TR = 2;
+
+/**
+ * THE STORY — a scale step pays its rating: one token per step off the marker's rim onto the rating cell, the ruling
+ * Greens' answer after (FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by its DOOR only today (slice 1b): the
+ * steps whose rating the views did not keep are said untold in every build — it was a line behind a build flag, and
+ * printed on a partial mismatch that flew the rest (the rating steps the views kept still fly).
+ */
+const SCALE_STEP_RATING_STORY = declareStory('token:scale-step-rating', {
+  says: 'a scale step pays its rating: one token per step off the rim of the marker onto the rating cell, the answer of the Greens after',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** The scales this beat tells: a rail-less ocean is the tile's own beat. */
 export type ScaleStepRatingAccent = Exclude<ScaleMarkerAccent, 'oceans'>;
@@ -509,8 +522,9 @@ export function seedScaleStepRatingHold(before: PlayerViewModel | undefined, aft
   const verdict = verifyRailReward({
     cause, reactions, ...(Object.keys(known).length > 0 ? {known} : {}),
   }, before, after);
-  if (verdict.mismatches.length > 0 && process.env.NODE_ENV !== 'production') {
-    console.warn(`[scale-step-rating] not shown as promised — ${verdict.mismatches.join('; ')}`);
+  if (verdict.mismatches.length > 0) {
+    // THE DOOR, for the rating steps the views did not keep (the cell ticks for them with no token).
+    SCALE_STEP_RATING_STORY.untold('mismatch', 'ticked', verdict.mismatches.join('; '), {units: Math.max(1, cause.length - verdict.cause.length)});
   }
   if (verdict.cause.length === 0) {
     scaleStepRatingState.degraded = true;
