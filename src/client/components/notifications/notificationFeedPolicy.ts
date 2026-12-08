@@ -108,8 +108,9 @@ const warnedVariants = new Set<string>();
  * while the Record above compiles, but a runtime model is still checked) or an
  * absent `affects` list on an `involves` variant with a viewer actor all lean
  * toward SHOWING — losing a real event silently is strictly worse than one
- * extra toast. In development the unclassified case names itself once, so a
- * future variant that skips the table is found, not shipped.
+ * extra toast. The unclassified case names itself once a page, in every build
+ * (its line is shaped as a defect — FREEZE ZERO, stage 8, slice 1b: it was a line
+ * behind a build flag), so a future variant that skips the table is found, not shipped.
  */
 export function quickToastAllowed(
   model: NotificationModel,
@@ -124,7 +125,7 @@ export function quickToastAllowed(
   }
   const relevance = VARIANT_RELEVANCE[model.variant] as FeedRelevance | undefined;
   if (relevance === undefined) {
-    if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production' && !warnedVariants.has(model.variant)) {
+    if (!warnedVariants.has(model.variant)) {
       warnedVariants.add(model.variant);
       console.warn(
         `[notifications] variant '${model.variant}' has no feed-relevance classification — ` +

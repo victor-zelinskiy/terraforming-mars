@@ -377,10 +377,11 @@ const ITEM_ICON_URL: Partial<Record<CardRenderItemType, string>> = {
   [CardRenderItemType.ACTION_REPLAY]: `${MISC}/action-replay.svg`,
 };
 
-/** One-shot dev warning per unmapped type so a gap is visible but never spams. */
+/** One line per unmapped type, in every build (a fallback chip is what the PLAYER sees — FREEZE ZERO, stage 8, slice 1b),
+ *  so a gap is visible but never spams. */
 const warned = new Set<string>();
 function warnUnmapped(kind: string): void {
-  if (!warned.has(kind) && typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+  if (!warned.has(kind)) {
     warned.add(kind);
     console.warn(`premiumCardIcons: no icon mapping for '${kind}' — rendering a fallback chip.`);
   }
