@@ -2,6 +2,7 @@ import {test, expect, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootFixture, cinematicBeat, press, settle} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {armLeakWitness, parliamentWire, strandedReports} from './parliamentDrive';
 import {readSettled} from './settledRead';
 
@@ -105,6 +106,16 @@ test('Venus trade on the delegate cells: the vote opens EMBEDDED in the colony w
   await press(page, 'Enter', 2000);
   await expect.poll(() => page.locator('.con-colfocus').count(), {message: 'the trade stage did not open'}).toBeGreaterThan(0);
   await shoot(page, '00-trade-review');
+  // THE RESULT READS ITS REWARD AS A PICTURE (the screen census, 2026-12-08 — this very stage on the couch's 4K:
+  // «+2 ДЕЛЕГАТЫ НА РЕЗОЛЮЦИЮ» stood across the whole result panel, a unit with only words scaled twice in the glyph's
+  // slot): the delegates are the Parliament's own delegate, the destination stands beside it, and the audit names
+  // nothing of the result cut.
+  const result = page.locator('.con-colfocus__result');
+  await expect(result.locator('.con-colfocus__rrow--big .con-colfocus__rglyph .resource_icon--delegate'), 'the delegates are a picture').not.toHaveCount(0);
+  const cutInResult = (await auditLayout(page, 'the result of the Venus trade')).findings
+    .filter((f) => f.kind === 'cut' && /con-colfocus__result/.test(f.detail))
+    .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+  expect(cutInResult, 'nothing of the result is cut').toEqual([]);
 
   // The trade's confirm — no decision rows (no card target), the stage commits.
   const before = await parliamentWire(request, playerId);
