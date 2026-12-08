@@ -97,6 +97,7 @@
  * embed the bar WITHOUT the bay — their layout is byte-identical to before.
  */
 import {computed, nextTick, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
@@ -126,6 +127,18 @@ const root = useTemplateRef<HTMLElement>('root');
 /** The bar's own label font (read off a rendered label; the fit plan measures with it — P-15). */
 const labelFont = ref<LabelFont | undefined>(undefined);
 const contextFont = ref<LabelFont | undefined>(undefined);
+/** The bar's own content width, px (0 — not measured yet): what a classic bar's one zone is cut from. */
+const barInnerPx = ref(0);
+function readBarWidth(): void {
+  const rootNow = root.value;
+  if (rootNow === null || typeof getComputedStyle !== 'function') {
+    return;
+  }
+  const cs = getComputedStyle(rootNow);
+  const inner = rootNow.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  barInnerPx.value = inner > 0 ? inner : 0;
+}
+useResizeObserver(root, () => readBarWidth());
 
 /**
  * The live progress of the SHARED hold gate (`consoleHoldConfirm`). Read
@@ -140,7 +153,11 @@ const holdProgress = computed((): number => {
  * The TV fit plan: which commands RENDER and how they split around the
  * bay. When the run overflows both zone budgets, whole low-priority
  * commands DROP (consoleCommandModel) — a hint label never truncates.
- * Classic (non-bay) bars keep every command (menus are hint-light).
+ *
+ * THE CLASSIC BAR PLANS ITS RUN TOO — ONE ZONE, the bar's own width but its context. (It kept every command — «menus
+ * are hint-light» — until a screen gave it a sentence for a word: the campaign's waiting room at 4K ran its run off
+ * the bar's edge, and «Навигация» stood cut in half under the context; the final scoring at 720p cut a glyph the same
+ * way.) The same law as the bay's: whole low-priority hints drop, A / B and a commit never do, a label is never cut.
  */
 /**
  * THE RUN AS THE BAR DRAWS IT (`spineOrder` — the spine stands): the face buttons at the edge in one order, Y · X · B · A
@@ -182,7 +199,7 @@ function reserveOf(cmd: ConsoleCommand): {minWidth: string} | undefined {
 }
 const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, reserve: boolean} => {
   const all = run.value.map((_, i) => i);
-  if (!props.bay || run.value.length === 0) {
+  if (run.value.length === 0) {
     return {kept: all, splitIndex: 0, reserve: true};
   }
   const remPx = 20 * (uiScale.value || 1);
@@ -219,9 +236,10 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, r
   };
   const contextText = translateText(props.context);
   const contextMeasured = labelRem(contextText, contextFont.value);
-  const zoneLeft = halfRem - (contextMeasured === undefined ?
+  const contextRem = contextMeasured === undefined ?
     contextWidthRem(contextText) * wScale :
-    contextWidthRem('', 0) * wScale + contextMeasured);
+    contextWidthRem('', 0) * wScale + contextMeasured;
+  const zoneLeft = halfRem - contextRem;
   const entries = (withReserve: boolean) => run.value.map((c) => ({
     // The estimate measures the RENDERED text — params included, or a
     // parameterised label under-counts and truncates on 4K.
@@ -239,6 +257,14 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, r
     keep: commandKeeps(c),
     dropPriority: c.priority ?? defaultDropPriority(c.control),
   }));
+  if (!props.bay) {
+    // ONE ZONE: the bar's own box (measured once it stands — a classic bar may sit in a sheet narrower than the
+    // screen; before that, the screen's width as the bay reads it) but its paddings, its context and the gap between
+    // the two (1.2rem on the couch, a breath over it).
+    const innerRem = barInnerPx.value > 0 ? barInnerPx.value / remPx : wRem - 2 * (rootPad + barPad);
+    const one = planCommandRunWithReserve(entries(true), entries(false), 0, innerRem - contextRem - 1.5);
+    return {kept: one.kept, splitIndex: 0, reserve: one.reserve};
+  }
   // A RESERVE IS ROOM THE BAR HAS, NEVER ROOM A COMMAND PAYS FOR (`planCommandRunWithReserve`).
   const plan = planCommandRunWithReserve(entries(true), entries(false), zoneLeft, halfRem);
   return {kept: plan.kept, splitIndex: plan.splitIndex, reserve: plan.reserve};
@@ -279,5 +305,6 @@ watch(() => props.commands, () => {
 });
 onMounted(() => {
   readFonts();
+  readBarWidth();
 });
 </script>

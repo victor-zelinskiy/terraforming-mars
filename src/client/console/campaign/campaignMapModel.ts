@@ -75,7 +75,8 @@ export type CmapRailRow = {
 export type CmapCta =
   | {kind: 'launch', label: string, missionSlot: number, enabled: boolean, reason?: string}
   | {kind: 'join', label: string, playerId: PlayerId}
-  | {kind: 'waiting', label: string, ready?: boolean}
+  /** (`bar` — the command bar's word for it: the bar names a verb or a short state, the sentence stands on the screen.) */
+  | {kind: 'waiting', label: string, bar?: string, ready?: boolean}
   | {kind: 'carryover', label: string}
   /** The «Тендеры» mode: the open bidding waits for the VIEWER's pick. */
   | {kind: 'bidding', label: string}
@@ -253,9 +254,9 @@ export function buildCampaignMapVm(model: CampaignModel): CampaignMapVm {
     } else if (yourCarry?.status === 'confirmed') {
       // READY: the confirmation was the readiness press — the waiting room
       // now promises the auto-join, honestly.
-      cta = {kind: 'waiting', label: 'You are ready — the mission starts when the host launches it', ready: true};
+      cta = {kind: 'waiting', label: 'You are ready — the mission starts when the host launches it', bar: 'Waiting for the launch', ready: true};
     } else {
-      cta = {kind: 'waiting', label: 'Waiting for the campaign creator to launch the mission'};
+      cta = {kind: 'waiting', label: 'Waiting for the campaign creator to launch the mission', bar: 'Waiting for the launch'};
     }
   }
 

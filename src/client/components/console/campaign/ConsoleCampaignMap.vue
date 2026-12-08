@@ -649,7 +649,9 @@ const routeVerb = computed((): {label: string, enabled: boolean} | undefined => 
       return {label: 'Launch the mission', enabled: vmNow.cta.enabled};
     }
     if (vmNow.cta.kind === 'waiting') {
-      return {label: vmNow.cta.label, enabled: false};
+      // THE BAR SAYS IT SHORT (`bar`): the sentence stands on the screen's own strip — said again in the bar it ran the
+      // whole run off the bar's edge, a hint cut in half under the context (the campaign's waiting room, 4K).
+      return {label: vmNow.cta.bar ?? vmNow.cta.label, enabled: false};
     }
   }
   return undefined;
