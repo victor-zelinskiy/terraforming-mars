@@ -1074,7 +1074,7 @@
                    press goes. It does NOT title itself — the crumb reads
                    «СТАРТ ПАРТИИ › ФОРА › ДЕЙСТВИЕ». -->
               <transition name="con-start-firstact">
-                <div v-if="bonusActionPanelShown" class="con-start__bonusact"
+                <div v-if="bonusActionPanelShown" ref="bonusPlate" class="con-start__bonusact"
                      :class="{
                        'con-start__bonusact--ready': bonusActionBarState === 'ready',
                        'con-start__bonusact--busy': state.bonusAct.stage === 'staging',
@@ -1912,6 +1912,8 @@ const queueTight = ref(false);
 const shelfFit = ref<StartShelfLayout | undefined>(undefined);
 /** The stage's zone (`.con-start__embed` — the room a stage panel and an embedded step stand in). */
 const stageZone = useTemplateRef<HTMLElement>('stageZone');
+/** The bonus window's plate — measured against its own box by `fitBonusPlate` (#371). */
+const bonusPlate = useTemplateRef<HTMLElement>('bonusPlate');
 /** Per pressable card: how many cards its play DRAWS (from the same
  *  preview branch) — the embed claim's `expectedCards`. */
 const drawExpected = new Map<CardName, number>();
@@ -2055,6 +2057,9 @@ let stopLegacyResize: (() => void) | undefined;
 let stopStageZoneObs: (() => void) | undefined;
 let stopStageSeatWatch: (() => void) | undefined;
 let stopStageZoneWatch: (() => void) | undefined;
+let stopBonusPlateWatch: (() => void) | undefined;
+let stopBonusPlateObs: (() => void) | undefined;
+let stopBonusContentWatch: (() => void) | undefined;
 /** The summary pane is mounted INVISIBLE at its final box so its tiles
  *  can be laid out and measured before any card leaves (§prewarm). */
 const summaryPrewarm = ref(false);
@@ -3469,6 +3474,31 @@ const shelfOnStage = computed((): boolean => {
  * (`--con-fa-seat-zoom` — the card, its width and the briefing's offset all read it), and taken off again where the
  * design fits: every screen the seat was drawn for keeps the sheet's own value.
  */
+/** The last rung of the bonus window's ladder (the sheet's `.con-start__bonusact[data-fit]`). */
+const BONUS_PLATE_FIT_MAX = 3;
+/**
+ * THE BONUS WINDOW ON A LOW FRAME CONCEDES IN AN ORDER (#371). The plate is held to its zone — the room over
+ * «РАЗЫГРАНО», by the embed slot's rule — and its content was composed for a tall one: on 1280×720 the zone is 263 px
+ * and the window's content about 514, so the claim panel ran out over the shelf (a played prelude stood over a «Получить
+ * сейчас») and the verb was cut by the scene's bottom. Measured against its own box, rung by rung, re-solved from the
+ * comfortable composition every time (the zone does not depend on the plate — one answer, no loop):
+ *   1 the air · 2 the lines that repeat what stands beside them (the first note, the claim panel's tail) ·
+ *   3 two columns — «what this is» left (the count, the ask, the rule), «what you decide» right (the claims, the verb).
+ * Nothing that carries the decision gives way. A plate that still overflows at the last rung stays as it is — the
+ * contract on the low frames says so, never a clip.
+ */
+function fitBonusPlate(): void {
+  const plate = bonusPlate.value ?? undefined;
+  if (plate === undefined || plate === null || !plate.isConnected || plate.clientHeight === 0) {
+    return;
+  }
+  let level = 0;
+  plate.setAttribute('data-fit', '0');
+  while (level < BONUS_PLATE_FIT_MAX && plate.scrollHeight > plate.clientHeight + 1) {
+    level += 1;
+    plate.setAttribute('data-fit', String(level));
+  }
+}
 function fitStageSeat(): void {
   const rootEl = root.value ?? undefined;
   const zone = stageZone.value ?? undefined;
@@ -12003,6 +12033,17 @@ onMounted(() => {
     stopStageZoneObs?.();
     stopStageZoneObs = zone === null || zone === undefined ? undefined : useResizeObserver(zone, () => fitStageSeat()).stop;
   }, {immediate: true, flush: 'post'});
+  // THE BONUS WINDOW'S LADDER (#371): the plate is fitted the moment it stands (it mounts inside a transition — the
+  // observer follows the ELEMENT), whenever its box changes (the zone it is held to), and whenever what it holds changes
+  // (a claim row leaves, the plan advances, waiting turns into the verb) — in the flush that patched it, before paint.
+  stopBonusPlateWatch = watch(bonusPlate, (plate) => {
+    stopBonusPlateObs?.();
+    stopBonusPlateObs = plate === null || plate === undefined ? undefined : useResizeObserver(plate, () => fitBonusPlate()).stop;
+    fitBonusPlate();
+  }, {immediate: true, flush: 'post'});
+  stopBonusContentWatch = watch(
+    () => `${stageGainRows.value.length}|${bonusPlan.value.length}|${bonusActionBarState.value}|${bonusActionAskText.value}|${bonusOverviewVerb.value}`,
+    () => fitBonusPlate(), {flush: 'post'});
 });
 onBeforeUnmount(() => {
   absorbOff?.();
@@ -12064,6 +12105,9 @@ onBeforeUnmount(() => {
   stopStageSeatWatch?.();
   stopStageZoneWatch?.();
   stopStageZoneObs?.();
+  stopBonusPlateWatch?.();
+  stopBonusPlateObs?.();
+  stopBonusContentWatch?.();
   stopStripObs?.();
   stopBodyObs?.();
   stopResize?.();

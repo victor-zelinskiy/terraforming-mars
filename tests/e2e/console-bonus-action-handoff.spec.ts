@@ -5,6 +5,8 @@ import {
 } from './consoleStart';
 import {armWitness, witnessOf} from './witness';
 import {armTransferWitness, transferTrail, transferWitness} from './transferWitness';
+import {auditLayout} from './layoutAudit';
+import {readSettled} from './settledRead';
 
 /** The two recorded flights: the claimed steel, and the M€ that resolve by themselves on the return. */
 const CLAIM_FLIGHT = 'head-start-claim-flight';
@@ -507,4 +509,72 @@ async function fieldRoad(page: Page, request: APIRequestContext, cpu: 1 | 3): Pr
     await expect.poll(() => gainStory(page), {timeout: 30_000, message: 'the payout\'s story, as the page\'s book counts it'})
       .toEqual({opened: 1, told: 1, untold: 0, open: 0});
   }
+}
+
+/**
+ * THE WINDOW STANDS WHOLE IN ITS ZONE ON EVERY FRAME (#371). The plate is held to the room over «РАЗЫГРАНО» and was
+ * composed for a tall one: on 1280×720 its claim panel ran out over the shelf (a played prelude stood over a «Получить
+ * сейчас») and the verb was cut by the scene's bottom; on the Deck the zone is short as well. On a low frame the window
+ * concedes by a measured ladder (`fitBonusPlate` — the air, the lines that repeat, then two columns). Asked of the
+ * window at rest: every child inside the plate, the plate above the shelf, nothing of it cut or covered — and the
+ * couch's 1080p keeps the comfortable composition.
+ */
+const WINDOW_FRAMES = [
+  {id: 'hd-720', viewport: {width: 1280, height: 720}, query: '', comfortable: false},
+  {id: 'deck-800', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld', comfortable: false},
+  {id: 'fhd-1080', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto', comfortable: true},
+] as const;
+
+for (const frame of WINDOW_FRAMES) {
+  test.describe(`console — Head Start bonus actions · the window on its frame · ${frame.id}`, () => {
+    test.use({viewport: frame.viewport, deviceScaleFactor: 1, screen: frame.viewport});
+
+    test('the window stands whole in its zone: every row inside the plate, the plate above «РАЗЫГРАНО», nothing cut', async ({page, request}) => {
+      test.setTimeout(180_000);
+      const playerId = await createGameWithCards(request, [], {config: preludeConfig()});
+      await seedGameOverApi(request, playerId, {preludes: [HEAD_START, OTHER_PRELUDE], first: HEAD_START, buy: 3});
+      await openConsole(page, playerId, frame.query);
+      await expect(page.locator('.con-start__bonusact-cta'), 'the window stands with its verb').toBeVisible({timeout: 30_000});
+      await expect(page.locator('.con-start__gainrow'), 'both claims offered').toHaveCount(2);
+      await settle(page, {timeoutMs: 30_000});
+
+      const read = await readSettled(page, () => page.evaluate(() => {
+        const box = (el: Element | null): [number, number, number, number] | null => {
+          if (el === null) {
+            return null;
+          }
+          const r = el.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)];
+        };
+        const plate = document.querySelector('.con-start__bonusact');
+        const kids = Array.from(plate?.children ?? []).filter((k) => getComputedStyle(k).display !== 'none' && (k as HTMLElement).offsetHeight > 0)
+          .map((k) => ({name: String(k.className).split(' ')[0].replace('con-start__', ''), box: box(k)}));
+        return {fit: plate?.getAttribute('data-fit') ?? '', plate: box(plate), shelf: box(document.querySelector('.con-start__played')), kids};
+      }), {message: 'the bonus window at rest'});
+      const said = `rung ${read.fit} · plate ${JSON.stringify(read.plate)} · shelf ${JSON.stringify(read.shelf)} · ` +
+        read.kids.map((k) => `${k.name} ${JSON.stringify(k.box)}`).join(' · ');
+      test.info().annotations.push({type: 'bonus-window', description: `${frame.id}: ${said}`});
+      expect(read.plate, `the plate stands · ${said}`).not.toBeNull();
+      const plate = read.plate!;
+      // 1 · THE PLATE HOLDS ITS CONTENT.
+      for (const k of read.kids) {
+        const b = k.box!;
+        expect(b[0] >= plate[0] - 1 && b[1] >= plate[1] - 1 && b[2] <= plate[2] + 1 && b[3] <= plate[3] + 1,
+          `the window's ${k.name} ${JSON.stringify(b)} stands inside its plate ${JSON.stringify(plate)} · ${said}`).toBe(true);
+      }
+      // 2 · ABOVE «РАЗЫГРАНО».
+      if (read.shelf !== null) {
+        expect(plate[3], `the plate ends at or above the shelf's top ${read.shelf[1]} · ${said}`).toBeLessThanOrEqual(read.shelf[1] + 1);
+      }
+      // 3 · THE AUDIT'S WORD: nothing of the window cut, covered or outside.
+      const audit = await auditLayout(page, `the bonus window on ${frame.id}`);
+      const own = audit.findings.filter((f) => /bonusact|gainrow|con-start__gains/.test(f.cls) && f.kind !== 'warning-sign')
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(own, `the audit finds the window whole · ${said}`).toEqual([]);
+      // 4 · WHERE IT FITS, NOTHING IS GIVEN UP.
+      if (frame.comfortable) {
+        expect(read.fit, `the couch's 1080p keeps the comfortable composition · ${said}`).toBe('0');
+      }
+    });
+  });
 }
