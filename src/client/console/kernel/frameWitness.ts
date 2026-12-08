@@ -139,6 +139,38 @@ export function watchFrames(): FrameWatch {
   };
 }
 
+/**
+ * A WATCH OVER SPELLS — the frames the page painted while a judge's OWN time ran, never in between (FREEZE ZERO stage 8,
+ * slice 2: a story's due counts its OWED time — the spells it waited on somebody else are not its — so its page is judged
+ * over that same window; judged over the whole life, a page hidden behind the player's own screen called a story owed
+ * on a painted board «starved», and its defect «planned»). `run` opens a spell, `pause` closes it; both idempotent.
+ */
+export type SpellWatch = {run(): void, pause(): void, starved(): string | undefined, stop(): void};
+
+export function watchSpells(running: boolean): SpellWatch {
+  let doneMotion = 0;
+  let doneElapsed = 0;
+  let doneStalls = 0;
+  let spell: FrameWatch | undefined = running ? watchFrames() : undefined;
+  const close = (): void => {
+    if (spell !== undefined) {
+      doneMotion += spell.motionMs();
+      doneElapsed += spell.elapsedMs();
+      doneStalls += spell.stalls();
+      spell.stop();
+      spell = undefined;
+    }
+  };
+  return {
+    run: () => {
+      spell ??= watchFrames();
+    },
+    pause: close,
+    starved: () => starvedReason(doneMotion + (spell?.motionMs() ?? 0), doneElapsed + (spell?.elapsedMs() ?? 0), doneStalls + (spell?.stalls() ?? 0)),
+    stop: close,
+  };
+}
+
 /*
  * ── THE PAGE'S OWN PAINT, STANDING — a state every judge of the screen knows ────────────────────────────────────────
  *

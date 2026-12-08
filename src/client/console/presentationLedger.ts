@@ -31,7 +31,7 @@
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {FlowScope} from '@/client/console/kernel/flowScope';
-import {FrameWatch, watchFrames} from '@/client/console/kernel/frameWitness';
+import {FrameWatch, SpellWatch, watchFrames, watchSpells} from '@/client/console/kernel/frameWitness';
 import type {Story, StoryWaitedOn} from '@/client/console/story/storyBook';
 import type {StoryInstead} from '@/common/diagnostics/stories';
 import {captureDiagEvidence, withDiagEvidence} from '@/client/diagnostics/diagnosticsCapture';
@@ -158,6 +158,8 @@ export type TruthWitness = {
  */
 type StoryEntry = OwedStory & {
   since: number, lastRedriveAt: number, owner: object, scope: FlowScope<'story'>, painted: FrameWatch,
+  /** The page's frames over the OWED spells only — what the due's degrade is judged by (`frameWitness.watchSpells`). */
+  owedFrames: SpellWatch,
   /** The time the story has spent waiting on somebody else (`waitsOn`) — closed spells; the open one counts from `waitingSince`. */
   waitedMs: number, waitingSince: number | undefined, waitingOn: string,
   /** …and whose time the open spell is, by the owner's word at the last look (`waitsFor`). */
@@ -207,6 +209,12 @@ function noteWaiting(story: StoryEntry, t: number): string | undefined {
     story.waitingSince = undefined;
     story.waitingOn = '';
   }
+  // (The page is judged over the same spells the due counts: paused while somebody else's time runs.)
+  if (on !== undefined) {
+    story.owedFrames.pause();
+  } else {
+    story.owedFrames.run();
+  }
   return on;
 }
 
@@ -218,6 +226,13 @@ function noteWaiting(story: StoryEntry, t: number): string | undefined {
  * frames; thirty seconds of the wall on a page nobody looks at gave it three. Its watch stands from the story's first
  * owe to its retirement (it rides the frame witness's one loop — a counter, never a second loop) and rides the scope.
  */
+/** The spells of a story's scope — stopped with it. */
+function ownedSpells(scope: FlowScope<'story'>): SpellWatch {
+  const spells = watchSpells(true);
+  scope.defer(() => spells.stop());
+  return spells;
+}
+
 function openStoryScope(id: string, dueMs: number): {scope: FlowScope<'story'>, painted: FrameWatch} {
   const scope = consoleSessionScope().open('story', `owed:${id}`);
   const painted = watchFrames();
@@ -344,6 +359,7 @@ export function owePresentation(story: OwedStory): OwedStoryHandle {
     owner,
     scope,
     painted,
+    owedFrames: existing !== undefined && existing.scope === scope ? existing.owedFrames : ownedSpells(scope),
   };
   stories.set(story.id, entry);
   // (Whose time the story is born on is asked AT ONCE: a story owed under a screen of the player's waits from its
@@ -429,7 +445,7 @@ export function settlePresentationDue(): void {
       // whole point («the safety fired» stops being invisible).
       // (Read BEFORE the story is retired — its scope takes the watch with it. No parenthesis inside the reason: the
       // line prints it as `(planned: …)`.)
-      const starved = story.painted.starved()?.replace(/[()]/g, '');
+      const starved = story.owedFrames.starved()?.replace(/[()]/g, '');
       // …and WHAT STOOD is read before the story it tells is ended: that end lets the story's lie go (diagnostics law 16).
       const stood = captureDiagEvidence();
       const said = storyDiagnose(story);
