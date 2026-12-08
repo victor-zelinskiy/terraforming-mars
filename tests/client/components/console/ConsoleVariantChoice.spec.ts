@@ -173,10 +173,13 @@ describe('ConsoleVariantChoice', () => {
     it('a tile is no narrower than the WIDEST READING of the row: the group measures it and every tile takes it as its floor', async () => {
       // (A render function for the host's reading — the runtime compiler is not in this build.)
       const reading = () => h('span', {class: 'reading-probe'}, [h('b', {class: 'cur'}, '277'), h('i', '→'), h('b', {class: 'res'}, '278')]);
+      // (ATTACHED: the measure reads paddings off computed styles, and this DOM computes nothing for a detached tree —
+      // every padding of it reads «0».)
       const w = mount(ConsoleVariantChoice as any, {
         ...globalConfig,
         props: {options: six(), label: 'Choose', layout: 'palette'},
         slots: {body: reading},
+        attachTo: document.body,
       });
       const group = w.element as HTMLElement;
       // No layout in this DOM (every box reads 0): nothing is measured, the sheet's own floor stands.
@@ -206,6 +209,7 @@ describe('ConsoleVariantChoice', () => {
       await w.setProps({layout: 'compare'});
       await nextTick();
       expect(group.style.getPropertyValue('--vchoice-need')).to.eq('');
+      w.unmount();
     });
   });
 });
