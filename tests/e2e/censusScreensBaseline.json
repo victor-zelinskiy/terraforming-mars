@@ -253,21 +253,6 @@
     "text/cut/span.con-tans__why-kicker": {
       "issue": 371
     },
-    "text/cut/div.global-numbers-value.zero-gap": {
-      "issue": 378
-    },
-    "text/cut/div.global-numbers-value": {
-      "issue": 378
-    },
-    "text/cut/div.board-space-text": {
-      "issue": 378
-    },
-    "text/cut/text.board-caption.board_caption--black": {
-      "issue": 378
-    },
-    "text/cut/text.board-caption>tspan": {
-      "issue": 378
-    },
     "text/cut/span.pcard-req__value": {
       "issue": 378
     },

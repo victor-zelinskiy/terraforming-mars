@@ -40,8 +40,15 @@ export const LAYOUT_UNITS = '.pcard';
  * card in the dock's own pose (a census of whole games named one, 2026-12-06: «a unit of 170×244 at 876,1064 loses
  * 228 px on the bottom to the viewport» — sixteen pixels of a back above the screen's edge, where the pack's backs
  * stand). Whether a proxy LEAVES is the delivery's own contract (its hold and its watchdog), never a question of layout.
+ *
+ * …and the board of an expansion the console has NOT TAKEN yet (`MoonBoard` — the Moon is the frontier: the creator
+ * offers no plate for it, and its board is the upstream's own, mounted whole in a stage that was never fitted to it).
+ * A fixture turns the expansion on to read a tag's badge in the rail, and the census of the whole suite named the
+ * board's scale digits, its legend and a habitat's name «cut by the stage» twenty-six times (2026-12-08). That layout is
+ * asked from the day the expansion is taken into scope — a row of its adaptation, never a finding before it. The SAME
+ * classes on the board of Mars stay asked: the exemption is the Moon's root, not a class.
  */
-export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer, .con-handdelivery-layer';
+export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer, .con-handdelivery-layer, .moon-board';
 
 /** The page's read — self-contained (it is serialized; `screenCensus.ts` plants it in the page to take it at every rest). */
 export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album, .con-album'}: {max: number, units: string, unitsNotAsked: string, paged?: string}): LayoutRead {
