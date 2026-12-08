@@ -29665,6 +29665,14 @@ body.con-start-barshold .con-status {
            TV ladder gives this plate the ALBUM's body type (a hand card's reason, `--con-t-body`): scaled once, that
            is 46 px on a queue card 256 px wide — a plate over a third of its card. */
         html.con-profile-tv & > .con-cards__reason { font-size: .75rem; }
+        /* …AND IT STANDS ON THE PICTURE, NEVER ON THE PRINT — the album's grammar for a reason («over the ART, never
+           over the mechanics plate»). Legible at last, the plate at the card's foot lay over the refused card's own
+           print: a corporation's starting resources — the very thing «Недостаточно M€» is about (the batch's stand: the
+           census named that print under the plate). Its foot stands on the bottom edge of its card's picture; a face
+           with no picture keeps it at the card's foot. */
+        anchor-scope: ~"--con-start-qart";
+        .pcard__art { anchor-name: ~"--con-start-qart"; }
+        > .con-cards__reason { bottom: ~"anchor(--con-start-qart bottom, .3rem)"; }
     }
     /* THE READING LINE under every queue card (TRP0 · DE — S2): the verdict word + what the table answers, one quiet
        line hanging under the card's foot (below the A pill), out of flow — the solver reserved its room. Counter-zoomed
