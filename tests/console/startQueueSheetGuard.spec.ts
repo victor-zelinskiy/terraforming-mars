@@ -1,0 +1,72 @@
+import {expect} from 'chai';
+import * as fs from 'fs';
+import * as path from 'path';
+
+/*
+ * THE DEPLOYMENT'S QUEUE ON A LOW SCREEN — the static guard of the sheet's half of #373 (the Deck, a campaign's second
+ * mission with a merger: the queue's top row stood under the journey rail). The solver's half — the floor yields to
+ * the width — is `startQueueLayout.spec.ts`; the scene carries the solver's word to the sheet as `data-queue-tight`.
+ *
+ *  · THE QUEUE IS CENTRED WHILE IT FITS, AND STANDS FROM ITS HEAD WHEN IT DOES NOT. A plain centre shares an overflow
+ *    between both ends, so lines a low box cannot hold lose their head to the rail above them.
+ *  · WHILE THE QUEUE STANDS TIGHT ITS GROUPS STAND SMALLER — a group's plate is its mini cards plus a caption, and a
+ *    plate taller than the hero is the tallest thing of its row. A state, never a function of the queue's size: the
+ *    solver measures these plates' width.
+ *
+ * What a browser shows is the visual tour's, read under the screen census (the start of a campaign's second mission on
+ * the handheld's frame).
+ */
+const ROOT = path.resolve(__dirname, '..', '..');
+const read = (...parts: Array<string>): string => fs.readFileSync(path.join(ROOT, ...parts), 'utf8').replace(/\r\n/g, '\n');
+const sheet = read('src', 'styles', 'console.less').replace(/\/\*[\s\S]*?\*\//g, '');
+const scene = read('src', 'client', 'components', 'console', 'ConsoleStartScene.vue');
+
+/** The queue's own rule (`''` — no such rule). */
+const queueRule = (text: string): string => {
+  const at = text.indexOf('\n    &__queue {');
+  return at < 0 ? '' : text.slice(at, text.indexOf('\n    }', at));
+};
+/** How a wrapping box lets its lines lose their head — an empty list is a box that stands from its head. */
+function losesItsHead(rule: string): Array<string> {
+  const out: Array<string> = [];
+  if (!/\n\s*align-content:\s*safe center;/.test(rule)) {
+    out.push('its lines are centred past the box\'s own top (align-content)');
+  }
+  if (!/\n\s*align-items:\s*safe center;/.test(rule)) {
+    out.push('a line taller than the box is centred past its top (align-items)');
+  }
+  return out;
+}
+const zoomOf = (rule: RegExp): number => Number(rule.exec(sheet)?.[1] ?? NaN);
+
+describe('the deployment\'s queue on a low screen: it stands from its head, and a tight row\'s groups stand smaller', () => {
+  it('the premise: the queue is ONE wrapping line of its cards and its groups', () => {
+    expect(queueRule(sheet)).to.match(/\n\s*flex-wrap:\s*wrap;/);
+  });
+
+  it('centred while it fits — from its head when it does not', () => {
+    expect(losesItsHead(queueRule(sheet))).to.deep.equal([]);
+  });
+
+  it('the scene carries the solver\'s word to the sheet: `data-queue-tight` is the plan\'s `tight`', () => {
+    expect(scene).to.match(/:data-queue-tight="queueTight \? '' : undefined"/);
+    expect(scene).to.match(/if \(plan\.tight !== queueTight\.value\) \{\s*queueTight\.value = plan\.tight;/);
+  });
+
+  it('while the queue stands tight a group\'s card is smaller than on any other low screen — a state, never a function of the queue\'s size', () => {
+    const tight = zoomOf(/&__queue\[data-queue-tight\] &__buycard > :is\(\.card-container, \.pcard\) \{\s*zoom: calc\(([\d.]+) \* var\(--con-ui-scale, 1\)\);/);
+    const low = zoomOf(/@media \(max-height: 880px\) \{[^}]*\}\s*&__buycard > :is\(\.card-container, \.pcard\) \{ zoom: calc\(([\d.]+) \* var\(--con-ui-scale, 1\)\); \}/);
+    expect(tight, 'the tight state\'s size is a number of its own').to.be.greaterThan(0.15);
+    expect(low, 'the low screen\'s size').to.be.greaterThan(0);
+    expect(tight, 'tight is the smaller of the two').to.be.lessThan(low);
+    expect(sheet, 'the size never reads the queue\'s own zoom').to.not.match(/&__buycard[^{]*\{[^}]*--con-start-qzoom/);
+  });
+
+  it('CONTROL — the queue as it stood is told apart', () => {
+    const stood = '\n    &__queue {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        justify-content: center;\n        align-content: center;\n';
+    expect(losesItsHead(stood)).to.deep.equal([
+      'its lines are centred past the box\'s own top (align-content)',
+      'a line taller than the box is centred past its top (align-items)',
+    ]);
+  });
+});

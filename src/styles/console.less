@@ -29546,9 +29546,14 @@ body.con-start-barshold .con-status {
         display: flex;
         flex-direction: row;
         flex-wrap: wrap;
-        align-items: center;
+        /* CENTRED WHILE IT FITS — AND FROM ITS HEAD WHEN IT DOES NOT (`safe`). A plain centre shares an overflow between
+           both ends: the lines a low box cannot hold lost their HEAD to the journey rail (the Deck, a second mission
+           with a merger: six cards and two groups at the card's minimum — five pixels of the focused card's top and
+           of the bands over the row, #373). The head is what the player reads first; what does not fit goes down,
+           into the gap over the shelf. */
+        align-items: safe center;
         justify-content: center;
-        align-content: center;
+        align-content: safe center;
         gap: .6rem 1.2rem;
         /* NO transition of opacity / transform here. The queue's recede and return are written frame by frame by
            the scene (`descendRecede` / `descendReturn`); the 280 ms transition the old in-place dim left behind
