@@ -80,7 +80,7 @@
       "issue": 284
     },
     "text/outside/span.mb-cell__threshold": {
-      "issue": 284
+      "accepted": "the trophy of a milestone's threshold on the bot's printed board is pinned ON its cell's top edge by design (a mark of the edge, like the cube beside it)"
     },
     "text/covered/b.con-deff__count": {
       "issue": 284
@@ -249,6 +249,12 @@
     },
     "text/outside/span.con-start__hudprev-corp": {
       "issue": 289
+    },
+    "copy/warning-sign/span.con-colfocus__notice-sign": {
+      "accepted": "the colony stage's caution of a loss («the resource is lost — no card to hold it»): a true caution, a named member of its notice"
+    },
+    "copy/warning-sign/span.con-start__bonusact-note-glyph": {
+      "accepted": "the bonus window's constraint (no pass and no end of turn until its actions are spent) — the line that says why the wheel will refuse «Пас»: a caution of a refusal, never a note dressed as a warning"
     }
   }
 }
