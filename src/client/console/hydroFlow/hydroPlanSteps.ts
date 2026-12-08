@@ -63,3 +63,13 @@ export function hydroPlanProgress(steps: ReadonlyArray<HydroPlanDecision>): Hydr
 export function hydroPlanComplete(steps: ReadonlyArray<HydroPlanDecision>): boolean {
   return steps.every((s) => s.chosen !== undefined);
 }
+
+/**
+ * THE VALUES OF A CHOICE CARD RUN WIDE — six characters or more between its two numbers («500 → 502», «120 → 122»).
+ * The card's row then steps its type down and gives its delta pill up (the two numbers already say it): at that width
+ * the pill «+2» stood cut by the card's own edge on the couch's 4K (the screen census, 2026-12-08). A late stock runs
+ * to three digits in an ordinary game; nothing of a choice may be the thing its card cuts.
+ */
+export function choiceValuesWide(before: number, after: number): boolean {
+  return String(before).length + String(after).length >= 6;
+}

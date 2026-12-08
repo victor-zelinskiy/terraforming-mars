@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
 import ConsoleHydroPlanSteps from '@/client/components/console/hydroFlow/ConsoleHydroPlanSteps.vue';
 import {Resource} from '@/common/Resource';
-import {HydroPlanDecision, hydroPlanComplete, hydroPlanProgress} from '@/client/console/hydroFlow/hydroPlanSteps';
+import {choiceValuesWide, HydroPlanDecision, hydroPlanComplete, hydroPlanProgress} from '@/client/console/hydroFlow/hydroPlanSteps';
 
 /**
  * THE DECISION STRIP — the movement plan's reward decisions as ONE surface
@@ -85,6 +85,25 @@ describe('the Hydronetwork decision strip', () => {
     expect(hydroPlanComplete([decision(1, 0)])).is.true;
     expect(hydroPlanComplete([decision(1, 0), decision(2)])).is.false;
     expect(hydroPlanComplete([])).is.true;
+  });
+
+  it('VALUES THAT RUN WIDE step their type down and give the delta pill up — six characters between the two numbers; a short pair keeps its pill', () => {
+    // The law, by the digits: «98 → 100» is five, «100 → 102» is six.
+    expect([choiceValuesWide(2, 4), choiceValuesWide(98, 100), choiceValuesWide(100, 102), choiceValuesWide(500, 502)]).to.deep.eq([false, false, true, true]);
+    // A late stock (the screen census: «500 → 502 +2», the pill cut by the card's own edge on the couch's 4K).
+    const late: HydroPlanDecision = {
+      ...decision(1),
+      options: [
+        {chips: [], line: {resource: Resource.STEEL, labelKey: 'Steel', before: 500, after: 502, delta: 2}},
+        {chips: [], line: {resource: Resource.PLANTS, labelKey: 'Plants', before: 8, after: 10, delta: 2}},
+      ],
+    };
+    const w = mountStrip([late], {stage: 'options'});
+    const rows = w.findAll('.con-hydro__choice-values');
+    expect(rows.map((r) => r.classes().includes('con-hydro__choice-values--wide')), 'the wide pair alone wears the class').to.deep.eq([true, false]);
+    // (The pill stays in the tree — the sheet hides it under the class; a narrow pair shows it as before.)
+    expect(rows.map((r) => r.find('.con-hydro__plus').text())).to.deep.eq(['+2', '+2']);
+    w.unmount();
   });
 
   it('A on an option emits the pick; focus/selection classes follow the props', async () => {
