@@ -853,7 +853,7 @@
                  from its dock stack into the left column (its slot keeps
                  geometry, face away — one visual owner), presides over the
                  draw, and SETTLES back into the stack on release. -->
-            <div v-embed-zone class="con-start__embed" data-embed-slot="start"
+            <div v-embed-zone ref="stageZone" class="con-start__embed" data-embed-slot="start"
                  :class="{
                    // ROOM classes ride `…OwnsRoom` (staging + standing), the
                    // PANELS mount at `standing` only: the seat then wears its
@@ -1595,7 +1595,8 @@ import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {solveSharedZoom} from '@/client/console/fit/sharedZoomFit';
 import {
-  QUEUE_ROW_CAPACITY, shelfStackHeight, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
+  QUEUE_ROW_CAPACITY, shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
+  startQueueLayout, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
@@ -1906,6 +1907,8 @@ const queueZoom = ref<number | undefined>(undefined);
 /** THE SHELF'S FIT (`startShelfLayout`) — the design's size wherever the deployment holds the queue beside it; on a
  *  low screen the shelf yields first. `undefined` until measured (the shelf stands at the design's size). */
 const shelfFit = ref<StartShelfLayout | undefined>(undefined);
+/** The stage's zone (`.con-start__embed` — the room a stage panel and an embedded step stand in). */
+const stageZone = useTemplateRef<HTMLElement>('stageZone');
 /** Per pressable card: how many cards its play DRAWS (from the same
  *  preview branch) — the embed claim's `expectedCards`. */
 const drawExpected = new Map<CardName, number>();
@@ -2046,6 +2049,9 @@ const legacyPageRestored = ref(false);
 /** The stage-fold choreographic offset (cleared on teardown). */
 let legacyRestoreTimer: (() => void) | undefined;
 let stopLegacyResize: (() => void) | undefined;
+let stopStageZoneObs: (() => void) | undefined;
+let stopStageSeatWatch: (() => void) | undefined;
+let stopStageZoneWatch: (() => void) | undefined;
 /** The summary pane is mounted INVISIBLE at its final box so its tiles
  *  can be laid out and measured before any card leaves (§prewarm). */
 const summaryPrewarm = ref(false);
@@ -3454,6 +3460,32 @@ const stageOwnsRoom = computed((): boolean => {
 const shelfOnStage = computed((): boolean => {
   return stageOwnsRoom.value && !embedPresenting.value;
 });
+/**
+ * THE STAGE'S HERO SEAT IS FITTED TO ITS ZONE (`stageSeatZoom`). The sheet draws the seat at the design's size; where
+ * the zone a stage panel is given cannot hold that card, the zoom the zone holds is written on the scene's root
+ * (`--con-fa-seat-zoom` — the card, its width and the briefing's offset all read it), and taken off again where the
+ * design fits: every screen the seat was drawn for keeps the sheet's own value.
+ */
+function fitStageSeat(): void {
+  const rootEl = root.value ?? undefined;
+  const zone = stageZone.value ?? undefined;
+  if (rootEl === undefined || rootEl === null) {
+    return;
+  }
+  if (!shelfOnStage.value || zone === undefined || zone === null || zone.clientHeight === 0) {
+    rootEl.style.removeProperty('--con-fa-seat-zoom');
+    return;
+  }
+  const ui = conUiScale();
+  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const cap = zone.querySelector<HTMLElement>('.con-start__embedsource-cap');
+  const zoom = stageSeatZoom(zone.clientHeight, (cap?.offsetHeight ?? 0) + STAGE_SEAT_CHROME_REM * remPx, PLAYED_CARD_NATURAL_H, ui);
+  if (zoom >= STAGE_SEAT_ZOOM * ui) {
+    rootEl.style.removeProperty('--con-fa-seat-zoom');
+  } else {
+    rootEl.style.setProperty('--con-fa-seat-zoom', zoom.toFixed(3));
+  }
+}
 /** The bonus briefing's half of it (the seated granting card + its plate). */
 const bonusActionOwnsRoom = computed((): boolean => {
   const stage = state.bonusAct.stage;
@@ -11936,6 +11968,21 @@ onMounted(() => {
       fitLegacyView();
     }
   }).stop;
+  // THE SEAT IS FITTED BEFORE ANYTHING AIMS AT IT: a stage panel takes the room in one patch, and the card that flies to
+  // its seat measures the seat right after — the zone is read in the same flush (`post`: the patch is in the DOM, no
+  // frame was painted), so the seat wears its fitted size from the flight's first aim.
+  // (Armed HERE, never in the set-up's own order: a watch reads its sources the moment it is made, and `shelfOnStage`
+  // stands on computeds declared below it — read from the set-up it threw «before initialization» and the scene never
+  // mounted. At the mount every one of them exists.)
+  stopStageSeatWatch = watch([shelfOnStage, () => embedSourceVisible.value !== undefined], () => fitStageSeat(), {flush: 'post'});
+  // The stage's zone ends where «РАЗЫГРАНО» begins (the sheet anchors it): a pile that takes a strip moves that edge,
+  // and the hero seat is fitted to what is left — in the frame the zone changes (an observer's word comes before paint).
+  // The zone lives in the ceremony's body (`v-if`): the observer follows the ELEMENT — a scene that mounts in its
+  // wizard has no zone yet, and one observed at the mount alone would never hear the zone it gets later.
+  stopStageZoneWatch = watch(stageZone, (zone) => {
+    stopStageZoneObs?.();
+    stopStageZoneObs = zone === null || zone === undefined ? undefined : useResizeObserver(zone, () => fitStageSeat()).stop;
+  }, {immediate: true, flush: 'post'});
 });
 onBeforeUnmount(() => {
   absorbOff?.();
@@ -11994,6 +12041,9 @@ onBeforeUnmount(() => {
   settleLegacyClosed(true);
   settleTenderViewClosed(true);
   stopLegacyResize?.();
+  stopStageSeatWatch?.();
+  stopStageZoneWatch?.();
+  stopStageZoneObs?.();
   stopStripObs?.();
   stopBodyObs?.();
   stopResize?.();
