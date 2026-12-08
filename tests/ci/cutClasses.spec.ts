@@ -29,6 +29,16 @@ const KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'flow/anomaly/session:game/the-tick-threw-error:-the-supervisors-pass-is-broken-on-purp':
       'planted by console-stall-cause: its whole word is «…broken on purpose», and nothing else throws those words',
   },
+  // THE SCREEN CENSUS's classes are the layout audit's own signatures — a kind, then a tag with at most two classes of
+  // the element (and the tag of a nameless child after `>`): `tests/e2e/layoutAudit.ts` § `sigOf` takes classes by
+  // COUNT and cuts no letter, and the census's reader (`scripts/ci/findings.mjs from-census`) keys by that string as
+  // it is — `causePart` never touches it. A word of sixty letters there is sixty letters of two class names.
+  'tests/e2e/censusScreensBaseline.json': {
+    'text/cut/span.con-handdock__pager-now.con-handdock__pager-now--next>b':
+      'whole — the hand dock\'s pager digit on its «next» pill: `span` + two classes + `>b` are sixty letters by the names\' own length',
+    'text/cut/span.con-handdock__pager-now.con-handdock__pager-now--prev>b':
+      'whole — the hand dock\'s pager digit on its «prev» pill: `span` + two classes + `>b` are sixty letters by the names\' own length',
+  },
   // (`tests/client/bottle/monkeyBaseline.json` held the excused `…deck-draw-lease:mandatory-choice×n-result-modaldra` here
   // until stage M ③ judged it on 2026-12-03: named by none of eight seed passes over three nights, it fell with the
   // eleven other rows of that baseline.)
