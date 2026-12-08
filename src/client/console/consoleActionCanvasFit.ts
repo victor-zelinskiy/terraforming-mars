@@ -12,7 +12,14 @@
  * so a fixed stage is only honest if the CONTENT adapts. This module measures
  * each formula against its stage and publishes a per-slot `--act-fit` scale,
  * never below `MIN_FIT` (a formula the player cannot read from the sofa is
- * worse than one that touches its edges).
+ * worse than one its stage cuts).
+ *
+ * THE FLOOR IS WHERE A FORMULA STOPS BEING READ, NOT WHERE IT STARTS BEING CUT. It stood at 0.62, and a formula of five
+ * members — a resolution's «2 [influence] → 2 floaters or a fighter or a mech» — needed 0.57: held at the floor it was
+ * wider than its stage, centred, and the stage took its two ends — the leading «2», the price, first (the screen
+ * census on the couch's 4K, `text/cut/div.card-text-size--L.card-text-bold` to `div.con-cardactions__canvas`). A whole
+ * formula a notch smaller is read; a larger one without its price is misread. The floor is the size under which the
+ * icons stop being told apart.
  *
  * Measurement only: it writes ONE custom property per graphic, which drives a
  * `transform: scale()`. Transforms do not affect layout, so a fit can never
@@ -22,8 +29,8 @@
  * Ratios only — no px constant, so nothing to multiply by `conUiScale()`.
  */
 
-/** Below this the formula stops being readable at couch distance. */
-const MIN_FIT = 0.62;
+/** Below this the formula stops being readable at couch distance (see the header: the floor is not where the cut starts). */
+export const MIN_FIT = 0.5;
 /** A fit within a hair of 1 is not worth a transform (and its blur risk). */
 const SNAP = 0.995;
 
