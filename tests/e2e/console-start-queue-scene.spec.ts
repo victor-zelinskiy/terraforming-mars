@@ -140,6 +140,21 @@ async function judge(page: Page, preset: Preset, label: string): Promise<void> {
         `${label} (е): ${c.name} ${JSON.stringify(r)} inside ${JSON.stringify(box)}`).toBe(true);
     }
   }
+  // (и) A READING LINE IS ITS CARD'S — no two lines of the queue stand over each other (1 px). The line is a root-rem
+  // word hung under its card; with the queue's card at its minimum the row's pitch is narrower than «Можно разыграть»,
+  // and two neighbours read «Можно разыграМожно разыграть» (the tour's frame of the Deck, 2026-12-08 — brought in by the
+  // tight queue's own cure, and seen by no detector: the audit names no word laid over a word).
+  const lines = s.cards.filter((c) => c.reading !== undefined).map((c) => ({name: c.name, r: c.reading!.rect}));
+  console.log(`[queue-scene] ${preset.id} · ${label}: reading lines — ${lines.map((l) => `${l.name} ${l.r.x}+${l.r.w}`).join(' · ')}; cards — ${s.cards.map((c) => `${c.name} ${c.rect.x}+${c.rect.w}`).join(' · ')}`);
+  for (let i = 0; i < lines.length; i++) {
+    for (let j = i + 1; j < lines.length; j++) {
+      const a = lines[i].r;
+      const b = lines[j].r;
+      const overX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const overY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      expect(overX > 1 && overY > 1, `${label} (и): the reading lines of ${lines[i].name} ${JSON.stringify(a)} and ${lines[j].name} ${JSON.stringify(b)} stand over each other`).toBe(false);
+    }
+  }
   const focused = s.cards.find((c) => c.focused);
   const other = s.cards.find((c) => !c.focused && c.name !== CORP);
   if (focused !== undefined && other !== undefined) {
