@@ -108,6 +108,19 @@ export function registerStartDockLayer(el: HTMLElement | undefined): void {
   layerEl = el ?? undefined;
 }
 
+/**
+ * A START THAT PAINTS NOTHING (stage M ③ — the law `replayStartPaintsNothing` gave the reactor's face wait, said for
+ * the start's own flights): its fixed flight layer (`position: fixed; inset: 0` — a box the size of the screen whenever
+ * the scene paints) has no box. An ancestor that does not paint, or a world with no layout (the bottle). Nothing can
+ * be carried there, and nothing appears on a screen that paints nothing: a card «revealed in place» on it is no untold
+ * story, and the geometry invariants of the start are not said. A start that paints and cannot measure its ends still
+ * says them, as before.
+ */
+export function startPaintsNothing(): boolean {
+  const r = layerEl?.getBoundingClientRect?.();
+  return r !== undefined && (r.width <= 0 || r.height <= 0);
+}
+
 function rectOf(el: HTMLElement | null | undefined): Rect | undefined {
   const r = el?.getBoundingClientRect?.();
   return r !== undefined && r.width > 4 && r.height > 4 ?
@@ -908,7 +921,9 @@ export function riseToSeats(
   // and it is a BUG, not a mode: the seat/tile should have been measurable.
   for (const p of pairs) {
     if (!live.some((l) => l.name === p.name)) {
-      invariantBroken('start-flight:no-rise-end', `«${p.name}» has no measurable rise end — revealed in place`);
+      if (!startPaintsNothing()) {
+        invariantBroken('start-flight:no-rise-end', `«${p.name}» has no measurable rise end — revealed in place`);
+      }
       onDepart?.(p.name);
       onLanded?.(p.name);
     }
@@ -1280,8 +1295,10 @@ export function captureCards(sources: ReadonlyArray<DockFlightSource>): Captured
       // "just appears".
       for (const name of allNames) {
         if (flights.every((f) => f.name !== name)) {
-          invariantBroken(`start-flight:no-${proxies.has(name) ? 'destination' : 'source'}`,
-            `«${name}» cannot be carried and is revealed in place — the destination layout must be prewarmed before the transition`);
+          if (!startPaintsNothing()) {
+            invariantBroken(`start-flight:no-${proxies.has(name) ? 'destination' : 'source'}`,
+              `«${name}» cannot be carried and is revealed in place — the destination layout must be prewarmed before the transition`);
+          }
           const p = proxies.get(name);
           if (p !== undefined) {
             handoff(p.card.outer, () => onLanded?.(name));

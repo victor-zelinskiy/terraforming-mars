@@ -1490,7 +1490,7 @@ import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
-import {captureCards, CapturedFlight, returnFromDock, reseatCards, registerStartDockLayer, resetStartDockMotion, convoyBeats, liveFlightProxies, DockFlightSource, parkSurface, unparkSurface, clearSurfaceParking, measureTargets, pressPile, riseToSeats, RiseConvoy, slideIntoLayout, GlidePair, cardRectNow, Rect} from '@/client/console/startDockMotion';
+import {captureCards, CapturedFlight, returnFromDock, reseatCards, registerStartDockLayer, startPaintsNothing, resetStartDockMotion, convoyBeats, liveFlightProxies, DockFlightSource, parkSurface, unparkSurface, clearSurfaceParking, measureTargets, pressPile, riseToSeats, RiseConvoy, slideIntoLayout, GlidePair, cardRectNow, Rect} from '@/client/console/startDockMotion';
 import ConsoleTenderActivation, {ActivationTag} from '@/client/components/console/campaign/ConsoleTenderActivation.vue';
 import {ActivationFacts, TenderActivationPlan, startActivationPlan, tagGridCols} from '@/client/console/campaign/tenderActivation';
 import {FACE_DOWN_DEG, FACE_UP_DEG} from '@/client/console/cardFlight/card3dInner';
@@ -5857,7 +5857,7 @@ async function toSummaryConvoy(step: StartWizardStep, capture: CapturedFlight, f
   everyPick.forEach((n) => summaryArriving.value.add(n));
   await prewarmSummary();
   const {missing} = await measureTargets(everyPick, (n) => summaryTileFor(n), 40);
-  if (missing.length > 0) {
+  if (missing.length > 0 && !startPaintsNothing()) {
     invariantBroken('console-start:summary-tiles-unmeasured',
       `${missing.length} summary tile(s) never measured after the prewarm (${missing.join(', ')}) — those cards cannot be carried physically, they just appear`);
   }
@@ -9492,9 +9492,12 @@ async function emergeFlight(source: CardName, say: SeatRise): Promise<void> {
   if (flew === 0) {
     // NOTHING FLEW — the reseat could measure neither end (or had no layer to fly on) and landed the card at once: a
     // card that stands in its seat without having travelled is an untold story, said once (FREEZE ZERO stage 8).
-    invariantBroken('start-emerge:no-geometry',
-      `«${source}» was seated with no flight — nothing could carry it (its face ${sizeOf(dockFace)}, the seat ` +
-      `${sizeOf(colSlot)}: an end of 4 px or less, or no proxy layer)`);
+    // (…on a start that PAINTS — a start that paints nothing shows no card appearing: `startPaintsNothing`.)
+    if (!startPaintsNothing()) {
+      invariantBroken('start-emerge:no-geometry',
+        `«${source}» was seated with no flight — nothing could carry it (its face ${sizeOf(dockFace)}, the seat ` +
+        `${sizeOf(colSlot)}: an end of 4 px or less, or no proxy layer)`);
+    }
   }
   land(); // (a flight its own safety ended before the touchdown)
 }
