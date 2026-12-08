@@ -126,6 +126,7 @@ import {
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {FlowScope, settled} from '@/client/console/kernel/flowScope';
+import {declareStory} from '@/client/console/story/storyBook';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {OceanAdjacencyBonusModel} from '@/common/models/OceanAdjacencyBonusModel';
@@ -193,6 +194,18 @@ import {claimVpShares, dropVpClaim, flyVpShares, holdsVpShares, isBoardVpShare, 
  */
 export const TILE_VP_OWNER = 'tile';
 const TILE_VP_RANK = 1;
+
+/**
+ * THE STORY — a tile bought with a resource is an exchange told in its order: the token of the price leaves its row and is
+ * drawn into the cell before the tile grows out of it (PL-306; FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by
+ * its DOOR only today (slice 1b): a price the views did not keep ticks with the commit and is said untold in every
+ * build — it was a line behind a build flag.
+ */
+const TILE_PRICE_STORY = declareStory('token:tile-price', {
+  says: 'a tile bought with a resource: the token of the price leaves its row and is drawn into the cell before the tile grows',
+  witness: 'touchdown',
+  measured: true,
+});
 import {
   ResourceTransferSpec, TransferEnd, TransferPoint, cardResourceKey, transferWaveDelayMs, TRANSFER_CONCURRENT_PACE,
   RATING_RAIL_KEY, TOUCHDOWN_TICK_GAP_MS, isStandardResource, railRowKey,
@@ -736,9 +749,8 @@ export function detectTilePlacement(
   armedPrice = undefined;
   if (verdict !== undefined && 'mismatch' in verdict) {
     tilePlacementState.price = `mismatch: ${verdict.mismatch}`;
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[tile-placement] the price was not shown as promised — ${verdict.mismatch}`);
-    }
+    // THE DOOR: the price ticks with the commit, said untold in every build.
+    TILE_PRICE_STORY.untold('mismatch', 'ticked', verdict.mismatch);
   } else if (verdict !== undefined) {
     pendingPrice = verdict.price;
   }

@@ -107,8 +107,19 @@ describe('vpShareLedger — the score cell obeys the law of causality', () => {
     it('a writer that holds more than the score moved is a NAMED mismatch (К-V3 — the client\'s count checked)', () => {
       noteVpHeldElsewhere({kind: 'card', card: 'Nuclear Warhead Utilization'}, 3);
       noteVpHeldElsewhere({kind: 'card', card: 'Birds'}, 1);
-      seedVpShares(view(BEFORE), view(AFTER_CARD));
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        seedVpShares(view(BEFORE), view(AFTER_CARD));
+      } finally {
+        console.warn = warn;
+      }
       expect(vpShareState.last?.mismatches).to.have.length(2);
+      // Two ledgers of one apply block disagreeing is a BROKEN INVARIANT, said in every build (stage 8, slice 1b).
+      expect(said.filter((line) => line.startsWith('[invariant] score-cell:writer-disagrees — ')), 'said once, by the one door').to.have.length(1);
     });
 
     it('the higher RANK wins a share two claims match; equal ranks — the later claim', () => {

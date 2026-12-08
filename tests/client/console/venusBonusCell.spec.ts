@@ -163,11 +163,22 @@ describe('venusBonusCellBeat — the bonus is born on its cell', () => {
     expect(venusBonusCellState.phase).not.eq('idle');
   });
 
-  it('a promise the views did not keep is not held (the row ticks, the beat names its degrade)', () => {
+  it('a promise the views did not keep is not held (the row ticks, the beat names its degrade) — SAID in every build, through the story book\'s door', () => {
     armVenusBonusCell({units: {plants: 1}, step: {from: 16, to: 18}});
-    seedVenusBonusCellHold(view({}, true), view({steel: 1}, false));
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      seedVenusBonusCellHold(view({}, true), view({steel: 1}, false));
+    } finally {
+      console.warn = warn;
+    }
     expect(heldStock('plants')).eq(0);
     expect(venusBonusCellState.degraded).is.true;
+    // (FREEZE ZERO, stage 8, slice 1b — it was a line behind a build flag, compiled out of every measured build.)
+    expect(said.filter((line) => line.startsWith('[story] untold token:venus-bonus-cell — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
   });
 
   it('a PRE-SELECTED answer (P89 · EL) is applied by the response in which Venus REACHED the cell — no bonus prompt ever stood', () => {

@@ -39,9 +39,22 @@ import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flow
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {until, WaitResult} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {declareStory} from '@/client/console/story/storyBook';
 
 /** The beat's own name — its notification-only hold, its ledger story. */
 export const CELL_RESOURCE_KEY = 'cell-resource';
+
+/**
+ * THE STORY — a cell pays the viewer a resource: its token from the cell onto its row (FREEZE ZERO, stage 8 — the one
+ * book, `story/storyBook.ts`). Declared beside its teller; today it is told by its DOOR only: a promise the views did
+ * not keep is said untold in every build (slice 1b — it was a line behind a build flag, compiled out of every build
+ * that is measured).
+ */
+const CELL_RESOURCE_STORY = declareStory('token:cell-resource', {
+  says: 'a cell pays the viewer a resource: one token from the cell onto its row of the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 /** How long a beat may wait for a watchable board before the rows tick honestly. */
 const STAGE_DUE_MS = 30_000;
 
@@ -189,9 +202,8 @@ export function seedCellResourceHolds(before: PlayerViewModel | undefined, after
     if (own) {
       const verdict = verifyRailReward({cause: [spec], reactions: []}, before, after);
       if (verdict.cause.length === 0) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn(`[cell-resource] not shown as promised — ${verdict.mismatches.join('; ')}`);
-        }
+        // THE DOOR: the views did not keep the promise — the row ticks with no token, said untold in every build.
+        CELL_RESOURCE_STORY.untold('mismatch', 'ticked', verdict.mismatches.join('; '));
         cellResourceState.degraded = true;
         continue;
       }
