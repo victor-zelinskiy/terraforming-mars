@@ -2,7 +2,8 @@ import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {
   QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
-  SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, startQueueFloorHeight, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
+  SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
+  startQueueLayout, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
 import {seedInside} from '../../src/client/console/consoleForecastFocusMotion';
 import {preludeRisk} from '../../src/client/console/startPreludeRisk';
@@ -226,5 +227,37 @@ describe('seedInside — the unfold grows OUT of a row standing outside the pane
   it('a row that meets the panel (every composer\'s): untouched', () => {
     const row = {left: 1100, top: 900, width: 300, height: 60};
     expect(seedInside(row, panel)).eq(row);
+  });
+});
+
+describe('stageSeatZoom — the hero seat of a stage panel is fitted to its zone (#286)', () => {
+  const CARD_H = 460;
+
+  it('the design\'s size wherever the zone holds it — the couch at 1080p and at 4K keep their seat to the pixel', () => {
+    // 1080p: a zone of 533 px (the deployment less the whole shelf), the caption and the column's air 44 px.
+    expect(stageSeatZoom(533, 44, CARD_H, 1)).to.equal(STAGE_SEAT_ZOOM);
+    // 4K: everything doubles.
+    expect(stageSeatZoom(1066, 88, CARD_H, 2)).to.equal(STAGE_SEAT_ZOOM * 2);
+  });
+
+  it('THE CURE: a zone lower than the design\'s card holds a card that fits it — the handheld\'s 323 px', () => {
+    const zoom = stageSeatZoom(323, 44, CARD_H, 1);
+    expect(zoom).to.be.lessThan(STAGE_SEAT_ZOOM);
+    expect(zoom * CARD_H + 44, 'the card and its column stand inside the zone').to.be.at.most(323 + 1e-9);
+    expect(zoom * CARD_H + 44, '…and take all of it').to.be.closeTo(323, 1e-9);
+  });
+
+  it('never under the context size (an embedded step\'s seat): a zone too low for that shows the seat at its floor', () => {
+    expect(stageSeatZoom(120, 44, CARD_H, 1)).to.equal(STAGE_SEAT_MIN_ZOOM);
+    expect(stageSeatZoom(240, 88, CARD_H, 2)).to.equal(STAGE_SEAT_MIN_ZOOM * 2);
+  });
+
+  it('a zone not laid out yet (no height) is answered by the design, never by a seat of nothing', () => {
+    expect(stageSeatZoom(0, 44, CARD_H, 1)).to.equal(STAGE_SEAT_ZOOM);
+    expect(stageSeatZoom(Number.NaN, 44, CARD_H, 1)).to.equal(STAGE_SEAT_ZOOM);
+  });
+
+  it('CONTROL — the seat as it stood (one size on every screen) stands 144 px past the handheld\'s zone', () => {
+    expect(STAGE_SEAT_ZOOM * CARD_H + 44 - 323).to.be.closeTo(144.2, 0.01);
   });
 });

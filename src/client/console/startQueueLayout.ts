@@ -131,6 +131,34 @@ export function shelfDesignZoom(uiScale: number, cardNaturalH: number, stripNatu
   return SHELF_ZOOM * s * cardNaturalH / (cardNaturalH + SHELF_STRIPS_KEPT * stripNaturalH);
 }
 
+/**
+ * THE HERO SEAT OF A STAGE PANEL (the first action's, a bonus action's) — the seated card as the stage's SUBJECT:
+ * `STAGE_SEAT_ZOOM × uiScale` wherever its zone holds it, never under the context size of an embedded step's seat.
+ */
+export const STAGE_SEAT_ZOOM = 0.92;
+export const STAGE_SEAT_MIN_ZOOM = 0.42;
+/** What stands in the seat's column beside its card, in rem: the gap under the caption, and the air the place's ring
+ *  and shadow keep to the zone's two edges (a seat that touches its zone reads as a card cut by it). */
+export const STAGE_SEAT_CHROME_REM = 1.5;
+
+/**
+ * THE STAGE'S HERO SEAT IS FITTED TO ITS ZONE. The seat was ONE size on every screen (`0.92 × uiScale` — 423 px of card
+ * on the handheld layout) in a zone the deployment gives what «РАЗЫГРАНО» leaves it: where the zone was lower than the
+ * card, the card stood past both of its edges and the stage's body cut it (the screen census on the handheld layout:
+ * a corporation's card 22 px into the head, 2026-12-06). The design's size wherever the zone holds it — every screen
+ * it was drawn for keeps it to the pixel; in a lower zone, what the zone holds.
+ *
+ * `zoneHeight` — the stage's zone (px); `chrome` — the seat's caption and its column's air (px).
+ */
+export function stageSeatZoom(zoneHeight: number, chrome: number, cardNaturalH: number, uiScale: number): number {
+  const s = uiScale > 0 ? uiScale : 1;
+  const design = STAGE_SEAT_ZOOM * s;
+  if (!(zoneHeight > 0) || !(cardNaturalH > 0)) {
+    return design;
+  }
+  return Math.max(STAGE_SEAT_MIN_ZOOM * s, Math.min(design, (zoneHeight - Math.max(0, chrome)) / cardNaturalH));
+}
+
 /** The height of the shelf's stack at `zoom`, as the shelf rounds it (a card and its kept strips, each to the pixel). */
 export function shelfStackHeight(zoom: number, cardNaturalH: number, stripNaturalH: number): number {
   return Math.round(cardNaturalH * zoom) + SHELF_STRIPS_KEPT * Math.round(stripNaturalH * zoom);
