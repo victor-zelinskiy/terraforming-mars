@@ -1047,13 +1047,23 @@ html.con-profile-handheld .con-tans__why { font-size: .62rem; }
 }
 html.con-profile-tv .con-pdraw__why { font-size: .9rem; }
 html.con-profile-handheld .con-pdraw__why { font-size: .62rem; }
-/* The section's own stage kind (the quest, a card's walk): the sitting's field paint on the stage plate. */
+/* The section's own stage kind (the quest, a card's walk): the sitting's field paint on the stage plate.
+   ITS HEIGHT IS THE ROOM'S, STATED. The stage's chassis is as tall as its content — from the room's height up to the
+   room plus the Career band (`min-height` … `max-height`: the seat pick may grow over the band). A draw stage with
+   that height gave the received card nothing to be fitted to: a height that follows its content is no height for the
+   reveal's fit (`height: 100 %` of it resolves to the content's own — the fit read its own output and solved one
+   unzoomed card), so the card stood at its natural size and the stage's clip took what the room did not hold — a third
+   of the face on the 7-inch frame, the effect box and the points under the Career band in the field (#285). The draw
+   stage is exactly the room: the Career band below stays in plain view (the step's cover rises off it), and the card
+   is fitted to what the room has. */
 .con-parl .con-parl__stage.con-parl__stage--draw {
     border-radius: 0;
     background: linear-gradient(180deg, rgb(9, 15, 23), rgb(7, 12, 19) 46%, rgb(5, 9, 15));
     box-shadow: none;
     padding: .2rem 0 .3rem;
     display: flex;
+    height: 100%;
+    max-height: 100%;
     > .con-pdraw { flex: 1 1 auto; }
 }
 /* The sitting's LAYER: over the reward chassis — above the answer layer (a draw is the newer beat of the two). */

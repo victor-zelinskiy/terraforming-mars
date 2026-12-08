@@ -3833,6 +3833,8 @@ export type FixtureName = 'solo-actions' | 'astra-mechanica-return' | 'nomads-re
   // «ПРЕДСЕДАТЕЛЬСТВО»: the quest is completed and the GATE stands — nothing of
   // its reward is applied, and opening it is the whole flow.
   'parliament-chairman-quest' |
+  // …the same gate with the marker one step below the track's first CARD reward: the step the quest pays draws.
+  'parliament-chairman-quest-card' |
   // …the same gate on the seat's LAST action: its answer hands the turn on and leaves the viewer no prompt.
   'parliament-chairman-quest-last-action' |
   // …and against MarsBot: the bot's turn (a delegate onto the table) rides the very response.
