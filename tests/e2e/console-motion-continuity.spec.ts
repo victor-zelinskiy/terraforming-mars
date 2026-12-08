@@ -457,6 +457,11 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       plant('paged', window200, 'a chip of the next page', 'position:absolute;left:400px;top:0;');
       plant('edgeofpage', window200, 'a chip the edge of its page runs through', 'position:absolute;left:150px;top:0;');
       plant('masked', window200, 'a row its mask hides', 'position:absolute;left:400px;top:0;');
+      // THE TOP OF A LINE IS NO INK: a label whose line stands a hair over its box's top edge (less than a fifth of the
+      // line — over the capitals there is no glyph) is whole; one beheaded by a third of its line is cut.
+      const lineBox = 'width:400px;height:20px;overflow:hidden;white-space:nowrap;line-height:20px;';
+      plant('leading', lineBox, 'A LABEL A HAIR OVER ITS EDGE', 'position:relative;top:-3px;');
+      plant('beheaded', lineBox, 'A LABEL BEHEADED BY ITS EDGE', 'position:relative;top:-7px;');
       // A SIGNATURE IS THE FORM, NEVER THE VALUE: a mark that wears its number as a class is named by its form.
       const scale = document.createElement('div');
       scale.style.cssText = 'width:60px;overflow:hidden;white-space:nowrap;';
@@ -484,8 +489,10 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__${name}`)).map((f) => f.kind);
     const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
     const read = audit.read.texts.filter((t) => t.sig.includes('tm-layout-control')).length;
-    // (Fifteen of the sixteen: the chip of the next page is not on the screen, and is not read.)
-    expect(read, 'the planted labels were read').toBe(15);
+    // (Seventeen of the eighteen: the chip of the next page is not on the screen, and is not read.)
+    expect(read, 'the planted labels were read').toBe(17);
+    expect(own('leading'), `a line a hair over its box's top loses no glyph · ${said}`).toEqual([]);
+    expect(own('beheaded'), `…and one beheaded by a third of its line is cut · ${said}`).toEqual(['cut']);
     expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__pill')).map((f) => f.cls), `a nameless element is named by where it stands · ${said}`)
       .toEqual(['text/cut/div.tm-layout-control__pill>b']);
     expect(own('paged'), `a chip wholly on another page of a pager is not on the screen · ${said}`).toEqual([]);

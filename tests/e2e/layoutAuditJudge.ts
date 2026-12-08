@@ -56,6 +56,8 @@ export type TextMeasure = {
   text: string,
   /** The box the text itself takes (the union of its line boxes). */
   box: [number, number, number, number],
+  /** The height of ONE line of it — the tallest of its line boxes (absent in a read older than the question). */
+  line?: number,
   /** What its clipping ancestors leave it (absent — nothing clips it). */
   clip?: [number, number, number, number],
   /** The tightest clipping ancestor. */
@@ -215,7 +217,14 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       continue;
     }
     if (t.clip !== undefined && !t.scrollable) {
-      const {px, side} = worst(overhang(t.box, t.clip));
+      // THE TOP OF A LINE IS NO INK — the first fifth of a line's box stands over the capitals and the digits (the same
+      // share «outside» is asked by): a clip that takes less than that from the TOP takes no glyph. (A layout's «+2» band
+      // read «cut by 6 px» on its row's edge with its pill whole — the screen census, 2026-12-08; the hand dock's pager
+      // digit was accepted by hand for the same three pixels.) The bottom keeps no such share: descenders are ink. A
+      // read that carries no line's height is asked as it always was.
+      const o = overhang(t.box, t.clip);
+      const lead = t.line === undefined ? 0 : OUTSIDE_LEADING_SHARE * t.line;
+      const {px, side} = worst([o[0], o[1] > lead ? o[1] : 0, o[2], o[3]]);
       if (px > tol) {
         const kind: LayoutFindingKind = t.ellipsis ? 'ellipsis' : 'cut';
         findings.push({

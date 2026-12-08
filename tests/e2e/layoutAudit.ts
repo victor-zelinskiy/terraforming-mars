@@ -303,6 +303,8 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     let top = Infinity;
     let right = -Infinity;
     let bottom = -Infinity;
+    // (ONE LINE of it — the tallest of its line boxes: what the judge reads the leading from.)
+    let line = 0;
     for (const child of Array.from(el.childNodes)) {
       if (child.nodeType !== Node.TEXT_NODE || (child.nodeValue ?? '').trim() === '') {
         continue;
@@ -316,6 +318,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         top = Math.min(top, r.top);
         right = Math.max(right, r.right);
         bottom = Math.max(bottom, r.bottom);
+        line = Math.max(line, r.height);
       }
     }
     if (left === Infinity) {
@@ -380,6 +383,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     const m: TextMeasure = {
       sig: sigOf(el), label: labelOf(el), text: raw.replace(/\s+/g, ' ').slice(0, 48),
       box: [r1(left), r1(top), r1(right - left), r1(bottom - top)],
+      line: r1(line),
       ...(clip === undefined ? {} : {clip: [r1(clip[0]), r1(clip[1]), r1(clip[2]), r1(clip[3])] as [number, number, number, number]}),
       ...(clipBy === undefined ? {} : {clipBy}),
       scrollable, ellipsis,
