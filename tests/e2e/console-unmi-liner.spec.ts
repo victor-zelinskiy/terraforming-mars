@@ -6,6 +6,7 @@ import {
   walkFocusUntil,
 } from './consoleStart';
 import {DOCK_WALK, dockStatusLines, docksInGrid, enterDocks, focusDockCard, focusedDock, tileSizes} from './fleetDockDriver';
+import {auditLayout} from './layoutAudit';
 import {armLeakWitness, strandedReports} from './parliamentDrive';
 import {readSettled} from './settledRead';
 import {armWitness, witnessOf} from './witness';
@@ -348,6 +349,19 @@ for (const preset of PRESETS) {
       await expect(page.locator('.con-fleetdock [data-forecast-layer] [data-forecast-group="receive"]'), 'the Greens\' 2 M€ stand as a tile of «Вы получите»').toHaveCount(1);
       await expect.poll(() => page.locator('.con-fleetdock [data-forecast-browse] .con-colfocus__payrow').count(), {message: 'the work column is PARKED under the layer, never unmounted'}).toBeGreaterThan(0);
       await settle(page, {timeoutMs: 15_000});
+      // THE LAYER STANDS IN THE STAGE'S COLUMN, NOT IN ITS ROWS (it was as tall as the three ways to pay — 213 px of a
+      // 700 px column — and its dossier lost «Почему» and «Когда» under its own edge). Read at rest, both boxes in one
+      // read: the layer takes the column's height; and the audit's own word — nothing of the explorer is cut.
+      const lane = await readSettled(page, async () => await page.evaluate(() => {
+        const h = (sel: string) => Math.round(document.querySelector(sel)?.getBoundingClientRect().height ?? 0);
+        return {layer: h('.con-fleetdock [data-forecast-layer]'), column: h('.con-fleetdock .con-fleetdock__main')};
+      }), {message: 'the layer and its column'});
+      expect(lane.column, `the stage's column stands (${JSON.stringify(lane)})`).toBeGreaterThan(0);
+      expect(lane.layer, `the layer takes its column's height (${JSON.stringify(lane)})`).toBeGreaterThanOrEqual(Math.floor(lane.column * 0.98));
+      const explorerCuts = (await auditLayout(page, 'the effects layer of the dock\'s stage')).findings
+        .filter((f) => f.kind === 'cut' && /con-efx/.test(`${f.cls} ${f.detail}`))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(explorerCuts, 'nothing of the explorer is cut').toEqual([]);
       await shoot(page, preset.id, '02b-liner-effects-layer');
       expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-fleetdock [data-forecast-layer]').count() === 0, {tries: 3, settleMs: 1100}),
         'B folds the layer, never the stage').toBeTruthy();
