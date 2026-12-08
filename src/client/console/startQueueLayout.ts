@@ -117,6 +117,32 @@ export function startQueueLayout(box: StartQueueBox, count: number, remPx: numbe
   return {zoom, rows, cols, cardW: CARD_NATURAL_W * zoom, cardH: CARD_NATURAL_H * zoom, tight: zoom <= QUEUE_HARD_MIN_ZOOM * s + 1e-9};
 }
 
+/**
+ * THE ROW IS DECIDED ON ITS COMFORTABLE GEOMETRY AND FITTED ON THE GEOMETRY IT DECIDED.
+ *
+ * A tight row makes its groups smaller (the sheet's `data-queue-tight`), and a group's width is an INPUT of the very
+ * solve that says «tight». Asked of whatever width the groups have at the moment, the answer undoes itself: tight →
+ * the groups shrink → the same row measures roomy → not tight → the groups grow → tight. With twelve bought projects
+ * on a 1080p screen the queue stood flickering between two layouts on every frame, and the hero's wait for «a still
+ * slot» ran to its ceiling (the E2E gate's record, 2026-12-08).
+ *
+ * So «tight» is asked ONCE, of the row with its groups COMFORTABLE (`othersComfortable`) — it never reads its own
+ * effect — and a row that is tight has its card fitted against the groups' TIGHT width (`othersTight`). One answer
+ * from either state: a fixed point. The tight row's card may stand above its hard minimum — the room the smaller
+ * groups gave is the cards'.
+ */
+export function startQueuePlan(
+  box: {width: number, height: number, others: number, othersComfortable: number, othersTight: number},
+  count: number, remPx: number, uiScale: number,
+): StartQueueLayout {
+  const decided = startQueueLayout({width: box.width, height: box.height, others: box.others, othersWidth: box.othersComfortable}, count, remPx, uiScale);
+  if (!decided.tight) {
+    return decided;
+  }
+  const fitted = startQueueLayout({width: box.width, height: box.height, others: box.others, othersWidth: box.othersTight}, count, remPx, uiScale);
+  return {...fitted, tight: true};
+}
+
 /** The height a queue of `rows` rows needs to stand at its FLOOR card with its reserves (px). */
 export function startQueueFloorHeight(rows: number, remPx: number, uiScale: number): number {
   const s = uiScale > 0 ? uiScale : 1;
