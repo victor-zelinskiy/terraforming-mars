@@ -3,6 +3,8 @@ import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {bootFixtureSeats, fetchPlayerModel, focusCard, openActionFocus, openCardActions, openConsole, press, settle, walkFocusUntil} from './consoleStart';
 import {readSettled} from './settledRead';
+import {auditLayout} from './layoutAudit';
+import {expectStageRowAsSolved} from './stageRow';
 import {armWitness, witnessOf} from './witness';
 
 /**
@@ -504,6 +506,13 @@ test.describe('TR32 Red Tech Convention · the Deck, reduced motion', () => {
     await settle(page, {timeoutMs: 40_000});
     await expect(summary).toHaveAttribute('data-search-revealed', '6');
     await expect(page.locator('[data-discard-pile]')).toHaveAttribute('data-discard-pile-count', '3');
+    // THE LINE THE BROWSER LAYS OUT IS THE LINE THE ENGINE SOLVED (the census of 2026-12-08, this very screen at rest):
+    // the Deck's ladder wrote a flat 28 px gap over the solved 16 — the three received cards came out 2 px wider than
+    // their row, the third wrapped onto a row the stage has no height for, and two cards stood with their name and
+    // price under the head. The row's own contract, then the audit's word on the cards.
+    await expectStageRowAsSolved(page, '.con-hand__outcome .con-reveal__strip', 'the Deck\'s drawn reveal');
+    const reveal = await auditLayout(page, 'the Deck\'s drawn reveal of Red Tech Convention');
+    expect(reveal.findings.filter((f) => f.kind === 'unit-cut').map((f) => `${f.cls} · ${f.detail}`), 'no received card is cut by its row').toEqual([]);
     // The summary is ONE line and is never cut by its row (the head reserves one row).
     // Measured at REST (C — `readSettled`: the same reading twice, a frame apart).
     const fits = await readSettled(page, () => summary.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= window.innerWidth),

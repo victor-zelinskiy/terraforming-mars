@@ -39397,8 +39397,16 @@ html.con-profile-handheld {
         /* Handheld: only the PADDING is a profile decision — the column gap
            stays the solved, focus-safe one (a flat `gap` would overwrite it and
            the ring would sit over the neighbouring card on the smallest
-           screen, which is exactly where it hurts most). */
-        &__strip.con-ws-stage-row { row-gap: var(--con-ws-stage-rowgap, .6rem); padding: 1.2rem .7rem .6rem; }
+           screen, which is exactly where it hurts most).
+           ⚠️ …AND IT DID, for as long as this line re-stated the ROW gap alone: the flat `gap: .6rem` two lines up is
+           `html.con-profile-handheld .con-cards__strip` (0,2,1) and out-specifies the stage row's own
+           `column-gap: var(--con-ws-stage-gap)` (0,2,0) — and the reveal's `gap: 1.4rem` below (0,2,1, later) did the
+           same to its strip. The browser then laid out a line the engine never solved: 12 px between the cards of a
+           deck pick where the ring was solved to clear 16, and 28 px in a drawn reveal — three received cards of
+           «Техноконвент Красных» came out 2 px wider than their row, the third wrapped onto a second row the stage has
+           no height for, and two cards stood with their name and price under the head (1280×800, at rest).
+           The solved gap is re-stated HERE, at (0,3,1): no flat `gap` of this ladder reaches a stage row. */
+        &__strip.con-ws-stage-row { column-gap: var(--con-ws-stage-gap, .6rem); row-gap: var(--con-ws-stage-rowgap, .6rem); padding: 1.2rem .7rem .6rem; }
         /* Handheld density: non-grid strips shrink a notch (4 preludes
            fit 1280 without scrolling); the >6 grid goes compact - X
            fullscreen is the detailed read. Both zooms are fit-computed on
@@ -39544,7 +39552,9 @@ html.con-profile-handheld {
         &__source { zoom: 0.72; }
         &__source-hint { font-size: .65rem; padding: .15rem .5rem; }
         &__body--drawn { gap: 1.1rem; }
-        &__strip { gap: 1.4rem; padding: 1.8rem .8rem 1.1rem; }
+        /* THE STANDALONE BAND ONLY — the TV ladder's law (`console_tv.less`, the reveal's strip): inside a workspace
+           the row's gap and padding are the stage chassis's (`.con-cards__strip.con-ws-stage-row` above). */
+        &__strip:not(.con-ws-stage-row) { gap: 1.4rem; padding: 1.8rem .8rem 1.1rem; }
         &__pager {
             &-i { font-size: .9rem; }
             &-n { font-size: .75rem; }
