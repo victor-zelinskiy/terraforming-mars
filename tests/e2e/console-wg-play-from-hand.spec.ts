@@ -1,5 +1,6 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {bootFixture, fetchPlayerModel, focusCard, playCardFromHand, press, settle, walkFocusUntil} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 
 /**
  * A PRELUDE THAT PLAYS A CARD FROM THE HAND, MID-GAME (the owner's bug, 2026-11-07): WG Project deals a prelude whose
@@ -54,6 +55,15 @@ test.describe('a prelude dealt by WG Project plays a card from the hand', () => 
       // LAW 2 — the WG Project flow's ending hands the hand to the question: it stays on screen, never the board
       // under the stranded guard.
       await expect(page.locator('.con-hand'), `the hand stays for the play-from-hand question — ${await standing(page)}`).toHaveCount(1);
+      // THE ARMED STRIP NEVER CUTS ITS OWN PLATE. Both preludes arm an effect for the next card, and the strip in the
+      // hand's head says so beside a filter of tags: on this frame its formula and its expiry had given everything and
+      // its rigid kicker still pushed the last member — the plate, the one that never yields — under the strip's edge
+      // («ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ», 8 px). The audit's own word on the head with the strip standing.
+      await expect(page.locator('[data-armed-strip][data-armed-variant="strip"]'), 'the armed effect stands as a strip').not.toHaveCount(0);
+      const stripCuts = (await auditLayout(page, 'the hand with an armed effect')).findings
+        .filter((f) => f.kind === 'cut' && /con-armed/.test(`${f.cls} ${f.detail}`))
+        .map((f) => `${f.cls} · ${f.detail.slice(0, 110)}`);
+      expect(stripCuts, 'nothing of the armed strip is cut').toEqual([]);
       expect(await focusCard(page, c.card, 20), `the cursor reaches ${c.card} in the hand — ${await standing(page)}`).toBeTruthy();
       // LAW 1 — the hand opened FOR the question never set it aside: A opens the play composer, never the refusal.
       await press(page, 'Enter', 1200);
