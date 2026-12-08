@@ -37,6 +37,18 @@ describe('e2e layout-honesty judge', () => {
     expect(findings[0].detail).to.contain('right').and.to.contain('div.con-res__row');
   });
 
+  it('THE TOP OF A LINE IS NO INK: a clip that takes less than a fifth of ONE line from the top cuts no glyph — more does, the bottom always does, and a read with no line is asked as before', () => {
+    // A band's «+2»: a line of 48 px, six pixels of its top over its row's edge — its pill whole on the screen.
+    const run = (over: Partial<TextMeasure>): TextMeasure => text({box: [100, 94, 60, 48], clip: [0, 100, 400, 300], clipBy: 'div.con-cards__strip', ...over});
+    expect(kinds(screen([run({line: 48})])), 'six of forty-eight: the leading').to.deep.equal([]);
+    expect(kinds(screen([run({line: 24})])), 'six of twenty-four: a glyph\'s top').to.deep.equal(['cut']);
+    // (A paragraph of five lines is asked by ONE line, never by its whole box.)
+    expect(kinds(screen([run({box: [100, 88, 60, 240], line: 48})])), 'twelve px of a five-line run').to.deep.equal(['cut']);
+    // The bottom keeps no share: descenders are ink.
+    expect(kinds(screen([run({box: [100, 200, 60, 48], clip: [0, 100, 400, 142], line: 48})])), 'six px off the bottom').to.deep.equal(['cut']);
+    expect(kinds(screen([run({})])), 'a read that carries no line\'s height').to.deep.equal(['cut']);
+  });
+
   it('CONTROL: the same cut SAID by an ellipsis or a clamp is its own class — counted, never a defect by itself', () => {
     expect(kinds(screen([text({box: [100, 100, 200, 24], clip: [100, 100, 150, 24], ellipsis: true})]))).to.deep.equal(['ellipsis']);
   });
