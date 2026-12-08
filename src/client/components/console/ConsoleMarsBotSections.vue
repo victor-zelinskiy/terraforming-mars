@@ -247,9 +247,15 @@ const guide = computed((): ReadonlyArray<GuideSection> => {
 const boardGuide = computed((): ReadonlyArray<GuideSection> => {
   return guide.value.filter((s) => BOARD_RULES.includes(s.id));
 });
-/** The hub's plates past the core five: the shipping storage and the Hydronetwork, when this game has them. */
+/**
+ * The hub's plates past the core five — EVERY ONE the template renders with `--extra`: the set's briefing, the shipping
+ * storage, the Hydronetwork, when this game has them. THE GRID IS LAID OUT FOR THIS NUMBER (`data-botscr-extras`): a
+ * plate it does not count has no area of its own, takes a track as wide as its longest line, and the plates of the
+ * opening collapse into slivers (the briefing was not counted — a field table with a random set and Colonies,
+ * 2026-12-06: the corporation's face lost 41 % of its width, most of the screen stood empty).
+ */
 const extraPlates = computed((): number => {
-  return ['shipping', 'hydronetwork'].filter((id) => hasSection(id)).length;
+  return ((props.automa.briefing ?? []).length > 0 ? 1 : 0) + ['shipping', 'hydronetwork'].filter((id) => hasSection(id)).length;
 });
 /** The bonus route's piles, in the order a card travels: recurring (when any) · discard · destroyed. */
 const bonusPiles = computed((): ReadonlyArray<{key: string, title: string, note: string, ids: ReadonlyArray<BonusCardId>}> => {
