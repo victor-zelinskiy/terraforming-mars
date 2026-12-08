@@ -33,6 +33,18 @@ describe('the screen census\'s judge — a moving screen is believed on its seco
       .to.deep.equal([['text/off-screen/div.arc-scale__tick']]);
   });
 
+  it('a verdict names the picture of its screen\'s FIRST look — and wears no picture where the pass took none', () => {
+    const cut = read([text()]);
+    const still = read([text({text: 'a label', box: [100, 100, 200, 24]})]);
+    const verdicts = judgeScreens([
+      seen(cut, {moving: true, shot: '1920x1080-k1-1'}), seen(cut, {moving: true, confirm: true, shot: '1920x1080-k1-2'}),
+      seen(still, {shot: '1920x1080-k1-3'}),
+      seen(still),
+    ]);
+    expect(verdicts.map((v) => v.shot)).to.deep.equal(['1920x1080-k1-1', '1920x1080-k1-3', undefined]);
+    expect('shot' in verdicts[2], 'no key at all — a census without pictures reads as it always did').to.equal(false);
+  });
+
   it('…and the second look is its first look\'s — never a screen of its own', () => {
     const cut = read([text()]);
     expect(judgeScreens([seen(cut, {moving: true}), seen(cut, {moving: true, confirm: true})]).length).to.equal(1);

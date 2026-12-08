@@ -1,3 +1,4 @@
+import * as path from 'path';
 import type {Page} from '@playwright/test';
 import {armWitness} from './witness';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
@@ -21,6 +22,13 @@ import {screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
  * One read per key, a bounded number of keys per page: the census is a pass's map, never a recording. It presses
  * nothing and writes nothing but the audit's own one-task style (`layoutAudit.ts`).
  *
+ * «WALK IT AGAIN, WITH PICTURES» (`TM_E2E_SCREEN_CENSUS_SHOTS=1`, or a directory): every look is photographed as it is
+ * taken, and its verdict names the picture (`shot` — `<directory>/<shot>.jpg`, by default `census/shots/` of the run's
+ * output root, beside the census's own files). A class is geometry — «a unit of 170×244 loses 93 % of it to the viewport» — and a
+ * picture is what tells a card left behind from a card in its flight home. For a pass that REPEATS a finding (a
+ * game by its seed, one spec), never for a whole suite: a picture a look is megabytes a test, and a camera costs the
+ * page a frame.
+ *
  * THE PAGE HALF is `screenReader.ts` — a module with nothing of the runner in it, so the client suite plays it on a
  * scripted document (`tests/client/screenCensusReader.spec.ts`). This half arms it and judges what it read.
  */
@@ -39,13 +47,24 @@ export type ScreenCensus = {
 };
 
 /** ARM the census on a page — the audit's read is planted in every document the page will show. */
-export async function armScreenCensus(page: Page, config: Partial<ScreenCensusConfig> = {}): Promise<ScreenCensus> {
+export async function armScreenCensus(page: Page, config: Partial<ScreenCensusConfig> = {}, opts: {shots?: string} = {}): Promise<ScreenCensus> {
   const plant = `window.__tmLayoutRead = ${layoutRead.toString()};`;
   await page.addInitScript({content: plant});
   await page.evaluate(plant).catch(() => undefined); // (the document that stands now; a page mid-navigation gets it from the init script)
   // (A whole game stands on hundreds of screens: `TM_E2E_SCREEN_CENSUS_MAX` raises the bound for a pass that plays one.)
   const asked = Number(process.env.TM_E2E_SCREEN_CENSUS_MAX ?? '');
   const maxScreens = Number.isFinite(asked) && asked > 0 ? asked : SCREEN_CENSUS_DEFAULTS.maxScreens;
+  const shots = opts.shots ?? process.env.TM_E2E_SCREEN_CENSUS_SHOTS ?? '';
+  if (shots !== '' && shots !== '0') {
+    // (Beside the census's own files: the run's output root — the one `playwright.config.ts` gives its projects.)
+    const dir = shots === '1' ? path.join(process.env.TM_E2E_OUTPUT_DIR ?? 'test-results', 'census', 'shots') : shots;
+    // (A page armed twice keeps its first camera; a page that closes under a picture loses that picture, never the test.)
+    await page.exposeBinding('__tmCensusShot', async (_source, name: unknown) => {
+      if (typeof name === 'string' && /^[\w-]+$/.test(name)) {
+        await page.screenshot({path: path.join(dir, `${name}.jpg`), type: 'jpeg', quality: 60, animations: 'allow', caret: 'initial'}).catch(() => undefined);
+      }
+    }).catch(() => undefined);
+  }
   const witness = await armWitness<ScreenSeen | null, ScreenCensusConfig>(page, KEY, screenReader, {
     args: {...SCREEN_CENSUS_DEFAULTS, maxScreens, ...config}, settled: true, max: Math.max(400, maxScreens * 2),
   });

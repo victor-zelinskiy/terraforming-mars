@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {armMotionWitness, MotionControl, playMotionControl} from './motionContinuity';
 import {auditLayout} from './layoutAudit';
+import {armScreenCensus, judgeScreens} from './screenCensus';
 import {frameReading, installFrameEars, markFrameReading, PressReading} from './frameBudgetEars';
 import {hiddenCount, layoutLines} from './layoutAuditJudge';
 import {findingLines, judgeMotion, MotionFinding, MotionRecord, motionRuleFor, MotionVerdict, phaseWindow, trackLine} from './motionContinuityJudge';
@@ -771,6 +772,34 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(cut('top').map((f) => f.px), `a ring cut on top by a box that does not scroll is named · ${said}`).toEqual([4]);
     expect(cut('top')[0].detail, said).toContain('top');
     expect(cut('scrolled'), `…and is not asked on the axis its box really scrolls on · ${said}`).toEqual([]);
+  });
+
+  /*
+   * THE CENSUS WITH PICTURES, in the browser (`TM_E2E_SCREEN_CENSUS_SHOTS` — here asked by the arm's own option): the
+   * page half's camera hook is pinned by `tests/client/screenCensusReader.spec.ts`, the verdict's `shot` by
+   * `tests/console/screenCensusJudge.spec.ts`; this is the camera itself — a look's picture is a file, by the name the
+   * verdict wears. An option nobody runs is an option that stopped working unseen.
+   */
+  test('the screen census with pictures, planted: every look\'s verdict names a picture, and the picture is a file', async ({page, request}, testInfo) => {
+    // (The fixture's own census reads this page on a census pass — one reader a page: two would share the page's state.)
+    test.skip(process.env.TM_E2E_VISUAL_CENSUS === '1', 'the fixture\'s census owns the page on a census pass');
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    const dir = testInfo.outputPath('census-shots');
+    const census = await armScreenCensus(page, {}, {shots: dir});
+    // The board at rest is a screen: the census reads it by itself (nothing is pressed for it).
+    await expect.poll(async () => (await census.seen()).length, {message: 'the census read the screen that stands', timeout: 30_000}).toBeGreaterThan(0);
+    const verdicts = judgeScreens(await census.stop());
+    const said = JSON.stringify(verdicts.map((v) => [v.key, v.shot]));
+    expect(verdicts.length, said).toBeGreaterThan(0);
+    for (const verdict of verdicts) {
+      expect(verdict.shot, `the verdict names its picture · ${said}`).toMatch(/^1920x1080-[0-9a-z]+-\d+$/);
+      const file = path.join(dir, `${verdict.shot}.jpg`);
+      // (The camera answers after the look: the file is awaited, never assumed.)
+      await expect.poll(() => fs.existsSync(file) ? fs.statSync(file).size : 0, {message: `the picture is a file · ${file}`, timeout: 15_000}).toBeGreaterThan(10_000);
+    }
   });
 });
 
