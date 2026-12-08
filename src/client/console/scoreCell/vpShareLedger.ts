@@ -43,6 +43,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {shouldMaskOwnPassiveVp} from '@/client/components/overview/privateScoreState';
 import {ResourceTransferSpec, TransferEndLike, vpTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {invariantBroken} from '@/client/diagnostics/invariant';
 import {
   beginPanelRewardHold, onCardResourceLanded, registerPanelVpKeeper, releasePanelRewardHold, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -290,8 +291,11 @@ export function seedVpShares(before: PlayerViewModel | undefined, after: PlayerV
     nameCauses(reasons);
   }
   vpShareState.last = trace;
-  if (trace.mismatches.length > 0 && process.env.NODE_ENV !== 'production') {
-    console.warn(`[score-cell] the score's own change disagrees with a writer's hold — ${trace.mismatches.join('; ')}`);
+  if (trace.mismatches.length > 0) {
+    // TWO LEDGERS OF ONE APPLY BLOCK DISAGREE: a writer held points the score's own breakdown did not move — every writer
+    // verifies its hold against the same two views, so this cannot happen (FREEZE ZERO, stage 8, slice 1b — it was a line
+    // behind a build flag).
+    invariantBroken('score-cell:writer-disagrees', `the score's own change disagrees with a writer's hold — ${trace.mismatches.join('; ')}`);
   }
   armCeiling();
   // A host that asked to be told: after the seed's block (the view is applied by then), never inside it.

@@ -70,6 +70,25 @@ describe('cellResourceBeat — the hold is the flight, never the wait', () => {
     expect(isAnimationHoldActive(), 'the token in the air holds the feed').to.eq(true);
   });
 
+  it('the viewer\'s OWN unit the views did not keep is not held — the row ticks, and the story book\'s door SAYS it in every build', () => {
+    registerBoardWatchableProbe(() => true);
+    mountCell({width: 40, height: 40});
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      // The viewer's own steel, paid by the cell — and the row did not move in the views (0 → 0).
+      seedCellResourceHolds(view([]), view([{...payout(4), color: 'blue'} as CellResourcePayoutModel]));
+    } finally {
+      console.warn = warn;
+    }
+    expect(cellResourceState.degraded, 'nothing is held for it').to.eq(true);
+    // (FREEZE ZERO, stage 8, slice 1b — it was a line behind a build flag, compiled out of every measured build.)
+    expect(said.filter((line) => line.startsWith('[story] untold token:cell-resource — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
+  });
+
   it('a cell with NO BOX on a board in view (not laid out) is a stage that never comes: the rows tick at once', async () => {
     registerBoardWatchableProbe(() => true);
     mountCell();

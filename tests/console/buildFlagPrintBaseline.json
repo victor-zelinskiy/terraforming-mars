@@ -1,0 +1,23 @@
+{
+  "src/client/cards/cardLore.ts": {"count": 1, "reason": "a content gap a writer closes (a card with no archive entry) — the unit guards hold the condition (cardLore.spec, deltaCardAssets.spec); stays behind the flag"},
+  "src/client/cards/partyLore.ts": {"count": 1, "reason": "a content gap a writer closes (a party with no archive entry); stays behind the flag"},
+  "src/client/colonies/colonyLore.ts": {"count": 1, "reason": "a content gap a writer closes (a colony with no archive entry); stays behind the flag"},
+  "src/client/components/console/ConsoleStartScene.vue": {"count": 1, "reason": "«the corporation is already played and no corporationPlay prompt arrived» — also the line of legitimate roads (a reload mid-ceremony, an assigned corporation): no defect; stays"},
+  "src/client/components/console/draft/ConsoleDraftWorkspace.vue": {"count": 1, "reason": "telemetry of a workaround that keeps the pass flip told (the re-arm puts the turn back in phase); stays"},
+  "src/client/components/notifications/notificationFeedPolicy.ts": {"count": 1, "reason": "slice 1b worklist: a variant with no feed classification ships silently — loses the flag (or a unit guard over the variants)"},
+  "src/client/components/premiumCard/premiumCardIcons.ts": {"count": 1, "reason": "slice 1b worklist: a kind with no icon renders a fallback chip in production — loses the flag"},
+  "src/client/components/realtime/realtimeConfig.ts": {"count": 1, "reason": "a config switch (the realtime debug default), not a print"},
+  "src/client/console/cardReaction/cardReactionDirector.ts": {"count": 2, "reason": "slice 1b worklist: `noteDegrade` → the door (a card's reaction not shown as recorded); the sitting run's yield bound → netEnded"},
+  "src/client/console/colonyTrade/consoleColonyTrade.ts": {"count": 1, "reason": "slice 1b worklist: the trade's journal (`tradeLog`) stays a trace; its degradation subset (cover degraded, glide / wave skipped, cards never arrived, answer with no origin) → the door"},
+  "src/client/console/composables/consoleOverflowGuard.ts": {"count": 1, "reason": "a guard's switch (on in development, `?conOverflow=1` elsewhere), not a print"},
+  "src/client/console/consoleActionCommitRail.ts": {"count": 1, "reason": "slice 1b worklist: a spend born on the satellite (its face not on screen) → the door, a unit of the rail reward's story"},
+  "src/client/console/cursorArrival.ts": {"count": 1, "reason": "slice 1b worklist: a ready edge that never came (the cursor arrives by its backstop) — loses the flag into the wait graph"},
+  "src/client/console/handDock/handRevealDirector.ts": {"count": 1, "reason": "a verbose arm trace (`armLog`); stays"},
+  "src/client/console/parliament/rulingChangeDraw.ts": {"count": 1, "reason": "slice 1b worklist: rating answers released untold (ceiling · host-gone · superseded) → the door"},
+  "src/client/console/played/consolePlayedHero.ts": {"count": 5, "reason": "slice 1b worklist: four lines → the door (the table's rail answer, the law's bill, the shipment, the table's answer); one is a told-late correction of the landing slot (stays)"},
+  "src/client/console/resourceTransfer/consoleResourceTransfer.ts": {"count": 1, "reason": "slice 3 worklist: the engine's «no visible end» becomes the reason / tail of the story its caller opened, never a class of its own"},
+  "src/client/console/resourceTransfer/railReward.ts": {"count": 2, "reason": "slice 1b worklist: the rail reward not shown as promised / released before its flight finished → the door (one class for its nine hosts)"},
+  "src/client/console/scaleSwing/scaleSwingDirector.ts": {"count": 1, "reason": "slice 1b worklist: the raise's rating not flown → the door"},
+  "src/client/console/scoreCell/vpShareLedger.ts": {"count": 1, "reason": "slice 1b worklist: a share ticked without a token (host gone · ceiling · superseded · no destination · not measured) → the door"},
+  "src/client/directives/i18n.ts": {"count": 1, "reason": "a translator's hint, kept out of production on purpose (its cost on every render); i18n.spec asserts it"}
+}

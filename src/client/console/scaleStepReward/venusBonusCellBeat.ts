@@ -45,6 +45,7 @@ import {scaleStepRatingBusy, scaleStepRatingQuiet} from '@/client/console/scaleS
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {settled} from '@/client/console/kernel/flowScope';
+import {declareStory} from '@/client/console/story/storyBook';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 
@@ -68,6 +69,17 @@ export type VenusBonusCellArm = {
 
 /** A pre-selected promise the commit never redeemed (a refused batch, a cancelled play) does not outlive its press. */
 const PRESELECT_ARM_MAX_MS = 60_000;
+
+/**
+ * THE STORY — the chosen Venus bonus comes OFF ITS CELL: one token per unit from the bonus cell the step reached onto
+ * its row / card (FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by its DOOR only today (slice 1b): a unit the
+ * views did not keep is said untold in every build — it was a line behind a build flag.
+ */
+const VENUS_BONUS_CELL_STORY = declareStory('token:venus-bonus-cell', {
+  says: 'the bonus of the alternative Venus board: one token per unit off the bonus cell the step reached, onto its row or card',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /**
  * THE CELLS a raise reached, in the scale's order — the board's own chip keys (`Board.bonusZoneProps`:
@@ -234,10 +246,11 @@ export function seedVenusBonusCellHold(before: PlayerViewModel | undefined, afte
     return;
   }
   const verdict = verifyRailReward({cause: plan.map((p) => p.spec), reactions: []}, before, after);
-  if (verdict.mismatches.length > 0 && process.env.NODE_ENV !== 'production') {
-    console.warn(`[venus-bonus-cell] not shown as promised — ${verdict.mismatches.join('; ')}`);
-  }
   const held = verdict.cause;
+  if (verdict.mismatches.length > 0) {
+    // THE DOOR, for the units the views did not keep (their rows tick with no token) — the rest still fly.
+    VENUS_BONUS_CELL_STORY.untold('mismatch', 'ticked', verdict.mismatches.join('; '), {units: Math.max(1, plan.length - held.length)});
+  }
   if (held.length === 0) {
     venusBonusCellState.degraded = true;
     return;
