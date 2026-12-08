@@ -50,10 +50,10 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {scaleMarkerPoses, scaleMarkerRestsOn} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
+import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
 import {captureGlobalParams, HeldGlobalParams} from '@/client/console/planetFocus';
 import {
-  boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, boardStoryHeldByPlayer, setBoardSwingDisplay,
+  boardBeatBoardWatchable, boardBeatParkWhy, boardCoverReasonsNow, boardOutOfViewForStory, boardBeatHoldsParam, boardBeatParkState, boardStoryHeldByPlayer, setBoardSwingDisplay,
 } from '@/client/console/boardBeatPark';
 import {registerBoardSceneMember} from '@/client/console/boardSceneMembers';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
@@ -348,10 +348,12 @@ function stageVerdict(e: Entry): 'ready' | 'due' | undefined {
 
 /**
  * THE STAGE WAIT's OWN BOUND. Its honest end is the ledger's due (the debt's `degrade` writes `due`, the wait reads it),
- * said by the ledger's heartbeat within a tick; this bound stands a few ticks past it. It ends a wait whose due never
- * came — a debt the ledger no longer keeps — and never a healthy one.
+ * said by the ledger's heartbeat within a tick; this bound stands a few ticks past the LATEST the ledger can say it — the
+ * due, and the grace of a story being told (the park's drain gliding these very scales when the due falls). It ends a
+ * wait whose due never came — a debt the ledger no longer keeps — and never a healthy one. It is counted on the DEBT's
+ * age (`OwedStoryHandle.owedMs`), never the wall: a spell of the player's screen ages neither (#377).
  */
-const STAGE_BOUND_MS = SWING_STAGE_DUE_MS + 4 * LEDGER_TICK_MS;
+const STAGE_BOUND_MS = SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 4 * LEDGER_TICK_MS;
 
 /**
  * THE STORY — the raise of a parameter swing pays its rating: one token per step off the marker onto the rating cell
@@ -397,6 +399,15 @@ function openStage(e: Entry): Stage {
       scaleSwingState.nudge++;
     },
     dueMs: SWING_STAGE_DUE_MS,
+    // THE SWING IS A STORY OWED ON THE BOARD — like every other (`boardOutOfViewForStory`: the park's, a scale step's,
+    // a cell's): behind a screen of the player's own its debt does not age, and it is told when they come back. It aged
+    // there (#377, the bottle's game 229015: thirty-eight seconds in the player's section and workspace, then the board
+    // back and the park's drain opening on it — and the due fell 1.1 s into the drain: «degraded after 40s — watchable,
+    // draining», a story nobody was shown, filed a defect).
+    waitsOn: () => boardOutOfViewForStory(),
+    // …AND THE PARK GLIDING THESE SCALES IS THE SWING's OWN BEGINNING (a raise the park held is ITS story — the stage
+    // waits for it): a due that falls inside the drain is the story being told, given the ledger's bounded grace.
+    telling: () => boardBeatParkState.draining,
     degrade: () => {
       scaleSwingState.due = true;
     },
@@ -410,21 +421,35 @@ function openStage(e: Entry): Stage {
   // Which of the stage's conditions holds the swing: the board's cover, the park's drain, a board scene, the held scales.
   const standing = (): string => {
     const held = e.plan.legs.filter((leg) => boardBeatHoldsParam(leg.key)).map((leg) => leg.key);
-    return `swing ${e.plan.seq} · ${e.plan.legs.length} legs · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}${boardBeatParkState.draining ? ' · park draining' : ''}` +
+    // (A drain that holds the stage is named by its STEP — #377: «park draining» 40 s over a board in plain view, and the
+    // line could not say which step of the drain never came.)
+    return `swing ${e.plan.seq} · ${e.plan.legs.length} legs · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
+      `${boardBeatParkState.draining ? ` · park draining (${boardBeatParkWhy()})` : ''}` +
       `${boardSceneSettling() ? ' · a board scene settling' : ''}${held.length > 0 ? ` · parked ${held.join(', ')}` : ''}`;
   };
-  const wait = beginCeilingWait({id: 'scale-swing:stage', owner: 'scaleSwingDirector', what: 'the stage of the scale swing', maxMs: SWING_STAGE_DUE_MS, detail: standing()});
+  const wait = beginCeilingWait({id: 'scale-swing:stage', owner: 'scaleSwingDirector', what: 'the stage of the scale swing', maxMs: SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS, detail: standing()});
   // THE PLAYER's TIME IS NOT THE WAIT's (the landing law — #165, CI's bottle game 270: «overdue ceiling:scale-swing:stage
   // … board covered · parked oxygenLevel — past its 40 s bound — standing 42 s»): the story's own due stops while the
-  // player keeps the board covered by a screen of theirs, and the node's bound stops with it.
-  const offPlayer: WatchStopHandle = watch(() => boardStoryHeldByPlayer(), (why) => wait.heldByPlayer(why), {immediate: true});
+  // player keeps the board covered by a screen of theirs (`waitsOn` above), and the node's bound stops with it — on
+  // every spell the debt stops on, and under the player's own aim besides.
+  const offPlayer: WatchStopHandle = watch(() => boardOutOfViewForStory() ?? boardStoryHeldByPlayer(), (why) => wait.heldByPlayer(why), {immediate: true});
+  // (The debt's age, as its due counts it — `undefined` once the ledger no longer keeps it: the bound is all that is left.)
+  const owedLeftMs = (): number | undefined => {
+    const owed = mine.owedMs();
+    return owed === undefined ? undefined : Math.max(0, STAGE_BOUND_MS - owed);
+  };
   const deadline = flowClock().now() + STAGE_BOUND_MS;
   return {
     now: undefined,
-    leftMs: () => Math.max(0, deadline - flowClock().now()),
+    leftMs: () => owedLeftMs() ?? Math.max(0, deadline - flowClock().now()),
     take: (result) => {
       const met = result.status === 'met' ? result.value : undefined;
       if (met === 'ready' && stageVerdict(e) !== 'ready') {
+        return undefined;
+      }
+      // A bound reached while the debt is still young — the player's screen stopped its age, never the wall — is waited
+      // again, for what is left of it.
+      if (result.status === 'bound' && (owedLeftMs() ?? 0) > 0) {
         return undefined;
       }
       offPlayer();
