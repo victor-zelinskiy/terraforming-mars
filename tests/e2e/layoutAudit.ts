@@ -281,6 +281,9 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   };
   const windowFor = (c: Clipper, unit: Element): boolean =>
     c.el !== unit && c.el.contains(unit) && Math.abs(widthOf(c.el) - widthOf(unit)) <= 2 && c.el.querySelectorAll(unitsSelector).length === 1;
+  /** A run of which its card's window holds less than this share is the LIP of the row under the window's edge. (A
+   *  literal of this function: it is serialized into the page.) */
+  const WINDOW_LIP_SHARE = 0.5;
   /** The runs measured, each with its element — for the two questions asked once all of them are known. */
   // (`ink` — ONE LINE OF THE RUN'S INK, its widest: where a cover is asked. A run wrapped over two lines has a box
   // that is the union of both — the whole width of each — and whatever stands beside its words on either line is
@@ -345,9 +348,17 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     let ellipsis = false;
     let tight: [number, number] | undefined;
     // (THE PART OF ITS CARD A WINDOW DOES NOT SHOW: the words of a card lying under its title strip are no more «cut»
-    // by the strip than the card is — the unit rule's own window. A run the window's edge runs THROUGH stays asked.)
+    // by the strip than the card is — the unit rule's own window. A run the window's edge runs THROUGH stays asked —
+    // WHERE THE WINDOW HOLDS THE GREATER PART OF IT. The window is a crop along ONE line of its card, and the row under
+    // that line shows its top edge: a card peeking out of a pile shows its title and the LIP of its requirements plate
+    // — the printed design of every covered card («6» of a pile's head «lost 20 px» to its band, the screen census,
+    // 2026-12-08). A run of which the window holds the LESSER part is that row's: the part of the card the window does
+    // not show, as much as a run wholly under it. The half, not the leading's fifth: the lip stands at a fifth of its
+    // digits by its geometry, and a law on the borderline of what it describes flaps between profiles. The law is the
+    // card window's alone — a pager's edge and an ordinary box ask a run they run through whatever they leave of it.)
     const printedOn = el.closest(unitsSelector);
     let beyondWindow = false;
+    const runArea = Math.max(1e-6, (right - left) * (bottom - top));
     for (const c of clippers(el, true)) {
       // (…AND ANOTHER PAGE OF A PAGER — `paged`: the hand's album, and the shared card album every other pick of cards
       // stands on (the campaign's carry-over — its band of the next page was «cut by 851 px» in the first whole-suite
@@ -360,6 +371,14 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       if (whollyBeyond && ((printedOn !== null && windowFor(c, printedOn)) || (paged !== '' && c.el.matches(paged)))) {
         beyondWindow = true;
         break;
+      }
+      if (!whollyBeyond && printedOn !== null && windowFor(c, printedOn)) {
+        const heldW = Math.min(right, c.box[0] + c.box[2]) - Math.max(left, c.box[0]);
+        const heldH = Math.min(bottom, c.box[1] + c.box[3]) - Math.max(top, c.box[1]);
+        if (heldW * heldH < WINDOW_LIP_SHARE * runArea) {
+          beyondWindow = true;
+          break;
+        }
       }
       // (Under a shape that is SHUT the run is hidden on purpose — the judge's own class of it, counted and never cut.)
       if (c.shut === true) {
