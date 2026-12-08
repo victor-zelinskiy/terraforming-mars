@@ -1226,7 +1226,7 @@
 
         <div v-if="mode === 'wizard' && currentStep !== undefined"
              class="con-start__statusrail"
-             :class="[statusRailClass, {'con-start__statusrail--veiled': tenderViewOwnsScreen || restructureCovers}]">
+             :class="[statusRailClass, {'con-start__statusrail--veiled': legacyStageOwnsScreen || tenderViewOwnsScreen || restructureCovers}]">
           <!-- The rail's HEIGHT is reserved for the whole card step; only its
                CONTENT is hidden until the FOCUS COMMIT (--held: opacity, never
                an unmount) — so the card area never resizes / jumps when the
@@ -1241,6 +1241,9 @@
                only re-keys the NAME (a one-shot settle) — the state chip
                («Выберите ещё N») patches in place and never blinks (the old
                wholesale keyed out-in faded the whole rail on every move). -->
+          <!-- (Under the LEGACY OVERVIEW the rail's FRAME steps out with its content — `--veiled`, as under a tender's
+               layer: the overview stands for as long as the player reads it, and a framed band with nothing in it under
+               the scene read as a box that failed to load. The box itself stays: nothing above it may move.) -->
           <!-- (The LEGACY OVERVIEW holds the rail's CONTENT the same way the
                focus-commit does: the box stays — nothing above it may move —
                while the payload speaks about a card that is not on stage.) -->
@@ -1590,6 +1593,7 @@ import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZ
 import {applyDiscardExit, runHeroPick} from '@/client/console/cardDeal/cardExitDirector';
 import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
+import {solveSharedZoom} from '@/client/console/fit/sharedZoomFit';
 import {
   QUEUE_ROW_CAPACITY, shelfStackHeight, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane, startQueueLayout, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
@@ -7643,29 +7647,51 @@ function zoomLegacyFocused(): void {
     contextLabel: 'Legacy',
   });
 }
-/** The overview's geometry: ONE shared zoom so both zones' cards are the
- *  same physical size — solved against the live body box (max 2+2 cards,
- *  as large as the room allows, minus the caption row and the read-only
- *  note line). */
+/**
+ * The overview's geometry: ONE shared zoom so both zones' cards are the same physical size — as large as the stage
+ * allows — SOLVED FROM THE ROW AS IT IS LAID OUT (`sharedZoomFit`): the row is looked at at two zooms, and what the
+ * sheet says of its gaps, the zone's padding and divider, the captions and the faces' frames is in the measure. (It
+ * was solved from a table of sizes — 320 px a card, 22 px a gap, 56 px between the zones — that was not the layout:
+ * on the couch layout four cards at the height-bound zoom stood thirty pixels wider than the stage, and its clip took
+ * the first and the last of them at the sides; a field game, 2026-12-05.)
+ */
 function fitLegacyView(): void {
   const pane = legacyPane.value ?? undefined;
-  if (pane === undefined) {
+  const view = pane?.querySelector<HTMLElement>('.con-legview') ?? undefined;
+  const zones = view?.querySelector<HTMLElement>('.con-legview__zones') ?? undefined;
+  if (pane === undefined || view === undefined || zones === undefined || pane.clientWidth === 0 || pane.clientHeight === 0) {
+    return; // (not laid out — `v-show` has it out of the flow: the fit runs when the stage takes its seat)
+  }
+  const slots = Array.from(zones.querySelectorAll<HTMLElement>('.con-legview__slot'));
+  if (slots.length === 0) {
     return;
   }
-  const n = Math.max(1, legacyOverviewCards.value.length);
-  const zones = (legacyOverviewCorpCount.value > 0 ? 1 : 0) +
-    (legacyOverviewCards.value.length > legacyOverviewCorpCount.value ? 1 : 0);
   const s = conUiScale();
-  const capH = 30 * s; // the zone caption row
-  const noteH = 34 * s; // the read-only note line
-  const zoneGap = 56 * s;
-  const cardGap = 22 * s;
-  const availH = pane.clientHeight - capH - noteH - 24 * s;
-  const availW = pane.clientWidth - (zones - 1) * zoneGap - (n - zones) * cardGap - 32 * s;
-  // The premium card face is 320×445 natural (+ ring headroom).
-  const zoom = Math.min(1.7 * s, availH / 460, availW / (n * 320));
-  pane.style.setProperty('--con-legview-zoom', Math.max(0.3, zoom).toFixed(3));
+  // What the view stands on beside its zones (the read-only note, the gaps of its column): fixed, read once.
+  const around = Array.from(view.children).filter((el) => el !== zones).reduce((sum, el) => sum + (el as HTMLElement).offsetHeight, 0) +
+    (view.children.length - 1) * (parseFloat(getComputedStyle(view).rowGap) || 0);
+  const at = (zoom: number): {w: number, h: number} => {
+    pane.style.setProperty('--con-legview-zoom', zoom.toFixed(3));
+    const rects = slots.map((slot) => slot.getBoundingClientRect());
+    const tall = Array.from(zones.children).map((zone) => zone.getBoundingClientRect().height);
+    return {
+      w: Math.max(...rects.map((r) => r.right)) - Math.min(...rects.map((r) => r.left)),
+      h: Math.max(...tall) + around,
+    };
+  };
+  // THE ROOM: the stage's own box, less the focus ring's reach on each side (a ring is drawn OUTSIDE its seat — the
+  // first and the last card keep theirs inside the stage's clip).
+  const ring = 6 * s;
+  const zoom = solveSharedZoom(at, {w: pane.clientWidth - 2 * ring, h: pane.clientHeight - 2 * ring}, {min: 0.3, max: 1.7 * s});
+  pane.style.setProperty('--con-legview-zoom', zoom.toFixed(3));
 }
+// THE SET CHANGED UNDER THE OPEN OVERVIEW (a card that came with a later view): the room is the same, the row is not —
+// and the zoom is the row's. After the patch: the new seat is measured where it stands.
+watch(() => legacyOverviewCards.value.length, () => {
+  if (legacyViewCovers.value) {
+    void nextTick(() => fitLegacyView());
+  }
+});
 /** P13/P15: X fullscreen for the focused card (wizard AND ceremony).
  *  Wizard steps pass the SELECT context (A toggles the pick without
  *  leaving the viewer); the SUMMARY browses read-only; the CEREMONY passes
@@ -11893,9 +11919,10 @@ onMounted(() => {
   // under the dock (the box frame of 2026-11-08). The body is `v-show`, one element for the scene's whole life.
   stopBodyObs = useResizeObserver(body.value ?? undefined, () => scheduleFit()).stop;
   stopResize = useEventListener(window, 'resize', scheduleFit);
-  // The legacy overview re-solves its shared zoom against the live body box
-  // (never per focus — geometry only moves when the room does).
-  stopLegacyResize = useResizeObserver(root.value as HTMLElement, () => {
+  // The legacy overview re-solves its shared zoom against ITS OWN stage's box (never per focus — geometry only moves
+  // when the room does). The stage's, not the scene root's: the dock under the body grows with no event at the root
+  // (the tender chips, the legacy row), and a fit against the room that was is the fit of another room.
+  stopLegacyResize = useResizeObserver(legacyPane.value ?? undefined, () => {
     if (legacyViewCovers.value) {
       fitLegacyView();
     }
