@@ -78,8 +78,9 @@ lets go on the NEXT painted frame (`probeTick`), and the very transition that ca
 
 Three rules: **input is never delayed** (a nav / press during an ARRIVING window releases the gate at once —
 `installCursorArrivalInput` → `releaseCursorsOnInput`; the step IS the arrival); **no timer stands for a signal** (the
-one clock is the painted frame; `CURSOR_PENDING_MAX_MS` = 4 s is a named backstop with a dev warn, never the
-mechanism); **reduced motion has no gate** (the cursor simply stands).
+one clock is the painted frame; `CURSOR_PENDING_MAX_MS` = 4 s is a named backstop, never the mechanism — a ceiling wait of
+the wait graph, `wait-graph/ceiling/cursor:ready`, said in every build and `planned` on a page that did not paint;
+it was a dev-only warn until stage 8's slice 1b); **reduced motion has no gate** (the cursor simply stands).
 
 **A host's ENTRY gate (`[data-cursor-pending="entry"]`) zeroes the POSE's own clock** (`--con-cursor-ring-ms` /
 `--con-cursor-lift-ms`, never the shared `--con-cursor-ms`): the enter hook runs after the inserted element's style was
