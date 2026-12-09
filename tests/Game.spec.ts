@@ -939,7 +939,11 @@ describe('Game', () => {
 
     // 'marsIsTerraformedAnnounced' is private, so it is not in keyof Game, but it
     // is still an enumerable runtime property that must be accounted for here.
-    const unserializedFieldsInGame: Array<keyof Game | 'marsIsTerraformedAnnounced' | 'finalGreeneryStarted' | 'researchDraining'> = [
+    const unserializedFieldsInGame: Array<keyof Game | 'marsIsTerraformedAnnounced' | 'finalGreeneryStarted' | 'researchDraining' | 'actionSerial'> = [
+      // The identity of the action now running (#380 — `OncePerAction`): advanced only by `Player.takeAction` once its
+      // queue has drained, and never stored — a save is taken right after it advances, so whatever a card remembers of
+      // it is already spent at every save, and a loaded game starts a fresh action.
+      'actionSerial',
       // The Ares adjacency presentation manifest — a bounded transient ring
       // (a restart loses only the animation, never the money).
       'aresAdjacencyGrants',
