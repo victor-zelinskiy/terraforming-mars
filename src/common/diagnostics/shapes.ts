@@ -341,6 +341,8 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     {name: 'cure-cycle-stuck', re: /^cure (\S+) — no member's door could yield/, tier: 'info', parts: [1], why: 'a line of the finding', echoOf: WAIT_GRAPH_FINDINGS},
     {name: 'door-threw', re: /^door «([^»]*)» threw on (.+?) — /, tier: 'defect', parts: [1]},
     {name: 'source-threw', re: /^source «([^»]*)» threw/, tier: 'defect', parts: [1]},
+    // (A ceiling wait's story hook — `CeilingWaitSpec.story.on` — threw: the ledger's `hook-threw`, on a wait.)
+    {name: 'story-hook-threw', re: /^on\(\) of the story of «([^»]*)» failed/, tier: 'defect', parts: [1]},
     {
       name: 'finding', re: /^(cycle|dangling|dead-end|overdue|unbounded) (.*?) — /, tier: 'defect',
       read: (m) => {
