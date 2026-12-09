@@ -1225,7 +1225,7 @@
                   :class="{'con-zoom__vote--blocked': !zoomVoteVerb.available}"
                   :aria-disabled="!zoomVoteVerb.available"
                   :data-vote-available="zoomVoteVerb.available ? 'yes' : 'no'"
-                  :data-vote-source="zoomVoteVerb.source"
+                  :data-vote-source="zoomVoteVerb.source" data-cmd="confirm" :data-cmd-label="zoomVoteVerb.door === 'card' ? 'Play card' : 'Send the delegate'"
                   @click="zoomSendVote">
             <GamepadGlyph control="confirm" />
             <span class="con-zoom__vote-text">
@@ -1259,18 +1259,18 @@
           </button>
           <!-- The RECEIVE bridge (drawn-cards reveal) — A takes the on-screen
                card. Single-card departs from fullscreen; multi-card closes to
-               the strip first. Absent on the read-only source view. -->
-          <button v-if="zoomReceiveLabel !== undefined" class="con-zoom__btn con-zoom__btn--play" @click="zoomTakeReceived">
+               the strip first. Absent on the read-only source view. (Each A names itself: `inputEcho.offeredConfirmNow`.) -->
+          <button v-if="zoomReceiveLabel !== undefined" class="con-zoom__btn con-zoom__btn--play" data-cmd="confirm" :data-cmd-label="zoomReceiveLabel" @click="zoomTakeReceived">
             <GamepadGlyph control="confirm" />
             <span>{{ $t(zoomReceiveLabel) }}</span>
           </button>
-          <button v-else-if="zoomSelectable" class="con-zoom__btn con-zoom__btn--select" @click="zoomToggleSelect">
+          <button v-else-if="zoomSelectable" class="con-zoom__btn con-zoom__btn--select" data-cmd="confirm" :data-cmd-label="zoomSelected ? zoomDeselectLabel : zoomSelectLabel" @click="zoomToggleSelect">
             <GamepadGlyph control="confirm" />
             <span>{{ $t(zoomSelected ? zoomDeselectLabel : zoomSelectLabel) }}</span>
           </button>
           <!-- P17: the context ACTION (play-from-hand parity) — A hands the
                card to the existing play flow; hidden when not actionable. -->
-          <button v-else-if="zoomActionLabel !== undefined" class="con-zoom__btn con-zoom__btn--play" @click="zoomExecuteAction">
+          <button v-else-if="zoomActionLabel !== undefined" class="con-zoom__btn con-zoom__btn--play" data-cmd="confirm" :data-cmd-label="zoomActionLabel" @click="zoomExecuteAction">
             <GamepadGlyph control="confirm" />
             <span>{{ $t(zoomActionLabel) }}</span>
           </button>

@@ -246,6 +246,33 @@ export type PressDomWitness = {
 };
 
 /**
+ * A VIEW WITH A STRIP OF ITS OWN, standing over the shell's bar: the card viewer (`.con-zoom` — a `<dialog>` on the top
+ * layer; the one-owner law's `OWN_STRIP_RUNGS`, `servingOwnerMeasure.ts`). While it stands every press is its, and the
+ * shell's bar under it keeps the commands of the screen beneath — promises to presses the viewer does not let through.
+ */
+const OWN_STRIP_VIEWS = '.con-zoom';
+
+/**
+ * THE A OFFERED TO THE PRESS COMING NOW — the A of the strip that STANDS, read before the handler: the viewer's own A
+ * when a view with a strip of its own stands (`[data-cmd="confirm"]` in it — `aria-disabled` when blocked), else the
+ * shell's bar (`ConsoleCommandBar`'s `data-cmd-label`). A disabled A carries its reason and promises nothing; a viewer
+ * with no A of its own promises nothing to A at all (a read-only viewer's A is a no-op by its own contract).
+ *
+ * (The nightly monkey on main, run 48079689991: five of nine `unanswered-intent` lines were A's pressed in a read-only
+ * viewer that X or L3 had opened — `perform:or`, `play-card:or` ×2, `select:colony`, `to-the-research:option` — each
+ * booked under the bar the viewer covered. The one-owner law already reads those presses as `bar-look:zoom`.)
+ */
+function offeredConfirmNow(): string | undefined {
+  const view = document.querySelector(OWN_STRIP_VIEWS);
+  if (view !== null) {
+    const own = view.querySelector('[data-cmd="confirm"]');
+    return own !== null && own.getAttribute('aria-disabled') !== 'true' ? own.getAttribute('data-cmd-label') ?? undefined : undefined;
+  }
+  const cmd = document.querySelector('.con-cmdbar__cmd[data-cmd="confirm"]');
+  return cmd !== null && !cmd.classList.contains('con-cmdbar__cmd--disabled') ? cmd.getAttribute('data-cmd-label') ?? undefined : undefined;
+}
+
+/**
  * THE PAGE WITNESSES AN A (contract 2, its second form): from BEFORE the press's handler, every mutation of the document
  * — a node, an attribute (a class, a tween's style), a text — is the press doing something; the verdict is read after
  * the render that answers it and two painted frames of the kernel's clock (a press whose answer is a flight starts it in
@@ -260,10 +287,8 @@ export function openPressDomWitness(): PressDomWitness | undefined {
   if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || document.body === null) {
     return undefined;
   }
-  // THE A THE BAR OFFERS AT THIS PRESS — read before its handler (the bar's own word, `ConsoleCommandBar`'s
-  // `data-cmd-label`): the press is booked under it. A disabled A carries its reason and promises nothing.
-  const cmd = document.querySelector('.con-cmdbar__cmd[data-cmd="confirm"]');
-  const offered = cmd !== null && !cmd.classList.contains('con-cmdbar__cmd--disabled') ? cmd.getAttribute('data-cmd-label') ?? undefined : undefined;
+  // THE A OFFERED AT THIS PRESS (the strip that stands) — read before its handler: the press is booked under it.
+  const offered = offeredConfirmNow();
   let moved = false;
   const observer = new MutationObserver(() => {
     moved = true;
