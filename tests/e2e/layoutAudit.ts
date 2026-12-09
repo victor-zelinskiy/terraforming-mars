@@ -462,6 +462,113 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     const stops = /gradient\(/.test(cs.backgroundImage) ? cs.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [] : [];
     return stops.length > 0 && stops.every((stop) => alphaOf(stop) >= 0.6);
   };
+  /** The LAYER a box stands in: its nearest fixed box (a modal, a viewer, a workspace band), or the document. */
+  const layerOf = (el: Element): Element => {
+    for (let a: Element | null = el; a !== null && a !== document.body; a = a.parentElement) {
+      if (getComputedStyle(a).position === 'fixed') {
+        return a;
+      }
+    }
+    return document.body;
+  };
+  /**
+   * A VEIL between two runs at a point: from `from` on in the point's stack (top first) and before the lower run, a box of
+   * the upper run's side — never the lower run's own — that draws a ground (a colour, a gradient, a picture) or blurs
+   * what is behind it, over most of the screen. A modal layer veils the screen it opened from; a toast's pill, a plate,
+   * a panel the size of a part of the screen veil nothing — a word under them is a word under a word.
+   */
+  // (Most of the screen: a modal's scrim, never a panel — inside the read, which is serialized whole.)
+  const VEIL_SHARE = 0.6;
+  const veilBetween = (stack: ReadonlyArray<Element>, from: number, upper: Element, lower: Element): boolean => {
+    for (let k = from; k < stack.length; k++) {
+      const hit = stack[k];
+      if (hit === lower || lower.contains(hit) || hit.contains(lower)) {
+        return false;
+      }
+      if (hit === upper || upper.contains(hit) || !visible(hit)) {
+        continue;
+      }
+      const cs = getComputedStyle(hit);
+      const ground = alphaOf(cs.backgroundColor) >= 0.05 || /(gradient|url)\(/.test(cs.backgroundImage) || (cs.backdropFilter !== '' && cs.backdropFilter !== 'none');
+      const r = hit.getBoundingClientRect();
+      if (ground && r.width * r.height >= VEIL_SHARE * viewArea) {
+        return true;
+      }
+    }
+    return false;
+  };
+  /**
+   * A MODAL DIALOG VEILS THE PAGE BY ITS `::backdrop` — a pseudo-element, which no point's stack lists (the card viewer is
+   * a `<dialog>` opened modal: its words over the screen it veils were named on the replay, 2026-12-09). A layer that is
+   * a modal dialog with a backdrop that draws a ground (or blurs) is a veil by itself.
+   */
+  const modalVeil = (layer: Element): boolean => {
+    if (layer.tagName !== 'DIALOG' || !layer.matches(':modal')) {
+      return false;
+    }
+    const bs = getComputedStyle(layer, '::backdrop');
+    return alphaOf(bs.backgroundColor) >= 0.05 || /(gradient|url)\(/.test(bs.backgroundImage) || (bs.backdropFilter !== '' && bs.backdropFilter !== 'none');
+  };
+  /**
+   * …OR A VEIL OF ITS OWN UNDER IT: the card viewer's backdrop paints nothing on purpose — its dim is a normal-layer
+   * veil under the top layer (`.con-zoom-veil`), and while a modal dialog is open the page under it is INERT, so no
+   * point's stack lists that veil or the word under it. A run inside a modal dialog over a run outside it is two layers
+   * when the dialog's backdrop is a veil, or when a FIXED box with a ground over most of the screen stands above the
+   * lower run's layer (its z above that layer's), outside the dialog and not around the lower run. Looked for only when
+   * such a pair is met (the page's fixed boxes, once a read).
+   */
+  let pageVeils: Array<{el: Element, z: number}> | undefined;
+  const zOf = (el: Element): number => (el === document.body ? 0 : (parseInt(getComputedStyle(el).zIndex, 10) || 0));
+  const veiledUnderModal = (upper: Element, lower: Element): boolean => {
+    const dialog = upper.closest('dialog');
+    if (dialog === null || !dialog.matches(':modal') || dialog.contains(lower)) {
+      return false;
+    }
+    if (modalVeil(dialog)) {
+      return true;
+    }
+    pageVeils ??= Array.from(document.body.querySelectorAll('*')).filter((el) => {
+      const cs = getComputedStyle(el);
+      if (cs.position !== 'fixed' || el.closest('dialog') !== null) {
+        return false;
+      }
+      const r = el.getBoundingClientRect();
+      const ground = alphaOf(cs.backgroundColor) >= 0.05 || /(gradient|url)\(/.test(cs.backgroundImage) || (cs.backdropFilter !== '' && cs.backdropFilter !== 'none');
+      return ground && r.width * r.height >= VEIL_SHARE * viewArea && Number(cs.opacity) > 0.05;
+    }).map((el) => ({el, z: zOf(el)}));
+    const below = zOf(layerOf(lower));
+    return pageVeils.some((v) => !v.el.contains(lower) && v.z > below);
+  };
+  /**
+   * THE EDGE OF A LIST THAT STILL SCROLLS. A thing that STICKS to an edge of the run's own scroller — the pill that names
+   * the scroll, a head that stays — stands over whatever row is passing under it. While that scroller can still carry
+   * the run out from under it, the run is a row at the list's edge, passing.
+   */
+  const passingUnder = (over: Element, el: Element): boolean => {
+    let stuck: Element | null = over;
+    while (stuck !== null && getComputedStyle(stuck).position !== 'sticky') {
+      stuck = stuck.parentElement;
+    }
+    for (let scroller = stuck?.parentElement ?? null; stuck !== null && scroller !== null; scroller = scroller.parentElement) {
+      const cs = getComputedStyle(scroller);
+      const onY = /auto|scroll/.test(cs.overflowY) && scroller.scrollHeight > scroller.clientHeight + 1;
+      const onX = /auto|scroll/.test(cs.overflowX) && scroller.scrollWidth > scroller.clientWidth + 1;
+      if (!onY && !onX) {
+        continue;
+      }
+      // (The sticky thing's own scroller is the nearest one that scrolls; the run must be a row of the same list.)
+      if (!scroller.contains(el)) {
+        return false;
+      }
+      const sr = scroller.getBoundingClientRect();
+      const kr = stuck.getBoundingClientRect();
+      const room = onY ?
+        ((kr.top + kr.bottom) / 2 > (sr.top + sr.bottom) / 2 ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop : scroller.scrollTop) :
+        ((kr.left + kr.right) / 2 > (sr.left + sr.right) / 2 ? scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft : scroller.scrollLeft);
+      return room > 1;
+    }
+    return false;
+  };
   const viewArea = Math.max(1, window.innerWidth * window.innerHeight);
 
   // ── NOTHING STANDS OUTSIDE ITS TILE ──────────────────────────────────────
@@ -576,33 +683,9 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         sig: sigOf(cover), at, of: asked, shared: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
         whole: Math.round(Math.min(1, vr.width * vr.height / Math.max(1, cr.width * cr.height)) * 100) / 100,
       };
-      // (THE EDGE OF A LIST THAT STILL SCROLLS. A thing that STICKS to an edge of the run's own scroller — the pill that
-      // names the scroll, a head that stays — stands over whatever row is passing under it. While that scroller can
-      // still carry the run out from under it, the run is a row at the list's edge: the measure says so, the judge
-      // decides.)
-      let stuck: Element | null = cover;
-      while (stuck !== null && getComputedStyle(stuck).position !== 'sticky') {
-        stuck = stuck.parentElement;
-      }
-      for (let scroller = stuck?.parentElement ?? null; stuck !== null && scroller !== null; scroller = scroller.parentElement) {
-        const cs = getComputedStyle(scroller);
-        const onY = /auto|scroll/.test(cs.overflowY) && scroller.scrollHeight > scroller.clientHeight + 1;
-        const onX = /auto|scroll/.test(cs.overflowX) && scroller.scrollWidth > scroller.clientWidth + 1;
-        if (!onY && !onX) {
-          continue;
-        }
-        // (The sticky thing's own scroller is the nearest one that scrolls; the run must be a row of the same list.)
-        if (scroller.contains(el)) {
-          const sr = scroller.getBoundingClientRect();
-          const kr = stuck.getBoundingClientRect();
-          const room = onY ?
-            ((kr.top + kr.bottom) / 2 > (sr.top + sr.bottom) / 2 ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop : scroller.scrollTop) :
-            ((kr.left + kr.right) / 2 > (sr.left + sr.right) / 2 ? scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft : scroller.scrollLeft);
-          if (room > 1) {
-            m.cover.passing = true;
-          }
-        }
-        break;
+      // (THE EDGE OF A LIST THAT STILL SCROLLS — `passingUnder`: the measure says so, the judge decides.)
+      if (passingUnder(cover, el)) {
+        m.cover.passing = true;
       }
     }
 
@@ -647,7 +730,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
           continue;
         }
         let first: Element | undefined;
-        for (const hit of document.elementsFromPoint(x, y)) {
+        const stack = document.elementsFromPoint(x, y);
+        let at = 0;
+        for (; at < stack.length; at++) {
+          const hit = stack[at];
           if (!visible(hit) || through(hit) < 0.5) {
             continue;
           }
@@ -658,6 +744,22 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
           }
         }
         if (first === undefined) {
+          continue;
+        }
+        // A WORD ON A MODAL LAYER IS NOT LAID OVER THE SCREEN IT VEILS. The card viewer's glass panels and its lore stand
+        // over the veiled Parliament; their words meet the words under the veil (the first whole-suite census,
+        // 2026-12-09: every class of the gallery's playground was this). Two runs of two FIXED layers with the upper one's
+        // VEIL between them — a ground over most of the screen, or a modal dialog's own backdrop (a pseudo-element no
+        // point's stack lists) — are two layers, read one at a time. A toast's pill over a live line (the same census:
+        // «Нельзя разыграть…» over the hand's status rail), a plate in the same layer over a word (the bonus window over
+        // the shelf it was meant to clear), a layer with no ground — each is a word laid over a word.
+        // …AND A ROW PASSING UNDER THE PILL THAT STICKS TO ITS LIST'S EDGE (the inspector's «R3 Прокрутка» over the row
+        // that scrolls under it) is the cover's «passing», not a collision, while the list can still carry it out.
+        const upper = ea === first || ea.contains(first) ? ea : eb;
+        const lower = upper === ea ? eb : ea;
+        const upperLayer = layerOf(upper);
+        if ((upperLayer !== layerOf(lower) && (veilBetween(stack, at + 1, upper, lower) || modalVeil(upperLayer) || veiledUnderModal(upper, lower))) ||
+          passingUnder(upper, lower)) {
           continue;
         }
         // (Once a pair, on the run that comes first in the document; the widest meeting of a run is the one kept.)
