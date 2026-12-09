@@ -3717,7 +3717,12 @@ const footCommands = computed((): ReadonlyArray<ConsoleCommand> => {
   // (No LB/RB mix hint on Configure — the dial belongs to the payment
   // substep; the CTA's own «Продолжить к оплате» names the way there.)
   if (model.value.mode === 'details') {
-    cmds.push({control: 'confirm', label: 'Back to plan'});
+    // …only while a plan can stand AHEAD (#360 — the scheduled Autopilot 48382632700, game 235015: «Back to plan» offered
+    // at the network's last stage, taken three times, nothing moved — `onPrimary`'s walk clamps to the last stage, where
+    // the player already stands). At the end there is nothing to plan: the browse is a read, its A offers nothing.
+    if (model.value.currentPosition < model.value.stages.length - 1) {
+      cmds.push({control: 'confirm', label: 'Back to plan'});
+    }
   } else if (railFocusedDecision.value !== undefined) {
     // The decision's own verb — «Выбрать» while the question stands,
     // «Сменить» once it is answered. A generic «Изменить выбор» over an
