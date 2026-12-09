@@ -870,6 +870,172 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
   });
 
   /*
+   * A WORD LAID OVER A WORD, ACROSS LAYERS — the overlap law's page half for two layers and a scrolling list (the judge:
+   * `layoutAuditJudge.spec.ts`). The first whole-suite census (2026-12-09) named the zoom viewer's glass over the veiled
+   * Parliament fourteen times — two layers, read one at a time — and in the same pass a toast's pill over the hand's
+   * status rail, which IS a word over a word. Planted, each upper word starting 14 px before the lower one ENDS (measured
+   * — the meeting of two ends, as in the field; never over most of a run, which is the cover's question):
+   *   · a word on a modal VEIL (a fixed layer whose ground covers most of the screen) over a word under it — silent;
+   *   · a word on a TOAST (a fixed pill of glass) over a live word — named;
+   *   · a word on a PLATE of the same layer over a word — named;
+   *   · a word of a fixed layer with NO ground over a word — named;
+   *   · a row PASSING under the pill that sticks to the bottom of a list that still scrolls — silent; the same list at
+   *     its end — named (nothing can carry the row out from under it).
+   */
+  test('the layout audit, planted layers: a word on a modal veil is not over the word it veils; a toast, a plate, a bare layer are; a row passing under a sticky pill is not', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.setAttribute('data-layout-control', '');
+      host.style.cssText = 'position:fixed;left:24px;top:24px;width:1500px;height:900px;z-index:2147483000;pointer-events:none;font:16px/20px sans-serif;color:#fff;';
+      document.body.appendChild(host);
+      const word = (name: string, css: string, text: string): HTMLElement => {
+        const el = document.createElement('span');
+        el.className = `tm-layout-control__over-${name}`;
+        el.style.cssText = `white-space:nowrap;font:16px/20px sans-serif;${css}`;
+        el.textContent = text;
+        return el;
+      };
+      // A lower word ENDS at a known x — right-aligned in a box 200 px wide (its ink ends at the box's right edge, whatever
+      // the font) — and the upper word's box stands 14 px before that end. The host stands fixed at 24 × 24: a fixed box
+      // is placed in the viewport's pixels (+24), an absolute one in the host's.
+      const W = 200;
+      const under = (name: string, left: number, top: number): void => {
+        host.appendChild(word(`${name}-under`, `position:absolute;display:block;left:${left}px;top:${top}px;width:${W}px;text-align:right;`, 'a word under it'));
+      };
+      const pane = (name: string, position: 'fixed' | 'absolute', css: string, left: number, top: number, parent: HTMLElement = host): void => {
+        const shift = position === 'fixed' ? 24 : 0;
+        const box = document.createElement('div');
+        box.className = `tm-layout-control__overpane-${name}`;
+        box.style.cssText = `position:${position};left:${shift + left + W - 14 - 6}px;top:${shift + top - 6}px;width:180px;height:32px;${css}`;
+        box.appendChild(word(`${name}-over`, 'position:absolute;left:6px;top:6px;', 'a word over it'));
+        parent.appendChild(box);
+      };
+      // THE VEIL first — the words planted after it stand above it, and nothing of theirs is under it. (Its pane is the
+      // veil's child: the veil is fixed at the viewport's corner, so the pane is placed as a fixed one.)
+      under('veil', 40, 40);
+      const veil = document.createElement('div');
+      veil.className = 'tm-layout-control__veil';
+      veil.style.cssText = 'position:fixed;inset:0;background:rgba(8,12,18,.55);';
+      host.appendChild(veil);
+      const veilPane = (left: number, top: number): void => {
+        const box = document.createElement('div');
+        box.className = 'tm-layout-control__overpane-veil';
+        box.style.cssText = `position:absolute;left:${24 + left + W - 14 - 6}px;top:${24 + top - 6}px;width:180px;height:32px;background:rgba(16,24,34,.8);`;
+        box.appendChild(word('veil-over', 'position:absolute;left:6px;top:6px;', 'a word over it'));
+        veil.appendChild(box);
+      };
+      veilPane(40, 40);
+      under('toast', 40, 120);
+      pane('toast', 'fixed', 'background:rgba(16,24,34,.55);border-radius:16px;', 40, 120);
+      under('same', 40, 200);
+      pane('same', 'absolute', 'background:rgba(16,24,34,.55);', 40, 200);
+      under('bare', 40, 280);
+      pane('bare', 'fixed', '', 40, 280);
+      // THE LIST: eight rows of 20 px in a box 100 px tall, a pill sticking to its bottom (it stands over the fifth row of
+      // a list at its start, over the last of a list at its end); every row's word right-aligned in 200 px, the pill's
+      // word starting 14 px before that end. The same list twice — one that can still scroll down, one at its end.
+      const list = (name: string, left: number, end: boolean): void => {
+        const box = document.createElement('div');
+        box.className = `tm-layout-control__overlist-${name}`;
+        box.style.cssText = `position:absolute;left:${left}px;top:400px;width:260px;height:100px;overflow-y:auto;`;
+        for (let i = 0; i < 8; i++) {
+          box.appendChild(word(`${name}-row`, `display:block;height:20px;width:${W}px;text-align:right;`, 'a row of the list'));
+        }
+        const pill = document.createElement('div');
+        pill.className = `tm-layout-control__overpill-${name}`;
+        pill.style.cssText = 'position:sticky;bottom:0;height:20px;margin-top:-20px;';
+        pill.appendChild(word(`${name}-pill`, `position:absolute;left:${W - 14}px;top:0;`, 'R3 a pill'));
+        box.appendChild(pill);
+        host.appendChild(box);
+        box.scrollTop = end ? 100000 : 0;
+      };
+      list('passing', 400, false);
+      list('end', 800, true);
+    });
+    const audit = await auditLayout(page, 'the planted layers');
+    await page.evaluate(() => document.querySelector('[data-layout-control]')?.remove());
+    const own = (name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__over-${name}`)).map((f) => f.kind);
+    const said = JSON.stringify(audit.findings.filter((f) => f.sig.includes('tm-layout-control')));
+    expect([...own('veil-under'), ...own('veil-over')], `a word on a modal veil is not laid over the word it veils · ${said}`).toEqual([]);
+    expect([...own('toast-under'), ...own('toast-over')], `a word on a toast over a live word is named · ${said}`).toEqual(['overlap']);
+    expect([...own('same-under'), ...own('same-over')], `a word on a plate of the same layer over a word is named · ${said}`).toEqual(['overlap']);
+    expect([...own('bare-under'), ...own('bare-over')], `a word of a layer with no ground over a word is named · ${said}`).toEqual(['overlap']);
+    expect([...own('passing-row'), ...own('passing-pill')], `a row passing under a pill stuck to a list that still scrolls is silent · ${said}`).toEqual([]);
+    expect([...own('end-row'), ...own('end-pill')].filter((k) => k === 'overlap'), `…and at the list's END the same pill over the row is named · ${said}`).toEqual(['overlap']);
+  });
+
+  /*
+   * A WORD ON A MODAL DIALOG — the card viewer is a `<dialog>` opened modal, and its veil is the dialog's own
+   * `::backdrop`: a pseudo-element no point's stack lists (the replay of 2026-12-09 named the viewer's words over the
+   * Parliament it veils). Its own test: a modal makes the rest of the page inert, and inert words are not hit-tested.
+   * Planted, each pass its own dialog, its word starting 14 px before the word under it ends:
+   *   · a modal whose backdrop draws a ground — two layers: silent;
+   *   · the same modal with a transparent backdrop — nothing veils the page: named;
+   *   · a transparent backdrop over a fixed veil of the page's own (the card viewer's way: `.con-zoom-veil`) — silent.
+   */
+  test('the layout audit, planted modal: a word on a veiled modal dialog is not over the word under it; on a bare one it is', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const playerId = await createGameWithCards(request, []);
+    await openConsole(page, playerId, FHD.query);
+    await settle(page, {timeoutMs: 30_000});
+    const plant = (name: string, backdrop: string, pageVeil = false) => page.evaluate(({name, backdrop, pageVeil}) => {
+      const host = document.createElement('div');
+      host.setAttribute('data-layout-control', '');
+      host.style.cssText = 'position:fixed;left:24px;top:24px;width:900px;height:200px;z-index:2147483000;pointer-events:none;font:16px/20px sans-serif;color:#fff;';
+      const word = (cls: string, css: string, text: string): HTMLElement => {
+        const el = document.createElement('span');
+        el.className = `tm-layout-control__over-${cls}`;
+        el.style.cssText = `white-space:nowrap;font:16px/20px sans-serif;${css}`;
+        el.textContent = text;
+        return el;
+      };
+      // The lower word ENDS at a known x (right-aligned in 200 px); the dialog's word starts 14 px before that end.
+      host.appendChild(word(`${name}-under`, 'position:absolute;display:block;left:40px;top:40px;width:200px;text-align:right;', 'a word under it'));
+      const sheet = document.createElement('style');
+      sheet.textContent = `dialog.tm-layout-control__modal-${name}::backdrop { background: ${backdrop}; }`;
+      host.appendChild(sheet);
+      const modal = document.createElement('dialog');
+      modal.className = `tm-layout-control__modal-${name}`;
+      modal.style.cssText = `position:fixed;inset:auto;left:${24 + 40 + 200 - 14 - 6}px;top:${24 + 40 - 6}px;margin:0;padding:0;border:0;width:180px;height:32px;overflow:visible;background:rgba(16,24,34,.8);color:#fff;`;
+      modal.appendChild(word(`${name}-over`, 'position:absolute;left:6px;top:6px;', 'a word over it'));
+      host.appendChild(modal);
+      document.body.appendChild(host);
+      if (pageVeil) {
+        // The viewer's own way: the backdrop paints nothing, a normal-layer veil over the page dims it (above the
+        // lower word's layer — the host — and outside the dialog).
+        const veil = document.createElement('div');
+        veil.setAttribute('data-layout-control-veil', '');
+        veil.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(8,12,18,.55);pointer-events:none;';
+        document.body.appendChild(veil);
+      }
+      modal.showModal();
+    }, {name, backdrop, pageVeil});
+    const unplant = () => page.evaluate(() => {
+      document.querySelectorAll<HTMLDialogElement>('[data-layout-control] dialog').forEach((d) => d.close());
+      document.querySelector('[data-layout-control]')?.remove();
+      document.querySelector('[data-layout-control-veil]')?.remove();
+    });
+    await plant('veiled', 'rgba(8,12,18,.55)');
+    const veiled = await auditLayout(page, 'the planted modal, veiled');
+    await unplant();
+    await plant('bare', 'transparent');
+    const bare = await auditLayout(page, 'the planted modal, bare');
+    await unplant();
+    await plant('veilpage', 'transparent', true);
+    const paged = await auditLayout(page, 'the planted modal, its veil a page layer');
+    await unplant();
+    const own = (audit: typeof veiled, name: string) => audit.findings.filter((f) => f.sig.includes(`tm-layout-control__over-${name}`)).map((f) => f.kind);
+    const said = JSON.stringify([...veiled.findings, ...bare.findings, ...paged.findings].filter((f) => f.sig.includes('tm-layout-control')));
+    expect([...own(veiled, 'veiled-under'), ...own(veiled, 'veiled-over')], `a word on a veiled modal is not over the word it veils · ${said}`).toEqual([]);
+    expect([...own(bare, 'bare-under'), ...own(bare, 'bare-over')].filter((k) => k === 'overlap'), `…a modal with a bare backdrop veils nothing: named · ${said}`).toEqual(['overlap']);
+    expect([...own(paged, 'veilpage-under'), ...own(paged, 'veilpage-over')], `…and a bare backdrop over a page VEIL of its own (the card viewer's way) is two layers · ${said}`).toEqual([]);
+  });
+
+  /*
    * THE CURSOR IS WHOLE — the audit's second question, its PAGE half (the judge: `layoutAuditJudge.spec.ts`). Cursor
    * hosts planted in the product's page, each speaking the cursor's one token (`--con-cursor-on`): a 4 px hard ring on
    * the edge of a clipping box is CUT; the same host one ring inside is whole; an inset ring and an unseen host are not
