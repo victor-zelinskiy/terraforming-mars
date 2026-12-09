@@ -1,6 +1,6 @@
 {
   "//": "Frozen per-file counts of WALL-CLOCK sleeps in the unit specs (FLAKE ZERO — tests/console/unitClockScan.ts). Counts may only FALL; a new spec starts at ZERO. Regenerate with: npx tsx tests/console/unitClockScan.ts --write",
-  "total": 21,
+  "total": 20,
   "files": {
     "tests/client/components/cardAnnotations/cardAnnotationsLayer.spec.ts": 1,
     "tests/client/components/console/consoleHandPlayPrewarm.spec.ts": 1,
@@ -12,7 +12,6 @@
     "tests/client/console/colonyCityDirector.spec.ts": 1,
     "tests/client/console/colonyTrackRaise.spec.ts": 2,
     "tests/client/console/cursorArrival.spec.ts": 1,
-    "tests/client/console/menu/deckCompositionModel.spec.ts": 1,
     "tests/client/console/startBonusGainStory.spec.ts": 1,
     "tests/console/kernel/flowScope.spec.ts": 1,
     "tests/console/presentationLedger.spec.ts": 1,

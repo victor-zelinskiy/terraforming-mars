@@ -14,6 +14,7 @@ import {createGameState, resetCreateGameState} from '@/client/components/create/
 import {buildCreateGamePayloadFromPremiumState} from '@/client/components/create/premium/buildCreateGamePayload';
 import {NewGameConfig} from '@/common/game/NewGameConfig';
 import {expansionRows, toggleExpansion} from '@/client/console/menu/consoleCreateModel';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /** A composition as the server answers it — the numbers are the server's, the model only reads them. */
 function composition(over: Partial<DeckCompositionModel> = {}): DeckCompositionModel {
@@ -103,8 +104,13 @@ describe('deckCompositionState — asked by the creator, live on every toggle', 
   let answers: Array<(model: DeckCompositionModel) => void>;
   let failures: Array<(error: Error) => void>;
   let stop: (() => void) | undefined;
+  let clock: ManualFlowClock;
 
   beforeEach(() => {
+    // THE ASK IS COALESCED ON THE KERNEL's CLOCK (`consoleAppScope().after(0, …)`): the rows drive that clock by hand
+    // (#369 — a wall-clock sleep of five milliseconds lost the race to it once, in a whole client run on a loaded machine).
+    clock = createManualClock(0);
+    setFlowClock(clock);
     resetCreateGameState();
     resetDeckCompositionState();
     asked = [];
@@ -123,9 +129,14 @@ describe('deckCompositionState — asked by the creator, live on every toggle', 
     restore();
     resetDeckCompositionState();
     resetCreateGameState();
+    setFlowClock(undefined);
   });
 
-  const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+  /** One step: the kernel's due timers fire, then the promise chains they started settle in one macrotask. */
+  const tick = async (): Promise<void> => {
+    clock.advance(1);
+    await new Promise((resolve) => setImmediate(resolve));
+  };
 
   it('the key ignores the names, the map and the seed — a name being typed never re-asks', () => {
     const a = buildCreateGamePayloadFromPremiumState(createGameState.config);
