@@ -737,6 +737,19 @@ describe('engineFuzz — random legal games on the real engine', () => {
     expect(result.violations.map((violation) => violation.key)).to.deep.eq([]);
   }).timeout(60_000);
 
+  /*
+   * ONCE PER ACTION IS THE ACTION WITH ITS TAIL (#380, the night of 2026-12-09 — 8 774 games, one class): at «Take your
+   * first action» the live table promised nothing for Suitable Infrastructure, and its save, loaded, promised «+2 M€».
+   * The work MarsBot's Before-Action-Phase box queued ahead of the seat's turn drained after the turn had counted
+   * itself, and its production was booked as the seat's first action (`SuitableInfrastructure.spec` holds the defect).
+   */
+  it('a find of version 2 stays closed — seed 2079600906 (what stands queued ahead of a turn is not its first action)', () => {
+    const result = runFuzzGame(fuzzConfig(2079600906, {space: 2, maxSteps: 4000}), {reload: {every: 1}});
+    expect(result.end).to.eq('ended');
+    expect(result.reload?.judged, 'saves were judged').to.be.greaterThan(50);
+    expect(result.violations.map((violation) => violation.key)).to.deep.eq([]);
+  }).timeout(120_000);
+
   it('every baseline row says why it may stand', () => {
     for (const [key, row] of Object.entries(BASELINE.classes)) {
       expect(row.why, key).to.be.a('string').and.not.eq('');

@@ -201,6 +201,8 @@ export class Game implements IGame, Logger {
   public events: EventRecorder = new EventRecorder(this);
   public undoCount: number = 0; // Each undo increases it
   public inputsThisRound = 0;
+  /** The action now running (`currentAction` / `actionBegins`) — never serialized. */
+  private actionSerial = 0;
   public resettable: boolean = false;
   public globalsPerGeneration: Array<Partial<Record<GlobalParameter, number>>> = [];
 
@@ -3858,5 +3860,31 @@ export class Game implements IGame, Logger {
 
   public getActionCount() {
     return sum(this.players.map((p) => p.actionsTakenThisGame));
+  }
+
+  /** WHICH ACTION is running now — the key of «once per action» (`utils/OncePerAction`). See `actionBegins`. */
+  public currentAction(): number {
+    return this.actionSerial;
+  }
+
+  /**
+   * AN ACTION BEGINS — `Player.takeAction` calls this once the deferred queue has DRAINED, the one moment where the
+   * action before is over WITH ITS WHOLE TAIL and the next one is about to be asked (the menu, a prelude, a
+   * corporation's first action, a bonus action). Everything that runs until the next such moment is that action's:
+   * its answer, the sub-questions it raises, what it defers.
+   *
+   * Never `getActionCount()`, the count of FINISHED actions: it advances when an action is COUNTED, and a turn counts
+   * itself at its START (`startActionsForPlayer`), before the work queued ahead of the turn drains in `takeAction` (a
+   * MarsBot Before-Action-Phase box's city waking a seat's production). A production raised there was booked as the
+   * turn's FIRST action: that action's own production paid nothing, its menu promised nothing — and a game loaded from
+   * the save, which forgets the booking, promised and paid it (#380, the engine fuzz's reload check).
+   *
+   * In memory only, by design: the action phase is saved at an action boundary (`Player.takeAction` saves right after
+   * this call; `Game.save` takes no save while the queue holds work a save cannot keep), so what a `OncePerAction`
+   * remembers is spent at every such save, and a loaded game — a fresh identity, every card's memory empty — stands
+   * where the live one stands. (A restart mid-action replays that action whole: its payout is lost with the rest of it.)
+   */
+  public actionBegins(): void {
+    this.actionSerial++;
   }
 }

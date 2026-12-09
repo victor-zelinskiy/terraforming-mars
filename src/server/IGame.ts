@@ -553,6 +553,10 @@ export interface IGame extends Logger {
 
   underworldDraftEnabled: boolean;
   getActionCount(): number;
+  /** WHICH ACTION is running now — the key of «once per action» (`utils/OncePerAction`; `Game.actionBegins`). */
+  currentAction(): number;
+  /** An action begins: the queue has drained, the next action is about to be asked (`Player.takeAction`). */
+  actionBegins(): void;
 }
 
 export function isIGame(object: any): object is IGame {

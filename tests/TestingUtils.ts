@@ -261,4 +261,6 @@ export function doWait<T>(player: TestPlayer, klass: new (...args: any[]) => T, 
 export function simulateFinishingAction(player: IPlayer) {
   player.actionsTakenThisGame++;
   player.actionsTakenThisRound++;
+  // …and the next action begins, as `Player.takeAction` has it once the queue drained («once per action» — #380).
+  player.game.actionBegins();
 }
