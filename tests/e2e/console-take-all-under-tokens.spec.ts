@@ -15,7 +15,7 @@ import {
  * prompt, and never about the surface — so the workspace folded with a price still landing on it: `[transfer] a frame
  * left with tokens on its surface — «card-actions»`, a token ending over nothing.
  *
- * The law now: the conclusion's table carries the row «tokens stand on its surface» (`surfaceKeepsItsFrame` —
+ * The law now: the conclusion's table carries the row «tokens stand on its surface» (`frameKeepsTokens` —
  * reactive, bounded by `surfaceClear`'s own ceiling): the frame leaves when the last token is absorbed.
  *
  * Fixture `focused-organization-stocked`. The press of the subject is RAW — it goes out the moment the bar offers the

@@ -1,8 +1,8 @@
 import {expect} from 'chai';
 import {computed} from 'vue';
 import {
-  boundSurfaceFrameHold, dropTransferEnds, markTransferEndLeft, oweSurfaceTokens, registerTransferEnds, resetTransferEnds, settleSurfaceDebt, surfaceClear,
-  surfaceHoldsTokens, surfaceKeepsItsFrame, witnessFrameLeft, SURFACE_CLEAR_CEILING_MS,
+  boundFrameTokenHold, dropTransferEnds, frameKeepsTokens, markTransferEndLeft, oweSurfaceTokens, registerTransferEnds, resetTransferEnds, settleSurfaceDebt,
+  surfaceClear, surfaceHoldsTokens, witnessFrameLeft, SURFACE_CLEAR_CEILING_MS,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {causeOf} from '@/common/diagnostics/cause';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -171,8 +171,10 @@ describe('surfaceClear — a surface never folds under its own token', () => {
    * landing and a gain still being born). The guarded conclusion asks the surface — through a CACHE (its facts are a
    * computed's), so the answer must move at a reactive edge (invariant 17), and it is bounded.
    */
+  const FRAME = '.con-cardactions';
+
   it('THE QUESTION OF THE FRAME is reactive: a cached reader hears a token arrive, leave its source and be absorbed', () => {
-    const keeps = computed(() => surfaceKeepsItsFrame(surface));
+    const keeps = computed(() => frameKeepsTokens(FRAME));
     expect(keeps.value, 'a quiet surface keeps nothing').to.eq(false);
     registerTransferEnds(31, price, rail, icon);   // the price: lands on the printed icon
     registerTransferEnds(32, gain, icon, rail);    // the gain: born on it
@@ -189,13 +191,13 @@ describe('surfaceClear — a surface never folds under its own token', () => {
     expect(keeps.value).to.eq(false);
   });
 
-  it('…and BOUNDED: the hold is the wait of `surfaceClear` — when the tokens land it is over, and a surface with none is never bounded', async () => {
-    const keeps = computed(() => surfaceKeepsItsFrame(surface));
-    boundSurfaceFrameHold(surface);                 // nothing stands: a no-op
+  it('…and BOUNDED: the hold is the frame\'s own clear wait — when the tokens land it is over, and a frame with none is never bounded', async () => {
+    const keeps = computed(() => frameKeepsTokens(FRAME));
+    boundFrameTokenHold(FRAME);                     // nothing stands: a no-op
     expect(keeps.value).to.eq(false);
     registerTransferEnds(41, price, rail, icon);
-    boundSurfaceFrameHold(surface);
-    boundSurfaceFrameHold(surface);                 // idempotent
+    boundFrameTokenHold(FRAME);
+    boundFrameTokenHold(FRAME);                     // idempotent
     expect(keeps.value, 'held while the price lands').to.eq(true);
     dropTransferEnds(41);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -204,6 +206,48 @@ describe('surfaceClear — a surface never folds under its own token', () => {
     registerTransferEnds(42, gain, icon, rail);
     expect(keeps.value).to.eq(true);
     dropTransferEnds(42);
+  });
+
+  /*
+   * THE FRAME A TOKEN STANDS IN IS DECIDED AT ITS REGISTRATION (the nightly `hidden` pass on main, run 48360584475 —
+   * `terralabs-research`: «"hand" concluded on the re-ask cadence, 3s after its ending was owed — nothing its facts read
+   * had moved; it last held on: live-outcome», and the play composer's price, still flying into its printed icon on a
+   * page behind another window, waited out its own fold to the ceiling AFTER the hand had gone). The frame's answer was
+   * `surface.contains(end)` over the element a lookup returned that instant: the composer moved out from under the hand's
+   * root (or the root re-mounted), nothing was written, and the cached facts kept a «holds» the next fresh read denied —
+   * the debt's cadence read the difference as «free» and closed the hand under its own token.
+   */
+  it('a step moved out from under its host, or a host that re-mounts, does not unmake the hold — the token still flies, the frame still owes it, and only the registry moves the answer', () => {
+    const keeps = computed(() => frameKeepsTokens(FRAME));
+    registerTransferEnds(51, price, rail, icon);    // the price, flying into the composer's printed icon inside the host
+    expect(keeps.value).to.eq(true);
+    // The composer (the icon's surface) is moved out from under the host — and the host re-mounts as a new element:
+    const elsewhere = document.createElement('div');
+    document.body.append(elsewhere);
+    elsewhere.appendChild(icon);
+    const remounted = document.createElement('div');
+    remounted.className = surface.className;
+    surface.replaceWith(remounted);
+    try {
+      expect(frameKeepsTokens(FRAME), 'a FRESH read: the token has not landed, its frame still owes it').to.eq(true);
+      expect(keeps.value, 'and the cached reader agrees with it — no DOM term moved underneath').to.eq(true);
+      dropTransferEnds(51);
+      expect(keeps.value, 'absorbed: the frame may go — heard at the registry\'s edge').to.eq(false);
+      // A token born on the host BEFORE it re-mounted holds the frame by the root it stood under, not by the element:
+      registerTransferEnds(52, gain, remounted, rail);
+      remounted.replaceWith(surface);
+      expect(frameKeepsTokens(FRAME)).to.eq(true);
+      markTransferEndLeft(52);
+      expect(keeps.value, 'popped off: its source no longer holds the frame').to.eq(false);
+      // …and an end that never stood in the frame holds nothing of it.
+      registerTransferEnds(53, gain, rail, elsewhere);
+      expect(keeps.value).to.eq(false);
+    } finally {
+      if (remounted.isConnected) {
+        remounted.replaceWith(surface);
+      }
+      elsewhere.remove();
+    }
   });
 
   it('THE FOLD IS WITNESSED WHERE IT HAPPENS: a frame that leaves holding a token is named with its verb — a defect on a page that paints, the honest end of one that does not', () => {
@@ -287,6 +331,36 @@ describe('surfaceClear — its ceiling is judged over the frames of its OWN wait
     rail.remove();
     __resetFrameWitnessForTesting();
     setFlowClock(undefined);
+  });
+
+  it('a frame that waited its tokens out to the CEILING is let go by them — a token registered after holds it anew, and a series owed again too', async () => {
+    const keeps = computed(() => frameKeepsTokens('.con-hand'));
+    registerTransferEnds(64, price, rail, icon);
+    oweSurfaceTokens('series', surface);
+    boundFrameTokenHold('.con-hand');
+    expect(keeps.value).to.eq(true);
+    manual.advance(SURFACE_CLEAR_CEILING_MS + 100);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ceilings(), 'the frame\'s wait said its ceiling once').to.have.length(1);
+    expect(ceilings()[0]).to.contain('frame .con-hand');
+    expect(keeps.value, 'past the ceiling: the lost end and the stuck series hold the frame no longer').to.eq(false);
+    registerTransferEnds(65, {channel: 'stock', resource: 'megacredits', amount: 2}, icon, rail);
+    expect(keeps.value, 'a new token holds it again').to.eq(true);
+    markTransferEndLeft(65);
+    expect(keeps.value).to.eq(false);
+    oweSurfaceTokens('series', surface);
+    expect(keeps.value, 'a series owed again is a new promise').to.eq(true);
+    settleSurfaceDebt('series');
+  });
+
+  it('a surface that stopped holding with nothing written — the end moved off it — is MET at the ceiling, never a lost end of its own', async () => {
+    registerTransferEnds(66, price, rail, icon);
+    const clear = surfaceClear(surface);
+    document.body.appendChild(icon);   // the icon moved out from under the surface; the registry heard nothing
+    manual.advance(SURFACE_CLEAR_CEILING_MS + 100);
+    await clear;
+    expect(ceilings(), 'no end of THIS surface was lost').to.deep.eq([]);
+    icon.remove();
   });
 
   it('a page that does not paint while a price is still to land on the surface: the ceiling is PLANNED, with the page\'s reason', async () => {

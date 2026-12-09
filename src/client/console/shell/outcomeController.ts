@@ -46,7 +46,7 @@ import {boardCardBonusClaimsReveal} from '@/client/console/boardCardBonus/consol
 import {applyOutcomeAdoption, outcomeAdoptionHost, resolveOutcomeAdoption, sameAdoptionDecision, OutcomeAdoptionDecision} from '@/client/console/consoleOutcomeAdoption';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, touchdownTickAt} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {runResourceTransfers, releasePanelRewardHold, surfaceClear, surfaceHoldsTokens, beginPanelRewardHold, surfaceKeepsItsFrame, boundSurfaceFrameHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {runResourceTransfers, releasePanelRewardHold, surfaceClear, surfaceHoldsTokens, beginPanelRewardHold, frameKeepsTokens, boundFrameTokenHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ActionCommitPlan, actionCommitHolding, actionCommitScope, releaseActionCommit, consumeActionCommitPlan} from '@/client/console/consoleActionCommit';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
 import {clearLawPlayDraft, endLawPlayLanding, lawPlayLandingOf} from '@/client/console/consolePlayPick';
@@ -571,16 +571,14 @@ export function createOutcomeController(shell: OutcomePort) {
     // THE ENACTED LAW'S ACTION still owes a step (RX36): its card landing in the stage, or its live play pick.
     {name: 'the law\'s step is owed', as: 'ownsPrompt', ghost: 'never', holds: (kind) => kind === 'card-actions' && shell.lawStepOwed},
     // TOKENS STAND ON ITS SURFACE — a price still landing on the card's printed icon, a gain still being born on it
-    // (`surfaceKeepsItsFrame`: reactive, bounded by `surfaceClear`'s ceiling). The claim used to be the only thing
+    // (`frameKeepsTokens`: reactive, bounded by the frame's own clear wait). The claim used to be the only thing
     // that kept the frame under them, and «Взять всё» on a drawn batch releases the claim at once (game 1289).
-    // `'may'`: a lost end can hide here — it vouches for nothing, and it has its own bound.
-    {name: 'tokens stand on its surface', as: 'outcomeLive', ghost: 'may', holds: (kind) => surfaceKeepsItsFrame(frameSurfaceOf(kind))},
+    // `'may'`: a lost end can hide here — it vouches for nothing, and it has its own bound. Asked of the frame's ROOT
+    // (its selector), from what each token stood under when it was REGISTERED — never of the element a lookup returns
+    // now: a step moved out from under its host, or a host that re-mounts, wrote nothing a cached fact could hear, and
+    // the debt's cadence closed the hand under its own price (`frameKeepsTokens`; the nightly `hidden` pass, run 48360584475).
+    {name: 'tokens stand on its surface', as: 'outcomeLive', ghost: 'may', holds: (kind) => frameKeepsTokens(workspaceFrameSelector(kind))},
   ];
-
-  /** The band surface of a workspace's frame (the element its tokens are born on and land on). */
-  function frameSurfaceOf(kind: WorkspaceFrameKind): Element | null {
-    return typeof document === 'undefined' ? null : document.querySelector(workspaceFrameSelector(kind));
-  }
 
   /**
    * THE CONCLUSION's DOOR, MEASURED BY FRAME (FREEZE ZERO, stage 2 — S5-rest; `servingOwnerMeasure.noteConcludeSpan`).
@@ -850,7 +848,7 @@ export function createOutcomeController(shell: OutcomePort) {
       }
       // (A hold for the tokens on the surface is bounded from its first refusal — a no-op when none stand.)
       if (conclusion.reason === 'live-outcome') {
-        boundSurfaceFrameHold(frameSurfaceOf(kind));
+        boundFrameTokenHold(workspaceFrameSelector(kind));
       }
       return false;
     }
