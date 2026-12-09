@@ -48,6 +48,7 @@ import {installMenuPad} from '@/client/console/menu/consoleMenuPad';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
+import {standClosed, standOpened} from '@/client/console/menu/playgroundStandPresence';
 
 /** One d-pad step / held-stick tick of scroll, in px. */
 const SCROLL_STEP = 220;
@@ -161,12 +162,14 @@ function handleIntent(intent: GamepadIntent): boolean {
 }
 
 onMounted(() => {
+  standOpened();
   if (props.standalone) {
     offPad = installMenuPad((intent) => handleIntent(intent), {ownsStick: true});
   }
   refreshSectionTitle();
 });
 onBeforeUnmount(() => {
+  standClosed();
   offPad?.();
 });
 defineExpose({handleIntent});

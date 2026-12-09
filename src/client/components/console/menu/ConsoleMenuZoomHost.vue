@@ -3,10 +3,10 @@
     <transition name="con-zoom-veil">
       <div v-if="consoleCardZoom.card !== undefined"
            class="con-zoom-veil"
-           :class="{'con-zoom-veil--lifted': zoomClosing}"
+           :class="{'con-zoom-veil--lifted': zoomClosing, 'con-zoom-veil--over-stand': playgroundStandsOpen > 0}"
            aria-hidden="true"></div>
     </transition>
-    <div v-if="zoomOpenProxy !== undefined" class="con-zoom-flight-layer" aria-hidden="true">
+    <div v-if="zoomOpenProxy !== undefined" class="con-zoom-flight-layer" :class="{'con-zoom-flight-layer--over-stand': playgroundStandsOpen > 0}" aria-hidden="true">
       <div ref="zoomFlightProxy" class="con-zoom-flight-proxy">
         <div class="con-zoom-flight-proxy__zoom" :style="{zoom: String(zoomOpenProxy.zoom)}">
           <CardZoomCard :card="zoomOpenProxy.card" :selected="zoomSelected" />
@@ -168,6 +168,7 @@
 
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
+import {playgroundStandsOpen} from '@/client/console/menu/playgroundStandPresence';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {polled} from '@/client/console/kernel/flowScope';
 import CardZoomModal from '@/client/components/card/CardZoomModal.vue';
