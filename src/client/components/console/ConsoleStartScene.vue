@@ -660,7 +660,12 @@
                        :data-forecast-hero="queueForecastCard === entry.name ? '' : undefined"
                        :data-variant-hero="variantStep !== undefined && variantCard === entry.name ? '' : undefined">
                     <Card :card="{name: entry.name}" :key="entry.name" lightweight />
-                    <span v-if="entry.badge !== undefined" class="con-cards__pickband" :class="entry.badgeClass">{{ $t(entry.badge) }}</span>
+                    <!-- (A fee's band has a SHORT form — the amount alone — that a tight queue's card shows: «ЗАПЛАТИТЕ 42 М€.»
+                         at a readable size is wider than a card of the Deck's tight row; the full sentence stands
+                         wherever the card has the room.) -->
+                    <span v-if="entry.badge !== undefined" class="con-cards__pickband" :class="entry.badgeClass"><span
+                      class="con-cards__pickband-full">{{ $t(entry.badge) }}</span><span v-if="entry.badgeShort !== undefined"
+                      class="con-cards__pickband-short" aria-hidden="true">{{ entry.badgeShort }}</span></span>
                     <div v-if="entry.reason !== undefined" class="con-cards__reason">{{ $t(entry.reason) }}</div>
                     <!-- THE A PILL IS ALSO THE RISK STAGE'S FACE. Inside the
                          stage the pill relabels IN PLACE to the verb that
@@ -1406,7 +1411,7 @@ import {invariantBroken} from '@/client/diagnostics/invariant';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder} from '@/client/components/rootEl';
-import {campaignFinalePicksCorporation} from '@/common/campaign/CampaignTypes';
+import {CAMPAIGN_MERGE_COST, campaignFinalePicksCorporation} from '@/common/campaign/CampaignTypes';
 
 /**
  * CONSOLE START SCENE — CTS T5 (docs/CONSOLE_MODE_CONCEPT.md §CTS-1). The
@@ -1652,6 +1657,8 @@ type QueueEntry = {
   verb?: string,
   badge?: string,
   badgeClass?: string,
+  /** The band's short form (a fee's amount alone) — what a tight queue's card shows instead of the sentence. */
+  badgeShort?: string,
   reason?: string,
   /** This card could open the FOCUSED one's waiting effect (the amber tie). */
   enabler?: boolean,
@@ -3919,6 +3926,7 @@ const queueCards = computed((): ReadonlyArray<QueueEntry> => {
       name, kind: 'corp',
       verb: active ? 'Merge' : undefined,
       badge: 'Pay 42 M€.',
+      badgeShort: `${CAMPAIGN_MERGE_COST} M€`,
       dimmed: !active,
       dealIdx: -1,
     });

@@ -29691,6 +29691,19 @@ body.con-start-barshold .con-status {
         anchor-scope: ~"--con-start-qart";
         .pcard__art { anchor-name: ~"--con-start-qart"; }
         > .con-cards__reason { bottom: ~"anchor(--con-start-qart bottom, .3rem)"; }
+        .con-cards__pickband-short { display: none; }
+    }
+    /* A TIGHT QUEUE'S BAND IS READ (#378). The band rides its card at the card's own scale — on a tight row (the Deck,
+       a campaign's second mission with a merger) the card stands at its hard minimum and «ЗАПЛАТИТЕ 42 М€.» was about
+       5 px tall: whole, and not read, and the fee is said nowhere else on that screen. On a tight row the band is
+       scaled ONCE — the profile's own band type, the card's zoom divided back out — and a fee says its amount alone
+       («42 М€»): the sentence at a readable size is wider than a card of that row. A comfortable queue is unchanged. */
+    &__queue[data-queue-tight] &__qcard .con-cards__pickband {
+        zoom: calc(1 / var(--con-start-qzoom, calc(0.62 * var(--con-ui-scale, 1))));
+    }
+    &__queue[data-queue-tight] &__qcard .con-cards__pickband:has(> .con-cards__pickband-short) {
+        > .con-cards__pickband-full { display: none; }
+        > .con-cards__pickband-short { display: inline; }
     }
     /* THE READING LINE under every queue card (TRP0 · DE — S2): the verdict word + what the table answers, one quiet
        line hanging under the card's foot (below the A pill), out of flow — the solver reserved its room. Counter-zoomed
