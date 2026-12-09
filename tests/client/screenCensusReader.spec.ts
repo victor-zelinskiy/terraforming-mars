@@ -162,6 +162,26 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     expect(frames(40)).to.deep.equal([]);
   });
 
+  it('a look names the components it saw DRAWN, by their BEM blocks — the coverage map\'s evidence', () => {
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="con-dacts"><span class="con-dact con-dact--ready"><b class="con-dact__name">Птицы</b></span></div>' +
+      '<div class="con-ptsel__rail con-ptsel--tight"></div><i class="con-hidden-plate"></i>');
+    // (No layout in this document: an element that says it is not drawn is the one the browser would not draw.)
+    (document.querySelector('.con-hidden-plate') as unknown as {checkVisibility: () => boolean}).checkVisibility = () => false;
+    // (The page's own flags on `<html>` are no component — a whole suite leaves its profile there.)
+    const hadFlag = document.documentElement.classList.contains('con-profile-probe');
+    document.documentElement.classList.add('con-profile-probe');
+    try {
+      const seen = frames(40);
+      expect(seen).to.have.length(1);
+      expect(seen[0].blocks).to.deep.equal(['con-dact', 'con-dacts', 'con-ptsel', 'con-root', 'con-wshead']);
+    } finally {
+      if (!hadFlag) {
+        document.documentElement.classList.remove('con-profile-probe');
+      }
+    }
+  });
+
   it('a pad that APPEARS is a press (the browser shows a pad at its first press)', () => {
     frames(10);
     pads = [{index: 0, timestamp: 1}, null, null, null];
