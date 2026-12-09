@@ -592,6 +592,15 @@ for (const preset of PARLIAMENT_PRESETS) {
         await press(page, 'KeyX', 1200);
         await expect(page.locator('dialog.con-zoom[open].con-zoom--parliament')).toHaveCount(1, {timeout: 15_000});
         await settle(page, {timeoutMs: 20_000});
+        // The viewer's veil stands over the stand that opened it: under it the stand's cards and names read through
+        // the viewer's glass panels — a word laid over a word (#378).
+        await expect.poll(() => page.evaluate(() => {
+          const z = (sel: string): number => {
+            const el = document.querySelector(sel);
+            return el === null ? Number.NaN : Number(getComputedStyle(el).zIndex);
+          };
+          return z('.con-zoom-veil') > z('.cm-stand');
+        }), {message: 'the viewer\'s veil stands over the stand that opened it', timeout: 10_000}).toBe(true);
         await expectParliamentFits(page, `${preset.id}/${mode} playground inspect`, 'dialog.con-zoom[open]');
         await expectPaintBaseline(page, `${preset.id}/${mode} playground inspect`, ['dialog.con-zoom[open]']);
         await shoot(page, preset.id, mode, '26', 'playground-inspect');
