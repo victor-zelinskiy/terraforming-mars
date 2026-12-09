@@ -8,6 +8,7 @@ import {
 import {auditLayout} from './layoutAudit';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {armWitness, witnessOf} from './witness';
+import {readSettled} from './settledRead';
 
 /**
  * P45 «СОВЕТ ДИРЕКТОРОВ» — the VERDICT AFTER THE REVEAL inside «ДЕЙСТВИЯ КАРТ» (docs/claude/prompts/
@@ -603,3 +604,53 @@ test.describe(`P45 Board of Directors · what a played prelude draws · deck`, (
     expect((await witnessOf<boolean>(page, 'p45-one-batch-bot').values()).some((both) => both), 'never the verdict AND the reveal at once').toBe(false);
   });
 });
+
+/*
+ * THE PRELUDE DECK'S COLUMN STANDS IN ITS STAGE, CLEAR OF THE STATUS BAND (#378 — the couch's 4K showed «СБРОС · 1»
+ * eight pixels above the corner of the stage's status band, the piles' column standing the height of the row). The
+ * column is an object of a fixed size beside the cards; on a lower frame the row is lower. On every frame, at rest on
+ * the verdict: the column's box inside the stage that holds it, clear of the status band by the stage's own gap, and
+ * the audit names nothing of the column.
+ */
+for (const frame of [
+  {id: 'deck-800', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld'},
+  {id: 'hd-720', viewport: {width: 1280, height: 720}, query: '&consoleProfile=handheld'},
+  {id: 'fhd-1080', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto'},
+  {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'},
+] as const) {
+  test.describe(`P45 Board of Directors · the prelude deck's column on its frame · ${frame.id}`, () => {
+    test.use({viewport: frame.viewport, deviceScaleFactor: 1, screen: frame.viewport});
+
+    test('the verdict: the piles\' column inside its stage, clear of the status band', async ({page, request}) => {
+      test.setTimeout(240_000);
+      await bootFixture(page, request, 'board-of-directors-loan', {query: frame.query});
+      await settle(page);
+      const posts = watchPosts(page);
+      await openSetup(page);
+      await drawToVerdict(page, posts);
+      await expect.poll(async () => (await crumbText(page)).toUpperCase(), {message: 'the crumb: … › ВЕРДИКТ'}).toMatch(/ВЕРДИКТ/);
+      await settle(page, {timeoutMs: 30_000});
+      const read = await readSettled(page, () => page.evaluate(() => {
+        const box = (el: Element | null | undefined) => (el === null || el === undefined ? null : (({left, top, right, bottom}) =>
+          [Math.round(left), Math.round(top), Math.round(right), Math.round(bottom)])(el.getBoundingClientRect()));
+        const deck = document.querySelector('.con-deckpick--play .con-deckpick__predeck');
+        const status = document.querySelector('.con-deckpick--play .con-deckpick__status');
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        return {deck: box(deck), status: box(status), stage: box(deck?.parentElement), rem};
+      }), {message: 'the piles\' column at rest'});
+      const said = JSON.stringify(read);
+      test.info().annotations.push({type: 'predeck', description: `${frame.id}: ${said}`});
+      expect(read.deck, `the column stands · ${said}`).not.toBeNull();
+      const [, dt, , db] = read.deck!;
+      if (read.stage !== null) {
+        expect(dt >= read.stage[1] - 1 && db <= read.stage[3] + 1, `the column inside its stage · ${said}`).toBe(true);
+      }
+      if (read.status !== null) {
+        expect(read.status[1] - db, `the column clear of the status band by the stage's gap (≥ .4 rem) · ${said}`).toBeGreaterThanOrEqual(Math.round(0.4 * read.rem));
+      }
+      const audit = await auditLayout(page, `the verdict on ${frame.id}`);
+      expect(audit.findings.filter((f) => f.cls.includes('con-predeck') || f.cls.includes('con-deckpick__predeck')).map((f) => `${f.cls} · ${f.detail.slice(0, 100)}`),
+        `the audit names nothing of the column · ${said}`).toEqual([]);
+    });
+  });
+}
