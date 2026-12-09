@@ -555,8 +555,13 @@ export interface IGame extends Logger {
   getActionCount(): number;
   /** WHICH ACTION is running now — the key of «once per action» (`utils/OncePerAction`; `Game.actionBegins`). */
   currentAction(): number;
-  /** An action begins: the queue has drained, the next action is about to be asked (`Player.takeAction`). */
-  actionBegins(): void;
+  /**
+   * An action begins: the queue has drained, the next action is about to be asked — `actor` is its seat
+   * (`Player.takeAction`); `undefined` for a unit no seat takes (a turn's hand-over, the action phase's opening, a load).
+   */
+  actionBegins(actor: IPlayer | undefined): void;
+  /** WHO takes the action now running — `undefined` while no seat's action runs (`Game.actionTaker`). */
+  actionTaker(): IPlayer | undefined;
 }
 
 export function isIGame(object: any): object is IGame {
