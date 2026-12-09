@@ -681,14 +681,13 @@
                          of the face (the card above prints those) and never the table's answer (P79 · DI — it stands
                          ONCE, on the status rail, for the focused card: two places for one fact were two R3 keys);
                          absolute under the card (its room is the solver's reserve), the same in every focus state: a
-                         d-pad walk changes the kant and the hero's scale, never a line. -->
+                         d-pad walk changes the kant and the hero's scale, never a line. A choice's branches («Выбор: …»)
+                         are the FOCUSED card's fact and stand on the status rail beside its name: under the card they
+                         were twice its width and lay over the neighbour's verdict. -->
                     <div v-if="entry.reading !== undefined" class="con-start__qread"
                          data-qcard-reading :data-qcard-verdict="entry.reading.verdict">
                       <span v-if="entry.reading.text !== undefined" class="con-start__qread-verdict"
                             :class="'con-start__qread-verdict--' + entry.reading.tone">{{ queueReadingText(entry.reading) }}</span>
-                      <!-- P44: a prelude whose play is a CHOICE says so before A — its branches named in the printed order. -->
-                      <span v-if="variantReadingText(entry.name) !== ''" class="con-start__qread-variants"
-                            data-qcard-variants>{{ variantReadingText(entry.name) }}</span>
                     </div>
                   </div>
 
@@ -1212,6 +1211,11 @@
              class="con-start__statusrail" :class="[ceremonyRailClass, {'con-start__statusrail--stepped': colonyStep || sponsorStep, 'con-start__statusrail--veiled': ceremonyRailSilent}]">
           <div class="con-start__status-inner">
             <span class="con-start__status-name" :key="ceremonyStatusName">{{ ceremonyStatusName }}</span>
+            <!-- P44: a prelude whose play is a CHOICE says so before A — its branches in the printed order, a maxed one
+                 marked (the reduce case: A plays the one left). The focused card's fact, beside its name; it yields
+                 the rail's width first. -->
+            <span v-if="ceremonyChoiceText !== ''" class="con-start__status-choice" data-qcard-variants
+                  :key="'ch|' + ceremonyStatusName">{{ ceremonyChoiceText }}</span>
             <span v-if="ceremonyStatusText !== ''" class="con-start__status-state">{{ ceremonyStatusText }}</span>
             <!-- WHAT THE TABLE ANSWERS to the focused Prelude's play (TR82 — the play preview carries the forecast, law
                  8): «Сработает» with the R3 key — the DOOR of the «Эффекты» layer (law 9). Proteus answers the second
@@ -2967,6 +2971,20 @@ const ceremonyStatusText = computed((): string => {
     return idx <= 0 ? translateText('Ready to play') : translateText('Next prelude');
   }
   }
+});
+/**
+ * …and, for a focused prelude whose play is a CHOICE, its branches (P44 — named in the printed order, a maxed one
+ * marked). It stood under the card once, twice the card's width, over the neighbour's verdict (the census, 4K): the
+ * branches are what A on THIS card will ask, so they speak where the focused card is named. Silent while the rail
+ * speaks of something else (an embedded stage, the first action, the burn gate) and while the variant step itself
+ * stands (its rows name the branches).
+ */
+const ceremonyChoiceText = computed((): string => {
+  if (embedPresenting.value || firstActionPanelShown.value || riskStage.value !== undefined || variantStep.value !== undefined) {
+    return '';
+  }
+  const f = focusedItem.value;
+  return f === undefined || f.kind !== 'prelude' ? '' : variantReadingText(f.name);
 });
 /**
  * THE DEPLOYMENT SETTLED — the whole start sequence is resolved for this

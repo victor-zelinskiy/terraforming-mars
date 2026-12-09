@@ -101,7 +101,7 @@ function atCeiling(chip: ActionEffect): boolean {
 /**
  * The variant step of a prelude's play, or `undefined` when there is nothing to choose — no preview yet, a single
  * branch, or ONE executable branch (the server's `OrOptions.reduce` answers it — the exemption of invariant 3; the
- * other branches are still NAMED by the queue's reading line, `preludeVariantReading`).
+ * other branches are still NAMED before A, on the focused card's status rail, `preludeVariantReading`).
  */
 export function preludeVariantOf(card: CardName, preview: ActionPreview | undefined): PreludeVariant | undefined {
   const branches = preview?.branches ?? [];

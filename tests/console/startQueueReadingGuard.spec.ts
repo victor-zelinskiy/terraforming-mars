@@ -11,15 +11,19 @@ import * as path from 'path';
  * word laid over a word.
  *
  * What a browser shows is the witness's — `tests/e2e/console-start-queue-scene.spec.ts`, law (и): no two reading lines
- * of a queue stand over each other. This guard holds the CONSTRUCTION that makes it so, in the sheet — of the line that
- * is a verdict alone (`:not(:has(> the branches' part))`):
+ * of a queue stand over each other. This guard holds the CONSTRUCTION that makes it so, in the sheet — of the line under
+ * every queue card (`&__qcard > &__qread`):
  *   · its box is bound by its card's width plus LESS than the row's gap (two neighbours keep the rest between them);
  *   · its type follows the card's width through the queue's own zoom, with the same allowance as the bound, and its
  *     ceiling is the line's comfortable type — a card wide enough changes nothing;
- *   · its word may shrink inside that box and end in an ellipsis.
+ *   · its word may shrink inside that box and end in an ellipsis;
+ * and, in the component, that the line IS a verdict alone: a choice's branches («Выбор: …») stood in it once, twice the
+ * card's width, over the neighbour's verdict (the census, 4K, 2026-12-09) — they speak on the status rail now, beside the
+ * focused card's name.
  */
 const SHEET = path.resolve(__dirname, '..', '..', 'src', 'styles', 'console.less');
-const LINE = '&__qread:not(:has(> &__qread-variants))';
+const SCENE = path.resolve(__dirname, '..', '..', 'src', 'client', 'components', 'console', 'ConsoleStartScene.vue');
+const LINE = '&__qcard > &__qread';
 
 type Reading = {
   rowGapRem?: number, baseFontRem?: number, overRem?: number,
@@ -97,6 +101,19 @@ function wrong(r: Reading): Array<string> {
   return out;
 }
 
+/** What the reading line under a queue card holds, and whether the choice's branches stand on the status rail. */
+function lineParts(scene: string): {underCard: Array<string>, choiceOnRail: boolean} {
+  const at = scene.indexOf('class="con-start__qread"');
+  const open = at < 0 ? -1 : scene.lastIndexOf('<div', at);
+  const close = at < 0 ? -1 : scene.indexOf('</div>', at);
+  const line = open < 0 || close < 0 ? '' : scene.slice(open, close);
+  const underCard = [...line.matchAll(/class="(con-start__qread-[a-z-]+)"/g)].map((m) => m[1]);
+  const rail = scene.indexOf('class="con-start__status-inner"');
+  const railEnd = rail < 0 ? -1 : scene.indexOf('</div>', rail);
+  const railBody = rail < 0 || railEnd < 0 ? '' : scene.slice(rail, railEnd);
+  return {underCard, choiceOnRail: /class="con-start__status-choice"[^>]*data-qcard-variants/.test(railBody)};
+}
+
 describe('the start queue\'s verdict line', () => {
   const source = fs.readFileSync(SHEET, 'utf8').replace(/\r\n/g, '\n');
 
@@ -118,5 +135,16 @@ describe('the start queue\'s verdict line', () => {
     expect(said(source.replace(/ {8}font-size: clamp\(\.66rem,[^\n]*\n/, ''))).to.contain('does not follow its card');
     expect(said(cut('        min-width: 0;\n        overflow: hidden;\n        text-overflow: ellipsis;\n    }\n    &__buy-meta {', '        min-width: 0;\n    }\n    &__buy-meta {')))
       .to.contain('cannot shrink to an ellipsis');
+  });
+
+  it('is a verdict alone — the branches of a choice stand on the status rail, beside the focused card\'s name', () => {
+    const scene = fs.readFileSync(SCENE, 'utf8').replace(/\r\n/g, '\n');
+    expect(lineParts(scene)).to.deep.equal({underCard: ['con-start__qread-verdict'], choiceOnRail: true});
+    // CONTROL — the judge names a second part under the card, and a rail without the branches.
+    const verdictEnd = '{{ queueReadingText(entry.reading) }}</span>';
+    expect(scene.includes(verdictEnd), 'the verdict part is still written').to.equal(true);
+    const back = scene.replace(verdictEnd, `${verdictEnd}\n<span class="con-start__qread-variants" data-qcard-variants>x</span>`);
+    expect(lineParts(back).underCard).to.deep.equal(['con-start__qread-verdict', 'con-start__qread-variants']);
+    expect(lineParts(scene.replace('class="con-start__status-choice" data-qcard-variants', 'class="con-start__status-choice"')).choiceOnRail).to.equal(false);
   });
 });
