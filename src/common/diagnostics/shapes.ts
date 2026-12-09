@@ -527,13 +527,13 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
   ],
   // ── «this cannot happen, and it did» (`client/diagnostics/invariant.ts`): one class per invariant id ──────────────
   'invariant': [
-    // CONTRACT 2 — an offered A taken for nothing (`supervisor/unansweredIntent.ts`): a WAITING ROOM while its windows are
-    // cured one by one. Its first form went in at the defect tier and the Freeze gate's bottle monkey named 14 – 19 verbs
-    // at once (b4dd0fd146, reverted): real windows where the bar and the pad part — a workspace's entry routing A to the
-    // section below while the bar already offers the workspace's verb. Counted by verb and prompt; it rises to the defect
-    // tier once the bottle's monkey and the real browser hold it at zero.
-    {name: 'unanswered-intent', re: /^unanswered-intent:(\S+) — /, tier: 'info', parts: [1],
-      why: 'a waiting room: the windows where an offered A is taken for nothing are counted and cured one by one — the class rises to defect at zero'},
+    // CONTRACT 2 — an offered A taken for nothing (`supervisor/unansweredIntent.ts`): A DEFECT. It stood in a waiting
+    // room (info) while its windows were cured one by one — its first form named 14 – 19 verbs at once (b4dd0fd146,
+    // reverted); the nightly monkey filed 122 lines under form 3, NINE under form 4 (48079689991: one real window of the
+    // extras' bar and the witness reading the card viewer's presses — both cured in 88fb5d4e24). It rose at ZERO (#360):
+    // the very walk that filed the nine, again on main (48360576916, seed d20261208), a hidden pass (48360584475), the
+    // Freeze gate (48323585138) and a whole Autopilot pass — not one line.
+    {name: 'unanswered-intent', re: /^unanswered-intent:(\S+) — /, tier: 'defect', parts: [1]},
     {name: 'broken', re: /^(\S+) — /, tier: 'defect', parts: [1]},
   ],
   // ── a module's own net ended a wait (`client/diagnostics/netEnded.ts`): one class per net, counted until judged ───
