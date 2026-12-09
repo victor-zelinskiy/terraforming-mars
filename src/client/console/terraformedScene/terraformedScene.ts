@@ -22,8 +22,9 @@
  *                  (`holdBoardScaleForScene`): the arcs keep the numbers the
  *                  player last saw (the HUD reads the truth — STATE DELIVERY). It then WAITS for a quiet world
  *                  (the shell's probe: the field's story over, no reveal standing,
- *                  no cards in flight, no camera in motion) — a board beat waits
- *                  for a board the player can see.
+ *                  no cards in flight, no camera in motion) and for every band
+ *                  surface to be clear of tokens (the law of the fold — the recede
+ *                  fades them all) — a board beat waits for a board the player can see.
  *   1 · RECEDE   — the interface steps aside by OPACITY (`.con-root--terraformed`):
  *                  both rails, the command bar, every workspace band, the
  *                  Information dossier, the played table, a reveal, the journal,
@@ -75,6 +76,7 @@ import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {span, whenPainted} from '@/client/console/session/sessionWaits';
+import {bandSurfacesHoldTokens} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
 export type TerraformedScenePhase = 'idle' | 'armed' | 'recede' | 'focus' | 'show' | 'return';
 
@@ -123,7 +125,10 @@ export const terraformedSceneState = reactive({
 
 /** The shell's injected verdicts (console domain this module must not import). */
 export type TerraformedSceneProbes = {
-  /** The world is quiet: the field's story over, no reveal standing, no cards in flight, no camera in motion. */
+  /**
+   * The world is quiet: the field's story over, no reveal standing, no cards in flight, no camera in motion. (The tokens
+   * on the band surfaces the recede fades are the scene's own question — `scheduleStart` asks the law of the fold.)
+   */
   quiet: () => boolean;
   /** A SECTION stands where the board stands (the board is `v-show`n away). */
   sectionCovered: () => boolean;
@@ -242,7 +247,12 @@ export function skipTerraformedScene(): boolean {
  */
 function scheduleStart(nonce: number): void {
   const armed = (): boolean => terraformedSceneState.phase === 'armed' && terraformedSceneState.nonce === nonce;
-  const quiet = (): boolean => probesRef.value?.quiet() ?? true;
+  // THE RECEDE IS A FOLD OF EVERY BAND SURFACE (FREEZE ZERO · #290 — CI's autopilot, game 192003: a rival's last
+  // terraforming projects arrived in the view that answered Mining Mechs' action, the scene armed in that apply block and
+  // receded at once, and the action's spend was born off the card's capsule on a faded «ДЕЙСТВИЯ КАРТ» — «surface folded
+  // under its token»). So the scene asks the law of the fold itself, whatever the shell's probe says: no band surface may
+  // still carry a token's end or a host's owed series (`bandSurfacesHoldTokens` — reactive on the registry's edge).
+  const quiet = (): boolean => (probesRef.value?.quiet() ?? true) && !bandSurfacesHoldTokens();
   if (!armed()) {
     return;
   }
@@ -254,7 +264,7 @@ function scheduleStart(nonce: number): void {
   const maxMs = TERRAFORMED_ARMED_WAIT_MAX_MS;
   const node = beginCeilingWait({
     id: 'terraformed:armed-quiet', owner: 'terraformedScene', what: 'a quiet world for the terraformed scene', maxMs,
-    detail: 'the field\'s story, a reveal, a card in flight, the camera or the generation scene still busy',
+    detail: 'the field\'s story, a reveal, a card in flight, a token on a band surface, the camera or the generation scene still busy',
   });
   void consoleSessionScope().wait(
     until('a quiet world for the terraformed scene — or the scene no longer armed', () => !armed() || quiet(), {polledMs: ARMED_QUIET_REREAD_MS}),
