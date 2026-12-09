@@ -115,6 +115,14 @@ describe('a clone lands where its card will rest', () => {
     const landingMax = Number(/export const LANDING_ENTRANCE_CEILING_MS = (\d+);/.exec(flights)?.[1]);
     expect(flightMax, 'the flight\'s ceiling is read').to.be.greaterThan(0);
     expect(flightMax, `the flight (${flightMax} ms) outlasts its landing's wait (${landingMax} ms)`).to.be.greaterThan(landingMax);
+    // …and EVERY wait inside it (#381): the measure, the travel of a full rack (four cards, the engine's 460 ms and
+    // its 96 ms stagger) and the hand-over's wait for its place to stand — an inner ceiling speaks before the flight's.
+    const standMax = Number(/export const PLACE_STANDS_CEILING_MS = (\d+);/.exec(flights)?.[1]);
+    expect(standMax, 'the hand-over\'s ceiling is read').to.be.greaterThan(0);
+    const travel = 460 + 3 * 96;
+    expect(flightMax, `the flight (${flightMax} ms) outlasts measure + travel + hand-over (${landingMax} + ${travel} + ${standMax} ms)`)
+      .to.be.greaterThan(landingMax + travel + standMax);
+    expect(flights, 'the travel the sum assumes').to.match(/consoleMotionMs\(opts\.travelMs \?\? 460\)[\s\S]*consoleMotionMs\(opts\.staggerMs \?\? 96\)/);
     expect('cancelInspectFlight = flow.after(consoleMotionMs(2600), \'the inspect flight\\\'s bound\', () => finishInspectFlight());', 'CONTROL — the bound as it stood')
       .to.not.match(/flow\.after\(motionCeilingMs\(INSPECT_FLIGHT_MAX_MS\)/);
     // CONTROL — the answer as it stood (no question asked) is told apart.
@@ -134,6 +142,26 @@ describe('a clone lands where its card will rest', () => {
     expect(body).to.match(/if \(result\.status !== 'cancelled'\) \{/);
     // No clock of its own.
     expect(body).to.not.match(/setTimeout|requestAnimationFrame|new Promise/);
+  });
+
+  it('A CLONE HANDS OVER TO A PLACE THAT STANDS: the draft names the place of both its flights, and the engine waits for it (#381)', () => {
+    // The flight runs on GSAP's clock, the row's stage enters on the compositor's: on CI's 4K frames the inspect card
+    // was revealed 8.1 px low under its clone, its stage still in the last sixth of its entrance. The behaviour is
+    // pinned by `tests/client/console/cloneHandOverStands.spec.ts`; this is the wiring.
+    const draft = read('components', 'console', 'draft', 'ConsoleDraftWorkspace.vue');
+    const bodyOf = (name: string): string => {
+      const at = draft.indexOf(`\nfunction ${name}(`);
+      return draft.slice(at, draft.indexOf('\n}\n', at));
+    };
+    expect(bodyOf('flyClones'), 'the wrapper hands the engine the place and the surface\'s own scope').to.match(/place: \{owner: flow, elOf: placeEl\},/);
+    expect(bodyOf('enterInspect'), 'onto the row: the row\'s card is the place').to.match(/flyClones\(names, from, to, \(n\) => inspectCardEl\(n\), \{/);
+    expect(bodyOf('leaveInspect'), 'back to the shelf: the shelf\'s card is the place').to.match(/flyClones\(names, from, to, \(n\) => shelfCardEl\(n\), \{/);
+    const engine = flights.slice(flights.indexOf('export function flyCardClones('));
+    expect(engine, 'a named place: every touchdown asks whether it stands').to.match(/whenPlaceStands\(handOvers, opts\.place\?\.elOf\(name\), handOver\);/);
+    expect(engine, 'the flight owns its waits, and its dispose takes them back').to.match(/dispose: \(\) => \{\s*handOvers\?\.end\(/);
+    const tool = flights.slice(flights.indexOf('export function whenPlaceStands('), flights.indexOf('export type CloneFlightOptions'));
+    expect(tool, 'the motions the place is still in, waited out on the kernel under a ceiling').to.match(/liveMotionsOf\(el\)[\s\S]*owner\.wait\(motion\([\s\S]*bound: \{ms: motionCeilingMs\(PLACE_STANDS_CEILING_MS\)\}/);
+    expect(tool, 'no clock of its own').to.not.match(/setTimeout|requestAnimationFrame|new Promise/);
   });
 
   it('CONTROL — the measures as they stood are told apart', () => {
