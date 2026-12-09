@@ -724,6 +724,92 @@ describe('#161 · the bonus gain is ONE story of the book — opened at the comm
     expect([...stories(), ...ledgerLines(), ...invariants()]).to.deep.eq([]);
   });
 
+  /*
+   * ISSUE #368 — CI's Autopilot, the browser world, game 221002 (~69 s in): `[story] untold token:start-bonus — no-source,
+   * shown ticked — its source was gone at the birth — no proof of a cover: its stage stood open 4 ms after the promise — its
+   * turn had come — the start the screen, nothing of the press holding it; its ends seen`. The walk's presses before it: X
+   * on the focused gain row (the card viewer opened), B (it closed), and A «Получить сейчас» at once — the game's SECOND
+   * claim; its first, with no viewer before it, was told. The viewer's dim VEIL lifts under its close flight and leaves by
+   * its own transition: over the whole frame, above the flight layer, HIT-TESTABLE all the while (`pointer-events: auto`)
+   * and faded toward nothing. Two judges asked it two questions. The gain's turn read its ends — the rail rows by their
+   * verdict (`transferEndVerdict`: a surface faded below the half covers NOTHING the eye can see), the claim's pressed point
+   * «seen» on the module's own word — and flew. The birth asked the bare point `fullscreenCoverAt`: ANY overlay at the top
+   * of the hit test, painted or not — and the token was never born (`source-gone` → `no-source`).
+   * THE CURE — ONE JUDGE: a cover is judged by PAINT by every judge (an end's verdict, a bare point's, the paint
+   * sentinel's), and the gain's turn asks the claim's point the very question the birth asks.
+   */
+  /** The card viewer's dim veil, LIFTING (its close flight, its leave): the whole frame, hit-testable, faded to nothing. */
+  function liftingVeil(): void {
+    const veil = box(document.createElement('div'), 0, 0, 1920, 1080);
+    veil.className = 'con-zoom-veil con-zoom-veil--lifted';
+    veil.style.opacity = '0';
+    document.body.appendChild(veil);
+    placed.push(veil);
+    document.elementsFromPoint = () => [veil];
+  }
+  /** The refusals the gain's turn said to the walk's trail in THIS test (`bonus-gain:ends`). */
+  const refusals = (): Array<string> => {
+    const since = transferTrailState.seq - trailMark;
+    return since <= 0 ? [] : transferTrailTail(since).filter((e) => e.ev === 'bonus-gain:ends').map((e) => (e.detail as {refused: string}).refused);
+  };
+
+  it('#368 · A CLAIM UNDER THE CARD VIEWER\'s LIFTING VEIL (game 221002 — X, B, and A at once): the veil paints nothing — the token is BORN at the pressed point and the claim TOLD, never «its source was gone at the birth»', async () => {
+    paintEnds();
+    standTheLayer();
+    unregisterStage = registerBonusGainStage(sceneAt());
+    liftingVeil();
+    armBonusGainClaim(MC, CardName.HEAD_START, {x: 700, y: 520});
+    seedBonusGainRewardHold(view({bonus: 1, gains: [STEEL, MC]}), view({bonus: 1, hand: 3, gains: [STEEL]}));
+    askBonusGainTurn();
+    expect(waves(), 'flown at its commit, out of the pressed row').to.eq(1);
+    expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined), 'the wave lands').to.eq(true);
+    expect([...stories(), ...ledgerLines(), ...invariants()], 'not «untold no-source»').to.deep.eq([]);
+    expect(tally(), 'TOLD — by the engine\'s own touchdown').to.deep.eq(count({opened: 1, told: {touchdown: 1}}));
+    expect(heldStock('megacredits'), 'the rail let go at the touchdown').to.eq(0);
+    balanced();
+  });
+
+  it('#368 · …and the CARD\'s wave under the same lifting veil: the shelf face its verdict calls painted is BORN by the same law', async () => {
+    paintEnds();
+    standTheLayer();
+    unregisterStage = registerBonusGainStage(sceneAt());
+    liftingVeil();
+    closeTheWindow();
+    askBonusGainTurn();
+    expect(waves()).to.eq(1);
+    expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined), 'the wave lands').to.eq(true);
+    expect([...stories(), ...ledgerLines(), ...invariants()]).to.deep.eq([]);
+    expect(tally()).to.deep.eq(count({opened: 1, told: {touchdown: 1}}));
+    balanced();
+  });
+
+  it('#368 · ONE JUDGE OF A CLAIM\'s SOURCE: a plate that PAINTS over the pressed point, the rail clear — the turn asks the birth\'s own question and WAITS, by name; the plate gone, the next look flies it, told', async () => {
+    paintEnds();
+    standTheLayer();
+    unregisterStage = registerBonusGainStage(sceneAt());
+    const at = {x: 700, y: 520};
+    const plate = box(document.createElement('div'), 600, 480, 200, 80);
+    plate.className = 'con-mandatory';
+    document.body.appendChild(plate);
+    placed.push(plate);
+    document.elementsFromPoint = (x: number, y: number) => (Math.abs(x - at.x) <= 100 && Math.abs(y - at.y) <= 40 ? [plate] : []);
+    armBonusGainClaim(MC, CardName.HEAD_START, at);
+    seedBonusGainRewardHold(view({bonus: 1, gains: [STEEL, MC]}), view({bonus: 1, hand: 3, gains: [STEEL]}));
+    askBonusGainTurn();
+    expect(waves(), 'never a token out of a point the birth would refuse').to.eq(0);
+    expect(refusals(), 'the refusal names the pressed point\'s cover').to.deep.eq(['ends unseen: pressed row covered by con-mandatory · megacredits row seen']);
+    expect(heldStock('megacredits'), 'the rail still held').to.eq(6);
+    // The plate goes (its question opened): the ledger's next look flies the claim — out of the same pressed point.
+    plate.remove();
+    document.elementsFromPoint = () => [];
+    await step(300);
+    expect(waves()).to.eq(1);
+    expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined), 'the wave lands').to.eq(true);
+    expect([...stories(), ...ledgerLines(), ...invariants()]).to.deep.eq([]);
+    expect(tally()).to.deep.eq(count({opened: 1, told: {touchdown: 1}}));
+    balanced();
+  });
+
   it('THE GAME SCREEN LEAVES under an owed gain: `cut left`, in silence — its lie let go', () => {
     unregisterStage = registerBonusGainStage(sceneAt());
     closeTheWindow();

@@ -56,7 +56,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
-  effectiveOpacity, firstVisibleEnd, fullscreenOverlayOf, TRANSFER_END_MIN_OPACITY, TransferEndOptions, TransferEndVerdict, transferEndVerdict,
+  firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict,
 } from '@/client/console/resourceTransfer/transferEndVisible';
 
 export type TransferFlight = {
@@ -1588,7 +1588,7 @@ export function tokenPaintedUnder(chip: HTMLElement): string | undefined {
     // COVERED BY PAINT means by PAINT (the verdict's own law, ledger HC — the monkey's day2 table): a surface on its way
     // out, faded below the half (the card viewer's veil lifting), covers nothing the eye can see — the first element
     // that really paints over the token is the one named, or none.
-    top = document.elementsFromPoint(cx, cy).find((e) => e === chip || chip.contains(e) || effectiveOpacity(e) >= TRANSFER_END_MIN_OPACITY);
+    top = document.elementsFromPoint(cx, cy).find((e) => e === chip || chip.contains(e) || paintsOver(e));
   } finally {
     chip.style.pointerEvents = before;
   }
