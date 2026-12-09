@@ -1992,6 +1992,55 @@ watch(() => vpWidth.value, (): void => {
   void nextTick(() => measureStage());
 });
 
+/*
+ * THE MEDALLIONS FIT THEIR ROW (#378 — the finale on 1280×720 and the Deck: five seats of 228 px, two rows of
+ * medallions at the regular size held four of the seven categories, and «Города», «Карты», «Штрафы» stood under the
+ * row's edge — `text/cut/b.con-eg__medal-val`; a category whose light reached that seat ignited out of sight). Each
+ * seat's medallions measure their own box — a fixed height of two rows — and where the seven do not stand in it they
+ * take the COMPACT size (`data-eg-medals-compact`: a smaller disc and figure, tighter gaps): four in a row, the seven in
+ * two. A value's box is reserved (`min-width` in `.con-eg__medal-val`), so the box measures the same before and after
+ * its ignition; the box is re-measured whenever it changes size (the crowning re-cuts the seats).
+ */
+let medalsObserver: ResizeObserver | undefined;
+function fitMedalBox(box: HTMLElement): void {
+  if (box.clientHeight === 0) {
+    return;
+  }
+  // (A LADDER of two rungs, each asked of the box as it then stands: the compact size, then — a seat narrower still, five
+  // of them on the Deck's 1280 are 193 px of medallions — the TIGHT one, four in a row. CI, 2026-12-09: at the compact
+  // size three stood in a row and «Штрафы» went under the box's edge in a third.)
+  box.removeAttribute('data-eg-medals-compact');
+  box.removeAttribute('data-eg-medals-tight');
+  const over = (): boolean => box.scrollHeight > box.clientHeight + 1;
+  if (over()) {
+    box.setAttribute('data-eg-medals-compact', '');
+    if (over()) {
+      box.setAttribute('data-eg-medals-tight', '');
+    }
+  }
+}
+function fitMedals(): void {
+  const rows = rowsEl.value ?? undefined;
+  if (rows === undefined || rows === null) {
+    return;
+  }
+  for (const box of Array.from(rows.querySelectorAll<HTMLElement>('.con-eg__medals'))) {
+    medalsObserver?.observe(box);
+    fitMedalBox(box);
+  }
+}
+onMounted(() => {
+  if (typeof ResizeObserver !== 'undefined') {
+    medalsObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        fitMedalBox(entry.target as HTMLElement);
+      }
+    });
+  }
+  watch(() => vm.value.rows.length, () => {
+    void nextTick(() => fitMedals());
+  });
+});
 onMounted(() => {
   // One fetch per load, shared with the desktop host — the facts enrich the
   // overview's insight layer; every scoring number is complete without them.
@@ -2017,6 +2066,7 @@ onMounted(() => {
   void nextTick(() => {
     measureStage();
     writeAllTotals();
+    fitMedals();
   });
   // The podium's box is the free space between the rail and the bottom zone — it changes with the profile, the
   // fonts' arrival and the scene's own reveal (a hidden scene measures nothing and keeps the last box).
@@ -2029,6 +2079,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stageObserver?.disconnect();
   stageObserver = undefined;
+  medalsObserver?.disconnect();
+  medalsObserver = undefined;
   teardown();
   clearPanelCommands('endgame');
   if (campaignContract.value !== undefined) {

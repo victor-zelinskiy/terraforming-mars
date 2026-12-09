@@ -1141,6 +1141,30 @@
     line-height: 1;
     color: @con-text;
 }
+/* …AND WHERE THE SEVEN DO NOT STAND IN TWO ROWS (a narrow seat — five seats on a 1280 frame), the COMPACT size: a
+   smaller disc and figure, tighter gaps — four in a row (`fitMedals`, measured; #378). Every category stays on its seat. */
+.con-eg__medals[data-eg-medals-compact] {
+    --eg-medal-d: 1.15rem;
+    --eg-medal-fs: 0.85rem;
+    gap: 0.25rem 0.4rem;
+    .con-eg__medal { gap: 0.2rem; }
+}
+.con-eg__row--hero .con-eg__medals[data-eg-medals-compact] {
+    --eg-medal-d: 1.45rem;
+    --eg-medal-fs: 1.05rem;
+}
+/* …and where even the compact seven need three rows (five seats on the Deck's 1280 — 193 px of medallions), the TIGHT
+   size: four in a row, the seven in two (`fitMedalBox`'s second rung). */
+.con-eg__medals[data-eg-medals-tight] {
+    --eg-medal-d: 0.95rem;
+    --eg-medal-fs: 0.75rem;
+    gap: 0.2rem 0.3rem;
+    .con-eg__medal { gap: 0.15rem; }
+}
+.con-eg__row--hero .con-eg__medals[data-eg-medals-tight] {
+    --eg-medal-d: 1.2rem;
+    --eg-medal-fs: 0.9rem;
+}
 .con-eg__medal--zero .con-eg__medal-val { color: rgba(150, 175, 205, 0.55); }
 .con-eg__medal--minus .con-eg__medal-val { color: #eb8f8f; }
 
