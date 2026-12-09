@@ -553,6 +553,13 @@ body.con-zoom-open .con-cmdbar {
     contain: layout style;
 }
 
+/* A PLAYGROUND STAND opens the viewer too, and it stands ABOVE every console layer (`.cm-stand`, z 20000): while one
+   is up the veil and the flight stand over it — under it the stand's cards and names read through the viewer's glass
+   panels, a word laid over a word (the resolutions playground's inspect, 2026-12-09, #378). The stands count
+   themselves (`playgroundStandsOpen`); the menu's viewer host wears the modifiers. */
+.con-zoom-veil--over-stand { z-index: 20010; }
+.con-zoom-flight-layer--over-stand { z-index: 20020; }
+
 /* The flying proxy: a CardZoomCard at the measured landing zoom, GSAP-
    transformed slot → landing. The OUTER element is transform-only (CSS zoom
    on the transformed element itself would rescale the translate
