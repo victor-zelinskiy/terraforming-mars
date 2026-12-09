@@ -420,8 +420,10 @@ let cancelDoneBeat = (() => {}) as () => void;
 /** The terminal beat's ceiling over the delivery into the dock, from its arm (a motion's: never scaled down). */
 const DONE_BEAT_DELIVERY_CEILING_MS = 9000;
 /** The inspect flight's bound, from its begin: past it a stranded flight gives the pad back (a ceiling: never scaled
- *  down — it must outlast the landing's own wait, `LANDING_ENTRANCE_CEILING_MS`, at every motion setting). */
-const INSPECT_FLIGHT_MAX_MS = 2600;
+ *  down — it must outlast every wait inside the flight at every motion setting: the landing's measure,
+ *  `LANDING_ENTRANCE_CEILING_MS`, the travel of four cards, and the hand-over's wait for its place to stand,
+ *  `PLACE_STANDS_CEILING_MS`). */
+const INSPECT_FLIGHT_MAX_MS = 4000;
 let cancelPass = (() => {}) as () => void;
 /** The pass-flip re-arm loop (WAAPI turn survives node renewal). */
 let cancelPassFlip = (() => {}) as () => void;
@@ -1493,7 +1495,7 @@ function enterInspect(): void {
           return;
         }
         shelfDeparted.value = [...names];
-        flyClones(names, from, to, {
+        flyClones(names, from, to, (n) => inspectCardEl(n), {
           onLand: (name) => {
             const at = inspectHeldNames.value.indexOf(name);
             if (at !== -1) {
@@ -1526,7 +1528,7 @@ function leaveInspect(): void {
   inspectHeldNames.value = [...names];
   shelfReturned.value = [];
   beginInspectFlight();
-  flyClones(names, from, to, {
+  flyClones(names, from, to, (n) => shelfCardEl(n), {
     onLand: (name) => {
       shelfReturned.value = [...shelfReturned.value, name];
     },
@@ -1558,7 +1560,8 @@ function beginInspectFlight(stranded: () => void = () => {}): number {
   inspectFlight = flight;
   // Bounded: a stranded flight may absorb input for at most this long. A «NEVER HAPPENED» CEILING, so it is never
   // scaled DOWN: on the motion scale it was 1.3 s at ×0.5 — shorter than the landing's own wait (2 s on the wall,
-  // `whenLandingMeasurable`), which could then answer a flight already ended.
+  // `whenLandingMeasurable`), which could then answer a flight already ended. It outlasts the hand-over's wait too
+  // (`whenPlaceStands`): an inner ceiling speaks before the flight's.
   cancelInspectFlight = flow.after(motionCeilingMs(INSPECT_FLIGHT_MAX_MS), 'the inspect flight\'s bound', () => {
     stranded();
     finishInspectFlight();
@@ -1792,10 +1795,14 @@ function flyClones(
   names: ReadonlyArray<CardName>,
   from: Map<CardName, DOMRect>,
   to: Map<CardName, LandingRect>,
+  placeEl: (name: CardName) => HTMLElement | null,
   hooks: {onLand: (name: CardName) => void, onDone: () => void},
 ): void {
   cloneFlight = flyCardClones({
     names, from, to,
+    // A CLONE HANDS OVER TO A PLACE THAT STANDS (`whenPlaceStands`): the row's stage may still be finishing its
+    // entrance at the touchdown — a CSS transition beside a GSAP flight, two clocks (#381: the card revealed 8 px low).
+    place: {owner: flow, elOf: placeEl},
     layerClass: 'con-draftws-flights',
     sourceEl: (name) => shelfCardEl(name) ?? inspectCardEl(name),
     onLand: hooks.onLand,
