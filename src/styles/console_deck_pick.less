@@ -152,9 +152,19 @@
 .con-deckpick__predeck {
     position: absolute;
     right: .4rem;
-    top: 50%;
-    transform: translateY(-50%);
+    /* CENTRED ON THE ROW OF CARDS, never on the whole stage (#378): the stage holds the row, its status band and the
+       verdict under it; centred on the stage, the column — taller than the row — stood across the status band (the
+       Deck and 720: 120 px of it over the band's end; the couch's 4K: «СБРОС · 1» on its corner). The row is the
+       column's anchor; where the column is taller than the row it is scaled to it (`fitPredeck` — a transform from its
+       right edge: no layout moves, the pile's flights start from the pile as drawn). */
+    top: ~"anchor(--con-dp-row center, 50%)";
+    transform: translateY(-50%) scale(var(--con-dp-predeck-k, 1));
+    transform-origin: 100% 50%;
     z-index: 2;
+}
+.con-deckpick--play {
+    anchor-scope: ~"--con-dp-row";
+    .con-deckpick__row { anchor-name: ~"--con-dp-row"; }
 }
 
 .con-predeck {
