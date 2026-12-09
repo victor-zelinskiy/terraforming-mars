@@ -9,6 +9,7 @@ import {
   extrasPageCount,
   extrasPageOf,
   extrasTypeKey,
+  extrasTypeToSelect,
   resourcesToNextVp,
 } from '../../src/client/console/extrasExplorerModel';
 import type {AdditionalResourceGroup} from '../../src/client/components/additionalResources/additionalResources';
@@ -178,6 +179,16 @@ describe('extrasExplorerModel — the «Доп. ресурсы» view-model', ()
     expect(extrasNavigate(at('cards', 1, 0), 'left', 3, 5).zone, 'left at the first card returns to the column').to.eq('types');
     expect(extrasNavigate(at('cards', 1, 2), 'left', 3, 5)).to.deep.eq(at('cards', 1, 1));
     expect(extrasNavigate(at('cards', 1, 4), 'right', 3, 5), 'the last card clamps').to.deep.eq(at('cards', 1, 4));
+  });
+
+  it('what A selects — the ONE answer the bar\'s «Select» and the pad read (#360): another type of the column, never the selected one, never the gallery', () => {
+    const types = [{key: 'animal'}, {key: 'microbe'}, {key: 'floater'}];
+    const at = (zone: 'types' | 'cards', typeCursor: number) => ({zone, typeCursor});
+    expect(extrasTypeToSelect(at('types', 1), types, 'animal')?.key, 'the cursor on another type').to.eq('microbe');
+    expect(extrasTypeToSelect(at('types', 0), types, 'animal'), 'the cursor on the type selected: nothing to select').to.be.undefined;
+    expect(extrasTypeToSelect(at('cards', 1), types, 'animal'), 'the gallery: A is the alias of X, it selects nothing').to.be.undefined;
+    expect(extrasTypeToSelect(at('types', 0), [], undefined), 'an empty column').to.be.undefined;
+    expect(extrasTypeToSelect(at('types', 0), types, undefined)?.key, 'nothing selected yet').to.eq('animal');
   });
 
   it('the page is DERIVED from the cursor — crossing an edge IS the turn', () => {
