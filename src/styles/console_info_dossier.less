@@ -1804,6 +1804,19 @@ html.con-profile-handheld .con-dcmp { row-gap: .3rem; }
         text-align: center;
     }
 }
+/* THE EFFECTS' COUNTERS ON A NARROW TIER (#378). Two families side by side give each a column of a disc and a word;
+   on the Deck's tier of four plates that column held «Три…» and «Ски…» — a counter whose word is cut says a number of
+   nothing. Below the width two columns need for their longest word («Ценность оплаты») the families stand ONE PER
+   ROW, each word whole, the disc a step smaller so four families keep the plate's height. */
+@container dossier-plate (max-width: 21rem) {
+    .con-deffs:not(.con-deffs--bot) .con-deffs__families {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: .35rem;
+    }
+    .con-deffs:not(.con-deffs--bot) .con-deff__disc { width: 2rem; height: 2rem; }
+    .con-deffs:not(.con-deffs--bot) .con-deff__glyph { font-size: 1.15rem; }
+    .con-deffs:not(.con-deffs--bot) .con-deff__count { font-size: 1.3rem; }
+}
 
 @container dossier-plate (min-width: 30rem) {
     .con-dcmp {
