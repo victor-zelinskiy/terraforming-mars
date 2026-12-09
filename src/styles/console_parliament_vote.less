@@ -994,6 +994,39 @@ html.con-profile-handheld .con-lawst {
     &--hero .con-lawst__unit { width: 1.1rem; height: 1.1rem; }
     &--hero .con-lawst__tag { --pvpcard-size: 1.1rem; }
 }
+/* THE READING'S FRAME ON A SHORT PANEL — its measured ladder (#371; `fitOwnRoom`). The frame «ДЛЯ ВАС ПРИ ПРИНЯТИИ»
+   shrinks with a short panel and clips; hosted by the hand on 1280×720 the law's standing lost its row to its edge.
+   What it holds concedes in an order, nothing of it leaving:
+     1  the seats' row and the kicker share one line (≈ 190 + 140 px of ≈ 500 at 720);
+     2  the law's standing a step smaller — its kicker, its number, its icon, its words;
+     3  the frame's own air. */
+.con-parl__info-own[data-own-fit]:not([data-own-fit="0"]):has(> .con-parl__info-seats) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: .6rem;
+    align-items: center;
+    > .con-parl__info-seats { grid-column: 1; grid-row: 1; }
+    > .con-parl__info-own-head { grid-column: 2; grid-row: 1; min-width: 0; }
+    > .con-parl__info-own-body { grid-column: 1 / -1; grid-row: 2; }
+}
+.con-parl__info-own:is([data-own-fit="2"], [data-own-fit="3"]) .con-lawst {
+    gap: .1rem;
+    .con-lawst__kicker { font-size: .42rem; padding-top: .15rem; }
+    .con-lawst__num { font-size: .78rem; }
+    .con-lawst__from { font-size: .7rem; }
+    .con-lawst__unit { width: .8rem; height: .8rem; }
+    .con-lawst__tag { --pvpcard-size: .8rem; }
+    .con-lawst__words { font-size: .54rem; }
+    .con-lawst__uses { font-size: .46rem; }
+}
+.con-parl__info-own[data-own-fit="3"] {
+    gap: .08rem;
+    padding-top: .15rem;
+    padding-bottom: .18rem;
+    .con-parl__info-own-body { gap: .3rem; }
+    .con-parl__info-readings { row-gap: .08rem; }
+}
 /* THE TABLE's world moves (Gas Export, Heat Capture): each parameter's HUD glyph and its signed steps. */
 .con-parl__info-law-moves { gap: .7rem; flex-wrap: wrap; }
 .con-parl__info-law-move { display: inline-flex; align-items: center; gap: .22rem; }
