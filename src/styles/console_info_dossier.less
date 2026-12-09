@@ -1787,6 +1787,15 @@ html.con-profile-handheld {
         b { color: #eef0f2; font-size: var(--con-t-secondary); margin-right: .2rem; font-variant-numeric: tabular-nums; }
     }
 }
+/* …AND THE PLATE HOLDS ITS ROWS, BY MEASURE (`ConsoleDossierCampaign` § fitPlate, #378): where the column does not
+   stand in the plate, the NOTE concedes — two lines, then it steps out (the zone opened says it whole). */
+.con-dcmp[data-fit="1"] .con-dcmp__tpnote {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.con-dcmp[data-fit="2"] .con-dcmp__tpnote { display: none; }
 html.con-profile-handheld .con-dcmp__board { width: 3.6rem; margin-right: .6rem; }
 html.con-profile-handheld .con-dcmp { row-gap: .3rem; }
 /* THE WIDE PLATE (it shares the tier with one other, or with none): the board at the scene's scale beside the reading
