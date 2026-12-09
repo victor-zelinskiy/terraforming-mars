@@ -45,6 +45,12 @@ describe('the screen census\'s judge — a moving screen is believed on its seco
     expect('shot' in verdicts[2], 'no key at all — a census without pictures reads as it always did').to.equal(false);
   });
 
+  it('a verdict carries the blocks its screen\'s first look saw drawn — and none where the look named none', () => {
+    const r = read([text({text: 'a label', box: [100, 100, 200, 24]})]);
+    const verdicts = judgeScreens([seen(r, {blocks: ['con-dacts', 'con-root']}), seen(r, {key: KEY + 'other'})]);
+    expect(verdicts.map((v) => v.blocks)).to.deep.equal([['con-dacts', 'con-root'], undefined]);
+  });
+
   it('…and the second look is its first look\'s — never a screen of its own', () => {
     const cut = read([text()]);
     expect(judgeScreens([seen(cut, {moving: true}), seen(cut, {moving: true, confirm: true})]).length).to.equal(1);

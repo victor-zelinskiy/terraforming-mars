@@ -41,4 +41,10 @@ describe('the screen census workflow', () => {
     expect(workflow).to.contain('findings.mjs file ci-findings-census.json');
     expect(workflow, 'the filer may write issues').to.match(/permissions:\s*\n\s*contents: read\s*\n\s*issues: write/);
   });
+
+  it('the report maps what the census REACHED — the console\'s components drawn at rest, by frame — and never fails on it', () => {
+    expect(workflow).to.contain('node scripts/ci/censusCoverage.mjs census --only console/ --unseen --json census-coverage.json > census-coverage.txt ||');
+    expect(workflow, 'the map is in the run\'s summary').to.contain('head -n 9 census-coverage.txt');
+    expect(workflow, 'and in the report\'s artifact').to.match(/census-report\.txt\s*\n\s*census-coverage\.json\s*\n\s*census-coverage\.txt/);
+  });
 });

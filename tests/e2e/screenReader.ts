@@ -16,6 +16,12 @@ export type ScreenSeen = {
   confirm?: boolean,
   /** The PICTURE of this look, by its name — only on a pass that asked for pictures (`TM_E2E_SCREEN_CENSUS_SHOTS`). */
   shot?: string,
+  /**
+   * WHAT THE LOOK SAW, BY COMPONENT — the BEM blocks (a class up to its first `__` / `--`) of every element drawn at the
+   * read, sorted. The coverage map reads them (`scripts/census-coverage.mjs`: which component a pass ever stood on, on
+   * which frame) — a screen no pass reaches is a screen no audit asks.
+   */
+  blocks?: Array<string>,
   read: LayoutRead,
 };
 export type ScreenCensusConfig = {
@@ -92,6 +98,25 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   const crumb = (document.querySelector('.con-wshead')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const held = [scene, stage, camera].filter((v) => v !== '').join(' ');
   const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${held} | ${crumb}`;
+  // (A block is DRAWN when its element is: `checkVisibility` — no box, `visibility: hidden`, a `content-visibility`
+  // skip are not drawn. A document with no layout to ask — the client suite's — counts every element. The page's own
+  // flags on `<html>` / `<body>` — the profile, the mode — are no component: only what stands INSIDE the body.)
+  const blocksDrawn = (): Array<string> => {
+    const out = new Set<string>();
+    for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
+      const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
+      if (typeof ask === 'function' && !ask.call(el, {visibilityProperty: true, checkVisibilityCSS: true})) {
+        continue;
+      }
+      for (const c of Array.from(el.classList)) {
+        const block = c.split(/__|--/)[0];
+        if (/^[a-z][a-z0-9-]*[a-z0-9]$/.test(block)) {
+          out.add(block);
+        }
+      }
+    }
+    return Array.from(out).sort();
+  };
   const look = (moving: boolean, confirm: boolean): ScreenSeen => {
     s.n++;
     const read = w.__tmLayoutRead!({max: args.max, units: args.units, unitsNotAsked: args.unitsNotAsked});
@@ -106,7 +131,8 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
         shot = undefined;
       }
     }
-    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {}), ...(shot !== undefined ? {shot} : {}), read};
+    // (A second look is its first look's: what was drawn is said once.)
+    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {blocks: blocksDrawn()}), ...(shot !== undefined ? {shot} : {}), read};
   };
   if (key !== s.key) {
     s.key = key;

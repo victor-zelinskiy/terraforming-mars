@@ -279,6 +279,11 @@ jobs:
           node scripts/ci/findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --issue-states issue-states.json \
             --context "$CONTEXT" --out ci-findings-census.json 2> census-report.txt
           cat census-report.txt
+      # (THE COVERAGE MAP: which console component a screen at rest ever drew, on which frame — a screen no pass reaches
+      # is a screen no audit asks. A reading, never a verdict.)
+      - name: The coverage map
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/censusCoverage.mjs census --only console/ --unseen --json census-coverage.json > census-coverage.txt || echo 'the coverage map could not be read' > census-coverage.txt
       # (`file: no` — the first reading of a new source: reported, laid into the baseline by hand, filed from the next one.)
       - name: Findings
         if: ${{ !cancelled() && inputs.file != 'no' }}
@@ -293,6 +298,10 @@ jobs:
             echo '```'
             cat census-report.txt 2>/dev/null || echo 'no report'
             echo '```'
+            echo '#### What the census reached (console components drawn at rest, by frame)'
+            echo '```'
+            head -n 9 census-coverage.txt 2>/dev/null || echo 'no coverage map'
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: always()
@@ -302,5 +311,7 @@ jobs:
           path: |
             ci-findings-census.json
             census-report.txt
+            census-coverage.json
+            census-coverage.txt
           if-no-files-found: warn
           retention-days: 30

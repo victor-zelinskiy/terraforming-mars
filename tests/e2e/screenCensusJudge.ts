@@ -14,6 +14,8 @@ export type ScreenVerdict = {
   shot?: string,
   texts: number,
   units: number,
+  /** The BEM blocks the screen's first look saw drawn (`ScreenSeen.blocks`) — the coverage map's evidence. */
+  blocks?: Array<string>,
   findings: Array<LayoutFinding>,
 };
 
@@ -38,7 +40,10 @@ export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVe
       continue; // (a second look is its first look's — never a screen of its own)
     }
     const all = judgeLayout(s.read);
-    const base = {key: s.key, moving: s.moving, ...(s.shot !== undefined ? {shot: s.shot} : {}), texts: s.read.texts.length, units: (s.read.units ?? []).length};
+    const base = {
+      key: s.key, moving: s.moving, ...(s.shot !== undefined ? {shot: s.shot} : {}), texts: s.read.texts.length, units: (s.read.units ?? []).length,
+      ...(s.blocks !== undefined ? {blocks: s.blocks} : {}),
+    };
     if (!s.moving) {
       verdicts.push({...base, findings: all});
       continue;
