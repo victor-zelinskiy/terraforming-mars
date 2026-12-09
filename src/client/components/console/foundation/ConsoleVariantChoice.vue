@@ -252,6 +252,40 @@ function fitPalette(): void {
   } else {
     group.style.removeProperty('--vchoice-need');
   }
+  foldPalette(group, need > 0 ? Math.ceil(need) + 1 : 0);
+}
+
+/*
+ * THE FOLD KEEPS ITS TILES EQUALS. Six tiles that do not stand in one line wrap, and a wrapping flex line lets its last
+ * tiles grow: on the couch's 4K, once the floor held «277 → 278» whole, the row stood 318 · 318 · 318 · 318 · 440 · 440
+ * (the floor's own stand, 2026-12-09). Where the floor folds the row, the group decides the fold: as many lines as it
+ * takes, the tiles spread evenly over them (six in two lines are 3 + 3, never 4 + 2), and ONE width for every tile
+ * (`--vchoice-tile`, `data-vchoice-fold`) — wide enough that one more never joins a line, never past the line's share.
+ * The width a line has is the group's own (it never depends on the tiles), so the answer is a fixed point.
+ */
+function foldPalette(group: HTMLElement, need: number): void {
+  const tiles = Array.from(group.querySelectorAll<HTMLElement>('.con-vchoice__opt'));
+  const zoomOf = (el: Element): number => (el as Element & {currentCSSZoom?: number}).currentCSSZoom ?? 1;
+  const gs = window.getComputedStyle(group);
+  const scale = tiles.length > 0 ? zoomOf(group) / (zoomOf(tiles[0]) || 1) : 1;
+  const inner = (group.clientWidth - (parseFloat(gs.paddingLeft) || 0) - (parseFloat(gs.paddingRight) || 0)) * scale;
+  const gap = (parseFloat(gs.columnGap) || 0) * scale;
+  const n = tiles.length;
+  const perLine = need > 0 && inner > 0 ? Math.max(1, Math.floor((inner + gap) / (need + gap))) : n;
+  if (props.layout !== 'palette' || need <= 0 || n < 2 || perLine >= n) {
+    group.style.removeProperty('--vchoice-tile');
+    group.removeAttribute('data-vchoice-fold');
+    return;
+  }
+  const lines = Math.ceil(n / perLine);
+  const per = Math.ceil(n / lines);
+  const share = (inner - (per - 1) * gap) / per;
+  const roomForOneMore = (inner - per * gap) / (per + 1);
+  const cap = parseFloat(window.getComputedStyle(tiles[0]).maxWidth);
+  const comfortable = Number.isFinite(cap) ? Math.min(cap, share) : share;
+  const width = Math.min(Math.floor(share), Math.max(need, Math.floor(roomForOneMore) + 1, Math.floor(comfortable)));
+  group.style.setProperty('--vchoice-tile', `${width}px`);
+  group.setAttribute('data-vchoice-fold', String(per));
 }
 watch(() => [props.options, props.layout], (): void => {
   fitPalette();

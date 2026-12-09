@@ -515,6 +515,14 @@
         gap: .3rem;
         padding: .7rem .4rem .6rem;
     }
+    /* …and where that floor FOLDS the row, the group has decided the fold (`foldPalette`): one width for every tile, as
+       many in a line as `data-vchoice-fold` says — six in two lines are 3 + 3, every tile the same, never a short last
+       line grown to its cap (4K: 318 ×4 · 440 ×2). Twice the class: the couch's profile rule must not win the floor back. */
+    &--palette[data-vchoice-fold] &__opt&__opt {
+        flex: 0 0 var(--vchoice-tile);
+        min-width: var(--vchoice-need, 0px);
+        max-width: none;
+    }
     &__hero {
         display: flex;
         flex-direction: column;
