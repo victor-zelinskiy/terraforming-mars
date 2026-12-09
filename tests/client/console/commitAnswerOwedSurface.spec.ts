@@ -3,12 +3,13 @@ import {watch, WatchStopHandle} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ActionPreviewBranch} from '@/common/models/ActionPreviewModel';
-import {ActionCommitPlan, armActionCommit, commitRailPlan, resetActionCommit} from '@/client/console/consoleActionCommit';
-import {actionCommitRailState, flyActionCommitRail, resetActionCommitRail, seedActionCommitRail} from '@/client/console/consoleActionCommitRail';
+import {ActionCommitPlan, armActionCommit, commitRailPlan, consumeActionCommitPlan, releaseActionCommit, resetActionCommit} from '@/client/console/consoleActionCommit';
+import {actionCommitRailState, commitWaveStarted, flyActionCommitRail, resetActionCommitRail, seedActionCommitRail} from '@/client/console/consoleActionCommitRail';
 import {
-  bandSurfacesHoldTokens, clearPanelRewardHold, registerResourceTransferStage, resetTransferEnds, surfaceHoldsTokens, transferTrailTail,
+  bandSurfacesHoldTokens, clearPanelRewardHold, registerResourceTransferStage, resetTransferEnds, runResourceTransfers, surfaceHoldsTokens, transferTrailTail,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetRailRewards} from '@/client/console/resourceTransfer/railReward';
+import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   registerTerraformedSceneProbes, resetTerraformedScene, seedTerraformedScene, terraformedSceneState,
 } from '@/client/console/terraformedScene/terraformedScene';
@@ -213,5 +214,65 @@ describe('#290 — the answer of an action commit is on its surface\'s account f
     await motion.until(() => terraformedSceneState.phase !== 'armed', 'the scene plays once the band is clear', 2000);
     expect(terraformedSceneState.receded, 'and then the interface steps aside').eq(true);
     expect(folded(), 'still nothing folded under a token').deep.eq([]);
+  });
+
+  /*
+   * #290's RESIDUAL — THE COMMIT's PLAIN WAVE (`ActionCommitPlan.specs`, no rail half): born on the composer's printed
+   * icons only when the shell flies it (`finishDismiss` → `runCommitRewardWave`), while the view that pays it — and arms
+   * the terraformed scene — is applied in the transport's block. Owed from that view, handed to its tokens when the shell
+   * starts it (`commitWaveStarted`), settled by any release.
+   */
+  const waveSpec: ResourceTransferSpec = {channel: 'production', resource: 'steel', amount: 1};
+  const paysTheWave = () => view({mechs: 4, steelProduction: 1, terraformed: true});
+  function armWave(): ActionCommitPlan {
+    const plan: ActionCommitPlan = {sourceCard: MM, kind: 'resources', specs: [waveSpec], origins: [{el: resultIcon, fx: 0.5, fy: 0.5}]};
+    armActionCommit(plan);
+    return plan;
+  }
+
+  it('the plain wave is owed from the view that pays it: the recede waits, the shell\'s start hands it to its tokens — born on a painted band', async () => {
+    motion = installMotionClock();
+    // The rail row the wave lands on — outside the band.
+    const row = document.createElement('div');
+    row.getBoundingClientRect = rect(40, 520, 80, 30);
+    document.body.appendChild(row);
+    placed.push(row);
+    const plan = armWave();
+    const mark = transferTrailTail(1)[0];
+    // THE TRANSPORT's APPLY BLOCK, in its order: the commit's seeder, then the planet's word.
+    seedActionCommitRail(before(), paysTheWave());
+    const owedAtTheAnswer = surfaceHoldsTokens(surface);
+    seedTerraformedScene(before(), paysTheWave());
+    const atTheAnswer = {phase: terraformedSceneState.phase, receded: terraformedSceneState.receded};
+    // THE SHELL's RESOLUTION, the beat settled: the plan consumed, the wave STARTED (its tokens registered), handed over.
+    consumeActionCommitPlan();
+    let left = false;
+    const wave = runResourceTransfers({
+      specs: plan.specs, origins: plan.origins, source: {}, destination: {el: row, fx: 0.5, fy: 0.5}, arrival: 'auto',
+      onLeft: () => {
+        left = true;
+      },
+    });
+    commitWaveStarted();
+    await motion.until(() => left && !bandSurfacesHoldTokens(), 'the wave\'s token left the band', 6000);
+    await motion.drive(wave, 'the wave\'s touchdown', 6000);
+    expect(folded(), 'never a token born on a receding band').deep.eq([]);
+    const tail = transferTrailTail(80);
+    const births = tail.slice(tail.indexOf(mark) + 1).filter((e) => e.ev === 'flight:ends').map((e) => (e.detail as {born?: string}).born);
+    expect(births[0], 'the wave\'s token was BORN — on its printed icon, painted').eq('painted');
+    expect(owedAtTheAnswer, 'the band is owed the wave from the apply block').eq(true);
+    expect(atTheAnswer, 'armed by the answer, the scene waited for the wave').deep.eq({phase: 'armed', receded: false});
+    await motion.until(() => terraformedSceneState.phase !== 'armed', 'the scene plays once the band is clear', 2000);
+    releaseActionCommit();
+  });
+
+  it('…a view that paid NOTHING of the wave owes nothing, and a commit released without its wave (a hosted result, a refusal) owes the band nothing', () => {
+    armWave();
+    seedActionCommitRail(before(), before());
+    expect(surfaceHoldsTokens(surface), 'a poll of the state the press was made in is not the wave\'s answer').eq(false);
+    seedActionCommitRail(before(), paysTheWave());
+    expect(surfaceHoldsTokens(surface), 'the paying view: owed').eq(true);
+    releaseActionCommit();
+    expect(surfaceHoldsTokens(surface), 'released: nothing owed').eq(false);
   });
 });

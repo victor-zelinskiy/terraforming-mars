@@ -114,6 +114,10 @@ describe('the law of the fold — source guard', () => {
       .to.match(/claimedRail\.foldable\.then\(\(\) => surfaceClear\(claimedSurface\)\)\),[\s\S]{0,240}?this\.reconcileWorkspaceOutcome\(\)/);
     expect(shell, 'H5b — the parked dismissal is the commit\'s owed fold from the moment it is parked')
       .to.match(/this\.commitFoldOwed = true;\s*\n\s*this\.pendingCommitDismiss = finishDismiss;/);
+    // #290's residual: the plain wave is owed to the surface from the view that pays it (the rail module's seeder) and
+    // handed to its tokens the moment the shell STARTS it — before anything of the fold asks the surface.
+    expect(shell, 'the wave\'s debt is handed over right after its run starts (its tokens registered in the call)')
+      .to.match(/const waveLeft = commitPlan !== undefined \? this\.runCommitRewardWave\(commitPlan\) : Promise\.resolve\(\);\s*\n(?:\s*\/\/[^\n]*\n)*\s*commitWaveStarted\(\);/);
   });
 
   it('a party\'s / a law\'s flow does not conclude on the ANSWER — it ends through the card composer\'s ACTION COMMIT', () => {

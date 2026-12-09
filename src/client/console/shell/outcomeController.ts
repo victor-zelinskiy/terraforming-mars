@@ -65,7 +65,7 @@ import type {PlacementController} from '@/client/console/shell/placementControll
 import type {StdProjectsController} from '@/client/console/shell/stdProjectsController';
 import {ConclusionReask, oweConclusion, owedConclusions, registerConclusionOwePort, withdrawConclusionOwe, owedConclusionFactsKey, reaskMovedConclusions} from '@/client/console/workspaceConclusionOwe';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
-import {actionCommitRailState, flyActionCommitRail} from '@/client/console/consoleActionCommitRail';
+import {actionCommitRailState, commitWaveStarted, flyActionCommitRail} from '@/client/console/consoleActionCommitRail';
 import {clearAwaitingHandoff, captureSurfaceDeparture, surfaceMotionState} from '@/client/console/surfaceMotion/surfaceMotionState';
 import {resolveAwaiting} from '@/client/console/surfaceMotion/surfaceMotionModel';
 import {beginBlockadeExecution, consumeBlockadeExecution} from '@/client/console/hydroFlow/deltaBlockadeEntry';
@@ -1920,6 +1920,9 @@ export function createOutcomeController(shell: OutcomePort) {
             // icons), then the workspace folds UNDER them — the result
             // outlives the surface that produced it.
             const waveLeft = commitPlan !== undefined ? runCommitRewardWave(commitPlan) : Promise.resolve();
+            // …its tokens are registered now (the run's synchronous half): the wave owed to the surface since the
+            // view that paid it (#290 — `consoleActionCommitRail.WAVE_SURFACE_DEBT`) is the registry's account.
+            commitWaveStarted();
             // A committed DEPLOY (Modular Floodgates variant B) does not
             // dismiss to the board: the Hydronetwork opens as the
             // execution surface OVER the committed stage (the fresh gate
