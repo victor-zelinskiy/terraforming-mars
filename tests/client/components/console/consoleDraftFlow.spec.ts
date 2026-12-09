@@ -423,6 +423,7 @@ describe('consoleDraftFlow', () => {
 describe('consoleDraftUi — the command contract', () => {
   const BASE = {
     beatActive: false,
+    beatSkips: false,
     singlePick: true,
     focusedPicked: false,
     canPickFocused: true,
@@ -433,9 +434,20 @@ describe('consoleDraftUi — the command contract', () => {
     buyCount: 0,
   };
 
-  it('a beat swallows everything into Skip', () => {
-    const cmds = draftCommands({...BASE, zone: 'pick', beatActive: true});
+  it('a beat a press SKIPS swallows everything into Skip', () => {
+    const cmds = draftCommands({...BASE, zone: 'pick', beatActive: true, beatSkips: true});
     expect(cmds).deep.eq([{control: 'confirm', label: 'Skip'}]);
+  });
+
+  /*
+   * #360 — the scheduled Autopilot 48382632700 (games 235002 and 235014): «Skip» offered enabled over the draft, pressed
+   * and taken three to five times, and nothing moved — the pick's hero had LANDED and its answer was not in yet
+   * (`processing`), so the press reached `skipDraftPickBeat` with nothing in the air to skip. The same for the packet
+   * passing on (the workspace absorbs a press there and does nothing).
+   */
+  it('a beat a press CANNOT skip offers no Skip — A stands disabled, the beat\'s status', () => {
+    const cmds = draftCommands({...BASE, zone: 'pick', beatActive: true, beatSkips: false});
+    expect(cmds).deep.eq([{control: 'confirm', label: 'Performing…', enabled: false}]);
   });
 
   it('the single pick: A takes, X inspects, LT opens the drafted cards', () => {

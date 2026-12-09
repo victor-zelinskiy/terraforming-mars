@@ -330,7 +330,7 @@ import {DealTargetRect} from '@/client/console/cardDeal/cardDealDirector';
 import {shouldRunDealOnce} from '@/client/console/cardDeal/cardDealMemory';
 import {
   draftTrayState, isTraySlotHeld, trayDisplayCards, registerTraySlotResolver,
-  runDraftPickBeat, skipDraftPickBeat, draftPickBeatActive, riseSceneEngaged,
+  runDraftPickBeat, skipDraftPickBeat, draftPickBeatActive, draftPickFlightActive, riseSceneEngaged,
   finishRiseScene, beginRiseScene, riseArrivalLanded, riseSetComplete,
   riseLiftOff, riseFrameReveal, whenPickBeatDone, resolveTraySlot,
 } from '@/client/console/cardDeal/consoleDraftTray';
@@ -772,6 +772,9 @@ const commandState = computed((): DraftCommandState => {
       'done' : zone.value;
   return {
     beatActive: beatActive.value,
+    // (What A does mid-beat — `handleIntent`: the pick's flight and the deal are SKIPPED; the pick's answer still out and
+    // the packet passing absorb the press and do nothing — so the bar offers no skip there, #360.)
+    beatSkips: draftPickFlightActive() || deal.value.state.active,
     zone: zoneNow,
     singlePick: !multiKeep.value && zone.value === 'pick',
     focusedPicked: statusEntry.value !== undefined && isPicked(statusEntry.value.name),

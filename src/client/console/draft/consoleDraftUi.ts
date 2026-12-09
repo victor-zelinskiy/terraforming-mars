@@ -29,8 +29,13 @@ export type DraftCommand = {control: GlyphControl, label: string, labelParams?: 
 
 /** The workspace facts the command contract is derived from (pure — testable). */
 export type DraftCommandState = {
-  /** An arrival/pass/pick cinematic owns the cards — any press only skips. */
+  /** An arrival/pass/pick cinematic owns the cards — any press is absorbed. */
   beatActive: boolean,
+  /**
+   * …and a press SKIPS it — the pick's hero still in the air, the deal. A beat a press cannot skip (the pick's answer
+   * still out — `processing`; the packet passing on) offers no «Пропустить»: A stands disabled, the beat's status (#360).
+   */
+  beatSkips: boolean,
   zone: 'pick' | 'wait' | 'buy' | 'inspect' | 'done',
   /** min === max === 1 — A commits the focused card in one press. */
   singlePick: boolean,
@@ -53,7 +58,7 @@ export type DraftCommandState = {
 /** The draft command contract — ONE pure derivation for the bar. */
 export function draftCommands(s: DraftCommandState): Array<DraftCommand> {
   if (s.beatActive) {
-    return [{control: 'confirm', label: 'Skip'}];
+    return [s.beatSkips ? {control: 'confirm', label: 'Skip'} : {control: 'confirm', label: 'Performing…', enabled: false}];
   }
   switch (s.zone) {
   case 'pick': {

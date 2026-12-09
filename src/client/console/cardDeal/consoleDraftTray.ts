@@ -114,6 +114,16 @@ export function draftPickBeatActive(): boolean {
   return draftTrayState.pickActive || draftTrayState.processing;
 }
 
+/**
+ * …and the part of it a PRESS can skip: the hero still in the air (`pickActive`). Once it has landed and the answer is
+ * not in (`processing` — the honest readout under the submit's own safety), nothing is left to skip: the pad still
+ * absorbs every press, but no bar may offer «Пропустить» for it (#360 — the scheduled Autopilot 48382632700, games
+ * 235002 and 235014: «Skip» offered enabled over the draft, pressed and taken three to five times, nothing moved).
+ */
+export function draftPickFlightActive(): boolean {
+  return draftTrayState.pickActive;
+}
+
 /** The rise scene in any stage (armed or running). */
 export function riseSceneEngaged(): boolean {
   return draftTrayState.scenePending || draftTrayState.sceneActive;
