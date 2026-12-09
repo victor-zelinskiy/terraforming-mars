@@ -39,7 +39,9 @@ type Trend = {
   sessions: number, skipped: number, playHours: number, releases: Array<TrendRelease>,
   topClasses: Array<{cls: string, tier: string, total: number, lines: number, perRelease: Record<string, number>}>,
   nets: Array<{shape: string, tiers: Array<string>, total: number, lines: number, perRelease: Record<string, {n: number, lines: number}>}>,
+  stories: Array<{id: string, total: StoryCell, perRelease: Record<string, StoryCell>}>,
 };
+type StoryCell = {opened: number, told: number, untold: number, other: number};
 type Hit = {file: string, line: number, text: string, rank: number, by: string};
 type WhereResult = {word: string, kind: string, needle: string, tried: Array<string>, row?: {file: string, line: number, text: string}, rest: Array<string>, hits: Array<Hit>};
 type SourceFile = {path: string, text: string};
@@ -281,7 +283,10 @@ describe('npm run diag trend — «are freezes fewer?» from the session ledgers
       outcomes: {healed: 1}, stood: {'5-10s': 1},
       longFrames: {'hand/': frames(3, 812, 2, 1, 2000, 600, 200, 400, 1000), 'parliament/': frames(1, 640, 0, 0, 640, 480, 60, 100, 60)},
     }),
-    ledger('r3', NEW, {playMs: 3 * 3_600_000}),
+    ledger('r3', NEW, {playMs: 3 * 3_600_000, stories: {
+      'token:rail-reward': {opened: 10, told: {touchdown: 8}, late: 1, cut: 1, design: 0, blind: 0, untold: {'no-destination@painted': 1}},
+      'card:deal': {opened: 4, told: {frames: 4}, late: 0, cut: 0, design: 0, blind: 0, untold: {}},
+    }}),
     // The same run counted twice (an outbox flushed twice): taken once, the fuller one.
     ledger('r2', NEW, {lastAt: 1_500, classes: {[HELD]: {tier: 'defect', n: 9, lines: 9, sent: 2}}}),
     undefined, {extra: 'not a ledger'},
@@ -335,8 +340,22 @@ describe('npm run diag trend — «are freezes fewer?» from the session ledgers
     expect(text).to.contain('script 40.9 % (of it forced layout 9.8 %) · style+layout 18.9 % · render 40.2 %');
     expect(text).to.contain('where the time went: not recorded');
     expect(text).to.match(/\n5 +1 \(0\.25\/h\) +4 \(2\/h\) +liveness\/stall\/unserved\/samplepick/);
-    expect(text, 'the net that did not fire in the new release has its zero').to.match(/\n1 +1 +defect +0 +1\/1 +animation-hold\/ceiling$/);
+    expect(text, 'the net that did not fire in the new release has its zero').to.match(/\n1 +1 +defect +0 +1\/1 +animation-hold\/ceiling$/m);
     expect(renderTrend(aggregateTrend([]))).to.contain('No session ledger to read');
+  });
+
+  it('the stories the pages counted: told / promised per class per release — the field\'s denominator; a ledger before it reads as none (stage 8, slice 2)', async () => {
+    const {aggregateTrend, renderTrend} = await load();
+    const agg = aggregateTrend(ledgers);
+    expect(agg.stories.map((st) => st.id), 'the most promised first').to.deep.eq(['token:rail-reward', 'card:deal']);
+    expect(agg.stories[0].total).to.deep.eq({opened: 10, told: 8, untold: 1, other: 1});
+    expect(agg.stories[0].perRelease, 'the old release\'s ledger carried no count: a cell of nothing, never «0 told»')
+      .to.deep.eq({[`terraforming-mars@${NEW}`]: {opened: 10, told: 8, untold: 1, other: 1}, [`terraforming-mars@${OLD}`]: {opened: 0, told: 0, untold: 0, other: 0}});
+    const text = renderTrend(agg);
+    expect(text).to.contain('THE STORIES — presentations the pages promised');
+    expect(text).to.match(/\n10 +8 +1 +8\/10 \(1 untold\) +— +token:rail-reward\n/);
+    expect(text).to.match(/\n4 +4 +0 +4\/4 +— +card:deal$/m);
+    expect(renderTrend(aggregateTrend([ledgers[0]])), 'no story counted anywhere').to.contain('none: no run\'s ledger carried a story count');
   });
 });
 

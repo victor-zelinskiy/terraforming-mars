@@ -8,6 +8,7 @@ import {
 } from '@/client/console/session/consoleSession';
 import {
   declareStory, describeStoryEnd, setStoryWorld, StageTurn, Story, STORY_BOUND_MS, STORY_COVER_LOOK, storyBookSnapshot, StoryEnd,
+  takeFieldStories,
 } from '@/client/console/story/storyBook';
 import {isTold, ownersWord, Told, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
 import {causeOf} from '@/common/diagnostics/cause';
@@ -86,6 +87,20 @@ describe('story book', () => {
     endConsoleSession('the spec is over');
     setStoryWorld({layout: true});
     setFlowClock(undefined);
+  });
+
+  describe('the field counts — the minute\'s pulse takes what the page counted (stage 8, slice 2)', () => {
+    it('a take is every count since the last one, and the page forgets it; an end after a take is said by itself; the session\'s tally is untouched', () => {
+      takeFieldStories(); // (what the page counted before this row)
+      const story = WAVE.open();
+      WAVE.untold('mismatch', 'ticked', 'megacredits promised +3, applied +0');
+      expect(takeFieldStories(), 'two promises, one of them already ended').to.deep.eq({'token:spec-wave': count({opened: 2, untold: {'mismatch@painted': 1}})});
+      expect(takeFieldStories(), 'said once — the hub sums').to.eq(undefined);
+      story.told(ownersWord());
+      expect(takeFieldStories(), 'the end of a promise said in the last take').to.deep.eq({'token:spec-wave': count({told: {edge: 1}})});
+      expect(book().tally['token:spec-wave'], 'the session\'s own tally keeps every count').to.deep.eq(count({opened: 2, told: {edge: 1}, untold: {'mismatch@painted': 1}}));
+      balanced('after the takes');
+    });
   });
 
   describe('the door — a promise that cannot even begin', () => {

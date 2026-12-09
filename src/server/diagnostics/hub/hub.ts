@@ -42,13 +42,14 @@ import {
   DiagContext, DiagHubStatus, DiagPush, DiagReportRequest, DiagReportResult, DiagSelfTestResult, DiagSelfTestRow, DiagSend, reportCodeFrom,
 } from '@/common/diagnostics/protocol';
 import {normalizeMessage, parseStack} from '@/common/diagnostics/stackFrames';
+import {readStoryTally} from '@/common/diagnostics/stories';
 import {EnvelopeAttachment, EnvelopeSender, eventEnvelope, SendOutcome} from './envelopeSender';
 import {HubConfig, parseDsn, resolveHubConfig} from './hubConfig';
 import {DiagnosticsHub, HubHost} from './hubTypes';
 import {describeParts, gatherReportParts, ReportPart, tailWithin, writeReportFolder} from './reportPackage';
 import {EventFacts, eventOf, reportEventOf, SaveRef, sessionEventOf} from './sentryEvent';
 import {
-  ledgerNote, ledgerPulse, ledgerSent, ledgerWorthSending, newLedgerSeen, newSessionLedger, PlayClock, SessionLedger,
+  ledgerNote, ledgerPulse, ledgerSent, ledgerStories, ledgerWorthSending, newLedgerSeen, newSessionLedger, PlayClock, SessionLedger,
 } from './sessionLedger';
 
 /** Records the mirror keeps for the app run (every runtime together). */
@@ -709,8 +710,13 @@ export function createDiagnosticsHub(host: HubHost, deps: HubDeps = {}): Diagnos
       play = ledgerPulse(ledger, play, now(), message.context.participantId !== '');
       touchLedger();
     } else if (message.kind === 'pulse') {
-      // The page's own minute: a game screen stands and its supervisor ticks (or it does not).
+      // The page's own minute: a game screen stands and its supervisor ticks (or it does not) — and what its story book
+      // counted since (untrusted: read through `readStoryTally`).
       play = ledgerPulse(ledger, play, now(), message.inGame === true);
+      const stories = readStoryTally(message.stories);
+      if (stories !== undefined) {
+        ledgerStories(ledger, stories);
+      }
       touchLedger();
     } else if (message.kind === 'debug-ids' && message.ids !== undefined) {
       for (const [file, id] of Object.entries(message.ids)) {

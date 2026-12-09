@@ -202,6 +202,68 @@ export function storyEnds(count: StoryCount): number {
 }
 
 /**
+ * THE FIELD COUNTS (stage 8, slice 2): a page's stories reach the session's ledger as DELTAS on its minute's pulse
+ * (`protocol.ts` `pulse.stories` → `sessionLedger.ts` `ledgerStories` → `diag trend`), so told stories — which print
+ * nothing — give the field its denominator. `delta` is added into `into`; a class past `maxClasses` folds into `…other`.
+ */
+export function addStoryTally(into: StoryTally, delta: Readonly<StoryTally>, maxClasses: number = Infinity): void {
+  for (const [id, d] of Object.entries(delta)) {
+    const key = into[id] === undefined && Object.keys(into).length >= maxClasses ? '…other' : id;
+    const row = (into[key] ??= emptyStoryCount());
+    row.opened += d.opened;
+    row.late += d.late;
+    row.cut += d.cut;
+    row.design += d.design;
+    row.blind += d.blind;
+    for (const [by, n] of Object.entries(d.told) as Array<[WitnessKind, number | undefined]>) {
+      row.told[by] = (row.told[by] ?? 0) + (n ?? 0);
+    }
+    for (const [column, n] of Object.entries(d.untold)) {
+      row.untold[column] = (row.untold[column] ?? 0) + n;
+    }
+  }
+}
+
+/**
+ * A TALLY READ FROM A MESSAGE — the page's pulse is untrusted input to the hub: every id a story id, every number a
+ * whole count ≥ 0, every column a known one; anything else is dropped. `undefined` when nothing readable remains.
+ */
+export function readStoryTally(value: unknown): StoryTally | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const count = (n: unknown): number => (typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0);
+  const out: StoryTally = {};
+  for (const [id, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!isStoryId(id) || typeof raw !== 'object' || raw === null) {
+      continue;
+    }
+    const r = raw as Record<string, unknown>;
+    const row = emptyStoryCount();
+    row.opened = count(r.opened);
+    row.late = count(r.late);
+    row.cut = count(r.cut);
+    row.design = count(r.design);
+    row.blind = count(r.blind);
+    for (const by of WITNESS_KINDS) {
+      const n = count((r.told as Record<string, unknown> | undefined)?.[by]);
+      if (n > 0) {
+        row.told[by] = n;
+      }
+    }
+    for (const [column, n] of Object.entries((r.untold as Record<string, unknown> | undefined) ?? {})) {
+      if (readUntoldColumn(column) !== undefined && count(n) > 0) {
+        row.untold[column] = count(n);
+      }
+    }
+    if (row.opened + storyEnds(row) > 0) {
+      out[id] = row;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
  * CONSERVATION — every story opened is ended, or stands open: the ids whose `opened` is not
  * `told + cut + design + blind + Σ untold + open[id]`. Empty on a healthy page at every instant.
  */

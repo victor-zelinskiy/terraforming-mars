@@ -16,6 +16,7 @@
 
 import {durationBucket} from '@/common/diagnostics/cause';
 import {DiagEntry, DiagEpisodeOutcome, DiagTier} from '@/common/diagnostics/DiagnosticModel';
+import {addStoryTally, StoryTally} from '@/common/diagnostics/stories';
 
 /** A gap between two signs of life of the page longer than this is not counted as play (a paused game, a hung page). */
 export const PLAY_GAP_MAX_MS = 3 * 60_000;
@@ -92,13 +93,25 @@ export type SessionLedger = {
   longFrames: Record<string, LedgerLongFrames>;
   /** The renderer's stops the main process saw. */
   rendererStops: number;
+  /**
+   * THE STORIES THE PAGES COUNTED (stage 8, slice 2 — the minute's pulse carries them, `protocol.ts`): per story class,
+   * opened · told by witness · cut · design · blind · untold by `<reason>@<page>`. The TOLD side prints nothing, so this
+   * is the field's only denominator for «is a promised presentation shown?» (`diag trend`). Absent in a ledger written
+   * before it — read as none.
+   */
+  stories?: StoryTally;
 };
 
 export function newSessionLedger(run: string, facts: {release: string, environment: string, appMode: string}, now: number): SessionLedger {
   return {
     run, ...facts, startedAt: now, lastAt: now, playMs: 0, games: 0, pages: 0,
-    classes: {}, kinds: {}, episodes: [], stood: {}, outcomes: {}, longFrames: {}, rendererStops: 0,
+    classes: {}, kinds: {}, episodes: [], stood: {}, outcomes: {}, longFrames: {}, rendererStops: 0, stories: {},
   };
+}
+
+/** What a page's pulse said the story book counted since its last one — summed; a class past the cap folds into `…other`. */
+export function ledgerStories(ledger: SessionLedger, delta: StoryTally): void {
+  addStoryTally(ledger.stories ??= {}, delta, LEDGER_CLASSES_MAX);
 }
 
 function classRow(ledger: SessionLedger, cls: string, tier: DiagTier): LedgerClass {

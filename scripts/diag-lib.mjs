@@ -737,6 +737,9 @@ export function aggregateTrend(ledgers) {
   const releases = new Map();
   const classes = new Map();
   const shapes = new Map();
+  // THE STORIES (stage 8, slice 2): per story class per release — promised, told, untold, ended otherwise. A ledger
+  // written before the field counted them has none (read as none — never as zero told).
+  const stories = new Map();
   for (const l of byRun.values()) {
     const release = String(l.release ?? '');
     const acc = releases.get(release) ?? {
@@ -765,6 +768,17 @@ export function aggregateTrend(ledgers) {
       const s = acc.sections.get(section) ?? emptyFrames();
       addFrames(s, row);
       acc.sections.set(section, s);
+    }
+    for (const [id, row] of Object.entries(l.stories ?? {})) {
+      const st = stories.get(id) ?? {id, total: emptyStoryCell(), perRelease: {}};
+      const cell = st.perRelease[release] ?? (st.perRelease[release] = emptyStoryCell());
+      for (const target of [st.total, cell]) {
+        target.opened += num(row?.opened);
+        target.told += sumValues(row?.told ?? {});
+        target.untold += sumValues(row?.untold ?? {});
+        target.other += num(row?.cut) + num(row?.design) + num(row?.blind);
+      }
+      stories.set(id, st);
     }
     for (const [cls, row] of Object.entries(l.classes)) {
       const tier = String(row?.tier ?? '');
@@ -836,11 +850,23 @@ export function aggregateTrend(ledgers) {
     }
     return {...c, perRelease};
   }).sort((a, b) => b.total - a.total || a.cls.localeCompare(b.cls));
+  const storyRows = [...stories.values()].map((st) => {
+    const perRelease = {};
+    for (const release of order) {
+      perRelease[release] = st.perRelease[release] ?? emptyStoryCell();
+    }
+    return {...st, perRelease};
+  }).sort((a, b) => b.total.opened - a.total.opened || a.id.localeCompare(b.id));
   return {
     sessions: byRun.size, skipped,
     playHours: Math.round(releaseRows.reduce((sum, r) => sum + r.playHours, 0) * 100) / 100,
-    releases: releaseRows, topClasses, nets,
+    releases: releaseRows, topClasses, nets, stories: storyRows,
   };
+}
+
+/** One story class's cell: promised · told · untold · ended otherwise (cut, design, blind). */
+function emptyStoryCell() {
+  return {opened: 0, told: 0, untold: 0, other: 0};
 }
 
 function rate(v) {
@@ -933,6 +959,20 @@ export function renderTrend(agg, {releasesMax = 6, classesMax = 15, sectionsMax 
       }),
       s.shape,
     ]), ['RECORDS', 'LINES', 'TIER', ...columns.map((r) => shortRelease(r.release)), 'SHAPE']));
+  }
+  L.push('');
+  L.push('THE STORIES — presentations the pages promised, per class: told / promised (untold) per release (stage 8 — the field counts the TOLD ones too)');
+  if ((agg.stories ?? []).length === 0) {
+    L.push('  none: no run\'s ledger carried a story count (a build before the field counted them, or no story was promised).');
+  } else {
+    L.push(table(agg.stories.map((st) => [
+      st.total.opened, st.total.told, st.total.untold,
+      ...columns.map((r) => {
+        const cell = st.perRelease[r.release] ?? emptyStoryCell();
+        return cell.opened === 0 ? '—' : `${cell.told}/${cell.opened}${cell.untold > 0 ? ` (${cell.untold} untold)` : ''}`;
+      }),
+      st.id,
+    ]), ['PROMISED', 'TOLD', 'UNTOLD', ...columns.map((r) => shortRelease(r.release)), 'STORY']));
   }
   return L.join('\n');
 }

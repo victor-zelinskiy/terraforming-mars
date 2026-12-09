@@ -1027,6 +1027,34 @@ describe('diagnostics hub — the session is COUNTED, whatever was sent of it', 
     }
   });
 
+  it('the pulse carries what the story book counted since the last one: the ledger SUMS it — the told side included, untrusted words dropped (stage 8, slice 2)', async () => {
+    const h = harness();
+    try {
+      h.hub.line({kind: 'context', context: CONTEXT});
+      h.tick(60_000);
+      h.hub.line({kind: 'pulse', inGame: true, stories: {
+        'token:rail-reward': {opened: 3, told: {touchdown: 2}, late: 0, cut: 0, design: 0, blind: 0, untold: {'no-destination@painted': 1}},
+      }});
+      h.tick(60_000);
+      h.hub.line({kind: 'pulse', inGame: true, stories: {
+        'token:rail-reward': {opened: 1, told: {touchdown: 1}, late: 1, cut: 0, design: 0, blind: 0, untold: {}},
+        'card:deal': {opened: 2, told: {frames: 2}, late: 0, cut: 0, design: 0, blind: 0, untold: {}},
+      }});
+      // (The page is untrusted input: a word that is no story id, a negative count, an unknown column — dropped.)
+      h.hub.line({kind: 'pulse', inGame: true, stories: {
+        'NOT AN ID': {opened: 9}, 'token:x': {opened: -4, told: {touchdown: 1.5}, untold: {'what@ever': 3}},
+      }} as never);
+      const ledger = await h.hub.invoke('ledger', undefined) as SessionLedger;
+      expect(ledger.stories).to.deep.eq({
+        'token:rail-reward': {opened: 4, told: {touchdown: 3}, late: 1, cut: 0, design: 0, blind: 0, untold: {'no-destination@painted': 1}},
+        'card:deal': {opened: 2, told: {frames: 2}, late: 0, cut: 0, design: 0, blind: 0, untold: {}},
+      });
+      expect(Math.round(ledger.playMs / 60_000), 'and the pulse is still the play clock').to.eq(2);
+    } finally {
+      h.cleanup();
+    }
+  });
+
   it('the run\'s ledger leaves as ONE event at the NEXT launch — the denominator of «are freezes fewer?»', async () => {
     const first = harness();
     const dataDir = first.dataDir;
