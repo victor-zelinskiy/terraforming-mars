@@ -240,6 +240,11 @@ export function aggregateCauseFiles(files) {
       c.records++;
       c.lines += r.lines ?? 1;
       named(r.cls, r.lines ?? 1);
+      // THE BOTTLE's BORDER (`LAYOUT_BLIND` — the record carries its row's browser evidence, `dims.blind`): counted per
+      // class, so the zero bar can tell the instrument's blindness from the game's word (`gateVerdict`).
+      if (typeof r.dims?.blind === 'string' && r.dims.blind !== '') {
+        c.border = (c.border ?? 0) + 1;
+      }
       if (!seenClass.has(r.cls)) {
         seenClass.add(r.cls);
         c.tests++;
@@ -1565,9 +1570,13 @@ export function gateVerdict(report, diff, opts = {}) {
   }
   // THE ZERO BAR (`--zero`): nothing at all — no record of any tier, no door, no routed press, no line in the log.
   if (opts.zero === true) {
-    const classes = Object.entries(report.classes ?? {});
+    // (A class EVERY record of which is the bottle's border is no word of the game: the bottle has no layout, and the
+    // row that excuses it carries the browser runs that said «not there». It is never the bar's to forgive — the blind
+    // ledger holds it: a browser of the same pass that names the class FALSIFIES the row, and the record is the game's
+    // from then on. One record of the class without that evidence and the whole class counts.)
+    const classes = Object.entries(report.classes ?? {}).filter(([, c]) => (c.border ?? 0) < c.records);
     if (classes.length > 0) {
-      reasons.push(`ZERO: ${report.totals.records} record(s) of ${classes.length} class(es) — ` +
+      reasons.push(`ZERO: ${classes.reduce((a, [, c]) => a + c.records, 0)} record(s) of ${classes.length} class(es) — ` +
         classes.sort((a, b) => b[1].records - a[1].records).slice(0, 12).map(([cls, c]) => `${cls} ×${c.records} (${c.tier})`).join(', '));
     }
     const a = report.autopilot;

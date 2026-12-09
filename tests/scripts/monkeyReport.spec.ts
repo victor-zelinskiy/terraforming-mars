@@ -729,6 +729,30 @@ describe('the monkey\'s report — a run summed by cause class', () => {
   });
 
   /*
+   * THE BOTTLE's BORDER IS NO WORD OF THE GAME (the scheduled Autopilot 48112204016: the bottle's bar read «FAIL» on
+   * 24 records of three `LAYOUT_BLIND` classes alone — every night, whatever the game did). A record the bottle files
+   * as its blind border carries its row's browser evidence (`dims.blind`); a class ALL of whose records do is held by
+   * the blind ledger (falsified the day a browser names it), never by the bar. One record without the evidence and the
+   * class is the game's, whole.
+   */
+  it('THE ZERO BAR: a class every record of which is the bottle\'s border is not its debt — one record without the evidence and the whole class is', async () => {
+    const {aggregateCauseFiles, gateVerdict} = await load();
+    const BORDER = 'wait-graph/ceiling/ma-price:price-end';
+    const blind = (cls: string): Rec => ({...rec(cls, 'info'), dims: {blind: 'CI Autopilot 46199406607: not once'}});
+    const game = (n: number, records: Array<Rec>): File => ({
+      file: 'autopilot.bottle.ts', title: `autopilot · game ${n}`, retry: 0, monkey: {seed: `ap0:${n}`, presses: 900}, records,
+    } as File);
+    const border = aggregateCauseFiles([game(1, [blind(BORDER), blind(BORDER)]), game(2, [blind(BORDER)])]);
+    expect(gateVerdict(border, undefined, {zero: true}), 'the instrument\'s blindness alone').to.deep.eq({pass: true, reasons: []});
+    expect((border.classes[BORDER] as unknown as {border: number}).border, 'counted, never dropped').to.eq(3);
+
+    const mixed = aggregateCauseFiles([game(1, [blind(BORDER), rec(BORDER, 'info')]), game(2, [blind(BORDER), rec(CEILING, 'planned')])]);
+    expect(gateVerdict(mixed, undefined, {zero: true}).reasons).to.deep.eq([
+      `ZERO: 4 record(s) of 2 class(es) — ${BORDER} ×3 (info), ${CEILING} ×1 (planned)`,
+    ]);
+  });
+
+  /*
    * STAGE 8 — THE STORY IS TOLD (docs/claude/console/freeze-zero/PLAN.md § 8; the story book —
    * `src/client/console/story/storyBook.ts`, its words `src/common/diagnostics/stories.ts`). Told, cut and by design
    * print nothing, so every test files the page's story TALLY beside its records (`extra.stories` — the e2e fixture
