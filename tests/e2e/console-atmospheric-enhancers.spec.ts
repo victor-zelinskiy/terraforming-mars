@@ -6,11 +6,13 @@ import {
   soloGameConfig, submitSummary, waitQueueIdle, walkFocusUntil, walkToSummary,
 } from './consoleStart';
 import {armWitness, witnessOf} from './witness';
+import {readSettled} from './settledRead';
 
 /**
  * P44 ATMOSPHERIC ENHANCERS — the prelude's «ВАРИАНТ» step on its TWO hosts (docs/claude/prompts/prelude2-p44-…, ledger EQ).
  *
- *   A (the real start) — the queue names the choice before A; A opens the step beside the card (crumb «… › ВАРИАНТ»),
+ *   A (the real start) — under every queue card one verdict in its own column; the focused P44's status rail names the
+ *     choice before A; A opens the step beside the card (crumb «… › ВАРИАНТ»),
  *     three PRINTED rows; B goes back with nothing sent; A on the Venus row plays the prelude in ONE POST that carries
  *     the addressed `or` answer — the server raises Venus, no live effect decision ever stands; the floater search
  *     names its rule on the reveal («со значком аэростата»).
@@ -128,11 +130,22 @@ test.describe(`P44 Atmospheric Enhancers · the «ВАРИАНТ» step · ${PRE
     await waitQueueIdle(page);
     await settle(page, {timeoutMs: 30_000});
     const venusBefore = (await wireOf(request, id)).game.venusScaleLevel;
-    // The queue names the choice BEFORE A.
-    await expect(page.locator(`[data-queue-slot="${CARD}"] [data-qcard-variants]`), 'the reading line names the branches').toHaveCount(1, {timeout: 20_000});
+    // Under every queue card ONE verdict in its own column — the choice's branches once lay here, twice P44's width,
+    // over Donation's verdict (the census, 4K): no two reading lines of the queue meet.
+    const lines = await readSettled(page, () => page.evaluate(() => Array.from(document.querySelectorAll('.con-start__qcard')).map((el) => {
+      const r = el.querySelector('[data-qcard-reading]')?.getBoundingClientRect();
+      return {slot: el.getAttribute('data-queue-slot') ?? '', box: r === undefined ? undefined : [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]};
+    })), {message: 'the queue\'s reading lines at rest'});
+    expect(lines.map((l) => l.slot), 'P44 and Donation stand in the queue').toEqual(expect.arrayContaining([CARD, 'Donation']));
+    const meets = lines.flatMap((a, i) => lines.slice(i + 1).filter((b) => a.box !== undefined && b.box !== undefined &&
+      a.box[0] < b.box[2] && b.box[0] < a.box[2] && a.box[1] < b.box[3] && b.box[1] < a.box[3]).map((b) => `${a.slot} × ${b.slot}`));
+    expect(meets, `two reading lines meet: ${JSON.stringify(lines)}`).toEqual([]);
     await shoot(page, 'A-queue');
     const focused = () => page.evaluate(() => document.querySelector('.con-start__qcard--focused')?.getAttribute('data-queue-slot') ?? '');
     expect(await walkFocusUntil(page, async () => await focused() === CARD, focused, 12), 'P44 focused').toBeTruthy();
+    // The rail names the choice BEFORE A — beside the focused card's name, the branches in the printed order.
+    await expect(page.locator('.con-start__statusrail [data-qcard-variants]'), 'the focused P44\'s rail names the branches')
+      .toHaveText(/Температура.*Кислород.*Венера/, {timeout: 20_000});
     const posts = watchPosts(page);
     await armProbe(page);
     await press(page, 'Enter', 500);
