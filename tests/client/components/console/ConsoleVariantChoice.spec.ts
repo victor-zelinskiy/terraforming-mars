@@ -145,6 +145,14 @@ describe('ConsoleVariantChoice', () => {
       expect(tiles[0].find('.con-vchoice__figure').classes()).to.include('con-vchoice__figure--zero');
     });
 
+    it('a reason wraps by its WORDS in a palette — the translation\'s no-break space joins nothing there; elsewhere it stands', () => {
+      const tight = [option('m', false, false, false, {...hero('megacredits', 0), quiet: 'production −1 → 0'}), option('s', false, false, false, hero('steel', 2))];
+      const palette = make(tight, {layout: 'palette'});
+      expect(palette.find('[data-vchoice-quiet]').text()).to.contain('production −1 → 0').and.not.contain(' ');
+      const column = make(tight, {layout: 'column'});
+      expect(column.find('[data-vchoice-quiet]').text()).to.contain('production −1');
+    });
+
     it('ONE kicker with the printed «?» at its start, and no «ИЛИ» medallion between the tiles', () => {
       const w = make(six(), {layout: 'palette', kicker: 'One of 6', emblem: 'wild'});
       expect(w.findAll('[data-vchoice-kicker]')).has.length(1);

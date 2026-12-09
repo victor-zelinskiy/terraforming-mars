@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {bootFixtureSeats, cinematicBeat, FixtureName, fetchPlayerModel, openActionFocus, openCardActions, press, settle} from './consoleStart';
+import {auditLayout} from './layoutAudit';
 import {readSettled} from './settledRead';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {armWitness, witnessOf} from './witness';
@@ -179,6 +180,11 @@ for (const profile of PROFILES) {
 
       // THE FIT — no scroll, the commit row under the group.
       expect(f.overflow, 'the decision column does not scroll').toBe(0);
+      // A REFUSED TILE'S REASON STANDS IN ITS PLATE — its longest word too (the census on the couch's 4K: «Невозможно» 10 px
+      // past the plate, `text/outside/div.con-vchoice__reason`). The palette's floor holds the word.
+      const reasons = await auditLayout(page, `the palette's reasons (${profile.id})`);
+      expect(reasons.findings.filter((x) => x.cls.includes('con-vchoice__reason')).map((x) => `${x.cls} · ${x.detail.slice(0, 100)}`),
+        'no reason\'s word stands outside its plate').toEqual([]);
       expect(f.cta!.top, 'the commit row stands under the group').toBeGreaterThanOrEqual(f.group!.bottom);
       expect(['row', 'grid'], `the palette walks as a row or a folded grid (got ${f.axis})`).toContain(f.axis);
       const rows = [...new Set(ts.map((t) => t.top))];

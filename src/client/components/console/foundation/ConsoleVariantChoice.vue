@@ -76,11 +76,11 @@
             <slot name="body" :option="opt" :index="i" />
           </div>
           <div v-if="opt.state.off && opt.reason !== undefined && opt.reason !== ''" class="con-vchoice__reason">
-            <span class="con-vchoice__reason-mark" aria-hidden="true">✕</span>{{ opt.reason }}
+            <span class="con-vchoice__reason-mark" aria-hidden="true">✕</span>{{ reasonText(opt.reason ?? '') }}
           </div>
           <!-- LIVE and changing nothing right now: a calm fact on the same plate shape, never a refusal. -->
           <div v-else-if="quiet(opt)" class="con-vchoice__reason con-vchoice__reason--quiet" data-vchoice-quiet>
-            <span class="con-vchoice__reason-mark" aria-hidden="true">○</span>{{ opt.quiet }}
+            <span class="con-vchoice__reason-mark" aria-hidden="true">○</span>{{ reasonText(opt.quiet ?? '') }}
           </div>
         </div>
       </div>
@@ -166,6 +166,16 @@ function optionClasses(opt: VariantChoiceOption): Record<string, boolean> {
 function quiet(opt: VariantChoiceOption): boolean {
   return variantQuiet(opt);
 }
+/*
+ * IN A PALETTE A REASON WRAPS BY ITS WORDS. The translation keeps a number with its word by a no-break space
+ * («производство 0», «производство −1 → 0») — right in a line of prose, and in a tile a sixth of the couch's row wide it
+ * made «производство −1» one unbreakable run: the palette's floor took its width (342 px of a 310 px share) and folded
+ * TR54's row of six into two (the probe on the stand's build, 2026-12-09). In a palette the reason may break there;
+ * elsewhere it reads as written.
+ */
+function reasonText(text: string): string {
+  return props.layout === 'palette' ? text.replace(/\u00a0/g, ' ') : text;
+}
 function heroIconClass(icon: string): string {
   return iconClassFor(icon);
 }
@@ -244,6 +254,19 @@ function fitPalette(): void {
         const rs = window.getComputedStyle(reading);
         const own = (parseFloat(rs.paddingLeft) || 0) + (parseFloat(rs.paddingRight) || 0);
         need = Math.max(need, (hi - lo + own) * (zoomOf(reading) / tileZoom) + pad);
+      }
+      // …AND A REFUSED TILE'S REASON KEEPS ITS LONGEST WORD («Невозможно уменьшить производство» wraps by its words, and
+      // on the couch's 4K «Невозможно» stood 10 px past its plate — the census, Utopia Invest). The plate's MIN-CONTENT
+      // width is that word with the plate's padding — a width of the words, never of the tile, so the floor never reads
+      // its own answer.
+      for (const reason of Array.from(tile.querySelectorAll<HTMLElement>('.con-vchoice__reason'))) {
+        const was = reason.style.width;
+        reason.style.width = 'min-content';
+        const word = reason.offsetWidth;
+        reason.style.width = was;
+        if (word > 0) {
+          need = Math.max(need, word * (zoomOf(reason) / tileZoom) + pad);
+        }
       }
     }
   }
