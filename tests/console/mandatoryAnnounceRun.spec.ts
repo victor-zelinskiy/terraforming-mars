@@ -1,5 +1,6 @@
 import {expect} from 'chai';
-import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {createManualClock, FlowClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {__resetFrameWitnessForTesting, notePageLook, standPagePaintWitness} from '@/client/console/kernel/frameWitness';
 import {dumpFlowTree} from '@/client/console/kernel/flowScope';
 import {ANNOUNCE_HARD_CEILING_MS, ANNOUNCE_LOOK_MS, ANNOUNCE_PENDING_MAX_MS} from '@/client/console/consoleMandatoryAnnounce';
 import {
@@ -273,5 +274,110 @@ describe('mandatory gate · the beat\'s run', () => {
     resetMandatoryGate();
     expect(runOf('task:a#1')).to.eq(undefined);
     expect(clock.pending()).to.eq(0);
+  });
+});
+
+/*
+ * …AND NEVER THE PAGE's: A SPAN THE PAGE DID NOT PAINT IS NOBODY's TIME (the nightly monkey's `hidden` pass on main, run
+ * 48360584475 on e4d429ab83 — `parliament-bot-chair`: the bot's sitting arrived while the page stood 16.8 s hidden and
+ * 4.1 s behind another window; the plate's first presentation waited for `resource-transfer` — tokens, which fly on
+ * frames — and the door ran 266 ms after the page came back: «the first presentation of parliament:gen1 did not come in
+ * its bound», a beacon lit over a plate nobody had been able to see). No scene of the game moves on a page that does
+ * not paint, so a look taken there books its span as the PAGE's (`BoardWaitClock.unpaintedMs`), never the game's — the
+ * wait graph's own book (`waitGraph.stampOffClock`) — and runs no door. The bound stays fifteen PAINTED seconds.
+ */
+describe('mandatory gate · the plate\'s bound never counts a page that does not paint', () => {
+  let manual: ManualFlowClock;
+  let hidden = false;
+  const parked: Array<() => void> = [];
+  let stopWitness: () => void = () => {};
+  let warn: typeof console.warn;
+  let warned: Array<string>;
+  let doors: Array<string>;
+  let sinceLook = 0;
+  const doorLines = (): Array<string> => warned.filter((line) => line.includes('did not come in its bound'));
+
+  /** The kernel's clock in 100 ms steps; the supervisor rolls the page's standing witness once a second (`notePageLook`). */
+  const step = (ms: number): void => {
+    for (let left = ms; left > 0; left -= 100) {
+      manual.advance(Math.min(100, left));
+      sinceLook += Math.min(100, left);
+      if (sinceLook >= 1_000) {
+        sinceLook = 0;
+        notePageLook();
+      }
+    }
+  };
+  const show = (): void => {
+    hidden = false;
+    for (const fn of parked.splice(0)) {
+      manual.nextFrame(fn);
+    }
+  };
+
+  beforeEach(() => {
+    resetMandatoryGate();
+    manual = createManualClock(0);
+    hidden = false;
+    parked.length = 0;
+    sinceLook = 0;
+    // A PAGE WHOSE FRAMES CAN STOP — a hidden tab, a window behind another: the clock goes on, no frame is painted.
+    const page: FlowClock = {...manual, nextFrame: (fn) => (hidden ? (parked.push(fn), () => {}) : manual.nextFrame(fn))};
+    setFlowClock(page);
+    __resetFrameWitnessForTesting();
+    stopWitness = standPagePaintWitness();
+    warned = [];
+    warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      warned.push(String(args[0]));
+    };
+    doors = [];
+    registerAnnounceDoor((key) => doors.push(key), () => '');
+  });
+  afterEach(() => {
+    resetMandatoryGate();
+    registerAnnounceDoor(undefined);
+    stopWitness();
+    __resetFrameWitnessForTesting();
+    setFlowClock(undefined);
+    console.warn = warn;
+  });
+
+  it('the beat arrives as the page goes away for 21 s: no door when it comes back — the door only once fifteen PAINTED seconds have passed', () => {
+    noteMandatoryBeatIdentity('parliament:gen1');
+    step(1_000); // the beat stands on a painted page
+    hidden = true;
+    step(16_800); // the page is hidden…
+    step(4_100); // …then behind another window: still no frame
+    expect(doors, 'past the wall\'s fifteen seconds, on a page nobody could look at: no door').to.deep.eq([]);
+    expect(doorLines(), 'and nothing said').to.deep.eq([]);
+    show();
+    step(300);
+    expect(doors, 'back in front: the presentation still has the game\'s time to come').to.deep.eq([]);
+    step(10_000);
+    expect(doors, 'not yet fifteen painted seconds').to.deep.eq([]);
+    step(8_000);
+    expect(doors, 'fifteen painted seconds with no presentation: the door runs').to.deep.eq(['parliament:gen1']);
+    expect(causeOf(doorLines()[0] ?? '', 'warn')?.tier, 'a presentation that did not come on a page that painted is the defect it always was').to.eq('defect');
+  });
+
+  it('…and a presentation once the page is back ends it — no door, nothing said', () => {
+    noteMandatoryBeatIdentity('parliament:gen1');
+    hidden = true;
+    step(20_000);
+    show();
+    step(1_500);
+    markMandatoryBeatPresented('parliament:gen1');
+    step(ANNOUNCE_HARD_CEILING_MS);
+    expect(doors).to.deep.eq([]);
+    expect(doorLines()).to.deep.eq([]);
+  });
+
+  it('control — a page that paints all along: the door at the wall\'s bound, exactly as before', () => {
+    noteMandatoryBeatIdentity('parliament:gen1');
+    step(ANNOUNCE_PENDING_MAX_MS - 100);
+    expect(doors).to.deep.eq([]);
+    step(ANNOUNCE_LOOK_MS + 100);
+    expect(doors).to.deep.eq(['parliament:gen1']);
   });
 });

@@ -85,6 +85,7 @@ import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {ANNOUNCE_HARD_CEILING_MS, ANNOUNCE_LOOK_MS, ANNOUNCE_PENDING_MAX_MS, announceMachine} from '@/client/console/consoleMandatoryAnnounce';
 import {BoardWaitClock, boardWaitClock} from '@/client/console/boardCoverWitness';
+import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {ConsoleTask, TaskKind} from '@/client/console/consoleTaskRouter';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {sittingAskResolution} from '@/client/console/promptSource';
@@ -484,6 +485,15 @@ function announcePlayersTime(): string {
  *    the time of whoever the earlier look found; the player's share is given back, and past the machine's bound the
  *    door runs only at a look of the game's that finds the game's own time of the window spent. A latch the player's
  *    time hid is still the door's to run, said as the defect it is.
+ *  · …AND NEVER THE PAGE's: A SPAN THE PAGE DID NOT PAINT IS NOBODY's TIME (the nightly monkey's `hidden` pass on main,
+ *    run 48360584475 — `parliament-bot-chair`: «the first presentation of parliament:gen1 did not come in its bound»,
+ *    the door run 266 ms after the page came back from 21 s behind another window, over a presentation that waited for
+ *    `resource-transfer` — tokens, which fly on frames). A first presentation waits for the game's scenes to let the
+ *    screen go, and no scene moves on a page that does not paint: a look taken on a page that is not painting
+ *    (`frameWitness.pageStarvedNow` — the standing witness every judge of the screen reads) books the span since the
+ *    look before as the PAGE's (`BoardWaitClock.unpaintedMs` — the wait graph's own book, `waitGraph.stampOffClock`),
+ *    and such a look runs no door: it is not a look of the game's. The bound stays the game's fifteen PAINTED seconds;
+ *    the door it ran there lit a beacon over a plate nobody was looking at.
  *  · THE HARD CEILING (`ANNOUNCE_HARD_CEILING_MS`, on the wall since the beat began): a «player's time» that never ends
  *    must not keep the plate for ever — at the ceiling the door runs whatever the game's clock says, and its line says
  *    it was the ceiling, with the player's share of the wait.
@@ -495,15 +505,18 @@ function announceOwed(run: LiveAnnounce): boolean {
   return liveAnnounce === run && mandatoryGateState.presentedKey !== run.key && mandatoryGateState.acknowledgedKey !== run.key;
 }
 
-/** One LOOK of the plate's clock: the span since the previous look goes to whoever's time it was. The game's own time. */
-function announceLook(run: LiveAnnounce, players: string): number {
+/**
+ * One LOOK of the plate's clock: the span since the previous look goes to whoever's time it was — the page's, when this
+ * look is taken on a page that is not painting (`unpainted`). Returns the game's own time.
+ */
+function announceLook(run: LiveAnnounce, players: string, unpainted: boolean): number {
   const at = flowClock().now();
   if (run.own === undefined) {
     // The first look speaks for the span before it: the clock is seeded at the beat's start with this look's verdict.
     run.own = boardWaitClock(run.since);
     run.own.look(players !== '', run.since);
   }
-  return run.own.look(players !== '', at);
+  return run.own.look(players !== '', at, unpainted);
 }
 
 function runAnnounceDoor(run: LiveAnnounce, how: string): void {
@@ -522,8 +535,9 @@ function announceJudge(run: LiveAnnounce): boolean {
     return false;
   }
   const players = announcePlayersTime();
-  const gameMs = announceLook(run, players);
-  if (!run.pastBound || players !== '' || gameMs < ANNOUNCE_PENDING_MAX_MS) {
+  const unpainted = pageStarvedNow() !== undefined;
+  const gameMs = announceLook(run, players, unpainted);
+  if (!run.pastBound || players !== '' || unpainted || gameMs < ANNOUNCE_PENDING_MAX_MS) {
     return true;
   }
   run.stopClock();
@@ -538,11 +552,13 @@ function announceCeiling(run: LiveAnnounce): void {
     return;
   }
   const players = announcePlayersTime();
-  announceLook(run, players);
+  announceLook(run, players, pageStarvedNow() !== undefined);
   run.stopClock();
   const playersMs = run.own?.behindMs() ?? 0;
+  const pageMs = run.own?.unpaintedMs() ?? 0;
   runAnnounceDoor(run, ` at its hard ceiling — ${Math.round(ANNOUNCE_HARD_CEILING_MS / 1000)} s since the beat, ` +
-    `${Math.round(playersMs / 1000)} s of them the player's own${players !== '' ? `: ${players}` : ''}`);
+    `${Math.round(playersMs / 1000)} s of them the player's own${players !== '' ? `: ${players}` : ''}` +
+    (pageMs > 0 ? `, ${Math.round(pageMs / 1000)} s on a page that did not paint` : ''));
 }
 
 /**
