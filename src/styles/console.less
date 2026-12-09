@@ -17386,7 +17386,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
 .con-notice {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--con-band-bottom, 3.5rem) + 1.3rem);
+    /* ABOVE THE STATUS RAIL, never on it. Every workspace keeps its one-line status rail (the card-status row,
+       `--con-cardstatus-h`) at its foot, and a refusal's reason already stands there; the toast laid at the rail's
+       height covered it word over word («Нельзя разыграть: Уже спасовали…» over «Уже спасовали…» — the screen census,
+       4K). The toast is the press's answer: it stands one rail higher, the rail stays read. */
+    bottom: calc(var(--con-band-bottom, 3.5rem) + var(--con-cardstatus-h, 2.6rem) + 1.5rem);
     transform: translateX(-50%);
     /* Above the footer band (11700 — the command bar + the hand dock cards
        at 11705, which RISE past this toast's 4.8rem line when the pack is

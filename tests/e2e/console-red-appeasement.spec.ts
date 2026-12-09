@@ -136,6 +136,19 @@ test.describe(`P80 Red Appeasement · a play that IS a pass · ${PRESET.id}`, ()
     test.info().annotations.push({type: 'verdict', description: (await verdict.innerText()).replace(/\s+/g, ' ')});
     await shoot(page, 'a-locked');
     await press(page, 'Enter', 900);
+    // THE REFUSAL'S TOAST STANDS ABOVE THE RAIL THAT ALREADY SAYS ITS REASON — never over it (the screen census, 4K:
+    // «Нельзя разыграть: Уже спасовали…» laid over the verdict bar's own «Уже спасовали…», word over word).
+    await expect(page.locator('.con-notice'), 'the refused press is answered by a toast').toBeVisible({timeout: 5_000});
+    const boxes = await readSettled(page, () => page.evaluate(() => {
+      const box = (selector: string): Array<number> | null => {
+        const r = document.querySelector(selector)?.getBoundingClientRect();
+        return r === undefined ? null : [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)];
+      };
+      return {notice: box('.con-notice'), rail: box('.con-hand__verdictbar')};
+    }), {message: 'the toast and the verdict bar at rest'});
+    const [n, r] = [boxes.notice, boxes.rail];
+    expect(n !== null && r !== null && (n[3] <= r[1] || n[1] >= r[3] || n[2] <= r[0] || n[0] >= r[2]),
+      `the toast stands clear of the verdict bar · ${JSON.stringify(boxes)}`).toBe(true);
     await cinematicBeat(page, 900, 'a refused A would have posted by now');
     expect(posts, 'a locked card sends nothing').toEqual([]);
   });
