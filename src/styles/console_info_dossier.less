@@ -1791,6 +1791,20 @@ html.con-profile-handheld .con-dcmp__board { width: 3.6rem; margin-right: .6rem;
 html.con-profile-handheld .con-dcmp { row-gap: .3rem; }
 /* THE WIDE PLATE (it shares the tier with one other, or with none): the board at the scene's scale beside the reading
    column — the composition of 2026-10-19, kept where its column has the width for the name on one line. */
+/* AN EMPTY «ДЕЙСТВИЯ» ON A NARROW TIER (#378). The empty plate composes the ghost of a tile and its one line BESIDE it;
+   on the Deck the plate is ≈ 11.7 rem wide, the line got ≈ 50 px, broke into four lines and its longest word stood
+   39 px past the plate's edge (the Information tour's census: `text/outside/span.con-dacts__voidline`). Below the width
+   that composition needs — the ghost 7 rem + its gap + a line of 8 rem + the plate's own padding — the empty state is
+   a COLUMN: the ghost above, the line under it, centred. */
+@container dossier-plate (max-width: 19rem) {
+    .con-dacts__void {
+        flex-direction: column;
+        justify-content: center;
+        gap: .6rem;
+        text-align: center;
+    }
+}
+
 @container dossier-plate (min-width: 30rem) {
     .con-dcmp {
         display: flex;
