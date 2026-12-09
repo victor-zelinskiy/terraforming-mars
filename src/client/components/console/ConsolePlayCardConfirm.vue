@@ -905,7 +905,7 @@ import ConsoleAmountOperation from '@/client/components/console/foundation/Conso
 import ConsoleVenusBonusRow from '@/client/components/console/foundation/ConsoleVenusBonusRow.vue';
 import ConsoleVenusBonusStep, {VenusBonusStepApi} from '@/client/components/console/foundation/ConsoleVenusBonusStep.vue';
 import {
-  VENUS_SPREAD_LANES, VenusBonusParts, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse, venusWhenHolds,
+  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse, venusWhenHolds,
 } from '@/client/console/venusBonus/venusBonusPreselect';
 import {
   VenusInnerFocus, venusInnerBar, venusInnerClamp, venusInnerFootHints, venusInnerNav, venusInnerOpen, venusInnerPress, venusInnerStageKey,
@@ -3794,13 +3794,19 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
   }
   sub.value = {...subNow, focus: venusInnerClamp(meta, result.parts, result.focus)};
 }
-/** THE CELL BEAT'S PROMISE (PL-1437) for every pre-selected bonus the commit carries — armed at the press. */
-function armVenusPreselects(): void {
+/**
+ * THE CELL BEAT'S PROMISE (PL-1437) for every pre-selected bonus the commit carries — armed at the press, with the
+ * batch's other moves on the rail (#389 — the play's price, its chips, the table's answer ride the same response).
+ */
+function armVenusPreselects(payment: Payment): void {
+  const branch = selectedBranch.value;
+  const known = venusBatchKnown(actionKnownRailMoves(branch, captured.value, payment),
+    reactionRailSpecs(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts));
   for (const [index, parts] of Object.entries(venusParts.value)) {
-    const step = selectedBranch.value?.steps[Number(index)];
+    const step = branch?.steps[Number(index)];
     const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
     if (meta !== undefined && venusPreselectResponse(meta, parts) !== undefined) {
-      armVenusBonusCell(venusPreselectArm(meta, parts));
+      armVenusBonusCell(venusPreselectArm(meta, parts, known));
     }
   }
 }
@@ -5731,7 +5737,7 @@ function submit(): void {
   }
   armCommitWitness();
   // The Venus bonus this play pre-selected flies off its cell once the board tells the step (P89 · EL, PL-1437).
-  armVenusPreselects();
+  armVenusPreselects(payment);
   emit('confirm', {
     branchIndex: b.index,
     // The branch slot's pre-select address — the server's (`ActionPreviewBranch.for`).

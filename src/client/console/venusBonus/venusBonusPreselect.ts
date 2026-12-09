@@ -26,7 +26,7 @@ import {VenusWildChoice, venusBaseCount, venusBonusResponse, venusWildTargets} f
 import {SpreadState, spreadComplete} from '@/client/console/cardResourceDistribution';
 import {STANDARD_UNITS} from '@/client/console/taskResponses';
 import {VenusBonusCellArm} from '@/client/console/scaleStepReward/venusBonusCellBeat';
-import {cardResourceKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {cardResourceKey, railRowKey, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {translateText} from '@/client/directives/i18n';
 
 /** «Шкала Венеры 16 % → 18 %» — the raise that earned the bonus (`VenusBonusPromptMeta.step`), or '' (an older save). ONE reading for the hosted surface and the composers' row. */
@@ -108,7 +108,7 @@ export function venusPreselectResponse(meta: VenusBonusPromptMeta, parts: VenusB
  * THE CELL BEAT'S PROMISE (PL-1437) for a pre-selected answer — the rows and the card the wild lands on, flown off the
  * cell the step reaches once the board tells it. `preselected`: no bonus prompt will stand (`venusBonusAnswerApplied`).
  */
-export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusParts): VenusBonusCellArm {
+export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusParts, known?: Readonly<Record<string, number>>): VenusBonusCellArm {
   const units: Partial<Record<string, number>> = {};
   for (const [key, n] of Object.entries(parts.spread ?? {})) {
     if (n > 0) {
@@ -122,7 +122,22 @@ export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusP
     ...(card !== undefined && resource !== undefined ? {card: {name: card, resource: cardResourceKey(String(resource))}} : {}),
     ...(meta.step !== undefined ? {step: meta.step} : {}),
     preselected: true,
+    ...(known !== undefined ? {known} : {}),
   };
+}
+
+/**
+ * THE BATCH's OTHER MOVES ON THE RAIL for a pre-selected bonus (#389) — the commit's own known moves (its price, its
+ * chips: `actionKnownRailMoves`) plus the table's answer on the rail's rows: what the cell beat's check allows for
+ * beside the bonus, which rides the same response.
+ */
+export function venusBatchKnown(known: Readonly<Record<string, number>>, answers: ReadonlyArray<ResourceTransferSpec>): Record<string, number> {
+  const out: Record<string, number> = {...known};
+  for (const spec of answers) {
+    const row = railRowKey(spec);
+    out[row] = (out[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
+  }
+  return out;
 }
 
 /**
