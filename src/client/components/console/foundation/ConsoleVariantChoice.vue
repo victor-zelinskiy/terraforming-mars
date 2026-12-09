@@ -245,6 +245,19 @@ function fitPalette(): void {
         const own = (parseFloat(rs.paddingLeft) || 0) + (parseFloat(rs.paddingRight) || 0);
         need = Math.max(need, (hi - lo + own) * (zoomOf(reading) / tileZoom) + pad);
       }
+      // …AND A REFUSED TILE'S REASON KEEPS ITS LONGEST WORD («Невозможно уменьшить производство» wraps by its words, and
+      // on the couch's 4K «Невозможно» stood 10 px past its plate — the census, Utopia Invest). The plate's MIN-CONTENT
+      // width is that word with the plate's padding — a width of the words, never of the tile, so the floor never reads
+      // its own answer.
+      for (const reason of Array.from(tile.querySelectorAll<HTMLElement>('.con-vchoice__reason'))) {
+        const was = reason.style.width;
+        reason.style.width = 'min-content';
+        const word = reason.offsetWidth;
+        reason.style.width = was;
+        if (word > 0) {
+          need = Math.max(need, word * (zoomOf(reason) / tileZoom) + pad);
+        }
+      }
     }
   }
   if (need > 0) {
