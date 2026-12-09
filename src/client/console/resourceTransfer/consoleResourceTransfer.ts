@@ -306,22 +306,38 @@ export function surfaceClear(surface: Element | null | undefined): Promise<void>
   trail(undefined, 'surface:wait', {surface: describeEl(surface as Element), ends: liveEndsOn(surface as Element)});
   return new Promise<void>((resolve) => {
     let done = false;
+    // THE WAIT IS A NODE OF THE WAIT GRAPH FOR ITS WHOLE LIFE — begun HERE, with the wait, never at its ceiling: the tokens
+    // fly on frames, and its ceiling is judged against the frames the page painted WHILE IT STOOD (law 25,
+    // `ceilingWait.ts`). Begun at the ceiling, its witness watched nothing — every ceiling read «the page painted», and a
+    // fold that waited out a page behind another window was filed as a lost end (the nightly `hidden` pass on main, run
+    // 48360584475 — `terralabs-research`, two lines of a wait that stood wholly on a page that did not paint).
+    const wait = beginCeilingWait({id: 'transfer:surface-clear', owner: 'consoleResourceTransfer', what: 'the tokens on a folding surface landed',
+      maxMs: SURFACE_CLEAR_CEILING_MS, detail: describeEl(surface as Element)});
     // A GUARANTEED release (the kernel's — whoever folds the surface awaits this): at the ceiling, or when the game screen
     // leaves, whichever comes first.
-    const disarmCeiling = consoleSessionScope().guarantee(SURFACE_CLEAR_CEILING_MS, 'the tokens on a folding surface landed', () => {
-      if (!done) {
-        trail(undefined, 'surface:ceiling', {surface: describeEl(surface as Element), ends: liveEndsOn(surface as Element)});
-        // …and on the wait graph's worklist: a surface still carrying a token past every honest flight is a lost end.
-        beginCeilingWait({id: 'transfer:surface-clear', owner: 'consoleResourceTransfer', what: 'the tokens on a folding surface landed',
-          maxMs: SURFACE_CLEAR_CEILING_MS, detail: describeEl(surface as Element)}).ceiling();
-        settle();
+    const owner = consoleSessionScope();
+    const disarmCeiling = owner.guarantee(SURFACE_CLEAR_CEILING_MS, 'the tokens on a folding surface landed', () => {
+      if (done) {
+        return;
       }
+      if (owner.ended !== undefined) {
+        // The game screen left first: nothing is owed to a surface of a game that is over — abandoned, nothing said.
+        wait.end();
+      } else {
+        trail(undefined, 'surface:ceiling', {surface: describeEl(surface as Element), ends: liveEndsOn(surface as Element)});
+        // …and on the wait graph's worklist: a surface still carrying a token past every honest flight is a lost end —
+        // on a page that painted (on one that did not, the line says the page's reason).
+        wait.ceiling();
+      }
+      settle();
     });
     const settle = () => {
       if (done) {
         return;
       }
       done = true;
+      // (Met — unless the ceiling or the owner's end already closed the node: then this is a no-op.)
+      wait.met();
       disarmCeiling();
       const at = clearWaiters.findIndex((w) => w.settle === settle);
       if (at >= 0) {
