@@ -8041,7 +8041,17 @@ watch(() => props.playerView, () => {
   // its answer (a poll can deliver an unchanged view mid-flight; the
   // shell's resolve closes the composer when the answer lands). Any
   // other fresh view means the prompt moved on — re-arm the CTA.
-  if (!isSurfaceAwaitingHandoff()) {
+  // …BUT NEVER PAST AN ANSWER (FREEZE ZERO · #290, its second road — CI's Autopilot 48220686804, game 192003, «Frontier
+  // Labs» twice). A SENT commit (`commitSent`) whose handoff is gone was ANSWERED: every way a sent press fails unwinds
+  // the commit itself (a refusal, a lost or unreadable answer — `abortConsoleActionCommit` → the `abortNonce` watcher
+  // re-arms the CTA). The handoff of an answered commit is cleared AT the answer whenever the workspace hosts the result
+  // (`outcomeController.resolveAnsweredCommit`'s claimed path — a draw, a reveal, a step): the composer stays as the
+  // record of what was sent, its rail half still flying off it. Re-armed there, the CTA offered «A Подтвердить
+  // выполнение» / «B Отмена» under «Выполнение»; the press confirmed the spent action again (the card no longer offered,
+  // or «SelectCard not found in waitingFor tree») and the host folded the composer back (`closeComposer`) under the
+  // commit's own tokens — «[story] untold token:rail-reward — no-source … card-resource:mech+1». Past the commit
+  // boundary the CTA stays «Выполняется…»; the stage that hosts the result owns the pad.
+  if (!isSurfaceAwaitingHandoff() && !commitSent.value) {
     submitting.value = false;
   }
 });

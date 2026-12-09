@@ -179,6 +179,30 @@ let seededReactionBlock: number | undefined;
 const RAIL_SURFACE_DEBT = 'action-commit-rail';
 
 /**
+ * …AND THE COMMIT's PLAIN WAVE IN THE SAME BOOK (#290's residual). A plan's reward WAVE (`ActionCommitPlan.specs` — the
+ * gains no rail half carries) is born on the composer's printed icons only when the shell flies it (`finishDismiss` →
+ * `runCommitRewardWave`, at the commit beat's settle). The view that pays it is applied earlier, in the transport's
+ * block, and a fold that asks the law in between — the terraformed scene's recede, armed later in that same block — saw
+ * a clear surface. Owed from the view that pays it (the rail's own rule: a view that moved none of its rows is not its
+ * answer) until the shell has STARTED it (`commitWaveStarted` — its tokens are the registry's account from there), or
+ * the commit is released any way (`onActionCommitRelease`). A paying view moves the game's age, so the commit is
+ * resolved by that very view.
+ */
+const WAVE_SURFACE_DEBT = 'action-commit-wave';
+
+function seedActionCommitWave(plan: ActionCommitPlan | undefined, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
+  if (plan === undefined || plan.specs.length === 0 || railRewardOwed({cause: plan.specs, reactions: []}, before, after)) {
+    return;
+  }
+  oweSurfaceTokens(WAVE_SURFACE_DEBT, owedSurface());
+}
+
+/** The shell STARTED the commit's wave (`runCommitRewardWave`): its tokens are registered — the wave's debt is settled. */
+export function commitWaveStarted(): void {
+  settleSurfaceDebt(WAVE_SURFACE_DEBT);
+}
+
+/**
  * The longest a seeded half waits for its flight — the CEILING of its own named hold (`action-commit-rail-owed`), on
  * the hold registry's wall clock, never a delayed call on the animation clock (T09, decision 6: GSAP's clock stands
  * still with the compositor, and a net on it either never fires or fires before a slow dismissal). The shell flies the
@@ -256,6 +280,8 @@ export function seedActionCommitRail(before: PlayerViewModel | undefined, after:
   // specs are matched by identity later (the link's tokens against the entry's cause).
   const plan = toRaw(actionCommitState.plan);
   const rail = plan === undefined ? undefined : toRaw(plan.rail);
+  // (The plan's plain wave, whatever its rail half — `WAVE_SURFACE_DEBT`.)
+  seedActionCommitWave(plan, before, after);
   if (plan === undefined || rail === undefined || plan === seededPlan) {
     return;
   }
@@ -677,6 +703,8 @@ export function flyStagedVotePrice(): Promise<void> | undefined {
 // A commit released WITHOUT its handoff (the workspace hosts the result, a rejected submit, a reset) owes no
 // flight: a half still waiting for one ticks now. A half in the air keeps flying — its own chain releases it.
 onActionCommitRelease((why) => {
+  // Released (its fold — after its wave's tokens were away —, a hosted result, a refusal, a reset): no wave is owed any more.
+  settleSurfaceDebt(WAVE_SURFACE_DEBT);
   if (actionCommitRailState.phase === 'seeded') {
     endHalf(why);
   } else if (owedPlan !== undefined && owedPlan !== seededPlan) {
@@ -713,6 +741,7 @@ registerAnimationHoldSupplier('action-commit-rail-owed', () => actionCommitRailS
 /** Test-only reset. */
 export function resetActionCommitRail(): void {
   endHalf('reset');
+  settleSurfaceDebt(WAVE_SURFACE_DEBT);
   seededPlan = undefined;
   owedPlan = undefined;
   actionCommitRailState.lastEnd = '';
