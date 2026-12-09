@@ -28,7 +28,7 @@ function entrance(): Entrance {
     resolve = res;
     reject = rej;
   });
-  let playState: AnimationPlayState = 'running';
+  let playState: 'idle' | 'running' | 'paused' | 'finished' = 'running';
   const anim = {
     get playState() {
       return playState;
