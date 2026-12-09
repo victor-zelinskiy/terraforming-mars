@@ -192,4 +192,30 @@ describe('venusBonusCellBeat — the bonus is born on its cell', () => {
     expect(venusBonusAnswerApplied(live, at(18, true), at(18)), 'the live surface\'s answer: asked before, not after').is.true;
     expect(venusBonusAnswerApplied(live, at(16), at(18)), 'a live arm never guesses from the scale').is.false;
   });
+
+  /*
+   * A PRE-SELECTED ANSWER RIDES THE COMMIT, AND SO DOES THE COMMIT's PRICE (#389 — the scheduled Autopilot 48382632700,
+   * game 235004: «[story] untold token:venus-bonus-cell — mismatch, shown ticked — stock:megacredits: expected +1,
+   * applied -12»). The play composer pre-selected «+1 M€» for the raise its card made, and the same response paid the
+   * card's 13 M€: the check knew nothing of the batch, read −12 against +1, ticked the row and said the story untold.
+   * The composer arms the bonus with the batch's other moves on the rail (`VenusBonusCellArm.known`).
+   */
+  it('a pre-selected bonus is checked beside the batch\'s OTHER moves on the rail — the play\'s price is no mismatch of the bonus', () => {
+    const at = (level: number, megacredits: number) =>
+      ({...view({megacredits}, false), game: {phase: 'action', venusScaleLevel: level}} as unknown as PlayerViewModel);
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    try {
+      armVenusBonusCell({units: {megacredits: 1}, step: {from: 16, to: 18}, preselected: true, known: {'stock:megacredits': -13}});
+      seedVenusBonusCellHold(at(16, 30), at(18, 18));
+    } finally {
+      console.warn = warn;
+    }
+    expect(heldStock('megacredits'), 'the bonus\'s M€ is held for its token off the cell').eq(1);
+    expect(venusBonusCellState.degraded, 'nothing degraded').is.false;
+    expect(said.filter((line) => line.startsWith('[story]')), 'no story untold').to.deep.eq([]);
+  });
 });

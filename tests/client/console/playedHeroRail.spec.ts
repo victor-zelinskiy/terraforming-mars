@@ -233,6 +233,55 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
         expect(playedHeroState.reactions).eq('held');
       });
 
+      /*
+       * THE PRICE OFF A CARD THE COMPOSER CHOSE IS THE PLAY's OWN MOVE TOO (#386 · #387 — the scheduled Autopilot
+       * 48382632700, game 235003, the bottle and the browser alike: «Soil Enrichment: the capsules —
+       * card-resource:microbe@Decomposers: expected +2, applied +1»). Soil Enrichment spends a microbe of the card the
+       * composer's step chose — Decomposers — and Decomposers answers the play's Microbe and Plant tags: −1 and +2 on ONE
+       * counter. The answer's check knew only the play's own GAINS, so the +1 it read was «not the promise» and the
+       * answer ticked with no token; the spend's own check knew nothing of the answer, so its token never flew either.
+       */
+      it('the price off a card the composer CHOSE, on the same holder, is a KNOWN move beside the promise — and the promise beside the price', () => {
+        const DECOMPOSERS = CardName.DECOMPOSERS;
+        const withMicrobes = (mc: number, microbes: number): PlayerViewModel => {
+          const v = view({tr: 20, mc});
+          (v.thisPlayer as unknown as {tableau: Array<{name: CardName, resources: number}>}).tableau = [{name: DECOMPOSERS, resources: microbes}];
+          return v;
+        };
+        armPlayedHero(CardName.SOIL_ENRICHMENT, true, {
+          manualTableOpen: false,
+          targetSpends: [{channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: DECOMPOSERS, direction: 'loss'}],
+          reactions: [{spec: {channel: 'card-resource', resource: 'microbe', amount: 2, targetCard: DECOMPOSERS}, tag: Tag.MICROBE}],
+        });
+        const said: Array<string> = [];
+        const warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+        try {
+          // −1 the play spent, +2 the table answered: the counter moved by +1.
+          seedPlayedHeroRewardHold(withMicrobes(60, 3), withMicrobes(54, 4));
+        } finally {
+          console.warn = warn;
+        }
+        expect(playedHeroState.reactions, 'the answer is held — the spend is a known move beside it').eq('held');
+        expect(heldCardCapsule(DECOMPOSERS)).eq(2);
+        expect(said.filter((line) => line.startsWith('[story]')), 'no story untold').to.deep.eq([]);
+        // A counter that moved otherwise still names itself (the spend known, the answer not what was promised):
+        armPlayedHero(CardName.SOIL_ENRICHMENT, true, {
+          manualTableOpen: false,
+          targetSpends: [{channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: DECOMPOSERS, direction: 'loss'}],
+          reactions: [{spec: {channel: 'card-resource', resource: 'microbe', amount: 2, targetCard: DECOMPOSERS}, tag: Tag.MICROBE}],
+        });
+        console.warn = () => {};
+        try {
+          seedPlayedHeroRewardHold(withMicrobes(60, 3), withMicrobes(54, 5));
+        } finally {
+          console.warn = warn;
+        }
+        expect(playedHeroState.reactions).match(/^mismatch: card-resource:microbe@Decomposers: expected \+1, applied \+2/);
+      });
+
       it('reduced motion holds nothing; an abort lets go', () => {
         reduceMotionOverrideState.enabled = true;
         armPlayedHero(CardName.RESEARCH, false, {manualTableOpen: false, reactions: [reaction(2)]});
