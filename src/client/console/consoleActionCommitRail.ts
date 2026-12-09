@@ -77,7 +77,9 @@ import {centreEndOf, pulseCommitRing} from '@/client/console/consoleActionCommit
 import {ResourceTransferSpec, TransferEnd, TransferEndLike} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {RailAnswerFlight, flyRailReward, flyRailRewardLink, railRewardHoldsAnswer, railRewardOwed, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {cardReactionAnswerFlight, composeAnswerFlights, markReactionCause, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
-import {SURFACE_CLEAR_CEILING_MS, noteTransferTrail, surfaceClear, surfaceHoldsTokens} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {
+  SURFACE_CLEAR_CEILING_MS, noteTransferTrail, oweSurfaceTokens, settleSurfaceDebt, surfaceClear, surfaceHoldsTokens,
+} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {RECEIVE_READ_MS, runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
@@ -165,6 +167,18 @@ let owedPlan: ActionCommitPlan | undefined;
 let seededReactionBlock: number | undefined;
 
 /**
+ * THE HALF's NAME IN THE FOLD's BOOK OF DEBTS (`oweSurfaceTokens`). FREEZE ZERO · #290 (CI's autopilot, game 192003, two
+ * replays of five): the answer that pays the half is applied in the transport's block, but its first token is born only
+ * when the shell flies the chain — at the commit beat's settle, a frame or more later. In between nothing stood on the
+ * surface's account, and a fold that asks the law saw a clear surface: «МАРС ТЕРРАФОРМИРОВАН», armed by that very view,
+ * receded «ДЕЙСТВИЯ КАРТ» under Mining Mechs' spend («surface folded under its token — the birth of
+ * card-resource:mech@Mining Mechs off div.pcard__res»). The half OWES its surface its tokens from the block that seeds it
+ * until the chain hands the surface to the tokens themselves (`foldWhenClear` — its last tokens STARTED, the registry
+ * holds what still stands), or the half ends any way (`resetHalf`).
+ */
+const RAIL_SURFACE_DEBT = 'action-commit-rail';
+
+/**
  * The longest a seeded half waits for its flight — the CEILING of its own named hold (`action-commit-rail-owed`), on
  * the hold registry's wall clock, never a delayed call on the animation clock (T09, decision 6: GSAP's clock stands
  * still with the compositor, and a net on it either never fires or fires before a slow dismissal). The shell flies the
@@ -219,6 +233,8 @@ function resetHalf(why: string): void {
   actionCommitRailState.capsules = [];
   actionCommitRailState.lastEnd = why;
   seededRailRef.value = undefined;
+  // (Whatever the chain started is on the registry's account; whatever it never will start is owed no more.)
+  settleSurfaceDebt(RAIL_SURFACE_DEBT);
 }
 
 /** End the half early: every row it still holds ticks now (honestly late, never lost). */
@@ -263,6 +279,10 @@ export function seedActionCommitRail(before: PlayerViewModel | undefined, after:
     return;
   }
   seededRailRef.value = rail;
+  // THE ANSWER's TOKENS ARE ON THE SURFACE's ACCOUNT FROM THIS BLOCK (#290 — `RAIL_SURFACE_DEBT`): every fold that asks
+  // the law — a collapse, a conclusion, a leave, the terraformed scene's recede seeded later in this same block — sees
+  // the surface owed before the first token exists.
+  oweSurfaceTokens(RAIL_SURFACE_DEBT, owedSurface());
   // ONE ANSWER (P82 · H1): the reactors this commit's answer raises are THIS block's.
   seededReactionBlock = reactionDeclarationBlock();
   // THE SCORE CELL (TR55, К-V2): a card a link LANDS a resource on scores with that touchdown — its share (the server's
@@ -389,6 +409,14 @@ function commitSurface(): Element | null {
 }
 
 /**
+ * Where the seeded half's tokens will stand — the composer the commit was pressed in (the shell folds it, the band
+ * surface around it contains it: both read it owed), else the action band.
+ */
+function owedSurface(): Element | null {
+  return typeof document === 'undefined' ? null : document.querySelector('[data-motion-surface="action-composer"]') ?? commitSurface();
+}
+
+/**
  * FLY — the shell's handoff. A plan whose half was not seeded (reduced motion,
  * a mismatch, no rail half at all) flies nothing and may fold at once.
  * `surface` — the surface the shell folds (its motion surface); the action workspace's band by default.
@@ -438,6 +466,12 @@ export function flyActionCommitRail(armed: ActionCommitPlan | undefined, surface
       return;
     }
     foldAsked = true;
+    // THE HAND-OVER (#290): the chain's last tokens have started — what still stands on the surface is the registry's
+    // own account from here; the half's debt since its seed is settled. (Only while the half is still THIS flight's: a
+    // half seeded over it owns the debt now.)
+    if (seededRailRef.value === rail) {
+      settleSurfaceDebt(RAIL_SURFACE_DEBT);
+    }
     const el = surfaceEl();
     if (surfaceHoldsTokens(el)) {
       void foldDebt.wait(settled('the surface clear of the chain\'s tokens', surfaceClear(el)),

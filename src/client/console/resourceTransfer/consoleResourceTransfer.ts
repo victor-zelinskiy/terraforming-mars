@@ -278,6 +278,22 @@ export function surfaceHoldsTokens(surface: Element | null | undefined): boolean
 }
 
 /**
+ * DOES ANY BAND SURFACE STILL CARRY A TOKEN — an end born on it or landing on it, or a series a host still owes it? The
+ * question of a fold that takes EVERY band surface at once: «МАРС ТЕРРАФОРМИРОВАН»'s recede fades every `.con-ws` by
+ * opacity (`.con-root--terraformed`), so it is the law of the fold asked of all of them (FREEZE ZERO · #290 — the recede
+ * took «ДЕЙСТВИЯ КАРТ» from under Mining Mechs' spend, armed by the very view that answered the action). Read
+ * REACTIVELY — every writer of the registry and of the debts bumps its edge; a surface mounting or leaving is read by
+ * the asker's own re-read.
+ */
+export function bandSurfacesHoldTokens(): boolean {
+  void tokenEdge.value;
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  return Array.from(document.querySelectorAll(FOLDING_SURFACE)).some((surface) => surfaceHoldsTokens(surface));
+}
+
+/**
  * THE FOLD'S ONE QUESTION: resolves once `surface` is neither the SOURCE of a token still to leave it nor the
  * DESTINATION of a token still to be absorbed on it — at once when it is not (or is gone). Ask it AFTER the runs that may
  * touch the surface have STARTED (a run registers its tokens synchronously, in the call). Bounded: a run that stalls is
