@@ -255,7 +255,9 @@ for (const preset of PRESETS) {
       })), {message: 'the columns of the campaign cards'});
       const told = columns.map((c) => `«${c.name}» ${c.lines} line(s), fit «${c.fit}», over ${c.over}, crew −${c.crewCut}`).join(' · ');
       console.log(`[lobby columns ${preset.id}] ${told}`);
-      expect(columns.length, 'the five campaigns stand').toBe(5);
+      // (At least the five made here: every campaign of a run is Alice's, and the run's server keeps them all — the
+      // stand's deck frame met ten. The law below is asked of every card the lobby shows.)
+      expect(columns.length, 'the five campaigns made here stand, among whatever else the run made').toBeGreaterThanOrEqual(5);
       expect(columns.filter((c) => c.crewCut > 1).map((c) => c.name), `no crew row is cut: it stands whole or leaves whole · ${told}`).toEqual([]);
       expect(columns.filter((c) => c.over > 1).map((c) => c.name), `no column is longer than its card · ${told}`).toEqual([]);
       await expect(card.locator('.cm-lcard__node'), 'the route: one node per mission').toHaveCount(4);
