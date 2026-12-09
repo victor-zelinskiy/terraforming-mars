@@ -231,6 +231,20 @@ describe('ConsoleVariantChoice', () => {
       await w.setProps({options: six()});
       await nextTick();
       expect(group.style.getPropertyValue('--vchoice-need'), 'a reading is brought into the tile\'s pixels by its zoom').to.eq('225px');
+      expect(group.hasAttribute('data-vchoice-fold'), 'a group with no width of its own measured decides no fold').to.equal(false);
+
+      // THE FOLD KEEPS ITS TILES EQUALS: a group 700 px wide (a gap of 8) holds three tiles of that floor in a line, so the
+      // six fold as 3 + 3 — one width for every tile, the line's share (228 px), never 4 + 2 with the last two grown.
+      Object.defineProperty(group, 'clientWidth', {configurable: true, get: () => 700});
+      group.style.columnGap = '8px';
+      await w.setProps({options: six()});
+      await nextTick();
+      expect([group.getAttribute('data-vchoice-fold'), group.style.getPropertyValue('--vchoice-tile')], 'six fold as 3 + 3, one width').to.deep.equal(['3', '228px']);
+      // …and a group wide enough for all six in one line folds nothing: the tiles share the line as equals.
+      Object.defineProperty(group, 'clientWidth', {configurable: true, get: () => 2000});
+      await w.setProps({options: six()});
+      await nextTick();
+      expect([group.hasAttribute('data-vchoice-fold'), group.style.getPropertyValue('--vchoice-tile')], 'one line: no fold').to.deep.equal([false, '']);
 
       // Another layout has no such floor: the variable is taken back.
       await w.setProps({layout: 'compare'});
