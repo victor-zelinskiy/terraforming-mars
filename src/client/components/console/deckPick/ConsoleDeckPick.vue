@@ -966,7 +966,25 @@ function finishDeal(): void {
 // ── FIT ─────────────────────────────────────────────────────────────
 function scheduleFit(): void {
   fitRetries.value = 0;
-  void nextTick(() => fitRow());
+  void nextTick(() => {
+    fitRow();
+    fitPredeck();
+  });
+}
+/*
+ * THE PRELUDE DECK'S COLUMN IS NO TALLER THAN THE ROW IT STANDS BESIDE (#378). It is centred on the row (its anchor,
+ * the sheet); where its three stations are taller than the row — the Deck and 720: a column of 462 px beside a row of
+ * ~370, standing across the status band under the row — it is scaled to the row (`--con-dp-predeck-k`, a transform:
+ * `offsetHeight` never sees it, so the measure never reads its own answer).
+ */
+function fitPredeck(): void {
+  const deck = root.value?.querySelector<HTMLElement>('.con-deckpick__predeck') ?? null;
+  const strip = row.value ?? null;
+  if (deck === null || strip === null || strip.clientHeight === 0 || deck.offsetHeight === 0) {
+    return;
+  }
+  const k = Math.min(1, Math.floor((strip.clientHeight / deck.offsetHeight) * 1000) / 1000);
+  deck.style.setProperty('--con-dp-predeck-k', String(k));
 }
 /**
  * ONE geometry engine, shared with every other card stage in a workspace
