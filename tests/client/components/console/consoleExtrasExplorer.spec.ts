@@ -147,7 +147,7 @@ describe('ConsoleExtrasExplorer — the surface\'s own life, and what a parent r
 
     expect(w.find('.con-exr__detail-name').text()).to.eq(CardName.BIRDS);
     expect(w.find('.con-exr__detail-now').text()).to.eq('Now: +3 VP');
-    expect(bar(), '«Select» over the column').to.deep.eq(['Players', 'Select', 'To overview', 'Close']);
+    expect(bar(), 'the cursor stands on the type selected: no «Select» promised over it (#360)').to.deep.eq(['Players', 'To overview', 'Close']);
   });
 
   it('a PARENT\'s ref sees `handleIntent` and `selectType` — and nothing else', () => {
@@ -187,7 +187,42 @@ describe('ConsoleExtrasExplorer — the surface\'s own life, and what a parent r
     await nextTick();
     expect(extrasExplorerUi).to.deep.include({typeKey: first, typeCursor: 0, cardCursor: 0, zone: 'types'});
     expect(wrapper.find('.con-exr__hero-name').text()).to.eq('Animals');
-    expect(bar()).to.deep.eq(['Players', 'Select', 'To overview', 'Close']);
+    expect(bar(), 'the cursor on the type just selected: nothing to select there').to.deep.eq(['Players', 'To overview', 'Close']);
+    reach.handleIntent(nav('down'));
+    await nextTick();
+    expect(bar(), '«Select» over another type').to.deep.eq(['Players', 'Select', 'To overview', 'Close']);
+  });
+
+  it('the bar promises A exactly where A acts (#360): over the type already selected A has nothing to select, and no «Select» is offered', async () => {
+    // Contract 2's nightly reading (run 48079689991): four `unanswered-intent:select:*` lines, each the same road —
+    // Y, the ring left onto the satellite, A opens this screen ON that type, and every A after it, taken, moved nothing
+    // under a bar that offered «Select». The bar and the pad read ONE answer of what A selects.
+    const w = mountExplorer();
+    const reach = w.vm as unknown as ExplorerReach;
+    /** The screen's own state, the viewer included: what an A that ACTS changes. */
+    const state = (): string => JSON.stringify({typeKey: extrasExplorerUi.typeKey, typeCursor: extrasExplorerUi.typeCursor,
+      zone: extrasExplorerUi.zone, cardCursor: extrasExplorerUi.cardCursor, zoom: consoleCardZoom.card?.name});
+    const offered = (): boolean => (extrasExplorerUi.barCommands ?? []).some((c) => c.control === 'confirm' && c.enabled !== false);
+    /** One A: was it offered, and did it act? */
+    const pressA = async (): Promise<{offered: boolean, acted: boolean}> => {
+      const before = {offered: offered(), state: state()};
+      reach.handleIntent(A);
+      await nextTick();
+      const acted = state() !== before.state;
+      closeConsoleCardZoom();
+      await nextTick();
+      return {offered: before.offered, acted};
+    };
+
+    const first = extrasExplorerUi.typeKey;
+    expect(await pressA(), 'the screen opened ON a type: the cursor stands on the selected one').to.deep.eq({offered: false, acted: false});
+    reach.handleIntent(nav('down'));
+    await nextTick();
+    expect(await pressA(), 'the cursor on another type: A selects it, and the bar said so').to.deep.eq({offered: true, acted: true});
+    expect(extrasExplorerUi.typeKey, 'the second type is selected').to.not.eq(first);
+    expect(w.find('.con-exr__hero-name').text()).to.eq('Microbes');
+    expect(await pressA(), 'the type just selected is the selected one: nothing more to select').to.deep.eq({offered: false, acted: false});
+    expect(bar(), 'the bar over the selected type').to.deep.eq(['Players', 'To overview', 'Close']);
   });
 
   it('a SEAT SWITCH restarts the gallery and lands on a type the new seat has; a rival\'s score stays hidden', async () => {

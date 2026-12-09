@@ -337,6 +337,27 @@ export function extrasNavigate(
   return state;
 }
 
+/**
+ * WHAT A SELECTS — ONE answer for the pad and the bar (contract 2, #360). On the type column A selects the type under
+ * the cursor; the type the screen already shows as selected has nothing left to select, and neither has the gallery
+ * (its A is the unadvertised alias of X). `undefined` — A selects nothing here, and the bar offers no «Select».
+ *
+ * The screen opens ON a type (the summary's A on a satellite chip seats the cursor on the type it selects), so the
+ * bar that read only the zone promised «Select» over the type just opened, and every A there was taken and did
+ * nothing: four of the nightly monkey's nine `unanswered-intent` lines (run 48079689991), each the same road.
+ */
+export function extrasTypeToSelect<T extends {key: string}>(
+  state: Pick<ExtrasNavState, 'zone' | 'typeCursor'>,
+  types: ReadonlyArray<T>,
+  selectedKey: string | undefined,
+): T | undefined {
+  if (state.zone !== 'types') {
+    return undefined;
+  }
+  const tile = types[state.typeCursor];
+  return tile !== undefined && tile.key !== selectedKey ? tile : undefined;
+}
+
 /** The active gallery page — DERIVED from the cursor (no second state). */
 export function extrasPageOf(cardCursor: number, perPage: number): number {
   return perPage > 0 ? Math.floor(cardCursor / perPage) : 0;

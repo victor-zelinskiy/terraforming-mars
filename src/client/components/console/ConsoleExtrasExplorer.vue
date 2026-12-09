@@ -199,6 +199,7 @@ import {
   extrasNavigate,
   extrasPageCount,
   extrasPageOf,
+  extrasTypeToSelect,
 } from '@/client/console/extrasExplorerModel';
 import {consoleCardZoom, openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import type {ConsoleCommand} from '@/client/console/consoleCommandModel';
@@ -394,6 +395,10 @@ const detailOtherVpText = computed((): string => {
     translateTextWithParams('Card VP (not from resources): ${0}, conditional', [String(other.vpNow)]) :
     translateTextWithParams('Card VP (not from resources): ${0}', [String(other.vpNow)]);
 });
+/** The type A selects now (`undefined` — none): ONE answer the bar and the pad read (`extrasTypeToSelect`, #360). */
+const typeToSelect = computed((): ExtrasTypeVm | undefined => {
+  return extrasTypeToSelect(ui, types.value, selected.value?.key);
+});
 /** The explorer's live command contract — ConsoleInfoMode republishes it. */
 const barState = computed((): Array<ConsoleCommand> => {
   const cmds: Array<ConsoleCommand> = [
@@ -402,9 +407,11 @@ const barState = computed((): Array<ConsoleCommand> => {
   if (types.value.length > 0) {
     // The bot screen has only the type column; a human screen offers
     // «Выбрать» over the column and «Осмотреть» over the gallery.
-    if (viewedIsBot.value || ui.zone === 'types') {
+    // …«Выбрать» only where A SELECTS (the pad's own answer): over the type already selected A has nothing to do,
+    // and a promise there was a press taken for nothing.
+    if (typeToSelect.value !== undefined) {
       cmds.push({control: 'confirm', label: 'Select'});
-    } else if (focusedCard.value !== undefined) {
+    } else if (!viewedIsBot.value && ui.zone === 'cards' && focusedCard.value !== undefined) {
       cmds.push({control: 'secondary', label: 'Inspect'});
     }
   }
@@ -479,8 +486,9 @@ function onNav(dir: 'up' | 'down' | 'left' | 'right'): void {
 }
 function onPrimary(): void {
   if (ui.zone === 'types') {
-    const tile = types.value[ui.typeCursor];
-    if (tile !== undefined && tile.key !== ui.typeKey) {
+    // (The type the bar's «Выбрать» names — never a second reading of the column.)
+    const tile = typeToSelect.value;
+    if (tile !== undefined) {
       lastTypeIndex.value = selectedIndex.value;
       selectExtrasType(tile.key, ui.typeCursor);
     }
