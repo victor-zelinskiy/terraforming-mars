@@ -191,7 +191,7 @@ describe('surfaceClear — a surface never folds under its own token', () => {
     expect(keeps.value).to.eq(false);
   });
 
-  it('…and BOUNDED: the hold is the frame's own clear wait — when the tokens land it is over, and a frame with none is never bounded', async () => {
+  it('…and BOUNDED: the hold is the frame\'s own clear wait — when the tokens land it is over, and a frame with none is never bounded', async () => {
     const keeps = computed(() => frameKeepsTokens(FRAME));
     boundFrameTokenHold(FRAME);                     // nothing stands: a no-op
     expect(keeps.value).to.eq(false);
@@ -232,7 +232,7 @@ describe('surfaceClear — a surface never folds under its own token', () => {
       expect(frameKeepsTokens(FRAME), 'a FRESH read: the token has not landed, its frame still owes it').to.eq(true);
       expect(keeps.value, 'and the cached reader agrees with it — no DOM term moved underneath').to.eq(true);
       dropTransferEnds(51);
-      expect(keeps.value, 'absorbed: the frame may go — heard at the registry's edge').to.eq(false);
+      expect(keeps.value, 'absorbed: the frame may go — heard at the registry\'s edge').to.eq(false);
       // A token born on the host BEFORE it re-mounted holds the frame by the root it stood under, not by the element:
       registerTransferEnds(52, gain, remounted, rail);
       remounted.replaceWith(surface);
@@ -341,7 +341,7 @@ describe('surfaceClear — its ceiling is judged over the frames of its OWN wait
     expect(keeps.value).to.eq(true);
     manual.advance(SURFACE_CLEAR_CEILING_MS + 100);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(ceilings(), 'the frame's wait said its ceiling once').to.have.length(1);
+    expect(ceilings(), 'the frame\'s wait said its ceiling once').to.have.length(1);
     expect(ceilings()[0]).to.contain('frame .con-hand');
     expect(keeps.value, 'past the ceiling: the lost end and the stuck series hold the frame no longer').to.eq(false);
     registerTransferEnds(65, {channel: 'stock', resource: 'megacredits', amount: 2}, icon, rail);
