@@ -199,7 +199,7 @@ describe('OverclockedEquipment', () => {
       const model = or.toModel(t.player) as OrOptionsModel;
       const options = model.options as Array<SelectOptionModel>;
       expect(options.map((o) => o.metadata?.amount)).deep.eq([0, 2, 0, 3, 1, 4]);
-      expect(options[0].metadata?.futile).deep.eq({kind: 'zero-yield', reason: 'Production ${0} → gain 0', reasonParams: ['-1']});
+      expect(options[0].metadata?.futile).deep.eq({kind: 'zero-yield', reason: 'Production ${0} → gain 0', reasonParams: ['−1']});
       expect(options[2].metadata?.futile).deep.eq({kind: 'zero-yield', reason: 'Production 0'});
       expect(options.filter((o) => o.metadata?.futile !== undefined)).has.length(2);
       expect(OVERCLOCKED_RESOURCES.map((r) => overclockedAmount(t.player, r))).deep.eq([0, 2, 0, 3, 1, 4]);

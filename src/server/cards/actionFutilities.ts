@@ -46,11 +46,14 @@ export function zeroYield(): ActionFutilityVerdict {
 
 /**
  * A gain «as many as your production of it» counted off a production that stands at 0 or below (TR54 Overclocked
- * Equipment's option): nothing to gain. The production rides as a param — a negative M€ production reads «−1 → 0».
+ * Equipment's option): nothing to gain. The production rides as a param — a negative M€ production reads «−1 → 0»,
+ * with the typographic MINUS: a hyphen-minus before a digit binds to the word before it (no line break between
+ * «производство» and «-1»), and a palette tile that had to hold «производство -1» on one line folded the couch's row
+ * of six into two (E2E, 2026-12-09).
  */
 export function noProduction(production: number): ActionFutilityVerdict {
   return production < 0 ?
-    {kind: 'zero-yield', reason: 'Production ${0} → gain 0', reasonParams: [String(production)]} :
+    {kind: 'zero-yield', reason: 'Production ${0} → gain 0', reasonParams: [`−${Math.abs(production)}`]} :
     {kind: 'zero-yield', reason: 'Production 0'};
 }
 
