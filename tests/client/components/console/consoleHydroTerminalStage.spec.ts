@@ -7,6 +7,7 @@ import {
 } from '@/client/console/hydroFlow/consoleHydroFlow';
 import {hydroMarkerState, resetHydroMarker} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {hydroNetworkState, resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
+import {consoleHydroUi} from '@/client/console/consoleHydroState';
 
 /**
  * THE TERMINAL STAGE FOLLOWS THE PRESENTATION CURSOR — never the rules cursor.
@@ -40,12 +41,12 @@ function viewerPlayer() {
   };
 }
 
-function mountSection() {
+function mountSection(seat: ReturnType<typeof viewerPlayer> = viewerPlayer()) {
   return mount(ConsoleHydroSection, {
     props: {
       playerView: {
-        thisPlayer: viewerPlayer(),
-        players: [viewerPlayer()],
+        thisPlayer: seat,
+        players: [seat],
         game: {},
         waitingFor: undefined,
       } as never,
@@ -83,6 +84,35 @@ function terminalTraversal(): Omit<HydroCommitRecord, 'phase'> {
     ],
   };
 }
+
+/*
+ * #360 — the scheduled Autopilot 48382632700, game 235015: «Back to plan» offered at the network's LAST stage, pressed
+ * and taken three times, nothing moved (`onPrimary` walks to the stage ahead, and the walk clamps to the last stage —
+ * where the player already stands). At the end there is nothing to plan: the browse offers no A.
+ */
+describe('consoleHydroSection — «Back to plan» only while a plan can stand ahead', () => {
+  afterEach(() => {
+    resetHydroFlow();
+    resetHydroMarker();
+    resetHydroPlan();
+    hydroNetworkState.preview = undefined;
+  });
+  const confirmLabels = (): Array<string> => consoleHydroUi.commands.filter((c) => c.control === 'confirm').map((c) => c.label);
+
+  it('at the network\'s last stage the browse offers no «Back to plan»', async () => {
+    const wrapper = mountSection();
+    await wrapper.vm.$nextTick();
+    expect(confirmLabels()).to.not.include('Back to plan');
+    wrapper.unmount();
+  });
+
+  it('…and short of it, on the stage the seat stands on, it does', async () => {
+    const wrapper = mountSection({...viewerPlayer(), energy: 0, deltaProject: {position: 5, stops: []}});
+    await wrapper.vm.$nextTick();
+    expect(confirmLabels()).to.include('Back to plan');
+    wrapper.unmount();
+  });
+});
 
 describe('consoleHydroSection — the terminal stage waits for the marker', () => {
   afterEach(() => {
