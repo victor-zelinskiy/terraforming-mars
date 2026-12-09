@@ -1,5 +1,5 @@
 <template>
-  <div class="con-dcmp" data-dossier-campaign>
+  <div ref="root" class="con-dcmp" data-dossier-campaign>
     <div v-if="board !== undefined" class="con-dcmp__board" aria-hidden="true">
       <PremiumMapFingerprint :map-id="board" variant="thumb" />
     </div>
@@ -49,7 +49,8 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {computed, PropType} from 'vue';
+import {computed, nextTick, onMounted, PropType, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import {BoardName} from '@/common/boards/BoardName';
 import PremiumMapFingerprint from '@/client/components/create/premium/PremiumMapFingerprint.vue';
 import ConsoleTenderCard from '@/client/components/console/campaign/ConsoleTenderCard.vue';
@@ -78,5 +79,38 @@ const props = defineProps({
 /** The ledger's count of the holdings («3 тендера») — the TP's register in the tenders mode. */
 const tenderTally = computed((): string => {
   return translateTextWithParams('${0} tender(s)', [String(props.tenders?.length ?? 0)]);
+});
+
+/*
+ * THE PLATE HOLDS ITS ROWS — BY MEASURE (#378; the class of #284 back on the Deck: a campaign table with the bot and the
+ * Parliament puts four plates in the lower row, and on a mission named in two lines «2 Корпорации» stood 8 px under the
+ * plate's edge — the visual tour's Information, twice). The rows are the route, the mission, the holdings, the note,
+ * the count; the NOTE is the one that explains (the zone opened says it whole), so it is the one that concedes:
+ *   1 · it holds two lines;
+ *   2 · it steps out.
+ * Re-solved from the first rung on a new box or a new content — never on its own effect (the plate's box is its tier's).
+ */
+const root = useTemplateRef<HTMLElement>('root');
+const PLATE_FIT_MAX = 2;
+function fitPlate(): void {
+  const el = root.value ?? undefined;
+  if (el === undefined || el === null || !el.isConnected || el.clientHeight === 0) {
+    return;
+  }
+  let level = 0;
+  el.setAttribute('data-fit', '0');
+  while (level < PLATE_FIT_MAX && el.scrollHeight > el.clientHeight + 1) {
+    level += 1;
+    el.setAttribute('data-fit', String(level));
+  }
+}
+onMounted(() => {
+  fitPlate();
+  watch(() => `${props.missionText}|${props.tenders?.length ?? -1}|${props.titles.length}|${props.tpText}|${props.corpCount}`, () => {
+    void nextTick(() => fitPlate());
+  });
+});
+useResizeObserver(root, () => {
+  fitPlate();
 });
 </script>
