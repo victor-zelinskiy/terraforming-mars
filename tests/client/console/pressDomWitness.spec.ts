@@ -152,6 +152,57 @@ describe('a taken A is judged by the page it changed (contract 2\'s witness)', (
     }
   });
 
+  it('an A taken by the CARD VIEWER is booked under the viewer\'s own A — never under the bar it covers (#360)', async () => {
+    // The nightly monkey (run 48079689991): five of nine lines were A's pressed in the card viewer opened by X or L3 —
+    // a read-only viewer whose own strip offers no A, booked under the bar beneath it («Perform», «Play card», «Select»,
+    // «To the research»): `perform:or`, `play-card:or` ×2, `select:colony`, `to-the-research:option`.
+    const bar = document.createElement('div');
+    bar.className = 'con-cmdbar__cmd';
+    bar.setAttribute('data-cmd', 'confirm');
+    bar.setAttribute('data-cmd-label', 'Perform');
+    document.body.appendChild(bar);
+    const viewer = document.createElement('dialog');
+    viewer.className = 'card-zoom-dialog con-zoom';
+    const strip = document.createElement('div');
+    strip.className = 'con-zoom__bar';
+    viewer.appendChild(strip);
+    document.body.appendChild(viewer);
+    const off = registerConsoleIntentHandler(() => true);
+    try {
+      dispatchConsoleIntent(A);
+      dispatchConsoleIntent(A);
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot().confirmByVerb, 'a viewer with no A of its own: the press promised nothing').to.deep.equal({});
+      // …and a viewer that DOES offer an A (the play-from-hand parity, the receive bridge): the press is its.
+      const own = document.createElement('button');
+      own.className = 'con-zoom__btn con-zoom__btn--play';
+      own.setAttribute('data-cmd', 'confirm');
+      own.setAttribute('data-cmd-label', 'Play card');
+      strip.appendChild(own);
+      await answer();
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot().confirmByVerb, 'booked under the viewer\'s own A').to.deep.equal({'Play card': {unmoved: 1, moved: 0}});
+      // (A blocked verb of the viewer — the vote that cannot be sent — carries its reason and promises nothing.)
+      own.setAttribute('aria-disabled', 'true');
+      await answer();
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot().confirmByVerb).to.deep.equal({'Play card': {unmoved: 1, moved: 0}});
+      // The viewer closed: the bar is the offer again.
+      viewer.remove();
+      await answer();
+      dispatchConsoleIntent(A);
+      await answer();
+      expect(inputEchoSnapshot().confirmByVerb).to.deep.equal({'Play card': {unmoved: 1, moved: 0}, 'Perform': {unmoved: 1, moved: 0}});
+    } finally {
+      off();
+      viewer.remove();
+      bar.remove();
+    }
+  });
+
   it('an A nobody took is the arbiter\'s (dropped) — never this book\'s', async () => {
     dispatchConsoleIntent(A);
     await answer();
