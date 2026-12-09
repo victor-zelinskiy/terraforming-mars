@@ -135,6 +135,25 @@ site prints is dead and fails too. A reworded line cannot silently change class.
 line says `(planned: …)` and its tier is `planned`. Declaring it is a decision to defend in review (a wait for
 something only the PLAYER decides the time of), never a way to silence a line.
 
+**A PRESENTATION THE PLAYER WAS PROMISED AND NOT SHOWN is a STORY's line** (FREEZE ZERO stage 8 — the vocabulary is
+`common/diagnostics/stories.ts`, the book `client/console/story/storyBook.ts`). A story ends exactly once — `told` ·
+`cut` · `design` · **`untold`** · `blind`; only `untold` prints, in EVERY build:
+`[story] untold <story> — <reason>, shown <instead> — <what>` — family `story`, kind `integrity`, class
+`story/untold/<story>/<reason>`, a DEFECT unless the BOOK proved `(planned: …)` (the page did not paint the story's
+window, the player kept its stage covered) — never a teller's own word. The reason and what the player was shown
+instead are CLOSED lists (`UNTOLD_REASONS`, `STORY_INSTEADS`).
+- A NET that ends what a story waited on (a ceiling wait, a hold's ceiling, the ledger's due) prints its OWN line with
+  the story's tail appended: ` — story <story> untold <reason>, shown <instead>`. One incident, ONE record: the net
+  keeps its family and class; the story is the record's second key (`storyClassOf`).
+- A teller that cannot even begin says it through the class's DOOR (`CLASS.untold(reason, shown, what)`) — opened and
+  ended in one call. A door stands only where its mismatch means NOBODY shows the unit; a check whose row carries other
+  tellers' units of the same response (a reaction stage, a party, a bot's turn) waits for the one-teller ledger
+  (stage 8 slice 3) — the worklist is `tests/console/buildFlagPrintBaseline.json`, a reason per row.
+- A class is declared ONCE, at module scope, beside its teller, under `<family>:<kebab-name>`
+  (`tests/console/storyBookGuard.spec.ts`: a bad id, an id twice, a class nothing tells, a `design(` outside the
+  player's setting are red). An e2e test fails on an undeclared untold story on a painted page
+  (`consoleTest.ts` `storyGuard` — a spec whose subject it is declares `EXPECTS_UNTOLD`).
+
 ### 2.5 What stood — the evidence (`DiagEvidence`)
 A `defect` record of the page carries what stood when it was named: the question with who may serve it and who does;
 the holders with their ages (the one the class names first); the kernel's flow tree with every wait; the wait table;
