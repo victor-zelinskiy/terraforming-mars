@@ -185,10 +185,11 @@ describe('ConsoleVariantChoice', () => {
       // No layout in this DOM (every box reads 0): nothing is measured, the sheet's own floor stands.
       expect(group.style.getPropertyValue('--vchoice-need')).to.eq('');
 
-      // The first tile's reading AS DRAWN: its members span 10…100 on the screen, inside a chip of 6 + 8 px padding of
-      // its own space, on a tile of 8 + 8.
-      const drawn = (el: Element | null, left: number, right: number): void => {
-        (el as Element).getBoundingClientRect = () => ({left, right, top: 0, bottom: 10, width: right - left, height: 10, x: left, y: 0, toJSON: () => ({})}) as DOMRect;
+      // The first tile's reading AS LAID OUT: its members stand at 10…30 and 60…100 of their own pixels, inside a chip of
+      // 6 + 8 px padding, on a tile of 8 + 8.
+      const laid = (el: Element | null, left: number, width: number): void => {
+        Object.defineProperty(el as HTMLElement, 'offsetLeft', {configurable: true, get: () => left});
+        Object.defineProperty(el as HTMLElement, 'offsetWidth', {configurable: true, get: () => width});
       };
       const tiles = w.findAll('.con-vchoice__opt');
       const wide = tiles[0].find('.reading-probe').element as HTMLElement;
@@ -196,26 +197,40 @@ describe('ConsoleVariantChoice', () => {
       wide.style.paddingRight = '8px';
       (tiles[0].element as HTMLElement).style.paddingLeft = '8px';
       (tiles[0].element as HTMLElement).style.paddingRight = '8px';
-      drawn(wide.firstElementChild, 10, 30);
-      drawn(wide.lastElementChild, 60, 100);
+      laid(wide.querySelector('.cur'), 10, 20);
+      laid(wide.querySelector('i'), 34, 20);
+      laid(wide.querySelector('.res'), 60, 40);
       // …and a second tile with a short one.
       const short = tiles[1].find('.reading-probe').element as HTMLElement;
-      drawn(short.firstElementChild, 0, 8);
-      drawn(short.lastElementChild, 20, 32);
+      laid(short.querySelector('.cur'), 0, 8);
+      laid(short.querySelector('.res'), 20, 12);
 
       await w.setProps({options: six()});
       await nextTick();
       // 90 of members + 14 of the chip's padding + 16 of the tile's, and a pixel of air.
       expect(group.style.getPropertyValue('--vchoice-need'), 'the widest reading is every tile\'s floor').to.eq('121px');
 
-      // UNDER THE PROFILE'S ZOOM (the couch's 4K): the same chip drawn at twice its own pixels — its members span 180 px
-      // on the screen and its padding is drawn 28 px wide; the tile stands at a zoom of 1, and its floor is in ITS pixels.
-      Object.defineProperty(wide, 'currentCSSZoom', {configurable: true, get: () => 2});
-      drawn(wide.firstElementChild, 20, 60);
-      drawn(wide.lastElementChild, 120, 200);
+      // A MEMBER THE READING DOES NOT DRAW IS NO PART OF IT: the chip's own icon, `display: none` in a palette, stands first
+      // with a box of zeros (on the couch's 4K its «left» of 0 made a floor of 2935 px), and a member out of the flow
+      // stands far away — neither moves the floor.
+      const icon = document.createElement('span');
+      icon.style.display = 'none';
+      wide.insertBefore(icon, wide.firstChild);
+      laid(icon, 0, 0);
+      const away = document.createElement('span');
+      away.style.position = 'absolute';
+      wide.appendChild(away);
+      laid(away, 1700, 40);
       await w.setProps({options: six()});
       await nextTick();
-      expect(group.style.getPropertyValue('--vchoice-need'), 'a reading is measured as it is drawn').to.eq('225px');
+      expect(group.style.getPropertyValue('--vchoice-need'), 'a hidden or out-of-flow member changes nothing').to.eq('121px');
+
+      // UNDER A ZOOM OF ITS OWN: the same chip at twice its own pixels on a tile at a zoom of 1 — its members' 90 and its
+      // padding's 14 are 208 of the tile's pixels; the floor is in the TILE's.
+      Object.defineProperty(wide, 'currentCSSZoom', {configurable: true, get: () => 2});
+      await w.setProps({options: six()});
+      await nextTick();
+      expect(group.style.getPropertyValue('--vchoice-need'), 'a reading is brought into the tile\'s pixels by its zoom').to.eq('225px');
 
       // Another layout has no such floor: the variable is taken back.
       await w.setProps({layout: 'compare'});
