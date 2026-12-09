@@ -2647,6 +2647,42 @@ wild row drew only a glyph and a name. Now the row is the card's end.
 - **a judge that compares tables compares what it can SEE** — a twin, a reload or a replay that leaves the deferred
   queue out calls two places one.
 
+*The night and the day of 2026-12-09 — stage 8's slice 2 and seven tickets of the program:*
+
+**Stage 8, slice 2 — the nets name the story, the field counts** (main `a462bbebeb`, `88fb5d4e24`):
+- the book's guard (`storyBookGuard.spec`: a bad id, an id twice, a class nothing tells, a `design(` outside the
+  player's setting) and the story's line in `docs/claude/diagnostics.md` § 2.4;
+- **the field counts the TOLD stories too** — the minute's pulse carries what the book counted, the session's ledger
+  sums it, `npm run diag -- trend` prints «told / promised» per class per release: the field's first denominator;
+- a ceiling wait carries the story it stood for (`CeilingWaitSpec.story`): one incident, one record;
+- a story's page is judged over the spells its due counts: a page hidden behind the player's own screen no longer
+  makes an owed story's defect «planned».
+
+**Cured, each red first, on main** (`88fb5d4e24`, `89062f14e1`):
+- **#368** «Фора»'s claim under the card viewer's lifting veil — the end and the birth judged one veil two ways; one
+  paint rule now (`paintsOver`), and the claim's point is judged, never assumed.
+- **#379** the board's calibration folded one offset twice — a glide's wall-clock bound ended before the compositor
+  moved the board; a pass no longer measures a board the page is still moving.
+- **#290** two halves: the commit's answer owes its surface from the apply block and «МАРС ТЕРРАФОРМИРОВАН»'s recede
+  waits for tokens; and a commit answered by the claimed path keeps its CTA locked (Frontier Labs: the re-armed A
+  re-submitted the spent action and folded the composer under its own chain).
+- **#360** (its windows): of the nightly monkey's nine lines four were one real window — «Выбрать» on the extras'
+  type already selected — and five were the witness booking presses made in the card viewer. The class stays info
+  until the next hidden pass holds it at zero; then the rise.
+- **#380** the engine: a turn counted itself before its queue drained, so a production queued ahead of the turn paid
+  Suitable Infrastructure under the first action's count and that action paid nothing — a reload paid it. The action's
+  identity now advances in one place (`Player.takeAction`, after the drain); `OncePerAction` keys on it.
+- **#369** a unit row that slept five wall-clock milliseconds against the kernel's clock — it drives the kernel's
+  clock now (the ratchet 21 → 20). **#51** closed (cured in `76934a957c`).
+
+*The lessons:*
+- **a chain waits on the LOCK, never on another chain's log** — P26b overwrote tm-ui's HELD; and `git push` is not
+  «git»: its pre-push hook is ESLint on the shared laptop;
+- **an agent's permission to run tests is «the lock is FREE»**, never «the lock names my session»: that is the
+  session's own whole-suite row, and the agents' load gave it three 2 s timeouts;
+- **a door that names a story untold where the old silence hid it is a finding, not a regression of the cure** — the
+  #290 replay's new rail-reward line was an older road (the re-armed CTA) the slice-1b door had just made audible.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
