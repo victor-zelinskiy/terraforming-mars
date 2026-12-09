@@ -65,6 +65,13 @@ export type VenusBonusCellArm = {
    * stands — the response that APPLIES it is the one in which Venus reached `step.to` (and no bonus is asked).
    */
   preselected?: true,
+  /**
+   * THE BATCH's OTHER MOVES ON THE RAIL, by `railRowKey` (#389): a pre-selected answer rides the commit, so the response
+   * that applies it also carries the play's price, its chips and the table's answer on the same rows — the check allows
+   * for exactly these (the scheduled Autopilot 48382632700, game 235004: «stock:megacredits: expected +1, applied −12»,
+   * the card's 13 M€ beside the bonus's one). A live answer (the band, a hosted step) is a response of its own: none.
+   */
+  known?: Readonly<Record<string, number>>,
 };
 
 /** A pre-selected promise the commit never redeemed (a refused batch, a cancelled play) does not outlive its press. */
@@ -245,7 +252,7 @@ export function seedVenusBonusCellHold(before: PlayerViewModel | undefined, afte
   if (plan.length === 0) {
     return;
   }
-  const verdict = verifyRailReward({cause: plan.map((p) => p.spec), reactions: []}, before, after);
+  const verdict = verifyRailReward({cause: plan.map((p) => p.spec), reactions: [], ...(arm.known !== undefined ? {known: arm.known} : {})}, before, after);
   const held = verdict.cause;
   if (verdict.mismatches.length > 0) {
     // THE DOOR, for the units the views did not keep (their rows tick with no token) — the rest still fly.
