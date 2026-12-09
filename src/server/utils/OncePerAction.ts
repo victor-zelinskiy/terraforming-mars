@@ -7,7 +7,9 @@ import {IGame} from '../IGame';
  * `Player.takeAction`, once the deferred queue has drained (`Game.actionBegins`): an action is its answer WITH its
  * whole tail. Upstream keyed it on the count of finished actions (`getActionCount`), which a turn advances at its
  * START, before the work queued ahead of it drains: a production that work raised was booked as the turn's first
- * action, and the first action's own production paid nothing (#380).
+ * action, and the first action's own production paid nothing (#380). A unit no seat takes (a turn's hand-over — MarsBot's
+ * turn, the phases between — the action phase's opening with MarsBot's box, a load) is one unit too. WHOSE action runs
+ * is not this helper's question: a card whose text says «an action YOU take» asks `IGame.actionTaker` itself.
  *
  * This doesn't need to be serialized. It ensures this is only evaluated once per action.
  * When the server restarts, the player has to take an action anyway — the game is saved at an action boundary

@@ -310,6 +310,22 @@ describe('SuitableInfrastructure', () => {
       expect(own.grantForecast(owner, owner, {kind: 'stock', resource: Resource.ENERGY, amount: 1})).deep.eq([]);
     });
 
+    it('rule 1 — where NO seat\'s action runs (a turn\'s hand-over, the action phase\'s opening) the twin is silent as the hook is', () => {
+      const game = player.game;
+      const grant = {kind: 'production' as const, resource: Resource.ENERGY, amount: 1};
+      game.actionBegins(undefined);
+      expect(game.actionTaker(), 'nobody takes this unit').is.undefined;
+      expect(game.activePlayer.id, 'though the owner is the active seat').eq(player.id);
+      expect(card.grantForecast(player, player, grant)).deep.eq([]);
+      player.production.add(Resource.ENERGY, 1);
+      expect(player.megaCredits).eq(0);
+      // The owner is asked an action: from here it is one the owner takes.
+      game.actionBegins(player);
+      expect(card.grantForecast(player, player, grant)).has.lengthOf(1);
+      player.production.add(Resource.ENERGY, 1);
+      expect(player.megaCredits).eq(2);
+    });
+
     it('rule 4 — the Power Plant standard project: its screen states the answer of the table, the commit pays it', () => {
       player.megaCredits = 11;
       const project = new PowerPlantStandardProject();
@@ -330,8 +346,13 @@ describe('SuitableInfrastructure', () => {
    * Spire's city woke the seat's Immigrant City (a `GainProduction`), its +1 M€ production paid this card — booked as
    * the seat's FIRST action, whose own Mine then paid nothing, while a game loaded from that save (its memory of the
    * booking gone) promised and paid it.
+   *
+   * …AND THE BOX'S PRODUCTION PAYS NOTHING AT ALL (the owner's rule, 2026-12-09): «once per action YOU take». The box is
+   * MarsBot's act, not one the seat takes; its work drains while the seat is merely the active player at its turn's
+   * start, before the seat is asked anything (`Game.actionTaker` — no seat's action runs from the action phase's
+   * opening until the seat's `takeAction` begins one).
    */
-  describe('P63 · #380 — once per action is the action WITH its tail, never the work queued ahead of a turn', () => {
+  describe('P63 · #380 — once per action YOU TAKE: the action WITH its tail, never the work queued ahead of a turn', () => {
     /** Generation 2: the seat opens it, MarsBot's Spire has the science for a city, the seat owns Immigrant City + this card. */
     function seatOpensTheGeneration(suffix: string): {game: IGame, human: TestPlayer, card: SuitableInfrastructure, saved: Array<SerializedGame>} {
       const [game, human] = testAutomaGame({corporation: MarsBotCorpId.C45_SPIRE}, suffix);
@@ -384,6 +405,19 @@ describe('SuitableInfrastructure', () => {
       return player.megaCredits - before;
     }
 
+    it('MarsBot\'s box raised the seat\'s production and paid NOTHING — live as loaded: no action of the seat\'s was running', () => {
+      const {game, human, card, saved} = seatOpensTheGeneration('-si380d');
+      expect(human.megaCredits, 'live: the box\'s production paid nothing').to.eq(30);
+      expect(game.cardReactions.filter((r) => r.card === CardName.SUITABLE_INFRASTRUCTURE), 'no reaction of the card').deep.eq([]);
+      expect(game.gameLog.filter((l) => l.data.some((d) => d.value === CardName.SUITABLE_INFRASTRUCTURE)), 'no line names it').deep.eq([]);
+      const loaded = Game.deserialize(saved[saved.length - 1]);
+      expect(loaded.getPlayerById(human.id).megaCredits, 'loaded: the same purse').to.eq(30);
+      // The seat's first action is one it TAKES: its own production pays — once.
+      expect(card.paidThisAction(game)).is.false;
+      expect(powerPlantFromTheMenu(human), '11 M€ paid, 2 M€ back').to.eq(-9);
+      expect(human.megaCredits).to.eq(30 - 9);
+    });
+
     it('the first action\'s menu promises «+2 M€» — as the same save, loaded, promises it', () => {
       const {game, human, card, saved} = seatOpensTheGeneration('-si380a');
       const last = saved[saved.length - 1];
@@ -427,6 +461,26 @@ describe('SuitableInfrastructure', () => {
       expect(card.paidThisAction(game), 'spent for the rest of this action').is.true;
       human.production.add(Resource.HEAT, 1);
       expect(human.megaCredits - before).to.eq(2);
+    });
+
+    it('MarsBot\'s own turn raising the seat\'s production pays NOTHING; the seat\'s next action, its own, pays', () => {
+      const [game, human] = testAutomaGame({}, '-si380e');
+      const card = new SuitableInfrastructure();
+      human.playedCards.push(new SaturnSystems(), card);
+      game.playerIsFinishedWithResearchPhase(human);
+      human.megaCredits = 30;
+      // The seat ends its turn; MarsBot flips a Jovian card, and Saturn Systems raises the SEAT's M€ production in the BOT's turn.
+      game.automa!.actionDeck = [{kind: 'project', name: CardName.IO_MINING_INDUSTRIES}];
+      human.popWaitingFor();
+      game.playerIsFinishedTakingActions();
+      runAllActions(game);
+      expect(human.production.megacredits, 'Saturn Systems answered the bot\'s flip').to.eq(1);
+      expect(human.megaCredits, 'MarsBot\'s turn is no action the seat takes').to.eq(30);
+      expect(card.paidThisAction(game)).is.false;
+      // Back to the seat: its next action is one it takes.
+      expect(game.activePlayer.id).to.eq(human.id);
+      assertIsTakeAction(human.getWaitingFor());
+      expect(powerPlantFromTheMenu(human), '11 M€ paid, 2 M€ back').to.eq(-9);
     });
   });
 });

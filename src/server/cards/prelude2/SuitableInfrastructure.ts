@@ -18,9 +18,13 @@ const PAYOUT = 2;
 /**
  * P63 — SUITABLE INFRASTRUCTURE: gain 5 steel; «once per action you take, gain 2 M€ if you increase any
  * production(s)». RULE READINGS (pinned by tests/cards/prelude2/SuitableInfrastructure.spec.ts):
- *  1. ONE gate — `answers`: the card's owner is the ACTIVE player, the step is positive, the phase is ACTION or
- *     PRELUDES (each prelude played is an action of its own — `Player.takeAction` counts it). The Parliament's
- *     reward, the production phase and another seat's card raising this seat's production pay nothing.
+ *  1. ONE gate — `answers`: the card's owner is the ACTIVE player AND the action now running is one the OWNER TAKES
+ *     (`game.actionTaker()` — the seat whose `Player.takeAction` began it, with its answer, its sub-questions and its
+ *     deferred tail), the step is positive, the phase is ACTION or PRELUDES (each prelude played is an action of its
+ *     own — `Player.takeAction` counts it). What is no action the owner takes pays nothing: another seat's card,
+ *     MarsBot's turn, MarsBot's Before-Action-Phase box — whose work drains at the owner's turn START, while the owner
+ *     is merely the active seat and has been asked nothing (Spire's city waking the owner's Immigrant City — the
+ *     owner's rule, 2026-12-09) — the Parliament's reward, the production phase.
  *  2. ONCE PER ACTION — upstream's `OncePerAction`, keyed on the game's ACTION IDENTITY (`game.currentAction()`,
  *     turned over in `Player.takeAction` once the queue has drained — an action is its answer WITH its tail; the count
  *     of finished actions booked the work queued ahead of a turn as its first action, which then paid nothing — #380).
@@ -65,10 +69,15 @@ export class SuitableInfrastructure extends PreludeCard {
 
   private readonly oncePerAction = new OncePerAction();
 
-  /** Rule 1 — THE gate, for the hook (the live active player) and the twin (the operation's actor). */
+  /**
+   * Rule 1 — THE gate, for the hook (`actor`: the live active player) and the twin (`actor`: the operation's actor) —
+   * both against the same game fact: the action now running is one the owner takes.
+   */
   private static answers(owner: IPlayer, actor: IPlayer, amount: number): boolean {
-    const phase = owner.game.phase;
-    return actor.id === owner.id && amount > 0 && (phase === Phase.ACTION || phase === Phase.PRELUDES);
+    const game = owner.game;
+    const phase = game.phase;
+    return actor.id === owner.id && game.actionTaker()?.id === owner.id && amount > 0 &&
+      (phase === Phase.ACTION || phase === Phase.PRELUDES);
   }
 
   /** Rule 2, read-only — the action now running has already been paid. */
