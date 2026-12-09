@@ -27,6 +27,14 @@ import {buildStandardProjectPreview} from '../../../src/server/models/standardPr
 import {EffectForecastFact} from '../../../src/common/models/EffectForecastModel';
 import {TestPlayer} from '../../TestPlayer';
 import {Game} from '../../../src/server/Game';
+import {IGame} from '../../../src/server/IGame';
+import {IPlayer} from '../../../src/server/IPlayer';
+import {MarsBotCorpId} from '../../../src/common/automa/AutomaTypes';
+import {ImmigrantCity} from '../../../src/server/cards/base/ImmigrantCity';
+import {GameLoader} from '../../../src/server/database/GameLoader';
+import {SerializedGame} from '../../../src/server/SerializedGame';
+import {SelectStandardProjectToPlay} from '../../../src/server/inputs/SelectStandardProjectToPlay';
+import {testAutomaGame} from '../../automa/AutomaTestGame';
 
 function assertIsTakeAction(input: PlayerInput | undefined) {
   const orOptions = cast(input, OrOptions);
@@ -311,6 +319,114 @@ describe('SuitableInfrastructure', () => {
       project.payAndExecute(player, Payment.of({megacredits: 11}));
       runAllActions(player.game);
       expect(player.megaCredits).eq(2);
+    });
+  });
+
+  /*
+   * #380 — the engine fuzz's reload check (seed 2079600906 of version 2): at «Take your first action» the live table
+   * promised NOTHING for a production raised this action, and the same save, loaded, promised «+2 M€». A turn counts
+   * itself at its START (`Game.startActionsForPlayer` → `actionsTakenThisGame++`), and what stands queued ahead of the
+   * turn drains only after that, in `Player.takeAction`. MarsBot's Before-Action-Phase box queues exactly such work:
+   * Spire's city woke the seat's Immigrant City (a `GainProduction`), its +1 M€ production paid this card — booked as
+   * the seat's FIRST action, whose own Mine then paid nothing, while a game loaded from that save (its memory of the
+   * booking gone) promised and paid it.
+   */
+  describe('P63 · #380 — once per action is the action WITH its tail, never the work queued ahead of a turn', () => {
+    /** Generation 2: the seat opens it, MarsBot's Spire has the science for a city, the seat owns Immigrant City + this card. */
+    function seatOpensTheGeneration(suffix: string): {game: IGame, human: TestPlayer, card: SuitableInfrastructure, saved: Array<SerializedGame>} {
+      const [game, human] = testAutomaGame({corporation: MarsBotCorpId.C45_SPIRE}, suffix);
+      game.playerIsFinishedWithResearchPhase(human);
+      human.popWaitingFor();
+      const card = new SuitableInfrastructure();
+      human.playedCards.push(new ImmigrantCity(), card);
+      human.megaCredits = 30;
+      game.automa!.corpResources = 10;
+      game.generation = 2; // (Its box runs once a generation, and the first one's has run.)
+      game.overrideFirstPlayer(human);
+      const saved: Array<SerializedGame> = [];
+      const loader = GameLoader.getInstance();
+      const persist = loader.saveGame;
+      loader.saveGame = (table: IGame) => {
+        if (table === game) {
+          saved.push(JSON.parse(JSON.stringify(table.serialize())));
+        }
+        return Promise.resolve();
+      };
+      try {
+        game.phase = Phase.RESEARCH;
+        const bot = game.players.find((seat) => seat.isMarsBot)!;
+        (game as unknown as {researchedPlayers: Set<string>}).researchedPlayers = new Set([bot.id]);
+        game.playerIsFinishedWithResearchPhase(human);
+      } finally {
+        loader.saveGame = persist;
+      }
+      // The road as it stands: the box ran, its city woke Immigrant City, and the seat is asked its first action.
+      expect(game.automa!.corpStats['citiesPlaced'], 'Spire placed its city').to.eq(1);
+      expect(human.production.megacredits, 'Immigrant City raised the seat\'s production').to.eq(1);
+      expect(game.activePlayer.id).to.eq(human.id);
+      assertIsTakeAction(human.getWaitingFor());
+      expect(human.getWaitingFor()?.title).to.eq('Take your first action');
+      return {game, human, card, saved};
+    }
+
+    function siFacts(player: IPlayer): ReadonlyArray<EffectForecastFact> {
+      return (buildStandardProjectPreview(player, new PowerPlantStandardProject(), 11).forecast?.facts ?? [])
+        .filter((f) => f.source.name === CardName.SUITABLE_INFRASTRUCTURE);
+    }
+
+    /** Answers the standing action menu with the Power Plant standard project — a production of the action's own. */
+    function powerPlantFromTheMenu(player: IPlayer): number {
+      const menu = cast(player.getWaitingFor(), OrOptions);
+      const index = menu.options.findIndex((option) => option instanceof SelectStandardProjectToPlay);
+      expect(index, 'the menu offers the standard projects').to.be.greaterThan(-1);
+      const before = player.megaCredits;
+      player.process({type: 'or', index, response: {type: 'projectCard', card: CardName.POWER_PLANT_STANDARD_PROJECT, payment: Payment.of({megacredits: 11})}});
+      return player.megaCredits - before;
+    }
+
+    it('the first action\'s menu promises «+2 M€» — as the same save, loaded, promises it', () => {
+      const {game, human, card, saved} = seatOpensTheGeneration('-si380a');
+      const last = saved[saved.length - 1];
+      expect(last?.phase, 'the save of the first action').to.eq(Phase.ACTION);
+
+      const loaded = Game.deserialize(last);
+      const twin = loaded.getPlayerById(human.id);
+      const loadedCard = cast(twin.tableau.get(CardName.SUITABLE_INFRASTRUCTURE), SuitableInfrastructure);
+
+      expect(card.paidThisAction(game), 'live: the first action has not paid yet').is.false;
+      expect(loadedCard.paidThisAction(loaded), 'loaded').is.false;
+      expect(siFacts(human), 'live: the menu promises the payout').has.lengthOf(1);
+      expect(siFacts(twin).map((f) => f.effects), 'loaded: the same promise').deep.eq(siFacts(human).map((f) => f.effects));
+    });
+
+    it('the first action\'s own production pays 2 M€ — live as loaded: a reload never changes what the card pays', () => {
+      const {human, saved} = seatOpensTheGeneration('-si380b');
+      const loaded = Game.deserialize(saved[saved.length - 1]);
+      const twin = loaded.getPlayerById(human.id);
+
+      expect(powerPlantFromTheMenu(human), 'live: 11 M€ paid, 2 M€ back').to.eq(-9);
+      expect(powerPlantFromTheMenu(twin), 'loaded: the same').to.eq(-9);
+      expect(human.production.energy).to.eq(twin.production.energy).to.eq(1);
+    });
+
+    it('…and the action that paid is spent through its whole tail, until the next action is asked', () => {
+      const {game, human, card} = seatOpensTheGeneration('-si380c');
+      powerPlantFromTheMenu(human);
+      // The answer's queue has drained and the NEXT action is asked: a new action, a new payout.
+      assertIsTakeAction(human.getWaitingFor());
+      expect(card.paidThisAction(game), 'the next action has not paid').is.false;
+      expect(siFacts(human)).has.lengthOf(1);
+      const before = human.megaCredits;
+      // A production raised in this action's DEFERRED tail is this action's — and pays once.
+      human.defer(() => {
+        human.production.add(Resource.STEEL, 1);
+        return undefined;
+      });
+      runAllActions(game);
+      expect(human.megaCredits - before).to.eq(2);
+      expect(card.paidThisAction(game), 'spent for the rest of this action').is.true;
+      human.production.add(Resource.HEAT, 1);
+      expect(human.megaCredits - before).to.eq(2);
     });
   });
 });

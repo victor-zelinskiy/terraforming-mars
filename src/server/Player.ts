@@ -3248,6 +3248,10 @@ export class Player implements IPlayer {
     // be able to land on one the next action asks. See
     // `inputs/deferredInputBatch.ts`. A batch still in flight stops here too.
     seatActionEnds(this);
+    // …and «once per action» turns over HERE, never where the action is counted: the action before is over with its
+    // whole tail, and so is the work queued ahead of a turn, which a turn's own count used to book as its first action
+    // (`Game.actionBegins`, #380).
+    game.actionBegins();
 
     // Signal that game state advanced so OTHER players' (and spectators')
     // clients refresh promptly. `gameAge` is the change-detector the

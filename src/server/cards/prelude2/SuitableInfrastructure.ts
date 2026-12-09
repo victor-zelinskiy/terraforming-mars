@@ -21,9 +21,12 @@ const PAYOUT = 2;
  *  1. ONE gate — `answers`: the card's owner is the ACTIVE player, the step is positive, the phase is ACTION or
  *     PRELUDES (each prelude played is an action of its own — `Player.takeAction` counts it). The Parliament's
  *     reward, the production phase and another seat's card raising this seat's production pay nothing.
- *  2. ONCE PER ACTION — upstream's `OncePerAction` (by `game.getActionCount()`, deliberately NOT serialized, and
- *     safely so: a game is saved only once an action's queue is drained, so a reload restores an action BOUNDARY —
- *     the interrupted action, its first payout included, is lost whole and replays from its start, paying once).
+ *  2. ONCE PER ACTION — upstream's `OncePerAction`, keyed on the game's ACTION IDENTITY (`game.currentAction()`,
+ *     turned over in `Player.takeAction` once the queue has drained — an action is its answer WITH its tail; the count
+ *     of finished actions booked the work queued ahead of a turn as its first action, which then paid nothing — #380).
+ *     Deliberately NOT serialized, and safely so: a game is saved only once an action's queue is drained, so a reload
+ *     restores an action BOUNDARY — the interrupted action, its first payout included, is lost whole and replays from
+ *     its start, paying once.
  *  3. The 2 M€ are paid SYNCHRONOUSLY with the card as their source (`from: {card: this}`): inside the hook's
  *     `production-gain` scope (the reaction record) and named in the standard log line. Upstream wrote its own
  *     `${0} gained ${1} ${2} from ${3}` line with the plain string «M€».
