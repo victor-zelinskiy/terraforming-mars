@@ -41,14 +41,23 @@
  *    `kernel/frameWitness.ts`; the pass it owes is a frame callback, it waits for the paint by itself). What is counted
  *    is the looks that MISSED: a page that painted the board AT its target and then no confirming look before the
  *    bound gave the confirmation no frame — a look that read the target is the board at rest, never the look's defect
- *    (the box's run of 2026-12-02: `2 looks, 2 past the transform's time, 1 at target`, said as «did not come»);
+ *    (the box's run of 2026-12-02: `2 looks, 2 past the transform's time, 1 at target`, said as «did not come»).
+ *    Nor is a look at a transform the PAGE STILL RUNS (`transformStillRunning` — its own word, `getAnimations`): a
+ *    composited transform starts when the compositor has drawn it, and until then the page paints and reports the
+ *    transition's START pose — on CI's 4K software renderer for longer than the glide's whole bound (#379). That look
+ *    is the page's time, never the look's miss;
+ *  · the bound is the CLOCK's word, never the page's: a glide that ends on it tells its owner `bound`, and the pass
+ *    that owes a board at rest reads the page's word before it measures (`ConsoleBoardSection.calibrate`) — a pass
+ *    that took the bound for «the board has moved» measured the start pose and folded the same offset twice (#379:
+ *    84,-45 → 174,-95, the overshoot's pass ran the boot curtain into its bound);
  *  · what the end owes (a calibration pass at rest) is asked BEFORE the flag falls, so a waiter on the calm verdict
  *    never reads a calm between the glide's end and the pass it starts — and the flag falls whatever that ask does
  *    (an owner that throws ends the glide all the same: the flag is the scope's life, never the callback's).
  *
  * Guards: `tests/client/console/boardGlide.spec.ts` (the property — after every step of a random walk of looks, arms,
  * ends and bounds: a standing glide has its look in the wait table, and no glide outlives its bound) and
- * `tests/client/components/console/boardGlideRoads.spec.ts` (the section's roads L1 · L2 · L3, the bound, the cycle).
+ * `tests/client/components/console/boardGlideRoads.spec.ts` (the section's roads L1 · L2 · L3, the bound, the cycle) and
+ * `tests/client/components/console/boardGlideCompositorLag.spec.ts` (#379 — a bound before the page began the transform).
  */
 import {shallowRef} from 'vue';
 import {FlowScope, waitTable} from '@/client/console/kernel/flowScope';
@@ -62,8 +71,11 @@ export type BoardGlideLook =
   | {kind: 'off-stage', words: string}
   /** No stage, or no `.board-cont` in it. */
   | {kind: 'no-board', words: string}
-  /** The board's painted transform, read against its target. */
-  | {kind: 'painted', atTarget: boolean, words: string};
+  /**
+   * The board's painted transform, read against its target — and `moving`: the PAGE still runs a transition of that
+   * transform (pending its start, or under way — `transformStillRunning`; absent where the page cannot say).
+   */
+  | {kind: 'painted', atTarget: boolean, moving?: boolean, words: string};
 
 /** One look's measurements: the stage's box, the board's painted box and its LAYOUT box, the transform's target. */
 export type BoardGlideGeometry = {
@@ -73,7 +85,52 @@ export type BoardGlideGeometry = {
   natural: {w: number, h: number},
   target: {x: number, y: number, scale: number},
   eps: {scale: number, offset: number},
+  /** The page still runs a transition of the board's transform (`transformStillRunning`) — absent: it cannot say. */
+  moving?: boolean,
 };
+
+/**
+ * THE PAGE's OWN WORD — a transition of `el`'s TRANSFORM is still RUNNING on it: pending its start, or under way (#379).
+ * A composited transform starts when the compositor has drawn it, and until then the page paints — and reports, to a
+ * `getBoundingClientRect` — the transition's START pose: on CI's 4K software renderer the fold written at +748 had not
+ * started at +3402, past the glide's whole bound. A wall clock cannot know that; the page can (`getAnimations` lists a
+ * transition from its creation to its end, `running` while its start is pending). DOM-optional: a page that cannot say
+ * (jsdom — no `getAnimations`) says «no», and the painted box alone judges, as it always did.
+ */
+export function transformStillRunning(el: Element): boolean {
+  const host = el as Element & {getAnimations?: () => ReadonlyArray<Animation>};
+  if (typeof host.getAnimations !== 'function') {
+    return false;
+  }
+  let animations: ReadonlyArray<Animation>;
+  try {
+    animations = host.getAnimations();
+  } catch {
+    return false;
+  }
+  return animations.some((animation) => animation.playState === 'running' && endsOnItsOwn(animation) && drivesTransform(animation));
+}
+
+/** A motion that ENDS (a finite iteration count — a transition's one): an endless loop is no flight, never waited for. */
+function endsOnItsOwn(animation: Animation): boolean {
+  const effect = animation.effect as {getTiming?: () => {iterations?: number}} | null;
+  const iterations = effect?.getTiming?.().iterations;
+  return iterations === undefined || Number.isFinite(iterations);
+}
+
+/** A CSS transition of `transform` — or any animation whose keyframes write a transform. */
+function drivesTransform(animation: Animation): boolean {
+  const property = (animation as Animation & {transitionProperty?: unknown}).transitionProperty;
+  if (typeof property === 'string') {
+    return property === 'transform';
+  }
+  const effect = animation.effect as (AnimationEffect & {getKeyframes?: () => Array<Record<string, unknown>>}) | null;
+  try {
+    return effect?.getKeyframes?.().some((frame) => typeof frame.transform === 'string') ?? false;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * THE PAINTED TRANSFORM, READ FROM THE BOARD's OWN LAYOUT BOX (#278) — never from the stage's centre. The stage is a
@@ -102,9 +159,11 @@ export function paintedBoardLook(g: BoardGlideGeometry): BoardGlideLook {
   const atTarget = Math.abs(scaleX - target.scale) <= eps.scale && Math.abs(scaleY - target.scale) <= eps.scale &&
     Math.abs(x - target.x) <= eps.offset + slackX && Math.abs(y - target.y) <= eps.offset + slackY;
   const beside = Math.abs(layoutX) >= 1 || Math.abs(layoutY) >= 1 ? ` (its box ${Math.round(layoutX)},${Math.round(layoutY)} off the stage's centre)` : '';
+  const moving = g.moving === true;
   return {
-    kind: 'painted', atTarget,
-    words: `painted s${scaleX.toFixed(3)} off ${Math.round(x)},${Math.round(y)} vs target s${target.scale.toFixed(3)} off ${Math.round(target.x)},${Math.round(target.y)}${beside}`,
+    kind: 'painted', atTarget, moving,
+    words: `painted s${scaleX.toFixed(3)} off ${Math.round(x)},${Math.round(y)} vs target s${target.scale.toFixed(3)} off ${Math.round(target.x)},${Math.round(target.y)}${beside}` +
+      (moving ? ', its transform still running' : ''),
   };
 }
 
@@ -226,7 +285,8 @@ export function createBoardGlide(options: BoardGlideOptions): BoardGlide {
       finish(scope, seen.kind, seen.words);
       return false;
     }
-    if (past && !seen.atTarget) {
+    // (A look at a transform the page still runs is the page's time — its start pending on the compositor — never a miss.)
+    if (past && !seen.atTarget && seen.moving !== true) {
       missesPast++;
     }
     atTarget = seen.atTarget ? atTarget + 1 : 0;

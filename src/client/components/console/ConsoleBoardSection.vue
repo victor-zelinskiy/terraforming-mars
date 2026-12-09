@@ -116,7 +116,7 @@ import {terraformedSceneState} from '@/client/console/terraformedScene/terraform
 import {CeremonyBurstHandle, playCeremonyBurst} from '@/client/console/ceremony/ceremonyFx';
 import {boardBeatDisplayParams, boardBeatDisplayClaims, boardBeatDisplayHeld} from '@/client/console/boardBeatPark';
 import {registerBoardGeometryProbe, boardSpaceEpoch, bumpBoardSpaceEpoch} from '@/client/console/boardSpaceGeometry';
-import {BoardGlideEnd, BoardGlideLook, createBoardGlide, paintedBoardLook} from '@/client/console/boardGlide';
+import {BoardGlideEnd, BoardGlideLook, createBoardGlide, paintedBoardLook, transformStillRunning} from '@/client/console/boardGlide';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {deferSceneReveal, loadingScreenState} from '@/client/console/loadingScreenState';
 import {cssLengthPx} from '@/client/console/cssUnits';
@@ -983,6 +983,8 @@ function lookAtBoard(): BoardGlideLook {
     natural: {w: BOARD_CONT_W, h: BOARD_CONT_H},
     target: {x: targetX, y: targetY, scale: targetScale},
     eps: {scale: TWEEN_SCALE_EPS, offset: TWEEN_OFFSET_EPS},
+    // …and the PAGE's own word on that transform: still running — its start pending on the compositor, or under way (#379).
+    moving: transformStillRunning(board),
   });
 }
 /**
@@ -994,7 +996,8 @@ function onGlideRested(end: BoardGlideEnd): void {
   switch (end) {
   case 'at-target':
   case 'bound':
-    // The planet is at rest — NOW a calibration pass is meaningful (on its bound the transform has had its whole time).
+    // The planet is at rest — NOW a calibration pass is meaningful. (On its BOUND the transform has had its whole time
+    // on the CLOCK; whether the PAGE has moved the board is the pass's to read — `calibrate` takes the page's word, #379.)
     scheduleCalibrate();
     return;
   case 'off-stage':
@@ -1326,6 +1329,21 @@ function calibrate(): void {
   const sr = stageNow.getBoundingClientRect();
   if (sr.width < 40 || sr.height < 40) {
     noteFitPass('stage away');
+    return;
+  }
+  // A PASS MEASURES A BOARD THE PAGE HAS MOVED — the page's word, read AT the pass, never assumed from how the last
+  // glide ended (#379). A glide's bound is the clock's: a composited transform starts when the compositor has drawn it,
+  // and until then the page paints — and measures — the transition's START pose. CI's 4K software renderer, the boot
+  // curtain's word: the fold written at +748 had not started at +3402, past the glide's bound; this pass read the same
+  // «off 84,-45» again and folded it a SECOND time (→ 174,-95), and the overshoot's pass ran the curtain into its 6 s
+  // bound. While the page still runs the board's transform the planet is in flight, and the flight is the GLIDE's: it
+  // looks every frame and its end asks this pass again, at rest. The pass is spent — the budget bounds a transform that
+  // never ends as it bounds every other pass.
+  const seen = lookAtBoard();
+  if (seen.kind === 'painted' && seen.moving === true) {
+    calibratePasses.value++;
+    noteFitPass('the board still moving on the page — a glide');
+    glide.arm();
     return;
   }
   let left = Infinity;
