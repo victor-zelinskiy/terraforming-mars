@@ -811,6 +811,38 @@ const paymentStands = computed((): boolean => {
  * fits wins; a reading that fills the frame at ×1 stays ×1). The FRAME never moves; only its content's scale, and
  * only on a new card, subject or reading — the vote's committed geometry is frozen from A to the leave (law 8).
  */
+/** The last rung of the reading frame's ladder (the sheet's `.con-parl__info-own[data-own-fit]`). */
+const OWN_FIT_MAX = 3;
+/**
+ * THE READING'S FRAME ON A SHORT PANEL CONCEDES IN AN ORDER (#371). «ДЛЯ ВАС ПРИ ПРИНЯТИИ» is content-sized and shrinks
+ * when the panel is short (the panel keeps its height — the stability law), and it clips. Hosted by the hand on
+ * 1280×720 it held 134 px of the 155 its content asks: under the reading and its note the law's standing lost its row to
+ * the frame's edge, a sliver showing (the screen census: `text/cut/b.con-lawst__num`). Measured against its own box,
+ * re-solved from the comfortable composition on a new card, subject or room — never while the vote is committed (its
+ * geometry is frozen from A to the leave):
+ *   1 the standing a step smaller · 2 the frame's own air · 3 the standing's kicker joins its line.
+ *   The seats stay TABS on a row of their own (the vote panel's law (г) — a rung that set them on the kicker's line
+ *   moved the Deck's own panel off its grammar, E2E 2026-12-09).
+ * Nothing of the reading's content leaves. The frame's box is the panel's; only what is inside it moves.
+ */
+function fitOwnRoom(): void {
+  const own = root.value?.querySelector?.<HTMLElement>('.con-parl__info-own') ?? null;
+  const room = own?.parentElement ?? null;
+  if (own === null || room === null || voteCommitted.value || own.clientHeight === 0) {
+    return;
+  }
+  const key = `${room.clientWidth}x${room.clientHeight}|${own.textContent ?? ''}`;
+  if (own.dataset.ownFitKey === key) {
+    return;
+  }
+  let level = 0;
+  own.setAttribute('data-own-fit', '0');
+  while (level < OWN_FIT_MAX && own.scrollHeight > own.clientHeight + 1) {
+    level += 1;
+    own.setAttribute('data-own-fit', String(level));
+  }
+  own.dataset.ownFitKey = key;
+}
 function fitReading(): void {
   const rootNow = root.value;
   const body = rootNow?.querySelector?.<HTMLElement>('.con-parl__info-own-body') ?? null;
@@ -2107,12 +2139,20 @@ onMounted(() => {
     playFreshEntrance();
   }
   if (typeof ResizeObserver !== 'undefined') {
-    readingRoomObserver = new ResizeObserver(() => fitReading());
+    readingRoomObserver = new ResizeObserver(() => {
+      fitOwnRoom();
+      fitReading();
+    });
   }
-  void nextTick(() => fitReading());
+  void nextTick(() => {
+    fitOwnRoom();
+    fitReading();
+  });
 });
 onUpdated(() => {
-  // A new card, a new subject, a reading that changed: the reading re-seats in its frame (the frame never moves).
+  // A new card, a new subject, a reading that changed: the reading re-seats in its frame (the frame never moves) — the
+  // frame's own ladder first, so the reading's scale is judged on the composition that stands.
+  fitOwnRoom();
   fitReading();
 });
 onBeforeUnmount(() => {
