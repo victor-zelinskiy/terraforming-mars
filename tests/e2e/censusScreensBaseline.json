@@ -438,6 +438,57 @@
     },
     "text/cut/span.con-start__bonusact-cta-label": {
       "issue": 371
+    },
+    "text/overlap/span.con-splayed__cap-label/span.con-start__gainrow-verb": {
+      "issue": 371
+    },
+    "text/overlap/span.con-start__qread-variants/span.con-start__qread-verdict.con-start__qread-verdict--ok": {
+      "issue": 378
+    },
+    "text/overlap/span.con-start__qread-verdict.con-start__qread-verdict--ok/span.con-start__qread-verdict.con-start__qread-verdict--ok": {
+      "issue": 378
+    },
+    "text/overlap/span.con-hand__reason.con-hand__reason--bar/div.con-notice": {
+      "issue": 378
+    },
+    "text/outside/div.con-vchoice__reason.con-vchoice__reason--quiet": {
+      "issue": 378
+    },
+    "text/overlap/div.ccard__state.ccard__state--committed/div.con-tender__name": {
+      "issue": 378
+    },
+    "text/overlap/h4.cleg__cap/span.con-tender__lot": {
+      "issue": 378
+    },
+    "text/overlap/span.benefit-glyph__vp/span.benefit-glyph__num": {
+      "accepted": "the benefit glyph’s own drawing: its ★ sits on the corner of its ×N (7×8 px)"
+    },
+    "text/overlap/span.con-score__reason-label/span.con-res__digits": {
+      "accepted": "the score’s named cause (a TR ticket) stands over the first rows it sums — one read, by design"
+    },
+    "text/overlap/span.con-jrail__phase-num/span.con-jrail__phase-state": {
+      "accepted": "the journey rail’s state dot on the corner of its index box (2×4 px)"
+    },
+    "text/overlap/span.con-infovp__total.con-dscore__total/span.con-infovp__total.con-dscore__total": {
+      "accepted": "the same total over itself — a crossfade’s twin, one read"
+    },
+    "text/covered/text.con-vp-badge__label/path.vp-private__eye-shape": {
+      "accepted": "a hidden score’s struck eye over «ПО» — the emblem’s design"
+    },
+    "text/outside/div.con-vchoice__reason": {
+      "issue": 378
+    },
+    "text/covered/span.pcard-mi__inside/div.con-cards__reason": {
+      "issue": 376
+    },
+    "text/covered/span.pcard-mi__digit/div.con-cards__reason": {
+      "issue": 376
+    },
+    "text/covered/span.pcard-sym/div.con-cards__reason": {
+      "issue": 376
+    },
+    "text/outside/div.con-cards__reason": {
+      "issue": 376
     }
   }
 }
