@@ -657,7 +657,9 @@ html.con-profile-tv .con-vchoice__seal::after { font-size: 1.05rem; }
 /* (2026-10-25, the owner's Industrialists photo) the couch tile is a TOKEN at the scene's scale, not a HUD cell: the plate
    ≈ the formula's own chips ×2, a cap that lets two or three of them hold the decision column's middle. */
 html.con-profile-tv .con-vchoice--palette { gap: .8rem; --vchoice-hero: 2.6rem; }
-html.con-profile-tv .con-vchoice--palette .con-vchoice__opt { min-width: 4.6rem; max-width: 11rem; gap: .5rem; padding: 1.05rem .6rem .9rem; }
+/* (The floor of the widest reading stands here too: this rule out-ranks the base one, and a bare `4.6rem` dropped it on
+   the couch — «277 → 278» cut on 4K alone, 2026-12-09. Guard: `paletteFloorGuard.spec`.) */
+html.con-profile-tv .con-vchoice--palette .con-vchoice__opt { min-width: max(4.6rem, var(--vchoice-need, 0px)); max-width: 11rem; gap: .5rem; padding: 1.05rem .6rem .9rem; }
 html.con-profile-tv .con-vchoice--palette .con-vchoice__figure { font-size: var(--con-t-title); }
 html.con-profile-tv .con-vchoice--palette .con-vchoice__kicker { font-size: var(--con-t-caption); min-height: 1.8rem; }
 html.con-profile-tv .con-vchoice--palette .con-vchoice__emblem { width: 1.75rem; height: 1.75rem; }
