@@ -1,6 +1,6 @@
 <template>
-  <div class="con-dacts" :data-dossier-actions="tiles.length">
-    <div v-if="tiles.length > 0" class="con-dacts__grid" :style="{'--dact-cols': columns}">
+  <div ref="root" class="con-dacts" :data-dossier-actions="tiles.length" :data-dacts-cols="fit.columns">
+    <div v-if="tiles.length > 0" class="con-dacts__grid" :style="{'--dact-cols': fit.columns}">
       <div v-for="t in shown" :key="t.name" class="con-dact" :class="'con-dact--' + t.state"
            :data-dossier-action="t.name" :data-action-state="t.state">
         <span v-if="t.political !== undefined" class="con-dact__art con-dact__art--party" :style="{'--parl-accent': accentOf(t.political.party)}" aria-hidden="true">
@@ -40,7 +40,9 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {computed, PropType} from 'vue';
+import {computed, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
+import {dossierActionsFit, DossierActionsLayout} from '@/client/console/dossierActionsFit';
 import {$t} from '@/client/directives/i18n';
 import {CardName} from '@/common/cards/CardName';
 import {DossierActionState, DossierActionTile, dossierActionCounts, dossierPlateTiles} from '@/client/console/infoDossierModel';
@@ -63,11 +65,57 @@ const props = defineProps({
   tiles: {type: Array as PropType<ReadonlyArray<DossierActionTile>>, required: true},
   /** At most this many tiles stand on the plate; the rest are counted («+K») — the zone shows them all. */
   max: {type: Number, default: 8},
+  /** At most this many columns — fewer where the plate is too narrow for a tile's name (`dossierActionsFit`). */
   columns: {type: Number, default: 4},
 });
 
+/*
+ * THE PLATE DECIDES ITS GRID (#378 — the Deck's tier of four plates made a tile of 50 px and its name two letters):
+ * measured off the plate's own box and one tile's art and name line, solved by `dossierActionsFit`, re-asked on a new
+ * box or a new count. Until it is measured — and whenever it cannot be (a plate with no box) — the plate stands as its
+ * props say (`columns`, `max`): an answer measured for other props is never kept past them.
+ */
+const root = useTemplateRef<HTMLElement>('root');
+const measured = ref<DossierActionsLayout | undefined>(undefined);
+const fit = computed((): DossierActionsLayout => measured.value ?? {columns: props.columns, max: props.max});
+function measurePlate(): void {
+  const el = root.value ?? undefined;
+  if (el === undefined || el === null || !el.isConnected || el.clientWidth === 0 || typeof window === 'undefined') {
+    measured.value = undefined;
+    return;
+  }
+  const grid = el.querySelector<HTMLElement>('.con-dacts__grid');
+  const legend = el.querySelector<HTMLElement>('.con-dacts__legend');
+  const tile = grid?.querySelector<HTMLElement>('.con-dact:not(.con-dact--more)') ?? null;
+  const art = tile?.querySelector<HTMLElement>('.con-dact__art') ?? null;
+  const cs = window.getComputedStyle(el);
+  const gs = grid === null ? undefined : window.getComputedStyle(grid);
+  const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+  const next = dossierActionsFit({
+    width: el.clientWidth,
+    height: el.clientHeight - (legend === null ? 0 : legend.offsetHeight + (parseFloat(cs.rowGap) || 0)),
+    gap: parseFloat(gs?.columnGap ?? '') || 0,
+    rowGap: parseFloat(gs?.rowGap ?? '') || 0,
+    // (FOUR root rem — a word of a name and its ellipsis. Five took the Deck's three-plate tier to two columns of tall
+    // tiles: three of nine stood on the plate and its legend went past its edge — the whole suite's E2E, 2026-12-09.)
+    minTile: 4 * rem,
+    artRatio: art !== null && art.offsetWidth > 0 ? art.offsetHeight / art.offsetWidth : 9 / 16,
+    nameH: tile !== null && art !== null ? Math.max(0, tile.offsetHeight - art.offsetHeight) : 1.4 * rem,
+  }, props.tiles.length, props.columns, props.max);
+  if (measured.value === undefined || next.columns !== measured.value.columns || next.max !== measured.value.max) {
+    measured.value = next;
+  }
+}
+onMounted(() => {
+  measurePlate();
+  watch(() => [props.tiles.length, props.columns, props.max], () => measurePlate(), {flush: 'post'});
+});
+useResizeObserver(root, () => {
+  measurePlate();
+});
+
 const shown = computed((): ReadonlyArray<DossierActionTile> => {
-  return dossierPlateTiles(props.tiles, props.max);
+  return dossierPlateTiles(props.tiles, fit.value.max);
 });
 const hidden = computed((): number => {
   return props.tiles.length - shown.value.length;

@@ -23,8 +23,8 @@ import {SeededRandom} from '../../src/common/utils/Random';
  *
  * The law asked of every plate of the row on the Deck and on 1080: nothing of its content outside it, no word of it
  * cut or ended by an ellipsis (a counter's word is two or three syllables — a plate that cannot hold it gives it a
- * line of its own) — save an action tile's NAME, which may end in one (the zone opened names it whole) — and the layout
- * audit names nothing of the four plates.
+ * line of its own) — save an action tile's NAME, which may end in one (the zone opened names it whole) on a tile never
+ * narrower than four root rem — and the layout audit names nothing of the four plates.
  */
 const FRAMES = [
   {id: 'deck-800', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld'},
@@ -33,8 +33,10 @@ const FRAMES = [
 /** Corporations without an action of their own — the viewer's «Действия» is empty at the first action. */
 const NO_ACTION_CORPS = ['CrediCor', 'Ecoline', 'Helion', 'Tharsis Republic', 'Saturn Systems', 'Teractor', 'Thorgate', 'Mining Guild', 'PhoboLog', 'Interplanetary Cinematics'];
 /** …and corporations WITH an action of their own — the viewer's «Действия» holds a tile (the tour's tile read «Ar…»). */
+const ACTION_CORPS = ['United Nations Mars Initiative', 'Robinson Industries', 'Viron', 'Celestic', 'Stormcraft Incorporated'];
 const TABLES = [
   {id: 'empty', corps: NO_ACTION_CORPS, actions: 'the empty state'},
+  {id: 'held', corps: ACTION_CORPS, actions: 'a tile'},
 ] as const;
 const LOWER = ['actions', 'effects', 'parliament', 'campaign'] as const;
 const PLATE_SIGS = /con-dacts|con-dact__|con-deff|con-dcmp|con-dpar|con-info__zone--(actions|effects|parliament|campaign)/;
@@ -148,7 +150,12 @@ for (const frame of FRAMES) {
               }
             }
           }
-          return {zone, box: pr === undefined ? null : [Math.round(pr.left), Math.round(pr.top), Math.round(pr.width), Math.round(pr.height)], issues};
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+          const tiles = Array.from(plate?.querySelectorAll<HTMLElement>('.con-dact:not(.con-dact--ghost)') ?? []).map((t) => Math.round(t.getBoundingClientRect().width));
+          if (tiles.some((w) => w < 4 * rem - 1)) {
+            issues.push(`a tile narrower than a name (${tiles.join(' · ')} px; the floor ${Math.round(4 * rem)})`);
+          }
+          return {zone, box: pr === undefined ? null : [Math.round(pr.left), Math.round(pr.top), Math.round(pr.width), Math.round(pr.height)], tiles, issues};
         }), [...LOWER]), {message: 'the lower row\'s plates at rest'});
         const said = JSON.stringify(plates);
         test.info().annotations.push({type: 'lower-tier', description: `${frame.id}: ${said}`});
