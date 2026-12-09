@@ -73,9 +73,23 @@ const PLATES_OVER_THE_FLIGHT = '.con-mandatory';
 const COVERING_SURFACES = `.con-ws, ${PLATES_OVER_THE_FLIGHT}, ${FULLSCREEN_OVERLAYS}`;
 
 /**
+ * COVERED BY PAINT means by PAINT — ONE law for every judge of a cover: an end's verdict (`transferEndVerdict`), a bare
+ * point's (`fullscreenCoverAt` — the birth frame's question), the paint sentinel's (`tokenPaintedUnder`). A surface that
+ * still answers the hit test but is faded below the half covers nothing the eye can see.
+ */
+export function paintsOver(surface: Element): boolean {
+  return effectiveOpacity(surface) >= TRANSFER_END_MIN_OPACITY;
+}
+
+/**
  * A BARE POINT under a full-screen overlay (the card viewer's veil, the system menu) — the one cover a point can be
  * judged by without knowing its object: such an overlay stands over the WHOLE frame (ledger HC, the monkey's day2
- * table). The name of the overlay, or undefined.
+ * table). The name of the overlay, or undefined. The question the birth frame asks of every token's birth point
+ * (`resourceTransferDirector`), and the one a teller that judges its ends before it flies them asks of a bare point.
+ * JUDGED BY PAINT, as an end is (`paintsOver`) — issue #368, CI's Autopilot, game 221002: the card viewer's veil LIFTS
+ * under its close flight and leaves by its own transition, hit-testable all the while (`pointer-events: auto`) and faded
+ * toward nothing; the rail rows under it were painted by their verdict, and a claim's pressed point under it was
+ * «covered» here — the token, its ends judged seen, was never born («its source was gone at the birth»).
  */
 export function fullscreenCoverAt(p: {x: number, y: number}): string | undefined {
   if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') {
@@ -85,7 +99,7 @@ export function fullscreenCoverAt(p: {x: number, y: number}): string | undefined
   // (…and the announce plate over the point: a bare point cannot say whose it is, but what stands above the flight
   // layer over it covers it whatever it is — `PLATES_OVER_THE_FLIGHT`.)
   const overlay = top?.closest(`${FULLSCREEN_OVERLAYS}, ${PLATES_OVER_THE_FLIGHT}`);
-  return overlay === null || overlay === undefined ? undefined : surfaceName(overlay);
+  return overlay === null || overlay === undefined || !paintsOver(overlay) ? undefined : surfaceName(overlay);
 }
 
 /** The full-screen overlay an element stands in (or under, when it is the hit test's top) — its name, or undefined. */
@@ -204,7 +218,7 @@ export function transferEndVerdict(el: Element | null | undefined, opts: Transfe
       // COVERED BY PAINT means by PAINT: a foreign surface that is LEAVING (its fade below the same half — the hand
       // dissolving over the board while a tile's payout measures its satellite) still answers the hit test and
       // covers nothing the eye can see; it is the standing, opaque glass that makes an end «пустота».
-      if (surface !== null && !surface.contains(el) && (opts.strict === true || effectiveOpacity(surface) >= TRANSFER_END_MIN_OPACITY)) {
+      if (surface !== null && !surface.contains(el) && (opts.strict === true || paintsOver(surface))) {
         return {visible: false, why: 'covered', by: surfaceName(surface)};
       }
     }

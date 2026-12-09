@@ -137,6 +137,28 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     expect(fullscreenCoverAt({x: 250, y: 230}), 'nothing over the frame — the point is painted').eq(undefined);
   });
 
+  /*
+   * ISSUE #368 (CI's Autopilot, game 221002): the card viewer's veil LIFTS under its close flight and leaves by its own
+   * transition — hit-testable all the while, faded toward nothing. An END under it was painted (the verdict's law: a
+   * surface below the half covers nothing the eye can see), and a BARE POINT under it was «covered» — so a claim's token,
+   * its ends judged seen, was refused at its birth («its source was gone at the birth»). One law of paint for both.
+   */
+  it('#368 · ONE LAW OF PAINT for a bare point too: the viewer\'s veil LIFTING (still hit-testable, faded below the half) covers no point — as it covers no end', () => {
+    const veil = document.createElement('div');
+    veil.className = 'con-zoom-veil con-zoom-veil--lifted';
+    const row = document.createElement('div');
+    root.append(veil, row);
+    box(veil, {left: 0, top: 0, width: 1920, height: 1080});
+    box(row, {left: 200, top: 200, width: 100, height: 60});
+    stack(veil);
+    veil.style.opacity = String(TRANSFER_END_MIN_OPACITY - 0.1);
+    expect(transferEndVerdict(row), 'an end under it is painted').to.deep.eq({visible: true});
+    expect(fullscreenCoverAt({x: 250, y: 230}), '…and so is a bare point: the birth asks the same law').eq(undefined);
+    veil.style.opacity = String(TRANSFER_END_MIN_OPACITY);
+    expect(transferEndVerdict(row), 'painted at the half, it covers').to.deep.eq({visible: false, why: 'covered', by: 'con-zoom-veil.con-zoom-veil--lifted'});
+    expect(fullscreenCoverAt({x: 250, y: 230})).eq('con-zoom-veil.con-zoom-veil--lifted');
+  });
+
   it('the MarsBot TURN REVIEW is a full-screen overlay too (FLAKE ZERO, bonus-card attack): an end under it is covered, one inside it is no flight end, a bare point under it is covered', () => {
     // The review raised by an X-hold from the live card, over the rail whose M€ row a token of the bot's attack
     // would have been born on (`[transfer] token painted under section.mbr__chains at the birth`).

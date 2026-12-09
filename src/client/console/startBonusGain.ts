@@ -54,7 +54,8 @@
  *    (`registerBonusGainStage`). A CLAIM flies at its commit, out of its pressed row: no scene playing is its turn.
  *    Due = the start is the screen and nothing of the press holds it.
  *  ▸ THE REWARD IS TAKEN IN THE TASK THAT FLIES IT — and only when both ends are VISIBLE (the shelf card, the rail
- *    rows: `transferEndVerdict`); the engine resolves its source in that same task. No wave out of a covered card.
+ *    rows: `transferEndVerdict`; a claim's pressed point: the birth's own question, `fullscreenCoverAt` — issue #368);
+ *    the engine resolves its source in that same task. No wave out of a covered card, nor out of a covered point.
  *  ▸ ENDED EXACTLY ONCE: told (every unit at its own touchdown — `transferTouchdown`) · `cut left` (the game screen
  *    left) · by design · UNTOLD — `covered` (the player's screen), `ceiling` at the ledger's due (its own line carries
  *    the story, with the verdict that refused the end), or what the wave's own units said.
@@ -81,7 +82,7 @@ import {
   beginPanelRewardHold, noteTransferTrail, releasePanelRewardHold, runResourceTransfers, TransferDegradeReason,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
-import {firstVisibleEnd, TransferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
+import {firstVisibleEnd, fullscreenCoverAt, TransferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -105,7 +106,9 @@ export type BonusGainReward = {
    * time the chip may fly the row the player pressed is gone from the DOM. The
    * honest origin of a claim is the thing the player pressed, so it is measured
    * while it is still there; the auto-resolve has no press and no row, and
-   * emerges from the card itself.
+   * emerges from the card itself. The point is the engine's birth point AS IS
+   * (never re-measured off a row that is gone), and the gain's turn judges it
+   * by the birth's own question before it flies (`unseenEnds`).
    */
   point?: TransferPoint;
   /** Which half of the contract produced this (a claim flies from its captured point; the auto-resolve needs
@@ -667,18 +670,25 @@ function refusalOf(selector: string): string {
 /**
  * THE ENDS THE WAVE NEEDS, as they are painted now — `undefined` when both are SEEN (a source of the ladder and every
  * rail row), else the refusal in words: the verdict of each rung (`transferEndVerdict` — unmounted · empty · hidden ·
- * faded · leaving · off-screen · covered by …), «absent» where nothing matched. A claim's source is its pressed point.
+ * faded · leaving · off-screen · covered by …), «absent» where nothing matched.
+ * A CLAIM's source is its pressed point, and it is asked THE BIRTH's OWN QUESTION (`fullscreenCoverAt` — what the
+ * engine's birth frame asks of a bare point before a token is born there): never «seen» on this module's word. Issue
+ * #368 (CI's Autopilot, game 221002): the turn took a claim's point as seen unconditionally while the birth refused it —
+ * the token never born, «its source was gone at the birth» on a turn whose line said «its ends seen». One judge.
  */
 function unseenEnds(reward: BonusGainReward): string | undefined {
-  const sources = reward.point !== undefined ? [] : bonusGainSourceSelectors(reward.source);
+  const point = reward.point;
+  const sources = point !== undefined ? [] : bonusGainSourceSelectors(reward.source);
   const names = reward.source === undefined ? ['source seat'] : SOURCE_NAMES;
-  const sourceSeen = reward.point !== undefined || sources.some((sel) => firstVisibleEnd(sel) !== undefined);
+  const pointCover = point === undefined ? undefined : fullscreenCoverAt(point);
+  const sourceSeen = point !== undefined ? pointCover === undefined : sources.some((sel) => firstVisibleEnd(sel) !== undefined);
   const rows = [...new Set(reward.specs.map((spec) => spec.resource))];
   const rowsSeen = bonusGainDestinationSelectors(reward.specs).every((sel) => firstVisibleEnd(sel) !== undefined);
   if (sourceSeen && rowsSeen) {
     return undefined;
   }
   const said = [
+    ...(point === undefined ? [] : [`pressed row ${pointCover === undefined ? 'seen' : `covered by ${pointCover}`}`]),
     ...sources.map((sel, i) => `${names[i] ?? sel} ${refusalOf(sel)}`),
     ...bonusGainDestinationSelectors(reward.specs).map((sel, i) => `${rows[i] ?? 'rail'} row ${refusalOf(sel)}`),
   ];
