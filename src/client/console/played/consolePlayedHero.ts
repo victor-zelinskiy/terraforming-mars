@@ -1583,7 +1583,7 @@ async function shipPrice(mine: () => boolean): Promise<void> {
   const stock = shipStockSpends(mine);
   const cards = shipCardPrice(price, mine);
   const alloys = shipAlloyPrice(mine);
-  const target = shipTargetSpends(mine);
+  const target = shipTargetSpends(mine, price);
   // THE ONE-PLAY CLASS (TR49): an armed effect this play spends is drawn into the card, and what the card arms
   // leaves its printed glyph for the dock — in the same beat, while the card stands in its composer.
   const armed = shipArmedEffects(standingSourceEl(), beforeView, landingView, mine);
@@ -1671,11 +1671,12 @@ function cardCountIn(view: PlayerViewModel | undefined, card: string): number | 
  * born on the answered target row's resource icon AS PAINTED (the row stands in the composer until the lift — the
  * visible double of a counter that lives on another seat's card), absorbed into the standing card's PRINTED icons of
  * that resource (the k-th token on the k-th icon — the action commit's icon grammar). Checked against the two views
- * first: the holder must have moved by exactly the promise (a card the same play also fed — TR05 answering this
- * card's own Science tag — moved otherwise, and flies nothing; `playedHeroState.targetSpend` names why). Undefined —
- * nothing to fly. Never rejects.
+ * first: the holder must have moved by exactly the promise beside what ELSE the play moves on it — its own gains, the
+ * table's answer it holds (TR05 answering this card's own Science tag; Decomposers answering Soil Enrichment, #386),
+ * the card's price paid with card resources; a holder that moved otherwise flies nothing and
+ * `playedHeroState.targetSpend` names why. Undefined — nothing to fly. Never rejects.
  */
-function shipTargetSpends(mine: () => boolean): Promise<void> | undefined {
+function shipTargetSpends(mine: () => boolean, price: PlayCardPrice | undefined): Promise<void> | undefined {
   const specs = pendingTargetSpends;
   pendingTargetSpends = [];
   const card = playedHeroState.card;
@@ -1686,12 +1687,17 @@ function shipTargetSpends(mine: () => boolean): Promise<void> | undefined {
     playedHeroState.targetSpend = 'reduced';
     return undefined;
   }
+  // What ELSE the play moves on the same holder is a known move beside the price: its own gains and the table's answer
+  // it holds (`heldRewards` carries both — the answer's verified holders are pushed there), and the card's price paid
+  // with card resources (#386 · #387: the price off Decomposers, which answers the same play, moved its counter by +1).
+  const others = addCardRows(addCardRows({}, heldRewards), (price?.reward.cause ?? []).map(asLoss));
   const verified = specs.filter((spec) => {
     const a = cardCountIn(beforeView, spec.targetCard ?? '');
     const b = cardCountIn(landingView, spec.targetCard ?? '');
-    const ok = a !== undefined && b !== undefined && a - b === spec.amount;
+    const besides = others[`${railRowKey(spec)}@${spec.targetCard}`] ?? 0;
+    const ok = a !== undefined && b !== undefined && b - a === besides - spec.amount;
     if (!ok) {
-      playedHeroState.targetSpend = `mismatch: ${spec.targetCard} ${a ?? '?'} → ${b ?? '?'} (promised −${spec.amount})`;
+      playedHeroState.targetSpend = `mismatch: ${spec.targetCard} ${a ?? '?'} → ${b ?? '?'} (promised −${spec.amount}${besides !== 0 ? `, besides ${besides >= 0 ? '+' : ''}${besides}` : ''})`;
     }
     return ok;
   });
@@ -2763,20 +2769,34 @@ function pendingWaveSpecs(): ReadonlyArray<ResourceTransferSpec> {
   return [...pendingRewards, ...pendingReactions.map((r) => r.spec)];
 }
 
-/**
- * The play's OWN moves on the holders' counters (its own card-resource gains
- * to the same card), by the verifier's row key — what a reaction's check must
- * allow for beside the reaction itself.
- */
-function knownCardRows(): Record<string, number> {
-  const known: Record<string, number> = {};
-  for (const spec of pendingRewards) {
+/** Adds the card-resource moves of `specs` to `known`, by the verifier's row key (`<row>@<card>`; a loss counts negative). */
+function addCardRows(known: Record<string, number>, specs: ReadonlyArray<ResourceTransferSpec>): Record<string, number> {
+  for (const spec of specs) {
     if (spec.channel === 'card-resource' && spec.targetCard !== undefined) {
       const row = `${railRowKey(spec)}@${spec.targetCard}`;
       known[row] = (known[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
     }
   }
   return known;
+}
+
+/** A price taken OFF a card, as the loss it is (a target spend is a removal whatever its spec says). */
+const asLoss = (spec: ResourceTransferSpec): ResourceTransferSpec => ({...spec, direction: 'loss'});
+
+/**
+ * The play's OWN moves on the holders' counters, by the verifier's row key — what a reaction's check must allow for
+ * beside the reaction itself: its own card-resource gains, AND the prices it takes off cards — off a card the
+ * composer's own step chose (`pendingTargetSpends`) and the card's price paid with card resources (`pendingPrice`).
+ *
+ * (The prices were missing — #386 · #387, the scheduled Autopilot 48382632700, game 235003 in the bottle and the
+ * browser alike: Soil Enrichment spends a microbe of the card the composer chose, Decomposers, and Decomposers answers
+ * the play's Microbe and Plant tags — −1 and +2 on ONE counter. The check read +1 against a promise of +2, the answer
+ * ticked with no token, and the book said it untold.)
+ */
+function knownCardRows(): Record<string, number> {
+  const known = addCardRows({}, pendingRewards);
+  addCardRows(known, pendingTargetSpends.map(asLoss));
+  return addCardRows(known, (pendingPrice?.reward.cause ?? []).map(asLoss));
 }
 
 /**
