@@ -25,7 +25,7 @@ import {fileURLToPath} from 'node:url';
 const HERE = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(HERE), '../..');
 const COMPONENTS = path.join(ROOT, 'src', 'client', 'components');
-/** The declared exceptions (`kind`: motion · veil · unreachable, each with its reason). */
+/** The declared exceptions (`kind`: motion · veil · headless · unreachable, each with its reason). */
 const EXEMPTIONS = path.join(ROOT, 'tests', 'e2e', 'coverageExemptions.json');
 
 /** The declared exceptions, by block. */
@@ -172,8 +172,9 @@ function main(argv) {
     const rest = frames.filter((f) => at?.rest.has(f) === true);
     const moving = frames.filter((f) => at?.moving.has(f) === true && at?.rest.has(f) !== true);
     const exempt = c.block === undefined ? undefined : declared[c.block]?.kind;
-    // REACHED: at rest — or, for a declared motion layer, drawn moving; a veil / an unreachable component on every frame.
-    const reached = exempt === 'veil' || exempt === 'unreachable' ? [...frames] : frames.filter((f) => rest.includes(f) || (exempt === 'motion' && moving.includes(f)));
+    // REACHED: at rest — or, for a declared motion layer, drawn moving; a veil / a headless binder / an unreachable component
+    // on every frame.
+    const reached = exempt === 'veil' || exempt === 'headless' || exempt === 'unreachable' ? [...frames] : frames.filter((f) => rest.includes(f) || (exempt === 'motion' && moving.includes(f)));
     return {
       ...c, rest, moving, reached, ...(exempt === undefined ? {} : {exempt}),
       specs: at === undefined ? 0 : at.specs.size, shared: c.block === undefined ? 0 : (wearers.get(c.block) ?? 1) - 1,
