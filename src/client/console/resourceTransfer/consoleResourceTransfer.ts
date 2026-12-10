@@ -918,7 +918,12 @@ export type ResourceTransferRun = {
    * here (`railReward.ts`); everyone else keeps the silent, honest release.
    * Never fired for reduced motion — no flight is owed there.
    */
-  onDegrade?: (spec: ResourceTransferSpec, why: TransferDegradeReason) => void;
+  /**
+   * …with, for an end the engine could not measure, WHY — each skipped end's verdict (`<element> (<why>[ by <cover>])`):
+   * a caller that says a story untold names the cause, never only that there was one (#388 — «nothing on screen to be
+   * born on» over a count chip the run had been handed, with no word of what made it not painted).
+   */
+  onDegrade?: (spec: ResourceTransferSpec, why: TransferDegradeReason, detail?: string) => void;
   /**
    * THE FLIGHT'S OWN VERDICT AT ITS TOUCHDOWN, for a caller that tells a STORY of the wave (FREEZE ZERO, stage 8 — the
    * story book's witness reads it: `story/storyWitness.ts` `transferTouchdown`; its first teller is the bonus gain,
@@ -1159,7 +1164,8 @@ export async function runResourceTransfers(run: ResourceTransferRun): Promise<vo
       warnCoveredEnds(skippedHere, 'destination');
       noteCardResourceLanding(e.spec); // degraded, but the amount HAS arrived
       run.onArrive?.(e.spec);
-      run.onDegrade?.(e.spec, sourcePoint === undefined ? 'no-source' : 'no-destination');
+      const unseen = unseenEnds(sourcePoint === undefined ? skipped : skippedHere);
+      run.onDegrade?.(e.spec, sourcePoint === undefined ? 'no-source' : 'no-destination', unseen.length > 0 ? unseen.join('; ') : undefined);
     } else if (e.spec.direction === 'loss') {
       flights.push({spec: e.spec, from: row, to: sourcePoint, fromRef: rowRef, toRef: srcRef ?? sourcePoint, fromEl: rowEl, toEl: srcEl});
     } else {
@@ -1961,6 +1967,13 @@ function measureRestingRect(selector: string, skipped?: Array<SkippedEnd>, opts:
 let lastRestingEl: Element | undefined;
 
 /** The ladder's skipped ends that were COVERED, FADED or LEAVING — the ones a player would have seen a token come from nowhere for. */
+/** EVERY skipped end with its verdict — what a degrade names (`coveredEnds` keeps the cover family for the trail). */
+function unseenEnds(skipped: ReadonlyArray<SkippedEnd>): Array<string> {
+  return skipped
+    .filter((s) => !s.verdict.visible)
+    .map((s) => `${s.selector} (${s.verdict.visible ? '' : s.verdict.why}${!s.verdict.visible && s.verdict.by !== undefined ? ` by ${s.verdict.by}` : ''})`);
+}
+
 function coveredEnds(skipped: ReadonlyArray<SkippedEnd>): Array<string> {
   return skipped
     .filter((s) => !s.verdict.visible && (s.verdict.why === 'covered' || s.verdict.why === 'faded' || s.verdict.why === 'leaving'))
