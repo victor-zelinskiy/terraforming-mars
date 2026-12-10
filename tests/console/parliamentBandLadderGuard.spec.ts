@@ -15,8 +15,10 @@ import * as path from 'path';
  *   · a reading's groups are RIGID in the band — what does not fit runs past the row, where it is measured;
  *   · the band reads every line of its strip after each change of the line and of its own box, and gives the line the
  *     gentlest rung at which its members stand inside the row (`resolveLineFit`, the shared composer);
- *   · the rungs are the sheet's, on the line itself: 1 — a plate's inputs, 2 — a reaction's party name. The levy, the
- *     result, who receives and every number are on no rung.
+ *   · the rungs are the sheet's, on the line itself: 1 — a plate's inputs, 2 — a reaction's party name, 3 — a party
+ *     chip's name (its emblem stays), 4 — a seat chip's name (its figure stays). The levy, the result, who receives,
+ *     every number and every COUNT are on no rung (the rally's recount on the handheld's 720 stood 240 px past the
+ *     band, cut by the row — #371 · #388).
  *
  * What a browser shows is the contract's (`console-parliament-greens.spec.ts`: a witness over every line of the vote
  * and the sitting — no member past the row, no reading wider than its box).
@@ -52,8 +54,15 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
     ]);
   });
 
+  it('RUNGS 3 AND 4: a party chip keeps its emblem, then a seat chip its figure — and no count, no number is on any rung', () => {
+    expect(sheet).to.contain('&__line:is([data-band-fit="3"], [data-band-fit="4"]) [data-parl-band-chip="party"] .con-band__text { display: none; }');
+    expect(sheet).to.contain('&__line[data-band-fit="4"] [data-parl-band-chip="player"] .con-band__text { display: none; }');
+    const hides = sheet.match(/&__line[^{\n]*\{ display: none; \}/g) ?? [];
+    expect(hides.filter((r) => /con-band__num|data-parl-band-chip="count"|con-parl__tick|con-iyield__result/.test(r)), 'a count stands on every rung').to.deep.equal([]);
+  });
+
   it('the band reads every line of its strip, after each change of the line and of its box', () => {
-    expect(band).to.match(/const BAND_FIT_MAX = 2;/);
+    expect(band).to.match(/const BAND_FIT_MAX = 4;/);
     expect(band).to.match(/for \(const lineEl of Array\.from\(band\.querySelectorAll<HTMLElement>\('\[data-parl-band-line\]'\)\)\) \{/);
     expect(band).to.match(/resolveLineFit\(row, \(level\) => lineEl\.setAttribute\('data-band-fit', String\(level\)\), BAND_FIT_MAX\);/);
     expect(band).to.match(/watch\(line, fitLines, \{flush: 'post'\}\);/);

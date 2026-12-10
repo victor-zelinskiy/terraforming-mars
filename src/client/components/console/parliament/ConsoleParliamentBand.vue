@@ -748,7 +748,8 @@ function skipUnitClass(outcome: ParliamentEnactOutcomeModel): string {
  *
  * (Here, under every `const` the line reads: a watcher evaluates its source when it is created.)
  */
-const BAND_FIT_MAX = 2;
+// (Rungs 3 and 4 — a party's name, then a seat's — for a line whose COUNT stood past the band: the rally's recount on 720.)
+const BAND_FIT_MAX = 4;
 const bandEl = useTemplateRef<HTMLElement>('bandEl');
 function fitLines(): void {
   const band = bandEl.value ?? undefined;
