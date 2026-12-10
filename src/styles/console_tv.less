@@ -415,7 +415,10 @@ html.con-profile-tv {
        the §3.4 type floor: «ВЗЯТО» and «ДОСТУПНО» are WORDS, never
        microtext at 4K. The owner seal stays a QUIET one-liner (hierarchy:
        a live claimable row must out-voice a settled trophy). */
-    .con-strat__ownseal { padding: .12rem .3rem .12rem .24rem; gap: .18rem; }
+    /* …AND THE SEAL TAKES THE ROW'S EMPTY MIDDLE TRACK TOO (`grid-column: 2 / 4`, its right edge still on the value
+       axis): in the third track alone «ПОЛУЧЕНО» at the couch's size lost its last letters — «ПОЛУЧ…» (15 px, the 4K
+       census, 2026-12-10). A milestone row holds nothing in the middle track. */
+    .con-strat__ownseal { grid-column: 2 / 4; padding: .12rem .3rem .12rem .24rem; gap: .18rem; }
     .con-strat__ownseal-cube { width: .62rem; height: .62rem; }
     /* ON THE COUCH THE WORD IS THE SEAL: «ПОЛУЧЕНО» at a readable size takes the whole room beside the medal — the
        tick after it stood under the list's edge (2026-12-06). The cube says who, the word says done; the tick says
