@@ -66,6 +66,10 @@ const OUT = path.resolve('screenshots', 'nationalist-movement');
 
 const PRESETS = [
   {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'},
+  // THE HANDHELD (#388 — the scheduled Autopilot 48382632700, game 235019, deterministic: at 1280×720 the rally's coin
+  // had no source — «… — b.con-band__num.con-parl__tick (off-screen)»: the count chip it is born on stood outside the
+  // screen when the recount ended). The autopilot's own profile.
+  {id: 'handheld', viewport: {width: 1280, height: 720}, query: '&consoleProfile=handheld'},
 ] as const;
 
 type Wire = {
@@ -143,6 +147,8 @@ type Probe = {
   redsPlaces: Series;
   marsRead: Series;
   count: Series;
+  /** The count chip's box as it changed (`left,top,right,bottom`, px) — where the coin is born (#388: off the screen). */
+  countBox: Series;
   mc: Series;
   /** Every neutral cube proxy seen: its id, the ms it was first seen, whether it was born inside the pool's rect, its lowest y. */
   cubes: Array<{id: string, at: number, bornInPool: boolean, minY: number}>;
@@ -160,6 +166,7 @@ type RallySeen = {
   ws: number;
   stranded: boolean;
   count: string | null;
+  countBox: string | null;
   beat: string | null;
   pool: string | null;
   hc: string;
@@ -223,6 +230,10 @@ async function armProbe(page: Page): Promise<void> {
     const slot = (prefix: string) => document.querySelector<HTMLElement>(`.con-parl__slot[data-instance^="${prefix}"]`);
     const poolRect = poolEl?.getBoundingClientRect();
     const countRect = document.querySelector('[data-parl-count-id="rally"]')?.getBoundingClientRect();
+    const boxOf = (el: Element | null): string => {
+      const r = el?.getBoundingClientRect();
+      return r === undefined ? 'none' : [r.left, r.top, r.right, r.bottom].map(Math.round).join(',');
+    };
     const cubes: Array<{id: string, inPool: boolean, top: number}> = [];
     document.querySelectorAll<HTMLElement>('.con-parl__flight:not(.con-parl__flight--card):not(.con-parl__flight--token):not(.con-parl__flight--agenda)').forEach((el) => {
       const r = el.getBoundingClientRect();
@@ -248,6 +259,13 @@ async function armProbe(page: Page): Promise<void> {
       ws: document.querySelectorAll('.con-ws').length,
       stranded: document.querySelector('.con-stranded') !== null,
       count: document.querySelector('[data-parl-count-id="rally"] [data-parl-count]')?.getAttribute('data-parl-count') ?? null,
+      countBox: countRect === undefined ? null : [
+        // (#388 / #371: the count chip, the band, the Parliament inside the hand and the viewport — where the coin is born.)
+        `count ${[countRect.left, countRect.top, countRect.right, countRect.bottom].map(Math.round).join(',')}`,
+        `band ${boxOf(document.querySelector('[data-parl-count-id="rally"]')?.closest('.con-band') ?? null)}`,
+        `parl ${boxOf(document.querySelector('.con-hand .con-parl'))}`,
+        `viewport ${window.innerWidth}x${window.innerHeight}`,
+      ].join(' · '),
       beat: document.querySelector('.con-parl')?.getAttribute('data-rally-beat') ?? null,
       pool: poolEl?.getAttribute('data-count') ?? null,
       hc: text(slot(hc)?.querySelector('.con-parl__tally-num') ?? null),
@@ -269,7 +287,7 @@ async function readProbe(page: Page): Promise<Probe> {
   const t0 = samples[0]?.t ?? 0;
   const p: Probe = {
     samples: samples.length, steps: [], crumbMisses: [], parlOutsideHand: false, parlMax: 0, wsMax: 0, ownHead: false, degraded: [], stranded: false,
-    beat: [], pool: [], hc: [], aa: [], winner: [], redsPlaces: [], marsRead: [], count: [], mc: [], cubes: [], coin: undefined, air: [],
+    beat: [], pool: [], hc: [], aa: [], winner: [], redsPlaces: [], marsRead: [], count: [], countBox: [], mc: [], cubes: [], coin: undefined, air: [],
   };
   const note = (series: Series, value: string | null, now: number) => {
     if (value !== null && value !== '' && series[series.length - 1]?.[1] !== value) {
@@ -303,6 +321,7 @@ async function readProbe(page: Page): Promise<Probe> {
     p.wsMax = Math.max(p.wsMax, v.ws);
     p.stranded ||= v.stranded;
     note(p.count, v.count, now);
+    note(p.countBox, v.countBox, now);
     note(p.beat, v.beat, now);
     note(p.pool, v.pool, now);
     note(p.hc, v.hc, now);
@@ -496,7 +515,7 @@ for (const preset of PRESETS) {
 
       const probe = await readProbe(page);
       const dump = JSON.stringify({steps: probe.steps, beat: probe.beat, pool: probe.pool, hc: probe.hc, aa: probe.aa, winner: probe.winner, redsPlaces: probe.redsPlaces,
-        marsRead: probe.marsRead, count: probe.count, mc: probe.mc, cubes: probe.cubes, coin: probe.coin});
+        marsRead: probe.marsRead, count: probe.count, countBox: probe.countBox, mc: probe.mc, cubes: probe.cubes, coin: probe.coin});
       fs.mkdirSync('test-results', {recursive: true});
       fs.writeFileSync(`test-results/nationalist-movement-${preset.id}.json`, JSON.stringify(probe, null, 1));
       // The record's own liveness floor: only a DEAD recorder fails it (recorded states, never frames).
