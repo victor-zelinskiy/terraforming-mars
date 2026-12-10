@@ -2473,22 +2473,36 @@ const canConfirm = computed((): boolean => {
     return captures.value[stepKeys.value[i]] !== undefined;
   });
 });
+/**
+ * WHAT A WOULD DO ON THE FOCUSED ROW — the bar's «Выбрать» reads it, and it says exactly what `onConfirmPress` does there
+ * (#360 — the TV Monkey on `fz/profile-tv`, run 48519216097, table `party-sanctions`: «A "Select" was offered enabled,
+ * pressed and taken 4×, and no press of it moved the picture»). A payment path that is already the chosen one, or a
+ * path the trade has locked, moves nothing; a card target with no seat to land on opens no step; a Venus bonus with no
+ * prompt opens no inner step.
+ */
 const focusedRowEditable = computed((): boolean => {
   const focusedNow = focused.value;
   if (focusedNow === undefined) {
     return false;
   }
   if (focusedNow.zone === 'pay') {
-    return true;
+    return lockedPayIdx.value < 0 && payIdx.value !== focusedNow.index;
   }
   const row = stepRows.value[focusedNow.index];
   if (row === undefined) {
     return false;
   }
-  if (row.kind === 'payment') {
+  switch (row.kind) {
+  case 'payment':
     return payLanes.value.length > 0;
+  case 'trackChoice':
+    return true;
+  case 'cardTarget':
+    return openTradeTargetFocus(targetStepModel.value, targetLockedCard.value) !== undefined;
+  case 'venusBonus':
+    return venusBonusMetaOf(venusStepInput.value) !== undefined;
   }
-  return true;
+  return false;
 });
 
 function ownerNameAt(idx: number): string {
