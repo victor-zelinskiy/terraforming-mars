@@ -82,6 +82,7 @@ import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisi
 import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {declareStory} from '@/client/console/story/storyBook';
+import {suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
 import {Tag} from '@/common/cards/Tag';
 import {VpShare} from '@/common/game/vpAttribution';
@@ -112,6 +113,17 @@ const PLAYED_HERO_VP_RANK = 10;
 /** The TABLE's answer to the play ON ITS CARDS — the tokens onto the holders' capsules (the rail answer stays the worklist's). */
 const PLAYED_ANSWER_STORY = declareStory('token:played-answer', {
   says: 'the table answers the play on its cards: tokens off the answering cards onto the capsules of the cards that hold them',
+  witness: 'touchdown',
+  measured: true,
+});
+/**
+ * The TABLE's answer to the play ON THE RAIL (PL-035 — a play with no rating to ride: the ruling party's M€, Suitable
+ * Infrastructure's). Told by its DOOR only (stage 8, slice 3): a row the views did not keep is suspected and judged at the
+ * apply block's end — told by another teller of the response (the card-reaction stage flies a reactor nobody held — P63
+ * under Business Empire), or by NOBODY: then said untold.
+ */
+const PLAYED_RAIL_ANSWER_STORY = declareStory('token:played-rail-answer', {
+  says: 'the table answers the play on the rail: an answer token lands on its row a beat after the play\'s own wave',
   witness: 'touchdown',
   measured: true,
 });
@@ -614,13 +626,18 @@ function releaseHeroAnswers(): void {
 function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: PlayerViewModel): void {
   const verdict = verifyRailReward({cause: [], reactions: rail.reactions, known: rail.known}, before, after);
   if (verdict.mismatches.length > 0) {
-    playedHeroState.reactions = `mismatch: ${verdict.mismatches.join('; ')}`;
-    // (Stage 8's worklist, by design not a door yet: a rail answer the views do not keep here can be a unit ANOTHER teller
-    // tells — the card reaction stage raises a reactor and flies its own answer (P63 Suitable Infrastructure under Business
-    // Empire), the scale's beat its rating. A door here said «untold» over a story told (CI 47972890760). It becomes one
-    // once the check asks the one-teller ledger first — slice 3.)
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[played-hero] ${playedHeroState.card}: the table's rail answer was not shown as promised — ${verdict.mismatches.join('; ')}`);
+    const card = playedHeroState.card;
+    const detail = verdict.mismatches.join('; ');
+    playedHeroState.reactions = `mismatch: ${detail}`;
+    // A rail answer the views do not keep here can be a unit ANOTHER teller tells — the card reaction stage raises a
+    // reactor and flies its own answer (P63 Suitable Infrastructure under Business Empire), the scale's beat its rating;
+    // a door here alone said «untold» over a story told (CI 47972890760). So it asks the one-teller ledger (stage 8,
+    // slice 3): the apply block's end says it untold only when NOBODY after it held the row.
+    const suspected = suspectUntold(after, 'played-hero:rail-answer', verdict.badRows ?? [], () => {
+      PLAYED_RAIL_ANSWER_STORY.untold('mismatch', 'ticked', `${card}: the rail answer — ${detail}`);
+    });
+    if (!suspected && process.env.NODE_ENV !== 'production') {
+      console.warn(`[played-hero] ${card}: the table's rail answer was not shown as promised — ${detail}`);
     }
   }
   if (verdict.reactions.length === 0) {

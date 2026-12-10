@@ -14,6 +14,8 @@ import {cardResourceLanded, clearPanelRewardHold, heldCardCapsule, heldProductio
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {railRewardState, resetRailRewards} from '@/client/console/resourceTransfer/railReward';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
+import {closeTellerBlock, openTellerBlock} from '@/client/console/resourceTransfer/oneTeller';
+import {snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 
 /*
  * PL-001 FOR PLAYS — the landing scene's RAIL HALF (`consolePlayedHero.ts`):
@@ -128,6 +130,43 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
       expect(heldProduction('plants')).eq(1);
       expect(heldStock(RATING_RAIL_KEY)).eq(1);
       expect(heldStock('megacredits')).eq(2);
+    });
+
+    /*
+     * THE ONE-TELLER LEDGER (stage 8, slice 3): the table's rail answer of a play with no rating to ride (PL-035) that the
+     * views did not keep is SUSPECTED, and the apply block's end judges it — a row another teller held after the check is
+     * told by it (P63 under Business Empire: the card-reaction stage flies the reactor nobody held), a row nobody held is
+     * said untold. Off the block, the developer's line as before.
+     */
+    it('the rail answer the views did not keep, and nobody held after its check: said untold at the apply block\'s end', () => {
+      const noTr = {...domeBranch(), effects: domeBranch().effects.filter((e) => e.icon !== 'tr')};
+      const answer = {channel: 'production' as const, resource: 'megacredits', amount: 1};
+      const arm = () => armPlayedHero(DOME, false, {manualTableOpen: false, rail: playRailReward(noTr, noTr.effects, {}, pay(5), [answer])});
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      const before = view({tr: 20, mc: 60, energyProd: 2});
+      const after = view({tr: 20, mc: 55, plantProd: 1}); // the answer's M€ production never came
+      try {
+        arm();
+        openTellerBlock(after, snapshotRailHolds);
+        seedPlayedHeroRewardHold(before, after);
+        expect(said.filter((line) => line.startsWith('[story]')), 'judged at the block\'s end, never at the check').deep.eq([]);
+        closeTellerBlock();
+        expect(said.filter((line) => line.startsWith('[story]'))).deep.eq([
+          `[story] untold token:played-rail-answer — mismatch, shown ticked — ${DOME}: the rail answer — production:megacredits: expected +1, applied +0`,
+        ]);
+        abortPlayedHero();
+        said.splice(0);
+        arm();
+        seedPlayedHeroRewardHold(before, after); // off the apply block
+        expect(said.filter((line) => line.startsWith('[story]')), 'off the block: the developer\'s line').deep.eq([]);
+      } finally {
+        console.warn = warn;
+        closeTellerBlock();
+      }
     });
 
     it('a rating that moved by anything else holds NOTHING and names itself', () => {
