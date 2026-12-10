@@ -124,6 +124,25 @@ describe('colonyLedgerModel', () => {
     expect(done.rows[0].state).eq('paid');
   });
 
+  /*
+   * The owner's game (2026-12-10): the sitting paid the seats IN TURN — another seat was answering its Pluto picks, the
+   * viewer's own row not recorded yet — and the ledger read «Ganymede +1 × 0 = 0» under the header's «6 → × 5». The
+   * engine paid 5 plants. A live ledger with no record of the viewer reads this payout as the header does.
+   */
+  it('LIVE before the viewer\'s record (another seat pays first): the multiplier is THIS payout\'s — never «× 0»', () => {
+    const enacted: ParliamentEnactedModel = {instance: `${COLONIAL}#0`, resolution: COLONIAL, party: PartyName.UNITY};
+    const earlier = outcome({player: RED, kind: 'stock', step: 'colony:Luna', colony: ColonyName.LUNA, stock: Resource.MEGACREDITS, amount: 6});
+    const live = model([seat(BLUE, 5, [LUNA]), seat(RED, 5, [LUNA])], {
+      rulingParty: PartyName.UNITY, enacted,
+      phase: {generation: 5, final: false, step: 'effects', outcomes: [earlier]},
+    });
+    const reading = colonyLedgerOf(shipped(COLONIAL), live, BLUE, {enacted: true, live: true})!;
+    // Agenda step 5 = influence 3 → k = 3 (the vote's own reading of the same seat says so above).
+    expect(reading.multiplier, 'the payout\'s k, before its record').eq(3);
+    expect(reading.yields.map((y) => `${y.context}:${y.amount}`)).deep.eq(['resolving:3']);
+    expect(reading.rows.map((r) => `${r.colony}:${r.total}:${r.state}`)).deep.eq(['Luna:6:pending']);
+  });
+
   it('ENACTED with no colonies: the one skip record reads as the multiplier\'s own skip, and the ledger says «no colonies»', () => {
     const enacted: ParliamentEnactedModel = {instance: `${COLONIAL}#0`, resolution: COLONIAL, party: PartyName.UNITY};
     const live = model([seat(BLUE, 5, [])], {
