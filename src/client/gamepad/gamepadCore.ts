@@ -69,6 +69,7 @@ import {
   snapshotActivity,
 } from '@/client/gamepad/gamepadPollModel';
 import {gamepadDeadzone, gamepadEnabled} from '@/client/gamepad/gamepadSettings';
+import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {installNativePadBridge, nativePads, onNativePadCountChange, setNativePadsWanted} from '@/client/gamepad/nativePadBridge';
 import {updateDetectedGlyphSet} from '@/client/gamepad/glyphSets';
 import {enterGamepadMode, exitGamepadMode, inputModeState, installInputModeWatchers, resetPointerTravel, uninstallInputModeWatchers} from '@/client/gamepad/inputModeState';
@@ -499,9 +500,22 @@ function pollOnce(now: number): void {
     enterGamepadMode();
     resetPointerTravel();
   }
-  for (const intent of chosen.intents) {
-    for (const fn of intentListeners) {
-      fn(intent);
+  deliverIntents(chosen.intents, intentListeners);
+}
+
+/**
+ * EVERY INTENT REACHES EVERY LISTENER — one listener that throws can never drop the frame's other intents or the other
+ * listeners' share (#397: a scroll that threw in the focus engine took the rest of its frame with it — a press after it
+ * in the same poll was lost). The throw is not swallowed: it is the diagnostics' error, said once with its stack.
+ */
+export function deliverIntents(intents: ReadonlyArray<GamepadIntent>, listeners: Iterable<(intent: GamepadIntent) => void>): void {
+  for (const intent of intents) {
+    for (const fn of listeners) {
+      try {
+        fn(intent);
+      } catch (err) {
+        reportDiagnosticError(pageErrorLine(`caught by the pad's intent delivery (${intent.kind}) — the frame's other intents still land`, err), err);
+      }
     }
   }
 }
