@@ -28,6 +28,8 @@ import {Manutech} from '../../src/server/cards/venusNext/Manutech';
 import {heroRewardEffectsOf} from '../../src/client/console/consolePlayCardComposer';
 import {reactionRailSpecs} from '../../src/client/console/colonyTrade/fleetDockModel';
 import {VenusL1Shade} from '../../src/server/cards/prelude2/VenusL1Shade';
+import {SoilEnrichment} from '../../src/server/cards/promo/SoilEnrichment';
+import {Decomposers} from '../../src/server/cards/base/Decomposers';
 import {AtmosphericEnhancers} from '../../src/server/cards/prelude2/AtmosphericEnhancers';
 import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
 import {resolutionInstanceId} from '../../src/common/parliament/ParliamentTypes';
@@ -169,6 +171,24 @@ describe('PL-268 — the play\'s price off a card the composer CHOSE (TR52 Scien
     const {branch} = attack();
     expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {})).deep.eq([]);
     expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {0: {type: 'card', cards: [CardName.SCIENTIFIC_BREAKTHROUGH]}})).deep.eq([]);
+  });
+
+  /*
+   * #386 · #387 — the Autopilot's game 240007: «Soil Enrichment: the capsules — card-resource:microbe@Decomposers:
+   * expected +2, applied +1». The REAL preview of the card, through the real client derivation: the microbe the pick
+   * takes off the chosen card is a target spend — the landing scene flies it and its ledger knows it beside the answer.
+   */
+  it('Soil Enrichment: the microbe its pick takes off the chosen card is a target spend (the server\'s own preview)', () => {
+    const [game, p] = testGame(2);
+    game.phase = Phase.ACTION;
+    const decomposers = new Decomposers();
+    decomposers.resourceCount = 3;
+    p.playedCards.push(decomposers);
+    const branch = cardPlayPreview(p, new SoilEnrichment()).branches[0];
+    const pick = branch.steps.findIndex((st) => st.kind === 'input');
+    expect(playTargetSpendSpecs(CardName.SOIL_ENRICHMENT, branch, {[pick]: {type: 'card', cards: [decomposers.name]}})).deep.eq([
+      {channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: decomposers.name, direction: 'loss'},
+    ]);
   });
 
   it('a play that takes nothing off a chosen card flies nothing (Moss: a stock price only)', () => {
