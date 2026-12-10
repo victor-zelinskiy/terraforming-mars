@@ -131,6 +131,14 @@ const labelFont = ref<LabelFont | undefined>(undefined);
 const contextFont = ref<LabelFont | undefined>(undefined);
 /** The bar's own content width, px (0 — not measured yet): what a classic bar's one zone is cut from. */
 const barInnerPx = ref(0);
+/**
+ * THE BAY'S ZONES, MEASURED (4K, 2026-12-10): the bay bar is a grid whose tracks do not depend on what stands in them —
+ * the first `calc(50% - bay / 2)`, the last the rest — so their widths are a FIXED POINT the plan may read. The plan
+ * used to estimate them (the bay's width, the root's and the bar's paddings per profile), and on the couch the
+ * estimate promised each zone a few pixels it did not have: every hint of the left zone shrank under its label and
+ * read «НАВИГАЦ… · ИСТОЧН… · СБРОШЕННЫЕ КАРТ…» over a half-empty bar (the 4K census). Zero until the bar stands.
+ */
+const bayZonesPx = ref<{left: number, right: number, gap: number}>({left: 0, right: 0, gap: 0});
 function readBarWidth(): void {
   const rootNow = root.value;
   if (rootNow === null || typeof getComputedStyle !== 'function') {
@@ -139,6 +147,17 @@ function readBarWidth(): void {
   const cs = getComputedStyle(rootNow);
   const inner = rootNow.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   barInnerPx.value = inner > 0 ? inner : 0;
+  const left = rootNow.querySelector?.<HTMLElement>(':scope > .con-cmdbar__zone-left') ?? null;
+  const bayTrack = rootNow.querySelector?.<HTMLElement>(':scope > .con-cmdbar__bay') ?? null;
+  const right = rootNow.querySelector?.<HTMLElement>(':scope > .con-cmdbar__cmds--right') ?? null;
+  // (THE TRACKS ARE TRUSTED ONLY WHERE THE PAGE HAS A LAYOUT: the three of them fill the bar's content box exactly — the
+  // bay grid has no gap. A page that answers every box alike (the bottle's synthetic layout: 120 px for each element)
+  // measured two zones of 120 px, the plan dropped the surface's own verbs — X «Confirm trade», the payment's LB / RB —
+  // and the bottle's pilots, reading the bar, met none. There the estimate stands, as it always did.)
+  const tracks = left === null || right === null ? NaN : left.clientWidth + (bayTrack?.clientWidth ?? 0) + right.clientWidth;
+  bayZonesPx.value = props.bay && left !== null && right !== null && left.clientWidth > 0 && right.clientWidth > 0 && Math.abs(tracks - inner) <= 2 ?
+    {left: left.clientWidth, right: right.clientWidth, gap: parseFloat(getComputedStyle(left).columnGap) || 0} :
+    {left: 0, right: 0, gap: 0};
 }
 useResizeObserver(root, () => readBarWidth());
 
@@ -243,7 +262,13 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, r
   const contextRem = contextMeasured === undefined ?
     contextWidthRem(contextText) * wScale :
     contextWidthRem('', 0) * wScale + contextMeasured;
-  const zoneLeft = halfRem - contextRem;
+  // The bay's zones as they STAND (`bayZonesPx`, the grid's own tracks) once the bar has painted; the estimate before.
+  // (Half a rem of each kept back — the chrome beside the words is still an estimate: a hint too many leaves whole.)
+  const ZONE_MARGIN_REM = 0.5;
+  const zones = bayZonesPx.value;
+  const measuredZones = props.bay && zones.left > 0 && zones.right > 0;
+  const zoneLeft = measuredZones ? (zones.left - zones.gap) / remPx - ZONE_MARGIN_REM - contextRem : halfRem - contextRem;
+  const zoneRight = measuredZones ? zones.right / remPx - ZONE_MARGIN_REM : halfRem;
   const entries = (withReserve: boolean) => run.value.map((c) => ({
     // The estimate measures the RENDERED text — params included, or a
     // parameterised label under-counts and truncates on 4K.
@@ -270,7 +295,7 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, r
     return {kept: one.kept, splitIndex: 0, reserve: one.reserve};
   }
   // A RESERVE IS ROOM THE BAR HAS, NEVER ROOM A COMMAND PAYS FOR (`planCommandRunWithReserve`).
-  const plan = planCommandRunWithReserve(entries(true), entries(false), zoneLeft, halfRem);
+  const plan = planCommandRunWithReserve(entries(true), entries(false), zoneLeft, zoneRight);
   return {kept: plan.kept, splitIndex: plan.splitIndex, reserve: plan.reserve};
 });
 const cmdsLeft = computed((): ReadonlyArray<ConsoleCommand> => {
@@ -301,6 +326,10 @@ function cmdLabel(cmd: ConsoleCommand): string {
 
 watch(() => profile.value, () => {
   void nextTick(() => readFonts());
+});
+// (The zones exist as tracks only in the bay: a bar that becomes a bay — or stops being one — re-reads them once drawn.)
+watch(() => props.bay, () => {
+  void nextTick(() => readBarWidth());
 });
 watch(() => props.commands, () => {
   if (labelFont.value === undefined) {
