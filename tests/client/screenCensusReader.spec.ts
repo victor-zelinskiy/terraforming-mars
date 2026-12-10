@@ -139,6 +139,26 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
       scene('con-root--terraformed');
       expect(frames(60).map((s) => [s.moving, s.confirm === true])).to.deep.equal([[false, false]]);
     });
+
+    it('a key read only while MOVING is read once more when the page RESTS — the browse that stands under a scene\'s class', () => {
+      page.__tmMotion!.live.add(1);
+      scene('con-root--endgame');
+      const beat = frames(Math.ceil((CFG.sceneStandMs + CFG.confirmMs) / FRAME) + 4);
+      expect(beat.map((s) => [s.moving, s.confirm === true]), 'the beat: a look and its second look').to.deep.equal([[true, false], [true, true]]);
+      page.__tmMotion!.live.delete(1); // the overview's pane has slid in: nothing moves any more
+      const rest = frames(CFG.restFrames + 4);
+      expect(rest.map((s) => [s.moving, s.key.includes('con-root--endgame')]), 'read once more, at rest').to.deep.equal([[false, true]]);
+      expect(frames(60), 'and not again').to.deep.equal([]);
+    });
+  });
+
+  it('the PANE a surface shows is part of the key: another tab of the overview is another screen', () => {
+    document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', '<div class="con-egov" data-screen-pane="egov:score"></div>');
+    const first = frames(40);
+    expect(first.map((s) => s.key.endsWith(' · egov:score'))).to.deep.equal([true]);
+    document.querySelector('.con-egov')!.setAttribute('data-screen-pane', 'egov:cards');
+    const next = frames(40);
+    expect(next.map((s) => s.key.endsWith(' · egov:cards')), 'the next tab is read as a screen of its own').to.deep.equal([true]);
   });
 
   it('after a KEY the same screen is read again — once the page has rested after the press, never in its frame', () => {
