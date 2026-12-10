@@ -111,6 +111,7 @@ import {seedBannerCubeHolds} from '@/client/console/parliament/bannerCubeScene';
 import {noteSittingRise} from '@/client/console/parliament/sittingRise';
 import {seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleStepRewardBeat';
 import {openReactionSeedBlock, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
+import {closeTellerBlock, openTellerBlock} from '@/client/console/resourceTransfer/oneTeller';
 import {detectTableAnswerPayout, endTableAnswerPayout, runTableAnswerPayout, seedTableAnswers} from '@/client/console/parliament/tableAnswerBeat';
 import {seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {seedVenusBonusCellHold} from '@/client/console/scaleStepReward/venusBonusCellBeat';
@@ -809,6 +810,9 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // …and EVERY rail row held before it («СРАБАТЫВАНИЕ КАРТЫ»): the card-reaction seeder, run after every host, tells a
   // reaction row a host holds (its answer — the host's flight asks for the reactor) from one nobody holds (its own chain).
   const railHeldBefore = snapshotRailHolds();
+  // THE RESPONSE'S OTHER TELLERS (stage 8, slice 3): a check that is not the only teller of its rows SUSPECTS a row the
+  // views did not keep, and the block's end below judges it against the tellers that held after it (`oneTeller.ts`).
+  openTellerBlock(newView, snapshotRailHolds);
   // ONE ANSWER (P82): every host that seeds below belongs to this block — its flight later asks for THIS block's reactors.
   openReactionSeedBlock();
   // THE GENERATION SCENE's income (TR61): the rows the seat's own production record names keep their pre-income
@@ -956,6 +960,8 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // flow that walked the marker opens (the quest's, the sitting's, a card's walk); nobody standing → the chain's own.
   seedTableAnswers(currentView(), newView);
   seedCardReactionHolds(currentView(), newView, railHeldBefore);
+  // …every teller of the response has seeded: a suspected row nobody held after its check is told by NOBODY — its door.
+  closeTellerBlock();
   // …and THE SCORE CELL (TR55 — «every point comes from its own cause»), the very LAST: the server's two breakdowns are
   // attributed, what every writer above holds in this block is netted out, a share a host claimed is held for its own
   // token, every other share ticks now with its cause named beside the cell (docs/claude/console/score-cell.md).

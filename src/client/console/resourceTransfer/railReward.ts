@@ -62,7 +62,7 @@ import {
   runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
-import {SCALE_STEP_RATING_UNIT, claimTeller} from '@/client/console/resourceTransfer/oneTeller';
+import {SCALE_STEP_RATING_UNIT, claimTeller, suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
 import {declareStory} from '@/client/console/story/storyBook';
@@ -246,6 +246,11 @@ export type RailRewardVerdict = {
   /** The rows whose applied change was not the promised one: `row: expected N, applied M`. */
   mismatches: Array<string>;
   /**
+   * The same rows as KEYS (`stock:megacredits`, `card-resource:microbe@Decomposers`) — what the one-teller ledger asks
+   * about (`suspectUntold`): did another teller of this response hold the row? The score's own disagreement is no row.
+   */
+  badRows?: ReadonlyArray<string>;
+  /**
    * NOTHING of the cause has been applied yet — every cause row stands exactly
    * where it stood: the reward is still OWED (its question was re-asked live,
    * or another question went first and the rest is parked). Not a mismatch: the
@@ -317,7 +322,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
     return applied.get(row) === (reward.known?.[row] ?? 0);
   });
   if (cause.some((spec) => bad.has(verifyRowKey(spec)))) {
-    return {cause: [], reactions: [], vp: [], mismatches, owed};
+    return {cause: [], reactions: [], vp: [], mismatches, badRows: [...bad], owed};
   }
   // THE DERIVED POINTS: the score's own change must be the promised points plus the rating the reward moves (the
   // score includes the rating point for point); a score that moved otherwise holds no point and says why.
@@ -341,6 +346,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
     reactions: reactions.filter((spec) => !bad.has(verifyRowKey(spec))),
     vp,
     mismatches,
+    ...(bad.size > 0 ? {badRows: [...bad]} : {}),
     owed,
   };
 }
@@ -373,6 +379,25 @@ function noteDegrade(key: string, why: RailRewardDegrade, detail?: string): void
   }
   const told = railRewardUntold(why);
   RAIL_REWARD_STORY.untold(told.untold, told.shown, `${key}: ${told.what ?? ''}${detail !== undefined ? ` — ${detail}` : ''}`);
+}
+
+/**
+ * A REWARD THE VIEWS DID NOT KEEP — asked of the response's other tellers first (FREEZE ZERO stage 8, slice 3): the rows
+ * the reward is checked on carry other tellers' units of the same response (the table's answers the card-reaction stage
+ * flies — Venus Contract's +3 under Venus Shuttles; the party's), so the check SUSPECTS its bad rows and the apply
+ * block's end judges them (`suspectUntold`): a row a later teller held is told by it; a row NOBODY held is the door —
+ * said untold in every build. Off the apply block (no block of this response open) it stays the developer's line. The
+ * score's own disagreement is no row: it stays the developer's line too (the score cell names its causes).
+ */
+function noteRailMismatch(key: string, verdict: RailRewardVerdict, after: PlayerViewModel | undefined): void {
+  const detail = verdict.mismatches.join('; ');
+  railRewardState.degraded = {key, why: 'mismatch', detail};
+  const suspected = suspectUntold(after, `rail:${key}`, verdict.badRows ?? [], () => {
+    RAIL_REWARD_STORY.untold('mismatch', 'ticked', `${key}: ${detail}`);
+  });
+  if (!suspected && process.env.NODE_ENV !== 'production') {
+    console.warn(`[rail-reward] ${key}: not shown as promised — mismatch (${detail})`);
+  }
 }
 
 /** Release ONE held spec of an entry (idempotent per spec: a spec leaves the entry as it is released) — and the points it carried. */
@@ -417,7 +442,7 @@ export function seedRailReward(key: string, reward: RailReward, before: PlayerVi
     ...(verdict.mismatches.length > 0 ? {mismatches: verdict.mismatches} : {}),
   });
   if (verdict.mismatches.length > 0) {
-    noteDegrade(key, 'mismatch', verdict.mismatches.join('; '));
+    noteRailMismatch(key, verdict, after);
   }
   if (verdict.cause.length === 0) {
     return false;
