@@ -17,7 +17,8 @@
  *    ever moves by a DELTA — a translate-for-placement multiplies any zoom
  *    rounding into the «cards fly in from the top-left» bug;
  *  · touchdown = the real slot materializes UNDER the clone, the clone leaves
- *    on the NEXT frame — never a crossfade of identical twins;
+ *    on the NEXT frame — never a crossfade of identical twins — and only once
+ *    the place STANDS (`whenPlaceStands`, for a flight that names its place);
  *  · every card lands on its own cadence (the stagger sits at the
  *    landing-cadence floor), and the batch owns and disposes ITS clones.
  */
@@ -25,9 +26,10 @@ import {gsap} from 'gsap';
 import {CardName} from '@/common/cards/CardName';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {whenPainted} from '@/client/console/session/sessionWaits';
-import {entrancePending, LandingRect, restingRectOf} from '@/client/console/cardFlight/landingRect';
-import {FlowScope, polled} from '@/client/console/kernel/flowScope';
+import {entrancePending, LandingRect, liveMotionsOf, restingRectOf} from '@/client/console/cardFlight/landingRect';
+import {FlowScope, motion, polled} from '@/client/console/kernel/flowScope';
 import {TWEEN_OWNED_ATTR} from '@/client/console/surfaceMotion/tweenOwnership';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 
 /** Rects for every name, or undefined when ANY is unmeasurable — a
  *  half-measured convoy teleports half its cards, so it never flies. */
@@ -119,6 +121,42 @@ export function whenLandingMeasurable(
   });
 }
 
+/** The ceiling of a hand-over's wait for its place to stand — «never happened», not the pace of the motion it waits
+ *  out (a zone's entrance: 90 + 300 ms at ×1); scaled up with a slower setting, never down (`motionCeilingMs`). */
+export const PLACE_STANDS_CEILING_MS = 1200;
+
+/**
+ * A CLONE HANDS OVER TO A PLACE THAT STANDS (`landingRect.liveMotionsOf` — the played hero's `heroPlaceStill` is the
+ * same law). A clone lands on the rect its card will REST in; at the touchdown the real card is revealed under it and
+ * the clone leaves a frame later. The flight runs on GSAP's clock; the zone its place stands in arrives on the
+ * compositor's — a transition whose start a starved renderer resolves a frame or more after the flight's — so «the
+ * flight (460 ms) outlasts the entrance (90 + 300 ms)» is a race of two clocks, never an order. The draft's inspect
+ * card was revealed under its clone while its stage still stood 8.1 px low at 0.9986 of its size (the entrance's
+ * last sixth), and the clone went on the next frame: the card stepped there (CI 2026-12-09, run 48297435781, #381;
+ * its retry — the very same clone rect, the card under it to 0.1 px). So the hand-over waits for every motion the place
+ * — or a zone it stands in — is still in to END: each motion's own `finished`, a wait of the kernel in `owner`, under a
+ * ceiling. The clone stands on the resting rect meanwhile, the only picture of the card. A place that stands — or is
+ * not there — is handed over in the very call.
+ *
+ * THE WAIT ONLY DELAYS A HAND-OVER, IT NEVER LOSES ONE: met — the place stands; bound — handed over as it stands (the
+ * kernel says the bound once); refused (`cycle`) or CANCELLED — handed over at once. A touchdown is what the caller
+ * counts to finish its flight: a wait that answered nothing would leave the caller's «in flight» raised. The owner is
+ * the FLIGHT's scope (`flyCardClones` opens it): its end — the flight disposed, its surface gone — collapses every
+ * wait still standing into the hand-over the flight made before this wait existed.
+ */
+export function whenPlaceStands(owner: FlowScope, el: HTMLElement | null | undefined, then: () => void): void {
+  const motions = el === null || el === undefined ? [] : liveMotionsOf(el);
+  if (motions.length === 0) {
+    then();
+    return;
+  }
+  const ended = Promise.all(motions.map((m) => m.finished.then(() => undefined, () => undefined)));
+  void owner.wait(motion('a landing place ends the motion it is still in', {finished: ended}), {
+    bound: {ms: motionCeilingMs(PLACE_STANDS_CEILING_MS)},
+    onSettle: () => then(),
+  });
+}
+
 export type CloneFlightOptions = {
   names: ReadonlyArray<CardName>;
   /** The REAL card node to clone for this name (its printed face at its
@@ -128,6 +166,11 @@ export type CloneFlightOptions = {
   from: Map<CardName, LandingRect>;
   /** Where each card will REST (`measureCardLandingRects` / `landingRectOf` — never a raw rect of a place). */
   to: Map<CardName, LandingRect>;
+  /**
+   * The PLACE each card is handed over to, and the scope that owns the flight (the surface's own): a touchdown waits
+   * for that place to STAND (`whenPlaceStands`). Without it a touchdown hands over on the flight's own clock.
+   */
+  place?: {owner: FlowScope, elOf: (name: CardName) => HTMLElement | null};
   /** The flight layer's class (per-surface, for styling/diagnostics). */
   layerClass: string;
   /** Per-card touchdown — reveal the REAL destination slot here. */
@@ -150,12 +193,16 @@ export function flyCardClones(opts: CloneFlightOptions): CloneFlightHandle {
   layer.className = opts.layerClass;
   layer.style.cssText = 'position:fixed;inset:0;z-index:11640;pointer-events:none;overflow:clip;';
   document.body.appendChild(layer);
+  // The flight's own scope: the hand-overs' waits stand in it, and its end (the flight done or disposed) lets no
+  // wait outlive it (`whenPlaceStands` — a cancelled wait hands over at once).
+  const handOvers = opts.place?.owner.open('task', 'a clone flight\'s hand-overs');
   let landed = 0;
   const total = opts.names.length;
   const finishOne = (name: CardName) => {
     opts.onLand(name);
     landed++;
     if (landed >= total) {
+      handOvers?.end({how: 'done'});
       // Handoff: reveal happened per-card; the layer leaves next frame — a RELEASE (the host waits for `onDone`): it
       // comes on the frame, or shortly when none paints, or when the session ends.
       void whenPainted(1, 50).then(() => opts.onDone());
@@ -204,19 +251,30 @@ export function flyCardClones(opts: CloneFlightOptions): CloneFlightHandle {
     tl.to(clone, {x: (t.left - f.left) / z, duration: dur, ease: 'power2.inOut'}, 0);
     tl.to(clone, {y: (t.top - f.top) / z, duration: dur, ease: 'power3.out'}, 0);
     tl.to(clone, {scale, duration: dur, ease: 'power2.inOut'}, 0);
-    // Touchdown: the real slot materializes UNDER the clone; the clone
-    // leaves on the next frame (never a crossfade of identical twins).
-    const settle = () => {
+    // Touchdown: the real slot materializes UNDER the clone — once its place STANDS (the clone rests on the resting
+    // rect meanwhile); the clone leaves on the next frame (never a crossfade of identical twins).
+    const handOver = () => {
       finishOne(name);
       void whenPainted(1, 50).then(() => clone.remove());
+    };
+    const settle = () => {
+      if (handOvers === undefined) {
+        handOver();
+        return;
+      }
+      whenPlaceStands(handOvers, opts.place?.elOf(name), handOver);
     };
     tl.eventCallback('onComplete', settle);
     tl.eventCallback('onInterrupt', settle);
   });
   if (total === 0) {
+    handOvers?.end({how: 'done'});
     opts.onDone();
   }
   return {
-    dispose: () => layer.remove(),
+    dispose: () => {
+      handOvers?.end({how: 'cancelled', reason: 'the clone flight was disposed'});
+      layer.remove();
+    },
   };
 }
