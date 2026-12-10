@@ -25,7 +25,7 @@
  */
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  createTable, journeyToEndgame, finishFinaleThroughPage, forceFrame, waitWithFrames, shoot,
+  createTable, finishFinaleThroughPage, forceFrame, waitWithFrames, shoot,
   drive, getModel, postInput, genericAnswer, terraformAnswer, terraformed, titleOf, NO_PAYMENT,
 } from './consoleEndgameHarness';
 import {cinematicBeat, openConsole, pressUntil, settle, CORP_WITH_FIRST_ACTION} from './consoleStart';
@@ -481,7 +481,10 @@ test.describe('console endgame overview — 4K TV, five players', () => {
     // Venus track and the colonies stat into the overview screenshots).
     const ids = await createTable(request, ['red', 'blue', 'green', 'yellow', 'purple'],
       {promo: true, community: true, venus: true, colonies: true});
-    await journeyToEndgame(page, request, ids);
+    // A party with a STORY on the couch too: a one-generation party has one data point, and the chronology's and the
+    // parameters' CHARTS stood empty on every 4K run — the chart was never drawn on the TV (the 4K coverage map).
+    await enrichTable(request, ids);
+    await journeyToEndgameRotated(page, request, ids);
     await settleToActions(page);
     await openOverview(page);
 
@@ -491,6 +494,14 @@ test.describe('console endgame overview — 4K TV, five players', () => {
         await stepTab(page, 'KeyE'); // RB — the tab moved, its pane at rest
       }
       await shoot(page, SHOT_DIR, tabShots[i]);
+      if (tabShots[i] === '4k5p-parameters') {
+        await expect.poll(() => page.locator('.con-ovp__chart svg').count(),
+          {message: 'the parameters tab DRAWS its chart on the couch (a party of several generations)'}).toBeGreaterThan(0);
+        // The parameter NAME never ellipsizes (a decision label): the rail is as wide as its widest row.
+        const cutNames = await readSettled(page, () => page.locator('.con-ovp__pname').evaluateAll((els) => els
+          .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent ?? '')), {message: 'the parameter names\' boxes'});
+        expect(cutNames, 'every parameter name stands whole on the couch').toEqual([]);
+      }
       // The tab FITS: neither the scene nor the pane accumulates scrollable
       // overflow (the console law — a native scrollbar is a bug) — at rest.
       const overflow = await readSettled(page, () => page.evaluate(() => {
