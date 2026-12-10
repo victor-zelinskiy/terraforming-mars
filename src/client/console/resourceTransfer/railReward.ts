@@ -516,10 +516,10 @@ export function flyRailReward(
         releaseSpec(live.cause, spec, live.vp);
       }
     },
-    onDegrade: (spec, why) => {
+    onDegrade: (spec, why, detail) => {
       // A token with no origin was named above — the framework reports it as «no source» again.
       if (!(why === 'no-source' && origins[specs.indexOf(spec)] === undefined)) {
-        noteDegrade(key, why, describe(spec));
+        noteDegrade(key, why, detail !== undefined ? `${describe(spec)} — ${detail}` : describe(spec));
       }
       degraded = true;
     },
@@ -585,9 +585,9 @@ export function flyRailRewardLink(
         releaseSpec(live.cause, spec, live.vp);
       }
     },
-    onDegrade: (spec, why) => {
+    onDegrade: (spec, why, detail) => {
       if (!(why === 'no-source' && origins[held.indexOf(spec)] === undefined)) {
-        noteDegrade(key, why, describe(spec));
+        noteDegrade(key, why, detail !== undefined ? `${describe(spec)} — ${detail}` : describe(spec));
       }
       degraded = true;
     },
@@ -684,7 +684,7 @@ function answerRailReward(key: string, answer?: RailAnswerFlight): Promise<void>
             releaseSpec(now.reactions, spec);
           }
         },
-        onDegrade: (spec, why) => noteDegrade(key, why, describe(spec)),
+        onDegrade: (spec, why, detail) => noteDegrade(key, why, detail !== undefined ? `${describe(spec)} — ${detail}` : describe(spec)),
       }).then(() => {
         const now = entryOf(key);
         if (now !== undefined) {

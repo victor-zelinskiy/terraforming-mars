@@ -227,6 +227,31 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       expect(railRewardPending(KEY)).is.false;
     });
 
+    /*
+     * #388 — the scheduled Autopilot 48382632700 (game 235019, deterministic on a repeat): «[story] untold
+     * token:rail-reward — no-source, shown ticked — neutral-rally: nothing on screen to be born on —
+     * stock:megacredits+10». The rally HAD handed the run its count chip; the engine judged it not painted and said
+     * only THAT. The line names the verdict of the very element now — what made it not painted is the finding.
+     */
+    it('an origin handed as an OBJECT and judged not painted: the line names that element\'s verdict (#388)', async () => {
+      seedRailReward(KEY, {cause: [TR], reactions: []}, view({tr: 20}), view({tr: 21}));
+      const chip = document.createElement('span');
+      chip.className = 'con-band__num';     // never attached: the verdict reads it unmounted
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        expect(await flyRailReward(KEY, () => ({el: chip, fx: 0.5, fy: 0.5}))).eq('degraded');
+      } finally {
+        console.warn = warn;
+      }
+      expect(said.filter((line) => line.startsWith(`[story] untold token:rail-reward — no-source, shown ticked — ${KEY}: nothing on screen to be born on — stock:rating+1 — span.con-band__num (unmounted)`)),
+        'the door names the origin and its verdict').to.have.length(1);
+      expect(railRewardState.degraded).deep.eq({key: KEY, why: 'no-source', detail: 'stock:rating+1 — span.con-band__num (unmounted)'});
+    });
+
     it('an interrupt DURING the answer\'s beat releases the reaction and settles the flight\'s promise', async () => {
       seedRailReward(KEY, {cause: [TR], reactions: [GREENS]}, view({tr: 20, mc: 0}), view({tr: 21, mc: 2}));
       const flown = flyRailReward(KEY, () => ({x: 100, y: 100}));
