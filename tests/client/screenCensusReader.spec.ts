@@ -215,6 +215,23 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     }
   });
 
+  it('a declared MOTION layer drawn on any frame is said by a FLIGHT LOOK — once a profile, with no layout read, past the screens\' bound', () => {
+    const cfg: ScreenCensusConfig = {...CFG, maxScreens: 1, flights: ['con-armfly']};
+    document.body.insertAdjacentHTML('beforeend', '<div class="con-armfly con-armfly--idle"><i class="con-armfly__chip"></i></div>');
+    const layer = document.querySelector('.con-armfly') as unknown as {checkVisibility: () => boolean};
+    const chip = document.querySelector('.con-armfly__chip') as unknown as {checkVisibility: () => boolean};
+    layer.checkVisibility = () => false;
+    chip.checkVisibility = () => false;
+    const first = frames(40, cfg);
+    expect(first.map((v) => v.flight), 'the idle layer is not drawn: the screen alone, read once — the bound reached').to.deep.equal([undefined]);
+    layer.checkVisibility = () => true; // the flight: the layer's root is drawn
+    chip.checkVisibility = () => true;
+    const flight = frames(3, cfg);
+    expect(flight.map((v) => [v.flight, v.moving, v.blocks]), 'said at once, as the layer drawn moving').to.deep.equal([[true, true, ['con-armfly']]]);
+    expect(reads, 'no layout read for it').to.equal(1);
+    expect(frames(20, cfg), 'said once in this document').to.deep.equal([]);
+  });
+
   it('a pad that APPEARS is a press (the browser shows a pad at its first press)', () => {
     frames(10);
     pads = [{index: 0, timestamp: 1}, null, null, null];

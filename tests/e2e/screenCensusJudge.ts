@@ -18,6 +18,8 @@ export type ScreenVerdict = {
   blocks?: Array<string>,
   /** The layout profile that drew the screen (`ScreenSeen.profile`) — `tv` is the 4K mode. */
   profile?: string,
+  /** A FLIGHT LOOK (`ScreenSeen.flight`): a declared motion layer drawn — no screen read, nothing judged. */
+  flight?: boolean,
   findings: Array<LayoutFinding>,
 };
 
@@ -41,17 +43,22 @@ export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVe
     if (s.confirm === true) {
       continue; // (a second look is its first look's — never a screen of its own)
     }
-    const all = judgeLayout(s.read);
     const base = {
       key: s.key, moving: s.moving, ...(s.shot !== undefined ? {shot: s.shot} : {}), texts: s.read.texts.length, units: (s.read.units ?? []).length,
       ...(s.blocks !== undefined ? {blocks: s.blocks} : {}),
       ...(s.profile !== undefined ? {profile: s.profile} : {}),
     };
+    if (s.flight === true) {
+      verdicts.push({...base, flight: true, findings: []}); // (the coverage map's evidence only: the motion witness audits a flight)
+      continue;
+    }
+    const all = judgeLayout(s.read);
     if (!s.moving) {
       verdicts.push({...base, findings: all});
       continue;
     }
-    const second = screens[i + 1];
+    // (A flight look between a screen's two looks is no second look of it.)
+    const second = screens.slice(i + 1).find((x) => x.flight !== true);
     if (second === undefined || second.confirm !== true || second.key !== s.key) {
       verdicts.push({...base, unconfirmed: true, findings: []});
       continue;
