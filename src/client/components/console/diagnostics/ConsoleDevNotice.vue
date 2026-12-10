@@ -5,6 +5,7 @@
       class="con-devnote"
       :class="['con-devnote--' + tab, {'con-devnote--folded': view.folded, 'con-devnote--holding': view.holding}]"
       :data-dev-notice="view.folded ? 'chip' : 'plate'"
+      :data-screen-pane="view.folded ? 'devnote:chip' : 'devnote:plate'"
       :data-dev-notice-kind="entry.kind"
       role="status"
     >
