@@ -271,6 +271,30 @@ describe('client/mainMenu/lobbyState', () => {
     }).timeout(10_000);
   });
 
+  it('a refresh ASKED MID-FLIGHT and then a stop: the sweep\'s end replays nothing — no request after the stop (#391)', async () => {
+    answer = {games: [game('g1')]};
+    startLobbyWatch('Victor');
+    await settle();
+    // A sweep that is still running when the watch stops: its fetch answers only when this spec says so.
+    const held: Array<() => void> = [];
+    const plainFetch = global.fetch;
+    global.fetch = ((url: string) => {
+      calls.push(String(url));
+      return new Promise<Response>((resolve) => {
+        held.push(() => resolve({ok: true, json: () => Promise.resolve([game('g1')])} as unknown as Response));
+      });
+    }) as typeof fetch;
+    const flight = refreshLobby();
+    void refreshLobby(); // a push that landed mid-flight — the replay flag
+    stopLobbyWatch();
+    const atStop = calls.length;
+    global.fetch = plainFetch;
+    held.forEach((answerIt) => answerIt());
+    await flight;
+    await settle();
+    expect(calls.length, 'the stop withdrew the replay: no request after it').to.eq(atStop);
+  });
+
   it('stopping the watch leaves no timers or state behind', async () => {
     answer = {games: [game('g1')]};
     startLobbyWatch('Victor');
