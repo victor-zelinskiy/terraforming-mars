@@ -12,7 +12,6 @@
        :data-fleet-dock-status="status.kind">
     <header class="con-coltile__head">
       <span class="con-coltile__name">{{ $t(dock.card) }}</span>
-      <span class="con-coltile__kicker" data-fleet-dock-kicker>{{ $t('Dock') }}</span>
       <!-- THE MEDALLION — the planet's place and diameter, a round crop of the card's art (the planet disc's own
            light: key sheen + terminator). -->
       <span class="con-coltile__planet-berth con-coltile__dockmedal"
@@ -33,6 +32,9 @@
 
     <!-- THE BAND — the track's place holds the dock's STATUS strip (a word on a kant, never a dot). -->
     <div class="con-coltile__mid">
+      <!-- «ПРИЧАЛ» — the band's LEGEND, where a colony's row says «ЗА ПОСЕЛЕНИЕ» (absolute, zero layout): the name line
+           is the family's own — the name and the medallion — and the name stands whole beside them. -->
+      <span class="con-coltile__kicker" data-fleet-dock-kicker aria-hidden="true">{{ $t('Dock') }}</span>
       <div class="con-coltile__state con-fleetdock-tile__status"
            :class="['con-coltile__state--' + status.kind, 'con-fleetdock-tile__status--' + status.kind]"
            data-fleet-dock-state>
