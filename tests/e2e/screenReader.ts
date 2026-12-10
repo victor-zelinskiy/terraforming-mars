@@ -27,6 +27,12 @@ export type ScreenSeen = {
    * on ANY viewport (the field's 1920×1080 page and the couch's 3840×2160 lay out one logical space). Said on a first look.
    */
   profile?: string,
+  /**
+   * A FLIGHT LOOK (`flights` of the config): no screen was read — a declared motion layer was DRAWN on this frame, for
+   * the first time in this document under this profile. `blocks` names it; `read` is empty (a flight is not audited
+   * here: the motion witness is its audit). The coverage map counts it as the layer drawn moving.
+   */
+  flight?: boolean,
   read: LayoutRead,
 };
 export type ScreenCensusConfig = {
@@ -44,11 +50,18 @@ export type ScreenCensusConfig = {
   max: number,
   units: string,
   unitsNotAsked: string,
+  /**
+   * The blocks of the DECLARED motion layers (`coverageExemptions.json`, kind `motion`). A flight is over long before a
+   * moving screen's stand (`standMs`): the screen looks never met the armed effect's flight or the colony city's landing
+   * on any frame, and the coverage map listed them as never drawn. Each frame asks whether one is drawn — the first
+   * time per profile it is, a FLIGHT LOOK says so.
+   */
+  flights?: ReadonlyArray<string>,
 };
 
 /** The page's look — self-contained (it is serialized). `null`: nothing new to say. */
 export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
-  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number};
+  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>};
   const w = window as unknown as {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
@@ -56,7 +69,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     __tmCensusShot?: (name: string) => unknown,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
-  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0});
+  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}});
   // A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT (a notice that surfaces under the button that was pressed wears the
   // same crumb): a key already read is read again once the page rests after a press — three times at most.
   const pressed = (): void => {
@@ -87,7 +100,36 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     s.pad = stamp;
     pressed();
   }
-  if (w.__tmLayoutRead === undefined || s.n >= args.maxScreens || document.querySelector('.boot-loader, .con-load') !== null) {
+  if (w.__tmLayoutRead === undefined || document.querySelector('.boot-loader, .con-load') !== null) {
+    return null;
+  }
+  // (A block is DRAWN when its element is: `checkVisibility` — no box, `visibility: hidden`, a `content-visibility` skip
+  // are not drawn. A document with no layout to ask — the client suite's — counts every element.)
+  const drawn = (el: Element): boolean => {
+    const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
+    return typeof ask !== 'function' || ask.call(el, {visibilityProperty: true, checkVisibilityCSS: true});
+  };
+  const profileNow = Array.from(document.documentElement.classList).find((c) => c.startsWith('con-profile-'))?.slice('con-profile-'.length);
+  // A FLIGHT IS REACHED WHERE A FRAME DREW IT: a declared motion layer drawn for the first time (per profile) is said
+  // at once — a look of its own, no screen read, never counted against the screens' bound.
+  for (const block of args.flights ?? []) {
+    const mark = `${block}|${profileNow ?? ''}`;
+    if (s.flown[mark] === true) {
+      continue;
+    }
+    // (The layer's ROOT wears its block — the coverage map knows a component by it: one class query a frame, never a
+    // substring scan of the page.)
+    if (!Array.from(document.body.getElementsByClassName(block)).some(drawn)) {
+      continue;
+    }
+    s.flown[mark] = true;
+    return {
+      key: `${window.innerWidth}×${window.innerHeight} | flight |  | `, f: s.frame, moving: true, flight: true, blocks: [block],
+      ...(profileNow !== undefined ? {profile: profileNow} : {}),
+      read: {viewport: [window.innerWidth, window.innerHeight], page: [0, 0], texts: [], skipped: 0},
+    };
+  }
+  if (s.n >= args.maxScreens) {
     return null;
   }
   // WHAT STANDS ON THE SCREEN — never what it shows: a key that followed the content would be a new screen every frame.
@@ -106,14 +148,12 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   const pane = Array.from(document.querySelectorAll('[data-screen-pane]')).map((el) => el.getAttribute('data-screen-pane') ?? '').filter((v) => v !== '').join('+');
   const held = [scene, stage, camera].filter((v) => v !== '').join(' ');
   const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${held} | ${crumb}${pane === '' ? '' : ` · ${pane}`}`;
-  // (A block is DRAWN when its element is: `checkVisibility` — no box, `visibility: hidden`, a `content-visibility`
-  // skip are not drawn. A document with no layout to ask — the client suite's — counts every element. The page's own
-  // flags on `<html>` / `<body>` — the profile, the mode — are no component: only what stands INSIDE the body.)
+  // (A block is DRAWN when its element is — `drawn`. The page's own flags on `<html>` / `<body>` — the profile, the mode —
+  // are no component: only what stands INSIDE the body.)
   const blocksDrawn = (): Array<string> => {
     const out = new Set<string>();
     for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
-      const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
-      if (typeof ask === 'function' && !ask.call(el, {visibilityProperty: true, checkVisibilityCSS: true})) {
+      if (!drawn(el)) {
         continue;
       }
       for (const c of Array.from(el.classList)) {
@@ -140,8 +180,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
       }
     }
     // (A second look is its first look's: what was drawn is said once.)
-    const profile = Array.from(document.documentElement.classList).find((c) => c.startsWith('con-profile-'))?.slice('con-profile-'.length);
-    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {blocks: blocksDrawn(), ...(profile !== undefined ? {profile} : {})}), ...(shot !== undefined ? {shot} : {}), read};
+    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {blocks: blocksDrawn(), ...(profileNow !== undefined ? {profile: profileNow} : {})}), ...(shot !== undefined ? {shot} : {}), read};
   };
   if (key !== s.key) {
     s.key = key;

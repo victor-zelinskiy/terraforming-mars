@@ -3,6 +3,7 @@ import type {Page} from '@playwright/test';
 import {armWitness} from './witness';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
 import {screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
+import coverageExemptions from './coverageExemptions.json';
 
 /**
  * ⭐ THE SCREEN CENSUS — the layout audit taken on EVERY SCREEN A PASS STANDS ON, not on the one it ends on.
@@ -38,6 +39,9 @@ export type {ScreenVerdict} from './screenCensusJudge';
 export const SCREEN_CENSUS_DEFAULTS: ScreenCensusConfig = {restFrames: 12, standMs: 1500, sceneStandMs: 400, confirmMs: 250, maxScreens: 40, max: 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED};
 
 const KEY = 'screen-census';
+/** The declared MOTION layers (`coverageExemptions.json`) — each frame asks whether one is drawn (`flights`). */
+const FLIGHTS: ReadonlyArray<string> = Object.entries(coverageExemptions.blocks as Record<string, {kind: string}>)
+  .filter(([, row]) => row.kind === 'motion').map(([block]) => block);
 
 export type ScreenCensus = {
   /** The screens read so far. */
@@ -66,7 +70,7 @@ export async function armScreenCensus(page: Page, config: Partial<ScreenCensusCo
     }).catch(() => undefined);
   }
   const witness = await armWitness<ScreenSeen | null, ScreenCensusConfig>(page, KEY, screenReader, {
-    args: {...SCREEN_CENSUS_DEFAULTS, maxScreens, ...config}, settled: true, max: Math.max(400, maxScreens * 2),
+    args: {...SCREEN_CENSUS_DEFAULTS, maxScreens, flights: FLIGHTS, ...config}, settled: true, max: Math.max(400, maxScreens * 2) + FLIGHTS.length * 4,
   });
   const screens = (samples: ReadonlyArray<{v: ScreenSeen | null}>): Array<ScreenSeen> => samples.map((x) => x.v).filter((v): v is ScreenSeen => v !== null);
   return {
