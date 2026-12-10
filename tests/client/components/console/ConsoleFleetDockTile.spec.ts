@@ -29,7 +29,8 @@ describe('ConsoleFleetDockTile — a cell of the colony grid, in the colony tile
     expect(root.attributes('data-fleet-dock')).eq(CardName.WATER_HAULING);
     expect(root.attributes('data-fleet-dock-status')).eq('free');
     expect(tile.find('.con-coltile__head .con-coltile__name').text()).to.contain(CardName.WATER_HAULING);
-    expect(tile.find('.con-coltile__head [data-fleet-dock-kicker]').text(), 'the «ПРИЧАЛ» mark on the name line').eq('Dock');
+    expect(tile.find('.con-coltile__mid [data-fleet-dock-kicker]').text(), 'the «ПРИЧАЛ» mark is the band\'s legend').eq('Dock');
+    expect(tile.find('.con-coltile__head [data-fleet-dock-kicker]').exists(), 'the name line is the family\'s own: the name and the medallion').is.false;
   });
 
   it('a ROUND art medallion stands where the planet stands — the FLIP\'s twin, the viewer\'s slot, the fleet\'s berth', () => {
