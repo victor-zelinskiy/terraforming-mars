@@ -1012,6 +1012,7 @@
                    :ref="surfaces.bind.cardZoom"
                    class="con-zoom"
                    :class="[{'con-zoom--flight': zoomFlight, 'con-zoom--closing': zoomClosing, 'con-zoom--parliament': zoomResolutionId !== undefined, 'con-zoom--party': zoomPartyOpen}, zoomRejectedTagClasses]"
+                   :data-screen-pane="zoomPartyOpen ? 'zoom:party' : (zoomResolutionId !== undefined ? 'zoom:resolution' : 'zoom')"
                    :card="consoleCardZoom.card"
                    :cards="consoleCardZoom.cards.length > 1 ? consoleCardZoom.cards : undefined"
                    :index="consoleCardZoom.index"

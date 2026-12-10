@@ -1,5 +1,6 @@
 <template>
-  <div ref="root" class="con-receipt" :style="rowStyle" :data-receipt-phase="phase" :data-receipt-cards="receipt.cards.length" data-table-receipt>
+  <div ref="root" class="con-receipt" :style="rowStyle" :data-receipt-phase="phase" :data-receipt-cards="receipt.cards.length" data-table-receipt
+       data-screen-pane="receipt">
     <div class="con-receipt__row">
       <div v-for="c in receipt.cards" :key="c.card" class="con-receipt__card"
            :class="{'con-receipt__card--landed': landedOn(c)}"
