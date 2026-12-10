@@ -52,6 +52,8 @@ describe('the census\'s coverage map', () => {
     expect([transfer.exempt, transfer.reached], 'the transfer\'s tokens: a flight layer, drawn moving on the couch').to.deep.equal(['motion', ['tv']]);
     const veil = rowOf('console/ConsoleLoadingScreen.vue');
     expect([veil.exempt, veil.reached.length], 'the boot veil: the census sleeps under it').to.deep.equal(['veil', 4]);
+    const binder = rowOf('console/ConsoleBoardInput.vue');
+    expect([binder.exempt, binder.reached.length], 'the board\'s cell binder: its root draws nothing of its own').to.deep.equal(['headless', 4]);
     const plate = rowOf('console/info/ConsoleDossierActions.vue');
     expect([plate.exempt, plate.reached], 'a plate drawn only moving is NOT reached — it should rest').to.deep.equal([undefined, []]);
   });
