@@ -89,8 +89,7 @@ export function checkPreselectReask(waitingFor: PlayerInputModel | undefined, pa
   if (pending.length === 0 || waitingFor === undefined) {
     return [];
   }
-  const title = typeof waitingFor.title === 'string' ? waitingFor.title : undefined;
-  if (waitingFor.type === 'or' && isActionMenuTitle(title)) {
+  if (waitingFor.type === 'or' && isActionMenuTitle(titleWords(waitingFor.title))) {
     // The action is over: nothing of the batch can be asked any more.
     pending = [];
     return [];
@@ -139,7 +138,11 @@ export const POST_COMMIT_CHOICE = 'POST-COMMIT CHOICE';
 /** A question the composer declared an honest follow-up: its asker and its role (`*` — any role of that asker). */
 export type HonestFollowUp = {card: string, role: string};
 
-type CommitWatch = {source: string, askers: ReadonlySet<string>, honest: ReadonlyArray<HonestFollowUp>};
+type CommitWatch = {
+  source: string, askers: ReadonlySet<string>, honest: ReadonlyArray<HonestFollowUp>,
+  /** WHO armed it (`play` / `action`) and what the watch has passed through since — the report names its own road (#395). */
+  by: string, views: number, prompts: Array<number>,
+};
 
 let commitWatch: CommitWatch | undefined;
 
@@ -150,8 +153,13 @@ const CHOICE_TYPES: ReadonlySet<string> = new Set(['or', 'card', 'amount', 'play
  * A composer committed: watch the next views for a choice of its own card or of its table's askers it did not collect.
  * `askers` — the cards the commit's forecast named as asking (`asks`); `honest` — what the composer handed on, named.
  */
-export function armPostCommitWitness(source: string, askers: ReadonlyArray<string>, honest: ReadonlyArray<HonestFollowUp>): void {
-  commitWatch = {source, askers: new Set(askers), honest};
+export function armPostCommitWitness(source: string, askers: ReadonlyArray<string>, honest: ReadonlyArray<HonestFollowUp>, by = 'a composer'): void {
+  commitWatch = {source, askers: new Set(askers), honest, by, views: 0, prompts: []};
+}
+
+/** A title as the router reads it (a `Message`'s own text too). */
+function titleWords(title: unknown): string | undefined {
+  return typeof title === 'string' ? title : (title as {message?: unknown} | undefined)?.message as string | undefined;
 }
 
 /**
@@ -163,10 +171,17 @@ export function checkPostCommitChoice(waitingFor: PlayerInputModel | undefined):
   if (watch === undefined || waitingFor === undefined) {
     return [];
   }
-  const title = typeof waitingFor.title === 'string' ? waitingFor.title : undefined;
-  if (waitingFor.type === 'or' && isActionMenuTitle(title)) {
+  // (The action menu read as the router reads it — a title that is a `Message` included: the watch ends there whatever
+  // shape the title came in.)
+  if (waitingFor.type === 'or' && isActionMenuTitle(titleWords(waitingFor.title))) {
     commitWatch = undefined;
     return [];
+  }
+  // What the watch passed through — printed with a report, so a report names its own road (#395: one game of 24 named
+  // a choice of a card whose staged action arms no watch; its repeat did not).
+  watch.views++;
+  if (waitingFor.promptId !== undefined && watch.prompts[watch.prompts.length - 1] !== waitingFor.promptId) {
+    watch.prompts.push(waitingFor.promptId);
   }
   const askers = new Set<string>();
   for (const node of nodesOf(waitingFor)) {
@@ -187,7 +202,10 @@ export function checkPostCommitChoice(waitingFor: PlayerInputModel | undefined):
     return [];
   }
   commitWatch = undefined;
-  const reports = [...askers].map((a) => `${POST_COMMIT_CHOICE}: the ${a} is asked after the commit — its answer was known before the press`);
+  const ids = watch.prompts.map((id) => `#${id}`);
+  const road = ids.length <= 4 ? ids.join(' ') : `${ids[0]} … ${ids.slice(-3).join(' ')}`;
+  const history = `armed by the ${watch.by} of ${watch.source}; ${watch.views} view(s) since, prompts ${road}`;
+  const reports = [...askers].map((a) => `${POST_COMMIT_CHOICE}: the ${a} is asked after the commit — its answer was known before the press (${history})`);
   for (const report of reports) {
     console.warn(`[console-preselect] ${report}`);
   }
