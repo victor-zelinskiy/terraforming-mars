@@ -34544,7 +34544,16 @@ html.console-mode {
         box-shadow: 0 .05rem 0 rgba(120, 150, 185, 0.16), inset .14rem 0 0 var(--parl-accent, @con-cyan);
     }
     &__plate-emblem { width: 1.25rem; height: 1.25rem; object-fit: contain; flex-shrink: 0; }
-    &__plate-kicker { flex-shrink: 0; font-size: .56rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 62%); }
+    /* THE NAME IS THE SUBJECT — THE KICKER YIELDS FIRST (the 4K census, 2026-12-10: «⚙ ДЕЙСТВИЕ ПАРТИИ Индустри… · 1 из 1
+       в этом поколении», «Живые…» — the party's or the law's name, the plate's brightest voice, was cut while its
+       tracked-caps kind stood whole). The kicker claims no room of its own (`flex-basis: 0`) and takes the plate's free
+       room first, up to its words (`max-width: max-content`); on a short plate it is the one cut, by its own ellipsis —
+       never the name. (A grow weight, never a shrink weight: the order is strict.) */
+    &__plate-kicker {
+        flex: 1000 1 0; min-width: 0; max-width: max-content;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: .56rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 62%);
+    }
     &__meta-line--access { color: fade(@con-text, 74%); }
     &__meta-line--warn { color: fade(@con-amber, 94%); }
     /* The dossier column's face of a party: its emblem over its printed STANDING effect (the action is «Действия
