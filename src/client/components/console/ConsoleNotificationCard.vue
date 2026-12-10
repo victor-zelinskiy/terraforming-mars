@@ -242,8 +242,11 @@
       </span>
       <!-- The lifetime, as the row's own track: it shrinks → auto-dismiss; it pauses while an X-hold fills. -->
       <span class="con-notif__ttl">
+        <!-- (`data-motion-instrument`: the bar's shrink IS its reading, never a layout in motion — the screen's motion
+             witness lets it run while the card stands at rest.) -->
         <span v-if="showProgress"
               class="con-notif__progress"
+              data-motion-instrument
               :style="{animationDuration: notification.ttl + 'ms'}"
               @animationend="$emit('dismiss', notification.id)"></span>
       </span>
