@@ -849,11 +849,11 @@ import ConsoleForecastRow from '@/client/components/console/ConsoleForecastRow.v
 import ConsoleDrawSearchRule from '@/client/components/console/foundation/ConsoleDrawSearchRule.vue';
 import ConsoleForecastReactions from '@/client/components/console/ConsoleForecastReactions.vue';
 import ConsoleEffectsExplorer from '@/client/components/console/ConsoleEffectsExplorer.vue';
-import {EffectForecast, forecastSourceIsCardless} from '@/common/models/EffectForecastModel';
+import {EffectForecast, EffectForecastFact, forecastSourceIsCardless} from '@/common/models/EffectForecastModel';
 import {EffectOverlayStat} from '@/common/events/aggregate';
 import {
   DiscountTail, ForecastBranchInfo, VariantReaction,
-  discountTail, forecastForFixedBranch, forecastLayerAvailable, forecastRowPresent, variantReactionChips,
+  discountTail, forecastForFixedBranch, forecastLayerAvailable, forecastRowPresent, forecastWithAnswers, variantReactionChips,
 } from '@/client/console/effectForecastModel';
 import {
   closeEffectForecastLayer, effectForecastOpen, forecastExplorerUi, openEffectForecastLayer,
@@ -1311,32 +1311,31 @@ const forecast = computed((): EffectForecast | undefined => {
 });
 /**
  * THE ROW AFTER THE ANSWER (TR51): a table question answered in this composer is no longer a question — its chip
- * stops asking («?») and states the outcome the player chose (the fact's own outcomes: option 0 = `effects`, option
- * i = `alternatives[i − 1]`, the live prompt's order). The R3 layer keeps the whole fact — every outcome, why.
+ * stops asking («?») and states the outcome the player chose (`forecastWithAnswers` — the fact's own outcomes, the live
+ * prompt's order). The R3 layer keeps the whole fact — every outcome, why. Only an answer the press POSTS: a question
+ * handed on as a follow-up is asked for real (`capturedPreNow` at the press leaves it out the same way).
  */
 const forecastAnswered = computed((): EffectForecast | undefined => {
-  const forecastNow = forecast.value;
-  if (forecastNow === undefined) {
-    return undefined;
-  }
   const answers = new Map<string, number>();
   for (const c of allChoices.value) {
-    const answer = c.scope === 'pre' && c.reaction !== undefined ? capturedPre.value[c.index] as {type?: string, index?: number} | undefined : undefined;
-    if (c.reaction !== undefined && answer?.type === 'or' && answer.index !== undefined) {
+    if (c.scope !== 'pre' || c.reaction === undefined || followUpChoices.value.includes(c)) {
+      continue;
+    }
+    const answer = capturedPre.value[c.index] as {type?: string, index?: number} | undefined;
+    if (answer?.type === 'or' && answer.index !== undefined) {
       answers.set(c.reaction.fact, answer.index);
     }
   }
-  if (answers.size === 0) {
-    return forecastNow;
-  }
-  return {...forecastNow, facts: forecastNow.facts.map((fact) => {
-    const index = answers.get(fact.id);
-    if (fact.certainty !== 'asks' || index === undefined) {
-      return fact;
-    }
-    const effects = index === 0 ? fact.effects : fact.alternatives?.[index - 1]?.effects;
-    return effects === undefined ? fact : {...fact, certainty: 'exact', effects, alternatives: undefined};
-  })};
+  return forecastWithAnswers(forecast.value, answers);
+});
+/**
+ * WHAT THE PRESS PROMISES THE TABLE ANSWERS — the chosen option's facts, AFTER the answers this composer collected
+ * (#396): a pre-collected question moves its pool in the play's own response, so the landing scene promises it like an
+ * exact answer (its rail half, its holders' capsules, the walk's and the cell beat's known moves) — never a second,
+ * untold move beside a promise the check then reads as broken. ONE reading for every promise the press arms.
+ */
+const armedForecastFacts = computed((): ReadonlyArray<EffectForecastFact> | undefined => {
+  return forecastForFixedBranch(forecastAnswered.value, selectedPos.value ?? -1)?.facts;
 });
 /** The server's own change counter — the ONE key a preview is fresh by. */
 const stateVersion = computed((): string => {
@@ -3801,7 +3800,7 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
 function armVenusPreselects(payment: Payment): void {
   const branch = selectedBranch.value;
   const known = venusBatchKnown(actionKnownRailMoves(branch, captured.value, payment),
-    reactionRailSpecs(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts));
+    reactionRailSpecs(armedForecastFacts.value));
   for (const [index, parts] of Object.entries(venusParts.value)) {
     const step = branch?.steps[Number(index)];
     const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
@@ -5771,22 +5770,22 @@ function submit(): void {
     // token on the landed card's tag, the row ticking on its touchdown — never a number changing a beat later.
     // …and the rating's CARD answers (TR81 Lotus Innovations' data on itself) ride the same half, after the TR.
     rail: withRailAnswerTags(playRailReward(b, heroRewardEffectsOf(b), captured.value, payment, [
-      ...reactionRailSpecs(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts),
-      ...ratingAnswerSpecs(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts),
+      ...reactionRailSpecs(armedForecastFacts.value),
+      ...ratingAnswerSpecs(armedForecastFacts.value),
     ]),
-    railAnswerTags(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts)),
+    railAnswerTags(armedForecastFacts.value)),
     // …and THE TABLE'S ANSWER ON THE CARDS (К-S1 — PL-124): the holders of this seat the play wakes (an EXACT
     // forecast fact addressed to «you» whose source is a card — TR05's science data, Decomposers' microbe), with
     // the printed tag that woke each: the landing scene verifies them against the two views and flies each as
     // its own EFFECT RESOLUTION group after the card's own gains. A question or an unknown is never promised.
-    reactions: playCardReactions(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts),
+    reactions: playCardReactions(armedForecastFacts.value),
     // …and THE PRICE THE PLAY TAKES OFF THE RAIL (the rail-spend law at the play door — PL-107): the branch's
     // stock cost chips (X87's plants and steel), flown by the landing scene INTO the standing card before it
     // lifts, each row ticking on its token's departure. Never the card's own price (the payment panel's).
     spends: playSpendReward(props.cardName, b, captured.value, payment),
     // …and THE CARD'S OWN PRICE IN ALLOYS (PL-1841 ①): the steel / titanium of the payment, a token off the row into
     // the standing card's printed cost before the lift — the table's answer on the same row a known move (Palladin).
-    alloyPrice: playAlloyPriceReward(b, captured.value, payment, reactionRailSpecs(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts)),
+    alloyPrice: playAlloyPriceReward(b, captured.value, payment, reactionRailSpecs(armedForecastFacts.value)),
     // …and THE PLAY'S OWN MOVES on the rail's rows (its price, its chips) — a law that plays this card for a price of
     // its own (RX36's bill, PL-725) checks its token against them: the bill departs first, this price at the landing.
     known: actionKnownRailMoves(b, captured.value, payment),
@@ -5837,7 +5836,7 @@ function submit(): void {
     // the rail's known move. The walk's seed checks them against the two views and holds the answer until the
     // step's chip has touched the rail — a reaction never ticks before its reason.
     agendaWalkRail: agendaWalkOf(b) === undefined ? undefined : {
-      reactions: reactionRailSpecs(forecastForFixedBranch(forecast.value, selectedPos.value ?? -1)?.facts),
+      reactions: reactionRailSpecs(armedForecastFacts.value),
       known: actionKnownRailMoves(b, captured.value, payment),
     },
     // «ДЕЛЕГАТЫ» (Turmoil Redux TR31): the branch's SHOW step — the rally of neutral delegates the play will

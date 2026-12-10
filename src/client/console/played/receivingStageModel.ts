@@ -533,9 +533,12 @@ export function playCardReactions(facts: ReadonlyArray<EffectForecastFact> | und
     if (fact.source.channel === 'tr-increase') {
       continue;
     }
-    const target = fact.source.name as CardName;
     for (const effect of fact.effects) {
-      if (effect.direction !== 'gain' || effect.amount <= 0 || effect.note !== 'on this card' || effect.icon === 'resources' || effect.unit !== undefined) {
+      // THE CARD IT LANDS ON is the chip's HOST — the engine stamps it from the builders' own vocabulary: «on this card»
+      // is the reacting source's own pool, «on the played card» the card being played (#396 — Viral Enhancers' answered
+      // «a microbe on THAT card»). A chip with no host (a target a later step chooses) is never promised.
+      const target = (effect.host ?? (effect.note === 'on this card' ? fact.source.name : undefined)) as CardName | undefined;
+      if (effect.direction !== 'gain' || effect.amount <= 0 || target === undefined || effect.icon === 'resources' || effect.unit !== undefined) {
         continue;
       }
       out.push({
