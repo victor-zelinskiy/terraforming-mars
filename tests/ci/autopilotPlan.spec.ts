@@ -102,11 +102,13 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     expect(code.match(/max-parallel: \$\{\{ fromJSON\(needs\.plan\.outputs\.parallel\) \}\}/g)).to.have.length(2);
   });
 
-  it('A PLAYER\'s JOB is a pad, the TV profile and the product\'s own pace; a browser\'s has none of them', () => {
+  // (BOTH worlds walk the TV profile since 2026-12-10 — the owner's 4K-first: with no profile a browser's page was the
+  // Playwright device's 1280×720, the handheld layout. The pad and the product's own pace stay the player's.)
+  it('A PLAYER\'s JOB is a pad and the product\'s own pace; a browser\'s has neither — and BOTH walk the TV profile', () => {
     const job = WORKFLOW.slice(WORKFLOW.indexOf('\n  browser:\n'), WORKFLOW.indexOf('\n  report:\n'));
     expect(job).to.contain('include: ${{ fromJSON(needs.plan.outputs.pages) }}');
     expect(job).to.contain("TM_E2E_AUTOPILOT_HANDS: ${{ matrix.world == 'player' && 'pad' || 'keys' }}");
-    expect(job).to.contain("TM_E2E_AUTOPILOT_PROFILE: ${{ matrix.world == 'player' && 'tv' || '' }}");
+    expect(job).to.contain('TM_E2E_AUTOPILOT_PROFILE: tv');
     expect(job, 'an empty motion is the driver\'s own default').to.contain("TM_E2E_MOTION: ${{ matrix.world == 'player' && '1' || '' }}");
     expect(job).to.contain('name: autopilot-${{ matrix.world }}-${{ github.run_id }}');
     const report = WORKFLOW.slice(WORKFLOW.indexOf('\n  report:\n'));
