@@ -39,6 +39,24 @@ describe('SoilEnrichment', () => {
     });
   }
 
+  /*
+   * #386 · #387 — the Autopilot's game 240007 (the bottle and the browser): «Soil Enrichment: the capsules —
+   * card-resource:microbe@Decomposers: expected +2, applied +1». The microbe's −1 rode the picker's per-card impact with
+   * no card resource named, so the client found no spend link (a source step that takes its `cardResource` off the chosen
+   * card — Ants' shape) and the play's ledger never knew it took a microbe off the chosen card.
+   */
+  it('the preview\'s pick names the card resource it takes — the price is a spend link off the chosen card', () => {
+    const tardigrades = new Tardigrades();
+    tardigrades.resourceCount = 2;
+    player.playedCards.push(tardigrades);
+    const branch = card.cardPlayPreview(player).branches[0];
+    expect(branch.effects.map((e) => `${e.direction}:${e.icon}:${e.amount}${e.note !== undefined ? ':' + e.note : ''}`))
+      .to.deep.eq(['gain:plants:5']);
+    const pick = branch.steps.find((st) => st.kind === 'input');
+    expect(pick?.kind === 'input' ? pick.cardResource : undefined, 'the source step names what it takes').eq('microbe');
+    expect(pick?.kind === 'input' ? pick.amount : undefined).eq(-1);
+  });
+
   it('play', () => {
     const ghgProducingBacteria = new GHGProducingBacteria();
     const tardigrades = new Tardigrades();
