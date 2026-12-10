@@ -955,6 +955,13 @@ html.con-profile-handheld .con-dossier__tier--plates:has(> .con-dossier__zone:nt
        4 px past the plate's edge (the tour's handheld pass on the final stand of the plates, 2026-12-08). */
     .con-dparl__chair { gap: .2rem; }
     .con-dparl__chairicon { width: 1.2rem; height: 1.2rem; }
+    /* The resolutions' row keeps its caption BESIDE the socket (breaking at its word) while the socket holds up to three
+       emblems — a size down here; a caption that went under a socket of three stood 17 px past the plate's floor on
+       whichever deal seated the viewer on three resolutions (the lower-tier pass, 2026-12-10). A longer socket lets
+       the caption go under it, as before. */
+    .con-dparl__emblem { width: 1.5rem; height: 1.5rem; }
+    .con-dparl__token--slots { flex-wrap: nowrap; }
+    .con-dparl__token--slots:has(.con-dparl__slot:nth-child(4)) { flex-wrap: wrap; }
     .con-dcmp__tp .con-info__cmp-tp { font-size: var(--con-t-body); }
     .con-dcmp__board { display: none; }
     .con-dcmp__tpnote.con-info__note--tp { font-size: var(--con-t-floor, .7rem); line-height: 1.25; }
