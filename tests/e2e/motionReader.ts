@@ -426,6 +426,13 @@ export function motionReader(cfg: MotionWitnessConfig): MotionObservation | null
         if (target === null || a.playState !== 'running' || effect === null || effect.getComputedTiming().iterations === Infinity) {
           continue;
         }
+        // (AN INSTRUMENT'S READING IS NO MOTION: a notification's lifetime bar shrinks for the card's whole life, and
+        // a screen that holds one stood «moving» from its arrival to its dismissal — the census never read a
+        // notification card at rest on the couch, 2026-12-10. The product names such an element `data-motion-instrument`:
+        // what it moves IS what it says — a lifetime, a fill — never a layout in motion.)
+        if (typeof target.closest === 'function' && target.closest('[data-motion-instrument]') !== null) {
+          continue;
+        }
         const prop = (a as unknown as {transitionProperty?: string}).transitionProperty;
         if (prop !== undefined && !GEOMETRY.includes(prop) && prop !== 'all' && !prop.startsWith('margin') && !prop.startsWith('inset')) {
           continue;

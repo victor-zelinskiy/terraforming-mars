@@ -117,6 +117,25 @@ describe('the motion witness\'s page reader — a mover that stopped stays under
     expect(frame(), 'a page that stands writes nothing').to.equal(null);
   });
 
+  it('AN INSTRUMENT\'S READING IS NO MOTION: a running animation on a `data-motion-instrument` element (a lifetime bar) is not followed — the same animation on any other element is', () => {
+    const bar = card('con-notif__progress', [100, 100, 320, 4]);
+    bar.setAttribute('data-motion-instrument', '');
+    const panel = card('con-notif', [100, 40, 320, 120]);
+    const running = (target: Element) => ({playState: 'running', effect: {target, getComputedTiming: () => ({iterations: 1})}});
+    const doc = document as unknown as {getAnimations?: () => Array<unknown>};
+    doc.getAnimations = () => [running(bar)];
+    try {
+      read();
+      frame();
+      expect(state()!.live.size, 'the lifetime bar shrinks — and the screen is not moving for it').to.equal(0);
+      doc.getAnimations = () => [running(bar), running(panel)];
+      frame();
+      expect(Array.from(state()!.live.values()).map((l) => l.el), 'CONTROL: the card itself sliding in is followed').to.deep.equal([panel]);
+    } finally {
+      delete doc.getAnimations;
+    }
+  });
+
   it('CONTROL: DISPLACED while it stood — the reader says where it stood the frame BEFORE, then where it is; the judge names a shift at THAT frame', () => {
     const el = standing('card', [100, 500, 320, 448]);
     frame();
