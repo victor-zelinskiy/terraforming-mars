@@ -522,6 +522,15 @@ let pendingAlloyPrice: RailReward | undefined;
  */
 let pendingTargetSpends: ReadonlyArray<ResourceTransferSpec> = [];
 /**
+ * THE PLAY'S OWN SPENDS OFF CARDS, for the whole episode — the price off a card the composer chose and the card's price
+ * paid with card resources, as the losses they are. The table's answer is checked against them (`knownCardRows`) in the
+ * commit's block; the shipment beat CONSUMES its own queues (`pendingTargetSpends` / `pendingPrice`) on the answer,
+ * BEFORE the gate opens — so a check that read those queues found them empty in the transport's order, every time
+ * (#386 · #387: the cure of `7532105e82` read the queues, and its spec seeded without shipping). Written at the arm, read
+ * by the check, cleared at the arm, the end and the abort — never by a beat.
+ */
+let knownCardSpends: ReadonlyArray<ResourceTransferSpec> = [];
+/**
  * THE LAW'S BILL (PL-725): a play made THROUGH a law that charges for it (RX36's 6 M€) pays two prices in one answer —
  * the law's and the card's. One «−17» on the rail told neither: the law's price is a departure of its own, born on the
  * M€ row's digits, leaving SIDEWAYS (PL-104) and absorbed at the PRINTED cost of the law's face (`targetSelector` —
@@ -1062,6 +1071,7 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   pendingPrice = opts.price;
   pendingAlloyPrice = opts.alloyPrice;
   pendingTargetSpends = opts.targetSpends ?? [];
+  knownCardSpends = [...pendingTargetSpends, ...(opts.price?.reward.cause ?? [])].map(asLoss);
   pendingBill = opts.bill;
   playedHeroState.bill = '';
   playedHeroState.price = '';
@@ -2589,6 +2599,7 @@ export function abortPlayedHero(): void {
   releaseDepartures();
   pendingSpends = undefined;
   pendingPrice = undefined;
+  knownCardSpends = [];
   pendingAlloyPrice = undefined;
   pendingBill = undefined;
   pendingDiscardDeparture = undefined;
@@ -2642,6 +2653,7 @@ function finish(): void {
   settleArmedEffectHolds(); // safety — the commit settled them; an ending that skipped the commit lets go (TR49 class)
   pendingSpends = undefined;
   pendingPrice = undefined;
+  knownCardSpends = [];
   pendingAlloyPrice = undefined;
   pendingBill = undefined;
   pendingDiscardDeparture = undefined;
@@ -2786,7 +2798,8 @@ const asLoss = (spec: ResourceTransferSpec): ResourceTransferSpec => ({...spec, 
 /**
  * The play's OWN moves on the holders' counters, by the verifier's row key — what a reaction's check must allow for
  * beside the reaction itself: its own card-resource gains, AND the prices it takes off cards — off a card the
- * composer's own step chose (`pendingTargetSpends`) and the card's price paid with card resources (`pendingPrice`).
+ * composer's own step chose and the card's price paid with card resources (`knownCardSpends` — the episode's record,
+ * never the shipment's queues, which the beat has emptied by the time the commit's block checks the answer).
  *
  * (The prices were missing — #386 · #387, the scheduled Autopilot 48382632700, game 235003 in the bottle and the
  * browser alike: Soil Enrichment spends a microbe of the card the composer chose, Decomposers, and Decomposers answers
@@ -2794,9 +2807,7 @@ const asLoss = (spec: ResourceTransferSpec): ResourceTransferSpec => ({...spec, 
  * ticked with no token, and the book said it untold.)
  */
 function knownCardRows(): Record<string, number> {
-  const known = addCardRows({}, pendingRewards);
-  addCardRows(known, pendingTargetSpends.map(asLoss));
-  return addCardRows(known, (pendingPrice?.reward.cause ?? []).map(asLoss));
+  return addCardRows(addCardRows({}, pendingRewards), knownCardSpends);
 }
 
 /**
