@@ -78,8 +78,16 @@ for (const run of window) {
     counts.set(t, (counts.get(t) ?? 0) + 1);
   }
 }
-const repeatOffenders = [...counts.entries()]
-  .filter(([, n]) => n >= FLAKE_THRESHOLD)
+// A TEST THAT IS NO LONGER IN ITS FILE IS NOT JUDGED: an offender whose FILE ran in this run while the test itself did
+// not (renamed or removed by a cure — `console-info-lower-tier` › «(empty)» became «(quiet)», 2026-12-10) can be neither
+// fixed nor quarantined; held against the suite it reddened every run for the rest of the window. It is SAID, never
+// counted. (A test whose whole file is absent — a shard that brought no report — stays judged: absence is no cure.)
+const seenKeys = new Set(tests.map(key));
+const filesSeen = new Set(tests.map((t) => t.file));
+const fileOf = (k) => k.split(' › ')[0];
+const counted = [...counts.entries()].filter(([, n]) => n >= FLAKE_THRESHOLD);
+const gone = counted.filter(([t]) => !seenKeys.has(t) && filesSeen.has(fileOf(t))).sort((a, b) => b[1] - a[1]);
+const repeatOffenders = counted.filter(([t]) => !gone.some(([g]) => g === t))
   .sort((a, b) => b[1] - a[1]);
 
 const lines = [];
@@ -95,6 +103,12 @@ if (repeatOffenders.length > 0) {
   lines.push('', `### ⛔ REPEAT OFFENDERS (≥${FLAKE_THRESHOLD}× flaky in last ${window.length} runs) — fix or quarantine`);
   for (const [t, n] of repeatOffenders) {
     lines.push(`- ${t} — ${n}×`);
+  }
+}
+if (gone.length > 0) {
+  lines.push('', `### Gone from their files (renamed or removed) — not judged`);
+  for (const [t, n] of gone) {
+    lines.push(`- ${t} — ${n}× while it existed`);
   }
 }
 const summary = lines.join('\n');
