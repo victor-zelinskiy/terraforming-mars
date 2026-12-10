@@ -134,6 +134,10 @@ jobs:
         env:
           TM_E2E_MONKEY: '1'
           TM_E2E_MONKEY_SEED: ${{ needs.plan.outputs.seed }}
+          # THE COUCH'S LAYOUT (the owner, 2026-12-10 — the 4K mode first, 720 / Deck / 1080 quiet support): the walks
+          # stand on the TV profile's composition (`console-monkey.spec.ts`, `TM_E2E_MONKEY_PROFILE`), never the
+          # Playwright device's 1280×720 handheld page.
+          TM_E2E_MONKEY_PROFILE: tv
           TM_E2E_MONKEY_PRESSES: ${{ inputs.presses || '60' }}
           TM_E2E_MONKEY_ONLY: ${{ inputs.only }}
           TM_E2E_COVERAGE: '1'
