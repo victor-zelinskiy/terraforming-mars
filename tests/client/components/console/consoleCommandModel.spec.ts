@@ -49,6 +49,20 @@ describe('consoleCommandModel', () => {
     expect(commandKeeps({control: 'triggerR', priority: 1}), 'a hint on RT still drops').to.eq(false);
   });
 
+  it('COMMANDS ARE INDIVISIBLE: a run that fits the two zones together, with no split that fits EACH, lets a HINT go — never a zone shrinking its labels, never a verb', () => {
+    // 20 in a 7 + 13 bar: the sum keeps all four — and one zone overflowed by 2, every label of it under an ellipsis (the
+    // couch's 4K draw stage: «Навигац… · Источн… · Сброшенные карт…» — the d-pad, L3, R3).
+    const hints = [entry(5, false, 3), entry(5, false, 3), entry(5, true, 0), entry(5, true, 0)];
+    const plan = planCommandRun(hints, 7, 13);
+    expect(plan.dropped, 'one hint leaves whole').to.have.length(1);
+    expect(plan.kept.slice(plan.splitIndex).length * 5, 'the right zone holds what stands in it').to.be.at.most(13);
+    expect(plan.kept.slice(0, plan.splitIndex).length * 5, 'and the left too').to.be.at.most(7);
+    // …but a VERB of the surface (X, a bumper, a trigger) never leaves for the split alone: cut at worst, never gone — a
+    // commit missing from the bar is a screen the player cannot finish.
+    const verbs = [entry(5, false, 1), entry(5, false, 2), entry(5, true, 0), entry(5, true, 0)];
+    expect(planCommandRun(verbs, 7, 13).dropped, 'the verbs stay').to.deep.eq([]);
+  });
+
   it('renders all keeps even when they alone overflow (CSS is the last resort)', () => {
     const run = [entry(8, true, 0), entry(9, true, 0)];
     const plan = planCommandRun(run, 3, 4);
@@ -71,7 +85,21 @@ describe('consoleCommandModel', () => {
     expect(defaultDropPriority('triggerR')).to.eq(2);
     expect(defaultDropPriority('view')).to.eq(3);
     expect(defaultDropPriority('stickL')).to.eq(3);
-    expect(defaultDropPriority('dpad')).to.eq(3);
+    expect(defaultDropPriority('dpad'), 'the cursor on the screen says the d-pad').to.eq(4);
+    expect(defaultDropPriority('dpadH')).to.eq(4);
+  });
+
+  it('THE D-PAD GOES FIRST: the couch\'s draw stage keeps «L3 Источник · R3 Сброшенные карты» — the widest hint is not the one to lose', () => {
+    // ◄► Навигация · L3 Источник (priority 1) · R3 Сброшенные карты · X · B · A — the pair of zones holds the run, no split
+    // holds each zone.
+    const of = (width: number, control: string, priority?: number): CommandFitEntry =>
+      ({width, keep: commandKeeps({control, priority}), dropPriority: priority ?? defaultDropPriority(control)});
+    const run = [of(8, 'dpadH'), of(7, 'stickL', 1), of(11, 'stickR'), of(8, 'secondary'), of(8, 'back'), of(6, 'confirm')];
+    const plan = planCommandRun(run, 25, 30);
+    expect(plan.dropped, 'the navigation hint leaves').to.deep.eq([0]);
+    // CONTROL — the tie broken by the width alone let the discard pile's door go.
+    const tied = run.map((e, i) => (i === 0 ? {...e, dropPriority: 3} : e));
+    expect(planCommandRun(tied, 25, 30).dropped).to.deep.eq([2]);
   });
 });
 
