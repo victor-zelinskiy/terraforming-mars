@@ -192,17 +192,21 @@ test.describe('scene transition lifecycle', () => {
 
   test('the curtain emblem holds ONE size through the whole boot (TV profile — the rem base is scaled from the first frame)', async ({page, request}) => {
     const playerId = await createGameWithCards(request, [], {config: soloGameConfig()});
-    // A settled TV session: forced profile + the seed the last session left.
-    // The effective e2e viewport is the DEVICE descriptor's 1280×720 (it wins
-    // over the config-level use.viewport) → computeTvUiScale = 1280/1920,
-    // rounded to 0.6667; seeding exactly that makes the live recompute a
-    // confirmation, so the ONLY thing that could resize the emblem is the
-    // rem-base defect this guard pins (console-native arriving mid-cover used
-    // to re-scale every rem member of the curtain — «круг скачет по скейлу»).
-    await page.addInitScript(() => {
+    // A settled TV session: forced profile + the seed the last session left —
+    // the scale `computeTvUiScale` gives THIS page's viewport (the device
+    // descriptor's 1280×720 → 0.6667; the 4K census pass's 1920×1080 → 1:
+    // never a constant, or a pass on another default viewport reads a stale
+    // seed corrected mid-boot as the defect). Seeding exactly that makes the
+    // live recompute a confirmation, so the ONLY thing that could resize the
+    // emblem is the rem-base defect this guard pins (console-native arriving
+    // mid-cover used to re-scale every rem member of the curtain — «круг
+    // скачет по скейлу»).
+    const vp = page.viewportSize() ?? {width: 1280, height: 720};
+    const seedScale = Math.round(Math.min(2.5, Math.max(0.4, Math.min(vp.width / 1920, vp.height / 1080))) * 10000) / 10000;
+    await page.addInitScript((uiScale) => {
       localStorage.setItem('tm_console_profile', 'tv');
-      localStorage.setItem('tm_console_profile_seed', JSON.stringify({profile: 'tv', uiScale: 0.6667}));
-    });
+      localStorage.setItem('tm_console_profile_seed', JSON.stringify({profile: 'tv', uiScale}));
+    }, seedScale);
     // RECORDED from the document's first element on (`armWitness` — its init script re-installs in every document,
     // samples in the task the product writes and on every frame): the emblem's painted widths and whether the
     // console-native class stands on <html>.
