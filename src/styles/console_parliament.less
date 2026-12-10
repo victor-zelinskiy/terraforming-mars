@@ -1460,12 +1460,18 @@
        Rigid, they run past the row instead; the row sees it and the line concedes, in the order the handheld had as a
        PROFILE rule:
          1  the inputs of a plate («1 + 2 + 2 + 2 →») — what made the result is the vote panel's and the dossier's;
-         2  a reaction's party name — its emblem says the party.
-       The levy, the result, who receives and every number are on no rung. */
+         2  a reaction's party name — its emblem says the party;
+         3  a PARTY chip's name — its emblem says the party (a neutral rally on the handheld's 720: three parties and the
+            recount in a 459 px band — the recount, the beat's subject and the coin's birthplace, stood 240 px past the
+            band's edge, cut by the row; #371 · #388);
+         4  a SEAT chip's name — its figure says whose it is.
+       The levy, the result, who receives, every number and every count are on no rung. */
     &__yield .con-iyield__group { flex-shrink: 0; }
     &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in,
     &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in + .con-iyield__arrow { display: none; }
     &__line[data-band-fit]:not([data-band-fit="0"]):not([data-band-fit="1"]) &__reaction .con-preact__party { display: none; }
+    &__line:is([data-band-fit="3"], [data-band-fit="4"]) [data-parl-band-chip="party"] .con-band__text { display: none; }
+    &__line[data-band-fit="4"] [data-parl-band-chip="player"] .con-band__text { display: none; }
     &__yield.con-iyield {
         flex-direction: row;
         align-items: center;
