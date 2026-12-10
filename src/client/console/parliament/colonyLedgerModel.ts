@@ -18,7 +18,7 @@ import {InfluenceScaledEffect, InfluenceYield} from '@/common/parliament/influen
 import {AllColonyBonusesModel, ColonyBonusAsk} from '@/common/models/ColonyBonusLedgerModel';
 import {ColonyLedgerRow, ColonyLedgerTotals, colonyLedgerRows, colonyLedgerTotals, recordedMultiplierOf} from '@/common/parliament/colonyLedger';
 import {colonyBonusesEffectOf} from './resolutionFamily';
-import {enactedYieldsOf, ReadingPerson, voteYieldsOf} from './influenceYieldModel';
+import {enactedYieldsOf, ReadingPerson, resolvingYieldsOf, voteYieldsOf} from './influenceYieldModel';
 
 /**
  * WHO reads the ledger, and when:
@@ -94,9 +94,17 @@ export function colonyLedgerOf(
   const entries = seat.colonyBonuses ?? [];
   if (opts.enacted === true) {
     const records = recordsOf(model, viewer, effect);
-    const yields = enactedYieldsOf(resolution, model, viewer, {live: opts.live === true}).filter((y) => y.effect.id === effect.id);
-    const fixed = yields.find((y) => y.context === 'resolving' || y.context === 'applied');
-    const multiplier = recordedMultiplierOf(records) ?? fixed?.amount ?? 0;
+    const recorded = enactedYieldsOf(resolution, model, viewer, {live: opts.live === true}).filter((y) => y.effect.id === effect.id);
+    const fixed = recorded.find((y) => y.context === 'resolving' || y.context === 'applied');
+    // THIS PAYOUT BEFORE ITS RECORD (the owner's game, 2026-12-10): the sitting pays the seats IN TURN, so while an
+    // earlier seat answers its picks the viewer's own rows have no record yet. The ledger read «× 0 = 0» under a header
+    // that said «6 → × 5» — the record-less fallback was 0. It reads what the header reads: the reading of this payout
+    // before it is recorded (`resolvingYieldsOf` — the same declaration over the seat's influence the effects pay by).
+    const yields = fixed === undefined && opts.live === true ?
+      resolvingYieldsOf(resolution, model, viewer).filter((y) => y.effect.id === effect.id) :
+      recorded;
+    const before = fixed === undefined ? yields.find((y) => y.context === 'resolving') : undefined;
+    const multiplier = recordedMultiplierOf(records) ?? fixed?.amount ?? before?.amount ?? 0;
     const rows = colonyLedgerRows(entries, multiplier, records);
     return {
       effect, context: opts.live === true ? 'resolving' : 'applied', yields, multiplier, rows, totals: colonyLedgerTotals(rows), empty: entries.length === 0,
