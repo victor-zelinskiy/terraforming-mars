@@ -30,6 +30,10 @@ import {reactionRailSpecs} from '../../src/client/console/colonyTrade/fleetDockM
 import {VenusL1Shade} from '../../src/server/cards/prelude2/VenusL1Shade';
 import {SoilEnrichment} from '../../src/server/cards/promo/SoilEnrichment';
 import {Decomposers} from '../../src/server/cards/base/Decomposers';
+import {ViralEnhancers} from '../../src/server/cards/base/ViralEnhancers';
+import {playPreviewWithTableQuestions} from '../../src/server/models/tableQuestions';
+import {forecastWithAnswers} from '../../src/client/console/effectForecastModel';
+import {playCardReactions} from '../../src/client/console/played/receivingStageModel';
 import {AtmosphericEnhancers} from '../../src/server/cards/prelude2/AtmosphericEnhancers';
 import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
 import {resolutionInstanceId} from '../../src/common/parliament/ParliamentTypes';
@@ -367,5 +371,41 @@ describe('the card play\'s rail rule — a price and the table\'s answer on ONE 
     const bad = verifyRailReward(rail!, view(5), view(2));
     expect(bad.reactions).deep.eq([]);
     expect(bad.mismatches.join(' ')).contains('titanium');
+  });
+});
+
+/*
+ * #396 — the first Autopilot pass on the couch's layout (48519209732, browser game 240006): «Decomposers: the capsules —
+ * card-resource:microbe@Decomposers: expected +1, applied +2». Viral Enhancers on the table asks «a microbe on THAT card,
+ * or a plant» when Decomposers is played; the composer collects the answer before the press and it rides the play's
+ * batch. The scene promised only the exact answer (Decomposers' own «including this») — the collected one moved the
+ * capsule untold, and the check read +2 against +1. The REAL forecast of the play, through the composer's resolution of
+ * the answer, into the scene's promises.
+ */
+describe('#396 — a table question answered in the composer is the play\'s PROMISE (Viral Enhancers × Decomposers)', () => {
+  function table(): {forecast: ReturnType<typeof playPreviewWithTableQuestions>['forecast'], question: string} {
+    const [game, p] = testGame(2);
+    game.phase = Phase.ACTION;
+    p.playedCards.push(new ViralEnhancers());
+    const forecast = playPreviewWithTableQuestions(p, new Decomposers()).forecast;
+    const question = forecast?.facts.find((f) => f.certainty === 'asks' && f.source.kind === 'card' && f.source.name === CardName.VIRAL_ENHANCERS);
+    expect(question, 'Viral Enhancers asks its question of the play').to.not.eq(undefined);
+    return {forecast, question: question?.id ?? ''};
+  }
+  const onDecomposers = (facts: Parameters<typeof playCardReactions>[0]): number => playCardReactions(facts)
+    .filter((r) => r.spec.channel === 'card-resource' && r.spec.resource === 'microbe' && r.spec.targetCard === CardName.DECOMPOSERS)
+    .reduce((sum, r) => sum + r.spec.amount, 0);
+
+  it('«a microbe on THAT card» answered: the played card\'s capsule is promised BOTH answers', () => {
+    const {forecast, question} = table();
+    expect(onDecomposers(forecast?.facts), 'unanswered: only the exact «including this»').eq(1);
+    expect(onDecomposers(forecastWithAnswers(forecast, new Map([[question, 0]]))?.facts), 'answered: + the microbe on THAT card').eq(2);
+  });
+
+  it('«a plant» answered: the capsule is promised its own answer only, the plant is a rail answer', () => {
+    const {forecast, question} = table();
+    const facts = forecastWithAnswers(forecast, new Map([[question, 1]]))?.facts;
+    expect(onDecomposers(facts)).eq(1);
+    expect(reactionRailSpecs(facts)).to.deep.include({channel: 'stock', resource: 'plants', amount: 1});
   });
 });

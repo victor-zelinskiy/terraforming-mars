@@ -378,6 +378,28 @@ export function reactionChipsOf(facts: ReadonlyArray<EffectForecastFact>): Varia
 }
 
 /**
+ * THE FORECAST AFTER THE ANSWERS (TR51): a table question the composer collected before the press is no longer a
+ * question — the fact becomes EXACT with the outcome the player chose (option 0 = `effects`, option i =
+ * `alternatives[i − 1]`, the live prompt's order — `effectForecastPreviews.asks`). `answers` maps a fact's id to the
+ * option index its question's answer posts. The «Сработает» row reads it to stop asking, and the landing scene reads
+ * the SAME facts for what it promises (#396 — Viral Enhancers' «a microbe on THAT card», answered in the composer, moved
+ * the played card's capsule beside the exact answer the scene promised, and the check read +2 against +1). Pure.
+ */
+export function forecastWithAnswers(forecast: EffectForecast | undefined, answers: ReadonlyMap<string, number>): EffectForecast | undefined {
+  if (forecast === undefined || answers.size === 0) {
+    return forecast;
+  }
+  return {...forecast, facts: forecast.facts.map((fact) => {
+    const index = answers.get(fact.id);
+    if (fact.certainty !== 'asks' || index === undefined) {
+      return fact;
+    }
+    const effects = index === 0 ? fact.effects : fact.alternatives?.[index - 1]?.effects;
+    return effects === undefined ? fact : {...fact, certainty: 'exact', effects, alternatives: undefined};
+  })};
+}
+
+/**
  * The forecast of an operation whose option is FIXED — a variant the player
  * picked in the browse grid, one branch of several. That option's facts ARE
  * the operation's, restored to what they are once it is chosen
