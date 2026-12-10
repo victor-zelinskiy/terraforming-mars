@@ -54,22 +54,32 @@ export const BOARD_OFF_SCREEN_TERM = 'workspace';
  * `look(behind, now)` — one look of the wait; `behind`: the board is behind the player's own screen right now. The
  * span since the previous look belongs to the state that stood THROUGH it (the previous look's). Returns the time the
  * wait has stood on its own clock.
+ *
+ * `unpainted` — this look is taken on a PAGE THAT IS NOT PAINTING (`frameWitness.pageStarvedNow`, the standing witness
+ * every judge of the screen reads): the span since the previous look is the PAGE's, booked as the wait graph books it
+ * (`waitGraph.stampOffClock` — a tick taken on a starved page books the span since the tick before). Nothing the game
+ * shows moves on a page that does not paint, so that span is nobody's to spend.
  */
 export type BoardWaitClock = {
-  look: (behind: boolean, now: number) => number,
+  look: (behind: boolean, now: number, unpainted?: boolean) => number,
   /** The time that was the player's own — behind their screen. */
   behindMs: () => number,
+  /** The time the page did not paint (looks taken on a starved page). */
+  unpaintedMs: () => number,
 };
 
 export function boardWaitClock(started: number): BoardWaitClock {
   let last = started;
   let own = 0;
   let behindTotal = 0;
+  let unpaintedTotal = 0;
   let wasBehind = false;
   return {
-    look: (behind, now) => {
+    look: (behind, now, unpainted = false) => {
       const span = Math.max(0, now - last);
-      if (wasBehind) {
+      if (unpainted) {
+        unpaintedTotal += span;
+      } else if (wasBehind) {
         behindTotal += span;
       } else {
         own += span;
@@ -79,6 +89,7 @@ export function boardWaitClock(started: number): BoardWaitClock {
       return own;
     },
     behindMs: () => behindTotal,
+    unpaintedMs: () => unpaintedTotal,
   };
 }
 
