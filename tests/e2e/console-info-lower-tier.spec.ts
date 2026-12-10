@@ -142,7 +142,18 @@ for (const frame of FRAMES) {
               }
               const range = document.createRange();
               range.selectNodeContents(node);
-              const r = range.getBoundingClientRect();
+              const laid = range.getBoundingClientRect();
+              // (An action tile's NAME ends in an ellipsis inside its own box — the honest cut below: what it paints is
+              // that box, never the laid-out run behind it. The run of «Локальное затенение» stood «outside» the plate
+              // by the width the ellipsis hides, on whichever deal handed the viewer a long name — a flake by the deal.)
+              const clip = host.closest('.con-dact__name');
+              const cb = clip !== null && getComputedStyle(clip).overflow !== 'visible' ? clip.getBoundingClientRect() : undefined;
+              const r = cb === undefined ? laid : {
+                left: Math.max(laid.left, cb.left), right: Math.min(laid.right, cb.right),
+                top: Math.max(laid.top, cb.top), bottom: Math.min(laid.bottom, cb.bottom),
+                width: Math.max(0, Math.min(laid.right, cb.right) - Math.max(laid.left, cb.left)),
+                height: Math.max(0, Math.min(laid.bottom, cb.bottom) - Math.max(laid.top, cb.top)),
+              };
               if (r.width === 0 || r.height === 0) {
                 continue;
               }
