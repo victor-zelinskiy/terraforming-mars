@@ -16,6 +16,7 @@
     "copy/warning-sign/span.con-start__bonusact-note-glyph": {
       "accepted": "the bonus window's constraint (no pass and no end of turn until its actions are spent) — the line that says why the wheel will refuse «Пас»: a caution of a refusal, never a note dressed as a warning"
     },
+    "text/outside/span.pcard-plate": {"accepted": "a MINIATURE corporation card of the campaign's lineage stack (the champion's podium): the printed plate «Глобальные параметры» rises 2 logical px over its own box at the thumbnail's zoom — a thumbnail is not read, the full card is one X away"},
     "text/outside/span.mb-cell__threshold": {
       "accepted": "the trophy of a milestone's threshold on the bot's printed board is pinned ON its cell's top edge by design (a mark of the edge, like the cube beside it)"
     },
