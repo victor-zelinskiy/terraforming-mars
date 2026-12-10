@@ -211,6 +211,20 @@ export function contextWidthRem(context: string, labelRem?: number): number {
  * Ties prefer more on the right. Returns the LEFT-zone command count.
  */
 export function bayCommandSplit(widths: ReadonlyArray<number>, zoneLeftRem: number, zoneRightRem: number): number {
+  return bestBaySplit(widths, zoneLeftRem, zoneRightRem).k;
+}
+
+/**
+ * THE OVERFLOW OF THE BEST SPLIT, rem — 0 when the run stands whole in its two zones. Commands are INDIVISIBLE: a run
+ * whose total fits the two zones together may still have no split that fits each (the bar's own case on the couch's
+ * 4K: «ДОБОР КАРТ ◂▸ Навигация · L3 Источник · R3 Сброшенные карты» over the left zone by a few pixels, the right
+ * zone 200 px empty and too narrow for the next whole hint — every label of the left zone shrank under its ellipsis).
+ */
+export function bayCommandOverflow(widths: ReadonlyArray<number>, zoneLeftRem: number, zoneRightRem: number): number {
+  return bestBaySplit(widths, zoneLeftRem, zoneRightRem).cost;
+}
+
+function bestBaySplit(widths: ReadonlyArray<number>, zoneLeftRem: number, zoneRightRem: number): {k: number, cost: number} {
   const n = widths.length;
   let best = 0;
   let bestCost = Infinity;
@@ -230,5 +244,5 @@ export function bayCommandSplit(widths: ReadonlyArray<number>, zoneLeftRem: numb
       best = k;
     }
   }
-  return best;
+  return {k: best, cost: n === 0 ? 0 : bestCost};
 }

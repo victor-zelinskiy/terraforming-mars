@@ -92,9 +92,10 @@ describe('consoleStartUi (initial-setup command contract)', () => {
     const cmds = startSceneCommands(state({hasPrevStep: true, stepComplete: true, focusedPicked: true}));
     // Every hint the same width — the tie the narrow bar met: one of five has to go, then two.
     const entries = cmds.map((c) => ({width: 5, keep: c.control === 'confirm' || c.control === 'back', dropPriority: c.priority ?? defaultDropPriority(c.control)}));
-    const keptOf = (budget: number) => planCommandRun(entries, budget / 2, budget / 2).kept.map((i) => cmds[i].control);
-    expect(keptOf(20), 'four of five fit').to.include('triggerR').and.not.include('triggerL');
-    expect(keptOf(15), 'three of five fit').to.deep.eq(['confirm', 'triggerR', 'back']);
+    // (Zones that hold whole commands — a command is indivisible: the split must fit EACH zone.)
+    const keptOf = (left: number, right: number) => planCommandRun(entries, left, right).kept.map((i) => cmds[i].control);
+    expect(keptOf(10, 10), 'four of five fit').to.include('triggerR').and.not.include('triggerL');
+    expect(keptOf(5, 10), 'three of five fit').to.deep.eq(['confirm', 'triggerR', 'back']);
   });
 
   it('the summary: A carries the launch verb, RT does not exist', () => {

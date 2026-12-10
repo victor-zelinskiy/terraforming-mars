@@ -14,7 +14,7 @@
  * they split around the hand-dock bay.
  */
 
-import {bayCommandSplit} from '@/client/console/consoleHandDock';
+import {bayCommandOverflow, bayCommandSplit} from '@/client/console/consoleHandDock';
 import {GlyphControl} from '@/client/gamepad/glyphSets';
 import type {TaskPromise} from '@/client/console/supervisor/screenPromise';
 
@@ -105,8 +105,8 @@ export type CommandRunPlan = {
 };
 
 /**
- * Fit a command run into the bay bar's two zones. Greedy: while the total
- * estimated width exceeds the combined zone budget, drop the highest
+ * Fit a command run into the bay bar's two zones. Greedy: while no split of
+ * the run stands whole in EACH zone (`bayCommandOverflow`), drop the highest
  * `dropPriority` droppable (ties: the WIDEST first — frees the most room;
  * then the latest). `keep` entries never drop; if only keeps remain and
  * still overflow, everything kept renders (the CSS clip is the last-resort
@@ -117,16 +117,13 @@ export function planCommandRun(
   zoneLeftRem: number,
   zoneRightRem: number,
 ): CommandRunPlan {
-  const budget = Math.max(0, zoneLeftRem) + Math.max(0, zoneRightRem);
   const keptSet = new Set<number>(entries.map((_, i) => i));
-  const total = () => {
-    let sum = 0;
-    for (const i of keptSet) {
-      sum += entries[i].width;
-    }
-    return sum;
-  };
-  while (total() > budget) {
+  // THE RUN STANDS WHOLE IN EACH ZONE — not in the two together: commands are indivisible, so a run whose total fits the
+  // pair may have no split that fits each (`bayCommandOverflow`), and the zone left over shrank every label of its own
+  // under an ellipsis. A hint drops until the best split overflows nothing.
+  const overflow = () => bayCommandOverflow(entries.map((e, i) => (keptSet.has(i) ? e.width : -1)).filter((w) => w >= 0),
+    Math.max(0, zoneLeftRem), Math.max(0, zoneRightRem));
+  while (overflow() > 1e-6) {
     let victim = -1;
     for (const i of keptSet) {
       const e = entries[i];

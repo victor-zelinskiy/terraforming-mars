@@ -22,7 +22,7 @@ describe('consoleCommandModel', () => {
       entry(6, false, 3), // global hint — drops first
       entry(6, true, 0), // B — keep
     ];
-    const plan = planCommandRun(run, 5, 14); // budget 19 < 24
+    const plan = planCommandRun(run, 6, 14); // 24 over 20: one hint goes, and A · X | B stand whole in the zones
     expect(plan.dropped).to.deep.eq([2]);
     expect(plan.kept).to.deep.eq([0, 1, 3]);
   });
@@ -47,6 +47,16 @@ describe('consoleCommandModel', () => {
     const kept = planCommandRun(entries, 10, 10).kept.map((i) => cmds[i].control);
     expect(kept).to.deep.eq(['confirm', 'triggerR', 'back']);
     expect(commandKeeps({control: 'triggerR', priority: 1}), 'a hint on RT still drops').to.eq(false);
+  });
+
+  it('COMMANDS ARE INDIVISIBLE: a run whose total fits the two zones together, with no split that fits EACH, drops a hint — never a zone shrinking its labels', () => {
+    // 20 in a 7 + 13 bar: the old sum kept all four — and the left zone (or the right) overflowed by 2, every label of it
+    // under an ellipsis (the couch's 4K bar: «Навигац… · Источн… · Сброшенные карт…»).
+    const run = [entry(5), entry(5), entry(5, true, 0), entry(5, true, 0)];
+    const plan = planCommandRun(run, 7, 13);
+    expect(plan.dropped, 'one hint leaves whole').to.have.length(1);
+    expect(plan.kept.slice(plan.splitIndex).length * 5, 'the right zone holds what stands in it').to.be.at.most(13);
+    expect(plan.kept.slice(0, plan.splitIndex).length * 5, 'and the left too').to.be.at.most(7);
   });
 
   it('renders all keeps even when they alone overflow (CSS is the last resort)', () => {
@@ -151,16 +161,16 @@ describe('consoleCommandModel — the spine stands', () => {
    * отмеченные» — was dropped from the bar.
    */
   it('a reserve that would cost a command its place is GIVEN UP — the run is drawn as wide as its words, whole', () => {
-    // RT (a hint of 9) · X (6) · A (5 by its word, 11 by its reserve) · B (6), the two zones hold 28 between them.
+    // RT (a hint of 9) · X (6) · A (5 by its word, 11 by its reserve) · B (6), the zones hold 15 and 14 (RT · X | A · B by the words).
     const entry = (width: number, control: string) => ({width, keep: commandKeeps({control}), dropPriority: defaultDropPriority(control)});
     const bare = [entry(9, 'triggerR'), entry(6, 'secondary'), entry(5, 'confirm'), entry(6, 'back')];
     const reserved = [entry(9, 'triggerR'), entry(6, 'secondary'), entry(11, 'confirm'), entry(6, 'back')];
-    // CONTROL — the plan as it was made: counted by the reserve alone, the hint is dropped.
-    expect(planCommandRun(reserved, 14, 14).dropped, 'by the reserve alone a command pays for it').to.deep.equal([0]);
-    const plan = planCommandRunWithReserve(reserved, bare, 14, 14);
+    // CONTROL — the plan as it was made: counted by the reserve alone, the hints are dropped.
+    expect(planCommandRun(reserved, 15, 14).dropped, 'by the reserve alone commands pay for it').to.deep.equal([0, 1]);
+    const plan = planCommandRunWithReserve(reserved, bare, 15, 14);
     expect([plan.dropped, plan.reserve], 'nothing dropped; the reserve is given up').to.deep.equal([[], false]);
     // A table that holds the reserve keeps it…
-    expect(planCommandRunWithReserve(reserved, bare, 20, 14).reserve, 'room for the reserve').to.equal(true);
+    expect(planCommandRunWithReserve(reserved, bare, 20, 17).reserve, 'room for the reserve').to.equal(true);
     // …and a run that does not fit even by its words keeps the reserve too: giving it up would save nobody.
     const tight = planCommandRunWithReserve(reserved, bare, 6, 7);
     expect(tight.dropped, 'both droppable commands go either way').to.deep.equal([0, 1]);
