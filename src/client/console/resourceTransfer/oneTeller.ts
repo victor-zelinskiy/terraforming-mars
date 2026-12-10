@@ -1,4 +1,5 @@
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {sessionState} from '@/client/console/session/consoleSession';
 
 /**
  * ONE UNIT, ONE TELLER (P66 · GJ — the owner, 2026-11-05: «двойной показ — критический баг, защита должна быть
@@ -55,3 +56,73 @@ export function claimTeller(view: object | undefined, unit: string, teller: stri
 export function tellerOf(view: object | undefined, unit: string): string | undefined {
   return view === undefined ? undefined : claims.get(view)?.get(unit);
 }
+
+/**
+ * THE RESPONSE'S OTHER TELLERS (FREEZE ZERO stage 8, slice 3 — the law of slice 1b: «a site becomes a door only where
+ * its mismatch means that NOBODY shows the unit»). A check that is not the only teller of its rows — the played card's
+ * rail answer, a rail reward — found a row moved otherwise than it promised. Alone it cannot say «untold»: the rows it
+ * reads carry other tellers' units of the same response (the card-reaction stage flies a reactor's answer nobody held —
+ * P63 under Business Empire, Venus Contract under Venus Shuttles), and a door there said «untold» over stories told
+ * (CI 47972890760, 48024622506). So it SUSPECTS, and the apply block judges at its END, once every teller has seeded:
+ * a row a teller AFTER the suspect held (its holds counted from the suspect's own moment — what the suspect itself held
+ * before cannot answer for it) is told by that teller; a row nobody held after it is told by NOBODY, and the suspect's
+ * story speaks — the door. Outside an open block (a check run off the apply block) the caller keeps its own say.
+ *
+ * ONE block at a time, opened and closed by the transport in one synchronous run (`seedRewardHolds`): a block left open
+ * by a seeder that threw is dropped by the next opening, named in the trail.
+ */
+type HeldSnapshot = Readonly<Record<string, number>>;
+type Suspect = {teller: string, rows: ReadonlyArray<string>, at: HeldSnapshot, speak: () => void};
+type TellerBlock = {view: object, snapshot: () => HeldSnapshot, suspects: Array<Suspect>};
+let tellerBlock: TellerBlock | undefined;
+
+/** The held snapshot's key of a verdict row: a card resource is held by its KIND (`…:microbe@Decomposers` → `…:microbe`). */
+export function heldRowKey(row: string): string {
+  const at = row.indexOf('@');
+  return at < 0 ? row : row.slice(0, at);
+}
+
+/** Open the block of the response `view` (the transport, before its first seeder). `snapshot` reads every row held now. */
+export function openTellerBlock(view: object | undefined, snapshot: () => HeldSnapshot): void {
+  if (tellerBlock !== undefined) {
+    noteTransferTrail('teller:block-dropped', {suspects: tellerBlock.suspects.length});
+  }
+  tellerBlock = view === undefined ? undefined : {view, snapshot, suspects: []};
+}
+
+/**
+ * A check of the response `view` found `rows` (verdict row keys) moved otherwise than it promised. True: suspected —
+ * the block's end judges it and calls `speak` only when nobody after the suspect held one of those rows. False: no
+ * block of `view` is open (or no row to judge) — the caller keeps its own say.
+ */
+export function suspectUntold(view: object | undefined, teller: string, rows: ReadonlyArray<string>, speak: () => void): boolean {
+  const block = tellerBlock;
+  if (block === undefined || view === undefined || block.view !== view || rows.length === 0) {
+    return false;
+  }
+  block.suspects.push({teller, rows, at: block.snapshot(), speak});
+  return true;
+}
+
+/** Close the open block (the transport, after its last seeder): every suspect judged against the tellers after it. */
+export function closeTellerBlock(): void {
+  const block = tellerBlock;
+  tellerBlock = undefined;
+  if (block === undefined || block.suspects.length === 0) {
+    return;
+  }
+  const now = block.snapshot();
+  for (const suspect of block.suspects) {
+    const nobody = suspect.rows.filter((row) => (now[heldRowKey(row)] ?? 0) === (suspect.at[heldRowKey(row)] ?? 0));
+    if (nobody.length === 0) {
+      noteTransferTrail('teller:another-tells', {teller: suspect.teller, rows: suspect.rows.join(' ')});
+    } else {
+      noteTransferTrail('teller:nobody-tells', {teller: suspect.teller, rows: nobody.join(' ')});
+      suspect.speak();
+    }
+  }
+}
+
+sessionState('one-teller-block', () => {
+  tellerBlock = undefined;
+}, 611);
