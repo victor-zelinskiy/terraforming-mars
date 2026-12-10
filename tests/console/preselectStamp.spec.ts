@@ -236,4 +236,21 @@ describe('the «post-commit choice» witness (TR51 — strictly pre-select)', ()
     expect(checkPostCommitChoice({type: 'or', title: ACTION_MENU_NEXT_TITLE, buttonLabel: 'x', options: []} as unknown as PlayerInputModel)).deep.eq([]);
     expect(checkPostCommitChoice(orOf(CardName.OLYMPUS_CONFERENCE))).deep.eq([]);
   });
+
+  /*
+   * #395 — one game of the scheduled Autopilot's 24 named «the or of St. Joseph of Cupertino Mission is asked after the
+   * commit», after the card's STAGED action — a road that arms no watch (the composer hands it to the board); its repeat
+   * did not name it. The watch ends at the action menu however its title came (a `Message` too — the router reads both),
+   * and a report names its own road: who armed it, how many views it passed, which prompts.
+   */
+  it('the watch ends at an action menu whose title is a Message too, and a report names who armed it and what it passed', () => {
+    armPostCommitWitness(CardName.INFLUENTIAL_DISCOVERY, [CardName.OLYMPUS_CONFERENCE], [], 'play');
+    expect(checkPostCommitChoice({type: 'or', title: {message: ACTION_MENU_NEXT_TITLE, data: []}, buttonLabel: 'x', options: []} as unknown as PlayerInputModel)).deep.eq([]);
+    expect(checkPostCommitChoice(orOf(CardName.OLYMPUS_CONFERENCE)), 'the watch ended with the action').deep.eq([]);
+    armPostCommitWitness(CardName.INFLUENTIAL_DISCOVERY, [CardName.OLYMPUS_CONFERENCE], [], 'play');
+    expect(checkPostCommitChoice({type: 'card', title: 'x', buttonLabel: 'x', cards: [], min: 1, max: 1, promptId: 41} as unknown as PlayerInputModel)).deep.eq([]);
+    const reports = checkPostCommitChoice({...orOf(CardName.OLYMPUS_CONFERENCE), promptId: 42} as unknown as PlayerInputModel);
+    expect(reports).has.length(1);
+    expect(reports[0]).to.contain(`(armed by the play of ${CardName.INFLUENTIAL_DISCOVERY}; 2 view(s) since, prompts #41 #42)`);
+  });
 });
