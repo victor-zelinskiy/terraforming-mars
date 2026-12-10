@@ -62,6 +62,13 @@ const HIDDEN = process.env.TM_E2E_MONKEY_HIDDEN === '1';
  *  · `TM_E2E_MOTION=<x>` — the driver's own: motion stretched (>1) or compressed (<1).
  */
 const NET_MS = Number(process.env.TM_E2E_MONKEY_NET_MS ?? 0);
+/**
+ * THE FRAME THE WALKS STAND ON (`TM_E2E_MONKEY_PROFILE=tv` — the owner, 2026-12-10: until production every UI effort goes
+ * to the 4K mode, 720 / Deck / 1080 are quiet support): the couch's layout (`?consoleProfile=tv`) on a 1920×1080 page — the
+ * 4K composition in logical px. Unset, the page is the Playwright device's 1280×720 — the handheld layout.
+ */
+const PROFILE = process.env.TM_E2E_MONKEY_PROFILE ?? '';
+const PROFILE_QUERY = PROFILE === '' ? '' : `&consoleProfile=${PROFILE}`;
 
 /** Every fixture the generator writes — read off the directory, so a new table is walked the day it exists. */
 const FIXTURES: ReadonlyArray<string> = fs.readdirSync(path.resolve(__dirname, 'fixtures'))
@@ -200,11 +207,15 @@ test.describe('THE MONKEY — a seeded random walk over every table', () => {
       if (HIDDEN) {
         await installPageAway(page);
       }
+      if (PROFILE !== '') {
+        test.info().annotations.push({type: 'monkey-profile', description: PROFILE});
+        await page.setViewportSize({width: 1920, height: 1080});
+      }
       // A table whose standing question the API cannot answer for a board landing (a sitting's close, an enactment)
       // is walked from its PROMPT instead — a skip is coverage lost, so it is the last resort, never the first.
       for (const how of landing === 'board' ? ['board', 'prompt'] as const : ['prompt'] as const) {
         try {
-          ({seats} = await bootFixtureSeats(page, request, fixture as FixtureName, {landing: how}));
+          ({seats} = await bootFixtureSeats(page, request, fixture as FixtureName, {landing: how, query: PROFILE_QUERY}));
           break;
         } catch (err) {
           test.info().annotations.push({type: 'monkey-boot', description: `${how}: ${String(err).slice(0, 160)}`});
@@ -258,7 +269,10 @@ test.describe('THE MONKEY — a seeded random walk over every table', () => {
       if (second !== undefined) {
         page2 = await page.context().newPage();
         watch(page2, 'P2 ');
-        await openConsole(page2, second);
+        if (PROFILE !== '') {
+          await page2.setViewportSize({width: 1920, height: 1080});
+        }
+        await openConsole(page2, second, PROFILE_QUERY);
         test.info().annotations.push({type: 'monkey-duo', description: second});
       }
       try {
