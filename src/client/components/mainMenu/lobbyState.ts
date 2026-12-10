@@ -929,6 +929,10 @@ export function startLobbyWatch(displayName: string): void {
 
 export function stopLobbyWatch(): void {
   watching = false;
+  // (A STOP WITHDRAWS WHAT THE WATCH ASKED MID-FLIGHT: a push, a LAN host, a focus that landed during a running sweep
+  // left the replay flag up, and the sweep's end replayed it — a request after the stop (#391). What is asked after
+  // the stop raises the flag again, honestly.)
+  pendingAgain = false;
   lobbyState.open = false;
   stopAgeClock();
   cancelPoll();
