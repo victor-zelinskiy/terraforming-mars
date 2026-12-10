@@ -36,6 +36,7 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
   afterEach(() => {
     holdConfirmState.key = '';
     holdConfirmState.progress = 0;
+    holdConfirmState.tapped = 0;
     if (window.innerWidth !== ownWidth) {
       (window as unknown as {innerWidth: number}).innerWidth = ownWidth;
       window.dispatchEvent(new window.Event('resize'));
@@ -167,6 +168,21 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     await nextTick();
     expect((ring.element as HTMLElement).style.getPropertyValue('--con-hold-progress')).to.eq('0');
     expect(ring.classes()).to.not.include('con-cmdbar__hold--live');
+  });
+
+  it('a TAP on a hold verb is answered once — the ring pulses, re-mounted for every tap (#360)', async () => {
+    const w = bar([{control: 'confirm', label: 'Play with no effect', hold: true}, {control: 'back', label: 'Back'}]);
+    const ring = w.find('.con-cmdbar__cmd[data-cmd="confirm"] .con-cmdbar__hold');
+    const tapsAt = holdConfirmState.tapped;
+    expect(ring.find('.con-cmdbar__hold-tap').exists(), 'no tap yet, no pulse').to.eq(false);
+    holdConfirmState.tapped = tapsAt + 1;
+    await nextTick();
+    const first = ring.find('.con-cmdbar__hold-tap');
+    expect(first.exists(), 'the tap pulses the ring').to.eq(true);
+    expect(ring.attributes('data-hold-tap')).to.eq(String(tapsAt + 1));
+    holdConfirmState.tapped = tapsAt + 2;
+    await nextTick();
+    expect(ring.find('.con-cmdbar__hold-tap').element, 'a second tap mounts a fresh pulse').to.not.eq(first.element);
   });
 
   it('the BAY bar reserves the dock\'s socket and splits the run around it — whole commands drop, A and B never, and they stand at the edge', async () => {

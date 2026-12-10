@@ -96,6 +96,22 @@ describe('consoleHoldConfirm (shared hold-to-confirm)', () => {
     expect(fired, 'and nothing fires afterwards').to.eq(0);
   });
 
+  /*
+   * #360 — the TV Monkey on `fz/profile-tv` (table `valley-trust-burn`): «A "Play with no effect" was offered enabled,
+   * pressed and taken 3×, and no press of it moved the picture». A tap starts a hold and lets it go before the ring's first
+   * frame: the gate counts the tap, the bar answers it once.
+   */
+  it('a TAP — let go before the ring completes — is counted; a completed hold is not', () => {
+    const before = holdConfirmState.tapped;
+    beginHoldConfirm('k', () => {});
+    dispatchConsoleIntent({kind: 'release', button: 'confirm'});
+    expect(holdConfirmState.tapped, 'the tap is counted').to.eq(before + 1);
+    beginHoldConfirm('k', () => {});
+    advanceHoldConfirmForTest(HOLD_CONFIRM_MS + 10);
+    dispatchConsoleIntent({kind: 'release', button: 'confirm'});
+    expect(holdConfirmState.tapped, 'a hold that completed is no tap').to.eq(before + 1);
+  });
+
   it('…and only the button that ARMED it disarms it', () => {
     beginHoldConfirm('k', () => {});
     dispatchConsoleIntent({kind: 'release', button: 'back'});
