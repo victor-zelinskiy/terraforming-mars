@@ -623,14 +623,19 @@ export function devCardsCount(): number {
 
 export function rulesDeckRows(): ReadonlyArray<RulesDeckRow> {
   const rows: Array<RulesDeckRow> = ruleRows().map((rule) => ({kind: 'rule' as const, rule}));
+  // (One row DOWN in the deck: the next index in the vertical list, one whole row of columns in the wide creator's grid.)
+  const down = createLayout.wide ? RULES_WIDE_GRID_COLS : 1;
   // CAMPAIGN: the reward mode heads the deck — a campaign-wide choice, never a rule's sub-setting; under the «Тендеры»
-  // mode its ONE sub-setting follows at once — how many tenders a bidding deals (the owner, 2026-11-08).
+  // mode its ONE sub-setting follows at once — how many tenders a bidding deals (the owner, 2026-11-08). UNDER it on
+  // every layout: in the wide creator's grid (the TV — 1920 px and up) the offer was spliced in BESIDE the mode, where
+  // ▼ walked past it and ► turned the mode's own dial — the offer could not be reached from the mode (the 4K census
+  // pass, 2026-12-10: «one step down lands on the dial» red on the field's 1920×1080 page, green on 1280×720).
   if (isCampaignMode()) {
     const mode = createGameState.config.campaignRewardMode;
     rows.unshift({kind: 'rewardMode', mode});
     if (mode === 'tenders') {
       const seats = campaignSeatCount();
-      rows.splice(1, 0, {kind: 'tenderOffer', offer: effectiveTenderOffer(createGameState.config.campaignTenderOffer, seats), seats});
+      rows.splice(Math.min(down, rows.length), 0, {kind: 'tenderOffer', offer: effectiveTenderOffer(createGameState.config.campaignTenderOffer, seats), seats});
     }
   }
   // Each chance dial stands RIGHT UNDER its parent rule — in the wide
@@ -638,7 +643,7 @@ export function rulesDeckRows(): ReadonlyArray<RulesDeckRow> {
   // shares its parent's column (the d-pad's grid walk reads the same order).
   // Dials go in in their parents' order: a later insertion lands past every
   // earlier dial, so no dial is pushed out of its column.
-  const step = createLayout.wide ? RULES_WIDE_GRID_COLS : 1;
+  const step = down;
   const parentAt = (c: CampaignChanceRule) => rows.findIndex((r) => r.kind === 'rule' && r.rule.meta.id === c.rule);
   const dials = CAMPAIGN_CHANCE_RULES.filter((c) => campaignChanceAvailable(c.id) && parentAt(c) >= 0)
     .sort((a, b) => parentAt(a) - parentAt(b));
