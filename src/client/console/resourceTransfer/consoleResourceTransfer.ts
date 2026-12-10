@@ -171,25 +171,62 @@ type LiveEnds = {
   /** The band surfaces the two ends stood on at the flight's start (the sentinel asks whether they LEFT under it). */
   fromSurface?: Element,
   toSurface?: Element,
+  /** Every element each end stood under at the flight's start — the FRAME a token stands in is decided there, once (`frameKeepsTokens`). */
+  fromChain: ReadonlyArray<Element>,
+  toChain: ReadonlyArray<Element>,
 };
 
 const liveEnds = new Map<number, LiveEnds>();
-const clearWaiters: Array<{surface: Element, settle: () => void}> = [];
+/** The folds and the frame holds waiting for tokens to land — each with ITS question (a surface's, a frame's). */
+const clearWaiters: Array<{holds: () => boolean, settle: () => void}> = [];
 
 /**
  * THE REGISTRY's REACTIVE EDGE (invariant 17): the ends live in a plain Map, and a cached reader of «does this surface
- * hold tokens» — the guarded conclusion of a workspace (`surfaceKeepsItsFrame`) — must be woken when one enters or
+ * hold tokens» — the guarded conclusion of a workspace (`frameKeepsTokens`) — must be woken when one enters or
  * leaves. Bumped by every writer of the registry and of the surfaces' debts.
  */
 const tokenEdge = shallowRef(0);
-/** Surfaces whose hold on their frame was waited to `surfaceClear`'s ceiling: a lost end holds no frame. */
-// (Both are renewed by the session's end — `abortResourceTransfers`: a surface of the last game holds no frame.)
-let frameHoldWaitedOut = new WeakSet<Element>();
-let frameHoldBounded = new WeakSet<Element>();
+/**
+ * What each frame (by its root's selector) waited to the ceiling of its hold: those tokens and those series hold it no
+ * longer — a lost end holds no frame. A token registered after, or a series owed again, holds it anew.
+ */
+// (Both are renewed by the session's end — `abortResourceTransfers`: a token of the last game holds no frame.)
+const frameHoldWaitedOut = new Map<string, {ends: Set<number>, debts: Set<string>}>();
+const frameHoldBounded = new Set<string>();
+
+/** Every element `el` stands under, itself first — read ONCE, at the registration that needs it. */
+function ancestry(el: Element | undefined): ReadonlyArray<Element> {
+  const chain: Array<Element> = [];
+  for (let at: Element | null = el ?? null; at !== null; at = at.parentElement) {
+    chain.push(at);
+  }
+  return chain;
+}
+
+const standsIn = (chain: ReadonlyArray<Element>, rootSelector: string): boolean => chain.some((el) => el.matches(rootSelector));
+
+/** The tokens and the owed series that stand in the frame whose root matches `rootSelector` — and that it has not waited out. */
+function frameHolders(rootSelector: string): {ends: Array<number>, debts: Array<string>} {
+  const out = frameHoldWaitedOut.get(rootSelector);
+  const ends = [...liveEnds.values()]
+    .filter((e) => out?.ends.has(e.id) !== true &&
+      ((!e.left && e.from !== undefined && standsIn(e.fromChain, rootSelector)) || (e.to !== undefined && standsIn(e.toChain, rootSelector))))
+    .map((e) => e.id);
+  const debts = [...debtChains]
+    .filter(([host, chain]) => out?.debts.has(host) !== true && standsIn(chain, rootSelector))
+    .map(([host]) => host);
+  return {ends, debts};
+}
+
+const frameHeld = (rootSelector: string): boolean => {
+  const held = frameHolders(rootSelector);
+  return held.ends.length > 0 || held.debts.length > 0;
+};
 
 /**
- * DOES THIS SURFACE KEEP ITS WORKSPACE FRAME STANDING — tokens still born on it or landing on it, read REACTIVELY and
- * BOUNDED. The question of the guarded conclusion (`outcomeController` — the row «tokens stand on its surface»):
+ * DO TOKENS KEEP THIS WORKSPACE FRAME STANDING — a token still born in it or landing in it, or a series a host still owes
+ * it; read REACTIVELY and BOUNDED. The question of the guarded conclusion (`outcomeController` — the row «tokens stand on
+ * its surface»), asked of the frame's ROOT SELECTOR (`workspaceFrameSelector`):
  *
  * a finished flow's workspace leaves through one conclusion, which asked about a nested step, an owed step, the
  * claim, a prompt — and never about the tokens. The claim was what kept the frame while an action's rail half flew;
@@ -197,31 +234,50 @@ let frameHoldBounded = new WeakSet<Element>();
  * still landing on its printed icon and the gain still being born on it («a frame left with tokens on its surface —
  * card-actions», the fourth hundred's game 1289 — «Точная организация»: a discard, a draw, steel in, M€ out).
  *
- * Bounded by `surfaceClear`'s own ceiling (`boundSurfaceFrameHold` — armed by the conclusion that refused): past it
- * the hold is gone and the ceiling has said which end was lost.
+ * THE FRAME A TOKEN STANDS IN IS DECIDED AT ITS REGISTRATION, never read off the live document (FREEZE ZERO — the nightly
+ * `hidden` pass on main, run 48360584475, `terralabs-research`: «"hand" concluded on the re-ask cadence … nothing its
+ * facts read had moved; it last held on: live-outcome»). The answer was `surface.contains(end)` over the element a
+ * `querySelector` returned that instant — a DOM term with no reactive edge inside the conclusion's cached facts: the
+ * play composer's price still flying into its printed icon (the page behind another window paints no frame of it), the
+ * composer moved out from under the hand's root, and the hold vanished with nothing written — the debt's cadence found
+ * the ending «free» three seconds later and closed the hand under its own token. Read from the ends' ancestry as it
+ * stood when they were registered, the answer moves only with the registry (`tokenEdge`): a step teleported out of its
+ * host, or a host that re-mounts, does not unmake what the token is owed.
+ *
+ * Bounded by the frame's own clear wait (`boundFrameTokenHold` — armed by the conclusion that refused): past its ceiling
+ * the tokens and series standing then hold the frame no longer, and the ceiling has said which end was lost.
  */
-export function surfaceKeepsItsFrame(surface: Element | null | undefined): boolean {
+export function frameKeepsTokens(rootSelector: string): boolean {
   void tokenEdge.value;
-  if (!surfaceHoldsTokens(surface)) {
-    return false;
-  }
-  return !frameHoldWaitedOut.has(surface as Element);
+  return frameHeld(rootSelector);
 }
 
-/** The conclusion refused for the tokens: the hold is bounded from here (idempotent per surface). */
-export function boundSurfaceFrameHold(surface: Element | null | undefined): void {
-  if (surface === null || surface === undefined || frameHoldBounded.has(surface) || !surfaceHoldsTokens(surface)) {
+/** The conclusion refused for the tokens: the frame's hold is bounded from here (idempotent per frame). */
+export function boundFrameTokenHold(rootSelector: string): void {
+  if (frameHoldBounded.has(rootSelector) || !frameHeld(rootSelector)) {
     return;
   }
-  frameHoldBounded.add(surface);
-  void surfaceClear(surface).then(() => {
-    frameHoldBounded.delete(surface);
-    // Still holding after the wait = the wait ended on its ceiling (it has said so): the frame is let go.
-    if (surfaceHoldsTokens(surface)) {
-      frameHoldWaitedOut.add(surface);
+  frameHoldBounded.add(rootSelector);
+  void clearWait(() => frameHeld(rootSelector), `frame ${rootSelector}`, () => frameEndsLine(rootSelector)).then((onCeiling) => {
+    frameHoldBounded.delete(rootSelector);
+    // Ended on its ceiling (it has said so): what stands now holds the frame no longer.
+    if (onCeiling) {
+      const held = frameHolders(rootSelector);
+      const out = frameHoldWaitedOut.get(rootSelector) ?? {ends: new Set<number>(), debts: new Set<string>()};
+      held.ends.forEach((id) => out.ends.add(id));
+      held.debts.forEach((host) => out.debts.add(host));
+      frameHoldWaitedOut.set(rootSelector, out);
     }
     tokenEdge.value++;
   });
+}
+
+function frameEndsLine(rootSelector: string): Array<string> {
+  const held = frameHolders(rootSelector);
+  return held.ends.map((id) => {
+    const e = liveEnds.get(id);
+    return `${id}:${e?.spec.channel}:${e?.spec.resource}`;
+  }).concat(held.debts.map((host) => `owed by ${host}`));
 }
 
 /*
@@ -236,6 +292,8 @@ export function boundSurfaceFrameHold(surface: Element | null | undefined): void
  * stands between two runs. Keyed by the host: the same key again replaces its debt.
  */
 const surfaceDebts = new Map<string, Element>();
+/** …and the ancestry each owed surface stood under when the debt was taken (the frame it holds — `frameKeepsTokens`). */
+const debtChains = new Map<string, ReadonlyArray<Element>>();
 
 /** `host` still owes `surface` tokens of a series it has taken — the surface holds until {@link settleSurfaceDebt}. */
 export function oweSurfaceTokens(host: string, surface: Element | null | undefined): void {
@@ -243,12 +301,16 @@ export function oweSurfaceTokens(host: string, surface: Element | null | undefin
     return;
   }
   surfaceDebts.set(host, surface);
+  debtChains.set(host, ancestry(surface));
+  // (A series owed again is a new promise: no frame has waited it out.)
+  frameHoldWaitedOut.forEach((out) => out.debts.delete(host));
   tokenEdge.value++;
   trail(undefined, 'surface:owed', {host, surface: describeEl(surface)});
 }
 
 /** The series is over (landed, released, aborted): the debt is gone, and a fold waiting on it is told. Idempotent. */
 export function settleSurfaceDebt(host: string): void {
+  debtChains.delete(host);
   if (surfaceDebts.delete(host)) {
     trail(undefined, 'surface:settled', {host});
     wakeClearWaiters();
@@ -304,15 +366,26 @@ export function surfaceClear(surface: Element | null | undefined): Promise<void>
     return Promise.resolve();
   }
   trail(undefined, 'surface:wait', {surface: describeEl(surface as Element), ends: liveEndsOn(surface as Element)});
-  return new Promise<void>((resolve) => {
+  return clearWait(() => surfaceHoldsTokens(surface), describeEl(surface as Element), () => liveEndsOn(surface as Element)).then(() => undefined);
+}
+
+/**
+ * THE WAIT FOR TOKENS TO LAND, asked by its own question (`holds` — a surface's, a frame's): resolves `false` when the
+ * question answers no (at a write of the registry), `true` when it ended on its ceiling — and a ceiling is a lost end
+ * only while the question STILL answers yes there (a surface that stopped holding with nothing written — it left, or
+ * the end moved off it — is met, not lost). `detail` names the wait; `ends` lists what stands, for the trail.
+ */
+function clearWait(holds: () => boolean, detail: string, ends: () => Array<string>): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
     let done = false;
+    let onCeiling = false;
     // THE WAIT IS A NODE OF THE WAIT GRAPH FOR ITS WHOLE LIFE — begun HERE, with the wait, never at its ceiling: the tokens
     // fly on frames, and its ceiling is judged against the frames the page painted WHILE IT STOOD (law 25,
     // `ceilingWait.ts`). Begun at the ceiling, its witness watched nothing — every ceiling read «the page painted», and a
     // fold that waited out a page behind another window was filed as a lost end (the nightly `hidden` pass on main, run
     // 48360584475 — `terralabs-research`, two lines of a wait that stood wholly on a page that did not paint).
     const wait = beginCeilingWait({id: 'transfer:surface-clear', owner: 'consoleResourceTransfer', what: 'the tokens on a folding surface landed',
-      maxMs: SURFACE_CLEAR_CEILING_MS, detail: describeEl(surface as Element)});
+      maxMs: SURFACE_CLEAR_CEILING_MS, detail});
     // A GUARANTEED release (the kernel's — whoever folds the surface awaits this): at the ceiling, or when the game screen
     // leaves, whichever comes first.
     const owner = consoleSessionScope();
@@ -323,12 +396,15 @@ export function surfaceClear(surface: Element | null | undefined): Promise<void>
       if (owner.ended !== undefined) {
         // The game screen left first: nothing is owed to a surface of a game that is over — abandoned, nothing said.
         wait.end();
-      } else {
-        trail(undefined, 'surface:ceiling', {surface: describeEl(surface as Element), ends: liveEndsOn(surface as Element)});
+      } else if (holds()) {
+        trail(undefined, 'surface:ceiling', {surface: detail, ends: ends()});
         // …and on the wait graph's worklist: a surface still carrying a token past every honest flight is a lost end —
         // on a page that painted (on one that did not, the line says the page's reason).
+        onCeiling = true;
         wait.ceiling();
       }
+      // (…and one that holds nothing any more — it left, or the end moved off it, with no write of the registry to say
+      // so — is met: no end of ITS was lost.)
       settle();
     });
     const settle = () => {
@@ -343,9 +419,9 @@ export function surfaceClear(surface: Element | null | undefined): Promise<void>
       if (at >= 0) {
         clearWaiters.splice(at, 1);
       }
-      resolve();
+      resolve(onCeiling);
     };
-    clearWaiters.push({surface: surface as Element, settle});
+    clearWaiters.push({holds, settle});
   });
 }
 
@@ -362,7 +438,7 @@ function liveEndsOn(surface: Element): Array<string> {
 function wakeClearWaiters(): void {
   tokenEdge.value++;
   for (const waiter of [...clearWaiters]) {
-    if (!surfaceHoldsTokens(waiter.surface)) {
+    if (!waiter.holds()) {
       waiter.settle();
     }
   }
@@ -374,6 +450,8 @@ export function registerTransferEnds(id: number, spec: ResourceTransferSpec, fro
     id, spec, from, to, left: false,
     fromSurface: from?.closest(FOLDING_SURFACE) ?? undefined,
     toSurface: to?.closest(FOLDING_SURFACE) ?? undefined,
+    fromChain: ancestry(from),
+    toChain: ancestry(to),
   });
   tokenEdge.value++;
 }
@@ -398,6 +476,9 @@ export function dropTransferEnds(id: number): void {
 export function resetTransferEnds(): void {
   liveEnds.clear();
   surfaceDebts.clear();
+  debtChains.clear();
+  frameHoldWaitedOut.clear();
+  frameHoldBounded.clear();
   tokenEdge.value++;
   [...clearWaiters].forEach((w) => w.settle());
 }
@@ -1837,8 +1918,9 @@ export function abortResourceTransfers(): void {
   resourceTransferState.surfaceRuns = 0;
   liveEnds.clear();
   surfaceDebts.clear();
-  frameHoldWaitedOut = new WeakSet<Element>();
-  frameHoldBounded = new WeakSet<Element>();
+  debtChains.clear();
+  frameHoldWaitedOut.clear();
+  frameHoldBounded.clear();
   wakeClearWaiters();
 }
 
