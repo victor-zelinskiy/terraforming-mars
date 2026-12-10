@@ -209,6 +209,34 @@ export function boxTouchesAny(box: TransferRect, rects: ReadonlyArray<TransferRe
 }
 
 /**
+ * THE BOX A TURN ASKS — the token as it will PAINT, never only the upright box of the frame it stands in (CI's
+ * chromium-timing, run 48518065949: «2022 ms under aside.con-res» once more, after the live hull). Two things grow it:
+ * the TILT (a chip flies up to 7° off square — its painted corners stand past the upright box by `sin` of the tilt) and
+ * the FRAME AHEAD (a slow frame carries a token tens of pixels: asked only where it stands, it crosses the hull's edge
+ * between two frames and paints one of them under — so the box reaches as far ahead as the last frame carried it).
+ * A turn decided a frame early is invisible (the token surfaces at the shade's own brightness); a frame late is a
+ * token under the rail. Right on a slow frame by construction.
+ */
+export function transferTurnBox(box: TransferRect, prev: TransferRect | undefined, tiltDeg: number): TransferRect {
+  const t = Math.abs(tiltDeg) * Math.PI / 180;
+  const gx = (box.w * Math.cos(t) + box.h * Math.sin(t) - box.w) / 2;
+  const gy = (box.h * Math.cos(t) + box.w * Math.sin(t) - box.h) / 2;
+  let x0 = box.x - Math.max(0, gx);
+  let y0 = box.y - Math.max(0, gy);
+  let x1 = box.x + box.w + Math.max(0, gx);
+  let y1 = box.y + box.h + Math.max(0, gy);
+  if (prev !== undefined) {
+    const dx = box.x - prev.x;
+    const dy = box.y - prev.y;
+    x0 = Math.min(x0, x0 + dx);
+    y0 = Math.min(y0, y0 + dy);
+    x1 = Math.max(x1, x1 + dx);
+    y1 = Math.max(y1, y1 + dy);
+  }
+  return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
+}
+
+/**
  * IS THE TURN DUE NOW? `up` — the moment the token's box is no longer wholly under the cover (it surfaces at the edge
  * of the glass, before any part of it could slide under the lit rail), and at the final approach at the latest (a lit
  * destination standing INSIDE the covered area — the satellite under the rail's edge — is still landed on, not under);
