@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {watch} from 'vue';
 import {CardName} from '@/common/cards/CardName';
+import {Tag} from '@/common/cards/Tag';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {
   armPlayedHero,
@@ -397,6 +398,49 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(said.filter((line) => line.startsWith('[story] untold token:played-shipment — mismatch, shown ticked')), 'the door said it once').to.have.length(1);
       expect(panelRewardHold.active, 'no departure hold on a promise the answer broke').to.be.false;
       seedPlayedHeroRewardHold(before, after);
+      await drive(endPlayedHero());
+      expect(playedHeroState.phase).to.eq('idle');
+    });
+
+    /*
+     * #386 · #387 — THE ORDER IS THE TRANSPORT'S: the scheduled Autopilot (game 235003) and the first pass on the couch's
+     * layout (48519209732 · 48571639010, game 240007) — «Soil Enrichment: the capsules — card-resource:microbe@Decomposers:
+     * expected +2, applied +1». Soil Enrichment takes a microbe off the card the composer chose, Decomposers, and Decomposers
+     * answers the play's Microbe and Plant tags: −1 and +2 on ONE counter. The answer's check counts the price as the play's
+     * own move — but the price is SHIPPED first (the run, on the answer, before the gate opens) and the table's answer is
+     * checked only in the commit's block after it. The shipment emptied what the check read: in this order the price was
+     * never known, the check read +1 against +2, the answer ticked with no token and the book said it untold.
+     */
+    it('a price off a chosen card SHIPPED before the commit is still a known move when the table\'s answer is checked', async () => {
+      mountStandingCard();
+      const decomposers = CardName.DECOMPOSERS;
+      const view = (megacredits: number, microbes: number, tableau: Array<CardName>): PlayerViewModel => ({
+        id: 'p-blue',
+        thisPlayer: {megacredits, tableau: [{name: decomposers, resources: microbes}, ...tableau.map((n) => ({name: n}))]},
+        waitingFor: undefined,
+      } as unknown as PlayerViewModel);
+      armPlayedHero(CardName.SOIL_ENRICHMENT, true, {
+        manualTableOpen: false,
+        targetSpends: [{channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: decomposers, direction: 'loss'}],
+        reactions: [{spec: {channel: 'card-resource', resource: 'microbe', amount: 2, targetCard: decomposers}, tag: Tag.MICROBE}],
+      });
+      // −1 the play took, +2 the table answered: the counter moved by +1.
+      const before = view(30, 3, []);
+      const after = view(24, 4, [CardName.SOIL_ENRICHMENT]);
+      expect(detectPlayedHero(after)).to.not.be.undefined;
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        await drive(runPlayedHero(after, before)); // the shipment beat: the price leaves first
+        seedPlayedHeroRewardHold(before, after); // the commit's block: the table's answer is checked here
+      } finally {
+        console.warn = warn;
+      }
+      expect(playedHeroState.reactions, 'the answer is held — the shipped price is a known move beside it').eq('held');
+      expect(said.filter((line) => line.startsWith('[story] untold token:played-answer')), 'no story untold').to.deep.eq([]);
       await drive(endPlayedHero());
       expect(playedHeroState.phase).to.eq('idle');
     });
