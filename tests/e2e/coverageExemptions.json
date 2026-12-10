@@ -20,6 +20,8 @@
     "con-recv": {"kind": "motion", "reason": "the played card's receiving stage — the emergence space of a flight"},
     "con-terraformed": {"kind": "motion", "reason": "the «МАРС ТЕРРАФОРМИРОВАН» title scene — a beat, never a rest"},
     "con-macere": {"kind": "motion", "reason": "the milestone / award ceremony — a beat, never a rest"},
+    "con-bstage": {"kind": "motion", "reason": "the banner's corporation stage — a directed phrase (rise · stand · carry · read · sink, ~2.3 s): read moving, its cut classes judged by two looks"},
+    "con-receipt": {"kind": "motion", "reason": "the table's receipt — a directed payout beat (lift · the tokens land in turn · read · fold): read moving, its cut classes judged by two looks"},
     "con-load": {"kind": "veil", "reason": "the boot veil — the census sleeps under it (`dormantWhile`)"},
     "con-board-input": {"kind": "headless", "reason": "the board's cell binder — it wires the board's own cells; its root is a bare wrapper of the placement-confirm dialog and the two hover popovers"},
     "con-entry": {"kind": "unreachable", "reason": "the desktop-mode entry prompt — the console shell is unconditional since the desktop's wave 1"},
