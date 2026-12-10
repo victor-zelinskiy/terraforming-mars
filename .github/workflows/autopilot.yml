@@ -191,10 +191,15 @@ jobs:
           TM_E2E_AUTOPILOT_NAME: ${{ needs.plan.outputs.name }}
           TM_E2E_AUTOPILOT_DEAL: ${{ needs.plan.outputs.deal }}
           TM_E2E_COVERAGE: '1'
-          # AS A PLAYER DOES: a gamepad (its families in turn by the game's number), the couch's layout, the own pace
-          # of the motion. A browser's game keeps the keyboard and the driver's defaults (an empty motion is one).
+          # AS A PLAYER DOES: a gamepad (its families in turn by the game's number), the own pace of the motion. A
+          # browser's game keeps the keyboard and the driver's defaults (an empty motion is one).
+          # THE COUCH'S LAYOUT IN BOTH WORLDS (the owner, 2026-12-10: until production every UI effort goes to the 4K
+          # mode — 720 / Deck / 1080 are quiet support, no findings filed for them). Without a profile the page was the
+          # Playwright device's 1280×720 — the handheld layout, whose classes are not the product's frame (#388). The
+          # TV profile on a 1920×1080 raster is the 4K composition in logical px (`computeTvUiScale` 1, not 2) — a
+          # software raster on CI's runners a quarter of 3840×2160's.
           TM_E2E_AUTOPILOT_HANDS: ${{ matrix.world == 'player' && 'pad' || 'keys' }}
-          TM_E2E_AUTOPILOT_PROFILE: ${{ matrix.world == 'player' && 'tv' || '' }}
+          TM_E2E_AUTOPILOT_PROFILE: tv
           TM_E2E_MOTION: ${{ matrix.world == 'player' && '1' || '' }}
         run: npx playwright test tests/e2e/console-autopilot.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
       - name: The report

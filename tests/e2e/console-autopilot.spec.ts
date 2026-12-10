@@ -101,7 +101,9 @@ const PRESSES = Number(process.env.TM_E2E_AUTOPILOT_PRESSES ?? 3200);
  *  · `TM_E2E_AUTOPILOT_HANDS=pad` — every press is a GAMEPAD's, read by the page itself (`tests/testing/padHands.ts`);
  *  · `TM_E2E_AUTOPILOT_PAD=auto | xbox | playstation | steam` — whose pad (and so whose labels the bar prints); `auto`
  *    takes the families in turn by the game's number;
- *  · `TM_E2E_AUTOPILOT_PROFILE=tv` — the couch's layout (`?consoleProfile=tv`) on a 1920×1080 page.
+ *  · `TM_E2E_AUTOPILOT_PROFILE=tv` — the couch's layout (`?consoleProfile=tv`) on a 1920×1080 page — the 4K
+ *    composition in logical px; BOTH worlds of the Autopilot walk it (the owner, 2026-12-10: the 4K mode first; with no
+ *    profile the page is the Playwright device's 1280×720, the handheld layout).
  * The product's own pace is `TM_E2E_MOTION=1`, the driver's own switch.
  */
 const PAD = (process.env.TM_E2E_AUTOPILOT_HANDS ?? 'keys') === 'pad';
