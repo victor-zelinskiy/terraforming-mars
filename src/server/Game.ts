@@ -203,6 +203,8 @@ export class Game implements IGame, Logger {
   public inputsThisRound = 0;
   /** The action now running (`currentAction` / `actionBegins`) — never serialized. */
   private actionSerial = 0;
+  /** WHO takes it (`actionTaker`) — `undefined` for a unit no seat takes. Never serialized, like the identity. */
+  private actionActor: IPlayer | undefined = undefined;
   public resettable: boolean = false;
   public globalsPerGeneration: Array<Partial<Record<GlobalParameter, number>>> = [];
 
@@ -1772,6 +1774,10 @@ export class Game implements IGame, Logger {
         }
         this.researchedPlayers.clear();
         this.phase = Phase.ACTION;
+        // THE ACTION PHASE OPENS, and no seat's action runs until the first seat's `takeAction` begins one: the box
+        // below is MarsBot's act, and what it sets off drains at that seat's turn START, before it is asked anything
+        // (`actionTaker` — a seat's Immigrant City woken by Spire's city is no action the seat takes).
+        this.actionBegins(undefined);
         this.passedPlayers.clear();
         this.potentiallyChangeFirstPlayer();
         // The ONE research → action gate: MarsBot's corporation is selected
@@ -1835,6 +1841,9 @@ export class Game implements IGame, Logger {
       return;
     }
 
+    // A TURN HANDS OVER, its whole tail drained above: no seat's action runs until the next seat's `takeAction` begins
+    // one — MarsBot's turn, the phases between two action phases (`actionTaker`).
+    this.actionBegins(undefined);
     this.inputsThisRound = 0;
 
     // This next section can be done more simply.
@@ -3724,6 +3733,9 @@ export class Game implements IGame, Logger {
     }
     game.verminInEffect = d.verminInEffect;
     game.exploitationOfVenusInEffect = d.exploitationOfVenusInEffect;
+    // A LOADED TABLE begins a unit no seat takes: whatever the routing below runs before a seat is asked (the work a load
+    // queues again by itself) is nobody's action; the action phase's `takeAction` begins its seat's (`actionTaker`).
+    game.actionBegins(undefined);
 
     // Deferred actions are not serialized, but a pending EXTERNAL-DRAW intake
     // is game state — re-derive its mandatory take prompt for every recipient
@@ -3868,10 +3880,31 @@ export class Game implements IGame, Logger {
   }
 
   /**
-   * AN ACTION BEGINS — `Player.takeAction` calls this once the deferred queue has DRAINED, the one moment where the
-   * action before is over WITH ITS WHOLE TAIL and the next one is about to be asked (the menu, a prelude, a
+   * WHO TAKES THE ACTION NOW RUNNING — the seat whose `Player.takeAction` began it (its answer, its sub-questions, its
+   * deferred tail), or `undefined` while NO SEAT's action runs: from a turn's hand-over (`playerIsFinishedTakingActions`
+   * — MarsBot's turn, the phases between two action phases) and from the action phase's opening (MarsBot's
+   * Before-Action-Phase box, and what it sets off, which drains at the first seat's turn START, before that seat is
+   * asked anything) until a seat's `takeAction` begins its action. The active player is merely whose TURN it is; a
+   * card whose text says «an action YOU take» (P63 Suitable Infrastructure) asks this.
+   *
+   * Identity 0 — a table just MADE, before the engine began any unit (a loaded one begins its own: `deserialize`) —
+   * keeps upstream's reading, the active player: the live game never runs an action phase there (it opens through
+   * `playerIsFinishedWithResearchPhase`, which begins a unit), and a spec that sets a phase by hand stands there.
+   */
+  public actionTaker(): IPlayer | undefined {
+    return this.actionSerial === 0 ? this.activePlayer : this.actionActor;
+  }
+
+  /**
+   * AN ACTION BEGINS — `Player.takeAction` calls this (with its seat) once the deferred queue has DRAINED, the moment
+   * where the action before is over WITH ITS WHOLE TAIL and the next one is about to be asked (the menu, a prelude, a
    * corporation's first action, a bonus action). Everything that runs until the next such moment is that action's:
    * its answer, the sub-questions it raises, what it defers.
+   *
+   * A UNIT NO SEAT TAKES begins the same way, with no seat (`actor` undefined): a turn's hand-over, once its tail has
+   * drained (`playerIsFinishedTakingActions`), the action phase's opening (`playerIsFinishedWithResearchPhase`) and a
+   * loaded table (`deserialize`). What runs there — MarsBot's turn and its box, the work queued ahead of a seat's turn,
+   * the phases between — is one unit for «once per action», and nobody's action (`actionTaker`).
    *
    * Never `getActionCount()`, the count of FINISHED actions: it advances when an action is COUNTED, and a turn counts
    * itself at its START (`startActionsForPlayer`), before the work queued ahead of the turn drains in `takeAction` (a
@@ -3884,7 +3917,8 @@ export class Game implements IGame, Logger {
    * remembers is spent at every such save, and a loaded game — a fresh identity, every card's memory empty — stands
    * where the live one stands. (A restart mid-action replays that action whole: its payout is lost with the rest of it.)
    */
-  public actionBegins(): void {
+  public actionBegins(actor: IPlayer | undefined): void {
     this.actionSerial++;
+    this.actionActor = actor;
   }
 }

@@ -3250,8 +3250,9 @@ export class Player implements IPlayer {
     seatActionEnds(this);
     // …and «once per action» turns over HERE, never where the action is counted: the action before is over with its
     // whole tail, and so is the work queued ahead of a turn, which a turn's own count used to book as its first action
-    // (`Game.actionBegins`, #380).
-    game.actionBegins();
+    // (`Game.actionBegins`, #380). What runs from here is an action THIS seat takes (`Game.actionTaker`); the work that
+    // drained above, at a turn's start, was no action of its own.
+    game.actionBegins(this);
 
     // Signal that game state advanced so OTHER players' (and spectators')
     // clients refresh promptly. `gameAge` is the change-detector the
