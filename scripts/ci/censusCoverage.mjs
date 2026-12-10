@@ -22,6 +22,13 @@ import {fileURLToPath} from 'node:url';
 const HERE = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(HERE), '../..');
 const COMPONENTS = path.join(ROOT, 'src', 'client', 'components');
+/** The declared exceptions (`kind`: motion · veil · unreachable, each with its reason). */
+const EXEMPTIONS = path.join(ROOT, 'tests', 'e2e', 'coverageExemptions.json');
+
+/** The declared exceptions, by block. */
+export function exemptions(file = EXEMPTIONS) {
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).blocks ?? {} : {};
+}
 
 /** The frames the console is judged on, by viewport. */
 export const FRAMES = {'1280×800': 'deck', '1280×720': '720', '1920×1080': '1080', '3840×2160': '4k'};
@@ -135,10 +142,16 @@ function main(argv) {
       wearers.set(c.block, (wearers.get(c.block) ?? 0) + 1);
     }
   }
+  const declared = exemptions();
   const rows = all.filter((c) => c.file.startsWith(only)).map((c) => {
     const at = c.block === undefined ? undefined : seen.get(c.block);
+    const rest = frames.filter((f) => at?.rest.has(f) === true);
+    const moving = frames.filter((f) => at?.moving.has(f) === true && at?.rest.has(f) !== true);
+    const exempt = c.block === undefined ? undefined : declared[c.block]?.kind;
+    // REACHED: at rest — or, for a declared motion layer, drawn moving; a veil / an unreachable component on every frame.
+    const reached = exempt === 'veil' || exempt === 'unreachable' ? [...frames] : frames.filter((f) => rest.includes(f) || (exempt === 'motion' && moving.includes(f)));
     return {
-      ...c, rest: frames.filter((f) => at?.rest.has(f) === true), moving: frames.filter((f) => at?.moving.has(f) === true && at?.rest.has(f) !== true),
+      ...c, rest, moving, reached, ...(exempt === undefined ? {} : {exempt}),
       specs: at === undefined ? 0 : at.specs.size, shared: c.block === undefined ? 0 : (wearers.get(c.block) ?? 1) - 1,
     };
   });
@@ -150,18 +163,23 @@ function main(argv) {
     console.log(`  at rest on ${f.padEnd(4)}: ${String(count((r) => r.rest.includes(f))).padStart(4)} (${Math.round(100 * count((r) => r.rest.includes(f)) / Math.max(1, known.length))} %)`);
   }
   console.log(`  at rest on all four: ${count((r) => r.rest.length === frames.length)} · on none: ${count((r) => r.rest.length === 0)} (of which seen only moving: ${count((r) => r.rest.length === 0 && r.moving.length > 0)})`);
+  console.log(`  REACHED (at rest, or a declared motion layer drawn moving, or declared exempt — tests/e2e/coverageExemptions.json):`);
+  for (const f of frames) {
+    console.log(`    on ${f.padEnd(4)}: ${String(count((r) => r.reached.includes(f))).padStart(4)} (${Math.round(100 * count((r) => r.reached.includes(f)) / Math.max(1, known.length))} %)`);
+  }
+  console.log(`    on all four: ${count((r) => r.reached.length === frames.length)} of ${known.length} (${Math.round(100 * count((r) => r.reached.length === frames.length) / Math.max(1, known.length))} %) · on none: ${count((r) => r.reached.length === 0)}`);
   console.log(`  ${count((r) => r.shared > 0)} share their root block with another component (seen together)`);
   if (unseen) {
     const byDir = new Map();
-    for (const r of known.filter((x) => x.rest.length < frames.length)) {
+    for (const r of known.filter((x) => x.reached.length < frames.length)) {
       const d = path.posix.dirname(r.file);
       byDir.set(d, [...(byDir.get(d) ?? []), r]);
     }
     for (const [d, list] of [...byDir].sort((a, b) => a[0].localeCompare(b[0]))) {
       console.log(`\n${d}/`);
-      for (const r of list.sort((a, b) => a.rest.length - b.rest.length || a.file.localeCompare(b.file))) {
-        const missing = frames.filter((f) => !r.rest.includes(f));
-        console.log(`  ${path.posix.basename(r.file).padEnd(44)} .${r.block.padEnd(28)} ${r.rest.length === 0 ? 'NEVER at rest' : `not on ${missing.join(' · ')}`}${r.moving.length > 0 ? ` (moving: ${r.moving.join(' · ')})` : ''}${r.shared > 0 ? ` [block shared with ${r.shared}]` : ''}`);
+      for (const r of list.sort((a, b) => a.reached.length - b.reached.length || a.file.localeCompare(b.file))) {
+        const missing = frames.filter((f) => !r.reached.includes(f));
+        console.log(`  ${path.posix.basename(r.file).padEnd(44)} .${r.block.padEnd(28)} ${r.reached.length === 0 ? 'NEVER reached' : `not on ${missing.join(' · ')}`}${r.moving.length > 0 ? ` (moving: ${r.moving.join(' · ')})` : ''}${r.shared > 0 ? ` [block shared with ${r.shared}]` : ''}`);
       }
     }
   }

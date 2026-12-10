@@ -42,12 +42,26 @@ describe('the census\'s coverage map', () => {
     expect(map.components.every((c) => c.file.startsWith('console/info/')), 'the inventory under the prefix only').to.equal(true);
   });
 
+  it('a DECLARED motion layer is reached where a screen drew it moving; a declared veil is exempt — and a surface is not', () => {
+    type Exempt = Row & {reached: Array<string>, exempt?: string};
+    const {map} = run([
+      {key: '3840×2160 | ws |  | ', moving: true, blocks: ['con-transfer', 'con-dacts']},
+    ], 'console/');
+    const rowOf = (file: string): Exempt => row(map, file) as Exempt;
+    const transfer = rowOf('console/resourceTransfer/ConsoleResourceTransferLayer.vue');
+    expect([transfer.exempt, transfer.reached], 'the transfer\'s tokens: a flight layer, drawn moving on the couch').to.deep.equal(['motion', ['4k']]);
+    const veil = rowOf('console/ConsoleLoadingScreen.vue');
+    expect([veil.exempt, veil.reached.length], 'the boot veil: the census sleeps under it').to.deep.equal(['veil', 4]);
+    const plate = rowOf('console/info/ConsoleDossierActions.vue');
+    expect([plate.exempt, plate.reached], 'a plate drawn only moving is NOT reached — it should rest').to.deep.equal([undefined, []]);
+  });
+
   it('a component no screen drew stands in the list of the unseen, by its directory', () => {
     const {map, out} = run([{key: '1280×800 | ws |  | ИНФОРМАЦИЯ', moving: false, blocks: ['con-dacts']}], 'console/info/');
     const unseen = map.components.filter((c) => c.block !== undefined && c.rest.length === 0);
     expect(unseen.length, 'the info directory holds more than the actions plate').to.be.greaterThan(0);
     expect(out).to.contain('console/info/');
-    expect(out).to.contain('NEVER at rest');
+    expect(out).to.contain('NEVER reached');
     expect(out, 'the plate drawn on the Deck is not on the other three').to.match(/ConsoleDossierActions\.vue\s+\.con-dacts\s+not on 720 · 1080 · 4k/);
   });
 });

@@ -300,7 +300,7 @@ jobs:
             echo '```'
             echo '#### What the census reached (console components drawn at rest, by frame)'
             echo '```'
-            head -n 9 census-coverage.txt 2>/dev/null || echo 'no coverage map'
+            head -n 16 census-coverage.txt 2>/dev/null || echo 'no coverage map'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
