@@ -144,6 +144,38 @@ describe('ConsoleProductionLoss (view)', () => {
     expect(w.emitted('submit')?.[0][0]).to.deep.eq({type: 'productionToLose', units: {...Units.EMPTY, plants: 2}});
   });
 
+  /*
+   * #360 — the scheduled Autopilot on `788c4d80ce` (games 238000, 238021): «A "−1" was offered enabled, pressed and taken
+   * 3× on productionToLose#20, and no press of it moved the picture». A did nothing there — the loss already placed in
+   * full, or the row at its own cap — while the bar offered it enabled. The bar's A and LB say what they would do.
+   */
+  it('A «−1» is offered enabled only while it places a unit; LB «Take back» only while there is one to take', async () => {
+    const verb = (w: ReturnType<typeof mountWith>, control: string) =>
+      ((w.vm as any).footCommands as Array<{control: string, enabled?: boolean}>).find((c) => c.control === control)?.enabled !== false;
+    const w = mountWith(view(2, {megacredits: -5, plants: 3}));
+    await w.vm.$nextTick();
+    expect(verb(w, 'confirm'), 'plants can lose a unit').to.be.true;
+    expect(verb(w, 'bumperL'), 'nothing placed yet: nothing to take back').to.be.false;
+    (w.vm as any).handleIntent(A);
+    (w.vm as any).handleIntent(A); // the loss placed in full
+    await w.vm.$nextTick();
+    expect(verb(w, 'confirm'), 'the loss is placed in full: A places nothing more').to.be.false;
+    expect(verb(w, 'bumperL')).to.be.true;
+    // Cost 1: A MOVES the lone −1 — onto the row already holding it, it moves nothing.
+    const one = mountWith(view(1, {megacredits: 5, steel: 2}));
+    (one.vm as any).handleIntent(A); // megacredits takes the −1
+    await one.vm.$nextTick();
+    expect(verb(one, 'confirm'), 'the focused row already holds the lone −1').to.be.false;
+    (one.vm as any).handleIntent(DOWN);
+    await one.vm.$nextTick();
+    expect(verb(one, 'confirm'), 'another row: A moves the −1 there').to.be.true;
+    // A row at its floor: A places nothing on it.
+    const floor = mountWith(view(1, {megacredits: -5, steel: 1}));
+    (floor.vm as any).focusIdx = 0; // megacredits, at the −5 floor
+    await floor.vm.$nextTick();
+    expect(verb(floor, 'confirm')).to.be.false;
+  });
+
   it('LB (bumperL) takes a step back off the focused production', async () => {
     const w = mountWith(view(2, {megacredits: -5, plants: 3}));
     (w.vm as any).handleIntent(A); // plants −1

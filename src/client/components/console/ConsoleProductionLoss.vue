@@ -176,6 +176,26 @@ const sum = computed((): number => {
 const ready = computed((): boolean => {
   return sum.value === cost.value && cost.value > 0;
 });
+/**
+ * WHAT A WOULD DO ON THE FOCUSED ROW — the ONE predicate `assignLoss` and the bar read (#360: «−1» offered enabled,
+ * pressed and taken three times, nothing moved — the loss already placed in full, or the row at its own cap). Cost 1
+ * MOVES the lone −1: onto the row that already holds it, A moves nothing.
+ */
+const assignable = computed((): boolean => {
+  const row = rows.value[focusIdx.value];
+  if (row === undefined || row.disabled) {
+    return false;
+  }
+  if (cost.value === 1) {
+    return lossFor(row.unit) === 0;
+  }
+  return sum.value < cost.value && lossFor(row.unit) < row.max;
+});
+/** …and what LB would take back there. */
+const takeBackable = computed((): boolean => {
+  const row = rows.value[focusIdx.value];
+  return row !== undefined && lossFor(row.unit) > 0;
+});
 /** The decision's character (`promptTone.ts`) — a production loss is always a LOSS. */
 const tone = computed((): PromptTone => {
   return promptToneOf(model.value).tone;
@@ -210,8 +230,8 @@ const footCommands = computed((): Array<ConsoleCommand> => {
   // bar's danger ink — never the same «Подтвердить» that takes a reward.
   const cmds: Array<ConsoleCommand> = [
     {control: 'dpad', label: 'Navigate'},
-    {control: 'confirm', label: '−1'},
-    {control: 'bumperL', label: 'Take back'},
+    {control: 'confirm', label: '−1', enabled: assignable.value},
+    {control: 'bumperL', label: 'Take back', enabled: takeBackable.value},
     {control: 'secondary', label: promptCommitLabelKey(tone.value, 'Confirm'), enabled: ready.value,
       tone: tone.value === 'loss' ? 'danger' : undefined},
   ];
@@ -312,8 +332,9 @@ function onNav(dir: NavDirection): void {
 /** A / RB: assign a −1 to the focused production. */
 function assignLoss(): void {
   const row = rows.value[focusIdx.value];
-  if (row === undefined || row.disabled) {
-    return; // a maxed row is readable, never selectable
+  // (A maxed row is readable, never selectable; a loss placed in full takes no more — `assignable`, the bar's own word.)
+  if (row === undefined || !assignable.value) {
+    return;
   }
   // Cost 1 is single-pick: MOVE the lone −1 onto the focused row.
   if (cost.value === 1) {
@@ -321,9 +342,6 @@ function assignLoss(): void {
     return;
   }
   // Cost 2: accumulate, capped by the row's own max AND the remaining loss.
-  if (sum.value >= cost.value || lossFor(row.unit) >= row.max) {
-    return;
-  }
   units.value = {...units.value, [row.unit]: lossFor(row.unit) + 1};
 }
 /** LB: take a −1 back from the focused production. */
