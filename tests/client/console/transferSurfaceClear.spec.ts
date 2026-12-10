@@ -2,11 +2,14 @@ import {expect} from 'chai';
 import {computed} from 'vue';
 import {
   boundSurfaceFrameHold, dropTransferEnds, markTransferEndLeft, oweSurfaceTokens, registerTransferEnds, resetTransferEnds, settleSurfaceDebt, surfaceClear,
-  surfaceHoldsTokens, surfaceKeepsItsFrame, witnessFrameLeft,
+  surfaceHoldsTokens, surfaceKeepsItsFrame, witnessFrameLeft, SURFACE_CLEAR_CEILING_MS,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {causeOf} from '@/common/diagnostics/cause';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {LEAVE_WAITS_TOKENS_ATTR, leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
+import {createManualClock, FlowClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {__resetFrameWitnessForTesting} from '@/client/console/kernel/frameWitness';
+import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
 
 /*
  * THE LAW OF THE FOLD (T09 «ПОВЕРХНОСТЬ НЕ СКЛАДЫВАЕТСЯ ПОД СВОИМ ЖЕТОНОМ», ledger BY) — the engine's half. A surface may
@@ -232,6 +235,100 @@ describe('surfaceClear — a surface never folds under its own token', () => {
       settleSurfaceDebt('reward');
     } finally {
       console.warn = warn;
+    }
+  });
+});
+
+/*
+ * THE CEILING OF `surfaceClear` IS JUDGED OVER THE FRAMES OF ITS OWN WAIT (the nightly monkey's `hidden` pass on main,
+ * run 48360584475 — `terralabs-research`: «ceiling transfer:surface-clear … did not come in 9000 ms», a DEFECT, over a
+ * wait that stood WHOLLY on a page behind another window). The tokens a fold waits for fly on frames: a page that does
+ * not paint flies none, and the ceiling is the wait's honest end there (law 25 — `ceilingWait.ts` reads the frames). The
+ * wait's node was begun AT its ceiling, so its frame witness watched nothing and could never say so: every ceiling read
+ * «the page painted». The node stands for the wait's whole life now, and its frames are the wait's.
+ */
+describe('surfaceClear — its ceiling is judged over the frames of its OWN wait', () => {
+  let manual: ManualFlowClock;
+  let hidden = false;
+  const parked: Array<() => void> = [];
+  let surface: HTMLElement;
+  let icon: HTMLElement;
+  let rail: HTMLElement;
+  const said: Array<string> = [];
+  const warn = console.warn;
+  const price: ResourceTransferSpec = {channel: 'stock', resource: 'steel', amount: 3, direction: 'loss'};
+  const ceilings = (): Array<string> => said.filter((line) => line.startsWith('[wait-graph] ceiling transfer:surface-clear'));
+
+  beforeEach(() => {
+    manual = createManualClock(1_000);
+    hidden = false;
+    parked.length = 0;
+    // A PAGE WHOSE FRAMES CAN STOP — a hidden tab: the clock goes on, no frame is painted until it is shown again.
+    const page: FlowClock = {...manual, nextFrame: (fn) => (hidden ? (parked.push(fn), () => {}) : manual.nextFrame(fn))};
+    setFlowClock(page);
+    __resetFrameWitnessForTesting();
+    surface = document.createElement('div');
+    surface.className = 'con-ws con-hand';
+    icon = document.createElement('i');
+    surface.appendChild(icon);
+    rail = document.createElement('div');
+    rail.className = 'con-res__row';
+    document.body.append(surface, rail);
+    said.splice(0);
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+  });
+
+  afterEach(() => {
+    console.warn = warn;
+    resetTransferEnds();
+    surface.remove();
+    rail.remove();
+    __resetFrameWitnessForTesting();
+    setFlowClock(undefined);
+  });
+
+  it('a page that does not paint while a price is still to land on the surface: the ceiling is PLANNED, with the page\'s reason', async () => {
+    hidden = true; // the page went behind another window — and then the fold asked for its surface
+    registerTransferEnds(61, price, rail, icon);
+    const clear = surfaceClear(surface);
+    manual.advance(SURFACE_CLEAR_CEILING_MS + 100);
+    await clear;
+    expect(ceilings(), 'the ceiling said once').to.have.length(1);
+    expect(ceilings()[0], 'the page gave the tokens no frame to fly on').to.contain('(planned: the page gave the motion 0 of');
+    expect(causeOf(ceilings()[0], 'warn')?.tier, 'counted, never an event').to.eq('planned');
+  });
+
+  it('…and on a page that PAINTS, a token that never lands is the lost end it always was: a DEFECT', async () => {
+    registerTransferEnds(62, price, rail, icon);
+    const clear = surfaceClear(surface);
+    manual.advance(SURFACE_CLEAR_CEILING_MS + 100);
+    await clear;
+    expect(ceilings()).to.have.length(1);
+    expect(ceilings()[0]).to.not.contain('(planned:');
+    expect(causeOf(ceilings()[0], 'warn')?.tier).to.eq('defect');
+  });
+
+  it('the tokens landing in time end the wait with nothing said; the game screen leaving abandons it — nothing said either', async () => {
+    registerTransferEnds(63, price, rail, icon);
+    const landed = surfaceClear(surface);
+    manual.advance(2_000);
+    dropTransferEnds(63);
+    await landed;
+    manual.advance(SURFACE_CLEAR_CEILING_MS);
+    expect(ceilings(), 'met: no ceiling').to.deep.eq([]);
+
+    const session = beginConsoleSession();
+    try {
+      registerTransferEnds(64, price, rail, icon);
+      const abandoned = surfaceClear(surface);
+      manual.advance(1_000);
+      endConsoleSession('the spec leaves the game screen', session);
+      await abandoned;
+      expect(ceilings(), 'its owner ended: nothing was owed any more, no ceiling to name').to.deep.eq([]);
+    } finally {
+      endConsoleSession('the spec is over', session);
     }
   });
 });
