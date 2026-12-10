@@ -7,6 +7,8 @@
  * No Vue / DOM / i18n — unit-tested by hydroReward.spec.ts.
  */
 import {Resource} from '@/common/Resource';
+import {Tag} from '@/common/cards/Tag';
+import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {HYDRO_STAGES, HydroStage, HydroRewardChip} from './hydroStages';
 
 export type HydroPlayerSnapshot = {
@@ -17,9 +19,19 @@ export type HydroPlayerSnapshot = {
   heat: number;
   megacredits: number;
   prod: {megacredits: number; steel: number; titanium: number; plants: number; energy: number; heat: number};
+  /** Stage 6's plants — the SERVER's count (`plantStageGain`), never the printed plant tags. */
   plantTags: number;
   jovianTags: number;
 };
+
+/**
+ * WHAT STAGE 6 (Shoreline Biostabilization) PAYS `p` — the server's own count (`deltaStageGains.plants`: wild tags and
+ * the extra plant tags included), never the printed tags (the owner's game, 2026-12-10: «Вы получите 5 → 6» while the
+ * engine paid the wild tag too, 5 → 7). A model without the reading (an older server) falls back to the printed tags.
+ */
+export function plantStageGain(p: Pick<PublicPlayerModel, 'deltaStageGains' | 'tags'>): number {
+  return p.deltaStageGains?.plants ?? p.tags[Tag.PLANT] ?? 0;
+}
 
 /** One "before → after" delta line with the icon to render. */
 export type HydroDeltaLine = {

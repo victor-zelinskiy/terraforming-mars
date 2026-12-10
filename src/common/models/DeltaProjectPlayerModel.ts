@@ -53,6 +53,17 @@ export type DeltaBlockade = {
   generation: number;
 };
 
+/**
+ * WHAT THE HYDRONETWORK'S TAG-COUNTED STAGE PAYS THIS SEAT — the SERVER's own count
+ * (`DeltaProjectExpansion.stageOutcomeProjection`: the rule's `tags.count`, wild tags and the extra plant tags included).
+ * A MODEL-only reading, never serialized: the client never counts printed tags for a reward (the owner's game,
+ * 2026-12-10 — «Вы получите 5 → 6» while the engine paid the wild tag too, 5 → 7).
+ */
+export type DeltaStageGainsModel = {
+  /** Shoreline Biostabilization (stage 6): 1 plant per plant tag, as the engine counts them. */
+  plants: number;
+};
+
 export type DeltaProjectPlayerModel = {
   position: number;
   jovianBonus: boolean;

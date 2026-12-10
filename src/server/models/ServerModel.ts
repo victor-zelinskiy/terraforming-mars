@@ -22,6 +22,7 @@ import {Resource} from '../../common/Resource';
 import {CardResource} from '../../common/CardResource';
 import {ClaimedMilestoneModel, MilestoneScore} from '../../common/models/ClaimedMilestoneModel';
 import {AutomaDeltaProject} from '../automa/AutomaDeltaProject';
+import {DeltaProjectExpansion} from '../delta/DeltaProjectExpansion';
 import {AutomaState} from '../automa/AutomaState';
 import {AutomaColonies} from '../automa/AutomaColonies';
 import {AutomaCorporations} from '../automa/corps/AutomaCorporations';
@@ -854,6 +855,10 @@ export class Server {
     }
 
     model.deltaProject = player.deltaProjectData;
+    if (player.deltaProjectData !== undefined) {
+      // The tag-counted stages' payout, by the rule's own count — the client never counts printed tags for a reward.
+      model.deltaStageGains = DeltaProjectExpansion.stageGainsOf(player);
+    }
 
     return model;
   }
