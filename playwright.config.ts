@@ -74,6 +74,12 @@ const GPU_ARGS = process.platform === 'linux' ?
   ['--use-angle=vulkan', '--enable-features=DefaultANGLEVulkan', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy'] :
   ['--use-angle=d3d11', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--enable-zero-copy'];
 
+/** The census pass's default viewport (`TM_E2E_DEFAULT_VIEWPORT=<w>x<h>`), or nothing — the descriptor's. */
+function defaultViewport(): {viewport?: {width: number, height: number}} {
+  const m = /^(\d{3,4})x(\d{3,4})$/.exec(process.env.TM_E2E_DEFAULT_VIEWPORT ?? '');
+  return m === null ? {} : {viewport: {width: Number(m[1]), height: Number(m[2])}};
+}
+
 export default defineConfig({
   testDir: 'tests/e2e',
 
@@ -165,6 +171,9 @@ export default defineConfig({
       {testIgnore: [...TIMING_SPEC_GLOBS, ...OPT_IN_SPEC_GLOBS]}),
     use: {
       ...devices['Desktop Chrome'],
+      // (THE 4K CENSUS PASS — `TM_E2E_DEFAULT_VIEWPORT=1920x1080`: a spec that chooses no viewport plays on the field's
+      // page instead of the descriptor's 1280×720; a spec's own `test.use({viewport})` still wins. Census runs only.)
+      ...defaultViewport(),
         /*
          * Playwright ≥ 1.64 forwards the descriptor's `screen` (1920×1080 for Desktop Chrome) into the emulation, so
          * `window.screen` would read 1080p under every 4K viewport — and the console's layout profile READS the screen

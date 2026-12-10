@@ -752,6 +752,22 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     }
     const errors: Array<string> = [];
     const said = (where: string, e: unknown) => errors.push(`${where}: ${String(e).slice(0, 600)}`);
+    // THE 4K CENSUS PASS (`TM_E2E_CENSUS_PROFILE=tv` — the owner's priority until production, 2026-12-10): a spec that
+    // chooses no layout profile of its own plays the given one — the profile's stored pick is set before the page's
+    // first script, only when the URL names no `consoleProfile` and nothing is stored (a spec's own choice, by its URL or
+    // by a pick it persisted, always wins). A census pass only: the flag rides no verdict run.
+    const forcedProfile = process.env.TM_E2E_CENSUS_PROFILE ?? '';
+    if (/^(tv|handheld|standard|large)$/.test(forcedProfile)) {
+      await context.addInitScript((profile: string) => {
+        try {
+          if (!new URLSearchParams(window.location.search).has('consoleProfile') && window.localStorage.getItem('tm_console_profile') === null) {
+            window.localStorage.setItem('tm_console_profile', profile);
+          }
+        } catch {
+          // (a page with no storage — about:blank — chooses nothing)
+        }
+      }, forcedProfile).catch((e) => said('profile', e));
+    }
     // THE FIRST PAGE OF THE CONTEXT, as it appears — the fixture asks for no page of its own (a test that opens none
     // gets none). The witness's module is loaded HERE, before the test: the arm's first command then leaves in the very
     // task the page is born in, ahead of the test's own navigation.

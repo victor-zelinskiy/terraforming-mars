@@ -32,6 +32,8 @@ describe('the screen census workflow', () => {
     expect(workflow).to.contain('if: ${{ inputs.suite == \'yes\' }}');
     expect(workflow).to.contain('node scripts/e2e-shard-files.mjs ${{ matrix.shard }} 12');
     expect(workflow, 'the census per test is bounded on the suite').to.contain('TM_E2E_SCREEN_CENSUS_MAX: \'120\'');
+    expect(workflow, 'the suite reads the 4K mode: the tv profile where a spec chooses none, the field\'s page where it chooses no viewport')
+      .to.contain('TM_E2E_CENSUS_PROFILE: tv').and.to.contain('TM_E2E_DEFAULT_VIEWPORT: 1920x1080');
     expect(workflow, 'the report reads the suite too').to.contain('needs: [plan, census, tour, suite]');
     expect(workflow, 'the first reading of a new source files nothing').to.contain('if: ${{ !cancelled() && inputs.file != \'no\' }}');
   });

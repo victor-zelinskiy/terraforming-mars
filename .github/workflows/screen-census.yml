@@ -235,6 +235,10 @@ jobs:
         env:
           TM_E2E_VISUAL_CENSUS: '1'
           TM_E2E_SCREEN_CENSUS_MAX: '120'
+          # THE 4K MODE (the owner's priority until production): a spec that chooses no profile plays the tv one, a spec
+          # that chooses no viewport plays the field's 1920×1080 page — its own choices still win.
+          TM_E2E_CENSUS_PROFILE: tv
+          TM_E2E_DEFAULT_VIEWPORT: 1920x1080
         run: |
           if FILES=$(node scripts/e2e-shard-files.mjs ${{ matrix.shard }} 12); then
             npx playwright test $FILES --workers=1 --retries=0 --reporter=list,github
