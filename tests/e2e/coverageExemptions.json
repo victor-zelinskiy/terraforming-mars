@@ -1,0 +1,26 @@
+{
+  "//": [
+    "THE COVERAGE MAP'S DECLARED EXCEPTIONS (scripts/ci/censusCoverage.mjs) — a component that is never AT REST by its nature, said with its reason; everything else is reached only by a screen at rest that drew it.",
+    "`motion`: a flight or a transient layer — reached on a frame where a screen drew it MOVING (the motion witness is its audit); `veil`: the census sleeps under it by design; `unreachable`: no path of the console mounts it (a candidate for deletion).",
+    "A new row is a decision: a surface that SHOULD rest and never does is a gap of the passes, never an exception."
+  ],
+  "blocks": {
+    "con-armfly": {"kind": "motion", "reason": "the armed effect's flight onto its strip"},
+    "con-deal-layer": {"kind": "motion", "reason": "the card deal's flight layer"},
+    "con-discard": {"kind": "motion", "reason": "the discard's flight layer"},
+    "con-colonybuild": {"kind": "motion", "reason": "the colony build's flight and its witness"},
+    "con-colcityfx": {"kind": "motion", "reason": "the colony city's landing effect"},
+    "con-deckdraw": {"kind": "motion", "reason": "the deck draw's flight layer"},
+    "con-deckpick-fly": {"kind": "motion", "reason": "the deck pick's flight"},
+    "con-nomadmove": {"kind": "motion", "reason": "the nomad's move on the board"},
+    "con-sale-hero": {"kind": "motion", "reason": "the patent sale's carried card"},
+    "con-transfer": {"kind": "motion", "reason": "the resource transfer's tokens"},
+    "con-scalepay": {"kind": "motion", "reason": "the scale step reward's tokens"},
+    "con-tileplace": {"kind": "motion", "reason": "the tile placement's flight and its proxy"},
+    "con-recv": {"kind": "motion", "reason": "the played card's receiving stage — the emergence space of a flight"},
+    "con-terraformed": {"kind": "motion", "reason": "the «МАРС ТЕРРАФОРМИРОВАН» title scene — a beat, never a rest"},
+    "con-macere": {"kind": "motion", "reason": "the milestone / award ceremony — a beat, never a rest"},
+    "con-load": {"kind": "veil", "reason": "the boot veil — the census sleeps under it (`dormantWhile`)"},
+    "con-entry": {"kind": "unreachable", "reason": "the desktop-mode entry prompt — the console shell is unconditional since the desktop's wave 1"}
+  }
+}
