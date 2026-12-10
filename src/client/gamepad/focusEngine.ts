@@ -75,11 +75,6 @@ const CARD_HOST_SELECTOR = [
   '.action-target-card',
 ].join(', ');
 
-/** Known premium scroll containers (fallback when the focused chain has none). */
-const SCROLL_CONTAINER_SELECTOR = [
-  // (None left: the desktop results overlay was the last one — the console's surfaces page, they do not scroll.)
-].join(', ');
-
 /** Pixels per full-deflection frame for right-stick scrolling. */
 const SCROLL_STEP_PX = 24;
 
@@ -517,11 +512,10 @@ function scrollTargetFor(scope: ResolvedScope): HTMLElement | undefined {
     }
     node = node.parentElement;
   }
-  for (const el of scope.rootEl.querySelectorAll<HTMLElement>(SCROLL_CONTAINER_SELECTOR)) {
-    if (isElementVisible(el) && isScrollable(el)) {
-      return el;
-    }
-  }
+  // (A list of «known scroll containers» stood here as the fallback. The desktop results overlay was its last entry;
+  // its deletion left the list EMPTY, and an empty list joins to the empty selector: the right stick on a screen with
+  // nothing scrollable in the focused chain threw «The provided selector is empty» out of the pad's poll — #397, the
+  // main menu on the box. The console's surfaces page; they do not scroll. The scope's own root is the one fallback.)
   return isScrollable(scope.rootEl) ? scope.rootEl : undefined;
 }
 
