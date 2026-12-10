@@ -133,6 +133,28 @@ describe('ConsoleColonyFocusStage', () => {
     expect(stage.emitted('cancel'), 'B folds back').to.have.lengthOf(1);
   });
 
+  /*
+   * #360 — the TV Monkey on `fz/profile-tv` (run 48519216097, table `party-sanctions`): «A "Select" was offered enabled,
+   * pressed and taken 4×, and no press of it moved the picture» over a trade's configure stage. A on the payment path
+   * that is ALREADY the chosen one moves nothing; the bar's «Выбрать» reads what A would do.
+   */
+  it('a TRADE\'s «Select» is offered only where A moves something: never on the path already chosen', async () => {
+    openColonyFocus(ColonyName.LUNA, 'trade');
+    const heatPath = {type: 'option', title: 'Pay 3 heat', buttonLabel: 'Pay', metadata: {icon: 'heat', amount: 3, resource: {current: 5, resulting: 2}}} as unknown as SelectOptionModel;
+    const stage = mountStage({...tradeProps(), options: [energyPath, heatPath], players: [
+      {...players()[0], heat: 5} as unknown as PublicPlayerModel, players()[1],
+    ]});
+    await stage.vm.$nextTick();
+    expect(stage.findAll('.con-colfocus__payrow'), 'two paths').to.have.lengthOf(2);
+    expect(consoleColoniesUi.composerEditable, 'the cursor stands on the chosen path: A moves nothing').to.eq(false);
+    stage.vm.handleIntent({kind: 'nav', dir: 'down', repeat: false} as GamepadIntent);
+    await stage.vm.$nextTick();
+    expect(consoleColoniesUi.composerEditable, 'on the other path A chooses it').to.eq(true);
+    stage.vm.handleIntent(A);
+    await stage.vm.$nextTick();
+    expect(consoleColoniesUi.composerEditable, 'chosen now: A moves nothing more').to.eq(false);
+  });
+
   it('a PICK and a BUILD with nothing to compose: A IS the confirm — and only when the server offers the act', () => {
     const pick = mountStage({colony: luna(), intent: 'pick', actionAvailable: true, pickLabel: 'Remove colony'});
     expect(pick.find('.con-colfocus__verdict').text(), 'the server\'s verb').to.contain('Remove colony');
