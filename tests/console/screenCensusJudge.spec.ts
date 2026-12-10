@@ -85,6 +85,15 @@ describe('the screen census\'s judge — a moving screen is believed on its seco
     expect(judgeScreens([seen(cut, {moving: true, confirm: true})])).to.deep.equal([]);
   });
 
+  it('a FLIGHT LOOK is the coverage map\'s evidence alone — judged for nothing, and no second look of the screen it fell between', () => {
+    const cut = read([text()]);
+    const flight = seen(read([]), {key: '1920×1080 | flight |  | ', moving: true, flight: true, blocks: ['con-armfly'], profile: 'tv'});
+    const verdicts = judgeScreens([seen(cut, {moving: true}), flight, seen(cut, {moving: true, confirm: true, f: 16})]);
+    expect(verdicts.map((v) => [v.flight, v.unconfirmed, v.findings.map((f) => f.cls)]), 'the screen keeps its second look')
+      .to.deep.equal([[undefined, undefined, ['text/off-screen/div.arc-scale__tick']], [true, undefined, []]]);
+    expect([verdicts[1].blocks, verdicts[1].profile, verdicts[1].moving]).to.deep.equal([['con-armfly'], 'tv', true]);
+  });
+
   it('CONTROL — believed on ONE look, the flight is a class', () => {
     const flying = read([text({sig: 'div.con-gen__plate', text: 'ПОКОЛЕНИЕ 7', box: [1800, 400, 300, 40]})]);
     // (What a single look would have said — the judge of a screen at rest, asked of the flight's frame.)
