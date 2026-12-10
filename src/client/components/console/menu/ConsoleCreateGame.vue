@@ -294,7 +294,11 @@ const root = useAppRoot();
 useConsoleNativeSurface();
 // THE WIDE CREATOR (TR68): the stylesheet's `@media (min-width: 1900px)` and the cursor's walk read ONE threshold.
 const viewport = useConsoleViewport();
-const creatorWide = computed(() => viewport.width.value >= CREATE_WIDE_MIN_WIDTH);
+// THE LOGICAL 1920: the TV profile lays out ONE logical 1920×1080 space on any viewport — its creator is the wide one
+// at 1280 px as at 3840 (the e2e suite's 1280×720 TV walked a vertical creator the couch never shows; the 4K census pass
+// met the grid at 1920 and the tender offer beside the mode, 2026-12-10). The stylesheet reads the same predicate
+// (`@cm-wide-creator`: from 1900 px up, and under the tv profile).
+const creatorWide = computed(() => viewport.isTv.value || viewport.width.value >= CREATE_WIDE_MIN_WIDTH);
 // The model orders a sub-setting by the grid it stands in.
 watch(creatorWide, (wide) => setCreateLayoutWide(wide), {immediate: true});
 const flow = useFlowScope('console-create-game');

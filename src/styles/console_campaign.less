@@ -996,7 +996,8 @@
 }
 
 /* The wide creator (TR68): the mode tiles at the couch's size — the illustration leads. */
-@media (min-width: 1900px) {
+/* (Applied from 1900 px up and under the tv profile at any size — the wide creator's own predicate, console_menu.less.) */
+@cm-wide-creator-modes: {
   .cm-mode {
     gap: 2.6rem;
     padding: 0 3rem 2.4rem;
@@ -1012,6 +1013,12 @@
     &__label { font-size: 1.9rem; }
     &__desc { font-size: 1.1rem; }
   }
+};
+@media (min-width: 1900px) {
+    @cm-wide-creator-modes();
+}
+:where(html.con-profile-tv) {
+    @cm-wide-creator-modes();
 }
 
 /* ── The campaign route briefing (replaces the map deck) ─────────────── */

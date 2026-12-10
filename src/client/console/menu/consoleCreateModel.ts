@@ -136,13 +136,14 @@ export const RULES_WIDE_GRID_COLS = 2;
 /**
  * Columns of the expansions grid on a WIDE creator — three since Prelude 2 joined (the full inclusion, 2026-11-05): nine
  * plates in two columns ran a fifth row past the 4K opening (a scroll — measured 2082 > 1815 px); three by three fit.
- * The Deck keeps two (`EXPANSIONS_GRID_COLS`). The stylesheet says the same under `@media (min-width: 1900px)`.
+ * The Deck keeps two (`EXPANSIONS_GRID_COLS`). The stylesheet says the same in `@cm-wide-creator`.
  */
 export const EXPANSIONS_WIDE_GRID_COLS = 3;
 /**
  * THE WIDE CREATOR (TR68 «СОЗДАТЕЛЬ — БРИФИНГ МИССИИ»): from this viewport width (the logical 1920 layout — FHD and
  * the 4K TV alike) the crew stands as a ROW of seat cards and the rules in two columns; the Deck (1280×800) keeps its
- * vertical lists. ONE threshold for the stylesheet (`@media (min-width: 1900px)`) and the cursor's walk.
+ * vertical lists. ONE predicate for the stylesheet (`@cm-wide-creator`) and the cursor's walk (`creatorWide`): this
+ * width and up, OR the tv profile at any width (its logical space is 1920 on any viewport).
  */
 export const CREATE_WIDE_MIN_WIDTH = 1900;
 
