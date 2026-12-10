@@ -22,7 +22,7 @@ import {acceptsInput} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardTransaction} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {settlementTable} from '@/client/console/colonyTrade/settlementTable';
-import {draftPickBeatActive, riseSceneEngaged} from '@/client/console/cardDeal/consoleDraftTray';
+import {draftPickBeatActive, draftPickFlightActive, riseSceneEngaged} from '@/client/console/cardDeal/consoleDraftTray';
 import {consoleDraftUi} from '@/client/console/draft/consoleDraftUi';
 import {isTradeFleetActive} from '@/client/console/colonyFleet/consoleTradeFleet';
 import {isColonyTradeInputLocked} from '@/client/console/colonyTrade/consoleColonyTrade';
@@ -718,9 +718,16 @@ export function createCommandBarController(shell: CommandBarPort) {
     // rise IS its deal (`deal.state.active`, a beat term of its `draftCommands`), so a skip it can take is printed there.
     // An armed rise the workspace has not launched (the buy arrived under the LT inspect) printed «Пропустить» over a
     // workspace whose A had nothing to skip, for up to eighteen seconds.
-    if (draftPickBeatActive() || (riseSceneEngaged() && shell.taskHostOwnsInput)) {
+    // …AND ONLY WHILE A PRESS SKIPS SOMETHING (#360 — the scheduled Autopilot 48382632700, games 235002 · 235014): once
+    // the pick's hero has landed with the answer still out, the pad absorbs every press and skips nothing — the bar
+    // stands the beat's status, A disabled, never «Пропустить» over a press that moves nothing.
+    if (draftPickFlightActive() || (riseSceneEngaged() && shell.taskHostOwnsInput)) {
       noteBarRung('cinematic');
       return [{control: 'confirm', label: 'Skip'}];
+    }
+    if (draftPickBeatActive()) {
+      noteBarRung('cinematic');
+      return [{control: 'confirm', label: 'Performing…', enabled: false}];
     }
     if (shell.draftWaitActive && shell.draftTrayMounted) {
       noteBarRung('draftTray');
