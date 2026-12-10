@@ -54,6 +54,7 @@ import {
   toggleExpansion,
   toggleRule,
   unseatBot,
+  RULES_WIDE_GRID_COLS,
 } from '@/client/console/menu/consoleCreateModel';
 
 describe('consoleCreateModel', () => {
@@ -450,6 +451,17 @@ describe('consoleCreateModel', () => {
       // The bot leaves: the stored «minus two» reads as the default on the two-seat table (the row says so).
       unseatBot();
       expect(rulesDeckRows()[1]).to.deep.eq({kind: 'tenderOffer', offer: 'minusOne', seats: 2});
+      // THE WIDE creator's grid (the TV): the offer stands UNDER the mode — one whole row of columns further, the mode's
+      // own column — so ▼ from the mode lands on it (beside the mode, ▼ walked past it and ► turned the mode's dial).
+      setCreateLayoutWide(true);
+      try {
+        const wide = rulesDeckRows();
+        const at = wide.findIndex((r) => r.kind === 'tenderOffer');
+        expect(at, 'one row of columns under the mode').to.eq(RULES_WIDE_GRID_COLS);
+        expect(deckNavStep('rules', 0, 'down', wide.length, {wide: true}), '▼ from the mode lands on the offer').to.eq(at);
+      } finally {
+        setCreateLayoutWide(false);
+      }
       expect(buildCreateGamePayloadFromPremiumState(createGameState.config)).to.not.have.property('campaignTenderOffer');
       stepCampaignRewardMode(-1, false);
     });
