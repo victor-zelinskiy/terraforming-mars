@@ -26,7 +26,7 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {bootFixtureSeats, bootFixture, focusCard, openConsole, placeTile, press, pressUntil, settle, waitForBoardHome} from './consoleStart';
+import {bootFixtureSeats, bootFixture, focusCard, focusInfoZone, openConsole, placeTile, press, pressUntil, settle, waitForBoardHome} from './consoleStart';
 import {readSettled} from './settledRead';
 import {armWitness, witnessOf} from './witness';
 
@@ -233,6 +233,21 @@ test.describe('TR49 — the one-play class', () => {
       } finally {
         await rival.close();
       }
+
+      // ── The seat's own EFFECTS EXPLORER (Y → the effects zone → A): its head is the ARMED section — the waiver's source,
+      //    its formula, «one play» (no pass reached it, on any frame, before this one — and on THIS page the screen census
+      //    reads it; the rival's second page is no page of the census). B walks back to the board.
+      expect(await pressUntil(page, 'KeyY', async () => await page.locator('.con-info .con-info__layout').count() > 0, {tries: 4, settleMs: 900}),
+        'blue opens Information').toBe(true);
+      expect(await focusInfoZone(page, 'effects'), 'the ring reaches the effects zone').toBe(true);
+      expect(await pressUntil(page, 'Enter', async () => await page.locator('[data-armed-section]').count() > 0, {tries: 3, settleMs: 1100}),
+        'A on the effects zone opens the explorer, the armed section at its head').toBe(true);
+      await expect(page.locator(`[data-armed-section] [data-armed-source="${CED}"][data-armed-kind="requirementWaiver"]`),
+        'the armed section names the waiver and its source').toHaveCount(1);
+      await shoot(page, preset.id, '03b-armed-section');
+      expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-info').count() === 0, {tries: 6, settleMs: 900}),
+        'B walks back to the board').toBe(true);
+      await settle(page);
 
       // ── The hand reads it everywhere: the strip, Lake Marineris' lifted cassette and its plate.
       await openHand(page, LAKE);
