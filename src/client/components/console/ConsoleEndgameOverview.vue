@@ -1,5 +1,5 @@
 <template>
-  <div class="con-egov" :class="sceneClass">
+  <div class="con-egov" :class="sceneClass" :data-screen-pane="'egov:' + activeTab">
     <header class="con-egov__head">
       <div class="con-egov__title-slot">
         <div class="con-egov__kicker">

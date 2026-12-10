@@ -43,7 +43,7 @@ export type ScreenCensusConfig = {
 
 /** The page's look — self-contained (it is serialized). `null`: nothing new to say. */
 export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
-  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number};
+  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number};
   const w = window as unknown as {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
@@ -51,7 +51,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     __tmCensusShot?: (name: string) => unknown,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
-  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0});
+  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0});
   // A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT (a notice that surfaces under the button that was pressed wears the
   // same crumb): a key already read is read again once the page rests after a press — three times at most.
   const pressed = (): void => {
@@ -96,8 +96,11 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   // frame is a screen of its own, never a point of the flight into it.)
   const camera = Array.from(document.querySelector('.con-board')?.classList ?? []).filter((c) => /--pfocus/.test(c)).map((c) => c.replace(/^.*--/, '')).sort().join('+');
   const crumb = (document.querySelector('.con-wshead')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  // (THE PANE A SURFACE SHOWS is part of what stands — a tab of the endgame overview is a screen of its own, never the
+  // same screen re-read: a surface with panes says which one stands on its `data-screen-pane`.)
+  const pane = Array.from(document.querySelectorAll('[data-screen-pane]')).map((el) => el.getAttribute('data-screen-pane') ?? '').filter((v) => v !== '').join('+');
   const held = [scene, stage, camera].filter((v) => v !== '').join(' ');
-  const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${held} | ${crumb}`;
+  const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${held} | ${crumb}${pane === '' ? '' : ` · ${pane}`}`;
   // (A block is DRAWN when its element is: `checkVisibility` — no box, `visibility: hidden`, a `content-visibility`
   // skip are not drawn. A document with no layout to ask — the client suite's — counts every element. The page's own
   // flags on `<html>` / `<body>` — the profile, the mode — are no component: only what stands INSIDE the body.)
@@ -151,11 +154,14 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     return look(true, true);
   }
   const reads = s.read[key] ?? 0;
-  if (reads >= 3 || (reads > 0 && !s.pressed)) {
-    return null;
-  }
   s.still = (w.__tmMotion?.live?.size ?? 0) > 0 ? 0 : s.still + 1;
   const rested = s.still >= args.restFrames;
+  // (A KEY READ ONLY WHILE MOVING IS READ ONCE MORE AT REST. A scene's key is read a beat into it; a browse that stands
+  // under a scene's class — the endgame overview under `con-root--endgame` — was read at that beat, while its pane still
+  // slid, and never again: no surface of it was ever asked at rest, 2026-12-10.)
+  if (reads >= 3 || (reads > 0 && !s.pressed && (s.restRead[key] === true || !rested))) {
+    return null;
+  }
   // (A SCENE HOLDS THE SCREEN FOR A BEAT, NOT FOR A REST: its title, its burst and its camera never stop for twelve
   // frames, and the whole of it is over before an ordinary screen's stand — the oceans' scale stood cut through its
   // digits for the scene's whole length in the field, 2026-12-05, on a screen the census never read.)
@@ -164,6 +170,9 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   }
   s.read[key] = reads + 1;
   s.pressed = false;
+  if (rested) {
+    s.restRead[key] = true;
+  }
   if (!rested) {
     s.owedKey = key;
     s.owedAt = now + args.confirmMs;
