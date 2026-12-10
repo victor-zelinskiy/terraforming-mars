@@ -2683,6 +2683,44 @@ wild row drew only a glyph and a name. Now the row is the card's end.
 - **a door that names a story untold where the old silence hid it is a finding, not a regression of the cure** — the
   #290 replay's new rail-reward line was an older road (the re-armed CTA) the slice-1b door had just made audible.
 
+*The night of 2026-12-10 — the stack of the program's tickets, and the hidden pass's last class:*
+
+**Cured, each red first, on main** (`775b5d93d1`):
+- **Suitable Infrastructure is «once per action YOU take»** (the owner's reading, 2026-12-09: a production raised
+  inside the BOT's action is the bot's action, not the owner's): the game's action identity carries its ACTOR
+  (`Game.actionTaker()`), set where an action begins and cleared at every hand-over, at the action phase's start and
+  on load; the card answers only an action its owner takes. The #380 spec rows follow.
+- **#381** a clone handed over to a place that did not STAND yet — the draft's inspect flight ended into a slot still
+  laying out; the hand-over waits for its place to stand (`whenPlaceStands`, its own ceiling), the inspect bound
+  2.6 s → 4 s. The ×60 hunt green.
+- **the hidden pass, three classes** (the nightly Monkey's `perturb=hidden` on main, 48360584475): the fold's wait for
+  its tokens is a node of the wait graph from its START (its ceiling judged over the frames of its own wait — a page
+  behind another window flies no token); the plate's first presentation is bounded by fifteen PAINTED frames; another
+  seat's landing is a MOTION (its bound judged by the page's frames).
+- **the hidden pass's fourth class — `workspace-conclusion/cadence/hand/live-outcome`**: the conclusion's row «tokens
+  stand on its surface» read `surface.contains(end)` off the element a lookup returned that instant — a DOM term
+  inside cached facts with no reactive edge. The composer's price still flying (the page hidden), the composer moved
+  out from under the hand's root, nothing was written, and the owed debt's cadence closed the hand under its own token.
+  The frame a token stands in is decided AT ITS REGISTRATION now (each end's ancestry, a debt's surface's), asked of
+  the frame's root selector (`frameKeepsTokens`) — it moves only with the registry. And a clear wait's ceiling names a
+  lost end only while its surface still holds one.
+- **#360 does NOT rise yet**: the hidden pass of the Monkey read zero, but the scheduled Autopilot on `e4d429ab83`
+  (48382632700, 24 browser games) still named the contract three times — «Skip» over the draft (games 235002, 235014)
+  and «Back to plan» at the Hydronetwork's end (235015). The rise lands only once a whole Autopilot pass reads zero;
+  the two windows are the next landing's.
+- **THE ZERO BAR tells the bottle's border from the game's word**: a class every record of which carries its browser
+  evidence (`LAYOUT_BLIND`, `dims.blind`) is the blind ledger's to hold, never the bar's debt — the bottle's bar had
+  read FAIL every night on three such classes alone, and so could not be read, nor made CI's verdict.
+
+*The lessons:*
+- **`git worktree add` is not light git** — a full checkout beside my own row's server suite gave it two 2 s timeouts
+  (and `tests/console` a third); a new tree is made before a row or after it;
+- **CI is the laptop's twin for a proof during a row**: the red proof and the unit suite of a new commit ran on CI
+  (a throwaway branch on the code before the cure — `fz/red-1210` — read RED by exactly the new rows) while the laptop
+  ran the row; the laptop's row then proves the whole stack once.
+- **…but CI compiles before it runs**: a red proof whose test names a field the cure introduces stops at `build:test`
+  on the old code (`VenusBonusCellArm.known`) — such a red is read on the laptop's runner, which runs untyped.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
