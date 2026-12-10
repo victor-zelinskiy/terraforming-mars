@@ -1186,7 +1186,7 @@ import {deckDrawState, requestDiscardStream} from '@/client/console/deckDraw/con
 import {CLAIM_BEAT_SAFETY_MS} from '@/client/console/consoleWorkspaceClaim';
 import {setWorkspaceFrameSlot, setWorkspaceFrameSourceCard, workspaceFrameHost, workspaceFrameKnown, workspaceStackRootKind} from '@/client/console/consoleWorkspaceStack';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {ActionCommitSource, actionCommitState, armActionCommit, capsuleTimelineReading, commitKindForBranch, commitRailPlan, commitRewardSpecs, commitWaveSpecs, markActionCommitSettled, withdrawUnsentActionCommit} from '@/client/console/consoleActionCommit';
+import {ActionCommitSource, actionCommitState, actionKnownRailMoves, armActionCommit, capsuleTimelineReading, commitKindForBranch, commitRailPlan, commitRewardSpecs, commitWaveSpecs, markActionCommitSettled, withdrawUnsentActionCommit} from '@/client/console/consoleActionCommit';
 import {actionCommitRailHoldsCapsule, actionCommitRailState} from '@/client/console/consoleActionCommitRail';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {ActionCommitMotionHandle, COMMIT_HANDOFF_AT_MS, centreEndOf, pulseDeckPile, resolveActionCommitAnchors, resolveGainIconEnds, resolveResultIcon, resolveSpendIconEnds, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
@@ -1262,7 +1262,7 @@ import {
   WildStepPlan, wildStepAnswer, wildStepIncluded, wildStepParts, wildStepPlans, wildStepSpec, withWildStepCommitEffects,
 } from '@/client/console/wildChoice/wildChoiceComposer';
 import {
-  VENUS_SPREAD_LANES, VenusBonusParts, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse, venusWhenHolds,
+  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse, venusWhenHolds,
 } from '@/client/console/venusBonus/venusBonusPreselect';
 import {
   VenusInnerFocus, venusInnerBar, venusInnerClamp, venusInnerFootHints, venusInnerNav, venusInnerOpen, venusInnerPress, venusInnerStageKey,
@@ -5083,11 +5083,15 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
 }
 /** THE CELL BEAT'S PROMISE (PL-1437) for every pre-selected bonus the commit carries — armed at the press. */
 function armVenusPreselects(branch: ActionPreviewBranch): void {
+  // (…with the batch's other moves on the rail — #389: the action's price and chips and the table's answer ride the
+  // same response as the bonus.)
+  const known = venusBatchKnown(actionKnownRailMoves(branch, captured.value),
+    reactionRailSpecs(forecastForFixedBranch(props.preview?.forecast, selectedPos.value ?? -1)?.facts));
   for (const [index, parts] of Object.entries(venusParts.value)) {
     const step = branch.steps[Number(index)];
     const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
     if (meta !== undefined && venusPreselectResponse(meta, parts) !== undefined) {
-      armVenusBonusCell(venusPreselectArm(meta, parts));
+      armVenusBonusCell(venusPreselectArm(meta, parts, known));
     }
   }
 }
