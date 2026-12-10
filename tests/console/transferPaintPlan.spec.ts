@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   NO_TRANSFER_COVER, TRANSFER_HANDOVER_FROM, TRANSFER_HANDOVER_MS, TRANSFER_RETARGET_AT, TransferCover, TransferRect,
-  boxInsideCover, boxTouchesAny, transferPaintPlan, transferTurnDue,
+  boxInsideCover, boxTouchesAny, transferPaintPlan, transferTurnBox, transferTurnDue,
 } from '../../src/client/console/resourceTransfer/resourceTransferModel';
 
 /*
@@ -85,6 +85,23 @@ describe('the paint of a flight — the pure half (T12 / CA)', () => {
       // The hull never turns a token DOWN (a dive is the cover's word alone).
       expect(transferTurnDue('down', {x: 200, y: 400, w: 54, h: 54}, COVER, 0.5, [{x: 0, y: 0, w: 260, h: 1080}])).eq(false);
       expect(boxTouchesAny(box, [])).eq(false);
+    });
+
+    it('UP asks the box the token will PAINT in — its tilt and the frame ahead (CI\'s chromium-timing, run 48518065949: «2022 ms under aside.con-res»)', () => {
+      const RAIL = [{x: 0, y: 0, w: 220, h: 1080}];
+      // A slow frame: the last one carried the token 45 px left, 35 px from the rail — the next one carries it past the edge.
+      const prev = {x: 300, y: 400, w: 54, h: 54};
+      const now = {x: 255, y: 400, w: 54, h: 54};
+      expect(transferTurnDue('up', now, COVER, 0.4, RAIL), 'the upright box of the frame it stands in: not yet').eq(false);
+      expect(transferTurnDue('up', transferTurnBox(now, prev, 0), COVER, 0.4, RAIL), 'the frame ahead touches the rail: surfaced now').eq(true);
+      // The tilt: a chip 7° off square paints its corners past its upright box.
+      const upright = {x: 222, y: 400, w: 54, h: 54};
+      expect(transferTurnDue('up', upright, COVER, 0.4, RAIL), 'upright, it clears the rail by 2 px').eq(false);
+      const tilted = transferTurnBox(upright, undefined, 7);
+      expect(tilted.x, 'a corner stands ~3 px left of the upright box').lessThan(220);
+      expect(transferTurnDue('up', tilted, COVER, 0.4, RAIL), 'the painted corner touches the rail').eq(true);
+      // Square and standing still, the box is the box.
+      expect(transferTurnBox(now, now, 0)).deep.eq(now);
     });
 
     it('UP at the final approach at the latest — a lit destination standing INSIDE the opening (the satellite) is landed ON', () => {

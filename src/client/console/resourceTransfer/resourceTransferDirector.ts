@@ -24,7 +24,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {fullscreenCoverAt} from '@/client/console/resourceTransfer/transferEndVisible';
 import {
   TransferArcPlan, TransferCover, TransferLaunch, TransferPaintLayer, TransferPaintPlan, TransferPoint, TransferRect, transferArcPlan, transferArcPoint,
-  transferCeilingFor, transferChipScaleAt, transferEndMoved, transferLiftBias, transferRetargetWeight, transferTurnDue,
+  transferCeilingFor, transferChipScaleAt, transferEndMoved, transferLiftBias, transferRetargetWeight, transferTurnBox, transferTurnDue,
   TRANSFER_POP_MS, TRANSFER_ARC_MS, TRANSFER_SETTLE_MS, TRANSFER_BEAT_MS, TRANSFER_QUICK_ABSORB_MS, TRANSFER_RETARGET_AT,
   TRANSFER_HANDOVER_FROM, TRANSFER_HANDOVER_MS,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -629,6 +629,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
     // re-homed, or the chip is absorbed where it is).
     const prog = {q: 0};
     const corr = {x: 0, y: 0, readAt: -1};
+    let turnPrev: TransferRect | undefined;
     tl.to(prog, {
       q: 1,
       duration: (popMs + arcMs) / 1000,
@@ -664,8 +665,13 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
           scale: transferChipScaleAt(prog.q),
           rotation: startTilt * (1 - prog.q), // fully square at the landing
         });
-        // THE HANDOVER (T12 / CA): at the edge of the covered area — never one z for both ends of the flight.
-        if (!turned && paint !== undefined && paint.plan.turn !== 'none' && transferTurnDue(paint.plan.turn, boxAt(at, prog.q), paint.cover, prog.q, paint.plan.turn === 'up' ? paint.hull?.() : undefined)) {
+        // THE HANDOVER (T12 / CA): at the edge of the covered area — never one z for both ends of the flight. An UP turn
+        // asks the box the token will PAINT in — its tilt and the frame ahead (`transferTurnBox`); a dive keeps the
+        // upright box (it waits until the token is wholly under, never early).
+        const standing = boxAt(at, prog.q);
+        const asked = paint?.plan.turn === 'up' ? transferTurnBox(standing, turnPrev, startTilt * (1 - prog.q)) : standing;
+        turnPrev = standing;
+        if (!turned && paint !== undefined && paint.plan.turn !== 'none' && transferTurnDue(paint.plan.turn, asked, paint.cover, prog.q, paint.plan.turn === 'up' ? paint.hull?.() : undefined)) {
           handOver(prog.q);
         }
         if (!approachAsked && prog.q >= TRANSFER_RETARGET_AT) {
