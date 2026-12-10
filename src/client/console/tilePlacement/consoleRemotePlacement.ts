@@ -1103,8 +1103,12 @@ async function drainEvents(stage: FlowScope, myEpoch: number): Promise<void> {
       if (!await awaitBoardStage(ev, myEpoch, landing, safety)) {
         return;
       }
-      // ② THE LANDING ITSELF — a wait of its run on its scene, bounded by what is left of its safety.
-      const played = await landing.wait(settled(`the landing on ${ev.spaceId}`, playLanding(ev, myEpoch)), {bound: {ms: safety.left()}});
+      // ② THE LANDING ITSELF — a wait of its run on its scene, bounded by what is left of its safety. A MOTION (the tile's
+      // flight, its contact, its cube, its wave): its bound is judged against the frames the page painted (law 25 — the
+      // kernel's `wait` asks the frame witness of a `motion` wait). Declared a plain promise, a landing whose page went
+      // behind another window ended on its bound as designed — every held tile shown — and was filed as a DEFECT (the
+      // nightly `hidden` pass on main, run 48360584475 — `parliament-bot-chair`: the whole wait inside a hidden spell).
+      const played = await landing.wait(settled(`the landing on ${ev.spaceId}`, playLanding(ev, myEpoch), 'motion'), {bound: {ms: safety.left()}});
       if (played.status === 'bound' && epoch === myEpoch) {
         abortRemotePlacements(); // THE STAGE's SAFETY: every held tile shows at once
       } else if (played.status === 'met' && !played.value.ok) {
