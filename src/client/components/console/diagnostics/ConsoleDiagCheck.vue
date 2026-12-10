@@ -1,5 +1,5 @@
 <template>
-  <div class="con-diagcheck" :data-diag-check="state">
+  <div class="con-diagcheck" :data-diag-check="state" :data-screen-pane="'diag-check:' + state">
     <div class="con-diagrep__lead">{{ $t('One test message from each part of the game') }}</div>
     <div class="con-diagcheck__rows">
       <div

@@ -1,5 +1,5 @@
 <template>
-  <div class="con-diagrep" :data-diag-report="s.step">
+  <div class="con-diagrep" :data-diag-report="s.step" :data-screen-pane="'diag-report:' + s.step">
     <transition name="con-diag-step">
       <!-- 1 · WHAT HAPPENED — a fixed list of plates; A picks one and goes on. -->
       <div v-if="s.step === 'category'" key="category" class="con-diagrep__pane">

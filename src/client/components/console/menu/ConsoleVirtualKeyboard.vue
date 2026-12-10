@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-  <div class="cm-vk-overlay" role="dialog" :aria-label="$t('On-screen keyboard')">
+  <div class="cm-vk-overlay" role="dialog" :aria-label="$t('On-screen keyboard')" data-screen-pane="keyboard">
     <div class="cm-vk-panel">
       <span class="cm-vk-panel__corner cm-vk-panel__corner--tl" aria-hidden="true"></span>
       <span class="cm-vk-panel__corner cm-vk-panel__corner--tr" aria-hidden="true"></span>

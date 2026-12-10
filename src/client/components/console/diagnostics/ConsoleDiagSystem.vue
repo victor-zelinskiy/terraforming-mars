@@ -1,5 +1,5 @@
 <template>
-  <div class="con-diagsys" data-diag-system>
+  <div class="con-diagsys" data-diag-system data-screen-pane="diag-system">
     <ConsoleScrollArea ref="scroll" class="con-diagsys__scroll" contentClass="con-diagsys__content">
       <div class="con-set__readout">
         <div v-for="group in groups" :key="group.label" class="con-set__rogroup" :data-diag-group="group.label">
