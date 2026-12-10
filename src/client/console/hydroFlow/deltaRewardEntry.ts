@@ -32,7 +32,7 @@ import type {ConsoleRepeatPickResult} from '@/client/console/consoleRepeatPick';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {repeatComposedResponses} from '@/client/console/consoleHydroAdvance';
 import {HYDRO_STAGES} from '@/client/components/hydronetwork/hydroStages';
-import {buildRewardView, HydroPlayerSnapshot, HydroRewardView} from '@/client/components/hydronetwork/hydroReward';
+import {buildRewardView, HydroPlayerSnapshot, HydroRewardView, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
 import {hydroRewardTransfers} from '@/client/console/hydroMarker/hydroRewardTransfers';
 import {actionPreviewMap, branchOutcomeClaimPlan} from '@/client/console/actionPreviewStore';
 import {resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
@@ -305,7 +305,7 @@ export function deltaRewardPreviewView(
       megacredits: p.megacreditProduction, steel: p.steelProduction, titanium: p.titaniumProduction,
       plants: p.plantProduction, energy: p.energyProduction, heat: p.heatProduction,
     },
-    plantTags: p.tags['plant' as never] ?? 0,
+    plantTags: plantStageGain(p),
     jovianTags: p.tags['jovian' as never] ?? 0,
   };
   return buildRewardView({
