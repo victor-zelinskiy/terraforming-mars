@@ -14,7 +14,7 @@
  * they split around the hand-dock bay.
  */
 
-import {bayCommandSplit} from '@/client/console/consoleHandDock';
+import {bayCommandOverflow, bayCommandSplit} from '@/client/console/consoleHandDock';
 import {GlyphControl} from '@/client/gamepad/glyphSets';
 import type {TaskPromise} from '@/client/console/supervisor/screenPromise';
 
@@ -104,9 +104,13 @@ export type CommandRunPlan = {
   splitIndex: number,
 };
 
+/** The least drop priority a command may have to leave the bar for the SPLIT alone (② of `planCommandRun`): the hints. */
+export const SPLIT_DROP_FLOOR = 3;
+
 /**
  * Fit a command run into the bay bar's two zones. Greedy: while the total
- * estimated width exceeds the combined zone budget, drop the highest
+ * exceeds the two zones together — and then, for the HINTS, while no split
+ * stands whole in EACH zone (`bayCommandOverflow`) — drop the highest
  * `dropPriority` droppable (ties: the WIDEST first — frees the most room;
  * then the latest). `keep` entries never drop; if only keeps remain and
  * still overflow, everything kept renders (the CSS clip is the last-resort
@@ -117,20 +121,13 @@ export function planCommandRun(
   zoneLeftRem: number,
   zoneRightRem: number,
 ): CommandRunPlan {
-  const budget = Math.max(0, zoneLeftRem) + Math.max(0, zoneRightRem);
   const keptSet = new Set<number>(entries.map((_, i) => i));
-  const total = () => {
-    let sum = 0;
-    for (const i of keptSet) {
-      sum += entries[i].width;
-    }
-    return sum;
-  };
-  while (total() > budget) {
+  /** The next command to leave: the highest drop priority, then the widest, then the latest — never a keep (`-1`: none). */
+  const victimFrom = (floor: number): number => {
     let victim = -1;
     for (const i of keptSet) {
       const e = entries[i];
-      if (e.keep) {
+      if (e.keep || e.dropPriority < floor) {
         continue;
       }
       if (victim === -1) {
@@ -143,8 +140,36 @@ export function planCommandRun(
         victim = i;
       }
     }
+    return victim;
+  };
+  // ① THE RUN FITS THE TWO ZONES TOGETHER: any droppable leaves, by its priority.
+  const budget = Math.max(0, zoneLeftRem) + Math.max(0, zoneRightRem);
+  const total = () => {
+    let sum = 0;
+    for (const i of keptSet) {
+      sum += entries[i].width;
+    }
+    return sum;
+  };
+  while (total() > budget) {
+    const victim = victimFrom(-Infinity);
     if (victim === -1) {
       break; // only keeps left — render them all, CSS clips as last resort
+    }
+    keptSet.delete(victim);
+  }
+  // ② …AND STANDS WHOLE IN EACH ZONE: commands are indivisible, so a run whose total fits the pair may have no split
+  // that fits each (`bayCommandOverflow`) — the zone left over shrank every label of its own under an ellipsis (the
+  // couch's 4K draw stage: «Навигац… · Источн… · Сброшенные карт…»). What leaves for THAT is a HINT only — a stick, the
+  // d-pad, a view key (`SPLIT_DROP_FLOOR`): a verb of the surface (X, a bumper, a trigger) stays in the bar, cut at worst,
+  // never gone — a commit missing from the bar is a screen the player cannot finish (the bottle's pilot, reading the
+  // bar for X «Confirm trade», met none on a narrow page).
+  const overflow = () => bayCommandOverflow(entries.map((e, i) => (keptSet.has(i) ? e.width : -1)).filter((w) => w >= 0),
+    Math.max(0, zoneLeftRem), Math.max(0, zoneRightRem));
+  while (overflow() > 1e-6) {
+    const victim = victimFrom(SPLIT_DROP_FLOOR);
+    if (victim === -1) {
+      break;
     }
     keptSet.delete(victim);
   }
@@ -153,6 +178,7 @@ export function planCommandRun(
   const splitIndex = bayCommandSplit(kept.map((i) => entries[i].width), zoneLeftRem, zoneRightRem);
   return {kept, dropped, splitIndex};
 }
+
 
 /**
  * A RESERVE IS ROOM THE BAR HAS — NEVER ROOM A COMMAND PAYS FOR. A cell may keep more room than its word needs now (the

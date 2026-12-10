@@ -49,6 +49,20 @@ describe('consoleCommandModel', () => {
     expect(commandKeeps({control: 'triggerR', priority: 1}), 'a hint on RT still drops').to.eq(false);
   });
 
+  it('COMMANDS ARE INDIVISIBLE: a run that fits the two zones together, with no split that fits EACH, lets a HINT go — never a zone shrinking its labels, never a verb', () => {
+    // 20 in a 7 + 13 bar: the sum keeps all four — and one zone overflowed by 2, every label of it under an ellipsis (the
+    // couch's 4K draw stage: «Навигац… · Источн… · Сброшенные карт…» — the d-pad, L3, R3).
+    const hints = [entry(5, false, 3), entry(5, false, 3), entry(5, true, 0), entry(5, true, 0)];
+    const plan = planCommandRun(hints, 7, 13);
+    expect(plan.dropped, 'one hint leaves whole').to.have.length(1);
+    expect(plan.kept.slice(plan.splitIndex).length * 5, 'the right zone holds what stands in it').to.be.at.most(13);
+    expect(plan.kept.slice(0, plan.splitIndex).length * 5, 'and the left too').to.be.at.most(7);
+    // …but a VERB of the surface (X, a bumper, a trigger) never leaves for the split alone: cut at worst, never gone — a
+    // commit missing from the bar is a screen the player cannot finish.
+    const verbs = [entry(5, false, 1), entry(5, false, 2), entry(5, true, 0), entry(5, true, 0)];
+    expect(planCommandRun(verbs, 7, 13).dropped, 'the verbs stay').to.deep.eq([]);
+  });
+
   it('renders all keeps even when they alone overflow (CSS is the last resort)', () => {
     const run = [entry(8, true, 0), entry(9, true, 0)];
     const plan = planCommandRun(run, 3, 4);
