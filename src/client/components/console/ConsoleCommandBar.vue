@@ -26,8 +26,9 @@
                (consoleHoldConfirm) — never a per-surface affordance. -->
           <span v-if="cmd.hold === true" class="con-cmdbar__hold"
                 :style="{'--con-hold-progress': holdProgress}"
-                :class="{'con-cmdbar__hold--live': holdProgress > 0}">
+                :class="{'con-cmdbar__hold--live': holdProgress > 0}" :data-hold-tap="holdTap">
             <GamepadGlyph :control="cmd.control" />
+            <span v-if="holdTap > 0" :key="holdTap" class="con-cmdbar__hold-tap" aria-hidden="true"></span>
           </span>
           <GamepadGlyph v-else :control="cmd.control" />
             <GamepadGlyph v-if="cmd.control2 !== undefined" :control="cmd.control2" />
@@ -64,8 +65,9 @@
                (consoleHoldConfirm) — never a per-surface affordance. -->
           <span v-if="cmd.hold === true" class="con-cmdbar__hold"
                 :style="{'--con-hold-progress': holdProgress}"
-                :class="{'con-cmdbar__hold--live': holdProgress > 0}">
+                :class="{'con-cmdbar__hold--live': holdProgress > 0}" :data-hold-tap="holdTap">
             <GamepadGlyph :control="cmd.control" />
+            <span v-if="holdTap > 0" :key="holdTap" class="con-cmdbar__hold-tap" aria-hidden="true"></span>
           </span>
           <GamepadGlyph v-else :control="cmd.control" />
           <GamepadGlyph v-if="cmd.control2 !== undefined" :control="cmd.control2" />
@@ -149,6 +151,8 @@ useResizeObserver(root, () => readBarWidth());
 const holdProgress = computed((): number => {
   return holdConfirmState.key === '' ? 0 : holdConfirmState.progress;
 });
+/** The taps on a hold verb so far — each re-mounts the ring's one-shot pulse («hold, do not tap»). */
+const holdTap = computed((): number => holdConfirmState.tapped);
 /**
  * The TV fit plan: which commands RENDER and how they split around the
  * bay. When the run overflows both zone budgets, whole low-priority

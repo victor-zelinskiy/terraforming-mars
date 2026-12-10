@@ -33,6 +33,13 @@ export const holdConfirmState = reactive({
   key: '',
   /** 0 → 1 across {@link HOLD_CONFIRM_MS}; drives the ring and nothing else. */
   progress: 0,
+  /**
+   * How many holds were let go before they completed — a TAP on a hold verb. The bar answers each with a one-shot pulse
+   * of the ring (#360 — the TV Monkey on `fz/profile-tv`, table `valley-trust-burn`: «A "Play with no effect" was offered
+   * enabled, pressed and taken 3×, and no press of it moved the picture»: a tap starts a hold at zero and ends it before
+   * the ring's first frame — the player saw nothing answer the press).
+   */
+  tapped: 0,
 });
 
 /** The ring's frame loop — owned by the session: a hold cannot go on counting (or complete) under a screen that left. */
@@ -106,6 +113,8 @@ export function beginHoldConfirm(
   // construction, for every caller, on the pad and on the keyboard alike.
   watching = observeConsoleIntents((intent) => {
     if (intent.kind === 'release' && intent.button === heldButton) {
+      // Let go before the ring completed: a TAP — the bar says «hold» by pulsing the ring once.
+      holdConfirmState.tapped++;
       cancelHoldConfirm();
     }
   });
