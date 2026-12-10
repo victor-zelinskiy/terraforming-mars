@@ -22,6 +22,11 @@ export type ScreenSeen = {
    * which frame) — a screen no pass reaches is a screen no audit asks.
    */
   blocks?: Array<string>,
+  /**
+   * THE LAYOUT PROFILE that drew the screen (`html.con-profile-<name>` — `consoleLayoutProfile.ts`): `tv` is the 4K mode
+   * on ANY viewport (the field's 1920×1080 page and the couch's 3840×2160 lay out one logical space). Said on a first look.
+   */
+  profile?: string,
   read: LayoutRead,
 };
 export type ScreenCensusConfig = {
@@ -135,7 +140,8 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
       }
     }
     // (A second look is its first look's: what was drawn is said once.)
-    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {blocks: blocksDrawn()}), ...(shot !== undefined ? {shot} : {}), read};
+    const profile = Array.from(document.documentElement.classList).find((c) => c.startsWith('con-profile-'))?.slice('con-profile-'.length);
+    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {blocks: blocksDrawn(), ...(profile !== undefined ? {profile} : {})}), ...(shot !== undefined ? {shot} : {}), read};
   };
   if (key !== s.key) {
     s.key = key;

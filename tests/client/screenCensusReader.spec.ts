@@ -152,6 +152,19 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     });
   });
 
+  it('a look says the LAYOUT PROFILE that drew it — the tv profile is the 4K mode on any viewport', () => {
+    const had = Array.from(document.documentElement.classList).filter((c) => c.startsWith('con-profile-'));
+    had.forEach((c) => document.documentElement.classList.remove(c));
+    document.documentElement.classList.add('con-profile-tv');
+    try {
+      const seen = frames(40);
+      expect(seen.map((s) => s.profile)).to.deep.equal(['tv']);
+    } finally {
+      document.documentElement.classList.remove('con-profile-tv');
+      had.forEach((c) => document.documentElement.classList.add(c));
+    }
+  });
+
   it('the PANE a surface shows is part of the key: another tab of the overview is another screen', () => {
     document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', '<div class="con-egov" data-screen-pane="egov:score"></div>');
     const first = frames(40);

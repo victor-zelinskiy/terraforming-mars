@@ -16,6 +16,8 @@ export type ScreenVerdict = {
   units: number,
   /** The BEM blocks the screen's first look saw drawn (`ScreenSeen.blocks`) — the coverage map's evidence. */
   blocks?: Array<string>,
+  /** The layout profile that drew the screen (`ScreenSeen.profile`) — `tv` is the 4K mode. */
+  profile?: string,
   findings: Array<LayoutFinding>,
 };
 
@@ -43,6 +45,7 @@ export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVe
     const base = {
       key: s.key, moving: s.moving, ...(s.shot !== undefined ? {shot: s.shot} : {}), texts: s.read.texts.length, units: (s.read.units ?? []).length,
       ...(s.blocks !== undefined ? {blocks: s.blocks} : {}),
+      ...(s.profile !== undefined ? {profile: s.profile} : {}),
     };
     if (!s.moving) {
       verdicts.push({...base, findings: all});

@@ -5,14 +5,17 @@
  * The census audits every screen a pass stands on (`tests/e2e/screenCensus.ts`); a screen no pass reaches is a screen no
  * audit asks — a field defect there is found by a player, never by a pass. Every look of the census names the BEM
  * blocks it saw drawn (`ScreenSeen.blocks`); a component is known by the block of its template's root (the first
- * element of its template that wears a static class). This map crosses the two: for every component, the frames
- * (the Deck 1280×800, 1280×720, 1080p, the couch's 4K) on which a screen AT REST drew its root — and the components no
- * screen drew at all.
+ * element of its template that wears a static class). This map crosses the two: for every component, the frames on
+ * which a screen AT REST drew its root — and the components no screen drew at all. THE FRAMES: `tv` — the 4K MODE, the
+ * tv layout profile on ANY viewport (the couch's 3840×2160 and the field's 1920×1080 page lay out one logical space;
+ * the product's priority until production, the owner 2026-12-10); then the other profiles by viewport — the Deck
+ * 1280×800, 1280×720, a 1080p desktop (in quiet support: reported, never a worklist).
  *
  * A READING, NEVER A VERDICT: it fails nothing. Run it on the census of a whole-suite pass.
  *
- * usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--only <dir prefix>]
+ * usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--only <dir prefix>] [--frame <id>]
  *   --unseen   list every component no screen drew at rest on some frame, by directory
+ *   --frame    judge the unseen list on this frame alone (`tv` — the 4K mode)
  *   --only     the inventory under this prefix of src/client/components (e.g. `console/`)
  */
 import fs from 'node:fs';
@@ -30,8 +33,22 @@ export function exemptions(file = EXEMPTIONS) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).blocks ?? {} : {};
 }
 
-/** The frames the console is judged on, by viewport. */
-export const FRAMES = {'1280×800': 'deck', '1280×720': '720', '1920×1080': '1080', '3840×2160': '4k'};
+/** The frames of a screen that is not the tv profile, by viewport. */
+export const FRAMES = {'1280×800': 'deck', '1280×720': '720', '1920×1080': '1080'};
+/** Every frame of the map, the 4K mode first. */
+export const FRAME_IDS = ['tv', 'deck', '720', '1080'];
+
+/**
+ * The frame of one screen: `tv` when the tv profile drew it (`profile`, said by the census since the 4K focus — and a
+ * 3840×2160 screen of an older census, which only the tv profile lays out), else the viewport's frame.
+ */
+export function frameOf(screen) {
+  const viewport = String(screen.key ?? '').split(' | ')[0];
+  if (screen.profile === 'tv' || (screen.profile === undefined && viewport === '3840×2160')) {
+    return 'tv';
+  }
+  return FRAMES[viewport] ?? 'other';
+}
 
 /** A class up to its first `__` / `--`. */
 export function blockOf(cls) {
@@ -98,7 +115,7 @@ export function seenBlocks(dirs) {
           blind++; // (a census before the blocks were said — it counts, and says nothing of coverage)
           continue;
         }
-        const frame = FRAMES[String(s.key ?? '').split(' | ')[0]] ?? 'other';
+        const frame = frameOf(s);
         const how = s.moving === true ? 'moving' : 'rest';
         for (const b of s.blocks) {
           const at = seen.get(b) ?? {rest: new Set(), moving: new Set(), specs: new Set()};
@@ -117,8 +134,11 @@ function main(argv) {
   let json;
   let unseen = false;
   let only = '';
+  let frame;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--json') {
+    if (argv[i] === '--frame') {
+      frame = argv[++i];
+    } else if (argv[i] === '--json') {
       json = argv[++i];
     } else if (argv[i] === '--unseen') {
       unseen = true;
@@ -129,11 +149,15 @@ function main(argv) {
     }
   }
   if (dirs.length === 0) {
-    console.error('usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--only <dir prefix>]');
+    console.error('usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--only <dir prefix>] [--frame <id>]');
+    process.exit(2);
+  }
+  if (frame !== undefined && !FRAME_IDS.includes(frame)) {
+    console.error(`--frame: one of ${FRAME_IDS.join(' · ')}`);
     process.exit(2);
   }
   const {seen, files, screens, blind} = seenBlocks(dirs);
-  const frames = Object.values(FRAMES);
+  const frames = FRAME_IDS;
   // (A root block worn by more than one component is seen for all of them at once: said beside each — `shared`.)
   const all = inventory();
   const wearers = new Map();
@@ -169,9 +193,12 @@ function main(argv) {
   }
   console.log(`    on all four: ${count((r) => r.reached.length === frames.length)} of ${known.length} (${Math.round(100 * count((r) => r.reached.length === frames.length) / Math.max(1, known.length))} %) · on none: ${count((r) => r.reached.length === 0)}`);
   console.log(`  ${count((r) => r.shared > 0)} share their root block with another component (seen together)`);
+  if (frame !== undefined) {
+    console.log(`  THE FRAME ${frame}: ${count((r) => r.reached.includes(frame))} of ${known.length} reached — ${count((r) => !r.reached.includes(frame))} to go`);
+  }
   if (unseen) {
     const byDir = new Map();
-    for (const r of known.filter((x) => x.reached.length < frames.length)) {
+    for (const r of known.filter((x) => (frame === undefined ? x.reached.length < frames.length : !x.reached.includes(frame)))) {
       const d = path.posix.dirname(r.file);
       byDir.set(d, [...(byDir.get(d) ?? []), r]);
     }

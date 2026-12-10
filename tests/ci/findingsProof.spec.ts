@@ -769,8 +769,9 @@ describe('ci findings: the screen census', function() {
   const fromCensus = (dir: string, ...flags: Array<string>): Array<Finding & {owner?: string}> =>
     JSON.parse(execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'from-census', dir, ...flags], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})).findings;
   const finding = (cls: string, px = 4) => ({cls, kind: cls.split('/')[1], sig: 'sig', label: 'label', px, detail: `«a run» loses ${px} px — ${cls}`});
-  const record = (title: string, screens: Array<{key: string, findings: Array<ReturnType<typeof finding>>}>) =>
-    ({file: 'console-autopilot.spec.ts', title, armed: true, screens: screens.map((s) => ({...s, moving: false, texts: 10, units: 2}))});
+  // (The census's own pass plays the tv profile — the 4K mode — unless a screen says another.)
+  const record = (title: string, screens: Array<{key: string, profile?: string, findings: Array<ReturnType<typeof finding>>}>) =>
+    ({file: 'console-autopilot.spec.ts', title, armed: true, screens: screens.map((s) => ({profile: 'tv', ...s, moving: false, texts: 10, units: 2}))});
 
   it('a class the baseline does not hold is filed to the UI — a known one, an accepted one and an ellipsis are not', () => {
     const dir = censusDir([
@@ -805,6 +806,19 @@ describe('ci findings: the screen census', function() {
     expect(found.map((f) => [f.key, f.kind, f.owner])).to.deep.eq([['census|class|text/cut/cured', 'regression', 'ui']]);
     expect(found[0].title).to.eq('[census] seen again after #287 closed: text/cut/cured');
     expect(fromCensus(dir, '--baseline', baseline), 'without the states every held class is known').to.deep.eq([]);
+  });
+
+  it('ONLY THE 4K MODE IS FILED: a class seen on no tv-profile screen is quiet support — said, never filed; `--all-frames` files it', () => {
+    const dir = censusDir([record('console-info-lower-tier · deck', [
+      {key: '1280×800 | info | | ИНФОРМАЦИЯ', profile: 'handheld', findings: [finding('text/cut/deck-only')]},
+      {key: '1920×1080 | info | | ИНФОРМАЦИЯ', profile: 'tv', findings: [finding('text/cut/on-tv')]},
+      {key: '3840×2160 | info | | ИНФОРМАЦИЯ', profile: undefined, findings: [finding('text/cut/old-4k')]},
+    ])]);
+    // (The third screen says no profile — `undefined` is dropped by the JSON: a census older than the profile, whose
+    // 3840×2160 page only the tv profile lays out.)
+    expect(fromCensus(dir).map((f) => f.key).sort(), 'the tv screens\' classes only').to.deep.eq(['census|class|text/cut/old-4k', 'census|class|text/cut/on-tv']);
+    expect(fromCensus(dir, '--all-frames').map((f) => f.key).sort(), 'every frame after production')
+      .to.deep.eq(['census|class|text/cut/deck-only', 'census|class|text/cut/old-4k', 'census|class|text/cut/on-tv']);
   });
 
   it('a pass whose census read no screen is a BROKEN RUN — never a quiet night', () => {

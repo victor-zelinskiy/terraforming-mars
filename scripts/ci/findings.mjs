@@ -718,9 +718,19 @@ function fromFuzz() {
  * design asks for: its classes are the WORKLIST, said on the log, never filed. A pass whose census saw nothing (no
  * file, no screen read) is a broken run — «the census was blind» is said, never a quiet night. A class whose ticket is
  * CLOSED (`--issue-states`) and that stands on a screen again is a REGRESSION — the baseline keeps a cured ticket's row.
+ *
+ * ONLY THE 4K MODE IS FILED (the owner, 2026-12-10: «до продакшена — только 4k; остальные в тихом сапорте, issues на CI
+ * на них не заводим»). A class is filed when a screen of the TV profile showed it (`screen.profile === 'tv'` — the 4K
+ * layout on any viewport; a 3840×2160 screen of a census older than the profile is one); a class seen only on the other
+ * frames is QUIET SUPPORT — counted on the log, never filed. `--all-frames` files every frame again (after production).
  */
 const CENSUS_WORKLIST = /^text\/ellipsis\//;
 const CENSUS_OWNER = 'ui';
+
+/** A screen of the 4K mode: the tv profile on any viewport (a census before the profile was said: a 3840×2160 page). */
+function censusScreenIsTv(screen) {
+  return screen.profile === 'tv' || (screen.profile === undefined && String(screen.key ?? '').startsWith('3840×2160 '));
+}
 
 function fromCensus() {
   const source = flag('source', 'census');
@@ -751,8 +761,9 @@ function fromCensus() {
     const game = /\b(\d{4,})\b/.exec(String(record.title ?? ''))?.[1];
     for (const screen of record.screens) {
       for (const found of screen.findings ?? []) {
-        const at = seen.get(found.cls) ?? {count: 0, screens: new Set(), tests: new Set(), games: new Set(), worst: found};
+        const at = seen.get(found.cls) ?? {count: 0, screens: new Set(), tests: new Set(), games: new Set(), worst: found, tv: false};
         at.count++;
+        at.tv = at.tv || censusScreenIsTv(screen);
         at.screens.add(String(screen.key));
         at.tests.add(`${record.file ?? '?'} · ${record.title ?? '?'}`);
         if (game !== undefined) {
@@ -778,10 +789,17 @@ function fromCensus() {
   const stateOf = new Map(statesFile !== '' && fs.existsSync(statesFile) ?
     JSON.parse(fs.readFileSync(statesFile, 'utf8')).map((issue) => [Number(issue.number), String(issue.state).toUpperCase()]) : []);
   const findings = [];
+  // (`--all-frames` stands LAST: a bare flag before the census dir would take the dir for its value.)
+  const allFrames = rest.includes('--all-frames');
+  const quiet = [];
   for (const [cls, at] of [...seen.entries()].sort((a, b) => b[1].count - a[1].count)) {
     const held = known[cls];
     const curedTicket = held?.issue !== undefined && stateOf.get(Number(held.issue)) === 'CLOSED' ? Number(held.issue) : undefined;
     if (CENSUS_WORKLIST.test(cls) || (held !== undefined && curedTicket === undefined)) {
+      continue;
+    }
+    if (!allFrames && !at.tv) {
+      quiet.push(cls);
       continue;
     }
     const game = [...at.games][0];
@@ -807,6 +825,12 @@ function fromCensus() {
         'A class is CLOSED in the layout (the screen stops cutting), or the baseline names it: `{"issue": <this issue>}` while it is open, `{"accepted": "<why it is the design>"}` when it is.',
       ].join('\n'),
     });
+  }
+  if (quiet.length > 0) {
+    console.error(`[census] quiet support (not the 4K mode — never filed): ${quiet.length} class(es)`);
+    for (const cls of quiet) {
+      console.error(`  quiet ${String(seen.get(cls).count).padStart(4)} × ${cls}`);
+    }
   }
   emit({source, context, run: runInfo(), findings});
 }

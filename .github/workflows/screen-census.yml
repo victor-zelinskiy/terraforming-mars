@@ -283,7 +283,7 @@ jobs:
       # is a screen no audit asks. A reading, never a verdict.)
       - name: The coverage map
         if: ${{ !cancelled() }}
-        run: node scripts/ci/censusCoverage.mjs census --only console/ --unseen --json census-coverage.json > census-coverage.txt || echo 'the coverage map could not be read' > census-coverage.txt
+        run: node scripts/ci/censusCoverage.mjs census --only console/ --frame tv --unseen --json census-coverage.json > census-coverage.txt || echo 'the coverage map could not be read' > census-coverage.txt
       # (`file: no` — the first reading of a new source: reported, laid into the baseline by hand, filed from the next one.)
       - name: Findings
         if: ${{ !cancelled() && inputs.file != 'no' }}
@@ -298,9 +298,9 @@ jobs:
             echo '```'
             cat census-report.txt 2>/dev/null || echo 'no report'
             echo '```'
-            echo '#### What the census reached (console components drawn at rest, by frame)'
+            echo '#### What the census reached — the 4K mode first (console components drawn at rest, by frame)'
             echo '```'
-            head -n 16 census-coverage.txt 2>/dev/null || echo 'no coverage map'
+            head -n 17 census-coverage.txt 2>/dev/null || echo 'no coverage map'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
