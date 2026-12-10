@@ -1892,6 +1892,11 @@ html.console-native {
         &__layer--deep > * { animation: none; }
     }
 }
+/* The hold ring's answer to a TAP (`.con-cmdbar__hold-tap`): its hairline closes in from a little wider and fades. */
+@keyframes con-hold-tap {
+    0% { opacity: 1; transform: scale(1.3); }
+    100% { opacity: 0; transform: scale(1); }
+}
 @keyframes con-wsflow-stem-in {
     from { opacity: 0; transform: scaleY(0); }
     to { opacity: 1; transform: scaleY(1); }
@@ -17535,6 +17540,17 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         > * { position: relative; z-index: 1; }
 
         &--live { box-shadow: inset 0 0 0 .07rem fade(@con-amber, 85%); }
+    }
+    /* A TAP ON A HOLD VERB answers ONCE (#360): the ring's own hairline closes in from a little wider and fades — an
+       event the player must not miss («hold, do not tap»), a one-shot that ends by itself; a kant, never a halo. */
+    &__hold-tap {
+        position: absolute !important;
+        inset: -.12rem;
+        border-radius: 49.95rem;
+        box-shadow: inset 0 0 0 .08rem @con-amber;
+        pointer-events: none;
+        opacity: 0;
+        animation: con-hold-tap calc(460ms * var(--motion-scale, 1)) @con-ease-standard 1;
     }
     &__badge {
         min-width: 1.2rem;
