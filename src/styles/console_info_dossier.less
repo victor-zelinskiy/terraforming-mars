@@ -1818,6 +1818,10 @@ html.con-profile-handheld .con-dcmp { row-gap: .3rem; }
    nothing. Below the width two columns need for their longest word («Ценность оплаты») the families stand ONE PER
    ROW, each word whole, the disc a step smaller so four families keep the plate's height. */
 @container dossier-plate (max-width: 21rem) {
+    /* (The quiet whole-game line — «Срабатываний: N · Сэкономлено: M» — concedes on the narrow tier: the families in one
+       column fill the plate, and on the Deck the line stood under its edge whenever an effect had fired, #392 / #394.
+       The zone opened says it in full.) */
+    .con-deffs:not(.con-deffs--bot) .con-deffs__note { display: none; }
     .con-deffs:not(.con-deffs--bot) .con-deffs__families {
         grid-template-columns: minmax(0, 1fr);
         row-gap: .35rem;

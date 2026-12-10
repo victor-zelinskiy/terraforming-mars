@@ -30,12 +30,17 @@ const FRAMES = [
   {id: 'deck-800', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld'},
   {id: 'fhd-1080', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto'},
 ] as const;
-/** Corporations without an action of their own — the viewer's «Действия» is empty at the first action. */
+/**
+ * Corporations without an action of their own — the viewer's «Действия» is USUALLY empty at the first action. Not
+ * always: the campaign's deal can hand the viewer an action card of its own (four flakes in seventeen runs, #392 /
+ * #394 — the plate stood with a tile where the check asked the empty state), so the plate is read as it stands, empty
+ * or with its tiles; what is asked is that every word of it stands inside it.
+ */
 const NO_ACTION_CORPS = ['CrediCor', 'Ecoline', 'Helion', 'Tharsis Republic', 'Saturn Systems', 'Teractor', 'Thorgate', 'Mining Guild', 'PhoboLog', 'Interplanetary Cinematics'];
 /** …and corporations WITH an action of their own — the viewer's «Действия» holds a tile (the tour's tile read «Ar…»). */
 const ACTION_CORPS = ['United Nations Mars Initiative', 'Robinson Industries', 'Viron', 'Celestic', 'Stormcraft Incorporated'];
 const TABLES = [
-  {id: 'empty', corps: NO_ACTION_CORPS, actions: 'the empty state'},
+  {id: 'quiet', corps: NO_ACTION_CORPS, actions: 'what the deal gives a seat with no action of its own'},
   {id: 'held', corps: ACTION_CORPS, actions: 'a tile'},
 ] as const;
 const LOWER = ['actions', 'effects', 'parliament', 'campaign'] as const;
@@ -113,8 +118,9 @@ for (const frame of FRAMES) {
         for (const zone of LOWER) {
           await expect(page.locator(`.con-info [data-zone="${zone}"]`), `the lower row holds «${zone}»`).toHaveCount(1, {timeout: 20_000});
         }
-        if (table.id === 'empty') {
-          await expect(page.locator('[data-zone="actions"] [data-dossier-empty="actions"]'), 'the viewer\'s «Действия» is the empty state').toHaveCount(1, {timeout: 20_000});
+        if (table.id === 'quiet') {
+          await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-zone="actions"] [data-dossier-empty="actions"], [data-zone="actions"] .con-dact:not(.con-dact--ghost)').length),
+            {timeout: 20_000, message: 'the viewer\'s «Действия» stands — its empty state or its tiles'}).toBeGreaterThan(0);
         } else {
           await expect.poll(() => page.locator('[data-zone="actions"] .con-dact').count(), {timeout: 20_000, message: 'the viewer\'s «Действия» holds a tile'})
             .toBeGreaterThan(0);
