@@ -2721,6 +2721,26 @@ wild row drew only a glyph and a name. Now the row is the card's end.
 - **…but CI compiles before it runs**: a red proof whose test names a field the cure introduces stops at `build:test`
   on the old code (`VenusBonusCellArm.known`) — such a red is read on the laptop's runner, which runs untyped.
 
+*The morning of 2026-12-10 — the stories the scheduled Autopilot named, and #360's two windows:*
+
+**Cured, each red first, on main** (`1df5c6e3e2`):
+- **#386 · #387** the table's answer and the price taken off the SAME card are one ledger: Soil Enrichment spends a
+  microbe of Decomposers, which answers its tags — the answer's check knew the play's gains alone (+1 read against +2),
+  the price's check knew nothing of the answer; both read the play's whole moves on the holder now.
+- **#389** a pre-selected Venus bonus rides the commit's batch, and so does the commit's price: the cell beat's check
+  carries the batch's other moves on the rail (`VenusBonusCellArm.known` — the play composer's and the action
+  composer's; the colony trade's stage still arms none, its door stays honest there).
+- **#360's two windows**: the draft's bar offers «Пропустить» only while a press skips something (a landed pick waiting
+  for its answer, a packet passing on — «Выполняется…», A disabled); the Hydronetwork's browse offers «К плану» only
+  while a stage lies ahead.
+- **#388, the first half**: a token the engine could not give birth to says WHY — each skipped end's verdict in the
+  untold line. Its first reading named the cause at once: the rally's count chip `off-screen` at 1280×720 — the band's
+  line yields the very subject of its beat. The layout is #371's (the band's ladder keeps the count); #388 closes on a
+  green repeat of game 235019 after it.
+
+*The lesson:* **a line that names no cause is read by guessing** — #388 stood a night on three theories (a crossfade,
+the hosted Parliament's frame, the band's opacity); the verdict the engine already held, printed, ended it in one walk.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
