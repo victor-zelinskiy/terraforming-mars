@@ -67,11 +67,19 @@ export class SoilEnrichment extends Card implements IProjectCard {
   // the SAME `SelectCard` `play()` builds, so the pre-collected pick lines up with
   // the live follow-up. Per the no-autoselect principle the picker shows whenever
   // at least one card holds a microbe (even a single candidate).
+  //
+  // THE PICK NAMES WHAT IT TAKES (#386 · #387 — the Autopilot's game 240007, the bottle and the browser): the −1 rode the
+  // picker's per-card impact with no card resource named, so the client's spend links (`spendLinkSpecs` — a source step
+  // that takes its `cardResource` off the chosen card, Ants' shape) found nothing: the play's ledger never knew it took
+  // a microbe off the chosen card, and when that card was Decomposers — which answers this very play's tags — the
+  // answer's check read +1 against a promised +2. Named, the price is a link the landing scene flies (off the chosen
+  // card's row, into the printed microbe) and a known move beside the table's answer.
   public cardPlayPreview(player: IPlayer): ActionPreview {
     const cards = this.eligibleCards(player);
-    const step = cards.length >= 1 ?
+    const pick = cards.length >= 1 ?
       actionPreviews.selectCardStep(player, 'Select card to remove 1 microbe from', 'Select', cards, {amount: -1}) :
       undefined;
+    const step = pick !== undefined ? {...pick, cardResource: actionPreviews.cardResourceIcon(CardResource.MICROBE)} : undefined;
     return actionPreviews.playPreview(this, player, [actionPreviews.stockGain(player, Resource.PLANTS, 5)], [step]);
   }
 }
