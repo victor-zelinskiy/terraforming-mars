@@ -23,6 +23,7 @@
     "con-load": {"kind": "veil", "reason": "the boot veil — the census sleeps under it (`dormantWhile`)"},
     "con-board-input": {"kind": "headless", "reason": "the board's cell binder — it wires the board's own cells; its root is a bare wrapper of the placement-confirm dialog and the two hover popovers"},
     "con-entry": {"kind": "unreachable", "reason": "the desktop-mode entry prompt — the console shell is unconditional since the desktop's wave 1"},
+    "con-drafttray": {"kind": "unreachable", "reason": "the pre-game INITIAL draft's tray — the creator offers no initial draft (`initialDraft` is false in every payload it builds), so the phase never runs from the product"},
     "con-sheet": {"kind": "unreachable", "reason": "the generic sheet — every sheet id (card actions, standard projects, milestones, awards) is served by its own workspace earlier in the shell's chain, and its rows are always empty"}
   }
 }
