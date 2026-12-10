@@ -14,7 +14,7 @@ import {Tag} from '../cards/Tag';
 import type {ArmedPlayEffectModel} from './ArmedPlayEffectModel';
 import {UnderworldPlayerData} from '../underworld/UnderworldPlayerData';
 import {GlobalParameter} from '../GlobalParameter';
-import {DeltaProjectPlayerModel} from './DeltaProjectPlayerModel';
+import {DeltaProjectPlayerModel, DeltaStageGainsModel} from './DeltaProjectPlayerModel';
 import {CardDrawRevealModel} from './CardDrawRevealModel';
 import {RevealResultModel} from './RevealResultModel';
 import {EnergyHeatConversionModel} from './EnergyHeatConversionModel';
@@ -88,6 +88,8 @@ export type PublicPlayerModel = {
   coloniesCount: number;
   color: Color;
   deltaProject?: DeltaProjectPlayerModel;
+  /** What the Hydronetwork's tag-counted stages pay this seat — the server's count (present with `deltaProject`). */
+  deltaStageGains?: DeltaStageGainsModel;
   /** True for the MarsBot (Automa) seat — its automa state rides GameModel.automa. */
   isMarsBot?: boolean;
   energy: number;

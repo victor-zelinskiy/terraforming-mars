@@ -38,7 +38,7 @@ import {resetCardResourceLandings} from '@/client/console/resourceTransfer/conso
 import {commitRewardSpecs} from '@/client/console/consoleActionCommit';
 import {hydroNetworkState, resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
 import type {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
-import {buildRewardView, HydroPlayerSnapshot} from '@/client/components/hydronetwork/hydroReward';
+import {buildRewardView, HydroPlayerSnapshot, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
 import {Tag} from '@/common/cards/Tag';
 import {hydroRewardTransfers} from '@/client/console/hydroMarker/hydroRewardTransfers';
 import type {DeltaEspionageProjectionModel} from '@/common/models/DeltaEspionageModel';
@@ -1177,7 +1177,7 @@ export function createHydroController(shell: HydroPort) {
         megacredits: p.megacreditProduction, steel: p.steelProduction, titanium: p.titaniumProduction,
         plants: p.plantProduction, energy: p.energyProduction, heat: p.heatProduction,
       },
-      plantTags: p.tags[Tag.PLANT] ?? 0,
+      plantTags: plantStageGain(p),
       jovianTags: p.tags[Tag.JOVIAN] ?? 0,
     };
     const animalTarget = owner.reward.kind === 'card-resource' ? ownerAnswer?.selectedCard : undefined;
