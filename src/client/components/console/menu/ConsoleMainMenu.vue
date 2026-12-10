@@ -1,5 +1,6 @@
 <template>
-  <div ref="rootEl" class="cm-menu" :class="{'cm-menu--dimmed': overlay !== undefined && !screenOpen, 'cm-menu--screen': screenOpen}">
+  <div ref="rootEl" class="cm-menu" :class="{'cm-menu--dimmed': overlay !== undefined && !screenOpen, 'cm-menu--screen': screenOpen}"
+       :data-screen-pane="'menu:' + (overlay ?? 'root')">
     <div class="cm-menu__bg" aria-hidden="true"></div>
     <div class="cm-menu__vignette" aria-hidden="true"></div>
 
