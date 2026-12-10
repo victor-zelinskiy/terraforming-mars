@@ -38,5 +38,7 @@ export function measureTextPx(text: string, font: LabelFont): number | undefined
   }
   const painted = font.uppercase ? text.toUpperCase() : text;
   ctx.font = font.font;
-  return ctx.measureText(painted).width + Math.max(0, painted.length - 1) * font.letterSpacingPx;
+  // (The browser paints a letter-spacing after EVERY glyph — the last one too: an inline box is that much wider. Counted
+  // for all but the last, a tracked label on the couch came out a few pixels short of its box and was cut, 2026-12-10.)
+  return ctx.measureText(painted).width + [...painted].length * font.letterSpacingPx;
 }
