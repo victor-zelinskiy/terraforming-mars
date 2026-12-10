@@ -139,7 +139,11 @@ export const POST_COMMIT_CHOICE = 'POST-COMMIT CHOICE';
 /** A question the composer declared an honest follow-up: its asker and its role (`*` — any role of that asker). */
 export type HonestFollowUp = {card: string, role: string};
 
-type CommitWatch = {source: string, askers: ReadonlySet<string>, honest: ReadonlyArray<HonestFollowUp>};
+type CommitWatch = {
+  source: string, askers: ReadonlySet<string>, honest: ReadonlyArray<HonestFollowUp>,
+  /** WHO armed it (`play` / `action`) and what the watch has seen since — the report names its own history (#395). */
+  by: string, views: number, prompts: Array<number>, menusUnread: number,
+};
 
 let commitWatch: CommitWatch | undefined;
 
@@ -150,8 +154,13 @@ const CHOICE_TYPES: ReadonlySet<string> = new Set(['or', 'card', 'amount', 'play
  * A composer committed: watch the next views for a choice of its own card or of its table's askers it did not collect.
  * `askers` — the cards the commit's forecast named as asking (`asks`); `honest` — what the composer handed on, named.
  */
-export function armPostCommitWitness(source: string, askers: ReadonlyArray<string>, honest: ReadonlyArray<HonestFollowUp>): void {
-  commitWatch = {source, askers: new Set(askers), honest};
+export function armPostCommitWitness(source: string, askers: ReadonlyArray<string>, honest: ReadonlyArray<HonestFollowUp>, by = 'a composer'): void {
+  commitWatch = {source, askers: new Set(askers), honest, by, views: 0, prompts: [], menusUnread: 0};
+}
+
+/** A title as the router reads it (a `Message`'s own text too). */
+function titleWords(title: unknown): string | undefined {
+  return typeof title === 'string' ? title : (title as {message?: unknown} | undefined)?.message as string | undefined;
 }
 
 /**
@@ -167,6 +176,14 @@ export function checkPostCommitChoice(waitingFor: PlayerInputModel | undefined):
   if (waitingFor.type === 'or' && isActionMenuTitle(title)) {
     commitWatch = undefined;
     return [];
+  }
+  // (PROBE #395: what the watch passed through — and an action menu the router reads that this check did not.)
+  watch.views++;
+  if (waitingFor.promptId !== undefined && watch.prompts[watch.prompts.length - 1] !== waitingFor.promptId) {
+    watch.prompts.push(waitingFor.promptId);
+  }
+  if (waitingFor.type === 'or' && isActionMenuTitle(titleWords(waitingFor.title))) {
+    watch.menusUnread++;
   }
   const askers = new Set<string>();
   for (const node of nodesOf(waitingFor)) {
@@ -187,7 +204,8 @@ export function checkPostCommitChoice(waitingFor: PlayerInputModel | undefined):
     return [];
   }
   commitWatch = undefined;
-  const reports = [...askers].map((a) => `${POST_COMMIT_CHOICE}: the ${a} is asked after the commit — its answer was known before the press`);
+  const history = `armed by ${watch.by} of ${watch.source}; ${watch.views} view(s) since, prompts ${watch.prompts.slice(0, 1).concat(watch.prompts.slice(-3)).map((id) => `#${id}`).join('…')}; action menus unread ${watch.menusUnread}`;
+  const reports = [...askers].map((a) => `${POST_COMMIT_CHOICE}: the ${a} is asked after the commit — its answer was known before the press (${history})`);
   for (const report of reports) {
     console.warn(`[console-preselect] ${report}`);
   }

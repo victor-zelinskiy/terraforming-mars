@@ -5995,7 +5995,7 @@ function armCommitWitness(branch: ActionPreviewBranch): void {
   if (afterConfirmSteps(branch).length > 0) {
     honest.push({card: sourceKey.value, role: '*'});
   }
-  armPostCommitWitness(sourceKey.value, asks.map((f) => f.source.name), honest);
+  armPostCommitWitness(sourceKey.value, asks.map((f) => f.source.name), honest, 'action');
 }
 /** A click on a variant tile — the same SELECT as A on it (never a commit). */
 function pickBranchAt(index: number): void {

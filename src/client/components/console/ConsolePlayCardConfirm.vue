@@ -4409,7 +4409,7 @@ function armCommitWitness(): void {
   if ((selectedBranch.value?.steps ?? []).some((st) => st.kind === 'note' && st.noteKind !== 'warning')) {
     honest.push({card: props.cardName, role: '*'});
   }
-  armPostCommitWitness(props.cardName, asks.map((f) => f.source.name), honest);
+  armPostCommitWitness(props.cardName, asks.map((f) => f.source.name), honest, 'play');
 }
 /** A table question the composer cannot host (a shape it does not draw) — handed on in its asker's name. */
 function reactionFollowUpRow(c: ComposerChoice): NextStepRow {
