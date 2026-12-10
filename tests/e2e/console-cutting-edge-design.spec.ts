@@ -26,7 +26,7 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {bootFixtureSeats, bootFixture, focusCard, openConsole, placeTile, press, pressUntil, settle, waitForBoardHome} from './consoleStart';
+import {bootFixtureSeats, bootFixture, focusCard, focusInfoZone, openConsole, placeTile, press, pressUntil, settle, waitForBoardHome} from './consoleStart';
 import {readSettled} from './settledRead';
 import {armWitness, witnessOf} from './witness';
 
@@ -230,6 +230,14 @@ test.describe('TR49 — the one-play class', () => {
         expect(theirs?.armedPlayEffects?.map((e) => e.source), 'the rival\'s model carries blue\'s armed effect').toEqual([CED]);
         expect(await rivalSeesArmed(page2), 'the rival reads «Взведено на следующую карту» on blue\'s effects zone').toBe(true);
         await shoot(page2, preset.id, '03-rival-info-armed');
+        // …and A on the zone opens the EFFECTS EXPLORER, whose head is the ARMED section — the waiver's source, its formula,
+        // «one play» (the explorer's own word for the class: no pass reached it, on any frame, before this one).
+        expect(await focusInfoZone(page2, 'effects'), 'the ring reaches blue\'s effects zone').toBe(true);
+        expect(await pressUntil(page2, 'Enter', async () => await page2.locator('[data-armed-section]').count() > 0, {tries: 3, settleMs: 1100}),
+          'A on the effects zone opens the explorer, the armed section at its head').toBe(true);
+        await expect(page2.locator(`[data-armed-section] [data-armed-source="${CED}"][data-armed-kind="requirementWaiver"]`),
+          'the armed section names the waiver and its source').toHaveCount(1);
+        await shoot(page2, preset.id, '03b-rival-armed-section');
       } finally {
         await rival.close();
       }
