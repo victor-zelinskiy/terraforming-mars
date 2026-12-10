@@ -1,7 +1,8 @@
 <template>
   <div v-if="stage.card !== undefined" :key="stage.serial" ref="root" class="con-bstage" :class="['con-bstage--' + stage.phase, 'con-bstage--from-' + stage.origin]"
        :style="{'--bstage-zoom': String(zoom)}"
-       data-banner-stage :data-banner-stage-phase="stage.phase" :data-banner-stage-card="stage.card" :data-banner-stage-party="stage.party">
+       data-banner-stage :data-banner-stage-phase="stage.phase" :data-banner-stage-card="stage.card" :data-banner-stage-party="stage.party"
+       data-screen-pane="banner-stage">
     <div class="con-bstage__lift">
       <div class="con-bstage__face" data-banner-stage-face>
         <Card :card="model" :inert="true" :artTier="artTier" />
