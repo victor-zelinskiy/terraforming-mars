@@ -2391,7 +2391,11 @@ html.con-profile-handheld {
    board cards of a mission card's size, the briefing a dossier. The Deck
    (1280×800, the base above) is untouched — every deck still fits it
    without a scroll. */
-@media (min-width: 1900px) {
+/* (THE LOGICAL 1920, BOTH WAYS — the 4K mode is the tv profile on ANY viewport, one logical layout: the rules stand
+   in a ruleset applied from the physical 1900 px up AND under the tv profile at any size, with no specificity of its
+   own (`:where`) — so a TV of 1280 px lays out the creator the couch sees, and the cascade at 3840 is unchanged. The
+   cursor's walk reads the same predicate: `creatorWide`.) */
+@cm-wide-creator: {
     .cm-create { padding: .9rem 1.2rem .7rem; gap: .8rem; }
     .cm-create__head { gap: 1.4rem; padding: .2rem .4rem; }
     .cm-create__kicker { font-size: .9rem; letter-spacing: .28em; }
@@ -2720,6 +2724,12 @@ html.con-profile-handheld {
     .cm-launchc__creating { font-size: 1rem; }
     .cm-launchc__decks { font-size: .9rem; margin-top: .5rem; }
     .cm-launch__decks { margin-top: .55rem; }
+};
+@media (min-width: 1900px) {
+    @cm-wide-creator();
+}
+:where(html.con-profile-tv) {
+    @cm-wide-creator();
 }
 
 @media (prefers-reduced-motion: reduce) {
