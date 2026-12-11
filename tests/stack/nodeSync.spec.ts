@@ -27,6 +27,7 @@ const ELECTRON_NODE: Readonly<Record<string, string>> = {
   '45.3.3': '24.22.3',
   '45.5.0': '24.22.3',
   '45.6.1': '24.23.0',
+  '45.7.0': '24.23.0',
 };
 
 const read = (file: string): string => fs.readFileSync(path.join(ROOT, file), 'utf8');
