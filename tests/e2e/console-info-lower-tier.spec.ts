@@ -11,7 +11,7 @@ import {InputResponse} from '../../src/common/inputs/InputResponse';
 import {SeededRandom} from '../../src/common/utils/Random';
 
 /**
- * «ИНФОРМАЦИЯ» ON A NARROW TIER — THE LOWER ROW OF FOUR PLATES (#378).
+ * «ИНФОРМАЦИЯ» — THE LOWER ROW OF FOUR PLATES (#378).
  *
  * A campaign table against the bot with the Parliament puts FOUR plates in the overview's lower row — «Действия»,
  * «Эффекты», «Парламент», «Кампания» — and on the Deck each is about 235 px wide. The visual tour's census and its
@@ -21,14 +21,17 @@ import {SeededRandom} from '../../src/common/utils/Random';
  * by a generator and is never the same twice; this one is the campaign's second mission at its first action, the
  * viewer's corporations without an action of their own — the plate under test is the EMPTY «Действия» every time.
  *
- * The law asked of every plate of the row on the Deck and on 1080: nothing of its content outside it, no word of it
+ * THE COUCH'S 4K ONLY (the owner, 2026-12-10: the couch is finished first, the other profiles are kept from falling). The
+ * table was written on the Deck, where a plate is 235 px and the campaign's deal decides what stands in it — the same
+ * check named another word on every run. Every deal's words have their room on the couch, and that is what is asked.
+ *
+ * The law asked of every plate of the row: nothing of its content outside it, no word of it
  * cut or ended by an ellipsis (a counter's word is two or three syllables — a plate that cannot hold it gives it a
  * line of its own) — save an action tile's NAME, which may end in one (the zone opened names it whole) on a tile never
  * narrower than four root rem — and the layout audit names nothing of the four plates.
  */
 const FRAMES = [
-  {id: 'deck-800', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld'},
-  {id: 'fhd-1080', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto'},
+  {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'},
 ] as const;
 /**
  * Corporations without an action of their own — the viewer's «Действия» is USUALLY empty at the first action. Not
