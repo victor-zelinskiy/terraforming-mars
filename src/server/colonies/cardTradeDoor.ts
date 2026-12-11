@@ -38,12 +38,6 @@ export type CardTradeDoorSpec = {
   logText: string;
   /** The named blocker with no resource on the card. */
   noResourceReason: string;
-  /**
-   * How the fee leaves the card. `recorded` — `removeResourceFrom` (on the event recorder); `field` — the direct
-   * decrement upstream's Titan Floating Launch-Pad has always done (kept byte for byte: the door was unified, the
-   * card's journal was not re-cut).
-   */
-  spend: 'recorded' | 'field';
 };
 
 /** Pays a colony trade fee with the card's own resource (the card's action, and the fee picker's row). */
@@ -85,11 +79,7 @@ export class CardResourceTrader implements IColonyTrader {
 
   public trade(destination: ITradeDestination): void {
     if (this.card !== undefined) {
-      if (this.spec.spend === 'recorded') {
-        this.player.removeResourceFrom(this.card, this.spec.price, {log: false});
-      } else {
-        this.card.resourceCount -= this.spec.price;
-      }
+      this.player.removeResourceFrom(this.card, this.spec.price, {log: false});
     }
     this.player.actionsThisGeneration.add(this.spec.card);
     this.player.game.log(this.spec.logText, (b) => b.player(this.player).tradeDestination(destination));

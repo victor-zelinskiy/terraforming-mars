@@ -59,13 +59,13 @@ export class Potatoes extends Card implements IProjectCard {
   }
 
   public override bespokePlay(player: IPlayer) {
-    player.plants -= 2;
+    player.stock.lose(Resource.PLANTS, 2);
     return undefined;
   }
 
   // The on-play preview: `playPreview` auto-includes the declarative +2 M€
   // production chip; we add the bespoke 2-plant COST (`bespokePlay`'s
-  // `player.plants -= 2`, not in `behavior`) so the modal shows the full trade.
+  // own, not in `behavior`) so the modal shows the full trade.
   public cardPlayPreview(player: IPlayer): ActionPreview {
     return actionPreviews.playPreview(this, player, [
       actionPreviews.stockCost(player, Resource.PLANTS, 2),

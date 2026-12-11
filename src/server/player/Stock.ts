@@ -76,6 +76,17 @@ export class Stock extends BaseStock {
   }
 
   /**
+   * WHAT A CARD DEMANDS OF ITS OWN PLAY — «lose 2 plants» (Moss, Nitrophilic Moss, Potatoes). Taken WHOLE, even below
+   * zero for the length of the play: the card was allowed because an effect of that same play makes it good (Viral
+   * Enhancers, Manutech), and `deduct` would stop at zero and give the player the difference. Recorded like every other
+   * movement — subtracted from the field by hand, the loss was in nobody's journal and in no sum.
+   */
+  public lose(resource: Resource | StandardResource, amount: number): void {
+    this[resource] -= amount;
+    this.player.game?.events?.recordResourceDelta(this.player, resource, -amount, /* production*/ false, undefined, undefined, this[resource]);
+  }
+
+  /**
    * `from` steals up to `qty` units of `resource` from this player. Or, at least as
    * much as possible.
    */

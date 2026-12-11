@@ -55,7 +55,10 @@ export class SaturnSurfing extends Card implements IActionCard, IProjectCard {
   }
 
   public action(player: IPlayer) {
-    player.stock.add(Resource.MEGACREDITS, Math.min(5, this.resourceCount--), {log: true});
+    // (Counted before the floater leaves: «1 M€ per floater here», the one paid included.)
+    const gain = Math.min(5, this.resourceCount);
+    player.removeResourceFrom(this, 1, {log: false});
+    player.stock.add(Resource.MEGACREDITS, gain, {log: true});
     return undefined;
   }
 }

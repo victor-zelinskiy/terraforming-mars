@@ -90,7 +90,7 @@ export class ConvertPlants extends StandardActionCard {
           events?.beginAction(player, {kind: 'standardProject', card: this.name}, {category: 'standard-project'});
           try {
             this.actionUsed(player);
-            player.plants -= player.plantsNeededForGreenery;
+            player.stock.deduct(Resource.PLANTS, player.plantsNeededForGreenery);
             player.recordGreeneryDiscount();
             divertedGate.divertTerraforming(player, {kind: 'tile', tile: 'greenery', count: 1}, {kind: 'standardProject', card: this.name});
           } finally {
@@ -121,7 +121,7 @@ export class ConvertPlants extends StandardActionCard {
         try {
           this.actionUsed(player);
           player.game.addGreenery(player, space);
-          player.plants -= player.plantsNeededForGreenery;
+          player.stock.deduct(Resource.PLANTS, player.plantsNeededForGreenery);
           // Attribute the plants saved (8 − plantsNeededForGreenery) to the
           // greenery-discount effect (EcoLine) so the effects overlay tallies it.
           player.recordGreeneryDiscount();

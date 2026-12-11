@@ -1909,9 +1909,14 @@ export class Player implements IPlayer {
       if (effectCard.onCardPlayed === undefined) {
         continue;
       }
-      this.defer(events !== undefined ?
-        events.withEffect(this, effectCard, 'card-played', () => effectCard.onCardPlayed?.(this, card), {card: card.name}) :
-        effectCard.onCardPlayed(this, card));
+      // (A question the hook RETURNS is queued inside the effect's scope, as one it queues itself: outside it the answer
+      // was recorded as the PLAYED card's own — Recyclon's plant production under Industrial Microbes' name.)
+      const react = () => this.defer(effectCard.onCardPlayed?.(this, card));
+      if (events !== undefined) {
+        events.withEffect(this, effectCard, 'card-played', react, {card: card.name});
+      } else {
+        react();
+      }
     }
 
     TurmoilHandler.applyOnCardPlayedEffect(this, card);
@@ -1924,10 +1929,12 @@ export class Player implements IPlayer {
         if (effectCard.onCardPlayedByAnyPlayer === undefined) {
           continue;
         }
-        const actionFromPlayedCard = events !== undefined ?
-          events.withEffect(somePlayer, effectCard, 'card-played-by-any', () => effectCard.onCardPlayedByAnyPlayer?.(somePlayer, card, this), {card: card.name}) :
-          effectCard.onCardPlayedByAnyPlayer(somePlayer, card, this);
-        this.defer(actionFromPlayedCard);
+        const react = () => this.defer(effectCard.onCardPlayedByAnyPlayer?.(somePlayer, card, this));
+        if (events !== undefined) {
+          events.withEffect(somePlayer, effectCard, 'card-played-by-any', react, {card: card.name});
+        } else {
+          react();
+        }
       }
     }
 
@@ -3759,10 +3766,16 @@ export class Player implements IPlayer {
       }
       // Restore the prompt's correlation scope while resolving the response, so
       // the work it triggers (tile placement, picked card, …) stays in the chain.
-      const followUp = events !== undefined ?
-        events.runWithContext(waitingForContext, () => waitingFor.process(input, this)) :
-        waitingFor.process(input, this);
-      this.defer(followUp);
+      // …and so does the question the answer RETURNS: it is queued inside the same scope. Queued outside it, the second
+      // prompt of a chain stood with no chain — and what its answer did was recorded nowhere: Focused Organization's
+      // draw and its gained resource, gone from the journal, from the card's statistics and from the gate that holds a
+      // half-told story (the engine fuzz's chip judge, 2026-12-12).
+      const answer = () => this.defer(waitingFor.process(input, this));
+      if (events !== undefined) {
+        events.runWithContext(waitingForContext, answer);
+      } else {
+        answer();
+      }
       waitingForCb();
       // A slot freed by its own answer: a seat that still owes the last sitting's confirmation (a foreign prompt
       // stood when the sitting ended) is asked it now — the soft gates never write over a standing prompt.
