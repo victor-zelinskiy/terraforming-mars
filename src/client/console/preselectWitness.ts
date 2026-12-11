@@ -183,6 +183,12 @@ export function checkPostCommitChoice(waitingFor: PlayerInputModel | undefined):
   if (waitingFor.promptId !== undefined && watch.prompts[watch.prompts.length - 1] !== waitingFor.promptId) {
     watch.prompts.push(waitingFor.promptId);
   }
+  // ANOTHER SEAT'S MOVE ASKS, not this commit (the server's word — `raisedByAnotherSeat`): one answer carries the play
+  // AND the bot's whole turn after it, and the bot's ocean asks the very card the play has just put down (#395). Nothing
+  // of it could be known before the press. The watch stands on: the commit's own question may still come.
+  if (waitingFor.raisedByAnotherSeat === true) {
+    return [];
+  }
   const askers = new Set<string>();
   for (const node of nodesOf(waitingFor)) {
     if (!CHOICE_TYPES.has(node.type) || (node as {deckPickPrompt?: unknown}).deckPickPrompt !== undefined) {

@@ -922,6 +922,15 @@ export type BaseInputModel = {
    * be answered from the prompt's own text or type.
    */
   copiedActionSource?: CardName;
+  /**
+   * ANOTHER SEAT'S MOVE RAISED THIS QUESTION — the effect of a card of this seat woken by an opponent's (or MarsBot's)
+   * play: their ocean asks Neptunian Power Consultants. Server-stamped by the queue that asked it, off the priority the
+   * effect was deferred at (`Priority.OPPONENT_TRIGGER`), so it covers every such card, the ones not written yet too.
+   *
+   * The same card asks the very same question on the seat's own move; a reader that judges «was this known before the
+   * press?» (the post-commit witness) cannot tell the two by the question.
+   */
+  raisedByAnotherSeat?: true;
   placementContext?: PlacementContext;
   venusBonusPrompt?: VenusBonusPromptMeta;
   spendHeatPrompt?: SpendHeatPromptMeta;

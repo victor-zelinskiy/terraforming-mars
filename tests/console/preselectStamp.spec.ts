@@ -10,6 +10,9 @@ import {branchChoices, buildActionBatch, orderedPreResponses, orderedStepRespons
 import {stepResponse} from '../../src/client/components/colonies/colonyTradePlan';
 import {armPostCommitWitness, checkPostCommitChoice, checkPreselectReask, notePreselectBatch, POST_COMMIT_CHOICE, resetPostCommitWitness, resetPreselectWitness} from '../../src/client/console/preselectWitness';
 import {ACTION_MENU_NEXT_TITLE} from '../../src/common/inputs/actionMenuTitles';
+import {NeptunianPowerConsultants} from '../../src/server/cards/promo/NeptunianPowerConsultants';
+import {Server} from '../../src/server/models/ServerModel';
+import {testGame} from '../TestGame';
 
 /**
  * THE CLIENT HALF OF THE PRE-SELECT LAW — every batch builder stamps every
@@ -229,6 +232,31 @@ describe('the «post-commit choice» witness (TR51 — strictly pre-select)', ()
   it('the committed card\'s OWN choice after the press is reported unless it was handed on by its role', () => {
     armPostCommitWitness(CardName.INFLUENTIAL_DISCOVERY, [], [{card: CardName.INFLUENTIAL_DISCOVERY, role: 'card'}]);
     expect(checkPostCommitChoice(orOf(CardName.INFLUENTIAL_DISCOVERY))).has.length(1);
+  });
+
+  /*
+   * #395 — «the or of Neptunian Power Consultants is asked after the commit», one view after its own play: the bot's turn
+   * in the same answer laid an ocean, and the card asked. The question is the same word for word whoever laid the ocean;
+   * only the server knows whose move it was, and says so on the question. Both roads here are the real engine's.
+   */
+  it('a question ANOTHER SEAT\'s move raised is no pre-select of this commit; the same question off one\'s own move is', () => {
+    const askedBy = (mover: 'self' | 'other'): PlayerInputModel => {
+      const [game, player, other] = testGame(2);
+      const npc = new NeptunianPowerConsultants();
+      player.playedCards.push(npc);
+      player.megaCredits = 20;
+      game.deferredActions.runAll(() => {});
+      player.popWaitingFor();
+      const by = mover === 'self' ? player : other;
+      game.addOcean(by, game.board.getAvailableSpacesForOcean(by)[0]);
+      game.deferredActions.runAll(() => {});
+      const asked = Server.getPlayerModel(player).waitingFor;
+      expect(asked?.choiceContext?.source.card, 'the card asks').to.eq(CardName.NEPTUNIAN_POWER_CONSULTANTS);
+      return asked!;
+    };
+    armPostCommitWitness(CardName.NEPTUNIAN_POWER_CONSULTANTS, [], [], 'play');
+    expect(checkPostCommitChoice(askedBy('other')), 'another seat\'s ocean').deep.eq([]);
+    expect(checkPostCommitChoice(askedBy('self')), 'one\'s own ocean — the watch still stands').has.length(1);
   });
 
   it('the watch ends with the action — the next action menu', () => {

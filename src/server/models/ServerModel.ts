@@ -647,6 +647,10 @@ export class Server {
     if (waitingFor.copiedActionSource !== undefined) {
       model.copiedActionSource = waitingFor.copiedActionSource;
     }
+    // WHOSE MOVE RAISED IT — the queue's stamp on the top-level input, the same funnel.
+    if (waitingFor.raisedByAnotherSeat !== undefined) {
+      model.raisedByAnotherSeat = waitingFor.raisedByAnotherSeat;
+    }
     // NOTE: the PLACEMENT marker (`placementContext`) is deliberately NOT
     // decorated here either — same reason as the discard marker below: a
     // placement is routinely NESTED (convert plants, a task's own space
