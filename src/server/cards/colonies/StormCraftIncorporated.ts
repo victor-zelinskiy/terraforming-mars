@@ -80,7 +80,7 @@ export class StormCraftIncorporated extends ActiveCorporationCard {
     }).setTitle(message('Select how to spend ${0} heat', (b) => b.number(targetAmount)))
       // Route to the premium spend-heat surface (heat + floaters distribution)
       // instead of the legacy AndOptions-of-SelectAmount widget.
-      .markSpendHeatPrompt({amount: targetAmount})
+      .markSpendHeatPrompt({amount: targetAmount, floaterCard: this.name})
       // …and name WHO is offering the floaters. The prompt arrives in the
       // middle of paying for something else, so without this the player is
       // handed two dials and no clue which card turned one payment into two.

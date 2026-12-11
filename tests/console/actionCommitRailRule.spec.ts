@@ -30,6 +30,8 @@ import {Dirigibles} from '../../src/server/cards/venusNext/Dirigibles';
 import {UtopiaInvest} from '../../src/server/cards/turmoil/UtopiaInvest';
 import {fakeCard} from '../TestingUtils';
 import {FloatingTradeHub} from '../../src/server/cards/prelude2/FloatingTradeHub';
+import {StormCraftIncorporated} from '../../src/server/cards/colonies/StormCraftIncorporated';
+import {ReprocessingPlant} from '../../src/server/cards/turmoilRedux/ReprocessingPlant';
 import {wildDialPlan, withDialCommitEffects} from '../../src/client/console/wildChoice/wildChoiceComposer';
 import {cardPlayPreview} from '../../src/server/models/cardPlayPreview';
 import {CardName} from '../../src/common/cards/CardName';
@@ -603,5 +605,34 @@ describe('the action commit · a DIAL-BOUND branch (P49 Floating Trade Hub · FA
     expect(rail.reward.cause.slice(1).some((spec) => spec.resource === 'plants' && spec.amount === 3 && spec.direction !== 'loss')).is.true;
     // Unanswered: nothing invented.
     expect(withDialCommitEffects(branch, plan, {}, 3, 4, () => 0)).eq(branch);
+  });
+});
+
+/*
+ * STAGE 8, SLICE 3 — the first door it opened (the branch's E2E 48655727463, TR58 Reprocessing Plant (C) Stormcraft):
+ * «stock:heat: expected −5, applied −1; card-resource:floater@Stormcraft Incorporated: expected +3, applied +1». The
+ * heat price was split over Stormcraft's floaters BEFORE the commit (1 heat + 2 floaters at 2 heat each), and the
+ * check's known moves still read the branch's bare «−5 heat»: the reward was refused and its tokens ticked untold.
+ * The answer of the split is the play's own move — the heat it took off the row and the floaters it took off the card
+ * the prompt names. The server's own preview, through the real client derivation.
+ */
+describe('the heat price split over a card\'s floaters is the play\'s own move (TR58 under Stormcraft)', () => {
+  it('Reprocessing Plant\'s heat variant, paid 1 heat + 2 floaters: −1 heat, −2 floaters off Stormcraft — never «−5 heat»', () => {
+    const [game, p] = testGame(2, {coloniesExtension: true, turmoilReduxExpansion: true});
+    game.phase = Phase.ACTION;
+    const stormcraft = new StormCraftIncorporated();
+    p.playedCards.push(stormcraft);
+    stormcraft.play(p);
+    stormcraft.resourceCount = 3;
+    p.heat = 1;
+    const plant = new ReprocessingPlant();
+    p.playedCards.push(plant);
+    const branch = actionPreview(p, plant).branches.find((b) => b.steps.some((st) => st.kind === 'spendHeat'));
+    expect(branch, 'the heat variant asks the split first').to.not.eq(undefined);
+    const split = branch!.steps.findIndex((st) => st.kind === 'spendHeat');
+    const answer = {type: 'and', responses: [{type: 'amount', amount: 1}, {type: 'amount', amount: 2}]};
+    const known = actionKnownRailMoves(branch!, {[split]: answer});
+    expect(known['stock:heat'], 'the heat the split took off the row').eq(-1);
+    expect(known[`card-resource:floater@${CardName.STORMCRAFT_INCORPORATED}`], 'the floaters it spent off the card the prompt names').eq(-2);
   });
 });
