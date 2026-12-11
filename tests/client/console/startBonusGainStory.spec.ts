@@ -529,6 +529,41 @@ describe('#161 · the bonus gain is ONE story of the book — opened at the comm
     balanced();
   });
 
+  /*
+   * A WAVE HAS ONE ORIGIN (#368, the player world's game 244000 — the nightly Autopilot 48647182775): the player came back
+   * to the start, the wave left «Фора», and a third of a second later they pressed A on the next prelude — the shelf
+   * receded under their own press between the steel's birth and the M€'s. «1 of 2 units told — its source was gone at
+   * the birth»: the second row jumped with no token. The rest of a wave leaves from where its first token left.
+   */
+  it('the card gone BETWEEN the wave\'s births (the player pressed on): the second token leaves from where the first one left — both told', async () => {
+    paintEnds();
+    standTheLayer();
+    unregisterStage = registerBonusGainStage(sceneAt());
+    closeTheWindow();
+    askBonusGainTurn();
+    const bornNow = (): number => [...document.querySelectorAll<HTMLElement>('.con-transfer__chip')].filter((chip) => chip.style.visibility === 'inherit').length;
+    expect(await playFrames(() => bornNow() > 0), 'the steel is out of the card').to.eq(true);
+    expect(bornNow(), 'and it alone').to.eq(1);
+    document.querySelector('.con-start__played')?.remove();
+    expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined), 'the wave lands').to.eq(true);
+    expect(stories(), 'nothing untold').to.deep.eq([]);
+    expect(tally()).to.deep.eq(count({opened: 1, told: {touchdown: 1}}));
+    expect(heldStock('megacredits')).to.eq(0);
+    balanced();
+  });
+
+  it('…but a card gone BEFORE the wave\'s first birth is still no origin: never a token out of a pose nothing left from', async () => {
+    paintEnds();
+    standTheLayer();
+    unregisterStage = registerBonusGainStage(sceneAt());
+    closeTheWindow();
+    askBonusGainTurn();
+    document.querySelector('.con-start__played')?.remove();
+    expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined)).to.eq(true);
+    expect(stories()).to.have.length(1);
+    expect(stories()[0]).to.match(/untold token:start-bonus — no-source, shown ticked/);
+  });
+
   it('A RE-PROMISE JOINS THE STORY — and the book\'s cover proof reads the JOINED press, never the first one\'s alone', async () => {
     // The start parked by the player; a claim's answer comes (no frame stands: the stage is the player's — covered).
     enterWorkspace('start');

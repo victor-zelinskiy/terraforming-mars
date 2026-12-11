@@ -58,6 +58,7 @@ import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
   firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict,
 } from '@/client/console/resourceTransfer/transferEndVisible';
+import {createWaveOrigins} from '@/client/console/resourceTransfer/waveOrigin';
 
 export type TransferFlight = {
   id: number,
@@ -1262,6 +1263,7 @@ export async function runResourceTransfers(run: ResourceTransferRun): Promise<vo
     // EVERY token's departure (its pop, or its refused birth) — the run's `onLeft` (the surface may fold).
     const departures: Array<Promise<void>> = [];
     const absorbs: Array<Promise<unknown>> = [];
+    const waveOrigin = createWaveOrigins();
     const touchdowns = entries.map((e) => {
       const piece = stage?.piece(e.id);
       if (piece === undefined) {
@@ -1276,7 +1278,15 @@ export async function runResourceTransfers(run: ResourceTransferRun): Promise<vo
         releaseLandingSlot(waveGate, e.index);
         return Promise.resolve();
       }
-      const liveFrom = () => measureEndRef(e.fromRef, e.spec, 'source');
+      const liveFrom = () => {
+        const live = measureEndRef(e.fromRef, e.spec, 'source');
+        // A WAVE HAS ONE ORIGIN (#368): the object gone under the wave's own later tokens — they leave from where it left.
+        const at = e.fromEl !== undefined ? waveOrigin.birthPoint(e.fromEl, live) : live;
+        if (live === undefined && at !== undefined) {
+          trail(runId, 'flight:wave-origin', e.id);
+        }
+        return at;
+      };
       if (e.detached) {
         const detached = flyDetached(runId, run, piece, e, uiScale, pace, () => safetyFired, liveFrom, waveSlots[e.index]);
         void detached.then(() => markTransferEndLeft(e.id));
