@@ -1,4 +1,6 @@
 import {expect} from 'chai';
+import {apiUrl} from '@/client/utils/runtimeConfig';
+import {paths} from '@/common/app/paths';
 import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie, truthScreens} from '../e2e/displayTruthReader';
 
 /*
@@ -8,7 +10,7 @@ import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie, truthScreen
 describe('the display-truth reader — a figure on the screen against the server\'s last word', () => {
   const CFG: TruthConfig = {everyMs: 250, standMs: 4000, max: 10};
   const page = window as unknown as Record<string, unknown>;
-  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken'];
+  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead'];
   let clock = 0;
   let ownNow: typeof performance.now;
   let ownFetch: typeof fetch;
@@ -78,7 +80,8 @@ describe('the display-truth reader — a figure on the screen against the server
     served(view({plants: 7}));
     rail({plants: '5'});
     document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
-    expect(run(6_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+    expect(run(11_000), 'a wave of several tokens is still its own story').to.deep.equal([]);
+    expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
   });
 
   it('an instrument that is FOLLOWING is not standing: another figure, or a newer view, begins the difference anew', () => {
@@ -102,18 +105,22 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(10_000).map((l) => l.applied)).to.deep.equal(['4']);
   });
 
+  // (The addresses are the PRODUCT's own — relative. Written by hand with a slash before them, they proved a witness that
+  //  heard none of the product's requests.)
   it('the truth is the last WHOLE view the page\'s own requests brought — the product\'s read of the answer is untouched', async () => {
-    const answers: Record<string, unknown> = {'/api/player?id=p1': view({plants: 11}), '/api/waitingfor?id=p1': {result: 'GO'}, '/player/input?id=p1': {id: 'ERR'}};
+    const answers: Record<string, unknown> = {
+      [`${apiUrl(paths.API_PLAYER)}?id=p1`]: view({plants: 11}), [`${apiUrl(paths.API_WAITING_FOR)}?id=p1`]: {result: 'GO'}, [`${apiUrl(paths.PLAYER_INPUT)}?id=p1`]: {id: 'ERR'},
+    };
     window.fetch = (async (url: string) => {
       const body = JSON.stringify(answers[url]);
       const make = (): unknown => ({ok: true, json: async () => JSON.parse(body), clone: make});
       return make();
     }) as unknown as typeof fetch;
     plantViewWitness();
-    const model = await (await window.fetch('/api/player?id=p1')).json() as {thisPlayer: {plants: number}};
+    const model = await (await window.fetch(`${apiUrl(paths.API_PLAYER)}?id=p1`)).json() as {thisPlayer: {plants: number}};
     expect(model.thisPlayer.plants, 'the product reads its own answer').to.equal(11);
-    await window.fetch('/api/waitingfor?id=p1');
-    await window.fetch('/player/input?id=p1');
+    await window.fetch(`${apiUrl(paths.API_WAITING_FOR)}?id=p1`);
+    await window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`);
     await new Promise((resolve) => setTimeout(resolve, 0));
     const kept = page.__tmTruthView as {view: {thisPlayer: {plants: number}}, n: number};
     expect([kept.view.thisPlayer.plants, kept.n], 'a refusal and a ping are no views').to.deep.equal([11, 1]);
@@ -132,7 +139,7 @@ describe('the display-truth reader — a figure on the screen against the server
       delete page.__tmTruthPlanted;
       plantViewWitness();
       served(view());
-      await window.fetch('/player/input?id=p1');
+      await window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`);
       await new Promise((resolve) => setTimeout(resolve, 0));
       return run(300);
     };
@@ -147,6 +154,7 @@ describe('the display-truth reader — a figure on the screen against the server
     it('kept: one chip, a chain of two, one of two alternatives — and a pool that did not move is another press', async () => {
       chips([['stock/plants', 5, 7]]);
       expect(await press(view({plants: 7}))).to.deep.equal([]);
+      expect((page.__tmTruthRead as Record<string, number>)['promise/stock/plants'], 'a kept promise is a COMPARED one — told from one nobody looked at').to.equal(1);
       chips([['stock/plants', 5, 6], ['stock/plants', 6, 9]]);
       expect(await press(view({plants: 9}))).to.deep.equal([]);
       chips([['stock/plants', 5, 6], ['stock/plants', 5, 8]]);
