@@ -512,6 +512,11 @@ export function placementPriceVerdict(
   before: StockReading | undefined,
   after: StockReading | undefined,
   knownGains: number,
+  /**
+   * What the REST of the response did to the row (`otherTellers.ts`): another seat's turn (`seats` — the bot's attack on
+   * the plants), and a card of the table that answered (`answers` — counted only when it is exactly what is left).
+   */
+  others: {seats: number, answers: number} = {seats: 0, answers: 0},
 ): {price: PlacementPrice} | {mismatch: string} | undefined {
   if (price === undefined || price.amount <= 0) {
     return undefined;
@@ -521,9 +526,9 @@ export function placementPriceVerdict(
   if (was === undefined || now === undefined) {
     return {mismatch: `no ${price.resource} reading in the two views`};
   }
-  const expected = was - price.amount + knownGains;
-  if (now !== expected) {
-    return {mismatch: `${price.resource} ${was} → ${now}, the price promised ${expected} (−${price.amount} +${knownGains})`};
+  const expected = was - price.amount + knownGains + others.seats;
+  if (now !== expected && now - expected !== others.answers) {
+    return {mismatch: `${price.resource} ${was} → ${now}, the price promised ${expected} (−${price.amount} +${knownGains}${others.seats !== 0 ? `, another seat ${others.seats}` : ''})`};
   }
   return {price};
 }

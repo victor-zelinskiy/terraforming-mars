@@ -751,10 +751,30 @@ describe('consoleTilePlacement (the animation transaction)', () => {
       await drive(runTilePlacement(prev, next));
       expect(tilePlacementState.price).to.match(/^mismatch: plants 16 → 5/);
       expect(heldStock('plants')).to.eq(0);
-      // …said to the developer, and through NO door: the row carries other tellers' units of the same response (a bot's turn
-      // that ends the player's own), so «moved otherwise» is not «nobody showed the price» — the one-teller ledger's (slice 3).
-      expect(said.filter((line) => line.startsWith('[tile-placement] the price was not shown as promised — plants 16 → 5')), 'said once').to.have.length(1);
-      expect(said.filter((line) => line.startsWith('[story]')), 'no story said untold').to.deep.eq([]);
+      // …and through the DOOR (stage 8, slice 3): the other tellers' units of the response are counted before the verdict, so
+      // what is left is a price nobody showed.
+      expect(said.filter((line) => line.startsWith('[story] untold token:tile-price — mismatch, shown ticked — plants 16 → 5')), 'said once').to.have.length(1);
+    });
+
+    it('the bot\'s attack on the same row, riding the same answer, is the bot\'s: the price is flown, no story untold', async () => {
+      teardown = boardCell('05');
+      armTilePlacement({spaceId: '05', price: {resource: 'plants', amount: 8}});
+      const {prev, next} = greenery();
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      try {
+        detectTilePlacement(prev, next, {
+          viewerStock: {before: {plants: 16}, after: {plants: 3}}, others: {seats: {'stock:plants': -5}, answers: {}},
+        });
+      } finally {
+        console.warn = warn;
+      }
+      await drive(runTilePlacement(prev, next));
+      expect(heldStock('plants'), 'the price left as a token').to.eq(8);
+      expect(said.filter((line) => line.startsWith('[story]'))).to.deep.eq([]);
     });
 
     it('an unmeasurable cell flies no token: the row ticks with the commit and the account says why', async () => {
