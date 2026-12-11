@@ -16,7 +16,7 @@ loads when you touch client code.
 | Stage | What | «Done» means | State |
 | --- | --- | --- | --- |
 | **V0** | the docs: the north star in `CLAUDE.md`, this program, the rules, the architecture plan pointing at it | a new session reads the destination and the rules of the road before it writes a line | **done 2026-11-12** (`da57cf6027`) |
-| **V1** | THE PILOT — `vue@3.6.0-rc.15` becomes the project's version (rc.17 since 2026-12-01 — §3.9, rc.18 since 2026-12-04 — §3.10; still a `createApp` app); the toolchain compiles and tests Vapor; three leaves run as Vapor in the product | §3: every check green on the pinned version, the differences found are written here; the capability table of §3.6 is an executable suite | **done 2026-11-12** — §3 is the record |
+| **V1** | THE PILOT — `vue@3.6.0-rc.15` becomes the project's version (rc.17 since 2026-12-01 — §3.9, rc.18 since 2026-12-04 — §3.10, rc.19 since 2026-12-11 — §3.11; still a `createApp` app); the toolchain compiles and tests Vapor; three leaves run as Vapor in the product | §3: every check green on the pinned version, the differences found are written here; the capability table of §3.6 is an executable suite | **done 2026-11-12** — §3 is the record |
 | **V2** | architecture v2 to the end — 100 % of the console UI on the flow kernel | `docs/claude/console/architecture-v2/PLAN.md` §11: the debt ledger's DECISION rows are at ZERO and guarded there (2026-11-12 — the surface registry, the question's scope and «set aside» as its record, the owned answers, the last latch), and **S-last is done: the shell is layout** — `ConsoleShell.vue` has no `data` / `computed` / `methods` / `watch` / hooks, its port is no component instance. What the ledger still freezes is the supervisory layer (the nets), which retires on field evidence and blocks nothing of V3 | **the base for V3 stands (2026-11-12)**; open in V2: the two one-table redesigns, the domains' reactions as machines (PLAN §0) |
 | **V3** | THE REWORK — every component is `<script setup>` and compiles as Vapor, wave by wave | §4: the readiness ledger (§5) is at zero Options-API components; every wave passed the full e2e on CI before the next began | **done 2026-11-14** — step A 2026-11-13 (`options-api: 0`), step B 2026-11-14 (455 / 455 Vapor): § 4a · § 4c · § 4d |
 | **V4** | THE SWITCH — `createVaporApp(App).mount('#app')` | `main.ts` creates a Vapor app; the vdom runtime and the interop plugin are not in the bundle; the full e2e and the timing class are green; the field build ships | **done 2026-11-14** — § 4d is the record. (One clause of «done» is read precisely there: the interop plugin and the virtual-DOM RENDERER are out of the product; the part of `@vue/runtime-core` the Vapor runtime itself stands on stays in the bundle.) |
@@ -104,7 +104,7 @@ The toolchain after V1: `vue` **3.6.0-rc.15** (exact, with `overrides` — §3.7
    reactivity core (it flipped between 3.5 and 3.6). Guard: `tests/console/vueReactivityContract.spec.ts`.
 7. **The e2e hooks are the conversion's contract** (`CLAUDE.md` invariant 14): a `data-*` attribute, a class or a line
    of RU copy a spec waits for survives a conversion unchanged — or the spec moves in the same diff.
-8. **The version is pinned EXACTLY** while it is a release candidate (`"vue": "3.6.0-rc.18"`, no caret, and the same
+8. **The version is pinned EXACTLY** while it is a release candidate (`"vue": "3.6.0-rc.19"`, no caret, and the same
    version in every row of `overrides`): a new RC is a decision with its own run of §3.8, never an install-time
    surprise.
 9. **Nothing here outranks the product** — console native is still what ships (`CLAUDE.md` § The product), the
@@ -329,6 +329,15 @@ release that brings the synchronous selector back turns the row red again. Also 
 directives and a teleport's children render with tracking paused (#16514, #16524), `v-model`'s first value lands before
 `mounted` (#16545), a computed read in an effect scope is linked once (#16507) — the contract specs are green on it.
 
+### 3.11 The bump rc.18 → rc.19 (2026-12-11)
+`reactivity-facts.cjs` prints the same lines for both but for the version. The Vapor runtime's exports gained two
+development hooks (`installVaporComponentTransform`, `setTagNs`) and lost none. The contract specs, the capability
+table, the selector audit, the readiness ledger and the test layer's own specs are green on it. Read against this code:
+a function ref is now called after its target is inserted (#16602) — the shell's surface registry binds through
+function refs (`:ref="surfaces.bind.<name>"`), which the full e2e covers; computeds read in the cleanups of a stopping
+scope are released (#16590); `setupState` is separated from the development render proxy (#16655) — the unit
+layer's `scriptSetupState` records the bindings itself and its specs are green.
+
 ---
 
 ## 4. V3 — the rework (how it will be run)
@@ -456,7 +465,7 @@ order it has to be done, each with its number and the tool that prints it:
 
 | # | What | Measured | How it is closed |
 | --- | --- | --- | --- |
-| B0 | **The release.** `vue@3.6.0-rc.18` is a release CANDIDATE; Vapor's interop and test story still move between RCs. | pinned exactly (§ 3.8) | re-read the capability table on every RC; V4 on a stable 3.6 is the owner's call |
+| B0 | **The release.** `vue@3.6.0-rc.19` is a release CANDIDATE; Vapor's interop and test story still move between RCs. | pinned exactly (§ 3.8) | re-read the capability table on every RC; V4 on a stable 3.6 is the owner's call |
 | B1 | **Does it COMPILE as Vapor?** `node scripts/vapor/vapor-check.mjs` compiles every component with the Vapor compiler (the production, inline shape). | **452 of 455 compile clean** · 0 refused · 2 warn (`v-memo`) · 1 needs the virtual DOM (2026-11-13) | the three below |
 | B1t | **Does the flipped client TYPE-CHECK?** `vue-tsc` on the side worktree with every component flipped. | 216 errors → **0** (2026-11-13) | CLOSED: `ExposedOf<typeof Child>` for a component's ref instead of `InstanceType` (126 sites — the type of a Vapor module is a function; `src/client/components/exposedOf.ts`), every `import` and exported type above a script's first statement (a Vapor script body is a function body to the checker), two template narrowings. Guard `tests/console/exposedOf.spec.ts` |
 | B2 | The four templates the Vapor compiler refuses: «`v-if`/`else` branches must use unique keys» — `ConsoleActionComposer`, `ConsoleCardActions`, `ConsoleEffectsExplorer`, `ConsoleStartScene`. | 4 → **0** (2026-11-13) | CLOSED: the branches of one chain carried the same key expression; the branch's own name leads the key now (`'law|' + sourceKey`). `node scripts/vapor/why-refused.mjs <file>` prints the compiler's findings with their line |
@@ -614,7 +623,7 @@ components. `tests/client/components/bundleSetup.ts` therefore still installs `v
 the suite's scaffolding (§ 4b), named nowhere in `src/client`. The components under test are compiled and mounted as
 they ship.
 
-**What is still open:** `vue@3.6.0-rc.18` is a release candidate — the pin stays exact, and § 3.8 is the protocol of
+**What is still open:** `vue@3.6.0-rc.19` is a release candidate — the pin stays exact, and § 3.8 is the protocol of
 the next bump (the capability table is re-read FIRST: several of its rows pin behaviour of this RC that a later one
 may change — the block returned by `<component :is>`, a directive's call at creation, `v-show`'s place in a flush).
 
