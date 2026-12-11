@@ -4,8 +4,10 @@
          answers here with a soft value dip (inspectSwitchMotion) — the rail
          is the mode's ANCHOR: it recolors + re-reads, it never travels. -->
     <!-- (`data-rail-seat`: WHOSE figures these are — the rail shows the inspected seat too; the display-truth witness
-         compares each figure with the server's word on THIS seat.) -->
-    <aside class="con-res" :aria-label="$t('Resources')" data-insp-fade :data-rail-seat="player.color">
+         compares each figure with the server's word on THIS seat. `data-rail-held`: a reward hold stands — a figure held
+         back for tokens in flight is the rail's own presented story, told apart from a figure that is simply wrong.) -->
+    <aside class="con-res" :aria-label="$t('Resources')" data-insp-fade :data-rail-seat="player.color"
+           :data-rail-held="own && panelRewardHold.active ? '' : undefined">
       <!-- Score header — TR + VP: the rail's status cap above the resource
            rows (couch-readable at a glance). Shares the rows' width / radius /
            ring family so it reads as the SAME instrument one register up.
