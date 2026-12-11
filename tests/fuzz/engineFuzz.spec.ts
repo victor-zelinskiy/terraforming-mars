@@ -19,6 +19,8 @@ import {batchTwin} from './batchTwin';
 import {playCampaign} from './campaignFuzz';
 import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
 import {describeShrunk, shrink, ShrinkLimits} from './shrink';
+import {ActionPreview} from '../../src/common/models/ActionPreviewModel';
+import {previewsOf} from './chipsArePaid';
 import {rewardPageReading} from './shownIsPaid';
 
 /**
@@ -99,6 +101,7 @@ function summary(report: FuzzReport): string {
     `batches: ${report.batches.games} games played again, ${report.batches.pairs} pairs posted — ${report.batches.landed} landed whole, ${report.batches.waited} waited for their question`,
     `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
     `reward pages read while a sitting paid: ${report.shown.looks}, numbers of them held to what was paid: ${report.shown.compared}`,
+    `plays and actions whose chips were read: ${report.chips.looks}, held to what the card paid: ${report.chips.compared}`,
     `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged} · saves a restart comes back to, loaded: ${report.reload.rolledBack}`,
     ...FUZZ_AXES.map((axis) => {
       const {of, covered, missing, outside} = coverageOf(report.coverage.played)[axis];
@@ -268,6 +271,22 @@ describe('engineFuzz — random legal games on the real engine', () => {
       const lied = runFuzzGame(sitting, {rewardPage: (resolution, model, seat) =>
         Object.fromEntries(Object.keys(rewardPageReading(resolution, model, seat, false)).map((row) => [row, 0]))});
       expect(lied.violations.map((violation) => violation.key)).to.include('P-shown|RDX_UNITY_COLONIAL_AFFAIRS|ledger:multiplier');
+    }).timeout(60_000);
+
+    /* Every number the composer prints before the press, by the event stream's own record of what the card then paid. */
+    it('P-chip — a chip that promises one more than the card pays', () => {
+      const table = fuzzConfig(5000, {space: 2, maxSteps: 400, viewEvery: 1_000_000});
+      const honest = runFuzzGame(table);
+      expect(honest.chips?.compared, 'plays and actions of this game held to their chips').to.be.greaterThan(5);
+      expect(honest.violations.map((violation) => violation.key).filter((key) => key.startsWith('P-chip'))).to.deep.eq([]);
+      const oneMore = (preview: ActionPreview | undefined) => preview === undefined ? undefined : {...preview, branches: preview.branches.map((branch) => ({
+        ...branch, effects: branch.effects.map((effect) => effect.note === 'production' ? {...effect, amount: effect.amount + 1} : effect),
+      }))};
+      const lied = runFuzzGame(table, {preview: (player, card) => {
+        const told = previewsOf(player, card);
+        return {play: oneMore(told.play), action: oneMore(told.action)};
+      }});
+      expect(lied.violations.filter((violation) => violation.key.startsWith('P-chip|play|') && violation.key.includes('production:')), 'the lie is named').to.not.be.empty;
     }).timeout(60_000);
 
     it('I2 — a question nobody can answer (the judge of the engine, then the generator over the wire model)', () => {
