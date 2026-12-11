@@ -18,7 +18,7 @@ import {nextTick, ref} from 'vue';
 import {GameModel} from '@/common/models/GameModel';
 import {Color} from '@/common/Color';
 import {
-  BOARD_BEAT_PARK_SAFETY_MS, BOARD_BEAT_SCALE_MS, BOARD_BEAT_SETTLE_MS,
+  BOARD_BEAT_PARK_SAFETY_MS, BOARD_BEAT_READING_MAX_MS, BOARD_BEAT_SCALE_MS, BOARD_BEAT_SETTLE_MS,
   boardBeatDisplayClaims, boardBeatDisplayParams, boardBeatParkPending,
   boardBeatParkState, boardBeatParksReveal, boardBeatStoryPending, boardStoryHeldByPlayer, boardStoryWaitsUnderACover,
   changedGlobalParams, drainBoardBeatsIfDue, holdBoardScaleForScene, releaseBoardScaleForScene,
@@ -631,11 +631,11 @@ describe('boardBeatPark', () => {
       expect(boardBeatParkState.heldParams, 'past the grace').to.equal(undefined);
       expect(said.filter((line) => line.includes('degraded after')).join('\n')).to.contain('settling:remote-placement');
 
-      // A reveal standing for the player ends at no bound of the game's: no grace.
+      // A reveal standing for the player is no gate of the game's: no grace — their own time, its own bound (#74, below).
       said.length = 0;
-      gate = ['reveal-open'];
+      gate = ['reveal-pending'];
       parkAndComeBackLate(1);
-      expect(boardBeatParkState.heldParams, 'behind the player\'s own reveal: the honest degrade at the due').to.equal(undefined);
+      expect(boardBeatParkState.heldParams, 'a reveal that never opened: the honest degrade at the due').to.equal(undefined);
       expect(said.filter((line) => line.includes('degraded after'))).to.have.length(1);
 
       // …and a gate's word that is no longer «now» (the board was covered again) gives none either.
@@ -650,6 +650,66 @@ describe('boardBeatPark', () => {
       both(1_200);
       settlePresentationDue();
       expect(boardBeatParkState.heldParams, 'covered again before the due').to.equal(undefined);
+    } finally {
+      Date.now = realNow;
+      console.warn = warn;
+    }
+  });
+
+  /*
+   * THE PLAYER READS THE CARDS THEY WERE SHOWN (#74 — the nightly monkey on `parliament-openip-enacted`, 8 runs of 8: «looks
+   * 57/60, drains 0, gated 58 by reveal-open», the scale snapped under the open reveal at thirty seconds, a defect). Their
+   * time: the story waits its turn and is told the moment they take the cards — and a reading has a bound of its own.
+   */
+  it('the scales wait for a player who reads the reveal over the board, and glide when the cards are taken — never past the reading\'s own bound', () => {
+    const realNow = Date.now;
+    let t = realNow();
+    Date.now = () => t;
+    const both = (ms: number): void => {
+      for (let left = ms; left > 0; left -= 100) {
+        const step = Math.min(100, left);
+        t += step;
+        clock.advance(step);
+      }
+    };
+    const warn = console.warn;
+    const said: Array<string> = [];
+    console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
+    const degrades = () => said.filter((line) => line.includes('degraded after'));
+    try {
+      registerBoardCoverReasons(() => []);
+      let reading = true;
+      registerBoardBeatRedrive(() => {
+        if (reading) {
+          noteBoardBeatDrainGated(['reveal-open', 'card-arrival']);
+        } else {
+          drainBoardBeatsIfDue();
+        }
+      });
+      watchable = false;
+      noteBoardScaleAdvance(gameWith({oceans: 0}), gameWith({oceans: 1}));
+      watchable = true;
+      settlePresentationDue();
+      both(BOARD_BEAT_PARK_SAFETY_MS * 2);
+      expect(boardBeatParkState.heldParams, 'a minute of reading: the scale waits').to.deep.equal({oceans: 0});
+      expect(degrades()).to.deep.eq([]);
+      reading = false; // they take the cards
+      both(2_000);
+      expect(boardBeatParkState.draining || boardBeatParkState.heldParams === undefined, 'told in front of them').to.equal(true);
+      expect(degrades()).to.deep.eq([]);
+
+      // A reading nobody ends (a player who left the couch): the board does not show an old scale for an evening, and the
+      // line says whose time it was — never a defect of the game's.
+      releaseBoardBeatPark();
+      reading = true;
+      watchable = false;
+      noteBoardScaleAdvance(gameWith({oceans: 1}), gameWith({oceans: 2}));
+      watchable = true;
+      settlePresentationDue();
+      both(BOARD_BEAT_READING_MAX_MS + BOARD_BEAT_PARK_SAFETY_MS + 3_000);
+      expect(boardBeatParkState.heldParams, 'past the reading\'s bound').to.equal(undefined);
+      expect(degrades()).to.have.length(1);
+      expect(causeOf(degrades()[0], 'warn')?.tier).to.equal('planned');
     } finally {
       Date.now = realNow;
       console.warn = warn;
