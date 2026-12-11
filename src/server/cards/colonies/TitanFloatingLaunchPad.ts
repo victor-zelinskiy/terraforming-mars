@@ -126,8 +126,7 @@ export class TitanFloatingLaunchPad extends Card implements IProjectCard {
 }
 
 /** Pays a colony trade fee with 1 floater from Titan Floating Launch-Pad — the shared card door
- *  (`colonies/cardTradeDoor.ts`; Automated Convoys and Veynon Dynamics are its siblings). The fee leaves the
- *  card's field directly, as upstream's card always did. */
+ *  (`colonies/cardTradeDoor.ts`; Automated Convoys and Veynon Dynamics are its siblings). */
 export const TITAN_FLOATING_LAUNCHPAD_TRADE_DOOR: CardTradeDoorSpec = {
   card: CardName.TITAN_FLOATING_LAUNCHPAD,
   icon: 'floater',
@@ -135,7 +134,6 @@ export const TITAN_FLOATING_LAUNCHPAD_TRADE_DOOR: CardTradeDoorSpec = {
   optionText: 'Pay 1 floater (use ${0} action)',
   logText: '${0} spent 1 floater to trade with ${1}',
   noResourceReason: 'No floaters on this card',
-  spend: 'field',
 };
 
 export class TradeWithTitanFloatingLaunchPad extends CardResourceTrader {

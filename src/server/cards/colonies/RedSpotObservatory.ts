@@ -97,7 +97,7 @@ export class RedSpotObservatory extends Card implements IProjectCard {
   }
 
   private spendResource(player: IPlayer) {
-    this.resourceCount--;
+    player.removeResourceFrom(this, 1, {log: false});
     player.drawCard();
     return undefined;
   }

@@ -138,7 +138,7 @@ export class CometAiming extends Card implements IActionCard, IProjectCard {
       });
 
     const spendAsteroidResource = () => {
-      this.resourceCount--;
+      player.removeResourceFrom(this, 1, {log: false});
       LogHelper.logRemoveResource(player, this, 1, 'place an ocean');
       // `sourceCard` = the staged tail's address (deferredInputBatch) + the
       // placement preview's key.

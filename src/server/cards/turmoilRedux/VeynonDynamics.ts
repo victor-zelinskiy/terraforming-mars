@@ -39,7 +39,6 @@ export const VEYNON_DYNAMICS_TRADE_DOOR: CardTradeDoorSpec = {
   optionText: 'Pay 1 mech (use ${0} action)',
   logText: '${0} spent 1 mech to trade with ${1}',
   noResourceReason: 'No mechs on this card',
-  spend: 'recorded',
 };
 
 /**
