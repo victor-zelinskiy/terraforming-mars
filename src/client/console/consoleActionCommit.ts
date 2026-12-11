@@ -686,14 +686,17 @@ export function actionKnownRailMoves(
   const payments = Object.values(stepResponses)
     .map((r) => r as {type?: string, payment?: Payment} | undefined)
     .filter((r): r is {type: 'payment', payment: Payment} => r?.type === 'payment' && r.payment !== undefined);
+  const heatSplits = heatSplitsOf(branch, stepResponses);
   for (const e of [...(branch.effects ?? []), ...chosenStepEffects(branch, stepResponses)]) {
     if (e.unit !== undefined || e.amount <= 0 || (e.note !== undefined && e.note !== 'production')) {
       continue;
     }
     const channel = e.note === 'production' ? 'production' : 'stock';
     if (e.direction === 'cost') {
-      // A cost a payment step settles is that payment's — counted below, never twice.
-      if (!(channel === 'stock' && e.icon === 'megacredits' && payments.length > 0)) {
+      // A cost a payment step settles is that payment's — counted below, never twice; and a heat price split over a
+      // card's floaters (Stormcraft) is the split's own — counted below as the heat it took and the floaters it spent.
+      if (!(channel === 'stock' && e.icon === 'megacredits' && payments.length > 0) &&
+          !(channel === 'stock' && e.icon === 'heat' && heatSplits.length > 0)) {
         add(channel, e.icon, -e.amount);
       }
     } else if (e.direction === 'gain') {
@@ -706,7 +709,31 @@ export function actionKnownRailMoves(
       add('stock', resource, -(payment[resource] ?? 0));
     }
   }
+  // THE HEAT PRICE SPLIT (TR58 Reprocessing Plant under Stormcraft — the first door of stage 8's slice 3, the branch's
+  // E2E 48655727463: «stock:heat: expected −5, applied −1; card-resource:floater@Stormcraft Incorporated: expected +3,
+  // applied +1»): the answer says what left the heat row and how many floaters left the card the prompt names.
+  for (const split of heatSplits) {
+    add('stock', 'heat', -split.heat);
+    if (split.floaters > 0 && split.card !== undefined) {
+      const row = `${railRowKey({channel: 'card-resource', resource: 'floater'})}@${split.card}`;
+      known[row] = (known[row] ?? 0) - split.floaters;
+    }
+  }
   return known;
+}
+
+/** The answered heat-price splits of a branch's steps (Stormcraft's «heat + floaters at 2 heat each»), in step order. */
+function heatSplitsOf(branch: ActionPreviewBranch, stepResponses: Readonly<Record<number, unknown>>): Array<{heat: number, floaters: number, card?: string}> {
+  const out: Array<{heat: number, floaters: number, card?: string}> = [];
+  branch.steps.forEach((step, i) => {
+    const answer = stepResponses[i] as {type?: string, responses?: ReadonlyArray<{type?: string, amount?: number}>} | undefined;
+    if (step.kind !== 'spendHeat' || answer?.type !== 'and' || answer.responses === undefined) {
+      return;
+    }
+    const meta = (step.input as {spendHeatPrompt?: {floaterCard?: string}}).spendHeatPrompt;
+    out.push({heat: answer.responses[0]?.amount ?? 0, floaters: answer.responses[1]?.amount ?? 0, card: meta?.floaterCard});
+  });
+  return out;
 }
 
 /** The rail reward's owner key of one action commit — a card's, or a political source's (its key). */
