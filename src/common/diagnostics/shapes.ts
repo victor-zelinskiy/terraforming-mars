@@ -136,6 +136,11 @@ function riseBehindThePlayersScreen(names: ReadonlyArray<string>): boolean {
  * line of a build before the drain spoke (`drains` absent) keeps the stricter reading: seen = defect.
  */
 export function storyCoveredByPlayer(body: string): boolean {
+  // THE PLAYER READ THE REVEAL THEY HAD OPEN OVER THE BOARD IN VIEW past the bound a reading has (#74 — the owner's word,
+  // `boardBeatPark.readingForMs`, said only there): the story waited its turn behind it, on the player's own time.
+  if (/"reading":\s*"/.test(body)) {
+    return true;
+  }
   if (!/"watchable":\s*false/.test(body)) {
     return false;
   }

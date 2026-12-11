@@ -81,6 +81,14 @@ export const BOARD_BEAT_SCALE_MS = 1250;
  *  workspace that genuinely cannot conclude) must not withhold a drawn card
  *  forever — past this the park releases honestly, without the show. */
 export const BOARD_BEAT_PARK_SAFETY_MS = 30_000;
+/**
+ * HOW LONG THE SCALES WAIT FOR A PLAYER WHO READS (#74 — the nightly monkey, `parliament-openip-enacted`, 8 runs of 8):
+ * cards were shown over the board and not taken yet, the drain stood at that gate 58 looks of 60, and at thirty seconds
+ * the scale snapped under the reveal, its story filed as a defect. Reading four cards takes longer than that. The time
+ * is the player's, so the debt does not age under it (`playerReadsTheReveal`) — and it is bounded: a board in view does
+ * not show an old scale for the length of an evening (state delivery: a presented lie is the board's own, bounded).
+ */
+export const BOARD_BEAT_READING_MAX_MS = 120_000;
 
 export const boardBeatParkState = reactive({
   /** The PRESENTED (pre-change) values of the parameters that moved while
@@ -361,6 +369,8 @@ const parkWindow = {
   drainAt: 0, drainStep: '',
   /** The gate's LAST word: when the guarded drain last stood behind it, and whether that gate ends by itself. */
   gatedAt: 0, gateEndsByItself: false,
+  /** Since when the gate has been the player's own reveal, look after look (0 — it is not). */
+  readingSince: 0,
   /** The board's ONE cover while it is a self-bounded cover of the game's own, and since when (`boardGivenBackSoon`). */
   soleCover: '', soleCoverSince: 0,
 };
@@ -385,6 +395,27 @@ export function noteBoardBeatDrainGated(reasons: ReadonlyArray<string>): void {
   }
   parkWindow.gatedAt = flowClock().now();
   parkWindow.gateEndsByItself = !reasons.includes('reveal-open') && !reasons.includes('reveal-pending');
+  parkWindow.readingSince = !reasons.includes('reveal-open') ? 0 : parkWindow.readingSince === 0 ? flowClock().now() : parkWindow.readingSince;
+}
+
+/** The drain stands NOW at a reveal the player has open over the board in view — how long they have been reading it. */
+function readingForMs(): number | undefined {
+  const now = flowClock().now();
+  return parkWindow.readingSince !== 0 && now - parkWindow.gatedAt <= DRAIN_GATE_FRESH_MS && boardWatchable() ? now - parkWindow.readingSince : undefined;
+}
+
+/**
+ * THE PLAYER READS WHAT THEY WERE SHOWN, and the scales go after it — in turn, in front of them, the moment they take
+ * the cards. Their time, not the story's: the debt does not age (`waitsOn`), up to `BOARD_BEAT_READING_MAX_MS`. Never
+ * over a parked batch (a hidden card is a worse lie than a missed glide), a scene that holds the values, or a question
+ * of the game that waits for the story — the same three that keep the wall's clock behind a screen of the player's.
+ */
+function playerReadsTheReveal(): string | undefined {
+  if (parkedBatchPending() || boardBeatParkState.sceneHeld || storyWaiterProbe?.() !== undefined) {
+    return undefined;
+  }
+  const reading = readingForMs();
+  return reading !== undefined && reading < BOARD_BEAT_READING_MAX_MS ? 'the player reads the cards they were shown over the board' : undefined;
 }
 
 /** The covers that take the board OUT OF THE PLAYER's VIEW: another screen, a sheet, a workspace (the shell's names). */
@@ -468,6 +499,7 @@ function resetParkWindow(): void {
   parkWindow.gatedBy.clear();
   parkWindow.gatedAt = 0;
   parkWindow.gateEndsByItself = false;
+  parkWindow.readingSince = 0;
 }
 
 /** Is the park LIVE — a shell registered its watchable verdict? Without one the module is inert (desktop / tests). */
@@ -628,8 +660,8 @@ function armSafety(): void {
     // the story waits for the board it is owed on instead of snapping seconds before it.
     telling: () => boardBeatParkState.draining || drainStandsAtItsGate() || boardGivenBackSoon() !== undefined,
     // THE STORY IS OWED ON THE BOARD, AND THE BOARD IS OUT OF THE PLAYER's VIEW (`boardOutOfView`): it waits for its
-    // stage — the debt does not age behind a screen the player chose to look at.
-    waitsOn: () => boardOutOfView(),
+    // stage — the debt does not age behind a screen the player chose to look at, nor while they read a reveal.
+    waitsOn: () => boardOutOfView() ?? playerReadsTheReveal(),
     degrade: () => releaseBoardBeatPark(),
     // The degrade names WHICH gate never opened: `watchable: false` is the
     // honest multiplayer wait (the viewer sat in a screen while an opponent
@@ -651,6 +683,8 @@ function armSafety(): void {
       gatedBy: [...parkWindow.gatedBy],
       coveredBy: [...(coverReasonsProbe?.() ?? [])],
       ...(boardGivenBackSoon() !== undefined ? {selfBounded: boardGivenBackSoon()} : {}),
+      // (Only past its own bound: a degrade under a reading that is still inside it is somebody else's — a batch, a scene.)
+      ...((readingForMs() ?? 0) >= BOARD_BEAT_READING_MAX_MS ? {reading: `${Math.round((readingForMs() ?? 0) / 1000)}s`} : {}),
       pending: boardBeatParkPending(),
       draining: boardBeatParkState.draining,
       sceneHeld: boardBeatParkState.sceneHeld,
