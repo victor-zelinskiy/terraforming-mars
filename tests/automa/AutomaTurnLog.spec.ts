@@ -232,7 +232,7 @@ describe('AutomaTurnLog — the typed turn script', () => {
       .find((s): s is Extract<MarsBotTurnStep, {kind: 'attack'}> => s.kind === 'attack');
     expect(attack).is.not.undefined;
     expect(attack!.attack).deep.eq({
-      target: human.color, resource: 'cube', cardResource: CardResource.ANIMAL,
+      target: human.color, resource: 'cube', cardResource: CardResource.ANIMAL, card: CardName.BIRDS,
       demanded: 1, removed: 1, before: 2, after: 1, outcome: 'hit',
     });
     // The removal's own log line is NOT consumed into the step: the chip says
