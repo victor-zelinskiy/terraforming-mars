@@ -17,6 +17,9 @@
  *   I5  a refused answer left the table as it was — the facts a player can count (`I5-atomic`), and with the `atomic`
  *       hook the whole state a save holds (`I5-state`: a game with a refusal is played again for it, and must be the
  *       same game to its last answer, else `I5-replay`). A CRASH that had changed the table first is `I5-half`;
+ *   P   WHAT A PAGE SHOWED IS WHAT WAS PAID (`P-shown`, `shownIsPaid.ts`): while a sitting pays its seats in turn, the
+ *       reward page of a seat with no record yet reads «this payout» — the client's own readings over the model the
+ *       server would send; the moment the record is written, the two numbers are one number;
  *   S   whatever the server SAID while answering (`reportServerError` — a bot turn that broke and was contained,
  *       a question refused as unanswerable) and a question written over a standing one are violations too: in the
  *       product they are a line in a log nobody reads.
@@ -74,6 +77,7 @@ import type {BatchTwin} from './batchTwin';
 import type {CampaignResult} from './campaignFuzz';
 import type {ShrunkReport} from './shrink';
 import {coverageOf, FUZZ_AXES, FuzzAxis, FuzzPlayed, GameContent, nothingPlayed} from './fuzzCoverage';
+import {PageReader, ShownIsPaid} from './shownIsPaid';
 import {cardNamedBy, DEFAULT_KNOBS, FuzzKnobs, MODEL_TYPES, NoLegalAnswer, randomAnswer} from './randomAnswer';
 
 /** The option flags a fuzz game is created with — plain data, so a config prints and replays as JSON. */
@@ -203,6 +207,8 @@ export type FuzzResult = {
   tape?: Array<Array<number>>;
   /** The reload check's own counts — only when it ran (`FuzzHooks.reload`). */
   reload?: ReloadStats;
+  /** The reward pages read while a sitting paid, and the numbers of them held to what was paid (`P-shown`). */
+  shown?: {looks: number, compared: number};
   /** Loaded copies of some saves the check judged equal, and where — what `judgeReads` reads (`FuzzHooks.snapshots`). */
   snapshots?: Array<{step: number, copy: Game}>;
   /** Reads a page sends (`pageReads.ts`) that were sent to those copies, by route. */
@@ -232,6 +238,8 @@ export type FuzzHooks = {
    * equivalence check of the next step joins the loop at this very point.
    */
   afterAnswer?: (game: IGame, step: number) => void;
+  /** How a seat's reward page reads before its record (`P-shown`) — the spec's control shows the judge a page that lies. */
+  rewardPage?: PageReader;
   /**
    * RELOAD EQUIVALENCE (stage 5, step 2 — «save → load → the SAME question»). After an answer during which the table
    * SAVED, and with nothing moved since that save, the save is loaded into a copy (`Game.deserialize` — the very
@@ -848,6 +856,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
      * AFTER EVERY ANSWER — and after every turn MarsBot takes by itself: the invariants. `by` is what moved the table
      * last (a violation is told of it); `saved` — the last save it made.
      */
+    const shown = new ShownIsPaid(hooks.rewardPage);
     const judgeTable = ({player, type, title, subject, answer}: {player: IPlayer, type: string, title: string, subject: string, answer?: InputResponse}, saved: string | undefined) => {
       hearServer(type, subject);
       const over = isOver();
@@ -861,6 +870,11 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
         violate('I1-optional', [type, subject], 'only optional questions stand — nobody is asked for the table to go on',
           {seat: player.color, promptType: type, title, source: subject, answer});
       }
+      // P-shown — WHAT A SEAT'S REWARD PAGE SHOWED IS WHAT THE SITTING PAID IT (`shownIsPaid.ts`): the client's own readings.
+      for (const finding of shown.judge(table)) {
+        violate('P-shown', finding.parts, finding.what, {seat: finding.seat, promptType: type, title, source: subject, answer});
+      }
+      result.shown = {looks: shown.looks, compared: shown.compared};
       // I2 — no seat holds a question nobody can answer; and MarsBot, whom no page serves, is asked nothing.
       for (const seat of seats) {
         const input = seat.getWaitingFor() as PlayerInput;
@@ -1376,6 +1390,8 @@ export type FuzzReport = {
   views: number;
   /** Reads of the pages sent to loaded copies (`judgeReads`), by route. */
   reads: Record<string, number>;
+  /** Reward pages read while a sitting paid its seats in turn, and the numbers of them held to what was paid (`P-shown`). */
+  shown: {looks: number, compared: number};
   /** Whole campaigns (`campaignFuzz.ts`): played, finished, their missions, and what stood between them. */
   campaigns: {played: number, refused: number, finished: number, missions: number, bids: number, tenders: number, cards: number, preludes: number, restarts: number};
   /** Games played again in batches (`batchTwin.ts`), the pairs posted, and how each ended: landed whole, or waited. */
@@ -1434,7 +1450,7 @@ export function addTwin(report: FuzzReport, result: FuzzResult, twin: BatchTwin)
 export function newReport(): FuzzReport {
   return {
     // (Every route, from the start: one that is never read shows as a zero — not as nothing at all.)
-    games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), batches: {games: 0, pairs: 0, landed: 0, waited: 0},
+    games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), shown: {looks: 0, compared: 0}, batches: {games: 0, pairs: 0, landed: 0, waited: 0},
     campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0}, botTurns: 0, reload: {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0}, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0, stepsPerSecond: 0,
     answered: {}, neverAnswered: [], coverage: {expansions: {}, boards: {}, modes: {}, phases: {}, endedAtGeneration: {}, distinctCards: 0, cards: {},
       played: nothingPlayed(), ...listsOf(nothingPlayed())},
@@ -1507,6 +1523,8 @@ export function addToReport(report: FuzzReport, result: FuzzResult): void {
   report.games++;
   report.steps += result.steps;
   report.views += result.views;
+  report.shown.looks += result.shown?.looks ?? 0;
+  report.shown.compared += result.shown?.compared ?? 0;
   for (const [route, count] of Object.entries(result.reads)) {
     bump(report.reads, route, count);
   }
