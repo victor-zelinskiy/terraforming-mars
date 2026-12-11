@@ -36,7 +36,7 @@ import {
   emptyEffectForecast,
 } from '../../common/models/EffectForecastModel';
 import {EffectForecastContext, EffectForecastGrant, EffectForecastTile} from '../cards/EffectForecastContext';
-import {cardResourceGain, cardResourceIcon, drawGain, globalGain, globalParameterStepSize, isWorldGovernmentMove, oceanGain, productionChange, stockGain, trGain} from '../cards/actionPreviews';
+import {cardResourceGain, cardResourceIcon, drawGain, globalGain, globalParameterStepSize, isWorldGovernmentMove, oceanGain, productionChange, scaleStepsOfChip, stockGain, trGain, withImpliedRating} from '../cards/actionPreviews';
 import {divertedDataOf} from './divertedTerraforming';
 import {tileRatingEvents, vetoedStepsOf} from './vetoedRating';
 import {RATING_SKIP_CARD, RATING_SKIP_FORECAST_TITLE, RATING_SKIP_REASON, skippedRatingMark, skippedStepsOf} from './skippedRating';
@@ -251,8 +251,7 @@ function scaleStepsOf(effect: ActionEffect, parameter: GlobalParameter): number 
   if (scale === undefined) {
     return effect.amount;
   }
-  const delta = effect.current !== undefined && effect.resulting !== undefined ? effect.resulting - effect.current : effect.amount;
-  return Math.floor(delta / globalParameterStepSize(scale));
+  return scaleStepsOfChip(effect, globalParameterStepSize(scale));
 }
 
 /** ONE chip → the grant the second-order hooks see (undefined = a cost, a gain
@@ -780,7 +779,9 @@ function scaleBonusPass(player: IPlayer, grants: ReadonlyArray<EffectForecastGra
           facts.push(forecast.skipped(source, [chip], reason, {id: 'oxygen-temperature-bonus', note: 'The temperature is at its maximum'}));
           return;
         }
-        facts.push(forecast.exact(source, [chip], reason, {id: 'oxygen-temperature-bonus'}));
+        // (The degree pays its own rating like every scale chip's — `withImpliedRating`, the pass the printed chips go
+        // through: without it the line said one step and the press paid two. Refused whole under the veto, RX42.)
+        facts.push(forecast.exact(source, ratingVetoed(player) ? [chip] : withImpliedRating([chip]), reason, {id: 'oxygen-temperature-bonus'}));
         extra.push(grant);
         visit('temperature', grant.kind === 'global' ? grant.steps : 0);
       }
