@@ -51,6 +51,9 @@ type TruthWindow = {
   __tmTruthChips?: () => Array<ChipRead>,
   __tmTruthWhere?: () => string,
   __tmTruthBroken?: Array<BrokenPromise>,
+  /** The instruments that were READ with both words in hand (the figure and the server's), and how often — an instrument
+   *  missing here is one the witness is blind to, which no list of lies can say. */
+  __tmTruthRead?: Record<string, number>,
 };
 
 /**
@@ -103,6 +106,8 @@ export function plantViewWitness(): void {
       if (was === undefined || is === undefined || is === was) {
         continue;
       }
+      const read = (w.__tmTruthRead ??= {});
+      read[`promise/${pool}`] = (read[`promise/${pool}`] ?? 0) + 1;
       const steps = chips.filter((c) => c.pool === pool).map((c) => c.then - c.now);
       // (Every reading of the chips together: the sums of their subsets — a chain is all of them, an alternative is one.)
       const readings = new Set([0]);
@@ -125,12 +130,15 @@ export function plantViewWitness(): void {
   const own = w.fetch.bind(window);
   w.fetch = (async (...args: Parameters<typeof fetch>) => {
     const first = args[0];
-    const url = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as Request).url;
-    const answering = /\/player\/input(-batch)?(\?|$)/.test(url);
+    // (Resolved against the document: the product asks by a RELATIVE path — `player/input?id=…` — and a pattern that wants
+    //  the slash before it heard none of them: 168 tests of a first shard compared every figure with nothing.)
+    const asked = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as Request).url;
+    const url = new URL(asked, document.baseURI === 'about:blank' ? 'http://localhost/' : document.baseURI).pathname;
+    const answering = /\/player\/input(-batch)?$/.test(url);
     const chips = answering ? w.__tmTruthChips!() : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     const res = await own(...args);
-    if (res.ok && /\/(api\/player|player\/input|player\/input-batch)(\?|$)/.test(url)) {
+    if (res.ok && /\/(api\/player|player\/input|player\/input-batch)$/.test(url)) {
       void res.clone().json().then((view: ViewRead | undefined) => {
         if (view?.thisPlayer !== undefined && view.game !== undefined) {
           if (chips.length > 0 && w.__tmTruthView !== undefined) {
@@ -179,13 +187,18 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     return m === null ? undefined : Number(m[0].replace('−', '-'));
   };
   const reads: Array<{instrument: string, shown: number, applied: number}> = [];
+  const note = (instrument: string, shown: number, applied: number): void => {
+    reads.push({instrument, shown, applied});
+    const read = (w.__tmTruthRead ??= {});
+    read[instrument] = (read[instrument] ?? 0) + 1;
+  };
   const compare = (instrument: string, el: Element | null, text: (e: Element) => string, applied: unknown): void => {
     if (!seen(el) || typeof applied !== 'number') {
       return;
     }
     const shown = numberOf(text(el));
     if (shown !== undefined) {
-      reads.push({instrument, shown, applied});
+      note(instrument, shown, applied);
     }
   };
   const all = (el: Element): string => el.textContent ?? '';
@@ -240,7 +253,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     const applied = w.__tmTruthPool?.(view, pool);
     const nows = chips.filter((c) => c.pool === pool).map((c) => c.now);
     if (applied !== undefined) {
-      reads.push({instrument: `chip-now/${pool}`, shown: nows.includes(applied) ? applied : nows[0], applied});
+      note(`chip-now/${pool}`, nows.includes(applied) ? applied : nows[0], applied);
     }
   }
 
@@ -257,7 +270,10 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     // (Another figure or a newer view begins the difference anew: the instrument is following, not standing.)
     const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, since: now, said: false};
     s.apart[r.instrument] = at;
-    if (said === null && !at.said && now - at.since >= args.standMs) {
+    // (A figure the rail holds back stands through its whole wave — several tokens, one after another: 4.1 s measured in an
+    //  honest one. A hold is a lie only when it outlives any wave.)
+    const need = r.instrument.startsWith('held/') ? 3 * args.standMs : args.standMs;
+    if (said === null && !at.said && now - at.since >= need) {
       at.said = true;
       s.said++;
       said = {

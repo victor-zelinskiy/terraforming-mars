@@ -858,8 +858,9 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
       if (truth !== undefined && page !== undefined && !page.isClosed()) {
         const {truthScreens} = await import('./displayTruth');
         const views = await within('truth-views', truth.views());
+        const read = await within('truth-read', truth.read());
         const lies = await within('truth', truth.lies());
-        census.truth = {views, lies};
+        census.truth = {views, read, lies};
         census.screens = [...((census.screens as Array<unknown> | undefined) ?? []), ...truthScreens(lies)];
       }
     } catch (e) {

@@ -21,9 +21,14 @@ export {truthScreens} from './displayTruthReader';
 const KEY = 'display-truth';
 
 export type DisplayTruth = {
+  /** Every lie told, and the witness is STOPPED. */
   lies(): Promise<Array<TruthLie>>,
+  /** The lies told so far — the witness stands on. */
+  told(): Promise<Array<TruthLie>>,
   /** Views the page's own requests brought back — «armed, saw nothing» is told from «never heard the server». */
   views(): Promise<number>,
+  /** The instruments read with both words in hand, and how often — «saw no lie» is told from «never looked». */
+  read(): Promise<Record<string, number>>,
 };
 
 export async function armDisplayTruth(page: Page, config: Partial<TruthConfig> = {}): Promise<DisplayTruth> {
@@ -31,8 +36,12 @@ export async function armDisplayTruth(page: Page, config: Partial<TruthConfig> =
   await page.addInitScript({content: plant});
   await page.evaluate(plant).catch(() => undefined);
   const witness = await armWitness<TruthLie | null, TruthConfig>(page, KEY, displayTruthReader, {args: {...DISPLAY_TRUTH_DEFAULTS, ...config}, settled: true});
+  const held = <K extends '__tmTruthView' | '__tmTruthRead'>(name: K) => page.evaluate((key) => (window as unknown as Record<string, unknown>)[key], name);
+  const lie = (x: {v: TruthLie | null}): Array<TruthLie> => (x.v === null ? [] : [x.v]);
   return {
-    lies: async () => (await witness.stop()).map((x) => x.v).filter((v): v is TruthLie => v !== null),
-    views: async () => page.evaluate(() => (window as unknown as {__tmTruthView?: {n: number}}).__tmTruthView?.n ?? 0),
+    lies: async () => (await witness.stop()).flatMap(lie),
+    told: async () => (await witness.samples()).flatMap(lie),
+    views: async () => ((await held('__tmTruthView')) as {n: number} | undefined)?.n ?? 0,
+    read: async () => ((await held('__tmTruthRead')) as Record<string, number> | undefined) ?? {},
   };
 }
