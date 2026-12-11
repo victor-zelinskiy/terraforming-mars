@@ -3,18 +3,14 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /*
- * THE ARMED STRIP NEVER CUTS ITS OWN PLATE — the static guard of the strip's yield order (the screen census,
- * 2026-12-08: in the hand's head on the couch's 4K «ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ» lost 8 px to the strip's edge; on the
- * 1280×720 frame of the start the source's name lost 123 px and the badge «−25» 168 —
- * `text/cut/span.con-armed__struck`, `…__source`, `…__badge` to `div.con-armed.con-armed--strip`).
+ * THE ARMED STRIP SAYS EACH THING WHOLE — the static guard of the strip's order of yielding.
  *
- * The strip is ONE line that clips, and it shrinks with the head it stands in. Its formula took only free room and its
- * expiry yielded by an ellipsis — and then nothing else could: the kicker («ВЗВЕДЕНО НА СЛЕДУЮЩУЮ КАРТУ», the widest
- * member and the one that carries the least), the source and the plate were all rigid, so a strip narrower than the
- * three of them took the END of the line — the plate, the one member that is never to yield.
- *
- * The kicker yields by the family's rule for a line's kicker (the Parliament band's): `flex-basis: 0`, up to its own
- * words, an ellipsis in its own box.
+ * The strip is ONE line that clips, and it shrinks with the head it stands in. It was cut twice: with rigid members the
+ * line lost its END — the plate, the one thing it is for («ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ» by 8 px on the couch's 4K, 2026-12-08);
+ * with an ellipsis on three of them it kept a stump of each — «⚡ В… [art] Эксперты-экологи [ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ] Т… до
+ * следующего розыгрыша» (2026-12-12). So the members that give room give ALL of it (`.con-whole-or-none()`: whole, or not
+ * drawn): the formula first — it repeats the plate in words — the kicker after it, by the grow weight. Whose effect it is
+ * and what it does are rigid. The kicker and the formula are the only words of the strip that may be missing.
  *
  * What a browser shows is the contract's (`console-wg-play-from-hand.spec.ts` asks the audit of the hand's head).
  */
@@ -26,19 +22,15 @@ const rule = (text: string, selector: string): string => {
   const at = text.indexOf(`\n    ${selector} {`);
   return at < 0 ? '' : text.slice(at, text.indexOf('\n    }', at));
 };
-/** The members of the strip that CAN give room — by the line's one rule, or by an ellipsis in their own box. */
-function yielding(text: string): Array<string> {
-  const out: Array<string> = [];
-  for (const [name, selector] of [['kicker', '&--strip &__kicker'], ['formula', '&__formula'], ['expiry', '&__expiry']] as const) {
-    const body = rule(text, selector);
-    if (/text-overflow:\s*ellipsis;/.test(body) && /min-width:\s*0;/.test(body) && /flex:\s*(?:1 1 0|0 1 auto);/.test(body)) {
-      out.push(name);
-    }
-  }
-  return out;
+/** The members that give their whole room, with the weight that orders them. */
+function wholeOrNone(text: string): Array<string> {
+  return ['kicker', 'formula', 'source', 'effect', 'badge', 'struck'].flatMap((name) => {
+    const m = /\.con-whole-or-none\(1\.9rem(?:, (\d+))?\);/.exec(rule(text, `&__${name}`));
+    return m === null ? [] : [`${name} ${m[1] ?? '1'}`];
+  });
 }
 
-describe('the armed strip never cuts its own plate: the kicker yields before the plate loses a letter', () => {
+describe('the armed strip never cuts a member: what gives room is whole or is not drawn', () => {
   it('the premise: the strip is one line that clips and may shrink', () => {
     const block = sheet.slice(sheet.indexOf('\n.con-armed {'));
     expect(block).to.match(/\n\s{4}white-space:\s*nowrap;/);
@@ -46,18 +38,29 @@ describe('the armed strip never cuts its own plate: the kicker yields before the
     expect(rule(sheet, '&--strip')).to.match(/flex:\s*0 1 auto;/);
   });
 
-  it('the plate and the badge are rigid — they are what the line is for', () => {
-    expect(rule(sheet, '&__badge')).to.match(/flex:\s*0 0 auto;/);
-    expect(rule(sheet, '&__struck')).to.match(/flex:\s*0 0 auto;/);
+  it('the plate, the badge and the source are rigid — they are what the line is for', () => {
+    for (const member of ['&__badge', '&__struck', '&__source', '&__effect']) {
+      expect(rule(sheet, member), member).to.match(/flex:\s*0 0 auto;/);
+    }
   });
 
-  it('the kicker, the formula and the expiry give room — each in its own box', () => {
-    expect(yielding(sheet)).to.deep.equal(['kicker', 'formula', 'expiry']);
-    expect(rule(sheet, '&--strip &__kicker'), 'the kicker takes free room alone, up to its own words').to.match(/flex:\s*1 1 0;[\s\S]*max-width:\s*max-content;/);
+  it('the formula gives its room first, the kicker after it — and no member keeps a stump', () => {
+    expect(wholeOrNone(sheet)).to.deep.equal(['kicker 1000', 'formula 1']);
+    const strip = sheet.slice(sheet.indexOf('\n.con-armed {'), sheet.indexOf('\n}', sheet.indexOf('\n.con-armed {')));
+    expect(strip).to.not.match(/text-overflow:\s*ellipsis/);
   });
 
-  it('CONTROL — the strip as it stood (a rigid kicker) is told apart', () => {
-    const stood = sheet.replace(/\n {4}&--strip &__kicker \{[\s\S]*?\n {4}\}/, '');
-    expect(yielding(stood)).to.deep.equal(['formula', 'expiry']);
+  it('the mixin: a word breaks onto a line its box does not show — never an ellipsis, never a measure', () => {
+    const mixin = sheet.slice(sheet.indexOf('.con-whole-or-none(@line'), sheet.indexOf('\n}', sheet.indexOf('.con-whole-or-none(@line')));
+    expect(mixin).to.match(/flex:\s*@grow 1 0;/);
+    expect(mixin).to.match(/max-width:\s*max-content;/);
+    expect(mixin).to.match(/flex-wrap:\s*wrap;/);
+    expect(mixin).to.match(/align-content:\s*flex-start;/);
+    expect(mixin).to.match(/&::before \{ content: ''; width: 0; height: 100%; \}/);
+  });
+
+  it('CONTROL — the strip as it stood (three members with an ellipsis) is told apart', () => {
+    const stood = sheet.replace(/\.con-whole-or-none\(1\.9rem(?:, \d+)?\);/g, 'flex: 1 1 0; text-overflow: ellipsis;');
+    expect(wholeOrNone(stood)).to.deep.equal([]);
   });
 });

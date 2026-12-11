@@ -2072,10 +2072,62 @@ html.con-profile-tv {
    rollback / dev surfaces — only their floor, no relayout). The Deck stays
    the base contract; the e2e walk `console-pregame-showcase` (F) holds
    «below the floor = 0» on every pregame screen. */
+/* ═══ THE INTERFACE'S OWN WORDS STAND WHOLE ON THE COUCH (the screen census, 2026-12-12: 49 classes of words ended by an
+   ellipsis on 4K, most beside an empty half of the screen) ═══
+   A word the interface wrote wraps, or its neighbour yields; an ellipsis is left to what a PLAYER wrote (a long name) and
+   to a line whose whole text stands beside it on the same screen. One block, the couch's own: the other profiles keep
+   their lines. */
+html.con-profile-tv {
+    /* The first action's «ДАЛЕЕ» plates: a consequence is a sentence — it takes the lines it needs (the card has the
+       height of half a screen; on one line a plate lost up to 550 px of it). */
+    .con-start__firstact-next { align-items: baseline; }
+    .con-start__firstact-next-tile { align-self: center; }
+    .con-start__firstact-next-label { flex: 0 0 auto; }
+    .con-start__firstact-next-text,
+    .con-start__firstact-next-tail { white-space: normal; overflow: visible; text-wrap: pretty; }
+
+    /* The composer's «ДАЛЕЕ» row: the sentence and its constraint were squeezed TOGETHER — «перенесите тайл океа… — на
+       соседнюю клетку, отведённую под …». The constraint goes to a line of its own when the two do not fit one. */
+    .con-composer__next { white-space: normal; flex-wrap: wrap; padding-block: .3rem; row-gap: .1rem; }
+    .con-composer__next-text { flex: 0 1 auto; overflow: visible; }
+    .con-composer__next-tail { flex: 0 1 auto; overflow: visible; }
+
+    /* Who pays a part of a trade («Венерианский торговый узел»). */
+    .con-colfocus__rpart { white-space: normal; overflow: visible; line-height: 1.2; }
+
+    /* THE SITTING'S PLATE: its width is the band between the off-Mars spaces (R-35), so the room comes from the marks at
+       its head — the dot and the flag say «a decision waits», and the two lines of facts say which. */
+    .con-mandatory--sitting {
+        max-width: 28rem;
+        .con-mandatory__pulse, .con-mandatory__glyph { display: none; }
+        .con-mandatory__fact-kicker { letter-spacing: 0; }
+    }
+
+    /* The target rail names the card under the cursor in two lines of one row: the card's name is what is confirmed. */
+    .con-ptsel__railcard {
+        font-size: 1.05rem;
+        line-height: 1.05;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    /* «ИНДУСТРИАЛИСТЫ» — the one party name a tile of «Ваши эффекты» did not hold, by ten px: the tile's own padding and
+       the tracking give them. */
+    .con-parl__effects-row .con-parl__effects-name { letter-spacing: -.02em; margin-right: -.35rem; }
+    /* (The same pitch of the row: what the name gains in width the gap gives.) */
+    .con-ovpl__cats { column-gap: .1rem; }
+    .con-ovpl__cat { width: 5.1rem; }
+    .con-ovp__prow { gap: .45rem; }
+    .con-ovp__pname { font-size: .86rem; }
+}
+
 html.con-profile-tv {
     .cm-item { min-height: var(--con-hit-min); }
     .cm-item__label { font-size: 1.35rem; }
-    .cm-item__sub { font-size: 0.95rem; }
+    .cm-item__sub { font-size: 0.85rem; }
     .cm-item__badge { font-size: var(--con-t-secondary); min-width: 1.8rem; }
     .cm-row__name { font-size: 1.15rem; }
     .cm-row__value { font-size: 1.15rem; }

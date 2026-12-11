@@ -9,11 +9,13 @@
        :data-armed-source="source?.sourceKey">
     <span class="con-armed__spark" aria-hidden="true">⚡</span>
     <template v-if="variant === 'strip'">
-      <span class="con-armed__kicker">{{ $t('Armed for your next card') }}</span>
+      <span class="con-armed__kicker" data-whole-or-none><span>{{ $t('For your next card') }}</span></span>
       <span class="con-armed__art" :style="artStyle" aria-hidden="true"></span>
       <span class="con-armed__source">{{ sourceName }}</span>
-      <!-- The badge / plate never yields; the formula beside it is the FIRST member to yield (flex-basis 0, up to its
-           max-content), the expiry the second (an ellipsis in its own box) — never a plate cut by its neighbour. -->
+      <!-- THE STRIP SAYS EACH THING ONCE, AND WHOLE: WHEN (the kicker), WHOSE (the art and the name), WHAT (the badge /
+           the struck plate of every effect). The last two are rigid. The formula repeats the plate in words, so it gives
+           room first, and the kicker second (the ⚡ says «armed») — and each gives ALL of it: whole, or not drawn
+           (`.con-whole-or-none()`), never «Т…». -->
       <template v-for="e in effects" :key="e.key">
         <span class="con-armed__effect" :class="['con-armed__effect--' + e.kind, {'con-armed__effect--held': e.held}]" :data-armed-kind="e.kind">
           <span v-if="e.kind === 'requirementWaiver'" class="con-armed__struck" aria-hidden="true">{{ $t('Global requirements') }}</span>
@@ -21,9 +23,8 @@
           <PremiumPartyRequirementGlyph v-else-if="e.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq" />
           <span v-else class="con-armed__badge">{{ e.badge }}</span>
         </span>
-        <span class="con-armed__formula" :class="{'con-armed__formula--held': e.held}">{{ e.formula }}</span>
       </template>
-      <span class="con-armed__expiry">{{ expiry }}</span>
+      <span class="con-armed__formula" :class="{'con-armed__formula--held': formulaHeld}" data-whole-or-none><span>{{ formulas }}</span></span>
     </template>
     <template v-else>
       <span v-for="e in effects" :key="e.key" class="con-armed__chip" :class="['con-armed__chip--' + e.kind, {'con-armed__chip--held': e.held}]" :data-armed-kind="e.kind">
@@ -77,6 +78,13 @@ const source = computed((): ArmedEffectView | undefined => {
 });
 const sourceName = computed((): string => {
   return source.value?.sourceName ?? '';
+});
+/** Every effect in words, one line — drawn only where it stands whole. */
+const formulas = computed((): string => {
+  return props.effects.map((e) => e.formula).join(' · ');
+});
+const formulaHeld = computed((): boolean => {
+  return props.effects.some((e) => e.held === true);
 });
 const expiry = computed((): string => {
   return props.effects[0]?.expiry ?? '';

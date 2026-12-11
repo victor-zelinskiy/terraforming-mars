@@ -118,7 +118,9 @@ describe('the ONE-PLAY class on the client (TR49)', () => {
       expect(strip.find('[data-armed-strip]').attributes('data-armed-source')).eq(CED);
       expect(strip.find('[data-armed-kind="requirementWaiver"]').exists()).is.true;
       expect(strip.find('.con-armed__struck').exists(), 'the waiver is the struck plate').is.true;
-      expect(strip.text()).contains('Until your next card play');
+      expect(strip.find('.con-armed__kicker').text(), 'WHEN, once').eq('For your next card');
+      expect(strip.find('.con-armed__formula').text(), 'the effects in words, one line').eq(effects[0].formula);
+      expect(strip.find('[data-armed-strip]').attributes('aria-label')).contains('Until your next card play');
       const chip = mount(ConsoleArmedEffectsStrip, {...globalConfig, props: {effects, variant: 'chip'}});
       expect(chip.find('.con-armed--chip').exists()).is.true;
       expect(chip.find('.con-armed__kicker').exists(), 'the chip carries no kicker').is.false;

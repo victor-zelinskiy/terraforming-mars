@@ -19577,6 +19577,9 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         line-height: var(--con-vpx-lg-line, 1.07rem);
     }
     &__lg-piece {
+        /* (A BOX of the line, not a run of it: the template prints no space between two pieces, so two `nowrap` runs were
+           one unbreakable word — «4 Условные карты · +3 Фиксированн», cut mid-letter beside an empty second line.) */
+        display: inline-block;
         white-space: nowrap;
         margin-right: .55rem;
     }
@@ -40978,6 +40981,10 @@ dialog.con-zoom {
    4K, «1/2» 14 px past it in a vote. The name gives way first; the pill is as wide as what it says.) */
 .con-status__ribbon--dense .con-status__pstatus { min-width: min-content; }
 .con-status__ribbon--dense .con-status__pname { max-width: 12rem; }
+/* …and the LONG names give it: a short name is never cut (`ConsoleStatusStrip.shortName`). The shrink fell on every seat
+   alike, and five seats beside one long name read «A…», «Br…», «E…» on the couch's 4K. */
+.con-status__pname.con-status__pname--short { flex: 0 0 auto; }
+.con-status__player:has(> .con-status__pname--short) { flex-shrink: 0; }
 
 /* A deferred table question keeps the console's focus ring when the cursor is on it — the row's cursor LAYER paints
    over its own cool kant (TR58), so no rule of its own is needed. */

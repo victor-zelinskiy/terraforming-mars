@@ -161,7 +161,7 @@
     <!-- Honest availability status — information, never a button hint. A WORD on a kant (ledger EZ — the dock's
          status strip's grammar): no dot, no «✕»; the tone is the kant's and the word's, and the word says it. -->
     <footer class="con-coltile__status" :class="'con-coltile__status--' + status.kind">
-      <span v-if="status.kind !== 'none'" class="con-coltile__status-text">{{ status.text }}</span>
+      <span v-if="status.kind !== 'none'" class="con-coltile__status-text">{{ status.short ?? status.text }}</span>
       <span v-else class="con-coltile__status-idle" aria-hidden="true"></span>
     </footer>
   </div>
@@ -202,6 +202,8 @@ import {Color} from '@/common/Color';
 export type ConsoleColonyTileStatus = {
   kind: 'ok' | 'blocked' | 'inactive' | 'none',
   text: string,
+  /** The tile's own line when `text` is a sentence — the rail under the grid says the sentence (`colonyTileReason.ts`). */
+  short?: string,
 };
 
 type TrackCell = {index: number, marker: boolean, effective: boolean, passed: boolean};
