@@ -1045,7 +1045,28 @@ export function stackServes(kind: TaskKind): boolean {
  * same fact as a PARKED chain, stated for the other store (the leak detector asks both).
  */
 export function yieldedStackServes(kind: TaskKind): boolean {
-  return boardYielded.some((f) => f.serves.includes(kind));
+  return boardYielded.some((f) => f.serves.includes(kind)) || yieldedStackHosts(kind);
+}
+
+/** The questions that open as a STEP of the flow that raised them — wherever that flow stands at the moment. */
+const STEPS_OF_A_RETURNING_FLOW: ReadonlySet<TaskKind> = new Set(['colony', 'handSelect']);
+
+/**
+ * THE FLOW ASIDE FOR THE BOARD HOSTS THIS QUESTION THE MOMENT IT IS BACK (#399 — the bottle's game ap0:244013). The
+ * sitting stepped aside for its winner's tile; the tile drew a card, and behind it the same answer asked a colony. The
+ * frame waited for the board to be quiet, the question's door did not wait for the frame: with nothing on the live
+ * stack to host it, «Колонии» opened as a root of its own beside a sitting whose step it was. From there every road
+ * loses it — the return REPLACES the live stack, and a park over a park drops the first: «took the way back to the
+ * question still asked: colonies».
+ *
+ * So the question waits for its host, whose return is bounded and owned (`resumeYieldedStackOverQuietBoard`), and opens
+ * at the end of the trip, whichever end it is (`whenStackYieldedToBoardChanges`). A frame whose phase is over does not
+ * come back, and holds nothing.
+ */
+export function yieldedStackHosts(kind: TaskKind): boolean {
+  const top = boardYielded[boardYielded.length - 1];
+  return top !== undefined && STEPS_OF_A_RETURNING_FLOW.has(kind) && hostsAStep(top) &&
+    !boardYielded.some((frame) => anchorDead(frame.anchor));
 }
 
 /** Which frame serves `kind`, if any (for routing a prompt to its host) —
@@ -1100,12 +1121,13 @@ export function workspaceHostForStep(): WorkspaceFrameKind | undefined {
   // zone the new frame can never reach — it would render nowhere, forever,
   // which is the exact shape of the strand this module exists to remove.
   const top = workspaceStackState.frames[workspaceStackState.frames.length - 1];
-  if (top === undefined) {
-    return undefined;
-  }
-  const hosts = WORKSPACE_KINDS[top.kind].hosts;
-  return hosts === 'always' || (hosts === 'inFlow' && top.phase !== 'browse') ?
-    top.kind : undefined;
+  return top !== undefined && hostsAStep(top) ? top.kind : undefined;
+}
+
+/** May a step of its own flow be pushed onto this frame now? */
+function hostsAStep(frame: WorkspaceFrame): boolean {
+  const hosts = WORKSPACE_KINDS[frame.kind].hosts;
+  return hosts === 'always' || (hosts === 'inFlow' && frame.phase !== 'browse');
 }
 
 // ── the breadcrumb ──────────────────────────────────────────────────────────
@@ -1276,6 +1298,22 @@ export function workspaceLateralBackTarget(asked?: TaskKind): WorkspaceFrameKind
     return undefined;
   }
   return frames[frames.length - 2].kind;
+}
+
+/**
+ * THE PLAYER's OWN LOOK BESIDE A FLOW THAT IS ASIDE FOR THE BOARD (#399 — the bottle's game ap0:244013, the stack's own
+ * trail). The sitting stepped aside for its winner's tile; over the board the player opened «Колонии» from the wheel to
+ * look, and B there minimized it AS THE QUESTION's CHAIN: the sitting's question was set aside, «Вернуться к решению»
+ * led to a trade grid that answers nothing, and the sitting — back a moment later and minimized in its turn — dropped
+ * that park: «took the way back to the question still asked: colonies».
+ *
+ * The question's home is the flow that is away (`yieldedStackServes`), and nothing on the live stack is: frames at their
+ * browse layer, opened meanwhile. B closes them, one level at a time, like any look over the board.
+ */
+export function workspaceLookBesideYieldedFlow(asked: TaskKind | undefined): boolean {
+  const frames = workspaceStackState.frames;
+  return asked !== undefined && frames.length > 0 && yieldedStackServes(asked) &&
+    frames.every((frame) => backVerbFor(frame.phase) === 'close');
 }
 
 /**

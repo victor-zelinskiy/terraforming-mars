@@ -44,7 +44,7 @@ import ConsoleStartScene from '@/client/components/console/ConsoleStartScene.vue
 import ConsoleEndgameWorkspace from '@/client/components/console/ConsoleEndgameWorkspace.vue';
 import ConsoleRevealOverlay from '@/client/components/console/ConsoleRevealOverlay.vue';
 import ConsolePlayCardConfirm from '@/client/components/console/ConsolePlayCardConfirm.vue';
-import {endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, workspaceFrameIndex, workspaceFramePhase, workspaceStackBack, workspaceStackBackVerb, workspaceFrameHost, workspaceFrameIsOverlay, workspaceLateralBackTarget, workspaceSetAsideRefused, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
+import {endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, workspaceFrameIndex, workspaceFramePhase, workspaceStackBack, workspaceStackBackVerb, workspaceFrameHost, workspaceFrameIsOverlay, workspaceLateralBackTarget, workspaceLookBesideYieldedFlow, workspaceSetAsideRefused, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
 import {acceptsInput, isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {requestStdProjectCancel, stdProjectsFlowLive} from '@/client/console/consoleStdProjects';
 import {handStageTransitioning} from '@/client/console/consoleHandStageMotion';
@@ -2546,7 +2546,8 @@ export function createPadRouterController(shell: PadRouterPort) {
       // A LATERAL SCREEN OVER THE FLOW THAT ASKS (`workspaceLateralBackTarget` — the Colonies opened over a sitting):
       // B is ONE level, back to the frame that answers the question. Minimizing here parked both frames, and the way
       // back restored both — the lateral screen on top again, the answer's own page out of reach of every press.
-      if (workspaceLateralBackTarget(shell.shellTask?.kind) !== undefined) {
+      // …and so is a look opened over the board while that flow is ASIDE for it (`workspaceLookBesideYieldedFlow`, #399).
+      if (workspaceLateralBackTarget(shell.shellTask?.kind) !== undefined || workspaceLookBesideYieldedFlow(shell.shellTask?.kind)) {
         if (consoleState.section === 'hand') {
           void shell.closeHandWithReveal();
         } else {
