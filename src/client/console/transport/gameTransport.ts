@@ -112,6 +112,7 @@ import {noteSittingRise} from '@/client/console/parliament/sittingRise';
 import {seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleStepRewardBeat';
 import {openReactionSeedBlock, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 import {closeTellerBlock, openTellerBlock} from '@/client/console/resourceTransfer/oneTeller';
+import {otherSeatsMoves, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
 import {detectTableAnswerPayout, endTableAnswerPayout, runTableAnswerPayout, seedTableAnswers} from '@/client/console/parliament/tableAnswerBeat';
 import {seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {seedVenusBonusCellHold} from '@/client/console/scaleStepReward/venusBonusCellBeat';
@@ -1143,6 +1144,9 @@ async function presentAnswer(submit: LiveSubmit, newView: PlayerViewModel, wgtSu
       // …and the viewer's stock in both views: the price a conversion pays off the rail (PL-306) is flown only
       // when its row moved by exactly that price plus what the placement pays back.
       viewerStock: {before: stockReadingOf(currentView().thisPlayer), after: stockReadingOf(newView.thisPlayer)},
+      // …and what the REST of this answer did to those rows, as the server recorded it: the bot's turn that rode it (an
+      // attack on the very plants the tile was paid with), a card of the table that answered the placement.
+      others: {seats: otherSeatsMoves(currentView(), newView), answers: undeclaredAnswers(currentView(), newView, [])},
       // …and the server's record of what the cell's printed bonus PAID — a multiple (TR79 Ferrus Academy) plays the
       // printed beat once per multiple, never a guessed «×2».
       placements: newView.game?.tilePlacements,

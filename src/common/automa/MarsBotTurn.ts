@@ -208,6 +208,11 @@ export type MarsBotAttack = {
    * waiting on its target's pick.
    */
   cardResource?: CardResource;
+  /**
+   * WHICH CARD the cube left, for a resolved `resource: 'cube'` attack: the client counts the loss on that card's own
+   * counter when the viewer's reward lands on it in the same response. Absent wherever `cardResource` is.
+   */
+  card?: CardName;
   /** The printed demand ("loses up to N"). */
   demanded: number;
   /** What actually left the target's stock right now (0 when blocked / deferred). */

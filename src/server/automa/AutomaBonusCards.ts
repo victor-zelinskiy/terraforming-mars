@@ -184,7 +184,7 @@ export function resolveCubeRemoval(game: IGame, attack: Extract<CubeAttack, {kin
     const card = targets[0];
     const before = card.resourceCount;
     AutomaTurnLog.note(game, {kind: 'attack', attack: {
-      target: victim.color, resource: 'cube', cardResource: card.resourceType, demanded: 1, removed: 1,
+      target: victim.color, resource: 'cube', cardResource: card.resourceType, card: card.name, demanded: 1, removed: 1,
       before, after: before - 1, outcome: 'hit',
     }});
     // `removingPlayer` attributes the cube loss to the bot (LawSuit hook) and
