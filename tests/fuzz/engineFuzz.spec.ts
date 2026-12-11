@@ -19,6 +19,7 @@ import {batchTwin} from './batchTwin';
 import {playCampaign} from './campaignFuzz';
 import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
 import {describeShrunk, shrink, ShrinkLimits} from './shrink';
+import {rewardPageReading} from './shownIsPaid';
 
 /**
  * THE ENGINE FUZZ (FREEZE ZERO, stage 5 — `tests/fuzz/engineFuzz.ts`).
@@ -97,6 +98,7 @@ function summary(report: FuzzReport): string {
     `campaigns: ${report.campaigns.played} played (${report.campaigns.refused} refused when made), ${report.campaigns.finished} to their finale, ${report.campaigns.missions} missions — between them ${report.campaigns.bids} bids, ${report.campaigns.tenders} tenders activated, ${report.campaigns.cards} cards and ${report.campaigns.preludes} preludes carried, ${report.campaigns.restarts} restarts`,
     `batches: ${report.batches.games} games played again, ${report.batches.pairs} pairs posted — ${report.batches.landed} landed whole, ${report.batches.waited} waited for their question`,
     `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
+    `reward pages read while a sitting paid: ${report.shown.looks}, numbers of them held to what was paid: ${report.shown.compared}`,
     `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged} · saves a restart comes back to, loaded: ${report.reload.rolledBack}`,
     ...FUZZ_AXES.map((axis) => {
       const {of, covered, missing, outside} = coverageOf(report.coverage.played)[axis];
@@ -253,6 +255,20 @@ describe('engineFuzz — random legal games on the real engine', () => {
       // …and it carries the steps that led there.
       expect(result.violations.find((violation) => violation.invariant === 'I1')?.trace.length).to.be.at.least(5);
     });
+
+    /*
+     * The owner's game of 2026-12-10: Colonial Affairs paid the seats in turn, and the page of the seat still waiting read
+     * «× 0» — its record-less fallback — under a header that said «× 5». Shown to the judge, that page is named.
+     */
+    it('P-shown — a reward page that reads nothing until its seat is paid', () => {
+      const sitting = fuzzConfig(37, {space: 2, maxSteps: 900, viewEvery: 1_000_000});
+      const honest = runFuzzGame(sitting);
+      expect(honest.shown?.compared, 'this game holds a page to its payout').to.be.greaterThan(0);
+      expect(honest.violations.map((violation) => violation.key).filter((key) => key.startsWith('P-shown'))).to.deep.eq([]);
+      const lied = runFuzzGame(sitting, {rewardPage: (resolution, model, seat) =>
+        Object.fromEntries(Object.keys(rewardPageReading(resolution, model, seat, false)).map((row) => [row, 0]))});
+      expect(lied.violations.map((violation) => violation.key)).to.include('P-shown|RDX_UNITY_COLONIAL_AFFAIRS|ledger:multiplier');
+    }).timeout(60_000);
 
     it('I2 — a question nobody can answer (the judge of the engine, then the generator over the wire model)', () => {
       const {invariants} = invariantsOf((game, step) => {
