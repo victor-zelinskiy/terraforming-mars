@@ -774,6 +774,7 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     let page: Page | undefined;
     let witness: import('./motionContinuity').MotionWitness | undefined;
     let screens: import('./screenCensus').ScreenCensus | undefined;
+    let truth: import('./displayTruth').DisplayTruth | undefined;
     /** A read of the teardown, bounded: a page that does not answer costs the census this answer, never the test its timeout. */
     const within = <T>(what: string, read: Promise<T>, ms = 8_000): Promise<T> => {
       // (The bound's own timer is taken back the moment the read answers — a census leaves no live timer behind it.)
@@ -804,6 +805,12 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
           screens = c;
         }, (e) => {
           said('arm-screens', e);
+        }));
+        // DISPLAY TRUTH (`displayTruth.ts`): every instrument against the last view the server gave this page.
+        arming.push(import('./displayTruth').then(({armDisplayTruth}) => armDisplayTruth(born)).then((t) => {
+          truth = t;
+        }, (e) => {
+          said('arm-truth', e);
         }));
       };
       context.pages().forEach(arm);
@@ -846,6 +853,17 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
       }
     } catch (e) {
       said('screens', e);
+    }
+    try {
+      if (truth !== undefined && page !== undefined && !page.isClosed()) {
+        const {truthScreens} = await import('./displayTruth');
+        const views = await within('truth-views', truth.views());
+        const lies = await within('truth', truth.lies());
+        census.truth = {views, lies};
+        census.screens = [...((census.screens as Array<unknown> | undefined) ?? []), ...truthScreens(lies)];
+      }
+    } catch (e) {
+      said('truth', e);
     }
     try {
       if (page !== undefined && !page.isClosed()) {
