@@ -16,6 +16,7 @@
           'premium-tooltip': vetoed,
         }]"
         :data-diverted="diverted ? effect.diverted?.data : undefined"
+        :data-chip-pool="promise?.pool" :data-chip-now="promise?.now" :data-chip-then="promise?.then"
         :data-vetoed="vetoed ? effect.vetoed?.steps : undefined"
         :data-veto-source="vetoed ? vetoSource : undefined"
         :data-hint="vetoed ? vetoedHint : undefined">
@@ -159,7 +160,7 @@ import {computed, PropType} from 'vue';
 import {ActionEffect, ActionEffectBasis} from '@/common/models/ActionPreviewModel';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {wildIconUrl} from '@/client/components/premiumCard/premiumCardIcons';
-import {divertedChip, gainHasNoEffect, vetoedChip, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
+import {chipPromiseOf, divertedChip, gainHasNoEffect, vetoedChip, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
 import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {CARD_SKIP_CHIP_HINT, RatingRefusalSource, ratingRefusalSourceOf} from '@/client/console/ratingRefusal';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -299,6 +300,11 @@ const shortfall = computed((): boolean => {
 // effect» (`actionEffectReading.ts`): the resource still lands.
 const noEffect = computed((): boolean => {
   return props.moves === undefined && gainHasNoEffect(props.effect);
+});
+// What this chip promises, as a figure that can be checked (`chipPromiseOf`) — an effect that will NOT happen, or a price
+// the player cannot pay, promises nothing.
+const promise = computed((): {pool: string, now: number, then: number} | undefined => {
+  return props.skipped || shortfall.value ? undefined : chipPromiseOf(props.effect);
 });
 // A VP reading short of the next threshold — the neutral register.
 const vpSteady = computed((): boolean => {

@@ -7,14 +7,13 @@ import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie, truthScreen
  */
 describe('the display-truth reader — a figure on the screen against the server\'s last word', () => {
   const CFG: TruthConfig = {everyMs: 250, standMs: 4000, max: 10};
-  const page = window as unknown as {__tmTruthView?: unknown, __tmTruthState?: unknown, __tmTruthPlanted?: unknown, __tmMotion?: unknown};
+  const page = window as unknown as Record<string, unknown>;
+  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken'];
   let clock = 0;
   let ownNow: typeof performance.now;
   let ownFetch: typeof fetch;
   const forget = (): void => {
-    delete page.__tmTruthView;
-    delete page.__tmTruthState;
-    delete page.__tmTruthPlanted;
+    OWN.forEach((name) => delete page[name]);
   };
   const view = (over: Record<string, unknown> = {}, game: Record<string, unknown> = {}) => ({
     thisPlayer: {color: 'blue', megacredits: 20, plants: 5, plantProduction: 1, terraformRating: 21, victoryPointsBreakdown: {total: 30}, tags: {plant: 2}, ...over},
@@ -75,6 +74,13 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(20_000), 'one lie, one line').to.deep.equal([]);
   });
 
+  it('a figure the rail HOLDS BACK for tokens in flight is told apart — a hold that stands is a class of its own', () => {
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    expect(run(6_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+  });
+
   it('an instrument that is FOLLOWING is not standing: another figure, or a newer view, begins the difference anew', () => {
     served(view({plants: 9}));
     for (let shown = 5; shown < 9; shown++) {
@@ -111,6 +117,53 @@ describe('the display-truth reader — a figure on the screen against the server
     await new Promise((resolve) => setTimeout(resolve, 0));
     const kept = page.__tmTruthView as {view: {thisPlayer: {plants: number}}, n: number};
     expect([kept.view.thisPlayer.plants, kept.n], 'a refusal and a ping are no views').to.deep.equal([11, 1]);
+  });
+
+  describe('the forecast chips — «now» is the applied value, «then» is what the answer brings', () => {
+    const chips = (list: Array<[string, number, number]>): void => {
+      document.body.innerHTML = list.map(([pool, now, then]) => `<span data-chip-pool="${pool}" data-chip-now="${now}" data-chip-then="${then}"></span>`).join('');
+    };
+    /** One press: the chips stand, the answer leaves and brings `after`. */
+    const press = async (after: unknown): Promise<Array<TruthLie>> => {
+      window.fetch = (async () => {
+        const make = (): unknown => ({ok: true, json: async () => JSON.parse(JSON.stringify(after)), clone: make});
+        return make();
+      }) as unknown as typeof fetch;
+      delete page.__tmTruthPlanted;
+      plantViewWitness();
+      served(view());
+      await window.fetch('/player/input?id=p1');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return run(300);
+    };
+
+    it('a promise the answer does not keep is named: «+1» said, +2 paid', async () => {
+      chips([['stock/plants', 5, 6]]);
+      const lies = await press(view({plants: 7}));
+      expect(lies.map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['promise/stock/plants', '+1', '+2']]);
+      expect((truthScreens(lies)[0].findings as Array<{detail: string}>)[0].detail).to.equal('the chips on the screen said +1, the answer brought +2');
+    });
+
+    it('kept: one chip, a chain of two, one of two alternatives — and a pool that did not move is another press', async () => {
+      chips([['stock/plants', 5, 7]]);
+      expect(await press(view({plants: 7}))).to.deep.equal([]);
+      chips([['stock/plants', 5, 6], ['stock/plants', 6, 9]]);
+      expect(await press(view({plants: 9}))).to.deep.equal([]);
+      chips([['stock/plants', 5, 6], ['stock/plants', 5, 8]]);
+      expect(await press(view({plants: 8}))).to.deep.equal([]);
+      chips([['stock/plants', 5, 6], ['tr', 21, 22]]);
+      expect(await press(view())).to.deep.equal([]);
+    });
+
+    it('a chip whose «now» is not the applied value stands on a stale forecast; the second chip of a chain does not', () => {
+      window.fetch = (async () => undefined) as unknown as typeof fetch; // (this document has none: nothing is planted without it)
+      plantViewWitness();
+      served(view());
+      chips([['stock/plants', 5, 6], ['stock/plants', 6, 7], ['production/plants', 1, 2]]);
+      expect(run(10_000)).to.deep.equal([]);
+      chips([['production/plants', 3, 4]]);
+      expect(run(10_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['chip-now/production/plants', '3', '1']]);
+    });
   });
 
   it('a lie is a screen of the census: its class and its figures, filed like any other', () => {

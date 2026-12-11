@@ -6,7 +6,11 @@
 
 /** One instrument that stood telling something else than the applied view — said when it has stood long enough. */
 export type TruthLie = {
-  /** `rail/plants` · `rail/plants-production` · `rail/tr` · `tags/plant` · `strip/temperature` · `dock/hand` … */
+  /**
+   * `rail/plants` · `rail/plants-production` · `rail/tr` · `tags/plant` · `strip/temperature` · `dock/hand` … — a figure
+   * that stands (`held/plants`: while the rail holds a reward back, `data-rail-held` — a wave that never ends); `chip-now/<pool>` — a forecast chip whose «now» is not the applied value; `promise/<pool>` — a forecast
+   * whose «then» is not what the answer brought.
+   */
   instrument: string,
   shown: string,
   applied: string,
@@ -35,25 +39,92 @@ type ViewRead = {
   game?: Record<string, unknown> & {milestones?: Array<{name: string, scores?: Array<{color?: string, playerColor?: string, score?: number, playerScore?: number}>}>},
 };
 
+/** A forecast chip as the page printed it (`ActionEffectChip` — `data-chip-pool` / `-now` / `-then`). */
+type ChipRead = {pool: string, now: number, then: number};
+/** A promise the answer did not keep: the chips stood on the screen the press left from. */
+type BrokenPromise = {pool: string, said: string, brought: string, where: string};
+type TruthWindow = {
+  __tmTruthView?: {view: ViewRead, at: number, n: number},
+  __tmTruthPlanted?: boolean,
+  /** A pool of the viewer's, as the view holds it (`stock/plants` · `production/plants` · `tr` · `global/oxygen`). */
+  __tmTruthPool?: (view: ViewRead, pool: string) => number | undefined,
+  __tmTruthChips?: () => Array<ChipRead>,
+  __tmTruthWhere?: () => string,
+  __tmTruthBroken?: Array<BrokenPromise>,
+};
+
 /**
  * THE TRUTH IS WHAT THE SERVER SAID LAST: planted before the page's first script, it keeps the newest whole view any of
  * the page's own requests brought back (`api/player`, `player/input`, `player/input-batch`) — read off a CLONE of the
  * answer, so the product's own read of it is untouched. Self-contained (it is serialized).
+ *
+ * AND WHAT THE PRESS PROMISED: the forecast chips standing on the screen the moment an answer leaves are held to what
+ * the answer brings. A pool that moved by an amount NO reading of its chips gives — one chip, a chain, any of them
+ * together (alternatives stand side by side) — is a broken promise: «+1» said, +2 paid (the Hydronetwork's plants, the
+ * owner's game of 2026-12-10). A pool that did not move is no finding: the press was another one, or the effect is owed
+ * to a later step.
  */
 export function plantViewWitness(): void {
-  const w = window as unknown as {__tmTruthView?: {view: unknown, at: number, n: number}, __tmTruthPlanted?: boolean, fetch: typeof fetch};
+  const w = window as unknown as TruthWindow & {fetch: typeof fetch};
   if (w.__tmTruthPlanted === true || typeof w.fetch !== 'function') {
     return;
   }
   w.__tmTruthPlanted = true;
+  w.__tmTruthPool = (view, pool) => {
+    const [kind, name] = pool.split('/');
+    const me = view.thisPlayer ?? {};
+    const stem = name === 'megacredits' ? 'megacredit' : name === 'plants' ? 'plant' : name;
+    const value = kind === 'stock' ? me[name] : kind === 'production' ? me[`${stem}Production`] : kind === 'tr' ? me.terraformRating :
+      view.game?.[({oxygen: 'oxygenLevel', venus: 'venusScaleLevel'} as Record<string, string>)[name] ?? name];
+    return typeof value === 'number' ? value : undefined;
+  };
+  w.__tmTruthChips = () => Array.from(document.querySelectorAll('[data-chip-pool]')).filter((el) => {
+    const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
+    return typeof ask !== 'function' || ask.call(el, {visibilityProperty: true, opacityProperty: true});
+  }).map((el) => ({
+    pool: el.getAttribute('data-chip-pool') ?? '', now: Number(el.getAttribute('data-chip-now')), then: Number(el.getAttribute('data-chip-then')),
+  }));
+  w.__tmTruthWhere = () => {
+    const surfaces = Array.from(document.querySelectorAll('[data-motion-surface]')).map((el) => el.getAttribute('data-motion-surface') ?? '').filter((v) => v !== '').sort().join('+');
+    const scene = Array.from(document.querySelector('.con-root')?.classList ?? []).filter((c) => /--(?:terraformed|finale|endgame|generation|scene|planet-focus|board-peek)/.test(c)).sort().join('+');
+    const crumb = (document.querySelector('.con-wshead')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    return `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${scene} | ${crumb}`;
+  };
+  const broken = (chips: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string): void => {
+    for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
+      const was = w.__tmTruthPool!(before, pool);
+      const is = w.__tmTruthPool!(after, pool);
+      if (was === undefined || is === undefined || is === was) {
+        continue;
+      }
+      const steps = chips.filter((c) => c.pool === pool).map((c) => c.then - c.now);
+      // (Every reading of the chips together: the sums of their subsets — a chain is all of them, an alternative is one.)
+      const readings = new Set([0]);
+      for (const step of steps.slice(0, 10)) {
+        for (const sum of Array.from(readings)) {
+          readings.add(sum + step);
+        }
+      }
+      if (!readings.has(is - was)) {
+        const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
+        (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where});
+      }
+    }
+  };
   const own = w.fetch.bind(window);
   w.fetch = (async (...args: Parameters<typeof fetch>) => {
-    const res = await own(...args);
     const first = args[0];
     const url = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as Request).url;
+    const answering = /\/player\/input(-batch)?(\?|$)/.test(url);
+    const chips = answering ? w.__tmTruthChips!() : [];
+    const where = answering ? w.__tmTruthWhere!() : '';
+    const res = await own(...args);
     if (res.ok && /\/(api\/player|player\/input|player\/input-batch)(\?|$)/.test(url)) {
-      void res.clone().json().then((view: {thisPlayer?: unknown, game?: unknown} | undefined) => {
+      void res.clone().json().then((view: ViewRead | undefined) => {
         if (view?.thisPlayer !== undefined && view.game !== undefined) {
+          if (chips.length > 0 && w.__tmTruthView !== undefined) {
+            broken(chips, w.__tmTruthView.view, view, where);
+          }
           w.__tmTruthView = {view, at: performance.now(), n: (w.__tmTruthView?.n ?? 0) + 1};
         }
       }, () => undefined);
@@ -65,13 +136,18 @@ export function plantViewWitness(): void {
 /** The page's look — self-contained. `null`: nothing new to say. */
 export function displayTruthReader(args: TruthConfig): TruthLie | null {
   type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, since: number, said: boolean}>, said: number};
-  const w = window as unknown as {
-    __tmTruthView?: {view: ViewRead, at: number, n: number},
-    __tmTruthState?: State,
-    __tmMotion?: {live?: {size: number}},
-  };
+  const w = window as unknown as TruthWindow & {__tmTruthState?: State, __tmMotion?: {live?: {size: number}}};
   const now = performance.now();
   const s = (w.__tmTruthState ??= {at: -Infinity, apart: {}, said: 0});
+  const profile = Array.from(document.documentElement.classList).find((c) => c.startsWith('con-profile-'))?.slice('con-profile-'.length);
+  const promise = s.said < args.max ? w.__tmTruthBroken?.shift() : undefined;
+  if (promise !== undefined) {
+    s.said++;
+    return {
+      instrument: `promise/${promise.pool}`, shown: promise.said, applied: promise.brought, heldMs: 0, moving: false, where: promise.where,
+      ...(profile !== undefined ? {profile} : {}),
+    };
+  }
   const truth = w.__tmTruthView;
   if (truth === undefined || now - s.at < args.everyMs || s.said >= args.max || document.querySelector('.boot-loader, .con-load') !== null) {
     return null;
@@ -110,15 +186,16 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   const player = mine ? view.thisPlayer : (view.players ?? []).find((p) => p.color === seat);
   // (A bot's rail reads the Automa's own rows — other instruments, not asked here.)
   if (rail !== null && player !== undefined && rail.querySelector('.con-res__row--bot') === null) {
+    const of = rail.hasAttribute('data-rail-held') ? 'held' : 'rail';
     for (const key of ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']) {
       const row = rail.querySelector(`.con-res__row--${key}`);
-      compare(`rail/${key}`, row?.querySelector('.con-res__digits') ?? null, own, player[key]);
+      compare(`${of}/${key}`, row?.querySelector('.con-res__digits') ?? null, own, player[key]);
       const production = key === 'megacredits' ? 'megacreditProduction' : `${key.replace(/s$/, '')}Production`;
-      compare(`rail/${key}-production`, row?.querySelector('.con-res__prod') ?? null, own, player[production] ?? player[`${key}Production`]);
+      compare(`${of}/${key}-production`, row?.querySelector('.con-res__prod') ?? null, own, player[production] ?? player[`${key}Production`]);
     }
-    compare('rail/tr', rail.querySelector('.con-score__value--tr'), own, player.terraformRating);
+    compare(`${of}/tr`, rail.querySelector('.con-score__value--tr'), own, player.terraformRating);
     if (mine) {
-      compare('rail/vp', rail.querySelector('.con-score__value:not(.con-score__value--tr)'), own, player.victoryPointsBreakdown?.total);
+      compare(`${of}/vp`, rail.querySelector('.con-score__value:not(.con-score__value--tr)'), own, player.victoryPointsBreakdown?.total);
     }
     // (A cell that prints a law's own addition is the effective count — another figure than the printed tags.)
     for (const cell of Array.from(rail.querySelectorAll('[data-tag-cell]'))) {
@@ -145,10 +222,16 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   const dock = document.querySelector('.con-handdock[data-hand-total]');
   compare('dock/hand', dock, (e) => e.getAttribute('data-hand-total') ?? '', view.cardsInHand?.length);
 
-  const surfaces = Array.from(document.querySelectorAll('[data-motion-surface]')).map((el) => el.getAttribute('data-motion-surface') ?? '').filter((v) => v !== '').sort().join('+');
-  const scene = Array.from(document.querySelector('.con-root')?.classList ?? []).filter((c) => /--(?:terraformed|finale|endgame|generation|scene|planet-focus|board-peek)/.test(c)).sort().join('+');
-  const crumb = (document.querySelector('.con-wshead')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  const profile = Array.from(document.documentElement.classList).find((c) => c.startsWith('con-profile-'))?.slice('con-profile-'.length);
+  // ── THE FORECAST CHIPS — a chip's «now» is the applied value. (A chain's second chip starts where the first ends: a
+  //    pool is judged by its chips together — one of them must stand on the applied value.) ──
+  const chips = w.__tmTruthChips?.() ?? [];
+  for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
+    const applied = w.__tmTruthPool?.(view, pool);
+    const nows = chips.filter((c) => c.pool === pool).map((c) => c.now);
+    if (applied !== undefined) {
+      reads.push({instrument: `chip-now/${pool}`, shown: nows.includes(applied) ? applied : nows[0], applied});
+    }
+  }
 
   let said: TruthLie | null = null;
   const apartNow = new Set<string>();
@@ -168,7 +251,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       s.said++;
       said = {
         instrument: r.instrument, shown, applied, heldMs: Math.round(now - at.since), moving: (w.__tmMotion?.live?.size ?? 0) > 0,
-        where: `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${scene} | ${crumb}`,
+        where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
         ...(profile !== undefined ? {profile} : {}),
       };
     }
@@ -188,7 +271,9 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
     ...(lie.profile !== undefined ? {profile: lie.profile} : {}),
     findings: [{
       cls: `truth/${lie.instrument}`, kind: 'truth', sig: lie.instrument, label: '', px: 0,
-      detail: `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}`,
+      detail: lie.instrument.startsWith('promise/') ?
+        `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}` :
+        `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}`,
     }],
   }));
 }

@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
-import {divertedTileOf, gainAtParameterLimit, gainHasNoEffect, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
+import {chipPromiseOf, divertedTileOf, gainAtParameterLimit, gainHasNoEffect, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
 
 /*
  * «N → N» READS TWO WAYS (the owner's decision of 2026-10-15): a parameter at its limit is a wasted step («no
@@ -34,6 +34,19 @@ describe('actionEffectReading', () => {
     expect(gainAtParameterLimit(zero)).to.eq(false);
     expect(gainHasNoEffect(gain('microbe', undefined, undefined, 0)), 'a pool-less zero').to.eq(true);
     expect(gainHasNoEffect(gain('microbe', undefined, undefined, 1))).to.eq(false);
+  });
+
+  it('what a chip PROMISES, as a checkable figure: the viewer\'s own pool and its now → then — nothing for a card\'s pool, a replaced unit, a VP reading', () => {
+    const chip = (icon: string, over: Partial<ActionEffect> = {}): ActionEffect => ({direction: 'gain', icon, amount: 1, current: 5, resulting: 6, ...over});
+    expect(chipPromiseOf(chip('plants'))).to.deep.eq({pool: 'stock/plants', now: 5, then: 6});
+    expect(chipPromiseOf(chip('plants', {note: 'production'}))?.pool).to.eq('production/plants');
+    expect(chipPromiseOf(chip('tr'))?.pool).to.eq('tr');
+    expect(chipPromiseOf(chip('ocean'))?.pool).to.eq('global/oceans');
+    expect(chipPromiseOf(chip('plants', {note: 'on this card'})), 'a pool of a card').to.eq(undefined);
+    expect(chipPromiseOf(chip('microbe', {host: 'Decomposers'}))).to.eq(undefined);
+    expect(chipPromiseOf(chip('vp'))).to.eq(undefined);
+    expect(chipPromiseOf(chip('oxygen', {diverted: {data: 1}} as Partial<ActionEffect>)), 'the law replaces it').to.eq(undefined);
+    expect(chipPromiseOf({direction: 'gain', icon: 'plants', amount: 2}), 'no single pool to show').to.eq(undefined);
   });
 
   it('a cost is never read as a gain that does nothing', () => {
