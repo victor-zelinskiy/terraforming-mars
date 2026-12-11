@@ -13,7 +13,8 @@ import {ConsoleSheetRow} from '@/client/components/console/consoleSheetTypes';
 import {maFocusState} from '@/client/console/consoleMaFocus';
 import {consoleStartState} from '@/client/console/consoleStartState';
 import {firstActionBeatInFlight} from '@/client/console/startFirstAction';
-import {workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceSetAsideAsked, workspaceSetAsideRefused, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceSetAsideAsked, workspaceSetAsideRefused, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind, workspaceLookBesideYieldedFlow, workspaceStackBack} from '@/client/console/consoleWorkspaceStack';
+import {taskFor} from '@/client/console/consoleTaskRouter';
 import {noteSittingDoorRefused, supersedeLookAsideForSitting} from '@/client/console/parliament/sittingRise';
 import {resetStdProjectsFlow} from '@/client/console/consoleStdProjects';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
@@ -289,6 +290,12 @@ export function createWorkspaceController(shell: WorkspacePort) {
     // gap between the answered build and the flow's own ending parked the finished build. A B OWED on flying tokens
     // (below) runs this very function when they land — so it is asked then too.
     if (shell.finishedOverFreeTurn()) {
+      return;
+    }
+    // A LOOK IS NOT THE QUESTION's CHAIN (#399): the flow that asks is aside for the board, and what stands here the player
+    // opened meanwhile — there is nothing of the question to set aside in it. It closes.
+    if (workspaceLookBesideYieldedFlow(taskFor(shell.playerView)?.kind)) {
+      workspaceStackBack();
       return;
     }
     // A SURFACE NEVER FOLDS UNDER ITS OWN TOKEN — a collapse is a fold too (inventory R16: B collapsed the Parliament

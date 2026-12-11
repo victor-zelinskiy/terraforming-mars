@@ -29,7 +29,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
-import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceFrameStand, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind, stackServes, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceFrameStand, questionSurfaceAbsent, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind, stackServes, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -250,6 +250,7 @@ export type WiringPort = {
   syncHydroBonusDoor: UnwrapRef<HydroController['syncHydroBonusDoor']>,
   taskEmbedTarget: UnwrapRef<RouterController['taskEmbedTarget']>,
   taskGateHeld: UnwrapRef<MandatoryController['taskGateHeld']>,
+  consoleForegroundBusy: UnwrapRef<ParliamentController['consoleForegroundBusy']>,
   thisPlayer: UnwrapRef<SeatController['thisPlayer']>,
   tilePlacementHolds: UnwrapRef<PlacementController['tilePlacementHolds']>,
   viewerAskedNothing: UnwrapRef<SeatController['viewerAskedNothing']>,
@@ -660,6 +661,21 @@ export function createWiringController(shell: WiringPort) {
     }
   }
 
+  /**
+   * THE STACK'S TRIP TO THE BOARD IS OVER — back on the screen, finished there or its phase gone: every end is this
+   * edge. A question whose surface waited for its host (`yieldedStackHosts` — #399) opens now: inside the host that
+   * came back, or as a screen of its own when none did. A foreground still busy opens it on its own falling edge.
+   */
+  function whenStackYieldedToBoardChanges(aside: boolean, was: boolean): void {
+    if (aside || !was || consoleState.task.deferred || shell.taskGateHeld || shell.consoleForegroundBusy) {
+      return;
+    }
+    const task = taskFor(shell.playerView);
+    if (task !== undefined && (task.kind === 'colony' || task.kind === 'handSelect') && questionSurfaceAbsent(task.kind)) {
+      shell.openShellTaskSurface(task);
+    }
+  }
+
   // THE PARLIAMENT'S SITTING FRAME — the same contract: the falling edge
   // (the political phase is over) closes a PHASE-anchored Parliament root,
   // parked or standing. A Parliament the player walked into on their own
@@ -791,6 +807,8 @@ export function createWiringController(shell: WiringPort) {
 
   const offStartAside: {value: (() => void) | undefined} = {value: undefined};
 
+  const offStackAside: {value: (() => void) | undefined} = {value: undefined};
+
   const ownerEdge = {answer: '', facts: ''};
   const offOwnerEdge: {value: (() => void) | undefined} = {value: undefined};
 
@@ -859,6 +877,8 @@ export function createWiringController(shell: WiringPort) {
     // …and the same law's THIRD door: a start that only hid its scene (#25). Watched from the mount, not from the
     // controller's construction: the fact reads the port, which is bound only after the last controller.
     offStartAside.value = watch(() => shell.startAsideForBoard, (now, was) => shell.whenStartAsideForBoardChanges(now, was));
+    // …and the stack's own trip to the board (#399): whichever end it has, the question that waited for its host opens.
+    offStackAside.value = watch(() => stackYieldedToBoard(), (aside, was) => whenStackYieldedToBoardChanges(aside, was));
     // A frame's beat past its own bound (the frame machine's structural net — the arbiter cuts a quiet beat much sooner):
     // the same teardown the arbiter's rung runs.
     registerFrameBeatExpired((kind, phase) => shell.forceRecoverStuckWorkspace(kind, `[workspace-stall] beat «${kind}:${phase}» torn down at the frame's own bound`));
@@ -1527,6 +1547,8 @@ ${ownerEdge.facts}`;
     registerTaskBeatHome(undefined);
     offStartAside.value?.();
     offStartAside.value = undefined;
+    offStackAside.value?.();
+    offStackAside.value = undefined;
     registerBoardHomeLayers(undefined);
     registerFrameBeatExpired(undefined);
     registerAnchorDropListener(undefined);
