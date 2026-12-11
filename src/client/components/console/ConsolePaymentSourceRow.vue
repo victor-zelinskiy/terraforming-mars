@@ -32,7 +32,7 @@
     <!-- STOCK — `before → after`, the SAME semantic in both densities. -->
     <span class="con-payrow__cell con-payrow__cell--stock">
       <span class="con-payrow__cap">{{ $t('Remaining') }}</span>
-      <span class="con-payrow__stock">
+      <span class="con-payrow__stock" v-bind="paymentRowAttrs(row)">
         <span class="con-payrow__before">{{ row.available }}</span>
         <span class="con-payrow__arrow" aria-hidden="true">→</span>
         <span class="con-payrow__after">{{ row.remaining }}</span>
@@ -95,7 +95,7 @@
  * naming the resource, what is spent, what remains and what it is worth.
  */
 import {computed, PropType} from 'vue';
-import {PaymentSourceRow, paymentUnitIcon, paymentUnitLabel} from '@/client/console/paymentPlan';
+import {PaymentSourceRow, paymentRowAttrs, paymentUnitIcon, paymentUnitLabel} from '@/client/console/paymentPlan';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {$t, translateText} from '@/client/directives/i18n';

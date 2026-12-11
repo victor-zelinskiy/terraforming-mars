@@ -98,7 +98,7 @@
 
               <!-- current → resulting on the player's OWN stock: the point of
                    choosing where a bonus lands is seeing what it becomes. -->
-              <span class="con-lanes__stock">
+              <span class="con-lanes__stock" v-bind="promiseAttrs(poolPromise(lane.key, lane.available, (lane.available ?? 0) + valueOf(lane)))">
                 <span class="con-lanes__cur" :class="{'con-lanes__cur--faded': valueOf(lane) > 0}">{{ lane.available }}</span>
                 <template v-if="valueOf(lane) > 0">
                   <span class="con-lanes__arrow" aria-hidden="true">→</span>
@@ -184,6 +184,7 @@
  * server-shape decision — which `and` holds the amounts for the chosen branch,
  * what the response looks like — lives in the pure `compositePrompts` adapter.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';

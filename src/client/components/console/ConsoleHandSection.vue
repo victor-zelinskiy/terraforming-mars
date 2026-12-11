@@ -103,7 +103,8 @@
           <span class="con-hand__salebar-source">{{ $t(a.source) }}</span>
           <span v-if="sale.count === 0 && a.icon !== ''" class="con-hand__salebar-rate">{{ $t('per card') }}</span>
         </span>
-        <span class="con-hand__salebar-item con-hand__salebar-item--total" :class="{'con-hand__salebar-item--zero': sale.count === 0}">
+        <span class="con-hand__salebar-item con-hand__salebar-item--total" :class="{'con-hand__salebar-item--zero': sale.count === 0}"
+              v-bind="promiseAttrs(poolPromise('megacredits', sale.before, sale.after))">
           <i class="resource_icon resource_icon--megacredits con-hand__salebar-mc" aria-hidden="true"></i>
           <b class="con-hand__salebar-num">{{ sale.before }}</b>
           <span class="con-hand__salebar-arrow" aria-hidden="true">→</span>
@@ -194,7 +195,8 @@
           <b class="con-hand__salebar-num">+{{ pickCardGain }}</b>
           <i class="resource_icon resource_icon--cards con-hand__salebar-mc" aria-hidden="true"></i>
         </span>
-        <span v-if="selectPayout.current !== undefined" class="con-hand__salebar-item con-hand__salebar-item--total" :class="{'con-hand__salebar-item--zero': pickCount === 0}">
+        <span v-if="selectPayout.current !== undefined" class="con-hand__salebar-item con-hand__salebar-item--total" :class="{'con-hand__salebar-item--zero': pickCount === 0}"
+              v-bind="promiseAttrs(poolPromise(selectPayout.icon, selectPayout.current, selectPayout.current + pickGain))">
           <i :class="payoutIconClass" class="con-hand__salebar-mc" aria-hidden="true"></i>
           <b class="con-hand__salebar-num">{{ selectPayout.current }}</b>
           <span class="con-hand__salebar-arrow" aria-hidden="true">→</span>
@@ -595,6 +597,7 @@
  * shell; the info panel under the album carries the play state + the SERVER's
  * structured unplayable reasons. Button hints live ONLY in the footer.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import Card from '@/client/components/card/CardFace.vue';
 import {artTierForWidth, CardArtTier, preloadPremiumCardArt} from '@/client/cards/cardArt';

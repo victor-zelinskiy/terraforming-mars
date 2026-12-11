@@ -134,7 +134,7 @@
           <span v-if="row.chips.length > 0" class="con-deckpick__vchips">
             <span v-for="(chip, c) in row.chips" :key="c" class="con-deckpick__vchip" :data-verdict-chip="chip.kind">
               <span class="con-deckpick__vchip-icon" :class="chipIconClass(chip)" aria-hidden="true"></span>
-              <span class="con-deckpick__vchip-num">{{ chip.from }} → {{ chip.to }}</span>
+              <span class="con-deckpick__vchip-num" v-bind="chip.kind === 'megacredits' ? promiseAttrs(poolPromise('megacredits', chip.from, chip.to)) : {}">{{ chip.from }} → {{ chip.to }}</span>
             </span>
           </span>
           <span v-if="row.reason !== undefined" class="con-deckpick__vreason" data-verdict-reason>{{ verdictText(row.reason) }}</span>
@@ -216,6 +216,7 @@
  * card played from hand.
  *
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {probeTick} from '@/client/console/probeTick';

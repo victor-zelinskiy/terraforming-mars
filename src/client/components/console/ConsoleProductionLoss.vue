@@ -32,7 +32,7 @@
 
               <!-- current → resulting (было → станет), shown as signed
                    production so the "income" reads (and negative M€ works). -->
-              <span class="con-prodloss__values">
+              <span class="con-prodloss__values" v-bind="promiseAttrs(poolPromise(row.unit, row.current, resultingFor(row), true))">
                 <span class="con-prodloss__cur" :class="{'con-prodloss__cur--faded': lossFor(row.unit) > 0}">{{ fmt(row.current) }}</span>
                 <template v-if="lossFor(row.unit) > 0">
                   <span class="con-prodloss__arrow" aria-hidden="true">→</span>
@@ -93,6 +93,7 @@
  * For a cost-1 loss the whole thing is single-pick: A on another row simply
  * MOVES the single −1 there.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {RootElHolder} from '@/client/components/rootEl';

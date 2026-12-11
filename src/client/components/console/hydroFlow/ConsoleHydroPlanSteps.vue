@@ -45,7 +45,8 @@
             </span>
             <span class="con-hydro__choice-read">
               <span v-if="opt.line.labelKey" class="con-hydro__choice-name">{{ $t(opt.line.labelKey) }}</span>
-              <span class="con-hydro__choice-values" :class="{'con-hydro__choice-values--wide': choiceValuesWide(opt.line.before, opt.line.after)}">
+              <span class="con-hydro__choice-values" :class="{'con-hydro__choice-values--wide': choiceValuesWide(opt.line.before, opt.line.after)}"
+                    v-bind="promiseAttrs(poolPromise(opt.line.resource, opt.line.before, opt.line.after, opt.line.production))">
                 <b>{{ opt.line.before }}</b>
                 <i class="con-hydro__choice-arrow" aria-hidden="true">→</i>
                 <b class="con-hydro__choice-after">{{ opt.line.after }}</b>
@@ -91,6 +92,7 @@
  * and emits the active decision's pick — focus and confirm stay the caller's,
  * exactly as they are for the single-step flow.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, PropType} from 'vue';
 import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import ConsoleForecastReactions from '@/client/components/console/ConsoleForecastReactions.vue';

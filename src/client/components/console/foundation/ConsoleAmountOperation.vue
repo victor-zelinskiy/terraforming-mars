@@ -6,7 +6,7 @@
       <i class="con-convert__res resource_icon" :class="'resource_icon--' + vm.from.icon" aria-hidden="true"></i>
       <span v-if="vm.from.labelKey !== ''" class="con-convert__name">{{ $t(vm.from.labelKey) }}</span>
       <span v-if="vm.from.production" class="con-convert__scope">{{ $t('Production rate') }}</span>
-      <span v-if="vm.from.current !== undefined" class="con-convert__figures">
+      <span v-if="vm.from.current !== undefined" class="con-convert__figures" v-bind="promiseAttrs(poolPromise(vm.from.icon, vm.from.current, vm.from.after, vm.from.production))">
         <span class="con-convert__cur">{{ vm.from.current }}</span>
         <span class="con-convert__arr" aria-hidden="true">→</span>
         <span class="con-convert__aft">{{ vm.from.after }}</span>
@@ -18,7 +18,7 @@
       <i class="con-convert__res resource_icon" :class="'resource_icon--' + vm.to.icon" aria-hidden="true"></i>
       <span v-if="vm.to.labelKey !== ''" class="con-convert__name">{{ $t(vm.to.labelKey) }}</span>
       <span v-if="vm.to.production" class="con-convert__scope">{{ $t('Production rate') }}</span>
-      <span v-if="vm.to.current !== undefined" class="con-convert__figures">
+      <span v-if="vm.to.current !== undefined" class="con-convert__figures" v-bind="promiseAttrs(poolPromise(vm.to.icon, vm.to.current, vm.to.after, vm.to.production))">
         <span class="con-convert__cur">{{ vm.to.current }}</span>
         <span class="con-convert__arr" aria-hidden="true">→</span>
         <span class="con-convert__aft con-convert__aft--gain">{{ vm.to.after }}</span>
@@ -52,6 +52,7 @@
  * is ALWAYS in layout (opacity at neutral), the note line is reserved unless
  * `compact`.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {ConversionPromptVm} from '@/client/console/conversionPromptModel';

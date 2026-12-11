@@ -13,7 +13,7 @@
         <span class="con-hydro__delta-ico" :class="{'con-hydro__delta-ico--prod': l.production}">
           <span class="con-hydro__delta-img" :class="iconClass(l)" aria-hidden="true"></span>
         </span>
-        <span class="con-hydro__beforeafter"><b>{{ l.before }}</b> <span aria-hidden="true">→</span> <b class="con-hydro__after">{{ l.after }}</b></span>
+        <span class="con-hydro__beforeafter" v-bind="lineAttrs(l)"><b>{{ l.before }}</b> <span aria-hidden="true">→</span> <b class="con-hydro__after">{{ l.after }}</b></span>
         <span v-if="l.delta !== 0" class="con-hydro__plus">+{{ l.delta }}</span>
         <span v-else class="con-hydro__zero">{{ $t('No change') }}</span>
       </span>
@@ -43,7 +43,7 @@
           <span class="con-hydro__delta-ico">
             <span class="con-hydro__delta-img" :class="iconClassFor(b.resource)" aria-hidden="true"></span>
           </span>
-          <span class="con-hydro__beforeafter"><b>{{ b.before }}</b> <span aria-hidden="true">→</span> <b class="con-hydro__after">{{ b.after }}</b></span>
+          <span class="con-hydro__beforeafter" v-bind="promiseAttrs(poolPromise(b.resource, b.before, b.after))"><b>{{ b.before }}</b> <span aria-hidden="true">→</span> <b class="con-hydro__after">{{ b.after }}</b></span>
           <span class="con-hydro__plus">+{{ b.amount }}</span>
         </span>
       </span>
@@ -72,6 +72,7 @@
 import {computed, PropType} from 'vue';
 import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import {$t} from '@/client/directives/i18n';
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {HydroDeltaLine, HydroRewardView} from '@/client/components/hydronetwork/hydroReward';
 import {HydroStage} from '@/client/components/hydronetwork/hydroStages';
@@ -95,6 +96,10 @@ const props = defineProps({
 const unresolved = computed((): boolean => {
   return props.options !== undefined && props.options.length > 1;
 });
+/** What the line promises, checkable — a card's animals and a tag are no pool of the rail. */
+function lineAttrs(l: HydroDeltaLine): Record<string, string | number> {
+  return l.special !== undefined ? {} : promiseAttrs(poolPromise(l.resource, l.before, l.after, l.production));
+}
 function iconClass(l: HydroDeltaLine): string {
   if (l.special === 'jovian-tag') {
     return 'resource-tag tag-jovian';

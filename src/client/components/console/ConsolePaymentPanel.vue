@@ -35,7 +35,7 @@
 
       <!-- THE LINE's second half — what the one lane KEEPS: «[M€] 15 → 4», quieter than the price (the price is the
            fact, the wallet its consequence). -->
-      <span v-if="lineKeep !== undefined" class="con-pay__keep" data-pay-keep>
+      <span v-if="lineKeep !== undefined" class="con-pay__keep" data-pay-keep v-bind="lineKeep.attrs">
         <span class="con-pay__keep-sep" aria-hidden="true">·</span>
         <i class="resource_icon con-pay__keep-icon" :class="'resource_icon--' + lineKeep.unit" aria-hidden="true"></i>
         <span class="con-pay__keep-before">{{ lineKeep.before }}</span>
@@ -128,7 +128,7 @@
  * verdict or the geometry.
  */
 import {computed, PropType} from 'vue';
-import {PaymentDensity, PaymentView, paymentUnitLabel} from '@/client/console/paymentPlan';
+import {PaymentDensity, PaymentView, paymentRowAttrs, paymentUnitLabel} from '@/client/console/paymentPlan';
 import {GlyphControl} from '@/client/gamepad/glyphSets';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsolePaymentSourceRow from '@/client/components/console/ConsolePaymentSourceRow.vue';
@@ -194,9 +194,9 @@ const dense = computed((): boolean => {
   return props.mode !== 'line' && !props.free && props.view.rows.length >= 5;
 });
 /** The LINE's wallet: the one lane, what it holds before → what it keeps (undefined in any other density). */
-const lineKeep = computed((): {unit: string, before: number, after: number} | undefined => {
+const lineKeep = computed((): {unit: string, before: number, after: number, attrs: Record<string, string | number>} | undefined => {
   const row = props.mode === 'line' && !props.free ? props.view.rows[0] : undefined;
-  return row === undefined ? undefined : {unit: row.unit, before: row.available, after: row.remaining};
+  return row === undefined ? undefined : {unit: row.unit, before: row.available, after: row.remaining, attrs: paymentRowAttrs(row)};
 });
 const hint = computed((): PanelHint | undefined => {
   if (props.hintMode === 'none' || props.free || props.mode === 'line') {

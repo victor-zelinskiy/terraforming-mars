@@ -26,6 +26,7 @@ import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {newDefaultLedger} from '@/client/components/PaymentLedger';
 import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
 import {
@@ -549,6 +550,14 @@ export type PaymentSourceRow = {
   /** This row owns LB/RB on the COMPACT screen (the single-alt quick-adjust). */
   quickAdjust: boolean;
 };
+
+/**
+ * What a payment row promises the viewer's stock, checkable (`poolPromise`). A row the card itself keeps units from
+ * (`reserved`) counts less than the rail shows — its «now» is no figure of the rail, so it promises nothing.
+ */
+export function paymentRowAttrs(row: Pick<PaymentSourceRow, 'unit' | 'available' | 'remaining' | 'reserved'>): Record<string, string | number> {
+  return row.reserved ? {} : promiseAttrs(poolPromise(row.unit, row.available, row.remaining));
+}
 
 /**
  * The payment VERDICT — one element, one geometry, both densities. `short` and

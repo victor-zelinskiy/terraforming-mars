@@ -601,7 +601,7 @@
                      nothing (the budget is the only limit) — it is the reading
                      that makes «where does the bonus land» a real decision. -->
                 <template v-else>
-                  <span class="con-task__lane-stock">
+                  <span class="con-task__lane-stock" v-bind="promiseAttrs(poolPromise(lane.key, lane.available, (lane.available ?? 0) + laneValue(lane.key)))">
                     <span class="con-task__lane-cur" :class="{'con-task__lane-cur--faded': laneValue(lane.key) > 0}">{{ lane.available }}</span>
                     <template v-if="laneValue(lane.key) > 0">
                       <span class="con-task__lane-arrow" aria-hidden="true">→</span>
@@ -660,6 +660,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
