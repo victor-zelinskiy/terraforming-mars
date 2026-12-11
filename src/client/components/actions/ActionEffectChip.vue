@@ -161,6 +161,7 @@ import {ActionEffect, ActionEffectBasis} from '@/common/models/ActionPreviewMode
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {wildIconUrl} from '@/client/components/premiumCard/premiumCardIcons';
 import {chipPromiseOf, divertedChip, gainHasNoEffect, vetoedChip, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
+import {PoolPromise} from '@/client/components/actions/poolPromise';
 import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {CARD_SKIP_CHIP_HINT, RatingRefusalSource, ratingRefusalSourceOf} from '@/client/console/ratingRefusal';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -303,7 +304,7 @@ const noEffect = computed((): boolean => {
 });
 // What this chip promises, as a figure that can be checked (`chipPromiseOf`) — an effect that will NOT happen, or a price
 // the player cannot pay, promises nothing.
-const promise = computed((): {pool: string, now: number, then: number} | undefined => {
+const promise = computed((): PoolPromise | undefined => {
   return props.skipped || shortfall.value ? undefined : chipPromiseOf(props.effect);
 });
 // A VP reading short of the next threshold — the neutral register.

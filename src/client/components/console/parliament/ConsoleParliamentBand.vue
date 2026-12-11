@@ -122,7 +122,8 @@
                  stated in the LOSS tone; nothing here celebrates. -->
             <span v-else-if="chip.kind === 'world'" class="con-band__chip con-band__chip--world"
                   :class="{'con-band__chip--world-down': chip.steps < 0, 'con-band__chip--world-blocked': chip.skipped !== undefined}"
-                  data-parl-band-chip="world" :data-parl-band-world="chip.parameter">
+                  data-parl-band-chip="world" :data-parl-band-world="chip.parameter"
+                  v-bind="chip.skipped === undefined ? promiseAttrs(poolPromise(chip.parameter, chip.before, chip.after)) : {}">
               <i class="con-band__unit" :class="worldUnitClass(chip.parameter)" aria-hidden="true"></i>
               <span v-if="chip.skipped !== undefined" class="con-band__text con-band__text--quiet">{{ $t(chip.skipped) }}</span>
               <template v-else>
@@ -203,6 +204,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, onMounted, PropType, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import {Color} from '@/common/Color';

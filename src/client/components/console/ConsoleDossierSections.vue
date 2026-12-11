@@ -21,7 +21,7 @@
       </div>
     </template>
     <template v-else>
-      <console-placement-fact-row v-for="row in section.rows" :key="row.key" :row="row" />
+      <console-placement-fact-row v-for="row in section.rows" :key="row.key" :row="row" own />
     </template>
   </section>
 </template>

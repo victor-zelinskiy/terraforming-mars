@@ -57,7 +57,7 @@
           <span v-if="deltaIconClass !== ''" class="con-dossier-row__ico" :class="deltaIconClass"></span>
         </span>
         <span v-else-if="deltaIconClass !== ''" class="con-dossier-row__ico" :class="deltaIconClass" aria-hidden="true"></span>
-        <span class="con-dossier-row__nums">
+        <span class="con-dossier-row__nums" v-bind="nums">
           <template v-if="hasRange">
             <span class="con-dossier-row__cur">{{ delta.current }}{{ unit }}</span>
             <span class="con-dossier-row__arrow" aria-hidden="true">→</span>
@@ -118,6 +118,7 @@
  * facts aggregate into one change-vector, which breakdown it carries) is
  * decided by the pure `placementDossier` model.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {vI18n} from '@/client/directives/vDirectives';
@@ -128,6 +129,8 @@ import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCar
 defineOptions({name: 'ConsolePlacementFactRow'});
 const props = defineProps({
   row: {type: Object as PropType<DossierRow>, required: true},
+  /** The row speaks of the VIEWER's own pools (a section's rows, never a recipient's block) — its figures are a promise. */
+  own: {type: Boolean, default: false},
 });
 
 const delta = computed(() => {
@@ -141,6 +144,11 @@ const deltaIconClass = computed((): string => {
 });
 const hasRange = computed((): boolean => {
   return delta.value?.current !== undefined && delta.value?.resulting !== undefined;
+});
+/** What the row promises, checkable (`poolPromise`) — a statement about the cell, addressed to nobody, promises nothing. */
+const nums = computed((): Record<string, string | number> => {
+  const d = delta.value;
+  return !props.own || props.row.neutralDelta === true || d === undefined ? {} : promiseAttrs(poolPromise(d.icon, d.current, d.resulting, d.production));
 });
 const unit = computed((): string => {
   return delta.value?.unit ?? '';

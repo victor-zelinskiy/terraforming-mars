@@ -134,7 +134,7 @@
               <span class="con-wildstep__lane-body">
                 <span class="con-wildstep__lane-name">{{ $t(label(key)) }}</span>
                 <span v-if="laneOff(key) !== undefined" class="con-wildstep__lane-reason" data-lane-reason>{{ $t(laneOff(key) ?? '') }}</span>
-                <span v-else class="con-wildstep__lane-count">
+                <span v-else class="con-wildstep__lane-count" v-bind="laneAttrs(key, spend ? -radioGain : radioGain)">
                   <span>{{ stockOf(key) }}</span>
                   <span class="con-wildstep__arrow" aria-hidden="true">→</span>
                   <b>{{ spend ? stockOf(key) - radioGain : stockOf(key) + radioGain }}</b>
@@ -174,7 +174,7 @@
           <i class="con-wildstep__lane-icon" :class="iconClass(key)" aria-hidden="true"></i>
           <span class="con-wildstep__lane-body">
             <span class="con-wildstep__lane-name">{{ $t(label(key)) }}</span>
-            <span class="con-wildstep__lane-count">
+            <span class="con-wildstep__lane-count" v-bind="laneAttrs(key, on(key))">
               <span>{{ stockOf(key) }}</span>
               <span class="con-wildstep__arrow" aria-hidden="true">→</span>
               <b>{{ stockOf(key) + on(key) }}</b>
@@ -211,6 +211,7 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
@@ -409,6 +410,10 @@ function on(key: string): number {
 }
 function stockOf(key: string): number {
   return props.stock[key] ?? 0;
+}
+/** What a lane promises the viewer's stock, checkable (`poolPromise`). */
+function laneAttrs(key: string, change: number): Record<string, string | number> {
+  return promiseAttrs(poolPromise(key, stockOf(key), stockOf(key) + change));
 }
 function label(key: string): string {
   return LANE_LABELS[key] ?? key;

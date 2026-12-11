@@ -610,7 +610,7 @@
                      it goes: «+2 животных» with no destination is an amount the
                      player cannot place. A CARD destination answers with the
                      card list right below instead of a phrase (see under). -->
-                <em v-if="total.current !== undefined" data-unfold-late>{{ total.current }} → {{ total.resulting }}</em>
+                <em v-if="total.current !== undefined" data-unfold-late v-bind="promiseAttrs(poolPromise(total.icon, total.current, total.resulting, total.production))">{{ total.current }} → {{ total.resulting }}</em>
                 <em v-else-if="total.cardDestination && cardTargetLines.length > 0" data-unfold-late>
                   {{ $t(cardTargetLines.length > 1 ? 'To these cards:' : 'To this card:') }}
                 </em>
@@ -702,7 +702,7 @@
             <div v-for="(chip, k) in outcome.cost" :key="'c' + k" class="con-colfocus__rrow con-colfocus__rrow--cost">
               <i v-if="chip.icon" :class="chipIconClass(chip)" aria-hidden="true"></i>
               <b>−{{ chip.amount }}</b>
-              <em v-if="chip.current !== undefined">{{ chip.current }} → {{ chip.resulting }}</em>
+              <em v-if="chip.current !== undefined" v-bind="promiseAttrs(poolPromise(chip.icon, chip.current, chip.resulting, chip.production))">{{ chip.current }} → {{ chip.resulting }}</em>
             </div>
           </div>
         </template>
@@ -827,6 +827,7 @@
  * trade confirm, RT = max the focused lane, B = close a sub-editor / fold
  * back. The bar mirrors через consoleColoniesUi.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {useResizeObserver} from '@vueuse/core';

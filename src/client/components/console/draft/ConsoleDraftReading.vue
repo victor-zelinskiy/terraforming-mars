@@ -16,7 +16,7 @@
       </span>
       <span class="con-dread__wallet-sep" aria-hidden="true"></span>
       <span class="con-dread__wallet-kicker">{{ $t('You have') }}</span>
-      <span class="con-dread__wallet-calc">
+      <span class="con-dread__wallet-calc" v-bind="promiseAttrs(poolPromise('megacredits', wallet.onHand, wallet.after))">
         {{ wallet.onHand }}<span class="con-dread__wallet-op">→</span><b class="con-dread__wallet-after"><ConsoleFlipValue :value="wallet.after" flip-on-decrease /></b>
         <i class="resource_icon resource_icon--megacredits con-dread__mc" aria-hidden="true"></i>
       </span>
@@ -39,6 +39,7 @@
  * cut listed them all here and read as overload (the owner, 2026-10-23).
  * Nothing here is a control.
  */
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {DraftReading, DraftWallet} from '@/client/console/draft/draftReadingModel';

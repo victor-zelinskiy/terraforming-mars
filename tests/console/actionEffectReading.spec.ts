@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
+import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {chipPromiseOf, divertedTileOf, gainAtParameterLimit, gainHasNoEffect, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
 
 /*
@@ -9,6 +10,21 @@ import {chipPromiseOf, divertedTileOf, gainAtParameterLimit, gainHasNoEffect, vi
  */
 const gain = (icon: string, current?: number, resulting?: number, amount = 1): ActionEffect =>
   ({direction: 'gain', icon, amount, ...(current !== undefined ? {current, resulting} : {})});
+
+describe('poolPromise — a «now → then» reading, checkable against the applied view', () => {
+  it('names the viewer\'s own pool; a card\'s resource, a missing figure and an unknown production name nothing', () => {
+    expect(poolPromise('heat', 3, 8)).to.deep.eq({pool: 'stock/heat', now: 3, then: 8});
+    expect(poolPromise('heat', 3, 2, true)?.pool).to.eq('production/heat');
+    expect(poolPromise('microbe', 1, 2)).to.eq(undefined);
+    expect(poolPromise('tr', 20, 21, true), 'the rating has no production').to.eq(undefined);
+    expect(poolPromise('plants', 1, undefined)).to.eq(undefined);
+    expect(poolPromise(undefined, 1, 2)).to.eq(undefined);
+  });
+  it('prints as the three attributes of the element that draws it — none for a reading that promises nothing', () => {
+    expect(promiseAttrs(poolPromise('oxygen', 4, 5))).to.deep.eq({'data-chip-pool': 'global/oxygen', 'data-chip-now': 4, 'data-chip-then': 5});
+    expect(promiseAttrs(undefined)).to.deep.eq({});
+  });
+});
 
 describe('actionEffectReading', () => {
   it('a VP reading short of the next point: steady, never «no effect», never «at maximum»', () => {

@@ -10,6 +10,7 @@
  * Pure; spec'd in `tests/console/actionEffectReading.spec.ts`.
  */
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
+import {PoolPromise, poolPromise} from '@/client/components/actions/poolPromise';
 
 /** The icons of a parameter that HAS a maximum — the only pools «already at maximum» can be said of. */
 const LIMITED_PARAMETER_ICONS: ReadonlySet<string> = new Set(['temperature', 'oxygen', 'venus', 'oceans', 'ocean']);
@@ -78,29 +79,16 @@ export function gainHasNoEffect(effect: ActionEffect): boolean {
   return effect.current === effect.resulting;
 }
 
-/** The viewer's stock rows — a chip of one of them with no note is the viewer's own stock, with «production» its production. */
-const STOCK_ICONS: ReadonlySet<string> = new Set(['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']);
-const GLOBAL_ICONS: Readonly<Record<string, string>> = {temperature: 'temperature', oxygen: 'oxygen', venus: 'venus', oceans: 'oceans', ocean: 'oceans'};
-
 /**
- * WHAT A CHIP PROMISES, AS A FIGURE THAT CAN BE CHECKED — the pool it moves and its «now → then», named as the applied
- * view knows them: `stock/plants` · `production/plants` · `tr` · `global/oxygen`. The chip prints it (`data-chip-pool` /
- * `-now` / `-then`) and the display-truth witness of the e2e census holds both figures to the server's word: «now» is the
- * applied value, «then» is what the answer brings. Undefined where the chip speaks of no pool of the viewer's: a card's
- * resources, a target chosen later, a unit a law replaced or refused, a victory-point reading.
+ * WHAT A CHIP PROMISES, AS A FIGURE THAT CAN BE CHECKED (`poolPromise`): the viewer's own pool it moves and its «now →
+ * then». Undefined where the chip speaks of none — a card's resources (a `host`, a note naming the target), a unit a law
+ * replaced or refused, a victory-point reading.
  */
-export function chipPromiseOf(effect: ActionEffect): {pool: string, now: number, then: number} | undefined {
-  if (effect.current === undefined || effect.resulting === undefined || effect.host !== undefined || divertedChip(effect) || vetoedChip(effect)) {
+export function chipPromiseOf(effect: ActionEffect): PoolPromise | undefined {
+  if (effect.host !== undefined || divertedChip(effect) || vetoedChip(effect)) {
     return undefined;
   }
-  const figures = {now: effect.current, then: effect.resulting};
-  if (STOCK_ICONS.has(effect.icon)) {
-    const pool = effect.note === undefined ? 'stock' : effect.note === 'production' ? 'production' : undefined;
-    return pool === undefined ? undefined : {pool: `${pool}/${effect.icon}`, ...figures};
-  }
-  if (effect.icon === 'tr') {
-    return {pool: 'tr', ...figures};
-  }
-  const global = GLOBAL_ICONS[effect.icon];
-  return global === undefined ? undefined : {pool: `global/${global}`, ...figures};
+  const production = effect.note === 'production';
+  const stockNamed = effect.note !== undefined && !production && effect.icon !== 'tr' && !LIMITED_PARAMETER_ICONS.has(effect.icon);
+  return stockNamed ? undefined : poolPromise(effect.icon, effect.current, effect.resulting, production);
 }
