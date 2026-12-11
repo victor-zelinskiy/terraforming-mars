@@ -371,7 +371,7 @@ describe('ReprocessingPlant', () => {
       expect(b.available, '1 heat + 4 floaters × 2 cover the 5').is.true;
       expect(b.steps.map((s) => s.kind)).deep.eq(['spendHeat', 'input']);
       const split = b.steps[0];
-      expect(split.kind === 'spendHeat' && split.input.spendHeatPrompt).deep.eq({amount: 5});
+      expect(split.kind === 'spendHeat' && split.input.spendHeatPrompt).deep.eq({amount: 5, floaterCard: CardName.STORMCRAFT_INCORPORATED});
       expect(split.kind === 'spendHeat' && split.for, 'addressed to Stormcraft, the asker').deep.include({source: {kind: 'corporation', card: CardName.STORMCRAFT_INCORPORATED}});
       expect(a.steps.map((s) => s.kind)).deep.eq(['input']);
       // The heat price the stock (1) cannot cover but the floaters can is a POOL-LESS «−5» — never «1 / 5», a shortfall
@@ -389,7 +389,7 @@ describe('ReprocessingPlant', () => {
       activate(t);
       variant(t, 1);
       const split = cast(t.player.getWaitingFor(), AndOptions);
-      expect(split.spendHeatPrompt).deep.eq({amount: 5});
+      expect(split.spendHeatPrompt).deep.eq({amount: 5, floaterCard: CardName.STORMCRAFT_INCORPORATED});
       t.player.process({type: 'and', responses: [{type: 'amount', amount: 1}, {type: 'amount', amount: 2}]});
       runAllActions(t.game);
       target(t, mappers);
