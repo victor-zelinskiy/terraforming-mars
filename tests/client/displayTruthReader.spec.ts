@@ -155,6 +155,17 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await press(view())).to.deep.equal([]);
     });
 
+    it('what the press did not speak of is no broken promise: the end of a generation, and the bot moving the same scale further', async () => {
+      chips([['stock/plants', 5, 6]]);
+      expect(await press(view({plants: 9}, {generation: 2})), 'the income of a new generation').to.deep.equal([]);
+      expect(await press(view({plants: 9}, {phase: 'parliament'})), 'the production before the sitting').to.deep.equal([]);
+      expect(await press(view({plants: 9}, {phase: 'action'})), 'into the action phase nothing is paid').to.have.length(1);
+      chips([['global/temperature', -30, -26]]);
+      expect(await press(view({}, {temperature: -24})), 'the bot raised it too').to.deep.equal([]);
+      expect((await press(view({}, {temperature: -28}))).map((l) => [l.instrument, l.shown, l.applied]), 'less than promised')
+        .to.deep.equal([['promise/global/temperature', '+4', '+2']]);
+    });
+
     it('a chip whose «now» is not the applied value stands on a stale forecast; the second chip of a chain does not', () => {
       window.fetch = (async () => undefined) as unknown as typeof fetch; // (this document has none: nothing is planted without it)
       plantViewWitness();

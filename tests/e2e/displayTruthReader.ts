@@ -91,6 +91,12 @@ export function plantViewWitness(): void {
     return `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${scene} | ${crumb}`;
   };
   const broken = (chips: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string): void => {
+    // (The answer that ends a generation — or takes the game past its production, into the solar phase, the Parliament, the
+    //  end — pays the table's income beside the press; no chip spoke of that. Into the ACTION phase nothing is paid.)
+    const phase = after.game?.phase;
+    if (after.game?.generation !== before.game?.generation || (phase !== before.game?.phase && phase !== 'action')) {
+      return;
+    }
     for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
       const was = w.__tmTruthPool!(before, pool);
       const is = w.__tmTruthPool!(after, pool);
@@ -105,7 +111,12 @@ export function plantViewWitness(): void {
           readings.add(sum + step);
         }
       }
-      if (!readings.has(is - was)) {
+      // (The planet is everybody's: one answer carries the bot's turns too, so a scale may move FURTHER than promised —
+      //  a promise is broken there only by moving less.)
+      const moved = is - was;
+      const kept = readings.has(moved) || (pool.startsWith('global/') &&
+        (steps.every((step) => step === 0) || Array.from(readings).some((r) => r !== 0 && Math.sign(r) === Math.sign(moved) && Math.abs(r) <= Math.abs(moved))));
+      if (!kept) {
         const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
         (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where});
       }
