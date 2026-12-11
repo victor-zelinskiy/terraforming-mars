@@ -26,8 +26,8 @@
         <span class="con-cardactions__plate-ally-seal" :style="{backgroundImage: `url(${partyEmblemOf(group.allyVia)})`}"></span>
         <span class="con-cardactions__plate-ally-link"></span>
       </span>
-      <span v-if="(group.party !== undefined || group.resolutionAction !== undefined) && group.tiles[0] !== undefined" class="con-cardactions__plate-chip con-cardactions__plate-chip--uses">
-        <b>{{ usesText(group.tiles[0]) }}</b>
+      <span v-if="(group.party !== undefined || group.resolutionAction !== undefined) && group.tiles[0] !== undefined" class="con-cardactions__plate-chip con-cardactions__plate-chip--uses" :aria-label="usesText(group.tiles[0])">
+        <b aria-hidden="true">{{ usesFigure(group.tiles[0]) }}</b>
       </span>
       <span v-if="group.cardResource !== undefined" class="con-cardactions__plate-chip">
         <i class="con-cardactions__res-icon" :class="resIconClass(group.cardResource.type)" aria-hidden="true"></i>
@@ -162,7 +162,7 @@ import {CardResource} from '@/common/CardResource';
 import {ReduxParty, ResolutionId} from '@/common/parliament/ParliamentTypes';
 import {ConsoleActionGroup, ConsoleActionTile, ParliamentActionSource, actionDescTier, ActionDescTier} from '@/client/console/consoleCardActions';
 import {
-  readonlyTileVerdict, SlotMeta, slotMeta, slotRuleText, sourceUsesText, TILE_STATUS_LABEL, tileFutile, TileVerdict, tileVerdict,
+  readonlyTileVerdict, SlotMeta, slotMeta, slotRuleText, sourceUsesFigure, sourceUsesText, TILE_STATUS_LABEL, tileFutile, TileVerdict, tileVerdict,
 } from '@/client/console/actionTileView';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
@@ -217,6 +217,9 @@ function metaOf(tile: ConsoleActionTile): SlotMeta {
 }
 function usesText(tile: ConsoleActionTile): string {
   return sourceUsesText(tile, props.parliamentActionSources);
+}
+function usesFigure(tile: ConsoleActionTile): string {
+  return sourceUsesFigure(tile, props.parliamentActionSources);
 }
 function partyEmblemOf(party: ReduxParty): string {
   return partyEmblemUrl(party);

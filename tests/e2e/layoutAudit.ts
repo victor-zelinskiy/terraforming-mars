@@ -368,7 +368,9 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       // chips of the pages beside it were «cut» by the album on every screen of the hand, 2026-12-06. A run the page's
       // edge runs THROUGH stays asked, as under a window.)
       const whollyBeyond = right <= c.box[0] + 0.5 || left >= c.box[0] + c.box[2] - 0.5 || bottom <= c.box[1] + 0.5 || top >= c.box[1] + c.box[3] - 0.5;
-      if (whollyBeyond && ((printedOn !== null && windowFor(c, printedOn)) || (paged !== '' && c.el.matches(paged)))) {
+      // (A WORD THAT STANDS WHOLE OR IS NOT DRAWN — `data-whole-or-none`, `.con-whole-or-none()`: it breaks onto a line the
+      //  box does not show. One its box runs THROUGH is cut like any other.)
+      if (whollyBeyond && ((printedOn !== null && windowFor(c, printedOn)) || (paged !== '' && c.el.matches(paged)) || c.el.hasAttribute('data-whole-or-none'))) {
         beyondWindow = true;
         break;
       }

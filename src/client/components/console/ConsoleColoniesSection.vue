@@ -454,6 +454,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
+import {colonyTileShortReason} from '@/client/components/colonies/colonyTileReason';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {colonyTrackRaiseLive} from '@/client/console/colonyTrade/colonyTrackRaise';
@@ -1835,7 +1836,8 @@ function tileStatus(colony: ColonyModel): ConsoleColonyTileStatus {
     const text = reason.params !== undefined ?
       translateTextWithParams(reason.key, reason.params.map(String)) :
       translateText(reason.key);
-    return {kind: 'blocked', text};
+    const short = colonyTileShortReason(reason.key);
+    return {kind: 'blocked', text, ...(short !== undefined ? {short: translateText(short)} : {})};
   }
   // A window open for other colonies → name it; otherwise stay calm.
   if (props.tradeable.length > 0) {

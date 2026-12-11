@@ -140,7 +140,8 @@ describe('ConsoleActionGroupView — one card\'s actions, for the host that acts
     expect(w.find('.con-cardactions__plate-kicker').text()).to.eq($t('Party action'));
     expect(w.find('.con-cardactions__plate-name').text()).to.eq($t(partyNameKey(party)));
     expect(w.find('.con-cardactions__plate-ally').attributes('data-action-ally-via')).to.eq(PartyName.SCIENTISTS);
-    expect(w.find('.con-cardactions__plate-chip--uses').text()).to.eq(sourceUsesText(partyTile, sources));
+    expect(w.find('.con-cardactions__plate-chip--uses').text(), 'the figure — the words stand in the dossier').to.eq('1 of 2');
+    expect(w.find('.con-cardactions__plate-chip--uses').attributes('aria-label')).to.eq(sourceUsesText(partyTile, sources));
     const slot = w.find('.con-cardactions__tile');
     expect(slot.classes()).to.include('con-cardactions__tile--party');
     expect(slot.attributes('data-action-party')).to.eq(party);

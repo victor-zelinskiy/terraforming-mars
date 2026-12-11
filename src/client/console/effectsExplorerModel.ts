@@ -245,9 +245,21 @@ function statOf(stats: ReadonlyArray<EffectOverlayStat> | undefined, entry: Expl
   return cardName === undefined ? undefined : stats?.find((s) => s.card === cardName && (s.kind === 'corporation') === entry.isCorporation);
 }
 
+/**
+ * A RULING party's access names the basis in a sentence («…по стартовому правилу, пока не принята ни одна резолюция»,
+ * «…принята резолюция «…»»): the dossier beside the list prints it whole, the tile's one line says the basis itself.
+ */
+const ACCESS_ON_A_TILE: Readonly<Record<string, string>> = {
+  'You have it: the Greens rule by the starting rule while no resolution is enacted': 'You have it: the party rules',
+  'You have it: the party rules — ${0} is enacted': 'You have it: the party rules',
+};
 /** A political entry's meta — its access reading, whatever the stats are doing (it keeps none). */
 function accessMeta(entry: ExplorerEffectInput): EffectTileMeta | undefined {
-  return entry.access === undefined ? undefined : {kind: 'access', label: entry.access.key, params: entry.access.params, tone: entry.access.tone};
+  if (entry.access === undefined) {
+    return undefined;
+  }
+  const short = ACCESS_ON_A_TILE[entry.access.key];
+  return {kind: 'access', label: short ?? entry.access.key, params: short !== undefined ? [] : entry.access.params, tone: entry.access.tone};
 }
 
 /** Build the whole browse model in one pass (groups, geometry, facets, counts). */

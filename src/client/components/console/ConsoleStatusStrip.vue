@@ -24,7 +24,7 @@
             :class="chipClasses(p)"
             :data-color="p.color">
         <span :class="'con-status__dot player_bg_color_' + p.color"></span>
-        <span class="con-status__pname">{{ displayName(p) }}</span>
+        <span class="con-status__pname" :class="{'con-status__pname--short': shortName(p)}">{{ displayName(p) }}</span>
         <span class="con-status__pstatus" :class="'con-status__pstatus--' + presentation(p).category">
           <span class="con-status__pstatus-face">
             <span class="con-status__pstatus-glyph" aria-hidden="true">{{ statusGlyph(p) }}</span>
@@ -567,6 +567,12 @@ function playersContainer(): HTMLElement | undefined {
 }
 function displayName(p: PublicPlayerModel): string {
   return participantDisplayName(p);
+}
+/** A name this short is never cut: beside one long name a crowded strip shrank every seat alike, and five seats of the
+ *  couch's 4K read «A…», «Br…», «E…». The LONG names give the room (`.con-status__pname--short`). */
+const SHORT_NAME = 8;
+function shortName(p: PublicPlayerModel): boolean {
+  return [...displayName(p)].length <= SHORT_NAME;
 }
 function actionLabel(p: PublicPlayerModel): ActionLabel {
   return actionLabelForPlayer(props.playerView, p, liveWaitingSignal(props.waitingOnPlayers));

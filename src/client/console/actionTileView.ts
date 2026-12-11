@@ -128,10 +128,15 @@ export function slotMeta(tile: ConsoleActionTile, readonly = false): SlotMeta {
 
 /** A Parliament source's uses this generation («1 из 1 в этом поколении») — empty for a card tile. */
 export function sourceUsesText(tile: ConsoleActionTile, sources: ReadonlyArray<ParliamentActionSource>): string {
+  return usesIn('${0} of ${1} this generation', tile, sources);
+}
+/** …as the tile's PLATE prints it: «1 из 1» — the words stand in the dossier beside the list, and on the plate they took
+ *  the room of the source's own name («Индустри…», «Живые э…» on the couch's 4K). */
+export function sourceUsesFigure(tile: ConsoleActionTile, sources: ReadonlyArray<ParliamentActionSource>): string {
+  return usesIn('${0} of ${1}', tile, sources);
+}
+function usesIn(key: string, tile: ConsoleActionTile, sources: ReadonlyArray<ParliamentActionSource>): string {
   const source = sources.find((s) => isResolutionActionSource(s) ?
     s.resolution === tile.resolutionAction : (tile.resolutionAction === undefined && s.party === tile.party));
-  if (source === undefined) {
-    return '';
-  }
-  return translateTextWithParams('${0} of ${1} this generation', [String(source.usesLeft), String(source.usesPerGeneration)]);
+  return source === undefined ? '' : translateTextWithParams(key, [String(source.usesLeft), String(source.usesPerGeneration)]);
 }

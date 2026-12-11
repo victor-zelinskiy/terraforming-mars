@@ -18,6 +18,27 @@
    A calm capsule, one notch quieter than the hero card (it is context for the choice, not the choice): a mint kant,
    the spark, the tracked-caps kicker, the source's art and name, the effect's badge and formula, the expiry muted.
    ONE line, no wrap; the formula is the member that yields width (an ellipsis in its own box). */
+/* A WORD STANDS WHOLE, OR IT IS NOT DRAWN — a one-line member that may give room and never shows a stump of itself («Т…»).
+   It takes the line's free room up to its own words (`flex-basis: 0`, `max-width: max-content`); inside, a zero-wide strut
+   holds the first line and the words break onto the second when the room is shorter than they are — and the box shows
+   one line. CSS alone: no measure, so no loop between what is drawn and what is measured. The host says
+   `data-whole-or-none` (the layout audit reads a word that broke away as not drawn), the words are its ONE child.
+   `@grow` orders two of them on one line: the greater weight takes the room first (never a shrink weight). */
+.con-whole-or-none(@line, @grow: 1) {
+    flex: @grow 1 0;
+    min-width: 0;
+    max-width: max-content;
+    height: @line;
+    line-height: @line;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow: hidden;
+
+    &::before { content: ''; width: 0; height: 100%; }
+    > * { flex: 0 0 auto; white-space: nowrap; }
+}
+
 .con-armed {
     display: inline-flex;
     align-items: center;
@@ -54,7 +75,7 @@
     }
     &--chip &__spark { font-size: .78rem; }
     &__kicker {
-        flex: 0 0 auto;
+        .con-whole-or-none(1.9rem, 1000);
         font-size: .64rem;
         font-weight: 800;
         letter-spacing: .1rem;
@@ -130,40 +151,15 @@
         flex: 0 0 auto;
         &--chip { --pprq-size: .85rem; }
     }
-    /* The FIRST member to yield — strict order by flex-basis 0 (it takes only the line's FREE room, up to its own
-       max-content), never a shrink weight; the expiry yields second, by an ellipsis in its own box. */
+    /* Two members give room, and each gives ALL of it (`.con-whole-or-none()`): the formula first — it repeats in words
+       what the plate draws — and the kicker after it. Whose (the art, the name) and what (the plates) are rigid. It was three members with an ellipsis each, and
+       on the hand's head of the couch's 4K, a five-tag filter beside it, the strip read «⚡ В… [art] Эксперты-экологи
+       [ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ] Т… до следующего розыгрыша» (the screen census, 2026-12-12). */
     &__formula {
-        flex: 1 1 0;
-        min-width: 0;
-        max-width: max-content;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        .con-whole-or-none(1.9rem);
         font-size: .82rem;
         font-weight: 500;
         color: fade(@con-text, 84%);
-    }
-    &__expiry {
-        flex: 0 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-size: .72rem;
-        font-weight: 500;
-        color: fade(@con-text, 52%);
-    }
-    /* …AND THE KICKER YIELDS WITH THE FORMULA — the family's own rule for a line's kicker (the Parliament's band): it
-       takes the line's free room alone, up to its own words, and ends in an ellipsis in its own box. It was RIGID: on
-       the hand's head of the couch's 4K, a five-tag filter beside the strip, the formula and the expiry were already
-       at nothing and the line was still longer than the strip — so the strip took the END of its last member, the
-       plate, the one member that never yields (`text/cut/span.con-armed__struck`, 8 px — the screen census,
-       2026-12-08). The label gives its room before the plate loses a letter: the spark, the card's art and name and
-       the plate say «armed» without it. */
-    &--strip &__kicker {
-        flex: 1 1 0;
-        min-width: 0;
-        max-width: max-content;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
     &__chip {
         display: inline-flex;
