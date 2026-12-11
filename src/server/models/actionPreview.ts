@@ -773,7 +773,10 @@ export function effectsForBehavior(player: IPlayer, card: ICard, behavior: Behav
       // draw also carries its rule — the same descriptor its reveal will
       // (`drawSearch.ts`), so the chip names what the deck is searched for.
       const search = typeof dc === 'number' ? undefined : drawSearchOf(Math.max(0, n), dc);
-      out.push({direction: 'gain', icon: 'cards', amount: Math.max(0, n), note: 'draw', basis: countableBasis(ctx, raw), ...(search !== undefined ? {search} : {})});
+      // …and a draw that KEEPS FEWER than it turns over says what lands in the hand, and how many leave the deck for it
+      // (Business Contacts: «look at four, take two» — the chip read «+4», and the hand got two).
+      const keep = typeof dc === 'number' ? undefined : dc.keep;
+      out.push({...actionPreviews.deckLookGain(Math.max(0, n), keep ?? Math.max(0, n)), basis: countableBasis(ctx, raw), ...(search !== undefined ? {search} : {})});
     }
   }
   // «Gain N trade fleets» — the fleet count `current → resulting`, honest

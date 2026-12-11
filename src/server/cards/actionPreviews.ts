@@ -18,7 +18,7 @@ import {TileType} from '../../common/TileType';
 import {UnplayableReason} from '../../common/cards/UnplayableReason';
 import {MIN_TEMPERATURE} from '../../common/constants';
 import {crossesTrackBonus} from '../boards/GlobalParameterTracks';
-import {venusLevelAfterSteps} from '../venusNext/venusScale';
+import {venusLevelAfterSteps, venusStepsBetween} from '../venusNext/venusScale';
 import {parameterRoom} from '../../common/parliament/parameterMove';
 import {altVenusBonusFor} from '../../common/venus/altVenusBonus';
 import {tileRemovalRoom} from '../../common/parliament/tileRemoval';
@@ -350,6 +350,19 @@ export function parameterSwingTail(player: IPlayer, raise: ParameterSwingRaise):
 const RATING_STEP_UNIT: Readonly<Record<string, number>> = {oxygen: 1, temperature: 2, venus: 2, oceans: 1};
 
 /**
+ * THE STEPS A SCALE CHIP MAKES, off the levels it states — the one arithmetic of every reader. A Venus step is 2 % up to
+ * 30 and 1 % past it on a 33 % track (`venusStepsBetween`): divided by two, «30 % → 31 %» was no step, and the press paid
+ * a rating, a Greens' reward and a threshold the composer had not named (the fuzz's chip judge, 2026-12-12).
+ */
+export function scaleStepsOfChip(effect: ActionEffect, unit: number): number {
+  const {current, resulting} = effect;
+  if (current === undefined || resulting === undefined) {
+    return Math.floor(effect.amount / unit);
+  }
+  return effect.icon === 'venus' ? venusStepsBetween(current, resulting) : Math.floor((resulting - current) / unit);
+}
+
+/**
  * THE RATING A SCALE STEP CARRIES, as its own chip (PL-147). A temperature,
  * oxygen or Venus step — and an ocean tile — is a terraform-rating step for
  * the raiser by the engine's own rule, and the composer never printed it: the
@@ -370,8 +383,7 @@ export function impliedRatingOf(effect: ActionEffect): ActionEffect | undefined 
   if (unit === undefined || effect.direction !== 'gain' || effect.implied === true || effect.diverted !== undefined || effect.world === true) {
     return undefined;
   }
-  const delta = effect.current !== undefined && effect.resulting !== undefined ? effect.resulting - effect.current : effect.amount;
-  const steps = Math.floor(delta / unit);
+  const steps = scaleStepsOfChip(effect, unit);
   return steps > 0 ? {direction: 'gain', icon: 'tr', amount: steps, implied: true} : undefined;
 }
 
