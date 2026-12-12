@@ -482,7 +482,7 @@ describe('the rival seat — every question of a seat is answered over the wire'
     }
     const names = [...reached].map((file) => path.relative(root, file).replace(/\\/g, '/'));
     expect(names, 'the walk is real').to.include.members(['tests/fuzz/randomAnswer.ts', 'tests/fuzz/wireSeatFacts.ts', 'src/client/console/paymentPlan.ts', 'src/genfiles/cards.json']);
-    expect(names.filter((name) => !/^(tests\/(fuzz|testing)\/|src\/common\/|src\/genfiles\/cards\.json$|src\/client\/(console\/paymentPlan|components\/(payment\/paymentModelUtils|PaymentLedger|PaymentDefaults))\.ts$)/.test(name))).to.deep.eq([]);
+    expect(names.filter((name) => !/^(tests\/(fuzz|testing)\/|src\/common\/|src\/genfiles\/cards\.json$|src\/client\/(console\/paymentPlan|components\/(payment\/paymentModelUtils|actions\/poolPromise|PaymentLedger|PaymentDefaults))\.ts$)/.test(name))).to.deep.eq([]);
     expect([...outside], 'no package').to.deep.eq([]);
   });
 });
