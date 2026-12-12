@@ -18,7 +18,7 @@ import {boardAlwaysDrawsMA, missionRandomMA, missionShuffleMap, rollSlotModifier
 const ma = (chance: number, roll: number) => ({chances: {randomMA: chance, shuffleMap: 0}, rolls: {randomMA: roll, shuffleMap: 0.99}});
 import {campaignTestConfig} from './CampaignManager.spec';
 
-describe('Campaign mission modifiers («Случайные цели и награды», «Случайные места для тайлов» per mission)', () => {
+describe('Campaign mission modifiers («Случайные достижения и награды», «Случайные места для тайлов» per mission)', () => {
   let db: InMemoryDatabase;
   let manager: CampaignManager;
   let keySeq = 0;
