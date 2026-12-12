@@ -1267,7 +1267,7 @@ import {$t, translateCardName, translateMessage, translateText, translateTextWit
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {buildHydroModel, HydroModel, HydroStageHistoryEntry, HydroStageVM, HydroTraversalStagePlan} from '@/client/components/hydronetwork/hydroNetworkModel';
 import {HYDRO_STAGES, HydroStage, HydroRewardChip, hydroStageNeedsChoice} from '@/client/components/hydronetwork/hydroStages';
-import {buildRewardView, buildTraversalRewardViews, HydroDeltaLine, HydroPlayerSnapshot, HydroRewardView, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
+import {buildRewardView, buildTraversalRewardViews, HydroDeltaLine, HydroPlayerSnapshot, snapshotAfterPrice, HydroRewardView, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
 import {destinationAt, gradeDestination, HydroReason, hydroPlanReasons, hydroPrimaryBlocker, hydroReasonBlocker, hydroRuleBlocked, HydroStopGrade, HydroTurnState, hydroTurnStateOf} from '@/client/components/hydronetwork/hydroReasons';
 import {AvailabilityBlocker} from '@/common/availability/AvailabilityBlocker';
 import {ACTION_MENU_TITLES} from '@/common/inputs/actionMenuTitles';
@@ -1657,6 +1657,11 @@ const snapshot = computed((): HydroPlayerSnapshot => {
     jovianTags: p.tags[Tag.JOVIAN] ?? 0,
   };
 });
+/** THE BASE OF EVERY GAIN OF THE PLANNED MOVE — the stock once its price is paid (`snapshotAfterPrice`): the drafted steel
+ *  share leaves first, whichever row states a gain (the plan, the choice, the traversal, the frozen result). */
+const gainBase = computed((): HydroPlayerSnapshot => {
+  return snapshotAfterPrice(snapshot.value, {steel: mixSteel.value});
+});
 /** Candidate cards for the pos 7/9 pick (name + live animal count). */
 const eligibleCards = computed((): ReadonlyArray<{name: CardName; current?: number}> => {
   const names = model.value.eligibleCardNames;
@@ -1693,7 +1698,7 @@ const traversalViews = computed((): ReturnType<typeof buildTraversalRewardViews>
         animalCurrentOf(s.pick) : undefined,
       animalCardName: s.position === animal?.position ? s.pick : undefined,
     })),
-    snapshot: snapshot.value,
+    snapshot: gainBase.value,
   });
 });
 const selectedAnimalCurrent = computed((): number | undefined => {
@@ -1859,7 +1864,7 @@ const rewardView = computed((): HydroRewardView => {
   }
   return buildRewardView({
     stage: model.value.targetStage,
-    snapshot: snapshot.value,
+    snapshot: gainBase.value,
     rewardChoice: rewardChoice.value,
     animalTargetCurrent: selectedAnimalCurrent.value,
     animalTargetCardName: model.value.selectedCard,
@@ -3353,8 +3358,8 @@ const choiceOptions = computed((): ReadonlyArray<{
   // A traversal stage's options read the snapshot THREADED up to its own
   // stop — the honest base after every earlier crossed gain.
   const snapshotNow = choicePosition.value !== undefined ?
-    (traversalViews.value.startSnapshots[choicePosition.value] ?? snapshot.value) :
-    snapshot.value;
+    (traversalViews.value.startSnapshots[choicePosition.value] ?? gainBase.value) :
+    gainBase.value;
   // THE OPTION'S OWN ANSWER (iteration 6): the server's per-option forecast of the stage this choice belongs to.
   const pos = choicePosition.value ?? advanceOffer.value?.toPosition ?? model.value.selectedPosition;
   const dest = preview.value?.destinations.find((d) => d.position === pos);
