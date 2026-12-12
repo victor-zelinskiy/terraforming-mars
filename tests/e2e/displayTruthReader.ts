@@ -37,6 +37,7 @@ type PlayerRead = Record<string, unknown> & {
 };
 type ViewRead = {
   thisPlayer?: PlayerRead, players?: Array<PlayerRead>, cardsInHand?: Array<unknown>,
+  waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
   game?: Record<string, unknown> & {milestones?: Array<{name: string, scores?: Array<{color?: string, playerColor?: string, score?: number, playerScore?: number}>}>},
 };
 
@@ -50,7 +51,8 @@ type TruthWindow = {
   /** A pool of the viewer's, as the view holds it (`stock/plants` · `production/plants` · `tr` · `global/oxygen`). */
   __tmTruthPool?: (view: ViewRead, pool: string) => number | undefined,
   __tmTruthChips?: () => Array<ChipRead>,
-  /** A forecast line folded some of its chips into «+N» — what stands on the screen is not the whole promise. */
+  /** A forecast line folded some of its chips into «+N», or says only the table's answer beside a card that prints its own
+   *  gains on its face (`data-chips-partial`, the start's queue) — what stands on the screen is not the whole promise. */
   __tmTruthPartial?: () => boolean,
   __tmTruthWhere?: () => string,
   __tmTruthBroken?: Array<BrokenPromise>,
@@ -101,7 +103,7 @@ export function plantViewWitness(): void {
     const then = Number(el.getAttribute('data-chip-then'));
     return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then};
   });
-  w.__tmTruthPartial = () => shown('[data-chips-more]').length > 0;
+  w.__tmTruthPartial = () => shown('[data-chips-more], [data-chips-partial]').length > 0;
   w.__tmTruthWhere = () => {
     const surfaces = Array.from(document.querySelectorAll('[data-motion-surface]')).map((el) => el.getAttribute('data-motion-surface') ?? '').filter((v) => v !== '').sort().join('+');
     const scene = Array.from(document.querySelector('.con-root')?.classList ?? []).filter((c) => /--(?:terraformed|finale|endgame|generation|scene|planet-focus|board-peek)/.test(c)).sort().join('+');
@@ -115,7 +117,13 @@ export function plantViewWitness(): void {
     if (after.game?.generation !== before.game?.generation || (phase !== before.game?.phase && phase !== 'action')) {
       return;
     }
+    // (THE SERVER'S OWN PROMPT OWES THIS POOL: «Фора»'s M€ and steel arrive by themselves after its actions — in the answer
+    //  to the last of them, beside whatever was played, told on that card's own face.)
+    const owed = new Set((before.waitingFor?.bonusActionPrompt?.gains ?? []).map((g) => `stock/${g.resource}`));
     for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
+      if (owed.has(pool)) {
+        continue;
+      }
       const was = w.__tmTruthPool!(before, pool);
       const is = w.__tmTruthPool!(after, pool);
       if (was === undefined || is === undefined || is === was) {
