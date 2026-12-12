@@ -5256,9 +5256,12 @@ const ceremonyRailClass = computed((): string => {
  * THE CEREMONY'S RAIL HAS NOTHING TO SAY — no card of the queue is named, no state, no forecast (a stage panel owns the
  * room and the queue stands unfocused behind it): its frame steps out with its content (`--veiled`, the wizard rail's
  * own word), its box stays. A framed band with nothing in it under a briefing read as a row that failed to load.
+ * …AND SO DOES A GUEST'S OWN STAGE: the pick or the draw standing in the zone carries its status line, and the crumb names
+ * its card and its step — a second band under the first said «Корпоративные архивы · Выбор» a third time, in a pill that
+ * looked like a button.
  */
 const ceremonyRailSilent = computed((): boolean => {
-  return ceremonyStatusName.value === '' && ceremonyStatusText.value === '' && !queueForecastShown.value;
+  return embedPresenting.value || ceremonyStatusName.value === '' && ceremonyStatusText.value === '' && !queueForecastShown.value;
 });
 const preludeRail = computed((): ReadonlyArray<PreludeEntry> => {
   if (mode.value !== 'ceremony') {

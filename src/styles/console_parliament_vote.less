@@ -546,6 +546,9 @@
         .con-iyield__arrow { color: fade(@con-text, 46%); }
         .con-iyield__out b { font-weight: 800; }
     }
+    /* (The calm word keeps the number's line to itself, the suffix stands under it like under any number: «НИЧЕГО +1 [card]
+       если победите» on one line read as «nothing plus one».) */
+    &__info-own .con-iyield--onenum > .con-iyield__zero { flex: 0 0 100%; text-align: center; }
     &__info-own .con-iyield--onenum.con-iyield--normal {
         .con-iyield__in b { font-size: 1.02rem; }
         .con-iyield__out b { font-size: 1.9rem; }
