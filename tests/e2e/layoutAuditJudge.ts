@@ -23,6 +23,9 @@
  *                        face; it loses a part of its box to a clipping ancestor or to the viewport, at rest, on a
  *                        side nobody can scroll towards. A row half out of a list that still scrolls THAT way is not a
  *                        cut; a unit of which nothing is shown is not on the screen at all;
+ *   · `text/beneath`   — A PLATE OF ANOTHER SURFACE HANGS OVER A TEXT: the two share no tile, and what covers the run is
+ *                        no layer of the screen (it stands in no box as large as a part of it) —
+ *                        something its own stage left on the screen while another one stands;
  *   · `text/covered`   — NOTHING IS PAINTED OVER A TEXT: at most of the points asked along the run, the engine's own
  *                        paint order puts an UNRELATED picture on top of it (a glyph, an image, another text, an
  *                        opaque ground) — and the two live in ONE tile (their nearest common ancestor is a part of the
@@ -76,8 +79,10 @@ export type TextMeasure = {
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
    *  (`whole`: a cover as large as the tile is the tile's other face — a card turned face down — not a thing in it).
    *  `passing`: the cover sticks to an edge of the run's own scroller, and that scroller can still carry the run out
-   *  from under it — the run is a row passing the list's edge. */
-  cover?: {sig: string, at: number, of: number, shared: number, whole?: number, passing?: boolean},
+   *  from under it — the run is a row passing the list's edge.
+   *  `plate`: the cover belongs to no layer of the screen — it stands in no box as large as a part of it: the small thing
+   *  it is (its outermost box), hung over whatever stands below. */
+  cover?: {sig: string, at: number, of: number, shared: number, whole?: number, passing?: boolean, plate?: string},
   /** Something hides the run at EVERY point asked along it (absent — at one of them nothing does): per point, the
    *  share of the viewport the nearest common ancestor of the run and of what hides it there takes. */
   under?: Array<number>,
@@ -133,7 +138,7 @@ export type LayoutRead = {
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'overlap' | 'outside' | 'empty-frame' | 'warning-sign';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -200,6 +205,8 @@ export const COVER_MIN_SHARE = 0.6;
 export const OUTSIDE_LEADING_SHARE = 0.2;
 /** A cover that takes this share of the tile it shares with the run is the tile's other FACE, not a thing in it. */
 export const COVER_WHOLE_SHARE = 0.8;
+/** A thing that takes less of the viewport than this is a PLATE; a box from it on is a layer, and what stands in it its part. */
+export const PLATE_MAX_SHARE = 0.08;
 /** Two things live in ONE tile while their nearest common ancestor takes less than this share of the viewport. */
 export const LOCAL_MAX_SHARE = 0.35;
 /** Two runs stand OVER each other from this share of the lower line's height (under it: two lines set close — the
@@ -224,6 +231,18 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     });
   }
   for (const t of read.texts) {
+    // BENEATH A PLATE OF ANOTHER SURFACE — asked before «under another layer», which lets every such run go: two layers of
+    // the screen are no defect, a small plate left hanging over somebody else's words is one («СБРОШЕННЫЕ 44» of a reveal
+    // stood on the seat's corporations in the head of «Информация» — seen by an eye on a picture, 2026-12-12: the run's
+    // cover shared the whole screen with it, so no class asked).
+    if (!hiddenOnPurpose(t) && t.cover?.plate !== undefined && t.cover.of > 0 && t.cover.at / t.cover.of >= COVER_MIN_SHARE &&
+      t.cover.shared >= LOCAL_MAX_SHARE && t.cover.passing !== true) {
+      findings.push({
+        cls: `text/beneath/${t.sig}/${t.cover.plate}`, kind: 'beneath', sig: t.sig, label: t.label, px: r1(Math.min(t.box[2], t.box[3])),
+        detail: `«${t.text}» stands beneath ${t.cover.plate} at ${t.cover.at} of the ${t.cover.of} points asked along it — a plate of another surface`,
+      });
+      continue;
+    }
     if (hiddenOnPurpose(t) || underAnotherLayer(t)) {
       continue;
     }

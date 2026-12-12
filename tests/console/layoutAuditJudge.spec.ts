@@ -267,6 +267,19 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({cover: {sig: 'div.con-confirm__panel', at: 3, of: 3, shared: 0.34}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num/div.con-confirm__panel']]);
     });
 
+    it('A PLATE OF ANOTHER SURFACE over a text is named by what hangs there; a layer of the screen over it is not asked', () => {
+      const over = (plate?: string, at = 3) => text({
+        cover: {sig: 'span.con-dpile__label', at, of: 3, shared: 1, ...(plate === undefined ? {} : {plate})}, ...(at === 3 ? {under: [1, 1, 1]} : {}),
+      });
+      expect(said(screen([over('div.con-dpile')])), 'wholly beneath — and not let go as «under another layer»')
+        .to.deep.equal([['beneath', 'text/beneath/b.con-bot__num/div.con-dpile']]);
+      expect(said(screen([over('div.con-dpile', 2)]))).to.deep.equal([['beneath', 'text/beneath/b.con-bot__num/div.con-dpile']]);
+      expect(said(screen([over('div.con-dpile', 1)])), 'it touches the end of the run').to.deep.equal([]);
+      expect(said(screen([over(undefined)])), 'a workspace over the board').to.deep.equal([]);
+      const tile = text({cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.09, plate: 'img.icon'}});
+      expect(said(screen([tile])), 'two things of one tile stay the cover\'s').to.deep.equal([['covered', 'text/covered/b.con-bot__num/img.icon']]);
+    });
+
     it('A COVER AS LARGE AS THE TILE IS ITS OTHER FACE: the words of a card turned face down are not «covered»', () => {
       expect(said(screen([text({cover: {sig: 'img.con-deal-proxy__back', at: 3, of: 3, shared: 0.12, whole: 0.97}})]))).to.deep.equal([]);
       expect(said(screen([text({cover: {sig: 'img.con-deal-proxy__back', at: 3, of: 3, shared: 0.12, whole: 0.8}})]))).to.deep.equal([]);
