@@ -30,6 +30,17 @@ describe('potentialActions (turn-independent availability projection)', () => {
     }
   }
 
+  it('THE LAST GREENERIES: the game asks one thing more, and nothing else is possible — whatever the wallet says', () => {
+    const [game, player] = testGame(2, {deltaProjectExpansion: true});
+    trackTags(player, 2);
+    player.energy = 2;
+    player.plants = 8;
+    expect(potentialActions(player).hydroAdvance, 'the same wallet a moment before').to.eq(1);
+    game.takeNextFinalGreeneryAction();
+    expect(game.finalGreeneryInProgress()).to.eq(true);
+    expect(Object.values(potentialActions(player)).every((n) => n === 0), JSON.stringify(potentialActions(player))).to.eq(true);
+  });
+
   describe('the Hydronetwork advance (0 or 1)', () => {
     it('1 when the track is legally advanceable — WHOEVER is on turn', () => {
       const [game, player, opponent] = testGame(2, {deltaProjectExpansion: true});

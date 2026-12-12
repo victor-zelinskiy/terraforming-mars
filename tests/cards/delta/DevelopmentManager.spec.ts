@@ -295,6 +295,20 @@ describe('DevelopmentManager', () => {
       expect(dp05Triggers(game)).to.eq(1);
     });
 
+    it('the plan PROMISES it: a move of 2+ steps names the 2 M€ the move will pay, a single step names none', () => {
+      grantPathTags(player, 3);
+      player.energy = 3;
+      player.megaCredits = 10;
+      const promised = (to: number) => DeltaProjectExpansion.projectedMovementBonuses(player, to);
+      expect(promised(1)).to.deep.eq([]);
+      expect(promised(3)).to.deep.eq([{card: card.name, resource: Resource.MEGACREDITS, amount: 2, before: 10, after: 12}]);
+      expect(player.megaCredits, 'a projection pays nothing').to.eq(10);
+      DeltaProjectExpansion.advance(player, 3);
+      runAllActions(game);
+      // …and the stage the marker lands on (Earth: +2 M€ production) is the card's OTHER trigger — its own 2 M€.
+      expect(player.megaCredits).to.eq(14);
+    });
+
     it('a longer single move is STILL one movement trigger (4 steps)', () => {
       grantPathTags(player, 4);
       player.energy = 4;
