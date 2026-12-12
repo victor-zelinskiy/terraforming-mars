@@ -1098,6 +1098,11 @@ function seedPriceDeparture(spec: ResourceTransferSpec): void {
   beginPanelRewardHold([hold]);
 }
 
+/** The prices that have left their rows ahead of the commit — no promise of a gain (`railTruth.ts`). */
+export function priceDeparturesHeld(): ReadonlyArray<ResourceTransferSpec> {
+  return [...priceDepartures];
+}
+
 /** Let go of the price's departure holds (the commit's block — the rows already read the applied number). */
 function releasePriceDepartures(): void {
   for (const hold of priceDepartures.splice(0)) {
