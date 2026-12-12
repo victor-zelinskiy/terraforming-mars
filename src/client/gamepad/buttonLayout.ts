@@ -41,7 +41,7 @@ export const BUTTON_LAYOUT_CHOICES: ReadonlyArray<ButtonLayout> = ['standard', '
  * which lied to every non-Xbox player about the very setting they were reading.
  */
 export const BUTTON_LAYOUT_LABELS: Readonly<Record<ButtonLayout, string>> = {
-  'standard': 'Standard',
+  'standard': 'Standard layout',
   'swap-ab': 'Swap ${0} / ${1}',
 };
 

@@ -109,7 +109,7 @@ describe('hydroBonusOffer (the card-granted bonus move)', () => {
       expect(hydroNextInteraction({needsChoice: true, choiceMade: false})).to.eq('choose-reward');
       expect(hydroNextInteraction({needsChoice: true, choiceMade: true})).to.eq('reinforce');
       expect(HYDRO_PRIMARY_KEY['reinforce']).to.eq('Reinforce the hydronetwork');
-      expect(HYDRO_PRIMARY_KEY['choose-reward']).to.eq('Choose a reward');
+      expect(HYDRO_PRIMARY_KEY['choose-reward']).to.eq('Choose the reward');
       // No price, no adverb — nothing that grows with the offer's shape.
       for (const label of Object.values(HYDRO_PRIMARY_KEY)) {
         expect(label).to.not.match(/energy|free/i);

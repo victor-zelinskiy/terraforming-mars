@@ -3123,7 +3123,7 @@ const primaryVerb = computed((): 'reinforce' | 'choose-reward' | 'blocked' => {
 });
 const primaryLabel = computed((): string => {
   if (primaryVerb.value === 'choose-reward') {
-    return 'Choose a reward';
+    return 'Choose the reward';
   }
   // With several valid mixes the plan's confirm is a GATEWAY, not the
   // final commit — the label must not promise a reinforce it will not

@@ -611,10 +611,7 @@
                      player cannot place. A CARD destination answers with the
                      card list right below instead of a phrase (see under). -->
                 <em v-if="total.current !== undefined" data-unfold-late v-bind="promiseAttrs(poolPromise(total.icon, total.current, total.resulting, total.production))">{{ total.current }} → {{ total.resulting }}</em>
-                <em v-else-if="total.cardDestination && cardTargetLines.length > 0" data-unfold-late>
-                  {{ $t(cardTargetLines.length > 1 ? 'To these cards:' : 'To this card:') }}
-                </em>
-                <em v-else-if="total.destinationKey !== undefined" data-unfold-late>{{ $t(total.destinationKey) }}</em>
+                <em v-else-if="total.destinationKey !== undefined && !(total.cardDestination && cardTargetLines.length > 0)" data-unfold-late>{{ $t(total.destinationKey) }}</em>
               </div>
               <!-- …AND THE CARDS THEMSELVES, under the total they explain. One
                    row per PHYSICAL CARD (an income and a bonus aimed at the
@@ -623,10 +620,12 @@
                    same before → after the picker promised. They belong to «ВАШ
                    ИТОГ», not to «СОСТАВ НАГРАДЫ»: this is WHERE the total
                    lands, not what it is made of. -->
-              <div v-if="total.cardDestination" class="con-colfocus__rcards" data-unfold-late>
+              <div v-if="total.cardDestination && cardTargetLines.length > 0" class="con-colfocus__rcards" data-unfold-late>
+                <span class="con-colfocus__rcards-label">{{ $t(cardTargetLines.length > 1 ? 'To these cards:' : 'To this card:') }}</span>
                 <div v-for="line in cardTargetLines" :key="line.card" class="con-colfocus__rcard">
                   <i v-if="line.iconClass !== ''" :class="line.iconClass" aria-hidden="true"></i>
                   <span class="con-colfocus__rcard-name">{{ $t(line.card) }}</span>
+                  <small v-if="line.only" class="con-colfocus__rcard-only" data-sole-target>{{ $t('The only target') }}</small>
                   <em>{{ line.before }} → {{ line.after }}</em>
                 </div>
               </div>
@@ -2236,14 +2235,16 @@ const stageBusy = computed((): boolean => {
  * scene), so what the player is shown, what the chip flies onto and what
  * the batch answers can never be three different answers.
  */
+/** What the preview says beside the reward itself — the one reading of the trade's and of the build's notices. */
+const notices = computed(() => {
+  return tradeConfigLive.value ? tradeNotices(presentedPreview.value) : (buildConfigLive.value ? buildNotices(presentedPreview.value) : []);
+});
 const cardDestinations = computed((): {targets: ColonyTradeTargets, presented: ReadonlyArray<ColonyTradePresentedTarget>} => {
   return colonyTradeCardDestinations({
     steps: steps.value,
     stepKeys: stepKeys.value,
     captures: captures.value,
-    notices: tradeConfigLive.value ?
-      tradeNotices(presentedPreview.value) :
-      (buildConfigLive.value ? buildNotices(presentedPreview.value) : []),
+    notices: notices.value,
     resourceOf: (name) => getCard(name)?.resourceType,
     beforeOf: (name) => receiptBase.value.cardResources[name] ?? 0,
   });
@@ -2405,9 +2406,10 @@ const otherOwnerRows = computed((): Array<RewardOtherRow & {name: string}> => {
  * second, step-by-step derivation here is exactly what printed «Карта
  * ветров 0 → 1» twice under one «+2».
  */
-const cardTargetLines = computed((): Array<{card: string, before: number, after: number, iconClass: string}> => {
+const cardTargetLines = computed((): Array<{card: string, before: number, after: number, iconClass: string, only: boolean}> => {
   return cardDestinations.value.presented.map((t) => ({
     card: t.card,
+    only: autoTargets.value.has(t.card),
     before: t.before,
     after: t.before + t.amount,
     iconClass: t.icon !== '' ? rewardIconClass(t.icon) : '',
@@ -2418,14 +2420,19 @@ const resourceLost = computed((): boolean => {
   // positions can be lost, its card positions cannot.
   return benefitResourceLost(rewardAtPosition(metadata.value, rewardPosition.value).type);
 });
+/** The cards the server aims a reward at by itself — the one eligible card of its kind. */
+const autoTargets = computed((): ReadonlySet<string> => {
+  return new Set(notices.value.flatMap((n) => (n.kind === 'autoTarget' ? [n.card] : [])));
+});
 const noticeRows = computed((): Array<NoticeRow> => {
-  if (!configLive.value) {
-    return [];
-  }
   const rows: Array<NoticeRow> = [];
-  const notices = tradeConfigLive.value ? tradeNotices(presentedPreview.value) : buildNotices(presentedPreview.value);
-  for (const notice of notices) {
+  for (const notice of notices.value) {
     if (notice.kind === 'autoTarget') {
+      // (The outcome's own row names it with its «before → after» and the mark: said again under «ALSO», one animal
+      //  read as a second one.)
+      if (cardTargetLines.value.some((line) => line.card === notice.card)) {
+        continue;
+      }
       rows.push({
         tone: 'info',
         iconClass: resourceIconClass(notice.resource),
@@ -2440,7 +2447,7 @@ const noticeRows = computed((): Array<NoticeRow> => {
     } else {
       // (Two settlements ask the same question twice: ONE line and its count, never the sentence printed again.)
       const text = translateText(notice.note);
-      const times = notices.filter((n) => n.kind === 'afterConfirm' && n.note === notice.note).length;
+      const times = notices.value.filter((n) => n.kind === 'afterConfirm' && n.note === notice.note).length;
       const line = times > 1 ? `${text} ×${times}` : text;
       if (!rows.some((row) => row.text === line)) {
         rows.push({tone: 'info', iconClass: '', text: line});

@@ -164,7 +164,7 @@ const PRESENTATIONS: Record<ActionLabel, StatusPresentation> = {
   'ready': {
     category: 'ready',
     glyph: 'check',
-    textKey: 'Done',
+    textKey: 'Seat done',
     showCounter: false,
   },
   // A seat DONE with its finale — the same positive «done your part» pose as

@@ -58,8 +58,8 @@
                        root="Start of the game"
                        mark="◈"
                        :subject="wsSubject"
-                       :stage="startFxStage ?? orderStageText ?? wsStage"
-                       :stageRaw="startFxStage !== undefined || orderStageText !== undefined"
+                       :stage="startFxStage ?? orderStageText ?? colonyStageText ?? wsStage"
+                       :stageRaw="startFxStage !== undefined || orderStageText !== undefined || colonyStageText !== undefined"
                        :committed="mode === 'ceremony'">
           <template #trailing>
             <!-- Card-step pick counter (wizard): a plain «Выбрано N из M»;
@@ -1535,9 +1535,10 @@ import {ActivationFacts, TenderActivationPlan, startActivationPlan, tagGridCols}
 import {FACE_DOWN_DEG, FACE_UP_DEG} from '@/client/console/cardFlight/card3dInner';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {
-  setWorkspaceFrameSlot, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameHost,
-  workspaceFramePhase, workspaceFrameSubject, workspaceStackCrumb, workspaceStackTop,
+  setWorkspaceFrameSlot, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameHost, workspaceFrameMounted,
+  workspaceFramePhase, workspaceFrameStage, workspaceFrameSubject, workspaceStackCrumb, workspaceStackTop,
 } from '@/client/console/consoleWorkspaceStack';
+import {colonyStepCrumbParts} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {
   beginStartTransition, endStartTransition, resetStartTransition, setStartTransitionPhase,
   startTransition, transitionKind,
@@ -2423,6 +2424,15 @@ const orderStageText = computed((): string | undefined => {
   const step = orderStep.value;
   const params = step === undefined ? undefined : placementOrderStageParams(step);
   return params === undefined ? undefined : translateTextWithParams(PLACEMENT_ORDER_STAGE, [...params]);
+});
+/**
+ * A COLONY THE PLAYER HAS OPENED INSIDE THE START is named in the tail — «ЭПАТАЖНЫЙ СПОНСОР › ЦЕРЕРА · СТРОИТЕЛЬСТВО»,
+ * the grammar the hand and «Действия карт» speak for the same step: the subject slot is the prelude's, and the stage
+ * itself shows only the planet's picture.
+ */
+const colonyStageText = computed((): string | undefined => {
+  const colony = workspaceFrameMounted('colonies') ? workspaceFrameSubject('colonies') : '';
+  return colony === '' ? undefined : colonyStepCrumbParts(colony, workspaceFrameStage('colonies')).map((part) => translateText(part)).join(' · ');
 });
 /** The «ВАРИАНТ» step standing (P44) — the prelude's branches from its play preview; undefined = no step. */
 const variantStep = computed((): PreludeVariant | undefined => {
