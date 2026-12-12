@@ -128,7 +128,7 @@
     <div class="con-botboard__stage">
       <MarsBotTracks :tracks="automa.tracks" :botColor="bot.color" :corporation="automa.corporation" :thresholds="automa.thresholds ?? []" :tokens="automa.tokens" large />
     </div>
-    <div class="con-botboard__legend con-bot__legend">{{ $t('The cube marks the current position; ✕ marks regressed spaces whose action will not trigger again') }}</div>
+    <div class="con-botboard__legend con-bot__legend">{{ $t('The frame marks the current position; ✕ marks regressed spaces whose action will not trigger again') }}</div>
     <div class="mb-guide con-botboard__guide">
       <div v-for="section in boardGuide" :key="section.id" class="con-botboard__rule" :data-guide="section.id">
         <h4 class="con-botscr__kicker con-botboard__ruletitle">

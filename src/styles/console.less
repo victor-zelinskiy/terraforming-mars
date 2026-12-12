@@ -1216,6 +1216,7 @@ html.console-native {
     text-transform: uppercase;
     white-space: nowrap;
 }
+html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the name's line came to 20 px at the couch) */
 .con-reveal__cause-icon {
     width: 1.1rem;
     height: 1.1rem;
@@ -15114,6 +15115,8 @@ html.con-profile-handheld .con-mafocus {
             inset 0 0 0 .05rem fade(@con-mint, 32%),
             inset 0 .1rem .3rem rgba(0, 0, 0, 0.4);
         color: @con-mint;
+        /* One line, as every price is: «+1 [M€]» over a small «/ [card]» pushed to the corner read as two plates. */
+        flex-wrap: nowrap;
 
         b { color: #c9f5de; }
     }
@@ -28538,6 +28541,8 @@ html.console-native :is(.con-res, .con-res-aux, .con-status, .con-hand, .con-han
     .delta-chip--misc, .delta-chip--global-parameter { font-size: .55rem; padding: .09rem .28rem .08rem .24rem; }
     .delta-chip--score { font-size: .6rem; padding: .11rem .34rem .09rem .3rem; }
 }
+/* The couch: a tag's «+1» on its medallion's shoulder was 19 px — the one chip of the rail under the floor of what is read. */
+html.console-native.con-profile-tv :is(.con-res, .con-res-aux) .delta-chip--tag { font-size: .62rem; padding: .07rem .26rem .06rem .24rem; }
 /* «−500 / +500» OF THE ENERGY THAT BECAME HEAT stand beside the rail, on a layer of their own (a body-level one): outside the
    list above they kept the desktop's px — 15 of them on the couch's 4K. The board's side has room for a size that is read. */
 html.console-native .resource-conversion-layer .delta-chip--resource-stock { font-size: .78rem; padding: .15rem .45rem .13rem .4rem; }
@@ -41248,6 +41253,8 @@ dialog.con-zoom {
     [data-prelude-variant-sealed] {
         box-shadow: inset 0 0 0 .06rem fade(@con-mint, 46%);
     }
+    /* Three one-word rows alone on the couch's screen: the words take the size of what they are — the whole choice. */
+    html.con-profile-tv &--order .con-vchoice__opt .con-vchoice__text .con-vchoice__title { font-size: 1.15rem; }
 
     &__chips {
         display: flex;

@@ -2,6 +2,7 @@ import {test, expect, APIRequestContext, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {openConsole, press, seedGameOverApi, waitForBoardHome} from './consoleStart';
+import {passAs} from './parliamentDrive';
 
 /**
  * THE GREEN NUMBERS DESCRIBE THE POSITION, NOT THE CLOCK.
@@ -13,9 +14,11 @@ import {openConsole, press, seedGameOverApi, waitForBoardHome} from './consoleSt
  * player had time to plan, and «Гидросеть» / «Торговля» never carried a number
  * at all, so one wheel spoke two languages.
  *
- * This probe reads the counts on the viewer's own turn, hands the turn to the
- * opponent WITHOUT changing anything else about the game, and reads them again.
- * They must be identical. It also pins the presentation half: off-turn nothing
+ * This probe reads the counts while the OPPONENT holds the turn, has that
+ * opponent pass — which changes nothing of the viewer's — and reads them again
+ * on the viewer's own turn. They must be identical. (It used to hand the turn
+ * over by the VIEWER's pass; a seat that has passed has nothing left to do
+ * before the next generation, and its wheel says so since 2026-12-12.) It also pins the presentation half: off-turn nothing
  * may paint the danger register — «Сейчас не ваш ход» is an EXECUTION GATE
  * («НЕ СЕЙЧАС», amber), never a verdict on a card / action / trade / advance.
  *
@@ -30,8 +33,8 @@ const POWER_PLANT = 'Power Plant';
 function twoPlayerConfig() {
   return {
     players: [
-      {name: 'Viewer', color: 'red', beginner: false, handicap: 0, first: true},
-      {name: 'Rival', color: 'green', beginner: false, handicap: 0, first: false},
+      {name: 'Viewer', color: 'red', beginner: false, handicap: 0, first: false},
+      {name: 'Rival', color: 'green', beginner: false, handicap: 0, first: true},
     ],
     expansions: {
       corpera: true, promo: false, venus: false, colonies: true,
@@ -125,51 +128,31 @@ test.describe('potential availability — the counts survive the turn', () => {
       // Buy the unconditional card by NAME (plus one more for company): the
       // wallet has to survive the research phase with something genuinely
       // playable in generation 1, or every count is honestly 0 and the probe
-      // proves nothing.
-      seedGameOverApi(request, viewer, {cards: [POWER_PLANT], buy: 2}),
-      // The rival needs only its PREGAME answered. Once the action phase opens
-      // the FIRST player moves, so this seat legitimately has nothing left to
-      // answer and the shared seeder's «the table never came back» is its
-      // expected ending, not a failure. The state it was driving to is
-      // asserted positively below, so nothing is swallowed.
-      seedGameOverApi(request, rival, {buy: 2}).catch(() => undefined),
+      // proves nothing. Once the action phase opens the FIRST player moves — the
+      // rival — so this seat legitimately has nothing left to answer and the
+      // shared seeder's «the table never came back» is its expected ending, not
+      // a failure: the state it was driving to is asserted positively below (the
+      // rival holds the menu, the viewer's wheel counts something).
+      seedGameOverApi(request, viewer, {cards: [POWER_PLANT], buy: 2}).catch(() => undefined),
+      seedGameOverApi(request, rival, {buy: 2}),
     ]);
-    await expect.poll(async () => activeSeat(request, [viewer, rival]), {timeout: 30_000}).toBe(viewer);
+    await expect.poll(async () => activeSeat(request, [viewer, rival]), {timeout: 30_000}).toBe(rival);
 
     await openConsole(page, viewer, '');
     await waitForBoardHome(page, 25);
 
-    // ── 1 · the viewer's OWN turn ────────────────────────────────────────
-    const onTurn = await wheelBadges(page);
-    await shoot(page, '01-own-turn');
+    // ── 1 · the RIVAL's turn ─────────────────────────────────────────────
+    const offTurn = await wheelBadges(page);
+    await shoot(page, '01-off-turn');
     // The premise of the whole probe: there IS something to count. WHICH
     // category carries it depends on the deal and the corporation, so the
     // premise is the total — a run where everything is honestly 0 would pass
     // the equality below without testing anything.
     const total = (b: Record<string, number>) => Object.values(b).reduce((n, v) => n + v, 0);
-    expect(total(onTurn), `the wheel counts something on the viewer's own turn: ${JSON.stringify(onTurn)}`)
+    expect(total(offTurn), `the wheel counts something while the rival holds the turn: ${JSON.stringify(offTurn)}`)
       .toBeGreaterThan(0);
 
-    // ── 2 · hand the turn over — and change NOTHING else ─────────────────
-    // «Пропустить поколение» (LT ▼ + its confirm card): the only turn-ending
-    // verb available before the round's FIRST action («Пропустить ход» is
-    // offered only after one, which is the LT wheel's own honest reason). It
-    // costs nothing and touches no resource, card, fleet or track — so every
-    // count below MUST be unchanged, and the rival, whom nobody is driving,
-    // holds the turn for the rest of the run.
-    await press(page, 'Comma', 900); // LT — basic actions
-    await page.waitForSelector('.con-quick', {timeout: 8_000});
-    await press(page, 'ArrowDown', 1200); // pass
-    await page.waitForSelector('.con-confirm', {timeout: 8_000});
-    await press(page, 'Enter', 1600);
-    await expect.poll(async () => activeSeat(request, [viewer, rival]), {timeout: 20_000}).toBe(rival);
-
-    // ── 3 · the SAME numbers ─────────────────────────────────────────────
-    const offTurn = await wheelBadges(page);
-    await shoot(page, '02-off-turn');
-    expect(offTurn, 'passing the turn is not a change of game state').toEqual(onTurn);
-
-    // ── 4 · …and off-turn nothing wears the danger register ──────────────
+    // ── 2 · …and off-turn nothing wears the danger register ──────────────
     // The hand: every card that is legal by the rules keeps its bright pose and
     // the calm «НЕ СЕЙЧАС» verdict; only a real rules block may dim.
     await press(page, 'Period', 900);
@@ -206,5 +189,15 @@ test.describe('potential availability — the counts survive the turn', () => {
       expect(actions.dangerLines, 'and none of them shows the red ✕').toBe(0);
     }
     await press(page, 'Escape', 900);
+
+    // ── 3 · the turn comes to the viewer — and NOTHING else changes ──────
+    // The rival passes the generation: no resource, card, fleet or track of the
+    // viewer's moves, so every count below MUST be unchanged.
+    await passAs(request, rival);
+    await expect.poll(async () => activeSeat(request, [viewer, rival]), {timeout: 20_000}).toBe(viewer);
+    await waitForBoardHome(page, 25);
+    const onTurn = await wheelBadges(page);
+    await shoot(page, '05-own-turn');
+    expect(onTurn, 'the turn changing hands is not a change of game state').toEqual(offTurn);
   });
 });

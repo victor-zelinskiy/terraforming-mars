@@ -837,9 +837,9 @@ watch(() => categories.value, (categories: ReadonlyArray<PlayedCategory>) => {
   }
 }, {immediate: true});
 watch(() => focusCategory.value, (key: TableFocusKey) => {
-  // The mirror carries card categories only — the corp slot reads as
-  // «nothing to open as a grid» for the command bar.
+  // The mirror carries card categories only — the corp slot is no grid; that A opens it all the same is its own word.
   consolePlayedUi.focusCategory = key === 'botcorp' ? '' : key;
+  consolePlayedUi.openable = key !== '';
 }, {immediate: true});
 /** EMBEDDED seat switch (the workspace's LB/RB changed the inspected
  *  player): any open category belongs to the previous seat — fold it

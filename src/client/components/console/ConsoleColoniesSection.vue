@@ -94,12 +94,12 @@
               <div v-for="(colony, i) in colonies"
                    :key="colony.name"
                    class="con-colonies__slot"
-                   :class="{'con-colonies__slot--focused': i === index && !dockCursorOn}"
+                   :class="{'con-colonies__slot--focused': i === index && !dockCursorOn && !rosterReceiptGone}"
                    :ref="i === index && !dockCursorOn ? 'selectedSlot' : undefined">
                 <ConsoleColonyTile :colony="colony"
                                    :tradeOffset="tradeOffset"
                                    :projectedPosition="tileProjection(colony)"
-                                   :focused="i === index && !dockCursorOn"
+                                   :focused="i === index && !dockCursorOn && !rosterReceiptGone"
                                    :justDocked="colony.name === dockedColony"
                                    :orbit="rosterState.orbit === colony.name"
                                    :projectedCube="tileProjectedCube(colony)"
@@ -773,6 +773,13 @@ const raiseTelling = computed((): boolean => {
 /** The grid stands as the RECEIPT of a finished roster change (the stage has folded home). */
 const rosterReceiptOn = computed((): boolean => {
   return rosterState.receipt !== undefined && !rosterState.live && !focusState.open;
+});
+/**
+ * …of a REMOVAL: nothing has landed, so no tile wears the result's mark. The cursor's index outlives the tile it stood on and
+ * points at the one that took its place — «Церера» stood framed as the result of removing «Каллисто» (the 4K pass, 2026-12-13).
+ */
+const rosterReceiptGone = computed((): boolean => {
+  return rosterReceiptOn.value && rosterState.receipt?.added === undefined;
 });
 /** The grid stands as the RECEIPT of a city just laid on a colony tile (TR22 — the stage has folded home). */
 const cityReceiptOn = computed((): boolean => {

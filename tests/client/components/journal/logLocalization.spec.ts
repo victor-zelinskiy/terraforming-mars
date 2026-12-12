@@ -36,6 +36,12 @@ describe('logLocalization (plural groups across token boundaries)', () => {
     expect(out[3]).to.eq(' делений');
   });
 
+  it('a figure carried as a plain STRING counts too; a word carried that way does not', () => {
+    const text = (v: string): LogMessageData => ({type: LogMessageDataType.STRING, value: v} as LogMessageData);
+    expect(resolveEntriesPluralGroups([text('2'), ' {шаг|шага|шагов}'], 'ru')[1]).to.eq(' шага');
+    expect(resolveEntriesPluralGroups([num('5'), ' — ', text('сталь'), ' {шаг|шага|шагов}'], 'ru')[3]).to.eq(' шагов');
+  });
+
   it('a CHIP wears no quotation marks — the plate is the mark; a name drawn as plain text keeps them', () => {
     const card = {type: LogMessageDataType.CARD, value: 'Pets'} as LogMessageData;
     expect(withoutQuotedChips(['дан «', card, '»'])).to.deep.eq(['дан ', card]);

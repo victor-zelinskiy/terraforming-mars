@@ -44,9 +44,9 @@ export function resolveEntriesPluralGroups(
   let lastNumber: number | undefined;
   return entries.map((e) => {
     if (typeof e !== 'string') {
-      // A numeric token (`b.number` emits RAW_STRING) updates the agreement
-      // context; every other token (a card chip, a player name) leaves it.
-      if (e.type === LogMessageDataType.RAW_STRING) {
+      // A numeric token (`b.number` emits RAW_STRING; a line written by hand may carry the figure as a plain STRING) updates
+      // the agreement context; every other token (a card chip, a player name) leaves it.
+      if (e.type === LogMessageDataType.RAW_STRING || e.type === LogMessageDataType.STRING) {
         const n = Number(String(e.value));
         if (!Number.isNaN(n) && String(e.value).trim() !== '') {
           lastNumber = n;

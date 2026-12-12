@@ -128,6 +128,11 @@ export type VariantChoiceOption = {
    * player may take it to stall). Never on an `off` option — a refusal already says why.
    */
   quiet?: string;
+  /**
+   * The option is DONE — taken in an earlier step of the same choice and standing in its row as a fact («Размещено»), already
+   * translated. It is `off` (nothing to press) and no refusal: the mark is a ✓, the words calm.
+   */
+  done?: string;
   /** The card's printed graphic of THIS option (face node references) — the tile's headline. */
   printed?: ReadonlyArray<ItemType>;
   /** The palette tile's hero — the kind of resource the option IS, when no print of its own speaks for it. */

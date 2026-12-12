@@ -193,6 +193,8 @@
         z-index: 3;
         border-radius: .14rem;
         box-shadow: 0 0 0 .07rem rgba(6, 10, 16, 0.85), inset 0 .07rem 0 rgba(255, 255, 255, 0.35);
+        /* The NEUTRAL owner is no seat and has no seat's colour: its cube is the board's bronze, never an empty black frame. */
+        &.player_bg_color_neutral { background-color: #b08a5e; }
         &--c {
             right: 12%;
             bottom: 14%;

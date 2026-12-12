@@ -140,6 +140,8 @@
     }
     &__chips { display: inline-flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
     &__chip { display: inline-flex; align-items: center; gap: .2rem; font-size: .74rem; }
+    /* Names in a row: the next seat's dot stands by ITS name, not by the one before it. */
+    &__in-sitting &__chips { gap: .7rem; }
 
     /* ── ВСТРОЕННЫЙ ШАГ (v5): the carrier card as the visible source, and the ZONE the
        enacted resolution's own ask is teleported into. The readings are the BAND's. ── */

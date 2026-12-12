@@ -222,7 +222,7 @@
   "Energy production if the 5 M€ is paid": "Производство энергии, если заплатить 5 M€",
   "Hydroelectric resource if the 5 M€ is paid": "Гидроресурс, если заплатить 5 M€",
 
-  "Gain ${0} standard resources of your choice": "Получите ${0} стандартных ресурсов на ваш выбор",
+  "Gain ${0} standard resources of your choice": "Получите ${0} {стандартный ресурс|стандартных ресурса|стандартных ресурсов} на ваш выбор",
   "One per new adjacency between your tile and another player's.": "По одному за каждое новое соседство вашего тайла с тайлом другого игрока.",
 
   "Extra resource from the placement bonus": "Дополнительный ресурс за бонус размещения",

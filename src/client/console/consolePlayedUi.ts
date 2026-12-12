@@ -12,6 +12,9 @@ import type {PlayedCategoryKey} from '@/client/components/console/consolePlayedC
 export const consolePlayedUi = reactive({
   /** The focused CATEGORY of the tableau ('' → empty table). */
   focusCategory: '' as PlayedCategoryKey | '',
+  /** A opens what the cursor stands on — a card category, or the bot's corporation (no category: its card rises alone). The bar's
+   *  «Открыть» reads THIS: read off the category it stood greyed over a corporation that A did open. */
+  openable: false,
   /** The category view is OPEN (settled — grid navigation owns the pad). */
   categoryOpen: false,
   /** The category flights are airborne (opening/closing — B reverses). */
@@ -28,6 +31,7 @@ export const consolePlayedUi = reactive({
 
 export function resetConsolePlayedUi(): void {
   consolePlayedUi.focusCategory = '';
+  consolePlayedUi.openable = false;
   consolePlayedUi.categoryOpen = false;
   consolePlayedUi.categoryBusy = false;
   consolePlayedUi.categoryLabel = '';

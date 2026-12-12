@@ -648,6 +648,12 @@
     },
     "text/echo/span.con-ovd__obs-badge/span.con-ovrich": {
       "accepted": "an observation of the game's overview: a heading and a sentence of prose that happens to open with its subject («Стандартные проекты» · «Стандартные проекты были у … планом Б») — a title and its text, never one fact printed twice"
+    },
+    "text/echo/span.con-wshead__step.con-wshead__step--committed/span.con-jrail__label": {
+      "accepted": "the start's crumb ends on the step the player stands on («… › ПЕРВОЕ ДЕЙСТВИЕ») and the journey rail under it names the same step among all of them: the rail is the road, the crumb is the place"
+    },
+    "text/echo/span.con-wshead__subject/span.con-jrail__phase-label": {
+      "accepted": "the draft's crumb names the phase («ДРАФТ › ПОКУПКА») and the rail under it names every phase of the research, this one among them: the rail is the road, the crumb is the place"
     }
   }
 }
