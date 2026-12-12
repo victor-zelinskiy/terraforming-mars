@@ -45,7 +45,7 @@ import {
   ResourceTransferSpec, TransferCover, TransferEnd, TransferEndLike, TransferPoint, TransferRect,
   transferFlightBudgetMs, transferWaveDelayMs, sourceSpawnPoint, cardResourceKey, isTransferEnd, transferEndOf, transferEndPoint,
   TRANSFER_BEAT_MS, TRANSFER_DETACH_COVER_MAX_MS, TRANSFER_DETACH_WAIT_MS, clampTransferPace, RATING_RAIL_KEY, VP_RAIL_KEY, isVpTransfer, transferLaunchFor,
-  transferSignedAmount, NO_TRANSFER_COVER, transferPaintPlan, TRANSFER_HANDOVER_FROM, boxTouchesAny,
+  railRowKey, transferSignedAmount, NO_TRANSFER_COVER, transferPaintPlan, TRANSFER_HANDOVER_FROM, boxTouchesAny,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   TransferFlightPaint, TransferFlightReport, TransferStagePiece, runDetachedTransferFlight, runTransferFlight, settleTransferChip, killTransferPiece, settleOpenTransferGuards,
@@ -667,9 +667,38 @@ function keeperFloor(spec: ResourceTransferSpec, byCard = false): number {
   return sum;
 }
 
+/**
+ * WHO HELD WHAT IN THIS APPLY BLOCK — read by the rail's judge (`railTruth.ts`) when the block's holds come to more than
+ * the server paid: thirty seeders run in one block, and «+4 held, +2 paid» names none of them (the autopilot's games
+ * 251036 · 251048: two tellers of one greenery's M€, and no way to tell which). Open from the block's first line to its
+ * judge, closed everywhere else; a hold's place is its caller's frame, read off the stack while it stands.
+ */
+let blockHolds: Array<{row: string, amount: number, by: string}> | undefined;
+
+export function openHoldWitness(): void {
+  blockHolds = [];
+}
+
+export function takeHoldWitness(): ReadonlyArray<{row: string, amount: number, by: string}> {
+  const out = blockHolds ?? [];
+  blockHolds = undefined;
+  return out;
+}
+
+/** The frames above this module, nearest first: `seedTilePlacementRewardHold` in a build that keeps its names, `fn@line:col` in one that does not. */
+function callersOfHold(): string {
+  const frames = (new Error().stack ?? '').split('\n').slice(1).map((line) => /at (?:async )?(?:([\w$.<>]+) \()?(?:.*?)(\d+:\d+)\)?$/.exec(line.trim()));
+  const named = frames.flatMap((m) => m === null ? [] : [`${m[1] ?? 'anonymous'}@${m[2]}`]);
+  return named.slice(2, 4).join(' < ');
+}
+
 /** Seed the hold BEFORE the commit — the panel keeps showing the pre-reward
  *  values of the held metrics while everything else commits normally. */
 export function beginPanelRewardHold(specs: ReadonlyArray<ResourceTransferSpec>): void {
+  if (blockHolds !== undefined && specs.length > 0) {
+    const by = callersOfHold();
+    blockHolds.push(...specs.map((spec) => ({row: railRowKey(spec), amount: transferSignedAmount(spec), by})));
+  }
   for (const spec of specs) {
     if (spec.amount <= 0) {
       continue;

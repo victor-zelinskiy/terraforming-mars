@@ -27,7 +27,7 @@ import {Resource} from '@/common/Resource';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {cardResourceKey, railRowKey, RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {openHoldWitness, panelRewardHold, takeHoldWitness} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
 export type RailLie = {row: string, side: 'gain' | 'loss', held: number, paid: number};
 /** What the scenes hold on each row of the rail right now: gains still to land, losses still to leave. */
@@ -73,6 +73,22 @@ const POOLS: ReadonlyArray<{row: string, of: (player: PublicPlayerModel) => numb
   {row: railRowKey({channel: 'stock', resource: RATING_RAIL_KEY}), of: (player) => player.terraformRating},
 ];
 
+/**
+ * WHAT THE SERVER PAID ONTO ONE ROW BETWEEN TWO VIEWS — for a teller that promises before it knows: a preview says what a
+ * card gives, the server says WHEN. `undefined` — nothing can be read (a server that does not count, or one that loaded
+ * the game anew; a row the rail does not count): the teller keeps its own reading.
+ */
+export function paidOnRow(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, row: string): number | undefined {
+  const [counted, counts] = [before?.railGains, after?.railGains];
+  if (before === undefined || after === undefined || counted === undefined || counts === undefined || before.id !== after.id) {
+    return undefined;
+  }
+  const pool = row.startsWith(CARDS) ? {of: (player: PublicPlayerModel) => cardsHold(player, row)} : POOLS.find((each) => each.row === row);
+  const gained = (counts[row] ?? 0) - (counted[row] ?? 0);
+  // (A pool set outright — a loss and a gain in one write — is read by what it moved.)
+  return pool === undefined || gained < 0 ? undefined : Math.max(gained, pool.of(after.thisPlayer) - pool.of(before.thisPlayer));
+}
+
 /** The rows the block's scenes hold more of, on either side, than the two views say was paid (pure). */
 export function railLies(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, was: RailSides, now: RailSides): Array<RailLie> {
   const [counted, counts] = [before?.railGains, after?.railGains];
@@ -98,11 +114,24 @@ export function railLies(before: PlayerViewModel | undefined, after: PlayerViewM
   });
 }
 
+/** ` — held by +2 seedTilePlacementRewardHold@…, +2 seedCardReactionHolds@…` — the holds of one row in the block, in order. */
+function tellersOf(holds: ReturnType<typeof takeHoldWitness>, row: string): string {
+  const of = holds.filter((hold) => hold.row === row).map((hold) => `${hold.amount > 0 ? '+' : '−'}${Math.abs(hold.amount)} ${hold.by}`);
+  return of.length === 0 ? '' : ` — held by ${of.join(', ')}`;
+}
+
+/** The block's first word: what the scenes hold as it opens — and from here on, who holds what is written down. */
+export function openRailBlock(departed: ReadonlyArray<ResourceTransferSpec> = []): RailSides {
+  openHoldWitness();
+  return railSides(departed);
+}
+
 /** The apply block's last word — the transport's and the poll's alike. `was` — the sides as the block opened. */
 export function auditRailTruth(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, was: RailSides, now: RailSides = railSides()): void {
+  const holds = takeHoldWitness();
   for (const lie of railLies(before, after, was, now)) {
     const channel = lie.row.startsWith(CARDS) ? 'card' : lie.row.startsWith('production:') ? 'production' : lie.row.endsWith(`:${RATING_RAIL_KEY}`) ? 'rating' : 'stock';
     const sign = lie.side === 'gain' ? '+' : '−';
-    invariantBroken(`rail-truth:${channel}`, `${lie.row}: the scenes of one answer hold ${sign}${lie.held}, the server ${lie.side === 'gain' ? 'paid' : 'took'} ${sign}${lie.paid}`);
+    invariantBroken(`rail-truth:${channel}`, `${lie.row}: the scenes of one answer hold ${sign}${lie.held}, the server ${lie.side === 'gain' ? 'paid' : 'took'} ${sign}${lie.paid}${tellersOf(holds, lie.row)}`);
   }
 }
