@@ -53,6 +53,7 @@ import {RATING_SKIP_FORECAST_TITLE, RATING_SKIP_REASON, ratingSkipArmed} from '.
 import {isOncePerOperation} from '../cards/effectForecastPreviews';
 import {grantReactionFacts, ratingReactionFacts} from '../models/effectForecast';
 import {highestOtherRating, ratingVetoLaw} from '../parliament/ratingVetoGate';
+import {lawRepeatsOfPrint} from './marsSelectSpaceHelper';
 
 /**
  * BoardInformationEngine — the read-only fact collector behind the premium
@@ -327,7 +328,11 @@ function boardCellPreviewOf(
     facts.push(...placementCostFacts(player, space, ctx, options?.canAffordOptions));
   }
   if (ctx.grantsPlacementBonus) {
-    facts.push(...printedBonusFacts(player, space, ctx.bonusesCovered, ctx.printedBonusMultiplier, options?.sourceCard));
+    facts.push(...printedBonusFacts(player, space, ctx.bonusesCovered, ctx.printedBonusMultiplier, options?.sourceCard, {
+      // (A PAY-TO-USE print is offered again by the law too — with a bill of its own, so no plain echo of the first line.)
+      lawRepeats: ctx.placesTile && !governmentActs(player.game) && space.spaceType !== SpaceType.COLONY ? lawRepeatsOfPrint(player) : 1,
+      warmed: oxygenWarms(player, ctx) ? 1 : 0,
+    }));
     // A REMOVE-AND-REPLACE (Kaguya Tech): what the doomed tile uncovers is collected at once — said in one line
     // (the gain itself is the printed bonus above) so the see-through and the dossier agree (the «ПРОСВЕТ» law, TR47).
     if (cleared) {
@@ -648,7 +653,8 @@ function specialZoneFacts(
 // Printed placement bonuses
 // ---------------------------------------------------------------------------
 
-function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, multiplier = 1, sourceCard?: CardName): Array<BoardFact> {
+/** `lawRepeats` — how many times in all the enacted law has the print paid; `warmed` — degrees (in steps) this very tile raises before the print does. */
+function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, multiplier = 1, sourceCard?: CardName, scene: {lawRepeats: number, warmed: number} = {lawRepeats: 1, warmed: 0}): Array<BoardFact> {
   if (covering) {
     // Only worth a line when the cell actually prints a bonus the cover
     // suppresses — «no bonus» on a bonus-less cell is a non-event. A cover
@@ -666,24 +672,25 @@ function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, mul
     // A bonus whose payout depends on the TABLE (Vastitas Borealis' North Pole and Viking hexes) says what it
     // will really do for this player now — never a promise the commit refuses (the «no silent loss» law).
     const offer = PRINTED_OFFER.get(bonus);
-    const taken = offer === undefined || multiplier === 1 ? printed * multiplier : offersTaken(player, offer, printed * multiplier);
+    const offers = printed * multiplier * scene.lawRepeats;
+    const taken = offer === undefined ? printed * multiplier : offers === 1 ? 1 : offersTaken(player, offer, offers, scene.warmed);
     const again = offer === undefined ? 0 : (taken - 1) * offer.price;
     if (again > 0) {
       // (The first bill is the cell's own cost line — `spaceCosts`; every offer after it brings a bill of its own.)
       out.push({
         id: `printed-${bonus}-again`,
-        category: 'printed-placement-bonus',
+        category: 'placement-cost',
         timing: 'cost',
         severity: 'warning',
         recipient: {kind: 'current-player'},
         title: 'Placement cost',
         description: 'The printed bonus counts ×${0}',
-        params: [String(multiplier)],
+        params: [String(taken)],
         delta: {icon: 'megacredits', amount: again, direction: 'cost'},
         source: {type: 'board-cell', label: 'Cell bonus'},
       });
     }
-    const contextual = contextualBonusFacts(player, bonus, taken, sourceCard);
+    const contextual = contextualBonusFacts(player, bonus, taken, sourceCard, scene.warmed);
     if (contextual !== undefined) {
       out.push(...contextual);
       continue;
@@ -741,8 +748,8 @@ const PRINTED_OFFER: ReadonlyMap<SpaceBonus, {price: number, room: (game: IGame)
   [SpaceBonus.COLONY, {price: constants.TERRA_CIMMERIA_COLONY_COST, room: () => Infinity}],
 ]);
 
-function offersTaken(player: IPlayer, offer: {price: number, room: (game: IGame) => number, tr?: 'oceans' | 'temperature'}, offers: number): number {
-  const most = Math.max(1, Math.min(offers, offer.room(player.game)));
+function offersTaken(player: IPlayer, offer: {price: number, room: (game: IGame) => number, tr?: 'oceans' | 'temperature'}, offers: number, warmed = 0): number {
+  const most = Math.max(1, Math.min(offers, offer.room(player.game) - (offer.tr === 'temperature' ? warmed : 0)));
   let taken = 1;
   while (taken < most && player.canAfford({cost: offer.price * (taken + 1), ...(offer.tr === undefined ? {} : {tr: {[offer.tr]: taken + 1}})})) {
     taken++;
@@ -756,7 +763,7 @@ function noHolderFor(player: IPlayer, resource: CardResource, sourceCard: CardNa
     ![...player.cardsInHand, ...player.preludeCardsInHand].some((card) => card.name === sourceCard && card.resourceType === resource);
 }
 
-function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number, sourceCard?: CardName): Array<BoardFact> | undefined {
+function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number, sourceCard?: CardName, warmed = 0): Array<BoardFact> | undefined {
   const game = player.game;
   const source = {type: 'board-cell' as const, label: 'Cell bonus'};
   // A printed CARD-RESOURCE bonus (Amazonis' microbes and animals) lands on a card of the player's — and with no card
@@ -777,7 +784,7 @@ function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number,
     if (divertsTerraforming(player)) {
       return undefined; // A standing law takes the step — its own fact family speaks for it.
     }
-    if (game.getTemperature() >= game.max.temperature) {
+    if (game.getTemperature() + warmed * 2 >= game.max.temperature) {
       return [{
         ...rule('printed-temperature-maxed', 'printed-placement-bonus', 'Raise temperature',
           'The temperature is already at its maximum — this cell bonus does nothing.', 'neutral'),
@@ -793,7 +800,7 @@ function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number,
       title: 'Raise temperature',
       description: 'Pay M€ to raise temperature one step (+1 TR)',
       source,
-    }, ...temperatureRaiseFacts(player, 'printed-temperature', count)];
+    }, ...temperatureRaiseFacts(player, 'printed-temperature', count, warmed)];
   }
   if (bonus === SpaceBonus.DELEGATE) {
     if (game.parliament !== undefined) {
@@ -940,6 +947,14 @@ function oceanUnderCityFact(player: IPlayer): BoardFact {
 // ---------------------------------------------------------------------------
 // Placement's own global-parameter / TR effect
 // ---------------------------------------------------------------------------
+
+/** The tile's own oxygen step sets the temperature off (8 %; the map's own threshold) — before the cell's print is paid. */
+function oxygenWarms(player: IPlayer, ctx: PlacementPreviewContext): boolean {
+  const game = player.game;
+  const oxygen = game.getOxygenLevel();
+  return ctx.tileType === TileType.GREENERY && ctx.placesTile && oxygen < game.max.oxygen && game.getTemperature() < game.max.temperature &&
+    crossesTrackBonus(game.globalParameterTracks, 'oxygen', 'temperature', oxygen, oxygen + 1);
+}
 
 /**
  * The global-parameter bump a placement makes is intrinsic to the TILE, not to
@@ -1279,9 +1294,11 @@ function oxygenRaiseFacts(player: IPlayer, idPrefix: string, steps = 1): Array<B
  * Raising TEMPERATURE, plus its own bonus steps: heat production at −24 °C and
  * −20 °C, and a FREE ocean placement at 0 °C (`Game.increaseTemperature`).
  */
-function temperatureRaiseFacts(player: IPlayer, idPrefix: string, steps = 1): Array<BoardFact> {
+function temperatureRaiseFacts(player: IPlayer, idPrefix: string, steps = 1, warmed = 0): Array<BoardFact> {
   const game = player.game;
-  const current = game.getTemperature();
+  // (`warmed` — the steps this very placement has raised by then: the greenery's oxygen warms Mars, and the North Pole's
+  // own degree behind it starts where that one ended — the −24 °C heat step was promised to both.)
+  const current = game.getTemperature() + warmed * 2;
   if (current >= game.max.temperature) {
     return [];
   }

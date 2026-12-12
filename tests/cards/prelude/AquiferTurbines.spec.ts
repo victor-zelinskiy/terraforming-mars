@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {AquiferTurbines} from '../../../src/server/cards/prelude/AquiferTurbines';
+import {PlaceOceanTile} from '../../../src/server/deferredActions/PlaceOceanTile';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestingUtils';
@@ -28,13 +29,11 @@ describe('AquiferTurbines', () => {
     player.megaCredits = 3;
     card.play(player);
 
-    // PlaceOceanTile
-    game.deferredActions.pop();
-
-    // SelectPaymentDeferred
+    // The price before the tile (`PreludeCard.payPrice`): SelectPaymentDeferred, then PlaceOceanTile.
     game.deferredActions.runNext();
+    expect(player.megaCredits).to.eq(0);
+    expect(game.deferredActions.pop()).to.be.instanceOf(PlaceOceanTile);
 
     expect(player.production.energy).to.eq(2);
-    expect(player.megaCredits).to.eq(0);
   });
 });

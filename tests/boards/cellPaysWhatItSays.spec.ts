@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {testGame, TestGameOptions} from '../TestGame';
 import {TestPlayer} from '../TestPlayer';
-import {runAllActions, setTemperature} from '../TestingUtils';
+import {runAllActions, setOxygenLevel, setTemperature} from '../TestingUtils';
 import {cast} from '../../src/common/utils/utils';
 import {testAutomaGame} from '../automa/AutomaTestGame';
 import {seatEnacted} from '../parliament/parliamentArrange';
@@ -207,6 +207,33 @@ describe('the cell pays what its dossier says', () => {
     game.addTile(player, pole, {tileType: TileType.CITY}, {printedBonusMultiplier: 2});
     runAllActions(game);
     expect([player.terraformRating - rating, player.megaCredits, game.getTemperature()]).deep.eq([2, 0, -6]);
+  });
+
+  it('the North Pole under Development Craze is offered again, with a bill of its own', () => {
+    const [game, player] = table({boardName: BoardName.VASTITAS_BOREALIS, turmoilReduxExpansion: true, coloniesExtension: true});
+    seatEnacted(game.parliament!, DEVELOPMENT_CRAZE_ID);
+    setTemperature(game, -10);
+    const pole = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE_4MC))!;
+    const preview = boardCellPreview(player, pole, 'city', {tileType: TileType.CITY});
+    expect(told(preview, 'tr')).eq(2);
+    expect(preview.costFacts.filter((fact) => fact.delta?.icon === 'megacredits').reduce((sum, fact) => sum + (fact.delta?.amount ?? 0), 0), 'both bills').eq(8);
+    const rating = player.terraformRating;
+    game.addCity(player, pole);
+    runAllActions(game);
+    expect([player.terraformRating - rating, game.getTemperature()]).deep.eq([2, -6]);
+  });
+
+  it('a greenery whose oxygen warms Mars reaches the −24 °C step once: the North Pole\'s own degree starts past it', () => {
+    const [game, player] = table({boardName: BoardName.VASTITAS_BOREALIS});
+    setTemperature(game, -26);
+    setOxygenLevel(game, 7);
+    const pole = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE_4MC))!;
+    const preview = boardCellPreview(player, pole, 'greenery', {tileType: TileType.GREENERY});
+    expect(told(preview, 'heat', {production: true})).eq(1);
+    const heat = player.production.heat;
+    game.addGreenery(player, pole);
+    runAllActions(game);
+    expect([player.production.heat - heat, game.getTemperature()]).deep.eq([1, -22]);
   });
 
   it('MarsBot\'s Tharsis Republic is named on the human\'s city cell, with its two M€', () => {

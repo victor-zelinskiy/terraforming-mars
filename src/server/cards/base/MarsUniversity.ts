@@ -13,7 +13,6 @@ import {CardName} from '../../../common/cards/CardName';
 import {Priority} from '../../deferredActions/Priority';
 import {CardRenderer} from '../render/CardRenderer';
 import {ICard} from '../ICard';
-import {drawCardsOf} from '../../behavior/Behavior';
 import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
 import {EffectForecastContext} from '../EffectForecastContext';
 import * as actionPreviews from '../actionPreviews';
@@ -59,7 +58,7 @@ export class MarsUniversity extends Card implements IProjectCard {
     const source = forecast.sourceOf(this, cardOwner, 'card-played');
     const fromHand = ctx.operation === 'play' && cardOwner.cardsInHand.some((c) => c.name === card.name);
     // (…with the cards this very play draws: the question is asked after them, over the hand they leave.)
-    const drawn = ctx.operation === 'play' && drawCardsOf(card.behavior ?? {}).length > 0;
+    const drawn = ctx.operation === 'play' && ctx.draws === true;
     const handAfter = cardOwner.cardsInHand.length - (fromHand ? 1 : 0) + (drawn ? 1 : 0);
     const facts: Array<EffectForecastFact> = [];
     for (let i = 0; i < scienceTags; i++) {

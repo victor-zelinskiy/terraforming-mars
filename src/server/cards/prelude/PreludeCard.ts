@@ -6,6 +6,10 @@ import {Tag} from '../../../common/cards/Tag';
 import {TileType} from '../../../common/TileType';
 import {Behavior} from '../../behavior/Behavior';
 import {IPreludeCard} from './IPreludeCard';
+import {IPlayer} from '../../IPlayer';
+import {cardSource} from '../../inputs/choiceContext';
+import {Priority} from '../../deferredActions/Priority';
+import {SelectPaymentDeferred} from '../../deferredActions/SelectPaymentDeferred';
 import {CardResource} from '../../../common/CardResource';
 import {CountableVictoryPoints} from '../../../common/cards/CountableVictoryPoints';
 import {CardDiscount, GlobalParameterRequirementBonus} from '../../../common/cards/Types';
@@ -63,5 +67,15 @@ export abstract class PreludeCard extends Card implements IPreludeCard {
   }
   public override get type(): CardType.PRELUDE {
     return CardType.PRELUDE;
+  }
+
+  /**
+   * «PAY N M€» OF A PRELUDE THAT ALSO LAYS A TILE — before anything the prelude brings is asked (`Priority.COST`). Behind
+   * the tile the bill found a purse the cell had already emptied: a city on a reserved colony area took its five M€, the
+   * engine threw «Player does not have 3 M€» with the tile on the board, and the game stood (the engine fuzz, 2079920639).
+   * Paid first, the cells are offered out of what is left.
+   */
+  protected payPrice(player: IPlayer): void {
+    player.game.defer(new SelectPaymentDeferred(player, -this.startingMegaCredits, {cause: cardSource(this)}), Priority.COST);
   }
 }
