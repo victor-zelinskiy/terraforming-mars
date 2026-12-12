@@ -1,5 +1,6 @@
 import {expect, test} from './consoleTest';
 import {press, reloadConsole} from './consoleStart';
+import {restForCensus} from './censusRest';
 import {bidAs, campaignModelAs, createCampaign, launchMission, openMapAs} from './campaignFixtures';
 import {journeyToEndgame, waitWithFrames, shoot} from './consoleEndgameHarness';
 
@@ -40,6 +41,7 @@ test.describe('campaign «Тендеры» — the bidding', () => {
       (await page.locator('[data-bidding-stage].con-bidding--revealing').count()) === 0,
     30_000, 'the reveal to end on its own');
     await shoot(page, SHOT_DIR, 'table');
+    await restForCensus(page, 'the bidding table');
 
     const cards = page.locator('[data-bidding-card]');
     await expect.poll(() => cards.count(), {message: 'two seats, two lots (D2)'}).toBe(2);
@@ -75,6 +77,7 @@ test.describe('campaign «Тендеры» — the bidding', () => {
     await expect(page.locator('[data-bidding-card][data-bidding-taken] .con-tender__stamp--owner')).toBeInViewport();
     await expect(page.locator('[data-bidding-card][data-bidding-withdrawn="yes"] .con-tender__stamp--withdrawn')).toBeInViewport();
     await shoot(page, SHOT_DIR, 'done');
+    await restForCensus(page, 'the bidding that is closed');
 
     const after = await campaignModelAs(request, id, 'Alice');
     expect(after.bidding, 'the live bidding is over').toBeUndefined();
