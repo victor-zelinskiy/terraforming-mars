@@ -16,8 +16,8 @@
       <img v-if="group.party !== undefined" class="con-cardactions__plate-emblem" :src="partyEmblemOf(group.party)" alt="" />
       <!-- THE LAW's plate (Turmoil Redux): its author's seal, its own kicker, its printed name. -->
       <img v-else-if="group.resolutionParty !== undefined" class="con-cardactions__plate-emblem" :src="partyEmblemOf(group.resolutionParty)" alt="" />
-      <span v-if="group.party !== undefined" class="con-cardactions__plate-kicker">{{ $t('Party action') }}</span>
-      <span v-else-if="group.resolutionAction !== undefined" class="con-cardactions__plate-kicker">{{ $t('Resolution action') }}</span>
+      <span v-if="group.party !== undefined" class="con-cardactions__plate-kicker" data-whole-or-none><span>{{ $t('Party action') }}</span></span>
+      <span v-else-if="group.resolutionAction !== undefined" class="con-cardactions__plate-kicker" data-whole-or-none><span>{{ $t('Resolution action') }}</span></span>
       <!-- A party is named by the parliament's ONE glossary key («Учёные», never the upstream «Ученые» — PL-110). -->
       <span class="con-cardactions__plate-name">{{ $t(partyNameKeyOf(group.party) ?? resolutionNameOf(group.resolutionAction) ?? group.cardName) }}</span>
       <!-- THE ROAD (TR62): a party held BY THE ALLIANCE wears its partner's emblem and the link — the «ВАШИ ЭФФЕКТЫ»

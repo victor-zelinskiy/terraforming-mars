@@ -26,6 +26,8 @@
  * still purely deterministic measure — a character count, never a DOM measure.
  */
 
+import {runWidthEm} from '@/client/components/premiumCard/titleGlyphWidths';
+
 export type TitleTier = 1 | 2 | 3 | 4;
 
 export function titleTierFor(translatedTitle: string): TitleTier {
@@ -83,27 +85,43 @@ export const CAPS_LINE_MAX = 18;
  *  across that place would be a character short, and the name a line long). */
 const LINE_BREAKS = /[ \t\n\r\f\v]+|(?<=[-–—/])(?!\d)/g;
 
-/** The widest line, in characters, of the name's BEST break into two lines; a name with no place to break — its length. */
-export function twoLineMeasure(translatedTitle: string): number {
+/** The widest line of the name's BEST break into two lines, by `widthOf` a line; a name with no place to break — itself. */
+function bestTwoLines(translatedTitle: string, widthOf: (line: string) => number): number {
   const title = translatedTitle.trim();
-  let best = title.length;
+  let best = widthOf(title);
   for (const at of title.matchAll(LINE_BREAKS)) {
-    const first = title.slice(0, at.index).trimEnd().length;
-    const second = title.slice(at.index + at[0].length).trimStart().length;
-    if (first > 0 && second > 0) {
-      best = Math.min(best, Math.max(first, second));
+    const first = title.slice(0, at.index).trimEnd();
+    const second = title.slice(at.index + at[0].length).trimStart();
+    if (first !== '' && second !== '') {
+      best = Math.min(best, Math.max(widthOf(first), widthOf(second)));
     }
   }
   return best;
 }
 
+/** …in characters. */
+export function twoLineMeasure(translatedTitle: string): number {
+  return bestTwoLines(translatedTitle, (line) => line.length);
+}
+
 export type NameplateFit = {
   tier: TitleTier,
-  /** The run of characters the type shrinks for (`--pcard-title-longest`). */
+  /** The run of characters the voice is decided by. */
   measure: number,
+  /** The run the type shrinks for (`--pcard-title-longest`), in the tier's average characters: `measure`, or the line's
+   *  REAL width when its letters are wider than that average («ГОРНОПРОМЫШЛЕННЫЙ» is 17 letters and 17.2 of them). */
+  run: number,
 };
 
-export function nameplateFit(translatedTitle: string): NameplateFit {
+/** Each tier's average character and its tracking, in em (`premium_card.less` — `--pcard-title-cw`, `letter-spacing`). */
+export const TIER_TYPE: Readonly<Record<TitleTier, {cw: number, tracking: number, caps: boolean}>> = {
+  1: {cw: 0.74, tracking: 0.065, caps: true},
+  2: {cw: 0.72, tracking: 0.04, caps: true},
+  3: {cw: 0.71, tracking: 0.03, caps: true},
+  4: {cw: 0.63, tracking: 0.012, caps: false},
+};
+
+function tierOf(translatedTitle: string): {tier: TitleTier, measure: number} {
   const word = longestWordLength(translatedTitle);
   if (translatedTitle.length <= 14) {
     return {tier: 1, measure: word};
@@ -113,6 +131,15 @@ export function nameplateFit(translatedTitle: string): NameplateFit {
     return {tier: 2, measure: line};
   }
   return {tier: line <= CAPS_LINE_MAX ? 3 : 4, measure: line};
+}
+
+export function nameplateFit(translatedTitle: string): NameplateFit {
+  const {tier, measure} = tierOf(translatedTitle);
+  const {cw, tracking, caps} = TIER_TYPE[tier];
+  const widthOf = (line: string): number => runWidthEm(line, tracking, caps);
+  const word = Math.max(...translatedTitle.split(UNBREAKABLE_SPLIT).map((run) => widthOf(run.trim())));
+  const real = tier === 1 ? word : Math.max(word, bestTwoLines(translatedTitle, widthOf));
+  return {tier, measure, run: Math.max(measure, Math.ceil(100 * real / cw) / 100)};
 }
 
 /*

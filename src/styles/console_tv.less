@@ -2120,6 +2120,18 @@ html.con-profile-tv {
     .con-ws-stage-head { gap: .6rem; }
     .con-ws-stage-badge { letter-spacing: 0; }
 
+    /* The start's head: the crew's chips were squeezed to «СТАРТОВЫЙ …» by a cap of 42rem, a third of the line empty
+       before them. */
+    .con-wshead--flow .con-wshead__trailing { max-width: ~"min(54rem, 64vw)"; }
+
+    /* The verdict under a card of the queue («Не хватает карт в руке для сброса») takes a second line under its own card. */
+    .con-start__qcard > .con-start__qread { white-space: normal; text-align: center; }
+    .con-start__qcard > .con-start__qread > .con-start__qread-verdict { overflow: visible; text-wrap: balance; }
+
+    /* A modifier of the play is a SENTENCE with no printed graphic and no words beside it: it takes the tile's width, not
+       the graphic's well («Требования глобальных…» in a third of an empty tile). */
+    .con-efx__effbody > .con-efx__canvas:only-child:has(.con-efx__graphic-text) { flex: 1 1 auto; width: auto; }
+
     /* THE PARLIAMENT'S CRUMB ON A TABLE OF TWO: the delegates' strip starts at a fixed x, and with two seats a fifth of
        the line stood empty after it while the crumb read «СТАРТ ПАРТИИ › ВОСХОЖД… › ГОЛОСОВАНИЕ · 2 / 3». The seats of a
        table never change, so the x is as fixed as it was. (A fuller table keeps the narrow crumb: its strip would fold

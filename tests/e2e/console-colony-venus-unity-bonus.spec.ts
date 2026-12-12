@@ -125,6 +125,7 @@ for (const fixture of TABLES) {
     expect(railCuts, 'nothing of the result rail is cut').toEqual([]);
     const rail = page.locator('.con-colfocus__result');
     await expect(rail.locator('.con-colfocus__rsec--pay .con-colfocus__rrow--cost'), 'the price stands in the rail').toBeVisible();
+    await expect(rail.locator('.con-colfocus__rsec--pay [data-trade-free]'), 'the party\'s action trades for nothing — a word, never «−0»').toHaveText('Бесплатно');
     await expect(rail.locator('.con-colfocus__rsec--lead').first(), 'the total stands in the rail').toBeVisible();
     // THE RUNG IS THE GENTLEST THAT HOLDS THE RAIL — asked of the rail itself, on every table: it stands inside its box
     // on the rung it took, and on no gentler one. (The contract first said «the field's table holds a lean reward that
