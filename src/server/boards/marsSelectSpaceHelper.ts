@@ -19,13 +19,15 @@ import {TileMoveOffer, tileMovePromptModel} from './tileMove';
  * placement — no mark on the board. Reads `game.parliament` (no handler import: this module sits under the cards).
  */
 export function printedPlacementBonusTimes(player: IPlayer, multiplier: number | undefined): number | undefined {
-  if (multiplier === undefined || multiplier <= 1) {
-    return undefined;
-  }
+  return multiplier === undefined || multiplier <= 1 ? undefined : multiplier * lawRepeatsOfPrint(player);
+}
+
+/** …and what the ENACTED law alone makes of any placement's print: 1 — nothing, 2 — Development Craze pays it again. */
+export function lawRepeatsOfPrint(player: IPlayer): number {
   const parliament = player.game.parliament;
   const repeats = parliament?.enactedDefinition()?.passive?.printedPlacementBonusRepeats ?? 0;
   const runsLaw = parliament !== undefined && repeats > 0 && parliament.participates(player, 'enactment');
-  return multiplier * (runsLaw ? 1 + repeats : 1);
+  return runsLaw ? 1 + repeats : 1;
 }
 
 /**

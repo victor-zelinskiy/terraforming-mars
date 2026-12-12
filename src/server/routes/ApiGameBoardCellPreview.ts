@@ -7,9 +7,7 @@ import {Response} from '../Response';
 import {Color, PLAYER_COLORS} from '../../common/Color';
 import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {boardCellInfo, boardCellPreviewFor} from '../boards/BoardInformationEngine';
-import {previewableCard} from '../models/cardPlayPreview';
-import {isIProjectCard} from '../cards/IProjectCard';
-import {CardType} from '../../common/cards/CardType';
+import {previewableCard, priceBeforeTile} from '../models/cardPlayPreview';
 import {BoardPlacementKind} from '../../common/boards/BoardInformationFacts';
 import {TileType} from '../../common/TileType';
 import {CardName} from '../../common/cards/CardName';
@@ -35,19 +33,15 @@ function isCardName(value: string): value is CardName {
 /**
  * The unpaid card's own affordability plan for a STAGED placement request, or
  * undefined when the gate fails (the perspective player is not the requester,
- * or `card` does not name one of their currently previewable, cost-bearing
- * project cards — preludes and corporations have no price to fold in, mirroring
- * `cardPlayPreview.stagedForBehavior`). Read-only.
+ * or `card` does not name one of their currently previewable cards with a price
+ * — `cardPlayPreview.priceBeforeTile`, the composer's own reading). Read-only.
  */
 function stagedCanAffordOptions(player: IPlayer, requesterId: string, card: CardName | undefined): CanAffordOptions | undefined {
   if (card === undefined || player.id !== requesterId) {
     return undefined;
   }
   const previewable = previewableCard(player, card);
-  if (previewable === undefined || !isIProjectCard(previewable) || previewable.type === CardType.PRELUDE) {
-    return undefined;
-  }
-  return player.affordOptionsForCard(previewable);
+  return previewable === undefined ? undefined : priceBeforeTile(player, previewable);
 }
 
 /**

@@ -1336,7 +1336,10 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
   // play's, not the option's; a tile only one option places stays that
   // option's).
   const {perBranch: perBranchTiles, shared: sharedTiles} = branchIndependentTiles(player, branches, behavior);
-  const ctx: EffectForecastContext = {...baseCtx, tiles: sharedTiles};
+  // (The cards the play draws whichever option runs — in hand by the time a later question is asked.)
+  const open = branches.filter((branch) => branch.available);
+  const draws = open.length > 0 && open.every((branch) => branch.effects.some((effect) => effect.icon === 'cards' && effect.direction === 'gain' && effect.amount > 0));
+  const ctx: EffectForecastContext = {...baseCtx, tiles: sharedTiles, ...(draws ? {draws: true as const} : {})};
 
   // 1. The card-played fan-out (a play only — an action plays no card).
   // (A COPIED prelude is not played: no «when a card is played» answers it — `cardPlayPreview.isDoubleDownCopy`.)
