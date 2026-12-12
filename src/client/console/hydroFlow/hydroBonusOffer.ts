@@ -188,7 +188,7 @@ export function hydroNextInteraction(input: {needsChoice: boolean, choiceMade: b
 
 /** The primary CTA's label KEY per interaction — one vocabulary, every flow. */
 export const HYDRO_PRIMARY_KEY: Readonly<Record<HydroNextInteraction, string>> = {
-  'choose-reward': 'Choose a reward',
+  'choose-reward': 'Choose the reward',
   'reinforce': 'Reinforce the hydronetwork',
 };
 

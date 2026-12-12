@@ -7376,7 +7376,8 @@ html.con-section-leaving .con-strat {
     &__stop-vp {
         display: inline-flex;
         align-items: baseline;
-        gap: .15rem;
+        gap: .2rem;
+        margin-right: .3rem; /* «2 ПО» and the step's own «10» read as one phrase — «2 по 10» */
         font-size: 1.05rem;
         font-weight: 800;
         color: @con-hydro-gold;
@@ -8512,7 +8513,7 @@ html.con-section-leaving .con-strat {
         min-width: 0;
 
         .con-hydro__cta { width: 100%; justify-content: center; text-align: center; }
-        .con-hydro__bonus-action { width: 100%; }
+        .con-hydro__bonus-action { width: 100%; justify-content: center; }
     }
     /* ── THE DECISION RAIL — the step's pre-selects, stacked at the TOP of
        the action column, the final CTA pinned at its bottom. `margin-bottom:
@@ -22456,6 +22457,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
             font-variant-numeric: tabular-nums;
         }
     }
+    &__rcards-label { font-size: .64rem; color: fade(@con-text, 70%); }
+    &__rcard-only { flex: 0 0 auto; font-size: .62rem; color: fade(@con-text, 62%); }
     &__rcard-name {
         min-width: 0;
         overflow: hidden;
@@ -35383,6 +35386,14 @@ html.console-mode {
     .con-efx__fq-value .action-effect-chip__note.action-effect-chip__note { font-size: .74rem; }
     .con-efx__fq-row { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); gap: .35rem; align-items: baseline; min-width: 0; }
     .con-efx__fq-label { font-size: .6rem; letter-spacing: .06rem; text-transform: uppercase; color: fade(@con-text, 62%); padding-top: .12rem; }
+    /* (A value that is ONE chip has the baseline of its icon's bottom edge: «ЧТО» hung 16 px under «20 → 22».) */
+    .con-efx__fq-row:has(> .con-efx__fq-value > .action-effect-chip:only-child) { align-items: center; .con-efx__fq-label { padding-top: 0; } }
+    /* ON A COLONY'S STAGE the layer has half of the working area: the rule beside the formula was left a hundred pixels —
+       «Полу- / чая / жи-…». The dossier beside the list says why in full; the tile keeps the formula. */
+    .con-colfocus & {
+        .con-efx__desc-slot { display: none; }
+        .con-efx__canvas { flex: 1 1 auto; width: auto; }
+    }
     .con-efx__fq-value {
         display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .3rem; min-width: 0;
         font-size: .78rem; color: fade(@con-text, 94%); line-height: 1.3;

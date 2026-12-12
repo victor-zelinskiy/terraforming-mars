@@ -23,9 +23,9 @@ describe('the status pill\'s sizers — the labels of the phase the table is in'
   });
 
   it('a simultaneous pick alternates with «done»: drafting, buying cards, the initial pick', () => {
-    expect(keys([human('drafting'), human('ready')])).to.deep.equal(['Done', 'Drafting']);
-    expect(keys([human('ready'), human('researching')])).to.deep.equal(['Buying cards', 'Done']);
-    expect(keys([human('initialdrafting'), human('initialdrafting')])).to.deep.equal(['Done', 'Initial pick']);
+    expect(keys([human('drafting'), human('ready')])).to.deep.equal(['Drafting', 'Seat done']);
+    expect(keys([human('ready'), human('researching')])).to.deep.equal(['Buying cards', 'Seat done']);
+    expect(keys([human('initialdrafting'), human('initialdrafting')])).to.deep.equal(['Initial pick', 'Seat done']);
     // …and the set stands when the last seat is done too (its own label alone would be «done» only).
     expect(keys([human('drafting'), human('drafting')])).to.deep.equal(keys([human('drafting'), human('ready')]));
   });
