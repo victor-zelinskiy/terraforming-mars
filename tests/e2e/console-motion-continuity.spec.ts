@@ -705,6 +705,16 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       dialog.className = 'tm-layout-control__dialog';
       dialog.style.cssText = 'position:absolute;left:700px;top:290px;width:260px;height:140px;background:#1a202c;';
       host.appendChild(dialog);
+      // THE SAME PANEL IN THE NOTICES' LAYER: it comes by itself and goes by itself, over whatever stands below — no plate a
+      // stage LEFT there (a notice over a fee band reddened one run in two on the Deck, 2026-12-12).
+      tile('noticed', 'left:1200px;top:638px;height:110px;', (t) => t.append(num('noticed', 'left:60px;top:24px;')));
+      const notices = document.createElement('div');
+      notices.className = 'notifications-layer tm-layout-control__notices';
+      notices.style.cssText = 'position:absolute;left:1190px;top:632px;right:auto;bottom:auto;width:240px;height:124px;margin:0;';
+      const notice = document.createElement('div');
+      notice.style.cssText = 'position:absolute;inset:0;background:#1a202c;pointer-events:auto;';
+      notices.appendChild(notice);
+      host.appendChild(notices);
       // A HIDDEN BUBBLE IS NOT A PICTURE: a hint's pseudo layer lies over the neighbouring number, unseen and taking no
       // pointer — forced to take the hit, it answered for its host (44 «covers» in two specs' census, 2026-12-06).
       const sheet = document.createElement('style');
@@ -857,6 +867,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('num-graded'), `a number under a medallion drawn by a gradient is covered · ${said}`).toEqual(['covered']);
     expect(own('num-sheened'), `a sheen one sees through covers nothing · ${said}`).toEqual([]);
     expect(own('num-layered'), `a small panel of ANOTHER surface over a tile is no cover of one tile — it is the plate the number stands beneath · ${said}`).toEqual(['beneath']);
+    expect(own('num-noticed'), `…and a NOTICE over a tile is no plate left there · ${said}`).toEqual([]);
     expect(own('num-bubble'), `a hint's hidden bubble over a number is no cover · ${said}`).toEqual([]);
     expect(own('num-pill'), `a line a hair taller than its pill is not a number outside it · ${said}`).toEqual([]);
     expect(own('num-outside'), `a number over its tile's border stands outside it · ${said}`).toEqual(['outside']);
