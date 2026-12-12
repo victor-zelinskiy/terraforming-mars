@@ -252,6 +252,7 @@ import {useFlowScope} from '@/client/console/session/useFlowScope';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {Color} from '@/common/Color';
 import {MaHudItem, MaHudZone} from '@/client/console/consoleMaHudModel';
+import {maMeterPct} from '@/client/components/console/consoleMaModel';
 import {maArtFitStyle, maDisplayName} from '@/client/components/ma/maArt';
 import {consoleReducedMotionActive, consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {$t, translateText} from '@/client/directives/i18n';
@@ -423,10 +424,7 @@ function artStyle(name: string): Record<string, string> {
 /** The milestone meter's fill — the same score/threshold fact the numbers
  *  print, drawn as a hairline (never a full progress bar). */
 function meterStyle(row: RowView): Record<string, string> {
-  const score = row.my?.score ?? 0;
-  const threshold = row.my?.threshold ?? 0;
-  const pct = threshold > 0 ? Math.min(100, Math.round((score / threshold) * 100)) : 0;
-  return {width: `${pct}%`};
+  return {width: `${maMeterPct(row.my?.score ?? 0, row.my?.threshold)}%`};
 }
 /** The slot tray's per-pip presentation: taken = the owner's enamel;
  *  open = a metal contour; the NEXT open slot takes a gold rim while the

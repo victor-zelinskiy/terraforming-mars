@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {Color} from '@/common/Color';
 import {buildMaInspect, projectAwardVp, MaInspectPlayer} from '@/client/components/console/consoleMaInspectModel';
-import {ConsoleMaItem} from '@/client/components/console/consoleMaModel';
+import {ConsoleMaItem, maMeterPct} from '@/client/components/console/consoleMaModel';
 
 const R: Color = 'red';
 const B: Color = 'blue';
@@ -177,6 +177,22 @@ describe('consoleMaInspectModel', () => {
       // COLOUR, so a MarsBot claimant reads «Бот»; here players(B) is 'blue'.
       expect(v.owner).to.deep.eq({color: B, name: 'blue'});
       expect(v.summary).to.deep.eq({tone: 'claimed-other', name: 'blue', color: B});
+    });
+
+    it('a field the server told nothing of is UNKNOWN — no table of zeros', () => {
+      const v = buildMaInspect(
+        item({kind: 'milestone', threshold: 3, myColor: R, takenBy: {color: R, name: 'Me'}, scores: []}),
+        players(R, B));
+      expect(v.rows).to.deep.eq([]);
+      expect(v.owner?.color, 'the history still names the owner').to.eq(R);
+    });
+
+    it('a count below zero (M€ production) is an empty bar, never a negative width', () => {
+      const v = buildMaInspect(
+        item({kind: 'milestone', threshold: 12, myColor: R, scores: [{color: R, score: -2}, {color: B, score: 6}]}),
+        players(R, B));
+      expect(v.rows.map((r) => [r.color, r.score, r.barPct])).to.deep.eq([[B, 6, 50], [R, -2, 0]]);
+      expect([maMeterPct(-2, 12), maMeterPct(6, 12), maMeterPct(20, 12), maMeterPct(3, undefined)]).to.deep.eq([0, 50, 100, 0]);
     });
 
     it('claimed-you tone when the viewer owns it', () => {

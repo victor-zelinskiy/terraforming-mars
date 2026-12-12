@@ -18,8 +18,37 @@ export const LOCALIZED_MA_ART: Readonly<Record<string, ReadonlyArray<string>>> =
   'urbanist': ['ru'],
 };
 
-/** The art FILE's slug for a language — `<slug>-<lang>` where that variant exists, else the slug. */
+/**
+ * An emblem prints its THRESHOLD, and one milestone's is the table's: the Terraformer asks 35 TR, 26 where Turmoil is
+ * in play. The default file prints the plain table's number; `<slug>-<threshold>.png` stands beside it for the other.
+ * Guard: `tests/console/maArtThreshold.spec.ts` (every emblem's printed number against the server's threshold).
+ */
+export const THRESHOLD_MA_ART: Readonly<Record<string, ReadonlyArray<number>>> = {
+  'terraformer': [26],
+};
+
+export type MaArtTable = ReadonlyArray<{name: string, threshold?: number}> | undefined;
+let tableMilestones: () => MaArtTable = () => undefined;
+
+/** The app names its source of THIS table's milestones once; every emblem reads through it (reactively). */
+export function provideMaArtTable(source: () => MaArtTable): void {
+  tableMilestones = source;
+}
+
+function thresholdVariant(slug: string): number | undefined {
+  if (!Object.hasOwn(THRESHOLD_MA_ART, slug)) {
+    return undefined;
+  }
+  const t = tableMilestones()?.find((m) => maArtSlug(m.name) === slug)?.threshold;
+  return t !== undefined && THRESHOLD_MA_ART[slug].includes(t) ? t : undefined;
+}
+
+/** The art FILE's slug — the table's threshold first, then `<slug>-<lang>` where that variant exists, else the slug. */
 export function maArtFileSlug(slug: string, lang: string): string {
+  const threshold = thresholdVariant(slug);
+  if (threshold !== undefined) {
+    return `${slug}-${threshold}`;
+  }
   // An OWN key only: the slug `constructor` (the Constructor award — Amazonis Planitia's printed set) read
   // `Object.prototype.constructor` off the plain table and threw, taking the whole awards rail down with it.
   return Object.hasOwn(LOCALIZED_MA_ART, slug) && LOCALIZED_MA_ART[slug].includes(lang) ? `${slug}-${lang}` : slug;
