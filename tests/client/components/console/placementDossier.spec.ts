@@ -686,4 +686,44 @@ describe('placementDossier', () => {
       });
     });
   });
+
+  describe('the cell\'s PRICE leaves first: every reading of the viewer\'s stock goes on from what the press has already taken', () => {
+    const fact = (over: Partial<BoardFact>): BoardFact => ({
+      id: 'f', category: 'placement-effect', timing: 'immediate', severity: 'positive',
+      recipient: {kind: 'current-player'}, title: 'f', ...over,
+    });
+    const preview = (over: Partial<BoardPlacementPreview>): BoardPlacementPreview => ({
+      space: '05', kind: 'greenery', legal: true, costFacts: [], immediateFacts: [], recipientFacts: [],
+      warningFacts: [], futureScoringFacts: [], ruleFacts: [], ...over,
+    });
+
+    const mc = (id: string, amount: number, o: Partial<BoardFact> = {}): BoardFact => fact({
+      id, title: 'M€', delta: {icon: 'megacredits', amount, direction: 'gain', current: 458, resulting: 458 + amount}, ...o});
+    const toll = fact({id: 'cost', timing: 'cost', category: 'placement-cost', title: 'Placement cost', severity: 'warning',
+      delta: {icon: 'megacredits', amount: 4, direction: 'cost'}});
+    const rowOf = (sections: ReturnType<typeof dossierSections>, key: string) => sections.find((s) => s.key === key)?.rows[0];
+
+    it('Tharsis Republic\'s city on the pole of Vastitas Borealis: −4, then 454 → 457 — never «458 → 461»', () => {
+      const sections = dossierSections(preview({costFacts: [toll], immediateFacts: [mc('tharsis', 3, {tableAnswer: true})]}), 'blue');
+      expect(rowOf(sections, 'effect')?.paid, 'the toll is a payment').to.eq(true);
+      expect(rowOf(sections, 'reactions')?.delta).to.deep.include({current: 454, resulting: 457, chained: true});
+    });
+
+    it('the cell\'s own gain comes before the table\'s answer, and a staged play\'s price before both', () => {
+      const sections = dossierSections(preview({costFacts: [toll], immediateFacts: [mc('ocean', 2), mc('tharsis', 3, {tableAnswer: true})]}),
+        'blue', undefined, {megacredits: 10});
+      expect(rowOf(sections, 'gain')?.delta).to.deep.include({current: 444, resulting: 446});
+      expect(rowOf(sections, 'reactions')?.delta).to.deep.include({current: 446, resulting: 449});
+    });
+
+    it('nothing paid, nothing moved: the figures are the server\'s, untouched — and a production, a scale, a shortfall never count', () => {
+      const production = fact({id: 'prod', title: 'M€', delta: {icon: 'megacredits', amount: 1, direction: 'gain', current: 0, resulting: 1, production: true}});
+      const shortfall = fact({id: 'cost-deficit', timing: 'warning', category: 'placement-cost', title: 'Cannot afford the placement cost', severity: 'danger',
+        delta: {icon: 'megacredits', amount: 2, direction: 'cost'}});
+      const sections = dossierSections(preview({costFacts: [shortfall], immediateFacts: [mc('a', 3), production]}), 'blue');
+      expect(rowOf(sections, 'gain')?.delta).to.deep.eq({icon: 'megacredits', amount: 3, direction: 'gain', current: 458, resulting: 461});
+      expect(sections.find((s) => s.key === 'gain')?.rows[1].delta).to.deep.include({current: 0, resulting: 1});
+      expect(rowOf(sections, 'effect')?.paid).to.eq(undefined);
+    });
+  });
 });
