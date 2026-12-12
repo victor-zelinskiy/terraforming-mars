@@ -1205,7 +1205,7 @@ import {
 import {heldCardCapsule, releasePanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {choiceSourceView} from '@/client/console/promptSource';
 import type {ICardRenderEffect, ItemType} from '@/common/cards/render/Types';
-import {adoptDeckSeed, holdDeckDisplay, isDeckDisplayHeld, releaseDeckDisplay} from '@/client/console/consoleDeckDisplay';
+import {adoptDeckSeed, holdDeckDisplay, isDeckDisplayHeld, releaseDeckDisplay, releaseDeckSeed} from '@/client/console/consoleDeckDisplay';
 import {currentRevealEvent, DrawnCardEntry} from '@/client/components/drawnCards/drawnCardsState';
 import {armOutcomeOrigin, playConfigRelease, playOutcomeContent, playOutcomePhase, resetOutcomeOrigin} from '@/client/console/consoleActionOutcomeMotion';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -1757,6 +1757,8 @@ const revealFlightOn = ref(false);
 /** The EXECUTION BEAT's own deck flight (face-down until the answer). */
 const beatFlightOn = ref(false);
 let beatHandle: BatchArrivalHandle | undefined;
+/** The pile's count is held by THIS beat (`holdBeatDeck`) — never another owner's hold let go by it. */
+let beatDeckHeld = false;
 /** The beat proxies touched down (a still-silent server now shows loading). */
 const beatLanded = ref(false);
 /**
@@ -7225,6 +7227,7 @@ function beatProgressed(): void {
 function holdBeatDeck(): void {
   // The answer is in and the apply block kept the pre-draw count for this very batch (PL-088): take it over.
   if (adoptDeckSeed()) {
+    beatDeckHeld = true;
     return;
   }
   // A hold already stands (this beat's own, from an earlier entry): never re-held at a later value.
@@ -7235,6 +7238,7 @@ function holdBeatDeck(): void {
   // moved — holding it back would flip it UP again (PL-088), so it is left alone and the beat ticks nothing.
   if (!workspaceOutcomeState.answerIn) {
     holdDeckDisplay(props.playerView.game.deckSize);
+    beatDeckHeld = true;
   }
 }
 /**
@@ -7426,6 +7430,13 @@ function handOffBeatBatch(): void {
     // only opens on a successful flight turns a missed animation into a
     // permanently dead stage — no focus ring, no verbs, every press
     // swallowed. The gate is a courtesy to the animation, never its hostage.
+    // …AND THE PILE'S COUNT: the real cards stand, so they are off it. It was waiting for a flight that will not come —
+    // «185» over a card already drawn, until the seed's own 15 s (Focused Organization, the 4K pass of 2026-12-12).
+    releaseDeckSeed();
+    if (beatDeckHeld) {
+      releaseDeckDisplay();
+    }
+    beatDeckHeld = false;
     markWorkspaceOutcomeArrivalDone();
     return;
   }
