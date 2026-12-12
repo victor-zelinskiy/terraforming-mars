@@ -42,6 +42,12 @@ const printed = (locale: string): Array<{name: string, title: string}> => {
   return NAMES.map((name) => ({name, title: dict[name] ?? name}));
 };
 
+/** The voice: the tier and the run it is decided by (`run` — what the type shrinks for — is `titleGlyphWidths.spec`'s). */
+const voiceOf = (title: string): {tier: number, measure: number} => {
+  const {tier, measure} = nameplateFit(title);
+  return {tier, measure};
+};
+
 describe('a card\'s name speaks in one voice — the nameplate\'s fit', () => {
   describe('the widest line of the best break into two', () => {
     it('two words break between them; the wider line is the measure', () => {
@@ -65,28 +71,28 @@ describe('a card\'s name speaks in one voice — the nameplate\'s fit', () => {
 
   describe('the fit: the tier and the run the type shrinks for', () => {
     it('a short name is what it was: large caps, measured by its longest word', () => {
-      expect(nameplateFit('Шахта')).to.deep.equal({tier: 1, measure: 5});
-      expect(nameplateFit('Офис на Земле')).to.deep.equal({tier: 1, measure: 5});
+      expect(voiceOf('Шахта')).to.deep.equal({tier: 1, measure: 5});
+      expect(voiceOf('Офис на Земле')).to.deep.equal({tier: 1, measure: 5});
     });
 
     it('a name of up to 22 characters stays in the caps tier it had — measured by its widest LINE now', () => {
-      expect(nameplateFit('Металлургический завод')).to.deep.equal({tier: 2, measure: 16});
-      expect(nameplateFit('Электрокатапульта')).to.deep.equal({tier: 2, measure: 17});
+      expect(voiceOf('Металлургический завод')).to.deep.equal({tier: 2, measure: 16});
+      expect(voiceOf('Электрокатапульта')).to.deep.equal({tier: 2, measure: 17});
       // Three short words: the longest WORD is 6, and the type shrunk for it alone let a narrow plate take a third line.
-      expect(nameplateFit('Центр физики плазмы')).to.deep.equal({tier: 2, measure: 12});
+      expect(voiceOf('Центр физики плазмы')).to.deep.equal({tier: 2, measure: 12});
     });
 
     it('THE CURE: a longer name whose two lines are no wider than the caps tier already carries is CAPS', () => {
-      expect(nameplateFit('Гражданские истребители')).to.deep.equal({tier: 3, measure: 11});
-      expect(nameplateFit('Марсианский университет')).to.deep.equal({tier: 3, measure: 11});
-      expect(nameplateFit('Каторжные рудники на Каллисто')).to.deep.equal({tier: 3, measure: 17});
+      expect(voiceOf('Гражданские истребители')).to.deep.equal({tier: 3, measure: 11});
+      expect(voiceOf('Марсианский университет')).to.deep.equal({tier: 3, measure: 11});
+      expect(voiceOf('Каторжные рудники на Каллисто')).to.deep.equal({tier: 3, measure: 17});
     });
 
     it('a name no two-line break keeps under the width falls to mixed case', () => {
-      expect(nameplateFit('Подводная исследовательская станция')).to.deep.equal({tier: 4, measure: 25});
-      expect(nameplateFit('Бактерия, перерабатывающая нитриты')).to.deep.equal({tier: 4, measure: 24});
+      expect(voiceOf('Подводная исследовательская станция')).to.deep.equal({tier: 4, measure: 25});
+      expect(voiceOf('Бактерия, перерабатывающая нитриты')).to.deep.equal({tier: 4, measure: 24});
       // A line of 19 fits the printed plate in caps — and not the plate a discount has narrowed.
-      expect(nameplateFit('Огромное космическое зеркало')).to.deep.equal({tier: 4, measure: 19});
+      expect(voiceOf('Огромное космическое зеркало')).to.deep.equal({tier: 4, measure: 19});
     });
 
     it('the border is the LINE: exactly the maximum is caps, one character more is not', () => {
@@ -196,7 +202,7 @@ describe('a card\'s name speaks in one voice — the nameplate\'s fit', () => {
     it('the project\'s nameplate reads the fit; the bill and the charter keep the tier by length', () => {
       const face = read('src', 'client', 'components', 'premiumCard', 'PremiumCard.vue');
       expect(face).to.contain('<div class="pcard__title pcard-nameplate__text" :class="\'pcard__title--t\' + nameplate.tier">');
-      expect(face).to.match(/'--pcard-title-longest': String\(isResolution\.value \|\| isCharter\.value \? longestWordLength\(translatedTitle\.value\) : nameplate\.value\.measure\)/);
+      expect(face).to.match(/'--pcard-title-longest': String\(isResolution\.value \|\| isCharter\.value \? longestWordLength\(translatedTitle\.value\) : nameplate\.value\.run\)/);
       expect(face.match(/:titleTier="titleTier"/g) ?? [], 'the bill\'s and the charter\'s').to.have.length(2);
       for (const other of ['PremiumResolutionFace.vue', 'PremiumPartyFace.vue']) {
         expect(read('src', 'client', 'components', 'premiumCard', other), other).to.not.contain('pcard-nameplate__text');

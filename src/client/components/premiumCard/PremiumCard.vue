@@ -430,7 +430,7 @@ const headerVars = computed((): Record<string, string> => {
     // The run the CSS shrinks the type for until IT fits the remaining inline size: on the project's nameplate the
     // widest LINE of the name's best two-line break (never under its longest word — a word is never split); on the
     // bill and the charter, which keep their own tiers, the longest unbreakable run (see titleFit.ts).
-    '--pcard-title-longest': String(isResolution.value || isCharter.value ? longestWordLength(translatedTitle.value) : nameplate.value.measure),
+    '--pcard-title-longest': String(isResolution.value || isCharter.value ? longestWordLength(translatedTitle.value) : nameplate.value.run),
     '--pcard-tag-size': `${plan.size}px`,
     '--pcard-tag-overlap': `${plan.overlap}px`,
     '--pcard-tag-cluster-w': `${plan.width}px`,
