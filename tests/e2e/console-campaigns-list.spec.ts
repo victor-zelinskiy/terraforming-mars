@@ -168,6 +168,9 @@ test.describe('my campaigns list', () => {
     // machine / another player) creates the campaign over the API. The chain
     // is push-driven: campaign save → lobby revision bump → lobby channel →
     // refresh → the row — never a manual RT and never a 15 s poll wait.
+    // One campaign stands in the list BEFORE it opens: the worker's server may be fresh and empty — the list's
+    // first answer is read off a row, and an empty list has none.
+    await createCampaign(request);
     await openCampaignsList(page, 'Alice');
     const {id} = await createCampaign(request);
     await expect(campRow(page, id)).toHaveCount(1, {timeout: 10_000});
@@ -176,6 +179,9 @@ test.describe('my campaigns list', () => {
   });
 
   test('REALTIME: the menu-ROOT badge learns of a new campaign by push', async ({page, request}) => {
+    // A count of zero wears no badge, so the first campaign is there before the menu is: the push is read as a figure
+    // that MOVES, never as a plate that appears.
+    await createCampaign(request);
     await seedIdentity(page, 'Alice');
     await page.goto(`${campaignBase()}/`);
     await page.waitForSelector('.cm-menu__items', {timeout: 20_000});
