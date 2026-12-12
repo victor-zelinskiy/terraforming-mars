@@ -362,6 +362,7 @@ import {seedNeutralRallyHolds} from '@/client/console/parliament/neutralRally';
 import {seedSupportDiscardHolds} from '@/client/console/parliament/supportDiscard';
 import {seedDelegateRemovalHolds} from '@/client/console/parliament/delegateRemoval';
 import {seedRivalVotes} from '@/client/console/parliament/parliamentRivalVotes';
+import {provideMaArtTable} from '@/client/console/maArt';
 import {endgameAvailable} from '@/client/components/endgame/endgameState';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
 import {SimpleGameModel} from '@/common/models/SimpleGameModel';
@@ -419,6 +420,8 @@ const componentsVisibility = ref<{[x: string]: boolean}>({
 const game = ref<SimpleGameModel | undefined>(undefined);
 /** The applied view of the running game — set once the route has loaded it, replaced by every update. */
 const playerView = ref<PlayerViewModel | undefined>(undefined);
+// (A milestone's emblem prints its threshold, and the table decides one of them — Terraformer under Turmoil.)
+provideMaArtTable(() => playerView.value?.game.milestones);
 /**
  * Live list of players the SERVER is currently waiting on for input.
  * Updated every poll from `/api/waitingFor` (the game transport writes it through the root's port), even

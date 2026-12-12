@@ -523,25 +523,24 @@ export class Server {
       const claimed = claimedMilestones.find(
         (m) => m.milestone.name === milestone.name,
       );
-      let scores: Array<MilestoneScore> = [];
-      if (claimed === undefined && claimedMilestones.length < MAX_MILESTONES) {
-        scores = game.players.map((player) => {
-          // MarsBot meets milestones via the board reference card (tracks,
-          // tiles, TR) — its displayed progress uses the automa evaluation.
-          if (player.isMarsBot) {
-            return {
-              color: player.color,
-              score: AutomaMAEvaluation.botMilestoneScore(milestone, game),
-              claimable: AutomaMAEvaluation.botMilestoneMet(milestone, game),
-            };
-          }
+      // The table's counts, at every read: a claimed milestone keeps the field under its history, and an empty list
+      // was drawn as «You 0/3» beside the three greeneries that had just claimed it.
+      const scores: Array<MilestoneScore> = game.players.map((player) => {
+        // MarsBot meets milestones via the board reference card (tracks,
+        // tiles, TR) — its displayed progress uses the automa evaluation.
+        if (player.isMarsBot) {
           return {
             color: player.color,
-            score: milestone.getScore(player),
-            claimable: milestone.canClaim(player),
+            score: AutomaMAEvaluation.botMilestoneScore(milestone, game),
+            claimable: AutomaMAEvaluation.botMilestoneMet(milestone, game),
           };
-        });
-      }
+        }
+        return {
+          color: player.color,
+          score: milestone.getScore(player),
+          claimable: milestone.canClaim(player),
+        };
+      });
 
       // Per-game threshold + description. Most milestones return their static
       // values; a few (Terraformer) implement getThreshold/getDescription to

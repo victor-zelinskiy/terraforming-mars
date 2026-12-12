@@ -154,7 +154,7 @@
                     <div v-else-if="it.kind === 'milestone'" class="con-ma__metric" :class="metricClass(it)">
                       <span class="con-ma__metric-label">{{ $t('You') }}</span>
                       <span class="con-ma__metric-value">
-                        <i v-if="it.myReady && it.scores.length > 0" class="con-ma__readymark" aria-hidden="true">
+                        <i v-if="it.myReady && !it.slotsExhausted && it.scores.length > 0" class="con-ma__readymark" aria-hidden="true">
                           <svg viewBox="0 0 12 10"><path d="M1.6 5.4 L4.6 8.3 L10.4 1.7" /></svg>
                         </i>
                         <template v-if="it.scores.length === 0">—</template>
@@ -264,7 +264,7 @@ import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScr
 import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.vue';
 import ConsoleMaFocusStage from '@/client/components/console/ConsoleMaFocusStage.vue';
 import ConsoleMaRail from '@/client/components/console/ConsoleMaRail.vue';
-import {ConsoleMaItem, ConsoleMaKind, maAwardGap, maFieldLanes, MaFieldLane} from '@/client/components/console/consoleMaModel';
+import {ConsoleMaItem, ConsoleMaKind, maAwardGap, maFieldLanes, MaFieldLane, maMeterPct} from '@/client/components/console/consoleMaModel';
 import {buildMaRail, MaRailView} from '@/client/components/console/consoleMaRail';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
@@ -541,7 +541,7 @@ function metricClass(it: ConsoleMaItem): string {
   if (it.available) {
     return 'con-ma__metric--now';
   }
-  return it.myReady && it.scores.length > 0 ? 'con-ma__metric--ready' : '';
+  return it.myReady && !it.slotsExhausted && it.scores.length > 0 ? 'con-ma__metric--ready' : '';
 }
 /**
  * The award race foot — WHERE THE VIEWER STANDS, in words (colour alone
@@ -565,11 +565,7 @@ function onCardClick(i: number): void {
   emit('pick', i);
 }
 function meterWidth(it: ConsoleMaItem): string {
-  const t = it.threshold ?? 0;
-  if (t <= 0) {
-    return '0%';
-  }
-  return `${Math.min(100, Math.round((it.myScore / t) * 100))}%`;
+  return `${maMeterPct(it.myScore, it.threshold)}%`;
 }
 // ── The MA FOCUS descend (browse → detail and back) ────────────────────
 /**
