@@ -2,7 +2,7 @@
   "//": [
     "THE SCREEN CENSUS'S BASELINE (tests/e2e/screenCensus.ts; the reader: scripts/ci — `findings.mjs from-census`).",
     "A class of `census.screens[].findings` that stands here is KNOWN: `issue` — a ticket holds it, and the line STAYS after the cure (the reader files a regression when the class of a closed ticket stands on a screen again); `accepted` — it is the design, or a limit of the audit, and the reason is said. Exactly one of the two.",
-    "A class that is not here is NEW — the census files it to the UI. `text/ellipsis/*` is never filed (an honest cut, said by an ellipsis: the report's worklist).",
+    "A class that is not here is NEW — the census files it to the UI. A word ended by an ellipsis (`text/ellipsis/*`) is asked where a 4K screen stands still: a name a player wrote and a line whose whole text stands beside it are `accepted` with that reason, any other word of the interface stands whole (#400).",
     "Presence only, never a count: a class swings from pass to pass with the screens a game happens to stand on.",
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
   ],
@@ -16,7 +16,9 @@
     "copy/warning-sign/span.con-start__bonusact-note-glyph": {
       "accepted": "the bonus window's constraint (no pass and no end of turn until its actions are spent) — the line that says why the wheel will refuse «Пас»: a caution of a refusal, never a note dressed as a warning"
     },
-    "text/outside/span.pcard-plate": {"accepted": "a MINIATURE corporation card of the campaign's lineage stack (the champion's podium): the printed plate «Глобальные параметры» rises 2 logical px over its own box at the thumbnail's zoom — a thumbnail is not read, the full card is one X away"},
+    "text/outside/span.pcard-plate": {
+      "accepted": "a MINIATURE corporation card of the campaign's lineage stack (the champion's podium): the printed plate «Глобальные параметры» rises 2 logical px over its own box at the thumbnail's zoom — a thumbnail is not read, the full card is one X away"
+    },
     "text/outside/span.mb-cell__threshold": {
       "accepted": "the trophy of a milestone's threshold on the bot's printed board is pinned ON its cell's top edge by design (a mark of the edge, like the cube beside it)"
     },
@@ -490,6 +492,156 @@
     },
     "text/outside/div.con-cards__reason": {
       "issue": 376
+    },
+    "text/ellipsis/div.con-cardactions__tile-reason.con-cardactions__tile-reason--danger>span": {
+      "accepted": "an action tile's reason, one line: the dossier beside the list says it whole for the tile under the cursor"
+    },
+    "text/ellipsis/div.con-cardactions__tile-reason.con-cardactions__tile-reason--futile>span": {
+      "accepted": "an action tile's reason, one line: the dossier beside the list says it whole for the tile under the cursor"
+    },
+    "text/ellipsis/div.con-colfocus__sec-title": {
+      "issue": 400
+    },
+    "text/ellipsis/div.pcard-charter__title.pcard__title>span": {
+      "issue": 400
+    },
+    "text/ellipsis/div.pcard__title.pcard-nameplate__text>span": {
+      "issue": 400
+    },
+    "text/ellipsis/p.con-cardactions__desc.con-cardactions__desc--dense": {
+      "accepted": "an action tile's description, three lines of it: the whole rule stands in the dossier beside the list, for the tile under the cursor"
+    },
+    "text/ellipsis/span.cm-item__sub": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-armed__formula": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-armed__kicker": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-cardactions__plate-kicker": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-cardactions__plate-name": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-cmdbar__label": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-colfocus__berth-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-colfocus__rpart": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-coltile__name": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-coltile__status-text": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-composer__next-tail": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-composer__next-text": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-dact__name": {
+      "accepted": "the name under an action's picture in the profile's overview: the zone opened names it whole"
+    },
+    "text/ellipsis/span.con-efx__desc.con-efx__desc--dense": {
+      "accepted": "an effect tile's rule, three lines of it: the dossier beside the list prints it whole for the tile under the cursor"
+    },
+    "text/ellipsis/span.con-efx__graphic-text": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-efx__meta-line.con-efx__meta-line--access>span": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-efx__plate-name": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-eg__corp": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-eg__name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-eg__tb-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-egov-legend__name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-info__parl-slot-name.con-iparl__resname": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-mandatory__fact-kicker": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-mandatory__fact-name": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-ovc__filter-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-ovp__pname": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-ovp__push-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-ovpl__cat-name": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-ovpl__chip-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-ovpl__name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-ovs__seat-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-ovt__ro-name": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-parl__effects-name": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-pseal__pick.con-pseal__pick--refused": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-ptsel__railcard": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-start__crewword": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-start__firstact-next-text": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-start__hudprev-corp": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-start__qread-verdict.con-start__qread-verdict--loss": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-status__pname": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
+    },
+    "text/ellipsis/span.con-strat__ownseal-word": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-vpx__lg-word": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-ws-stage-head__title.con-ws-stage-title": {
+      "issue": 400
+    },
+    "text/ellipsis/span.con-wshead__subject": {
+      "issue": 400
     }
   }
 }
