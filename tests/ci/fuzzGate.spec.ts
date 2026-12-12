@@ -25,6 +25,7 @@ function shard(over: Partial<Report> = {}): Report {
     campaigns: {played: 1, finished: 1, missions: 4, bids: 3, tenders: 0, cards: 5, preludes: 0, restarts: 4},
     batches: {games: 1, pairs: 60, landed: 55, waited: 5},
     reads: {'api/player': 20, 'api/card-play-preview': 8, 'api/card-play-preview (no preview)': 30},
+    shown: {looks: 30, compared: 9},
     answered: {or: 2000, card: 900}, neverAnswered: ['payment'], refusals: {'or | menu | no': 1},
     coverage: {
       played: PLAYED, missing: {projects: ['Birds'], colonies: []}, outside: {projects: [], colonies: []},
@@ -122,6 +123,11 @@ describe('the gate of the engine fuzz — what a night is short of is named', fu
     ['batches', 'batches that never waited for a question of their own', (reports) => {
       for (const report of reports) {
         report.batches = {games: 1, pairs: 60, landed: 60, waited: 0};
+      }
+    }, ['--answers', '5000']],
+    ['shown', 'not one number of a reward page was held to what was paid', (reports) => {
+      for (const report of reports) {
+        report.shown = {looks: 40, compared: 0};
       }
     }, ['--answers', '5000']],
     ['reads', 'no read of a page at all', (reports) => {
