@@ -372,6 +372,43 @@ describe('consoleHydroMarker', () => {
       }
     });
 
+    /*
+     * ONE CARD ANSWERS TWICE (Delta Surge on the box, 2026-12-12: «stage 1: stock:megacredits: expected +2, applied +4»).
+     * Development Manager pays the walk of 2+ steps — the marker's own promise — and the stage-3 production of 2 M€ — told by
+     * the card-reaction stage off the server's record. The check knew the first only, and as a gain of the stage.
+     */
+    it('the same card\'s OTHER answer in the same response is the reaction stage\'s — and one the server never recorded is still named', () => {
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      const record = (seq: number) => ({
+        seq, root: {player: 'blue'}, owner: 'blue', kind: 'card', card: 'Development Manager', channel: 'card-played',
+        impacts: [{kind: 'stock', resource: 'megacredits', amount: 2, to: 'blue'}],
+      });
+      const view = (megacredits: number, records: ReadonlyArray<unknown>) => ({
+        id: 'p-viewer', thisPlayer: {color: 'blue', megacredits, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tableau: []},
+        game: {cardReactions: records},
+      }) as unknown as PlayerViewModel;
+      const bonus = {channel: 'stock' as const, resource: 'megacredits', amount: 2};
+      const untold = (after: PlayerViewModel): ReadonlyArray<string> => {
+        said.length = 0;
+        armHydroMarkerTraversal(4, [{position: 5, transfers: [bonus], answers: [bonus], stop: 'deck-draw'}], 'blue');
+        seedHydroMarkerRewardHold(view(10, []), after);
+        abortHydroMarker();
+        clearPanelRewardHold();
+        return said.filter((line) => line.startsWith('[story] untold'));
+      };
+      try {
+        expect(untold(view(14, [record(1), record(2)])), 'two records, one of them the marker\'s').to.deep.eq([]);
+        expect(untold(view(12, [record(1)])), 'the walk\'s alone').to.deep.eq([]);
+        expect(untold(view(14, [record(1)])), '+4 with one record: two units nobody accounts for').has.lengthOf(1);
+      } finally {
+        console.warn = warn;
+      }
+    });
+
     it('PARKS at an interactive stop (the input gate opens) and RESUMES on the shell signal only', async () => {
       const stop = autoDirector();
       try {
