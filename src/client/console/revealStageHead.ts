@@ -141,7 +141,9 @@ export function revealSourceReading(source: CardDrawRevealSource | undefined, ce
     // A card's answer to a change of power (TR62) names that card, like any card draw (the reveal is its fallback only).
     return {labelKey: 'Source', nameKey: source.cardName, icons: [], inspectable: true};
   case 'colony':
-    return {labelKey: 'Source', nameKey: source.colonyName, icons: [], inspectable: false};
+    // A trade's OWNER BONUS is another cause than the trade's own reward: «Плутон +1 · Плутон +1» were two chips nobody could
+    // tell apart (the draw is tagged with the trade it answers; a trade's and a build's carry no tag).
+    return {labelKey: source.trade !== undefined ? 'Owner bonus' : 'Source', nameKey: source.colonyName, icons: [], inspectable: false};
   case 'tile': {
     const icons = cellBonusIcons(cellBonuses ?? []);
     return icons.length > 0 ?

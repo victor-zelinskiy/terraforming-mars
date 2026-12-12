@@ -41,6 +41,15 @@ describe('potentialActions (turn-independent availability projection)', () => {
     expect(Object.values(potentialActions(player)).every((n) => n === 0), JSON.stringify(potentialActions(player))).to.eq(true);
   });
 
+  it('a player who has PASSED can do none of it any more — the next generation brings its own numbers', () => {
+    const [game, player] = testGame(2, {deltaProjectExpansion: true});
+    trackTags(player, 2);
+    player.energy = 2;
+    expect(potentialActions(player).hydroAdvance, 'the premise: there was something to do').to.eq(1);
+    game.playerHasPassed(player);
+    expect(Object.values(potentialActions(player)).every((n) => n === 0), JSON.stringify(potentialActions(player))).to.eq(true);
+  });
+
   describe('the Hydronetwork advance (0 or 1)', () => {
     it('1 when the track is legally advanceable — WHOEVER is on turn', () => {
       const [game, player, opponent] = testGame(2, {deltaProjectExpansion: true});
