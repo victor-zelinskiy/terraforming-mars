@@ -816,6 +816,17 @@
     white-space: nowrap;
     font-size: 0.9rem;
   }
+  /* A WARNING IS READ WHOLE: what it warns of stands in its second half («…после запуска миссии будут выкуплены»). It takes two
+     lines of the same fixed foot — a calm reading keeps its one. */
+  &__status:has(> &__status-warn) {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.22;
+    font-size: 0.82rem;
+    text-wrap: balance;
+  }
   &__status-ok { color: #9fc3a4; }
   &__status-err { color: #e0a48b; }
   &__status-warn {

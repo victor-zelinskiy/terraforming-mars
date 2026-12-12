@@ -1082,7 +1082,7 @@
     "Select how to pay additional placement costs.": "Выберите способ оплаты дополнительных расходов размещения.",
     "Select how to spend ${0} M€": "Выберите как потратить ${0} M€",
     "Select how to pay ${0} for colony trade": "Выберите как потратить ${0} для торговли с колонией",
-    "Select how to spend ${0} M€ for ${1} cards": "Выберите как потратить ${0} M€ за ${1} карт",
+    "Select how to spend ${0} M€ for ${1} cards": "Выберите, как потратить ${0} M€ за ${1} {карту|карты|карт}",
     "Select how to pay 4 M€ for ocean bonus": "Выберите способ оплаты 4 M€ за бонус океана",
     "Select how to pay 12 M€": "Выберите способ оплаты 12 M€",
     "Oxygen Level": "Уровень кислорода",
