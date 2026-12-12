@@ -291,6 +291,11 @@ export type VenusBonusPromptMeta = {
  */
 export type SpendHeatPromptMeta = {
   amount: number;
+  /**
+   * The card whose floaters pay 2 heat each (Stormcraft Incorporated) — what an answer's floaters leave. The landing
+   * scene's check counts them as the play's own move off THIS card (a heat price split over the card is no «heat −N»).
+   */
+  floaterCard?: CardName;
 }
 
 /**
