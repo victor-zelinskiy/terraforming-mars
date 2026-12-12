@@ -63,7 +63,7 @@ describe('the legacy overview\'s cards are fitted to the row as it is laid out',
     it('the CEREMONY\'s rail with nothing to say veils its frame too — no name, no state, no forecast', () => {
       // (Under a nested first action the rail's name is silent by design: the panel already names the corporation.)
       expect(scene).to.match(/class="con-start__statusrail" :class="\[ceremonyRailClass, \{[^}]*'con-start__statusrail--veiled': ceremonyRailSilent\}\]"/);
-      expect(scene).to.match(/const ceremonyRailSilent = computed\(\(\): boolean => \{\s*return ceremonyStatusName\.value === '' && ceremonyStatusText\.value === '' && !queueForecastShown\.value;/);
+      expect(scene).to.match(/const ceremonyRailSilent = computed\(\(\): boolean => \{\s*return embedPresenting\.value \|\| ceremonyStatusName\.value === '' && ceremonyStatusText\.value === '' && !queueForecastShown\.value;/);
     });
 
     it('CONTROL — a rail veiled under the tenders alone is told apart', () => {
