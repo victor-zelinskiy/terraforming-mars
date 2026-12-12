@@ -132,7 +132,7 @@
            unchanged on return). ── -->
       <div class="con-cardactions__stagewrap">
       <div class="con-cardactions__browse" ref="browseEl"
-           :class="{'con-cardactions__browse--parked': composer !== undefined}">
+           :class="{'con-cardactions__browse--parked': composer !== undefined || resultStands}">
       <!-- ── Body: the DOSSIER column (left) + the master list (right).
            The dossier leads on the LEFT on purpose — it is the browse-mode
            twin of the focus stage's hero-card column, so entering ACTION
@@ -1120,6 +1120,14 @@ const steppedSubject = computed((): string => {
 });
 const steppedCommitted = computed((): boolean => {
   return isCommitted(workspaceFramePhase('hydro') ?? 'browse');
+});
+/**
+ * A RESULT STANDS ON THE STAGE — with its composer, or without one: the return after «Свернуть» seats the drawn batch or the
+ * purchase before the composer is back (a park's return may re-seat none), and the list under it showed through for that
+ * while — «Нет действий по фильтру · Измените фильтр…» beside «Купить открытую карту?» (the 4K pass, 2026-12-12).
+ */
+const resultStands = computed((): boolean => {
+  return workspaceOutcomeState.host === 'card-actions' && workspaceOutcomeState.stage === 'presenting';
 });
 /** A colony step is hosted in the composer's outcome zone. */
 const colonyStepHosted = computed((): boolean => {
