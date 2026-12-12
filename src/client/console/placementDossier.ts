@@ -890,8 +890,10 @@ export function dossierSections(
     // different statements and may never be summed into one.
     const groups = groupFactsByRecipient(preview.recipientFacts, viewerColor)
       .map((g) => ({key: g.key, recipient: g.recipient, rows: buildDossierRows(g.facts, [])}));
+    // (They RECEIVE a gain; a loss and a «nothing changes» are theirs too — «ПОЛУЧАТ ДРУГИЕ ИГРОКИ: −1 ПО».)
+    const onlyGains = preview.recipientFacts.every((f) => f.severity === 'positive' && f.delta?.direction !== 'cost' && (f.vp === undefined || f.vp.to >= f.vp.from));
     out.push({
-      key: 'others', titleKey: 'Other players receive',
+      key: 'others', titleKey: onlyGains ? 'Other players receive' : 'Other players',
       rows: groups.flatMap((g) => g.rows), groups, stated: [],
     });
   }
