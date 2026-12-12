@@ -107,8 +107,9 @@ when it can, never under `CAT_GRID_MIN_ZOOM`) → the adaptive grid (`planHandGr
 
 ## 6 · Seats — the rival, the bot, the empty table, the embedded table
 
-LB / RB walk the seats on ONE chassis (never an empty frame); a rival reads the same stacks of PUBLIC faces (`publicFaceModel`; the
-corporation's stack carries its LIVE model — its stored resources on its own capsule); MarsBot — its corporation face on the first stack
+LB / RB walk the seats on ONE chassis (never an empty frame); a rival reads the same stacks of PUBLIC faces (`publicFaceModel`: a
+card's fleet and its stored resources lie ON it, so its face shows them; a card that carries nothing stays name-only; the corporation's
+stack carries its whole LIVE model); MarsBot — its corporation face on the first stack
 (`__botcorp`) + its flipped pile, the provenance line; an early table — the corporation alone, the projects' room in words, the events'
 place; nothing at all — `__void` in that room. **Embedded in «Информация»** — the same component, no marker / motion id / backdrop /
 satellite lane; the planner runs against the host's zone.

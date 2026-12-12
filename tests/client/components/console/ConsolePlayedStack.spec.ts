@@ -75,8 +75,8 @@ describe('ConsolePlayedStack — a cascade per lane', () => {
 /*
  * THE FLEET ON A DOCK IS PART OF THE CARD ON THE TABLE TOO (docs/claude/gameplay-polish-ledger.md PL-013): the stack
  * draws PUBLIC faces, and a docked dock read as a free one — in the owner's own «РАЗЫГРАНО» and in a rival's reading
- * of it. The docked face alone gets the minimal public model; every other face stays name-only — unless the stack is
- * the CORPORATION's (`live`), whose stored resources are the player's own reading.
+ * of it. What lies ON a card — its fleet, its stored resources — is its face's to show (the minimal public model); a card
+ * that carries nothing stays name-only, and the CORPORATION's stack (`live`) carries its whole model.
  */
 describe('ConsolePlayedStack — a dock\'s fleet stands on its face', () => {
   const one = (list: Array<CardModel>, live = false) => make({cards: list, lanes: [{start: 0, count: list.length}], live});
@@ -89,7 +89,7 @@ describe('ConsolePlayedStack — a dock\'s fleet stands on its face', () => {
     wrapper.unmount();
   });
 
-  it('a free dock keeps its empty mark slot; a project card\'s LIVE counters never reach the table — it stays printed', () => {
+  it('a free dock keeps its empty mark slot; a card COUNTS what is stored on it, and nothing else of its live model reaches the table', () => {
     const face = (list: Array<CardModel>) => {
       const wrapper = one(list);
       const html = wrapper.find(`[data-played-key="${CardName.BIRDS}"]`).html();
@@ -99,8 +99,12 @@ describe('ConsolePlayedStack — a dock\'s fleet stands on its face', () => {
     };
     const printed = face([{name: CardName.WATER_HAULING} as CardModel, {name: CardName.BIRDS} as CardModel]);
     const live = face([{name: CardName.WATER_HAULING} as CardModel, {name: CardName.BIRDS, resources: 4, isDisabled: true} as CardModel]);
+    const count = (n: number) => `class="pcard__res-count">${n}<`;
     expect(printed.docked, 'no fleet on a free dock').to.eq(false);
-    expect(live.html, 'stored resources and availability are not the table\'s to draw').to.eq(printed.html);
+    expect(printed.html).to.include(count(0));
+    // (It printed «0» on every card that held something, beside a rail that counted it — the 4K pass of 2026-12-12.)
+    expect(live.html, 'four animals on Birds').to.include(count(4));
+    expect(live.html.replace(count(4), count(0)), 'availability is not the table\'s to draw').to.eq(printed.html);
   });
 
   it('the CORPORATION\'s face carries its live model (its own stored resources on its capsule)', () => {

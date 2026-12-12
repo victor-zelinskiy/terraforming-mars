@@ -99,7 +99,7 @@ Before changing it, check the console consumers in docs/DESKTOP_DEPRECATION_AUDI
                  «Номера карт», off by default — `cardNumberDisplay.ts`). -->
             <span v-if="vm.code !== undefined && showCardNumber" class="pcard__code" :data-card-code="vm.code">{{ vm.code }}</span>
           </div>
-          <div v-if="resourceInfo !== undefined" class="pcard__res">
+          <div v-if="resourceInfo !== undefined" class="pcard__res" :data-res-of="name">
             <span class="pcard__res-icon" :style="{backgroundImage: `url(${resourceIconUrl})`}"></span>
             <span class="pcard__res-count">{{ resourceInfo.amount }}</span>
           </div>

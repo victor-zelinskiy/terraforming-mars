@@ -90,6 +90,18 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(6_000).map((l) => l.instrument), 'the sitting is over').to.deep.equal(['strip/generation']);
   });
 
+  it('A PLAYED CARD\'S FACE counts what lies on it — on either seat\'s table; a card on no table is its print', () => {
+    const face = (name: string, count: number): string => `<div class="pcard__res" data-res-of="${name}"><span class="pcard__res-count">${count}</span></div>`;
+    const table = (fighters: number, floaters: number, birds: number): void => {
+      document.body.innerHTML = face('Fighters', fighters) + face('Dirigibles', floaters) + face('Birds', birds);
+    };
+    served({...view({tableau: [{name: 'Fighters', resources: 2}]}), players: [{color: 'red', tableau: [{name: 'Dirigibles', resources: 4}]}]});
+    table(2, 4, 0);
+    expect(run(20_000), 'every figure the server\'s; Birds is in the hand').to.deep.equal([]);
+    table(0, 4, 0);
+    expect(run(6_000).map((l) => [l.instrument, l.shown, l.applied]), 'a face drawn without its model prints 0').to.deep.equal([['face/Fighters', '0', '2']]);
+  });
+
   it('the hand: what the dock shows and what it says is still on its way are the server\'s hand together', () => {
     served(view());
     document.body.innerHTML = '<div class="con-handdock" data-hand-total="1" data-hand-held="2"></div>';

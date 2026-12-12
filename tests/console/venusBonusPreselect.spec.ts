@@ -104,7 +104,8 @@ describe('venusBonusPreselect', () => {
 
   it('the cell beat\'s promise: the rows, the raise, PRE-SELECTED — no bonus prompt will stand', () => {
     const meta = standardInput(2).venusBonusPrompt!;
-    expect(venusPreselectArm(meta, {spread: {steel: 2, heat: 0}})).deep.eq({units: {steel: 2}, step: {from: 16, to: 20}, preselected: true});
+    expect(venusPreselectArm(meta, {spread: {steel: 2, heat: 0}}, {'stock:titanium': -1}), 'with the batch\'s other moves — REQUIRED of every host')
+      .deep.eq({units: {steel: 2}, step: {from: 16, to: 20}, preselected: true, known: {'stock:titanium': -1}});
   });
 });
 
