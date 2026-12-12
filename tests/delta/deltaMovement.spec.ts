@@ -3,7 +3,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {CardName} from '../../src/common/cards/CardName';
 import {Resource} from '../../src/common/Resource';
-import {Tag} from '../../src/common/cards/Tag';
 import {DELTA_STAGE_NAMES} from '../../src/common/delta/deltaStages';
 import {DELTA_TRACK_TAGS, DeltaProjectExpansion} from '../../src/server/delta/DeltaProjectExpansion';
 import {commitDeltaMovement, commitDeltaRetreat, plannedDeltaMovement, resolveDeltaMovementBonuses} from '../../src/server/delta/deltaMovement';
