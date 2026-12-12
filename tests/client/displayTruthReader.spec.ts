@@ -196,6 +196,23 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(run(10_000).filter((l) => l.instrument.startsWith('chip-now/')), 'a delta names no «now»').to.deep.equal([]);
     });
 
+    it('ONE OF THE FIGURES IS THE ONE THE POOL COMES TO: a price «20 → 15» beside a gain «20 → 25» keeps the sum and shows 20 nowhere', async () => {
+      chips([['stock/megacredits', 20, 12], ['stock/megacredits', 20, 25]]);
+      const lies = await press(view({megacredits: 17}));
+      expect(lies.map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['end/stock/megacredits', '12 · 25', '17']]);
+      expect((truthScreens(lies)[0].findings as Array<{detail: string}>)[0].detail).to.equal('the figures on the screen ended at 12 · 25, the pool came to 17');
+      // Counted on from what the price left — the step and the end it comes to.
+      document.body.innerHTML = '<span data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="12"></span>' +
+        '<span data-chip-pool="stock/megacredits" data-chip-step="5" data-chip-end="17"></span>';
+      expect(await press(view({megacredits: 17}))).to.deep.equal([]);
+      // …with a bare delta of a corporation's answer beside them.
+      document.body.innerHTML += '<span data-chip-pool="stock/megacredits" data-chip-step="4"></span>';
+      expect(await press(view({megacredits: 21}))).to.deep.equal([]);
+      // Two alternatives: the one taken is on the screen.
+      chips([['stock/megacredits', 20, 22], ['stock/megacredits', 20, 25]]);
+      expect(await press(view({megacredits: 25}))).to.deep.equal([]);
+    });
+
     it('what the press did not speak of is no broken promise: the end of a generation, and the bot moving the same scale further', async () => {
       chips([['stock/plants', 5, 6]]);
       expect(await press(view({plants: 9}, {generation: 2})), 'the income of a new generation').to.deep.equal([]);

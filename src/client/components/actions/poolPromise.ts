@@ -8,12 +8,13 @@
  * census holds both to the server's word: «now» is the applied value, «then» is what the answer brings.
  *
  * A bare delta («сработает [M€] +4» — what a card of the viewer's answers with) promises its STEP (`data-chip-step`): the
- * witness adds it to the other readings of the same pool.
+ * witness adds it to the other readings of the same pool. A reading COUNTED ON from the price of the same press promises
+ * its step and the figure it ends at (`data-chip-end`): one of the figures a screen shows must be the one the pool comes to.
  *
  * Undefined wherever the reading is not about one pool of the viewer's: a card's resources, a victory-point reading, a
  * target chosen later, another player's row. Pure; spec'd in `tests/console/actionEffectReading.spec.ts`.
  */
-export type PoolPromise = {pool: string, now: number, then: number} | {pool: string, step: number};
+export type PoolPromise = {pool: string, now: number, then: number} | {pool: string, step: number, end?: number};
 
 /** The viewer's stock rows — named with no word it is the stock, with `production` the production. */
 const STOCK_ICONS: ReadonlySet<string> = new Set(['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']);
@@ -42,9 +43,9 @@ export function poolPromise(icon: string | undefined, now: number | undefined, t
   return pool === undefined || now === undefined || then === undefined ? undefined : {pool, now, then};
 }
 /** A bare delta on a pool — signed. */
-export function poolStep(icon: string | undefined, step: number, production = false): PoolPromise | undefined {
+export function poolStep(icon: string | undefined, step: number, production = false, end?: number): PoolPromise | undefined {
   const pool = poolOf(icon, production);
-  return pool === undefined ? undefined : {pool, step};
+  return pool === undefined ? undefined : {pool, step, ...(end === undefined ? {} : {end})};
 }
 
 /** The attributes of the element that draws the reading — none of them for a reading that promises nothing. */
@@ -53,6 +54,6 @@ export function promiseAttrs(promise: PoolPromise | undefined): Record<string, s
     return {};
   }
   return 'step' in promise ?
-    {'data-chip-pool': promise.pool, 'data-chip-step': promise.step} :
+    {'data-chip-pool': promise.pool, 'data-chip-step': promise.step, ...(promise.end === undefined ? {} : {'data-chip-end': promise.end})} :
     {'data-chip-pool': promise.pool, 'data-chip-now': promise.now, 'data-chip-then': promise.then};
 }

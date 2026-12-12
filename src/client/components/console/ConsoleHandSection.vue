@@ -315,7 +315,7 @@
               <span v-else-if="selectActive && isSelectPicked(cell.e.card.name)"
                     class="con-cards__pickband"
                     :class="discard !== undefined ? 'con-cards__pickband--discard' : 'con-cards__pickband--select'"
-                    aria-hidden="true">{{ discard !== undefined ? '⌫ ' + $t('Discarded') : '✓ ' + $t('Card selected') }}</span>
+                    aria-hidden="true">{{ discard !== undefined ? '⌫ ' + $t('To the discard') : '✓ ' + $t('Card selected') }}</span>
               <span v-else-if="selectActive && !isSelectable(cell.e.card.name)" class="con-hand__chip" aria-hidden="true">{{ $t('Unavailable') }}</span>
               <span v-else-if="selectActive && isBonusFresh(cell.e.card.name)" class="con-hand__fresh" data-hand-fresh aria-hidden="true">{{ freshBonusText }}</span>
               <span v-else-if="selectActive && isDrawFresh(cell.e.card.name)" class="con-hand__fresh" data-hand-fresh="draw" aria-hidden="true">{{ $t('New card') }}</span>
@@ -446,7 +446,7 @@
       <template v-if="selectActive">
         <!-- Picked / pickable / blocked — with the concrete «why not» reason
              for a non-candidate card (the fork's always-explain rule). -->
-        <span v-if="isSelectPicked(selected.name)" class="con-cards__verdict con-cards__verdict--picked"><span aria-hidden="true">{{ discard !== undefined ? '⌫' : '✓' }}</span> {{ $t(discard !== undefined ? 'Discarded' : 'Card selected') }}</span>
+        <span v-if="isSelectPicked(selected.name)" class="con-cards__verdict con-cards__verdict--picked"><span aria-hidden="true">{{ discard !== undefined ? '⌫' : '✓' }}</span> {{ $t(discard !== undefined ? 'To the discard' : 'Card selected') }}</span>
         <!-- A FULL DISCARD SET is a NAMED refusal, never a silent no-op behind «Можно сбросить» (PC05 Spire · GW — the
              fourth card of «discard 3»): the limit with its numbers, and how to change the set. -->
         <span v-else-if="isSelectable(selected.name) && discardSetFull" class="con-cards__verdict con-cards__verdict--blocked" data-hand-set-full><span aria-hidden="true">✕</span> {{ discardSetFullText }}</span>

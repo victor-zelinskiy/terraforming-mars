@@ -675,7 +675,9 @@
                          positioned, so entering and leaving the stage costs
                          ZERO layout shift: the queue never moves under the
                          player mid-decision. -->
-                    <div v-else-if="isFocused(entry.kind, entry.name) && entry.verb !== undefined && pressOffered"
+                    <!-- (…and it is the QUEUE's press: while the «ВАРИАНТ» step stands beside the card, A is the row's — one «A» on
+                         the screen.) -->
+                    <div v-else-if="isFocused(entry.kind, entry.name) && entry.verb !== undefined && pressOffered && variantStep === undefined"
                          class="con-start__slot-a"
                          :class="{'con-start__slot-a--armed': riskStage !== undefined && riskArmed === entry.name}">
                       <GamepadGlyph control="confirm" />

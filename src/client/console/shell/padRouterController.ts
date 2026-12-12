@@ -21,7 +21,7 @@ import {botTurnReviewState, closeBotTurnReview, setBotReviewPeek} from '@/client
 import {openBotTurnReviewByKey, skipBotTurnPresentation, stepBotTurnReview} from '@/client/components/marsbot/marsBotPresentation';
 import {CONSOLE_SCROLL_STEP_PX} from '@/client/console/shell/shellMetrics';
 import {notificationState, dismiss as dismissNotification} from '@/client/components/notifications/notificationState';
-import {beginNotifHold, cancelNotifHold, consumeNotifHoldRelease} from '@/client/console/consoleNotifHold';
+import {beginNotifHold, cancelNotifHold, consumeNotifHoldRelease, noticeOpensParliament} from '@/client/console/consoleNotifHold';
 import {LiveNotification} from '@/client/components/notifications/notificationTypes';
 import {stepGrid} from '@/client/components/console/consoleMaModel';
 import {maFocusState, discardMaFocusDraft, maFocusAcceptsInput} from '@/client/console/consoleMaFocus';
@@ -755,7 +755,7 @@ export function createPadRouterController(shell: PadRouterPort) {
       const detailCorrelation = detailKey === undefined && detailResolution === undefined ? topCard.correlationId : undefined;
       // …and a card ABOUT THE PARLIAMENT (the chairmanship, a card's delegates / rally / support / walk — PL-025): the
       // model's own CTA opens the table, where the cubes and the marker read as they stand now; the label says so.
-      const detailParliament = detailKey === undefined && detailResolution === undefined && topCard.cta?.action === 'open-parliament';
+      const detailParliament = detailKey === undefined && detailResolution === undefined && noticeOpensParliament(topCard);
       // …and a card about REVEALED / SHOWN cards (standalone, or folded into the play that revealed them): the detail
       // is the cards themselves — the reveal viewer, never the journal (TR59, PL-557).
       const detailReveal = detailKey === undefined && detailResolution === undefined && !detailParliament ? topCard.reveal : undefined;
