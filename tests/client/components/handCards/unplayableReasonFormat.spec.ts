@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {unplayableReasonChip, unplayableReasonCompact, unplayableReasonEmblem, unplayableReasonLine, unplayableReasonText} from '@/client/components/handCards/unplayableReasonFormat';
+import {Resource} from '@/common/Resource';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {UnplayableReason} from '@/common/cards/UnplayableReason';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
@@ -21,6 +22,12 @@ describe('unplayableReasonFormat — the compact counter form', () => {
     const reason: UnplayableReason = {type: 'count', message: 'Requires ${0} delegate(s) on resolutions', params: ['3'], current: 1, requirement: true};
     expect(unplayableReasonCompact(reason)).eq('On resolutions 1/3');
     expect(unplayableReasonLine(reason)).eq('Requires 3 delegate(s) on resolutions · Now: 1');
+  });
+
+  it('a PRODUCTION reads WHICH one — «Income of steel 0/1» (a player of 500 steel read «Production 0/1» under a bare steel icon)', () => {
+    const reason: UnplayableReason = {type: 'production', message: 'Requires ${0} production', params: ['1'], resource: Resource.STEEL, current: 0, requirement: true};
+    expect(unplayableReasonCompact(reason)).eq('Income of steel 0/1');
+    expect(unplayableReasonCompact({...reason, resource: undefined}), 'a reason that names none').eq('Production 0/1');
   });
 
   it('«tags of one type» (Turmoil Redux, TR01) reads as the tag counter — «Tags 7/10», never a tag name in place of the number', () => {
