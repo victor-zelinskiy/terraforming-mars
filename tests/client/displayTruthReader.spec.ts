@@ -156,14 +156,14 @@ describe('the display-truth reader — a figure on the screen against the server
         `<span data-chip-pool="${pool}" data-chip-now="${a}" data-chip-then="${b}"></span>`)).join('') + (more ? '<span data-chips-more>+2</span>' : '');
     };
     /** One press: the chips stand, the answer leaves and brings `after`. */
-    const press = async (after: unknown): Promise<Array<TruthLie>> => {
+    const press = async (after: unknown, before: unknown = view()): Promise<Array<TruthLie>> => {
       window.fetch = (async () => {
         const make = (): unknown => ({ok: true, json: async () => JSON.parse(JSON.stringify(after)), clone: make});
         return make();
       }) as unknown as typeof fetch;
       delete page.__tmTruthPlanted;
       plantViewWitness();
-      served(view());
+      served(before as ReturnType<typeof view>);
       await window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`);
       await new Promise((resolve) => setTimeout(resolve, 0));
       return run(300);
@@ -220,6 +220,12 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await press(view({plants: 9}, {phase: 'action'})), 'into the action phase nothing is paid').to.have.length(1);
       chips([['stock/plants', 5, 6]], true);
       expect(await press(view({plants: 9})), 'a line folded into «+N» says only a part of its promise').to.deep.equal([]);
+      chips([['stock/megacredits', 4]]);
+      document.body.innerHTML += '<span data-chips-partial></span>';
+      expect(await press(view({megacredits: 55})), 'the start\'s rail says the table\'s answer alone — the corporation prints its own M€').to.deep.equal([]);
+      chips([['stock/megacredits', 20, 14]]);
+      const owing = {...view(), waitingFor: {bonusActionPrompt: {gains: [{resource: 'megacredits'}]}}};
+      expect(await press(view({megacredits: 18}), owing), '«Фора» pays what it owes in the same answer').to.deep.equal([]);
       chips([['global/temperature', -30, -26]]);
       expect(await press(view({}, {temperature: -24})), 'the bot raised it too').to.deep.equal([]);
       expect((await press(view({}, {temperature: -28}))).map((l) => [l.instrument, l.shown, l.applied]), 'less than promised')
