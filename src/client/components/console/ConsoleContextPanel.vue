@@ -385,7 +385,7 @@ import type {StockPrice} from '@/client/console/afterPrice';
 import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {
   BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, finaleOfferLine, FinalePanelModel, FinaleSeatState, LANDING_LINE,
-  QUEUE_LABEL, SEAT_DONE, SEAT_PLACING, SEAT_WAITING, SEAT_YOU, STAGE_LANDING, STAGE_OFFER, STAGE_PICK, STAGE_WAIT, WAITING_ON,
+  QUEUE_LABEL, SEAT_DONE, SEAT_ANSWERING, SEAT_PLACING, SEAT_WAITING, SEAT_YOU, STAGE_LANDING, STAGE_OFFER, STAGE_PICK, STAGE_WAIT, WAITING_ON,
 } from '@/client/console/finalGreenery/finalGreeneryModel';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import type {ResolutionId} from '@/common/parliament/ParliamentTypes';
@@ -683,7 +683,7 @@ const loreTitle = computed((): string => {
 
 /** A seat's word in the finale order. */
 function seatStateKey(state: FinaleSeatState): string {
-  return state === 'done' ? SEAT_DONE : state === 'placing' ? SEAT_PLACING : SEAT_WAITING;
+  return state === 'done' ? SEAT_DONE : state === 'placing' ? SEAT_PLACING : state === 'answering' ? SEAT_ANSWERING : SEAT_WAITING;
 }
 /**
  * Recompute the two overflow affordances. Kept cheap (three reads, no
