@@ -4,7 +4,7 @@
       <div v-for="f in families" :key="f.family" class="con-deff" :class="'con-deff--' + f.family" :data-dossier-effect="f.family">
         <span class="con-deff__disc" aria-hidden="true"><span class="con-deff__glyph">{{ GLYPH[f.family] }}</span></span>
         <b class="con-deff__count">{{ f.count }}</b>
-        <span class="con-deff__label">{{ $t(f.label) }}</span>
+        <span class="con-deff__label">{{ labelOf(f) }}</span>
       </div>
     </div>
     <div v-else class="con-deffs__void" data-dossier-empty="effects">
@@ -31,7 +31,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 import {computed, PropType} from 'vue';
-import {$t} from '@/client/directives/i18n';
+import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {CardName} from '@/common/cards/CardName';
 import {DossierEffectFamily} from '@/client/console/infoDossierModel';
 import {cardArtUrl, cardArtUrlAtTier, CARD_ART_FALLBACK_URL} from '@/client/cards/cardArt';
@@ -44,6 +44,17 @@ const GLYPH: Readonly<Record<DossierEffectFamily['family'], string>> = {
   payValue: '×',
   rules: '≡',
 };
+
+/** The families whose name is a COUNTED noun — it agrees with the number beside it («1 Триггеры» stood on the dossier). */
+const COUNTED: Readonly<Partial<Record<DossierEffectFamily['family'], string>>> = {
+  triggers: '${0} {Trigger|Triggers}',
+  discounts: '${0} {Discount|Discounts}',
+  rules: '${0} {Rule|Rules}',
+};
+function labelOf(f: DossierEffectFamily): string {
+  const counted = COUNTED[f.family];
+  return counted === undefined ? $t(f.label) : translateTextWithParams(counted, [String(f.count)]).slice(String(f.count).length).trim();
+}
 
 defineOptions({name: 'ConsoleDossierEffects'});
 const props = defineProps({

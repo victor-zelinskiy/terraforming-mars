@@ -102,7 +102,7 @@ function lineAttrs(l: HydroDeltaLine): Record<string, string | number> {
   if (l.special !== undefined) {
     return {};
   }
-  return promiseAttrs(l.chained === true ? poolStep(l.resource, l.delta, l.production) : poolPromise(l.resource, l.before, l.after, l.production));
+  return promiseAttrs(l.chained === true ? poolStep(l.resource, l.delta, l.production, l.after) : poolPromise(l.resource, l.before, l.after, l.production));
 }
 function iconClass(l: HydroDeltaLine): string {
   if (l.special === 'jovian-tag') {

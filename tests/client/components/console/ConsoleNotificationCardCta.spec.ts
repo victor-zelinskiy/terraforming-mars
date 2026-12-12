@@ -2,6 +2,7 @@ import {mount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
 import ConsoleNotificationCard from '@/client/components/console/ConsoleNotificationCard.vue';
+import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {LiveNotification, NOTIFICATION_PRIORITY, NOTIFICATION_TTL} from '@/client/components/notifications/notificationTypes';
 
 /**
@@ -29,6 +30,18 @@ describe('ConsoleNotificationCard — the detail action\'s label follows the CTA
     expect(w.find('.con-notif__action--detail').text()).contains('Open the Parliament');
     expect(w.find('.con-notif__action--detail').text()).not.contains('Log');
     w.unmount();
+  });
+
+  it('…and OVER THE PARLIAMENT it opens nothing that is not open already — its detail is the journal\'s', () => {
+    resetWorkspaceStack();
+    enterWorkspace('parliament');
+    try {
+      const w = mountCard(card({cta: {labelKey: 'Open the Parliament', action: 'open-parliament'}}));
+      expect(w.find('.con-notif__action--detail').text()).contains('Log');
+      w.unmount();
+    } finally {
+      resetWorkspaceStack();
+    }
   });
 
   it('every other card keeps the journal', () => {

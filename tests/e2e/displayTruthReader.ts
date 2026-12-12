@@ -41,9 +41,9 @@ type ViewRead = {
 };
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. */
-type ChipRead = {pool: string, now?: number, step: number};
+type ChipRead = {pool: string, now?: number, step: number, end?: number};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
-type BrokenPromise = {pool: string, said: string, brought: string, where: string};
+type BrokenPromise = {pool: string, said: string, brought: string, where: string, end?: true};
 type TruthWindow = {
   __tmTruthView?: {view: ViewRead, at: number, n: number},
   __tmTruthPlanted?: boolean,
@@ -69,6 +69,10 @@ type TruthWindow = {
  * together (alternatives stand side by side) — is a broken promise: «+1» said, +2 paid (the Hydronetwork's plants, the
  * owner's game of 2026-12-10). A pool that did not move is no finding: the press was another one, or the effect is owed
  * to a later step.
+ *
+ * AND ONE OF THE FIGURES A SCREEN SHOWS IS THE ONE THE POOL COMES TO (`end/<pool>`): a payment «80 → 65» beside a gain «80 → 85»
+ * keeps every sum and tells the player two ends, neither of them the 70 the rail then reads (the play sheet, the trade, the
+ * Hydronetwork's steel — three surfaces of one class, seen on pictures of 2026-12-12 and by no rule above).
  */
 export function plantViewWitness(): void {
   const w = window as unknown as TruthWindow & {fetch: typeof fetch};
@@ -92,8 +96,10 @@ export function plantViewWitness(): void {
   w.__tmTruthChips = () => shown('[data-chip-pool]').map((el) => {
     const pool = el.getAttribute('data-chip-pool') ?? '';
     const bare = el.getAttribute('data-chip-step');
+    const end = el.getAttribute('data-chip-end');
     const now = Number(el.getAttribute('data-chip-now'));
-    return bare !== null ? {pool, step: Number(bare)} : {pool, now, step: Number(el.getAttribute('data-chip-then')) - now};
+    const then = Number(el.getAttribute('data-chip-then'));
+    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then};
   });
   w.__tmTruthPartial = () => shown('[data-chips-more]').length > 0;
   w.__tmTruthWhere = () => {
@@ -133,6 +139,21 @@ export function plantViewWitness(): void {
       if (!kept) {
         const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
         (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where});
+        continue;
+      }
+      // (The viewer's own stock: a scale is everybody's, and a rating's two reasons are two lines of one sum. A bare delta
+      //  beside the figures — «сработает +4» — is added to any of them.)
+      const ends = Array.from(new Set(chips.filter((c) => c.pool === pool && c.end !== undefined).map((c) => c.end as number)));
+      if (pool.startsWith('stock/') && ends.length > 1) {
+        const bare = new Set([0]);
+        for (const chip of chips.filter((c) => c.pool === pool && c.end === undefined).slice(0, 10)) {
+          for (const sum of Array.from(bare)) {
+            bare.add(sum + chip.step);
+          }
+        }
+        if (!ends.some((end) => Array.from(bare).some((sum) => end + sum === is))) {
+          (w.__tmTruthBroken ??= []).push({pool, said: ends.join(' · '), brought: `${is}`, where, end: true});
+        }
       }
     }
   };
@@ -172,7 +193,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   if (promise !== undefined) {
     s.said++;
     return {
-      instrument: `promise/${promise.pool}`, shown: promise.said, applied: promise.brought, heldMs: 0, moving: false, where: promise.where,
+      instrument: `${promise.end === true ? 'end' : 'promise'}/${promise.pool}`, shown: promise.said, applied: promise.brought, heldMs: 0, moving: false, where: promise.where,
       ...(profile !== undefined ? {profile} : {}),
     };
   }
@@ -314,7 +335,8 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
       cls: `truth/${lie.instrument}`, kind: 'truth', sig: lie.instrument, label: '', px: 0,
       detail: lie.instrument.startsWith('promise/') ?
         `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}` :
-        `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}`,
+        lie.instrument.startsWith('end/') ? `the figures on the screen ended at ${lie.shown}, the pool came to ${lie.applied}` :
+          `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}`,
     }],
   }));
 }
