@@ -14,7 +14,7 @@ import {ICard} from '../cards/ICard';
  * advance (`DeltaProjectExpansion.advance`) and the Solo Delta Project
  * resolution (`AutomaDeltaProject.resolve`). They agreed on the RULES — the
  * bot's step legality is a deliberate twin of the human's — but only one of
- * them published anything: the mover's own `onDeltaTrackAdvance` hooks fired
+ * them published anything: the mover's own advance hooks fired
  * for a human and silently did not for MarsBot. Any rule that reacts to
  * «somebody moved» therefore had to choose a pipeline to trust, and would have
  * needed a bot-shaped special case to be complete.
@@ -58,9 +58,8 @@ import {ICard} from '../cards/ICard';
  *
  * {@link commitDeltaRetreat} is the retreat twin: same module (the one-writer
  * guard keeps holding), same fact shape with `steps` SIGNED negative and
- * `direction: 'backward'`. The advance hooks (`onDeltaTrackAdvance`) and the
- * movement bonuses (`deltaMovementBonus` — every such card prints «advances»)
- * are never asked for one; the canonical `delta-position-changed` event is
+ * `direction: 'backward'`. The movement bonuses (`deltaMovementBonus` — every
+ * such card prints «advances») are never asked for one; the canonical `delta-position-changed` event is
  * published for BOTH directions, so a future backward-reactive rule reads the
  * fact instead of inventing a pipeline.
  */
@@ -249,10 +248,9 @@ export function commitDeltaMovement(
  *  - it never asks the VP-slot occupancy question (a backward move can only
  *    land on positions 0..8 — VP-protected players are not retreatable at
  *    all, which is the CALLER's eligibility rule, checked before this);
- *  - it never fires `onDeltaTrackAdvance` (an advance hook is about
- *    advancing) and never owes `deltaMovementBonus` payouts — the shared
- *    reader refuses non-positive steps, which is the printed reading of
- *    every such card today («advances on the Hydronetwork track»);
+ *  - it never owes `deltaMovementBonus` payouts — the shared reader refuses
+ *    non-positive steps, which is the printed reading of every such card
+ *    today («advances on the Hydronetwork track»);
  *  - it grants no stage reward itself — landing rewards are the caller's
  *    rule (`DeltaProjectExpansion.retreat`), exactly as `advance` owns them
  *    for the forward move.
@@ -293,12 +291,10 @@ export function commitDeltaRetreat(
 
 /**
  * THE DISPATCH — every rule that reacts to a completed movement, in one place
- * and one order:
- *
- *  1. the MOVER's own `onDeltaTrackAdvance` (Development Manager: «you advanced
- *     2+ steps»), the historical hook, unchanged in meaning and in order;
- *  2. every player's `deltaMovementBonus` (Social Heating: «ANY player moved»),
- *     seating order, the mover included — being the mover is not an exemption.
+ * and one order: every player's `deltaMovementBonus` (Social Heating: «ANY
+ * player moved»; Development Manager: «YOU advanced 2+ steps»), seating order,
+ * the mover included — being the mover is not an exemption. (The historical
+ * `onDeltaTrackAdvance` paid by itself and stood in no preview — it is gone.)
  *
  * Each grant is wrapped in the card's own lazy effect scope, so the event
  * stream reads «⟨card⟩ → +N ⟨resource⟩» as a passive effect of the movement's
@@ -313,17 +309,6 @@ function publishDeltaMovement(movement: DeltaMovement): void {
   // committed move, forward and backward alike; the notification layer and a
   // future journal read positions off THIS, never off a localized log line.
   game.events.recordDeltaPositionChange(player, movement);
-  if (movement.steps > 0) {
-    // The ADVANCE hooks — about advancing by name and by meaning, so a
-    // backward move never reaches them.
-    for (const card of player.tableau) {
-      if (card.onDeltaTrackAdvance === undefined) {
-        continue;
-      }
-      game.events.withEffect(player, card, 'delta-advance',
-        () => card.onDeltaTrackAdvance?.(player, movement.steps));
-    }
-  }
   for (const bonus of resolveDeltaMovementBonuses(game.players, movement)) {
     const owner = bonus.beneficiary;
     game.events.withEffect(owner, bonus.sourceCard, 'delta-advance', () => {

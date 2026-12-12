@@ -51,6 +51,9 @@ export type MaRailInput = {
    * detail's «› ОПЛАТА», so an M€-only projection here would be a lie («5 → −3» for a claim paid in heat).
    */
   billAsks?: boolean,
+  /** The payment step STANDS: its panel states every row's «остаётся» — the rail names no step it already is, and still
+   *  projects no M€ (the «5 → −3» above was drawn on this very step). */
+  paying?: boolean,
 };
 
 const EMPTY: MaRailView = {tone: 'none', chips: [], message: ''};
@@ -97,7 +100,7 @@ export function buildMaRail(input: MaRailInput): MaRailView {
     return {tone: 'owner', chips: [], message: ''};
   }
   if (item.available && input.billAsks === true && !input.free) {
-    return {tone: 'projected', chips: [slotChip(input)], message: 'Choose how to pay next'};
+    return {tone: 'projected', chips: [slotChip(input)], message: input.paying === true ? '' : 'Choose how to pay next'};
   }
   if (item.available) {
     const money = moneyChip(input);

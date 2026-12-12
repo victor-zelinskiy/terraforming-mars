@@ -468,7 +468,8 @@ const railView = computed((): MaRailView => {
     takenCount: displayView.value.takenCount,
     maxSlots: displayView.value.maxSlots,
     // ON the payment step the panel states every row's «остаётся» — the rail names no step it already is.
-    billAsks: props.billAsks && !payShown.value,
+    billAsks: props.billAsks,
+    paying: payShown.value,
   });
 });
 /**

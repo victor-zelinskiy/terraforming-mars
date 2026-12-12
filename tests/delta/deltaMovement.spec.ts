@@ -116,22 +116,6 @@ describe('the Delta Project movement ledger', () => {
       expect(DELTA_TRACK_TAGS).to.have.length(DELTA_STAGE_NAMES.length);
     });
 
-    it('publishes the mover’s own hooks BEFORE the table-wide ones', () => {
-      const order: Array<string> = [];
-      player.playedCards.push(fakeCard({
-        tags: [Tag.BUILDING],
-        onDeltaTrackAdvance: () => {
-          order.push('mover-hook');
-        },
-        deltaMovementBonus: () => {
-          order.push('bonus');
-          return undefined;
-        },
-      }));
-      commitDeltaMovement(player, 2, {kind: 'standard'});
-      expect(order).to.deep.eq(['mover-hook', 'bonus']);
-    });
-
     it('asks EVERY player’s tableau, the mover included', () => {
       const asked: Array<string> = [];
       const probe = () => fakeCard({
@@ -198,16 +182,14 @@ describe('the Delta Project movement ledger', () => {
       expect(game.events.events.length).to.eq(before);
     });
 
-    it('never fires the advance hooks and never owes movement bonuses', () => {
+    it('never owes movement bonuses', () => {
       player.deltaProjectData!.position = 4;
       player.playedCards.push(new SocialHeating());
-      const hook: Array<number> = [];
-      player.playedCards.push(fakeCard({onDeltaTrackAdvance: (_p, steps) => {
-        hook.push(steps);
-      }}));
+      player.playedCards.push(new DevelopmentManager());
+      const megacredits = player.megaCredits;
       commitDeltaRetreat(player, 1, {kind: 'card-attack', card: CardName.CORPORATE_ESPIONAGE, by: opponent.color});
-      expect(hook).to.deep.eq([]);
       expect(player.heat).to.eq(0);
+      expect(player.megaCredits).to.eq(megacredits);
     });
 
     it('two identical retreats carry distinct keys (the re-advance loop)', () => {

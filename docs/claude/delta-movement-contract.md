@@ -12,7 +12,7 @@ Two pipelines wrote `deltaProjectData.position`:
 
 | writer | published a movement fact? |
 | --- | --- |
-| `DeltaProjectExpansion.advance` (standard action, DP03's bonus move, DP04's card action) | yes — `onDeltaTrackAdvance` over the mover's own tableau |
+| `DeltaProjectExpansion.advance` (standard action, DP03's bonus move, DP04's card action) | yes — a hook over the mover's own tableau (`onDeltaTrackAdvance`, gone since 2026-12-12) |
 | `AutomaDeltaProject.resolve` (the Solo Delta Project reference card) | **no** — it assigned `progress.position` itself |
 
 The rules agreed (the bot's step legality is a deliberate twin of the human's); only the *announcement* did not. So any rule of the shape «when somebody moves on the track…» had to pick a pipeline to trust, and would have needed a bot-shaped special case to be complete — the exact thing a card must never contain.
@@ -26,8 +26,7 @@ commitDeltaMovement
   ├─ write the position                     (from → to, throws past the end of the track)
   ├─ journal?(movement)                     the caller's OWN voice: stop record + log lines
   └─ publish
-       ├─ mover's tableau  · onDeltaTrackAdvance(player, steps)     (Development Manager)
-       └─ EVERY tableau    · deltaMovementBonus(owner, movement)    (Social Heating)
+       └─ EVERY tableau    · deltaMovementBonus(owner, movement)    (Social Heating · Development Manager — its owner's own move)
 ```
 
 `DeltaMovement` carries: mover, `from`, `to`, **`steps` (the COMMITTED distance, `to - from`)**, `requested` (context only — never a reward input), `cause` (`standard` / `card` / `automa`), `generation`, and `key`.
@@ -76,7 +75,7 @@ A promise and a payout therefore cannot diverge, and an effect that cannot mutat
 
 **`commitDeltaRetreat(player, requested, cause, journal?)`** is the retreat twin, in the SAME module (the one-writer guard keeps holding by construction). The fact it publishes is the same `DeltaMovement` shape with **`steps` SIGNED negative** (`to − from`), `direction: 'backward'`, and a `cause` of the new kind `{kind: 'card-attack', card, by}` (`by` = the acting player; the fact's `player` stays the MOVED one). Rules it deliberately does NOT touch:
 
-- the **advance hooks never fire for a retreat** (`onDeltaTrackAdvance` is about advancing; the bonus reader `resolveDeltaMovementBonuses` refuses non-positive steps — every printed movement card says «advances», so Social Heating pays nothing for a push-back);
+- **nothing is owed for a retreat** (the bonus reader `resolveDeltaMovementBonuses` refuses non-positive steps — every printed movement card says «advances», so Social Heating and Development Manager pay nothing for a push-back). (The historical `onDeltaTrackAdvance` hook paid by itself and stood in no preview — removed 2026-12-12: the plan said «+2», the rail moved by 4.);
 - it floors at the track start (a zero-step «move» writes and publishes nothing — the CALLER must have refused such a target out loud);
 - landing rewards are the caller's rule: **`DeltaProjectExpansion.retreat(target, {source, by})`** is the one entry point (eligibility = `retreatBlockedReason` — «vp-protected» / «track-start», the same verdict the projection shows; the landing reward = the ONE arrival resolver, ON the target; a player whose standing rule voids stage rewards — MarsBot's Solo Delta Project reading, `takesStageRewards` — still retreats, with the void clause NAMED).
 
