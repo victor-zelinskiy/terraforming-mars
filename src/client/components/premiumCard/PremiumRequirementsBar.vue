@@ -197,7 +197,8 @@ function isEmblem(req: NormalizedRequirement): boolean {
   return req.type === RequirementType.PARTY && req.iconUrl !== undefined;
 }
 function socketClass(req: NormalizedRequirement): Record<string, boolean> {
-  return {'pcard-req__socket--wide': isWideIcon(req), 'pcard-req__socket--emblem': isEmblem(req)};
+  // A PRODUCTION stands on its riveted plate, as the print draws it: bare, «[steel] ≥ 1» asked a player of 500 steel for one.
+  return {'pcard-req__socket--wide': isWideIcon(req), 'pcard-req__socket--emblem': isEmblem(req), 'pcard-req__socket--prod': req.type === RequirementType.PRODUCTION};
 }
 function iconClass(req: NormalizedRequirement): Record<string, boolean> {
   return {'pcard-req__icon--wide': isWideIcon(req), 'pcard-req__icon--emblem': isEmblem(req)};
