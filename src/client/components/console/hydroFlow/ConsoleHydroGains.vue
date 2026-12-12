@@ -20,7 +20,7 @@
       <HydroReward v-if="view.lines.length === 0 && view.rawChips.length > 0" :chips="view.rawChips" :compact="compact" />
       <span v-if="view.vp !== undefined" class="con-hydro__vpline">
         <span class="con-hydro__stage-vp">{{ view.vp }} {{ $t('VP') }}</span>
-        <span>{{ $t('VP at game end') }}</span>
+        <span>{{ $t('at game end') }}</span>
       </span>
     </template>
 

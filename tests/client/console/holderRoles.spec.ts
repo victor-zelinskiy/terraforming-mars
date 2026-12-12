@@ -360,7 +360,7 @@ describe('the target step\'s VALUE LINE (PL-075) — what one unit is worth on t
     // what a unit is worth and never what leaving cost): TR29's source step spending the tender loses 5 M€ of payment.
     const step = {kind: 'input', amount: -1, cardResource: 'mech'} as never;
     const spent = playedTargetQuickImpacts(playedTargetPreviewFor(step, input([{name: CardName.EVA_MECHS, resources: 2}]), CardName.EVA_MECHS));
-    expect(spent.map((i) => i.label)).to.deep.eq(['Resources on this card', 'Payment: −${0} M€']);
+    expect(spent.map((i) => i.label)).to.deep.eq(['Resources on this card', 'Pays less: −${0} M€']);
     expect(spent[1]).to.include({tail: 'for cards with a space tag', outcome: 'loss', icon: 'megacredits'});
     expect(spent[1].params).to.deep.eq(['5']);
   });
@@ -498,7 +498,7 @@ describe('the target step\'s VALUE LINE (PL-075) — what one unit is worth on t
     it('tender: the payment it no longer makes, with its «where» (Supercomputer 3 → 1 = −4 M€ for a Science card)', () => {
       const outcome = holderLossOutcome(holderRoleOf(CardName.SUPERCOMPUTER), 3, 1);
       expect(outcome).to.deep.eq({kind: 'money', amount: 4, context: 'science'});
-      expect(holderLossOutcomeReading(outcome!)).to.deep.eq({label: 'Payment: −${0} M€', params: ['4'], tail: 'for cards with a science tag'});
+      expect(holderLossOutcomeReading(outcome!)).to.deep.eq({label: 'Pays less: −${0} M€', params: ['4'], tail: 'for cards with a science tag'});
       expect(holderGainOutcomeIcon(outcome!)).to.eq('megacredits');
     });
 

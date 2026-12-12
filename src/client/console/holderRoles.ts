@@ -538,7 +538,7 @@ const LOSS_READING: Readonly<Record<'delegate' | 'trade' | 'action', Readonly<Re
 export function holderLossOutcomeReading(outcome: HolderLossOutcome): HolderRoleReading {
   switch (outcome.kind) {
   case 'money':
-    return {label: 'Payment: −${0} M€', params: [String(outcome.amount)], tail: MC_CONTEXT_KEYS[outcome.context]};
+    return {label: 'Pays less: −${0} M€', params: [String(outcome.amount)], tail: MC_CONTEXT_KEYS[outcome.context]};
   case 'reach':
     return {label: LOSS_READING[outcome.good][outcome.state], params: [String(outcome.from), String(outcome.to), String(outcome.need)]};
   case 'look':
