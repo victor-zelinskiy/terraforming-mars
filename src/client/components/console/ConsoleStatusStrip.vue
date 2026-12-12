@@ -17,7 +17,7 @@
          makes tearing unexpressible). data-color is the chips' stable
          identity for the FLIP measurement (the same identity as :key). -->
     <div class="con-status__players" ref="playersEl">
-      <div class="con-status__ribbon" :class="{'con-status__ribbon--dense': denseSeats}">
+      <div class="con-status__ribbon" :class="{'con-status__ribbon--dense': denseSeats, 'con-status__ribbon--packed': players.length >= 6}">
       <span v-for="p in players"
             :key="p.color"
             class="con-status__player"
