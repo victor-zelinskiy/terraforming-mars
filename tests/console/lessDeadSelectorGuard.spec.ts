@@ -15,20 +15,10 @@ import {execFileSync} from 'child_process';
  *
  * The guard compiles the console's stylesheet entry with the SAME `lessc` `make:css` runs (a child process —
  * in-process `less` sees the test setup's browser globals and waits on an XHR) and lists every selector with two
- * `html` roots. The rows below are the ones that were already dead when the guard was written — each is a rule that
- * has NEVER applied on its profile, so making it live is a visual change to verify on that profile, never a free fix.
- * The list may only SHRINK: a new dead selector fails, and so does a row whose selector is gone (delete the row).
+ * `html` roots. Eight were dead when the guard was written; the list is EMPTY since 2026-12-12 — the packed rules panel and
+ * the effects' stage were made live on the couch, five were stale and are gone. It stays empty: a new one fails.
  */
-const KNOWN_DEAD: ReadonlySet<string> = new Set([
-  'html.con-profile-handheld .con-hand__filter html.con-profile-handheld .con-hand__filter-icon',
-  'html.con-profile-tv .con-parl__step--next html.con-profile-tv .con-parl__step-node::after',
-  'html.con-profile-tv .con-zoom-rules--packed html.con-profile-tv .con-zoom-rules__body',
-  'html.con-profile-tv .con-zoom-rules--packed html.con-profile-tv .con-zoom-rules__group',
-  'html.con-profile-tv .con-zoom-rules--packed html.con-profile-tv .con-zoom-rules__kind',
-  'html.con-profile-tv .con-efx__fq--stage html.con-profile-tv .con-efx__fq-row',
-  'html.con-profile-tv .con-efx__fq--stage html.con-profile-tv .con-efx__fq-value',
-  'html.con-profile-tv .con-composer--play html.con-profile-tv .con-composer__playcard',
-]);
+const KNOWN_DEAD: ReadonlySet<string> = new Set([]);
 
 /** Every selector of the compiled stylesheet that roots at `html` twice. */
 function deadSelectors(css: string): Set<string> {

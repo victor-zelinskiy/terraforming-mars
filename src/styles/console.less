@@ -557,6 +557,17 @@ body.con-zoom-open .con-journal {
     .action-effect-chip__search.action-effect-chip__search {
         font-size: var(--con-chip-note, 0.7rem);
     }
+    /* The discount's capsule on the chip's shoulder, the same way: 16 px of «−2» on the couch's 4K beside figures of 60. */
+    .action-effect-chip__delta.action-effect-chip__delta {
+        top: -.55rem;
+        right: -.4rem;
+        height: 1rem;
+        line-height: .9rem;
+        padding: 0 .35rem;
+        font-size: .68rem;
+        border-width: .05rem;
+        border-radius: .5rem;
+    }
     /* The search rule's padding rides the same rem scale (the scoped chip rule is px). */
     .action-effect-chip__search.action-effect-chip__search {
         padding-left: .35rem;
@@ -22681,7 +22692,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         /* …and its SMALL MARKS are sized in px, as every other mark that lives inside a zoom (the Hydronetwork's «или»):
            the joint between two icons and the count beside a granted glyph took their size in rem — the first its own,
            the second its row's — and stood at twice it on the couch's 4K (the class's guard, `scaleOnceGuard.spec.ts`). */
-        > .con-colfocus__ror { font-size: 10px; margin: 0 3px; } /* keep-px: inside the ×ui-scale zoom */
+        > .con-colfocus__ror { font-size: 12px; margin: 0 3px; } /* keep-px: inside the ×ui-scale zoom */
         > b { font-size: 18px; } /* keep-px: inside the ×ui-scale zoom */
         /* PRODUCTION is a different thing from stock, and the board says so
            with a frame — the rail borrows the same brown plate rather than
@@ -23583,7 +23594,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
            is a mark of the slot, in px. */
         > .con-colinspect__gain-label { zoom: calc(1 / var(--con-ui-scale, 1)); }
         > .con-colinspect__gain-icon { zoom: calc(1 / var(--con-ui-scale, 1)); } /* rem already carries the scale */
-        > .con-colinspect__gain-or { font-size: 10px; margin: 0 3px; } /* keep-px: inside the ×ui-scale zoom */
+        > .con-colinspect__gain-or { font-size: 12px; margin: 0 3px; } /* keep-px: inside the ×ui-scale zoom */
 
         &--cycle { .con-colony-cycle-mark(); }
         /* PRODUCTION is a different thing from stock, and the board says so
@@ -28485,13 +28496,16 @@ body.con-start-ceremony {
 
 /* THE CHIPS ARE REM-SIZED in the console (the TV profile's `zoom` on px chips is gone with this): the
    same weight as the desktop's px sizes at 1080, and twice that at 4K — with the anchors, never apart. */
-html.console-native :is(.con-res, .con-res-aux, .con-status, .con-hand, .con-handdock) {
+html.console-native :is(.con-res, .con-res-aux, .con-status, .con-hand, .con-handdock, .resource-conversion-layer) {
     .delta-chip { border-width: .05rem; letter-spacing: .02rem; }
     .delta-chip--resource-stock { font-size: .6rem; padding: .12rem .36rem .1rem .3rem; }
     .delta-chip--resource-production, .delta-chip--tag { font-size: .46rem; padding: .06rem .2rem .05rem .18rem; }
     .delta-chip--misc, .delta-chip--global-parameter { font-size: .55rem; padding: .09rem .28rem .08rem .24rem; }
     .delta-chip--score { font-size: .6rem; padding: .11rem .34rem .09rem .3rem; }
 }
+/* «−500 / +500» OF THE ENERGY THAT BECAME HEAT stand beside the rail, on a layer of their own (a body-level one): outside the
+   list above they kept the desktop's px — 15 of them on the couch's 4K. The board's side has room for a size that is read. */
+html.console-native .resource-conversion-layer .delta-chip--resource-stock { font-size: .78rem; padding: .15rem .45rem .13rem .4rem; }
 
 /* The score-number pulse — the SAME score-num-transition keyframes the
    desktop LeftPlayerCard stat uses (resource_change_feedback.less), bound to
@@ -39596,7 +39610,6 @@ html.con-profile-handheld {
         &__chip { font-size: .65rem; }
         &__count, &__playable { font-size: .65rem; }
         &__filter { padding: .15rem .4rem; gap: .25rem; }
-        &__filter &__filter-icon { width: 1rem; height: 1rem; background-size: 1.05rem 1.05rem; }
         &__filter-label, &__filter-count { font-size: .6rem; }
         &__shown { font-size: .6rem; padding: .1rem .4rem; right: .5rem; }
         &__empty-glyph { font-size: 1.7rem; }
