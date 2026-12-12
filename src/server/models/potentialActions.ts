@@ -1,5 +1,6 @@
 import {IPlayer} from '../IPlayer';
 import {PotentialActionsModel} from '../../common/models/PotentialActionsModel';
+import {Phase} from '../../common/Phase';
 import {DeltaProjectExpansion} from '../delta/DeltaProjectExpansion';
 import {availablePartyActionCount, futilePartyActionCount} from '../parliament/ParliamentModel';
 import {actionFutility} from './actionFutility';
@@ -21,6 +22,14 @@ import {actionFutility} from './actionFutility';
  * effect, and the serializer re-runs them afterwards anyway.
  */
 export function potentialActions(player: IPlayer): PotentialActionsModel {
+  // THE GAME ASKS ONE THING MORE — the last greeneries: no card, no action, no trade is ever possible again, whatever the
+  // wallet says («ДЕЙСТВИЯ 5» and a lit «КАРТЫ 5/7» stood over «КОНЕЦ ПАРТИИ · Финальное озеленение»).
+  if (player.game.finalGreeneryInProgress() || player.game.phase === Phase.END) {
+    return {
+      playableCards: 0, cardActions: 0, futileCardActions: 0, hydroAdvance: 0, colonyTrades: 0,
+      ...(player.game.parliament !== undefined ? {partyActions: 0, futilePartyActions: 0} : {}),
+    };
+  }
   const cardActions = player.getPlayableActionCards();
   const model: PotentialActionsModel = {
     playableCards: player.getPlayableCards().length,
