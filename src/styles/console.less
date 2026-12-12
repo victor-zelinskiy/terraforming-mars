@@ -22665,6 +22665,9 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
            метка» — is sized in rem, which already carries that scale. The scale is divided back out of the word once,
            here: it keeps the slot's own emphasis (the «lg» slot's 1.25) and one size on every profile. */
         > .con-colfocus__rlabel { zoom: calc(1 / var(--con-ui-scale, 1)); }
+        /* …AND SO IS A REWARD'S ICON: `con-task__opt-res` is sized in rem, and the slot's zoom scaled it once more — on the
+           couch the M€ of «ВАШ ИТОГ» was 150 px beside its own «+13», the same coin of «ОПЛАТА» under it 60. */
+        > .con-task__opt-res { zoom: calc(1 / var(--con-ui-scale, 1)); }
         /* …and its SMALL MARKS are sized in px, as every other mark that lives inside a zoom (the Hydronetwork's «или»):
            the joint between two icons and the count beside a granted glyph took their size in rem — the first its own,
            the second its row's — and stood at twice it on the couch's 4K (the class's guard, `scaleOnceGuard.spec.ts`). */
@@ -23569,6 +23572,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
            named by a word keeps its place on the type scale and gives the slot's scale back; the joint between two icons
            is a mark of the slot, in px. */
         > .con-colinspect__gain-label { zoom: calc(1 / var(--con-ui-scale, 1)); }
+        > .con-colinspect__gain-icon { zoom: calc(1 / var(--con-ui-scale, 1)); } /* rem already carries the scale */
         > .con-colinspect__gain-or { font-size: 10px; } /* keep-px: inside the ×ui-scale zoom */
 
         &--cycle { .con-colony-cycle-mark(); }
