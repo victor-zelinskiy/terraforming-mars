@@ -319,6 +319,9 @@ for (const profile of PROFILES) {
       // surface the decision was made on (the old centred result layer sat
       // ~250px lower and tore the connector off).
       await page.waitForSelector('.con-hydro__layer--result', {timeout: 20_000});
+      // …and says what the stock did: the steel of the price left first (499), then the stage paid — the row and the
+      // rail end on ONE figure.
+      await expect(page.locator('.con-hydro__result-rows .con-hydro__beforeafter').first(), 'the result counts from the stock the price left').toHaveText(/499\s*→\s*501/);
       // Past the commit its own beats (the marker's glide, the reward's tokens) may hold the console — the anchor is
       // read at rest without asking for quiet.
       expectSameAnchor(a0, await settledAnchor(page, 'the anchor on the result', {settle: false}), 'commit → result');
