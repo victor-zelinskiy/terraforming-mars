@@ -465,9 +465,9 @@ for (const preset of PRESETS) {
       expect(rows, 'the count the M€ stands on').toMatch(/В игре 11 → 14/);
       const neutralChips = page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--neutral-delegate')});
       await expect(neutralChips, 'the neutral chips: the votes and the support').toHaveCount(2);
-      // The M€ chip reads the stock before → after the recount (the price is the payment panel's, as for every play).
-      const mcChip = page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--megacredits')}).filter({hasText: '26'});
-      await expect(mcChip, 'the M€ chip reads the recount: 12 → 26').toHaveCount(1);
+      // The M€ chip counts on from what the PRICE left (12 − 2 = 10) — the very numbers the rail goes through below.
+      const mcChip = page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--megacredits')}).filter({hasText: '24'});
+      await expect(mcChip, 'the M€ chip reads the recount: 10 → 24').toHaveCount(1);
       await expect(page.locator(`${composer} [data-forecast-row]`), '«Сработает» is empty and honest — nothing on the table answers the play').toHaveCount(0);
       expect(posts.length, 'nothing sent before A').toBe(0);
       await shoot(page, preset.id, '01-composer');
@@ -628,7 +628,7 @@ for (const preset of PRESETS) {
       expect(rows, 'the Reds\' area: the named zero by the SUPPLY').toMatch(/Красные · \+0 · нейтральных не осталось/);
       expect(rows, 'Mars First\'s area: the named zero by its ceiling').toMatch(/Марс вперёд · \+0 · область заполнена/);
       expect(rows).toMatch(/В игре 12 → 14/);
-      await expect(page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--megacredits')}).filter({hasText: '26'}), 'the M€ chip: 12 → 26').toHaveCount(1);
+      await expect(page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--megacredits')}).filter({hasText: '24'}), 'the M€ chip: 10 → 24').toHaveCount(1);
       await shoot(page, preset.id, '03-short-supply');
       expect(posts, 'nothing sent').toEqual([]);
 
@@ -643,7 +643,7 @@ for (const preset of PRESETS) {
       expect(rows).toMatch(/Красные · 1 → 2 из 3/);
       expect(rows).toMatch(/Марс вперёд · \+0 · область заполнена/);
       expect(rows).toMatch(/В игре 11 → 13/);
-      await expect(page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--megacredits')}).filter({hasText: '25'}), 'the M€ chip: 12 → 25').toHaveCount(1);
+      await expect(page.locator(`${composer} .action-effect-chip`).filter({has: page.locator('.resource_icon--megacredits')}).filter({hasText: '23'}), 'the M€ chip: 10 → 23').toHaveCount(1);
       await shoot(page, preset.id, '04-reds-rule');
       expect(posts, 'nothing sent').toEqual([]);
     });
