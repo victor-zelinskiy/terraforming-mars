@@ -166,7 +166,7 @@
       <section class="con-colfocus__result con-fleetdock__result" data-unfold-item data-fleet-dock-result>
         <div class="con-colfocus__sec-title" data-unfold-late>{{ $t('Trade outcome') }}</div>
         <div class="con-colfocus__rsec con-colfocus__rsec--lead con-fleetdock__gains">
-          <div class="con-colfocus__rsec-label" data-unfold-late>{{ $t(presentAvailable ? 'Your total' : 'On the current level') }}</div>
+          <div class="con-colfocus__rsec-label" data-unfold-late>{{ $t(presentAvailable ? 'Your total' : 'A trade here pays') }}</div>
           <div v-for="(row, i) in gainRows" :key="'g' + i"
                class="con-colfocus__rrow con-colfocus__rrow--gain con-colfocus__rrow--big"
                :data-fleet-dock-gain="row.icon">
