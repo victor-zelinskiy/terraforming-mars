@@ -12962,6 +12962,9 @@ html.console-mode {
        print it twice, in two shapes, and for items the player could not even
        take). Compact by construction — it must never compete with the
        workspace title or the emblems. */
+    /* THE CEREMONY NAMES ONE PRICE — the one that was paid. The header's is the NEXT slot's already, and the two stood under one
+       word: «Price 14 → 0» above, «Price: 8 → 0» below. Its box stays, the line does not move. */
+    &__price--next { visibility: hidden; }
     &__price {
         display: inline-flex;
         align-items: center;
@@ -14281,7 +14284,9 @@ html.console-mode {
         b { font-weight: 800; }
         .resource_icon { width: 1.1em; height: 1.1em; background-size: contain !important; }
 
-        &--funded { color: fade(@con-text, 70%); text-decoration: line-through; text-decoration-thickness: .05rem; }
+        /* (What a funded slot WENT for is a fact beside its sponsor's seat, never struck: the stroke is the waiver's word —
+           «14 → 0» — and a slot that went for nothing read as a crossed-out zero.) */
+        &--funded { color: fade(@con-text, 70%); }
         &--next { color: #ffe2ad; box-shadow: inset 0 0 0 .075rem fade(@strat-gold, 80%); }
     }
     /* PC01 · GO: a step under a standing waiver keeps the step's chassis — the struck rule → 0 + the seal is the reading. */
