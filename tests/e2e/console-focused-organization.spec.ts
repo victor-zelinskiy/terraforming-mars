@@ -37,6 +37,7 @@ const THROWN = 'Space Elevator';
 type Wire = {
   thisPlayer: {plants: number, heat: number, steel: number, cardsInHandNbr: number, tableau: Array<{name: string}>},
   cardsInHand?: Array<{name: string}>,
+  game: {deckSize: number},
 };
 async function wireOf(request: APIRequestContext, id: string): Promise<Wire> {
   return await fetchPlayerModel(request, id) as unknown as Wire;
@@ -172,6 +173,9 @@ test.describe(`P50 Focused Organization · three decisions, one POST · ${PRESET
     expect((body.responses ?? []).find((r) => r.for?.role === 'resource')?.resource, 'the gain answer').toBe('heat');
     await expect.poll(async () => (await wireOf(request, id)).thisPlayer.heat, {timeout: 30_000, message: 'the server: heat 0 → 1'}).toBe(1);
     await settle(page, {timeoutMs: 40_000});
+    // The drawn card stands — it is off the pile, and the pile says so (it said the number before the draw for 15 s).
+    const left = (await wireOf(request, id)).game.deckSize;
+    await expect(page.locator('.con-deckstack__count'), 'the deck\'s count is the server\'s while the drawn card stands').toContainText(String(left), {timeout: 5_000});
     await stop();
     const after = await wireOf(request, id);
     expect(after.thisPlayer.plants, 'plants 2 → 1').toBe(before.thisPlayer.plants - 1);
