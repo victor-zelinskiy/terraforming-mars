@@ -1009,7 +1009,9 @@ html.con-profile-tv {
         &__status { font-size: var(--con-t-caption); }
         /* The dock's status strip (the track's place) and the berths' kicker read at the couch's caption / floor. */
         &__state { font-size: var(--con-t-caption); }
-        &__build-kicker { font-size: var(--con-t-floor); letter-spacing: .04rem; }
+        /* (The couch's floor took the gap under the word: it stood on the berths it names. The name gives it the room.) */
+        &__build-kicker { font-size: var(--con-t-floor); letter-spacing: .04rem; margin-bottom: .24rem; }
+        &__name { position: relative; top: -.2rem; }
         /* The colony track — a real progress rail, not a hairline. */
         &__track-cell { height: 0.6rem; }
         &__track-pos { font-size: var(--con-t-floor); }
