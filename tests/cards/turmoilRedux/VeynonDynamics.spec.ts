@@ -12,6 +12,10 @@ import {Game} from '../../../src/server/Game';
 import {Luna} from '../../../src/server/colonies/Luna';
 import {Triton} from '../../../src/server/colonies/Triton';
 import {Europa} from '../../../src/server/colonies/Europa';
+import {PlutoRedux} from '../../../src/server/colonies/PlutoRedux';
+import {TitanFloatingLaunchPad} from '../../../src/server/cards/colonies/TitanFloatingLaunchPad';
+import {PartyName} from '../../../src/common/turmoil/PartyName';
+import {quietResolutionOf, seatEnacted} from '../../parliament/parliamentArrange';
 import {IColony} from '../../../src/server/colonies/IColony';
 import {buildColonyTradePreview} from '../../../src/server/colonies/colonyTradePreview';
 import {IncreaseColonyTrack} from '../../../src/server/deferredActions/IncreaseColonyTrack';
@@ -225,6 +229,34 @@ describe('VeynonDynamics', () => {
         const b = card.actionPreview(player).branches[1];
         expect(b.available).is.false;
         expect(b.unavailableReason).eq(reason);
+      });
+    }
+
+    /*
+     * A COLONY ONLY ANOTHER PATH REACHES IS NOT THIS DOOR's (#408 — the engine fuzz, seed 2079951032): the trade action is
+     * judged by the best terms any usable path offers, and the Unity action's extra step took Pluto past the data nobody
+     * here can hold. The card's own door has no such step: its variant was offered, and opened a pick with nothing in it.
+     */
+    for (const [name, doorCard] of [['Veynon Dynamics', () => card], ['Titan Floating Launch-Pad', () => new TitanFloatingLaunchPad()]] as const) {
+      it(`${name}: a colony legal only through the Unity action\'s step closes the card\'s door — the trade action keeps its own`, () => {
+        const own = doorCard();
+        if (own !== card) {
+          player.playedCards.push(own);
+        }
+        own.resourceCount = 1;
+        const pluto = new PlutoRedux();
+        pluto.trackPosition = 3; // data · data with this corporation's step · cards with Unity's one more
+        game.colonies = [pluto];
+        seatEnacted(game.parliament!, quietResolutionOf(PartyName.UNITY));
+        expect(player.colonies.canTrade(), 'premise: through Unity the trade is there').is.true;
+
+        const preview = own.actionPreview!(player)!;
+        const door = preview.branches[own === card ? 1 : 0]; // (printed order: the corporation's mech first, the Launch-Pad's trade first)
+        expect([door.available, JSON.stringify(door.unavailableReason).includes('No card of yours can hold the data this trade pays')], 'the door says why').deep.eq([false, true]);
+        const input = own.action!(player);
+        runAllActions(game);
+        const asked = input ?? player.popWaitingFor();
+        expect(asked instanceof SelectColony, 'no pick with nothing in it').is.false;
       });
     }
 

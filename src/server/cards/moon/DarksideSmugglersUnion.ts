@@ -38,7 +38,7 @@ export class DarksideSmugglersUnion extends Card implements IProjectCard, IActio
 
   public canAct(player: IPlayer): boolean {
     // This door offers COLONIES alone (out of the fleet-dock scope): a free dock must not open an empty pick.
-    return player.colonies.canTrade({colonyOnly: true});
+    return player.colonies.canTrade({colonyOnly: true, terms: {}});
   }
 
   public action(player: IPlayer) {

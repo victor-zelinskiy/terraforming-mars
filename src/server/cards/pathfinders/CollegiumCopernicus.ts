@@ -53,7 +53,7 @@ export class CollegiumCopernicus extends CorporationCard implements ICorporation
 
   public canAct(player: IPlayer) {
     // This door offers COLONIES alone (out of the fleet-dock scope): a free dock must not open an empty pick.
-    return player.colonies.canTrade({colonyOnly: true}) && this.resourceCount >= tradeCost(player);
+    return player.colonies.canTrade({colonyOnly: true, terms: {}}) && this.resourceCount >= tradeCost(player);
   }
 
   public action(player: IPlayer) {

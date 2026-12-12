@@ -73,7 +73,7 @@ export class Colonies {
   /**
    * Returns `true` if this player can execute a trade.
    */
-  public canTrade(opts: {colonyOnly?: boolean} = {}) {
+  public canTrade(opts: {colonyOnly?: boolean, terms?: TradeTerms} = {}) {
     return this.tradeBlockedReason(opts) === undefined;
   }
 
@@ -98,8 +98,12 @@ export class Colonies {
    * with») for the doors that offer colonies alone and would otherwise open
    * an empty pick (the out-of-scope card actions: Darkside Smugglers' Union,
    * Collegium Copernicus).
+   *
+   * `terms` — WHOSE terms the colonies are judged by: the best any usable path offers (the trade action, whose payer is
+   * still to be chosen), or ONE PATH's own. A card's door is a path already chosen: a colony legal only through the
+   * Unity action's extra step is not one it can trade with — judged by the best, it opened an empty pick (#408).
    */
-  public tradeBlockedReason(opts: {colonyOnly?: boolean} = {}): string | undefined {
+  public tradeBlockedReason(opts: {colonyOnly?: boolean, terms?: TradeTerms} = {}): string | undefined {
     if (this.player.game.tradeEmbargo === true) {
       return 'Trade embargo is in effect';
     }
@@ -107,7 +111,7 @@ export class Colonies {
       return 'No trade fleet available';
     }
     const game = this.player.game;
-    const terms = this.bestTradeTerms();
+    const terms = opts.terms ?? this.bestTradeTerms();
     if (ColoniesHandler.tradeableColonies(game, this.player, terms).length === 0) {
       if (opts.colonyOnly !== true && availableFleetDocks(this.player).length > 0) {
         return undefined;

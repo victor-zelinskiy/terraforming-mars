@@ -4,6 +4,7 @@ import {ICard} from '../cards/ICard';
 import {IPlayer} from '../IPlayer';
 import {SelectOption} from '../inputs/SelectOption';
 import {message} from '../logs/MessageBuilder';
+import {TradeTerms} from './IColony';
 import {IColonyTrader} from './IColonyTrader';
 import {ITradeDestination} from './ITradeDestination';
 import {tradeDestinationPick, tradeThrough} from './tradeDoor';
@@ -87,12 +88,16 @@ export class CardResourceTrader implements IColonyTrader {
   }
 }
 
+/** What a card's door brings to a colony's judgement: the resource pays, so no M€ and no extra step of the track. */
+const CARD_DOOR_TERMS: TradeTerms = {bonusTradeOffset: 0, feeMegacredits: 0};
+
 /** ONE blocker for the card's trade variant: the resource here first, then the engine's own trade gate. */
 export function cardTradeDoorReason(player: IPlayer, card: ICard, spec: CardTradeDoorSpec): string | undefined {
   if (card.resourceCount < spec.price) {
     return spec.noResourceReason;
   }
-  return player.colonies.tradeBlockedReason();
+  // (Judged by the door's OWN terms — no fee, no step of its own: the very terms its pick is offered by below.)
+  return player.colonies.tradeBlockedReason({terms: CARD_DOOR_TERMS});
 }
 
 /**
@@ -103,7 +108,7 @@ export function cardTradeDoorReason(player: IPlayer, card: ICard, spec: CardTrad
 export function cardTradeDoorOption(player: IPlayer, trader: CardResourceTrader, title: string, buttonLabel: string): SelectOption {
   return new SelectOption(title, buttonLabel).andThen(() => {
     player.defer(
-      tradeDestinationPick(player, 'Select colony tile to trade with for free', 'trade', 0,
+      tradeDestinationPick(player, 'Select colony tile to trade with for free', 'trade', CARD_DOOR_TERMS,
         (destination) => tradeThrough(player, trader, destination)));
     return undefined;
   });

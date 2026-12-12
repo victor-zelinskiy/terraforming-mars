@@ -807,6 +807,16 @@ describe('engineFuzz — random legal games on the real engine', () => {
    * The work MarsBot's Before-Action-Phase box queued ahead of the seat's turn drained after the turn had counted
    * itself, and its production was booked as the seat's first action (`SuitableInfrastructure.spec` holds the defect).
    */
+  for (const [seed, what] of [
+    [2079950621, 'Noctis City beside a tile that charges for a placement next to it, and no money left for that (#406, #407)'],
+    [2079951032, 'a corporation\'s trade door offered for a colony only the Unity action\'s step reaches (#408)'],
+    [2079920639, 'Strategic Base Planning\'s own price, asked after its colony had taken the money (#404, #405)'],
+  ] as const) {
+    it(`a find of version 2 stays closed — seed ${seed} (${what})`, () => {
+      expect(runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}), {}).violations.map((violation) => violation.what)).to.deep.eq([]);
+    }).timeout(60_000);
+  }
+
   it('a find of version 2 stays closed — seed 2079600906 (what stands queued ahead of a turn is not its first action)', () => {
     const result = runFuzzGame(fuzzConfig(2079600906, {space: 2, maxSteps: 4000}), {reload: {every: 1}});
     expect(result.end).to.eq('ended');

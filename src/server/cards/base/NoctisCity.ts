@@ -3,7 +3,8 @@ import {Tag} from '../../../common/cards/Tag';
 import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
 import {TileType} from '../../../common/TileType';
-import {IPlayer} from '../../IPlayer';
+import {CanAffordOptions, IPlayer} from '../../IPlayer';
+import {SpaceId} from '../../../common/Types';
 import {PlaceCityTile} from '../../deferredActions/PlaceCityTile';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
@@ -61,11 +62,21 @@ export class NoctisCity extends Card implements IProjectCard {
     return Units.of({energy: -1, megacredits: 3});
   }
 
-  public override bespokeCanPlay(player: IPlayer): boolean {
+  /**
+   * THE RESERVED AREA's OWN PRICE (Ares): «disregarding normal placement restrictions» frees the city of its neighbours,
+   * never of their bill — a tile beside the area may charge M€ for a placement next to it. There is one cell and no
+   * choice, so a price the seat cannot pay beside the card's is a card it cannot play (#406: the play was offered, paid,
+   * and the placement threw half-way — «Placing here costs 2 M€»).
+   */
+  private reservedAreaPrice(player: IPlayer, spaceId: SpaceId, canAffordOptions?: CanAffordOptions) {
+    return player.game.board.placementCostInfo(player, player.game.board.getSpaceOrThrow(spaceId), {canAffordOptions, tileType: TileType.CITY});
+  }
+
+  public override bespokeCanPlay(player: IPlayer, canAffordOptions?: CanAffordOptions): boolean {
     const noctisCitySpaceId = player.game.board.noctisCitySpaceId;
     if (noctisCitySpaceId !== undefined) {
       // Noctis reserved space has no energy production bonus; player must already have >= 1.
-      return player.production.energy >= 1;
+      return player.production.energy >= 1 && this.reservedAreaPrice(player, noctisCitySpaceId, canAffordOptions).affordable;
     }
     const availableSpaces = player.game.board.getAvailableSpacesForCity(player);
     if (availableSpaces.length === 0) {
@@ -79,7 +90,13 @@ export class NoctisCity extends Card implements IProjectCard {
   public unplayableReason(player: IPlayer): UnplayableReason | undefined {
     const board = player.game.board;
     if (board.noctisCitySpaceId !== undefined) {
-      return player.production.energy >= 1 ? undefined : reason.noEnergyProduction();
+      if (player.production.energy < 1) {
+        return reason.noEnergyProduction();
+      }
+      const price = this.reservedAreaPrice(player, board.noctisCitySpaceId, player.affordOptionsForCard(this));
+      return price.affordable ? undefined :
+        price.deficit > 0 ? {type: 'megacredits', message: 'Need ${0} more M€', params: [String(price.deficit)]} :
+          reason.placementReason('No space available for the tile');
     }
     const spaces = board.getAvailableSpacesForCity(player);
     if (spaces.length === 0) {
