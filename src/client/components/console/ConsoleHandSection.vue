@@ -86,7 +86,9 @@
           <span class="con-hand__salebar-label">{{ $t('Selected') }}:</span>
           <b class="con-hand__salebar-num">{{ sale.count }}</b>
         </span>
-        <span class="con-hand__salebar-item con-hand__salebar-item--gain" :class="{'con-hand__salebar-item--zero': sale.count === 0}">
+        <!-- (Nothing picked — nothing to pay: «+0 M€ · 10 → 10» told of a change that is none. The bar starts at its left end, so
+             what joins it moves nothing that stands.) -->
+        <span v-if="sale.count > 0" class="con-hand__salebar-item con-hand__salebar-item--gain">
           <b class="con-hand__salebar-num">+{{ sale.payout }}</b>
           <i class="resource_icon resource_icon--megacredits con-hand__salebar-mc" aria-hidden="true"></i>
         </span>
@@ -103,7 +105,7 @@
           <span class="con-hand__salebar-source">{{ $t(a.source) }}</span>
           <span v-if="sale.count === 0 && a.icon !== ''" class="con-hand__salebar-rate">{{ $t('per card') }}</span>
         </span>
-        <span class="con-hand__salebar-item con-hand__salebar-item--total" :class="{'con-hand__salebar-item--zero': sale.count === 0}"
+        <span v-if="sale.count > 0" class="con-hand__salebar-item con-hand__salebar-item--total"
               v-bind="promiseAttrs(poolPromise('megacredits', sale.before, sale.after))">
           <i class="resource_icon resource_icon--megacredits con-hand__salebar-mc" aria-hidden="true"></i>
           <b class="con-hand__salebar-num">{{ sale.before }}</b>
@@ -621,6 +623,7 @@ import {CardName} from '@/common/cards/CardName';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {readingText} from '@/client/console/readingText';
 import {colonyBonusFreshFor, colonyResolutionUi} from '@/client/console/colonyTrade/colonyResolution';
+import {colonyBonusWord} from '@/client/console/colonyLedger/colonyBonusPayout';
 import {availabilityContextFor, buildCardAvailability, CardAvailabilityView, CardAvailabilityReasonView} from '@/client/console/cardAvailability';
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
 import {consoleState} from '@/client/console/consoleRouter';
@@ -1056,8 +1059,8 @@ const discardPlanetClass = computed((): string => {
   const name = discard.value?.colonyName;
   return name === undefined || name === '' ? '' : name.replace(' ', '-') + '-background';
 });
-/** «Бонус колонии 2 из 3» — Pluto resolves one cube at a time. A SINGLE
- *  colony shows the plain «Бонус колонии»: «1 из 1» numbers a sequence
+/** «Бонус 2 из 3» — Pluto resolves one cube at a time. A SINGLE
+ *  colony shows the bonus by its name (`colonyBonusWord`): «1 из 1» numbers a sequence
  *  that does not exist, and the player reads it as a progress bar. */
 const discardSequence = computed((): string => {
   const seq = discard.value?.sequence;
@@ -1065,7 +1068,7 @@ const discardSequence = computed((): string => {
     return '';
   }
   if (seq.total <= 1) {
-    return translateText('Colony bonus');
+    return translateText(colonyBonusWord());
   }
   return translateTextWithParams('Colony bonus ${0} of ${1}', [String(seq.index), String(seq.total)]);
 });

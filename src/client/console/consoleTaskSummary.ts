@@ -438,13 +438,13 @@ function kindSummary(
   case 'handSelect': {
     // A COLONY BONUS announces ITSELF, not the discard that closes it: the
     // interruptive announcement / chip must tell the owner WHAT happened
-    // («Сработал бонус колонии: Плутон») — the draw + discard cycle is what
+    // («Сработал бонус владельца: Плутон») — the draw + discard cycle is what
     // opening it walks them through. The colony name is a data token, so the
     // sentence survives i18n (never a title match).
     const colonyBonus = wf?.discardPrompt?.colonyBonus;
     if (colonyBonus !== undefined) {
       return {
-        kickerKey: 'Colony bonus',
+        kickerKey: 'Owner bonus',
         ask: {message: 'Colony bonus triggered: ${0}', data: [{type: LogMessageDataType.STRING, value: colonyBonus.colonyName}]},
         sourceCard: source,
         returnKey: 'Return to the discard',
@@ -469,13 +469,13 @@ function kindSummary(
 
   case 'colonyBonus': {
     // THE DELIVERY announces the EVENT, never the button: «Сработал бонус
-    // колонии: Миранда» is what happened, and the A-verb says what pressing
+    // владельца: Миранда» is what happened, and the A-verb says what pressing
     // it does — go and take the card. The colony rides as a data token, so
     // the sentence survives i18n (never a title match). Deliberately the same
     // sentence Pluto's owner bonus announces: one event, one phrase.
     const bonus = wf?.colonyBonusPrompt;
     return {
-      kickerKey: 'Colony bonus',
+      kickerKey: 'Owner bonus',
       ask: {message: 'Colony bonus triggered: ${0}', data: [{type: LogMessageDataType.STRING, value: bonus?.colonyName ?? ''}]},
       openKey: 'Collect the card',
       // (The press answers the delivery's own OPTION — the card is drawn after it: the verb promises the option, never a pick.)
