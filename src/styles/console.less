@@ -29639,6 +29639,11 @@ body.con-start-barshold .con-status {
         box-shadow: inset 0 0 0 .07rem fade(@con-amber, 62%), 0 .8rem 2rem rgba(0, 0, 0, 0.55);
         text-align: center;
     }
+    /* …AND WHILE IT STANDS THE CARDS' OWN LINE IS SILENT: the press and the reason under the waiting card are what the plate
+       says in full, and it lies right over them — «A Разыграть без эффекта» showed through its words, its ends sticking out
+       on both sides. (Their boxes stay: nothing about the cards moves.) */
+    &__queuecol:has(> &__risk) &__slot-a,
+    &__queuecol:has(> &__risk) &__qread { visibility: hidden; }
     &__risk-head {
         display: inline-flex;
         align-items: center;
