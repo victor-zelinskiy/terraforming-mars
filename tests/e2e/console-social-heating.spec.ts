@@ -131,6 +131,11 @@ async function focusedStop(page: Page): Promise<string> {
     document.querySelector('.con-hydro__stop--focused')?.getAttribute('data-hydro-stop') ?? '');
 }
 
+/** The rows Social Heating is named on: every card the movement wakes has ONE row of its own («Менеджер развития» stands beside it). */
+function heatingRows(page: Page, scope = '') {
+  return page.locator(`${scope}.con-hydro__gains-extra .con-hydro__extra`).filter({hasText: 'Социальное отопление'});
+}
+
 /** The «ДОПОЛНИТЕЛЬНО» group, read off the live DOM. */
 /**
  * The result's aggregate row, read the moment the RESULT layer stands with the row's number painted. A fixed press
@@ -150,7 +155,7 @@ async function standingResultRow(page: Page, maxMs: number) {
   }
   const row = await extraRow(page, '.con-hydro__layer--result');
   return row === undefined ? undefined :
-    {...row, rows: await page.locator('.con-hydro__layer--result .con-hydro__gains-extra .con-hydro__extra').count()};
+    {...row, rows: await heatingRows(page, '.con-hydro__layer--result ').count()};
 }
 
 async function extraRow(page: Page, scope = '') {
@@ -309,7 +314,7 @@ test.describe('Social Heating × Delta Surge · fhd', () => {
     expect(promise!.plus, 'ONE row for the WHOLE move — four actual steps').toBe('+4');
     expect(promise!.beforeAfter).toBe(`${heatBefore} → ${heatBefore + 4}`);
     // …and exactly ONE such row: never one per crossed cell.
-    await expect.poll(() => page.locator('.con-hydro__gains-extra .con-hydro__extra').count()).toBe(1);
+    await expect.poll(() => heatingRows(page).count()).toBe(1);
     await shoot(page, '03-traversal-plan');
 
     // Answer the two crossed reward choices (stages 1 and 2) on the rail,
