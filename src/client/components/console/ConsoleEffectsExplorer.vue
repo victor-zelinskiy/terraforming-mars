@@ -241,7 +241,7 @@
                        «ЭФФЕКТ, ПОКА ПРИНЯТА»), its name, the party's accent on the edge — and nothing else differs. -->
                   <div v-if="g.cardName === undefined" class="con-efx__plate con-efx__plate--political" :data-efx-source="g.key" :style="{'--parl-accent': partyAccentOf(g)}">
                     <img class="con-efx__plate-emblem" :src="partyEmblemOf(g)" alt="" />
-                    <span class="con-efx__plate-kicker" v-i18n>{{ g.source.kind === 'law' ? 'Effect while enacted' : 'Party effect' }}</span>
+                    <span class="con-efx__plate-kicker" data-whole-or-none><span v-i18n>{{ g.source.kind === 'law' ? 'Effect while enacted' : 'Party effect' }}</span></span>
                     <span class="con-efx__plate-name" v-i18n>{{ groupTitle(g) }}</span>
                   </div>
                   <div v-else class="con-efx__plate">

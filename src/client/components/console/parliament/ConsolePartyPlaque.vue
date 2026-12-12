@@ -84,7 +84,7 @@
       <span v-if="pick !== undefined" class="con-pseal__pick" :class="{'con-pseal__pick--refused': !pick.available}"
             data-pseal-pick :data-pick-available="pick.available ? '' : undefined">
         <template v-if="pick.available"><b>{{ pick.current }}</b><span class="con-pseal__pick-arrow" aria-hidden="true">→</span><b>{{ pick.resulting }}</b></template>
-        <template v-else>{{ $t(pick.reason ?? 'The support area is empty') }}</template>
+        <template v-else>{{ $t(pickRefusal) }}</template>
       </span>
       <span v-if="pick === undefined && reason !== ''" class="con-pseal__reason" :class="'con-pseal__reason--' + reasonTone" data-pseal-reason>{{ reason }}</span>
       <!-- THE THRESHOLD PLACES are the PRINTED two, always in the flow; a place past the viewer's OWN threshold
@@ -262,6 +262,13 @@ const props = defineProps({
 /** Was the effect the viewer's when this tile MOUNTED? The held word's entry plays only for a change the tile witnessed. */
 const heldAtMount = ref<boolean | undefined>(undefined);
 /** The banner's cubes as drawn: the table's, minus one whose landing is still in the air (`bannerCubeScene`). */
+/** The refusal on the plaque's one reserved row: an empty area in ONE word (the two lines of «Область пуста» lost the first
+ *  to the row's top on the couch's 4K) — the panel beside the list says the sentence for the party under the cursor. */
+const EMPTY_AREA = 'The support area is empty';
+const pickRefusal = computed((): string => {
+  const why = props.pick?.reason ?? EMPTY_AREA;
+  return why === EMPTY_AREA ? 'Empty' : why;
+});
 const shownBannerCubes = computed((): Array<Color> => {
   return bannerCubesShown(props.party, props.bannerCubes);
 });

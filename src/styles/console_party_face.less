@@ -137,6 +137,8 @@
     text-shadow: none;
     text-transform: uppercase;
     -webkit-line-clamp: 2;
+    /* (The clamp's box is the lines' own height, and the type's descent stands a hair past a line of 1.05.) */
+    padding-block: .07em;
     line-height: 1.05;
 }
 .pcard--charter .pcard__title--t1 span { font-size: 23px; --pcard-title-size: 23px; --pcard-title-cw: 0.74; letter-spacing: .08em; }

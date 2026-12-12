@@ -21740,6 +21740,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         color: fade(@con-cyan, 82%);
         white-space: nowrap;
         flex: 0 1 auto;
+        /* (In a column the same shrink took the title's HEIGHT: a full stage squeezed «ИТОГ ТОРГОВЛИ» by two px.) */
+        min-height: max-content;
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -34566,11 +34568,10 @@ html.console-mode {
     /* THE NAME IS THE SUBJECT — THE KICKER YIELDS FIRST (the 4K census, 2026-12-10: «⚙ ДЕЙСТВИЕ ПАРТИИ Индустри… · 1 из 1
        в этом поколении», «Живые…» — the party's or the law's name, the plate's brightest voice, was cut while its
        tracked-caps kind stood whole). The kicker claims no room of its own (`flex-basis: 0`) and takes the plate's free
-       room first, up to its words (`max-width: max-content`); on a short plate it is the one cut, by its own ellipsis —
-       never the name. (A grow weight, never a shrink weight: the order is strict.) */
+       room first, up to its words; on a short plate it is the one that goes — whole, or not drawn (`.con-whole-or-none()`),
+       never «ДЕЙСТВ…». (A grow weight, never a shrink weight: the order is strict.) */
     &__plate-kicker {
-        flex: 1000 1 0; min-width: 0; max-width: max-content;
-        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        .con-whole-or-none(1.1rem, 1000);
         font-size: .56rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 62%);
     }
     &__meta-line--access { color: fade(@con-text, 74%); }
