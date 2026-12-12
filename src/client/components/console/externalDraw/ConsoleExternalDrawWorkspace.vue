@@ -376,7 +376,9 @@ const progressText = computed((): string => {
  *  already frame, so on the rail it is its OWN member and the FIRST to yield
  *  width (an ellipsis inside its box), never folded into the state pill. */
 const causeText = computed((): string => {
-  return props.embedded && effectLine.value !== '' ? effectLine.value : '';
+  // (A RESOLUTION's draw is named by the plate beside it and counted by «Забрано: 1 из 2» — its sentence was cut to «Принятая
+  //  резолюция берёт для вас 2 ка…» for saying both again.)
+  return props.embedded && cardCause.value !== undefined ? effectLine.value : '';
 });
 const footCommands = computed((): Array<ConsoleCommand> => {
   if (!interactive.value) {
