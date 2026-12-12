@@ -436,6 +436,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       }
     }
     const em = emOf(el);
+    const template = raw.match(/\$\{\d*\}|\{[^{}]*\|[^{}]*\}/);
     const m: TextMeasure = {
       sig: sigOf(el), label: labelOf(el), text: raw.replace(/\s+/g, ' ').slice(0, 48),
       box: [r1(left), r1(top), r1(right - left), r1(bottom - top)],
@@ -445,6 +446,8 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       scrollable, ellipsis,
       ...(tight === undefined ? {} : {tight}),
       ...(printedOn !== null || em === undefined ? {} : {em}),
+      // (Asked of the WHOLE run — the report's text keeps its first characters only.)
+      ...(template === null ? {} : {template: template[0]}),
     };
     out.texts.push(m);
     runs.push({el, m, ink: ink ?? [left, top, right - left, bottom - top]});

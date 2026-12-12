@@ -426,8 +426,11 @@ for (const preset of PARLIAMENT_PRESETS) {
             expect(firstTake, `the take DEALT only after the ${wv.res} chip had landed (take @${firstTake}, tick @${tickAt})`).toBeGreaterThanOrEqual(tickAt);
           }
           await expect(page.locator('.con-extdraw__source'), 'no second source dock beside the carrier').toBeHidden();
-          await expect(page.locator('.con-extdraw__cause'), 'no cause plate inside the stage — the promise rides the status line').toHaveCount(0);
-          await expect(page.locator('.con-extdraw__status')).toContainText(/Принятая резолюция|The enacted resolution/i);
+          // WHO pays is the carrier standing beside the take — the resolution's own card, named and drawn; the status line says
+          // what is left to do and how much («Заберите карты: 2»), never the cause a second time (its sentence was cut mid-word there).
+          await expect(page.locator('.con-extdraw__cause'), 'no cause plate inside the stage').toHaveCount(0);
+          await expect(page.locator('.con-extdraw__status-cause'), 'the line repeats no cause').toHaveCount(0);
+          await expect(page.locator('.con-extdraw__status')).toContainText(/карт|card/i);
           expect((await crumbText(page)).toUpperCase()).toMatch(/ПОЛУЧЕНИЕ|INTAKE/);
           await settle(page, {timeoutMs: 30_000});
           // THE DEAL IS A 3D TURN — the JOURNEY, read off the recording: the take's cards flew as bodies turned on their
