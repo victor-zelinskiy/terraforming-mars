@@ -7336,7 +7336,7 @@ function launchBeatBatch(): void {
     cards, slots, mode,
     // The first card is visibly out of the pile — the counter may now tell
     // the truth, and the tick lands ON the separation.
-    onDeparted: () => releaseDeckDisplay(),
+    onDeparted: () => departBeatDeck(),
     // Each card leaving the pile, each face turning: the beat progresses — its backstop restarts (`beatProgressed`).
     onCardPeeled: () => beatProgressed(),
     onFaceShown: () => beatProgressed(),
@@ -7392,7 +7392,7 @@ function launchBeatAssembly(e: DrawnCardEntry, cards: ReadonlyArray<{proxy: HTML
       alive: () => beatFlightOn.value,
       // Every card of every run leaving its origin: the beat progresses — its backstop restarts (`beatProgressed`).
       onCardPeeled: () => beatProgressed(),
-      onDeckDeparted: () => releaseDeckDisplay(),
+      onDeckDeparted: () => departBeatDeck(),
       onDone: () => {
         beatLanded.value = true;
         beatTriggers.value = [];
@@ -7413,6 +7413,19 @@ function clearBeatDelay(): void {
   clearBeatAnswerNet();
   beatSearchNetSpent.value = false;
 }
+/** The first card has visibly left the pile — the counter tells the truth, and this beat keeps none of it any more. */
+function departBeatDeck(): void {
+  releaseDeckDisplay();
+  beatDeckHeld = false;
+}
+/** The real cards stand, so they are off the pile: whatever of its count this beat still kept is let go. */
+function releaseBeatDeck(): void {
+  releaseDeckSeed();
+  if (beatDeckHeld) {
+    releaseDeckDisplay();
+  }
+  beatDeckHeld = false;
+}
 /**
  * THE HANDOFF — the real surface has taken the zone, so the landed proxies
  * give way to the real cards.
@@ -7432,11 +7445,7 @@ function handOffBeatBatch(): void {
     // swallowed. The gate is a courtesy to the animation, never its hostage.
     // …AND THE PILE'S COUNT: the real cards stand, so they are off it. It was waiting for a flight that will not come —
     // «185» over a card already drawn, until the seed's own 15 s (Focused Organization, the 4K pass of 2026-12-12).
-    releaseDeckSeed();
-    if (beatDeckHeld) {
-      releaseDeckDisplay();
-    }
-    beatDeckHeld = false;
+    releaseBeatDeck();
     markWorkspaceOutcomeArrivalDone();
     return;
   }
@@ -7445,6 +7454,7 @@ function handOffBeatBatch(): void {
     return;
   }
   beatHandoffPending.value = false;
+  releaseBeatDeck();
   const clear = () => {
     beatFlightOn.value = false;
     beatLanded.value = false;

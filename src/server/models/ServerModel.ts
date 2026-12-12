@@ -48,7 +48,7 @@ import {ColonyTradeBlockModel} from '../../common/models/ColonyModel';
 import {newPrelude, newProjectCard} from '../createCard';
 import {runId} from '../utils/server-ids';
 import {toName} from '../../common/utils/utils';
-import {MAX_AWARDS, MAX_MILESTONES} from '../../common/constants';
+import {MAX_AWARDS} from '../../common/constants';
 import {isActionMenuTitle} from '../../common/inputs/actionMenuTitles';
 import {Message} from '../../common/logs/Message';
 import {PartyHooks} from '../turmoil/parties/PartyHooks';

@@ -38,6 +38,7 @@ import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {batchHadItsScene, CardSceneEnd, endBatchScene, resetBatchSceneRecord} from '@/client/console/cardScene/batchSceneRecord';
+import {workspaceClaimOwnsArrival, workspaceOutcomeArrivalFlown} from '@/client/console/consoleWorkspaceOutcome';
 
 export type DeckDrawPhase =
   | 'idle'
@@ -224,7 +225,10 @@ let seedSeq = 0;
  * smaller count a beat before the scene arms its hold, and the counter flips
  * UP with a «+N» chip (PL-088). A first view seeds nothing (a reload never
  * replays a draw); a standing hold (a composer's own, armed at its submit) is
- * never replaced.
+ * never replaced. A batch its workspace has ALREADY flown (the beat covers the
+ * round-trip — the cards left the pile before the answer) seeds nothing: no
+ * flight is left to let the number go, and the pile said «185» over the card
+ * that stood drawn until the seed's own fifteen seconds.
  */
 export function seedDeckDrawHold(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
   if (before === undefined || after === undefined || before.id !== after.id) {
@@ -233,7 +237,7 @@ export function seedDeckDrawHold(before: PlayerViewModel | undefined, after: Pla
   const known = new Set((before.cardDrawReveals ?? []).map((r) => r.id));
   let owed = 0;
   for (const r of after.cardDrawReveals ?? []) {
-    if (!known.has(r.id) && isDeckDrawSource(r.source)) {
+    if (!known.has(r.id) && isDeckDrawSource(r.source) && !(workspaceOutcomeArrivalFlown() && workspaceClaimOwnsArrival(r))) {
       owed += r.sequence?.length ?? r.cards.length;
     }
   }
