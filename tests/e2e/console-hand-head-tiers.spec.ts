@@ -24,8 +24,11 @@ type Preset = {id: string, viewport: {width: number, height: number}, query: str
 const TV: Preset = {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'};
 const FHD: Preset = {id: 'fhd', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto'};
 
-/** The bar as it was laid out before the law: an inline member of the head's wrapping line. */
-const BAR_AS_IT_WAS = '.con-hand__salebar { display: inline-flex !important; flex: 0 1 auto !important; min-width: auto !important; }';
+/** The bar as it was laid out before the law: an inline member of the head's wrapping line — and a member that JOINS it at the
+ *  first pick (the sum, which an empty sale does not say) wide enough for that line to run out: the plant is about the line that
+ *  wraps, never about how wide the product's words happen to be. */
+const BAR_AS_IT_WAS = '.con-hand__salebar { display: inline-flex !important; flex: 0 1 auto !important; min-width: auto !important; } ' +
+  '.con-hand__salebar-item--gain { min-width: 24rem !important; }';
 
 type Box = {x: number, y: number, w: number, h: number};
 type Album = {page: Box, card: Box, bar: Box, row: Box, picked: number};
