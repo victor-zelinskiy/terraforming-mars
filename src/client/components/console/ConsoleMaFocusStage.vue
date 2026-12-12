@@ -103,6 +103,7 @@
               </template>
             </div>
             <div v-if="kind === 'award'" class="con-mafocus__ladder" data-ma-ladder>
+              <span class="con-mafocus__ladder-label">{{ $t('Price of funding:') }}</span>
               <!-- THE THREE TIMES (PC01 · GO): a funded step prints what it WENT for (the server's `paid` — a waived slot
                    reads «0» with its source's seal for every seat), the next step the price with its cause, the steps
                    after it the table's rule — struck to 0 with the seal under a standing waiver. -->
@@ -163,8 +164,10 @@
                 <span class="con-mafocus__row-bar" aria-hidden="true"><i :style="{width: r.barPct + '%'}"></i></span>
                 <span class="con-mafocus__row-score">{{ r.score }}</span>
                 <span v-if="r.projectedVp !== undefined" class="con-mafocus__row-vp" data-unfold-late>+{{ r.projectedVp }} {{ $t('VP') }}</span>
+                <span v-else-if="vpColumn !== undefined" class="con-mafocus__row-vp con-mafocus__row-vp--none" aria-hidden="true">+{{ vpColumn }} {{ $t('VP') }}</span>
                 <span v-else-if="r.canClaim === true" class="con-mafocus__row-ready" data-unfold-late>✓</span>
-                <!-- (The mark's column stands in every row of a race that has one: without it «35 ✓» stood left of «20».) -->
+                <!-- (The mark's column — and the projected points' — stands in every row of a race that has one: without it
+                     «35 ✓» stood left of «20», «2 +5 VP» left of «0».) -->
                 <span v-else-if="claimColumn" class="con-mafocus__row-ready con-mafocus__row-ready--none" aria-hidden="true">✓</span>
               </div>
             </div>
@@ -460,6 +463,10 @@ const meterWidth = computed((): string => {
 /** Some seat of the race wears the «✓» — its column stands in every row. */
 const claimColumn = computed((): boolean => {
   return displayInspect.value.rows.some((r) => r.projectedVp === undefined && r.canClaim === true);
+});
+/** The projected points some seat of the race wears — their column stands in every row (the widest reading is the first's). */
+const vpColumn = computed((): number | undefined => {
+  return displayInspect.value.rows.find((r) => r.projectedVp !== undefined)?.projectedVp;
 });
 const railView = computed((): MaRailView => {
   return buildMaRail({
