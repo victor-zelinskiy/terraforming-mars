@@ -906,6 +906,10 @@ export function claimCityPayoutsOf(spaceId: string, opts: RemoteStageOpts | unde
   for (const item of out) {
     if (item.own) {
       beginPanelRewardHold(cityPayoutHoldSpecs(item.payout));
+      // …and DECLARED (CN): this scene flies what the table answered to its units itself (Martian Fiber's M€) — undeclared,
+      // the card-reaction seeder held the same M€ again and the chain told it a second time (the box, 2026-12-12 ·
+      // `console-red-museum`: «stock:megacredits: the scenes of one answer hold +2, the server paid +1»).
+      declareHeldAnswers(cityPayoutReactionSpecs(item.payout));
       beginPanelVpHold(cityPayoutVp(item.payout));
       // The score cell's ledger nets them out of the card's share — the payout's own token brings them (TR55).
       noteVpHeldElsewhere({kind: 'card', card: item.payout.target}, cityPayoutVp(item.payout));
