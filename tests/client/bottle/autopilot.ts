@@ -27,7 +27,7 @@ import {RIVAL_TRADES} from '../../testing/rivalSeat';
 import {cardsTheDoorPlayed, CardsBy} from '../../testing/cardProvenance';
 import {
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
-  refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, SYSTEM_CARD, turnEndKey, unfinishedPress,
+  refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, SYSTEM_CARD, turnEndKey, unfinishedPress, TURN_SECTION_SHARE, TURN_SECTIONS,
 } from '../../testing/autopilotHands';
 
 export type AutopilotOptions = {
@@ -121,6 +121,8 @@ const WAIT_PRESSES_MAX = 120;
 const TARGET_MENU_PRESSES = 45;
 /** A bonus action's turn — never passed at once (it has no pass), and as long as the browser pilot's (`console-autopilot.spec`). */
 const BONUS_TURN_PRESSES = 60;
+/** What a turn that goes to a section stands for beyond the thumb's own menu: the two keys of its wheel and the first presses inside. */
+const SECTION_MENU_PRESSES = 5;
 
 /**
  * The guided pick (`monkeyWalk.guidedPick`, with the pilot's own weights: it is going somewhere — A and RT carry a
@@ -176,13 +178,15 @@ function pilotPick(bottle: ConsoleBottle, g: () => number, last: ScriptedKey | u
   // sitting's verdict «X Осмотреть» opened a corporation's look, B closed it to a level that offered X again, and the
   // thumb walked X · B · X · B to the end of the question's budget — «A К исследованию» one B further up; the door
   // answered). After B, a player goes on — up, along, or with the flow — never straight back into the look.
-  const reopens = (o: {key: BottleKey}): boolean => last === 'Escape' && LOOK_KEYS.has(o.key);
+  const reopens = (o: {key: BottleKey, label: string}): boolean => last === 'Escape' && LOOK_KEYS.has(o.key) && !commits(o);
+  // (X IS THE FLOW's COMMIT AS OFTEN AS IT IS A LOOK — «Confirm trade», «Pay», «Collect»: its word says which.)
+  const commits = (o: {key: BottleKey, label: string}): boolean => o.key === 'KeyX' && LAYOUT_COMMIT_KEYS.some((word) => o.label.startsWith(word));
   if (roll < (toTheQuestion ? 0.8 : 0.7) && offered.length > 0) {
-    const carries = (o: {key: BottleKey, hot: boolean}): number => (o.hot ? 8 : 0) + (o.key === 'Enter' ? 6 : o.key === 'Period' ? 4 : 0);
+    const carries = (o: {key: BottleKey, hot: boolean, label: string}): number => (o.hot ? 8 : 0) + (o.key === 'Enter' || commits(o) ? 6 : o.key === 'Period' ? 4 : 0);
     // PILOT-RULE no-look-reopen
-    const weight = (o: {key: BottleKey, hot: boolean}): number => reopens(o) ? 0 : (toTheQuestion ?
+    const weight = (o: {key: BottleKey, hot: boolean, label: string}): number => reopens(o) ? 0 : (toTheQuestion ?
       (carries(o) > 0 ? carries(o) + 4 : o.key === 'KeyX' ? (onTaskHost ? 8 : 2) : LOOK_KEYS.has(o.key) || o.key === 'Escape' || o.key === 'Comma' || o.key === 'KeyY' ? 0.1 : 1) :
-      (LOOK_KEYS.has(o.key) ? 0.5 : (o.hot ? 8 : 0) + (o.key === 'Enter' ? 6 : o.key === 'Period' ? 4 : o.key === 'Escape' ? 0.5 : 2)));
+      (LOOK_KEYS.has(o.key) && !commits(o) ? 0.5 : (o.hot ? 8 : 0) + (o.key === 'Enter' || commits(o) ? 6 : o.key === 'Period' ? 4 : o.key === 'Escape' ? 0.5 : 2)));
     let x = g() * offered.reduce((sum, o) => sum + weight(o), 0);
     for (const o of offered) {
       x -= weight(o);
@@ -404,8 +408,10 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   };
   let lastKey: ScriptedKey | undefined;
   const press = async (key: ScriptedKey, pauseMs: number): Promise<void> => {
+    const committing = key === 'KeyX' && bottle.offered().some((o) => o.key === 'KeyX' && LAYOUT_COMMIT_KEYS.some((word) => o.label.startsWith(word)));
     const echo = await bottle.press(key);
-    lastKey = key;
+    // (A commit on X is no look to close: what follows it is the flow's own.)
+    lastKey = key === 'KeyX' && committing ? undefined : key;
     result.presses++;
     await bottle.advance(pauseMs);
     result.log.push(`${key}:${echo}${options.trace === undefined ? '' : `{+${pauseMs} ${options.trace()}}`}`);
@@ -420,7 +426,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   // The question the viewer stands on (the server's number), how it has been pressed at, and who answered it.
   // (`turn` — the thumb plays a TURN here: the menu, or a bonus action's menu, which has no pass.)
   let standing: {promptId: number | undefined, type: string, shape: string, menu: boolean, turn: boolean, presses: number, budget: number, byApi: boolean, waited: number,
-    handVisits: number, handTarget?: string, handSteps: number, startTargetTries: number} | undefined;
+    handVisits: number, handTarget?: string, handSteps: number, startTargetTries: number, section: Array<ScriptedKey>, toSection: boolean} | undefined;
   const targets = new Set(options.targets ?? []);
   const startTargets = new Set(options.startTargets ?? options.targets ?? []);
   let quietSince = bottle.clock.now();
@@ -429,6 +435,14 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   /** The game's age at the last off-turn look considered, and how many were made. */
   let lookedAt = -1;
   let looks = Math.floor(lookRng() * OFF_TURN_LOOKS.length);
+  /** The turns that went to a section so far (`autopilotHands.TURN_SECTIONS`) — a stream of their own, two games start apart. */
+  const sectionRng = monkeyRng(`${seed}:sections`);
+  let sections = Math.floor(sectionRng() * TURN_SECTIONS.length);
+  const nextSection = (): Array<ScriptedKey> => {
+    const section = TURN_SECTIONS[sections++ % TURN_SECTIONS.length];
+    result.log.push(`[SECTION ${section.name}]`);
+    return [...section.keys];
+  };
   /** The start's last press gave a card back (see «THE START SCENE»). */
   let startTrimmed = false;
 
@@ -587,10 +601,15 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       const owed = asked.menu && targets.size > 0 && (bottle.view()?.cardsInHand ?? []).some((c) => targets.has(c.name) && c.isDisabled !== true);
       // PILOT-RULE menu-budget
       const onMenu = asked.menu ? (g() < passAtOnce ? 0 : menuMin + Math.floor(g() * (menuMax - menuMin + 1))) : 0;
-      const budget = asked.menu ? (owed ? Math.max(TARGET_MENU_PRESSES, onMenu) : onMenu) :
+      // (THREE MENUS IN FOUR GO TO A SECTION and are played there — `autopilotHands.TURN_SECTIONS`, the browser pilot's
+      // rotation; a card the game is for is played first. The way in is no part of the budget: a section is the walk and
+      // a few presses inside, or its door opens on nothing.)
+      const goes = asked.bonus || asked.menu && !owed && sectionRng() < TURN_SECTION_SHARE;
+      const budget = asked.menu ? (owed ? Math.max(TARGET_MENU_PRESSES, onMenu) : goes && onMenu > 0 ? onMenu + SECTION_MENU_PRESSES : onMenu) :
         asked.bonus ? BONUS_TURN_PRESSES :
           asked.type === 'initialCards' ? questionBudget * 4 : questionBudget;
-      standing = {promptId: asked.promptId, type: asked.type, shape: asked.shape, menu: asked.menu, turn: asked.menu || asked.bonus, presses: 0, budget, byApi: false, waited: 0, handVisits: 0, handSteps: 0, startTargetTries: 0};
+      standing = {promptId: asked.promptId, type: asked.type, shape: asked.shape, menu: asked.menu, turn: asked.menu || asked.bonus, presses: 0, budget, byApi: false, waited: 0, handVisits: 0, handSteps: 0, startTargetTries: 0,
+        section: goes && budget > 0 ? nextSection() : [], toSection: goes && budget > 0};
     }
     // A PICK OPENS ON A CANDIDATE IT TAKES — the product's own first focus, held to the composer law on every look of a
     // colony question (`autopilotHands.refusedFirstFocus`, the browser pilot's check): a first focus on a tile the pick
@@ -677,6 +696,26 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     if (!standing.turn && standing.type !== 'initialCards' && standing.presses === Math.floor(standing.budget / 2)) {
       await walkHome(false);
     }
+    // (A bonus action that found nothing to do where it went goes SOMEWHERE ELSE — a new section every quarter of its budget.)
+    // PILOT-RULE bonus-rotation
+    if (standing.turn && !standing.menu && standing.presses > 1 && standing.presses % Math.max(1, Math.floor(standing.budget / 4)) === 0) {
+      await walkHome(false);
+      standing.section = nextSection();
+    }
+    // THE TURN's SECTION (the browser pilot's rule): from the board home, the wheel that leads to it and the press that
+    // enters it — one after the other, nothing between.
+    // PILOT-RULE section-intent
+    if (standing.section.length > 0) {
+      if (standing.presses === 1) {
+        await walkHome(false);
+      }
+      const key = standing.section.shift() as ScriptedKey;
+      await press(key, 500);
+      if (standing.section.length > 0) {
+        await bottle.until(() => sees('.con-quick'), 1_500, 100);
+      }
+      continue;
+    }
     // THE START SCENE, WALKED AS A PLAYER WALKS IT (the browser pilot's rule — the bottle's games gave the opening to
     // the door every time, `by the door: initialCards 1`): a card under the cursor not yet taken is taken, a taken one
     // passed by or the step done (RT, lit), a lone verb pressed (the summary's launch, «Skip»); never LT nor B.
@@ -742,7 +781,6 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // it — the composer and its steps are the pilot's as for any card. Twice a menu at most; a target not reached in
     // sixteen steps is let go.
     // PILOT-RULE hand-target
-    // PILOT-RULE section-intent
     if (standing.turn && targets.size > 0 && !sees('dialog.con-zoom[open]')) {
       const top = bottle.frames()[bottle.frames().length - 1] ?? '';
       const hand = album();
@@ -896,7 +934,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       await press(toTaken, pause());
       continue;
     }
-    await press(pilotPick(bottle, g, lastKey, !standing.turn && standing.presses >= Math.floor(standing.budget / 2)), pause());
+    // (A turn that went to a SECTION is played there: the thumb carries the flow on — the browser pilot's rule. Wandering, it
+    // opened a colony and walked out of it again: two visits of the trading grid in seventeen generations, no trade.)
+    await press(pilotPick(bottle, g, lastKey, standing.turn ? standing.toSection : standing.presses >= Math.floor(standing.budget / 2)), pause());
   }
 
   // (Asked again here: the press that reached the cap may have been the one.)
