@@ -166,6 +166,26 @@ export function eventLevelOf(entry: DiagEntry): 'fatal' | 'error' {
   return episode !== undefined && episode.state !== 'open' && episode.state !== 'healed' ? 'fatal' : 'error';
 }
 
+/**
+ * PAST THE COLLECTOR's SCRUBBER (#411). It erases the whole of a string in which a word for a credential stands before a
+ * colon — and the story book names a flown token `token:<story>`: the class, the line and the title of every such story
+ * arrived as «[Filtered]» (the owner's game of 2026-12-11: the evidence had to be read off the box's own field log). The
+ * collector's own copy of the words writes it `token·<story>`; the TAG `cause` is not scrubbed and keeps the class as it
+ * is — the key every reader matches by (`diag-lib.readCase` takes it first).
+ */
+export function pastTheScrubber<T>(value: T): T {
+  if (typeof value === 'string') {
+    return value.replace(/\b(token):(?=\S)/gi, '$1·') as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map(pastTheScrubber) as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, pastTheScrubber(inner)])) as T;
+  }
+  return value;
+}
+
 function baseEvent(entry: DiagEntry, facts: EventFacts): SentryEvent {
   const tags: Record<string, string> = {
     kind: entry.kind,
@@ -215,7 +235,7 @@ function baseEvent(entry: DiagEntry, facts: EventFacts): SentryEvent {
     release: facts.release,
     environment: facts.environment,
     tags,
-    contexts: {
+    contexts: pastTheScrubber({
       ...environmentOf(facts),
       app: {app_version: facts.release, app_build: entry.build},
       ...(screen !== undefined ? {
@@ -239,8 +259,8 @@ function baseEvent(entry: DiagEntry, facts: EventFacts): SentryEvent {
       // WHAT STOOD — the short half here (who was asked, who held); the long half (the tree, the waits, the trace) in `extra`.
       ...(evidence !== undefined ? {evidence: {question: evidence.question, holders: evidence.holders, input: evidence.input, taken_at: new Date(evidence.at).toISOString()}} : {}),
       ...(facts.save !== undefined && facts.save.game !== '' ? {save: {game_ref: facts.save.game, save_id: facts.save.saveId, fetch: `npm run diag -- save ${facts.save.game} ${facts.save.saveId}`}} : {}),
-    },
-    extra: {
+    }),
+    extra: pastTheScrubber({
       title: entry.title,
       text: entry.text.length > EXTRA_TEXT_MAX ? `${entry.text.slice(0, EXTRA_TEXT_MAX)}…` : entry.text,
       count: entry.count,
@@ -250,8 +270,8 @@ function baseEvent(entry: DiagEntry, facts: EventFacts): SentryEvent {
         ...extraLists('flow_tree', evidence.tree), ...extraLists('waits', evidence.waits),
         ...extraLists('wait_graph', evidence.graph), ...extraLists('flow_trace', evidence.trace),
       } : {}),
-    },
-    breadcrumbs: {
+    }),
+    breadcrumbs: pastTheScrubber({
       values: facts.trail.slice(-BREADCRUMBS).map((e) => ({
         timestamp: e.at / 1000,
         category: `${e.runtime}.${e.family}`,
@@ -261,7 +281,7 @@ function baseEvent(entry: DiagEntry, facts: EventFacts): SentryEvent {
         type: e.kind === 'error' ? 'error' : 'default',
         ...(e.cause !== undefined ? {data: {cause: e.cause.cls, tier: e.cause.tier}} : {}),
       })),
-    },
+    }),
     // WHERE THE PLAYER IS, IS NOT SAID. `infer_ip: never` keeps the sender's address out of the event — but the
     // collector still looked the connection up and stored a CITY under `user.geo` (measured with the probe,
     // 2026-11-14). It derives a geo only when the event brings none: so the event brings one that says nothing.
