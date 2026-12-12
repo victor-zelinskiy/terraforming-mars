@@ -647,7 +647,7 @@
  *
  * Vertical clearance check: 3-bonus layout (pos--3) lands at y=29
  * with a 16 px icon → bottom edge at y=45 vs hex bottom at y=51 (6 px
- * clearance). The 16-px clip-path slant at the hex corners doesn't
+ * clearance); its pair stands at y=13 (bottom edge y=29 — no overlap). The 16-px clip-path slant at the hex corners doesn't
  * intrude on these positions.
  *
  * Marker positioning sits inside the freed top area (see
@@ -747,6 +747,12 @@
 
 	&.board-space-bonus-pos--3 {
 		margin: 29px 0 0 14px;
+	}
+
+	// THREE OF THEM: the pair rises so that the third stands UNDER it — at 8 px the third lay over half of both.
+	&.board-space-bonus-pos--1:has(~ .board-space-bonus-pos--3),
+	&.board-space-bonus-pos--2:has(~ .board-space-bonus-pos--3) {
+		margin-top: 13px;
 	}
 }
 

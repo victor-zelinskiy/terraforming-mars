@@ -336,12 +336,14 @@ describe('settlementTable', () => {
       expect(tradeIncomeLine(pluto, 99), 'clamped to the printed track').to.deep.eq({label: DRAW, params: ['4']});
     });
 
-    it('…the Redux Pluto reads its number only on the cells that DRAW, and every other income keeps its printed line', () => {
+    it('…the Redux Pluto reads its number only on the cells that DRAW, a STOCK reads its own, an income to a card keeps its printed line', () => {
       const redux = getColonyMetadata(ColonyName.PLUTO_REDUX);
       expect(tradeIncomeLine(redux, 0).label).to.eq(redux.trade.description);
       expect(tradeIncomeLine(redux, redux.trade.quantity.length - 1).label).to.eq(DRAW);
       const luna = getColonyMetadata(ColonyName.LUNA);
-      expect(tradeIncomeLine(luna, 3)).to.deep.eq({label: luna.trade.description, params: []});
+      expect(tradeIncomeLine(luna, 3)).to.deep.eq({label: 'Gain ${0} M€', params: [String(luna.trade.quantity[3])]});
+      const titan = getColonyMetadata(ColonyName.TITAN);
+      expect(tradeIncomeLine(titan, 3)).to.deep.eq({label: titan.trade.description, params: []});
     });
   });
 
