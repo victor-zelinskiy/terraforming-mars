@@ -7640,7 +7640,10 @@ html.con-section-leaving .con-strat {
     /* A choice tile's OWN answer (the composers' «ИЛИ» option notes) — under the tile's reading, inside its box. */
     &__choice-fx {
         display: block;
-        margin-top: .3rem;
+        /* A LINE OF ITS OWN under the reading (the card wraps): beside it, «сработает [M€] +1» squeezed the name and lay over its
+           second line, its chip cut by the card's edge. */
+        flex: 1 1 100%;
+        margin-top: .1rem;
         max-width: 100%;
     }
     &__panel--immersive {
@@ -9090,8 +9093,10 @@ html.con-section-leaving .con-strat {
         max-width: 24rem;
         overflow: hidden; /* the radius clips a mis-fit — never a spilled pill */
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: .95rem;
+        align-content: center;
+        gap: .35rem .95rem;
         min-height: 7.2rem;
         /* The selection mark's slot is reserved ON THE TITLE LINE ONLY (see
            `__choice-name`): a whole-card right padding of 2.6rem was a dead
@@ -9186,6 +9191,7 @@ html.con-section-leaving .con-strat {
         background-repeat: no-repeat;
     }
     &__choice-read {
+        flex: 1 1 0;
         display: flex;
         flex-direction: column;
         gap: .3rem;
@@ -38159,6 +38165,7 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
             display: flex;
             flex-direction: column;
             gap: .2rem;
+            margin-bottom: .5rem; /* (its last line lay on the border of the box under it) */
         }
         .con-composer__context-kicker {
             font-size: .6rem;
