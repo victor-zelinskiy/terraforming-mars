@@ -108,6 +108,18 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(6_000).map((l) => l.instrument), 'the sitting is over').to.deep.equal(['strip/generation']);
   });
 
+  it('A SITTING is told beat by beat: the clock of a difference is the beat\'s — and one beat that stands is a lie', () => {
+    served(view({terraformRating: 24}));
+    rail();
+    document.body.insertAdjacentHTML('beforeend', '<div class="con-parl" data-sitting-stage="resolution" data-sitting-motion="resolution" data-sitting-beat="law"></div>');
+    const sitting = document.querySelector('.con-parl')!;
+    for (const beat of ['law', 'money', 'career', 'chair']) {
+      sitting.setAttribute('data-sitting-beat', beat);
+      expect(run(5_000), `the chain plays its ${beat}`).to.deep.equal([]);
+    }
+    expect(run(2_000).map((l) => [l.instrument, l.shown, l.applied]), 'one beat stood seven seconds').to.deep.equal([['rail/tr', '21', '24']]);
+  });
+
   it('A PLAYED CARD\'S FACE counts what lies on it — on either seat\'s table; a card on no table is its print', () => {
     const face = (name: string, count: number): string => `<div class="pcard__res" data-res-of="${name}"><span class="pcard__res-count">${count}</span></div>`;
     const table = (fighters: number, floaters: number, birds: number): void => {
