@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {CardName} from '../../../src/common/cards/CardName';
 import {StormCraftIncorporated} from '../../../src/server/cards/colonies/StormCraftIncorporated';
 import * as constants from '../../../src/common/constants';
 import {testGame} from '../../TestGame';
@@ -46,7 +47,7 @@ describe('StormCraftIncorporated', () => {
     const options = card.spendHeat(player, constants.HEAT_FOR_TEMPERATURE);
     // The marker (vs the legacy AndOptions widget) — drives ModalInputHost to the
     // premium heat-payment component instead of two bare SelectAmount steppers.
-    expect(options.spendHeatPrompt).to.deep.eq({amount: constants.HEAT_FOR_TEMPERATURE});
+    expect(options.spendHeatPrompt).to.deep.eq({amount: constants.HEAT_FOR_TEMPERATURE, floaterCard: CardName.STORMCRAFT_INCORPORATED});
   });
 
   it('Validates inputs', () => {

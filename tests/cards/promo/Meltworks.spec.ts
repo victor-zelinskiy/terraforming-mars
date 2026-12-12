@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {CardName} from '../../../src/common/cards/CardName';
 import {Meltworks} from '../../../src/server/cards/promo/Meltworks';
 import {StormCraftIncorporated} from '../../../src/server/cards/colonies/StormCraftIncorporated';
 import {actionPreview} from '../../../src/server/models/actionPreview';
@@ -45,7 +46,7 @@ describe('Meltworks', () => {
     expect(pre.kind).to.eq('spendHeat');
     const input = (pre as {input: {type: string, spendHeatPrompt?: {amount: number}}}).input;
     expect(input.type).to.eq('and');
-    expect(input.spendHeatPrompt).to.deep.eq({amount: 5});
+    expect(input.spendHeatPrompt).to.deep.eq({amount: 5, floaterCard: CardName.STORMCRAFT_INCORPORATED});
   });
 
   it('actionPreview has NO heat preStep without Stormcraft floaters (heat deducted directly)', () => {

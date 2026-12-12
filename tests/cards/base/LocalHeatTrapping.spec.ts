@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {CardName} from '../../../src/common/cards/CardName';
 import {cast} from '@/common/utils/utils';
 import {Fish} from '../../../src/server/cards/base/Fish';
 import {LocalHeatTrapping} from '../../../src/server/cards/base/LocalHeatTrapping';
@@ -75,7 +76,7 @@ describe('LocalHeatTrapping', () => {
     // The hosted input is the heat-source AndOptions, marked so SpendHeatContent reads it.
     const input = (pre as {input: {type: string, spendHeatPrompt?: {amount: number}}}).input;
     expect(input.type).to.eq('and');
-    expect(input.spendHeatPrompt).to.deep.eq({amount: 5});
+    expect(input.spendHeatPrompt).to.deep.eq({amount: 5, floaterCard: CardName.STORMCRAFT_INCORPORATED});
   });
 
   it('cardPlayPreview has NO heat preStep without Stormcraft floaters (heat deducted directly)', () => {
