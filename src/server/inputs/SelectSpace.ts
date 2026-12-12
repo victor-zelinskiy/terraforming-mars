@@ -1,3 +1,4 @@
+import {Color} from '../../common/Color';
 import {Message} from '../../common/logs/Message';
 import {Space} from '../boards/Space';
 import {InputResponse, isCancelResponse, isSelectSpaceResponse} from '../../common/inputs/InputResponse';
@@ -89,6 +90,9 @@ export class SelectSpace extends BasePlayerInput<Space> {
    * The preview reads it so it can never promise a bonus the commit suppresses.
    */
   public placementEffect?: PlacementEffect;
+
+  /** See `SelectSpaceModel.creditedTo` — the seat whose tile it is when this one only chooses the cell. */
+  public creditedTo?: Color;
 
   /** See `SelectSpaceModel.printedBonusMultiplier` — the commit's own multiple, announced to the preview. */
   public printedBonusMultiplier?: number;
@@ -211,6 +215,9 @@ export class SelectSpace extends BasePlayerInput<Space> {
       placementEffect: this.placementEffect,
       followUpPlacements: this.followUpPlacements,
     };
+    if (this.creditedTo !== undefined) {
+      model.creditedTo = this.creditedTo;
+    }
     if (this.printedBonusMultiplier !== undefined && this.printedBonusMultiplier !== 1) {
       model.printedBonusMultiplier = this.printedBonusMultiplier;
       if (this.printedBonusTimes !== undefined) {

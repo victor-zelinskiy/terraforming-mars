@@ -95,7 +95,7 @@ export type EffectForecastGrant =
    * raiser's `onGlobalParameterIncrease` reactors and to EVERY seat's
    * `onGlobalParameterRaised` reactors (`effectForecast.scaleRaiseFacts`).
    */
-  | {kind: 'global', parameter: GlobalParameter, steps: number}
+  | {kind: 'global', parameter: GlobalParameter, steps: number, /** The seat gains no rating for it — the veto refuses the step (`scaleBonusPass`). */ unrated?: true}
   /**
    * The operation BUILDS colonies — `count` cubes placed through the engine's
    * `Colony.addColony` (a declarative `colonies.buildColony`, or a colony pick

@@ -929,5 +929,8 @@
     "${0} spent ${1} leverage on a delegate": "${0} тратит сделку на делегата (${1})",
     "${0} spent ${1} leverage on its planet track — no delegate would change the vote": "${0} тратит сделку на планетный трек (${1}) — делегат голосования бы не изменил",
     "${0} covers an Ares hazard with a final greenery — the cleanup TR it can pay for": "${0} накрывает опасную зону финальным озеленением — РТ за расчистку, которую он может оплатить",
-    "${0} covers an Ares hazard — that cell beats every other one even after the cleanup price": "${0} накрывает опасную зону — эта клетка лучше любой другой даже с ценой расчистки"
+    "${0} covers an Ares hazard — that cell beats every other one even after the cleanup price": "${0} накрывает опасную зону — эта клетка лучше любой другой даже с ценой расчистки",
+    "MarsBot gains ${0} science: your tile borders its own": "Бот получает науку (${0}): ваш тайл граничит с его тайлом",
+    "The new ocean advances MarsBot's building track": "Новый океан продвинет трек строительства Бота",
+    "MarsBot arms its corporation: the next ocean advances its building track": "Бот кладёт белый куб на корпорацию: следующий океан продвинет его трек строительства"
 }

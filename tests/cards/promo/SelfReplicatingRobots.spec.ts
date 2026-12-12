@@ -4,6 +4,7 @@ import {Research} from '../../../src/server/cards/base/Research';
 import {IProjectCard} from '../../../src/server/cards/IProjectCard';
 import {HousePrinting} from '../../../src/server/cards/prelude/HousePrinting';
 import {SelfReplicatingRobots} from '../../../src/server/cards/promo/SelfReplicatingRobots';
+import {NitriteReducingBacteria} from '../../../src/server/cards/base/NitriteReducingBacteria';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {TestPlayer} from '../../TestPlayer';
@@ -83,6 +84,17 @@ describe('SelfReplicatingRobots', () => {
     expect(card.targetCards).has.lengthOf(2);
     expect(card.targetCards[1].resourceCount).to.eq(2);
     expect(player.cardsInHand).is.empty;
+  });
+
+  it('the doubling is told as the robots\' own cubes on the hosted card — never as that card\'s microbes', () => {
+    const hosted = new NitriteReducingBacteria();
+    hosted.resourceCount = 2;
+    card.targetCards.push(hosted);
+    player.playedCards.push(card);
+    const [chip] = card.actionPreview(player).branches[0].effects;
+    expect(chip).deep.eq({direction: 'gain', icon: 'resources', amount: 2, current: 2, resulting: 4, note: 'to a card'});
+    cast(card.action(player), SelectCard).cb([hosted]);
+    expect(hosted.resourceCount).eq(4);
   });
 
   it('serialization', () => {

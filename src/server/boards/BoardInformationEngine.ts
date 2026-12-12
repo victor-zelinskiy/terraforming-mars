@@ -1,4 +1,5 @@
 import {CanAffordOptions, IPlayer} from '../IPlayer';
+import {IGame} from '../IGame';
 import {Space} from './Space';
 import {Board, isSpecialTile} from './Board';
 import {LiftedCity, adjacentCitySpaces, adjacentCityTiers, liftTopCity} from './cityStack';
@@ -46,6 +47,12 @@ import {
 import {Color} from '../../common/Color';
 import {SpaceId} from '../../common/Types';
 import {crossesTrackBonus} from './GlobalParameterTracks';
+import {AutomaCorporations} from '../automa/corps/AutomaCorporations';
+import * as placementPreviews from '../cards/placementPreviews';
+import {RATING_SKIP_FORECAST_TITLE, RATING_SKIP_REASON, ratingSkipArmed} from '../cards/prelude2/preservationProgramSkip';
+import {isOncePerOperation} from '../cards/effectForecastPreviews';
+import {grantReactionFacts, ratingReactionFacts} from '../models/effectForecast';
+import {highestOtherRating, ratingVetoLaw} from '../parliament/ratingVetoGate';
 
 /**
  * BoardInformationEngine — the read-only fact collector behind the premium
@@ -230,6 +237,34 @@ export function boardCellPreview(
   }
 }
 
+/**
+ * THE DOSSIER OF A CELL CHOSEN FOR ANOTHER SEAT (`SelectSpaceModel.creditedTo`): computed as that seat's placement, and
+ * every line addressed as the CHOOSER reads it — the owner's gains to the owner, the chooser's own (their Pets answering
+ * the tile) to «you».
+ */
+export function boardCellPreviewFor(viewer: IPlayer, credited: IPlayer, ...rest: Parameters<typeof boardCellPreview> extends [IPlayer, ...infer Rest] ? Rest : never): BoardPlacementPreview {
+  const preview = boardCellPreview(credited, ...rest);
+  if (viewer.id === credited.id) {
+    return preview;
+  }
+  const readdressed = (fact: BoardFact): BoardFact => {
+    const to = fact.recipient;
+    return to.kind === 'current-player' ? {...fact, recipient: {kind: 'player', color: credited.color}} :
+      (to.kind === 'player' || to.kind === 'tile-owner') && to.color === viewer.color ? {...fact, recipient: {kind: 'current-player'}} : fact;
+  };
+  const immediate = [...preview.immediateFacts, ...preview.recipientFacts].map(readdressed);
+  return {
+    ...preview,
+    immediateFacts: immediate.filter((fact) => fact.recipient.kind === 'current-player'),
+    recipientFacts: immediate.filter((fact) => fact.recipient.kind !== 'current-player'),
+    costFacts: preview.costFacts.map(readdressed),
+    warningFacts: preview.warningFacts.map(readdressed),
+    futureScoringFacts: preview.futureScoringFacts.map(readdressed),
+    // (Its milestones and awards are the owner's race, not the chooser's.)
+    progressFacts: [],
+  };
+}
+
 function boardCellPreviewOf(
   player: IPlayer,
   space: Space,
@@ -292,7 +327,7 @@ function boardCellPreviewOf(
     facts.push(...placementCostFacts(player, space, ctx, options?.canAffordOptions));
   }
   if (ctx.grantsPlacementBonus) {
-    facts.push(...printedBonusFacts(player, space, ctx.bonusesCovered, ctx.printedBonusMultiplier));
+    facts.push(...printedBonusFacts(player, space, ctx.bonusesCovered, ctx.printedBonusMultiplier, options?.sourceCard));
     // A REMOVE-AND-REPLACE (Kaguya Tech): what the doomed tile uncovers is collected at once — said in one line
     // (the gain itself is the printed bonus above) so the see-through and the dossier agree (the «ПРОСВЕТ» law, TR47).
     if (cleared) {
@@ -328,8 +363,9 @@ function boardCellPreviewOf(
   // Mars Nomads ruling says the same ("adjacency bonuses are not placement
   // bonuses"). A marker move earns none; a city TIER earns none either (the
   // first city on the cell already did).
-  if (ctx.placesTile && !ctx.stacking) {
-    facts.push(...aresAdjacencyFacts(player, space, options?.canAffordOptions?.hazardsMadeSevere));
+  // (…nor does one the World Government lays: the engine pays the neighbours of a seat's own placement only.)
+  if (ctx.placesTile && !ctx.stacking && !governmentActs(player.game)) {
+    facts.push(...aresAdjacencyFacts(player, space, options?.canAffordOptions?.hazardsMadeSevere, options?.sourceCard));
   }
   // What the CARD that owns this placement does about THIS cell, and what every
   // player's tile-placement triggers pay out — the two things the cell alone
@@ -337,10 +373,17 @@ function boardCellPreviewOf(
   facts.push(...sourceCardFacts(player, space, options?.sourceCard, ctx));
   facts.push(...tileTriggerFacts(player, space, ctx));
   facts.push(...markedAreaFacts(player, space, covering, ctx));
+  // …and what answers THOSE gains on each seat's table, read under the row it answers.
+  facts.push(...gainReactionLines(player, facts, options?.sourceCard));
+  // A RATING THE FUNNEL WILL REFUSE IS NO PROMISE (RX42's veto, P57's skip): judged before the party answers it.
+  facts.splice(0, facts.length, ...withRefusedRatings(player, facts));
+  facts.push(...ratingReactionLines(player, facts));
   // The parliament's party effects react to what the facts above already
   // say this placement pays (its TR, its production steps) — so they come
   // after every fact that could move those pools.
-  facts.push(...partyReactionFacts(player, space, ctx, facts));
+  const party = partyReactionFacts(player, space, ctx, facts);
+  // (…and what answers the party's own gain: the ruling Greens' M€ production, and Manutech's M€ for it.)
+  facts.push(...party, ...gainReactionLines(player, party, options?.sourceCard));
   // …and the ENACTED RESOLUTION's passive answers the placement through its
   // own declared twin, fed the same facts (Development Craze repeats the
   // cell's bonuses) — after the party facts, which it does not double.
@@ -605,7 +648,7 @@ function specialZoneFacts(
 // Printed placement bonuses
 // ---------------------------------------------------------------------------
 
-function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, multiplier = 1): Array<BoardFact> {
+function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, multiplier = 1, sourceCard?: CardName): Array<BoardFact> {
   if (covering) {
     // Only worth a line when the cell actually prints a bonus the cover
     // suppresses — «no bonus» on a bonus-less cell is a non-event. A cover
@@ -622,14 +665,32 @@ function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, mul
   for (const [bonus, printed] of countBonuses(space.bonus)) {
     // A bonus whose payout depends on the TABLE (Vastitas Borealis' North Pole and Viking hexes) says what it
     // will really do for this player now — never a promise the commit refuses (the «no silent loss» law).
-    const contextual = contextualBonusFacts(player, bonus, printed * multiplier);
+    const offer = PRINTED_OFFER.get(bonus);
+    const taken = offer === undefined || multiplier === 1 ? printed * multiplier : offersTaken(player, offer, printed * multiplier);
+    const again = offer === undefined ? 0 : (taken - 1) * offer.price;
+    if (again > 0) {
+      // (The first bill is the cell's own cost line — `spaceCosts`; every offer after it brings a bill of its own.)
+      out.push({
+        id: `printed-${bonus}-again`,
+        category: 'printed-placement-bonus',
+        timing: 'cost',
+        severity: 'warning',
+        recipient: {kind: 'current-player'},
+        title: 'Placement cost',
+        description: 'The printed bonus counts ×${0}',
+        params: [String(multiplier)],
+        delta: {icon: 'megacredits', amount: again, direction: 'cost'},
+        source: {type: 'board-cell', label: 'Cell bonus'},
+      });
+    }
+    const contextual = contextualBonusFacts(player, bonus, taken, sourceCard);
     if (contextual !== undefined) {
       out.push(...contextual);
       continue;
     }
     // A MULTIPLIED printed bonus (`AddTileOptions.printedBonusMultiplier` — the commit's own count) states the
     // honest sum AND says why: the source that doubles it rides its own fact (the card's `placementPreview`).
-    const d = describeSpaceBonus(bonus, printed * multiplier);
+    const d = describeSpaceBonus(bonus, taken);
     out.push({
       id: `printed-${bonus}`,
       category: 'printed-placement-bonus',
@@ -670,7 +731,32 @@ const PRINTED_CARD_RESOURCE: ReadonlyMap<SpaceBonus, CardResource> = new Map([
   [SpaceBonus.ASTEROID, CardResource.ASTEROID],
 ]);
 
-function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number): Array<BoardFact> | undefined {
+/**
+ * THE PAY-TO-USE PRINTS (`Game.grantSpaceBonus` — a bill, then the thing): the price of one offer and how many the planet
+ * has room for. A multiplied print offers each again with a bill of its own, and an offer nobody can pay is skipped.
+ */
+const PRINTED_OFFER: ReadonlyMap<SpaceBonus, {price: number, room: (game: IGame) => number, tr?: 'oceans' | 'temperature'}> = new Map([
+  [SpaceBonus.OCEAN, {price: constants.HELLAS_BONUS_OCEAN_COST, room: (game: IGame) => game.canAddOcean() ? game.max.oceans - game.board.getOceanSpaces().length : 0, tr: 'oceans' as const}],
+  [SpaceBonus.TEMPERATURE_4MC, {price: constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST, room: (game: IGame) => (game.max.temperature - game.getTemperature()) / 2, tr: 'temperature' as const}],
+  [SpaceBonus.COLONY, {price: constants.TERRA_CIMMERIA_COLONY_COST, room: () => Infinity}],
+]);
+
+function offersTaken(player: IPlayer, offer: {price: number, room: (game: IGame) => number, tr?: 'oceans' | 'temperature'}, offers: number): number {
+  const most = Math.max(1, Math.min(offers, offer.room(player.game)));
+  let taken = 1;
+  while (taken < most && player.canAfford({cost: offer.price * (taken + 1), ...(offer.tr === undefined ? {} : {tr: {[offer.tr]: taken + 1}})})) {
+    taken++;
+  }
+  return taken;
+}
+
+/** Nothing of the player's takes the unit — nor the very card this tile is placed by, still in hand under the composer. */
+function noHolderFor(player: IPlayer, resource: CardResource, sourceCard: CardName | undefined): boolean {
+  return player.getResourceCards(resource).length === 0 &&
+    ![...player.cardsInHand, ...player.preludeCardsInHand].some((card) => card.name === sourceCard && card.resourceType === resource);
+}
+
+function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number, sourceCard?: CardName): Array<BoardFact> | undefined {
   const game = player.game;
   const source = {type: 'board-cell' as const, label: 'Cell bonus'};
   // A printed CARD-RESOURCE bonus (Amazonis' microbes and animals) lands on a card of the player's — and with no card
@@ -678,7 +764,7 @@ function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number)
   // before the press instead of promising a resource that will be lost.
   const holderless = PRINTED_CARD_RESOURCE.get(bonus);
   if (holderless !== undefined) {
-    if (player.getResourceCards(holderless).length === 0) {
+    if (noHolderFor(player, holderless, sourceCard)) {
       return [{
         ...rule('printed-card-resource-skipped', 'printed-placement-bonus', 'Add to a card',
           'No card of yours can hold it — this bonus will be skipped.', 'neutral'),
@@ -707,7 +793,7 @@ function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number)
       title: 'Raise temperature',
       description: 'Pay M€ to raise temperature one step (+1 TR)',
       source,
-    }, ...temperatureRaiseFacts(player, 'printed-temperature', 1)];
+    }, ...temperatureRaiseFacts(player, 'printed-temperature', count)];
   }
   if (bonus === SpaceBonus.DELEGATE) {
     if (game.parliament !== undefined) {
@@ -991,6 +1077,7 @@ function resolutionPassiveFacts(player: IPlayer, space: Space, ctx: PlacementPre
     grantsPlacementBonus: ctx.grantsPlacementBonus && !governmentActs(player.game),
     countsAsCity: ctx.countsAsCity,
     facts: mine,
+    owners: facts.filter((f) => f.category === 'tile-owner-benefit' && f.recipient.kind !== 'current-player' && f.delta !== undefined),
     gain: (id, delta, description, opts) => ({
       ...gainFact(`redux-resolution-${id}`, 'placement-effect', enacted.text.name, delta),
       ...(description !== undefined ? {description} : {}),
@@ -1835,7 +1922,102 @@ function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewCo
       }
     }
   }
+  // …and the MarsBot CORPORATION, which stands in no tableau (`MarsBotCorp.tilePlacedPreview`).
+  out.push(...AutomaCorporations.tilePlacedPreview(player.game, player, space, ctx));
   return out;
+}
+
+/**
+ * THE SECOND-ORDER ANSWERS TO WHAT THIS TILE BRINGS: every gain the lines above state — a production (Suitable
+ * Infrastructure, Manutech), a resource onto a card (Meat Industry for Pets' animal, Martian Fiber for a data), a step of
+ * a scale (Homeostasis Bureau, anyone's Aphrodite) — offered to the reactors of the seat that gains it, through the
+ * forecast's own pass (`grantReactionFacts`). The composers state these answers before the press; the dossier of the cell
+ * named the gain alone (the engine fuzz's cell judge). One order deep; a rating is the pass after this one.
+ */
+function gainReactionLines(player: IPlayer, facts: ReadonlyArray<BoardFact>, sourceCard: CardName | undefined): Array<BoardFact> {
+  const answered = new Set(facts.flatMap((fact) => fact.answers ?? []));
+  const card = sourceCard === undefined ? undefined : player.tableau.get(sourceCard) ?? player.cardsInHand.find((c) => c.name === sourceCard);
+  const out = new Map<string, BoardFact>();
+  for (const fact of facts) {
+    const delta = fact.delta;
+    if (delta === undefined || delta.direction !== 'gain' || delta.icon === 'tr' || fact.reaction === true || answered.has(fact.id) ||
+        (fact.timing !== 'immediate' && fact.timing !== 'on-confirm')) {
+      continue;
+    }
+    const to = fact.recipient;
+    const owner = to.kind === 'current-player' ? player : 'color' in to ? player.game.players.find((p) => p.color === to.color) : undefined;
+    if (owner === undefined || owner.isMarsBot) {
+      continue;
+    }
+    const effect = {
+      direction: 'gain' as const, icon: delta.icon, amount: delta.amount, ...(delta.production === true ? {note: 'production'} : {}),
+      ...(delta.current !== undefined && delta.resulting !== undefined ? {current: delta.current, resulting: delta.resulting} : {}),
+    };
+    for (const answer of grantReactionFacts(owner, owner.id === player.id ? card : undefined, [effect])) {
+      const line = placementPreviews.forecastReaction(answer, fact.id);
+      if (line === undefined) {
+        continue;
+      }
+      const recipient: BoardFact['recipient'] = line.recipient.kind === 'current-player' && owner.id !== player.id ? {kind: 'player', color: owner.color} :
+        line.recipient.kind === 'player' && line.recipient.color === player.color ? {kind: 'current-player'} : line.recipient;
+      // (A «once per action» reactor is asked by each gain and answers once; every other answers each of them.)
+      const id = isOncePerOperation(answer) ? line.id : `${line.id}-${fact.id}`;
+      if (!out.has(id)) {
+        out.set(id, {...line, id, recipient});
+      }
+    }
+  }
+  return [...out.values()];
+}
+
+/** WHO ANSWERS THE RATING this tile brings — Terraforming Deal's two M€ per step, Lotus Innovations' data — every seat's. */
+function ratingReactionLines(player: IPlayer, facts: ReadonlyArray<BoardFact>): Array<BoardFact> {
+  const gains = facts.filter((fact) => fact.recipient.kind === 'current-player' && fact.delta?.icon === 'tr' && fact.delta.direction === 'gain' &&
+    (fact.timing === 'immediate' || fact.timing === 'on-confirm'));
+  const steps = gains.reduce((sum, fact) => sum + (fact.delta?.amount ?? 0), 0);
+  return steps === 0 ? [] : ratingReactionFacts(player, steps).flatMap((answer) => placementPreviews.forecastReaction(answer, gains[0].id) ?? []);
+}
+
+/** Why the law refuses a rating — the forecast's own words (RX42). */
+const RATING_VETO_REASON = 'Your terraform rating is the highest — the enacted resolution ignores the gain';
+
+/**
+ * EVERY RATING OF THE PLACER, judged event by event as the funnel will (`Player.increaseTerraformRating`): the law first —
+ * a seat first by rating gains nothing (RX42) — then the card that eats the first step of the generation (P57). A refused
+ * step leaves the gains and stands as a NAMED loss: the dossier promised «+1 TR» for an ocean, and the composer beside it
+ * had the same chip struck.
+ */
+function withRefusedRatings(player: IPlayer, facts: ReadonlyArray<BoardFact>): Array<BoardFact> {
+  const law = ratingVetoLaw(player);
+  let skips = ratingSkipArmed(player);
+  if (law === undefined && !skips) {
+    return [...facts];
+  }
+  const others = highestOtherRating(player);
+  let rating = player.terraformRating;
+  const refused = (fact: BoardFact, reason: {title?: string, description?: string}): BoardFact => {
+    const {delta: _, reason: __, ...rest} = fact;
+    return {...rest, id: `${fact.id}-refused`, category: 'placement-penalty', timing: 'warning', severity: 'warning', title: reason.title ?? fact.title, description: reason.description};
+  };
+  return facts.flatMap((fact): Array<BoardFact> => {
+    const delta = fact.delta;
+    if (delta === undefined || delta.icon !== 'tr' || delta.direction !== 'gain' || fact.recipient.kind !== 'current-player' ||
+        (fact.timing !== 'immediate' && fact.timing !== 'on-confirm')) {
+      return [fact];
+    }
+    if (law !== undefined && rating >= others) {
+      return [refused(fact, {description: RATING_VETO_REASON})];
+    }
+    const taken = skips ? 1 : 0;
+    skips = false;
+    const gained = delta.amount - taken;
+    rating += gained;
+    return [
+      // (`current` stays the rating as it stands: the dossier merges the steps of one pool into ONE row by it.)
+      ...(gained > 0 ? [{...fact, delta: {...delta, amount: gained, ...(delta.current !== undefined ? {resulting: delta.current + gained} : {})}}] : []),
+      ...(taken > 0 ? [refused(fact, {title: RATING_SKIP_FORECAST_TITLE, description: RATING_SKIP_REASON})] : []),
+    ];
+  });
 }
 
 /**
@@ -1848,8 +2030,9 @@ function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewCo
  */
 function markedAreaFacts(player: IPlayer, space: Space, covering: boolean, ctx: PlacementPreviewContext): Array<BoardFact> {
   // `Game.grantPlacementBonuses` gates the M€ on `space.tile !== undefined`, so
-  // a marker move onto your own reserved area collects nothing.
-  if (!ctx.placesTile || ctx.stacking || covering || space.player?.id !== player.id || !player.tableau.has(CardName.ARCADIAN_COMMUNITIES)) {
+  // a marker move onto your own reserved area collects nothing. (A cell the same placement CLEARS — Kaguya Tech — is the
+  // player's by its tile, and the tile takes the claim with it: no reserved area is left to build on.)
+  if (!ctx.placesTile || ctx.stacking || ctx.cleared || covering || space.player?.id !== player.id || !player.tableau.has(CardName.ARCADIAN_COMMUNITIES)) {
     return [];
   }
   const current = player.stock.megacredits;
@@ -2564,7 +2747,7 @@ function departureFacts(from: Space, lifted: LiftedTile): Array<BoardFact> {
  * When the placement COVERS a hazard, the cleanup TR REWARD is surfaced here
  * (the M€ cost already flows through `placementCostFacts`). Read-only.
  */
-function aresAdjacencyFacts(player: IPlayer, space: Space, hazardsMadeSevere?: ReadonlyArray<TileType>): Array<BoardFact> {
+function aresAdjacencyFacts(player: IPlayer, space: Space, hazardsMadeSevere?: ReadonlyArray<TileType>, sourceCard?: CardName): Array<BoardFact> {
   if (player.game.gameOptions.aresExtension !== true) {
     return [];
   }
@@ -2595,6 +2778,17 @@ function aresAdjacencyFacts(player: IPlayer, space: Space, hazardsMadeSevere?: R
     for (const [bonus, count] of countBonuses(concrete)) {
       const d = describeSpaceBonus(bonus, count);
       if (d.delta === undefined) {
+        continue;
+      }
+      // (A unit no card of the player's can hold is skipped by name, exactly as the printed one — Bio-Fertilizer's microbe.)
+      const resource = PRINTED_CARD_RESOURCE.get(bonus);
+      if (resource !== undefined && noHolderFor(player, resource, sourceCard)) {
+        out.push({
+          ...rule(`ares-adj-${adj.id}-${bonus}-skipped`, 'ares-adjacency-bonus', 'Adjacent tile bonus',
+            'No card of yours can hold it — this bonus will be skipped.', 'neutral'),
+          source: src,
+          spaces: [adj.id],
+        });
         continue;
       }
       out.push({

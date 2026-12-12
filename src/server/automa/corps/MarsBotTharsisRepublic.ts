@@ -13,6 +13,8 @@ import {MarsBotCorp} from './MarsBotCorp';
 import {MarsBotDividendResult, dividendResult, perUnitTerm} from '../../../common/automa/MarsBotDividend';
 import {marsBotDividendInfo} from '../../../common/automa/MarsBotDividendData';
 import {botCityCount, botGreenerySpaces, isMapEdge} from './MarsBotDividendReads';
+import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
+import {BoardFact} from '../../../common/boards/BoardInformationFacts';
 
 const INFO = marsBotCorpInfo(MarsBotCorpId.C10_THARSIS_REPUBLIC);
 /** What a human city pays the bot, and which track its own city pushes. */
@@ -82,6 +84,16 @@ export const MarsBotTharsisRepublic: MarsBotCorp = {
       return;
     }
     payForHumanCity(game);
+  },
+
+  /** The dossier's line of «When you place a city tile, MarsBot gains 2 MC.» */
+  tilePlacedPreview(game: IGame, _player: IPlayer, _space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
+    return !ctx.countsAsCity ? [] : [{
+      id: 'bot-tharsis-cash', category: 'corporation-trigger', timing: 'immediate', severity: 'warning',
+      recipient: {kind: 'player', color: marsBotOf(game).color},
+      title: 'City placed by you', source: {type: 'corporation', id: INFO.original, label: INFO.original},
+      delta: {icon: 'megacredits', amount: HUMAN_CITY_MC, direction: 'gain'},
+    }];
   },
 };
 

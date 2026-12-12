@@ -156,7 +156,7 @@ export function createCellController(shell: CellPort) {
     // judged «affordable» against the whole wallet). `movedFrom` — a move's
     // lifted city: the cell is read as that city's DESTINATION.
     fetchBoardCellPreview(spaceId, prompt.placementType, cleared, prompt.tileType, prompt.sourceCard, prompt.placementEffect,
-      shell.placementStaged, shell.placementMoveFrom, prompt.printedBonusMultiplier, prompt.governmentPlacement === true).then((preview) => {
+      shell.placementStaged, shell.placementMoveFrom, prompt.printedBonusMultiplier, prompt.governmentPlacement === true, prompt.creditedTo).then((preview) => {
       if (token === cellPreviewToken.value) {
         cellPreview.value = preview;
       }

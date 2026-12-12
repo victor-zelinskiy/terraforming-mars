@@ -3,11 +3,21 @@ import {CardName} from '../../src/common/cards/CardName';
 import {Phase} from '../../src/common/Phase';
 import {GameEvent} from '../../src/common/events/GameEvent';
 import {EffectForecastFact} from '../../src/common/models/EffectForecastModel';
+import {Payment} from '../../src/common/inputs/Payment';
 import {PartyName} from '../../src/common/turmoil/PartyName';
 import {ICard} from '../../src/server/cards/ICard';
 import {impliedRatingOf} from '../../src/server/cards/actionPreviews';
 import {AquiferPumping} from '../../src/server/cards/base/AquiferPumping';
 import {BusinessContacts} from '../../src/server/cards/base/BusinessContacts';
+import {InventorsGuild} from '../../src/server/cards/base/InventorsGuild';
+import {Ironworks} from '../../src/server/cards/base/Ironworks';
+import {MarsUniversity} from '../../src/server/cards/base/MarsUniversity';
+import {RedSpotObservatory} from '../../src/server/cards/colonies/RedSpotObservatory';
+import {AppliedScience} from '../../src/server/cards/prelude2/AppliedScience';
+import {SoilBacteria} from '../../src/server/cards/prelude2/SoilBacteria';
+import {TopsoilContract} from '../../src/server/cards/promo/TopsoilContract';
+import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
+import {seatEnacted} from '../parliament/parliamentArrange';
 import {HugeAsteroid} from '../../src/server/cards/prelude/HugeAsteroid';
 import {Manutech} from '../../src/server/cards/venusNext/Manutech';
 import {PharmacyUnion} from '../../src/server/cards/promo/PharmacyUnion';
@@ -175,6 +185,72 @@ describe('the chips, the payout and the record are one number', () => {
     it('a corporation\'s own tags cost the M€ it starts with: Pharmacy Union loses eight at its play', () => {
       player.megaCredits = 0;
       expect(unitsOf(factsOf(new PharmacyUnion()), CardName.PHARMACY_UNION, 'megacredits')).eq(-8);
+    });
+
+    it('«up to 4 M€» comes out of what the price leaves: nine M€, Topsoil Contract for eight — Pharmacy Union takes one', () => {
+      player.playedCards.push(new PharmacyUnion());
+      player.megaCredits = 9;
+      const contract = new TopsoilContract();
+      player.cardsInHand.push(contract);
+      expect(unitsOf(factsOf(contract), CardName.PHARMACY_UNION, 'megacredits')).eq(-1);
+      player.steel = 5;
+      expect(unitsOf(factsOf(contract), CardName.PHARMACY_UNION, 'megacredits'), 'steel pays nothing of a card without a building tag').eq(-1);
+      player.steel = 0;
+      player.playCard(contract, {...Payment.EMPTY, megacredits: 8});
+      runAllActions(game);
+      expect(player.megaCredits).eq(0);
+    });
+
+    it('the cards a play draws are in hand when Mars University asks: its last card, and still no skip', () => {
+      player.playedCards.push(new MarsUniversity());
+      const observatory = new RedSpotObservatory();
+      player.cardsInHand.push(observatory);
+      const line = (card: ICard) => factsOf(card).find((fact) => fact.source.name === CardName.MARS_UNIVERSITY);
+      expect(line(observatory)?.certainty).eq('asks');
+      player.cardsInHand.pop();
+      const demonstration = new TechnologyDemonstration();
+      player.cardsInHand.push(demonstration);
+      expect(line(demonstration)?.certainty, 'two cards drawn').eq('asks');
+      player.cardsInHand.pop();
+      const guild = new InventorsGuild();
+      player.cardsInHand.push(guild);
+      expect(line(guild)?.certainty, 'a play that draws nothing leaves an empty hand').eq('skipped');
+    });
+
+    it('a copied prelude is not played and takes nothing onto itself: Double Down\'s copy says so', () => {
+      const [science, bacteria] = [new AppliedScience(), new SoilBacteria()];
+      const units = (card: ICard) => cardPlayPreview(player, card).branches[0].effects.filter((effect) => effect.note === 'on this card').length;
+      expect(units(science), 'played for the first time').eq(1);
+      expect(unitsOf(factsOf(bacteria), CardName.SOIL_BACTERIA, 'plants')).eq(1);
+      player.playedCards.push(science, bacteria);
+      game.inDoubleDown = true;
+      expect(units(science)).eq(0);
+      const lost = cardPlayPreview(player, science).branches[0].steps.find((step) => step.kind === 'note' && step.skipped !== undefined);
+      expect(lost?.kind === 'note' ? lost.skipped?.effect?.amount : undefined, 'the six that will not come are named').eq(6);
+      expect(factsOf(bacteria).filter((fact) => fact.source.name === CardName.SOIL_BACTERIA), 'nobody answers a copy').deep.eq([]);
+    });
+
+    it('under UNMI\'s veto the step that levels with the top is gained, and the track\'s degree behind it is not', () => {
+      let other: TestPlayer;
+      [game, player, other] = testGame(2, {turmoilReduxExpansion: true, coloniesExtension: true});
+      game.phase = Phase.ACTION;
+      player.popWaitingFor();
+      seatEnacted(game.parliament!, UNMI_VETO_ID);
+      const works = new Ironworks();
+      player.playedCards.push(works);
+      setOxygenLevel(game, 7);
+      const degreeAt = (behind: number) => {
+        player.energy = 4;
+        other.setTerraformRating(player.terraformRating + behind);
+        const preview = actionPreview(player, works);
+        return effectForecastForAction(player, works, preview).facts.find((fact) => fact.id.endsWith('oxygen-temperature-bonus'))?.effects.map((effect) => effect.icon);
+      };
+      expect(degreeAt(2)).deep.eq(['temperature', 'tr']);
+      expect(degreeAt(1)).deep.eq(['temperature']);
+      const before = player.terraformRating;
+      works.action(player);
+      runAllActions(game);
+      expect([player.terraformRating - before, game.getOxygenLevel(), game.getTemperature()]).deep.eq([1, 8, -28]);
     });
   });
 });

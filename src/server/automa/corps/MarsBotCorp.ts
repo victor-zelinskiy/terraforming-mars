@@ -8,6 +8,8 @@ import {IGame} from '../../IGame';
 import {IPlayer} from '../../IPlayer';
 import {ICard} from '../../cards/ICard';
 import {Space} from '../../boards/Space';
+import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
+import {BoardFact} from '../../../common/boards/BoardInformationFacts';
 import {IProjectCard} from '../../cards/IProjectCard';
 import type {BonusCardOutcome} from '../AutomaBonusCards';
 import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
@@ -59,6 +61,12 @@ export type MarsBotCorp = {
    * sees a finished placement. C10 reads both seats through this one hook.
    */
   onTilePlaced?(game: IGame, player: IPlayer, space: Space): void;
+
+  /**
+   * READ-ONLY mirror of {@link onTilePlaced} for the CELL DOSSIER — the bot's answer to a human's tile on this very cell,
+   * as a recipient line before the press. Absent — the corporation answers nothing but its own tiles.
+   */
+  tilePlacedPreview?(game: IGame, player: IPlayer, space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact>;
 
   /**
    * MarsBot RESOLVED one printed tag (`AutomaResolver.resolveTag`) — a tag of

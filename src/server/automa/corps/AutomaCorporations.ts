@@ -10,6 +10,8 @@ import {IGame} from '../../IGame';
 import {IPlayer} from '../../IPlayer';
 import {ICard} from '../../cards/ICard';
 import {Space} from '../../boards/Space';
+import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
+import {BoardFact} from '../../../common/boards/BoardInformationFacts';
 import {GlobalParameter} from '../../../common/GlobalParameter';
 import {IProjectCard} from '../../cards/IProjectCard';
 import {isICorporationCard} from '../../cards/corporation/ICorporationCard';
@@ -784,6 +786,11 @@ export class AutomaCorporations {
       return null;
     }
     return corp.humanCardPlayedForecast?.(game, player, card, ctx);
+  }
+
+  /** The READ-ONLY twin of {@link onTilePlaced} for the cell dossier: what the bot's corporation gets for YOUR tile here. */
+  public static tilePlacedPreview(game: IGame, player: IPlayer, space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
+    return player.isMarsBot ? [] : AutomaCorporations.activeCorp(game)?.tilePlacedPreview?.(game, player, space, ctx) ?? [];
   }
 
   /** Does the active corporation react to TILE placements at all (the

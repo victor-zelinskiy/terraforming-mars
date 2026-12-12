@@ -3,6 +3,7 @@ import {IPlayer} from '../../IPlayer';
 import {CorporationCard} from './CorporationCard';
 import {Phase} from '../../../common/Phase';
 import {Space} from '../../boards/Space';
+import {tiersOf} from '../../boards/cityStack';
 import {SpaceBonus} from '../../../common/boards/SpaceBonus';
 import {Resource} from '../../../common/Resource';
 import {CardName} from '../../../common/cards/CardName';
@@ -65,6 +66,10 @@ export class MiningGuild extends CorporationCard implements ICorporationCard {
     }
     // Don't grant a bonus for Mars Nomads (no tile actually placed)
     if (cardOwner.game.nomadSpace === space.id && space.tile === undefined) {
+      return false;
+    }
+    // A CITY TIER (Turmoil Redux — Skyscrapers) collects no placement bonus: the first city did. Nothing to answer.
+    if (tiersOf(space) > 1) {
       return false;
     }
     // Don't grant a bonus if the card is overplaced (like Ares Ocean City)

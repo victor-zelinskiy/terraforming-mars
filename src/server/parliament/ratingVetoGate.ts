@@ -72,6 +72,14 @@ export function highestOtherRating(player: IPlayer): number {
   return top;
 }
 
+/**
+ * …and once the operation's own `gained` steps have landed: the step that lifts the seat level with the top is gained, the
+ * one behind it — a scale's bonus degree — is refused (the forecast twin of the funnel's event-by-event reading).
+ */
+export function ratingVetoedAfter(player: IPlayer, gained: number): boolean {
+  return ratingVetoLaw(player) !== undefined && player.terraformRating + gained >= highestOtherRating(player);
+}
+
 /** The ENACTED law that vetoes a rating, if one stands — undefined otherwise (every other law reads nothing here). */
 export function vetoingDefinition(game: IGame | undefined): ResolutionDefinition | undefined {
   const enacted = game?.parliament?.enactedDefinition();

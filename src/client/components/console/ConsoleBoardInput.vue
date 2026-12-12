@@ -314,7 +314,7 @@ function showPreview(spaceId: SpaceId, cell: HTMLElement) {
   }
   const myToken = ++previewToken.value;
   fetchBoardCellPreview(spaceId, kind, isClearedTarget(spaceId), props.playerinput.tileType, props.playerinput.sourceCard, props.playerinput.placementEffect, props.staged, movedFrom(), props.playerinput.printedBonusMultiplier,
-    props.playerinput.governmentPlacement === true).then((preview) => {
+    props.playerinput.governmentPlacement === true, props.playerinput.creditedTo).then((preview) => {
     if (myToken === previewToken.value && previewSpaceId.value === spaceId) {
       previewData.value = preview;
     }
@@ -516,7 +516,7 @@ function loadConfirmPreview(tile: HTMLElement) {
   }
   const myToken = ++confirmToken.value;
   fetchBoardCellPreview(spaceId, kind, isClearedTarget(spaceId), props.playerinput.tileType, props.playerinput.sourceCard, props.playerinput.placementEffect, props.staged, movedFrom(), props.playerinput.printedBonusMultiplier,
-    props.playerinput.governmentPlacement === true).then((preview) => {
+    props.playerinput.governmentPlacement === true, props.playerinput.creditedTo).then((preview) => {
     if (myToken === confirmToken.value) {
       confirmPreview.value = preview;
     }

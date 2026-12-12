@@ -2,6 +2,7 @@ import {Card, StaticCardProperties} from '../Card';
 import {CardName} from '../../../common/cards/CardName';
 import {IPlayer} from '../../IPlayer';
 import {Space} from '../../boards/Space';
+import {tiersOf} from '../../boards/cityStack';
 import {SpaceBonus} from '../../../common/boards/SpaceBonus';
 import {Resource} from '../../../common/Resource';
 import {CardResource} from '../../../common/CardResource';
@@ -64,6 +65,10 @@ export abstract class SurveyCard extends Card implements IProjectCard {
     if (cardOwner.game.phase === Phase.SOLAR || cardOwner.id !== activePlayer.id) {
       return;
     }
+    // A CITY TIER (Turmoil Redux — Skyscrapers) collects no placement bonus: the first city did. Nothing to add to.
+    if (tiersOf(space) > 1) {
+      return;
+    }
 
     this.checkForBonuses(cardOwner, space);
   }
@@ -90,6 +95,9 @@ export abstract class SurveyCard extends Card implements IProjectCard {
     space: Space,
     ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
     if (cardOwner.game.phase === Phase.SOLAR || cardOwner.id !== activePlayer.id) {
+      return [];
+    }
+    if (ctx.stacking) {
       return [];
     }
     const recipient = placementPreviews.recipientOf(activePlayer, cardOwner);

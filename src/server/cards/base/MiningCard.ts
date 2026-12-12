@@ -173,6 +173,8 @@ export abstract class MiningCard extends Card implements IProjectCard {
   public override bespokePlay(player: IPlayer): SelectSpace {
     return createMarsSelectSpace(player, this.title, this.getAvailableSpaces(player), {
       placementType: 'land',
+      // …the tile itself, as the composer names it: without it nobody who answers «a tile beside mine» could be told.
+      tileType: this.name === CardName.MINING_RIGHTS ? TileType.MINING_RIGHTS : TileType.MINING_AREA,
       // The tile is placed bespoke (after the steel/titanium choice), so nothing
       // else can tell the preview which card is asking.
       sourceCard: this.name,

@@ -146,16 +146,19 @@ export class NeptunianPowerConsultants extends Card implements IProjectCard {
     if (!placementPreviews.placesUncoveredOcean(ctx)) {
       return [];
     }
-    if (!cardOwner.canAfford({cost: 5, steel: true})) {
-      return [];
-    }
     const recipient = placementPreviews.recipientOf(activePlayer, cardOwner);
+    const choice = placementPreviews.upcomingChoice(this, 'Ocean placed anywhere — offers an optional 5 M€ effect', {
+      id: `card-${this.name}-ocean-choice`,
+      description: 'You may spend 5 M€ (steel may be used) to take the effect below, or decline.',
+      recipient,
+    });
+    // (Short of the five NOW, the owner may hold them by then — the tile's own steel and M€ come first: the question is
+    // named, its payout is not promised.)
+    if (!cardOwner.canAfford({cost: 5, steel: true})) {
+      return [choice];
+    }
     return [
-      placementPreviews.upcomingChoice(this, 'Ocean placed anywhere — offers an optional 5 M€ effect', {
-        id: `card-${this.name}-ocean-choice`,
-        description: 'You may spend 5 M€ (steel may be used) to take the effect below, or decline.',
-        recipient,
-      }),
+      choice,
       placementPreviews.productionChange(cardOwner, this, Resource.ENERGY, 1, 'Energy production if the 5 M€ is paid', {
         id: `card-${this.name}-ocean-energy-prod`,
         recipient,
