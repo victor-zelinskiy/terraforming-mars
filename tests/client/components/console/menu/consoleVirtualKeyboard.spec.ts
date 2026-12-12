@@ -30,7 +30,7 @@ const GlyphStub = defineComponent({
   },
 });
 
-function mountUnderHost(props: {initial?: string, maxLength?: number, title?: string} = {}) {
+function mountUnderHost(props: {initial?: string, maxLength?: number, title?: string, placeholder?: string} = {}) {
   /** Everything the host heard, in order: the event's name, then its payload. */
   const heard: Array<Array<unknown>> = [];
   /** The one prop a host changes while the keyboard stands. */
