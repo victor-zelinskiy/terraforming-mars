@@ -188,7 +188,7 @@
           <span v-for="(chip, i) in side.chips"
                 :key="side.key + i"
                 class="con-notif__chip"
-                :class="[chipClass(chip), {'con-notif__chip--paid': side.key === 'paid'}]">
+                :class="[chipClass(chip), {'con-notif__chip--paid': side.key !== 'got'}]">
             <span v-if="iconClass(chip.icon) !== ''" class="con-notif__chip-icon" :class="iconClass(chip.icon)" aria-hidden="true"></span>
             <span v-if="chipUnit(chip) !== undefined" class="con-notif__chip-unit" v-i18n>{{ chipUnit(chip) }}</span>
             <span>{{ chip.text }}</span>
@@ -695,15 +695,22 @@ function lineEntries(line: LogMessage): ReadonlyArray<string | LogMessageData> {
 }
 /** An actor's line in two labelled groups — what they got, what they paid (FK · PL-087). Labels only when both
  *  sides stand: a lone income or a lone price reads by its sign. */
-function clusterSidesOf(cluster: NotificationPillGroup): Array<{key: 'got' | 'paid', label?: string, chips: ReadonlyArray<JournalImpactChip>}> {
-  const {got, paid} = clusterSides(cluster.chips);
-  const both = got.length > 0 && paid.length > 0;
-  const out: Array<{key: 'got' | 'paid', label?: string, chips: ReadonlyArray<JournalImpactChip>}> = [];
+function clusterSidesOf(cluster: NotificationPillGroup): Array<{key: 'got' | 'paid' | 'lowered', label?: string, chips: ReadonlyArray<JournalImpactChip>}> {
+  const {got, paid: spent} = clusterSides(cluster.chips);
+  // A PRODUCTION that went down is no price out of the wallet: «ЗАПЛАТИЛ [M€] −1» stood over a card of 1 M€ that lowers the
+  // income by one — a figure the player could read as either.
+  const lowered = spent.filter((chip) => chip.production === true);
+  const paid = spent.filter((chip) => chip.production !== true);
+  const both = [got, paid, lowered].filter((side) => side.length > 0).length > 1;
+  const out: Array<{key: 'got' | 'paid' | 'lowered', label?: string, chips: ReadonlyArray<JournalImpactChip>}> = [];
   if (got.length > 0) {
     out.push({key: 'got', ...(both ? {label: 'gained'} : {}), chips: got});
   }
   if (paid.length > 0) {
     out.push({key: 'paid', ...(both ? {label: 'paid'} : {}), chips: paid});
+  }
+  if (lowered.length > 0) {
+    out.push({key: 'lowered', ...(both ? {label: 'income lowered'} : {}), chips: lowered});
   }
   return out;
 }
