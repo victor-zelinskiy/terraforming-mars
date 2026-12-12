@@ -10,7 +10,7 @@ import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie, truthScreen
 describe('the display-truth reader — a figure on the screen against the server\'s last word', () => {
   const CFG: TruthConfig = {everyMs: 250, standMs: 4000, max: 10};
   const page = window as unknown as Record<string, unknown>;
-  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead'];
+  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead', '__tmTruthSheet'];
   let clock = 0;
   let ownNow: typeof performance.now;
   let ownFetch: typeof fetch;
@@ -198,7 +198,7 @@ describe('the display-truth reader — a figure on the screen against the server
         `<span data-chip-pool="${pool}" data-chip-now="${a}" data-chip-then="${b}"></span>`)).join('') + (more ? '<span data-chips-more>+2</span>' : '');
     };
     /** One press: the chips stand, the answer leaves and brings `after`. */
-    const press = async (after: unknown, before: unknown = view()): Promise<Array<TruthLie>> => {
+    const press = async (after: unknown, before: unknown = view(), standing: () => void = () => undefined): Promise<Array<TruthLie>> => {
       window.fetch = (async () => {
         const make = (): unknown => ({ok: true, json: async () => JSON.parse(JSON.stringify(after)), clone: make});
         return make();
@@ -206,6 +206,7 @@ describe('the display-truth reader — a figure on the screen against the server
       delete page.__tmTruthPlanted;
       plantViewWitness();
       served(before as ReturnType<typeof view>);
+      standing();
       await window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`);
       await new Promise((resolve) => setTimeout(resolve, 0));
       return run(300);
@@ -228,6 +229,22 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await press(view({plants: 8}))).to.deep.equal([]);
       chips([['stock/plants', 5, 6], ['tr', 21, 22]]);
       expect(await press(view())).to.deep.equal([]);
+    });
+
+    it('A STAGED PLAY LEAVES FROM THE BOARD: its promise is the sheet\'s and the cell\'s together, never the cell\'s alone', async () => {
+      const board = '<div data-staged-plate></div><span data-chip-pool="tr" data-chip-step="1"></span>';
+      const lies = async (sheet: string, after: number): Promise<Array<[string, string, string]>> => {
+        const walked = (): void => {
+          document.body.innerHTML = `<div class="con-composer con-composer--play">${sheet}</div>`;
+          expect(run(1_000)).to.deep.equal([]);
+          document.body.innerHTML = board;
+        };
+        return (await press(view({terraformRating: after}), view(), walked)).map((l) => [l.instrument, l.shown, l.applied]);
+      };
+      const two = '<span data-chip-pool="tr" data-chip-step="1"></span><span data-chip-pool="tr" data-chip-step="1"></span>';
+      expect(await lies(two, 24), 'the sheet\'s two steps and the ocean\'s').to.deep.equal([]);
+      expect(await lies(two, 25)).to.deep.equal([['promise/tr', '+1 · +1 · +1', '+4']]);
+      expect(await lies(`${two}<i data-chips-more></i>`, 25), 'a sheet that folded some of its chips promised more than they say').to.deep.equal([]);
     });
 
     it('a bare delta beside the forecast is part of the promise: the payment says −3, the corporation\'s answer +4', async () => {
