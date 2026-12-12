@@ -735,7 +735,7 @@
                       </div>
                     </div>
                     <div class="con-start__buy-meta">
-                      <span class="con-start__buy-cap">{{ $t('Bought cards') }} · <b>{{ payProjects.length }}</b></span>
+                      <span class="con-start__buy-cap">{{ $t('Cards to pay for') }} · <b>{{ payProjects.length }}</b></span>
                       <span v-if="corpPayCost !== undefined" class="con-start__buy-amount">−{{ corpPayCost.megacredits }}<i class="resource_icon resource_icon--megacredits con-start__mc" aria-hidden="true"></i></span>
                       <div v-if="isFocused('pay', PAY_KEY) && pressOffered" class="con-start__slot-a">
                         <GamepadGlyph control="confirm" /><span>{{ $t('Pay') }}</span>
@@ -2920,7 +2920,7 @@ const ceremonyStatusName = computed((): string => {
   if (f === undefined) {
     return '';
   }
-  return f.name === PAY_KEY ? translateText('Bought cards') : translateText(f.name);
+  return f.name === PAY_KEY ? translateText('Cards to pay for') : translateText(f.name);
 });
 /** …and its resolution CONTEXT — one short state, never a breakdown. */
 const ceremonyStatusText = computed((): string => {
