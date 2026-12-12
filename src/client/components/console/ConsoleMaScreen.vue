@@ -160,7 +160,7 @@
                         <template v-if="it.scores.length === 0">—</template>
                         <!-- A condition milestone (no numeric threshold): «—» while not met — the detail reads the same. -->
                         <template v-else-if="it.threshold === undefined"><b v-if="!it.myReady">—</b></template>
-                        <template v-else><b>{{ it.myScore }}</b><span class="con-ma__metric-req">/{{ it.threshold }}</span></template>
+                        <template v-else><b :data-ma-score="`${it.kind}/${it.name}/${it.myColor}`">{{ it.myScore }}</b><span class="con-ma__metric-req">/{{ it.threshold }}</span></template>
                       </span>
                       <span class="con-ma__metric-foot">
                         <span v-if="it.available" class="con-ma__avail">{{ $t('Ready to claim') }}</span>
@@ -169,7 +169,7 @@
                     </div>
                     <div v-else class="con-ma__race" :class="'con-ma__race--' + it.raceTone">
                       <span class="con-ma__metric-label">{{ $t('You') }}</span>
-                      <span class="con-ma__race-value"><b>{{ it.myScore }}</b></span>
+                      <span class="con-ma__race-value"><b :data-ma-score="`${it.kind}/${it.name}/${it.myColor}`">{{ it.myScore }}</b></span>
                       <span class="con-ma__race-foot" :class="'con-ma__race-foot--' + it.raceTone">{{ raceFootText(it) }}</span>
                     </div>
                   </div>
@@ -197,7 +197,7 @@
                         </i>
                       </span>
                       <i class="con-ma__cube" :class="['player_bg_color_' + l.color, {'con-ma__cube--me': l.me}]" aria-hidden="true"></i>
-                      <b class="con-ma__lane-score">{{ l.score }}</b>
+                      <b class="con-ma__lane-score" :data-ma-score="`${it.kind}/${it.name}/${l.color}`">{{ l.score }}</b>
                     </span>
                     <span class="con-ma__lane-bar" aria-hidden="true"><i :style="{width: Math.round(l.fill * 100) + '%'}"></i></span>
                   </span>
