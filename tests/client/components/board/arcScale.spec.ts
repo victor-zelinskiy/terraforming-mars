@@ -64,6 +64,17 @@ describe('ArcScale — the band of a global-parameter scale', () => {
     forgetBaselines();
   });
 
+  it('a label the current value\'s dial would cut is not drawn — and comes back when the marker has moved on', async () => {
+    const w = scale({theme: ARC_SCALE_THEMES.temperature, config: TEMPERATURE_ARC, value: -30});
+    const under = () => w.findAll('.arc-scale__digit--under-dial').map((d) => d.text());
+    expect(under(), '«−28» stood beneath «−30» without its minus').to.deep.eq(['-28']);
+    await w.setProps({value: -20});
+    expect(under()).to.not.include('-28');
+    expect(under()).to.not.include('-20');
+    const oxygen = scale({value: 0});
+    expect(oxygen.findAll('.arc-scale__digit--under-dial').map((d) => d.text()), 'a narrow «1» stands clear of the ring').to.deep.eq([]);
+  });
+
   it('renders the themed band, a digit per value with its state, the identity badge — and hands the indicator its accent and value', () => {
     const w = scale({}, {'data-from-host': 'yes'});
     const root = w.element as HTMLElement;

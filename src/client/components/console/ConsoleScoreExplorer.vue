@@ -58,7 +58,7 @@
                 <span class="con-vpx__lg-lines">
                 <template v-if="tile.ledger.kind === 'chain'">
                   <span v-for="(p, j) in tile.ledger.pieces" :key="p.key" class="con-vpx__lg-piece">
-                    <b v-if="p.value !== undefined" class="con-vpx__lg-num">{{ ledgerNum(p.value, j) }}</b>
+                    <b v-if="p.value !== undefined" class="con-vpx__lg-num">{{ ledgerNum(p) }}</b>
                     <span class="con-vpx__lg-word">{{ factText(p) }}</span>
                   </span>
                   <span v-if="tile.ledger.moreCount > 0" class="con-vpx__lg-more">{{ moreText(tile.ledger.moreCount) }}</span>
@@ -735,8 +735,10 @@ function signed(v: number): string {
 function plus(v: number): string {
   return v > 0 ? `+${v}` : String(v);
 }
-function ledgerNum(v: number, index: number): string {
-  return index === 0 ? String(v) : plus(v);
+/** A piece of a tile's ledger is a GAIN («+4 условные карты» — four points, never four cards); the START a rating counts from
+ *  is the one bare figure. */
+function ledgerNum(piece: {label: string, value?: number}): string {
+  return piece.label === 'start' ? String(piece.value ?? 0) : plus(piece.value ?? 0);
 }
 function moreText(n: number): string {
   return translateTextWithParams('+${0} more', [String(n)]);

@@ -49,9 +49,8 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wat
 import {$t} from '@/client/directives/i18n';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
-import {discardPileState, noteDiscardPileClosed, registerDiscardPileEls} from '@/client/console/discardPile/discardPile';
+import {discardPileStands, discardPileState, noteDiscardPileClosed, registerDiscardPileEls} from '@/client/console/discardPile/discardPile';
 import {cardDiscardState} from '@/client/console/cardDiscard/cardDiscardState';
-import {infoModeState} from '@/client/console/infoModeState';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 
 /** The slide out from under the strip, and back (BASE ms — the reduced-motion cap applies). */
@@ -85,7 +84,7 @@ const inspectable = computed((): boolean => {
  * motion, and comes out with the stage (the leases are untouched: nothing is told to have ended).
  */
 const aside = computed((): boolean => {
-  return infoModeState.open || infoModeState.closing;
+  return state.visible && !discardPileStands();
 });
 function register(): void {
   registerDiscardPileEls(slot.value ?? undefined, stack.value ?? undefined);

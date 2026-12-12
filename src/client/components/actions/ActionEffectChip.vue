@@ -39,6 +39,13 @@
          word goes (it answered «which pool» and the plate answers it in the game's own language). -->
     <span v-else-if="productionPlate" class="action-effect-chip__prod" data-chip-prod :data-chip-prod-icon="wildProduction ? 'wild' : effect.icon" aria-hidden="true">
       <img v-if="wildProduction" class="action-effect-chip__icon action-effect-chip__icon--wild" :src="wildUrl" alt="" draggable="false" />
+      <!-- …of ONE of several kinds, the player's choice (the Industrialists: M€ or energy) — every kind on the one plate. -->
+      <template v-else-if="kindIcons.length > 1">
+        <template v-for="(cls, i) in kindIcons" :key="i">
+          <span v-if="i > 0" class="action-effect-chip__kinds-sep">/</span>
+          <span class="action-effect-chip__icon" :class="cls"></span>
+        </template>
+      </template>
       <span v-else class="action-effect-chip__icon" :class="iconClass"></span>
     </span>
     <!-- ONE unit of one of SEVERAL kinds (TRP8: «1 mech OR fighter to a card» — `effect.icons`): every kind's sprite in

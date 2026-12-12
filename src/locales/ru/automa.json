@@ -335,7 +335,7 @@
     "${0} placed next to an Ares hazard, but its tracks are all at the start": "${0} размещается рядом с опасной зоной, но все его треки в начале — откатывать нечего",
     "Ares hazard": "Опасная зона",
     "Remove 1 resource from one of your cards": "Снимите 1 ресурс с одной из своих карт",
-    "Only your highest-scoring animal or microbe cards can be chosen.": "Доступны карты животных и микробов с наибольшей стоимостью ПО.",
+    "Only your highest-scoring animal or microbe cards can be chosen.": "Доступны карты животных и бактерий с наибольшей стоимостью ПО.",
     "${0} received the corporation ${1}": "${0} получает корпорацию ${1}",
     "${0} resolved the starting ${1} tag of its corporation": "${0} разыгрывает стартовую метку корпорации (${1})",
     "${0} gained ${1} M€ from its corporation ${2} for resolving a card costing 20 M€ or more": "${0} получает ${1} М€ от корпорации ${2} за розыгрыш карты стоимостью от 20 М€",

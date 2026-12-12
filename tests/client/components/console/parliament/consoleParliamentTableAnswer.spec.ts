@@ -136,7 +136,7 @@ describe('ConsoleParliamentTableAnswer — «ОТВЕТ СТОЛА»: the table\
     expect(w.attributes('data-tans-cause')).to.eq('card');
     expect(w.find('[data-tans-asker-face]').attributes('data-tans-card'), 'in a question the chosen capsule is the picker\'s own').to.eq(undefined);
     expect(w.findComponent(CardStub).props('card')).to.deep.eq({name: ASKER});
-    expect(w.find('[data-tans-walk]').text(), 'a question carries no walk').to.eq('0→0');
+    expect(w.find('[data-tans-walk]').exists(), 'a question carries no walk — and prints none, never «0 → 0»').to.eq(false);
     expect(w.find('[data-tans-gain] b').text()).to.eq('+2');
     expect(w.find('.con-tans__zone').classes()).to.include('con-tans__zone--on');
     expect(w.find('.con-tans__embed' + ZONE).exists()).to.eq(true);
