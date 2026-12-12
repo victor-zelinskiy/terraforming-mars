@@ -1,7 +1,8 @@
 import {expect} from 'chai';
 import {Resource} from '@/common/Resource';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {auditRailTruth, railLies} from '@/client/console/resourceTransfer/railTruth';
+import {auditRailTruth, railLies, RailSides, railSides} from '@/client/console/resourceTransfer/railTruth';
+import {beginPanelRewardHold, clearPanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {causeOf} from '@/common/diagnostics/cause';
 import {railGainsOf} from '../../src/server/models/railGains';
 import {Server} from '../../src/server/models/ServerModel';
@@ -15,6 +16,8 @@ import {TestPlayer} from '../TestPlayer';
 describe('the rail\'s truth', () => {
   let player: TestPlayer;
   const view = (): PlayerViewModel => JSON.parse(JSON.stringify(Server.getPlayerModel(player))) as PlayerViewModel;
+  const sides = (gain: RailSides['gain'], loss: RailSides['loss'] = {}): RailSides => ({gain, loss});
+  const NONE = sides({});
   beforeEach(() => {
     [/* game */, player] = testGame(2);
     player.popWaitingFor();
@@ -39,21 +42,33 @@ describe('the rail\'s truth', () => {
     player.stock.deduct(Resource.MEGACREDITS, 8);
     player.stock.add(Resource.MEGACREDITS, 3);
     const after = view();
-    const held = (n: number) => ({'stock:megacredits': n});
-    expect(railLies(before, after, {}, held(3)), 'paid three behind a price of eight').to.deep.eq([]);
+    const held = (gain: number, loss = 0) => sides({'stock:megacredits': gain}, {'stock:megacredits': loss});
+    expect(railLies(before, after, NONE, held(3, 8)), 'paid three behind a price of eight').to.deep.eq([]);
     expect(railLies(before, after, held(2), held(5)), 'what stood held before the answer is another answer\'s').to.deep.eq([]);
-    expect(railLies(before, after, {}, held(5))).to.deep.eq([{row: 'stock:megacredits', held: 5, paid: 3}]);
-    expect(railLies(before, after, {}, {'production:plants': 1, 'stock:rating': 1})).to.deep.eq([
-      {row: 'production:plants', held: 1, paid: 0}, {row: 'stock:rating', held: 1, paid: 0}]);
+    expect(railLies(before, after, NONE, held(5, 8)), 'the price covers nothing').to.deep.eq([{row: 'stock:megacredits', side: 'gain', held: 5, paid: 3}]);
+    expect(railLies(before, after, NONE, held(0, 9))).to.deep.eq([{row: 'stock:megacredits', side: 'loss', held: 9, paid: 8}]);
+    expect(railLies(before, after, NONE, sides({'production:plants': 1, 'stock:rating': 1}))).to.deep.eq([
+      {row: 'production:plants', side: 'gain', held: 1, paid: 0}, {row: 'stock:rating', side: 'gain', held: 1, paid: 0}]);
   });
 
   it('a pool set outright is read by what it moved, and a server that loaded the game anew is no witness', () => {
     const before = view();
     player.megaCredits += 4;
-    expect(railLies(before, view(), {}, {'stock:megacredits': 4})).to.deep.eq([]);
+    expect(railLies(before, view(), NONE, sides({'stock:megacredits': 4}))).to.deep.eq([]);
     const anew = {...view(), railGains: {}};
-    expect(railLies(before, anew, {}, {'stock:megacredits': 40})).to.deep.eq([]);
-    expect(railLies(before, {...view(), railGains: undefined}, {}, {'stock:megacredits': 40}), 'a server that does not count').to.deep.eq([]);
+    expect(railLies(before, anew, NONE, sides({'stock:megacredits': 40}))).to.deep.eq([]);
+    expect(railLies(before, {...view(), railGains: undefined}, NONE, sides({'stock:megacredits': 40})), 'a server that does not count').to.deep.eq([]);
+  });
+
+  it('a price that left the row before the commit is no promise of a gain', () => {
+    const price = {channel: 'stock' as const, resource: 'megacredits', amount: 6};
+    beginPanelRewardHold([price]);
+    try {
+      expect(railSides([price]).gain['stock:megacredits']).to.eq(0);
+      expect(railSides().gain['stock:megacredits']).to.eq(6);
+    } finally {
+      clearPanelRewardHold();
+    }
   });
 
   it('the line is a class of its own, by channel', () => {
@@ -63,7 +78,7 @@ describe('the rail\'s truth', () => {
       said.push(line);
     };
     try {
-      auditRailTruth(view(), view(), {}, {'stock:rating': 1});
+      auditRailTruth(view(), view(), NONE, sides({'stock:rating': 1}));
     } finally {
       console.warn = warn;
     }

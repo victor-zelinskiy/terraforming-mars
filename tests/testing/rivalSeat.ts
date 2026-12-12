@@ -111,20 +111,29 @@ function drawn(model: PlayerInputModel, ctx: AnswerContext, rng: Random): InputR
   }
 }
 
+/** The menu's trade: the fee and the colony, answered together (`Colonies.coloniesTradeAction`). */
+export const isTradeOffer = (option: PlayerInputModel): boolean => option.type === 'and' && option.options.some((part) => part.type === 'colony');
+/** How often a rival with a free fleet trades. */
+export const RIVAL_TRADES = 0.25;
+
 /**
  * WHERE THE SEAT GOES on its action menu, in order — each entry a purpose of the walk's coverage, each drawn by the
  * generator over the menu's branch NARROWED to the one card it wants (so a project's payment is the generator's, too):
  *   · now and then A CARD's ACTION OF ITS OWN that another console must SEE (stage 6, `scene:nomad-move-remote`: the
  *     rival's camp moved, the viewer's board telling the hop), BEFORE a project. The move's cell is its next question;
+ *   · one menu in four A TRADE, when a fleet is free: what a colony pays its owners is paid to the viewer on somebody
+ *     else's turn — the foreign half of the colonies, which a seat that only terraforms never shows (2026-12-12: no pass
+ *     of the window met a rival's trade with the viewer's own look at the colonies open);
  *   · mostly A PROJECT THAT TERRAFORMS — EVERY one it can afford, in an order of its own: a refused one is followed by
  *     the next, never by a pass (the night count's duo tables stood on the cap with the oceans at 1 – 4 for forty
  *     generations), and only one that still DOES: the box's game 2125 named the five capped duos' cause — the seat
  *     bought «Астероид» every turn at +8 °C, and its M€ never reached the oceans. A project whose whole result is a
  *     maxed step is `standardProjectPreview.futile`;
  *   · a PASS now and then.
+ * `watched` — the viewer looks at the colonies while this seat moves: a seat that can trade does.
  * Anything else of the question — and every other question — is the generator's own draw (`answerSeat`).
  */
-export function rivalSteering(view: SeatView, rng: Random): Array<SeatAnswer> {
+export function rivalSteering(view: SeatView, rng: Random, watched = false): Array<SeatAnswer> {
   const asked = view.waitingFor;
   if (asked?.type !== 'or') {
     return [];
@@ -144,6 +153,10 @@ export function rivalSteering(view: SeatView, rng: Random): Array<SeatAnswer> {
   const action = asked.options[acting];
   if (action?.type === 'card' && rng.next() < 0.5) {
     through(acting, {...action, cards: action.cards.filter(seen).slice(0, 1)}, `or#${acting}`);
+  }
+  const trading = asked.options.findIndex(isTradeOffer);
+  if (trading >= 0 && (watched || rng.next() < RIVAL_TRADES)) {
+    through(trading, asked.options[trading], 'trade');
   }
   const projects = asked.options.findIndex((option) => option.type === 'projectCard' && option.cards.some(terraforms));
   const grid = asked.options[projects];
