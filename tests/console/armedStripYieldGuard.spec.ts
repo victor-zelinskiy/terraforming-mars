@@ -34,8 +34,19 @@ describe('the armed strip never cuts a member: what gives room is whole or is no
   it('the premise: the strip is one line that clips and may shrink', () => {
     const block = sheet.slice(sheet.indexOf('\n.con-armed {'));
     expect(block).to.match(/\n\s{4}white-space:\s*nowrap;/);
-    expect(block).to.match(/\n\s{4}overflow:\s*hidden;/);
     expect(rule(sheet, '&--strip')).to.match(/flex:\s*0 1 auto;/);
+    expect(rule(sheet, '&__plate')).to.match(/flex:\s*0 1 auto;/).and.to.contain('.con-armed-material();');
+    expect(sheet.slice(sheet.indexOf('.con-armed-material() {'))).to.match(/^[^}]*overflow:\s*hidden;/);
+  });
+
+  it('THE FRAME IS THE PLATE\'S, never the strip\'s: the formula that found no room leaves its blank outside of it', () => {
+    // (The formula stood inside the pill: refused — it is whole or not drawn — it left 470 px of an empty frame on the couch's 4K,
+    //  the pass of 2026-12-13.)
+    expect(rule(sheet, '&--strip')).to.not.match(/background|box-shadow|con-armed-material/);
+    const strip = fs.readFileSync(path.join(ROOT, 'src', 'client', 'components', 'console', 'ConsoleArmedEffectsStrip.vue'), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+    const plate = strip.slice(strip.indexOf('con-armed__plate'), strip.indexOf('con-armed__formula'));
+    expect(plate, 'the plate holds the kicker, the source and every effect').to.contain('con-armed__kicker').and.to.contain('con-armed__source').and.to.contain('con-armed__effect');
+    expect(plate.trimEnd(), 'and it is closed before the formula').to.match(/<\/template> <\/span> <span v-if="formulas !== ''" class="$/);
   });
 
   it('the plate, the badge and the source are rigid — they are what the line is for', () => {
