@@ -49,6 +49,12 @@ on:
         type: choice
         options: ['no', 'yes']
         default: 'no'
+      shots:
+        description: 'A PICTURE of every screen of the suite (jpg, ~0.4 MB each, in the artifacts) — for the review by eye'
+        required: false
+        type: choice
+        options: ['no', 'yes']
+        default: 'no'
       file:
         description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
         required: false
@@ -218,6 +224,8 @@ jobs:
           # that chooses no viewport plays the field's 1920×1080 page — its own choices still win.
           TM_E2E_CENSUS_PROFILE: tv
           TM_E2E_DEFAULT_VIEWPORT: 1920x1080
+          # (What no rule asks is seen by eye: a figure against its own rule, a word beside another — `shots: yes` keeps the screens.)
+          TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
         run: |
           if FILES=$(node scripts/e2e-shard-files.mjs ${{ matrix.shard }} 12); then
             npx playwright test $FILES --workers=1 --retries=0 --reporter=list,github
