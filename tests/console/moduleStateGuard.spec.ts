@@ -73,6 +73,9 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'src/client/console/consoleStartState.ts': {
     unknownLineageSaid: 'a lineage name the page has no card for is a broken contract of the server — said ONCE a page (#366): in the next game it is the same defect, and a second line of it would only be one more of the same class',
   },
+  'src/client/console/maArt.ts': {
+    tableMilestones: 'the root\'s SOURCE of this table\'s milestones — a function given once at its set-up, no fact of a game in it: it reads the live view at every ask, so the next table is read through it with nothing to put back',
+  },
   'src/client/console/inputAbsorb.ts': {
     shutAtStart: 'the gates that read shut as ONE press came — rewritten at the start of every dispatch and read only inside it, like the bracket beside it',
     openGatesNamed: 'a gate and its swallow deciding by two conditions is a defect of the code, not of a game: said once for the page, never again in the next game',
