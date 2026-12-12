@@ -714,8 +714,11 @@ function fromFuzz() {
  * THE SCREEN CENSUS (tests/e2e/screenCensus.ts — the layout audit on every screen a pass stands on). Not a verdict: a
  * census pass is judged by nothing; what it SAW is filed — a class of `census.screens[].findings` the baseline
  * (`tests/e2e/censusScreensBaseline.json`: `classes[cls]` = `{issue}` or `{accepted}`) does not hold is a NEW class, filed
- * to its owner at once (`owner: 'ui'` → the label `taken:ui`, the one-owner law). An ellipsis is an honest cut the
- * design asks for: its classes are the WORKLIST, said on the log, never filed. A pass whose census saw nothing (no
+ * to its owner at once (`owner: 'ui'` → the label `taken:ui`, the one-owner law). A WORD ENDED BY AN
+ * ELLIPSIS is a class like any other — where the screen STOOD STILL (a line in the middle of its own transition is no
+ * reading). It was an honest cut and a worklist nobody read, until 49 such classes were read on 4K (#400): «⚡ В… Т…» in
+ * the hand, «Климатические …» with the whole board free beside it. What a player wrote, and a line whose whole text
+ * stands beside it, are rows of the baseline with that reason; an ellipsis seen only in motion is said on the log. A pass whose census saw nothing (no
  * file, no screen read) is a broken run — «the census was blind» is said, never a quiet night. A class whose ticket is
  * CLOSED (`--issue-states`) and that stands on a screen again is a REGRESSION — the baseline keeps a cured ticket's row.
  *
@@ -724,7 +727,7 @@ function fromFuzz() {
  * layout on any viewport; a 3840×2160 screen of a census older than the profile is one); a class seen only on the other
  * frames is QUIET SUPPORT — counted on the log, never filed. `--all-frames` files every frame again (after production).
  */
-const CENSUS_WORKLIST = /^text\/ellipsis\//;
+const CENSUS_ELLIPSIS = /^text\/ellipsis\//;
 const CENSUS_OWNER = 'ui';
 
 /** A screen of the 4K mode: the tv profile on any viewport (a census before the profile was said: a 3840×2160 page). */
@@ -761,9 +764,10 @@ function fromCensus() {
     const game = /\b(\d{4,})\b/.exec(String(record.title ?? ''))?.[1];
     for (const screen of record.screens) {
       for (const found of screen.findings ?? []) {
-        const at = seen.get(found.cls) ?? {count: 0, screens: new Set(), tests: new Set(), games: new Set(), worst: found, tv: false};
+        const at = seen.get(found.cls) ?? {count: 0, screens: new Set(), tests: new Set(), games: new Set(), worst: found, tv: false, rest: false};
         at.count++;
-        at.tv = at.tv || censusScreenIsTv(screen);
+        at.tv = at.tv || (censusScreenIsTv(screen) && !(CENSUS_ELLIPSIS.test(found.cls) && screen.moving === true));
+        at.rest = at.rest || screen.moving !== true;
         at.screens.add(String(screen.key));
         at.tests.add(`${record.file ?? '?'} · ${record.title ?? '?'}`);
         if (game !== undefined) {
@@ -776,10 +780,10 @@ function fromCensus() {
       }
     }
   }
-  const worklist = [...seen.keys()].filter((cls) => CENSUS_WORKLIST.test(cls)).sort();
-  console.error(`[census] ${records.length} test(s) · ${screens} screen read(s) · ${seen.size} class(es) · ${worklist.length} on the worklist (ellipses, never filed)`);
+  const worklist = [...seen.keys()].filter((cls) => CENSUS_ELLIPSIS.test(cls) && !seen.get(cls).rest).sort();
+  console.error(`[census] ${records.length} test(s) · ${screens} screen read(s) · ${seen.size} class(es) · ${worklist.length} an ellipsis only in motion (never filed)`);
   for (const cls of worklist) {
-    console.error(`  worklist ${String(seen.get(cls).count).padStart(4)} × ${cls}`);
+    console.error(`  in motion ${String(seen.get(cls).count).padStart(4)} × ${cls}`);
   }
   // A CLOSED TICKET'S CLASS IS STILL WATCHED: a class held by `{issue: N}` stays in the baseline after its cure — the
   // ticket closes, the row stays — and the class seen again while #N is CLOSED is a REGRESSION, filed to the same owner.
@@ -795,7 +799,7 @@ function fromCensus() {
   for (const [cls, at] of [...seen.entries()].sort((a, b) => b[1].count - a[1].count)) {
     const held = known[cls];
     const curedTicket = held?.issue !== undefined && stateOf.get(Number(held.issue)) === 'CLOSED' ? Number(held.issue) : undefined;
-    if (CENSUS_WORKLIST.test(cls) || (held !== undefined && curedTicket === undefined)) {
+    if ((CENSUS_ELLIPSIS.test(cls) && !at.rest) || (held !== undefined && curedTicket === undefined)) {
       continue;
     }
     if (!allFrames && !at.tv) {

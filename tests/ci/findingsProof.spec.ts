@@ -755,7 +755,7 @@ describe('ci findings: a finding names its proof', function() {
 /*
  * THE SCREEN CENSUS IS FILED TO ITS OWNER (tests/e2e/screenCensus.ts; scripts/ci/findings.mjs `from-census`). A census
  * pass is no verdict: what it saw is filed — a class the baseline does not hold, to the UI at once (`taken:ui`, the
- * one-owner law); an ellipsis is the worklist, never a finding; a pass that read no screen is a broken run.
+ * one-owner law); a word ended by an ellipsis is one like any other where the screen stood still (#400); a pass that read no screen is a broken run.
  */
 describe('ci findings: the screen census', function() {
   // eslint-disable-next-line no-invalid-this
@@ -770,13 +770,25 @@ describe('ci findings: the screen census', function() {
     JSON.parse(execFileSync(process.execPath, ['scripts/ci/findings.mjs', 'from-census', dir, ...flags], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})).findings;
   const finding = (cls: string, px = 4) => ({cls, kind: cls.split('/')[1], sig: 'sig', label: 'label', px, detail: `«a run» loses ${px} px — ${cls}`});
   // (The census's own pass plays the tv profile — the 4K mode — unless a screen says another.)
-  const record = (title: string, screens: Array<{key: string, profile?: string, findings: Array<ReturnType<typeof finding>>}>) =>
-    ({file: 'console-autopilot.spec.ts', title, armed: true, screens: screens.map((s) => ({profile: 'tv', ...s, moving: false, texts: 10, units: 2}))});
+  const record = (title: string, screens: Array<{key: string, profile?: string, moving?: boolean, findings: Array<ReturnType<typeof finding>>}>) =>
+    ({file: 'console-autopilot.spec.ts', title, armed: true, screens: screens.map((s) => ({profile: 'tv', moving: false, ...s, texts: 10, units: 2}))});
 
-  it('a class the baseline does not hold is filed to the UI — a known one, an accepted one and an ellipsis are not', () => {
+  it('a word ended by an ELLIPSIS on a 4K screen at rest is filed — in motion, on another frame, or with its reason in the baseline it is not', () => {
+    const dir = censusDir([record('console-wait-graph-dead-end', [
+      {key: '3840×2160 | hand | | КАРТЫ В РУКЕ', findings: [finding('text/ellipsis/formula', 743), finding('text/ellipsis/name')]},
+      {key: '3840×2160 | hand | | КАРТЫ В РУКЕ', moving: true, findings: [finding('text/ellipsis/title'), finding('text/cut/moving')]},
+      {key: '1280×800 | hand | | КАРТЫ В РУКЕ', profile: 'handheld', findings: [finding('text/ellipsis/deck')]},
+    ])]);
+    const baseline = join(dir, 'baseline.json.txt');
+    writeFileSync(baseline, JSON.stringify({classes: {'text/ellipsis/name': {accepted: 'a name a player wrote'}}}));
+    expect(fromCensus(dir, '--baseline', baseline).map((f) => f.key).sort(), 'any other class is asked in motion too, as it was')
+      .to.deep.eq(['census|class|text/cut/moving', 'census|class|text/ellipsis/formula']);
+  });
+
+  it('a class the baseline does not hold is filed to the UI — a known one and an accepted one are not', () => {
     const dir = censusDir([
       record('autopilot · game 205004', [
-        {key: '1920×1080 | hand | | СТАРТ ПАРТИИ', findings: [finding('text/cut/a'), finding('unit/cut/b'), finding('text/ellipsis/c')]},
+        {key: '1920×1080 | hand | | СТАРТ ПАРТИИ', findings: [finding('text/cut/a'), finding('unit/cut/b')]},
         {key: '1920×1080 | board | | ', findings: [finding('text/cut/a', 9), finding('frame/empty/d')]},
       ]),
       record('autopilot · game 205005', [{key: '3840×2160 | parliament | | ПАРЛАМЕНТ', findings: [finding('frame/empty/d')]}]),
@@ -790,7 +802,7 @@ describe('ci findings: the screen census', function() {
     expect(found[0].body, 'counted, its worst named, its screen named').to.contain('2× on 2 screen(s)').and.to.contain('loses 9 px')
       .and.to.contain('СТАРТ ПАРТИИ');
     expect(found[0].body, 'walked again by its game, under the census').to.contain('gh workflow run "Screen census"').and.to.contain('-f from=205004 -f games=1 -f tour=no');
-    // With no baseline at all, every class but the ellipsis is new.
+    // With no baseline at all, every class is new.
     expect(fromCensus(dir).map((f) => f.key).sort()).to.deep.eq(['census|class|frame/empty/d', 'census|class|text/cut/a', 'census|class|unit/cut/b']);
   });
 
