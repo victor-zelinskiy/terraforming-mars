@@ -26,6 +26,7 @@ import {Color} from '@/common/Color';
 import {buildNarrativeTokens, NarrativeToken, RichParam} from '@/client/components/endgame/endgameRichText';
 import {endgamePlayerHex} from '@/client/components/endgame/endgameColors';
 import {$t} from '@/client/directives/i18n';
+import {getPreferences} from '@/client/utils/PreferencesManager';
 import type {OvSentence} from '@/client/console/endgame/consoleOverviewModel';
 
 defineOptions({name: 'ConsoleOvRich'});
@@ -40,7 +41,7 @@ const tokens = computed((): Array<NarrativeToken> => {
     color: p.term?.color,
     accent: p.term?.accent,
   }));
-  return buildNarrativeTokens($t(props.sentence.key), params);
+  return buildNarrativeTokens($t(props.sentence.key), params, getPreferences().lang);
 });
 
 function hex(color: Color): string {
