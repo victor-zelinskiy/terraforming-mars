@@ -76,6 +76,28 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(20_000), 'one lie, one line').to.deep.equal([]);
   });
 
+  it('a story being told is given its time: what moves is three times as patient — and the sitting keeps its own generation', () => {
+    page.__tmMotion = {live: {size: 1}};
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    expect(run(11_000), 'something is moving').to.deep.equal([]);
+    expect(run(2_000).map((l) => [l.instrument, l.moving])).to.deep.equal([['rail/plants', true]]);
+    delete page.__tmMotion;
+    document.body.innerHTML = '<div class="con-status"><span class="con-status__gen"><span class="con-status__value">1</span></span></div>';
+    served(view({}, {generation: 2, parliament: {phase: {generation: 1}}}));
+    expect(run(6_000), 'the sitting belongs to the generation it closes').to.deep.equal([]);
+    served(view({}, {generation: 2}));
+    expect(run(6_000).map((l) => l.instrument), 'the sitting is over').to.deep.equal(['strip/generation']);
+  });
+
+  it('the hand: what the dock shows and what it says is still on its way are the server\'s hand together', () => {
+    served(view());
+    document.body.innerHTML = '<div class="con-handdock" data-hand-total="1" data-hand-held="2"></div>';
+    expect(run(6_000)).to.deep.equal([]);
+    document.body.innerHTML = '<div class="con-handdock" data-hand-total="1" data-hand-held="1"></div>';
+    expect(run(6_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['dock/hand', '2', '3']]);
+  });
+
   it('a figure the rail HOLDS BACK for tokens in flight is told apart — a hold that stands is a class of its own', () => {
     served(view({plants: 7}));
     rail({plants: '5'});
@@ -127,8 +149,11 @@ describe('the display-truth reader — a figure on the screen against the server
   });
 
   describe('the forecast chips — «now» is the applied value, «then» is what the answer brings', () => {
-    const chips = (list: Array<[string, number, number]>): void => {
-      document.body.innerHTML = list.map(([pool, now, then]) => `<span data-chip-pool="${pool}" data-chip-now="${now}" data-chip-then="${then}"></span>`).join('');
+    /** `[pool, now, then]` — a forecast of two figures; `[pool, step]` — a bare delta. */
+    const chips = (list: Array<[string, number, number] | [string, number]>, more = false): void => {
+      document.body.innerHTML = list.map(([pool, a, b]) => (b === undefined ?
+        `<span data-chip-pool="${pool}" data-chip-step="${a}"></span>` :
+        `<span data-chip-pool="${pool}" data-chip-now="${a}" data-chip-then="${b}"></span>`)).join('') + (more ? '<span data-chips-more>+2</span>' : '');
     };
     /** One press: the chips stand, the answer leaves and brings `after`. */
     const press = async (after: unknown): Promise<Array<TruthLie>> => {
@@ -163,11 +188,21 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await press(view())).to.deep.equal([]);
     });
 
+    it('a bare delta beside the forecast is part of the promise: the payment says −3, the corporation\'s answer +4', async () => {
+      chips([['stock/megacredits', 20, 17], ['stock/megacredits', 4]]);
+      expect(await press(view({megacredits: 21}))).to.deep.equal([]);
+      expect((await press(view({megacredits: 22}))).map((l) => [l.shown, l.applied])).to.deep.equal([['-3 · +4', '+2']]);
+      chips([['stock/megacredits', 4]]);
+      expect(run(10_000).filter((l) => l.instrument.startsWith('chip-now/')), 'a delta names no «now»').to.deep.equal([]);
+    });
+
     it('what the press did not speak of is no broken promise: the end of a generation, and the bot moving the same scale further', async () => {
       chips([['stock/plants', 5, 6]]);
       expect(await press(view({plants: 9}, {generation: 2})), 'the income of a new generation').to.deep.equal([]);
       expect(await press(view({plants: 9}, {phase: 'parliament'})), 'the production before the sitting').to.deep.equal([]);
       expect(await press(view({plants: 9}, {phase: 'action'})), 'into the action phase nothing is paid').to.have.length(1);
+      chips([['stock/plants', 5, 6]], true);
+      expect(await press(view({plants: 9})), 'a line folded into «+N» says only a part of its promise').to.deep.equal([]);
       chips([['global/temperature', -30, -26]]);
       expect(await press(view({}, {temperature: -24})), 'the bot raised it too').to.deep.equal([]);
       expect((await press(view({}, {temperature: -28}))).map((l) => [l.instrument, l.shown, l.applied]), 'less than promised')

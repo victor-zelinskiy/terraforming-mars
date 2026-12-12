@@ -7,33 +7,52 @@
  * element that draws them (`promiseAttrs`: `data-chip-pool` / `-now` / `-then`). The display-truth witness of the e2e
  * census holds both to the server's word: «now» is the applied value, «then» is what the answer brings.
  *
+ * A bare delta («сработает [M€] +4» — what a card of the viewer's answers with) promises its STEP (`data-chip-step`): the
+ * witness adds it to the other readings of the same pool.
+ *
  * Undefined wherever the reading is not about one pool of the viewer's: a card's resources, a victory-point reading, a
  * target chosen later, another player's row. Pure; spec'd in `tests/console/actionEffectReading.spec.ts`.
  */
-export type PoolPromise = {pool: string, now: number, then: number};
+export type PoolPromise = {pool: string, now: number, then: number} | {pool: string, step: number};
 
 /** The viewer's stock rows — named with no word it is the stock, with `production` the production. */
 const STOCK_ICONS: ReadonlySet<string> = new Set(['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']);
 const GLOBAL_ICONS: Readonly<Record<string, string>> = {temperature: 'temperature', oxygen: 'oxygen', venus: 'venus', oceans: 'oceans', ocean: 'oceans'};
 
-export function poolPromise(icon: string | undefined, now: number | undefined, then: number | undefined, production = false): PoolPromise | undefined {
-  if (icon === undefined || now === undefined || then === undefined) {
+/** The pool an icon names, as the applied view names it (undefined — no pool of the viewer's). */
+function poolOf(icon: string | undefined, production: boolean): string | undefined {
+  if (icon === undefined) {
     return undefined;
   }
   if (STOCK_ICONS.has(icon)) {
-    return {pool: `${production ? 'production' : 'stock'}/${icon}`, now, then};
+    return `${production ? 'production' : 'stock'}/${icon}`;
   }
   if (production) {
     return undefined;
   }
   if (icon === 'tr') {
-    return {pool: 'tr', now, then};
+    return 'tr';
   }
   const global = GLOBAL_ICONS[icon];
-  return global === undefined ? undefined : {pool: `global/${global}`, now, then};
+  return global === undefined ? undefined : `global/${global}`;
+}
+
+export function poolPromise(icon: string | undefined, now: number | undefined, then: number | undefined, production = false): PoolPromise | undefined {
+  const pool = poolOf(icon, production);
+  return pool === undefined || now === undefined || then === undefined ? undefined : {pool, now, then};
+}
+/** A bare delta on a pool — signed. */
+export function poolStep(icon: string | undefined, step: number, production = false): PoolPromise | undefined {
+  const pool = poolOf(icon, production);
+  return pool === undefined ? undefined : {pool, step};
 }
 
 /** The attributes of the element that draws the reading — none of them for a reading that promises nothing. */
 export function promiseAttrs(promise: PoolPromise | undefined): Record<string, string | number> {
-  return promise === undefined ? {} : {'data-chip-pool': promise.pool, 'data-chip-now': promise.now, 'data-chip-then': promise.then};
+  if (promise === undefined) {
+    return {};
+  }
+  return 'step' in promise ?
+    {'data-chip-pool': promise.pool, 'data-chip-step': promise.step} :
+    {'data-chip-pool': promise.pool, 'data-chip-now': promise.now, 'data-chip-then': promise.then};
 }

@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {chipPromiseOf, divertedTileOf, gainAtParameterLimit, gainHasNoEffect, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
 
 /*
@@ -22,6 +22,8 @@ describe('poolPromise — a «now → then» reading, checkable against the appl
   });
   it('prints as the three attributes of the element that draws it — none for a reading that promises nothing', () => {
     expect(promiseAttrs(poolPromise('oxygen', 4, 5))).to.deep.eq({'data-chip-pool': 'global/oxygen', 'data-chip-now': 4, 'data-chip-then': 5});
+    expect(promiseAttrs(poolStep('megacredits', 4))).to.deep.eq({'data-chip-pool': 'stock/megacredits', 'data-chip-step': 4});
+    expect(poolStep('microbe', 1)).to.eq(undefined);
     expect(promiseAttrs(undefined)).to.deep.eq({});
   });
 });
@@ -62,7 +64,9 @@ describe('actionEffectReading', () => {
     expect(chipPromiseOf(chip('microbe', {host: 'Decomposers'}))).to.eq(undefined);
     expect(chipPromiseOf(chip('vp'))).to.eq(undefined);
     expect(chipPromiseOf(chip('oxygen', {diverted: {data: 1}} as Partial<ActionEffect>)), 'the law replaces it').to.eq(undefined);
-    expect(chipPromiseOf({direction: 'gain', icon: 'plants', amount: 2}), 'no single pool to show').to.eq(undefined);
+    expect(chipPromiseOf({direction: 'gain', icon: 'plants', amount: 2}), 'a bare delta promises its step').to.deep.eq({pool: 'stock/plants', step: 2});
+    expect(chipPromiseOf({direction: 'cost', icon: 'energy', amount: 1, note: 'production'})).to.deep.eq({pool: 'production/energy', step: -1});
+    expect(chipPromiseOf({direction: 'gain', icon: 'plants', amount: 2, note: 'to a card'})).to.eq(undefined);
   });
 
   it('a cost is never read as a gain that does nothing', () => {
