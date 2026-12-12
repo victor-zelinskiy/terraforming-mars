@@ -353,7 +353,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       case 'endgame': return 'Game results';
       case 'drawReveal': return 'Cards';
       case 'dialog': return 'Card details';
-      case 'colonies': return 'Trading';
+      case 'colonies': return 'Colonies';
       // An un-named scope = the desktop modal serving a prompt the console
       // has no surface for. The classification still names it (Venus bonus,
       // spend heat, an out-of-scope guard) — only a scope with NO prompt at
@@ -590,7 +590,7 @@ export function createCommandBarController(shell: CommandBarPort) {
     }
     switch (consoleState.section) {
     case 'hand': return 'Hand';
-    case 'colonies': return 'Trading';
+    case 'colonies': return 'Colonies';
     case 'hydro': return 'Mars Hydronetwork';
     case 'parliament': return 'Parliament';
     default:
