@@ -5,8 +5,8 @@ import {AutopilotScenario, dealFor, LEDGER_CARDS, SCENARIO_TARGETS, scenarioFor,
 import {createDoorRun} from '../testing/autopilotDoor';
 import {cardsTheDoorPlayed, cardsWithProvenance, CardsBy} from '../testing/cardProvenance';
 import {
-  boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotWheelSlot, refusedFirstFocus,
-  refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
+  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotLayoutRow, PilotPickSlot,
+  PilotWheelSlot, refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
 } from '../testing/autopilotHands';
 import {
   allGlyphKeys, allGlyphLabels, glyphKeysOf, Hands, HandsPage, keyHands, PAD_NOT_READ_CLASS, padHands, padPageScript, unknownGlyphClass,
@@ -425,6 +425,8 @@ type Screen = {
    * tile, whether the pick refuses it (`con-coltile--blocked`), where the cursor stands.
    */
   colonies: {focused: number, parked: boolean, slots: Array<PilotPickSlot>} | undefined,
+  /** The composer's first LAYOUT row with units left to place (`autopilotHands.PilotLayoutRow`). */
+  layoutRow: PilotLayoutRow | undefined,
   /** The colony pick's FIRST FOCUS as the product publishes it (`__conReady().colonyFirstFocus`) — the law the pilot holds it to. */
   firstFocus: PilotFirstFocus | undefined,
 };
@@ -554,6 +556,13 @@ async function look(page: Page): Promise<Screen> {
           slots: slots.map((s) => ({name: (s.querySelector('.con-coltile')?.getAttribute('data-test') ?? '').replace('con-colony-', ''),
             refused: s.querySelector('.con-coltile--blocked') !== null})),
         };
+      })(),
+      layoutRow: (() => {
+        const rows = [...document.querySelectorAll('.con-composer .con-composer__row')];
+        const left = (row: Element): number => Number(row.querySelector('[data-composer-lanes]')?.getAttribute('data-lanes-left') ?? '0');
+        const at = rows.findIndex((row) => left(row) > 0);
+        const cursor = rows.findIndex((row) => row.classList.contains('con-composer__row--focused'));
+        return at < 0 ? undefined : {focused: cursor === at, below: cursor < 0 || cursor > at, left: left(rows[at])};
       })(),
       frames: ready?.wsFrames ?? [],
       bar: (document.querySelector('.con-cmdbar')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
@@ -1570,6 +1579,13 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
             to.col !== from.col ? (to.col > from.col ? 'ArrowRight' : 'ArrowLeft') : 'Enter', pause());
         continue;
       }
+    }
+    // A LAYOUT INSIDE THE COMPOSER — laid out before the commit (`autopilotHands.composerLayoutPress`, both pilots').
+    // PILOT-RULE composer-layout
+    const toLayOut = PILOT >= 3 && seen.look === '' && !seen.zoom && !seen.quick ? composerLayoutPress(seen.layoutRow, standing.presses) : undefined;
+    if (toLayOut !== undefined) {
+      await press(toLayOut, pause());
+      continue;
     }
     // THE ACTION A TURN TAKES (stage 6, total coverage — the input-type bar's gaps: a choice only a blue card's action
     // asks — Dutch Mountains' stage reward, Modular Floodgates' blockade — no thumb pressing whatever tile stood under
