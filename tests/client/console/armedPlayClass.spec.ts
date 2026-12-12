@@ -236,6 +236,12 @@ describe('the ONE-PLAY class in the play surfaces (TR49)', () => {
       expect(notes[1].text).eq('This play spends Cutting-Edge Design: Global requirements ignored');
     });
 
+    it('a card that armed TWO effects is spent for nothing only when neither is needed (Backroom Deal: the waiver unused, −10 M€ taken)', () => {
+      const other = {...waiver, source: shift.source};
+      expect(composerConsumeNotes({consumes: [{armed: shift, used: false}, {armed: other, used: true}], easings: []}).map((n) => n.used)).deep.eq([true]);
+      expect(composerConsumeNotes({consumes: [{armed: shift, used: false}, {armed: other, used: false}], easings: []}).map((n) => n.used), 'one waste, said once').deep.eq([false]);
+    });
+
     it('the rules panel gains a line right under the requirement a modifier bends', () => {
       const t = {text: (k: string) => k, params: (k: string, p: Array<string>) => `${k}|${p.join('|')}`};
       const groups = withRequirementEasing([{kind: 'requirement', rows: [
