@@ -307,7 +307,7 @@ describe('placementDossier', () => {
       const rows = buildDossierRows([prodFact('a', 'Standard project'), prodFact('b', 'Immigrant City')]);
       expect(rows).to.have.lengthOf(1);
       const row = rows[0];
-      expect(row.label, 'the pool names itself; the icon says which').to.equal('M€');
+      expect(row.label, 'a production names itself; the icon says which').to.equal('Production level');
       expect(row.delta).to.include({current: 47, resulting: 49, amount: 2, direction: 'gain', production: true});
       expect(row.reasons.map((r) => `${String(r.label)} ${r.amount}`))
         .to.deep.equal(['Standard project +1', 'Immigrant City +1']);
@@ -361,7 +361,7 @@ describe('placementDossier', () => {
         recipient: {kind: 'current-player'}, title: 'M€ production from the city project',
         delta: {icon: 'megacredits', amount: 1, direction: 'gain', current: 47, resulting: 48, production: true},
       };
-      expect(compactTitleKey(projectProduction)).to.equal('M€');
+      expect(compactTitleKey(projectProduction)).to.equal('Production level');
 
       // …but a POOL-LESS effect keeps its own words: there the title is the
       // only thing that says what happens.

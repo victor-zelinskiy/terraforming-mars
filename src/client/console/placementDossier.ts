@@ -464,7 +464,9 @@ function poolFallback(fact: BoardFact): string | undefined {
   if (d === undefined || d.current === undefined) {
     return undefined;
   }
-  return POOL_LABELS[d.icon];
+  // (A PRODUCTION names itself: «М€ 80 → 83» over «М€ 0 → 1» were two rows of one name, told apart by a frame round a coin. Which
+  //  one it is of stays the icon's.)
+  return d.production === true && POOL_LABELS[d.icon] !== undefined ? 'Production level' : POOL_LABELS[d.icon];
 }
 
 // ── rows ─────────────────────────────────────────────────────────────
@@ -760,7 +762,7 @@ function mergedRow(key: string, members: ReadonlyArray<BoardFact>, stated: Reado
   const current = d.current ?? 0;
   return {
     key: `agg:${key}`,
-    label: POOL_LABELS[d.icon] ?? compactTitleKey(head),
+    label: d.production === true && POOL_LABELS[d.icon] !== undefined ? 'Production level' : POOL_LABELS[d.icon] ?? compactTitleKey(head),
     severity: worst.severity,
     count: 1,
     delta: {
