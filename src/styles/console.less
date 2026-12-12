@@ -12376,6 +12376,13 @@ html.console-mode {
         border-top: .05rem solid rgba(140, 175, 210, 0.09);
     }
 
+    /* A STATEMENT WITH NO FIGURE takes the figures' column too: «Клеток для переноса:» dropped its «5» to a second line beside an
+       empty half of the panel. */
+    &:not(:has(> &__val > *)) {
+        grid-template-columns: minmax(0, 1fr);
+        > .con-dossier-row__val { display: none; }
+    }
+
     &__main {
         min-width: 0;
     }
@@ -37830,7 +37837,8 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
        with a muted «[★] маркер стоит» — the result a chip would have stated, quiet by weight and colour. */
     &__why { .con-why-strip(); }
     &__why-kicker { .con-why-kicker(); }
-    &__why-ico { display: inline-block; width: 1.2em; height: 1.2em; flex: none; }
+    /* (The sprite fits its box once: at 4K a second, cut rating stood under the first.) */
+    &__why-ico { display: inline-block; width: 1.2em; height: 1.2em; flex: none; background-size: contain; background-position: center; background-repeat: no-repeat; }
     &__why-num { font-size: 1.2em; font-weight: 800; }
     &__why-text--sets { font-weight: 800; }
     &__why-arrow { color: @con-text-dim; }
@@ -38238,6 +38246,8 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
                stand off from, and the margin pushed a short block half of itself above the sheet's middle.) */
             &:has(+ .con-composer__scroll .con-composer__scroll-body > *) { margin-bottom: .5rem; }
         }
+        /* …and so does the formula itself when no context stands between: «ДАЛЕЕ: вскройте карту» was glued to its chips. */
+        .con-composer__hero:has(+ .con-composer__scroll .con-composer__scroll-body > *) { margin-bottom: .5rem; }
         .con-composer__context-kicker {
             font-size: .6rem;
             font-weight: 700;
