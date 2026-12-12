@@ -102,24 +102,26 @@
                 </span>
               </template>
             </div>
-            <div v-if="kind === 'award'" class="con-mafocus__ladder" data-ma-ladder>
+            <div v-if="kind === 'award'" class="con-mafocus__ladderline">
               <span class="con-mafocus__ladder-label">{{ $t('Price of funding:') }}</span>
-              <!-- THE THREE TIMES (PC01 · GO): a funded step prints what it WENT for (the server's `paid` — a waived slot
-                   reads «0» with its source's seal for every seat), the next step the price with its cause, the steps
-                   after it the table's rule — struck to 0 with the seal under a standing waiver. -->
-              <span v-for="(step, si) in ladder" :key="si" class="con-mafocus__ladder-step"
-                    :class="{'con-mafocus__ladder-step--next': step.next, 'con-mafocus__ladder-step--funded': step.sponsor !== undefined,
-                             'con-mafocus__ladder-step--waived': step.reading.kind === 'waived'}"
-                    :data-ma-ladder-step="si" :data-ma-price-kind="step.reading.kind"
-                    :data-ma-price-target="step.next && step.charged ? '' : undefined">
-                <span v-if="step.sponsor !== undefined" class="con-mafocus__dot" :class="'player_bg_color_' + step.sponsor" aria-hidden="true"></span>
-                <ConsoleMaWaivedPrice v-if="step.reading.kind === 'waived'" :printed="step.reading.printed" :waivedBy="step.reading.waivedBy" />
-                <template v-else-if="step.reading.kind === 'free'"><b>{{ $t('Free') }}</b></template>
-                <template v-else>
-                  <b>{{ step.reading.price }}</b>
-                  <i class="resource_icon resource_icon--megacredits" aria-hidden="true"></i>
-                </template>
-              </span>
+              <div class="con-mafocus__ladder" data-ma-ladder>
+                <!-- THE THREE TIMES (PC01 · GO): a funded step prints what it WENT for (the server's `paid` — a waived slot
+                     reads «0» with its source's seal for every seat), the next step the price with its cause, the steps
+                     after it the table's rule — struck to 0 with the seal under a standing waiver. -->
+                <span v-for="(step, si) in ladder" :key="si" class="con-mafocus__ladder-step"
+                      :class="{'con-mafocus__ladder-step--next': step.next, 'con-mafocus__ladder-step--funded': step.sponsor !== undefined,
+                               'con-mafocus__ladder-step--waived': step.reading.kind === 'waived'}"
+                      :data-ma-ladder-step="si" :data-ma-price-kind="step.reading.kind"
+                      :data-ma-price-target="step.next && step.charged ? '' : undefined">
+                  <span v-if="step.sponsor !== undefined" class="con-mafocus__dot" :class="'player_bg_color_' + step.sponsor" aria-hidden="true"></span>
+                  <ConsoleMaWaivedPrice v-if="step.reading.kind === 'waived'" :printed="step.reading.printed" :waivedBy="step.reading.waivedBy" />
+                  <template v-else-if="step.reading.kind === 'free'"><b>{{ $t('Free') }}</b></template>
+                  <template v-else>
+                    <b>{{ step.reading.price }}</b>
+                    <i class="resource_icon resource_icon--megacredits" aria-hidden="true"></i>
+                  </template>
+                </span>
+              </div>
             </div>
             <!-- WHO waived the price, in words ONCE, here (the detail has the room and no corporation face on screen);
                  the overview and the ceremony carry only the seal. -->

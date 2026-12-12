@@ -14263,14 +14263,12 @@ html.console-mode {
     /* The sponsorship ladder: one step per slot — a sponsor's seat on a funded one, the next price under a kant. */
     &__ladder {
         display: flex;
-        align-items: center;
-        flex-wrap: wrap;
         gap: .5rem;
-        margin-top: .55rem;
         font-size: var(--mafocus-rowname, .85rem);
     }
+    &__ladderline { display: flex; align-items: center; gap: .7rem; margin-top: .55rem; }
     /* What these figures ARE: under «What it gives» three bare prices read as a gain. */
-    &__ladder-label { color: @con-text-dim; margin-right: .2rem; }
+    &__ladder-label { flex: 0 0 auto; color: @con-text-dim; font-size: var(--mafocus-rowname, .85rem); }
     &__ladder-step {
         display: inline-flex;
         align-items: center;
