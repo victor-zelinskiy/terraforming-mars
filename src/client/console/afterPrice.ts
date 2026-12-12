@@ -23,6 +23,11 @@ const ROW_OF_UNIT: Readonly<Record<string, string>> = {
 };
 const STOCK_ROWS: ReadonlySet<string> = new Set(Object.values(ROW_OF_UNIT));
 
+/** Is this icon one of the viewer's own stock rows — the pools a price is taken from. */
+export function isStockRow(icon: string): boolean {
+  return STOCK_ROWS.has(icon);
+}
+
 /** What the dialled payment takes from the stock. */
 export function stockPriceOf(...payments: ReadonlyArray<ReadonlyArray<Pick<PaymentSourceRow, 'unit' | 'used'>>>): StockPrice {
   const price: Partial<Record<string, number>> = {};

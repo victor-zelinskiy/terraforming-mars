@@ -118,7 +118,7 @@
  * facts aggregate into one change-vector, which breakdown it carries) is
  * decided by the pure `placementDossier` model.
  */
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {vI18n} from '@/client/directives/vDirectives';
@@ -148,7 +148,17 @@ const hasRange = computed((): boolean => {
 /** What the row promises, checkable (`poolPromise`) — a statement about the cell, addressed to nobody, promises nothing. */
 const nums = computed((): Record<string, string | number> => {
   const d = delta.value;
-  return !props.own || props.row.neutralDelta === true || d === undefined ? {} : promiseAttrs(poolPromise(d.icon, d.current, d.resulting, d.production));
+  if (!props.own || props.row.neutralDelta === true || d === undefined) {
+    return {};
+  }
+  if (props.row.paid === true && d.current === undefined) {
+    return promiseAttrs(poolStep(d.icon, -d.amount));
+  }
+  // Counted on from what the press has already taken: the promise is its step, and the figure it ends at.
+  if (d.chained === true && d.current !== undefined && d.resulting !== undefined) {
+    return promiseAttrs(poolStep(d.icon, d.resulting - d.current, false, d.resulting));
+  }
+  return promiseAttrs(poolPromise(d.icon, d.current, d.resulting, d.production));
 });
 const unit = computed((): string => {
   return delta.value?.unit ?? '';

@@ -31,6 +31,7 @@ import {Color} from '@/common/Color';
 import {PlacementEffect} from '@/common/models/PlayerInputModel';
 import {TileType, isSpecialTile} from '@/common/TileType';
 import {canonicalTileName} from '@/client/console/consolePlacementNextStep';
+import {isStockRow, StockPrice} from '@/client/console/afterPrice';
 
 /** Translate an English key, interpolating `${0}`/`${1}` from `params`. */
 export type DossierTranslator = (key: string, params?: ReadonlyArray<string>) => string;
@@ -489,7 +490,9 @@ export type DossierRow = {
   severity: BoardFactSeverity;
   /** How many facts this row stands for — rendered as «×N» past 1. */
   count: number;
-  delta?: BoardFactDelta;
+  delta?: CountedDelta;
+  /** A bare «−4 M€» that the press really takes from the viewer's stock (the cell's toll) — never a warning's shortfall. */
+  paid?: true;
   /**
    * The delta is a statement about the CELL, addressed to nobody (a move's
    * freed cell: «the next tile here collects this») — drawn as a neutral
@@ -527,6 +530,42 @@ export type DossierRow = {
 
 function signed(n: number): string {
   return n < 0 ? `−${Math.abs(n)}` : `+${n}`;
+}
+
+/** A delta of the viewer's stock counted ON from what the press has already taken (`chained`) — its «now» is not the rail's. */
+export type CountedDelta = BoardFactDelta & {chained?: true};
+type CountedFact = Omit<BoardFact, 'delta'> & {delta?: CountedDelta};
+
+/**
+ * THE CELL'S PRICE LEAVES FIRST (the law of `afterPrice.ts`, on the board). The server writes every gain over the stock as it is
+ * NOW, so a city of the Tharsis Republic on Vastitas Borealis' pole read «Стоимость размещения −4» and «М€ 458 → 461» — and the
+ * rail then said 457. Every reading of a stock row goes on from what the price, and the section before it, have left of it.
+ */
+function countedOn(facts: ReadonlyArray<BoardFact>, moved: StockPrice): ReadonlyArray<CountedFact> {
+  return facts.map((f): CountedFact => {
+    const d = f.delta;
+    const shift = d === undefined ? 0 : moved[d.icon] ?? 0;
+    if (d === undefined || shift === 0 || !ownStock(f) || d.current === undefined) {
+      return f;
+    }
+    const current = Math.max(0, d.current + shift);
+    return {...f, delta: {...d, current, resulting: Math.max(0, current + deltaAmount(d)), chained: true}};
+  });
+}
+/** A fact that moves a row of the viewer's own stock. */
+function ownStock(f: BoardFact): boolean {
+  return f.delta !== undefined && f.delta.production !== true && f.delta.unit === undefined && isStockRow(f.delta.icon) &&
+    f.recipient.kind === 'current-player' && f.landsOnChosenCard === undefined;
+}
+/** What these facts do to the stock, added to what was done before them. */
+function movedBy(facts: ReadonlyArray<BoardFact>, before: StockPrice): StockPrice {
+  const out: Partial<Record<string, number>> = {...before};
+  for (const f of facts) {
+    if (f.delta !== undefined && ownStock(f)) {
+      out[f.delta.icon] = (out[f.delta.icon] ?? 0) + deltaAmount(f.delta);
+    }
+  }
+  return out;
 }
 
 /** The signed contribution of a delta (a `cost` counts against the pool). */
@@ -673,6 +712,7 @@ function singleRow(fact: BoardFact, stated: ReadonlyArray<BoardFactTiming>, chos
     severity: fact.severity,
     count: 1,
     delta: fact.delta,
+    ...(fact.timing === 'cost' && ownStock(fact) && fact.delta?.direction === 'cost' ? {paid: true as const} : {}),
     // A chip on a fact addressed to NOBODY states what the cell holds, not what the player gains.
     ...(fact.delta !== undefined && fact.recipient.kind === 'nobody' ? {neutralDelta: true} : {}),
     vp: fact.vp !== undefined ? fact.vp.to - fact.vp.from : undefined,
@@ -731,6 +771,7 @@ function mergedRow(key: string, members: ReadonlyArray<BoardFact>, stated: Reado
       resulting: current + total,
       unit: d.unit,
       production: d.production,
+      ...((d as CountedDelta).chained === true ? {chained: true as const} : {}),
     },
     reasons,
   };
@@ -768,7 +809,9 @@ const UNCOVERED_CATEGORY: BoardFact['category'] = 'uncovered-bonus';
 export function dossierSections(
   preview: BoardPlacementPreview,
   viewerColor?: Color,
-  chosen?: DossierChosenTarget): Array<DossierSection> {
+  chosen?: DossierChosenTarget,
+  /** What the same press has paid before the cell (a staged play's price). */
+  price: StockPrice = {}): Array<DossierSection> {
   const out: Array<DossierSection> = [];
   const section = (key: DossierSectionKey, titleKey: string,
     facts: ReadonlyArray<BoardFact>, stated: ReadonlyArray<BoardFactTiming>): DossierSection =>
@@ -784,11 +827,14 @@ export function dossierSections(
   // …and so is what the placer's OWN cards answer to the TILE itself (`tableAnswer` — T15 · CD: Herbivores' animal for
   // a greenery, Pets' for a city, Red Museum's «decided by the cell», a no-op note naming itself): the cell's gain is
   // «Вы получите», the table's answer «Сработает» — two sources, two sections, one glance.
-  const gains = preview.immediateFacts.filter((f) => f.reaction !== true && f.tableAnswer !== true);
-  const answers = [
+  const paid = movedBy(preview.costFacts.filter((f) => f.timing === 'cost'),
+    Object.fromEntries(Object.entries(price).map(([icon, amount]) => [icon, -(amount ?? 0)])));
+  const rawGains = preview.immediateFacts.filter((f) => f.reaction !== true && f.tableAnswer !== true);
+  const gains = countedOn(rawGains, paid) as ReadonlyArray<BoardFact>;
+  const answers = countedOn([
     ...preview.immediateFacts.filter((f) => f.reaction !== true && f.tableAnswer === true),
     ...preview.ruleFacts.filter((f) => f.tableAnswer === true),
-  ];
+  ], movedBy(rawGains, paid)) as ReadonlyArray<BoardFact>;
   const reactions = preview.immediateFacts.filter((f) => f.reaction === true && f.delta !== undefined);
   // The table's answer is read WITH its cause: under the row of the grant it ANSWERS (`BoardFact.answers` — the
   // server names it: TR30's «+2 data», TR21's landing on the chosen card) or, unnamed, under the row whose delta
