@@ -8,6 +8,7 @@ import {
 } from '@/client/console/deckDraw/consoleDeckDraw';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {displayedDeckSize, holdDeckDisplay, isDeckDisplayHeld, isDeckDisplaySeeded} from '@/client/console/consoleDeckDisplay';
+import {claimWorkspaceOutcome, markWorkspaceOutcomeArrivalFlown, releaseWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
 
@@ -371,6 +372,23 @@ describe('consoleDeckDraw', () => {
       seedDeckDrawHold(view(268, []), view(262, [batch(4, 3, 6)]));
       expect(isDeckDisplaySeeded()).to.eq(false);
       expect(displayedDeckSize(262)).to.eq(270);
+    });
+
+    it('seeds nothing for the batch its workspace has ALREADY flown — the cards left the pile before the answer', () => {
+      const source = {type: 'card', cardName: 'Focused Organization'};
+      claimWorkspaceOutcome('card-actions', 'Focused Organization', ['draw'], 0, 1);
+      // Claimed, not flown yet: the flight that will deal it takes the seed over.
+      seedDeckDrawHold(view(185, []), view(184, [batch(4, 1, undefined, source)]));
+      expect(displayedDeckSize(184)).to.eq(185);
+      releaseDeckDrawSeed();
+      markWorkspaceOutcomeArrivalFlown();
+      seedDeckDrawHold(view(185, []), view(184, [batch(5, 1, undefined, source)]));
+      expect(isDeckDisplayHeld(), 'nobody is left to let it go').to.eq(false);
+      expect(displayedDeckSize(184)).to.eq(184);
+      // A batch of another owner in the same moment is still owed its flight.
+      seedDeckDrawHold(view(185, []), view(184, [batch(6, 1, undefined, {type: 'colony', colonyName: 'Luna'})]));
+      expect(displayedDeckSize(184)).to.eq(185);
+      releaseWorkspaceOutcome('the test is over', {force: true});
     });
 
     it('seeds nothing for a first view, a known batch, another seat view or a board-cell bonus', () => {
