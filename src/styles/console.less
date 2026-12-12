@@ -2723,6 +2723,9 @@ html.console-native {
         padding: .1rem .45rem;
         border-radius: .3rem;
         min-width: 6.4rem;
+        /* …and it never gives a pixel of that: the floor above is also what a flex row may shrink a box to, and at a table
+           of three long names «ФАЗА ПРОЛОГОВ» stood 7 px beyond its own pill. The name gives way (it ends in an ellipsis). */
+        flex-shrink: 0;
         font-size: .75rem;
         letter-spacing: .055rem;
         text-transform: uppercase;
