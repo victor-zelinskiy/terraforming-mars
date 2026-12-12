@@ -31,7 +31,12 @@ async function flush(): Promise<void> {
   }
 }
 
-describe('the played hero · its bounds count from the event they wait for', () => {
+describe('the played hero · its bounds count from the event they wait for', function() {
+  // The clock is the spec's own and every wait before the gate is a microtask: nothing here waits for the machine. Mocha
+  // judges the row's DURATION all the same, and a laptop that stood still for two seconds read as a gate never opened.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(20_000);
+
   describe('① the pay-back: the 8 s bound its START, the lift waits for its END', () => {
     let clock: ManualFlowClock;
     let standing: HTMLElement | undefined;
