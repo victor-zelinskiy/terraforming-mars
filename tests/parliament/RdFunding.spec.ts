@@ -505,16 +505,24 @@ describe('RdFunding', () => {
       });
     });
 
-    it('hands back whatever the copied action asks next, stamped as a copy', () => {
+    it('asks whatever the copied action asks next, stamped as a copy — and the answer stays in the law\'s chain', () => {
       const [game, p1] = enacted();
       usedTardigrades(game, p1); // a microbe holder, so the fungus has a target
       const fungus = new ExtremeColdFungus(); // «add 2 microbes to another card OR gain 1 plant»
       p1.playedCards.push(fungus);
       p1.actionsThisGeneration.add(fungus.name);
 
-      const next = actionOption(p1)!.process({type: 'card', cards: [fungus.name]});
-      expect(next, 'the copied action own question comes straight back out of the commit').is.not.undefined;
-      expect((next as unknown as {copiedActionSource?: CardName}).copiedActionSource, 'stamped with the copied card').eq(fungus.name);
+      expect(actionOption(p1)!.process({type: 'card', cards: [fungus.name]}), 'queued inside the scope, never handed back to the menu').is.undefined;
+      runAllActions(game);
+      const next = p1.getWaitingFor();
+      expect((next as unknown as {copiedActionSource?: CardName}).copiedActionSource, 'the copied action\'s own question, stamped with the copied card').eq(fungus.name);
+      const root = game.events.events.filter((event) => event.type === 'copied-action').pop();
+      const options = cast(next, OrOptions).options;
+      const plant = options.findIndex((option) => option.type === 'option');
+      p1.process({type: 'or', index: plant, response: {type: 'option'}});
+      runAllActions(game);
+      const gained = game.events.events.filter((event) => event.impact.stock?.plants === 1).pop();
+      expect(gained?.correlationId, 'the plant is the repeated action\'s').eq(root?.correlationId);
     });
 
     it('a new generation gives the use back', () => {
