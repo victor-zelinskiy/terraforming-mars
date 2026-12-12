@@ -176,6 +176,7 @@
       ref="lankeyboard"
       :initial="lanDraft"
       :title="'Host address'"
+      :placeholder="'Enter the host address'"
       :issue="lanIssue"
       @update="lanDraft = $event"
       @commit="commitManualHost"

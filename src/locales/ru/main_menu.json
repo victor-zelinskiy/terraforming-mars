@@ -35,6 +35,7 @@
     "Add a host": "Добавить хост",
     "Remove host": "Убрать хост",
     "Host address": "Адрес хоста",
+    "Enter the host address": "Введите адрес хоста",
     "just now": "только что",
     "${0} s ago": "${0} с назад",
     "${0} min ago": "${0} мин назад",
