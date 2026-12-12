@@ -54,6 +54,10 @@ function told(preview: ActionPreview, branch: number, seat: Color): {promised: L
     const certainty = certaintyOf(fact);
     // (A rule's line — a bonus step of a scale — is paid with the card's own chips: `chipsArePaid.shownRows`.)
     if (certainty === 'no' || certainty === 'skipped' || fact.source.kind === 'rule') {
+      // (…but a bonus step that ASKS — Amazonis' colony at 16 % Venus — wakes the table by its answer.)
+      if (certainty === 'exact' && fact.effects.length === 0) {
+        open.add(source);
+      }
       continue;
     }
     if (certainty !== 'exact' || fact.timing === 'after-placement' || fact.timing === 'on-draw') {
@@ -130,7 +134,12 @@ export function reactionsOf(preview: ActionPreview, branches: ReadonlyArray<{pos
     const sources = [...new Set([...promised.keys(), ...paid.keys()])].filter((source) => !open.has(source) && (known.has(source) ? !((tile || declinable) && !paid.has(source)) : whole && !tile && open.size === 0));
     const off = sources.flatMap((source) => {
       const [says, pays, all] = [promised, paid, withCell].map((ledger) => ledger.get(source) ?? new Map<string, number>());
-      return [...new Set([...says.keys(), ...pays.keys()])].filter((row) => ![pays.get(row) ?? 0, all.get(row) ?? 0].includes(says.get(row) ?? 0))
+      return [...new Set([...says.keys(), ...pays.keys()])].filter((row) => {
+        const [told, least, most] = [says.get(row) ?? 0, pays.get(row) ?? 0, all.get(row) ?? 0];
+        // (More than the line said, behind an answer of the player's or the table's: a copy, a microbe put here, a colony
+        // built. And a loss «of up to N» takes what the payment left.)
+        return told !== least && told !== most && !((open.size > 0 || !whole) && (told === 0 || least / told > 1)) && !(told < 0 && least <= 0 && least > told);
+      })
         .map((row) => ({source: source.slice(source.indexOf(':') + 1), row: row.slice(row.indexOf('/') + 1), told: says.get(row) ?? 0, paid: pays.get(row) ?? 0, foretold: known.has(source)}));
     });
     return {compared: sources.length, off};

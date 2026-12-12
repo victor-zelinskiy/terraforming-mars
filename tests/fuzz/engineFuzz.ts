@@ -77,6 +77,7 @@ import type {BatchTwin} from './batchTwin';
 import type {CampaignResult} from './campaignFuzz';
 import type {ShrunkReport} from './shrink';
 import {coverageOf, FUZZ_AXES, FuzzAxis, FuzzPlayed, GameContent, nothingPlayed} from './fuzzCoverage';
+import {CellIsPaid, CellReader} from './cellIsPaid';
 import {ChipsArePaid, PreviewReader} from './chipsArePaid';
 import {PageReader, ShownIsPaid} from './shownIsPaid';
 import {cardNamedBy, DEFAULT_KNOBS, FuzzKnobs, MODEL_TYPES, NoLegalAnswer, randomAnswer} from './randomAnswer';
@@ -210,6 +211,8 @@ export type FuzzResult = {
   reload?: ReloadStats;
   /** The reward pages read while a sitting paid, and the numbers of them held to what was paid (`P-shown`). */
   shown?: {looks: number, compared: number};
+  /** The placed tiles held to their cell's dossier (`P-cell`). */
+  cells?: number;
   /** The plays and actions whose chips were taken before the press, and those held to what the card paid (`P-chip`). */
   chips?: {looks: number, compared: number, reactions: number};
   /** Loaded copies of some saves the check judged equal, and where — what `judgeReads` reads (`FuzzHooks.snapshots`). */
@@ -245,6 +248,8 @@ export type FuzzHooks = {
   rewardPage?: PageReader;
   /** The preview a composer stands on (`P-chip`) — the spec's control shows the judge chips that lie. */
   preview?: PreviewReader;
+  /** The dossier of the cell a tile is about to stand on (`P-cell`). */
+  cell?: CellReader;
   /**
    * RELOAD EQUIVALENCE (stage 5, step 2 — «save → load → the SAME question»). After an answer during which the table
    * SAVED, and with nothing moved since that save, the save is loaded into a copy (`Game.deserialize` — the very
@@ -863,6 +868,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
      */
     const shown = new ShownIsPaid(hooks.rewardPage);
     const chips = new ChipsArePaid(hooks.preview);
+    const cells = new CellIsPaid(hooks.cell);
     const judgeTable = ({player, type, title, subject, answer}: {player: IPlayer, type: string, title: string, subject: string, answer?: InputResponse}, saved: string | undefined) => {
       hearServer(type, subject);
       const over = isOver();
@@ -885,6 +891,11 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
       for (const finding of chips.judge(table)) {
         violate(finding.invariant, finding.parts, finding.what, {seat: finding.seat, promptType: type, title, source: subject, answer});
       }
+      // P-cell — WHAT THE CELL'S DOSSIER SAID IS WHAT THE TILE PAID, every seat (`cellIsPaid.ts`).
+      for (const finding of cells.judge(table)) {
+        violate('P-cell', finding.parts, finding.what, {seat: finding.seat, promptType: type, title, source: subject, answer});
+      }
+      result.cells = cells.compared;
       result.chips = {looks: chips.looks, compared: chips.compared, reactions: chips.reactions};
       // I2 — no seat holds a question nobody can answer; and MarsBot, whom no page serves, is asked nothing.
       for (const seat of seats) {
@@ -1167,6 +1178,7 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
         try {
           // (What the routes do around `process`, by the function they do it with.)
           chips.look(player, answer);
+          cells.look(player, answer);
           applySeatAnswer(player, answer);
           accepted = answer;
         } catch (err) {
@@ -1404,6 +1416,8 @@ export type FuzzReport = {
   reads: Record<string, number>;
   /** Reward pages read while a sitting paid its seats in turn, and the numbers of them held to what was paid (`P-shown`). */
   shown: {looks: number, compared: number};
+  /** Tiles whose cell's dossier was read before the press and held to what the tile paid (`P-cell`). */
+  cells: number;
   /** Plays and actions whose chips were taken before the press, and those held to what the card paid (`P-chip`). */
   chips: {looks: number, compared: number, reactions: number};
   /** Whole campaigns (`campaignFuzz.ts`): played, finished, their missions, and what stood between them. */
@@ -1464,7 +1478,7 @@ export function addTwin(report: FuzzReport, result: FuzzResult, twin: BatchTwin)
 export function newReport(): FuzzReport {
   return {
     // (Every route, from the start: one that is never read shows as a zero — not as nothing at all.)
-    games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), shown: {looks: 0, compared: 0}, chips: {looks: 0, compared: 0, reactions: 0}, batches: {games: 0, pairs: 0, landed: 0, waited: 0},
+    games: 0, steps: 0, views: 0, reads: Object.fromEntries(Object.keys(READ_ROUTES).map((route) => [route, 0])), shown: {looks: 0, compared: 0}, chips: {looks: 0, compared: 0, reactions: 0}, cells: 0, batches: {games: 0, pairs: 0, landed: 0, waited: 0},
     campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0}, botTurns: 0, reload: {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0}, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0, stepsPerSecond: 0,
     answered: {}, neverAnswered: [], coverage: {expansions: {}, boards: {}, modes: {}, phases: {}, endedAtGeneration: {}, distinctCards: 0, cards: {},
       played: nothingPlayed(), ...listsOf(nothingPlayed())},
@@ -1542,6 +1556,7 @@ export function addToReport(report: FuzzReport, result: FuzzResult): void {
   report.chips.looks += result.chips?.looks ?? 0;
   report.chips.compared += result.chips?.compared ?? 0;
   report.chips.reactions += result.chips?.reactions ?? 0;
+  report.cells += result.cells ?? 0;
   for (const [route, count] of Object.entries(result.reads)) {
     bump(report.reads, route, count);
   }
