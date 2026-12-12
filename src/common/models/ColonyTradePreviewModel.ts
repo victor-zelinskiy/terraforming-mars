@@ -16,6 +16,7 @@ export type ColonyTradeNoteKind =
   | 'steal'
   | 'opponentDiscard'
   | 'drawAndKeep'
+  | 'drawAndDiscard'
   | 'drawAndBuy'
   | 'copyTrade'
   | 'placeOcean'
