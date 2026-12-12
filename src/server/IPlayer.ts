@@ -301,6 +301,8 @@ export interface IPlayer {
   readonly production: Production;
   readonly stock: Stock;
   readonly terraformRating: number;
+  /** Every rating step gained since the server loaded the game — see `Player.ratingGained`. */
+  readonly ratingGained: number;
   readonly opponents: ReadonlyArray<IPlayer>;
 
   // Used only during set-up
