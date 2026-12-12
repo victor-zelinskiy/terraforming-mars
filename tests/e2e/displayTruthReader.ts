@@ -54,6 +54,9 @@ type TruthWindow = {
   /** A forecast line folded some of its chips into «+N», or says only the table's answer beside a card that prints its own
    *  gains on its face (`data-chips-partial`, the start's queue) — what stands on the screen is not the whole promise. */
   __tmTruthPartial?: () => boolean,
+  /** THE SHEET'S PROMISE, kept over the walk to the board: a staged play is ONE press (the card, its price, its cell), and it
+   *  leaves from the board, where only the cell's own chips stand. `n` — the view the sheet was read on. */
+  __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number},
   __tmTruthWhere?: () => string,
   __tmTruthBroken?: Array<BrokenPromise>,
   /** The instruments that were READ with both words in hand (the figure and the server's), and how often — an instrument
@@ -173,7 +176,9 @@ export function plantViewWitness(): void {
     const asked = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as Request).url;
     const url = new URL(asked, document.baseURI === 'about:blank' ? 'http://localhost/' : document.baseURI).pathname;
     const answering = /\/player\/input(-batch)?$/.test(url);
-    const chips = answering && !w.__tmTruthPartial!() ? w.__tmTruthChips!() : [];
+    const sheet = document.querySelector('[data-staged-plate]') === null ? undefined : w.__tmTruthSheet;
+    const whole = sheet === undefined || (!sheet.partial && sheet.n === w.__tmTruthView?.n);
+    const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...w.__tmTruthChips!()] : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     const res = await own(...args);
     if (res.ok && /\/(api\/player|player\/input|player\/input-batch)$/.test(url)) {
@@ -307,6 +312,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   // ── THE FORECAST CHIPS — a chip's «now» is the applied value. (A chain's second chip starts where the first ends: a
   //    pool is judged by its chips together — one of them must stand on the applied value.) ──
   const chips = w.__tmTruthChips?.() ?? [];
+  if (document.querySelector('.con-composer--play') !== null && document.querySelector('[data-staged-plate]') === null) {
+    w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n};
+  }
   for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
     const applied = w.__tmTruthPool?.(view, pool);
     const nows = chips.filter((c) => c.pool === pool).flatMap((c) => (c.now === undefined ? [] : [c.now]));
