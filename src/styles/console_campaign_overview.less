@@ -31,7 +31,9 @@
      family across the panel. On the current card the cursor ring rides
      OUTSIDE the gold (both readable, neither replaced). A future mission
      recedes a step but stays readable — its board is real information. */
-  &--future { opacity: 0.82; }
+  /* (Its CONTENT recedes, the plate does not: a see-through card let the route's dashed line run across its map.) */
+  &--future > * { opacity: 0.82; }
+  &--future&--cursor > * { opacity: 1; }
   &--done { box-shadow: inset 0 0 0 0.05rem rgba(159, 195, 164, 0.34); }
   &--current {
     transform: scale(1.04);

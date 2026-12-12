@@ -119,6 +119,19 @@ export function preludeProvisions(card: IPreludeCard): ReadonlySet<PreludeNeed> 
 }
 
 /**
+ * WHAT A PRELUDE WAITS FOR: what it declares — or MONEY, when it charges a price the player cannot pay. The price is printed
+ * (`startingMegaCredits` below zero), so no card has to say it twice: seven of them did not, and Huge Asteroid at 0 M€ read
+ * «the condition can no longer be created» — of the five M€ it was refused for, not a word, with a Loan in the hand beside it.
+ */
+function needOf(player: IPlayer, card: IPreludeCard, reserve: number): PreludeNeed | undefined {
+  if (card.preludeNeeds !== undefined) {
+    return card.preludeNeeds;
+  }
+  const price = -(card.startingMegaCredits ?? 0);
+  return price > 0 && !player.canAfford(price + reserve) ? 'cash' : undefined;
+}
+
+/**
  * The verdict for every card in `candidates`.
  *
  * `pool` is what the player can still play AFTER this decision — their
@@ -172,7 +185,7 @@ export function computePreludeOutlooks(
       out.set(card.name, {state: 'playable'});
       continue;
     }
-    const need = card.preludeNeeds;
+    const need = needOf(player, card, opts.reserve ?? 0);
     if (need === undefined) {
       // The card never claimed the order could save it, so we must not invent
       // hope on its behalf: an unmet global parameter is not a waiting game.

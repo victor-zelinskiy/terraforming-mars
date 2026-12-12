@@ -52,6 +52,29 @@ export type ResourceToOwnCardOptions = {
   give: (card: ICard, outcome: ResourceYield) => void;
 };
 
+/**
+ * A KIND IS SAID IN A WHOLE SENTENCE: its name put into «Add ${0} ${1} to a card» stood in the dictionary's own form
+ * («Добавьте 2 Данные на карту», «…не хранит Данные»). A kind that is not here keeps the general sentence.
+ */
+const KIND_WORDS: Partial<Record<CardResource, {add: string, none: string}>> = {
+  [CardResource.DATA]: {add: 'Add ${0} data to one of your cards', none: 'No card of yours can hold data'},
+  [CardResource.MICROBE]: {add: 'Add ${0} microbe(s) to one of your cards', none: 'No card of yours can hold microbes'},
+  [CardResource.FLOATER]: {add: 'Add ${0} floater(s) to one of your cards', none: 'No card of yours can hold floaters'},
+  [CardResource.FIGHTER]: {add: 'Add ${0} fighter(s) to one of your cards', none: 'No card of yours can hold fighters'},
+  [CardResource.MECH]: {add: 'Add ${0} mech(s) to one of your cards', none: 'No card of yours can hold mechs'},
+};
+
+function addWords(outcome: ResourceYield): Message {
+  const words = KIND_WORDS[outcome.resource];
+  return words !== undefined ?
+    message(words.add, (b) => b.number(outcome.amount)) :
+    message('Add ${0} ${1} to a card', (b) => b.number(outcome.amount).string(outcome.resource));
+}
+
+function noHolderWords(outcome: ResourceYield): Message {
+  return message(KIND_WORDS[outcome.resource]?.none ?? 'No card of yours can hold ${0}', (b) => b.string(outcome.resource));
+}
+
 /** The kinds of `yields` that have at least one holder in `player`'s tableau, in the printed order. */
 export function yieldsWithHolders(player: IPlayer, yields: ReadonlyArray<ResourceYield>): Array<ResourceYield> {
   return yields.filter((y) => player.getResourceCards(y.resource).length > 0);
@@ -70,13 +93,13 @@ export function resourceToOwnCardChoice(player: IPlayer, yields: ReadonlyArray<R
     const cards = player.getResourceCards(outcome.resource);
     if (cards.length === 0) {
       refused.push({
-        title: message('Add ${0} ${1} to a card', (b) => b.number(outcome.amount).string(outcome.resource)),
-        reason: message('No card of yours can hold ${0}', (b) => b.string(outcome.resource)),
+        title: addWords(outcome),
+        reason: noHolderWords(outcome),
       });
       continue;
     }
     const pick = new SelectCard(
-      message('Add ${0} ${1} to a card', (b) => b.number(outcome.amount).string(outcome.resource)),
+      addWords(outcome),
       'Add',
       cards,
       {min: 1, max: 1})
