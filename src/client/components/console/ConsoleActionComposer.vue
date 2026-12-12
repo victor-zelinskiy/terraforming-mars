@@ -272,7 +272,7 @@
              «→ Вы получите» opens the second row — never an arrow stranded at the end of the first. -->
         <div v-if="heroGain.length > 0 || heroTimeline !== undefined" class="con-composer__hero-side">
           <span v-if="heroCost.length > 0 || heroPricePending" class="con-composer__hero-arrow" aria-hidden="true">→</span>
-          <div class="con-composer__hero-label">{{ $t('You will receive') }}</div>
+          <div class="con-composer__hero-label">{{ $t(heroGainLabel) }}</div>
           <div class="con-composer__hero-chips">
             <!-- A TIMELINE on the card's own capsule (TR28): ONE chip, start → end, its two movements in order. -->
             <ActionEffectChip v-if="heroTimeline !== undefined" :effect="heroTimeline.effect" :moves="heroTimeline.moves" data-capsule-timeline />
@@ -2902,6 +2902,13 @@ const heroGain = computed((): ReadonlyArray<ActionEffect> => {
   // A gain over a pool this very action pays from counts on from what the price left — the dialled payment, then the cost
   // chips beside it.
   return effectsAfterPrice([...heroCostLive.value, ...out], stockPrice.value).slice(heroCostLive.value.length);
+});
+/** A gain that waits for a CHECK is promised with its condition: «ВЫ ПОЛУЧИТЕ +1 в руку · 12 → 17» stood over an action that
+ *  pays only when the revealed card fits — a miss pays nothing. */
+const heroGainLabel = computed((): string => {
+  const reveal = totalsBranch.value?.reveal;
+  return reveal !== undefined && heroGain.value.length > 0 && heroGain.value.length === revealPreviewReading(reveal).gains.length ?
+    'If the card fits, you receive' : 'You will receive';
 });
 /** The chips of every ANSWERED part of a two-part pick — the option the player chose, read by the server. */
 const answeredPartChips = computed((): ReadonlyArray<ActionEffect> => {

@@ -391,17 +391,13 @@ html.con-profile-tv .con-armsec {
     font-variant-numeric: tabular-nums;
     color: fade(@con-text, 72%);
 }
-/* IGNORED: the printed bound stays readable (the player sees WHAT was lifted), struck by the scan's red diagonal. */
-.con-composer__reqrow--waived .con-composer__reqrow-printed::after {
-    content: '';
-    position: absolute;
-    left: -6%;
-    right: -6%;
-    top: calc(50% - .07rem);
-    height: .14rem;
-    border-radius: .1rem;
-    background: #e5322a;
-    transform: rotate(-11deg);
+/* IGNORED: the printed bound stays readable (the player sees WHAT was lifted), struck in the scan's red — ALONG its words. (The
+   scan's diagonal is drawn over a short «6 %»; over «у власти или 2 делегата» one turn of 11° climbed out of the row and began
+   in the line under it.) */
+.con-composer__reqrow--waived .con-composer__reqrow-printed {
+    text-decoration: line-through;
+    text-decoration-color: #e5322a;
+    text-decoration-thickness: .13rem;
 }
 .con-composer__reqrow-arrow { flex: none; opacity: .6; }
 .con-composer__reqrow-eff {

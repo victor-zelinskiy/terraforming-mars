@@ -393,6 +393,13 @@
         padding: .45rem .6rem;
     }
 
+    /* FOUR OF THEM STAND TWO BY TWO: by their own measure three took the line and the fourth the next, and the last «ИЛИ» hung at
+       the end of the first with nothing after it (the World Government Advisor on 4K). The seam between the pairs is a line
+       across. (opt · or · opt · or · opt · or · opt — the fourth child is the seam that breaks.) */
+    &--compare:has(> :nth-child(7):last-child) {
+        > .con-vchoice__opt.con-vchoice__opt { flex: 1 1 calc(50% - var(--vchoice-or-w, 2.2rem) / 2 - 1rem); max-width: none; }
+        > .con-vchoice__or:nth-child(4) { .con-vchoice-seam-across(); }
+    }
     /* …and once the cluster is too narrow for two readable tiles, the pair becomes a COLUMN and «ИЛИ» takes its own
        line BETWEEN them, its hairline turned across. */
     @container (max-width: 40rem) {
