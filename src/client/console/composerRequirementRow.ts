@@ -157,7 +157,8 @@ export function composerConsumeNotes(forecast: ArmedPlayForecast | undefined): R
 /** The row's state word: ignored / met thanks to / still short / met anyway. */
 export function requirementStateText(view: ComposerRequirementView): string {
   if (view.waived) {
-    return translateText(EASING_KEYS.requirementIgnored);
+    // The row's own kicker says «Requirement»: the state adds the verb alone.
+    return translateText(REQUIREMENT_STATE_KEYS.waived);
   }
   if (view.viaAlly && view.met && view.decisive) {
     return translateText(REQUIREMENT_STATE_KEYS.metAlly);
@@ -168,6 +169,7 @@ export function requirementStateText(view: ComposerRequirementView): string {
 }
 
 export const REQUIREMENT_STATE_KEYS = {
+  waived: 'Is ignored',
   metThanks: 'Met thanks to the modifier',
   metThanksMany: 'Met thanks to the modifiers',
   /** TR62 — met through the alliance's partner. */

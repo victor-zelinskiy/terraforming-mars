@@ -2367,6 +2367,7 @@ const crumb = computed((): StartCrumb => {
     mergePending: deploymentFlowStage.value === 'merge',
     legacyPending: deploymentFlowStage.value === 'legacy',
     corpPick: corpCandidatePick.value,
+    hasPreludes: state.preludes.length > 0 || playedPreludes.value.length > 0 || candidatePrompt.value !== undefined,
     // The first-action tail — while its briefing/wait stands. A follow-up
     // pick (the drawn preludes) advances the tail through the EXISTING
     // grammar (candidates → «ПРОЛОГИ › РОЗЫГРЫШ», an embedded reveal →

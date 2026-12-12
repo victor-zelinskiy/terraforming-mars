@@ -34529,6 +34529,19 @@ html.console-mode {
 /* The action browser's canvas shares the same dark well — same ink map. */
 .con-cardactions__graphic { .con-dsl-dark-ink(); }
 
+/* THE WORDS OF A PRINTED FORMULA TAKE LINES, NOT WIDTH. A formula is as wide as its content and the stage scales it to fit:
+   «все ваши бонусы колоний» on one line was two thirds of the whole, and the scale that let it in painted the words AND the
+   icons beside them under the couch's floor. Eight ems hold the longest word of such a run; a short one («украсть») is as it was. */
+.con-cardactions__graphic, .con-efx__graphic {
+    .card-text-uppercase {
+        max-width: 8em;
+        white-space: normal;
+        line-height: 1.12;
+        text-align: center;
+        text-wrap: balance;
+    }
+}
+
 /* ═══ EFFECTS EXPLORER (ConsoleEffectsExplorer.vue — «Информация › Эффекты»)
    — the card-actions BROWSE LANGUAGE re-hosted read-only: a dossier column +
    a 2-column grid of per-EFFECT tiles with the fixed three-zone slot anatomy,
@@ -36508,6 +36521,7 @@ html.con-profile-tv {
     .con-composer__rescat--pass .con-composer__rescat-text { color: fade(@con-amber, 96%); }
     .con-composer__rescat--penalty .con-composer__rescat-text { color: fade(@con-amber, 92%); }
     .con-composer__rescat-note { margin-left: 0; }
+    html.con-profile-tv & .con-composer__rescat-note { font-size: .8rem; } /* (25 px of a 4K screen: a caption nobody reads from the couch) */
     /* The «Сработает» unit is the one unit whose CONTENT is a chip row: it
        takes the cluster's whole width when the line cannot hold it beside
        its neighbours (never the 30rem reading cap — its chips are not prose)
@@ -36527,6 +36541,7 @@ html.con-profile-tv {
         --con-chip-c-pad: .2rem .6rem .2rem .32rem;
         --con-chip-c-gap: .32rem;
         --con-chip-c-note: .7rem;
+        --con-chip-c-radius: 1.1rem; /* (one row, one shape: the gains beside them are pills of this very height) */
         .action-effect-chip__cur { opacity: .72; font-weight: 600; }
         .action-effect-chip__res { font-weight: 800; }
     }
@@ -36547,6 +36562,8 @@ html.con-profile-tv {
         background: rgba(20, 54, 44, 0.5);
         box-shadow: inset 0 0 0 .05rem rgba(110, 235, 180, 0.45);
     }
+    /* …a card may COST points: the row's own tone of a cost (`ActionEffectChip`'s), never the gain's plate. */
+    .con-resgain--loss { color: #ffce92; background: rgba(58, 42, 22, 0.5); box-shadow: inset 0 0 0 .05rem rgba(255, 196, 120, 0.5); }
     .con-resgain__plus { font-weight: 800; }
     .con-resgain__icon {
         width: var(--con-chip-c-icon, 1.3rem);
@@ -41113,6 +41130,19 @@ dialog.con-zoom {
    alike, and five seats beside one long name read «A…», «Br…», «E…» on the couch's 4K. */
 .con-status__pname.con-status__pname--short { flex: 0 0 auto; }
 .con-status__player:has(> .con-status__pname--short) { flex-shrink: 0; }
+/* …AND A CHIP KNOWS HOW SMALL IT MAY BE: its dot, the name's first letters, its whole pill. A flex row's own floor is the WHOLE
+   name (a line that does not wrap), so the chip had none at all — and at five seats the one that acts, the widest pill of the
+   row, was squeezed under its word while a long name beside it kept letters to spare («ОЗЕЛЕНЕНИЕ» cut by the next seat, the
+   couch's 4K). A grid's track has both ends in one line: the letters as the floor, the name as the wish. */
+.con-status__ribbon--dense .con-status__player {
+    display: inline-grid;
+    grid-template-columns: auto minmax(2.6rem, auto);
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    justify-content: start;
+    min-width: min-content;
+}
+.con-status__ribbon--dense .con-status__player:has(> .con-status__pname--short) { grid-template-columns: auto auto; }
 /* SIX SEATS: the chips give their air first — with five gaps and twelve paddings at the table's ease the last seat ran under the
    scales («playe…» beneath the planet's 0 %, the couch's 4K) — and with Venus' own scale on the strip a short name may yield
    too, never below its first letters. */
@@ -41120,7 +41150,7 @@ dialog.con-zoom {
     gap: .35rem;
     .con-status__player { padding-inline: .4rem; gap: .3rem; }
     .con-status__pname.con-status__pname--short { flex: 0 1 auto; min-width: 2.6rem; }
-    .con-status__player:has(> .con-status__pname--short) { flex-shrink: 1; min-width: 0; }
+    .con-status__player:has(> .con-status__pname--short) { flex-shrink: 1; grid-template-columns: auto minmax(2.6rem, auto); }
 }
 
 /* A deferred table question keeps the console's focus ring when the cursor is on it — the row's cursor LAYER paints

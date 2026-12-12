@@ -6,7 +6,7 @@
  *      «−1» is the VP badge, never a rating) and no flight ends over glass; the dock wears the chip with TWO kinds;
  *      the album reads the lifted PARTY requirement on Martian Census' cassette (`waived`) and its plate, while Lake Marineris (a GLOBAL requirement) stays refused; Comet's
  *      payment head names the one-play discount («⚡ 1× Закулисная сделка», 21 → 11); Martian Census' composer: the
- *      requirement row («требование игнорируется», the deal named), the «Сработает» modifier chip, the price 6 → 0;
+ *      requirement row («Требование … игнорируется», the deal named), the «Сработает» modifier chip, the price 6 → 0;
  *      the press spends BOTH on the server; the journal carries the eased requirement.
  */
 import * as fs from 'node:fs';
@@ -128,7 +128,7 @@ test.describe('TR70 — Backroom Deal: the party waiver + the discount, for a vi
       await openComposer(page, CENSUS);
       const req = page.locator(`${COMPOSER} [data-composer-req]`);
       await expect(req).toHaveAttribute('data-req-state', 'waived');
-      await expect(req).toContainText('требование игнорируется');
+      await expect(req.locator('.con-composer__reqrow-state'), 'the kicker says «Требование», the state says the verb').toHaveText('игнорируется');
       await expect(req).toContainText('Закулисная сделка');
       await expect(page.locator(`${COMPOSER} [data-forecast-chip="modifier"]`), 'the «Сработает» row leads with the modifier').toHaveCount(1);
       await expect(page.locator(`${COMPOSER} .con-pay__price .con-pay__price-value`), 'the discount floored at 0').toHaveText('0');
