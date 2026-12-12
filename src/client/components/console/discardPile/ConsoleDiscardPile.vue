@@ -1,6 +1,6 @@
 <template>
   <transition name="con-dpile" :duration="duration" @after-leave="onAfterLeave">
-    <div v-if="state.visible" ref="root" class="con-dpile" :style="rootStyle" aria-hidden="true"
+    <div v-if="state.visible" ref="root" class="con-dpile" :class="{'con-dpile--aside': aside}" :style="rootStyle" aria-hidden="true"
          data-discard-pile
          :data-discard-pile-count="state.count"
          :data-discard-pile-expected="state.expected"
@@ -51,6 +51,7 @@ import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {discardPileState, noteDiscardPileClosed, registerDiscardPileEls} from '@/client/console/discardPile/discardPile';
 import {cardDiscardState} from '@/client/console/cardDiscard/cardDiscardState';
+import {infoModeState} from '@/client/console/infoModeState';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 
 /** The slide out from under the strip, and back (BASE ms — the reduced-motion cap applies). */
@@ -77,6 +78,14 @@ const armed = computed((): boolean => {
 /** A reveal presents the batch these cards were thrown out of — R3 opens them (ConsoleRevealOverlay.openDiscards). */
 const inspectable = computed((): boolean => {
   return state.holders.some((h) => h.startsWith('reveal:'));
+});
+/**
+ * «ИНФОРМАЦИЯ» OPENED OVER THE STAGE THAT OWNS THE PILE: the pile is that stage's — its batch, its R3 — and it hung over
+ * the profile's head, on the seat's corporations. It goes back under the strip while another screen stands, by its own
+ * motion, and comes out with the stage (the leases are untouched: nothing is told to have ended).
+ */
+const aside = computed((): boolean => {
+  return infoModeState.open || infoModeState.closing;
 });
 function register(): void {
   registerDiscardPileEls(slot.value ?? undefined, stack.value ?? undefined);
