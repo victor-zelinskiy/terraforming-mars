@@ -23,6 +23,7 @@ import type {BottleKey, ConsoleBottle, PageLeave, ScriptedKey} from './consoleBo
 import {bottleServer} from './bottleNode';
 import {lastWord, leaveFinding, monkeyPick, monkeyRng, pageLeft} from './monkeyWalk';
 import {createDoorRun} from '../../testing/autopilotDoor';
+import {RIVAL_TRADES} from '../../testing/rivalSeat';
 import {cardsTheDoorPlayed, CardsBy} from '../../testing/cardProvenance';
 import {
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
@@ -436,13 +437,15 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       // (A seat may be asked again by its own answer — a card's follow-up; a few in a row, then the viewer's turn to look.)
       for (let i = 0; i < 6 && server.seatTruth(seat).waitingFor !== undefined; i++) {
         // (A SEAT THAT CAN TERRAFORM MOSTLY DOES — `seatTerraforms`: the two-seat scenario tables ran fifty generations.)
-        if (seatRng() < 0.7 && await server.seatTerraforms(seat, seatRng()) !== undefined) {
+        // (…and while the viewer looks at the colonies a seat that can trade does: what it pays lands under that look.)
+        const watched = bottle.frames().some((frame) => frame.startsWith('colonies'));
+        if (!watched && seatRng() < 0.7 && await server.seatTerraforms(seat, seatRng()) !== undefined) {
           result.seatMoves++;
           await bottle.clock.drain();
           continue;
         }
         // PILOT-RULE rivals-api
-        const moved = await server.seatAnswersRandomly(seat, seatRng());
+        const moved = await server.seatAnswersRandomly(seat, seatRng(), undefined, watched || seatRng() < RIVAL_TRADES);
         if (moved === undefined) {
           break;
         }

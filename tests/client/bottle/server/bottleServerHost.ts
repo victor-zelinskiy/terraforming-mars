@@ -57,6 +57,7 @@ import {DEFAULT_KNOBS, NoLegalAnswer, randomAnswer} from '../../../fuzz/randomAn
 import {dealFor, modulesOfOptions, DealSource} from '../../../testing/autopilotDeal';
 import {CampaignManager} from '../../../../src/server/campaign/CampaignManager';
 import {questionShape, QuestionModel} from '../../../testing/questionShape';
+import {isTradeOffer} from '../../../testing/rivalSeat';
 
 /** What the client side reads of a booted table — plain data only (nothing of the engine crosses). */
 export type BottleTable = {
@@ -406,9 +407,10 @@ function seatQuestionShape(playerId: string, type: string, menu: boolean): strin
  * A SEAT's RANDOM LEGAL ANSWER — the engine fuzz's generator (`tests/fuzz/randomAnswer.ts`), through the same door a
  * page uses. `seed` is a float of the caller's own stream (one call, one generator: the call is a pure function of
  * the table and the number). An answer the server refuses is drawn again, a few times; then the plainest one.
- * `undefined` when the seat is asked nothing.
+ * `undefined` when the seat is asked nothing. `trades` — on its action menu the seat trades when it can (the browser
+ * harness's rival — `rivalSeat.rivalSteering`); refused, the next draw is the whole menu's.
  */
-export async function seatAnswersRandomly(playerId: string, seed: number, passChance = DEFAULT_KNOBS.pass): Promise<{did: string, tries: number, answer: BottleAnswer} | undefined> {
+export async function seatAnswersRandomly(playerId: string, seed: number, passChance = DEFAULT_KNOBS.pass, trades = false): Promise<{did: string, tries: number, answer: BottleAnswer} | undefined> {
   const rng = new SeededRandom(seed);
   for (let tries = 1; tries <= 12; tries++) {
     const player = [...loader.games.values()].flatMap((game) => game.players).find((candidate) => candidate.id === playerId);
@@ -422,7 +424,9 @@ export async function seatAnswersRandomly(playerId: string, seed: number, passCh
     }
     let response: InputResponse;
     try {
-      response = randomAnswer(model, {facts: engineSeatFacts(player, input), top: true, knobs: {...DEFAULT_KNOBS, pass: passChance}, visited: []}, rng);
+      const trade = trades && tries === 1 && model.type === 'or' ? model.options.findIndex(isTradeOffer) : -1;
+      const drawn = (asked: PlayerInputModel, top: boolean) => randomAnswer(asked, {facts: engineSeatFacts(player, input), top, knobs: {...DEFAULT_KNOBS, pass: passChance}, visited: []}, rng);
+      response = trade >= 0 && model.type === 'or' ? {type: 'or', index: trade, response: drawn(model.options[trade], false)} : drawn(model, true);
     } catch (err) {
       if (!(err instanceof NoLegalAnswer)) {
         throw err;

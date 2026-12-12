@@ -101,7 +101,7 @@ import {seedActionCommitRail} from '@/client/console/consoleActionCommitRail';
 import {seedMaPriceRail} from '@/client/console/maPriceRail';
 import {seedFirstActionRail} from '@/client/console/startFirstActionRail';
 import {seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
-import {auditRailTruth} from '@/client/console/resourceTransfer/railTruth';
+import {auditRailTruth, railSides} from '@/client/console/resourceTransfer/railTruth';
 import {detectColonyTrade, runColonyTradeRewards, seedColonyTradeRewardHold} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {detectPlayedHero, endPlayedHero, runPlayedHero, shipPlayDiscard, seedPlayedHeroRewardHold} from '@/client/console/played/consolePlayedHero';
 import {stagePlayedCardReturns} from '@/client/console/played/playedCardReturn';
@@ -148,7 +148,7 @@ import {
 } from '@/client/console/cardReceive/promptReceive';
 import {detectStdProjectCommit, runStdProjectCommit} from '@/client/console/consoleStdProjectCommit';
 import {detectCardDiscard, endCardDiscard, cardDiscardDeparted, runCardDiscard} from '@/client/console/cardDiscard/consoleCardDiscard';
-import {detectTilePlacement, endTilePlacement, measureBoardHexRect, runTilePlacement, seedTilePlacementRewardHold} from '@/client/console/tilePlacement/consoleTilePlacement';
+import {detectTilePlacement, endTilePlacement, measureBoardHexRect, priceDeparturesHeld, runTilePlacement, seedTilePlacementRewardHold} from '@/client/console/tilePlacement/consoleTilePlacement';
 import {seedStagedPlayRewardHold, runStagedSealWave, stagedSealPending} from '@/client/console/stagedPlay';
 import {detectNomadMove, endNomadMove, runNomadMove, seedNomadMoveRewardHold, stageRemoteNomadMove} from '@/client/console/nomads/consoleNomadMove';
 import {detectColonyBuild, endColonyBuild, runColonyBuild, seedColonyBuildRewardHold} from '@/client/console/colonyBuild/consoleColonyBuild';
@@ -812,6 +812,7 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // …and EVERY rail row held before it («СРАБАТЫВАНИЕ КАРТЫ»): the card-reaction seeder, run after every host, tells a
   // reaction row a host holds (its answer — the host's flight asks for the reactor) from one nobody holds (its own chain).
   const railHeldBefore = snapshotRailHolds();
+  const railSidesBefore = railSides(priceDeparturesHeld());
   // THE RESPONSE'S OTHER TELLERS (stage 8, slice 3): a check that is not the only teller of its rows SUSPECTS a row the
   // views did not keep, and the block's end below judges it against the tellers that held after it (`oneTeller.ts`).
   openTellerBlock(newView, snapshotRailHolds);
@@ -969,7 +970,7 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // token, every other share ticks now with its cause named beside the cell (docs/claude/console/score-cell.md).
   seedVpShares(currentView(), newView);
   // …and what all of them hold together is held to what the server paid (`railTruth.ts`).
-  auditRailTruth(currentView(), newView, railHeldBefore, snapshotRailHolds());
+  auditRailTruth(currentView(), newView, railSidesBefore);
 }
 
 /**
