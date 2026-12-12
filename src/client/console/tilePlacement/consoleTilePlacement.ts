@@ -207,6 +207,15 @@ import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {whenPainted} from '@/client/console/session/sessionWaits';
+import {declareStory} from '@/client/console/story/storyBook';
+import type {RowMoves} from '@/client/console/resourceTransfer/otherTellers';
+
+/** THE TILE'S PRICE (PL-306): told by its DOOR only (FREEZE ZERO stage 8, slice 3) — a price the rows did not keep is said untold. */
+const TILE_PRICE_STORY = declareStory('token:tile-price', {
+  says: 'a tile bought with the player\'s own resources: the price leaves its row as a token and is drawn into the very cell',
+  witness: 'touchdown',
+  measured: true,
+});
 
 export type BonusProxy = {
   id: number,
@@ -633,6 +642,8 @@ export function detectTilePlacement(
     viewerCards?: ReadonlyArray<CardModel>,
     /** The viewer's stock rows in the APPLIED view and in the ANSWER — what the price's promise is checked against. */
     viewerStock?: {before: StockReading, after: StockReading},
+    /** What the REST of this response did to the viewer's rows (`otherTellers.ts`): the other seats' turns, the table's answers. */
+    others?: {seats: RowMoves, answers: RowMoves},
     /** The SERVER's ring of tiles placed (`game.tilePlacements`): what THIS cell's printed bonus paid — a multiple too. */
     placements?: ReadonlyArray<TilePlacementRecordModel>,
   },
@@ -731,18 +742,18 @@ export function detectTilePlacement(
   pendingCityPayouts = claimCityPayouts(spaceId, opts);
   // THE PRICE (PL-306): flown only when the row it leaves moved by exactly the price plus what this very placement
   // pays back onto it (read off the beats captured above). Anything else ticks with the commit and names itself.
+  const priceRow = armedPrice === undefined ? '' : railRowKey({channel: 'stock', resource: armedPrice.resource});
   const verdict = placementPriceVerdict(armedPrice, opts?.viewerStock?.before, opts?.viewerStock?.after,
-    armedPrice === undefined ? 0 : pendingStockGains(armedPrice.resource));
+    armedPrice === undefined ? 0 : pendingStockGains(armedPrice.resource),
+    {seats: opts?.others?.seats[priceRow] ?? 0, answers: opts?.others?.answers[priceRow] ?? 0});
   armedPrice = undefined;
   if (verdict !== undefined && 'mismatch' in verdict) {
     tilePlacementState.price = `mismatch: ${verdict.mismatch}`;
-    // THE WORKLIST (stage 8, slice 1b → the one-teller ledger, slice 3): the row this check reads carries OTHER tellers'
-    // units of the same response — a bot's turn that ends the player's own (the bottle's replayPressWhileAnswering: B01
-    // Meteor Shower took the cell's plant back, «plants 8 → 0, the price promised 1»). A mismatch here is not «nobody
-    // showed the price», so it is no door yet: the price ticks with the commit, said to the developer.
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[tile-placement] the price was not shown as promised — ${verdict.mismatch}`);
-    }
+    // A DOOR (stage 8, slice 3): the row this check reads carries other tellers' units of the same response — a bot's
+    // turn that ends the player's own (the bottle's replayPressWhileAnswering: B01 Meteor Shower took the cell's plant
+    // back, «plants 8 → 0, the price promised 1») — and they are COUNTED now, as the server recorded them. What is still
+    // unexplained is a price nobody showed.
+    TILE_PRICE_STORY.untold('mismatch', 'ticked', verdict.mismatch);
   } else if (verdict !== undefined) {
     pendingPrice = verdict.price;
   }

@@ -63,6 +63,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
 import {SCALE_STEP_RATING_UNIT, claimTeller, suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
+import {otherSeatsMoves, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
 import {declareStory} from '@/client/console/story/storyBook';
@@ -274,7 +275,10 @@ function scoreOf(player: PublicPlayerModel | undefined): number | undefined {
 /**
  * THE PROMISE AGAINST THE APPLIED VIEW (pure). Per rail row: the change the
  * response applied must be exactly the reward's own gains on that row plus the
- * moves the owner declared (`known`). A row that disagrees is NOT held — its
+ * moves the owner declared (`known`) plus what the REST of the response did to
+ * the row, as the server recorded it (`otherTellers.ts`: the bot's turn that
+ * rode the same answer, always; a card of the table that answered undeclared,
+ * when it is exactly what is left). A row that disagrees is NOT held — its
  * specs are dropped from the verdict and named. A reaction is the answer to a
  * cause: when any CAUSE row disagrees, nothing is held at all (an answer shown
  * arriving after a cause that was not shown is a second lie).
@@ -296,6 +300,10 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   const mismatches: Array<string> = [];
   const bad = new Set<string>();
   const applied = new Map<string, number>();
+  const others = otherSeatsMoves(before, after);
+  const answered = undeclaredAnswers(before, after, reactions);
+  /** What moves `row` beside the reward itself: the owner's known moves and the other seats' turns of this response. */
+  const beside = (row: string): number => (reward.known?.[row] ?? 0) + (others[row] ?? 0);
   for (const [row, amount] of promised) {
     const b = rowValue(now, row);
     // A CARD THAT ENTERED THE TABLE in this very response holds nothing before it (FREEZE ZERO, stage 8 — the door named
@@ -303,13 +311,16 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
     // Carbon Nanosystems' graphene — targets the card the play just put down, and the view before has no such card: the
     // row was «not a rail row», the token never flew, the capsule ticked). A card on neither view is still no row.
     const a = rowValue(was, row) ?? (b !== undefined && row.startsWith('card-resource:') ? 0 : undefined);
-    const expected = amount + (reward.known?.[row] ?? 0);
+    const expected = amount + beside(row);
     if (a === undefined || b === undefined) {
       bad.add(row);
       mismatches.push(`${row}: not a rail row`);
     } else {
       applied.set(row, b - a);
-      if (b - a !== expected) {
+      // A remainder that is EXACTLY what the table answered undeclared is that answer's own — the card-reaction stage tells
+      // it; the owner may have declared it already (`known`), and then there is no remainder to explain.
+      const left = b - a - expected;
+      if (left !== 0 && left !== (answered[row] ?? 0)) {
         bad.add(row);
         mismatches.push(`${row}: expected ${expected >= 0 ? '+' : ''}${expected}, applied ${b - a >= 0 ? '+' : ''}${b - a}`);
       }
@@ -319,7 +330,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   // not been paid in this response at all (its question stands, or waits behind another).
   const owed = cause.length > 0 && cause.every((spec) => {
     const row = verifyRowKey(spec);
-    return applied.get(row) === (reward.known?.[row] ?? 0);
+    return applied.get(row) === beside(row);
   });
   if (cause.some((spec) => bad.has(verifyRowKey(spec)))) {
     return {cause: [], reactions: [], vp: [], mismatches, badRows: [...bad], owed};
@@ -335,7 +346,9 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
     const rating = promised.get(railRowKey({channel: 'stock', resource: RATING_RAIL_KEY})) ?? 0;
     const sa = scoreOf(was);
     const sb = scoreOf(now);
-    if (sa !== undefined && sb !== undefined && sb - sa === points + rating) {
+    // (The rating another seat's turn moved is in the score too — point for point, like the reward's own.)
+    const othersRating = others[railRowKey({channel: 'stock', resource: RATING_RAIL_KEY})] ?? 0;
+    if (sa !== undefined && sb !== undefined && sb - sa === points + rating + othersRating) {
       vp = cause.map((_, i) => reward.vp?.[i] ?? 0);
     } else {
       mismatches.push(`vp: expected +${points + rating}, applied ${sa === undefined || sb === undefined ? '?' : (sb - sa >= 0 ? '+' : '') + (sb - sa)}`);
