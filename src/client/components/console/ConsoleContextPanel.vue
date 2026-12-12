@@ -381,6 +381,7 @@ import {
   placementIdentity,
   StagedPlayPlate,
 } from '@/client/console/placementDossier';
+import type {StockPrice} from '@/client/console/afterPrice';
 import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {
   BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, finaleOfferLine, FinalePanelModel, FinaleSeatState, LANDING_LINE,
@@ -559,9 +560,14 @@ const conversionIconClass = computed((): string => {
  * reader that waits for «this cell, not loading» can never read the previous cell's preview under the new cell's name.
  */
 const dossierSpace = computed((): string | undefined => props.preview?.space ?? props.info?.space);
+/** What the same press pays before the cell — the price on the staged play's own plate. */
+const stagedPrice = computed((): StockPrice => {
+  const price = props.stagedPlate?.price;
+  return price === undefined ? {} : {[price.icon]: price.amount};
+});
 /** The dossier body — the preview's facts regrouped by intent. */
 const sections = computed((): ReadonlyArray<DossierSection> => {
-  return props.preview !== undefined ? dossierSections(props.preview, props.viewerColor, props.chosenTarget) : [];
+  return props.preview !== undefined ? dossierSections(props.preview, props.viewerColor, props.chosenTarget, stagedPrice.value) : [];
 });
 /**
  * This cell demands nothing extra — said as one quiet word on the cell
