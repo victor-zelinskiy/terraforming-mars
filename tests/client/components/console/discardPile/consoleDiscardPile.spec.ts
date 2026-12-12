@@ -14,6 +14,7 @@ import {
   discardPileSlotEl, discardPileStackEl, discardPileState, landOnDiscardPile, openDiscardPile, releaseDiscardPile, resetDiscardPile,
 } from '@/client/console/discardPile/discardPile';
 import {cardDiscardState} from '@/client/console/cardDiscard/cardDiscardState';
+import {infoModeState} from '@/client/console/infoModeState';
 import ConsoleDiscardPile from '@/client/components/console/discardPile/ConsoleDiscardPile.vue';
 
 const FlipValueStub = defineComponent({
@@ -53,6 +54,33 @@ describe('ConsoleDiscardPile — the discard pile of the table', () => {
     expect(w.find('.con-dpile').exists()).to.eq(false);
     expect(discardPileSlotEl()).to.eq(undefined);
     expect(discardPileStackEl()).to.eq(null);
+  });
+
+  it('goes ASIDE while «Информация» stands over its stage — the leases, the count and the landing box untouched — and comes back when it is closed', async () => {
+    const w = pile();
+    const was = {open: infoModeState.open, closing: infoModeState.closing};
+    try {
+      openDiscardPile('reveal:1');
+      landOnDiscardPile();
+      landOnDiscardPile();
+      await nextTick();
+      expect(w.find('.con-dpile').classes()).to.not.include('con-dpile--aside');
+      infoModeState.open = true;
+      await nextTick();
+      expect(w.find('.con-dpile').classes()).to.include('con-dpile--aside');
+      expect(w.find('.con-dpile').attributes('data-discard-pile-holders'), 'nothing is told to have ended').to.eq('reveal:1');
+      expect(discardPileSlotEl()).to.not.eq(undefined);
+      infoModeState.open = false;
+      infoModeState.closing = true;
+      await nextTick();
+      expect(w.find('.con-dpile').classes(), 'the screen is still fading').to.include('con-dpile--aside');
+      infoModeState.closing = false;
+      await nextTick();
+      expect(w.find('.con-dpile').classes()).to.not.include('con-dpile--aside');
+    } finally {
+      Object.assign(infoModeState, was);
+      w.unmount();
+    }
   });
 
   it('comes out at its anchor with its leases, its count and its berth — and hands the module its landing box and stack', async () => {
