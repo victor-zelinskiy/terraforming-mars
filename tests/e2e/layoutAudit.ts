@@ -293,11 +293,12 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   }
   /**
    * THE SIZE A RUN'S LETTERS ARE PAINTED AT, px on the screen. (A MINIATURE is not asked: what stands at less than its
-   * laid-out size — a card of a pile, a face on a shelf — is a picture of a thing, read when it is opened.)
+   * laid-out size — a card of a pile, a face on a shelf — is a picture of a thing, read when it is opened. The bot's board on
+   * its door is such a picture too, scaled by its own fit and not by a transform.)
    */
   const emOf = (el: Element): number | undefined => {
     const own = el as HTMLElement;
-    if (out.floor === undefined || !(own.offsetWidth > 0) || !/[\p{L}\p{N}]/u.test(el.textContent ?? '')) {
+    if (out.floor === undefined || !(own.offsetWidth > 0) || !/[\p{L}\p{N}]/u.test(el.textContent ?? '') || el.closest('.con-botscr__minboard') !== null) {
       return undefined;
     }
     const scale = el.getBoundingClientRect().width / own.offsetWidth;
