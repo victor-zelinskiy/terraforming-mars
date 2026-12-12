@@ -16,7 +16,6 @@ import {Resource} from '../../../common/Resource';
 import * as actionReason from '../actionReasons';
 import * as actionPreviews from '../actionPreviews';
 import {futilityOfBranches, parameterMaxed} from '../actionFutilities';
-import {TileType} from '../../../common/TileType';
 
 const ASTEROID_COST = 10;
 
@@ -89,7 +88,7 @@ export class IcyImpactors extends Card implements IActionCard {
         available: this.canAffordToPlaceOcean(player),
         title: 'Spend 1 asteroid here to place an ocean (first player chooses where to place it)',
         effects: [actionPreviews.cardCost(this, 1)],
-        steps: [actionPreviews.boardPlacementStep('ocean', {tileType: TileType.OCEAN})],
+        steps: [actionPreviews.oceanPlacementStep(player)],
         unavailableReason: this.resourceCount === 0 ?
           actionReason.ruleReason('No asteroid on this card') :
           actionReason.ruleReason('Can\'t afford to place the ocean'),

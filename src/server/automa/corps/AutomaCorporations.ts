@@ -733,6 +733,12 @@ export class AutomaCorporations {
     AutomaCorporations.activeCorp(game)?.onVenusIncreased?.(game, steps);
   }
 
+  /** The READ-ONLY twin of {@link onVenusIncreased}: the facts, `undefined` = it reacts and does not say how, `null` = no reaction. */
+  public static venusIncreasedForecast(game: IGame, steps: number): ReadonlyArray<EffectForecastFact> | undefined | null {
+    const corp = AutomaCorporations.activeCorp(game);
+    return corp?.onVenusIncreased === undefined || steps <= 0 ? null : corp.venusIncreasedForecast?.(game, steps);
+  }
+
   /**
    * The ROUND START box, immediately before the Research Phase. Guarded once
    * per generation by its own marker — the same shape as the Before-Action-

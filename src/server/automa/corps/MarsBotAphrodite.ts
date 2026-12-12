@@ -9,6 +9,9 @@ import {marsBotDividendInfo} from '../../../common/automa/MarsBotDividendData';
 import {pileTagCount, botParameterSteps, botTileSpaces, mapColumn} from './MarsBotDividendReads';
 import {Tag} from '../../../common/cards/Tag';
 import {GlobalParameter} from '../../../common/GlobalParameter';
+import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
+import * as actionPreviews from '../../cards/actionPreviews';
+import * as forecast from '../../cards/effectForecastPreviews';
 
 const INFO = marsBotCorpInfo(MarsBotCorpId.C28_APHRODITE);
 /** What ONE step of Venus pays — the human twin's own rate. */
@@ -84,5 +87,13 @@ export const MarsBotAphrodite: MarsBotCorp = {
     }
     bumpCorpStat(game, 'aphroditeSteps', steps);
     bumpCorpStat(game, 'aphroditeMc', amount);
+  },
+
+  /** The forecast mirror: the bot's 2 M€ per step of YOUR raise — the composer said nothing of it (the fuzz's reactions judge). */
+  venusIncreasedForecast(game: IGame, steps: number): ReadonlyArray<EffectForecastFact> {
+    const bot = marsBotOf(game);
+    return [forecast.exact({kind: 'automa-corporation', name: INFO.original, owner: bot.color, channel: 'automa-corporation'},
+      [actionPreviews.stockGain(bot, Resource.MEGACREDITS, MC_PER_STEP * steps)],
+      'Venus is terraformed a step', {id: 'aphrodite-bot', recipient: {kind: 'bot', color: bot.color}})];
   },
 };
