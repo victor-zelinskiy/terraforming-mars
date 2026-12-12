@@ -412,6 +412,13 @@ export function createCommandBarController(shell: CommandBarPort) {
     if (shell.govSupportServes) {
       return 'Government Support';
     }
+    if (shell.deckPickServing || shell.draftWorkspaceOwnsPad || shell.productionLossServes || shell.spendHeatActive || shell.botAttackActive ||
+        shell.venusBonusActive || shell.aresGlobalsActive) {
+      // A COMPOSITE SURFACE with the whole screen to itself names its DECISION, like the host's below: five of them fell
+      // through to the section underneath, and «КАРТА» stood in the corner of the heat price, the production loss, the
+      // planetary events and the draft's purchase.
+      return activeTaskSummary.value?.kickerKey ?? 'Awaiting decision';
+    }
     if (shell.effectDecisionActive) {
       // EMBEDDED: the bar names the STAGE the crumb above already names —
       // one voice in two places, exactly as the embedded reveal does. The
