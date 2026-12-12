@@ -77,6 +77,13 @@ describe('ConsolePlayResultGains — what the play adds beyond its resources', (
     expect(vp.find('[data-vp-formula]').exists()).to.eq(false);
     expect(w.find('[data-result-gain]').exists()).to.eq(false);
 
+    expect(vp.classes(), 'a gain is no loss').to.not.include('con-resgain--loss');
+    // A card that COSTS a point says so in the row's tone of a loss, with a minus — never on the gain's plate («ПО -1» in mint).
+    const lost = gainsOf({vp: {kind: 'fixed', value: '-1'}}).find('[data-result-vp]');
+    expect(lost.classes()).to.include('con-resgain--loss');
+    expect(lost.find('b.con-resgain__num').text()).to.eq('−1');
+    expect(lost.attributes('data-printed-vp'), 'the server\'s own value').to.eq('-1');
+
     const word = gainsOf({vp: {kind: 'variable', value: 'by condition'}});
     expect(word.find('b.con-resgain__num').classes(), 'a VP the play cannot know yet is said in a word').to.include('con-resgain__num--word');
     expect(word.find('[data-result-vp]').attributes('data-vp-kind')).to.eq('variable');

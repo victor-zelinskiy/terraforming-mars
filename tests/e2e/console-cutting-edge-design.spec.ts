@@ -10,7 +10,7 @@
  *      on the dock's «⚡» chip (both ends painted — the witness RECORDS the token off the product's own writes, never a
  *      sampler); the hand album's strip, the
  *      lifted requirement on Lake Marineris' cassette (`waived`) and its plate; Lake Marineris' composer: the requirement
- *      row («требование игнорируется»), the «Сработает» modifier chip and its R3 tile; the press: the spend token leaves
+ *      row («Требование … игнорируется»), the «Сработает» modifier chip and its R3 tile; the press: the spend token leaves
  *      the dock chip into the face's cassette, the chip is gone, the server spent it; the SECOND CLIENT reads the armed
  *      effect on the rival's Information zone while it stands;
  *  (B) Special Design armed (fhd): Grass met ONLY thanks to ±2 (`decisive`); Comet spends it FOR NOTHING — the info-tone
@@ -260,7 +260,7 @@ test.describe('TR49 — the one-play class', () => {
       await openComposer(page, LAKE);
       const req = page.locator(`${COMPOSER} [data-composer-req]`);
       await expect(req).toHaveAttribute('data-req-state', 'waived');
-      await expect(req).toContainText('требование игнорируется');
+      await expect(req.locator('.con-composer__reqrow-state'), 'the kicker says «Требование», the state says the verb').toHaveText('игнорируется');
       await expect(req).toContainText('Новаторская разработка');
       await expect(page.locator(`${COMPOSER} [data-forecast-chip="modifier"]`), 'the «Сработает» row leads with the modifier').toHaveCount(1);
       await shoot(page, preset.id, '05-lake-composer');

@@ -193,7 +193,7 @@ describe('the submit funnel', () => {
     // (What a browser's fetch rejects with when the request never got an answer.)
     fetches[0].reject(new TypeError('Failed to fetch'));
     expect((await ticket.settled).status).to.eq('failed');
-    expect(root.alerts).to.deep.eq(['Error sending input,']);
+    expect(root.alerts).to.deep.eq(['Error sending input']);
     expect(transportRequestInProgress()).to.eq(false);
     // (The autopilot's weather, `lost-answer`: without the re-fetch the page kept the question the server had moved on
     // from, and the next press was refused STALE_PROMPT — a second error over one lost packet.)

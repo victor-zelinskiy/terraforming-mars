@@ -916,3 +916,10 @@ html.con-profile-tv .con-iyield__zero { font-size: .9rem; }
     }
 }
 html.con-profile-tv .con-agrant__node { width: 1.22rem; height: 1.22rem; font-size: .8rem; }
+/* …and the couch's node is a fifth taller than the row was drawn for: in the one-line plate its two lines of nodes stood on the
+   plate's own edge, and the winner's condition beside them was a caption of 22 px. The plate takes its air, the words their size. */
+html.con-profile-tv .con-agrant--inline:not(.con-agrant--compact) {
+    padding-block: .22rem;
+    .con-agrant__body { row-gap: .22rem; }
+    .con-agrant__win-text { font-size: .7rem; }
+}

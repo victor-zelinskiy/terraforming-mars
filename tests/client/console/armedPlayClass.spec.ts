@@ -108,7 +108,7 @@ describe('the ONE-PLAY class in the play surfaces (TR49)', () => {
       const [row] = composerRequirementViews([partyWaived]);
       expect(row).to.include({waived: true, met: true, decisive: true, label: partyNameKey(PartyName.MARS), printed: 'ruling or 2 delegates', iconClass: '', emblem: 'assets/parties/redux/mars-first.png'});
       expect(row.now).eq('your delegates on the resolution of that party: 0 of 2');
-      expect(requirementStateText(row)).eq('Requirement ignored');
+      expect(requirementStateText(row)).eq('Is ignored');
     });
 
     it('a party requirement met THROUGH AN ALLIANCE (TR62) is a standing modifier of the party family — the partner named', () => {
@@ -202,7 +202,7 @@ describe('the ONE-PLAY class in the play surfaces (TR49)', () => {
       expect(w.effective).is.undefined;
       expect(s).to.include({waived: false});
       expect(s.effective).is.not.undefined;
-      expect(requirementStateText(w)).eq('Requirement ignored');
+      expect(requirementStateText(w)).eq('Is ignored');
       expect(requirementStateText(s)).eq('Met thanks to the modifier');
     });
 

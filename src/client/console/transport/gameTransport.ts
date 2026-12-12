@@ -1889,7 +1889,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
       // response that would not parse or a presenter that threw while applying it. The second was told to the player
       // as «cannot contact the server» and filed under the network's noise (`requestFailure.ts` reads which it is).
       if (requestFailed('the submit', e) === 'network') {
-        r.showAlert('Error sending input,', CANNOT_CONTACT_SERVER);
+        r.showAlert('Error sending input', CANNOT_CONTACT_SERVER);
         // …AND THE TRUTH IS FETCHED AGAIN: the network may have lost the ANSWER of a move the server MADE (a Deck on a
         // couch's Wi-Fi — the autopilot's weather, `lost-answer`). Without it the page kept the question the server had
         // moved on from, and the player's next press was refused STALE_PROMPT — a second error over one lost packet,
@@ -2105,7 +2105,10 @@ export function waitForUpdate(immediate = false): void {
         // (The alert owns the chain from here — a wait on the player, in plain view; its dismissal re-arms.)
         disarmPoll();
         disarmPoll = () => {};
-        r.showAlert('Error with input', `Received unexpected response from server (${xhr.status}). This is often due to the server restarting.`, () => waitForUpdate());
+        // (The player's own language: a line built with the status in it had no translation and stood in English on the couch. The
+        // status goes where it is read — the journal.)
+        requestRefused('the poll', xhr.status, xhr.statusText);
+        r.showAlert('Error fetching state', 'Unexpected response from server. Please try again.', () => waitForUpdate());
         return;
       }
       try {
