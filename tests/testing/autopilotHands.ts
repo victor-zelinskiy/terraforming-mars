@@ -150,6 +150,29 @@ export function composerLayoutPress(row: PilotLayoutRow | undefined, n: number):
 }
 
 /**
+ * WHERE A TURN GOES (both pilots'): the wheel that leads to a section and the press that enters it — RT's five and LT's
+ * three that start something. In rotation by the game and the turn, so one game visits them all.
+ *
+ * The browser's pilot had it since its second version; the bottle's played its hand and passed — a seventeen-generation
+ * game of fifteen passes that never traded, bought a project or opened the Parliament by its own turn. Twenty-four
+ * browser games of 2026-12-12 named eighteen lies of the rail, the same twenty-four tables in the bottle none of them.
+ */
+export const TURN_SECTIONS: ReadonlyArray<{name: string, keys: ReadonlyArray<'Period' | 'Comma' | 'Enter' | 'ArrowUp' | 'ArrowRight' | 'ArrowDown' | 'ArrowLeft'>}> = [
+  {name: 'hand', keys: ['Period', 'Enter']},
+  {name: 'card-actions', keys: ['Period', 'ArrowUp']},
+  {name: 'trading', keys: ['Period', 'ArrowRight']},
+  {name: 'standard-projects', keys: ['Comma', 'Enter']},
+  {name: 'parliament', keys: ['Period', 'ArrowDown']},
+  {name: 'hand', keys: ['Period', 'Enter']},
+  {name: 'hydro', keys: ['Period', 'ArrowLeft']},
+  {name: 'convert-plants', keys: ['Comma', 'ArrowLeft']},
+  {name: 'card-actions', keys: ['Period', 'ArrowUp']},
+  {name: 'convert-heat', keys: ['Comma', 'ArrowRight']},
+];
+/** Three menus in four go to a section and are played there; the fourth is the thumb's. */
+export const TURN_SECTION_SHARE = 0.75;
+
+/**
  * WHERE A PLAYER LOOKS WHILE THE OTHERS MOVE. A person at a shared table opens a screen of their own between two turns and
  * reads it while another seat plays; the pilots went straight from their last press to the rivals' moves, so a foreign
  * move met a look only by chance — and the states that live there (a look at the colonies lent to a rival's trade, then

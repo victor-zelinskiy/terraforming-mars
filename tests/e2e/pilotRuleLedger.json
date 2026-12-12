@@ -47,7 +47,8 @@
       "id": "bonus-rotation",
       "restricts": "Changes section every 15 presses",
       "pilots": [
-        "browser"
+        "browser",
+        "bottle"
       ],
       "walkedBy": [
         {
