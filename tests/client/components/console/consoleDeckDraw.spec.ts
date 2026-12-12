@@ -11,6 +11,8 @@ import {displayedDeckSize, holdDeckDisplay, isDeckDisplayHeld, isDeckDisplaySeed
 import {claimWorkspaceOutcome, markWorkspaceOutcomeArrivalFlown, releaseWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
+import {CardName} from '@/common/cards/CardName';
+import {ColonyName} from '@/common/colonies/ColonyName';
 
 /**
  * The deck-draw controller: the gates the scene rests on. The two that must
@@ -375,7 +377,7 @@ describe('consoleDeckDraw', () => {
     });
 
     it('seeds nothing for the batch its workspace has ALREADY flown — the cards left the pile before the answer', () => {
-      const source = {type: 'card', cardName: 'Focused Organization'};
+      const source: CardDrawRevealModel['source'] = {type: 'card', cardName: CardName.FOCUSED_ORGANIZATION};
       claimWorkspaceOutcome('card-actions', 'Focused Organization', ['draw'], 0, 1);
       // Claimed, not flown yet: the flight that will deal it takes the seed over.
       seedDeckDrawHold(view(185, []), view(184, [batch(4, 1, undefined, source)]));
@@ -386,7 +388,7 @@ describe('consoleDeckDraw', () => {
       expect(isDeckDisplayHeld(), 'nobody is left to let it go').to.eq(false);
       expect(displayedDeckSize(184)).to.eq(184);
       // A batch of another owner in the same moment is still owed its flight.
-      seedDeckDrawHold(view(185, []), view(184, [batch(6, 1, undefined, {type: 'colony', colonyName: 'Luna'})]));
+      seedDeckDrawHold(view(185, []), view(184, [batch(6, 1, undefined, {type: 'colony', colonyName: ColonyName.LUNA})]));
       expect(displayedDeckSize(184)).to.eq(185);
       releaseWorkspaceOutcome('the test is over', {force: true});
     });
