@@ -316,7 +316,7 @@ for (const preset of PRESETS) {
       await expect.poll(() => cursorParty(page), {timeout: 10_000, message: 'the cursor starts on the first area on offer'}).toBe(SCIENTISTS);
       await expect(page.locator(`.con-parl__party[data-party="${MARS}"] [data-pseal-pick]`), 'Mars First reads «3 → 0»').toHaveText(/3\s*→\s*0/);
       await expect(page.locator(`.con-parl__party[data-party="${SCIENTISTS}"] [data-pseal-pick]`), 'the Scientists read «1 → 0»').toHaveText(/1\s*→\s*0/);
-      await expect(page.locator('.con-parl__party[data-party="Unity"] [data-pseal-pick]'), 'an empty area names its reason').toContainText('Область пуста');
+      await expect(page.locator('.con-parl__party[data-party="Unity"] [data-pseal-pick]'), 'an empty area names its reason — one word, whole').toHaveText('Пусто');
       const ring0 = await plaqueBoxes(page);
       await moveCursorTo(page, MARS, 'ArrowDown');
       await expect(page.locator('[data-parl-support-reading]'), 'the panel reads the cursor\'s area').toHaveAttribute('data-support-current', '3');
