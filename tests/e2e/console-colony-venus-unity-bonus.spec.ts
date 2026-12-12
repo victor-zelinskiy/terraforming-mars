@@ -25,8 +25,6 @@ import {readSettled} from './settledRead';
 const OUT = path.resolve('screenshots', 'venus-unity-bonus');
 const VENUS = 'Venus Redux';
 const TABLES = ['field-venus-unity-trade', 'venus-trade-unity-bonus', 'venus-trade-unity-bonus-2p'] as const satisfies ReadonlyArray<FixtureName>;
-/** The tables whose trade pays the rich reward (three totals, their arithmetic, a notice) — the result rail runs out of room there. */
-const RICH_REWARD: ReadonlySet<FixtureName> = new Set<FixtureName>(['venus-trade-unity-bonus', 'venus-trade-unity-bonus-2p']);
 
 async function shoot(page: Page, name: string): Promise<void> {
   fs.mkdirSync(OUT, {recursive: true});
@@ -152,9 +150,11 @@ for (const fixture of TABLES) {
     expect(rung, 'the rail carries its rung').toBeGreaterThanOrEqual(0);
     expect(ladder.holds[rung], `the rail stands inside its box on the rung it took (${rung})`).toBe(true);
     expect(ladder.holds.slice(0, rung), `…and no gentler rung holds it — a concession is never made with room to spare (rung ${rung})`).toEqual(new Array<boolean>(rung).fill(false));
-    // (The two rehearsal tables hold the rich reward — three totals, their arithmetic, a notice: the stage has no room for it.)
-    if (RICH_REWARD.has(fixture)) {
-      expect(rung, 'the rail took a rung of its ladder — the stage had no room to give').toBeGreaterThan(0);
+    // …AND AT THE COMFORTABLE RUNG NOTHING IS LEFT OUT: the rail says of the other owners too, «there are none» included (the
+    // first statement the ladder gives up). Which rung the rich reward takes is not asked: it was «one at least» while the
+    // totals' pictures stood three times their size, and since 2026-12-12 the whole of it fits.
+    if (rung === 0) {
+      await expect(rail, 'the rail says what the other owners get, none included').toContainText(/Другим игрокам/i);
     }
 
     // ── THE COMMIT: Venus moves by the trade's fixed step.

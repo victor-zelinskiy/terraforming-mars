@@ -117,7 +117,8 @@ type Probe = {
   /** The marker proxy's distinct POSES in flight: [ms, x, y]. */
   proxy: Array<[number, number, number]>;
   /** The marker proxy's LIFT off the rail (max |y − rail y|) and the marker's own height — the arc in the profile's scale. */
-  lift: {max: number, cube: number};
+  /** `max` — the highest the proxy was SEEN above the rail; `rise` — how high the leg says it goes; `cube` — its height. */
+  lift: {max: number, rise: number, cube: number};
   cubesOnEnd: Array<string>;
 };
 
@@ -140,7 +141,7 @@ type Tr37Seen = {
   cubeDrawn: Array<number>;
   cube: Array<number>;
   /** The marker proxy in flight: its centre, its height, and how far above the end row's centre it stands. */
-  proxy: {x: number, y: number, h: number, lift: number | null} | null;
+  proxy: {x: number, y: number, h: number, lift: number | null, rise: number} | null;
   /** The card-bonus cover lifting: its centre, and node k's centre and width at that moment. */
   cover: {at: Point | null, node: Point | null, nodeWidth: number} | null;
   viewer: string;
@@ -242,6 +243,7 @@ async function armProbe(page: Page, viewer: string, cardStep: number, endStep: n
       proxy = {
         x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), h: Math.round(r.height * 10) / 10,
         lift: row === undefined ? null : Math.round(((row.top + row.height / 2) - (r.top + r.height / 2)) * 10) / 10,
+        rise: Math.max(0, ...Array.from(proxyEl.querySelectorAll<HTMLElement>('[data-marker-rise]')).concat(proxyEl).map((el) => Number(el.dataset.markerRise ?? 0))),
       };
     }
     let cover: Tr37Seen['cover'] = null;
@@ -295,7 +297,7 @@ async function readProbe(page: Page): Promise<Probe> {
   const p: Probe = {
     samples: samples.length, steps: [], crumbMisses: [], parlOutsideHand: false, parlMax: 0, wsMax: 0, ownHead: false,
     degraded: [], stranded: false, parlFirst: undefined, landedMs: undefined, bar: [], cube: [], cubeDrawn: [], tr: [], mc: [], inf: [], band: [], beat: [], hand: [],
-    cover: [], coverBirth: undefined, nodeAtBirth: undefined, nodeWidth: 0, viewer: [], chip: [], proxy: [], lift: {max: 0, cube: 0}, cubesOnEnd: [],
+    cover: [], coverBirth: undefined, nodeAtBirth: undefined, nodeWidth: 0, viewer: [], chip: [], proxy: [], lift: {max: 0, rise: 0, cube: 0}, cubesOnEnd: [],
     longTasks, pt0: zero.perf,
   };
   const note = (series: Series, ms: number, value: string) => {
@@ -346,6 +348,7 @@ async function readProbe(page: Page): Promise<Probe> {
       if (v.proxy.lift !== null) {
         p.lift.cube = Math.max(p.lift.cube, v.proxy.h);
         p.lift.max = Math.max(p.lift.max, v.proxy.lift);
+        p.lift.rise = Math.max(p.lift.rise, v.proxy.rise);
       }
     }
     if (v.cover !== null) {
@@ -734,7 +737,10 @@ for (const preset of PRESETS) {
       expect(probe.cubesOnEnd, `blue's cube alone stood on ⑧ at the end (${dump})`).toEqual([viewer]);
       // THE LIFT is in the profile's scale: the arc off the rail is a fraction of the cube on 1080 and on 4K alike.
       expect(probe.lift.cube, `the proxy's height was measured (${dump})`).toBeGreaterThan(0);
-      expect(probe.lift.max / probe.lift.cube, `the arc off the rail reads against the cube (${JSON.stringify(probe.lift)})`).toBeGreaterThan(0.3);
+      // How HIGH is the leg's own word (`data-marker-rise`): the top is one moment of the glide, and the highest of the frames
+      // that happened to be drawn is the machine's speed (10.5 of 15 px under a full load). That it ROSE is what was seen.
+      expect(probe.lift.rise / probe.lift.cube, `the arc off the rail reads against the cube (${JSON.stringify(probe.lift)})`).toBeGreaterThan(0.3);
+      expect(probe.lift.max, `…and it was seen off the rail (${JSON.stringify(probe.lift)})`).toBeGreaterThan(0);
 
       // ── 5. red, without reloading, with the Parliament open: the walk played on their table; the notification's detail is the
       // journal's there — a door into the very table they stand at opened nothing (`noticeOpensParliament`) ──

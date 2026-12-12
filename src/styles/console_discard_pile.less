@@ -156,14 +156,21 @@
 }
 
 /* WHAT A HEAD KEEPS AT ITS RIGHT END STANDS CLEAR OF THE PLATE (`discardPile.discardPileStands`): the plate's own width and
-   its lane, given at the pace the plate comes out. (A margin, not a padding: the zone's own box moves, whole.) */
-.con-wshead__trailing.con-dpile-clear,
-.con-hand__discard.con-dpile-clear {
-    margin-right: 11.4rem;
-}
+   its lane, given at the pace the plate comes out.
+   A HEAD'S ZONE IS MOVED, NEVER GIVEN ROOM: a margin took its 11.4rem from the line — from the aux zone, whose layer of
+   filters stands in the flow unseen while a stage is open — so the filters wrapped to a second tier, the head grew by 84 px
+   at 4K and the whole stage under it slid down and back («Наука о поселениях»: the ledger the wave leaves from). The two
+   heads whose zone is ELASTIC (the journey's grid, the Parliament's strip of seats, set from the left) and the hand's own
+   plate (its neighbours stand against it) give way inside their own line. */
+@con-dpile-clear: 11.4rem;
+.con-wshead__trailing.con-dpile-clear { transform: translateX(-@con-dpile-clear); }
+:is(.con-wshead--flow, .con-parl__head) > .con-wshead__trailing.con-dpile-clear { transform: none; margin-right: @con-dpile-clear; }
+.con-hand__discard.con-dpile-clear { margin-right: @con-dpile-clear; }
 .con-wshead__trailing,
 .con-hand__discard {
-    transition: margin-right calc(240ms * var(--motion-scale, 1)) @con-ease-standard;
+    transition:
+        transform calc(240ms * var(--motion-scale, 1)) @con-ease-standard,
+        margin-right calc(240ms * var(--motion-scale, 1)) @con-ease-standard;
 }
 
 /* ASIDE — «Информация» stands over the stage the pile belongs to: the plate goes back under the strip by the way it came
