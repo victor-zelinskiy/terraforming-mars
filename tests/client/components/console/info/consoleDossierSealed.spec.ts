@@ -54,9 +54,9 @@ describe('ConsoleDossierSealed — another seat\'s score under its seal', () => 
     expect(fact('milestones').find('.con-dsealed__value').text()).to.eq('2');
     expect(fact('milestones').find('.con-dsealed__label').text()).to.eq($t('Milestones'));
 
-    // Nothing funded: the disc keeps its quiet mark and the count reads zero.
+    // Nothing funded: the disc keeps its category's own quiet sign (never a bare ring) and the count reads zero.
     expect(fact('awards').findAll('img.con-dsealed__emblem')).to.have.length(0);
-    expect(fact('awards').find('.con-dsealed__glyph--none').exists()).to.eq(true);
+    expect(fact('awards').find('svg.con-dsealed__glyph--none').exists(), 'the category\'s sign').to.eq(true);
     expect(fact('awards').find('.con-dsealed__value').text()).to.eq('0');
     expect(fact('awards').find('.con-dsealed__label').text()).to.eq($t('Awards'));
   });

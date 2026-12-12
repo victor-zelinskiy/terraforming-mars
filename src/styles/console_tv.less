@@ -434,8 +434,10 @@ html.con-profile-tv {
     /* …AND THE SEAL TAKES THE ROW'S EMPTY MIDDLE TRACK TOO (`grid-column: 2 / 4`, its right edge still on the value
        axis): in the third track alone «ПОЛУЧЕНО» at the couch's size lost its last letters — «ПОЛУЧ…» (15 px, the 4K
        census, 2026-12-10). A milestone row holds nothing in the middle track. */
-    .con-strat__ownseal { grid-column: 2 / 4; padding: .12rem .3rem .12rem .24rem; gap: .18rem; }
-    .con-strat__ownseal-cube { width: .62rem; height: .62rem; }
+    /* …AND IT READS ON TWO LEVELS, like every live row beside it («✓ 8/8» over «ДОСТУПНО»): the cube over the word. On one
+       line the cube took the word's last three letters even there («ПОЛУЧ…», the 4K pictures, 2026-12-12). */
+    .con-strat__ownseal { grid-column: 2 / 4; flex-direction: column; align-items: flex-end; padding: .2rem .24rem .16rem; gap: .16rem; }
+    .con-strat__ownseal-cube { width: .8rem; height: .8rem; }
     /* ON THE COUCH THE WORD IS THE SEAL: «ПОЛУЧЕНО» at a readable size takes the whole room beside the medal — the
        tick after it stood under the list's edge (2026-12-06). The cube says who, the word says done; the tick says
        nothing the word has not (it stays the mark of the profiles whose word is small). */
@@ -2147,6 +2149,13 @@ html.con-profile-tv {
     /* A modifier of the play is a SENTENCE with no printed graphic and no words beside it: it takes the tile's width, not
        the graphic's well («Требования глобальных…» in a third of an empty tile). */
     .con-efx__effbody > .con-efx__canvas:only-child:has(.con-efx__graphic-text) { flex: 1 1 auto; width: auto; }
+
+    /* THE DOSSIER'S ACTION TILES ARE READ BY THEIR NAMES: one line of the caption type held seven letters («Индустр…»,
+       «Горные м…», «Поедате…» — six names of seven). Two lines, every tile the same; the plate's own fit counts the taller tile
+       and gives «+N» the rest. A short list stands in wider tiles (`--dact-wide`, the fit's own reading). */
+    .con-dacts { --dact-wide: 6.2; }
+    .con-dact__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; height: 2.3em; box-sizing: content-box; }
+    .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */
     .con-botattack__head .con-prompt-head__ask, .con-botattack__ask, .con-botattack__limit { max-width: 44rem; }
