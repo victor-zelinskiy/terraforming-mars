@@ -642,6 +642,12 @@
     },
     "text/ellipsis/span.con-wshead__subject": {
       "issue": 400
+    },
+    "text/echo/span.con-wshead__subject/span.con-jrail__label": {
+      "accepted": "the start's crumb names the step the player stands on and the journey rail under it names every step, this one among them: the rail is the road, the crumb is the place, and the one word is what joins them"
+    },
+    "text/echo/span.con-ovd__obs-badge/span.con-ovrich": {
+      "accepted": "an observation of the game's overview: a heading and a sentence of prose that happens to open with its subject («Стандартные проекты» · «Стандартные проекты были у … планом Б») — a title and its text, never one fact printed twice"
     }
   }
 }
