@@ -131,7 +131,8 @@
              }">
           <span class="con-deckpick__vlabel">{{ $t(row.label) }}</span>
           <span class="con-deckpick__vdetail">{{ verdictText(row.detail) }}</span>
-          <span v-if="row.chips.length > 0" class="con-deckpick__vchips">
+          <!-- (`data-chips-partial`: the row names the PRICE — what the prelude itself brings is printed on its face; one that burns says it all.) -->
+          <span v-if="row.chips.length > 0" class="con-deckpick__vchips" :data-chips-partial="row.burns ? undefined : ''">
             <span v-for="(chip, c) in row.chips" :key="c" class="con-deckpick__vchip" :data-verdict-chip="chip.kind">
               <span class="con-deckpick__vchip-icon" :class="chipIconClass(chip)" aria-hidden="true"></span>
               <span class="con-deckpick__vchip-num" v-bind="chip.kind === 'megacredits' ? promiseAttrs(poolPromise('megacredits', chip.from, chip.to)) : {}">{{ chip.from }} → {{ chip.to }}</span>
