@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {buildRewardView, buildTraversalRewardViews, HydroPlayerSnapshot} from '../../../../src/client/components/hydronetwork/hydroReward';
+import {buildRewardView, buildTraversalRewardViews, HydroPlayerSnapshot, snapshotAfterPrice} from '../../../../src/client/components/hydronetwork/hydroReward';
 import {HYDRO_STAGES} from '../../../../src/client/components/hydronetwork/hydroStages';
 
 function snapshot(overrides: Partial<HydroPlayerSnapshot> = {}): HydroPlayerSnapshot {
@@ -40,6 +40,22 @@ describe('buildRewardView', () => {
     expect(steel.lines[0]).deep.include({labelKey: 'Steel', before: 6, after: 8, delta: 2});
     const plants = buildRewardView({stage: stage(1), snapshot: snapshot({plants: 4}), rewardChoice: 1});
     expect(plants.lines[0]).deep.include({labelKey: 'Plants', before: 4, after: 6, delta: 2});
+  });
+
+  it('THE PRICE LEAVES FIRST: steel paid for the move is gone before stage 1 pays steel', () => {
+    // (Delta Works: 1 steel for 1 energy. «500 → 502» stood beside a rail that read 501.)
+    const paid = snapshotAfterPrice(snapshot({steel: 500}), {steel: 1});
+    const steel = buildRewardView({stage: stage(1), snapshot: paid, rewardChoice: 0});
+    expect(steel.lines[0]).deep.include({before: 499, after: 501, delta: 2, chained: true});
+    const plants = buildRewardView({stage: stage(1), snapshot: paid, rewardChoice: 1});
+    expect(plants.lines[0].chained, 'a pool the price did not touch').eq(undefined);
+    const free = snapshot();
+    expect(snapshotAfterPrice(free, {steel: 0}), 'no steel in the price — the same base').eq(free);
+  });
+
+  it('a traversal\'s later stage over the same pool is chained, its first is not', () => {
+    const v = buildTraversalRewardViews({steps: [{position: 1, choice: 1}, {position: 6}], snapshot: snapshot({plants: 4, plantTags: 3})});
+    expect(v.combined.lines.map((l) => [l.before, l.after, l.chained])).deep.eq([[4, 6, undefined], [6, 9, true]]);
   });
 
   it('pos 2: energy vs heat production by chosen option', () => {
