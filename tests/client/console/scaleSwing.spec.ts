@@ -350,12 +350,11 @@ describe('PL-330 — the scales\' steps fly beside an ocean\'s TR', () => {
   const before = view({}, {temperature: -12, oxygenLevel: 4, oceans: 3});
   const after = view({terraformRating: 23, megacredits: 2}, {temperature: -10, oxygenLevel: 5, oceans: 4});
 
-  it('the plan subtracts what another owner of the response holds: +3 with the ocean\'s 1 held is the scales\' 2 (and no guessed answer)', () => {
+  it('the plan subtracts what another owner of the response holds: +3 with the ocean\'s 1 held is the scales\' 2', () => {
     expect(scaleStepRatingPlan(before, after), 'alone, +3 for two steps reads as nobody\'s').is.undefined;
     const plan = scaleStepRatingPlan(before, after, 1);
     expect(plan?.rating).eq(2);
     expect(plan?.moves.map((m) => m.accent)).deep.eq(['temperature', 'oxygen']);
-    expect(plan?.reaction).is.undefined;
   });
 
   it('the seed holds the scales\' 2 beside the ocean\'s 1 held in the same block; an OLDER hold still means «never twice»', () => {

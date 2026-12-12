@@ -1112,10 +1112,11 @@ export function withRailAnswerTags(rail: RailReward | undefined, tags: Partial<R
  * the scale's»), and the ruling Greens' M€ for THAT rating is a reaction to a
  * cause this chain does not carry: held here it ticked on the touchdown of the
  * PRICE (PL-002 — the answer before its reason). So when the branch raises a
- * scale and the chain carries no rating of its own, the STOCK M€ answers are
- * handed to the scale-step beat — which flies the rating off the marker and
- * ticks them a beat after its touchdown; a PRODUCTION answer (the Greens' M€
- * production for a plant step beside a scale step) stays the chain's. Pure.
+ * scale and the chain carries no rating of its own, the STOCK M€ answers leave
+ * this chain: the scale-step beat flies the rating off the marker, and the
+ * card-reaction stage tells the answer off the server's own record after that
+ * touchdown; a PRODUCTION answer (the Greens' M€ production for a plant step
+ * beside a scale step) stays the chain's. Pure.
  */
 export function withoutScaleStepAnswers(
   branch: ActionPreviewBranch | undefined,
