@@ -1445,6 +1445,9 @@ html.console-native {
 /* (The slot is ZOOMED, so a length of its own transform is zoomed with it: at 4K two big cards stood at ×2.97, the .2rem lift
    was 24 px, and with the growth and the ring it passed the row's top clearance — the ring was cut flat. The lift is divided
    back, like every other rem inside a zoomed slot.) */
+/* (…and the pick's band hangs over a card that has already grown toward the row's top: a big one lost the upper edge of
+   «✓ ВЫБРАНА». On a stage it sits lower on the card's edge.) */
+:is(.con-cards__strip, .con-composer__beatrow).con-ws-stage-row > .con-cards__slot .con-cards__pickband { top: -.25rem; }
 :is(.con-cards__strip, .con-composer__beatrow).con-ws-stage-row > .con-cards__slot--focused {
     transform: translateY(calc(-.2rem / var(--con-cards-zoom, 1) * var(--con-cursor-gate, 1))) scale(calc(1 + (var(--con-ws-focus-scale, 1.045) - 1) * var(--con-cursor-gate, 1)));
 }

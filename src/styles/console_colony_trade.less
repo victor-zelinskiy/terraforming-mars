@@ -146,8 +146,9 @@
     box-shadow: inset 0 0 0 .05rem fade(@con-mint, 30%);
     pointer-events: none;
     /* Over its own card's focus lift: the focused slot is a transformed box later in the zone, and without a z it
-       painted over the caption that names it («БОНУС КОЛОНИИ 2/2» half-covered at 4K — colony polish 1). */
-    z-index: 2;
+       painted over the caption that names it («БОНУС КОЛОНИИ 2/2» half-covered at 4K — colony polish 1). Above the
+       cursor's own ring too (z 3 of `.con-cursor()`): it ran through the middle of the letters. */
+    z-index: 5;
     /* Arrives with the frame it captions (held by `--bonus-held`). */
     transition: opacity calc(160ms * var(--motion-scale, 1)) ease;
 }
