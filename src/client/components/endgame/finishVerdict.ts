@@ -162,6 +162,13 @@ function detectPattern(ctx: InsightContext, records: Array<RareCandidateRecord>)
   const secondVp = lines[1]?.vp ?? 0;
   const note = (type: FinishPattern, accepted: boolean, reason: string) => records.push({type, accepted, reason});
 
+  // ── LEVEL ON POINTS — no point decided it, so no line about points is true: the M€ tiebreaker did (the rules' own), and
+  //    the score's table beside this banner says exactly that («Ничья по ПО — решает M€»). ──
+  if (m === 0) {
+    note('normal', true, 'level on points — the tiebreaker settled it');
+    return {pattern: 'normal', rarity: 'common', line: scaleLine(ctx), chips: [], reason: 'level on points'};
+  }
+
   // ── DRAMA first — the SHAPE of the game outranks any strategic pattern (§5). ──
   // 1) Finish-line comeback (trailed by a real gap, took the lead very late).
   const lateLead = t?.winnerTookLeadGen !== undefined && t.winnerTookLeadGen >= ctx.generation - 1;
@@ -172,7 +179,7 @@ function detectPattern(ctx: InsightContext, records: Array<RareCandidateRecord>)
       chips: [valChip(`−${t?.maxDeficit}`, 'VP', 'bad'), vpChip(m)], reason: 'comeback'};
   }
   // 2) Hidden scoring reveal — the winner was behind at ~2/3 but won.
-  if (t?.earlyGap !== undefined && t.earlyGap < 0 && m > 0) {
+  if (t?.earlyGap !== undefined && t.earlyGap < 0) {
     const rarity: FinishRarity = m >= 10 ? 'rare' : 'notable';
     note('hidden_scoring_reveal', rarity !== 'notable', `behind at 2/3 (gap ${t.earlyGap}), won by ${m}`);
     return {pattern: 'hidden_scoring_reveal', rarity,
@@ -183,7 +190,7 @@ function detectPattern(ctx: InsightContext, records: Array<RareCandidateRecord>)
   // ── CLOSE GAMES — the close verdict IS the story; only close DECIDERS can be rare (§5). ──
   if (isClose) {
     const top = [...w.topCards].sort((a, b) => b.victoryPoint - a.victoryPoint)[0];
-    if (top !== undefined && m >= 1 && top.victoryPoint >= m && top.victoryPoint >= 5) {
+    if (top !== undefined && top.victoryPoint >= m && top.victoryPoint >= 5) {
       note('single_card_swing', true, `${top.cardName} ${top.victoryPoint} ≥ margin ${m}`);
       return {pattern: 'single_card_swing', rarity: 'rare',
         line: {key: 'In a tight game, ${0}’s ${1} alone was worth more than the final gap.', params: [playerP(w.name, w.color), cardP(top.cardName)]},
@@ -191,7 +198,7 @@ function detectPattern(ctx: InsightContext, records: Array<RareCandidateRecord>)
     }
     note('single_card_swing', false, `best card ${top?.victoryPoint ?? 0} vs margin ${m}`);
     const awards = w.breakdown.awards ?? 0;
-    if (m >= 1 && awards >= m && awards >= 5) {
+    if (awards >= m && awards >= 5) {
       note('award_swing', true, `awards ${awards} ≥ margin ${m}`);
       return {pattern: 'award_swing', rarity: 'rare',
         line: {key: 'The award points were the difference for ${0}: +${1} VP, more than the final gap.', params: [playerP(w.name, w.color), scoreP(awards)]},
@@ -204,7 +211,7 @@ function detectPattern(ctx: InsightContext, records: Array<RareCandidateRecord>)
       line: src !== undefined ?
         {key: 'A handful of points decided it — the decisive ones came from ${0}.', params: [stratP(ctx, w.color, src.archetype)]} :
         scaleLine(ctx),
-      chips: m > 0 ? [gapChip(m)] : [], reason: 'close finish'};
+      chips: [gapChip(m)], reason: 'close finish'};
   }
 
   // ── SOLID / LARGE / BLOWOUT — strategic finishes only on real DOMINANCE (§2–§4). ──

@@ -153,6 +153,19 @@ describe('finishVerdict — Iteration 20: no over-claimed strategic finishes (§
   });
 });
 
+describe('finishVerdict — level on points', () => {
+  it('says the tiebreaker, whatever the winner scored by: no handful of points decided a tie', () => {
+    const tie = 'Level on points — the title was settled on the M€ tiebreaker.';
+    const v = buildFinishVerdict(ctx(pl('red', 'Nastya', 48, {lines: [det('cityGreenery', 21)]}), pl('blue', 'Victor', 48), 0));
+    expect(v).to.include({scale: 'photo_finish', titleKey: 'Photo finish', rarity: 'common'});
+    expect(v?.line.key).to.eq(tie);
+    expect(v?.chips).to.deep.eq([]);
+    // CONTROL — one point apart, the points are the story again.
+    expect(buildFinishVerdict(ctx(pl('red', 'Nastya', 49, {lines: [det('cityGreenery', 21)]}), pl('blue', 'Victor', 48), 1))?.line.key)
+      .to.eq('A handful of points decided it — the decisive ones came from ${0}.');
+  });
+});
+
 describe('finishVerdict — verdict line carries interactive terms (§8)', () => {
   it('a plain blowout line carries an accented score + player term', () => {
     const v = buildFinishVerdict(ctx(pl('red', 'Nastya', 100), pl('blue', 'Victor', 58), 42));
