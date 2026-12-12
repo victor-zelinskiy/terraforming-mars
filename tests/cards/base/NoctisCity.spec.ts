@@ -11,6 +11,8 @@ import {churn, runAllActions} from '../../TestingUtils';
 import {BoardName} from '../../../src/common/boards/BoardName';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {cast} from '../../../src/common/utils/utils';
+import {Phase} from '../../../src/common/Phase';
+import {Payment} from '../../../src/common/inputs/Payment';
 
 describe('NoctisCity', () => {
   let card: NoctisCity;
@@ -45,6 +47,34 @@ describe('NoctisCity', () => {
 
     const noctis = game.board.getSpaceOrThrow(SpaceName.NOCTIS_CITY);
     expect(noctis.tile?.tileType).to.eq(TileType.CITY);
+  });
+
+  /*
+   * A TILE BESIDE THE RESERVED AREA CHARGES FOR A PLACEMENT NEXT TO IT (Ares), and there is no other cell to take: the
+   * price is part of the card's (#406 · #407 — the engine fuzz, seed 2079950621: the play was offered, paid and half done
+   * when the placement threw «Placing here costs 2 M€»).
+   */
+  it('Ares: the reserved area\'s own bill is asked beside the card\'s — a seat that cannot pay both is not offered the card', () => {
+    const [game, player] = testGame(2, {aresExtension: true});
+    game.phase = Phase.ACTION;
+    player.production.add(Resource.ENERGY, 1);
+    player.cardsInHand.push(card);
+    const noctis = game.board.getSpaceOrThrow(SpaceName.NOCTIS_CITY);
+    const beside = game.board.getAdjacentSpaces(noctis)[0];
+    beside.tile = {tileType: TileType.NUCLEAR_ZONE};
+    beside.adjacency = {bonus: [], cost: 2};
+
+    player.megaCredits = 19;
+    expect(player.canPlay(card), '18 for the card, 2 for the place').is.false;
+    expect(card.unplayableReason(player)).deep.include({type: 'megacredits', params: ['1']});
+
+    player.megaCredits = 20;
+    expect(player.canPlay(card)).is.not.false;
+    expect(card.unplayableReason(player)).is.undefined;
+    player.playCard(card, {...Payment.EMPTY, megacredits: 18});
+    runAllActions(game);
+    expect(noctis.tile?.tileType).eq(TileType.CITY);
+    expect(player.megaCredits).eq(0);
   });
 
   it('Can play with 0 energy on Arabia Terra when energy production space is available', () => {

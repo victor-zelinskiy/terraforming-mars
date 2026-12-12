@@ -9,7 +9,7 @@ import {OrOptions} from '../../inputs/OrOptions';
 import {AddResourcesToCard} from '../../deferredActions/AddResourcesToCard';
 import {CardRenderer} from '../render/CardRenderer';
 import {Card} from '../Card';
-import {CardResourceTrader, CardTradeDoorSpec, cardTradeDoorOption} from '../../colonies/cardTradeDoor';
+import {CardResourceTrader, CardTradeDoorSpec, cardTradeDoorOption, cardTradeDoorReason} from '../../colonies/cardTradeDoor';
 import * as actionReason from '../actionReasons';
 import * as actionPreviews from '../actionPreviews';
 import {cardSource, effectChoice} from '../../inputs/choiceContext';
@@ -65,11 +65,10 @@ export class TitanFloatingLaunchPad extends Card implements IProjectCard {
 
   // Branch order MUST match action(): trade-for-free first, add-floater second.
   public actionPreview(player: IPlayer) {
-    // ONE named blocker, from the SAME code the gate is (`Colonies.canTrade` is
-    // derived from `tradeBlockedReason`). The card's own floater cost is checked
-    // first — it is the only condition this card adds.
-    const tradeBlocked = player.colonies.tradeBlockedReason();
-    const canTrade = this.resourceCount > 0 && tradeBlocked === undefined;
+    // ONE named blocker, from the SAME code the gate is — the shared card door's: the card's own floater first (the
+    // only condition this card adds), then the trade's, judged by the door's own terms.
+    const tradeBlocked = cardTradeDoorReason(player, this, TITAN_FLOATING_LAUNCHPAD_TRADE_DOOR);
+    const canTrade = tradeBlocked === undefined;
     return actionPreviews.orBranches(this, [
       {
         // NOT a trade of its own — the second entry point into the ONE trade,
@@ -85,10 +84,7 @@ export class TitanFloatingLaunchPad extends Card implements IProjectCard {
         // only trade fleet is already out», which it plainly is not. The
         // fallback is unreachable (the branch is available exactly when neither
         // condition holds) and stays only so the type is total.
-        unavailableReason: actionReason.ruleReason(
-          this.resourceCount === 0 ?
-            'No floaters on this card' :
-            tradeBlocked ?? 'No colony available to trade with'),
+        unavailableReason: actionReason.ruleReason(tradeBlocked ?? 'No colony available to trade with'),
       },
       {
         available: true,
@@ -118,7 +114,7 @@ export class TitanFloatingLaunchPad extends Card implements IProjectCard {
         return undefined;
       }),
     );
-    if (this.resourceCount === 0 || !player.colonies.canTrade()) {
+    if (cardTradeDoorReason(player, this, TITAN_FLOATING_LAUNCHPAD_TRADE_DOOR) !== undefined) {
       return orOptions.options[1].cb();
     }
     return orOptions.markChoiceContext(effectChoice(this));
