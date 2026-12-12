@@ -136,16 +136,27 @@ describe('motionClock — the kernel\'s clock and GSAP\'s, under the spec\'s han
   it('given back: GSAP\'s ticker runs on the wall again AT ONCE — its next frame is not parked by the clock\'s frames', async () => {
     await motion.advance(20_000);
     motion.uninstall();
-    const asked = Date.now();
-    // (Waited on the listener's own call — the claim is the wall's: how soon the real loop speaks again.)
-    await new Promise<void>((resolve) => {
-      const heard = (): void => {
-        gsap.ticker.remove(heard);
-        resolve();
-      };
-      gsap.ticker.add(heard);
-    });
-    expect(Date.now() - asked, 'the real loop\'s next frame, in ms of the wall').to.be.below(500);
+    // (Counted in TURNS of a frame-long timer, never in milliseconds: a starved machine stretches both alike — CI's loop
+    // once stood 573 ms inside one turn — while a parked ticker lets three hundred turns go by.)
+    let turns = 0;
+    let turn: ReturnType<typeof setTimeout> | undefined;
+    const count = (): void => {
+      turns++;
+      turn = setTimeout(count, 16);
+    };
+    turn = setTimeout(count, 16);
+    try {
+      await new Promise<void>((resolve) => {
+        const heard = (): void => {
+          gsap.ticker.remove(heard);
+          resolve();
+        };
+        gsap.ticker.add(heard);
+      });
+    } finally {
+      clearTimeout(turn);
+    }
+    expect(turns, 'the real loop\'s next frame, in frame-long turns of the event loop').to.be.below(40);
   }).timeout(15_000);
 
   // A suite that lends `requestAnimationFrame` while the clock stands (Vue's transitions reach for it) takes it back
