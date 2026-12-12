@@ -25,7 +25,7 @@ describe('awardDisplay.awardLeaders', () => {
     expect(leaders.map((l) => l.color)).to.deep.eq(['green', 'red']);
   });
 
-  it('is empty when the top score is 0 (no meaningful leader yet)', () => {
+  it('is empty when everybody is level at 0 (nobody leads yet)', () => {
     expect(awardLeaders([s('red', 0), s('blue', 0)])).to.deep.eq([]);
   });
 
@@ -33,7 +33,8 @@ describe('awardDisplay.awardLeaders', () => {
     expect(awardLeaders([])).to.deep.eq([]);
   });
 
-  it('ignores negative scores as non-leading', () => {
-    expect(awardLeaders([s('red', -1), s('blue', 0)])).to.deep.eq([]);
+  it('zero above a negative count (M€ production) leads: the server pays it the first place', () => {
+    expect(awardLeaders([s('red', -1), s('blue', 0)])).to.deep.eq([{color: 'blue', score: 0}]);
+    expect(awardLeaders([s('red', -2), s('blue', -2)]), 'level below zero').to.deep.eq([]);
   });
 });

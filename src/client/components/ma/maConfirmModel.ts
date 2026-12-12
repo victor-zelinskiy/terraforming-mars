@@ -26,6 +26,7 @@
  */
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
+import {awardLeaders} from '@/common/models/awardDisplay';
 import {maDisplayName, MaKind} from '@/client/components/ma/maArt';
 import {MaPriceReading, maPriceReading} from '@/client/console/maPriceReading';
 
@@ -112,7 +113,7 @@ export function buildMaConfirm(
   const mine = source.scores.find((s) => s.color === opts.myColor);
   const myScore = mine?.score ?? 0;
   const leaderScore = source.scores.reduce((max, s) => Math.max(max, s.score), 0);
-  const leaders = source.scores.filter((s) => s.score === leaderScore && s.score > 0);
+  const leaders = kind === 'award' ? awardLeaders(source.scores) : source.scores.filter((s) => s.score === leaderScore && s.score > 0);
   const thresholdMet = mine?.claimable === true ||
     (source.threshold !== undefined && myScore >= source.threshold);
 
@@ -123,7 +124,7 @@ export function buildMaConfirm(
       color: s.color,
       name: opts.playerName(s.color),
       score: s.score,
-      leader: s.score === leaderScore && s.score > 0,
+      leader: leaders.some((l) => l.color === s.color),
       viewer: s.color === opts.myColor,
     }));
   const viewerRow = rows.find((r) => r.viewer);
