@@ -13,7 +13,7 @@ import {readSettled} from './settledRead';
  *   (а) THREE ZONES ON THE TABLE'S LINES — in the hall the panel's top and bottom are the voting area's (±2 px), and the
  *       panel holds no void: the vertical room no zone block stands in is ≤ 15 % of its inner height;
  *   (б) the panel's box and the confirm's box stand still under LB / RB and ◀ ▶ (±1 px);
- *   (в) THE NUMBER IS THE VOICE: the result is ≥ 1.6 × the reading's kicker; «if you win» is ONE quiet line UNDER the
+ *   (в) THE NUMBER IS THE VOICE: the result (beside a levy — the balance) is ≥ 1.6 × the reading's kicker; «if you win» is ONE quiet line UNDER the
  *       number (`data-parl-vote-suffix`), never a second plate or a column with a head of its own; a zero reading
  *       («0 → +0») is not printed;
  *   (г) the seats are TABS on a row of their own (never on the kicker's line), at the couch floor on the TV;
@@ -204,7 +204,9 @@ const readPanel = (page: Page): Promise<PanelReading> => page.evaluate(() => {
   // ── (в) the voice: the inline boxes of the kicker's words and of the result's digits.
   const kicker = panel?.querySelector<HTMLElement>('[data-parl-kicker="reading"]') ?? null;
   // The NUMBER — the result's digits (a zero block has none: its calm word is not a voice to measure).
-  const result = panel?.querySelector<HTMLElement>('[data-parl-vote-yield] .con-iyield__out b') ?? null;
+  // Beside a LEVY the answer is the BALANCE: «−10 → 0 + 0 + 0 → +0 = −10» is a law that costs ten, and its payout is a term.
+  const result = panel?.querySelector<HTMLElement>('[data-parl-vote-yield] .con-iyield__net b') ??
+    panel?.querySelector<HTMLElement>('[data-parl-vote-yield] .con-iyield__out b') ?? null;
   const fontOf = (el: HTMLElement | null): number => {
     if (el === null) {
       return 0;
