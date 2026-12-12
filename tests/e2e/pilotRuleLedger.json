@@ -832,6 +832,20 @@
           "title": "a mission other than the second — the FINALE (mission 3 of 3)"
         }
       ]
+    },
+    {
+      "id": "composer-layout",
+      "restricts": "Lays a composer's units out before A; never A on an unfinished layout, never LB",
+      "pilots": [
+        "browser",
+        "bottle"
+      ],
+      "walkedBy": [
+        {
+          "spec": "tests/client/bottle/replayComposerLayout.bottle.ts",
+          "title": "A on an unfinished layout sends nothing; laid out, taken back by LB and laid out again — one play"
+        }
+      ]
     }
   ]
 }
