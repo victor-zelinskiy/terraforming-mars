@@ -58,6 +58,13 @@
       </div>
       <div v-else-if="formula || group.readings.length === 0" class="con-iyield__formula" :data-yield-count-rate="group.effect.count?.per"
            :data-yield-influence-term="influenceEnters(group.effect) ? 'true' : 'false'" aria-hidden="true">
+        <!-- THE FLAT PART the rates are added to («2 [times] + 1 [time] / 2 [influence]» — Colonial Affairs): the rule's line
+             printed the rate alone, «1 / [influence]», under a card that says «twice, +1 per 2 influence». -->
+        <template v-if="(group.effect.base ?? 0) !== 0">
+          <b class="con-iyield__num" data-yield-base>{{ group.effect.base }}</b>
+          <ConsoleYieldUnit :classes="unitClassesOf(group.effect)" />
+          <span class="con-iyield__plus">+</span>
+        </template>
         <!-- A COUNTED term at its OWN rate («2 [unit] / [city*] + 1 [unit] / [influence]» —
              Colonization Funding): both rates are stated, or the row would promise the
              influence's rate for the count. -->
@@ -83,6 +90,8 @@
             <PremiumCountGlyph class="con-iyield__glyph" :glyph="countGlyphOf(group.effect)!" />
             <span class="con-iyield__plus">+</span>
           </template>
+          <!-- …per so many points of influence («/ 2 [influence]»). -->
+          <b v-if="(group.effect.influenceStep ?? 1) > 1" class="con-iyield__num" data-yield-influence-step>{{ group.effect.influenceStep }}</b>
           <i class="con-iyield__inf"></i>
         </template>
         <span v-if="group.effect.cap !== undefined" class="con-iyield__cap">{{ capText(group.effect) }}</span>
@@ -484,7 +493,8 @@ function outText(y: InfluenceYield): string {
   const amount = y.amount ?? 0;
   // A MULTIPLIER reads «×k» — it is not a count of anything until the ledger multiplies it.
   if (yieldIsMultiplier(y.effect)) {
-    return (y.skipped !== undefined && amount > 0 ? '✕ ' : '') + '×' + amount;
+    // (A lost one is struck through by its ink — «✕ ×2» under that stroke was two crosses and a line.)
+    return '×' + amount;
   }
   if (y.skipped !== undefined && amount > 0) {
     return '✕ ' + amount;

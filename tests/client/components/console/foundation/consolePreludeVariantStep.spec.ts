@@ -165,7 +165,7 @@ describe('ConsolePreludeVariantStep — the choice made before the press', () =>
       card: CardName.ATMOSPHERIC_ENHANCERS,
       kind: 'placement-order',
       rows: [
-        row(0, {title: 'Ocean', tileType: TileType.OCEAN, sealed: true, available: false}),
+        row(0, {title: 'Ocean', tileType: TileType.OCEAN, sealed: true, available: false, notice: 'Placed'}),
         row(1, {title: 'City', tileType: TileType.CITY}),
       ],
       shared: [CARDS],
@@ -184,6 +184,8 @@ describe('ConsolePreludeVariantStep — the choice made before the press', () =>
       {'data-prelude-variant-row': '1', 'data-prelude-variant-branch': '1', 'data-prelude-variant-tile': 'city'},
     ]);
     expect(options.map((option) => option.state.off)).to.deep.eq([true, false]);
+    // The placed row SAYS so — as a thing done, never as the «no effect» note of a live option (which an `off` row never draws).
+    expect(options.map((option) => [option.done, option.quiet])).to.deep.eq([['Placed', undefined], [undefined, undefined]]);
     expect(w.find('.glyph-stub').exists(), 'the cursor\'s row (the first) is placed already').to.eq(false);
     expect(w.find('.con-pvariant__shared-label').text()).to.eq($t('With any variant'));
   });

@@ -122,6 +122,11 @@ only thanks to that discount would otherwise be dimmed while its own РАЗЫГ�
 **The hand shelf sorts by POTENTIAL** (playable-first, CONSOLE_MODE_CONCEPT §8) so its reading order
 survives the turn passing; on the viewer's own turn the two sets coincide.
 
+**A seat that has PASSED the generation counts zero** (2026-12-12), and so does everyone in the last greeneries and after the end:
+the position still holds cards and actions, but none of them can be done before the next generation — whose income, cards and spent
+actions are other numbers. «The turn is somebody else's» keeps every count; «my generation is over» does not. The e2e contract hands
+the turn over by the RIVAL's pass for this reason (`console-potential-availability.spec.ts`).
+
 ## 6. What did NOT change
 
 - **Execution stays impossible off-turn.** Every commit still gates on the server's live offer; the

@@ -82,7 +82,7 @@ describe('parliamentBand — the reading band says the REASON, in objects', () =
       expect(band.kicker).eq('Verdict');
       expect(kinds(band.chips)).deep.eq(['resolution', 'count', 'label', 'player', 'label']);
       // The Agenda step is stated at the VERDICT — v4 moved the marker with nothing saying why.
-      expect((band.chips[4] as {key: string}).key).eq('Agenda step');
+      expect((band.chips[4] as {key: string}).key).eq('+1 Career step');
       expect(band.committed, 'gate 1 stands before anything changes').eq(false);
     });
     it('the NEUTRAL player advances nothing, so nothing is claimed — the chip is the RULE, not the record', () => {

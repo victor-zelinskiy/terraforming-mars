@@ -82,6 +82,10 @@
           <div v-else-if="quiet(opt)" class="con-vchoice__reason con-vchoice__reason--quiet" data-vchoice-quiet>
             <span class="con-vchoice__reason-mark" aria-hidden="true">○</span>{{ reasonText(opt.quiet ?? '') }}
           </div>
+          <!-- DONE in an earlier step of this very choice: a fact, neither an offer nor a refusal. -->
+          <div v-else-if="opt.done !== undefined" class="con-vchoice__reason con-vchoice__reason--done" data-vchoice-done>
+            <span class="con-vchoice__reason-mark" aria-hidden="true">✓</span>{{ reasonText(opt.done) }}
+          </div>
         </div>
       </div>
     </template>
@@ -203,7 +207,7 @@ function destinationsLabel(d: VariantDestinations | undefined): string {
 /** Anything beside the print — words, the host's body, a refusal. */
 function hasText(opt: VariantChoiceOption): boolean {
   return opt.title !== '' || opt.color !== undefined || opt.door === true || slots.body !== undefined ||
-    (opt.state.off && opt.reason !== undefined && opt.reason !== '') || variantQuiet(opt);
+    (opt.state.off && opt.reason !== undefined && opt.reason !== '') || variantQuiet(opt) || opt.done !== undefined;
 }
 // Its root: the host reads the group's AXIS off the rendered tiles (components/rootEl.ts).
 const root = useTemplateRef<HTMLElement>('root');

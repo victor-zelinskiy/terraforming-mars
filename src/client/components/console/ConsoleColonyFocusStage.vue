@@ -638,7 +638,7 @@
             </div>
             <!-- WHAT THE TABLE ANSWERS to the income — the composers' «⚡ сработает» group, and the DOOR of the R3
                  «Эффекты» layer (PL-066): read BEFORE the press, never a surprise after it. -->
-            <ConsoleForecastDoor :reaction="forecastReaction" :canOpen="forecastCanOpen" :pulse="forecastPulse" data-unfold-late @open="openForecastLayer()" />
+            <ConsoleForecastDoor :reaction="forecastReaction" :included="forecastIncluded" :canOpen="forecastCanOpen" :pulse="forecastPulse" data-unfold-late @open="openForecastLayer()" />
           </div>
 
           <!-- THE COMPOSITION — where each part came from. The track's own
@@ -945,7 +945,7 @@ import ConsoleForecastLayer from '@/client/components/console/ConsoleForecastLay
 import {EffectForecast} from '@/common/models/EffectForecastModel';
 import {CardModel} from '@/common/models/CardModel';
 import {EffectOverlayStat} from '@/common/events/aggregate';
-import {forecastLayerAvailable, reactionChipsOf, VariantReaction} from '@/client/console/effectForecastModel';
+import {forecastLayerAvailable, reactionBesideTotal, VariantReaction} from '@/client/console/effectForecastModel';
 import {closeEffectForecastLayer, effectForecastOpen} from '@/client/console/consoleEffectForecast';
 import {
   foldForecastHost, forecastHostIntent, forecastOwnerColors as forecastOwnerColorsOf, forecastStatsByColor as forecastStatsByColorOf, openForecastHost, pulseForecastDoor,
@@ -1415,8 +1415,16 @@ const presentAvailable = computed((): boolean => {
 const forecast = computed((): EffectForecast | undefined => {
   return props.intent === 'trade' ? props.preview?.forecast : props.intent === 'build' ? props.preview?.buildForecast : undefined;
 });
+/** …read beside the trade's own total: what the total has summed is no addition to it (`reactionBesideTotal`). */
+const forecastBesideTotal = computed((): {reaction: VariantReaction, included: boolean} => {
+  const summed = props.intent !== 'trade' ? [] : rewardPackage.value.sources.flatMap((row) => row.kind === 'card' && row.card !== undefined ? [row.card] : []);
+  return reactionBesideTotal(forecast.value?.facts ?? [], new Set<string>(summed));
+});
 const forecastReaction = computed((): VariantReaction => {
-  return reactionChipsOf(forecast.value?.facts ?? []);
+  return forecastBesideTotal.value.reaction;
+});
+const forecastIncluded = computed((): boolean => {
+  return forecastBesideTotal.value.included;
 });
 const forecastAvailable = computed((): boolean => {
   return forecastLayerAvailable(forecast.value);

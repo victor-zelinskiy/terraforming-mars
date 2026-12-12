@@ -162,7 +162,9 @@
                       <span v-else-if="ftileRenderRoot(tile) !== undefined" class="con-efx__graphic card-container" v-i18n v-strip-effect-prefix>
                         <CardRenderData :renderData="ftileRenderRootOf(tile)" />
                       </span>
-                      <!-- A PARTY source (Turmoil Redux) has no printed block: its emblem stands where the card's graphic would. -->
+                      <!-- A PARTY's effect is its printed formula, the emblem before it (the tile stood half empty with the emblem
+                           alone); the LAW has no single block to draw — its party's emblem stands where the graphic would. -->
+                      <span v-else-if="ftileParty(tile) !== undefined" class="con-efx__graphic con-efx__graphic--party con-efx__graphic--formula"><ConsolePartyFormula :party="ftileParty(tile)!" :emblem="true" size="compact" /></span>
                       <span v-else-if="ftilePartyEmblem(tile) !== undefined" class="con-efx__graphic con-efx__graphic--party"><img class="con-efx__party-emblem" :src="ftilePartyEmblem(tile)" alt="" /></span>
                       <span v-else class="con-efx__graphic"><span class="con-efx__graphic-text">{{ ftileCanvasText(tile) }}</span></span>
                     </span>
@@ -438,6 +440,7 @@ import {ActionEffect} from '@/common/models/ActionPreviewModel';
 import type {ICardRenderEffect, ICardRenderRoot} from '@/common/cards/render/Types';
 import {EffectForecast, EffectForecastRecipient, forecastSourceIsCardless} from '@/common/models/EffectForecastModel';
 import {REDUX_PARTIES, ReduxParty} from '@/common/parliament/ParliamentTypes';
+import ConsolePartyFormula from '@/client/components/console/parliament/ConsolePartyFormula.vue';
 import {partyAccent, partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
 import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {EffectOverlayStat} from '@/common/events/aggregate';
@@ -1106,6 +1109,11 @@ function ftilePartyEmblem(tile: ForecastTileVm): string | undefined {
     return politicalEmblem(getResolution(source.name)?.party);
   }
   return source.kind === 'party' ? politicalEmblem(source.name) : undefined;
+}
+/** The PARTY whose standing effect a fact is — its formula is the tile's graphic. */
+function ftileParty(tile: ForecastTileVm): ReduxParty | undefined {
+  const source = tile.item.kind === 'fact' ? tile.item.fact.source : undefined;
+  return source?.kind === 'party' && (REDUX_PARTIES as ReadonlyArray<string>).includes(source.name) ? source.name as ReduxParty : undefined;
 }
 function politicalEmblem(party: string | undefined): string | undefined {
   return party !== undefined && (REDUX_PARTIES as ReadonlyArray<string>).includes(party) ? partyEmblemUrl(party as ReduxParty) : undefined;

@@ -105,6 +105,13 @@ describe('ConsolePlayedOverlay (category navigation)', () => {
     const wrapper = await make([player('red' as Color, 'Вы', RED_TABLEAU)]);
     expect(wrapper.vm.focusCategory).to.eq('corporation');
     expect(consolePlayedUi.focusCategory).to.eq('corporation');
+    expect(consolePlayedUi.openable).to.eq(true);
+    // THE BOT'S CORPORATION is no category — and A opens it (`openBotCorpZoom`): the bar says so.
+    wrapper.vm.focusCategory = 'botcorp';
+    await wrapper.vm.$nextTick();
+    expect([consolePlayedUi.focusCategory, consolePlayedUi.openable]).to.deep.eq(['', true]);
+    wrapper.vm.focusCategory = 'corporation';
+    await wrapper.vm.$nextTick();
     // The retired per-card focus API is gone from the component surface.
     expect((wrapper.vm as unknown as {focusKey?: unknown}).focusKey).to.be.undefined;
     expect(wrapper.findAll('[data-played-cat]').length).to.eq(5);
@@ -214,6 +221,7 @@ describe('ConsolePlayedOverlay (category navigation)', () => {
     const wrapper = await make([player('red' as Color, 'Вы', [])]);
     expect(wrapper.find('.con-played__void').exists()).to.be.true;
     expect(consolePlayedUi.focusCategory).to.eq('');
+    expect(consolePlayedUi.openable, 'nothing to open — the bar\'s A is greyed').to.eq(false);
     wrapper.unmount();
   });
 

@@ -4,7 +4,7 @@
         :class="{'con-forecast--descend': pulse}"
         data-forecast-row
         @click="emit('open')">
-    <ConsoleForecastReactions :reaction="reaction" />
+    <ConsoleForecastReactions :reaction="reaction" :included="included" />
     <span v-if="canOpen" class="con-forecast__key" aria-hidden="true"><GamepadGlyph control="stickR" /></span>
   </span>
 </template>
@@ -38,6 +38,8 @@ withDefaults(defineProps<{
   canOpen?: boolean,
   /** The one-shot COMMIT flare (`pulseForecastDoor`). */
   pulse?: boolean,
-}>(), {canOpen: false, pulse: false});
+  /** The total beside the door has summed these chips already: «в том числе» (`reactionBesideTotal`). */
+  included?: boolean,
+}>(), {canOpen: false, pulse: false, included: false});
 const emit = defineEmits<{(e: 'open'): void}>();
 </script>

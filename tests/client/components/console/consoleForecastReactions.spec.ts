@@ -3,8 +3,9 @@ import {mount} from '@vue/test-utils';
 import {defineComponent, h} from 'vue';
 import {globalConfig} from '../getLocalVue';
 import ConsoleForecastReactions from '@/client/components/console/ConsoleForecastReactions.vue';
-import {forecastChipRailRow, VariantReaction, VariantReactionChip} from '@/client/console/effectForecastModel';
+import {forecastChipRailRow, reactionBesideTotal, VariantReaction, VariantReactionChip} from '@/client/console/effectForecastModel';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
+import {EffectForecastFact} from '@/common/models/EffectForecastModel';
 
 /*
  * THE «⚡ сработает» GROUP of an «ИЛИ» option card — what the table adds if THIS branch is chosen. What this spec
@@ -25,10 +26,10 @@ function chip(over: Partial<VariantReactionChip> = {}): VariantReactionChip {
   return {key: 'megacredits', effect: GAIN, production: false, asks: false, facts: 1, ...over};
 }
 
-function mountGroup(reaction: VariantReaction) {
+function mountGroup(reaction: VariantReaction, included = false) {
   return mount(ConsoleForecastReactions, {
     global: {...globalConfig.global, stubs: {ActionEffectChip: ChipStub}},
-    props: {reaction},
+    props: {reaction, included},
   });
 }
 
@@ -54,6 +55,27 @@ describe('ConsoleForecastReactions — the «⚡ сработает» group of a
     expect(chips[0].find('.con-forecast__ask').exists()).to.equal(false);
     expect(group.findComponent(ChipStub).props('effect')).to.deep.equal(GAIN);
     expect(group.find('.con-forecast__vfx-more').exists(), 'nothing folded').to.equal(false);
+  });
+
+  it('BESIDE A TOTAL that has summed the answer it is «of which», never «will trigger» on top of it; what is not summed is said alone', () => {
+    const fact = (name: string, amount: number, you = true): EffectForecastFact => ({
+      id: `${name}-${amount}`, source: {kind: 'card', name, owner: 'blue', channel: 'trade'} as EffectForecastFact['source'],
+      certainty: 'exact', recipient: (you ? {kind: 'you'} : {kind: 'player', color: 'red'}) as EffectForecastFact['recipient'], timing: 'immediate' as EffectForecastFact['timing'],
+      effects: [{direction: 'gain', icon: 'megacredits', amount}], reason: 'r',
+    });
+    const hub = fact('Venus Trade Hub', 3);
+    const greens = fact('Greens', 2);
+    // «Ваш итог +10» holds the hub's 3: the group stands, and says it is a PART of the total.
+    const summed = reactionBesideTotal([hub], new Set(['Venus Trade Hub']));
+    expect([summed.included, summed.reaction.chips.map((c) => c.effect.amount)]).to.deep.equal([true, [3]]);
+    expect(mountGroup(summed.reaction, true).find('.con-forecast__vfx-label').text()).to.equal('Of which');
+    // A second answer the total does NOT hold is the only one said — 2, never 5.
+    const both = reactionBesideTotal([hub, greens], new Set(['Venus Trade Hub']));
+    expect([both.included, both.reaction.chips.map((c) => c.effect.amount)]).to.deep.equal([false, [2]]);
+    // Another seat's answer of the same card is nobody's total; nothing summed — the group as it always was.
+    expect(reactionBesideTotal([fact('Venus Trade Hub', 1, false)], new Set(['Venus Trade Hub'])).included).to.equal(false);
+    expect(reactionBesideTotal([hub, greens], new Set()).reaction.chips.map((c) => c.effect.amount)).to.deep.equal([5]);
+    expect(reactionBesideTotal([], new Set(['Venus Trade Hub']))).to.deep.equal({reaction: {chips: [], more: 0, total: 0}, included: false});
   });
 
   it('another seat\'s chip wears its owner; an asked one its «?»; a loss and a production plate their tones — none names a rail row', () => {

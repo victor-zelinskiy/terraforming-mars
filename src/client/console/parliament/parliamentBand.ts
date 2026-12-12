@@ -784,7 +784,8 @@ function verdictLine(sitting: BandSitting): BandLine {
   // advances nothing, and then nothing is claimed.
   const winner = summary.winner.player;
   if (winner !== undefined && winner !== 'neutral') {
-    chips.push({kind: 'label', key: 'Agenda step', tone: 'quiet'});
+    // (With its figure: «ШАГ КАРЬЕРЫ» alone at the line's end, after «ДЕЛЕГАТЫ 1», read as a label that had lost its value.)
+    chips.push({kind: 'label', key: '+1 Career step', tone: 'quiet'});
   }
   if (summary.winner.tieBreak !== undefined) {
     chips.push({kind: 'label', key: summary.winner.tieBreak === 'slot-priority' ?

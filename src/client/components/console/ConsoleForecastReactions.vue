@@ -7,7 +7,7 @@
     <span class="con-forecast__vfx-sep" aria-hidden="true"></span>
     <span class="con-forecast__vfx-head">
       <span class="con-forecast__bolt" aria-hidden="true">⚡</span>
-      <span class="con-forecast__vfx-label">{{ $t('Will trigger') }}</span>
+      <span class="con-forecast__vfx-label">{{ $t(included ? 'Of which' : 'Will trigger') }}</span>
     </span>
     <span v-for="rc in reaction.chips" :key="rc.key + '|' + rc.effect.amount"
           class="con-forecast__chip con-forecast__vfx-chip"
@@ -45,10 +45,12 @@ defineOptions({name: 'ConsoleForecastReactions'});
 const props = defineProps({
   /** The branch's reactions (the pure model's `variantReactionChips`). */
   reaction: {type: Object as PropType<VariantReaction>, required: true},
+  /** The host's total has summed these already (`reactionBesideTotal`): «в том числе», never «сработает» on top of it. */
+  included: {type: Boolean, default: false},
 });
 
 const ariaLabel = computed((): string => {
-  return `${translateText('Will trigger')}: ${props.reaction.total}`;
+  return `${translateText(props.included ? 'Of which' : 'Will trigger')}: ${props.reaction.total}`;
 });
 
 /** The row's chip vocabulary: whose (own / other seat), the degree («?»),

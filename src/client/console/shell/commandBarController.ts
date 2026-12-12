@@ -1331,7 +1331,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       }
       // The table is ONE page of stacks — no page verb at this level; LB/RB are the seat's.
       const cmds: Array<ConsoleCommand> = [];
-      cmds.push({control: 'confirm', label: 'Open', enabled: consolePlayedUi.focusCategory !== ''});
+      cmds.push({control: 'confirm', label: 'Open', enabled: consolePlayedUi.openable});
       if (consolePlayedUi.canCyclePlayer) {
         cmds.push({control: 'bumperL', control2: 'bumperR', label: 'Player'});
       }

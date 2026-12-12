@@ -441,7 +441,9 @@
           </div>
           <!-- THE COMPOSITION — the shared premium payment panel over the
                ONE canonical draft, with the room it deserves. -->
-          <div class="con-hydro__paypanel" data-unfold-item>
+          <!-- (`data-chips-partial`: the panel names the PRICE — the stage's own reward, chosen a step earlier, may give of the
+               very resource it is paid with: 5 → 4 steel here, and the dams' 2 steel beside it.) -->
+          <div class="con-hydro__paypanel" data-unfold-item data-chips-partial>
             <ConsolePaymentPanel :view="mixPaymentView"
                                  :mode="mixTwoLanes ? 'expanded' : 'compact'"
                                  :focus-unit="mixActiveLane"

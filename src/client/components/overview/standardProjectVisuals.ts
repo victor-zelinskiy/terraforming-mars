@@ -36,7 +36,7 @@ export const PROJECT_VISUAL: Partial<Record<CardName, StandardProjectVisual>> = 
   },
   [CardName.AQUIFER_STANDARD_PROJECT]: {
     iconClass: 'std-icon std-icon--ocean',
-    description: 'Place an ocean tile',
+    description: 'Place one ocean tile',
   },
   [CardName.GREENERY_STANDARD_PROJECT]: {
     iconClass: 'std-icon std-icon--greenery',
