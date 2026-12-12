@@ -191,7 +191,10 @@ export function readCase(event) {
   const tags = tagsOf(event);
   const extra = extraOf(event);
   const c = contextOf(event, 'cause');
-  const cls = c?.class ?? tags.cause;
+  // (The tag is the class as the game filed it; the context is the collector's copy — its scrubber cuts a credential's
+  // word before a colon, so a `token:` story stood there erased, and stands now as `token·` — #411.)
+  // A tag is cut at its length, and then the copy that goes on from it is the whole of it.
+  const cls = typeof c?.class === 'string' && (tags.cause === undefined || c.class.startsWith(tags.cause)) ? c.class : tags.cause;
   let cause;
   if (typeof cls === 'string' && cls !== '') {
     const dims = {};
@@ -202,7 +205,7 @@ export function readCase(event) {
     }
     for (const [key, value] of Object.entries(c ?? {})) {
       if (!['type', 'class', 'shape', 'tier'].includes(key) && value !== undefined && value !== null) {
-        dims[key] = String(value);
+        dims[key] = String(tags[key] ?? value);
       }
     }
     cause = {cls, shape: String(c?.shape ?? tags.shape ?? shapeOfClass(cls)), tier: String(c?.tier ?? tags.tier ?? ''), dims};
