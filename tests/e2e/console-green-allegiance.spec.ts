@@ -590,7 +590,7 @@ for (const preset of PRESETS) {
       expect(at(probe.inf, '2'), `the influence ticked to 2 on ③ (${dump})`).toBeDefined();
       expect(at(probe.inf, '2')!, `…no earlier than the landing on ③ (${dump})`).toBeGreaterThanOrEqual(at(probe.cube, '3')!);
 
-      // ── 4. red, without reloading, with the Parliament open: the walk played on their table; the notification opens the Parliament ──
+      // ── 4. red, without reloading, with the Parliament open: the walk played on their table; the notification's detail is the journal's there ──
       await red.bringToFront();
       await expect.poll(async () => {
         const series = (await readRedProbe(red)).cube;
@@ -600,7 +600,7 @@ for (const preset of PRESETS) {
       expect(redProbe.cube.map(([, s]) => s), `red's track walked blue's marker forward, step by step (${JSON.stringify(redProbe.cube)})`).toEqual(['1', '2', '3']);
       const told = redProbe.notes.find((n) => n.text.includes(CARD_RU));
       expect(told, `red was told of the play (${JSON.stringify(redProbe.notes)})`).toBeDefined();
-      expect(told!.detail, 'the card opens the Parliament — the object it is about').toContain('Парламент');
+      expect(told!.detail, 'over the Parliament the card offers the journal, never a door into the same table').toContain('Журнал');
       await shoot(red, preset.id, '04-red-table');
       expect(redErrors, 'no page error on red\'s page').toEqual([]);
       await red.close();

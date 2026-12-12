@@ -590,7 +590,7 @@ for (const preset of PRESETS) {
       expect(overflow, 'no overflow').toEqual([]);
       expect(pageErrors, 'no page error').toEqual([]);
 
-      // ── 6. red, without reloading, with the Parliament open: the cubes arrived; the notification opens the Parliament ──
+      // ── 6. red, without reloading, with the Parliament open: the cubes arrived; the notification's detail is the journal's there ──
       await red.bringToFront();
       await expect.poll(() => red.locator('[data-parl-neutral-cube]').getAttribute('data-count'), {timeout: 30_000, message: 'red\'s pool emptied as the cubes arrived'}).toBe('0');
       await expect(red.locator(`.con-parl__slot[data-instance^="${HC}"] .con-parl__tally-num`), 'red reads HC 4').toHaveText('4', {timeout: 15_000});
@@ -603,7 +603,7 @@ for (const preset of PRESETS) {
       const redNotes = await readRedWitness(red);
       const told = redNotes.find((n) => n.text.includes(CARD_RU));
       expect(told, `red was told of the play (${JSON.stringify(redNotes)})`).toBeDefined();
-      expect(told!.detail, 'the card opens the Parliament — the object it is about').toContain('Парламент');
+      expect(told!.detail, 'over the Parliament the card offers the journal, never a door into the same table').toContain('Журнал');
       fs.writeFileSync(`test-results/nationalist-movement-red-${preset.id}.json`, JSON.stringify(redNotes, null, 1));
       await shoot(red, preset.id, '02-red-table');
       expect(redErrors, 'no page error on red\'s page').toEqual([]);
