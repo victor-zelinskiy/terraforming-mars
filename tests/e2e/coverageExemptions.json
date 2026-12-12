@@ -19,6 +19,7 @@
     "con-tileplace": {"kind": "motion", "reason": "the tile placement's flight and its proxy"},
     "con-recv": {"kind": "motion", "reason": "the played card's receiving stage — the emergence space of a flight"},
     "con-terraformed": {"kind": "motion", "reason": "the «МАРС ТЕРРАФОРМИРОВАН» title scene — a beat, never a rest"},
+    "con-scaleswing": {"kind": "motion", "reason": "the parameter swing's tags («−1 · РТ остаётся», «МАКС.») — a directed beat beside the gliding markers"},
     "con-macere": {"kind": "motion", "reason": "the milestone / award ceremony — a beat, never a rest"},
     "con-bstage": {"kind": "motion", "reason": "the banner's corporation stage — a directed phrase (rise · stand · carry · read · sink, ~2.3 s): read moving, its cut classes judged by two looks"},
     "con-receipt": {"kind": "motion", "reason": "the table's receipt — a directed payout beat (lift · the tokens land in turn · read · fold): read moving, its cut classes judged by two looks"},

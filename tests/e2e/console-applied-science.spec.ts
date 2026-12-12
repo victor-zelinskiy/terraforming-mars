@@ -5,6 +5,7 @@ import {
   bootFixture, closeZoomViewer, createGameWithCards, openZoomViewer, crumbText, fetchPlayerModel, openActionFocus, openCardActions, openConsole, pickCards, playQueueCard,
   press, pressUntil, settle, soloGameConfig, submitSummary, waitQueueIdle, walkFocusUntil, walkToSummary,
 } from './consoleStart';
+import {restForCensus} from './censusRest';
 import {expectRailHonest} from './parliamentDrive';
 import {readSettled} from './settledRead';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
@@ -279,6 +280,7 @@ test.describe(`P43 Applied Science · the shared wild-resource choice · ${PRESE
     await expect(dossier, 'the card on screen is Birds').toHaveAttribute('data-target-dossier-card', 'Birds');
     await expect(dossier.locator('[data-target-dossier-count]'), 'what lies on it now: 1 animal').toHaveText('1');
     await shoot(page, 'k-dossier');
+    await restForCensus(page, 'the target\'s dossier');
     // LB/RB browse the step's cards — the dossier follows the card on screen.
     await press(page, 'KeyE', 600); // RB
     await expect(dossier, 'browsed to Dirigibles').toHaveAttribute('data-target-dossier-card', 'Dirigibles');
