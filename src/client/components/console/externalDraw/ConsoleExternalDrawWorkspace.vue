@@ -370,10 +370,10 @@ const progressText = computed((): string => {
       translateTextWithParams('Take ${0} cards', [String(total)]) :
       translateText('Take the card'));
 });
-/** The embedded rail's CAUSE («Принятая резолюция берёт для вас 6 карт»):
- *  the standalone surface states it in its own cause block, so the embedded
- *  one may not say less — but it is context the kicker and the source plate
- *  already frame, so on the rail it is its OWN member and the FIRST to yield
+/** The embedded rail's CAUSE — a CARD's own effect in its words: the
+ *  standalone surface states it in its own cause block, so the embedded
+ *  one may not say less. Context the kicker and the source plate already
+ *  frame, so on the rail it is its OWN member and the FIRST to yield
  *  width (an ellipsis inside its box), never folded into the state pill. */
 const causeText = computed((): string => {
   // (A RESOLUTION's draw is named by the plate beside it and counted by «Забрано: 1 из 2» — its sentence was cut to «Принятая

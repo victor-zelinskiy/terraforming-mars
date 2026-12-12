@@ -57,6 +57,17 @@ describe('a seat\'s status pill is as wide as what it says', () => {
     expect(shrinksUnderItsWord(denseRule(sheet))).to.deep.equal([]);
   });
 
+  it('a crowded SEAT knows how small it may be: its dot, the first letters of its name, its whole pill', () => {
+    // (Five seats, one of them acting: with no floor of its own the widest pill of the row stood out of its chip and under the next
+    //  one — «ОЗЕЛЕНЕНИЕ», 2026-12-13 — while a long name beside it kept letters to spare. A flex row cannot state that floor:
+    //  the smallest width of a line that does not wrap is the whole line. A grid's track states both ends.)
+    const seat = /\.con-status__ribbon--dense \.con-status__player \{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    expect(seat).to.match(/display:\s*inline-grid;/);
+    expect(seat).to.match(/grid-template-columns:\s*auto minmax\([\d.]+rem, auto\);/);
+    expect(seat).to.match(/min-width:\s*min-content;/);
+    expect(sheet, 'nothing takes the floor away again').to.not.match(/\.con-status__player[^{}]*\{[^}]*min-width:\s*0;[^}]*\}\s*\.con-status__ribbon/);
+  });
+
   it('CONTROL — the rule as it stood is told apart, and so is a pill that clips', () => {
     expect(shrinksUnderItsWord(' min-width: 0; ')).to.deep.equal(['the pill may shrink under its content (min-width: 0)']);
     expect(shrinksUnderItsWord(' min-width: 2rem; ')).to.deep.equal(['the pill may shrink under its content (min-width: 2rem)']);

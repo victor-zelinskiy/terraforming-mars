@@ -689,6 +689,20 @@
   &__error { color: #f0a0a0; }
 }
 
+/* THE COUCH'S TABLE. The lot is chosen HERE, and at the base 14rem two of them stood in the middle of an empty 4K screen with a
+   rank, a window and a lot number of 20 px. A lot takes the width its number on the table leaves it: two or three — the reader's
+   own size, four — a notch under it, five — the album's. (The name's length tiers are in `em`: the face scales as one.) */
+html.con-profile-tv .con-bidding {
+  .con-bidding__slot .con-tender { --tender-w: 22rem; }
+  .con-bidding__row:has(> .con-bidding__slot:nth-child(4)) .con-tender { --tender-w: 18.6rem; }
+  .con-bidding__row:has(> .con-bidding__slot:nth-child(5)) .con-tender { --tender-w: 14.8rem; }
+  .con-bidding__register-cap { font-size: 0.8rem; letter-spacing: 0.1em; }
+  .con-bidding__seat-tag { font-size: 0.74rem; letter-spacing: 0.08em; }
+}
+/* The Register's cover is a seal, not a page: the Committee's small line under it is engraved at the size of a card, and at the
+   Register's it is a smudge nobody reads. */
+.con-bidding__register .con-tender-back__sub { display: none; }
+
 @keyframes con-tender-deal {
   from { opacity: 0; transform: translate(-9rem, 0.4rem) rotate(-4deg); }
   to { opacity: 1; transform: none; }

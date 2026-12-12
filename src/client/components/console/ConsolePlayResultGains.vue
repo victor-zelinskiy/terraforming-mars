@@ -4,10 +4,10 @@
     <BarButtonIcon class="con-resgain__icon" :name="g.icon" />
     <span class="con-resgain__label">{{ $t(g.label) }}</span>
   </span>
-  <span v-if="vp !== undefined" class="con-resgain con-resgain--vp" data-result-vp
+  <span v-if="vp !== undefined" class="con-resgain con-resgain--vp" :class="{'con-resgain--loss': vpLost}" data-result-vp
         :data-printed-vp="vp.value" :data-vp-kind="vp.kind">
     <ConsoleVpBadge class="con-resgain__badge" :label="$t('VP')" />
-    <b class="con-resgain__num" :class="{'con-resgain__num--word': vp.kind === 'variable'}">{{ vp.value }}</b>
+    <b class="con-resgain__num" :class="{'con-resgain__num--word': vp.kind === 'variable'}">{{ vpShown }}</b>
     <span v-if="vp.formula !== undefined" class="con-resgain__formula" data-vp-formula>
       <img v-if="formulaTagIcon(vp.formula) !== undefined" class="con-resgain__formula-tag"
            :src="formulaTagIcon(vp.formula)" alt="" aria-hidden="true">
@@ -34,7 +34,7 @@
  * «РЕЗУЛЬТАТ» row, one chassis with the resource chips. Pure presentation: the host derives what the card brings
  * (`cardHasPassiveEffect` / `cardHasAction` / the result's `vp` section — the server's projection).
  */
-import {PropType} from 'vue';
+import {computed, PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import BarButtonIcon from '@/client/components/overview/BarButtonIcon.vue';
 import ConsoleVpBadge from '@/client/components/console/ConsoleVpBadge.vue';
@@ -45,9 +45,17 @@ export type ResultGain = {kind: 'effect' | 'action', icon: string, label: string
 export type ResultVp = {kind: 'fixed' | 'formula' | 'variable', value: string, formula?: ScoreFormula};
 
 defineOptions({name: 'ConsolePlayResultGains'});
-defineProps({
+const props = defineProps({
   gains: {type: Array as PropType<ReadonlyArray<ResultGain>>, default: () => []},
   vp: {type: Object as PropType<ResultVp | undefined>, default: undefined},
+});
+
+/** A card may COST points («−1»): the chip is a loss then — the row's amber, the minus a minus — never the gain's plate. */
+const vpLost = computed((): boolean => {
+  return props.vp !== undefined && /^[-−]/.test(props.vp.value);
+});
+const vpShown = computed((): string => {
+  return (props.vp?.value ?? '').replace(/^-/, '−');
 });
 
 function countGlyphs(formula: ScoreFormula) {

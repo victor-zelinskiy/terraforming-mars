@@ -736,6 +736,9 @@ describe('consoleStartState (T5 summary launch readout)', () => {
       expect(deploymentCrumb({...base, payPending: true}))
         .to.deep.eq({subject: 'Projects', stage: 'Purchase'});
       expect(deploymentCrumb(base)).to.deep.eq({subject: 'Preludes', stage: 'Playing'});
+      // …and a game with none never names them: the line stays where the corporation was played.
+      expect(deploymentCrumb({...base, hasPreludes: false})).to.deep.eq({subject: 'Corporation', stage: 'Playing'});
+      expect(deploymentCrumb({...base, hasPreludes: true})).to.deep.eq({subject: 'Preludes', stage: 'Playing'});
     });
 
     it('the FIRST-ACTION stage: the subject returns to the corporation, one-word tail', () => {

@@ -1222,6 +1222,8 @@ export function deploymentCrumb(signals: {
   corpPending: boolean,
   payPending: boolean,
   corpPick: boolean,
+  /** The start has a chapter of preludes — absent, it has (the scene says `false` where none is dealt, played or offered). */
+  hasPreludes?: boolean,
   /** Campaign: the comeback-bonus press owns the tail. */
   bonusPending?: boolean,
   /** Campaign: a merge press owns the tail. */
@@ -1308,6 +1310,11 @@ export function deploymentCrumb(signals: {
         'Preludes',
       stage: 'Action',
     };
+  }
+  // A GAME WITH NO PRELUDES ENDS WHERE IT STOOD: the corporation was the only card to play, and the line keeps it — «ПРОЛОГИ ›
+  // РОЗЫГРЫШ» over a rail that reads «КОРПОРАЦИЯ → ГОТОВО» named a chapter the game does not have (the 4K pass, 2026-12-13).
+  if (signals.hasPreludes === false) {
+    return {subject: startCorpStageLabel(), stage: 'Playing'};
   }
   return {subject: 'Preludes', stage: 'Playing'};
 }

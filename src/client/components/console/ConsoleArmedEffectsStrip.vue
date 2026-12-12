@@ -7,26 +7,31 @@
        data-armed-strip
        :data-armed-variant="variant"
        :data-armed-source="source?.sourceKey">
-    <span class="con-armed__spark" aria-hidden="true">⚡</span>
     <template v-if="variant === 'strip'">
-      <span class="con-armed__kicker" data-whole-or-none><span>{{ $t('For your next card') }}</span></span>
-      <span class="con-armed__art" :style="artStyle" aria-hidden="true"></span>
-      <span class="con-armed__source">{{ sourceName }}</span>
-      <!-- THE STRIP SAYS EACH THING ONCE, AND WHOLE: WHEN (the kicker), WHOSE (the art and the name), WHAT (the badge /
-           the struck plate of every effect). The last two are rigid. The formula repeats the plate in words, so it gives
-           room first, and the kicker second (the ⚡ says «armed») — and each gives ALL of it: whole, or not drawn
-           (`.con-whole-or-none()`), never «Т…». -->
-      <template v-for="e in effects" :key="e.key">
-        <span class="con-armed__effect" :class="['con-armed__effect--' + e.kind, {'con-armed__effect--held': e.held}]" :data-armed-kind="e.kind">
-          <span v-if="e.kind === 'requirementWaiver'" class="con-armed__struck" aria-hidden="true">{{ $t('Global requirements') }}</span>
-          <!-- the PARTY family (TR70): the printed party plate, struck — the face's own glyph of the waiver -->
-          <PremiumPartyRequirementGlyph v-else-if="e.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq" />
-          <span v-else class="con-armed__badge">{{ e.badge }}</span>
-        </span>
-      </template>
-      <span class="con-armed__formula" :class="{'con-armed__formula--held': formulaHeld}" data-whole-or-none><span>{{ formulas }}</span></span>
+      <!-- THE PLATE IS AS WIDE AS WHAT IT SAYS: the formula stands BESIDE it, never in it. The formula is drawn whole or not at all,
+           and the room it was refused in stayed inside the frame — a pill a third of whose length was empty (the couch's 4K). -->
+      <span class="con-armed__plate">
+        <span class="con-armed__spark" aria-hidden="true">⚡</span>
+        <span class="con-armed__kicker" data-whole-or-none><span>{{ $t('For your next card') }}</span></span>
+        <span class="con-armed__art" :style="artStyle" aria-hidden="true"></span>
+        <span class="con-armed__source">{{ sourceName }}</span>
+        <!-- THE STRIP SAYS EACH THING ONCE, AND WHOLE: WHEN (the kicker), WHOSE (the art and the name), WHAT (the badge with its
+             unit / the struck plate of every effect). The last two are rigid. The formula repeats the struck plate in words, so
+             it gives room first, and the kicker second (the ⚡ says «armed») — and each gives ALL of it: whole, or not drawn
+             (`.con-whole-or-none()`), never «Т…». -->
+        <template v-for="e in effects" :key="e.key">
+          <span class="con-armed__effect" :class="['con-armed__effect--' + e.kind, {'con-armed__effect--held': e.held}]" :data-armed-kind="e.kind">
+            <span v-if="e.kind === 'requirementWaiver'" class="con-armed__struck" aria-hidden="true">{{ $t('Global requirements') }}</span>
+            <!-- the PARTY family (TR70): the printed party plate, struck — the face's own glyph of the waiver -->
+            <PremiumPartyRequirementGlyph v-else-if="e.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq" />
+            <span v-else class="con-armed__badge">{{ e.kind === 'discount' ? `${e.badge} ${$t('M€')}` : e.badge }}</span>
+          </span>
+        </template>
+      </span>
+      <span v-if="formulas !== ''" class="con-armed__formula" :class="{'con-armed__formula--held': formulaHeld}" data-whole-or-none><span>{{ formulas }}</span></span>
     </template>
     <template v-else>
+      <span class="con-armed__spark" aria-hidden="true">⚡</span>
       <span v-for="e in effects" :key="e.key" class="con-armed__chip" :class="['con-armed__chip--' + e.kind, {'con-armed__chip--held': e.held}]" :data-armed-kind="e.kind">
         <span v-if="e.kind === 'requirementWaiver'" class="con-armed__struck con-armed__struck--chip" aria-hidden="true">{{ $t('Reqs') }}</span>
         <PremiumPartyRequirementGlyph v-else-if="e.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq con-armed__pprq--chip" />
@@ -79,11 +84,10 @@ const source = computed((): ArmedEffectView | undefined => {
 const sourceName = computed((): string => {
   return source.value?.sourceName ?? '';
 });
-/** Every effect in words, one line — drawn only where it stands whole. */
+/** The effects a plate only DRAWS, in words, one line — drawn only where it stands whole. A discount is none of them: its badge has
+ *  said the figure and the unit, and the kicker when it counts («[−25] Следующая карта −25 M€» told both twice). */
 const formulas = computed((): string => {
-  // (A discount's badge has said its figure and the kicker when it counts: its formula is the unit alone — «[−25] Следующая карта
-  //  −25 М€» told both twice.)
-  return props.effects.map((e) => (e.kind === 'discount' ? translateText('M€') : e.formula)).join(' · ');
+  return props.effects.filter((e) => e.kind !== 'discount').map((e) => e.formula).join(' · ');
 });
 const formulaHeld = computed((): boolean => {
   return props.effects.some((e) => e.held === true);
