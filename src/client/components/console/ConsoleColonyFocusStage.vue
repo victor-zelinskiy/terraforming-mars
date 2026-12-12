@@ -1775,7 +1775,9 @@ const focusedBonusQty = computed((): number => {
  * trade income — read AT THE MARKER on a trade (К-2: «Доберите 2 карты», never the tile's variable «X»).
  */
 const idDescription = computed((): string => {
-  if (bonusMode.value) {
+  // (…and on a TRADE whose payout has come to the owner's bonus: the stage is named «OWNER BONUS», and the trade's own rule
+  //  stood under its planet — «Add X animals to ANY card» beside a drawn card.)
+  if (bonusMode.value || presentedContext.value?.bonus === true) {
     return readingText({label: metadata.value.colony.description, params: []});
   }
   // (A BUILD reads what the berth pays — the trade's rule stood under the planet of a settlement being built.)
