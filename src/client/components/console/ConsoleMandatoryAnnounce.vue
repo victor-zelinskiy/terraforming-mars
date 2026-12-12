@@ -17,7 +17,8 @@
           {{ tone === 'gain' ? '▲' : '▼' }} {{ $t(toneTagKey) }}
         </span>
       </div>
-      <div class="con-mandatory__ask">{{ ask }}</div>
+      <!-- (An ask that only repeats its kicker — «РАЗЫГРАТЬ КАРТУ · Разыграть карту» — is said once.) -->
+      <div v-if="ask.trim().toLowerCase() !== kicker.trim().toLowerCase()" class="con-mandatory__ask">{{ ask }}</div>
       <div v-if="invitation !== undefined"
            class="con-mandatory__facts"
            data-sitting-invitation

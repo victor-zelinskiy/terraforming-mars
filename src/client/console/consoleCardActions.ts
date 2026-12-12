@@ -678,8 +678,9 @@ function passActivation(tile: {status: ActionStatus, usedThisGen: boolean}, acti
 
 const AVAILABILITY_DEFS: ReadonlyArray<{value: AvailabilityFilter, label: string}> = [
   {value: 'all', label: 'All'},
-  {value: 'available', label: 'Available'},
-  {value: 'unavailable', label: 'Unavailable'},
+  // (The actions it counts, in the plural its neighbour «Not activated» speaks: «Доступна 6 · Недоступна 1».)
+  {value: 'available', label: 'Available ones'},
+  {value: 'unavailable', label: 'Unavailable ones'},
 ];
 
 const ACTIVATION_DEFS: ReadonlyArray<{value: ActivationFilter, label: string}> = [

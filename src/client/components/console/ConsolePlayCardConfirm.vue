@@ -615,7 +615,7 @@
                         <!-- the PARTY family (TR70): the printed party plate, struck — the face's own glyph of the waiver -->
                         <PremiumPartyRequirementGlyph v-else-if="arm.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq" />
                         <span v-else class="con-armed__badge" aria-hidden="true">{{ armedEffectBadge(arm) }}</span>
-                        <span class="con-composer__rescat-armtext" :data-armed-kind="arm.kind">{{ armedEffectFormula(arm) }}</span>
+                        <span class="con-composer__rescat-armtext" :data-armed-kind="arm.kind">{{ arm.kind === 'discount' ? $t('off its price, M€') : armedEffectFormula(arm) }}</span>
                       </template>
                     </span>
                     <!-- THIS PLAY PASSES (class CT): what the pass leaves unused — the pass confirm's own lines, one reading. -->

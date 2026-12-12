@@ -235,7 +235,7 @@ describe('ConsoleExternalDrawWorkspace — the mandatory take of an external dra
     expect(activeInputAbsorbers()).to.not.include(ABSORBER);
   });
 
-  it('EMBEDDED, the shell chrome goes: no head, no cause plate, no `con-ws` marker, no motion id — the promise folds into the status rail', async () => {
+  it('EMBEDDED, the shell chrome goes: no head, no cause plate, no `con-ws` marker, no motion id — and a resolution\'s promise is the plate\'s and the counter\'s', async () => {
     const {wrapper, root, head, progress} = await standing(viewOf(take([A, B], 2, RESOLUTION_CAUSE)), true);
 
     expect(root().classes()).to.include('con-extdraw--embedded');
@@ -243,7 +243,7 @@ describe('ConsoleExternalDrawWorkspace — the mandatory take of an external dra
     expect(root().attributes('data-motion-surface'), 'an embedded step never claims the shared shade').to.eq(undefined);
     expect(head().exists(), 'the host\'s header carries the crumb').to.eq(false);
     expect(wrapper.find('.con-extdraw__cause').exists()).to.eq(false);
-    expect(wrapper.find('.con-extdraw__status-cause').text()).to.eq('The enacted resolution draws 2 card(s) for you');
+    expect(wrapper.find('.con-extdraw__status-cause').exists(), 'its sentence would say both again, cut').to.eq(false);
     expect(progress()).to.eq('Take 2 cards');
     // A resolution with no source marker on the prompt has nothing to inspect — the bar offers no «Source».
     expect(wrapper.findComponent(DockStub).props('view')).to.deep.eq({card: undefined, kindKey: 'Card', inspectable: false});

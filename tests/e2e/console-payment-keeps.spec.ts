@@ -73,7 +73,7 @@ for (const preset of [
       await expect(kept).toContainText(/не тратить\s*8/i);
       await expect(kept).toContainText('плата за место тайла');
       await expect(steel, 'steel pays for the card').toHaveText('2');
-      await expect(money.locator('.con-payrow__before')).toHaveText('9');
+      await expect(money.locator('.con-payrow__before'), 'nothing is taken: one figure, never «9 → 9»').toHaveCount(0);
       await expect(money.locator('.con-payrow__after'), 'the wallet is whole: what is kept is not spent').toHaveText('9');
       await expect(status).toHaveClass(/con-paystatus--exact/);
       fs.mkdirSync(OUT, {recursive: true});
