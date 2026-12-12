@@ -352,6 +352,7 @@ import {seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleSt
 import {seedParameterSwings} from '@/client/console/scaleSwing/scaleSwingDirector';
 import {seedDeckDrawHold} from '@/client/console/deckDraw/consoleDeckDraw';
 import {seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
+import {auditRailTruth} from '@/client/console/resourceTransfer/railTruth';
 import {openReactionSeedBlock, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 import {seedTerraformedScene} from '@/client/console/terraformedScene/terraformedScene';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -781,6 +782,7 @@ function update(path: typeof paths.PLAYER): void {
         seedCardReactionHolds(prevView as PlayerViewModel | undefined, model as PlayerViewModel, railHeldBefore,
           {only: (r) => r.root.player !== undefined && r.root.player !== viewerColor});
         seedVpShares(prevView as PlayerViewModel | undefined, model as PlayerViewModel);
+        auditRailTruth(prevView as PlayerViewModel | undefined, model as PlayerViewModel, railHeldBefore, snapshotRailHolds());
         playerView.value = nextViewSnapshot(playerView.value, model as PlayerViewModel);
         setTranslationContext(playerView.value);
         if (!preserveCardPickModal && !preserveOpenOverlay && !promptPreserved) {

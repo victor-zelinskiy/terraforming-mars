@@ -45,6 +45,10 @@ const DECLARED: Readonly<Record<string, ReadonlyArray<Declared>>> = {
     {sample: '[invariant] unanswered-intent:skip:card — the bar offers «Skip» (A) on card#401, A was pressed and taken 3×, and no press moved the picture',
       shape: 'invariant/unanswered-intent', needle: 'invariantBroken(`unanswered-intent:'},
   ],
+  // The rail's one judge — the class word is the channel (`stock` / `production` / `rating`).
+  'src/client/console/resourceTransfer/railTruth.ts': [
+    {sample: '[invariant] rail-truth:stock — stock:plants: the scenes of one answer hold +5, the server paid +3', shape: 'invariant/rail-truth', needle: 'invariantBroken(`rail-truth:'},
+  ],
   'src/client/console/shell/wiringController.ts': [
     {sample: '[workspace-stall] beat «hand:executing» torn down at the frame\'s own bound', shape: 'workspace-stall/beat-bound', needle: 'torn down at the frame\'s own bound'},
   ],

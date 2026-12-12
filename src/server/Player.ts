@@ -256,6 +256,8 @@ export class Player implements IPlayer {
 
   // Terraforming Rating
   public terraformRating: number = 20;
+  /** Every rating step gained since the server loaded the game (not saved) — `BaseStock.gained`'s twin for the rating. */
+  public ratingGained: number = 0;
   public hasIncreasedTerraformRatingThisGeneration: boolean = false;
   // TR gained directly from cards / effects (i.e. not from raising a global
   // parameter, whose contribution is tracked in `globalParameterSteps`). Used
@@ -642,6 +644,7 @@ export class Player implements IPlayer {
       // The seats first by rating may change with this raise — the veto's watch names who entered / left (RX42).
       withRatingVetoWatch(this, () => {
         this.terraformRating += steps;
+        this.ratingGained += steps;
       });
       this.hasIncreasedTerraformRatingThisGeneration = true;
       // `global` increases are already attributed via `globalParameterSteps`;

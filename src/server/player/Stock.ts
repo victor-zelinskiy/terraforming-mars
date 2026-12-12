@@ -44,6 +44,7 @@ export class Stock extends BaseStock {
     }
 
     this[resource] += delta;
+    this.noteGain(resource, delta);
 
     if (options?.log === true) {
       this.logUnitDelta(resource, delta, /* production*/ false, options.from, options.stealing);
