@@ -25,7 +25,7 @@ import {supersedeLookAsideForSitting} from '@/client/console/parliament/sittingR
 import {buildEffectDecision, declineModelOf, EffectDecisionAction, EffectDecisionSource, EffectDecisionViewModel, nextStageKeyOf} from '@/client/console/effectDecision/effectDecisionModel';
 import type {DeclineModel} from '@/client/console/optionalChoice';
 import {decisionPromptStamp, effectDecisionState, markDecisionPickAnswered, resetDecisionFocus} from '@/client/console/effectDecision/effectDecisionState';
-import {enterWorkspace, FrameAnchor, frameServing, goBoardHome, hostCarriesPlayersLook, pushWorkspaceFrame, pushWouldNestInItself, questionSetAside, setWorkspaceFramePhase, setWorkspaceFrameStage, setWorkspaceFrameSubject, stackYieldedToBoard, workspaceFrameHost, WorkspaceFrameKind, workspaceFrameKnown, workspaceFrameMounted, workspaceFrameParked, workspaceFramePhase, workspaceFrameSubject, workspaceHostForStep, workspaceStackAwaitsZone, workspaceStackState, workspaceStackTop, yieldedStackCards, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
+import {enterWorkspace, FrameAnchor, frameServing, goBoardHome, hostCarriesPlayersLook, pushWorkspaceFrame, pushWouldNestInItself, questionSetAside, setWorkspaceFramePhase, setWorkspaceFrameStage, setWorkspaceFrameSubject, stackYieldedToBoard, workspaceFrameHost, WorkspaceFrameKind, workspaceFrameKnown, workspaceFrameMounted, workspaceFrameParked, workspaceFramePhase, workspaceFrameSubject, workspaceHostForStep, workspaceStackAwaitsZone, workspaceStackState, workspaceStackTop, yieldedStackCards, yieldedStackHosts, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted, isReversible} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardTransaction} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {colonyBonusCollectOf, colonyBonusDiscardOf} from '@/client/console/colonyTrade/colonyResolution';
@@ -1437,6 +1437,11 @@ export function createRouterController(shell: RouterPort) {
     const stepHost = workspaceHostForStep();
     if (task.kind === 'colony' && stepHost !== undefined && workspaceOutcomeState.host === stepHost) {
       shell.openColoniesForPrompt();
+      return;
+    }
+    // …and a question whose host stands ASIDE FOR THE BOARD waits for it (#399): the trip's end opens it as the step it
+    // is (`whenStackYieldedToBoardChanges`) — a root of its own here is overwritten by the very flow it belongs to.
+    if (yieldedStackHosts(task.kind)) {
       return;
     }
     closeConsoleLayers();

@@ -21,7 +21,7 @@ import {displayNameForColor, participantDisplayName} from '@/client/components/m
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
-import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, yieldedStackHosts, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
@@ -986,8 +986,9 @@ export function createColonyController(shell: ColonyPort) {
    * reactive, so the heal still fires the moment the chain clears.
    */
   const colonyPromptStranded = computed((): boolean => {
+    // (…nor is one whose host is aside for the board: it waits for the return, like the running cinematic's.)
     return colonyPromptOpenable.value && !consoleState.task.deferred &&
-      workspaceFrameIndex('colonies') === -1;
+      workspaceFrameIndex('colonies') === -1 && !yieldedStackHosts('colony');
   });
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1161,6 +1162,10 @@ export function createColonyController(shell: ColonyPort) {
 
   function openColoniesForPrompt(): void {
     if (shell.restoreParkedWorkspace('colonies')) {
+      return;
+    }
+    // ITS HOST IS ASIDE FOR THE BOARD (#399): the pick is that flow's own next step and opens inside it when it is back.
+    if (yieldedStackHosts('colony')) {
       return;
     }
     const host = workspaceHostForStep();
