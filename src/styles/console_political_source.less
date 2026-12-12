@@ -48,6 +48,11 @@
    emblem where a card source draws its printed block. ── */
 .con-efx__graphic--party { display: flex; align-items: center; justify-content: center; min-height: 3.6rem; }
 .con-efx__party-emblem { width: 3.2rem; height: 3.2rem; object-fit: contain; }
+/* …and its printed formula, the emblem before it — the action menu's own drawing (`.con-cardactions__graphic--party`). */
+.con-efx__graphic--formula {
+    --con-pformula-zoom: 1;
+    .con-pformula__mech .pcard__mech { padding: 0; }
+}
 .con-efx__hero-rule--party { display: flex; align-items: center; justify-content: center; }
 .con-efx__hero-rule--party .con-efx__party-emblem { width: 62%; height: auto; max-height: 62%; }
 

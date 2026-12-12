@@ -778,7 +778,7 @@ const footCommands = computed((): Array<ConsoleCommand> => {
     }
     return [
       {control: 'bumperL', control2: 'bumperR', label: 'Players', priority: 1},
-      {control: 'confirm', label: 'Open', enabled: consolePlayedUi.focusCategory !== ''},
+      {control: 'confirm', label: 'Open', enabled: consolePlayedUi.openable},
       {control: 'back', label: 'To overview'},
       {control: 'inspect', label: 'Close', priority: 0},
     ];

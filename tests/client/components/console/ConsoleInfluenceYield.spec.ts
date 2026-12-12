@@ -6,7 +6,7 @@ import {PartyName} from '@/common/turmoil/PartyName';
 import {ParliamentModel, ParliamentPlayerModel} from '@/common/models/ParliamentModel';
 import ConsoleInfluenceYield from '@/client/components/console/parliament/ConsoleInfluenceYield.vue';
 import {voteYieldsOf} from '@/client/console/parliament/influenceYieldModel';
-import {getResolution} from '@/client/parliament/ClientParliamentManifest';
+import {allResolutions, getResolution} from '@/client/parliament/ClientParliamentManifest';
 
 /**
  * INFLUENCE → RESULT, the BLOCK (Turmoil Redux): what the formula row and the
@@ -40,6 +40,43 @@ const mountBlock = (id: string, opts: {formula: boolean, oneNumber: boolean, cap
   const yields = voteYieldsOf(resolution, model([seat('blue' as Color, 5, 3, [ColonyName.LUNA, ColonyName.LUNA, ColonyName.TITAN, ColonyName.MIRANDA])]), 'blue' as Color);
   return mount(ConsoleInfluenceYield, {props: {yields, ...opts}, global: {mocks: {$t: (key: string) => key}}});
 };
+
+describe('ConsoleInfluenceYield — the rule line says the WHOLE rule', () => {
+  it('a flat part and a rate per SEVERAL points of influence (Colonial Affairs): «2 [times] + 1 [time] / 2 [influence]»', () => {
+    const wrapper = mountBlock('RDX_UNITY_COLONIAL_AFFAIRS', {formula: true, oneNumber: false, captions: true});
+    const formula = wrapper.find('[data-yield-effect="colonyBonuses"] .con-iyield__formula');
+    expect(formula.findAll('.con-iyield__num').map((n) => n.text())).to.deep.eq(['2', '1', '2']);
+    expect(formula.find('[data-yield-base]').text()).to.eq('2');
+    expect(formula.find('[data-yield-influence-step]').text()).to.eq('2');
+    expect(formula.findAll('.con-iyield__plus').length).to.eq(1);
+  });
+
+  it('CONTROL — a law with neither prints neither (Jovian Tax Rights\' titanium: «1 / [influence]»)', () => {
+    const formula = mountBlock(RIGHTS_ID, {formula: true, oneNumber: false, captions: true}).find('[data-yield-effect="titanium"] .con-iyield__formula');
+    expect(formula.find('[data-yield-base]').exists()).to.eq(false);
+    expect(formula.find('[data-yield-influence-step]').exists()).to.eq(false);
+  });
+
+  it('every law of the catalog that declares a flat part or a step prints it in its rule line', () => {
+    // (Read off the catalog, so the next law cannot lose a term in silence.)
+    const silent: Array<string> = [];
+    for (const resolution of allResolutions()) {
+      for (const effect of resolution.scaled ?? []) {
+        if (effect.level !== undefined || effect.sequel !== undefined) {
+          continue; // (their rule lines are their own branches)
+        }
+        const formula = mountBlock(resolution.id, {formula: true, oneNumber: false, captions: true}).find(`[data-yield-effect="${effect.id}"] .con-iyield__formula`);
+        const numbers = formula.findAll('.con-iyield__num').map((n) => Number(n.text().replace('+', '')));
+        for (const term of [effect.base ?? 0, (effect.influenceStep ?? 1) > 1 ? effect.influenceStep! : 0]) {
+          if (term !== 0 && !numbers.includes(term)) {
+            silent.push(`${resolution.code} ${effect.id}: ${term}`);
+          }
+        }
+      }
+    }
+    expect(silent).to.deep.eq([]);
+  });
+});
 
 describe('ConsoleInfluenceYield — a counted part with no influence term (Jovian Tax Rights)', () => {
   it('the formula: «1 [M€ production] / [colony] · max 5» prints NO influence term, while the titanium formula beside it keeps «1 [titanium] / [influence]»', () => {

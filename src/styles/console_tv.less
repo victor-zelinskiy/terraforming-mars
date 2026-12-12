@@ -1926,6 +1926,10 @@ html.con-profile-tv {
         &__vp { font-size: var(--con-t-secondary); }
     }
 
+    /* THE ESPIONAGE ROW of a play composer (DP10): its skip, its note and the owner's own line were 27–29 px beside a row value of 38. */
+    .con-composer__esp-skip, .con-composer__esp-note, .con-composer__esp-own { font-size: var(--con-t-secondary, .9rem); }
+    .con-composer__esp-or { font-size: 13px; /* keep-px: inside the ×ui-scale chips zoom */ }
+
     /* ═══ 19b · MARSBOT TURN REVIEW («Разбор хода») ═══════════════
        The review body (.mbr, bot_review.less) is deliberately px-authored
        (shared with the desktop overlay) — on the TV it rendered at raw

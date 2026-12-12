@@ -285,7 +285,7 @@ import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef} fro
 import {Message} from '@/common/logs/Message';
 import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageData} from '@/common/logs/LogMessageData';
-import {Log} from '@/common/logs/Log';
+import {parseLocalizedLog} from '@/client/components/journal/logLocalization';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {JournalImpactChip} from '@/client/components/journal/journalEventChild';
@@ -440,7 +440,7 @@ const headerEntries = computed((): ReadonlyArray<string | LogMessageData> => {
   if (h === undefined) {
     return [];
   }
-  return Log.parse({message: $t(h.message), data: h.data});
+  return parseLocalizedLog(h);
 });
 const promptEntries = computed((): ReadonlyArray<string | LogMessageData> | undefined => {
   const p = props.notification.prompt;
@@ -448,7 +448,7 @@ const promptEntries = computed((): ReadonlyArray<string | LogMessageData> | unde
     return undefined;
   }
   const msg = p as Message;
-  return Log.parse({message: $t(msg.message), data: msg.data});
+  return parseLocalizedLog(msg);
 });
 const promptText = computed((): string | undefined => {
   const p = props.notification.prompt;
@@ -529,7 +529,7 @@ function iconClass(icon: string): string {
 }
 // One compact outcome line (summaryLines) → journal tokens.
 function lineEntries(line: LogMessage): ReadonlyArray<string | LogMessageData> {
-  return Log.parse({message: $t(line.message), data: line.data});
+  return parseLocalizedLog(line);
 }
 function chipClass(chip: JournalImpactChip): Record<string, boolean> {
   const plain = chip.production !== true && chip.saved !== true && chip.neutral !== true;

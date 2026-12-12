@@ -103,7 +103,9 @@ const options = computed((): ReadonlyArray<VariantChoiceOption> => {
       option.printed = print as VariantChoiceOption['printed'];
     }
     if (row.notice !== undefined) {
-      option.quiet = translateText(row.notice);
+      // (A PLACED tile's word is a fact of a row nothing can be pressed on: `quiet` speaks for live options alone, and the word
+      //  «Размещено» was never drawn — the sealed row read like the ones still to take.)
+      option[row.sealed === true ? 'done' : 'quiet'] = translateText(row.notice);
     }
     if (row.reason !== undefined) {
       option.reason = typeof row.reason === 'string' ?
