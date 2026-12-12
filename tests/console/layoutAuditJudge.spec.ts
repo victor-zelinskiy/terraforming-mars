@@ -21,6 +21,20 @@ describe('e2e layout-honesty judge', () => {
     expect(layoutTolerance(3840)).to.equal(3);
   });
 
+  it('ONE THING IS SAID ONCE: two runs that stand against each other with the same words are an ECHO — a list, a short word and a far one are not', () => {
+    const kicker = text({sig: 'span.con-mandatory__kicker', text: 'Разыграть карту', box: [900, 100, 200, 20], line: 20});
+    const ask = (over: Partial<TextMeasure> = {}) => text({sig: 'div.con-mandatory__ask', text: 'Разыграть карту', box: [900, 124, 190, 24], line: 24, ...over});
+    const said = (a: TextMeasure, b: TextMeasure) => judgeLayout(screen([a, b])).map((f) => [f.kind, f.cls]);
+    expect(said(kicker, ask()), 'the plate of 2026-12-12').to.deep.equal([['echo', 'text/echo/span.con-mandatory__kicker/div.con-mandatory__ask']]);
+    expect(said(kicker, ask({text: 'РАЗЫГРАТЬ  КАРТУ:'})), 'the case, the spaces and a colon are no difference').to.have.length(1);
+    const label = text({sig: 'span.con-efx__fq-label', text: 'Условие', box: [100, 100, 120, 24], line: 24});
+    expect(said(label, text({sig: 'span.con-efx__fq-state', text: 'Условие выполнено', box: [240, 100, 260, 24], line: 24})), 'a value that opens with its label').to.have.length(1);
+    expect(said(kicker, ask({sig: 'span.con-mandatory__kicker'})), 'two rows of one list').to.deep.equal([]);
+    expect(said(kicker, ask({box: [900, 400, 190, 24]})), 'the other end of the screen').to.deep.equal([]);
+    expect(said(text({...kicker, text: 'Карты'}), ask({text: 'Карты'})), 'a word, not a phrase').to.deep.equal([]);
+    expect(said(kicker, ask({text: 'Выберите клетку'}))).to.deep.equal([]);
+  });
+
   it('A WORD OF THE COUCH IS READ FROM THE COUCH: well under the profile\'s type floor is TINY — a notch under it, a profile with no floor and a miniature are not', () => {
     // The couch at 4K: the floor .8rem is 32 px; the prelude's variants told themselves apart in chips of 13 px.
     const couch = (em: number | undefined, floor: number | undefined = 32) => screen([text({em, sig: 'span.action-effect-chip__amount'})], {viewport: [3840, 2160], page: [3840, 2160], floor});
