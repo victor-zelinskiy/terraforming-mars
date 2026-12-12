@@ -25,8 +25,8 @@ import {lastWord, leaveFinding, monkeyPick, monkeyRng, pageLeft} from './monkeyW
 import {createDoorRun} from '../../testing/autopilotDoor';
 import {cardsTheDoorPlayed, CardsBy} from '../../testing/cardProvenance';
 import {
-  boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotPickSlot, PilotWheelSlot, refusedFirstFocus, refusedPickPress,
-  startPickDisplacesTarget, startTargetPress, steppedLayoutPress, turnEndKey, unfinishedPress,
+  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
+  refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, turnEndKey, unfinishedPress,
 } from '../../testing/autopilotHands';
 
 export type AutopilotOptions = {
@@ -226,6 +226,15 @@ export function pageColonyGrid(): {focused: number, parked: boolean, slots: Arra
     slots: slots.map((s) => ({name: (s.querySelector('.con-coltile')?.getAttribute('data-test') ?? '').replace('con-colony-', ''),
       refused: s.querySelector('.con-coltile--blocked') !== null})),
   };
+}
+
+/** The composer's first LAYOUT row with units left (`autopilotHands.PilotLayoutRow`); no row in focus — the commit below them all. */
+export function pageLayoutRow(): PilotLayoutRow | undefined {
+  const rows = [...pageDoc().querySelectorAll('.con-composer .con-composer__row')];
+  const left = (row: PageEl): number => Number(row.querySelector('[data-composer-lanes]')?.getAttribute('data-lanes-left') ?? '0');
+  const at = rows.findIndex((row) => left(row) > 0);
+  const cursor = rows.findIndex((row) => row.classList.contains('con-composer__row--focused'));
+  return at < 0 ? undefined : {focused: cursor === at, below: cursor < 0 || cursor > at, left: left(rows[at])};
 }
 
 /** The pilot's own PASS GESTURE and the walk home it starts from (`createPassGesture`). */
@@ -742,6 +751,13 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
         await press('Enter', 1_200);
         continue;
       }
+    }
+    // A LAYOUT INSIDE THE COMPOSER — laid out before the commit (`autopilotHands.composerLayoutPress`, both pilots').
+    // PILOT-RULE composer-layout
+    const layoutRow = !sees('dialog.con-zoom[open]') && !sees('.con-quick') ? composerLayoutPress(pageLayoutRow(), standing.presses) : undefined;
+    if (layoutRow !== undefined) {
+      await press(layoutRow, pause());
+      continue;
     }
     // A PICK OF CARDS THAT COMMITS BY RT (the browser pilot's rule — CI's bottle on `1c0976df77`, game 521: «Корпоративные
     // архивы», keep two of seven, the commit standing GREY until exactly two were taken; the thumb toggled cards on and

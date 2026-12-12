@@ -131,6 +131,24 @@ export function steppedLayoutPress(commands: ReadonlyArray<PilotCommand>, n: num
   return n % 2 === 0 ? pour ?? lane : lane ?? pour;
 }
 
+/** The first unfinished LAYOUT row of a composer (`[data-composer-lanes]`): the cursor on it, the cursor below it, and the units still to place. */
+export type PilotLayoutRow = {focused: boolean, below: boolean, left: number};
+
+/**
+ * A LAYOUT INSIDE A COMPOSER IS LAID OUT BEFORE THE COMMIT (the bottle's game 9101 of `scenario-career`, 2026-12-12 —
+ * Minority Representation under Arwind Inc. with a second holder: two fighters to lay out over two cards). The sheet's A
+ * leads to the row while units are left and from the row to the commit, so a thumb that only presses A goes between the
+ * two for the whole question — forty presses, and the card the game is for was never played. A player reads «Осталось: 2»:
+ * the cursor to the row, RB a unit, → the next lane. `undefined` — nothing of the sheet is left to lay out.
+ */
+// PILOT-RULE composer-layout
+export function composerLayoutPress(row: PilotLayoutRow | undefined, n: number): 'ArrowUp' | 'ArrowDown' | 'ArrowRight' | 'KeyE' | undefined {
+  if (row === undefined || row.left <= 0) {
+    return undefined;
+  }
+  return !row.focused ? (row.below ? 'ArrowUp' : 'ArrowDown') : n % 2 === 0 ? 'KeyE' : 'ArrowRight';
+}
+
 /** A slot of the basic wheel that ends a turn (`.con-quick [data-quick-id="pass" | "skipTurn"]`): lit, grey, or not in sight. */
 export type PilotWheelSlot = 'lit' | 'grey' | 'none';
 
