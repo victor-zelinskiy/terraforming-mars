@@ -3,7 +3,7 @@
     <template v-if="drawable">
       <!-- Match-shape chips: the timeline stats worth one line each. -->
       <div class="con-ovt__chips">
-        <span class="con-ovt__stat"><b>{{ vm.timeline.stats.generations }}</b> {{ $t('generations') }}</span>
+        <span class="con-ovt__stat">{{ $t('Generations played') }}: <b>{{ vm.timeline.stats.generations }}</b></span>
         <span v-if="vm.timeline.stats.tookLeadGen !== undefined" class="con-ovt__stat">
           {{ $t('Took the lead in gen') }} <b>{{ vm.timeline.stats.tookLeadGen }}</b>
         </span>
