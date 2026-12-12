@@ -45,6 +45,7 @@ import type {TitledBehavior} from '../behavior/Behavior';
 import type {Countable} from '../behavior/Countable';
 import {asArray} from '../../common/utils/utils';
 import type {PreselectAddress} from '../../common/inputs/preselectAddress';
+import * as divertedGate from '../parliament/divertedTerraformingGate';
 
 /** Icon key for a card resource (lowercase, spaces→hyphens — `iconClassFor`). */
 export function cardResourceIcon(resource: CardResource): string {
@@ -1041,6 +1042,18 @@ export const SKIP_REASON = {
  */
 export function skippedOcean(amount: number): SkippedEffect {
   return {label: SKIPPED_LABEL.placeOcean, effect: {direction: 'gain', icon: 'oceans', amount}};
+}
+
+/**
+ * ONE OCEAN OF A CARD THAT DESCRIBES ITS OWN STEPS — promised only where the runtime will ask for it, as a declared one is
+ * (`stepsForBehavior`): with every ocean on the board `PlaceOceanTile` skips, so the step is the NAMED skip. Aquifer
+ * Pumping and Water Import From Europa promised the cell and its rating on a full board, took the money and paid neither.
+ * Under a law that REPLACES the ocean (RX35) the printed unit is promised whole: the exit pass strikes it.
+ */
+export function oceanPlacementStep(player: IPlayer, opts: Parameters<typeof boardPlacementStep>[1] = {}): ActionPreviewStep {
+  return player.game.canAddOcean() || divertedGate.divertsTerraforming(player) ?
+    boardPlacementStep('ocean', {tileType: TileType.OCEAN, ...opts}) :
+    warningNote(OCEANS_MAXED_NOTE, {skipped: skippedOcean(1)});
 }
 
 /**

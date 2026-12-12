@@ -2,20 +2,28 @@ import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {Phase} from '../../src/common/Phase';
 import {GameEvent} from '../../src/common/events/GameEvent';
+import {EffectForecastFact} from '../../src/common/models/EffectForecastModel';
+import {PartyName} from '../../src/common/turmoil/PartyName';
 import {ICard} from '../../src/server/cards/ICard';
 import {impliedRatingOf} from '../../src/server/cards/actionPreviews';
+import {AquiferPumping} from '../../src/server/cards/base/AquiferPumping';
 import {BusinessContacts} from '../../src/server/cards/base/BusinessContacts';
+import {HugeAsteroid} from '../../src/server/cards/prelude/HugeAsteroid';
+import {Manutech} from '../../src/server/cards/venusNext/Manutech';
+import {PharmacyUnion} from '../../src/server/cards/promo/PharmacyUnion';
+import {TechnologyDemonstration} from '../../src/server/cards/base/TechnologyDemonstration';
 import {IndustrialMicrobes} from '../../src/server/cards/base/IndustrialMicrobes';
 import {Moss} from '../../src/server/cards/base/Moss';
 import {FocusedOrganization} from '../../src/server/cards/prelude2/FocusedOrganization';
 import {Recyclon} from '../../src/server/cards/promo/Recyclon';
 import {SaturnSurfing} from '../../src/server/cards/promo/SaturnSurfing';
 import {cardPlayPreview} from '../../src/server/models/cardPlayPreview';
-import {effectForecastForAction} from '../../src/server/models/effectForecast';
+import {actionPreview} from '../../src/server/models/actionPreview';
+import {effectForecastForAction, effectForecastForPlay} from '../../src/server/models/effectForecast';
 import {IGame} from '../../src/server/IGame';
 import {TestPlayer} from '../TestPlayer';
 import {testGame} from '../TestGame';
-import {maxOutOceans, runAllActions, setOxygenLevel} from '../TestingUtils';
+import {maxOutOceans, runAllActions, setOxygenLevel, setTemperature} from '../TestingUtils';
 
 /*
  * WHAT A CARD PROMISES, WHAT IT PAYS, AND WHAT THE RECORD SAYS IT PAID — the defects the engine fuzz's chip judge
@@ -118,5 +126,55 @@ describe('the chips, the payout and the record are one number', () => {
     runAllActions(game);
     expect(game.getTemperature()).eq(before.temperature + 2);
     expect(player.terraformRating - before.rating, 'the oxygen step and the degree').eq(2);
+  });
+
+  it('an ocean is promised only where one will be placed: on a full board Aquifer Pumping names the skip, and no rating', () => {
+    const card = new AquiferPumping();
+    player.playedCards.push(card);
+    const branchOf = () => actionPreview(player, card).branches[0];
+    expect(branchOf().steps.map((step) => step.kind)).include('boardPlacement');
+    maxOutOceans(player);
+    expect(branchOf().steps.map((step) => step.kind), 'no cell to choose').not.include('boardPlacement');
+    expect(branchOf().steps.some((step) => step.kind === 'note' && step.skipped !== undefined), 'the loss is named').is.true;
+    expect(branchOf().effects.filter((effect) => effect.icon === 'tr')).deep.eq([]);
+  });
+
+  describe('what the table answers', () => {
+    const factsOf = (card: ICard) => effectForecastForPlay(player, card, cardPlayPreview(player, card)).facts;
+    const unitsOf = (facts: ReadonlyArray<EffectForecastFact>, source: string, icon: string) =>
+      facts.filter((fact) => fact.source.name === source && fact.certainty === 'exact').flatMap((fact) => fact.effects).filter((effect) => effect.icon === icon)
+        .reduce((sum, effect) => sum + (effect.direction === 'gain' ? effect.amount : -effect.amount), 0);
+
+    it('a bonus step\'s production is answered once: Manutech pays one heat for the −24 °C step', () => {
+      player.playedCards.push(new Manutech());
+      setTemperature(game, -30);
+      const asteroid = new HugeAsteroid();
+      expect(unitsOf(factsOf(asteroid), CardName.MANUTECH, 'heat')).eq(1);
+      const before = player.heat;
+      player.playCard(asteroid);
+      runAllActions(game);
+      expect(player.heat - before).eq(1);
+    });
+
+    it('a rating the table pays is a rating: Pharmacy Union\'s step brings the Greens\' two M€', () => {
+      [game, player] = testGame(2, {turmoilReduxExpansion: true, coloniesExtension: true});
+      game.phase = Phase.ACTION;
+      player.popWaitingFor();
+      player.megaCredits = 20;
+      const union = new PharmacyUnion();
+      union.resourceCount = 2;
+      player.playedCards.push(union);
+      const demonstration = new TechnologyDemonstration();
+      expect(unitsOf(factsOf(demonstration), CardName.PHARMACY_UNION, 'tr')).eq(1);
+      expect(unitsOf(factsOf(demonstration), PartyName.GREENS, 'megacredits')).eq(2);
+      player.playCard(demonstration);
+      runAllActions(game);
+      expect(player.megaCredits).eq(22);
+    });
+
+    it('a corporation\'s own tags cost the M€ it starts with: Pharmacy Union loses eight at its play', () => {
+      player.megaCredits = 0;
+      expect(unitsOf(factsOf(new PharmacyUnion()), CardName.PHARMACY_UNION, 'megacredits')).eq(-8);
+    });
   });
 });

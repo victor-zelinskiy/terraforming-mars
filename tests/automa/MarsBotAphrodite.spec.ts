@@ -10,6 +10,9 @@ import {AutomaCorporations} from '../../src/server/automa/corps/AutomaCorporatio
 import {AutomaResolver} from '../../src/server/automa/AutomaResolver';
 import {resolveBonusCard} from '../../src/server/automa/AutomaBonusCards';
 import {newCorporationCard} from '../../src/server/createCard';
+import {SulphurExports} from '../../src/server/cards/venusNext/SulphurExports';
+import {cardPlayPreview} from '../../src/server/models/cardPlayPreview';
+import {effectForecastForPlay} from '../../src/server/models/effectForecast';
 import {VENUS_TRACK_INDEX} from '../../src/server/automa/boards/VenusMarsBot';
 import {TestPlayer} from '../TestPlayer';
 import {testAutomaGame} from './AutomaTestGame';
@@ -175,6 +178,19 @@ describe('MarsBot Aphrodite (C28)', () => {
     it('the corporation is reachable through the shared registry', () => {
       const [game] = aphroditeGame('-ap-registry');
       expect(AutomaCorporations.activeCorp(game)?.info.id).eq(MarsBotCorpId.C28_APHRODITE);
+    });
+  });
+
+  describe('the composer\'s line', () => {
+    it('a human\'s Venus raise names the bot\'s two M€ per step before the press — and that is what it gains', () => {
+      const [game, human, bot] = aphroditeGame('-ap-forecast');
+      const card = new SulphurExports();
+      const told = effectForecastForPlay(human, card, cardPlayPreview(human, card)).facts.filter((fact) => fact.source.name === CardName.APHRODITE);
+      expect(told.map((fact) => ({certainty: fact.certainty, to: fact.recipient, amount: fact.effects[0].amount})))
+        .deep.eq([{certainty: 'exact', to: {kind: 'bot', color: bot.color}, amount: MC_PER_STEP}]);
+      const before = bot.megaCredits;
+      game.increaseVenusScaleLevel(human, 1);
+      expect(bot.megaCredits - before).eq(MC_PER_STEP);
     });
   });
 });

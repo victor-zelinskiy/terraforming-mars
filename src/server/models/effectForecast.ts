@@ -364,10 +364,18 @@ function partyFacts(player: IPlayer, grants: ReadonlyArray<EffectForecastGrant>,
         [stockGain(player, Resource.MEGACREDITS, GREENS_MEGACREDITS_PER_TR * rating.placed)],
         'The Greens pay 2 M€ per TR step you gain', {id: 'greens-tr-placed'}));
     }
-    const steps = grants.reduce((sum, g) => sum + (g.kind === 'production' && (g.resource === Resource.PLANTS || g.resource === Resource.HEAT) ? g.amount : 0), 0);
-    if (steps > 0) {
+    // ONE CHIP PER RAISE the party answers (the plants', then the heat's): each is a production gain of its own to
+    // whoever answers the party — Development Manager pays per raise of two, not per sum of four.
+    const raises = grants.flatMap((g) => g.kind === 'production' && (g.resource === Resource.PLANTS || g.resource === Resource.HEAT) && g.amount > 0 ? [g.amount] : []);
+    if (raises.length > 0) {
+      const first = productionChange(player, Resource.MEGACREDITS, raises[0]);
+      const chips = raises.map((amount, i): ActionEffect => {
+        const before = raises.slice(0, i).reduce((sum, n) => sum + n, 0);
+        return i === 0 || first.current === undefined ? productionChange(player, Resource.MEGACREDITS, amount) :
+          {...first, amount, current: first.current + before, resulting: first.current + before + amount};
+      });
       facts.push(forecast.exact(partySource(PartyName.GREENS, 'production-gain'),
-        [productionChange(player, Resource.MEGACREDITS, steps)],
+        chips,
         'The Greens raise your M€ production with your plant or heat production', {id: 'greens-production'}));
     }
   }
@@ -559,6 +567,16 @@ function scaleRaiseFacts(
         ask(reactor, owner);
       }
     }
+  }
+  // …and the MarsBot CORPORATION that answers anyone's Venus (C28 Aphrodite) — it stands in no tableau.
+  const venus = raises.reduce((steps, grant) => steps + (grant.kind === 'global' && grant.parameter === GlobalParameter.VENUS ? grant.steps : 0), 0);
+  const bot = AutomaCorporations.venusIncreasedForecast(raiser.game, venus);
+  if (bot === undefined) {
+    const marsBot = marsBotOf(raiser.game);
+    facts.push(forecast.unknown({kind: 'automa-corporation', name: AutomaCorporations.activeCorp(raiser.game)?.info.original ?? CardName.APHRODITE, owner: marsBot.color, channel: 'automa-corporation'},
+      'This card reacts to the gain, but its result is not described', {recipient: {kind: 'bot', color: marsBot.color}}));
+  } else if (bot !== null) {
+    facts.push(...bot);
   }
   return facts;
 }
@@ -843,6 +861,11 @@ function cascadeFacts(active: IPlayer, card: ICard | undefined, first: ReadonlyA
     if ((fact.certainty !== 'exact' && fact.certainty !== 'deferred') || fact.effects.length === 0) {
       continue;
     }
+    // (A bonus step of a scale is a grant of the OPERATION's already — `scaleBonusPass` hands it on with its line. Asked
+    // again here, Manutech answered the −24 °C heat step twice: «+1, +1», and the press paid one.)
+    if (fact.source.kind === 'rule') {
+      continue;
+    }
     const recipient = playerOfRecipient(active.game, active, fact.recipient);
     if (recipient === undefined || recipient.isMarsBot) {
       continue;
@@ -854,6 +877,16 @@ function cascadeFacts(active: IPlayer, card: ICard | undefined, first: ReadonlyA
     out.push(...grantFacts(recipient, active, card, grants, ctx, {certainty: fact.certainty, timing: fact.timing, sequence: fact.sequence}));
   }
   return out;
+}
+
+/**
+ * WHAT THE TABLE's ANSWERS GRANT THE ACTING SEAT — read by the passes that judge the operation's whole sum: the party
+ * effects, the enacted resolution and the rating's reactors. A rating Pharmacy Union pays for a science tag is a rating
+ * like the card's own, and the Greens pay their two for it: without this the composer named the step and not its M€.
+ */
+function grantsOfAnswers(facts: ReadonlyArray<EffectForecastFact>): Array<EffectForecastGrant> {
+  return facts.filter((fact) => fact.certainty === 'exact' && fact.recipient.kind === 'you' && fact.source.kind !== 'rule')
+    .flatMap((fact) => grantsOf(fact.effects));
 }
 
 // ── the tile pass ───────────────────────────────────────────────────────────
@@ -1335,6 +1368,10 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
         // A colony an OPTION builds is that option's (no card builds one in every option today).
         ...colonyBuiltFacts(player, card, colonyBuildsOfBranch(branch), branchCtx),
       ];
+      // (The cascade BEFORE the facts are tied to the option: tied, every one is `conditional`, and a conditional fact
+      // cascades nothing.)
+      branchFacts.push(...cascadeFacts(player, card, branchFacts, branchCtx));
+      branchGrants[pos] = [...bonuses.grants, ...grantsOfAnswers(branchFacts)];
       if (branchFacts.length > 0) {
         byBranch[pos] = branchFacts.map((fact) => asBranchFact(fact, pos));
       }
@@ -1343,10 +1380,7 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
   // The cascade of the first-order facts (Saturn's production → Manutech's
   // steel, Pets' animal → Meat Industry's M€), on each recipient's own table.
   facts.push(...cascadeFacts(player, card, facts, ctx));
-  for (const pos of Object.keys(byBranch)) {
-    const list = byBranch[Number(pos)];
-    list.push(...cascadeFacts(player, card, list, {...baseCtx, branchPos: Number(pos)}).map((fact) => asBranchFact(fact, Number(pos))));
-  }
+  ownGrants = [...ownGrants, ...grantsOfAnswers(facts)];
   // Turmoil Redux: the acting seat's PARTY EFFECTS answer its own grants and
   // tiles — the branch-independent ones in `facts`, an option's own inside it.
   // Then the RATING it gains, on the same sum, to every seat's rating reactors
@@ -1450,12 +1484,13 @@ export function rewardReactionFacts(
   const facts = [...bonuses.facts, ...grantFacts(player, player, card, grants, ctx)];
   facts.push(...cascadeFacts(player, card, facts, ctx));
   if (!world) {
+    const sum = [...grants, ...grantsOfAnswers(facts)];
     facts.push(
-      ...partyFacts(player, grants, [], effects),
-      ...resolutionFacts(player, grants, [], effects),
+      ...partyFacts(player, sum, [], effects),
+      ...resolutionFacts(player, sum, [], effects),
       ...skippedRatingFacts(player, effects),
       // The rating the reward pays (a standard asteroid's degree, a trade's +1 TR), to the rating reactors (TR81).
-      ...ratingFacts(player, card, grants, effects, [], ctx));
+      ...ratingFacts(player, card, sum, effects, [], ctx));
   }
   facts.push(...colonyBuiltFacts(player, card, opts.coloniesBuilt ?? 0, ctx));
   return forecast.oncePerOperation(stripTouchedPools(facts.map((fact) => stampHosts(fact, card)), effects, card));

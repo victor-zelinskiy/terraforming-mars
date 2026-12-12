@@ -56,8 +56,7 @@ export class AquiferPumping extends Card implements IActionCard, IProjectCard {
   // payload, so Whales still gets its resource through today's flow).
   public actionPreview(player: IPlayer) {
     const pay = actionPreviews.paymentStep(player, OCEAN_COST, {canUseSteel: true, title: TITLES.payForCardAction(this.name)});
-    const place = actionPreviews.boardPlacementStep('ocean', {
-      tileType: TileType.OCEAN,
+    const place = actionPreviews.oceanPlacementStep(player, {
       staged: actionPreviews.stagedActionPlacement(player, {
         title: SELECT_OCEAN_SPACE_TITLE,
         spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean', {cost: OCEAN_COST, steel: true}) : [],
