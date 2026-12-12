@@ -301,6 +301,13 @@ export interface PlayerViewModel extends ViewModel {
    */
   cardPaymentOwed?: {megacredits: number, cards: number};
   thisPlayer: PublicPlayerModel;
+  /**
+   * Self-only: EVERYTHING the seat has gained on each row of its rail (`stock:plants`, `production:heat`, `stock:rating` —
+   * the console's own row keys) since the server loaded the game; a loss takes nothing off it, a row that gained nothing
+   * is absent. Two views' difference is what was paid between them: the console holds what its scenes show to it
+   * (`resourceTransfer/railTruth.ts`).
+   */
+  railGains?: Readonly<Record<string, number>>;
   waitingFor: PlayerInputModel | undefined;
   // Self-only, transient: a STAGED placement whose pre-picked cell is PARKED
   // server-side behind an interloper prompt (a threshold bonus ocean jumped

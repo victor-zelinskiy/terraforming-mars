@@ -46,6 +46,7 @@ export class Production extends BaseStock {
     const adj = productionFloor(resource);
     const delta = (amount >= 0) ? amount : Math.max(amount, -(this[resource] - adj));
     this[resource] += delta;
+    this.noteGain(resource, delta);
 
     if (options?.log === true) {
       this.logUnitDelta(resource, amount, /* production*/ true, options.from, options.stealing);

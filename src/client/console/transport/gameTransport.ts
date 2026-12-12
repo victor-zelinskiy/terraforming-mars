@@ -101,6 +101,7 @@ import {seedActionCommitRail} from '@/client/console/consoleActionCommitRail';
 import {seedMaPriceRail} from '@/client/console/maPriceRail';
 import {seedFirstActionRail} from '@/client/console/startFirstActionRail';
 import {seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
+import {auditRailTruth} from '@/client/console/resourceTransfer/railTruth';
 import {detectColonyTrade, runColonyTradeRewards, seedColonyTradeRewardHold} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {detectPlayedHero, endPlayedHero, runPlayedHero, shipPlayDiscard, seedPlayedHeroRewardHold} from '@/client/console/played/consolePlayedHero';
 import {stagePlayedCardReturns} from '@/client/console/played/playedCardReturn';
@@ -967,6 +968,8 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // attributed, what every writer above holds in this block is netted out, a share a host claimed is held for its own
   // token, every other share ticks now with its cause named beside the cell (docs/claude/console/score-cell.md).
   seedVpShares(currentView(), newView);
+  // …and what all of them hold together is held to what the server paid (`railTruth.ts`).
+  auditRailTruth(currentView(), newView, railHeldBefore, snapshotRailHolds());
 }
 
 /**
