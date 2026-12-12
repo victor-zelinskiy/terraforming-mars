@@ -11032,7 +11032,8 @@ html.console-mode {
        «Действия карт» cannot drift apart again. */
     &__head-left {
         display: inline-flex;
-        align-items: baseline;
+        /* (Centred on the line its neighbours stand on: on the baseline «Можно разыграть: 3» hung 9 px above the strip.) */
+        align-items: center;
         gap: .8rem;
         min-width: 0;
     }
@@ -19583,9 +19584,14 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         white-space: nowrap;
         margin-right: .55rem;
     }
-    &__lg-piece + &__lg-piece::before {
+    /* (The dot stands in the gap BEFORE a piece, and the first of a line has its gap outside the well's clip: a second line
+       began with a dot of nothing — «· +3 Фиксированные ПО».) */
+    &__lg-lines:has(> .con-vpx__lg-piece) { margin-left: -1rem; clip-path: inset(0 0 0 1rem); }
+    &__lg-piece { padding-left: 1rem; position: relative; }
+    &__lg-piece::before {
         content: '·';
-        margin-right: .45rem;
+        position: absolute;
+        left: .35rem;
         color: fade(#cfe0f0, 35%);
     }
     &__lg-num {
@@ -23143,6 +23149,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         font-variant-numeric: tabular-nums;
 
         &--levy { color: @con-amber; }
+        /* Nothing is paid at this position: the zero in the empty cell's own tone, never a gain's mint. */
+        &--none { color: @con-text-dim; }
     }
     &__cell-offset {
         font-size: 12px; /* keep-px */

@@ -54,6 +54,15 @@ describe('ConsoleColonyTile — the projected cell', () => {
     expect(w.find('.con-coltile__cell-offset').text()).to.eq('+1');
   });
 
+  it('a position that pays NOTHING says its zero — the bare icon is «one»', () => {
+    // (Callisto pays 0 energy at its first cell, Luna 1 M€: the two tiles drew the same bare icon.)
+    const callisto = mountTile({colony: luna({name: ColonyName.CALLISTO, trackPosition: 0})});
+    expect(callisto.find('[data-colony-trade-none]').text()).to.eq('0');
+    const paying = mountTile({colony: luna({trackPosition: 0})});
+    expect(paying.find('[data-colony-trade-none]').exists()).to.eq(false);
+    expect(paying.find('.con-coltile__cell--trade .con-coltile__cell-num').exists(), 'one is the bare icon').to.eq(false);
+  });
+
   it('nothing projected and no offset: no ghost, no «+N»', () => {
     const w = mountTile({});
     expect(cellClasses(w).some((c) => c.includes('con-coltile__track-cell--effective'))).to.eq(false);

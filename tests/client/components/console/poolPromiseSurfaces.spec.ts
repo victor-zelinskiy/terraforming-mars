@@ -69,6 +69,7 @@ describe('the surfaces print what they promise', () => {
     const gain = {direction: 'gain', icon: 'megacredits', amount: 4};
     expect(chip({effect: {...gain, current: 10, resulting: 14}})).to.deep.equal(['stock/megacredits', '10', '14', undefined]);
     expect(chip({effect: gain})).to.deep.equal(['stock/megacredits', undefined, undefined, '4']);
+    expect(chip({effect: {...gain, icons: ['megacredits', 'energy'], note: 'production'}}), 'one of several kinds — no single pool').to.deep.equal([undefined, undefined, undefined, undefined]);
     expect(chip({effect: gain, own: false}), 'another player\'s').to.deep.equal([undefined, undefined, undefined, undefined]);
     expect(chip({effect: gain, skipped: true}), 'what is lost').to.deep.equal([undefined, undefined, undefined, undefined]);
   });

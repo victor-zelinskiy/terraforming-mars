@@ -343,7 +343,8 @@ const INDUSTRIALISTS: PartyEffectDefinition = {
   preview() {
     return [
       {direction: 'cost', icon: 'resources', amount: 1, note: 'production'},
-      {direction: 'gain', icon: 'megacredits', amount: 2, note: 'production'},
+      // (M€ OR energy — the player's choice: one kind alone read as «you get M€» over a rule that says otherwise.)
+      {direction: 'gain', icon: 'megacredits', icons: ['megacredits', 'energy'], amount: 2, note: 'production'},
     ];
   },
 };
