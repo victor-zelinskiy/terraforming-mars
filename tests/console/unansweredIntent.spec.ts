@@ -34,9 +34,9 @@ describe('a screen\'s offered A is answered — or said unanswered (#294; a book
     expect(said[0].cls).to.equal('skip:card');
     expect(said[0].what).to.contain('A «Skip» was offered enabled, pressed and taken 3× on card#401');
     const line = `[invariant] unanswered-intent:${said[0].cls} — ${said[0].what}`;
-    // (A WAITING ROOM while its windows are cured one by one — `shapes.ts`: info until the gate's walks hold it at zero.)
-    expect(causeOf(line, 'warn'), 'the waiting room of the invariant family, one class per verb and prompt type').to.deep.include({
-      cls: 'invariant/unanswered-intent/skip:card', tier: 'info',
+    // (A defect since the walks held it at zero — `shapes.ts`, #360: the next window of the class reddens every gate.)
+    expect(causeOf(line, 'warn'), 'a broken promise of the bar, one class per verb and prompt type').to.deep.include({
+      cls: 'invariant/unanswered-intent/skip:card', tier: 'defect',
     });
   });
 
