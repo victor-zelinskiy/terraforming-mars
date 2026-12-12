@@ -192,7 +192,7 @@ export function plantViewWitness(): void {
 
 /** The page's look — self-contained. `null`: nothing new to say. */
 export function displayTruthReader(args: TruthConfig): TruthLie | null {
-  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number};
+  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number, beat?: string};
   const w = window as unknown as TruthWindow & {__tmTruthState?: State, __tmMotion?: {live?: {size: number}}};
   const now = performance.now();
   const s = (w.__tmTruthState ??= {at: -Infinity, apart: {}, said: 0});
@@ -315,6 +315,20 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     }
   }
 
+  // A SITTING TELLS ITS CHAIN BEAT BY BEAT, with nobody pressing: the rating of its last one waits for the four before it
+  // (14.8 s, measured on an honest chain whose beats stood 0.3 s apart). The clock of a difference is the BEAT's, then: a
+  // beat that changes begins it anew, and what stands under ONE beat longer than any of them plays is a lie.
+  const SITTING_BEAT_MS = 6_000;
+  const sitting = document.querySelector('[data-sitting-motion]');
+  const beat = sitting === null ? undefined :
+    ['stage', 'motion', 'beat'].map((name) => sitting.getAttribute(`data-sitting-${name}`) ?? '').concat(sitting.getAttribute('data-quest-beat') ?? '', sitting.getAttribute('data-walk-beat') ?? '').join('/');
+  if (beat !== undefined && beat !== s.beat) {
+    for (const at of Object.values(s.apart)) {
+      at.stood = 0;
+    }
+  }
+  s.beat = beat;
+
   let said: TruthLie | null = null;
   const apartNow = new Set<string>();
   const moving = (w.__tmMotion?.live?.size ?? 0) > 0;
@@ -332,7 +346,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     s.apart[r.instrument] = at;
     // (A figure held back, or one behind while something MOVES, is a story being told — a wave of several tokens, the deck
     //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
-    const need = r.instrument.startsWith('held/') || moving ? 3 * args.standMs : args.standMs;
+    const need = beat !== undefined ? SITTING_BEAT_MS : r.instrument.startsWith('held/') || moving ? 3 * args.standMs : args.standMs;
     if (said === null && !at.said && at.stood >= need) {
       at.said = true;
       s.said++;
