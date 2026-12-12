@@ -125,13 +125,13 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
           free.length > 0 ? SKIP_REASON.noPayableOceanSpace : SKIP_REASON.noOceanSpace, skippedOcean(1));
       } else if (free.length > 0) {
         // (No story of the engine's own oceans — a bonus, a colony, an event — knows that its seat could not pay.)
-        this.player.game.log('0 can pay for no ocean space: the ocean is skipped', (b) => b.player(this.creditedPlayer));
+        this.player.game.log('${0} can pay for no ocean space: the ocean is skipped', (b) => b.player(this.creditedPlayer));
       }
       this.player.defer(this.cb(undefined));
       return undefined;
     }
 
-    return createMarsSelectSpace(this.player, title, availableSpaces, {
+    const prompt = createMarsSelectSpace(this.player, title, availableSpaces, {
       placementType,
       liveSpaces: derive,
       // An ocean can be placed `on: 'land'` (not just an ocean-reserved cell) —
@@ -143,7 +143,11 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
       placementContext: this.options.placementContext,
       onCancel: this.options.onCancel,
       followUpPlacements: this.options.followUpPlacements,
-    })
+    });
+    if (this.creditedPlayer !== this.player) {
+      prompt.creditedTo = this.creditedPlayer.color;
+    }
+    return prompt
       .andThen((space) => {
         this.creditedPlayer.game.addOcean(this.creditedPlayer, space);
         this.creditedPlayer.defer(this.cb(space));

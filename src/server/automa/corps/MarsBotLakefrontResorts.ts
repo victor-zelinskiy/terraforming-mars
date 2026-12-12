@@ -11,6 +11,9 @@ import {MarsBotCorp} from './MarsBotCorp';
 import {MarsBotDividendResult, dividendResult, perUnitTerm} from '../../../common/automa/MarsBotDividend';
 import {marsBotDividendInfo} from '../../../common/automa/MarsBotDividendData';
 import {botTileSpaces, botOceansPlaced} from './MarsBotDividendReads';
+import {TileType} from '../../../common/TileType';
+import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
+import {BoardFact} from '../../../common/boards/BoardInformationFacts';
 
 const INFO = marsBotCorpInfo(MarsBotCorpId.C35_LAKEFRONT_RESORTS);
 /** The card's printed name, for the journal templates. */
@@ -124,6 +127,16 @@ export const MarsBotLakefrontResorts: MarsBotCorp = {
       return;
     }
     flip(game);
+  },
+
+  /** The dossier's line of a new ocean: the white cube arrives, or the one that waits here moves the building track. */
+  tilePlacedPreview(game: IGame, _player: IPlayer, _space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
+    return ctx.tileType !== TileType.OCEAN ? [] : [{
+      id: 'bot-lakefront-ocean', category: 'corporation-trigger', timing: 'immediate', severity: 'warning',
+      recipient: {kind: 'player', color: marsBotOf(game).color},
+      title: (game.automa?.corpResources ?? 0) >= 1 ? 'The new ocean advances MarsBot\'s building track' : 'MarsBot arms its corporation: the next ocean advances its building track',
+      source: {type: 'corporation', id: INFO.original, label: INFO.original},
+    }];
   },
 };
 

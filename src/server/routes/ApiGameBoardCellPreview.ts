@@ -6,7 +6,7 @@ import {Request} from '../Request';
 import {Response} from '../Response';
 import {Color, PLAYER_COLORS} from '../../common/Color';
 import {CanAffordOptions, IPlayer} from '../IPlayer';
-import {boardCellInfo, boardCellPreview} from '../boards/BoardInformationEngine';
+import {boardCellInfo, boardCellPreviewFor} from '../boards/BoardInformationEngine';
 import {previewableCard} from '../models/cardPlayPreview';
 import {isIProjectCard} from '../cards/IProjectCard';
 import {CardType} from '../../common/cards/CardType';
@@ -176,7 +176,11 @@ export class ApiGameBoardCellPreview extends Handler {
       // `government=1` → the WORLD GOVERNMENT places the tile (P67 · GK — a card's action, staged before its press):
       // the cell pays nobody (`StagedPlacementModel.government`).
       const government = ctx.url.searchParams.get('government') === '1';
-      responses.writeJson(res, ctx, boardCellPreview(player, space, kindParam as BoardPlacementKind,
+      // `credited=<color>` → this seat only CHOOSES the cell (`SelectSpaceModel.creditedTo` — Icy Impactors): the tile and
+      // all it pays are that seat's, and the lines are addressed to it. An unknown colour reads as one's own tile.
+      const creditedParam = ctx.url.searchParams.get('credited');
+      const credited = game.players.find((p) => p.color === creditedParam) ?? player;
+      responses.writeJson(res, ctx, boardCellPreviewFor(player, credited, space, kindParam as BoardPlacementKind,
         {cleared, tileType, sourceCard, placementEffect, canAffordOptions, movedFrom, printedBonusMultiplier, government}));
     } else {
       responses.writeJson(res, ctx, boardCellInfo(player, space));

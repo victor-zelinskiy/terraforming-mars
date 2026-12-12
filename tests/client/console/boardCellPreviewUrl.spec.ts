@@ -81,6 +81,11 @@ describe('boardCellPreviewUrl', () => {
     expect(params(buildBoardCellUrl('10', 'city')).has('bonus')).to.be.false;
   });
 
+  it('a tile that will be ANOTHER seat\'s is asked for that seat (Icy Impactors) — absent for one\'s own', () => {
+    expect(params(buildBoardCellUrl('10', 'ocean', false, TileType.OCEAN, undefined, undefined, false, undefined, undefined, false, 'red')).get('credited')).to.equal('red');
+    expect(params(buildBoardCellUrl('10', 'ocean', false, TileType.OCEAN)).has('credited')).to.be.false;
+  });
+
   it('before configuration there is no URL at all', () => {
     const id = boardInfoState.cfg.participantId;
     boardInfoState.cfg.participantId = undefined;

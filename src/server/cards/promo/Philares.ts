@@ -12,7 +12,7 @@ import {SelectResources} from '../../inputs/SelectResources';
 import {cardEffect} from '../../inputs/choiceContext';
 import {message} from '../../logs/MessageBuilder';
 import {ICorporationCard} from '../corporation/ICorporationCard';
-import {TileType} from '../../../common/TileType';
+import {UNOWNED_TILE_TYPES} from '../../../common/TileType';
 import {BoardFact} from '../../../common/boards/BoardInformationFacts';
 import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
 import * as placementPreviews from '../placementPreviews';
@@ -20,17 +20,6 @@ import * as forecast from '../effectForecastPreviews';
 import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
 import {EffectForecastTile} from '../EffectForecastContext';
 
-/**
- * The tile types `Game.simpleAddTile` leaves UNOWNED (`space.player = undefined`).
- * The live `onTilePlaced` reads `space.player` to decide whether a tile was
- * placed at all; at preview time the tile is not on the board yet, so the
- * preview mirrors the rule that WOULD set that field.
- */
-const UNOWNED_TILE_TYPES: ReadonlySet<TileType> = new Set([
-  TileType.OCEAN,
-  TileType.MARTIAN_NATURE_WONDERS,
-  TileType.REY_SKYWALKER,
-]);
 
 export class Philares extends CorporationCard implements ICorporationCard {
   constructor() {

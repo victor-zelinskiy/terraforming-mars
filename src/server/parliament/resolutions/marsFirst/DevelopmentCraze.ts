@@ -154,6 +154,9 @@ export function repeatPlacementBonuses(player: IPlayer, space: Space, placement:
   return payout;
 }
 
+/** The lines of the dossier the law pays again: the cell's print, the water's and the Ares neighbours' — and their owner's M€. */
+const REPEATED_FACTS: ReadonlySet<BoardFact['category']> = new Set(['printed-placement-bonus', 'ocean-adjacency-bonus', 'ares-adjacency-bonus', 'tile-owner-benefit']);
+
 export const DEVELOPMENT_CRAZE: ResolutionDefinition = {
   id: DEVELOPMENT_CRAZE_ID,
   code: DEVELOPMENT_CRAZE_CODE,
@@ -202,10 +205,16 @@ export const DEVELOPMENT_CRAZE: ResolutionDefinition = {
       const again: Array<BoardFact> = [];
       for (const fact of ctx.facts) {
         const delta = fact.delta;
-        if (delta === undefined || (fact.category !== 'printed-placement-bonus' && fact.category !== 'ocean-adjacency-bonus')) {
+        if (delta === undefined || !REPEATED_FACTS.has(fact.category)) {
           continue;
         }
         again.push(ctx.gain(`echo-${fact.id}`, {...delta}, 'Enacted resolution: the placement bonuses are paid a second time'));
+      }
+      // (The neighbour's owner is paid for the adjacency each time it is — the second one too.)
+      for (const fact of ctx.owners) {
+        if (fact.delta !== undefined) {
+          again.push({...ctx.gain(`echo-${fact.id}`, {...fact.delta}, 'Enacted resolution: the placement bonuses are paid a second time'), recipient: fact.recipient});
+        }
       }
       return again;
     },

@@ -11,7 +11,9 @@ import {Space} from '../../src/server/boards/Space';
 import {AutomaCorporations} from '../../src/server/automa/corps/AutomaCorporations';
 import {NON_MARS_LAND_TILES, marsLandTileFor} from '../../src/server/automa/corps/MarsBotPhilares';
 import {resolveBonusCard, routeBonusCard} from '../../src/server/automa/AutomaBonusCards';
+import {MAX_OXYGEN_LEVEL} from '../../src/common/constants';
 import {TestPlayer} from '../TestPlayer';
+import {runAllActions, setOxygenLevel} from '../TestingUtils';
 import {testAutomaGame} from './AutomaTestGame';
 
 const B27 = BonusCardId.B27_BUILD_BUILD_BUILD;
@@ -230,11 +232,29 @@ describe('MarsBot Philares (C22) + B27 Build, Build, Build', () => {
       seatTile(cell, bot, TileType.GREENERY);
 
       game.addGreenery(human, freeLandNeighbours(game, cell)[0]);
+      runAllActions(game);
 
       expect(onCard(game), '3 + 1 = 4, spent to zero').eq(0);
       expect(stat(game, 'philaresSpends')).eq(1);
       expect(game.automa!.board.tracks[target].position,
         'the track the bot was already leading moved').is.greaterThan(before);
+    });
+
+    it('the human\'s placement is finished first: the oxygen step under their greenery is theirs, then the track moves', () => {
+      const [game, human, bot] = philaresGame('-ph-order');
+      clearBoard(game);
+      setOxygenLevel(game, MAX_OXYGEN_LEVEL - 1);
+      game.automa!.corpResources = 3;
+      const cell = landCellWithNeighbours(game, 1)!;
+      seatTile(cell, bot, TileType.GREENERY);
+      const rating = human.terraformRating;
+
+      game.addGreenery(human, freeLandNeighbours(game, cell)[0]);
+
+      expect([human.terraformRating - rating, game.getOxygenLevel()], 'the last step of the planet').deep.eq([1, MAX_OXYGEN_LEVEL]);
+      expect([onCard(game), stat(game, 'philaresSpends')], 'the science is in, the track waits').deep.eq([4, 0]);
+      runAllActions(game);
+      expect([onCard(game), stat(game, 'philaresSpends')]).deep.eq([0, 1]);
     });
 
     it('ONE spend per trigger, not a drain — 9 science leaves 5', () => {
@@ -245,6 +265,7 @@ describe('MarsBot Philares (C22) + B27 Build, Build, Build', () => {
       seatTile(cell, bot, TileType.GREENERY);
 
       game.addGreenery(human, freeLandNeighbours(game, cell)[0]);
+      runAllActions(game);
 
       // 8 + 1 = 9 → one spend of 4 → 5. A cascade may add more BORDERS (an
       // advance can place a tile), so the floor is what the rule guarantees.
@@ -262,6 +283,7 @@ describe('MarsBot Philares (C22) + B27 Build, Build, Build', () => {
 
       game.addGreenery(human, freeLandNeighbours(game, cell)[0]);
 
+      runAllActions(game);
       expect(onCard(game)).eq(3);
       expect(stat(game, 'philaresSpends')).eq(0);
     });
@@ -278,6 +300,7 @@ describe('MarsBot Philares (C22) + B27 Build, Build, Build', () => {
 
       game.addGreenery(human, freeLandNeighbours(game, cell)[0]);
 
+      runAllActions(game);
       expect(onCard(game), 'nothing to buy — nothing spent').eq(4);
       expect(stat(game, 'philaresSpends')).eq(0);
     });

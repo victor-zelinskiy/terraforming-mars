@@ -1,5 +1,7 @@
 import {IPlayer} from '../IPlayer';
 import {ICard} from './ICard';
+import {isIProjectCard} from './IProjectCard';
+import {SpendableCardResource} from '../../common/inputs/Spendable';
 import {CardType} from '../../common/cards/CardType';
 import {Tag} from '../../common/cards/Tag';
 import {Message} from '../../common/logs/Message';
@@ -374,4 +376,25 @@ export function tagReason(tag: Tag): string {
 /** «Any player plays a card with a <tag> tag» — a `card-played-by-any` hook. */
 export function anyPlayerTagReason(tag: Tag): string {
   return ANY_TAG_REASON[tag] ?? 'Any player plays a card with a ${0} tag';
+}
+
+/**
+ * THE M€ A SEAT HOLDS ONCE IT HAS PAID FOR `card` — for an effect that takes «up to N M€» behind the play (Pharmacy Union).
+ * Exact where M€ is all it can pay with; with steel, titanium or a card's store in hand the mix is the player's, and the
+ * purse is read as it stands — the most the effect can take.
+ */
+export function purseAfterPlay(player: IPlayer, card: ICard): number {
+  if (!isIProjectCard(card) || player.tableau.has(card.name)) {
+    return player.megaCredits;
+  }
+  const options = player.paymentOptionsForCard(card);
+  const other = (Object.keys(options) as Array<keyof typeof options>).some((unit) => options[unit] === true && holds(player, unit));
+  return other ? player.megaCredits : Math.max(0, player.megaCredits - player.getCardCost(card));
+}
+
+const STANDARD_UNITS: ReadonlySet<string> = new Set(['steel', 'titanium', 'plants', 'heat', 'energy']);
+
+function holds(player: IPlayer, unit: string): boolean {
+  return STANDARD_UNITS.has(unit) ? player.stock[unit as 'steel'] > 0 :
+    unit === 'lunaTradeFederationTitanium' ? player.titanium > 0 : player.getSpendable(unit as SpendableCardResource) > 0;
 }

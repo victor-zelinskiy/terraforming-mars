@@ -286,6 +286,8 @@ export type ResolutionPlacementContext = {
   countsAsCity: boolean;
   /** The cell's own immediate GAIN facts for the placing player, as the preview computed them. */
   facts: ReadonlyArray<BoardFact>;
+  /** What the cell's neighbours pay their OWN owners for this tile (Ares) — other seats' gains, as the preview computed them. */
+  owners: ReadonlyArray<BoardFact>;
   /**
    * Build one fact OF THIS RESOLUTION: titled by its name (the law is the
    * cause — without it the bonus does not exist), in the placement-effect

@@ -18,6 +18,7 @@ import {SerializedCard} from '../../SerializedCard';
 import {DEPENDS_ON_ANSWER_NOTE, EffectForecastFact} from '../../../common/models/EffectForecastModel';
 import * as actionPreviews from '../actionPreviews';
 import * as forecast from '../effectForecastPreviews';
+import {EffectForecastContext} from '../EffectForecastContext';
 
 export class PharmacyUnion extends CorporationCard implements ICorporationCard {
   constructor() {
@@ -136,7 +137,7 @@ export class PharmacyUnion extends CorporationCard implements ICorporationCard {
    *  - the science half that stays silent under a firing microbe half is the
    *    honest «no» (the tag half of the card that will not fire).
    */
-  public cardPlayedForecast(cardOwner: IPlayer, activePlayer: IPlayer, card: ICard): ReadonlyArray<EffectForecastFact> {
+  public cardPlayedForecast(cardOwner: IPlayer, activePlayer: IPlayer, card: ICard, ctx: EffectForecastContext): ReadonlyArray<EffectForecastFact> {
     if (this.isDisabled) {
       return [];
     }
@@ -155,7 +156,9 @@ export class PharmacyUnion extends CorporationCard implements ICorporationCard {
     const facts: Array<EffectForecastFact> = [];
     // (The purse the loss comes out of: at the corporation's OWN play its starting M€ are in it by then. Read before the
     // press it was empty, and the line said «−0 M€» for the eight the two printed microbe tags cost.)
-    const purse = cardOwner.megaCredits + (own && card.name === this.name ? this.startingMegaCredits : 0);
+    // …and the play's own price has left it, where M€ is all the player can pay with.
+    const purse = own && card.name === this.name ? cardOwner.megaCredits + this.startingMegaCredits :
+      own && ctx.operation === 'play' ? forecast.purseAfterPlay(cardOwner, card) : cardOwner.megaCredits;
     const mcLoss = (): number => Math.min(purse, 4);
 
     let orderChoiceAsked = false;

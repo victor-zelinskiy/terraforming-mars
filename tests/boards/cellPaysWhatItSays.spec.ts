@@ -1,0 +1,260 @@
+import {expect} from 'chai';
+import {testGame, TestGameOptions} from '../TestGame';
+import {TestPlayer} from '../TestPlayer';
+import {runAllActions, setTemperature} from '../TestingUtils';
+import {cast} from '../../src/common/utils/utils';
+import {testAutomaGame} from '../automa/AutomaTestGame';
+import {seatEnacted} from '../parliament/parliamentArrange';
+import {IGame} from '../../src/server/IGame';
+import {IPlayer} from '../../src/server/IPlayer';
+import {Space} from '../../src/server/boards/Space';
+import {Board} from '../../src/server/boards/Board';
+import {boardCellPreview, boardCellPreviewFor} from '../../src/server/boards/BoardInformationEngine';
+import {BoardFact, BoardPlacementPreview} from '../../src/common/boards/BoardInformationFacts';
+import {BoardName} from '../../src/common/boards/BoardName';
+import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
+import {SpaceType} from '../../src/common/boards/SpaceType';
+import {buildDossierRows} from '../../src/client/console/placementDossier';
+import {SelectSpaceModel} from '../../src/common/models/PlayerInputModel';
+import {CardName} from '../../src/common/cards/CardName';
+import {Phase} from '../../src/common/Phase';
+import {TileType} from '../../src/common/TileType';
+import {MarsBotCorpId} from '../../src/common/automa/AutomaTypes';
+import {SelectSpace} from '../../src/server/inputs/SelectSpace';
+import {PlaceOceanTile} from '../../src/server/deferredActions/PlaceOceanTile';
+import {MiningArea} from '../../src/server/cards/base/MiningArea';
+import {Pets} from '../../src/server/cards/base/Pets';
+import {ArcadianCommunities} from '../../src/server/cards/promo/ArcadianCommunities';
+import {MiningGuild} from '../../src/server/cards/corporation/MiningGuild';
+import {TharsisRepublic} from '../../src/server/cards/corporation/TharsisRepublic';
+import {PreservationProgram} from '../../src/server/cards/prelude2/PreservationProgram';
+import {SuitableInfrastructure} from '../../src/server/cards/prelude2/SuitableInfrastructure';
+import {DEVELOPMENT_CRAZE_ID} from '../../src/server/parliament/resolutions/marsFirst/DevelopmentCraze';
+import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
+
+/**
+ * THE CELL PAYS WHAT ITS DOSSIER SAYS — the classes the engine fuzz's cell judge (`tests/fuzz/cellIsPaid.ts`) found by
+ * playing games, each pinned here by hand: the dossier of one cell against the very tile laid on it.
+ */
+describe('the cell pays what its dossier says', () => {
+  function table(options: Partial<TestGameOptions> = {}): [IGame, TestPlayer, TestPlayer] {
+    const [game, player, other] = testGame(2, options);
+    game.phase = Phase.ACTION;
+    player.megaCredits = 100;
+    return [game, player, other];
+  }
+
+  /** What the lines say `color` (or the placer) gains of `icon` with the tile. */
+  function told(preview: BoardPlacementPreview, icon: string, opts: {production?: boolean, color?: string} = {}): number {
+    const facts: ReadonlyArray<BoardFact> = [...preview.immediateFacts, ...preview.recipientFacts];
+    return facts.filter((fact) => fact.delta?.icon === icon && (fact.delta.production === true) === (opts.production === true) &&
+      (opts.color === undefined ? fact.recipient.kind === 'current-player' : 'color' in fact.recipient && fact.recipient.color === opts.color))
+      .reduce((sum, fact) => sum + (fact.delta?.direction === 'gain' ? 1 : -1) * (fact.delta?.amount ?? 0), 0);
+  }
+
+  /** A free land cell that pays nothing of its own and touches nothing. */
+  function quietCell(game: IGame, player: IPlayer): Space {
+    const cell = game.board.getAvailableSpacesForCity(player).find((space) => space.bonus.length === 0 &&
+      game.board.getAdjacentSpaces(space).every((near) => near.tile === undefined && near.adjacency === undefined));
+    if (cell === undefined) {
+      throw new Error('no quiet cell on this board');
+    }
+    return cell;
+  }
+
+  function nextTo(game: IGame, space: Space): Space {
+    const near = game.board.getAdjacentSpaces(space).find((adj) => adj.spaceType === SpaceType.LAND && adj.tile === undefined);
+    if (near === undefined) {
+      throw new Error('no free neighbour');
+    }
+    return near;
+  }
+
+  describe('a rating the funnel refuses', () => {
+    it('the first step Preservation Program eats is a named loss — an ocean pays no TR', () => {
+      const [game, player] = table();
+      const program = new PreservationProgram();
+      game.phase = Phase.PRELUDES;
+      program.play(player);
+      player.playedCards.push(program);
+      game.phase = Phase.ACTION;
+      const cell = game.board.getAvailableSpacesForOcean(player)[0];
+      const preview = boardCellPreview(player, cell, 'ocean', {tileType: TileType.OCEAN});
+      expect(told(preview, 'tr')).eq(0);
+      expect(preview.warningFacts.some((fact) => fact.id === 'effect-tr-ocean-refused'), 'the loss has a name').is.true;
+      const before = player.terraformRating;
+      game.addOcean(player, cell);
+      runAllActions(game);
+      expect(player.terraformRating).eq(before);
+    });
+
+    it('under UNMI\'s veto the first by rating gains nothing, and the one step that levels is gained', () => {
+      const [game, player, other] = table({turmoilReduxExpansion: true, coloniesExtension: true});
+      seatEnacted(game.parliament!, UNMI_VETO_ID);
+      const cell = quietCell(game, player);
+      for (const [behind, gained] of [[0, 0], [1, 1], [2, 2]]) {
+        other.setTerraformRating(player.terraformRating + behind);
+        // (A greenery is two rating events: the oxygen's, then the tile's.)
+        expect(told(boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY}), 'tr'), `${behind} behind the top`).eq(gained);
+      }
+      other.setTerraformRating(player.terraformRating + 2);
+      const row = buildDossierRows(boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY}).immediateFacts).filter((r) => r.delta?.icon === 'tr');
+      expect(row.map((r) => [r.delta?.current, r.delta?.resulting]), 'two events of one pool are one row').deep.eq([[player.terraformRating, player.terraformRating + 2]]);
+      other.setTerraformRating(player.terraformRating + 1);
+      const before = player.terraformRating;
+      game.addGreenery(player, cell);
+      runAllActions(game);
+      expect(player.terraformRating - before).eq(1);
+    });
+  });
+
+  it('what answers a production the tile brings is a line too — Suitable Infrastructure behind Tharsis Republic\'s city', () => {
+    const [game, player] = table();
+    player.playedCards.push(new TharsisRepublic(), new SuitableInfrastructure());
+    const cell = quietCell(game, player);
+    const preview = boardCellPreview(player, cell, 'city', {tileType: TileType.CITY});
+    expect(told(preview, 'megacredits', {production: true})).eq(1);
+    const before = player.megaCredits;
+    // (The effect is «once per action you take»: the tile is laid inside the player's own action.)
+    game.events.beginAction(player, {kind: 'system'}, {category: 'standard-project'});
+    game.addCity(player, cell);
+    game.events.endScope();
+    runAllActions(game);
+    expect(player.megaCredits - before, 'the table paid').greaterThan(0);
+    expect(told(preview, 'megacredits')).eq(player.megaCredits - before);
+  });
+
+  describe('Ares neighbours', () => {
+    function neighbour(game: IGame, owner: IPlayer, near: Space, bonus: SpaceBonus): void {
+      const space = nextTo(game, near);
+      game.simpleAddTile(owner, space, {tileType: TileType.MINING_AREA});
+      space.adjacency = {bonus: [bonus]};
+    }
+
+    it('the enacted Development Craze pays the neighbour\'s bonus — and its owner — twice', () => {
+      const [game, player, other] = table({aresExtension: true, turmoilReduxExpansion: true, coloniesExtension: true});
+      seatEnacted(game.parliament!, DEVELOPMENT_CRAZE_ID);
+      const cell = quietCell(game, player);
+      neighbour(game, other, cell, SpaceBonus.STEEL);
+      const preview = boardCellPreview(player, cell, 'city', {tileType: TileType.CITY});
+      const owner = other.megaCredits;
+      const steel = player.steel;
+      game.addCity(player, cell);
+      runAllActions(game);
+      expect(player.steel - steel, 'the engine repeats it').greaterThan(1);
+      expect(told(preview, 'steel')).eq(player.steel - steel);
+      expect(told(preview, 'megacredits', {color: other.color})).eq(other.megaCredits - owner);
+    });
+
+    it('a unit no card of the player\'s can hold is named as skipped, never promised', () => {
+      const [game, player, other] = table({aresExtension: true});
+      const cell = quietCell(game, player);
+      neighbour(game, other, cell, SpaceBonus.ANIMAL);
+      const without = boardCellPreview(player, cell, 'city', {tileType: TileType.CITY});
+      expect(told(without, 'animal')).eq(0);
+      expect([...without.immediateFacts, ...without.ruleFacts].some((fact) => fact.id.endsWith('-skipped')), 'said by name').is.true;
+      const pets = new Pets();
+      player.cardsInHand.push(pets);
+      expect(told(boardCellPreview(player, cell, 'city', {tileType: TileType.CITY, sourceCard: CardName.PETS}), 'animal'),
+        'the card that lays this tile holds it, though it is still in hand').eq(1);
+      player.cardsInHand.pop();
+      player.playedCards.push(pets);
+      expect(told(boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY}), 'animal')).eq(1);
+    });
+
+    it('the World Government\'s tile collects nothing beside it', () => {
+      const [game, player, other] = table({aresExtension: true});
+      const cell = quietCell(game, player);
+      neighbour(game, other, cell, SpaceBonus.STEEL);
+      game.phase = Phase.SOLAR;
+      const preview = boardCellPreview(player, cell, 'land', {tileType: TileType.OCEAN});
+      expect(told(preview, 'steel')).eq(0);
+      expect(told(preview, 'megacredits', {color: other.color})).eq(0);
+    });
+  });
+
+  it('an ocean laid for another seat pays THAT seat, and the one who chooses reads it so (Icy Impactors)', () => {
+    const [game, chooser, owner] = table();
+    game.defer(new PlaceOceanTile(chooser, {creditedPlayer: owner}));
+    runAllActions(game);
+    const prompt = cast(chooser.getWaitingFor(), SelectSpace);
+    const model = prompt.toModel() as SelectSpaceModel;
+    expect(model.creditedTo).eq(owner.color);
+    const cell = prompt.spaces.find((space) => space.bonus.includes(SpaceBonus.PLANT))!;
+    const printed = cell.bonus.filter((bonus) => bonus === SpaceBonus.PLANT).length;
+    const preview = boardCellPreviewFor(chooser, owner, cell, 'ocean', {tileType: TileType.OCEAN});
+    expect([told(preview, 'tr'), told(preview, 'plants')], 'nothing of it is the chooser\'s').deep.eq([0, 0]);
+    expect([told(preview, 'tr', {color: owner.color}), told(preview, 'plants', {color: owner.color})]).deep.eq([1, printed]);
+    const before = [owner.terraformRating, owner.plants];
+    prompt.cb(cell);
+    runAllActions(game);
+    expect([owner.terraformRating - before[0], owner.plants - before[1]]).deep.eq([1, printed]);
+  });
+
+  it('a doubled North Pole brings a second bill and a second step, and only while the second can be paid (Ferrus Academy)', () => {
+    const [game, player] = table({boardName: BoardName.VASTITAS_BOREALIS});
+    setTemperature(game, -10);
+    const pole = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE_4MC))!;
+    const at = (money: number) => {
+      player.megaCredits = money;
+      const preview = boardCellPreview(player, pole, 'city', {tileType: TileType.CITY, printedBonusMultiplier: 2});
+      const second = [...preview.costFacts, ...preview.immediateFacts].find((fact) => fact.id.endsWith('-again'));
+      return {tr: told(preview, 'tr'), second: second?.delta?.amount};
+    };
+    expect(at(7), 'one bill is all this purse takes').deep.eq({tr: 1, second: undefined});
+    expect(at(8)).deep.eq({tr: 2, second: 4});
+    const rating = player.terraformRating;
+    game.addTile(player, pole, {tileType: TileType.CITY}, {printedBonusMultiplier: 2});
+    runAllActions(game);
+    expect([player.terraformRating - rating, player.megaCredits, game.getTemperature()]).deep.eq([2, 0, -6]);
+  });
+
+  it('MarsBot\'s Tharsis Republic is named on the human\'s city cell, with its two M€', () => {
+    const [game, human, bot] = testAutomaGame({corporation: MarsBotCorpId.C10_THARSIS_REPUBLIC}, 'cell-says');
+    game.playerIsFinishedWithResearchPhase(human);
+    const cell = quietCell(game, human);
+    const preview = boardCellPreview(human, cell, 'city', {tileType: TileType.CITY});
+    expect(told(preview, 'megacredits', {color: bot.color})).eq(2);
+    expect(told(boardCellPreview(human, cell, 'greenery', {tileType: TileType.GREENERY}), 'megacredits', {color: bot.color})).eq(0);
+    const before = bot.megaCredits;
+    game.addCity(human, cell);
+    runAllActions(game);
+    expect(bot.megaCredits - before).eq(2);
+  });
+
+  it('Mining Area\'s prompt names its tile, so the cell can answer for it', () => {
+    const [game, player] = table();
+    const own = game.board.getAvailableSpacesOnLand(player).find((space) =>
+      game.board.getAdjacentSpaces(space).some((near) => near.bonus.includes(SpaceBonus.STEEL) || near.bonus.includes(SpaceBonus.TITANIUM)))!;
+    game.simpleAddTile(player, own, {tileType: TileType.GREENERY});
+    const prompt = cast(new MiningArea().play(player), SelectSpace);
+    expect((prompt.toModel() as SelectSpaceModel).tileType).eq(TileType.MINING_AREA);
+  });
+
+  it('a cell the placement itself clears is no reserved area: Kaguya Tech\'s city brings Arcadian Communities nothing', () => {
+    const [game, player] = table();
+    player.playedCards.push(new ArcadianCommunities());
+    const cell = quietCell(game, player);
+    game.simpleAddTile(player, cell, {tileType: TileType.GREENERY});
+    expect(told(boardCellPreview(player, cell, 'land', {cleared: true, tileType: TileType.CITY}), 'megacredits')).eq(0);
+    game.removeTile(cell.id);
+    const before = player.megaCredits;
+    game.addCity(player, cell);
+    runAllActions(game);
+    expect(player.megaCredits).eq(before);
+  });
+
+  it('a city TIER collects no printed steel, so Mining Guild raises nothing for it', () => {
+    const [game, player] = table({turmoilReduxExpansion: true, coloniesExtension: true});
+    player.playedCards.push(new MiningGuild());
+    const cell = game.board.getAvailableSpacesForCity(player).find((space) => space.bonus.includes(SpaceBonus.STEEL))!;
+    game.addCity(player, cell);
+    runAllActions(game);
+    const after = {steel: player.steel, production: player.production.steel};
+    expect(after.production, 'the first city stands on the steel').greaterThan(0);
+    game.addTile(player, cell, {tileType: TileType.CITY}, {stacking: true});
+    runAllActions(game);
+    expect(Board.isCitySpace(cell)).is.true;
+    expect({steel: player.steel, production: player.production.steel}).deep.eq(after);
+  });
+});

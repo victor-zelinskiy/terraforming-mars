@@ -974,6 +974,9 @@ export function warningNote(
  */
 export const OCEANS_MAXED_NOTE = 'Note: all oceans are already on the board.';
 
+/** A copied prelude adds nothing to the card itself (Double Down's ruling — the live warning's own sentence). */
+export const DOUBLE_DOWN_NO_RESOURCES_NOTE = 'A copied prelude adds no resources to the card itself.';
+
 /**
  * PL-595 (T15 · CD): a card printing TWO oceans with ONE left on the board places one — the second is lost before
  * the press and is NAMED, never dropped silently. A plain sentence: the lost COUNT rides the skipped chip beside it

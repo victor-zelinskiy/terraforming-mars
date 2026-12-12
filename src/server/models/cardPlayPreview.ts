@@ -16,6 +16,7 @@ import {withDivertedTerraforming} from './divertedTerraforming';
 import {withVetoedRating} from './vetoedRating';
 import {withSkippedRating} from './skippedRating';
 import {attachStagedPlacement, stagedPlacementForBehavior} from './stagedBehaviorPlacement';
+import {cardResourceIcon, DOUBLE_DOWN_NO_RESOURCES_NOTE, warningNote} from '../cards/actionPreviews';
 
 /**
  * READ-ONLY preview of PLAYING a project card — the analog of `actionPreview`
@@ -143,10 +144,34 @@ export function cardPlayPreview(player: IPlayer, card: ICard): ActionPreview {
 }
 
 function cardPlayPreviewOf(player: IPlayer, card: ICard): ActionPreview {
-  if (card.cardPlayPreview !== undefined) {
-    return card.cardPlayPreview(player);
+  const preview = card.cardPlayPreview !== undefined ? card.cardPlayPreview(player) : declarativeCardPlayPreview(player, card);
+  return isDoubleDownCopy(player, card) ? withoutOwnResources(card, preview) : preview;
+}
+
+/**
+ * A COPY of a prelude already in play (Double Down): its effects run once more, the card is not PLAYED — nobody answers
+ * it — and nothing is added to the card itself (`Executor`, the printed ruling). The composer promised «+6 science» and
+ * the card's own «when you play…» for a press that brought neither.
+ */
+export function isDoubleDownCopy(player: IPlayer, card: ICard): boolean {
+  return player.game.inDoubleDown && isPreludeCard(card) && player.tableau.has(card.name);
+}
+
+/** The copy's own pool leaves the chips and stands as the named loss — the engine's own sentence (`ineffectiveDoubleDown`). */
+function withoutOwnResources(card: ICard, preview: ActionPreview): ActionPreview {
+  if (card.behavior?.addResources === undefined || card.resourceType === undefined) {
+    return preview;
   }
-  return declarativeCardPlayPreview(player, card);
+  const icon = cardResourceIcon(card.resourceType);
+  const own = (effect: ActionEffect): boolean => effect.direction === 'gain' && effect.note === 'on this card' && effect.icon === icon;
+  return {...preview, branches: preview.branches.map((branch) => {
+    const lost = branch.effects.find(own);
+    return lost === undefined ? branch : {
+      ...branch,
+      effects: branch.effects.filter((effect) => !own(effect)),
+      steps: [...branch.steps, warningNote(DOUBLE_DOWN_NO_RESOURCES_NOTE, {skipped: {label: 'Add resources to this card', effect: {direction: 'gain', icon, amount: lost.amount}}})],
+    };
+  })};
 }
 
 /**

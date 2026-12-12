@@ -2,7 +2,7 @@ import {Resource} from '../../../common/Resource';
 import {SpaceType} from '../../../common/boards/SpaceType';
 import {CardName} from '../../../common/cards/CardName';
 import {GlobalParameter} from '../../../common/GlobalParameter';
-import {OCEAN_TILES, TileType, isSpecialTile, tileTypeToString} from '../../../common/TileType';
+import {OCEAN_TILES, TileType, UNOWNED_TILE_TYPES, isSpecialTile, tileTypeToString} from '../../../common/TileType';
 import {BonusCardId} from '../../../common/automa/AutomaTypes';
 import {MarsBotCorpId, marsBotCorpInfo} from '../../../common/automa/MarsBotCorpData';
 import {IGame} from '../../IGame';
@@ -22,6 +22,9 @@ import {MarsBotCorp} from './MarsBotCorp';
 import {MarsBotDividendResult, dividendResult, perUnitTerm} from '../../../common/automa/MarsBotDividend';
 import {marsBotDividendInfo} from '../../../common/automa/MarsBotDividendData';
 import {borders, isBotTile, isOtherPlayersTile, botCitySpaces, botNeighbours, isBotGreenery} from './MarsBotDividendReads';
+import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
+import {SimpleDeferredAction} from '../../deferredActions/DeferredAction';
+import {BoardFact} from '../../../common/boards/BoardInformationFacts';
 
 const INFO = marsBotCorpInfo(MarsBotCorpId.C22_PHILARES);
 /** The corporation card starts with this much science on it. */
@@ -209,7 +212,31 @@ export const MarsBotPhilares: MarsBotCorp = {
     bumpCorpStat(game, 'philaresBorders', gained);
     bumpCorpStat(game, 'philaresScience', gained);
 
-    spendScienceForTrack(game);
+    if (placedByBot) {
+      spendScienceForTrack(game);
+      return;
+    }
+    // A HUMAN's placement is finished first: the track may lay a greenery of the bot's, and run in the middle of the
+    // human's own it took the planet's last oxygen step from under the tile that had earned it (the engine fuzz, 230408).
+    game.defer(new SimpleDeferredAction(bot, () => {
+      spendScienceForTrack(game);
+      return undefined;
+    }));
+  },
+
+  /** The dossier's line of a new border: the bot's tiles beside the cell, each worth its science. */
+  tilePlacedPreview(game: IGame, player: IPlayer, space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
+    if (!ctx.placesTile || ctx.tileType === undefined || UNOWNED_TILE_TYPES.has(ctx.tileType) || player.color === 'neutral') {
+      return [];
+    }
+    const bot = marsBotOf(game);
+    const borders = game.board.getAdjacentSpaces(space).filter((s) => s.tile !== undefined && s.player?.id === bot.id);
+    return borders.length === 0 ? [] : [{
+      id: 'bot-philares-science', category: 'corporation-trigger', timing: 'immediate', severity: 'warning',
+      recipient: {kind: 'player', color: bot.color},
+      title: 'MarsBot gains ${0} science: your tile borders its own', params: [String(borders.length * SCIENCE_PER_BORDER)],
+      spaces: borders.map((s) => s.id), source: {type: 'corporation', id: INFO.original, label: INFO.original},
+    }];
   },
 
   resolveBonusCard(game: IGame, id: BonusCardId): BonusCardOutcome {

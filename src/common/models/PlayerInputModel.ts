@@ -1633,6 +1633,12 @@ export type SelectSpaceModel = BaseInputModel & {
   /** See {@link PlacementEffect} — absent means the default `'tile'`. */
   placementEffect?: PlacementEffect;
   /**
+   * THIS SEAT ONLY CHOOSES THE CELL — the tile, its bonuses and its rating are this other seat's (Icy Impactors: «the
+   * first player chooses where you place it»). The dossier is then asked for THAT seat and addressed to it: without the
+   * field the chooser read «you get 1 plant, +1 TR» for an ocean that paid somebody else. Absent — the tile is one's own.
+   */
+  creditedTo?: Color;
+  /**
    * The cell's PRINTED bonus pays this many times on the commit (TR79 Ferrus Academy's first city: 2 —
    * `AddTileOptions.printedBonusMultiplier`). The client sends it as a preview parameter, so the dossier's numbers
    * are the commit's. Absent → 1.

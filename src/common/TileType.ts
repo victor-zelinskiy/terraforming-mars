@@ -151,3 +151,15 @@ export const BASE_OCEAN_TILES = new Set([TileType.OCEAN, TileType.WETLANDS]);
 export const GREENERY_TILES = new Set([TileType.GREENERY, TileType.WETLANDS]);
 /** Tiles that represent a neutral player cube reserving a space, rather than an actual tile. */
 export const CUBE_TILES = new Set([TileType.MARTIAN_NATURE_WONDERS, TileType.REY_SKYWALKER]);
+
+/**
+ * The tile types `Game.simpleAddTile` leaves UNOWNED (`space.player = undefined`).
+ * The live `onTilePlaced` reads `space.player` to decide whether a tile was
+ * placed at all; at preview time the tile is not on the board yet, so the
+ * preview mirrors the rule that WOULD set that field.
+ */
+export const UNOWNED_TILE_TYPES: ReadonlySet<TileType> = new Set([
+  TileType.OCEAN,
+  TileType.MARTIAN_NATURE_WONDERS,
+  TileType.REY_SKYWALKER,
+]);

@@ -89,7 +89,10 @@ export class SelfReplicatingRobots extends Card implements IProjectCard {
         title: 'Double the resources on a card here',
         unavailableReason: actionReason.targetReason('No card here to double'),
         // X → 2X for a single hosted card; with several, the picker shows each.
-        effects: hosted.length === 1 ? [actionPreviews.cardGain(hosted[0], hosted[0].resourceCount)] : [],
+        // (The cubes are robots' — never the hosted card's own microbes or fighters — and they go onto THAT card, not onto this one.)
+        effects: hosted.length === 1 ? [{
+          direction: 'gain', icon: 'resources', amount: hosted[0].resourceCount, current: hosted[0].resourceCount, resulting: hosted[0].resourceCount * 2, note: 'to a card',
+        }] : [],
         optionInput: hosted.length > 0 ?
           actionPreviews.cardInput(player, 'Select card to double robots resource', 'Double resource', hosted, {played: CardName.SELF_REPLICATING_ROBOTS}) :
           undefined,
