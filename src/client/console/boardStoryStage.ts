@@ -13,9 +13,10 @@
  *     player read them for thirty-one seconds, came back — and the rating's due fell 0.9 s into the marker's own glide.
  *  2. A DUE THAT FALLS INSIDE THE TELLING DOES NOT CUT IT (`telling`): the park gliding the scales, the marker on its way
  *     to the value — the ledger's bounded grace (`STORY_TELLING_GRACE_MS`).
- *  3. THE PLAYER's TIME IS BOUNDED TOO (`PLAYERS_SCREEN_MAX_MS`). The rail is an instrument in view, and the rows it holds
- *     are behind the server's word: a story waits for a player who reads, never for an evening. Past it the debt ages
- *     again, and its due ends the wait — the rows tick, untold, said `planned`.
+ *  3. THE PLAYER's TIME IS THEIR READING, AND IT IS BOUNDED (`PLAYERS_SCREEN_MAX_MS`). The rail is an instrument in view,
+ *     and the rows it holds are behind the server's word: a story waits for a player who READS — never for an evening, and
+ *     never past its due while the game ASKS them something (`playerIsAsked`): the rail is what they choose by. Then the
+ *     debt ages, and its due ends the wait — the rows tick, untold, said `planned`.
  *  4. ONE BUDGET PER ENTRY: a wait taken up again (a cover that came inside the marker's breath) owes, bounds and names
  *     what is LEFT (`BoardStageBudget`).
  *  5. THE WAIT IS THE BEAT's RUN's (`run`): whatever ends the beat ends it in the same stroke. Its own bound stands past
@@ -26,7 +27,7 @@
  * Guard: `tests/console/boardStoryStageGuard.spec.ts` — no other file owes the ledger a story of the board.
  */
 import {shallowRef, watch, WatchStopHandle} from 'vue';
-import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
+import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, boardStoryHeldByPlayer, playerIsAsked} from '@/client/console/boardBeatPark';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
@@ -85,7 +86,7 @@ export type BoardStageSpec<V extends string> = {
 
 /** Whose screen keeps the board out of view — while it is still the player's time (law 3). */
 function playersScreen(budget: BoardStageBudget): string | undefined {
-  const why = boardOutOfViewForStory();
+  const why = playerIsAsked() ? undefined : boardOutOfViewForStory();
   const now = flowClock().now();
   if (why === undefined) {
     if (budget.awaySince !== undefined) {
