@@ -108,7 +108,9 @@ test('Pluto Redux: the tile, the dossier and the stage name the refusal; the lob
     };
   });
   console.log('── tile ──', JSON.stringify(tile));
-  expect(tile.status, 'the tile names the server\'s refusal').toContain(REASON_RU);
+  // (The tile's one line says the KIND of the refusal, whole; the sentence stands on the rail under the grid.)
+  expect(tile.status, 'the tile names the refusal by its kind').toBe('Нет карты для награды');
+  await expect(page.locator('.con-colonies__rail .con-colonies__rail-reason').first(), 'the rail says the server\'s sentence').toContainText(REASON_RU);
   expect(tile.statusClass).toContain('con-coltile__status--blocked');
   expect(tile.tradeGlyphType, 'the trade cell draws the DATA income (ADD_RESOURCES_TO_CARD = 0) at the marker').toBe('0');
   expect(tile.tradeGlyphIcon).toContain('data');
