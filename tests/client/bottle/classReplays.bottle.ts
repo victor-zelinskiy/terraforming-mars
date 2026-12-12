@@ -1535,7 +1535,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     stack.enterWorkspace('colonies');
     await live.advance(1_500);
     expect(kinds()).to.deep.equal(['parliament', 'colonies']);
-    expect(live.bar(), 'the screen names ITSELF').to.match(/^Trading/);
+    expect(live.bar(), 'the screen names ITSELF').to.match(/^Colonies/);
     expect(live.bar(), 'B says where it goes — one level').to.match(/Back/);
     expect(live.bar()).to.not.match(/To the board|Minimize/);
     await live.press('Escape');

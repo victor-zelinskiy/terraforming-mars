@@ -434,7 +434,7 @@ for (const preset of PRESETS) {
       const sceneBars = samples.filter((s) => s.stage && ['answer', 'reward', 'read'].includes(s.scene)).map((s) => s.bar);
       expect(sceneBars.length, 'the bar was read during the scene').toBeGreaterThan(0);
       // (Blank while the fleet flies; the board's own bar once the flow has concluded and the workspace is leaving.)
-      const deadVerbs = sceneBars.filter((bar) => bar.startsWith('Торговля') && /Торговать|Осмотреть|Назад/.test(bar));
+      const deadVerbs = sceneBars.filter((bar) => bar.startsWith('Колонии') && /Торговать|Осмотреть|Назад/.test(bar));
       expect(deadVerbs, `past the press the stage's verbs are gone — the bar read: ${[...new Set(sceneBars)].join(' ¦ ')}`).toEqual([]);
       expect(sceneBars.some((bar) => bar.includes('Выполняется')), 'the bar says «Выполняется…» while the card answers').toBe(true);
       expect(samples.some((s) => s.leaving), 'the card went WITH the workspace').toBe(false);

@@ -124,6 +124,7 @@ export type CommandBarPort = {
   corpFirstActionNames: UnwrapRef<PlayedController['corpFirstActionNames']>,
   corpFirstActionOpen: UnwrapRef<PlayedController['corpFirstActionOpen']>,
   deckPickServing: UnwrapRef<RevealController['deckPickServing']>,
+  deckPickOutgoing: UnwrapRef<RevealController['deckPickOutgoing']>,
   deferAsk: UnwrapRef<MandatoryController['deferAsk']>,
   draftedCards: UnwrapRef<DraftController['draftedCards']>,
   draftTrayMounted: UnwrapRef<DraftController['draftTrayMounted']>,
@@ -412,11 +413,13 @@ export function createCommandBarController(shell: CommandBarPort) {
     if (shell.govSupportServes) {
       return 'Government Support';
     }
-    if (shell.deckPickServing || shell.draftWorkspaceOwnsPad || shell.productionLossServes || shell.spendHeatActive || shell.botAttackActive ||
+    if ((shell.deckPickServing && !shell.deckPickOutgoing) || shell.draftWorkspaceOwnsPad || shell.productionLossServes || shell.spendHeatActive || shell.botAttackActive ||
         shell.venusBonusActive || shell.aresGlobalsActive) {
       // A COMPOSITE SURFACE with the whole screen to itself names its DECISION, like the host's below: five of them fell
       // through to the section underneath, and «КАРТА» stood in the corner of the heat price, the production loss, the
       // planetary events and the draft's purchase.
+      // (…while it ASKS: a pick that is answered is its own outgoing beat — the next prompt's name, «YOUR TURN», stood over the card
+      // still flying into the hand. Its stage is named by its host below, «Received», as the crumb names it.)
       return activeTaskSummary.value?.kickerKey ?? 'Awaiting decision';
     }
     if (shell.effectDecisionActive) {
