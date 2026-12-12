@@ -33,7 +33,7 @@ export class Vitor extends CorporationCard implements ICorporationCard {
           b.megacredits(45).nbsp.award();
           b.corpBox('effect', (ce) => {
             ce.effect('When you play a card with a NON-NEGATIVE VP icon, including this, gain 3 M€.', (eb) => {
-              eb.vpIcon().asterix().startEffect.megacredits(3);
+              eb.vpCard().asterix().startEffect.megacredits(3);
             });
           });
         }),

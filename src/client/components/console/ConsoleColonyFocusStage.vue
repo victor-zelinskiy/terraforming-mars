@@ -603,6 +603,7 @@
                     <!-- A unit of SEVERAL kinds (the Redux Vesta) is the icons «or»-joined — one unit, never one sprite for three. -->
                     <template v-if="total.icons !== undefined"><template v-for="(ic, k) in total.icons" :key="k"><small v-if="k > 0" class="con-colfocus__ror" aria-hidden="true">{{ $t('or') }}</small><i :class="rewardIconClass(ic)" aria-hidden="true"></i></template></template>
                     <i v-else-if="total.icon !== undefined" :class="rewardIconClass(total.icon)" aria-hidden="true"></i>
+                    <ConsoleVpBadge v-else-if="total.label === 'VP'" class="con-colfocus__rvp" :label="$t('VP')" />
                     <span v-else class="con-colfocus__rlabel">{{ $t(total.label ?? '') }}</span>
                   </span>
                 </span>
@@ -913,6 +914,7 @@ import {
 } from '@/client/console/consoleActionOutcomeMotion';
 import BenefitGlyph from '@/client/components/colonies/BenefitGlyph.vue';
 import ConsoleDeclinePlate from '@/client/components/console/foundation/ConsoleDeclinePlate.vue';
+import ConsoleVpBadge from '@/client/components/console/ConsoleVpBadge.vue';
 import ConsoleColonyTrackInstrument from '@/client/components/console/ConsoleColonyTrackInstrument.vue';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import {ColonyTrackMove} from '@/common/parliament/colonyTrackAdvance';
