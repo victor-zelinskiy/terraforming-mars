@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {Resource} from '@/common/Resource';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {auditRailTruth, railLies, RailSides, railSides} from '@/client/console/resourceTransfer/railTruth';
+import {auditRailTruth, openRailBlock, railLies, RailSides, railSides} from '@/client/console/resourceTransfer/railTruth';
 import {beginPanelRewardHold, clearPanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {causeOf} from '@/common/diagnostics/cause';
 import {railGainsOf} from '../../src/server/models/railGains';
@@ -95,6 +95,32 @@ describe('the rail\'s truth', () => {
     } finally {
       clearPanelRewardHold();
     }
+  });
+
+  it('the line names who held: every teller of that row in the block, in order — and nobody of another block', () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    const plants = (amount: number) => [{channel: 'stock' as const, resource: 'plants', amount}];
+    const seedTheTile = () => beginPanelRewardHold(plants(2));
+    const seedTheCard = () => beginPanelRewardHold(plants(1));
+    beginPanelRewardHold(plants(4)); // another answer's, still in the air
+    try {
+      console.warn = (line: string) => {
+        said.push(line);
+      };
+      const before = view();
+      const was = openRailBlock();
+      player.stock.add(Resource.PLANTS, 2);
+      seedTheTile();
+      seedTheCard();
+      beginPanelRewardHold([{channel: 'stock', resource: 'steel', amount: 0}]);
+      auditRailTruth(before, view(), was);
+    } finally {
+      console.warn = warn;
+      clearPanelRewardHold();
+    }
+    expect(said).to.have.length(1);
+    expect(said[0]).to.match(/stock:plants: the scenes of one answer hold \+3, the server paid \+2 — held by \+2 seedTheTile@\d+:\d+[^,]*, \+1 seedTheCard@\d+:\d+[^,]*$/);
   });
 
   it('the line is a class of its own, by channel', () => {

@@ -83,6 +83,7 @@ import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {declareStory} from '@/client/console/story/storyBook';
 import {suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
+import {paidOnRow} from '@/client/console/resourceTransfer/railTruth';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
 import {Tag} from '@/common/cards/Tag';
 import {VpShare} from '@/common/game/vpAttribution';
@@ -1329,6 +1330,7 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
   noteTransferTrail('hero:seed', {card: playedHeroState.card, rewards: pendingRewards.length, rail: pendingRail !== undefined});
   // ONE ANSWER (P82 · H1): the reactors this play's scene raises are THIS block's — never a group an earlier press left.
   heroReactionBlock = reactionDeclarationBlock();
+  pendingRewards = rewardsThisAnswerCarries(pendingRewards, before, after);
   if (rewardsAgainstAnswer && pendingRewards.length > 0) {
     pendingRewards = rewardsTheAnswerPaid(pendingRewards, before, after);
   }
@@ -1347,6 +1349,29 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
     heldRailKey = playedHeroRailKey(card);
     heldRailAnswerTags = rail.answerTags;
   }
+}
+
+/**
+ * A CARD'S GAIN IS HELD WITH THE ANSWER THAT PAYS IT. The preview says what the card gives; the server says when: «Фора»
+ * keeps its steel and its M€ for the player's own claim (or the window's end), another card asks a question first. Held
+ * with the press's answer all the same, the row dipped by a gain nobody had paid and came back with a chip of its size —
+ * and the real payout, told by its own scene later, read as a second one (the autopilot's game 251053). A row the server
+ * paid less onto than the card promises leaves the wave: whoever pays it tells it. A server that does not count says
+ * nothing, and the promise stands.
+ */
+function rewardsThisAnswerCarries(
+  rewards: ReadonlyArray<ResourceTransferSpec>, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined,
+): ReadonlyArray<ResourceTransferSpec> {
+  const promised = new Map<string, number>();
+  for (const spec of rewards.filter((each) => each.direction !== 'loss')) {
+    promised.set(railRowKey(spec), (promised.get(railRowKey(spec)) ?? 0) + spec.amount);
+  }
+  const unpaid = [...promised].filter(([row, amount]) => (paidOnRow(before, after, row) ?? amount) < amount).map(([row]) => row);
+  if (unpaid.length === 0) {
+    return rewards;
+  }
+  noteTransferTrail('hero:unpaid', {card: playedHeroState.card, rows: unpaid});
+  return rewards.filter((spec) => spec.direction === 'loss' || !unpaid.includes(railRowKey(spec)));
 }
 
 /**

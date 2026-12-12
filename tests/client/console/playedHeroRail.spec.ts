@@ -196,6 +196,23 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
       expect(heldStock('megacredits')).eq(0);
     });
 
+    it('a gain the press\'s answer did not pay is not held: whoever pays it tells it («Фора» keeps its steel and M€ for the claim)', () => {
+      const twoEach = [{channel: 'stock' as const, resource: 'steel', amount: 2}, {channel: 'stock' as const, resource: 'megacredits', amount: 2}];
+      const counted = (mc: number, gains: Record<string, number> | undefined) => ({...view({tr: 20, mc}), railGains: gains} as PlayerViewModel);
+      const heldOf = (before: PlayerViewModel, after: PlayerViewModel) => {
+        armPlayedHero(CardName.HEAD_START, false, {manualTableOpen: false, rewards: twoEach});
+        seedPlayedHeroRewardHold(before, after);
+        const held = {steel: heldStock('steel'), megacredits: heldStock('megacredits')};
+        abortPlayedHero();
+        clearPanelRewardHold();
+        return held;
+      };
+      expect(heldOf(counted(40, {}), counted(40, {})), 'nothing was paid').deep.eq({steel: 0, megacredits: 0});
+      expect(heldOf(counted(40, {}), counted(40, {'stock:steel': 2, 'stock:megacredits': 1})), 'row by row: the M€ were paid in part').deep.eq({steel: 2, megacredits: 0});
+      expect(heldOf(counted(40, {'stock:steel': 5}), counted(31, {'stock:steel': 7, 'stock:megacredits': 2})), 'paid beside a price of 11').deep.eq({steel: 2, megacredits: 2});
+      expect(heldOf(counted(40, undefined), counted(42, undefined)), 'a server that does not count says nothing').deep.eq({steel: 2, megacredits: 2});
+    });
+
     it('seeded ONCE per transaction', () => {
       armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), [])});
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 53}));
