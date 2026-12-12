@@ -16,9 +16,8 @@
            :style="{top: ci * peek + 'px', width: slotW + 'px', height: slotH + 'px', zIndex: String(ci + 1)}"
            :data-played-key="card.name"
            :data-zoom-slot="card.name">
-        <!-- Nothing live rides the table: stored resources are read in «Информация» and on the card's own face in the
-             fullscreen inspector. What a card PUBLICLY CARRIES on its face is not an overlay: the trade fleet standing
-             on a dock is part of the card until the generation ends (`publicFaceModel` — that card alone gets it). -->
+        <!-- Nothing is laid OVER a card on the table. What a card PUBLICLY CARRIES is on its own face: the trade fleet
+             standing on its dock, the resources stored on it (`publicFaceModel` — such a card alone gets it). -->
         <div class="con-played__lift">
           <div class="con-played__face con-played__focusbox" :style="{zoom: String(zoom)}">
             <!-- A covered card shows its title band only — the art row (from 75 natural px down) never shows under a
