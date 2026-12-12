@@ -6,7 +6,7 @@ import {createDoorRun} from '../testing/autopilotDoor';
 import {cardsTheDoorPlayed, cardsWithProvenance, CardsBy} from '../testing/cardProvenance';
 import {
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotLayoutRow, PilotPickSlot,
-  PilotWheelSlot, refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, SYSTEM_CARD, turnEndKey, unfinishedPress,
+  PilotWheelSlot, refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, SYSTEM_CARD, turnEndKey, unfinishedPress, TURN_SECTION_SHARE, TURN_SECTIONS,
 } from '../testing/autopilotHands';
 import {
   allGlyphKeys, allGlyphLabels, glyphKeysOf, Hands, HandsPage, keyHands, PAD_NOT_READ_CLASS, padHands, padPageScript, unknownGlyphClass,
@@ -431,22 +431,8 @@ type Screen = {
   firstFocus: PilotFirstFocus | undefined,
 };
 
-/**
- * WHERE A TURN GOES (pilot 2): the wheel that leads to a section and the press that enters it — RT's five and LT's
- * three that start something. In rotation by the game and the turn, so one game visits them all.
- */
-const INTENTS: ReadonlyArray<{name: string, keys: ReadonlyArray<string>}> = [
-  {name: 'hand', keys: ['Period', 'Enter']},
-  {name: 'card-actions', keys: ['Period', 'ArrowUp']},
-  {name: 'trading', keys: ['Period', 'ArrowRight']},
-  {name: 'standard-projects', keys: ['Comma', 'Enter']},
-  {name: 'parliament', keys: ['Period', 'ArrowDown']},
-  {name: 'hand', keys: ['Period', 'Enter']},
-  {name: 'hydro', keys: ['Period', 'ArrowLeft']},
-  {name: 'convert-plants', keys: ['Comma', 'ArrowLeft']},
-  {name: 'card-actions', keys: ['Period', 'ArrowUp']},
-  {name: 'convert-heat', keys: ['Comma', 'ArrowRight']},
-];
+/** Where a turn goes — the sections in rotation (`autopilotHands.TURN_SECTIONS`, both pilots'). */
+const INTENTS = TURN_SECTIONS;
 
 /**
  * THE GAME's OWN CARDS FIRST (stage 6 — the scenarios' first passes on the box, 2026-11-27: of the seven cards the
@@ -1196,7 +1182,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       // hand of menus gone by.)
       // PILOT-RULE opening-menu
       const handOwed = PILOT >= 3 && menu && !opening && dealtIntents(wf.options, dealt, []).includes(INTENTS.findIndex((i) => i.name === 'hand'));
-      const intentful = PILOT >= 2 && (bonus || (menu && !opening && (g() < 0.75 || handOwed)));
+      const intentful = PILOT >= 2 && (bonus || (menu && !opening && (g() < TURN_SECTION_SHARE || handOwed)));
       // (…each in turn when the game's cards ask several roads — the hand, an action, the dock.)
       const own = intentful ? dealtIntents(wf.options, dealt, (model.thisPlayer?.tableau ?? []).map((c) => c.name)) : [];
       const ownCards = own.length === 0 ? undefined : own[ownTurns++ % own.length];

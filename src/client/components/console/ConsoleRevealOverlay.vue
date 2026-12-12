@@ -3159,7 +3159,7 @@ function takeInPlace(): void {
   const index = entry.index;
   takeTurnWait?.end();
   const wait = beginCeilingWait({id: 'reveal:take-turn', owner: 'revealOverlay', what: 'the end of a card\'s take turn',
-    maxMs: motionCeilingMs(TAKE_TURN_MS + TAKE_TURN_NET_MS), detail: `card ${index} of «${e.source ?? ''}»`});
+    maxMs: motionCeilingMs(TAKE_TURN_MS + TAKE_TURN_NET_MS), detail: `card ${index} of a ${e.source?.type ?? 'nameless'} batch`});
   takeTurnWait = wait;
   cancelTakeTurnCeiling();
   cancelTakeTurnCeiling = flow.after(motionCeilingMs(TAKE_TURN_MS + TAKE_TURN_NET_MS), 'the take turn\'s ceiling', () => {
