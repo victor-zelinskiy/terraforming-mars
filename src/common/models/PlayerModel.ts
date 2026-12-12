@@ -302,8 +302,8 @@ export interface PlayerViewModel extends ViewModel {
   cardPaymentOwed?: {megacredits: number, cards: number};
   thisPlayer: PublicPlayerModel;
   /**
-   * Self-only: EVERYTHING the seat has gained on each row of its rail (`stock:plants`, `production:heat`, `stock:rating` —
-   * the console's own row keys) since the server loaded the game; a loss takes nothing off it, a row that gained nothing
+   * Self-only: EVERYTHING the seat has gained on each row of its rail (`stock:plants`, `production:heat`, `stock:rating`,
+   * `card-resource:floater` — the console's own row keys) since the server loaded the game; a loss takes nothing off it, a row that gained nothing
    * is absent. Two views' difference is what was paid between them: the console holds what its scenes show to it
    * (`resourceTransfer/railTruth.ts`).
    */

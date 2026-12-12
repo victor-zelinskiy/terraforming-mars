@@ -14,5 +14,8 @@ export function railGainsOf(player: IPlayer): Readonly<Record<string, number>> {
     put(`production:${resource}`, player.production.gained[resource]);
   }
   put('stock:rating', player.ratingGained);
+  for (const [resource, gained] of player.cardResourcesGained) {
+    put(`card-resource:${resource.toLowerCase().replace(/ /g, '-')}`, gained);
+  }
   return out;
 }
