@@ -53,8 +53,10 @@
         background: fade(@con-text, 8%);
         pointer-events: none;
     }
-    /* The reward glyph the build would pay stays readable under the ghost. */
-    .benefit-glyph { opacity: 0.55; }
+    /* The reward the build would pay stays readable WITH the ghost: its picture dims under the dashes, its number stands
+       over them at full strength — «×2» was half hidden on the very berth the player is about to take. */
+    .benefit-glyph { position: relative; z-index: 1; }
+    .benefit-glyph > :not(.benefit-glyph__num) { opacity: 0.55; }
 }
 
 /* ── THE RECEIPT — the grid after the landing: a result, not a decision ──── */

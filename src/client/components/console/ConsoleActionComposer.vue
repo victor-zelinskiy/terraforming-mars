@@ -381,13 +381,13 @@
                                class="con-composer__venusstep"
                                :viewer="{name: playerView.thisPlayer.name, color: playerView.thisPlayer.color}"
                                :input="venusSubChoice.input" :parts="venusPartsOf(venusSubChoice)"
-                               :focus="sub.focus" :stock="venusStock" />
+                               :focus="sub.focus" :stock="stockLeft" />
 
         <!-- THE WILD-RESOURCE CHOICE (P43 · EN / EO): the printed «?» row's inner step — the SHARED component, exclusive:
              the OR is the branch, its slot the branch's own answer (the candidates · the six as a radio). -->
         <ConsoleWildChoiceStep v-else-if="sub !== undefined && sub.kind === 'wild' && wildSpec !== undefined"
                                class="con-composer__venusstep"
-                               :spec="wildSpec" :parts="wildParts" :focus="sub.focus" :stock="venusStock"
+                               :spec="wildSpec" :parts="wildParts" :focus="sub.focus" :stock="stockLeft"
                                :head="{title: wildHeadTitle, reading: ''}"
                                :titles="{asStandard: 'Standard resource'}"
                                :descs="{onCard: 'A card that already has a resource', asStandard: 'Any of the six, your choice'}"
@@ -1150,6 +1150,7 @@ import {buildOrItems, orItemResponse, nestedPickHostable, ConsoleOrItem} from '@
 import {TableTargetStand, isTableTargetStand, tableTargetBotStand, tableTargetCardPick, tableTargetOf} from '@/client/console/played/tableTargetZone';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {DeclineModel, declineIsButton, declineResponse, optionalChoiceOf, optionalPickInputOf} from '@/client/console/optionalChoice';
+import {effectsAfterPrice, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf} from '@/client/console/afterPrice';
 import {paymentLanes, megacreditsAvailable, paymentCovers, paymentFromCounts, initialCounts, dialLaneCount, buildPaymentView, PaymentView, PaymentSourceRow, editableRows, quickAdjustRow} from '@/client/console/paymentPlan';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
@@ -1800,6 +1801,10 @@ const revealHandingOff = ref(false);
 /** The viewer's stock per standard resource — the Venus spread's «current → resulting» (P89 · EL). */
 const venusStock = computed((): Partial<Record<string, number>> => {
   return Object.fromEntries(VENUS_SPREAD_LANES.map((key) => [key, playerResourceValue(thisPlayer.value, key, 'stock') ?? 0]));
+});
+/** …and what is LEFT of it once this action has been paid for — the stock a bonus inside the same press lands on. */
+const stockLeft = computed((): Partial<Record<string, number>> => {
+  return stockAfterPrice(venusStock.value, priceWithCosts(stockPrice.value, heroCostLive.value));
 });
 const thisPlayer = computed(() => {
   return props.playerView.thisPlayer;
@@ -2836,7 +2841,7 @@ const totalsBranch = computed((): ActionPreviewBranch | undefined => {
   const branch = selectedBranch.value;
   return branch === undefined ? undefined : perCardTotals(branch, capturedOption.value);
 });
-const heroCost = computed((): ReadonlyArray<ActionEffect> => {
+const heroCostLive = computed((): ReadonlyArray<ActionEffect> => {
   const branch = totalsBranch.value;
   if (branch === undefined) {
     return commonCost.value;
@@ -2854,6 +2859,13 @@ const heroCost = computed((): ReadonlyArray<ActionEffect> => {
     out.push(...syntheticCost(c));
   }
   return formulaFollowingParts(out, answeredPartChips.value, 'cost');
+});
+const heroCost = computed((): ReadonlyArray<ActionEffect> => {
+  return effectsAfterPrice(heroCostLive.value, stockPrice.value);
+});
+/** WHAT THE DIALLED PAYMENTS TAKE FROM THE STOCK — the action's price leaves first (`afterPrice.ts`). */
+const stockPrice = computed((): StockPrice => {
+  return stockPriceOf(...paymentChoices.value.map((c) => paymentPanelView(c).rows));
 });
 /**
  * TRP0 — the «РАСЧЁТ» of a PARLIAMENT count (`ActionEffectBasis.resolutions`): the play composer's strip read off
@@ -2885,7 +2897,9 @@ const heroGain = computed((): ReadonlyArray<ActionEffect> => {
     // reading the verdict states after the reveal.
     out.push(...revealPreviewReading(branch.reveal).gains);
   }
-  return out;
+  // A gain over a pool this very action pays from counts on from what the price left — the dialled payment, then the cost
+  // chips beside it.
+  return effectsAfterPrice([...heroCostLive.value, ...out], stockPrice.value).slice(heroCostLive.value.length);
 });
 /** The chips of every ANSWERED part of a two-part pick — the option the player chose, read by the server. */
 const answeredPartChips = computed((): ReadonlyArray<ActionEffect> => {

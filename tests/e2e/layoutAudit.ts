@@ -284,6 +284,25 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   /** A run of which its card's window holds less than this share is the LIP of the row under the window's edge. (A
    *  literal of this function: it is serialized into the page.) */
   const WINDOW_LIP_SHARE = 0.5;
+  // THE COUCH'S TYPE FLOOR, px on the screen (`--con-t-floor` — «the absolute service-text floor»): only the television's
+  // profile states one that a word may be held to; the others' small type is their own design.
+  const rootStyle = getComputedStyle(document.documentElement);
+  const floorRem = /^\s*([\d.]+)rem\s*$/.exec(rootStyle.getPropertyValue('--con-t-floor'));
+  if (document.documentElement.classList.contains('con-profile-tv') && floorRem !== null) {
+    out.floor = r1(Number(floorRem[1]) * (parseFloat(rootStyle.fontSize) || 16));
+  }
+  /**
+   * THE SIZE A RUN'S LETTERS ARE PAINTED AT, px on the screen. (A MINIATURE is not asked: what stands at less than its
+   * laid-out size — a card of a pile, a face on a shelf — is a picture of a thing, read when it is opened.)
+   */
+  const emOf = (el: Element): number | undefined => {
+    const own = el as HTMLElement;
+    if (out.floor === undefined || !(own.offsetWidth > 0) || !/[\p{L}\p{N}]/u.test(el.textContent ?? '')) {
+      return undefined;
+    }
+    const scale = el.getBoundingClientRect().width / own.offsetWidth;
+    return scale < 0.95 ? undefined : r1((parseFloat(getComputedStyle(el).fontSize) || 0) * scale);
+  };
   /** The runs measured, each with its element — for the two questions asked once all of them are known. */
   // (`ink` — ONE LINE OF THE RUN'S INK, its widest: where a cover is asked. A run wrapped over two lines has a box
   // that is the union of both — the whole width of each — and whatever stands beside its words on either line is
@@ -415,6 +434,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         }
       }
     }
+    const em = emOf(el);
     const m: TextMeasure = {
       sig: sigOf(el), label: labelOf(el), text: raw.replace(/\s+/g, ' ').slice(0, 48),
       box: [r1(left), r1(top), r1(right - left), r1(bottom - top)],
@@ -423,6 +443,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       ...(clipBy === undefined ? {} : {clipBy}),
       scrollable, ellipsis,
       ...(tight === undefined ? {} : {tight}),
+      ...(printedOn !== null || em === undefined ? {} : {em}),
     };
     out.texts.push(m);
     runs.push({el, m, ink: ink ?? [left, top, right - left, bottom - top]});
