@@ -2213,6 +2213,13 @@ html.con-profile-tv {
         b { font-size: 1.35rem; line-height: 1.15; }
     }
 
+    /* THE DIAL'S KEYS KEEP THEIR ROOM IN EVERY ROW: the couch's two bumpers are 4.4rem wide, the column reserved 3.4 — the row
+       under the cursor pushed its figure (and the «−1 · 0 · +1» of the planetary events) a letter to the left of the others. */
+    .con-lanes__keys, .con-ares__keys { min-width: 4.6rem; }
+
+    /* A press that can do nothing wears no lit «A». */
+    .con-start__wait-cta--off .gp-glyph { opacity: .35; }
+
     /* THE BENCH'S ACCESS RING: a row of five parties is 2.65rem tall, and the ring — the seal and .44rem — was cut by it at the
        top and the bottom («ЗЕЛЁНЫЕ» in two green arcs with their crowns gone). The seal and the ring share the row's height. */
     .con-parl .con-pseal--row {
