@@ -662,7 +662,8 @@
                 <span class="con-hydro__roster-dot" :class="'player_bg_color_' + row.target.color" aria-hidden="true"></span>
                 <span class="con-hydro__esprow-name">{{ row.name }}</span>
                 <span class="con-hydro__route">
-                  <span>{{ $t('Standing here') }}</span>
+                  <!-- (A place, then its number: «Стоит здесь 0» said neither where nor what the 0 is.) -->
+                  <span>{{ $t('Stands at the stage:') }}</span>
                   <b>{{ row.target.position }}</b>
                 </span>
                 <span v-if="!row.target.legal" class="con-hydro__esprow-block">{{ $t(row.blockKey) }}</span>
