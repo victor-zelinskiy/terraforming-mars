@@ -2,6 +2,7 @@ import {IDeferredAction} from './DeferredAction';
 import {GiveColonyBonus} from './GiveColonyBonus';
 import {IPlayer} from '../IPlayer';
 import {isSittingAckPrompt} from '../parliament/SittingAcks';
+import {Priority} from './Priority';
 
 export class DeferredActionsQueue {
   private insertId: number = 0;
@@ -189,6 +190,10 @@ export class DeferredActionsQueue {
         // stage 5 — seed 50337).
         if (isSittingAckPrompt(action.player.getWaitingFor()) && !isSittingAckPrompt(input)) {
           action.player.clearWaitingFor();
+        }
+        // WHOSE MOVE ASKS: the priority is the one place every such effect already says «an opponent's play woke me».
+        if (action.priority === Priority.OPPONENT_TRIGGER) {
+          input.raisedByAnotherSeat = true;
         }
         action.player.setWaitingFor(input, cb);
         this.asked.add(input);

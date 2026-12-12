@@ -30,6 +30,9 @@ export interface PlayerInput {
     // a copied action. Stamped by `Player.setWaitingFor` from the live event
     // scope — never by a card. Serialized in getWaitingFor.
     copiedActionSource?: CardName;
+    // ANOTHER SEAT'S MOVE raised this question. Stamped by `DeferredActionsQueue.run`
+    // off the action's priority — never by a card. Serialized in getWaitingFor.
+    raisedByAnotherSeat?: true;
     // Explicit placement cancellability marker (see PlacementContext). Drives the
     // PlacementBanner's "cancel"/honest-reason UI. Serialized in getWaitingFor.
     placementContext?: PlacementContext;
@@ -153,6 +156,8 @@ export abstract class BasePlayerInput<T> implements PlayerInput {
    * rendering correctly today.
    */
   public copiedActionSource: CardName | undefined;
+  /** ANOTHER SEAT'S MOVE raised this question — stamped by the queue that asked it, never by a card. */
+  public raisedByAnotherSeat: true | undefined;
   public placementContext: PlacementContext | undefined;
   public venusBonusPrompt: VenusBonusPromptMeta | undefined;
   public spendHeatPrompt: SpendHeatPromptMeta | undefined;
