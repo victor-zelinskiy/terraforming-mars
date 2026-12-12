@@ -754,7 +754,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       const strip = (name: string, text: string): void => {
         const el = document.createElement('div');
         el.className = `tm-layout-control__strip-${name}`;
-        el.style.cssText = `position:absolute;left:0;top:${name === 'empty' ? 640 : 720}px;width:900px;height:60px;border:1px solid rgba(255,255,255,.4);background:rgba(10,20,30,.9);`;
+        el.style.cssText = `position:absolute;left:0;top:${name === 'empty' ? 640 : 838}px;width:900px;height:60px;border:1px solid rgba(255,255,255,.4);background:rgba(10,20,30,.9);`;
         el.textContent = text;
         host.appendChild(el);
       };
@@ -856,7 +856,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect(own('num-wrapped'), `a chip beside the first words of a run that wraps is inside its box and over none of its letters · ${said}`).toEqual([]);
     expect(own('num-graded'), `a number under a medallion drawn by a gradient is covered · ${said}`).toEqual(['covered']);
     expect(own('num-sheened'), `a sheen one sees through covers nothing · ${said}`).toEqual([]);
-    expect(own('num-layered'), `another LAYER over a tile is not a cover of one tile · ${said}`).toEqual([]);
+    expect(own('num-layered'), `a small panel of ANOTHER surface over a tile is no cover of one tile — it is the plate the number stands beneath · ${said}`).toEqual(['beneath']);
     expect(own('num-bubble'), `a hint's hidden bubble over a number is no cover · ${said}`).toEqual([]);
     expect(own('num-pill'), `a line a hair taller than its pill is not a number outside it · ${said}`).toEqual([]);
     expect(own('num-outside'), `a number over its tile's border stands outside it · ${said}`).toEqual(['outside']);
