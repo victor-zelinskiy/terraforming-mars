@@ -135,6 +135,6 @@ describe('the rail\'s truth', () => {
       console.warn = warn;
     }
     expect(said).to.have.length(1);
-    expect(causeOf(said[0], 'warn')).to.deep.include({cls: 'invariant/rail-truth/rating'});
+    expect(causeOf(said[0], 'warn')).to.deep.include({cls: 'invariant/rail-truth/rating', tier: 'defect'});
   });
 });
