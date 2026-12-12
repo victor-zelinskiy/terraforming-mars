@@ -269,7 +269,7 @@ describe('ConsolePaymentPanel — one panel, two densities', () => {
   it('big numbers render intact (no truncation of a 3-digit stock)', () => {
     const w = mountPanel(view({cost: 99, lanes: [{unit: 'titanium', rate: 3, available: 40, reserved: false}], counts: {titanium: 33}, mcAvailable: 163}));
     const mc = w.findAll('.con-payrow')[1];
-    expect(mc.find('.con-payrow__before').text()).to.equal('163');
+    expect(mc.find('.con-payrow__before').exists(), 'nothing is taken from it: one figure, never «163 → 163»').to.equal(false);
     expect(mc.find('.con-payrow__after').text()).to.equal('163');
     expect(w.find('.con-paystatus').classes()).to.include('con-paystatus--exact');
   });

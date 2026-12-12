@@ -33,8 +33,11 @@
     <span class="con-payrow__cell con-payrow__cell--stock">
       <span class="con-payrow__cap">{{ $t('Remaining') }}</span>
       <span class="con-payrow__stock" v-bind="paymentRowAttrs(row)">
-        <span class="con-payrow__before">{{ row.available }}</span>
-        <span class="con-payrow__arrow" aria-hidden="true">→</span>
+        <!-- (Nothing taken — one figure: «493 → 493» told of a change that is none.) -->
+        <template v-if="row.remaining !== row.available">
+          <span class="con-payrow__before">{{ row.available }}</span>
+          <span class="con-payrow__arrow" aria-hidden="true">→</span>
+        </template>
         <span class="con-payrow__after">{{ row.remaining }}</span>
       </span>
     </span>

@@ -191,7 +191,8 @@ async function expectDrawRailHierarchy(page: Page, label: string): Promise<void>
     };
   });
   if (state.title === true || state.text === true) {
-    expect(state.causeAtMin, `${label}: the availability note lost text while the cause still had width to give ${JSON.stringify(state)}`).toBe(true);
+    // (A resolution's draw has no cause line at all — there is nothing left to give.)
+    expect(state.causeAtMin ?? true, `${label}: the availability note lost text while the cause still had width to give ${JSON.stringify(state)}`).toBe(true);
   }
   if (state.text === true) {
     expect(state.title, `${label}: the note's fact was trimmed before its title ${JSON.stringify(state)}`).toBe(true);

@@ -81,7 +81,9 @@ const sourceName = computed((): string => {
 });
 /** Every effect in words, one line — drawn only where it stands whole. */
 const formulas = computed((): string => {
-  return props.effects.map((e) => e.formula).join(' · ');
+  // (A discount's badge has said its figure and the kicker when it counts: its formula is the unit alone — «[−25] Следующая карта
+  //  −25 М€» told both twice.)
+  return props.effects.map((e) => (e.kind === 'discount' ? translateText('M€') : e.formula)).join(' · ');
 });
 const formulaHeld = computed((): boolean => {
   return props.effects.some((e) => e.held === true);
