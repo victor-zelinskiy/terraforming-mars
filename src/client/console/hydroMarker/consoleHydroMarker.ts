@@ -45,7 +45,7 @@ import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
-import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {ResourceTransferSpec, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   runResourceTransfers, beginPanelRewardHold, releasePanelRewardHold,
   clearPanelRewardHold, abortResourceTransfers, declareHeldAnswers,
@@ -722,9 +722,15 @@ function checkHydroPromise(before: PlayerViewModel | undefined, after: PlayerVie
     return;
   }
   const answers = [...pendingAnswers];
-  // (The answers ride the rewards' own list — the wave flies both; the verdict takes each once.)
-  const cause = pendingRewards.map((spec) => ({...spec}));
-  const verdict = verifyRailReward({cause, reactions: [], known: pendingKnown}, before, after);
+  // (The answers ride the rewards' own list — the wave flies both; the verdict takes each once, AS WHAT IT IS. Told that the
+  //  movement's bonus is the table's answer, it can tell it from the answer it was not promised: Development Manager pays a
+  //  walk of 2+ steps AND the stage-3 production of 2 M€, «expected +2, applied +4» — the second is the card stage's own.)
+  const cause = pendingRewards.map((spec) => {
+    const answered = answers.filter((a) => railRowKey(a) === railRowKey(spec) && a.targetCard === spec.targetCard && a.direction === spec.direction)
+      .reduce((sum, a) => sum + a.amount, 0);
+    return {...spec, amount: spec.amount - answered};
+  });
+  const verdict = verifyRailReward({cause, reactions: answers, known: pendingKnown}, before, after);
   if (verdict.mismatches.length > 0) {
     recordHydroStepEvent(`promise:broken:${verdict.mismatches.join(';')}`);
     HYDRO_REWARD_STORY.untold('mismatch', 'synthetic',
