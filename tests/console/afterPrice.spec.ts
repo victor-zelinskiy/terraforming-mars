@@ -20,7 +20,7 @@ describe('afterPrice — the price leaves first', () => {
   it('a gain of M€ is counted from what the price left, and promises its STEP', () => {
     const [read] = effectsAfterPrice([chip({})], {megacredits: 15});
     expect(reads([read])).to.deep.equal(['65 → 70 chained']);
-    expect(chipPromiseOf(read)).to.deep.equal({pool: 'stock/megacredits', step: 5});
+    expect(chipPromiseOf(read)).to.deep.equal({pool: 'stock/megacredits', step: 5, end: 70});
   });
 
   it('titanium paid for a space card that brings titanium', () => {

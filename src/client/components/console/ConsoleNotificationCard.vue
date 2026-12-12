@@ -313,7 +313,7 @@ import {JournalImpactChip} from '@/client/components/journal/journalEventChild';
 import JournalTokenRenderer from '@/client/components/journal/JournalTokenRenderer.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
-import {NOTIF_HOLD_MS, notifHoldState} from '@/client/console/consoleNotifHold';
+import {noticeOpensParliament, NOTIF_HOLD_MS, notifHoldState} from '@/client/console/consoleNotifHold';
 import {ViewerImpactMeta} from '@/client/components/notifications/notificationSemantics';
 import {causeLinesOf, NotificationCauseLine} from '@/client/components/notifications/notificationCauseView';
 import {BAND_PHRASE_LABEL, BandStatements, bandStatements, clusterSides, notificationGlyph, transferTaker} from '@/client/components/notifications/notificationBandView';
@@ -588,7 +588,7 @@ const detailLabel = computed((): string => {
   }
   // THE OBJECT THE CARD IS ABOUT (PL-025): a chairmanship card and a card whose chain carries a Parliament
   // outcome (a delegate placed, a rally, a party's support, a walk) open the Parliament — the model's own CTA.
-  if (props.notification.cta?.action === 'open-parliament') {
+  if (noticeOpensParliament(props.notification)) {
     return 'Open the Parliament';
   }
   return 'Log';

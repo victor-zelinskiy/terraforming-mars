@@ -57,7 +57,7 @@
                      clamp's ellipsis, never cut by the well. -->
                 <span class="con-vpx__lg-lines">
                 <template v-if="tile.ledger.kind === 'chain'">
-                  <span v-for="(p, j) in tile.ledger.pieces" :key="p.key" class="con-vpx__lg-piece">
+                  <span v-for="p in tile.ledger.pieces" :key="p.key" class="con-vpx__lg-piece">
                     <b v-if="p.value !== undefined" class="con-vpx__lg-num">{{ ledgerNum(p) }}</b>
                     <span class="con-vpx__lg-word">{{ factText(p) }}</span>
                   </span>

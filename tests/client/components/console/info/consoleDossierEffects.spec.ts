@@ -45,7 +45,10 @@ describe('ConsoleDossierEffects — the dossier\'s effects plate', () => {
       ['payValue', '×', '1'],
       ['rules', '≡', '3'],
     ]);
-    expect(discs.map((d) => d.find('.con-deff__label').text())).to.deep.eq(FAMILIES.map((f) => $t(f.label)));
+    // (The name agrees with its number — «1 Триггеры» stood here: one discount is «Discount», four triggers are «Triggers».)
+    expect(discs.map((d) => d.find('.con-deff__label').text())).to.deep.eq([$t(FAMILIES[0].label), 'Triggers', 'Discounts', $t(FAMILIES[3].label), 'Rules']);
+    const one = mount(ConsoleDossierEffects, {...globalConfig, props: {families: [{...FAMILIES[1], count: 1}]}});
+    expect(one.find('.con-deff__label').text()).to.eq('Trigger');
     expect(discs[1].classes()).to.include.members(['con-deff', 'con-deff--triggers']);
     expect(w.find('[data-dossier-empty]').exists()).to.eq(false);
     expect(w.find('.con-deffs__cards').exists(), 'no cards handed — no coin row').to.eq(false);

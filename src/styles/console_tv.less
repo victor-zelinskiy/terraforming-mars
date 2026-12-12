@@ -2179,6 +2179,40 @@ html.con-profile-tv {
         .con-parl__info-own { justify-content: flex-start; }
     }
 
+    /* «ВАШИ ЭФФЕКТЫ» OF FOUR AND MORE: the two lines of a formula stand SIDE BY SIDE. Under the head the tile has the height of
+       one — the Greens' production answer and the Scientists' «+?» were cut by its lower edge — and the width of both. */
+    .con-parl :is(.con-parl__effects--q, .con-parl__effects--s) .con-parl__effects-formula .pcard__mech {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 14px; /* keep-px: inside the formula's own zoom */
+        > .pcard-mech-group { flex: 0 0 auto; padding-top: 0; border-top: 0; }
+    }
+
+    /* THREE NAMES THAT STOOD CUT BESIDE A FREE LINE (#400): a resolution's name in the seat's parliament takes a second line
+       beside its verdict; the corporation of the start's future rail drops under the kicker when the two do not fit on one;
+       the finale's «КОРПОРАЦИЯ · СЛОЖНОСТЬ» gives its tracking back before it gives a letter. */
+    .con-iparl__resname.con-info__parl-slot-name { white-space: normal; overflow: visible; line-height: 1.15; }
+    .con-start__hudprev-head { flex-wrap: wrap; row-gap: .1rem; }
+    .con-start__hudprev-corp { overflow: visible; }
+    .con-eg__corp { letter-spacing: .02em; }
+
+    /* THE CHAIR'S PICK: three facts of one shape — the label over its value, centred in the plate. They were a ribbon at the
+       top of an empty panel, the first label over its value and the other two beside theirs («2 → 1 КРЕСЛО» read as a count). */
+    .con-parl .con-parl__txn {
+        align-content: center;
+        gap: 1.2rem 1.4rem;
+        padding: 1.2rem 1.4rem;
+    }
+    .con-parl .con-parl__txn-row {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: .45rem;
+        b { font-size: 1.35rem; line-height: 1.15; }
+    }
+
     /* THE BENCH'S ACCESS RING: a row of five parties is 2.65rem tall, and the ring — the seal and .44rem — was cut by it at the
        top and the bottom («ЗЕЛЁНЫЕ» in two green arcs with their crowns gone). The seal and the ring share the row's height. */
     .con-parl .con-pseal--row {

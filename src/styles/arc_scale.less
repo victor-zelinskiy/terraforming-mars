@@ -138,19 +138,17 @@
 .arc-scale .arc-scale__digit--under-dial {
   opacity: 0;
 }
-// current: strongest — full accent glow + a lit slot behind it.
+// current: strongest — full ink on a DARK slot. (It had a LIT one, of the scale's own accent: on the pale end of the
+// oxygen band a white «14» stood on white, in a ring that read empty — the 4K pictures, 2026-12-12.)
 .arc-scale .arc-scale__digit--current {
   color: var(--arc-digit-on);
   font-weight: 700;
   opacity: 1;
   z-index: 2;
-  text-shadow:
-    0 0 5px var(--arc-glow),
-    0 0 11px var(--arc-glow-soft),
-    0 1px 2px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(4, 12, 20, 0.9);
 }
 .arc-scale .arc-scale__digit--current::before {
-  background: radial-gradient(ellipse at 50% 50%, var(--arc-glow-soft) 0%, rgba(6, 16, 26, 0) 76%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(6, 16, 26, 0.82) 0%, rgba(6, 16, 26, 0.66) 48%, rgba(6, 16, 26, 0) 80%);
 }
 
 // ── Identity badge — flat HUD scale-TYPE label (mirrors the ocean identity) ─
