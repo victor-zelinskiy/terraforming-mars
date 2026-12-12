@@ -22,6 +22,8 @@ export type HydroPlayerSnapshot = {
   /** Stage 6's plants — the SERVER's count (`plantStageGain`), never the printed plant tags. */
   plantTags: number;
   jovianTags: number;
+  /** The pools this very move has already changed (its price, an earlier stage's gain): a line over one is CHAINED. */
+  moved?: ReadonlyArray<string>;
 };
 
 /**
@@ -48,6 +50,9 @@ export type HydroDeltaLine = {
   noteValue?: number;
   /** Optional trailing label (e.g. the animal target card name). */
   cardName?: string;
+  /** Counted on from a figure this very move has already changed — its price, or an earlier stage's gain — so `before` is
+   *  not what the rail reads now (the display-truth promise of such a line is its step). */
+  chained?: boolean;
 };
 
 export type HydroRewardView = {
@@ -68,6 +73,22 @@ const FOLLOWUP: Record<string, string> = {
   reuse: 'After confirming, the chosen action is performed',
   animals: 'After confirming, the chosen card receives the animals',
 };
+
+/**
+ * WHAT IS LEFT ONCE THE MOVE IS PAID — the base every gain of the move is read against. The marker's price may be paid in
+ * STOCK steel (Delta Works), and stage 1 pays steel: «500 → 502» stood beside a rail that went 500 → 499 → 501 (the
+ * census's pictures, 2026-12-12). The steel ON a card is no stock, and the energy of the price is no stage's gain.
+ */
+export function snapshotAfterPrice(s: HydroPlayerSnapshot, price: {steel: number}): HydroPlayerSnapshot {
+  return price.steel <= 0 ? s : {...s, steel: s.steel - price.steel, moved: withMoved(s, poolKey(Resource.STEEL, false))};
+}
+
+function poolKey(resource: Resource, production: boolean): string {
+  return production ? 'production/' + resource : resource;
+}
+function withMoved(s: HydroPlayerSnapshot, key: string): ReadonlyArray<string> {
+  return s.moved?.includes(key) === true ? s.moved : [...(s.moved ?? []), key];
+}
 
 /** Apply one delta line to a snapshot copy — the traversal builder's
  *  threading step (panel metrics only; card resources live on the card). */
@@ -90,6 +111,9 @@ function applyLineToSnapshot(s: HydroPlayerSnapshot, l: HydroDeltaLine): HydroPl
   } as const)[l.resource];
   if (key === undefined) {
     return n;
+  }
+  if (l.delta !== 0) {
+    n.moved = withMoved(s, poolKey(l.resource, l.production === true));
   }
   if (l.production === true) {
     n.prod[key] += l.delta;
@@ -168,7 +192,10 @@ export function buildRewardView(opts: {
     return empty;
   }
   const s = opts.snapshot;
-  const line = (l: HydroDeltaLine): HydroRewardView => ({lines: [l], rawChips: [], needsChoiceFirst: false});
+  const line = (l: HydroDeltaLine): HydroRewardView => {
+    const chained = l.resource !== undefined && s.moved?.includes(poolKey(l.resource, l.production === true)) === true;
+    return {lines: [chained ? {...l, chained: true} : l], rawChips: [], needsChoiceFirst: false};
+  };
 
   switch (stage.position) {
   case 1: // 2 steel OR 2 plants
@@ -192,10 +219,7 @@ export function buildRewardView(opts: {
   case 5: // look at 4, keep 2
     return {lines: [], rawChips: [{special: 'draw-4-keep-2'}], followUpKey: FOLLOWUP.draw, needsChoiceFirst: false};
   case 6: // +1 plant per plant tag — the KEY computed amount
-    return {
-      lines: [{resource: Resource.PLANTS, labelKey: 'Plants', before: s.plants, after: s.plants + s.plantTags, delta: s.plantTags, noteKey: 'Plant tags', noteValue: s.plantTags}],
-      rawChips: [], needsChoiceFirst: false,
-    };
+    return line({resource: Resource.PLANTS, labelKey: 'Plants', before: s.plants, after: s.plants + s.plantTags, delta: s.plantTags, noteKey: 'Plant tags', noteValue: s.plantTags});
   case 7: // reuse a used blue card action
     return {lines: [], rawChips: [{special: 'reuse-blue-action'}], followUpKey: FOLLOWUP.reuse, needsChoiceFirst: false};
   case 8: // +1 Jovian tag

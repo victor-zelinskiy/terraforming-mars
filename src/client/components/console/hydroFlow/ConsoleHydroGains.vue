@@ -72,7 +72,7 @@
 import {computed, PropType} from 'vue';
 import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import {$t} from '@/client/directives/i18n';
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {HydroDeltaLine, HydroRewardView} from '@/client/components/hydronetwork/hydroReward';
 import {HydroStage} from '@/client/components/hydronetwork/hydroStages';
@@ -96,9 +96,13 @@ const props = defineProps({
 const unresolved = computed((): boolean => {
   return props.options !== undefined && props.options.length > 1;
 });
-/** What the line promises, checkable — a card's animals and a tag are no pool of the rail. */
+/** What the line promises, checkable — a card's animals and a tag are no pool of the rail; a line counted on from the
+ *  move's own price or an earlier stage promises its step (its «before» is not what the rail reads now). */
 function lineAttrs(l: HydroDeltaLine): Record<string, string | number> {
-  return l.special !== undefined ? {} : promiseAttrs(poolPromise(l.resource, l.before, l.after, l.production));
+  if (l.special !== undefined) {
+    return {};
+  }
+  return promiseAttrs(l.chained === true ? poolStep(l.resource, l.delta, l.production) : poolPromise(l.resource, l.before, l.after, l.production));
 }
 function iconClass(l: HydroDeltaLine): string {
   if (l.special === 'jovian-tag') {
