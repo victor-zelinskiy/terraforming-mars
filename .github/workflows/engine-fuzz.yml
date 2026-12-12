@@ -112,6 +112,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run make:static
+      # (The judges read the console's own pages — `shownIsPaid.ts` — and those stand on the generated card metadata.)
+      - run: npm run make:cards
       - name: The engine fuzz (version ${{ needs.plan.outputs.space }}, shard ${{ matrix.shard }} of seed ${{ needs.plan.outputs.seed }})
         env:
           SEED: ${{ needs.plan.outputs.seed }}
