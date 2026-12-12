@@ -2741,6 +2741,42 @@ wild row drew only a glyph and a name. Now the row is the card's end.
 *The lesson:* **a line that names no cause is read by guessing** — #388 stood a night on three theories (a crossfade,
 the hosted Parliament's frame, the band's opacity); the verdict the engine already held, printed, ended it in one walk.
 
+*The night of 2026-12-12 — «shown X, paid Y» is found by our passes, and the states no pass had walked:*
+
+**The owner's word (2026-12-11):** a wrong number on the screen — a reward page that reads «× 0», a forecast that misses
+the wild tags — is the program's to find, never a game of theirs. The engine fuzz holds four promises to the event
+stream now, in every game of the night:
+- **P-shown** — a seat's reward page, read while the sitting pays the seats in turn;
+- **P-chip** — every number the composer prints before a play or an action;
+- **P-reaction** — every answer of the table the composer names, or does not name;
+- **P-cell** — the dossier of the cell a tile goes to, for every seat.
+
+Each has a control (a planted lie is named), and the night is red when hardly anything was compared. The first runs
+named dozens of classes. Most were the product's, cured by kind and never by card: ratings the funnel refuses, second
+answers, another seat's ocean, a copied prelude, the cards a play draws. The rest were conventions of the record, taught
+to the judge. Two were RULES: a city tier was paid as a new city by Mining Guild and the surveys, and MarsBot's Philares
+laid its greenery in the middle of a human's placement and took the planet's last oxygen step.
+
+**#360 rises to the defect tier at zero.** A whole Autopilot pass on the couch's layout (48886507218), a nightly monkey
+of 638 walks (48857944933) and the whole e2e suite (48918400277) name no «offered A taken for nothing». The next window of
+the class reddens every gate.
+
+**Stage 6, the coverage ledger read by its union.** A window of four whole passes leaves ten keys that NO world walked and
+nobody declared — the number to close, not the per-world counts, which move with chance. Three tables stand one step
+before five of them, and each opened them in the bottle: `scenario-career`, `scenario-amazonis`, `scenario-preludes`.
+The creator's screen is declared. Left:
+- `step:colony-look-handed-back` — a look at the colonies lent to a rival's trade;
+- `surface:virtual-keyboard` — the report of a problem, typed inside a game;
+- two moves of the claim: `live → released`, `live/stage: presenting → presentingOwed`.
+
+*The lessons:*
+- **a table that stands before a state proves nothing until a game opens it**: the first game of `scenario-career` pressed A
+  forty times on a sheet it could not lay out, and the card the table was made for was never played (both pilots have
+  the hand now);
+- **a new judge is run on a runner before it lands**: the night's job never made the metadata the judge of the reward pages
+  imports, and the whole night would have been red at its first line;
+- **a retry that asks the same question is no retry**: three attempts to install the browser stood on one foreign apt list.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
