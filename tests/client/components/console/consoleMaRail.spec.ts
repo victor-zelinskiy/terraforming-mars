@@ -131,6 +131,9 @@ describe('consoleMaRail', () => {
     const rail = buildMaRail(input({myMegacredits: 5, cost: 8, billAsks: true}));
     expect(rail).to.deep.eq({tone: 'projected', chips: [rail.chips[0]], message: 'Choose how to pay next'});
     expect(rail.chips.some((c) => c.icon === 'megacredits'), 'no M€ chip').to.eq(false);
+    // ON that step the rail names it no more — and still draws no «5 → −3» of a price its heat pays.
+    const paying = buildMaRail(input({myMegacredits: 5, cost: 8, billAsks: true, paying: true}));
+    expect(paying).to.deep.eq({tone: 'projected', chips: [rail.chips[0]], message: ''});
   });
 
   it('NEVER the generic «Сейчас недоступно» (FB): a condition milestone not met names the condition', () => {

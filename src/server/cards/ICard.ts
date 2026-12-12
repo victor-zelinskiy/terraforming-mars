@@ -551,21 +551,11 @@ export interface ICard {
    */
   onProductionGain?(player: IPlayer, resource: Resource, amount: number): void;
   /**
-   * Callback when the card owner completes ONE advance on the Delta Project
-   * («Гидросеть») track. Fired once per committed `DeltaProjectExpansion.advance`
-   * — the single authoritative movement pipeline — with the full logical
-   * distance of that one move (jumped-over spaces count as steps). Never fired
-   * for another player's move, a failed/rejected advance, or state restoration
-   * (deserialization assigns the position directly).
-   *
-   * @param player the card owner (always the moving player).
-   * @param steps the number of logical steps this single move advanced.
-   */
-  onDeltaTrackAdvance?(player: IPlayer, steps: number): void;
-  /**
    * WHAT THIS CARD OWES ITS OWNER because ANY player — the owner, another
    * human, or MarsBot — actually completed one movement on the Delta Project
-   * («Гидросеть») track (Social Heating).
+   * («Гидросеть») track (Social Heating: whoever moved; Development Manager: the
+   * owner's own move of 2+ steps). There is no second hook that pays a movement
+   * by itself: a payment the plan cannot read is a payment it cannot promise.
    *
    * PURE, AND THAT IS THE POINT. The hook ANSWERS «what is owed»; it never
    * grants, logs, defers or moves anything. `deltaMovement.ts` is the single

@@ -757,9 +757,8 @@ export class DeltaProjectExpansion {
       // (`deltaMovement.ts` — shared with the Solo Delta Project resolution, so
       // a human move and a bot move publish the SAME fact). It writes the
       // position, runs this move's own journal voice below, and then publishes
-      // the movement to every rule that reacts to one — the mover's own
-      // `onDeltaTrackAdvance` (Development Manager) and every player's
-      // `deltaMovementBonus` (Social Heating), in that order.
+      // the movement to every rule that reacts to one — every player's
+      // `deltaMovementBonus` (Social Heating, Development Manager).
       //
       // Published AFTER the position is committed and BEFORE the landing
       // reward resolves, so a movement-triggered gain always precedes a

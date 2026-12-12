@@ -8,6 +8,7 @@ import {IPlayer} from '../../IPlayer';
 import {Resource} from '../../../common/Resource';
 import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
 import {EffectForecastGrant} from '../EffectForecastContext';
+import {DeltaMovement, DeltaMovementBonus} from '../../delta/deltaMovement';
 import * as actionPreviews from '../actionPreviews';
 import * as forecast from '../effectForecastPreviews';
 
@@ -47,10 +48,10 @@ export class DevelopmentManager extends Card implements IProjectCard {
    *    and game setup go through `override()`, and previews are arithmetic
    *    (never executed), so none of them can reach this hook.
    *
-   *  - The track: `DeltaProjectExpansion.advance` is the single commit point
-   *    for every human advance (standard action, DP04's card action, DP03's
-   *    bonus move), and it reports the full logical distance of ONE committed
-   *    move. Two separate 1-step moves are two events and never accumulate.
+   *  - The track: the movement ledger (`delta/deltaMovement.ts`) is the single
+   *    commit point of every advance, and `deltaMovementBonus` reads the full
+   *    logical distance of ONE committed move of the card's OWN owner. Two
+   *    separate 1-step moves are two movements and never accumulate.
    *
    * The threshold is a gate, not a multiplier: +2, +3 or +4 of one type is
    * still one trigger; each production TYPE meeting it in the same resolution
@@ -80,9 +81,15 @@ export class DevelopmentManager extends Card implements IProjectCard {
       'You raise one production by 2 or more steps')];
   }
 
-  public onDeltaTrackAdvance(player: IPlayer, steps: number): void {
-    if (steps >= 2) {
-      this.grantBonus(player);
+  /**
+   * «…or advance 2+ steps»: WHAT IS OWED for one movement, never the payment — the ledger (`delta/deltaMovement.ts`) pays it
+   * and the Hydronetwork's plan promises the very same answer («Дополнительно · Менеджер развития»). As a hook that paid by
+   * itself the 2 M€ was in no preview: the panel said «+2» (the stage-3 production), the rail moved by 4.
+   */
+  public deltaMovementBonus(cardOwner: IPlayer, movement: DeltaMovement): DeltaMovementBonus | undefined {
+    if (movement.player !== cardOwner || movement.steps < 2) {
+      return undefined;
     }
+    return {card: this.name, resource: Resource.MEGACREDITS, amount: 2};
   }
 }
