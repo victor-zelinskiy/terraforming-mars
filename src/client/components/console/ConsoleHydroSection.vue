@@ -1267,7 +1267,7 @@ import {$t, translateCardName, translateMessage, translateText, translateTextWit
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {buildHydroModel, HydroModel, HydroStageHistoryEntry, HydroStageVM, HydroTraversalStagePlan} from '@/client/components/hydronetwork/hydroNetworkModel';
 import {HYDRO_STAGES, HydroStage, HydroRewardChip, hydroStageNeedsChoice} from '@/client/components/hydronetwork/hydroStages';
-import {buildRewardView, buildTraversalRewardViews, HydroDeltaLine, HydroPlayerSnapshot, HydroRewardView} from '@/client/components/hydronetwork/hydroReward';
+import {buildRewardView, buildTraversalRewardViews, HydroDeltaLine, HydroPlayerSnapshot, HydroRewardView, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
 import {destinationAt, gradeDestination, HydroReason, hydroPlanReasons, hydroPrimaryBlocker, hydroReasonBlocker, hydroRuleBlocked, HydroStopGrade, HydroTurnState, hydroTurnStateOf} from '@/client/components/hydronetwork/hydroReasons';
 import {AvailabilityBlocker} from '@/common/availability/AvailabilityBlocker';
 import {ACTION_MENU_TITLES} from '@/common/inputs/actionMenuTitles';
@@ -1628,7 +1628,7 @@ const model = computed((): HydroModel => {
       megacredits: p.megacredits, steel: p.steel, titanium: p.titanium,
       plants: p.plants, energy: p.energy, heat: p.heat,
     },
-    plantTags: p.tags[Tag.PLANT] ?? 0,
+    plantTags: plantStageGain(p),
     actionAvailable: props.actionAvailable,
     // The reward pick must be able to FOCUS every claimable cell — the
     // espionage owner's destination stands past the energy-priced spend.
@@ -1653,7 +1653,7 @@ const snapshot = computed((): HydroPlayerSnapshot => {
       megacredits: p.megacreditProduction, steel: p.steelProduction, titanium: p.titaniumProduction,
       plants: p.plantProduction, energy: p.energyProduction, heat: p.heatProduction,
     },
-    plantTags: p.tags[Tag.PLANT] ?? 0,
+    plantTags: plantStageGain(p),
     jovianTags: p.tags[Tag.JOVIAN] ?? 0,
   };
 });

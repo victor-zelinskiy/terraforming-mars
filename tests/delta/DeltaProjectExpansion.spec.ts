@@ -20,6 +20,7 @@ import {Game} from '../../src/server/Game';
 import {cast} from '@/common/utils/utils';
 import {IPlayer} from '@/server/IPlayer';
 import {DeltaSurge} from '../../src/server/cards/delta/DeltaSurge';
+import {Server} from '../../src/server/models/ServerModel';
 
 function playAllDeltaTrackTags(p: IPlayer) {
   p.playedCards.push(fakeCard({tags: DELTA_TRACK_TAGS.filter((t) => t !== undefined)}));
@@ -256,6 +257,25 @@ describe('DeltaProjectExpansion', () => {
       DeltaProjectExpansion.advance(player, 1);
 
       expect(player.plants).gte(3);
+    });
+
+    /*
+     * The owner's game (2026-12-10): «Вы получите 5 → 6» on Shoreline Biostabilization while the engine paid the wild
+     * tag too. The client counted the printed plant tags; the model now carries the RULE's count, and it is the payout.
+     */
+    it('position 6: the model\'s plant gain is the rule\'s count — a wild tag counts — and it is what the stage pays', () => {
+      playAllDeltaTrackTags(player);
+      const printed = player.tags.count(Tag.PLANT, 'raw');
+      player.playedCards.push(fakeCard({tags: [Tag.WILD]}));
+      const gain = DeltaProjectExpansion.stageGainsOf(player).plants;
+      expect(gain, 'the printed plant tags + the wild tag').eq(printed + 1);
+      expect(Server.getPlayerModel(player).thisPlayer.deltaStageGains).deep.eq({plants: gain});
+      player.energy = 6;
+      player.deltaProjectData!.position = 5;
+      player.plants = 5;
+      DeltaProjectExpansion.advance(player, 1);
+      runAllActions(game);
+      expect(player.plants, 'the payout is the model\'s number').eq(5 + gain);
     });
 
     it('position 7: reuse a used blue card action', () => {

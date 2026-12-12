@@ -89,6 +89,23 @@ describe('deltaRewardEntry', () => {
       expect(v.lines[0].production).to.eq(true);
     });
 
+    /*
+     * The owner's game (2026-12-10): «Вы получите 5 → 6» on Shoreline Biostabilization while the engine paid the wild
+     * tag too (5 → 7). The preview reads the SERVER's count of the stage's plants, never the printed tags.
+     */
+    it('stage 6 previews the SERVER\'s plant count (wild tags included), never the printed plant tags', () => {
+      const withWild = deltaRewardPreviewView({position: 6}, {
+        thisPlayer: {
+          steel: 0, plants: 5, titanium: 0, energy: 9, heat: 0, megacredits: 0,
+          megacreditProduction: 0, steelProduction: 0, titaniumProduction: 0, plantProduction: 0, energyProduction: 0, heatProduction: 0,
+          tags: {plant: 1, wild: 1, jovian: 0},
+          deltaStageGains: {plants: 2},
+          tableau: [],
+        },
+      } as unknown as PlayerViewModel)!;
+      expect(withWild.lines.map((l) => `${l.before}→${l.after} +${l.delta}`)).deep.eq(['5→7 +2']);
+    });
+
     it('a resolved CHOICE previews the chosen alternative, never both', () => {
       const v = view({position: 2, rewardChoice: 1})!;
       expect(v.lines.length).to.eq(1);

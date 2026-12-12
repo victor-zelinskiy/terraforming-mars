@@ -1,6 +1,6 @@
 import {IGame} from '../IGame';
 import {IPlayer} from '../IPlayer';
-import {DeltaProjectPlayerModel} from '../../common/models/DeltaProjectPlayerModel';
+import {DeltaProjectPlayerModel, DeltaStageGainsModel} from '../../common/models/DeltaProjectPlayerModel';
 import {DeltaMovementBonusProjection, DeltaTrackDestination, DeltaTrackPreviewModel, DeltaTraversalStep} from '../../common/models/DeltaTrackPreviewModel';
 import {Priority} from '../deferredActions/Priority';
 import {actionSteelFrontier, actionStockNeed, deltaAdvancePlanVerdict} from './deltaAdvancePlan';
@@ -1114,6 +1114,19 @@ export class DeltaProjectExpansion {
    * MUST NOT mutate game state.
    */
   public static stageOutcomeProjection(player: IPlayer, position: number): DeltaStageOutcomeProjection {
+    return DeltaProjectExpansion.projectStage(player, position);
+  }
+
+  /**
+   * WHAT THE TAG-COUNTED STAGES PAY `player` — the model's reading of {@link stageOutcomeProjection} (the rule's own
+   * count, wild tags included), so the client's «Вы получите» never counts printed tags (the owner's game, 2026-12-10).
+   */
+  public static stageGainsOf(player: IPlayer): DeltaStageGainsModel {
+    const plant = DeltaProjectExpansion.projectStage(player, DELTA_TRACK_TAGS.indexOf(Tag.PLANT));
+    return {plants: plant.kind === 'stock' ? plant.amount : 0};
+  }
+
+  private static projectStage(player: IPlayer, position: number): DeltaStageOutcomeProjection {
     if (position === VP2_POSITION) {
       return {kind: 'vp', amount: 2};
     }
