@@ -270,7 +270,7 @@ describe('the rival seat — every question of a seat is answered over the wire'
   describe('whole games, one seat answered from its page\'s JSON alone', () => {
     const long = process.env.TM_WIRE_GAMES === undefined ? undefined :
       Array.from({length: Number(process.env.TM_WIRE_GAMES)}, (_, i) => Number(process.env.TM_WIRE_SEED ?? 1000) + i);
-    const seeds = long ?? [9, 10, 14, 20, 30, 45];
+    const seeds = long ?? [1, 14, 27, 30, 37, 45];
     const games: Array<WireGame> = [];
     const all = <K extends 'refusals' | 'unanswered' | 'differences' | 'reported'>(key: K) => games.flatMap((game) => game[key]);
 
