@@ -266,7 +266,7 @@ test.describe('console MA workspace · browse state matrix (4K TV)', () => {
     await expect.poll(() => goFocused.evaluate((el) => getComputedStyle(el, '::after').boxShadow), {message: 'the ring is an inset kant'})
       .toMatch(/inset/);
     await expect.poll(() => barText(page), {message: 'an available milestone advertises the intent verb', timeout: 10_000})
-      .toContain('ЗАЯВИТЬ');
+      .toContain('ПОЛУЧИТЬ');
     await shoot(page, '21-milestones-avail-focused');
 
     // Mouse parity (the console shell IS the desktop shell): a click focuses
@@ -387,9 +387,9 @@ test.describe('console MA workspace · browse state matrix (4K TV)', () => {
     await press(page, 'Enter', 1500);
     if (await page.locator('.con-mafocus').count() > 0) {
       // A TAKEN item reads history: the race plate keeps the field (its history row first), and the bar offers no
-      // dimmed «Заявить» (FB).
+      // dimmed «Получить» (FB).
       await expect.poll(() => page.locator('[data-ma-history]').count(), {message: 'the history row of the claim'}).toBe(1);
-      await expect.poll(() => barText(page), {message: 'no claim verb on a taken item', timeout: 10_000}).not.toContain('ЗАЯВИТЬ');
+      await expect.poll(() => barText(page), {message: 'no claim verb on a taken item', timeout: 10_000}).not.toContain('ПОЛУЧИТЬ');
       // …AND ITS DECISION BAND SAYS NOTHING, SO IT DRAWS NO FRAME (#297 — the screen census in whole games: «a framed
       // band of 1641×64 with nothing painted in it»). The rail of a taken item is silent by the family's law; the band
       // keeps its box and gives its frame up — the audit names no empty frame of it.
