@@ -53,6 +53,18 @@ describe('ServerModel', () => {
     expect(model.deckSize + 2).eq(game.projectDeck.drawPile.length + game.projectDeck.discardPile.length);
   });
 
+  // The claimed milestone's page keeps the field under its history row. An empty list was drawn as «You 0/3» beside
+  // the three cities that had just claimed it.
+  it('a CLAIMED milestone still tells every seat\'s count, and so does one no slot is left for', () => {
+    createTestGame(false);
+    const read = () => Server.getMilestones(game).map((m) => [m.name, m.scores.map((s) => s.color)]);
+    const everySeat = game.milestones.map((m) => [m.name, [player.color, player2.color]]);
+    expect(game.milestones.some((m) => m.name === 'Mayor'), 'the premise: the claimed one is on this table').is.true;
+    expect(read()).deep.eq(everySeat);
+    game.claimedMilestones.push({player, milestone: game.milestones[1]}, {player, milestone: game.milestones[2]});
+    expect(read(), 'with every slot taken').deep.eq(everySeat);
+  });
+
   it('Should always return current player\'s VP', () => {
     createTestGame(false);
     const response = Server.getPlayerModel(player);

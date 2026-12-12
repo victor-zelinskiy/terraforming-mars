@@ -158,7 +158,8 @@ export function buildMaInspect(
   // The rows/owner carry the caller-resolved display names; resolve the owner
   // («claimed by …») the SAME way — by colour — so a MarsBot claimant reads «Бот».
   const nameOf = (c: Color): string => players.find((p) => p.color === c)?.name ?? '';
-  const base = players.map((p) => {
+  // No scores at all = the server told nothing: the field is UNKNOWN, never a table of zeros.
+  const base = (item.scores.length === 0 ? [] : players).map((p) => {
     const s = scoreOf(p.color);
     return {color: p.color, name: p.name, score: s?.score ?? 0, claimable: s?.claimable === true, viewer: p.color === item.myColor};
   });
@@ -182,7 +183,7 @@ export function buildMaInspect(
     viewer: r.viewer,
     rank: 1 + sorted.filter((o) => o.score > r.score).length,
     isLeader: r.score === topScore && topScore > 0,
-    barPct: Math.min(100, Math.round((r.score / maxBar) * 100)),
+    barPct: Math.max(0, Math.min(100, Math.round((r.score / maxBar) * 100))),
     projectedVp: vp !== undefined && vp[i] > 0 ? vp[i] : undefined,
     canClaim: kind === 'milestone' ? (r.claimable || (threshold !== undefined && r.score >= threshold)) : undefined,
   }));

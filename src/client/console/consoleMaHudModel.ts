@@ -115,8 +115,8 @@ export function buildMaHudZone(
       // count for this award.
       item.secondRanked = item.second !== undefined &&
         leaders.length === 1 && m.scores.length > 2;
-    } else if (taken === undefined && m.scores.length > 0) {
-      // Milestones lock in on claim — progress matters only while open.
+    } else if (taken === undefined && !completed && m.scores.length > 0) {
+      // Milestones lock in on claim — progress matters only while open (and while a slot is left to claim).
       const mine = m.scores.find((s) => s.color === opts.myColor);
       item.my = {
         score: mine?.score ?? 0,

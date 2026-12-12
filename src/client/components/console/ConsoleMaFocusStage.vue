@@ -41,7 +41,8 @@
             <span class="con-mafocus__you-label">{{ $t('You') }}</span>
             <span class="con-mafocus__you-value" :class="{'con-mafocus__you-value--met': kind === 'milestone' && displayView.thresholdMet}">
               <!-- A CONDITION milestone's raw score is no progress: «—» until met, «✓» once — the overview's own reading. -->
-              <template v-if="conditionMilestone"><b>{{ item.myReady ? '✓' : '—' }}</b></template>
+              <template v-if="item.scores.length === 0"><b>—</b></template>
+              <template v-else-if="conditionMilestone"><b>{{ item.myReady ? '✓' : '—' }}</b></template>
               <template v-else><b>{{ displayView.myScore }}</b><span v-if="displayView.threshold !== undefined" class="con-mafocus__you-req">/{{ displayView.threshold }}</span></template>
             </span>
             <span v-if="displayView.threshold !== undefined" class="con-mafocus__meter" aria-hidden="true"><i :style="{width: meterWidth}"></i></span>
@@ -260,7 +261,7 @@ import MaHeroArt from '@/client/components/ma/MaHeroArt.vue';
 import ConsoleMaRail from '@/client/components/console/ConsoleMaRail.vue';
 import ConsolePaymentPanel from '@/client/components/console/ConsolePaymentPanel.vue';
 import {PaymentView} from '@/client/console/paymentPlan';
-import {ConsoleMaItem} from '@/client/components/console/consoleMaModel';
+import {ConsoleMaItem, maMeterPct} from '@/client/components/console/consoleMaModel';
 import {buildMaRail, MaRailView} from '@/client/components/console/consoleMaRail';
 import {MaConfirmView} from '@/client/components/ma/maConfirmModel';
 import {MaInspectView} from '@/client/components/console/consoleMaInspectModel';
@@ -449,11 +450,7 @@ const standingNote = computed((): string => {
   }
 });
 const meterWidth = computed((): string => {
-  const t = displayView.value.threshold ?? 0;
-  if (t <= 0) {
-    return '0%';
-  }
-  return `${Math.min(100, Math.round((displayView.value.myScore / t) * 100))}%`;
+  return `${maMeterPct(displayView.value.myScore, displayView.value.threshold)}%`;
 });
 /**
  * THE STATUS RAIL of this item — the same pure model, the same component
