@@ -11,12 +11,25 @@ export abstract class BaseStock {
   public energy: number = 0;
   public heat: number = 0;
 
+  /**
+   * EVERYTHING GAINED, never what was lost: one running count per resource since the server loaded the game (not saved).
+   * The difference of two views of it is what a seat was paid between them — the console holds its own tellers to it
+   * (`PlayerViewModel.railGains`).
+   */
+  public readonly gained: Units = {...Units.EMPTY};
+
   protected player: IPlayer;
   protected minMegacredits: number;
 
   constructor(player: IPlayer, minMegacredits: number = 0) {
     this.player = player;
     this.minMegacredits = minMegacredits;
+  }
+
+  protected noteGain(resource: Resource | StandardResource, delta: number): void {
+    if (delta > 0) {
+      this.gained[resource] += delta;
+    }
   }
 
   public get(resource: Resource): number {
