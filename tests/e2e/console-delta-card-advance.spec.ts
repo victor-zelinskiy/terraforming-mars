@@ -1040,6 +1040,8 @@ test.describe('console — the card-action Hydronetwork door', () => {
       'the action workspace came back yielded to its step').toHaveCount(1, {timeout: 10_000});
     await expect.poll(async () => (await readout(page)).crumbRoot, {message: 'the crumb keeps the origin'})
       .toContain('ДЕЙСТВИЯ КАРТ');
+    await expect.poll(async () => (await readout(page)).crumbSubject.toUpperCase(), {message: '…and the card the step is done for'})
+      .toContain('ШТОРМОВОЙ');
 
     // THE CLAIM: no dim over the restored step. Polled past the shade's own
     // 260 ms off-fade — the defect never cleared at all.

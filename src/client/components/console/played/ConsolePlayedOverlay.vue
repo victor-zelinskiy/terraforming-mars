@@ -542,6 +542,10 @@ function stackCount(st: PlayedStackPlan): number {
   if (st.key === 'corporation' && botCorp.value !== undefined) {
     return botCorps.value.length;
   }
+  if (st.key === 'events') {
+    // The landing event joins the count when it is revealed on the table — as it joins the header's total.
+    return zones.value.events.length - (props.heroIncoming !== undefined && heroIncomingIsEvent.value && !props.heroRevealed ? 1 : 0);
+  }
   return familyCount(categoryCards(zones.value, st.key));
 }
 function stackClasses(st: PlayedStackPlan): Record<string, boolean> {
