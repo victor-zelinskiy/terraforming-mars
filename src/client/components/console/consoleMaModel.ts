@@ -149,7 +149,7 @@ export function buildConsoleMaItems(
     // that disagreed.
     const myReady = itemKind === 'milestone' &&
       (mine?.claimable ?? (m.threshold !== undefined && myScore >= m.threshold));
-    const myLead = itemKind === 'award' && m.scores.length > 0 && myScore >= leaderScore && myScore > 0;
+    const myLead = itemKind === 'award' && awardLeaders(m.scores).some((l) => l.color === opts.myColor);
     const available = !taken && opts.availableNow.has(m.name);
 
     // The award RACE — the same tier grammar the strategy rail exhibits
@@ -335,12 +335,13 @@ export function maFieldLanes(item: ConsoleMaItem): Array<MaFieldLane> {
     })));
   }
   const top = item.leaderScore;
+  const crowned = new Set(awardLeaders(item.scores).map((l) => l.color));
   return ranked(item.scores.map((s) => ({
     color: s.color,
     score: s.score,
     me: s.color === item.myColor,
     fill: top > 0 ? Math.min(1, Math.max(0, s.score / top)) : 0,
-    mark: top > 0 && s.score === top ? 'crown' as const : 'none' as const,
+    mark: crowned.has(s.color) ? 'crown' as const : 'none' as const,
   })));
 }
 
