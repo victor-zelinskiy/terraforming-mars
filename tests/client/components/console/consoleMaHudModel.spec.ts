@@ -176,6 +176,17 @@ describe('consoleMaHudModel (P30)', () => {
       expect(zone.items).to.have.length(4);
     });
 
+    it('a milestone no slot is left for prints no progress: the race is over, whatever the server still counts', () => {
+      const scores = [{color: me, score: 3, claimable: true}, {color: rival, score: 0, claimable: false}];
+      const zone = buildMaHudZone('milestones', [
+        source({name: 'Mayor', playerName: 'A', color: me, scores}),
+        source({name: 'Gardener', playerName: 'B', color: rival, scores}),
+        source({name: 'Builder', playerName: 'C', color: third, scores}),
+        source({name: 'Planner', threshold: 3, scores}),
+      ], opts());
+      expect(zone.items.map((i) => i.my)).to.deep.eq([undefined, undefined, undefined, undefined]);
+    });
+
     it('passes the server price through untouched (maCosts, never re-derived)', () => {
       expect(buildMaHudZone('awards', [], opts({cost: 14})).cost).to.eq(14);
       expect(buildMaHudZone('milestones', [], opts({cost: 0})).cost).to.eq(0);

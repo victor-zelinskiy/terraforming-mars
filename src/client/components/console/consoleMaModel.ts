@@ -302,6 +302,14 @@ export function stepGrid(index: number, dir: 'up' | 'down' | 'left' | 'right', c
  * award's share of the leader's score; `mark` is the one material sign a seat can wear — the leader's crown (an award)
  * or «reached» (a rival who meets the milestone — the SERVER's `claimable`, never a recount).
  */
+/**
+ * A milestone's meter, in whole per cent of its threshold. NEVER below zero: M€ production can stand at −2, and a
+ * negative width is an invalid declaration — the bar fell back to its full length, «reached» beside «−2/12».
+ */
+export function maMeterPct(score: number, threshold: number | undefined): number {
+  return threshold !== undefined && threshold > 0 ? Math.max(0, Math.min(100, Math.round((score / threshold) * 100))) : 0;
+}
+
 export type MaFieldLane = {color: Color, score: number, me: boolean, fill: number, mark: 'crown' | 'reached' | 'none'};
 
 /**

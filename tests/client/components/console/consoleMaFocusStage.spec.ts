@@ -119,6 +119,14 @@ describe('ConsoleMaFocusStage — the detail stage of the Milestones / Awards wo
     expect((cold.find('.con-mafocus__meter > i').element as HTMLElement).style.width).to.eq('57%');
   });
 
+  it('the viewer\'s plate never prints a number nobody told it: no scores — «—», and a count below zero draws an EMPTY meter', () => {
+    const value = (w: ReturnType<typeof stage>) => w.find('.con-mafocus__you-value').text();
+    const width = (w: ReturnType<typeof stage>) => (w.find('.con-mafocus__meter i').element as HTMLElement).style.width;
+    expect(value(stage())).to.eq('35/35');
+    expect(value(stage({item: item({scores: [], myScore: 0}), view: confirm({myScore: 0, thresholdMet: false})}))).to.eq('—');
+    expect(width(stage({view: confirm({myScore: -2, threshold: 12, thresholdMet: false})}))).to.eq('0%');
+  });
+
   it('A BAND WITH NOTHING TO SAY HAS NO FRAME: a TAKEN item\'s rail is silent — the decision band keeps its box and wears `--quiet`; a decision that speaks (a projection, a blocker, a commit) is framed', async () => {
     // On offer: the rail projects the transaction — the band is framed.
     const offered = stage();
