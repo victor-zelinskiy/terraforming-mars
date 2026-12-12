@@ -66,6 +66,7 @@ import * as allianceImpulse from '@/client/console/parliament/allianceImpulse';
 import * as cardReactionStage from '@/client/console/cardReaction/cardReactionStage';
 import * as sittingWalkOwed from '@/client/console/parliament/sittingWalkOwed';
 import * as consoleLeakDetector from '@/client/console/consoleLeakDetector';
+import * as consoleResourceTransfer from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
 /**
  * The PAGE's own instances of the modules a replay reaches into (`classReplays.bottle.ts`). A bottle's page is a
@@ -88,7 +89,7 @@ export const PAGE_MODULES = {
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
-  parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector,
+  parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

@@ -28,17 +28,15 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
-import {boardBeatBoardWatchable, boardCoverReasonsNow} from '@/client/console/boardBeatPark';
+import {BoardStageDebt, BoardStageSpec, waitForBoardStage} from '@/client/console/boardStoryStage';
+import {boardBeatBoardWatchable, boardCoverReasonsNow, boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {beginPanelRewardHold, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {acceptSeatIntake, openSeatIntake, seatIntakeEnd} from '@/client/console/statusIntake';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flowRun';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
-import {until, WaitResult} from '@/client/console/kernel/flowScope';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {FlowScope} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
 
 /** The beat's own name — its notification-only hold, its ledger story. */
@@ -85,7 +83,7 @@ const beatRun = deriveFlowRun('cell-resource-beat', () => cellResourceState.phas
 let queue: Array<Entry> = [];
 let consumedSeq: number | undefined;
 let running = false;
-let debt: OwedStoryHandle | undefined;
+const debt: BoardStageDebt = {};
 /** Bumped by the ceiling's recovery — a run of an older generation lets go at its next await (never a newer run's). */
 let generation = 0;
 /** The entry being paid right now (shifted off the queue, its unit still held until the touchdown). */
@@ -121,8 +119,8 @@ export function cellResourceSpec(record: CellResourcePayoutModel): ResourceTrans
  */
 export function resetCellResourceBeat(): void {
   generation++;
-  debt?.settle();
-  debt = undefined;
+  debt.current?.settle();
+  debt.current = undefined;
   letGoOfHeld();
   running = false;
   consumedSeq = undefined;
@@ -173,8 +171,8 @@ function letGoOfHeld(): void {
 /** The beat's honest degrade, run by the hold's ceiling (or the flight's last bound): nothing flies, every held row reads the truth. */
 function endCellResourceBeat(): void {
   generation++;
-  debt?.settle();
-  debt = undefined;
+  debt.current?.settle();
+  debt.current = undefined;
   letGoOfHeld();
   running = false;
   cellResourceState.degraded = true;
@@ -250,118 +248,30 @@ function stageTaken(): void {
   cellResourceState.phase = 'flying';
 }
 
-/** What the stage wait can meet: the stage stands, it never will (a cell with no box), or the ledger's due came. */
-type StageVerdict = 'ready' | 'never' | 'due';
-
-/** How a stage wait ended: one of its verdicts (its own bound reads as the due), or the beat was over under it. */
-type StageEnd = StageVerdict | 'over';
-
-/** What the stage wait is called — its row of the kernel's wait table. */
-const STAGE_WHAT = 'the stage of the cell resource';
-
 /**
- * THE STAGE WAIT's OWN BOUND. Its honest end is the ledger's due (the debt's `degrade` marks it, the wait reads it), said
- * by the ledger's heartbeat within a tick; this bound stands a few ticks past it. It ends a wait whose due never came —
- * a debt the ledger no longer keeps — and never a healthy one.
+ * STAGE — decided at once when it stands or never will (nothing is owed then: a stage taken here is taken in the caller's
+ * own task — the hold rises with it, no feed card slips between); else the one wait every story of the board takes
+ * (`boardStoryStage.ts`), on the beat's own run.
  */
-const STAGE_BOUND_MS = STAGE_DUE_MS + 4 * LEDGER_TICK_MS;
-
-type Stage = {
-  /** Decided at once (the stage stands, or never will — nothing is owed), or `undefined`: the run waits for it (`run`). */
-  readonly now: StageEnd | undefined,
-  /** The wait's condition: the due came, the stage stands, it never will — or not yet. */
-  read(): StageVerdict | undefined,
-  /** What is left of the entry's ONE bound — a wait taken up again never starts a fresh one. */
-  leftMs(): number,
-  /**
-   * The run's wait came back: close the books and say how it ended — or `undefined` when the stage it met is not what
-   * the stage is by the time the run reads it (the wait reads its condition INSIDE the stretch that moved it, the run
-   * moves on a microtask later: the edge that gave the board back may also have taken the cell's box away). The run
-   * then waits again, within the same bound.
-   */
-  take(result: WaitResult<StageVerdict>): StageEnd | undefined,
-};
-
-/**
- * STAGE — the books of the run's wait for it: the ledger's debt (its redrive, its due) and the wait graph's node (what
- * the stage stands on). The wait itself is the run's (`run`): it ends with the beat. A stage taken here is taken in the
- * caller's own task (the seed's: the hold rises with it, no feed card slips between).
- */
-function openStage(e: Entry): Stage {
-  if (stageReady(e)) {
-    stageTaken();
-    return {now: 'ready', read: () => 'ready', leftMs: () => 0, take: () => 'ready'};
-  }
-  if (stageNeverComes(e)) {
-    return {now: 'never', read: () => 'never', leftMs: () => 0, take: () => 'never'};
-  }
-  let due = false;
-  debt?.settle();
-  const mine = owePresentation({
-    id: CELL_RESOURCE_KEY,
+function stageOf(e: Entry, run: FlowScope, gen: number): BoardStageSpec<'ready' | 'never'> {
+  return {
+    id: CELL_RESOURCE_KEY, wait: 'cell-resource:stage', owner: 'cellResourceBeat', what: 'the stage of the cell resource',
+    dueMs: STAGE_DUE_MS, run, debt,
+    over: () => gen !== generation,
+    read: () => {
+      // (The nudge is the edge the ledger's redrive rides: the cell's box is layout, read again on it.)
+      void cellResourceState.nudge;
+      return stageReady(e) ? 'ready' : stageNeverComes(e) ? 'never' : undefined;
+    },
     ready: () => stageReady(e),
     redrive: () => {
       cellResourceState.nudge++;
     },
-    dueMs: STAGE_DUE_MS,
-    degrade: () => {
-      due = true;
-      cellResourceState.nudge++;
-    },
     diagnose: () => ({space: e.record.spaceId, watchable: boardBeatBoardWatchable(), coveredBy: boardCoverReasonsNow()}),
-  });
-  debt = mine;
-  // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
-  // What the stage stands on: the cell, the board's cover and whether the cell is measurable on screen.
-  const standing = (): string => `cell ${e.record.spaceId} · ${e.spec.amount} ${e.spec.resource} · board ` +
-    `${boardBeatBoardWatchable() ? 'watchable' : `covered: ${boardCoverReasonsNow().join('; ').replace(/[()]/g, '')}`} · cell ${cellPoint(e.record.spaceId) !== undefined ? 'on screen' : 'not measurable'}`;
-  const wait = beginCeilingWait({id: 'cell-resource:stage', owner: 'cellResourceBeat', what: STAGE_WHAT, maxMs: STAGE_DUE_MS, detail: standing()});
-  const deadline = flowClock().now() + STAGE_BOUND_MS;
-  const read = (): StageVerdict | undefined => {
-    // (The nudge is the edge the ledger's redrive and its due ride: the cell's box is layout, read again on it.)
-    void cellResourceState.nudge;
-    if (due) {
-      return 'due';
-    }
-    if (stageReady(e)) {
-      return 'ready';
-    }
-    return stageNeverComes(e) ? 'never' : undefined;
-  };
-  return {
-    now: undefined,
-    read,
-    leftMs: () => Math.max(0, deadline - flowClock().now()),
-    take: (result) => {
-      const met = result.status === 'met' ? result.value : undefined;
-      if ((met === 'ready' || met === 'never') && read() !== met) {
-        return undefined;
-      }
-      // (Its OWN debt — a run ended under its wait comes back a microtask later, after a run seeded in the reset's task
-      // opened one.)
-      mine.settle();
-      if (debt === mine) {
-        debt = undefined;
-      }
-      if (met === 'ready') {
-        stageTaken();
-        wait.met();
-        return 'ready';
-      }
-      if (met === 'never') {
-        wait.end();
-        return 'never';
-      }
-      if (met === 'due' || result.status === 'bound') {
-        wait.update(standing());
-        wait.ceiling();
-        return 'due';
-      }
-      // The beat's run ended under the wait (the reset, the hold's ceiling, the session): nothing is said — whatever
-      // ended it says why.
-      wait.end();
-      return 'over';
-    },
+    // What the stage stands on: the cell, the board's cover and whether the cell is measurable on screen.
+    standing: () => `cell ${e.record.spaceId} · ${e.spec.amount} ${e.spec.resource} · board ` +
+      `${boardBeatBoardWatchable() ? 'watchable' : `covered: ${boardCoverReasonsNow().join('; ').replace(/[()]/g, '')}`} · cell ${cellPoint(e.record.spaceId) !== undefined ? 'on screen' : 'not measurable'}`,
+    planned: boardStoryHeldByPlayer,
   };
 }
 
@@ -419,15 +329,12 @@ async function run(): Promise<void> {
     while (queue.length > 0 && gen === generation) {
       const e = queue[0];
       cellResourceState.phase = 'waiting';
-      // STAGE — a wait of the beat's OWN RUN (`beatRun`), bounded, its books beside it (`openStage`). Whatever ends the
-      // beat ends the run, and the run's end cancels the wait in that very stroke. (The owner is taken ONCE per entry: a
-      // wait taken up again after the run ended asks an ended run, and comes back cancelled at once.)
+      // STAGE — a wait of the beat's OWN RUN (`beatRun`): whatever ends the beat ends the run, and the run's end cancels
+      // the wait in that very stroke.
       const owner = beatRun.scope ?? consoleSessionScope();
-      const stage = openStage(e);
-      let end = stage.now;
-      while (end === undefined) {
-        const result = await owner.wait(until(STAGE_WHAT, () => stage.read()), {bound: {ms: stage.leftMs(), quiet: 'said by the ceiling line'}});
-        end = stage.take(gen === generation ? result : {status: 'cancelled', reason: 'the beat was ended'});
+      const end = stageReady(e) ? 'ready' : stageNeverComes(e) ? 'never' : await waitForBoardStage(stageOf(e, owner, gen));
+      if (end === 'ready' && gen === generation) {
+        stageTaken();
       }
       if (gen !== generation) {
         return;

@@ -183,13 +183,14 @@ describe('the wait graph law — a wait on a reactive condition is a node of the
     expect(outside, 'give the wait its bound beside it: `beginCeilingWait({id, owner, what, maxMs})` + the scope\'s `guarantee`, or a kernel `scope.wait(…, {bound})`').to.deep.eq([]);
   });
 
-  it('reads a real corpus (anti-vacuous): the waits of the scale beats, the sitting\'s draw and the Parliament\'s leave are found', () => {
+  // (The scale beats stood here until the one wait of the board's stories took theirs onto the kernel — `boardStoryStage.ts`.)
+  it('reads a real corpus (anti-vacuous): the waits of the sitting\'s draw, the Parliament\'s leave, the shell and the deck pick are found', () => {
     const found = reactiveWaits().map((w) => w.rel);
     expect(found).to.include.members([
-      'console/parliament/consoleParliamentFlow.ts', 'console/parliament/parliamentDraw.ts', 'console/scaleStepReward/venusBonusCellBeat.ts',
-      'console/scaleStepReward/scaleStepRewardBeat.ts', 'console/scaleSwing/scaleSwingDirector.ts',
+      'console/parliament/consoleParliamentFlow.ts', 'console/parliament/parliamentDraw.ts', 'console/shell/wiringController.ts',
+      'components/console/deckPick/ConsoleDeckPick.vue', 'console/scaleSwing/scaleSwingDirector.ts',
     ]);
-    expect(found.length).to.be.greaterThan(8);
+    expect(found.length).to.be.greaterThan(6);
   });
 });
 

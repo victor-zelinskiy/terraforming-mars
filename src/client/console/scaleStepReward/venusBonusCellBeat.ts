@@ -22,7 +22,7 @@
  * law), the beat is a member of the park's story (the cover waits for it) and a ledger debt that degrades (the player
  * never came back to the board → the rows tick, nothing flies). Reduced motion holds nothing.
  */
-import {reactive, watch, WatchStopHandle} from 'vue';
+import {reactive} from 'vue';
 import {noteStepAway, scaleStepStageAway, ScaleStepWitness, stepWitness} from '@/client/console/scaleStepReward/scaleStepStageAway';
 import {motionSpan} from '@/client/console/session/sessionWaits';
 import {CardName} from '@/common/cards/CardName';
@@ -35,14 +35,13 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
+import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember} from '@/client/console/boardBeatPark';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {beginPanelRewardHold, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {SCALE_STEP_BREATH_MS, SCALE_STEP_STAGE_DUE_MS} from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {scaleStepRatingBusy, scaleStepRatingQuiet} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {settled} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
@@ -152,7 +151,7 @@ let running = false;
 let runOwner = 0;
 /** The entry whose tokens are in flight (taken off `entry`; its unflown tokens still held). */
 let paying: Entry | undefined;
-let debt: OwedStoryHandle | undefined;
+const debt: BoardStageDebt = {};
 const quietResolve = owedAnswer('venus-bonus-cell:quiet', {orphaned: () => []});
 let quietPromise: Promise<void> = Promise.resolve();
 
@@ -162,13 +161,24 @@ export function armVenusBonusCell(arm: VenusBonusCellArm): void {
   armedAt = Date.now();
 }
 
+/** The server still holds the pre-selected bonus PARKED behind another question (`preselectParkedRoles`). */
+function bonusAnswerParked(view: PlayerViewModel | undefined): boolean {
+  return view?.preselectParkedRoles?.includes('venusBonus') === true;
+}
+
 /**
  * IS THIS RESPONSE THE ONE THAT APPLIED THE ARMED ANSWER? The live surface's answer: a bonus was asked before and is
  * not after. A PRE-SELECTED answer (the composer's batch — no bonus prompt ever stands): Venus reached the raise's
  * cell in this very response and nothing asks the bonus after it (a refused batch asks it live — the surface re-arms).
+ *
+ * …UNLESS THE SERVER HOLDS IT BEHIND ANOTHER QUESTION (#401 — the owner's game of 2026-12-11, both its trades on Venus):
+ * the scale moves with the commit, the colony's own «draw 1, then discard 1» is asked first, and the pre-selected bonus
+ * waits parked for its turn. The commit's response was read as the one that paid it — «stock:titanium: expected +1,
+ * applied +0», the story said untold — and the titanium came a minute later with no token. It is applied by the response
+ * in which the server no longer holds it.
  */
 export function venusBonusAnswerApplied(arm: VenusBonusCellArm, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): boolean {
-  if (after?.waitingFor?.venusBonusPrompt !== undefined) {
+  if (after?.waitingFor?.venusBonusPrompt !== undefined || bonusAnswerParked(after)) {
     return false;
   }
   if (before?.waitingFor?.venusBonusPrompt !== undefined) {
@@ -179,7 +189,7 @@ export function venusBonusAnswerApplied(arm: VenusBonusCellArm, before: PlayerVi
   }
   const was = before?.game.venusScaleLevel;
   const now = after?.game.venusScaleLevel;
-  return was !== undefined && now !== undefined && was < arm.step.to && now >= arm.step.to;
+  return was !== undefined && now !== undefined && now >= arm.step.to && (was < arm.step.to || bonusAnswerParked(before));
 }
 
 export function venusBonusCellBusy(): boolean {
@@ -192,8 +202,16 @@ export function venusBonusCellQuiet(): Promise<void> {
 }
 
 registerBoardBeatStoryMember(VENUS_BONUS_CELL_KEY, {busy: venusBonusCellBusy, quiet: venusBonusCellQuiet});
-registerAnimationHoldSupplier(VENUS_BONUS_CELL_KEY, venusBonusCellBusy, {
+/** The beat waits for a board the PLAYER keeps covered — their time (the rating's own law, `scaleStepRatingHeldForPlayer`). */
+function venusBonusCellHeldForPlayer(): string | undefined {
+  return venusBonusCellState.phase === 'waiting' && !boardBeatBoardWatchable() ?
+    'the player keeps the board covered — the bonus waits for its stage' : undefined;
+}
+
+// (…and no feed waits for a stage the player has not gone back to: the hold stands for a story that will play now.)
+registerAnimationHoldSupplier(VENUS_BONUS_CELL_KEY, () => venusBonusCellBusy() && venusBonusCellHeldForPlayer() === undefined, {
   scope: 'notification-only',
+  heldForPlayer: venusBonusCellHeldForPlayer,
   diagnose: () => ({phase: venusBonusCellState.phase, due: venusBonusCellState.due, owed: entry !== undefined, paying: paying !== undefined}),
   // THE CEILING ENDS THE WEDGE, NOT JUST THE COUNT: a flight that never reported its touchdowns (or a stage wait nobody
   // ended) runs the abort of the beat — every held row released (the HUD reads the applied view), the quiet resolved so
@@ -221,8 +239,8 @@ function endVenusBonusCellBeat(): void {
   }
   entry = undefined;
   paying = undefined;
-  debt?.settle();
-  debt = undefined;
+  debt.current?.settle();
+  debt.current = undefined;
   running = false;
   venusBonusCellState.phase = 'idle';
   venusBonusCellState.due = false;
@@ -237,6 +255,10 @@ function endVenusBonusCellBeat(): void {
  */
 export function seedVenusBonusCellHold(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
   const arm = armed;
+  if (arm?.preselected === true && bonusAnswerParked(after)) {
+    // THE SERVER HOLDS IT: the promise stands for as long as the question in front of it does — the player's time.
+    armedAt = Date.now();
+  }
   if (arm?.preselected === true && Date.now() - armedAt > PRESELECT_ARM_MAX_MS) {
     armed = undefined;
     return;
@@ -252,7 +274,9 @@ export function seedVenusBonusCellHold(before: PlayerViewModel | undefined, afte
   if (plan.length === 0) {
     return;
   }
-  const verdict = verifyRailReward({cause: plan.map((p) => p.spec), reactions: [], ...(arm.known !== undefined ? {known: arm.known} : {})}, before, after);
+  // (The commit's other moves rode the COMMIT's response: an answer that waited parked comes alone.)
+  const known = bonusAnswerParked(before) ? undefined : arm.known;
+  const verdict = verifyRailReward({cause: plan.map((p) => p.spec), reactions: [], ...(known !== undefined ? {known} : {})}, before, after);
   const held = verdict.cause;
   if (verdict.mismatches.length > 0) {
     // THE DOOR, for the units the views did not keep (their rows tick with no token) — the rest still fly.
@@ -292,81 +316,52 @@ function stageReady(e: Entry): boolean {
   return marker === null || scaleMarkerArrived('venus', e.to);
 }
 
-function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
+async function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
   // A RUN THE ABORT ALREADY ENDED never enters: its watcher's first verdict would be «abort» — a value that never
   // changes again, so its callback never comes — and on its way in it would settle the debt of a NEWER run and open an
   // orphan one whose degrade marks the next bonus «due».
   if (epoch !== myEpoch) {
-    return Promise.resolve(false);
+    return false;
   }
   if (stageReady(e)) {
-    return Promise.resolve(true);
+    return true;
   }
   // THE PLAYER HAS GONE TO DO SOMETHING ELSE (`scaleStepStageAway`): the rail is an instrument in view — the hold is let
   // go at once (the cell ticks, nothing flies), never kept for a stage that is not coming.
   const away = scaleStepStageAway(e.madeUnder);
   if (away !== undefined) {
     noteStepAway('venus-bonus-cell', away);
-    return Promise.resolve(false);
+    return false;
   }
-  debt?.settle();
-  const mine = owePresentation({
-    id: VENUS_BONUS_CELL_KEY,
+  // Which of the stage's conditions holds the cell: the board's cover, the park, the step's rating, the marker.
+  const markerAbsent = (): boolean => document.querySelector('.scale-marker[data-scale-marker="venus"]') === null;
+  const end = await waitForBoardStage<'ready' | 'away'>({
+    id: VENUS_BONUS_CELL_KEY, wait: 'venus-bonus-cell:stage', owner: 'venusBonusCellBeat', what: 'the stage of the Venus bonus cell',
+    dueMs: SCALE_STEP_STAGE_DUE_MS, run: venusRun.scope ?? consoleSessionScope(), debt,
+    over: () => epoch !== myEpoch,
+    read: () => {
+      void venusBonusCellState.nudge;
+      return scaleStepStageAway(e.madeUnder) !== undefined ? 'away' : stageReady(e) ? 'ready' : undefined;
+    },
     ready: () => stageReady(e),
     redrive: () => {
       venusBonusCellState.nudge++;
     },
-    dueMs: SCALE_STEP_STAGE_DUE_MS,
-    degrade: () => {
+    // (The marker on its way to the cell, or the step's own rating being told before it.)
+    telling: () => scaleMarkerPoses.venus.moving || boardBeatBoardWatchable() && scaleStepRatingBusy(),
+    onDue: () => {
       venusBonusCellState.due = true;
     },
     diagnose: () => ({to: e.to, watchable: boardBeatBoardWatchable(), coveredBy: boardCoverReasonsNow(), parked: boardBeatHoldsParam('venusScaleLevel'), rating: scaleStepRatingBusy()}),
+    standing: () => `Venus cell ${e.to} · ${e.plan.length} rewards held · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
+      `${boardBeatHoldsParam('venusScaleLevel') ? ' · parked' : ''} · rating ${scaleStepRatingBusy() ? 'still owed' : 'told'} · ` +
+      `marker ${markerAbsent() ? 'absent' : scaleMarkerArrived('venus', e.to) ? 'arrived' : 'not arrived'}`,
+    planned: () => boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the bonus is applied at its due, untold',
   });
-  debt = mine;
-  // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
-  // Which of the stage's conditions holds the cell: the board's cover, the park, the step's rating, the marker.
-  const standing = (): string => `Venus cell ${e.to} · ${e.plan.length} rewards held · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
-    `${boardBeatHoldsParam('venusScaleLevel') ? ' · parked' : ''} · rating ${scaleStepRatingBusy() ? 'still owed' : 'told'} · ` +
-    `marker ${document.querySelector('.scale-marker[data-scale-marker="venus"]') === null ? 'absent' : scaleMarkerArrived('venus', e.to) ? 'arrived' : 'not arrived'}`;
-  const wait = beginCeilingWait({id: 'venus-bonus-cell:stage', owner: 'venusBonusCellBeat', what: 'the stage of the Venus bonus cell', maxMs: SCALE_STEP_STAGE_DUE_MS, detail: standing()});
-  return new Promise<boolean>((resolve) => {
-    const stop: WatchStopHandle = watch(
-      () => {
-        void venusBonusCellState.nudge;
-        if (epoch !== myEpoch) {
-          return 'abort';
-        }
-        if (venusBonusCellState.due) {
-          return 'due';
-        }
-        if (scaleStepStageAway(e.madeUnder) !== undefined) {
-          return 'away';
-        }
-        return stageReady(e) ? 'ready' : 'wait';
-      },
-      (verdict) => {
-        if (verdict !== 'wait') {
-          stop();
-          // (Its OWN debt — an abort's verdict may come after a newer run opened one.)
-          mine.settle();
-          if (debt === mine) {
-            debt = undefined;
-          }
-          if (verdict === 'ready') {
-            wait.met();
-          } else if (verdict === 'due') {
-            wait.update(standing());
-            wait.ceiling(boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the bonus is applied at its due, untold');
-          } else {
-            if (verdict === 'away') {
-              noteStepAway('venus-bonus-cell', scaleStepStageAway(e.madeUnder) ?? 'away');
-            }
-            wait.end();
-          }
-          resolve(verdict === 'ready');
-        }
-      });
-  });
+  if (end === 'away') {
+    noteStepAway('venus-bonus-cell', scaleStepStageAway(e.madeUnder) ?? 'away');
+  }
+  return end === 'ready';
 }
 
 function gsapWait(ms: number): Promise<void> {
@@ -478,8 +473,8 @@ export function resetVenusBonusCell(): void {
   if (e !== undefined) {
     releaseHeld(e);
   }
-  debt?.settle();
-  debt = undefined;
+  debt.current?.settle();
+  debt.current = undefined;
   // THE ABORT LETS GO OF THE FLAG (as the ceiling's `endVenusBonusCellBeat` does): the run it ended may still stand in a
   // wait that lets it go only later (the step's rating, the breath), and a flag it kept raised turned the NEXT bonus's
   // run away at its door — its rows held until the hold's ceiling. The ended run never lowers a newer run's flag

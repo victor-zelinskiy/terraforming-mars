@@ -1,0 +1,212 @@
+/*
+ * A STORY OWED ON THE BOARD WAITS FOR ITS STAGE (FREEZE ZERO — issues #402 · #403, the owner's game of 2026-12-11).
+ *
+ * A trade on Venus raised the scale one step and drew cards; the player read them in the colonies' workspace for
+ * thirty-one seconds. The board came back, the park let the marker go — and the rating's due, counted on the wall, fell
+ * 0.9 s into the marker's own glide: «degraded after 32s — the release edge never came — watchable, marker moving», the
+ * rating ticked on the rail with no token. #377 had taught the same law to ONE of the five tellers of the board.
+ *
+ * `boardStoryStage.ts` is the one wait of all five. The rows stand every teller on the same table:
+ *  · the player's own screen is not the story's time — the stage given back after it is played;
+ *  · a due that falls while the marker is on its way does not cut the telling;
+ *  · the player's time is bounded too: past two minutes the debt ages again, the rows tick, said as the player's time;
+ *  · a board in view where the story never comes is still a defect, at the due.
+ */
+import {expect} from 'chai';
+import {ref} from 'vue';
+import {Phase} from '@/common/Phase';
+import {GlobalParameter} from '@/common/GlobalParameter';
+import {PlayerViewModel} from '@/common/models/PlayerModel';
+import {PLAYERS_SCREEN_MAX_MS} from '@/client/console/boardStoryStage';
+import {registerBoardCoverReasons, registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {resetScaleStepRating, scaleStepRatingState, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
+import {resetScaleStepRewards, scaleStepRewardState, seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleStepRewardBeat';
+import {armVenusBonusCell, resetVenusBonusCell, seedVenusBonusCellHold, venusBonusCellState} from '@/client/console/scaleStepReward/venusBonusCellBeat';
+import {cellResourceState, resetCellResourceBeat, seedCellResourceHolds} from '@/client/console/cellResource/cellResourceBeat';
+import {SCALE_STEP_STAGE_DUE_MS} from '@/client/console/scaleStepReward/scaleStepRewardModel';
+import {noteScaleMarkerMoving, noteScaleMarkerSettled, resetScaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
+import {clearPanelRewardHold, heldStock, noteTransferTrail, transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {resetPresentationLedger} from '@/client/console/presentationLedger';
+import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
+import {installMotionClock, MOTION_FRAME_MS, MotionClock} from '../testing/motionClock';
+
+function view(opts: {rating?: number, venus?: number, steel?: number, mc?: number, asking?: boolean, rewards?: Array<unknown>, payouts?: Array<unknown>} = {}): PlayerViewModel {
+  return {
+    id: 'p-blue',
+    thisPlayer: {color: 'blue', terraformRating: opts.rating ?? 20, megacredits: opts.mc ?? 20, steel: opts.steel ?? 0, titanium: 0, plants: 0, energy: 0, heat: 0, tableau: []},
+    game: {
+      phase: Phase.ACTION, temperature: -30, oxygenLevel: 0, oceans: 0, venusScaleLevel: opts.venus ?? 16,
+      scaleStepRewards: opts.rewards ?? [], cellResourcePayouts: opts.payouts ?? [], cardReactions: [],
+    },
+    players: [],
+    waitingFor: opts.asking === true ? {type: 'and', venusBonusPrompt: {kind: 'standard', baseCount: 1, step: {from: 16, to: 18}}} : undefined,
+  } as unknown as PlayerViewModel;
+}
+
+/** The trail's mark of a row's beginning (the trail is the page's, shared by every spec of a run). */
+const ROW = 'spec:board-story-stage';
+
+/** One teller of the board: the response that owes its story, the row it holds, its phase. */
+type Teller = {name: string, seed: () => void, held: () => number, phase: () => string, usesMarker: boolean};
+
+const TELLERS: ReadonlyArray<Teller> = [
+  {
+    name: 'the scale step\'s rating', usesMarker: true,
+    seed: () => seedScaleStepRatingHold(view(), view({rating: 21, venus: 18})),
+    held: () => heldStock(RATING_RAIL_KEY), phase: () => scaleStepRatingState.phase,
+  },
+  {
+    name: 'the scale step\'s reward', usesMarker: true,
+    seed: () => seedScaleStepRewardHolds(view(), view({rewards: [{
+      seq: 9100, by: 'blue', parameter: GlobalParameter.VENUS, before: 16, after: 18, steps: 1, source: 'Aphrodite', owner: 'blue',
+      gain: {kind: 'stock', resource: 'megacredits', amount: 2},
+    }]})),
+    held: () => heldStock('megacredits'), phase: () => scaleStepRewardState.phase,
+  },
+  {
+    name: 'the Venus bonus cell', usesMarker: true,
+    seed: () => {
+      armVenusBonusCell({units: {steel: 1}, step: {from: 16, to: 18}});
+      seedVenusBonusCellHold(view({venus: 18, asking: true}), view({venus: 18, steel: 1}));
+    },
+    held: () => heldStock('steel'), phase: () => venusBonusCellState.phase,
+  },
+  {
+    name: 'a cell\'s resource', usesMarker: false,
+    seed: () => {
+      seedCellResourceHolds(undefined, view());
+      seedCellResourceHolds(view(), view({steel: 1, payouts: [{seq: 1, color: 'blue', resource: 'steel', amount: 1, spaceId: '05'}]}));
+    },
+    held: () => heldStock('steel'), phase: () => cellResourceState.phase,
+  },
+];
+
+describe('boardStoryStage — a story owed on the board waits for its stage on its own time', () => {
+  const watchable = ref(false);
+  const covers = ref<Array<string>>([]);
+  const realNow = Date.now;
+  const realWarn = console.warn;
+  let clock: MotionClock;
+  let warned: Array<string> = [];
+
+  const rest = (): void => {
+    resetScaleStepRating();
+    resetScaleStepRewards();
+    resetVenusBonusCell();
+    resetCellResourceBeat();
+    resetWorkspaceStack();
+    resetBoardBeatPark();
+    resetScaleMarkerPoses();
+    resetPresentationLedger();
+    clearPanelRewardHold();
+  };
+
+  /** The story was let go by a clock: the ledger's line, or the wait's own. */
+  const cutByAClock = (): Array<string> => warned.filter((line) => line.includes('degraded after') || line.includes('[wait-graph] ceiling'));
+
+  /** The story let its row go because the player had gone elsewhere (`scaleStepStageAway`) — the trail says it. */
+  const wentAway = (): Array<string> => {
+    const trail = transferTrailTail(400).map((note) => note.ev);
+    return trail.slice(trail.lastIndexOf(ROW) + 1).filter((ev) => ev === 'scale-step:away');
+  };
+
+  const boardBack = (): void => {
+    resetWorkspaceStack();
+    covers.value = [];
+    watchable.value = true;
+  };
+
+  beforeEach(() => {
+    clock = installMotionClock();
+    const t0 = realNow();
+    Date.now = () => t0 + clock.now();
+    rest();
+    watchable.value = false;
+    covers.value = ['section', 'workspace'];
+    registerBoardWatchableProbe(() => watchable.value);
+    registerBoardCoverReasons(() => covers.value);
+    document.body.innerHTML = '<div id="main_board"><div data_space_id="05"></div></div>' +
+      '<div class="scale-marker" data-scale-marker="venus"></div><div class="bonus-zone" data-arc-marker="venus-18"></div>';
+    for (const el of document.querySelectorAll<HTMLElement>('[data_space_id], .scale-marker, .bonus-zone')) {
+      el.getBoundingClientRect = () => ({left: 400, top: 200, width: 40, height: 40, right: 440, bottom: 240, x: 400, y: 200, toJSON: () => ({})}) as DOMRect;
+    }
+    noteScaleMarkerSettled('venus', 16);
+    warned = [];
+    noteTransferTrail(ROW);
+    console.warn = (...args: Array<unknown>) => {
+      warned.push(args.map(String).join(' '));
+    };
+    // THE MAKER: the trade's own workspace — it made the step, and it stands while the player reads what it drew.
+    enterWorkspace('colonies');
+  });
+
+  afterEach(() => {
+    rest();
+    registerBoardWatchableProbe(undefined);
+    registerBoardCoverReasons(undefined);
+    document.body.innerHTML = '';
+    console.warn = realWarn;
+    clock.uninstall();
+    Date.now = realNow;
+  });
+
+  for (const teller of TELLERS) {
+    it(`${teller.name}: the player reads for forty-five seconds, the board comes back, the marker glides — told, never cut by a clock`, async () => {
+      teller.seed();
+      await clock.advance(MOTION_FRAME_MS);
+      expect({phase: teller.phase(), held: teller.held() > 0}, 'premise: the story waits, its row held').deep.eq({phase: 'waiting', held: true});
+
+      await clock.advance(45_000);
+      expect({phase: teller.phase(), held: teller.held() > 0, cut: cutByAClock()}, 'the player\'s time is not the story\'s').deep.eq({phase: 'waiting', held: true, cut: []});
+      expect(collectWaitNodes(Date.now()).filter((n) => n.id.includes(':stage#')).flatMap((n) => n.targets.map((t) => t.kind)), 'the graph says whose time it is').deep.eq(['player']);
+
+      boardBack();
+      if (teller.usesMarker) {
+        noteScaleMarkerMoving('venus', 18);
+        await clock.advance(1_200);
+        noteScaleMarkerSettled('venus', 18);
+      }
+      // (A page with no rail has no row to land on: the flight is over in the frame it begins.)
+      await clock.until(() => teller.phase() !== 'waiting', 'the story takes its stage', 3_000);
+      await clock.until(() => teller.phase() === 'idle', 'the story ends', 8_000);
+      expect({held: teller.held(), cut: cutByAClock(), away: wentAway()}, 'the row let go by its telling — no clock cut it, nobody walked off').deep.eq({held: 0, cut: [], away: []});
+    });
+
+    it(`${teller.name}: the player's time is bounded — past two minutes the debt ages, and its due lets the row go, said as theirs`, async () => {
+      teller.seed();
+      await clock.advance(PLAYERS_SCREEN_MAX_MS - 5_000);
+      expect({phase: teller.phase(), cut: cutByAClock()}, 'still the player\'s time').deep.eq({phase: 'waiting', cut: []});
+      await clock.advance(5_000 + SCALE_STEP_STAGE_DUE_MS + 2_000);
+      expect({phase: teller.phase(), held: teller.held()}, 'the rail does not hold a number for an evening').deep.eq({phase: 'idle', held: 0});
+      expect(warned.filter((line) => line.includes('[wait-graph] ceiling')), 'said once').to.have.length(1);
+      expect(warned.find((line) => line.includes('[wait-graph] ceiling')), 'the player\'s time, and which limit ended it').to.match(/its due of \d+ ms.*planned: the player keeps the board covered/);
+    });
+  }
+
+  it('a due that falls while the marker is on its way does not cut the telling — it lands, and the token flies', async () => {
+    // (The board in view the whole time: the park holds the value under a scene of the game's, so the debt ages.)
+    boardBack();
+    TELLERS[0].seed();
+    await clock.advance(SCALE_STEP_STAGE_DUE_MS - 600);
+    expect(scaleStepRatingState.phase).eq('waiting');
+    noteScaleMarkerMoving('venus', 18);
+    await clock.advance(1_200);
+    expect({phase: scaleStepRatingState.phase, cut: cutByAClock()}, 'the due fell inside the glide: the story is being told').deep.eq({phase: 'waiting', cut: []});
+    noteScaleMarkerSettled('venus', 18);
+    await clock.until(() => scaleStepRatingState.phase !== 'waiting', 'the token leaves the marker', 2_000);
+    expect(cutByAClock()).deep.eq([]);
+    await clock.until(() => scaleStepRatingState.phase === 'idle', 'the flight ends', 8_000);
+  });
+
+  it('…and a board in plain view where nothing comes is a defect at the due, as before', async () => {
+    boardBack();
+    TELLERS[0].seed();
+    await clock.advance(SCALE_STEP_STAGE_DUE_MS + 1_500);
+    expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY)}).deep.eq({phase: 'idle', held: 0});
+    const line = warned.find((l) => l.includes('[wait-graph] ceiling scale-step-rating:stage'));
+    expect(line, 'said').to.include('its due of 32000 ms');
+    expect(line, 'a defect — nobody\'s time to excuse').to.not.include('planned');
+  });
+});

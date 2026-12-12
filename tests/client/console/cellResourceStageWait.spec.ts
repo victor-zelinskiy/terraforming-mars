@@ -21,7 +21,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CellResourcePayoutModel} from '@/common/models/TilePlacementRecordModel';
 import {cellResourceState, resetCellResourceBeat, seedCellResourceHolds} from '@/client/console/cellResource/cellResourceBeat';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {resetPresentationLedger} from '@/client/console/presentationLedger';
+import {resetPresentationLedger, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
 import {registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
@@ -114,7 +114,8 @@ describe('cellResourceBeat — the beat\'s waits are its own run\'s', () => {
 
     const rows = stageRows();
     expect(rows.map((row) => row.owner), 'the stage wait is the beat\'s run\'s own').deep.eq(['story:cell-resource-beat']);
-    expect(rows[0].boundMs, 'bounded: the ledger\'s due ends it, its own bound stands just past it').to.be.within(STAGE_DUE_MS, STAGE_DUE_MS + 2_000);
+    expect(rows[0].boundMs, 'bounded: the ledger\'s due ends it (or its telling\'s grace), its own bound stands just past it')
+      .to.be.within(STAGE_DUE_MS + STORY_TELLING_GRACE_MS, STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 2_000);
 
     resetCellResourceBeat();
     await flush();
@@ -163,7 +164,7 @@ describe('cellResourceBeat — the beat\'s waits are its own run\'s', () => {
       resetPresentationLedger();
       const hits = ceilingStats.hits;
 
-      clock.advance(STAGE_DUE_MS + 2_000);
+      clock.advance(STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 2_000);
       await flush();
 
       expect(standingStage(), 'the wait ended on its own bound').deep.eq([]);

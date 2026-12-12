@@ -5,7 +5,7 @@ import {CardName} from '../../common/cards/CardName';
 import {SpaceId} from '../../common/Types';
 import {tiersOf} from '../../common/boards/cityStack';
 import {OrOptions} from './OrOptions';
-import {AddressableInput, AddressVerdict, PreselectAddress, addressVerdict, answerAddressOf, withoutAddress} from '../../common/inputs/preselectAddress';
+import {AddressableInput, AddressVerdict, PreselectAddress, PreselectRole, addressVerdict, answerAddressOf, withoutAddress} from '../../common/inputs/preselectAddress';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
 
 /**
@@ -572,4 +572,13 @@ export function turnBegins(seats: ReadonlyArray<IPlayer>): void {
 /** How many pre-collected responses are still waiting for a prompt (the player view's `preselectParked`; a test seam). */
 export function parkedBatchTailLength(player: IPlayer): number {
   return parkedTails.get(player)?.length ?? 0;
+}
+
+/**
+ * WHAT KIND OF QUESTIONS the parked answers are for (`preselectAddress.ts` roles, in the tail's order; an answer with no
+ * address has none to tell). The client's promise of an answer — the Venus bonus flown off its cell — is kept by the
+ * response that APPLIES it, and a parked answer is applied by a later one than the commit's (#401).
+ */
+export function parkedAnswerRoles(player: IPlayer): Array<PreselectRole> {
+  return (parkedTails.get(player) ?? []).flatMap((response) => answerAddressOf(response)?.role ?? []);
 }

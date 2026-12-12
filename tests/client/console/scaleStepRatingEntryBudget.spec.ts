@@ -33,7 +33,7 @@ import {noteScaleMarkerSettled, resetScaleMarkerPoses} from '@/client/components
 import {registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {presentationLedgerSnapshot, resetPresentationLedger} from '@/client/console/presentationLedger';
+import {presentationLedgerSnapshot, resetPresentationLedger, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
 import {waitTable} from '@/client/console/kernel/flowScope';
@@ -180,7 +180,7 @@ describe('scaleStepRatingBeat — the stage wait has ONE budget per entry, on th
     const left = SCALE_STEP_STAGE_DUE_MS - through.waitedMs + 1_000;
     expect(through.debtDueMs, 'the debt of the wait taken up again: what is left of the entry\'s due').to.be.at.most(left);
     expect(through.nodeBoundMs, 'one node, bounded by what is left').to.have.length(1);
-    expect(through.nodeBoundMs[0], 'its bound: what is left').to.be.at.most(left);
+    expect(through.nodeBoundMs[0], 'its bound: what is left, and the grace of a story being told').to.be.at.most(left + STORY_TELLING_GRACE_MS);
   });
 
   it('the wait is a bounded row of the kernel\'s wait table under the beat\'s run — taken up again, its bound is what is LEFT of the entry\'s; the abort takes it out', async () => {
@@ -191,14 +191,15 @@ describe('scaleStepRatingBeat — the stage wait has ONE budget per entry, on th
     await clock.advance(MOTION_FRAME_MS);
     const rows = stageRows();
     expect(rows.map((row) => row.owner), 'the stage wait is the beat\'s run\'s own').deep.eq(['story:scale-step-rating']);
-    expect(rows[0].boundMs, 'bounded: the ledger\'s due ends it, its own bound stands just past it').to.be.within(SCALE_STEP_STAGE_DUE_MS, SCALE_STEP_STAGE_DUE_MS + 2_000);
+    expect(rows[0].boundMs, 'bounded: the ledger\'s due ends it (or its telling\'s grace), its own bound stands just past it')
+      .to.be.within(SCALE_STEP_STAGE_DUE_MS + STORY_TELLING_GRACE_MS, SCALE_STEP_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 2_000);
 
     await clock.advance(10_000);
     await coverInsideTheBreath();
     const again = stageRows();
     expect(again.map((row) => row.owner), 'taken up again — still the run\'s').deep.eq(['story:scale-step-rating']);
     expect(again[0].boundMs, 'on what is LEFT of the entry\'s bound — never a fresh one')
-      .to.be.within(SCALE_STEP_STAGE_DUE_MS - 12_000, SCALE_STEP_STAGE_DUE_MS - 8_000);
+      .to.be.within(SCALE_STEP_STAGE_DUE_MS + STORY_TELLING_GRACE_MS - 12_000, SCALE_STEP_STAGE_DUE_MS + STORY_TELLING_GRACE_MS - 8_000);
 
     resetScaleStepRating();
     await clock.advance(MOTION_FRAME_MS);
@@ -215,7 +216,7 @@ describe('scaleStepRatingBeat — the stage wait has ONE budget per entry, on th
     resetPresentationLedger();
     expect(presentationLedgerSnapshot().stories, 'premise: no story owed — no due will come').deep.eq([]);
 
-    await clock.advance(SCALE_STEP_STAGE_DUE_MS + 2_000);
+    await clock.advance(SCALE_STEP_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 2_000);
     expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY), rows: stageRows(), stage: stageNodes()},
       'the wait ended on its own bound — the beat let go, nothing stands')
       .deep.eq({phase: 'idle', held: 0, rows: [], stage: []});

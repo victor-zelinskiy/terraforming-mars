@@ -81,9 +81,10 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {ReactionRun, RunBody, reactionRuns} from '@/client/console/cardReaction/reactionRun';
 import {boardSceneMemberBusy, boardSceneOwedBusy} from '@/client/console/boardSceneMembers';
-import {boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
+import {boardOutOfViewForStory, boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
 import {scaleStepRatingBusy, scaleStepRatingStageCovered} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {SCALE_STEP_STAGE_DUE_MS} from '@/client/console/scaleStepReward/scaleStepRewardModel';
+import {STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
 import {hydroCeremonyOwed, hydroFlowState} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {hydroTraversalPaused, hydroTraversalPending, isHydroMarkerActive} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {RectLike} from '@/client/console/cardIntake/intakeAssemblyPlan';
@@ -1776,10 +1777,12 @@ function* waitRatingStoryLoop(run: ReactionRun): RunBody<void> {
         const standing = `${scaleStepRatingStageCovered()} · ${standaloneQueue.filter((s) => s.group.record.channel === 'tr-increase').length} tr-increase reactions owed`;
         withStory ??= beginCeilingWait({
           id: 'card-reaction:rating-story-covered', owner: 'cardReactionDirector', what: 'the due of the rating\'s own story (its stage is covered)',
-          maxMs: SCALE_STEP_STAGE_DUE_MS + BLOCKING_QUIET_MAX_MS,
+          maxMs: SCALE_STEP_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + BLOCKING_QUIET_MAX_MS,
           detail: standing,
         });
         withStory.update(standing);
+        // (The rating's own clock stops under the player's screen — `boardStoryStage.ts` — and so does this node's.)
+        withStory.heldByPlayer(boardOutOfViewForStory());
       } else {
         withStory?.met();
         withStory = undefined;
