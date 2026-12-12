@@ -1291,9 +1291,10 @@ function discountCapText(offer: number): string {
 }
 function stateLabel(state: 'met' | 'depends' | 'unmet'): string {
   switch (state) {
-  case 'met': return 'Condition met';
+  // (The row is already titled «Condition»: «УСЛОВИЕ · УСЛОВИЕ ВЫПОЛНЕНО» said it twice.)
+  case 'met': return 'Met';
   case 'depends': return 'Depends on your choice';
-  default: return 'Condition not met';
+  default: return 'Not met';
   }
 }
 function recipientText(recipient: EffectForecastRecipient): string {
