@@ -649,7 +649,7 @@ describe('AMAZONIS PLANITIA + MarsBot — what the client receives, and what a s
   });
 });
 
-describe('AMAZONIS PLANITIA + MarsBot — «Случайные цели и награды» on the extended base', () => {
+describe('AMAZONIS PLANITIA + MarsBot — «Случайные достижения и награды» on the extended base', () => {
   const SET = {
     milestones: ['Builder', 'Dataminer', 'Rim Settler', 'Polar Explorer', 'Energizer'],
     awards: ['Scientist', 'Highlander', 'Banker', 'Thermalist', 'Miner'],

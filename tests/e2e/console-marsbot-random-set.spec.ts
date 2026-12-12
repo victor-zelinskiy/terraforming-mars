@@ -8,7 +8,7 @@ import {campaignBase, seedIdentity} from './campaignFixtures';
 import {armLeakWitness, strandedReports} from './parliamentDrive';
 
 /**
- * MarsBot × «Случайные цели и награды» — the framework of docs/claude/marsbot-dynamic-ma-framework.md, played on a real
+ * MarsBot × «Случайные достижения и награды» — the framework of docs/claude/marsbot-dynamic-ma-framework.md, played on a real
  * game (stage 6: «каждая новая механика сыграна e2e на настоящей партии, а не заявлена»).
  *
  *  1. THE CREATOR. A solo setup with the bot and the «random milestones and awards» box ON: no conflict stands in the
