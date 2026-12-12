@@ -182,7 +182,7 @@ export class DirectedImpactors extends Card implements IActionCard, IProjectCard
   }
 
   private spendResource(player: IPlayer) {
-    this.resourceCount--;
+    player.removeResourceFrom(this, 1, {log: false});
     LogHelper.logRemoveResource(player, this, 1, 'raise temperature 1 step');
     player.game.increaseTemperature(player, 1);
     return undefined;

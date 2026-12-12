@@ -45,7 +45,7 @@ export class Moss extends Card implements IProjectCard {
     return hasEnoughPlants;
   }
   public override bespokePlay(player: IPlayer) {
-    player.plants--;
+    player.stock.lose(Resource.PLANTS, 1);
     return undefined;
   }
 
@@ -61,7 +61,7 @@ export class Moss extends Card implements IProjectCard {
 
   // The on-play preview: `playPreview` auto-includes the declarative +1 plant
   // production chip; we add the bespoke 1-plant COST (`bespokePlay`'s
-  // `player.plants--`, not in `behavior`) so the modal shows the full trade —
+  // own, not in `behavior`) so the modal shows the full trade —
   // the loss FIRST, as the card's text and its information blocks read it.
   public cardPlayPreview(player: IPlayer): ActionPreview {
     return actionPreviews.playPreview(this, player, [

@@ -97,7 +97,7 @@ export class BioengineeringEnclosure extends Card implements IProjectCard, IActi
         },
       ))
       .andThen((card) => {
-        this.resourceCount--;
+        player.removeResourceFrom(this, 1, {log: false});
         player.addResourceTo(card, 1);
         LogHelper.logMoveResource(player, CardResource.ANIMAL, this, card);
       });
