@@ -18,7 +18,7 @@ import {Phase} from '@/common/Phase';
 import {GlobalParameter} from '@/common/GlobalParameter';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {PLAYERS_SCREEN_MAX_MS} from '@/client/console/boardStoryStage';
-import {registerBoardCoverReasons, registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {registerBoardCoverReasons, registerBoardWatchableProbe, registerPlayerAskedProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {resetScaleStepRating, scaleStepRatingState, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {resetScaleStepRewards, scaleStepRewardState, seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleStepRewardBeat';
@@ -83,9 +83,13 @@ const TELLERS: ReadonlyArray<Teller> = [
   },
 ];
 
-describe('boardStoryStage — a story owed on the board waits for its stage on its own time', () => {
+describe('boardStoryStage — a story owed on the board waits for its stage on its own time', function() {
+  // Minutes of the motion clock, frame by frame: seconds of a laden machine's, and nothing here is timed by the wall.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(20_000);
   const watchable = ref(false);
   const covers = ref<Array<string>>([]);
+  const asked = ref(false);
   const realNow = Date.now;
   const realWarn = console.warn;
   let clock: MotionClock;
@@ -127,6 +131,8 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     covers.value = ['section', 'workspace'];
     registerBoardWatchableProbe(() => watchable.value);
     registerBoardCoverReasons(() => covers.value);
+    asked.value = false;
+    registerPlayerAskedProbe(() => asked.value);
     document.body.innerHTML = '<div id="main_board"><div data_space_id="05"></div></div>' +
       '<div class="scale-marker" data-scale-marker="venus"></div><div class="bonus-zone" data-arc-marker="venus-18"></div>';
     for (const el of document.querySelectorAll<HTMLElement>('[data_space_id], .scale-marker, .bonus-zone')) {
@@ -146,6 +152,7 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     rest();
     registerBoardWatchableProbe(undefined);
     registerBoardCoverReasons(undefined);
+    registerPlayerAskedProbe(undefined);
     document.body.innerHTML = '';
     console.warn = realWarn;
     clock.uninstall();
@@ -184,6 +191,17 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
       expect(warned.find((line) => line.includes('[wait-graph] ceiling')), 'the player\'s time, and which limit ended it').to.match(/its due of \d+ ms.*planned: the player keeps the board covered/);
     });
   }
+
+  it('the player CHOOSES on that screen: the rail is what they choose by — the debt ages, and its due lets the row go, said as theirs', async () => {
+    TELLERS[0].seed();
+    await clock.advance(20_000);
+    asked.value = true; // the settlement's discard, after the cards were read
+    await clock.advance(SCALE_STEP_STAGE_DUE_MS - 2_000);
+    expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY), cut: cutByAClock()}, 'the reading before it took nothing off the due').deep.eq({phase: 'waiting', held: 1, cut: []});
+    await clock.advance(4_000);
+    expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY)}, 'the rail reads the truth while they go on choosing').deep.eq({phase: 'idle', held: 0});
+    expect(warned.find((line) => line.includes('[wait-graph] ceiling')), 'their time, never a defect').to.include('planned: the player keeps the board covered');
+  });
 
   it('a due that falls while the marker is on its way does not cut the telling — it lands, and the token flies', async () => {
     // (The board in view the whole time: the park holds the value under a scene of the game's, so the debt ages.)

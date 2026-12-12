@@ -85,6 +85,9 @@ describe('replay · a trade on Venus: the bonus waits behind the settlement\'s d
     await live.press('Escape');
     const discardAsked = (): boolean => /discard/i.test(live.bar());
     expect(await live.until(discardAsked, 12_000, 100), `the settlement's discard is asked (${state()})`).to.equal(true);
+    // (…choosing for twenty seconds: a question ages the rating's debt, a reading did not — its thirty-two are not out.)
+    await live.advance(20_000);
+    expect(held()[RATING_RAIL_KEY], 'the rating still waits for the board').to.equal(1);
     for (let i = 0; i < 12 && discardAsked(); i++) {
       const offered = live.offered();
       await live.press(offered.some((o) => o.key === 'KeyX' && /confirm|discard/i.test(o.label)) ? 'KeyX' : 'Enter');
