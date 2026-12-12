@@ -535,6 +535,9 @@ body.con-zoom-open .con-journal {
         font-size: var(--con-chip-fs, 0.85rem);
         gap: 0.3rem;
         padding: var(--con-chip-pad, 0.3rem 0.65rem 0.3rem 0.4rem);
+        /* A pill as high as ONE line: a note under the figures made the chip two lines tall, and the half-circle of THAT
+           height ran through its first letter. */
+        border-radius: calc((var(--con-chip-icon, 1.3rem) + .75rem) / 2);
     }
     .action-effect-chip__icon.action-effect-chip__icon {
         width: var(--con-chip-icon, 1.3rem);
@@ -21649,10 +21652,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         letter-spacing: .02rem;
         color: @con-text-dim;
         text-align: center;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        /* Two lines of WORDS, and a word longer than its berth ends in «…»: the line clamp cut it mid-letter
+           («CubeTeste» — a clamp says «…» after its last line, never inside one). */
+        max-height: 2.3em;
         overflow: hidden;
+        text-overflow: ellipsis;
 
         .con-colfocus__berth--taken & { color: @con-text; }
     }
@@ -26548,10 +26552,16 @@ body.con-start-ceremony {
     &__status-avail {
         flex: 1 1 auto;
         min-width: 0;
+        /* …from the rail's own left edge, as the bare name stands on the corporation's and the preludes' steps. */
+        &.con-cardavail--compact { justify-content: flex-start; max-width: none; }
     }
     /* The focused card re-announces itself on every d-pad move — the same
        one-shot settle the one-row rail's name has always had. */
     &__statusrail .con-cardavail__name {
+        /* (The rail's one voice for a name — the step changes, the line does not.) */
+        font-weight: 700;
+        letter-spacing: normal;
+        text-transform: none;
         animation: con-verdict-name-in calc(120ms * var(--motion-scale, 1)) ease-out;
     }
     &__status-name {

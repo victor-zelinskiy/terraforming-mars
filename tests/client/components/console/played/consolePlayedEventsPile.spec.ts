@@ -19,7 +19,7 @@ const backs = (w: ReturnType<typeof pile>): Array<string | undefined> =>
   w.findAll('.con-played__backstack > .con-card-back.con-played__back').map((b) => b.classes().find((c) => c.startsWith('con-played__back--')));
 
 describe('ConsolePlayedEventsPile — the face-down events pile', () => {
-  it('one stack of sleeves with the count on it, in the box its host solved', () => {
+  it('one stack of sleeves, in the box its host solved', () => {
     const w = pile({count: 1});
     expect(w.classes()).to.include.members(['con-played__pile', 'con-played__pile--events']);
     expect((w.element as HTMLElement).style.width).to.eq('120px');
@@ -27,7 +27,7 @@ describe('ConsolePlayedEventsPile — the face-down events pile', () => {
     expect((slot.element as HTMLElement).style.height).to.eq('168px');
     const stack = w.find('.con-played__lift > .con-played__backstack.con-played__focusbox');
     expect((stack.element as HTMLElement).style.height).to.eq('168px');
-    expect(stack.find('.con-played__events-count').text()).to.eq('1');
+    expect(stack.text(), 'the count is the caption\'s — one number, one place').to.eq('');
     expect(backs(w)).to.deep.eq(['con-played__back--1']);
   });
 
@@ -36,7 +36,6 @@ describe('ConsolePlayedEventsPile — the face-down events pile', () => {
     expect(backs(w)).to.deep.eq(['con-played__back--2', 'con-played__back--1']);
     await w.setProps({count: 7});
     expect(backs(w)).to.deep.eq(['con-played__back--3', 'con-played__back--2', 'con-played__back--1']);
-    expect(w.find('.con-played__events-count').text()).to.eq('7');
   });
 
   it('focused, lifted out and reserved are classes of the slot and the pile — off by default', async () => {

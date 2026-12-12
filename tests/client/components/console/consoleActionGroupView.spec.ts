@@ -71,7 +71,7 @@ describe('ConsoleActionGroupView — one card\'s actions, for the host that acts
     const vp = w.find('.con-cardactions__plate-chip--vp');
     expect(vp.find('b').text()).to.eq('1');
     expect(vp.find('.con-cardactions__plate-vp-unit').text()).to.eq($t('VP'));
-    expect(vp.find('em').text()).to.eq('+1 · 2');
+    expect(vp.find('em').text()).to.eq('+1 in 2');
 
     const slot = w.find('.con-cardactions__tile');
     expect(slot.classes()).to.include('con-cardactions__tile--available');

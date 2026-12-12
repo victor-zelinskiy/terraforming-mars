@@ -32,7 +32,7 @@
                      :wheelAnchor="repeat ? repeatCrumbEmblem.wheelAnchor : hostCrumb.wheelAnchor"
                      :context="repeat ? repeatCrumbContext : ''"
                      :subject="repeatStepCrumb !== undefined ? repeatStepCrumb.subject :
-                       (composer !== undefined ? (resolutionNameOf(composer.resolution) ?? partyNameKeyOf(composer.party) ?? composer.cardName) : '')"
+                       (composer !== undefined ? (resolutionNameOf(composer.resolution) ?? partyNameKeyOf(composer.party) ?? composer.cardName) : steppedSubject)"
                      :stage="repeatStepCrumb !== undefined ? repeatStepCrumb.stage :
                        (yieldedToStep ? steppedStage : (composer !== undefined ? focusKickerKey : ''))"
                      :stageRaw="repeatStepCrumb !== undefined ? false : (yieldedToStep ? false : focusKickerRaw)"
@@ -1112,6 +1112,11 @@ const carryingBack = computed((): boolean => {
 /** …and the crumb's TAIL is that step's own stage, published to the stack. */
 const steppedStage = computed((): string => {
   return workspaceFrameStage('hydro');
+});
+/** …and its CARD, when this head speaks for the step with no composer of its own: a park's return re-seats no composer
+ *  under a Hydronetwork step («ДЕЙСТВИЯ КАРТ › ВЫБОР» — the card had fallen out of the line). The frame still carries it. */
+const steppedSubject = computed((): string => {
+  return yieldedToStep.value ? workspaceFrameSubject('card-actions') : '';
 });
 const steppedCommitted = computed((): boolean => {
   return isCommitted(workspaceFramePhase('hydro') ?? 'browse');
