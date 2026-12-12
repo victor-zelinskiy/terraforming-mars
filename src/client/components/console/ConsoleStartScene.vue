@@ -90,6 +90,7 @@
                 <i class="resource_icon resource_icon--megacredits con-start__ledger-mc" aria-hidden="true"></i>
                 <span class="con-start__ledger-op" aria-hidden="true">=</span>
                 <b :key="'t' + ledgerView.buys * ledgerView.cost" class="con-start__ledger-num">{{ ledgerView.buys * ledgerView.cost }}</b>
+                <i class="resource_icon resource_icon--megacredits con-start__ledger-mc" aria-hidden="true"></i>
               </span>
               <span class="con-start__ledger-sep" aria-hidden="true"></span>
               <span class="con-start__ledger-cap">{{ $t('Left') }}</span>

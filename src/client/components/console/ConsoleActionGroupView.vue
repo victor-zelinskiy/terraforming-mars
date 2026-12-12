@@ -36,7 +36,7 @@
       <span v-if="group.vp !== undefined" class="con-cardactions__plate-chip con-cardactions__plate-chip--vp">
         <b>{{ group.vp.points }}</b>
         <span class="con-cardactions__plate-vp-unit">{{ $t('VP') }}</span>
-        <em v-if="group.vp.toNext > 0">+1 · {{ group.vp.toNext }}</em>
+        <em v-if="group.vp.toNext > 0">{{ translateTextWithParams('+1 in ${0}', [String(group.vp.toNext)]) }}</em>
       </span>
     </div>
 
@@ -157,7 +157,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 import {computed, PropType} from 'vue';
-import {$t} from '@/client/directives/i18n';
+import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {CardResource} from '@/common/CardResource';
 import {ReduxParty, ResolutionId} from '@/common/parliament/ParliamentTypes';
 import {ConsoleActionGroup, ConsoleActionTile, ParliamentActionSource, actionDescTier, ActionDescTier} from '@/client/console/consoleCardActions';

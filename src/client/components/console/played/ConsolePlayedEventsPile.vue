@@ -8,7 +8,6 @@
           <div v-if="count > 2" class="con-card-back con-played__back con-played__back--3" aria-hidden="true"></div>
           <div v-if="count > 1" class="con-card-back con-played__back con-played__back--2" aria-hidden="true"></div>
           <div class="con-card-back con-played__back con-played__back--1" aria-hidden="true"></div>
-          <span class="con-played__events-count">{{ count }}</span>
         </div>
       </div>
     </div>
@@ -18,8 +17,8 @@
 <script setup vapor lang="ts">
 /*
  * The FACE-DOWN events pile — per the printed rules, played events lie
- * рубашкой вверх in one stack. Shows the canonical sleeve art, a physical
- * thickness (up to three offset backs) and the count. Focus/click belong to
+ * рубашкой вверх in one stack. Shows the canonical sleeve art and a physical
+ * thickness (up to three offset backs); the COUNT is its caption's — one number, one place. Focus/click belong to
  * the parent CATEGORY block (the tableau navigates by category); opening
  * the category peels these cards off the stack and flips them open.
  *
