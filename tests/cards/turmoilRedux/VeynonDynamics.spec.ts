@@ -238,7 +238,7 @@ describe('VeynonDynamics', () => {
      * here can hold. The card's own door has no such step: its variant was offered, and opened a pick with nothing in it.
      */
     for (const [name, doorCard] of [['Veynon Dynamics', () => card], ['Titan Floating Launch-Pad', () => new TitanFloatingLaunchPad()]] as const) {
-      it(`${name}: a colony legal only through the Unity action\'s step closes the card\'s door — the trade action keeps its own`, () => {
+      it(`${name}: a colony legal only through the Unity action's step closes the card's door — the trade action keeps its own`, () => {
         const own = doorCard();
         if (own !== card) {
           player.playedCards.push(own);

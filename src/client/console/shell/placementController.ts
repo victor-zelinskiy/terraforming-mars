@@ -3,6 +3,7 @@
  *
  * THE PLACEMENT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {promptViewIsIdle} from '@/client/console/promptSequence';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -803,6 +804,12 @@ export function createPlacementController(shell: PlacementPort) {
       return 'the Venus bonus';
     }
     return placementHeldForBoardStory.value ? 'a placement' : undefined;
+  }
+
+  /** A question of the game stands before the player — not the action menu, nor one a reveal still covers (`playerIsAsked`). */
+  function playerIsAsked(): boolean {
+    const signals = shell.rawAdmissionSignals;
+    return !promptViewIsIdle(shell.playerView.waitingFor) && !signals.revealOpen && !signals.revealPending;
   }
 
   function boardCoverReasons(): ReadonlyArray<string> {
@@ -1724,6 +1731,7 @@ export function createPlacementController(shell: PlacementPort) {
     boardBeatsWatchable,
     boardCoverReasons,
     boardStoryWaiter,
+    playerIsAsked,
     cameraServesAnOwedPlacement,
     onConvertPlantsSpacePicked,
     armBoardBonusIfCardCell,

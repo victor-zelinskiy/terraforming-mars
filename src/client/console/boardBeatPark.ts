@@ -290,6 +290,21 @@ export function registerBoardStoryWaiter(probe: (() => string | undefined) | und
   storyWaiterProbe = probe;
 }
 
+/**
+ * THE GAME ASKS THE PLAYER A QUESTION RIGHT NOW (the shell's word: a prompt that is not the action menu, with no reveal
+ * standing in front of it) — asked by a story that holds rows of the RAIL (`boardStoryStage.playersScreen`): while the
+ * player READS, its held number misleads nobody; while they CHOOSE, the rail is what they choose by.
+ */
+let playerAskedProbe: (() => boolean) | undefined;
+
+export function registerPlayerAskedProbe(probe: (() => boolean) | undefined): void {
+  playerAskedProbe = probe;
+}
+
+export function playerIsAsked(): boolean {
+  return playerAskedProbe?.() === true;
+}
+
 /** Who covers the board right now — for every board story's degrade diagnose (`coveredBy`; empty when watchable / no shell). */
 export function boardCoverReasonsNow(): Array<string> {
   return [...(coverReasonsProbe?.() ?? [])];
