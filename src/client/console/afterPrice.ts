@@ -36,10 +36,10 @@ export function stockPriceOf(...payments: ReadonlyArray<ReadonlyArray<Pick<Payme
 }
 
 /** The price with the cost chips stated beside it (an action that spends energy, a trade's fee and its printed loss). */
-export function priceWithCosts(price: StockPrice, costs: ReadonlyArray<{direction: 'cost' | 'gain', icon: string, amount: number, production?: boolean, note?: string, host?: string}>): StockPrice {
+export function priceWithCosts(price: StockPrice, costs: ReadonlyArray<{direction: 'cost' | 'gain', icon?: string, amount: number, production?: boolean, note?: string, host?: string}>): StockPrice {
   const out: Partial<Record<string, number>> = {...price};
   for (const e of costs) {
-    if (e.direction === 'cost' && e.production !== true && e.note === undefined && e.host === undefined && STOCK_ROWS.has(e.icon)) {
+    if (e.direction === 'cost' && e.production !== true && e.note === undefined && e.host === undefined && e.icon !== undefined && STOCK_ROWS.has(e.icon)) {
       out[e.icon] = (out[e.icon] ?? 0) + e.amount;
     }
   }

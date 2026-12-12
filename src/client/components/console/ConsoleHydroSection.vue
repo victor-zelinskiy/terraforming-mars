@@ -810,7 +810,7 @@
               </div>
             </div>
             <div class="con-hydro__cere-line" data-hydro-cere-line>{{ $t(commitRec.stageNameKey) }}</div>
-            <div class="con-hydro__cere-cap" data-hydro-cere-line>{{ $t('VP at game end') }}</div>
+            <div class="con-hydro__cere-cap" data-hydro-cere-line>{{ $t('at game end') }}</div>
           </div>
 
           <!-- The EMBED ZONE — the landed stage's own follow-up (the deck
@@ -927,7 +927,7 @@
               </div>
               <span v-if="commitRec.vp !== undefined" class="con-hydro__vpline">
                 <span class="con-hydro__stage-vp">{{ commitRec.vp }} {{ $t('VP') }}</span>
-                <span>{{ $t('VP at game end') }}</span>
+                <span>{{ $t('at game end') }}</span>
               </span>
             </div>
             <div v-else class="con-hydro__result-rows">
@@ -940,7 +940,7 @@
               </span>
               <span v-if="commitRec.vp !== undefined" class="con-hydro__vpline">
                 <span class="con-hydro__stage-vp">{{ commitRec.vp }} {{ $t('VP') }}</span>
-                <span>{{ $t('VP at game end') }}</span>
+                <span>{{ $t('at game end') }}</span>
               </span>
               <span v-if="commitRec.kind === 'repeat' && commitRec.selectedCard !== undefined" class="con-hydro__result-note">
                 {{ repeatNote(commitRec.selectedCard) }}
@@ -2690,7 +2690,8 @@ const skippedSummary = computed((): string => {
     [String(model.value.skippedStages.length)]);
 });
 const resultSkippedText = computed((): string => {
-  return translateTextWithParams('Intermediate rewards are skipped · ${0}',
+  // (The result speaks of what IS done — «будут пропущены» stood under «УКРЕПЛЕНИЕ ЗАВЕРШЕНО».)
+  return translateTextWithParams('Intermediate rewards were skipped · ${0}',
     [String(commitRec.value.skippedCount ?? 0)]);
 });
 /**
