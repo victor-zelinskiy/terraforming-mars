@@ -36,6 +36,11 @@
  *   · `text/outside`   — NOTHING STANDS OUTSIDE ITS TILE: a run painted beyond the edge of the nearest FRAMED ancestor
  *                        (a box that draws its own border or ground) that does not clip it — a number hanging over
  *                        the border of the next tile.
+ *   · `text/tiny`      — A WORD OF THE COUCH IS READ FROM THE COUCH: on the television's profile a run is painted well
+ *                        under the type floor the profile itself states (`--con-t-floor`). A shared object sized by a
+ *                        list of the screens it may stand on falls to its desktop size on the next one — the chips that
+ *                        told a prelude's variants apart were 13 px of a 4K screen (2026-12-12), and every class asked
+ *                        whether the words were whole, none whether they were words. A miniature is not asked;
  *   · `frame/empty`    — A FRAMED BAND HOLDS SOMETHING: a box that draws its own border and ground, as wide as a
  *                        third of the screen, with nothing painted in it (the legacy overview's band under its
  *                        caption). A worklist class: an empty slot is a design, an empty BAND is a leftover;
@@ -74,6 +79,9 @@ export type TextMeasure = {
   /** The laid-out box, in its OWN pixels, of the tightest ancestor that clips the text on BOTH axes (absent — none
    *  does, or the read is older than the question). */
   tight?: [number, number],
+  /** The size its letters are painted at, px on the screen (absent — a profile with no floor, a miniature, or a read
+   *  older than the question). */
+  em?: number,
   /** An unrelated picture the engine paints OVER the run (absent — nothing does, or the read is older than the
    *  question): its signature, at how many of the points asked, and the share of the viewport their nearest common
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
@@ -128,6 +136,8 @@ export type LayoutRead = {
   /** The application's root on the page, by its form (absent in a read older than the question; `''` — none). */
   root?: string,
   texts: Array<TextMeasure>,
+  /** The profile's type floor, px on the screen (absent — the profile states none a word is held to). */
+  floor?: number,
   /** Text runs not measured because the cap was reached (said, never silent). */
   skipped: number,
   /** The cursors of the screen (absent in a read older than the ring's question). */
@@ -138,7 +148,7 @@ export type LayoutRead = {
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'empty-frame' | 'warning-sign';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -213,6 +223,10 @@ export const LOCAL_MAX_SHARE = 0.35;
  *  leading of one over the leading of the other, no glyph on a glyph). */
 export const OVERLAP_MIN_LINE_SHARE = 0.4;
 
+/** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice, two thirds of it
+ *  is a size made for another screen. */
+export const TINY_MAX_SHARE = 0.65;
+
 export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   const tol = layoutTolerance(read.viewport[0]);
   const findings: Array<LayoutFinding> = [];
@@ -245,6 +259,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     }
     if (hiddenOnPurpose(t) || underAnotherLayer(t)) {
       continue;
+    }
+    if (read.floor !== undefined && t.em !== undefined && t.em > 0 && t.em < TINY_MAX_SHARE * read.floor) {
+      findings.push({
+        cls: `text/tiny/${t.sig}`, kind: 'tiny', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
+        detail: `«${t.text}» is painted at ${r1(t.em)} px — the couch's floor is ${r1(read.floor)}`,
+      });
     }
     if (t.clip !== undefined && !t.scrollable) {
       // THE TOP OF A LINE IS NO INK — the first fifth of a line's box stands over the capitals and the digits (the same

@@ -227,6 +227,9 @@ export type ActionEffect = {
    *  Omitted when there's no single pool to show (e.g. add to ANY card, draw). */
   current?: number;
   resulting?: number;
+  /** CLIENT-STAMPED (`client/console/afterPrice.ts`), never sent: `current` is counted on from the price of this very press
+   *  (or from a chip before it), so it is not what the rail reads now — the chip's checkable promise is its step. */
+  chained?: true;
   /** Unit suffix for global parameters (`'%'` / `'°C'`); omitted for plain counts. */
   unit?: string;
   /** Optional i18n note under the value (e.g. `'on this card'`, `'to a card'`). */

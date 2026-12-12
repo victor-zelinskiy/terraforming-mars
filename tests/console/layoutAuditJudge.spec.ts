@@ -21,6 +21,15 @@ describe('e2e layout-honesty judge', () => {
     expect(layoutTolerance(3840)).to.equal(3);
   });
 
+  it('A WORD OF THE COUCH IS READ FROM THE COUCH: well under the profile\'s type floor is TINY — a notch under it, a profile with no floor and a miniature are not', () => {
+    // The couch at 4K: the floor .8rem is 32 px; the prelude's variants told themselves apart in chips of 13 px.
+    const couch = (em: number | undefined, floor: number | undefined = 32) => screen([text({em, sig: 'span.action-effect-chip__amount'})], {viewport: [3840, 2160], page: [3840, 2160], floor});
+    expect(judgeLayout(couch(13)).map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['tiny', 'text/tiny/span.action-effect-chip__amount', 19]]);
+    expect(kinds(couch(24)), 'a quiet voice').to.deep.equal([]);
+    expect(kinds(couch(undefined)), 'a miniature — the read gives no size').to.deep.equal([]);
+    expect(kinds(screen([text({em: 8})])), 'a profile that states no floor').to.deep.equal([]);
+  });
+
   it('overhang is how far a box sticks out, per side', () => {
     expect(overhang([10, 10, 100, 20], [0, 0, 200, 200])).to.deep.equal([0, 0, 0, 0]);
     expect(overhang([-5, 10, 100, 20], [0, 0, 90, 200])).to.deep.equal([5, 0, 5, 0]);

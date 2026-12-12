@@ -830,6 +830,7 @@
  * trade confirm, RT = max the focused lane, B = close a sub-editor / fold
  * back. The bar mirrors через consoleColoniesUi.
  */
+import {priceWithCosts, stockAfterPrice} from '@/client/console/afterPrice';
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -958,7 +959,6 @@ import {
   VenusInnerCommand, VenusInnerFocus, venusInnerBar, venusInnerClamp, venusInnerFootHints, venusInnerNav, venusInnerOpen, venusInnerPress, venusInnerStageKey,
 } from '@/client/console/venusBonus/venusBonusInner';
 import {armVenusBonusCell} from '@/client/console/scaleStepReward/venusBonusCellBeat';
-import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {vEmbedZone} from '@/client/directives/vDirectives';
@@ -2022,8 +2022,10 @@ const venusStepInput = computed((): PlayerInputModel | undefined => {
   const step = steps.value.find((s) => s.kind === 'venusBonus');
   return step?.kind === 'venusBonus' ? step.input : undefined;
 });
+/** The stock the trade's fee (and its printed loss) LEFT — the bonus lands on that: «80 → 81» stood beside «ОПЛАТА −9 · 80 → 71». */
 const venusStock = computed((): Partial<Record<string, number>> => {
-  return Object.fromEntries(VENUS_SPREAD_LANES.map((key) => [key, playerResourceValue(props.thisPlayer, key, 'stock') ?? 0]));
+  const stock = Object.fromEntries(VENUS_SPREAD_LANES.map((key) => [key, receiptBase.value.stocks[key] ?? 0]));
+  return stockAfterPrice(stock, priceWithCosts({}, outcome.value.cost));
 });
 /** THE INNER STEP'S BAR (P89 · EM) — mirrored to the shell's trade bar while the step stands. */
 const venusBar = computed((): ReadonlyArray<VenusInnerCommand> => {

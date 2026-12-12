@@ -1,0 +1,87 @@
+/**
+ * @console-shared LIVE — A GAIN STANDS ON WHAT THE PRICE LEFT.
+ *
+ * A composer shows two things at once: what the press costs (the payment panel's «80 → 65») and what it brings (a chip's
+ * «now → then»). The server writes the chip over the stock as it is NOW — it cannot know which units the player has dialled —
+ * so a card of 15 M€ that pays 5 read «80 → 85» beside «80 → 65», and the rail then said 70: shown one thing, paid another.
+ * The composer knows the price it is about to send, so it counts every reading of its own pools from there: the price leaves
+ * first, each chip over a pool the list has already moved goes on from where the one before it stopped.
+ *
+ * Such a reading is CHAINED: its «now» is not what the rail reads at this moment, and the display-truth promise of it is
+ * its step (`chipPromiseOf`). Only the viewer's own STOCK rows are paid from and moved here — a production, a scale, a
+ * rating, a card's pool and another player's are nobody's price. Pure; spec'd in `tests/console/afterPrice.spec.ts`.
+ */
+import {ActionEffect} from '@/common/models/ActionPreviewModel';
+import {PaymentSourceRow} from '@/client/console/paymentPlan';
+
+/** Units of the viewer's stock a press pays, by the stock row's icon key. */
+export type StockPrice = Readonly<Partial<Record<string, number>>>;
+
+/** The payment panel's unit → the stock row it is taken from (a card's own pool is none: it is no row of the rail). */
+const ROW_OF_UNIT: Readonly<Record<string, string>> = {
+  megacredits: 'megacredits', steel: 'steel', titanium: 'titanium', plants: 'plants', energy: 'energy', heat: 'heat',
+};
+const STOCK_ROWS: ReadonlySet<string> = new Set(Object.values(ROW_OF_UNIT));
+
+/** What the dialled payment takes from the stock. */
+export function stockPriceOf(...payments: ReadonlyArray<ReadonlyArray<Pick<PaymentSourceRow, 'unit' | 'used'>>>): StockPrice {
+  const price: Partial<Record<string, number>> = {};
+  for (const row of payments.flat()) {
+    const icon = ROW_OF_UNIT[row.unit];
+    if (icon !== undefined && row.used > 0) {
+      price[icon] = (price[icon] ?? 0) + row.used;
+    }
+  }
+  return price;
+}
+
+/** The price with the cost chips stated beside it (an action that spends energy, a trade's fee and its printed loss). */
+export function priceWithCosts(price: StockPrice, costs: ReadonlyArray<{direction: 'cost' | 'gain', icon: string, amount: number, production?: boolean, note?: string, host?: string}>): StockPrice {
+  const out: Partial<Record<string, number>> = {...price};
+  for (const e of costs) {
+    if (e.direction === 'cost' && e.production !== true && e.note === undefined && e.host === undefined && STOCK_ROWS.has(e.icon)) {
+      out[e.icon] = (out[e.icon] ?? 0) + e.amount;
+    }
+  }
+  return out;
+}
+
+/** A chip that reads the viewer's own stock row — the one kind a price is taken from. */
+function readsStock(e: ActionEffect): boolean {
+  return STOCK_ROWS.has(e.icon) && e.note === undefined && e.host === undefined && (e.icons?.length ?? 0) <= 1 &&
+    e.diverted === undefined && e.vetoed === undefined && e.current !== undefined && e.resulting !== undefined;
+}
+
+/** The chips of one press, each counted from what the price — and the chips before it — have left. */
+export function effectsAfterPrice(effects: ReadonlyArray<ActionEffect>, price: StockPrice): ReadonlyArray<ActionEffect> {
+  const live = new Map<string, number>();
+  const moved = new Map<string, number>();
+  let changed = false;
+  const out = effects.map((e): ActionEffect => {
+    if (!readsStock(e)) {
+      return e;
+    }
+    const current = e.current as number;
+    const step = (e.resulting as number) - current;
+    const first = live.get(e.icon);
+    if (first === undefined) {
+      live.set(e.icon, current);
+    }
+    // (A chip the server has already counted on from the one before it starts elsewhere — only the price is owed to it.)
+    const before = first === undefined || current === first ? moved.get(e.icon) ?? 0 : 0;
+    const shift = before - (price[e.icon] ?? 0);
+    moved.set(e.icon, before + step);
+    if (shift === 0) {
+      return e;
+    }
+    changed = true;
+    return {...e, current: Math.max(0, current + shift), resulting: Math.max(0, (e.resulting as number) + shift), chained: true};
+  });
+  return changed ? out : effects;
+}
+
+/** The stock a later question of the same press stands on (the Venus spread's «current → resulting»). */
+export function stockAfterPrice(stock: Readonly<Partial<Record<string, number>>>, price: StockPrice): Partial<Record<string, number>> {
+  return Object.fromEntries(Object.entries(stock).map(([key, value]) =>
+    [key, value === undefined ? undefined : Math.max(0, value - (price[key] ?? 0))]));
+}
