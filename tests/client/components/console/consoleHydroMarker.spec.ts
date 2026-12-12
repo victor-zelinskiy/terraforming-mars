@@ -12,7 +12,7 @@ import {
 } from '@/client/console/hydroMarker/consoleHydroMarker';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {beginPanelRewardHold, clearPanelRewardHold, panelRewardHold, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, clearPanelRewardHold, heldStock, panelRewardHold, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
@@ -326,6 +326,45 @@ describe('consoleHydroMarker', () => {
         seedHydroMarkerRewardHold(view(2), view(4)); // the answer to the stop pays the next range — and no price
         expect(hydroRewardHoldOwed(), 'the next range was seeded').to.eq(true);
         expect(said.filter((line) => line.startsWith('[story]')), 'the price was the first answer\'s').to.deep.eq([]);
+      } finally {
+        console.warn = warn;
+        stop();
+        clearPanelRewardHold();
+      }
+    });
+
+    /*
+     * THE MOVEMENT'S BONUS AT A STOP OF CARDS (the stand of 2026-12-12: «[story] untold token:hydro-reward — mismatch — stage 5:
+     * stock:megacredits: expected +2, applied +0»). The server pays it in the answer that moves the marker: it is promised of THAT
+     * answer, and it has landed before the player is asked to choose — never a number held back for as long as they read.
+     */
+    it('a deck-draw stop pays the movement\'s bonus ON ARRIVAL: nothing is held while the player chooses, nothing is promised of the next answer', async () => {
+      const stop = autoDirector();
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      const view = (megacredits: number) => ({
+        id: 'p-viewer', thisPlayer: {color: 'blue', megacredits, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tableau: []}, game: {},
+      }) as unknown as PlayerViewModel;
+      const bonus = {channel: 'stock' as const, resource: 'megacredits', amount: 2};
+      try {
+        armHydroMarkerTraversal(4, [
+          {position: 5, transfers: [bonus], answers: [bonus], stop: 'deck-draw'},
+          {position: 6, transfers: []},
+        ], 'blue');
+        hydroMarkerState.reducedMotion = true;
+        detectHydroMarker();
+        await runHydroMarker();
+        hydroMarkerState.reducedMotion = false;
+        seedHydroMarkerRewardHold(view(10), view(12));
+        expect(heldStock('megacredits'), 'the first answer\'s own gain is held for its token').to.eq(2);
+        hydroMarkerState.reducedMotion = true;
+        endHydroMarker();
+        await until(() => hydroTraversalPaused());
+        expect(heldStock('megacredits'), 'the cards are asked over a rail that says what is true').to.eq(0);
+        expect(said.filter((line) => line.startsWith('[story] untold')), 'the promise was kept').to.deep.eq([]);
       } finally {
         console.warn = warn;
         stop();

@@ -33,7 +33,7 @@ import {workspaceClaimsRevealSource, workspaceOutcomeClaimed, claimWorkspaceOutc
 import type {WorkspaceOutcomeKind, WorkspaceOutcomeScope} from '@/client/console/consoleWorkspaceOutcome';
 import {ResourceTransferSpec, mergeTransferSpecs, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {DeltaMovementBonusProjection} from '@/common/models/DeltaTrackPreviewModel';
-import {movementBonusTransfers, withMovementBonusOnLastLeg} from '@/client/console/hydroFlow/hydroMovementBonus';
+import {movementBonusTransfers, withMovementBonusOnFirstAnswer} from '@/client/console/hydroFlow/hydroMovementBonus';
 import {resetCardResourceLandings} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {actionKnownRailMoves, commitRewardSpecs} from '@/client/console/consoleActionCommit';
 import {hydroNetworkState, resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
@@ -1124,7 +1124,7 @@ export function createHydroController(shell: HydroPort) {
     // the whole ordered leg plan instead: single-cell hops, per-cell waves,
     // interactive stops — one sequence, the same gate on its first leg.
     if (traversal !== undefined && traversal.length > 0) {
-      armHydroMarkerTraversal(payload.fromPosition, withMovementBonusOnLastLeg(traversal.map((s): HydroMarkerLegPlan => ({
+      armHydroMarkerTraversal(payload.fromPosition, withMovementBonusOnFirstAnswer(traversal.map((s): HydroMarkerLegPlan => ({
         position: s.position,
         transfers: s.transfers,
         stop: s.kind === 'deck-draw' ? 'deck-draw' : s.kind === 'repeat' ? 'repeat' : undefined,
@@ -1295,7 +1295,7 @@ export function createHydroController(shell: HydroPort) {
       ...(kind === 'repeat' ? {stop: 'repeat' as const, sourceCard: ownerAnswer?.selectedCard} : {}),
     });
     armHydroMarkerTraversal(owner.fromPosition,
-      withMovementBonusOnLastLeg(legs, owner.movementBonuses), shell.thisPlayer.color);
+      withMovementBonusOnFirstAnswer(legs, owner.movementBonuses), shell.thisPlayer.color);
     syncHydroFramePhase();
   }
 
