@@ -122,6 +122,14 @@
   /* The podium names its people — compact, ellipsized, never dropped. */
   &__result-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d5dfec; }
   &__result-title { width: 1rem; height: 1rem; object-fit: contain; flex: 0 0 auto; }
+  /* A row with a TENDER is two lines: the holding's own name is as long as the row, and beside the player's it left «A…» of
+     «Alice» on a six-mission map. The people and the points stand on one line, the paper under its holder. */
+  &__result-row:has(> .ccard__result-tender) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    row-gap: 0.14rem;
+  }
+  &__result-row > &__result-tender { grid-row: 2; grid-column: 3 / -1; justify-self: start; min-width: 0; max-width: 100%; }
   &__result-score { margin-left: 0.2rem; font-weight: 700; color: #dfe9f5; white-space: nowrap; }
   &__gens { padding-top: 0.15rem; font-size: 0.6rem; color: #7e8fa3; text-align: center; }
 }
