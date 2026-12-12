@@ -562,6 +562,10 @@ html.con-profile-tv {
         &__compact-phase,
         &__compact-item { font-size: var(--con-t-floor); }
         &__terminal-label { font-size: var(--con-t-caption); }
+        /* A step's ordinal reads at its label's size: it was 20 px in a circle of 30. */
+        &__item-node { flex-basis: 1.12rem; width: 1.12rem; height: 1.12rem; }
+        &__item--endpoint .con-jrail__item-node { flex-basis: .96rem; width: .96rem; height: .96rem; }
+        &__num { font-size: var(--con-t-floor); }
     }
     .con-hand {
         &__count { font-size: var(--con-t-secondary); }
@@ -649,9 +653,9 @@ html.con-profile-tv {
         &__body { gap: 1.15rem; padding: 1.1rem 1.3rem 1.1rem; }
         &__kind { font-size: var(--con-t-caption); padding: .18rem .7rem; }
         /* PACKED at couch size: the same trade — chrome, never type. */
-        &--packed &__body { gap: .65rem; padding: .8rem 1.3rem .8rem; }
-        &--packed &__group { gap: .22rem; }
-        &--packed &__kind { padding: .08rem .6rem; }
+        &.con-zoom-rules--packed .con-zoom-rules__body { gap: .65rem; padding: .8rem 1.3rem .8rem; }
+        &.con-zoom-rules--packed .con-zoom-rules__group { gap: .22rem; }
+        &.con-zoom-rules--packed .con-zoom-rules__kind { padding: .08rem .6rem; }
     }
     .con-inspect-side__box {
         max-height: 82vh;
@@ -1620,8 +1624,8 @@ html.con-profile-tv {
         &__fq-note { font-size: var(--con-t-caption); }
         &__fq-state { font-size: var(--con-t-floor); }
         &__fq-row { grid-template-columns: 5.6rem minmax(0, 1fr); }
-        &__fq--stage &__fq-row { grid-template-columns: 6.6rem minmax(0, 1fr); }
-        &__fq--stage &__fq-value { font-size: var(--con-t-body); }
+        &__fq--stage .con-efx__fq-row { grid-template-columns: 6.6rem minmax(0, 1fr); }
+        &__fq--stage .con-efx__fq-value { font-size: var(--con-t-body); }
         &__detail-owner { font-size: var(--con-t-caption); }
         &__hero-rule { width: 9rem; height: 12.3rem; font-size: 3.2rem; }
     }
@@ -1828,7 +1832,6 @@ html.con-profile-tv {
         }
         &__rescat { min-height: var(--con-hit-min); font-size: var(--con-t-body); }
         &__rescat-tag { width: 1.5rem; height: 1.5rem; }
-        &--play &__playcard { zoom: calc(0.86 * var(--con-ui-scale, 1)); }
         /* ═══ THE PLAY COMPOSER ON THE COUCH (PL-198 — the owner's decision 2026-10-12: PL-139's class carried over) ═══
            Measured on 4K before (TR46 «Исследовательские стартапы», `tv4k-a-01-composer`): the hero card 780 × 1123 px
            = 13 % of the hand's 3500 × 1880 composer zone, the zone's upper quarter dark — the action composer's hero
