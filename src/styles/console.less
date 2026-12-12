@@ -1442,8 +1442,11 @@ html.console-native {
         box-shadow var(--con-cursor-ms) var(--con-cursor-ease),
         z-index 0s linear var(--con-cursor-zdelay, 0s) allow-discrete;
 }
+/* (The slot is ZOOMED, so a length of its own transform is zoomed with it: at 4K two big cards stood at ×2.97, the .2rem lift
+   was 24 px, and with the growth and the ring it passed the row's top clearance — the ring was cut flat. The lift is divided
+   back, like every other rem inside a zoomed slot.) */
 :is(.con-cards__strip, .con-composer__beatrow).con-ws-stage-row > .con-cards__slot--focused {
-    transform: translateY(calc(-.2rem * var(--con-cursor-gate, 1))) scale(calc(1 + (var(--con-ws-focus-scale, 1.045) - 1) * var(--con-cursor-gate, 1)));
+    transform: translateY(calc(-.2rem / var(--con-cards-zoom, 1) * var(--con-cursor-gate, 1))) scale(calc(1 + (var(--con-ws-focus-scale, 1.045) - 1) * var(--con-cursor-gate, 1)));
 }
 .con-cards__verdictbar.con-ws-stage-status,
 .con-reveal__namebar.con-ws-stage-status,
@@ -3694,7 +3697,7 @@ html.con-reduced-motion {
             box-shadow calc(260ms * var(--motion-scale, 1)) @con-ease-standard;
     }
     &__row > .con-cards__slot--focused {
-        transform: translateY(-.2rem) scale(var(--con-ws-focus-scale, 1.045));
+        transform: translateY(calc(-.2rem / var(--con-cards-zoom, 1))) scale(var(--con-ws-focus-scale, 1.045));
     }
     /* Pick-limit de-emphasis PAINTS here: the shared P15 dim rules are scoped
        to `.con-cards__strip--has-focus`, which this row (deliberately not a
@@ -14256,9 +14259,14 @@ html.console-mode {
     /* The sponsorship ladder: one step per slot — a sponsor's seat on a funded one, the next price under a kant. */
     &__ladder {
         display: flex;
+        align-items: center;
+        flex-wrap: wrap;
         gap: .5rem;
         margin-top: .55rem;
+        font-size: var(--mafocus-rowname, .85rem);
     }
+    /* What these figures ARE: under «What it gives» three bare prices read as a gain. */
+    &__ladder-label { color: @con-text-dim; margin-right: .2rem; }
     &__ladder-step {
         display: inline-flex;
         align-items: center;
@@ -14270,7 +14278,7 @@ html.console-mode {
         box-shadow: inset 0 0 0 .05rem rgba(196, 174, 132, 0.22);
 
         b { font-weight: 800; }
-        .resource_icon { width: .9rem; height: .9rem; background-size: contain !important; }
+        .resource_icon { width: 1.1em; height: 1.1em; background-size: contain !important; }
 
         &--funded { color: fade(@con-text, 70%); text-decoration: line-through; text-decoration-thickness: .05rem; }
         &--next { color: #ffe2ad; box-shadow: inset 0 0 0 .075rem fade(@strat-gold, 80%); }
@@ -14520,6 +14528,8 @@ html.console-mode {
         font-weight: 800;
         color: @con-ma-gold;
         white-space: nowrap;
+
+        &--none { visibility: hidden; }
     }
     &__row-ready {
         font-size: var(--mafocus-note, .75rem);
