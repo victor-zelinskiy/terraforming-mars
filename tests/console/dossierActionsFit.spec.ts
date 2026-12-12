@@ -19,6 +19,15 @@ describe('dossierActionsFit — how many tiles an actions plate holds', () => {
     expect(dossierActionsFit(FHD, 8, 4, 8)).to.deep.equal({columns: 4, max: 8});
   });
 
+  it('a profile that states the width a name reads whole at: a SHORT list stands in wider tiles, a long one keeps the dense grid', () => {
+    // The couch's plate at 4K: 900 × 471 px, rem 40; a dense tile 4 rem, a whole name 6.2 rem.
+    const TV: DossierActionsBox = {width: 900, height: 471, gap: 20, rowGap: 20, minTile: 160, wideTile: 248, artRatio: 1 / 2.4, nameH: 96};
+    expect(dossierActionsFit(TV, 3, 4, 8).columns, 'three tiles').to.equal(3);
+    expect(dossierActionsFit(TV, 6, 4, 8), 'two rows of three — every one of them stands').to.deep.equal({columns: 3, max: 8});
+    expect(dossierActionsFit(TV, 9, 4, 8), 'nine: the dense grid and its «+N»').to.deep.equal({columns: 4, max: 8});
+    expect(dossierActionsFit({...TV, height: 220}, 6, 4, 8).columns, 'a plate of one row: six do not stand in three').to.equal(4);
+  });
+
   it('never more columns than the plate\'s own count, never more tiles than its own max', () => {
     expect(dossierActionsFit({...FHD, width: 2000, height: 2000}, 20, 4, 8)).to.deep.equal({columns: 4, max: 8});
   });

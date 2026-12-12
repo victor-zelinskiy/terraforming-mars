@@ -22,7 +22,7 @@
         <div class="con-dsealed__fact" data-dossier-public-fact="milestones">
           <span class="con-dsealed__disc con-dsealed__disc--ma">
             <img v-for="m in facts.milestones.slice(0, 3)" :key="m.slug" class="con-dsealed__emblem" :src="maArt(m.slug)" :alt="$t(m.name)" />
-            <i v-if="facts.milestones.length === 0" class="con-dsealed__glyph con-dsealed__glyph--none" aria-hidden="true"></i>
+            <BarButtonIcon v-if="facts.milestones.length === 0" class="con-dsealed__glyph con-dsealed__glyph--none" name="milestones" />
           </span>
           <b class="con-dsealed__value">{{ facts.milestones.length }}</b>
           <span class="con-dsealed__label">{{ $t('Milestones') }}</span>
@@ -30,7 +30,7 @@
         <div class="con-dsealed__fact" data-dossier-public-fact="awards">
           <span class="con-dsealed__disc con-dsealed__disc--ma">
             <img v-for="a in facts.awards.slice(0, 3)" :key="a.slug" class="con-dsealed__emblem" :src="maArt(a.slug)" :alt="$t(a.name)" />
-            <i v-if="facts.awards.length === 0" class="con-dsealed__glyph con-dsealed__glyph--none" aria-hidden="true"></i>
+            <BarButtonIcon v-if="facts.awards.length === 0" class="con-dsealed__glyph con-dsealed__glyph--none" name="awards" />
           </span>
           <b class="con-dsealed__value">{{ facts.awards.length }}</b>
           <span class="con-dsealed__label">{{ $t('Awards') }}</span>
@@ -56,6 +56,7 @@ import {DossierSealedFacts} from '@/client/console/infoDossierModel';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import ConsoleVpBadge from '@/client/components/console/ConsoleVpBadge.vue';
+import BarButtonIcon from '@/client/components/overview/BarButtonIcon.vue';
 import PrivateScoreMask from '@/client/components/overview/PrivateScoreMask.vue';
 import {maArtPath} from '@/client/console/maArt';
 import {getPreferences} from '@/client/utils/PreferencesManager';

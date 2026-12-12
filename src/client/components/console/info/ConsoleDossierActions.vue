@@ -78,6 +78,10 @@ const props = defineProps({
 const root = useTemplateRef<HTMLElement>('root');
 const measured = ref<DossierActionsLayout | undefined>(undefined);
 const fit = computed((): DossierActionsLayout => measured.value ?? {columns: props.columns, max: props.max});
+function wideTileOf(cs: CSSStyleDeclaration, rem: number): number | undefined {
+  const stated = parseFloat(cs.getPropertyValue('--dact-wide'));
+  return stated > 0 ? stated * rem : undefined;
+}
 function measurePlate(): void {
   const el = root.value ?? undefined;
   if (el === undefined || el === null || !el.isConnected || el.clientWidth === 0 || typeof window === 'undefined') {
@@ -99,6 +103,8 @@ function measurePlate(): void {
     // (FOUR root rem — a word of a name and its ellipsis. Five took the Deck's three-plate tier to two columns of tall
     // tiles: three of nine stood on the plate and its legend went past its edge — the whole suite's E2E, 2026-12-09.)
     minTile: 4 * rem,
+    // (The couch's own: the width, in root rem, a name reads whole at — stated by its stylesheet.)
+    wideTile: wideTileOf(cs, rem),
     artRatio: art !== null && art.offsetWidth > 0 ? art.offsetHeight / art.offsetWidth : 9 / 16,
     nameH: tile !== null && art !== null ? Math.max(0, tile.offsetHeight - art.offsetHeight) : 1.4 * rem,
   }, props.tiles.length, props.columns, props.max);

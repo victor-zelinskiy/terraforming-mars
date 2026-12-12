@@ -141,7 +141,9 @@ export const PLANT_BAN: ResolutionDefinition = {
   // small amount is a chain of icons, and two leaves side by side read as
   // «two plants are taken», which is the one thing this face must not say.
   renderData: CardRenderer.builder((b) => {
-    b.text('max', Size.LARGE).plants(PLANT_BAN_LIMIT_BASE, {digit: true}).plus().influence();
+    // (The word is the footnote's size, upper case, like every other «max» of the family: at LARGE «макс.» stood twice as
+    // tall as the limit it names.)
+    b.text('max', Size.SMALL, true).plants(PLANT_BAN_LIMIT_BASE, {digit: true}).plus().influence();
   }),
   text: {
     name: 'Plant Ban',
