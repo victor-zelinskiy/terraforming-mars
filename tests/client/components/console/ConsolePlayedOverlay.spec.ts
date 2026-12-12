@@ -97,7 +97,7 @@ describe('ConsolePlayedOverlay (category navigation)', () => {
     expect(wrapper.find('.con-played__family--automated').exists()).to.be.true;
     expect(wrapper.find(`[data-played-key="${CardName.THARSIS_REPUBLIC}"]`).exists()).to.be.true;
     // Events are ONE face-down pile, never individual cards on the main screen.
-    expect(wrapper.find('.con-played__events-count').text()).to.eq('2');
+    expect(wrapper.find('.con-played__family--event .con-played__caption-count').text()).to.eq('2');
     wrapper.unmount();
   });
 
@@ -326,10 +326,10 @@ describe('ConsolePlayedOverlay (category navigation)', () => {
       // First-ever event: the pile is real geometry, but reserved-hidden.
       expect(wrapper.find('.con-played__family--event').exists()).to.be.true;
       expect(wrapper.find('.con-played__pile--reserved').exists()).to.be.true;
-      expect(wrapper.find('.con-played__events-count').text()).to.eq('0');
+      expect(wrapper.find('.con-played__family--event .con-played__caption-count').text()).to.eq('0');
       await wrapper.setProps({heroRevealed: true});
       expect(wrapper.find('.con-played__pile--reserved').exists()).to.be.false;
-      expect(wrapper.find('.con-played__events-count').text()).to.eq('1');
+      expect(wrapper.find('.con-played__family--event .con-played__caption-count').text()).to.eq('1');
       expect(wrapper.vm.focusCategory).to.eq('events');
       wrapper.unmount();
     });
@@ -436,7 +436,7 @@ describe('ConsolePlayedOverlay (category navigation)', () => {
       // TREES → automated, PREDATORS → active, ASTEROID → the events pile.
       expect(wrapper.find('.con-played__family--automated').exists()).to.be.true;
       expect(wrapper.find('.con-played__family--active').exists()).to.be.true;
-      expect(wrapper.find('.con-played__events-count').text()).to.eq('1');
+      expect(wrapper.find('.con-played__family--event .con-played__caption-count').text()).to.eq('1');
       // The embedded table has no head of its own (the workspace's crumb is the identity) — the count is the model's.
       expect(wrapper.vm.totalCount).to.eq(3);
       wrapper.unmount();
