@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import {execFileSync} from 'child_process';
+import {FULLSCREEN_OVERLAYS} from '@/client/console/resourceTransfer/transferEndVisible';
 
 /*
  * THE Z MAP OF A FLIGHT'S TWO PAINTS (T12 / CA — «жетон никогда не красится под поверхностью, на которую садится»).
@@ -54,9 +55,10 @@ describe('flightLayerZOrder — the two paints of a flight on the z map (T12 / C
   // eslint-disable-next-line no-invalid-this
   this.timeout(60_000);
   let rules: Array<Rule> = [];
+  let css = '';
 
   before(() => {
-    const css = execFileSync(process.execPath, [path.resolve('node_modules/less/bin/lessc'), path.resolve('src/styles/common.less')], {encoding: 'utf8', maxBuffer: 1 << 26});
+    css = execFileSync(process.execPath, [path.resolve('node_modules/less/bin/lessc'), path.resolve('src/styles/common.less')], {encoding: 'utf8', maxBuffer: 1 << 26});
     rules = compiledRules(css);
   });
 
@@ -93,6 +95,33 @@ describe('flightLayerZOrder — the two paints of a flight on the z map (T12 / C
     expect(under).lt(zOf('.con-start'));
     expect(under).lt(zOf('.con-root.con-root--ws-open .con-res-aux'));
     expect(under).lt(zOf('.con-root.con-root--ws-open .con-res'));
+  });
+
+  /** Full frames above the flight layer that no token can meet — each with its reason. */
+  const NEVER_OVER_A_FLIGHT: Readonly<Record<string, string>> = {
+    '.boot-loader': 'the page before the application stands',
+    '.con-load': 'the loading scene: no game screen behind it, so nothing flies',
+    '.effect-detail-modal-overlay': 'the classic interface\'s effect window — no console surface raises it',
+    '.cm-stand': 'the menu\'s test stand',
+    '.cube-playground': 'a developer\'s playground',
+    '.lore-playground': 'a developer\'s playground',
+    '.con-sys-host': 'the host of `.con-sys`, which stands in the list itself',
+  };
+
+  it('every surface that takes the WHOLE FRAME above the flight layer is one of the overlays a token is never born under — or says why not', () => {
+    const lit = zOf('.con-transfer');
+    const frames: Array<string> = [];
+    for (const [, selectors, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const z = Number(/(?:^|;)\s*z-index\s*:\s*(-?\d+)/.exec(body)?.[1] ?? 0);
+      if (z > lit && /position:\s*fixed/.test(body) && /inset:\s*0(?:;|\s|$)/.test(body) && !/pointer-events:\s*none/.test(body)) {
+        frames.push(...selectors.split(',').map((selector) => selector.trim().replace(/\s+/g, ' ')));
+      }
+    }
+    expect(frames.length, 'the frames are read').gte(8);
+    const listed = FULLSCREEN_OVERLAYS.split(',').map((selector) => selector.trim());
+    expect(frames.filter((selector) => !listed.includes(selector) && NEVER_OVER_A_FLIGHT[selector] === undefined),
+      'stand it in `FULLSCREEN_OVERLAYS` (transferEndVisible.ts), or name why no token meets it').deep.eq([]);
+    expect(Object.keys(NEVER_OVER_A_FLIGHT).filter((selector) => !frames.includes(selector)), 'a reason that outlived its surface').deep.eq([]);
   });
 
   it('a static demotion is declared only by a layer whose pieces never leave the board — and it says so', () => {

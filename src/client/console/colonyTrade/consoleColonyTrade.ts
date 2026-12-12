@@ -54,6 +54,7 @@ import {translateText} from '@/client/directives/i18n';
 import {
   beginPanelRewardHold, cardResourceLandings, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {cardsHold} from '@/client/console/resourceTransfer/railTruth';
 import {ResourceTransferSpec, TRANSFER_RESIDUAL_PAUSE_MS, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {cardReactionAnswerFlight, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
@@ -211,6 +212,8 @@ type TradeCtx = {
   seeded: boolean;
   /** What the commit's block held on the panel for this trade (`seedColonyTradeRewardHold`). */
   held: ReadonlyArray<ResourceTransferSpec> | undefined;
+  /** The kinds of card resource this trade promised to no card and paid to none — their chips have nowhere to land. */
+  homeless: ReadonlyArray<string>;
   chipsDone: boolean;
   /** The reward waves have been started (exactly once per transaction). */
   rewardsKicked: boolean;
@@ -257,6 +260,7 @@ const ctx: TradeCtx = {
   claimed: false,
   seeded: false,
   held: undefined,
+  homeless: [],
   chipsDone: false,
   rewardsKicked: false,
   committedTrack: undefined,
@@ -783,6 +787,7 @@ export function armColonyTrade(
   ctx.claimed = false;
   ctx.seeded = false;
   ctx.held = undefined;
+  ctx.homeless = [];
   ctx.chipsDone = false;
   ctx.rewardsKicked = false;
   ctx.committedTrack = undefined;
@@ -894,12 +899,17 @@ function claimManifest(manifest: ColonyTradeManifestModel): void {
   });
 }
 
-/** Did this response pay the card what its chip says? A row of the rail, or a commit with no two views to ask: taken at its word. */
+/**
+ * Did this response pay the card what its chip says? Asked of the named card, or — the trade named none (its question is
+ * still to come, or no card of the trader's can hold the kind) — of every card that holds it. A row of the rail, or a
+ * commit with no two views to ask: taken at its word.
+ */
 function cardPaid(spec: ResourceTransferSpec, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): boolean {
-  if (spec.targetCard === undefined || before === undefined || after === undefined) {
+  if (spec.channel !== 'card-resource' || before === undefined || after === undefined) {
     return true;
   }
-  const on = (view: PlayerViewModel): number => view.thisPlayer.tableau.find((card) => card.name === spec.targetCard)?.resources ?? 0;
+  const on = (view: PlayerViewModel): number => spec.targetCard === undefined ? cardsHold(view.thisPlayer, railRowKey(spec)) :
+    view.thisPlayer.tableau.find((card) => card.name === spec.targetCard)?.resources ?? 0;
   return on(after) - on(before) >= spec.amount;
 }
 
@@ -909,7 +919,7 @@ function cardPaid(spec: ResourceTransferSpec, before: PlayerViewModel | undefine
  */
 function chipLanding(held: ReadonlyArray<ResourceTransferSpec> | undefined): (spec: ResourceTransferSpec) => void {
   return (spec) => {
-    if (spec.targetCard === undefined || held === undefined || held.some((h) => h.targetCard === spec.targetCard && h.resource === spec.resource)) {
+    if (spec.channel !== 'card-resource' || held === undefined || held.some((h) => h.targetCard === spec.targetCard && h.resource === spec.resource)) {
       releasePanelRewardHold(spec);
     }
   };
@@ -935,6 +945,9 @@ export function seedColonyTradeRewardHold(before?: PlayerViewModel, after?: Play
   ctx.seeded = true;
   const held = colonyTradeHeldSpecs(ctx.manifest, colonyTradeState.color, ctx.targets).filter((spec) => cardPaid(spec, before, after));
   ctx.held = held;
+  // A unit nobody was paid and no card was named for has nowhere to go: it is not flown (`runColonyTradeRewards`).
+  ctx.homeless = colonyTradeHeldSpecs(ctx.manifest, colonyTradeState.color, ctx.targets)
+    .filter((spec) => spec.channel === 'card-resource' && spec.targetCard === undefined && !cardPaid(spec, before, after)).map(railRowKey);
   if (held.length > 0) {
     beginPanelRewardHold(held);
     tradeLog('reward hold seeded', held);
@@ -999,9 +1012,11 @@ export async function runColonyTradeRewards(): Promise<void> {
   const targets = ctx.targets;
   const seeded = ctx.seeded;
   const land = chipLanding(ctx.held);
-  const income = manifest.trader === viewer ? incomeTransferSpecs(manifest, targets) : [];
+  const homeless = ctx.homeless;
+  const lands = (spec: ResourceTransferSpec): boolean => spec.targetCard !== undefined || !homeless.includes(railRowKey(spec));
+  const income = (manifest.trader === viewer ? incomeTransferSpecs(manifest, targets) : []).filter(lands);
   const answers = colonyTradeAnswerSpecs(manifest, viewer);
-  const bonus = ownBonusTransferSpecs(manifest, viewer, targets);
+  const bonus = ownBonusTransferSpecs(manifest, viewer, targets).filter(lands);
   // ── THE ADVANCE LEG FIRST. The reward is READ at the advanced cell, so the
   //    marker gets there before anything is paid: the player watches the
   //    position they are about to be paid at being earned. Bounded — a track
@@ -1530,6 +1545,7 @@ export function abortColonyTrade(): void {
   ctx.claimed = false;
   ctx.seeded = false;
   ctx.held = undefined;
+  ctx.homeless = [];
   ctx.chipsDone = false;
   ctx.rewardsKicked = false;
   ctx.committedTrack = undefined;
