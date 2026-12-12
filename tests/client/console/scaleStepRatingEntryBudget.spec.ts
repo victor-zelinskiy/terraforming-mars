@@ -51,7 +51,7 @@ function view(seat: Seat, venusScaleLevel: number): PlayerViewModel {
   } as unknown as PlayerViewModel;
 }
 
-/** One Venus step the viewer made: one rating, the Greens' 2 M€ — held on the panel, the beat waiting for its stage. */
+/** One Venus step the viewer made: one rating — held on the panel, the beat waiting for its stage. */
 function seedVenusStep(): void {
   seedScaleStepRatingHold(view({}, 6), view({terraformRating: 21, megacredits: 22}, 8));
 }
