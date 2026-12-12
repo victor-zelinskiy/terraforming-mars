@@ -656,7 +656,7 @@ export function capsuleTimelineReading(branch: ActionPreviewBranch | undefined):
 }
 
 /** A `Payment`'s fields that are rail rows (a card resource spent as M€ leaves no rail row). */
-const PAYMENT_RAIL_ROWS: ReadonlyArray<keyof Payment> = ['megacredits', 'heat', 'steel', 'titanium', 'plants'];
+export const PAYMENT_RAIL_ROWS: ReadonlyArray<keyof Payment> = ['megacredits', 'heat', 'steel', 'titanium', 'plants'];
 
 /**
  * THE BRANCH'S OTHER MOVES ON THE RAIL — what the same response changes on the

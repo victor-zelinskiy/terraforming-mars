@@ -12,18 +12,27 @@ function model(name: CardName, overrides: Partial<CardModel> = {}): CardModel {
 /*
  * WHAT A NAME-ONLY HOST STILL OWES A FACE (docs/claude/gameplay-polish-ledger.md PL-013): the «РАЗЫГРАНО» table draws
  * its faces without the live model on purpose, and so drew a dock with NO fleet on it — for its owner and for every
- * rival reading that table. The fleet is public and lies on the card: such a host hands the face the minimal model.
+ * rival reading that table — and «0» on every card that holds resources, beside a rail that counts them. Both are public
+ * and lie on the card: such a host hands the face the minimal model.
  */
 describe('publicFaceModel — the public state a printed face carries', () => {
-  it('a card with no fleet on it stays NAME-ONLY (no model at all), whatever else its live model holds', () => {
+  it('a card that carries nothing stays NAME-ONLY (no model at all), whatever else its live model holds', () => {
     expect(publicFaceModel(model(CardName.WATER_HAULING))).is.undefined;
-    expect(publicFaceModel(model(CardName.BIRDS, {resources: 3}))).is.undefined;
+    expect(publicFaceModel(model(CardName.BIRDS, {resources: 0, calculatedCost: 4}))).is.undefined;
     expect(publicFaceModel(undefined)).is.undefined;
   });
 
-  it('a docked card gets its name and its fleet — and NOTHING else of the live model', () => {
-    const live = model(CardName.UNMI_LINER, {fleetDocked: 'blue', resources: 2, calculatedCost: 4, isDisabled: true} as Partial<CardModel>);
+  it('a card gets its name, its fleet and its stored units — and NOTHING else of the live model', () => {
+    const live = model(CardName.UNMI_LINER, {fleetDocked: 'blue', calculatedCost: 4, isDisabled: true} as Partial<CardModel>);
     expect(publicFaceModel(live)).deep.eq({name: CardName.UNMI_LINER, fleetDocked: 'blue'});
+    expect(publicFaceModel(model(CardName.BIRDS, {resources: 3, calculatedCost: 4}))).deep.eq({name: CardName.BIRDS, resources: 3});
+  });
+
+  it('the face it feeds COUNTS what lies on the card — never the «0» of a face with no model', () => {
+    const count = (resources: number) =>
+      mount(PremiumCard, {props: {name: CardName.BIRDS, card: publicFaceModel(model(CardName.BIRDS, {resources}))}}).find('.pcard__res-count').text();
+    expect(count(3)).to.eq('3');
+    expect(count(0)).to.eq('0');
   });
 
   it('is ONE object per card and livery — a re-rendering pile never hands the face a «new» model', () => {

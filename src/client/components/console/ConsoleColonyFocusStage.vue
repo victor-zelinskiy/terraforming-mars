@@ -953,12 +953,15 @@ import {VersionedView} from '@/client/console/gameStateVersion';
 import ConsoleVenusBonusRow from '@/client/components/console/foundation/ConsoleVenusBonusRow.vue';
 import ConsoleVenusBonusStep, {VenusBonusStepApi} from '@/client/components/console/foundation/ConsoleVenusBonusStep.vue';
 import {
-  VENUS_SPREAD_LANES, VenusBonusParts, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse,
+  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse,
 } from '@/client/console/venusBonus/venusBonusPreselect';
 import {
   VenusInnerCommand, VenusInnerFocus, venusInnerBar, venusInnerClamp, venusInnerFootHints, venusInnerNav, venusInnerOpen, venusInnerPress, venusInnerStageKey,
 } from '@/client/console/venusBonus/venusBonusInner';
 import {armVenusBonusCell} from '@/client/console/scaleStepReward/venusBonusCellBeat';
+import {tradeKnownRailMoves} from '@/client/console/colonyTrade/tradeRailMoves';
+import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
+import {Payment} from '@/common/inputs/Payment';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {vEmbedZone} from '@/client/directives/vDirectives';
@@ -2873,11 +2876,17 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
   venusFocus.value = venusInnerClamp(meta, result.parts, result.focus);
   publishStageName();
 }
-/** The cell beat's promise (PL-1437) for the trade's pre-selected bonus — armed at the confirm. */
-function armVenusPreselect(): void {
+/**
+ * The cell beat's promise (PL-1437) for the trade's pre-selected bonus — armed at the confirm, WITH the trade's other moves on
+ * the rail: its fee, its income and the table's answer ride the same response (the play's and the action's law — #389).
+ */
+function armVenusPreselect(paid: Payment | undefined): void {
   const meta = venusBonusMetaOf(venusStepInput.value);
   if (meta !== undefined && venusPreselectResponse(meta, venusParts.value) !== undefined) {
-    armVenusBonusCell(venusPreselectArm(meta, venusParts.value));
+    const fee = outcomePayments.value.reduce((sum, p) => sum + (p.icon === 'megacredits' ? p.amount : 0), 0);
+    armVenusBonusCell(venusPreselectArm(meta, venusParts.value, venusBatchKnown(
+      tradeKnownRailMoves(outcome.value, paid !== undefined ? {fee, paid} : undefined),
+      reactionRailSpecs(forecast.value?.facts))));
   }
 }
 function onPress(action: ConsoleAction): void {
@@ -3312,13 +3321,15 @@ function scrollFocusedIntoView(): void {
 }
 function emitConfirm(): void {
   const capturesByIndex: Record<number, unknown> = {};
+  let paid: Payment | undefined;
   steps.value.forEach((step, i) => {
     const key = stepKeys.value[i];
     if (step.kind === 'payment') {
       const view = paymentView.value;
       const player = props.thisPlayer;
       if (view !== undefined && player !== undefined) {
-        capturesByIndex[i] = paymentFromCounts(view.cost, payLanes.value, paymentCounts.value, megacreditsAvailable(player));
+        paid = paymentFromCounts(view.cost, payLanes.value, paymentCounts.value, megacreditsAvailable(player));
+        capturesByIndex[i] = paid;
       }
     } else if (step.kind === 'energyMix') {
       // The linked Delta Works dial always holds a valid answer (the
@@ -3329,7 +3340,7 @@ function emitConfirm(): void {
       capturesByIndex[i] = captures.value[key];
     }
   });
-  armVenusPreselect();
+  armVenusPreselect(paid);
   const payload = {
     paymentIndex: payIdx.value,
     steps: steps.value,

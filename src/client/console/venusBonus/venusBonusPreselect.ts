@@ -107,8 +107,10 @@ export function venusPreselectResponse(meta: VenusBonusPromptMeta, parts: VenusB
 /**
  * THE CELL BEAT'S PROMISE (PL-1437) for a pre-selected answer — the rows and the card the wild lands on, flown off the
  * cell the step reaches once the board tells it. `preselected`: no bonus prompt will stand (`venusBonusAnswerApplied`).
+ * `known` is REQUIRED: the answer rides a batch, and every batch moves the rail — while it was optional, the third host (the
+ * trade) left it out, and its own fee was the bonus's mismatch.
  */
-export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusParts, known?: Readonly<Record<string, number>>): VenusBonusCellArm {
+export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusParts, known: Readonly<Record<string, number>>): VenusBonusCellArm {
   const units: Partial<Record<string, number>> = {};
   for (const [key, n] of Object.entries(parts.spread ?? {})) {
     if (n > 0) {
@@ -122,7 +124,7 @@ export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusP
     ...(card !== undefined && resource !== undefined ? {card: {name: card, resource: cardResourceKey(String(resource))}} : {}),
     ...(meta.step !== undefined ? {step: meta.step} : {}),
     preselected: true,
-    ...(known !== undefined ? {known} : {}),
+    known,
   };
 }
 

@@ -288,6 +288,18 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   compare('dock/hand', dock, (e) => `${Number(e.getAttribute('data-hand-total')) + Number(e.getAttribute('data-hand-held') ?? 0)}`,
     view.cardsInHand === undefined ? undefined : view.cardsInHand.length + (view.thisPlayer?.selfReplicatingRobotsCards?.length ?? 0));
 
+  // ── A PLAYED CARD'S OWN FACE — the units its capsule counts are the units stored on it, whoever's table it lies on. (A
+  //    card of the hand is on no tableau: its «0» is its print. The «Разыграно» table drew every face without its model and
+  //    printed 0 on a card holding two fighters, beside a rail that said 2.) ──
+  for (const capsule of Array.from(document.querySelectorAll('.pcard__res[data-res-of]'))) {
+    const name = capsule.getAttribute('data-res-of') ?? '';
+    const held = [view.thisPlayer, ...(view.players ?? [])]
+      .flatMap((p) => ((p as {tableau?: ReadonlyArray<{name: string, resources?: number}>} | undefined)?.tableau ?? [])).find((c) => c.name === name);
+    if (held !== undefined) {
+      compare(`face/${name}`, capsule.querySelector('.pcard__res-count'), all, held.resources ?? 0);
+    }
+  }
+
   // ── THE FORECAST CHIPS — a chip's «now» is the applied value. (A chain's second chip starts where the first ends: a
   //    pool is judged by its chips together — one of them must stand on the applied value.) ──
   const chips = w.__tmTruthChips?.() ?? [];
@@ -340,7 +352,8 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
     key: lie.where, moving: lie.moving, truth: true, texts: 0, units: 0, blocks: [],
     ...(lie.profile !== undefined ? {profile: lie.profile} : {}),
     findings: [{
-      cls: `truth/${lie.instrument}`, kind: 'truth', sig: lie.instrument, label: '', px: 0,
+      // (One class for every card's face: the defect is the host that draws it, not the card.)
+      cls: `truth/${lie.instrument.startsWith('face/') ? 'face' : lie.instrument}`, kind: 'truth', sig: lie.instrument, label: '', px: 0,
       detail: lie.instrument.startsWith('promise/') ?
         `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}` :
         lie.instrument.startsWith('end/') ? `the figures on the screen ended at ${lie.shown}, the pool came to ${lie.applied}` :
