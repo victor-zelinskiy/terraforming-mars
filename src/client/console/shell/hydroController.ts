@@ -31,11 +31,11 @@ import {HydroResolutionKind, HydroTraversalSegmentRecord, advanceHydroCommitPhas
 import {ShellTaskDestination} from '@/client/console/shellTaskSurface';
 import {workspaceClaimsRevealSource, workspaceOutcomeClaimed, claimWorkspaceOutcome, markWorkspaceOutcomeBeatDone, releaseWorkspaceOutcome, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import type {WorkspaceOutcomeKind, WorkspaceOutcomeScope} from '@/client/console/consoleWorkspaceOutcome';
-import {ResourceTransferSpec, mergeTransferSpecs} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {ResourceTransferSpec, mergeTransferSpecs, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {DeltaMovementBonusProjection} from '@/common/models/DeltaTrackPreviewModel';
 import {movementBonusTransfers, withMovementBonusOnLastLeg} from '@/client/console/hydroFlow/hydroMovementBonus';
 import {resetCardResourceLandings} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {commitRewardSpecs} from '@/client/console/consoleActionCommit';
+import {actionKnownRailMoves, commitRewardSpecs} from '@/client/console/consoleActionCommit';
 import {hydroNetworkState, resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
 import type {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
 import {buildRewardView, HydroPlayerSnapshot, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
@@ -1043,6 +1043,23 @@ export function createHydroController(shell: HydroPort) {
     const movementSpecs = movementBonusTransfers(payload.movementBonuses);
     const rewards = movementSpecs.length > 0 ?
       mergeTransferSpecs([...baseRewards, ...movementSpecs]) : baseRewards;
+    // WHAT ELSE THIS MOVE DOES TO THE RAIL in the answer that pays it: its price (`spend` — the steel share, the rest is
+    // energy) and a copied action's own costs — the marker checks its promise beside them.
+    const known: Record<string, number> = repeatPick === undefined ? {} : {...actionKnownRailMoves(
+      previewBranchByIndex(actionPreviewMap().get(repeatPick.chosenCard), repeatPick.composed.branchIndex), {...repeatPick.composed.stepResponses})};
+    const steelSpent = payload.spendSteel ?? 0;
+    for (const [row, spent] of [['stock:energy', payload.spend - steelSpent], ['stock:steel', steelSpent]] as const) {
+      if (spent > 0) {
+        known[row] = (known[row] ?? 0) - spent;
+      }
+    }
+    for (const spec of repeatSpecs) {
+      // (The copied action's GAINS are the promise itself — only its costs are beside it.)
+      const row = railRowKey(spec);
+      if (known[row] !== undefined && spec.direction !== 'loss') {
+        known[row] -= spec.amount;
+      }
+    }
     beginHydroCommit({
       kind: payload.kind,
       fromPosition: payload.fromPosition,
@@ -1120,7 +1137,7 @@ export function createHydroController(shell: HydroPort) {
         // two cells back. Naming the card here is what lets the admission gate
         // hold that batch for the step that owes it — see `hydroStepAdmission`.
         sourceCard: s.kind === 'repeat' ? s.selectedCard : undefined,
-      })), payload.movementBonuses), shell.thisPlayer.color);
+      })), payload.movementBonuses), shell.thisPlayer.color, known);
     } else if (payload.kind === 'repeat') {
       // A SINGLE-STEP repeat is a ONE-LEG stop plan: the same barrier the
       // traversal uses — the marker locks on the stage, the action's whole
@@ -1134,9 +1151,9 @@ export function createHydroController(shell: HydroPort) {
         answers: movementSpecs,
         stop: 'repeat',
         sourceCard: payload.selectedCard,
-      }], shell.thisPlayer.color);
+      }], shell.thisPlayer.color, known);
     } else {
-      armHydroMarker(payload.fromPosition, payload.toPosition, shell.thisPlayer.color, rewards, movementSpecs);
+      armHydroMarker(payload.fromPosition, payload.toPosition, shell.thisPlayer.color, rewards, movementSpecs, known);
     }
     syncHydroFramePhase();
   }

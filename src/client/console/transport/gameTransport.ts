@@ -862,7 +862,7 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // and the table's answer to them (Lotus Innovations' data on itself), held and DECLARED here so the reaction seeder
   // below attaches the reactor to the stage, which brings it forward out of its seat (`startFirstActionRail.ts`).
   seedFirstActionRail(currentView(), newView);
-  seedHydroMarkerRewardHold();
+  seedHydroMarkerRewardHold(currentView(), newView);
   // The «Фора» window's gains — the ONE seeder that needs BOTH views: a claim
   // is armed at the press, but the window's AUTO-resolve is only knowable by
   // comparing the bonus ledger before and after, and its M€ amount is read off

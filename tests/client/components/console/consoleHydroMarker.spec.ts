@@ -11,6 +11,7 @@ import {
   setHydroMarkerPhase,
 } from '@/client/console/hydroMarker/consoleHydroMarker';
 import {CardName} from '@/common/cards/CardName';
+import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {beginPanelRewardHold, clearPanelRewardHold, panelRewardHold, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {installMotionClock, MotionClock} from '../../testing/motionClock';
@@ -45,6 +46,46 @@ describe('consoleHydroMarker', () => {
       expect(panelRewardHold.active, 'the panel is held by somebody else').to.eq(true);
       expect(hydroRewardHoldOwed(), '…and the flow owes nothing').to.eq(false);
       expect(hydroRewardWaveActive()).to.eq(false);
+    });
+
+    /*
+     * THE PROMISE AGAINST THE ANSWER (the owner's game, 2026-12-10 — FREEZE ZERO stage 8, slice 3): «Вы получите 5 → 6» on
+     * Shoreline Biostabilization, and the server paid two (a wild tag the client never counted). The marker held the one,
+     * the second plant ticked beside it and no check had a word for it — a pilot walked past the same lie every night.
+     */
+    describe('the stage\'s promise is checked against what the server paid', () => {
+      const view = (over: Record<string, number>) => ({
+        id: 'p-viewer', thisPlayer: {color: 'blue', megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tableau: [], ...over}, game: {},
+      }) as unknown as PlayerViewModel;
+      const plants = (amount: number): ResourceTransferSpec => ({channel: 'stock', resource: 'plants', amount});
+      let said: Array<string>;
+      let warn: typeof console.warn;
+      beforeEach(() => {
+        said = [];
+        warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+      });
+      afterEach(() => {
+        console.warn = warn;
+      });
+      const stories = () => said.filter((line) => line.startsWith('[story] untold token:hydro-reward'));
+
+      it('a stage that said one plant and was paid two is SAID — in every build, by the stage and the row', () => {
+        armHydroMarker(5, 6, 'blue', [plants(1)], [], {'stock:energy': -1});
+        seedHydroMarkerRewardHold(view({plants: 5, energy: 4}), view({plants: 7, energy: 3}));
+        expect(stories()).to.deep.eq([
+          '[story] untold token:hydro-reward — mismatch, shown synthetic — stage 6: stock:plants: expected +1, applied +2',
+        ]);
+        expect(hydroRewardHoldOwed(), 'the stage was reached: its token still flies').to.eq(true);
+      });
+
+      it('an honest promise is silent — the move\'s own price on the same row counted beside it', () => {
+        armHydroMarker(0, 1, 'blue', [{channel: 'stock', resource: 'steel', amount: 2}], [], {'stock:steel': -3});
+        seedHydroMarkerRewardHold(view({steel: 5}), view({steel: 4}));
+        expect(stories()).to.deep.eq([]);
+      });
     });
 
     /**
@@ -257,6 +298,38 @@ describe('consoleHydroMarker', () => {
         expect(hydroMarkerState.settledPosition).to.eq(3);
       } finally {
         stop();
+      }
+    });
+
+    it('the move\'s price belongs to the ONE answer that takes it: the range after a stop is checked without it', async () => {
+      const stop = autoDirector();
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      const view = (steel: number) => ({
+        id: 'p-viewer', thisPlayer: {color: 'blue', megacredits: 0, steel, titanium: 0, plants: 0, energy: 0, heat: 0, tableau: []}, game: {},
+      }) as unknown as PlayerViewModel;
+      try {
+        armHydroMarkerTraversal(4, [
+          {position: 5, transfers: [], stop: 'deck-draw'},
+          {position: 6, transfers: [{channel: 'stock', resource: 'steel', amount: 2}]},
+        ], 'blue', {'stock:steel': -3});
+        hydroMarkerState.reducedMotion = true;
+        detectHydroMarker();
+        await runHydroMarker();
+        seedHydroMarkerRewardHold(view(5), view(2)); // the first answer: the price alone, nothing promised yet
+        endHydroMarker();
+        await until(() => hydroTraversalPaused());
+        hydroMarkerState.reducedMotion = false;
+        seedHydroMarkerRewardHold(view(2), view(4)); // the answer to the stop pays the next range — and no price
+        expect(hydroRewardHoldOwed(), 'the next range was seeded').to.eq(true);
+        expect(said.filter((line) => line.startsWith('[story]')), 'the price was the first answer\'s').to.deep.eq([]);
+      } finally {
+        console.warn = warn;
+        stop();
+        clearPanelRewardHold();
       }
     });
 

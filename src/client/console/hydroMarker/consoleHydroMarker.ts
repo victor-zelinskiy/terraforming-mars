@@ -52,6 +52,10 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {PlayerViewModel} from '@/common/models/PlayerModel';
+import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
+import type {RowMoves} from '@/client/console/resourceTransfer/otherTellers';
+import {declareStory} from '@/client/console/story/storyBook';
 
 export type MarkerPhase = 'idle' | 'charge' | 'glide' | 'arrive' | 'lock' | 'pulse';
 
@@ -256,6 +260,18 @@ let pendingRewards: ReadonlyArray<ResourceTransferSpec> = [];
  */
 let pendingAnswers: ReadonlyArray<ResourceTransferSpec> = [];
 let rewardHoldSeeded = false;
+/**
+ * WHAT ELSE THE MOVE ITSELF TAKES OR PAYS on the rail's rows in the response the next seed reads — its price (energy, the
+ * floodgates' steel), a copied action's own costs. The promise is checked beside them (`checkHydroPromise`); one response
+ * only: the ranges after an interactive stop pay no price.
+ */
+let pendingKnown: RowMoves = {};
+/** THE STAGE'S REWARD on the rail (FREEZE ZERO stage 8, slice 3 — it was held BLIND). Told by its door only. */
+const HYDRO_REWARD_STORY = declareStory('token:hydro-reward', {
+  says: 'the Hydronetwork marker reaches a stage and its reward leaves the cell for the rail — the very amount the stage said',
+  witness: 'touchdown',
+  measured: true,
+});
 /** The traversal plan's legs (module-level: render state is the reactive
  *  cursor above; the legs themselves never change once armed). */
 let planLegs: ReadonlyArray<HydroMarkerLegPlan> = [];
@@ -564,7 +580,7 @@ function clearArmSafety(): void {
  */
 export function armHydroMarker(
   fromPosition: number, toPosition: number, color: Color,
-  rewards: ReadonlyArray<ResourceTransferSpec> = [], answers: ReadonlyArray<ResourceTransferSpec> = []): void {
+  rewards: ReadonlyArray<ResourceTransferSpec> = [], answers: ReadonlyArray<ResourceTransferSpec> = [], known: RowMoves = {}): void {
   if (!pressArm.mayArm()) {
     return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
   }
@@ -572,6 +588,7 @@ export function armHydroMarker(
   claimed = false;
   pendingRewards = rewards;
   pendingAnswers = answers;
+  pendingKnown = known;
   rewardHoldSeeded = false;
   hydroMarkerState.rewardHoldOwed = false;
   glide.begin();
@@ -598,7 +615,7 @@ export function armHydroMarker(
  * so a held counter always describes rewards the server has actually granted.
  */
 export function armHydroMarkerTraversal(
-  fromPosition: number, legs: ReadonlyArray<HydroMarkerLegPlan>, color: Color): void {
+  fromPosition: number, legs: ReadonlyArray<HydroMarkerLegPlan>, color: Color, known: RowMoves = {}): void {
   if (legs.length === 0 || !pressArm.mayArm()) {
     return; // (…nor a press while another is on its way: it arms — and overwrites — nothing)
   }
@@ -623,6 +640,7 @@ export function armHydroMarkerTraversal(
   const range = seedRangeFrom(0);
   pendingRewards = range.transfers;
   pendingAnswers = range.answers;
+  pendingKnown = known;
   planSeedFrom = range.nextFrom;
   rewardHoldSeeded = false;
   hydroMarkerState.rewardHoldOwed = false;
@@ -665,8 +683,9 @@ function seedRangeFrom(from: number): {transfers: Array<ResourceTransferSpec>, a
  * panel shows `committed − held`, so seeding a micro-task early flushes a
  * phantom −N chip the commit immediately undoes. Idempotent; a no-op for a
  * reward with no panel metric / reduced motion (those ride the commit).
+ * The two views are what the promise is CHECKED against (`checkHydroPromise`).
  */
-export function seedHydroMarkerRewardHold(): void {
+export function seedHydroMarkerRewardHold(before?: PlayerViewModel, after?: PlayerViewModel): void {
   // A PAUSED traversal is also awaiting a seed: the response that answers its
   // interactive stop is the one carrying the next range's rewards, and it is
   // the only response that can apply while the sequence is parked (the stop's
@@ -684,7 +703,33 @@ export function seedHydroMarkerRewardHold(): void {
   hydroMarkerState.rewardHoldOwed = true;
   beginPanelRewardHold(pendingRewards);
   declareHeldAnswers(pendingAnswers);
+  checkHydroPromise(before, after);
   pendingAnswers = [];
+  pendingKnown = {};
+}
+
+/**
+ * THE PROMISE AGAINST THE ANSWER. The stage's «Вы получите» is what the marker holds and flies — and until 2026-12-12 it
+ * was held BLIND: nothing compared it with what the server paid. The owner's game of 2026-12-10 read «plants 5 → 6» and
+ * was paid two (a wild tag the client did not count): the token flew with +1, the second plant ticked beside it, and no
+ * check in any pass had a word for it. A row the answer did not move by the promise is said in every build, for the
+ * pilots' zero bar and the field alike. The token still flies — the stage was reached and the player is owed its
+ * picture; its NUMBER is what was wrong, and that is a defect of whoever made the promise. Nothing to compare without a
+ * pair of views (a spec, a caller off the apply block).
+ */
+function checkHydroPromise(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
+  if (before === undefined || after === undefined) {
+    return;
+  }
+  const answers = [...pendingAnswers];
+  // (The answers ride the rewards' own list — the wave flies both; the verdict takes each once.)
+  const cause = pendingRewards.map((spec) => ({...spec}));
+  const verdict = verifyRailReward({cause, reactions: [], known: pendingKnown}, before, after);
+  if (verdict.mismatches.length > 0) {
+    recordHydroStepEvent(`promise:broken:${verdict.mismatches.join(';')}`);
+    HYDRO_REWARD_STORY.untold('mismatch', 'synthetic',
+      `stage ${hydroMarkerState.toPosition}: ${verdict.mismatches.join('; ')}${answers.length > 0 ? ' (a movement bonus among them)' : ''}`);
+  }
 }
 
 /** The reward beat: the granted resources emerge from the just-reached stop
@@ -788,6 +833,7 @@ export function endHydroMarker(): void {
   const rewards = pendingRewards;
   pendingRewards = [];
   pendingAnswers = [];
+  pendingKnown = {};
   const finalize = () => {
     glide.end();
     hydroMarkerState.phase = 'idle';
@@ -949,6 +995,7 @@ function pauseTraversal(position: number): void {
   const range = seedRangeFrom(planSeedFrom);
   pendingRewards = range.transfers;
   pendingAnswers = range.answers;
+  pendingKnown = {}; // the price was the first answer's
   planSeedFrom = range.nextFrom;
   rewardHoldSeeded = false;
   hydroMarkerState.rewardHoldOwed = false;
@@ -1010,6 +1057,7 @@ function finalizeTraversal(): void {
   pendingResumeWave = undefined;
   pendingRewards = [];
   pendingAnswers = [];
+  pendingKnown = {};
   rewardHoldSeeded = false;
   // Belt-and-braces: any hold a degraded leg left snaps to truth now.
   clearPanelRewardHold();
@@ -1212,6 +1260,7 @@ export function abortHydroMarker(): void {
   recordHydroStepEvent('traversal:abort');
   pendingRewards = [];
   pendingAnswers = [];
+  pendingKnown = {};
   rewardHoldSeeded = false;
   clearLandPresence();
   abortResourceTransfers();
@@ -1236,6 +1285,7 @@ export function resetHydroMarker(): void {
   claimed = false;
   pendingRewards = [];
   pendingAnswers = [];
+  pendingKnown = {};
   rewardHoldSeeded = false;
   hydroMarkerState.rewardHoldOwed = false;
   hydroMarkerState.wavesActive = 0;
