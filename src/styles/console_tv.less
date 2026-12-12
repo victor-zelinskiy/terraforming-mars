@@ -2146,7 +2146,9 @@ html.con-profile-tv {
     .con-wshead--flow .con-wshead__trailing { max-width: ~"min(54rem, 64vw)"; }
 
     /* The verdict under a card of the queue («Не хватает карт в руке для сброса») takes a second line under its own card. */
-    .con-start__qcard > .con-start__qread { white-space: normal; text-align: center; }
+    /* (Its own words' width, under the cap: centred off the card's middle, the box had only HALF a card to shrink into, and
+       «Можно разыграть» broke in two with room for it three times over.) */
+    .con-start__qcard > .con-start__qread { width: max-content; white-space: normal; text-align: center; }
     .con-start__qcard > .con-start__qread > .con-start__qread-verdict { overflow: visible; text-wrap: balance; }
 
     /* A modifier of the play is a SENTENCE with no printed graphic and no words beside it: it takes the tile's width, not
