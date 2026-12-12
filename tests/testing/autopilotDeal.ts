@@ -147,11 +147,17 @@ export function dealFor(n: number, modules: ReadonlySet<string>, prelude: boolea
  *   · the cards axis' six (`CARDS_SCENARIO_HANDS`) — `scenario-science` (the science tags), `scenario-venus` (Venus at
  *     12 %, the planets' tags), `scenario-cities` (cities, greeneries, a colony, a removal this generation),
  *     `scenario-ares` (the Ares versions), `scenario-politics` · `-2` (a ruling party and blue's delegates on all three
- *     resolutions, blue in the chair).
+ *     resolutions, blue in the chair);
+ *   · the three of 2026-12-12 (the browser's window of four passes never opened their flows) — `scenario-career` (Arwind
+ *     Inc. with a second holder of fighters: the table answers every walk of the Agenda), `scenario-amazonis` (Amazonis
+ *     Planitia on the alternative Venus track, one step before its first paying cell, greeneries beside the cells of a
+ *     resource of one's choice), `scenario-preludes` (WG Project and Board of Directors over preludes that go on past a
+ *     board step).
  */
 export const AUTOPILOT_SCENARIOS = [
   'scenario-delta', 'scenario-choices', 'scenario-parliament', 'scenario-colonies', 'scenario-board', 'scenario-opening', 'scenario-banner',
   'scenario-bot-attack', 'scenario-science', 'scenario-venus', 'scenario-cities', 'scenario-ares', 'scenario-politics', 'scenario-politics-2',
+  'scenario-career', 'scenario-amazonis', 'scenario-preludes',
 ] as const;
 export type AutopilotScenario = typeof AUTOPILOT_SCENARIOS[number];
 /** What a scenario is FOR — the cards the pilot steers to (their actions on the grid of «Действия карт»). */
@@ -182,6 +188,9 @@ export const CARDS_SCENARIO_HANDS = {
   'scenario-politics-2': [CardName.SUPPORTED_RESEARCH, CardName.SUPERCOMPUTER, CardName.FRONTIER_LABS, CardName.AERIAL_LENSES_REDUX,
     CardName.NUCLEAR_WARHEAD_UTILIZATION, CardName.OVERCLOCKED_EQUIPMENT, CardName.ROBOTICS_FACTORY, CardName.MINING_MECHS,
     CardName.DIASPORA_MOVEMENT, CardName.MARS_ARMY_SHIPS, CardName.BACKROOM_DEAL],
+  'scenario-career': [CardName.MINORITY_REPRESENTATION, CardName.PARTY_SANCTIONS, CardName.RED_LAWYERS, CardName.POLITICAL_ALLIANCE_REDUX],
+  'scenario-amazonis': [CardName.NEUTRALIZER_FACTORY, CardName.GIANT_SOLAR_SHADE, CardName.GHG_IMPORT_FROM_VENUS],
+  'scenario-preludes': [CardName.WG_PROJECT],
 } as const satisfies Record<string, ReadonlyArray<CardName>>;
 export type CardsScenario = keyof typeof CARDS_SCENARIO_HANDS;
 export const CARDS_SCENARIOS = Object.keys(CARDS_SCENARIO_HANDS) as Array<CardsScenario>;
@@ -206,7 +215,7 @@ export const SCENARIO_TARGETS: Readonly<Record<AutopilotScenario, ReadonlyArray<
 /**
  * The games of `auto` a scenario takes: three in eight (`n % 8` ∈ 1 · 3 · 7 — never 5, the browser pilot's campaign
  * mission), the list in turn over them — a CI pass of 48 consecutive games holds 18 scenario games, every one of the
- * fourteen scenarios at least once.
+ * seventeen scenarios at least once.
  */
 const SCENARIO_SLOTS: ReadonlyArray<number> = [1, 3, 7];
 
