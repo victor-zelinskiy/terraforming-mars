@@ -58,6 +58,8 @@ export const BOTTLE_KEYS = [
   'KeyQ', 'KeyE', 'Comma', 'Period', 'KeyX', 'KeyY', 'KeyR', 'KeyC', 'KeyV',
 ] as const;
 export type BottleKey = typeof BOTTLE_KEYS[number];
+/** …and the Menu button, for a road written down press by press — never a key the thumb picks («В главное меню» leaves the game). */
+export type ScriptedKey = BottleKey | 'KeyM';
 
 /** WHERE THE GAME STOOD as the page asked to navigate: the server's phase, and the page's own. `unknown`: it couldn't be read. */
 export type PageLeave = {server: string, page: string};
@@ -239,7 +241,7 @@ export type ConsoleBottle = {
   clock: BottleClock,
   wire: BottleWire,
   /** ONE press of the pad (down + up), then every microtask. Returns the key bridge's own echo of it. */
-  press(key: BottleKey): Promise<string>,
+  press(key: ScriptedKey): Promise<string>,
   /** The world moves by `ms` of the bottle's clock. */
   advance(ms: number): Promise<void>,
   /**

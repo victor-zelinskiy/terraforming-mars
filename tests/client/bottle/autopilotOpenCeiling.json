@@ -6,9 +6,9 @@
   "player": 62
  },
  "declared": {
-  "bottle": 49,
-  "browser": 46,
-  "player": 50
+  "bottle": 50,
+  "browser": 47,
+  "player": 51
  },
  "cards": {
   "note": "THE CARDS AXIS of the coverage ledger. open: how many cards of the scope (autopilotCardScope.json) the WINDOW may leave neither played by the pilot's own hands nor declared, per world: a REGRESSION guard — a rise is red, a fall is printed and locked in here only when two passes agree (the higher of their two lows), never from one pass; a widening of the scope moves these numbers in the same diff. Closure is judged on the UNION of the worlds, never per world (the player's lane plays six games a pass). declared: the rows per world of autopilotCardsDeclared.json, held exactly. open was first read off pass 46775452314 (19885e78b3): that pass had no door answer, and a scenario game's fixture laid seat 0's tableau before the first press, so its cards were filed by hand from the committed fixtures — 453 / 473 / 639 is that pass's own count. The bottle's and the browser's were re-read BY PROVENANCE by the first pass on the commit that landed the cards ledger, 47515345687 (825f478343): 493 / 488 — the fixtures and the doors no longer count as walked, which the hand-filed first reading could not tell apart; the player's waits for the first pass of its lane. A ceiling is RAISED only beside a named change of what it counts (as on that re-read); a rise with no such change is a regression, never a re-read. Re-read by two passes, 47573209142 and 47588317840: the bottle 311 · 309 → 311, the browser 330 · 348 → 348 (the higher of the two lows); the player's lane has one pass (570) and waits for its second. Two whole passes on the window of comparable passes, 47617851381 and 47630187851: the bottle 270 · 243 → 270, the browser 290 · 275 → 290, the player 529 · 504 → 529 (its lane's second and third passes).",

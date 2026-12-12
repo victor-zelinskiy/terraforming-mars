@@ -5,8 +5,8 @@ import {AutopilotScenario, dealFor, LEDGER_CARDS, SCENARIO_TARGETS, scenarioFor,
 import {createDoorRun} from '../testing/autopilotDoor';
 import {cardsTheDoorPlayed, cardsWithProvenance, CardsBy} from '../testing/cardProvenance';
 import {
-  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotLayoutRow, PilotPickSlot,
-  PilotWheelSlot, refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
+  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotLayoutRow, PilotPickSlot,
+  PilotWheelSlot, refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, SYSTEM_CARD, turnEndKey, unfinishedPress,
 } from '../testing/autopilotHands';
 import {
   allGlyphKeys, allGlyphLabels, glyphKeysOf, Hands, HandsPage, keyHands, PAD_NOT_READ_CLASS, padHands, padPageScript, unknownGlyphClass,
@@ -825,6 +825,10 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     awayAt: number, awayDone: boolean, awayMs: number, awayHidden: boolean},
   dealt: ReadonlyArray<string> = [], cardsBy: CardsBy = {fixture: [], door: []}): Promise<Played> {
   const g = rng(`${seed}:pilot`);
+  const lookRng = rng(`${seed}:looks`);
+  /** The game's age at the last off-turn look considered, and how many were made. */
+  let lookedAt = -1;
+  let looks = Math.floor(lookRng() * OFF_TURN_LOOKS.length);
   const hands: Hands = PAD ?
     padHands(page as unknown as HandsPage, (what) => played.findings.push({cls: PAD_NOT_READ_CLASS, text: what})) :
     keyHands(page as unknown as HandsPage, (ms) => cinematicBeat(page, ms, 'a hold — a player keeps the button down until its ring closes'));
@@ -1139,7 +1143,22 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
       }
       // (A duo table: the other human's turn — it moves, and the pilot looks on at what it did.)
       if (rivals.length > 0) {
+        // (…and at one opportunity in three it looks from a screen of its own — `autopilotHands.OFF_TURN_LOOKS`, both pilots'.)
+        if (PILOT >= 3 && model.game.phase === 'action' && model.game.gameAge !== lookedAt) {
+          lookedAt = model.game.gameAge;
+          const home = await look(page);
+          if (home.frames.length === 0 && home.look === '' && !home.zoom && !home.quick && lookRng() < OFF_TURN_LOOK_SHARE) {
+            const road = OFF_TURN_LOOKS[looks++ % OFF_TURN_LOOKS.length];
+            log.push(`[LOOK ${road.name}]`);
+            for (const key of road.keys) {
+              await press(key, 500);
+            }
+          }
+        }
         const theirs = await rivalsMove();
+        for (let i = 0; i < 6 && await page.locator(SYSTEM_CARD).count() > 0; i++) {
+          await press('Escape', 500);
+        }
         if (theirs === 'stood') {
           break;
         }

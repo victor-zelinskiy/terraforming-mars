@@ -149,6 +149,31 @@ export function composerLayoutPress(row: PilotLayoutRow | undefined, n: number):
   return !row.focused ? (row.below ? 'ArrowUp' : 'ArrowDown') : n % 2 === 0 ? 'KeyE' : 'ArrowRight';
 }
 
+/**
+ * WHERE A PLAYER LOOKS WHILE THE OTHERS MOVE. A person at a shared table opens a screen of their own between two turns and
+ * reads it while another seat plays; the pilots went straight from their last press to the rivals' moves, so a foreign
+ * move met a look only by chance — and the states that live there (a look at the colonies lent to a rival's trade, then
+ * handed back) were walked by no pass of a whole window (2026-12-12). The road to each, by the board home's own wheel or
+ * key, in turn by `n`; one opportunity in three is taken, so most foreign moves still land on the board.
+ */
+export const OFF_TURN_LOOKS: ReadonlyArray<{name: string, keys: ReadonlyArray<'Period' | 'Enter' | 'ArrowUp' | 'ArrowRight' | 'ArrowDown' | 'ArrowLeft' | 'KeyY' | 'KeyR' | 'KeyM'>}> = [
+  {name: 'colonies', keys: ['Period', 'ArrowRight']},
+  {name: 'hand', keys: ['Period', 'Enter']},
+  {name: 'parliament', keys: ['Period', 'ArrowDown']},
+  {name: 'colonies', keys: ['Period', 'ArrowRight']},
+  {name: 'card-actions', keys: ['Period', 'ArrowUp']},
+  {name: 'journal', keys: ['KeyR']},
+  {name: 'hydro', keys: ['Period', 'ArrowLeft']},
+  {name: 'info', keys: ['KeyY']},
+  // «Сообщить о проблеме» to its comment: Menu, the third plate, the first category, ↑ off «Отправить», A — the on-screen
+  // keyboard, which no test of any suite had opened. Never sent: the pilot leaves the system's card by B alone
+  // (`SYSTEM_CARD`), before its thumb is free again — «В главное меню» stands on the same list.
+  {name: 'report', keys: ['KeyM', 'ArrowDown', 'ArrowDown', 'Enter', 'Enter', 'ArrowUp', 'Enter']},
+];
+/** The system menu's card and everything it opens. */
+export const SYSTEM_CARD = '.con-sys';
+export const OFF_TURN_LOOK_SHARE = 1 / 3;
+
 /** A slot of the basic wheel that ends a turn (`.con-quick [data-quick-id="pass" | "skipTurn"]`): lit, grey, or not in sight. */
 export type PilotWheelSlot = 'lit' | 'grey' | 'none';
 
