@@ -9,13 +9,14 @@ import * as path from 'path';
  */
 const ROOT = path.resolve(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
+const WALKED = [path.join(ROOT, 'tests', 'fuzz'), path.join(SRC, 'client')];
 
 function resolved(from: string, spec: string): string | undefined {
   const base = spec.startsWith('@/') ? path.join(SRC, spec.slice(2)) : spec.startsWith('.') ? path.resolve(path.dirname(from), spec) : undefined;
   return base === undefined ? undefined : [base, `${base}.ts`, path.join(base, 'index.ts')].find((file) => fs.existsSync(file) && fs.statSync(file).isFile()) ?? base;
 }
 
-/** The generated files the fuzz reaches by its imports, whoever imports them. */
+/** The generated files the fuzz reaches by its own imports and the console's — the engine's thousand cards are not walked. */
 function generatedImports(entry: string): Array<string> {
   const seen = new Set<string>();
   const generated = new Set<string>();
@@ -31,7 +32,7 @@ function generatedImports(entry: string): Array<string> {
         generated.add(spec);
       }
       const next = resolved(file, spec);
-      if (next !== undefined) {
+      if (next !== undefined && WALKED.some((dir) => next.startsWith(dir))) {
         queue.push(next);
       }
     }
