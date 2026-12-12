@@ -11,6 +11,9 @@ import {Biolab} from '../../src/server/cards/prelude/Biolab';
 import {IPreludeCard} from '../../src/server/cards/prelude/IPreludeCard';
 import {testGame} from '../TestGame';
 import {Pets} from '../../src/server/cards/base/Pets';
+import {HugeAsteroid} from '../../src/server/cards/prelude/HugeAsteroid';
+import {Loan} from '../../src/server/cards/prelude/Loan';
+import {ALL_MODULE_MANIFESTS} from '../../src/server/cards/AllManifests';
 
 /**
  * THE ORDER-AWARE VERDICT — «can this prelude's effect resolve now, and if not,
@@ -199,6 +202,39 @@ describe('preludeOutlook — a burn names its cause', () => {
       state: 'noEffect',
       reason: {type: 'production', message: '${0}: M€ production is already at −5', params: [red.name], resource: 'megacredits', seat: {name: red.name, color: red.color}},
     });
+  });
+
+  /*
+   * THE PRICE IS PRINTED — NO CARD HAS TO SAY THAT IT WAITS FOR MONEY. Huge Asteroid at 0 M€ read «the condition can no longer be
+   * created», with no word of the five M€ it was refused for (the 4K pass of 2026-12-12, Valley Trust's first action) — and
+   * beside a Loan in the hand it was told «no effect» where the order saves it.
+   */
+  it('a prelude that charges a price it cannot pay waits for CASH: the Loan first; with no such prelude the burn names the money', () => {
+    const [/* game */, player] = testGame(2);
+    player.megaCredits = 0;
+    const asteroid = new HugeAsteroid();
+    const loan = new Loan();
+    expect(computePreludeOutlooks(player, [asteroid], [asteroid, loan]).get(CardName.HUGE_ASTEROID))
+      .deep.eq({state: 'deferred', certainty: 'possible', enablers: [CardName.LOAN], need: 'cash'});
+    expect(computePreludeOutlooks(player, [asteroid], [asteroid]).get(CardName.HUGE_ASTEROID)).deep.eq({state: 'noEffect', need: 'cash'});
+    player.megaCredits = 5;
+    expect(computePreludeOutlooks(player, [asteroid], [asteroid]).get(CardName.HUGE_ASTEROID)).deep.eq({state: 'playable'});
+    // …and the price held back before it (P45 Board of Directors' 12 M€) is money it does not have.
+    expect(computePreludeOutlooks(player, [asteroid], [asteroid], {reserve: 12}).get(CardName.HUGE_ASTEROID)).deep.eq({state: 'noEffect', need: 'cash'});
+  });
+
+  it('…for EVERY prelude with a printed price: at 0 M€ none of them is refused without a word of the money', () => {
+    const [/* game */, player] = testGame(2, {preludeExtension: true});
+    player.megaCredits = 0;
+    const priced = ALL_MODULE_MANIFESTS.flatMap((m) => Object.values(m.preludeCards))
+      .map((spec) => new spec.Factory())
+      .filter((card) => (card.startingMegaCredits ?? 0) < 0);
+    expect(priced.length, 'the priced preludes').gte(8);
+    const mute = priced.filter((card) => {
+      const verdict = computePreludeOutlooks(player, [card], [card]).get(card.name);
+      return verdict?.state === 'noEffect' && verdict.need === undefined;
+    });
+    expect(mute.map((card) => card.name)).deep.eq([]);
   });
 
   it('Main Belt Asteroids short of its 5 M€: the money it is short of rides the burn', async () => {

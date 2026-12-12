@@ -14,7 +14,7 @@ const OPTIONS = [
   {type: 'option', title: 'Use Trade Industries', metadata: {icon: 'megacredits', card: 'Some Card'}},
 ] as unknown as ReadonlyArray<SelectOptionModel>;
 const DISABLED = [
-  {title: 'Pay 3 titanium', reason: 'Not enough titanium', metadata: {icon: 'titanium', resource: {current: 1}}},
+  {title: 'Pay 3 titanium', reason: 'Not enough titanium', metadata: {icon: 'titanium', amount: 3, resource: {current: 1}}},
 ] as unknown as ReadonlyArray<DisabledOptionModel>;
 
 describe('tradePayModel — ONE row model for every stage that composes a trade', () => {
@@ -26,7 +26,7 @@ describe('tradePayModel — ONE row model for every stage that composes a trade'
 
   it('a refused path names what the player holds and the server\'s reason', () => {
     expect(tradePayDisabledEntries(DISABLED, text, icon)).to.deep.eq([
-      {title: 'Pay 3 titanium · 1', iconClass: 'ico-titanium', reason: 'Not enough titanium'},
+      {title: 'Pay 3 titanium', iconClass: 'ico-titanium', reason: 'Not enough titanium 1/3'},
     ]);
   });
 

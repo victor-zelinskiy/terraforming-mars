@@ -26,7 +26,7 @@ export type TradePayEntry = {
   mix?: {energy: number, steel: number},
 };
 
-/** One REFUSED path: its name (with what the player holds), and the server's reason. */
+/** One REFUSED path: its name, and the server's reason with what the player holds of what it asks («Недостаточно энергии 0/3»). */
 export type TradePayDisabledEntry = {title: string, iconClass: string, reason: string};
 
 /** A usable path with the SERVER's option index — a filtered list never renumbers. */
@@ -51,13 +51,15 @@ export function tradePayEntries(options: ReadonlyArray<SelectOptionModel>, text:
 /** The refused paths, each with the server's reason. */
 export function tradePayDisabledEntries(disabled: ReadonlyArray<DisabledOptionModel>, text: TradePayText, iconClass: TradePayIcon): Array<TradePayDisabledEntry> {
   return disabled.map((option) => {
-    const record = option as {title?: string | Message, label?: string | Message, reason?: string | Message, metadata?: {icon?: string, resource?: {current: number}}};
+    const record = option as {title?: string | Message, label?: string | Message, reason?: string | Message, metadata?: {icon?: string, amount?: number, resource?: {current: number}}};
     const current = record.metadata?.resource?.current;
-    const title = text(record.title ?? record.label);
+    const asked = record.metadata?.amount;
+    const reason = text(record.reason);
     return {
-      title: current !== undefined ? `${title} · ${current}` : title,
+      title: text(record.title ?? record.label),
       iconClass: record.metadata?.icon !== undefined ? iconClass(record.metadata.icon) : '',
-      reason: text(record.reason),
+      // (The stock stood after the PRICE — «Заплатить 3 энергии · 0» — a bare figure that read as part of it.)
+      reason: current === undefined || reason === '' ? reason : `${reason} ${current}${asked !== undefined ? `/${asked}` : ''}`,
     };
   });
 }

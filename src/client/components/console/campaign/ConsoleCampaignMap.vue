@@ -152,8 +152,8 @@
           </span>
           <span v-if="row.isChampion" class="cmap__seat-crown" v-i18n>Campaign champion</span>
         </div>
-        <div v-if="vm.rewardMode === 'tenders'" class="cmap__rail-note" data-cmap-rail-note="tenders">{{ $t('Tenders') }} — {{ $t(vm.tenderNote) }}</div>
-        <div v-else class="cmap__rail-note">{{ $t('TP') }} — {{ $t(tpNote) }}</div>
+        <div v-if="vm.rewardMode === 'tenders'" class="cmap__rail-note" data-cmap-rail-note="tenders">{{ $t('Tenders') }} · {{ $t(vm.tenderNote) }}</div>
+        <div v-else class="cmap__rail-note">{{ $t('TP') }} · {{ $t(tpNote) }}</div>
         <div v-if="state.error !== '' && vm !== undefined" class="cmap__inline-error">{{ $t(state.error) }}</div>
       </div>
 
