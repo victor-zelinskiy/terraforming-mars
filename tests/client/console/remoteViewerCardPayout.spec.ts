@@ -7,7 +7,7 @@ import {CardModel} from '@/common/models/CardModel';
 import {CardAdjacencyPayoutModel} from '@/common/models/CardAdjacencyPayoutModel';
 import {claimCityPayoutsOf} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {resetCityPayoutClaims} from '@/client/console/tilePlacement/cityDataPayoutModel';
-import {panelRewardHold, releasePanelRewardHold, releasePanelVpHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {panelRewardHold, releasePanelRewardHold, releasePanelVpHold, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
 /**
  * A RIVAL'S PLACEMENT PAYS THE VIEWER'S CARD (the TR53 iteration, case 4 — К-R5): Pets on somebody else's city. The
@@ -41,6 +41,22 @@ describe('remote placement — a rival\'s city pays the VIEWER\'s card', () => {
     ]);
     // The viewer's satellite cell and points are held from the commit (released by the scene's touchdown).
     expect(panelRewardHold.cardRes.animal ?? 0, 'the satellite waits for the token').to.be.greaterThan(0);
+    releasePanelRewardHold({channel: 'card-resource', resource: 'animal', amount: 1});
+    releasePanelVpHold(panelRewardHold.vp);
+  });
+
+  /*
+   * ONE ANSWER, ONE TELLER: Martian Fiber pays 1 M€ for the unit, the server writes it on the payout's record, and this
+   * scene flies it. Undeclared, the card-reaction seeder held it a second time and the chain told it again.
+   */
+  it('what the table answered to the unit is held once and declared as this scene\'s own', () => {
+    takeDeclaredAnswers();
+    const held = (): number => panelRewardHold.stock.megacredits ?? 0;
+    claimCityPayoutsOf(CITY, {viewerColor: BLUE, cardPayouts: [record({seq: 903, reactions: {megacredits: 1}})], prevCardPayouts: []});
+    expect([held(), takeDeclaredAnswers()]).deep.eq([1, [{channel: 'stock', resource: 'megacredits', amount: 1}]]);
+    claimCityPayoutsOf(CITY, {viewerColor: BLUE, cardPayouts: [record({seq: 904, color: RED, reactions: {megacredits: 1}})], prevCardPayouts: []});
+    expect([held(), takeDeclaredAnswers()], 'another seat\'s is nobody\'s row here').deep.eq([1, []]);
+    releasePanelRewardHold({channel: 'stock', resource: 'megacredits', amount: 1});
     releasePanelRewardHold({channel: 'card-resource', resource: 'animal', amount: 1});
     releasePanelVpHold(panelRewardHold.vp);
   });
