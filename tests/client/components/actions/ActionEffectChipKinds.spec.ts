@@ -24,6 +24,16 @@ describe('ActionEffectChip — one unit of several kinds (TRP8)', () => {
     w.unmount();
   });
 
+  it('a PRODUCTION of one of several kinds (the Industrialists — M€ or energy): every kind on the one plate', () => {
+    const w = chip({direction: 'gain', icon: 'megacredits', icons: ['megacredits', 'energy'], amount: 2, note: 'production'});
+    const plate = w.find('[data-chip-prod]');
+    expect(plate.findAll('.action-effect-chip__icon').length).to.eq(2);
+    expect(plate.find('.action-effect-chip__kinds-sep').text()).to.eq('/');
+    expect(w.find('[data-chip-kinds]').exists(), 'the plate IS the group').to.eq(false);
+    expect(w.text().replace(/\s/g, '')).to.contain('+2');
+    w.unmount();
+  });
+
   it('a one-kind chip keeps its single sprite', () => {
     const w = chip({direction: 'gain', icon: 'mech', amount: 1, note: 'to a card'});
     expect(w.find('[data-chip-kinds]').exists()).to.eq(false);

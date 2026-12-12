@@ -85,7 +85,7 @@ export function gainHasNoEffect(effect: ActionEffect): boolean {
  * replaced or refused, a victory-point reading.
  */
 export function chipPromiseOf(effect: ActionEffect): PoolPromise | undefined {
-  if (effect.host !== undefined || divertedChip(effect) || vetoedChip(effect)) {
+  if (effect.host !== undefined || (effect.icons?.length ?? 0) > 1 || divertedChip(effect) || vetoedChip(effect)) {
     return undefined;
   }
   const production = effect.note === 'production';

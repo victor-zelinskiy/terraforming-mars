@@ -14,7 +14,7 @@
       </div>
       <div class="con-tans__why" data-tans-why>
         <span class="con-tans__why-kicker">{{ $t('Agenda step') }}</span>
-        <span class="con-tans__why-walk" data-tans-walk>{{ walk.from }}<span class="con-tans__arrow" aria-hidden="true">→</span>{{ walk.to }}</span>
+        <span v-if="walk !== undefined" class="con-tans__why-walk" data-tans-walk>{{ walk.from }}<span class="con-tans__arrow" aria-hidden="true">→</span>{{ walk.to }}</span>
         <span class="con-tans__why-gain" data-tans-gain>
           <b>+{{ amount }}</b>
           <i class="con-tans__unit" :class="unitClass" aria-hidden="true"></i>
@@ -78,8 +78,10 @@ const asker = computed((): CardName | undefined => {
 const cause = computed((): string | undefined => {
   return props.answer?.cause ?? props.asking?.cause;
 });
-const walk = computed((): {from: number, to: number} => {
-  return props.answer?.walk ?? {from: 0, to: 0};
+/** The walk the answer is FOR — the server's record. A question is asked before there is one: it printed «0 → 0» there,
+ *  under a marker that stood on the second step. */
+const walk = computed((): {from: number, to: number} | undefined => {
+  return props.answer?.walk;
 });
 const amount = computed((): number => {
   return props.answer?.amount ?? props.asking?.amount ?? 0;

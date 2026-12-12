@@ -118,7 +118,7 @@
            discard BUYS something — the exchange, live for the current pick.
            Derived from the server marker in cardDiscard/discardIntent.ts, so
            it cannot drift between cases. -->
-      <div v-if="discard !== undefined" class="con-hand__discard" role="status">
+      <div v-if="discard !== undefined" class="con-hand__discard" :class="{'con-dpile-clear': discardPileStands()}" role="status">
         <!-- A colony-bonus discard leads with the demanding PLANET itself —
              the source is a place the player can recognize, not just the
              word «Колония» (the plate replaced the separate source-chip row
@@ -597,6 +597,7 @@
  * shell; the info panel under the album carries the play state + the SERVER's
  * structured unplayable reasons. Button hints live ONLY in the footer.
  */
+import {discardPileStands} from '@/client/console/discardPile/discardPile';
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import Card from '@/client/components/card/CardFace.vue';

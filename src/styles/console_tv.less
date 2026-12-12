@@ -2148,6 +2148,25 @@ html.con-profile-tv {
        the graphic's well («Требования глобальных…» in a third of an empty tile). */
     .con-efx__effbody > .con-efx__canvas:only-child:has(.con-efx__graphic-text) { flex: 1 1 auto; width: auto; }
 
+    /* THE BENCH'S ACCESS RING: a row of five parties is 2.65rem tall, and the ring — the seal and .44rem — was cut by it at the
+       top and the bottom («ЗЕЛЁНЫЕ» in two green arcs with their crowns gone). The seal and the ring share the row's height. */
+    .con-parl .con-pseal--row {
+        --con-pseal-row-seal: 2.35rem;
+        .con-pseal__places {
+            left: calc(.45rem - .14rem);
+            width: calc(var(--con-pseal-row-seal) + .28rem);
+            height: calc(var(--con-pseal-row-seal) + .28rem);
+        }
+    }
+
+    /* A CAREER MARKER STANDS OVER ITS OWN STEP: every seat kept its nest on every step, and from three seats on the nests are
+       wider than a step — the last seat's marker hung between two of them. The empty nests give their room: one marker
+       stands at its step's middle, several side by side. */
+    .con-parl__step-cubes:has(> :nth-child(3)) {
+        gap: .16rem;
+        > .con-parl__agenda-nest { display: none; }
+    }
+
     /* THE PARLIAMENT'S CRUMB ON A TABLE OF TWO: the delegates' strip starts at a fixed x, and with two seats a fifth of
        the line stood empty after it while the crumb read «СТАРТ ПАРТИИ › ВОСХОЖД… › ГОЛОСОВАНИЕ · 2 / 3». The seats of a
        table never change, so the x is as fixed as it was. (A fuller table keeps the narrow crumb: its strip would fold
