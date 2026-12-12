@@ -72,6 +72,9 @@
         <span class="action-effect-chip__arrow" aria-hidden="true">→</span>
         <span class="action-effect-chip__res" data-chip-paid>{{ effect.amount }}</span>
       </template>
+      <!-- Points that do NOT move yet: the count once, and the note says how far the next one is — «0 → 0» under «You will
+           receive», as loud as the real «1 → 2» beside it, was a change that is none. -->
+      <span v-else-if="vpSteady" class="action-effect-chip__res" data-chip-steady>{{ effect.resulting }}</span>
       <template v-else-if="hasDelta">
         <span class="action-effect-chip__cur">{{ effect.current }}{{ unit }}</span>
         <span class="action-effect-chip__arrow" aria-hidden="true">→</span>

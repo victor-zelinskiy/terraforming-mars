@@ -21,7 +21,7 @@ import {bootFixtureSeats, openActionFocus, openCardActions, press, pressUntil, s
  *   (B) `futile-mixed` — beside them a useful pair and a blocked card: the futile cards sink BELOW the blocked one,
  *       the cursor opens on a useful tile, GHG keeps its useful band with ONE futile variant, the badges stay mint.
  *   (C) `vp-threshold` — Ants' microbe lands short of the next point (0 → 1 microbe, 1 VP per 2): a USEFUL action, a
- *       neutral VP chip «ПО 0 → 0 · пока без изменений · до следующего ещё 1», never «no effect», never an amber warning.
+ *       neutral VP chip «ПО 0 · пока без изменений · до следующего ещё 1», never «no effect», never an amber warning.
  *
  * Two profiles (fhd + tv4k). Heavy 4K: `--workers=1`.
  */

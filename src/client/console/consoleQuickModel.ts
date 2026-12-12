@@ -306,13 +306,13 @@ export function buildLtQuickEntries(ctx: LtQuickContext): Array<QuickEntry> {
     {
       id: 'convertPlants', slot: 'left', label: 'Plant conversion',
       iconClass: 'resource_icon resource_icon--plants',
-      meta: `${ctx.plantsNeeded}`,
+      meta: `−${ctx.plantsNeeded}`, // the PRICE: a bare «8» under the name read as a count
       ...turnGate(ctx.convertPlantsAvailable, 'Not enough plants'),
     },
     {
       id: 'convertHeat', slot: 'right', label: 'Heat conversion',
       iconClass: 'resource_icon resource_icon--heat',
-      meta: `${ctx.heatNeeded}`,
+      meta: `−${ctx.heatNeeded}`,
       ...turnGate(ctx.convertHeatAvailable, 'Not enough heat'),
       ...(ctx.convertHeatAvailable && ctx.convertHeatFutile !== undefined ? {futile: ctx.convertHeatFutile} : {}),
       ...(ctx.convertHeatAvailable && ctx.convertHeatFutile === undefined && ctx.convertHeatVetoed === true ?
