@@ -232,7 +232,7 @@
                   <span class="con-reveal__bonus-zone-label">
                     <template v-if="questionTable">{{ questionName }}</template>
                     <template v-else>
-                      {{ $t('Colony bonus') }}
+                      {{ $t(colonyBonusWord()) }}
                       <b v-if="zone.total > 1">{{ zone.index }}/{{ zone.total }}</b>
                     </template>
                   </span>
@@ -656,6 +656,7 @@ import {
   isColonyTradeActive, isColonyTradeRevealStaged,
 } from '@/client/console/colonyTrade/consoleColonyTrade';
 import {revealWaveForIndex} from '@/client/console/colonyTrade/colonyTradeModel';
+import {colonyBonusWord} from '@/client/console/colonyLedger/colonyBonusPayout';
 import {setRevealVeilSuppressed} from '@/client/console/surfaceMotion/surfaceMotionState';
 import {
   DrawnRevealPresentationCtx, drawnRevealDetached, drawnRevealHeadless, drawnRevealViewerOpens,
