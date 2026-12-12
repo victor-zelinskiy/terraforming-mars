@@ -1153,7 +1153,7 @@ async function presentAnswer(submit: LiveSubmit, newView: PlayerViewModel, wgtSu
       others: {seats: otherSeatsMoves(currentView(), newView), answers: undeclaredAnswers(currentView(), newView, [])},
       // …and the server's record of what the cell's printed bonus PAID — a multiple (TR79 Ferrus Academy) plays the
       // printed beat once per multiple, never a guessed «×2».
-      placements: newView.game?.tilePlacements,
+      placements: newView.game?.tilePlacements ?? [],
     });
   if (tileHeroEvent !== undefined) {
     if (!await gate(submit, 'tilePlacementHero', () => runTilePlacement(currentView().game.spaces, newView.game.spaces))) {
@@ -1241,7 +1241,7 @@ async function presentAnswer(submit: LiveSubmit, newView: PlayerViewModel, wgtSu
         cardPayouts: newView.game?.cardAdjacencyPayouts,
         prevCardPayouts: currentView().game?.cardAdjacencyPayouts,
         viewerCards: newView.thisPlayer?.tableau,
-        placements: newView.game?.tilePlacements,
+        placements: newView.game?.tilePlacements ?? [],
         prevPlacements: currentView().game?.tilePlacements,
         players: {before: currentView().players ?? [], after: newView.players ?? []},
       });
@@ -1333,7 +1333,7 @@ async function presentAnswer(submit: LiveSubmit, newView: PlayerViewModel, wgtSu
     prevCardPayouts: currentView().game?.cardAdjacencyPayouts,
     viewerCards: newView.thisPlayer?.tableau,
     // …and the record of who placed each tile and what the cell paid them (the tile language).
-    placements: newView.game?.tilePlacements,
+    placements: newView.game?.tilePlacements ?? [],
     prevPlacements: currentView().game?.tilePlacements,
     players: {before: currentView().players ?? [], after: newView.players ?? []},
   });

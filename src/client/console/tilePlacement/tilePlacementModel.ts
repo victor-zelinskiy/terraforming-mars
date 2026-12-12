@@ -810,6 +810,36 @@ export function placementBonuses(bonus: ReadonlyArray<SpaceBonus>): Array<Placem
 }
 
 /**
+ * WHICH OF THE PRINTED ICONS THIS PLACEMENT PAID — the server's record of it (`TilePlacementRecordModel.paid` /
+ * `.produced`), icon by icon, never the print alone. A tile laid for the WORLD GOVERNMENT collects nothing («you do not
+ * get the placement bonuses»): the server writes no record of it, and the cell's plant stays on the print. It flew to the
+ * rail all the same, and the row dipped by what nobody paid — named by the rail's judge in a whole game of the autopilot
+ * (251038, 2026-12-12: «stock:plants: the scenes of one answer hold +1, the server paid +0»).
+ * No ring to ask (`undefined` — a caller with no view beside it): the print is taken at its word.
+ */
+export function paidPrintedBonuses(
+  placements: ReadonlyArray<TilePlacementRecordModel> | undefined, spaceId: string, printed: ReadonlyArray<PlacementBonus>,
+): Array<PlacementBonus> {
+  if (placements === undefined) {
+    return [...printed];
+  }
+  const record = [...placements].reverse().find((p) => p.spaceId === spaceId);
+  const left = new Map<string, number>();
+  for (const [channel, sums] of [['stock', record?.paid], ['production', record?.produced]] as const) {
+    for (const p of sums ?? []) {
+      const key = `${channel}:${p.resource}`;
+      left.set(key, (left.get(key) ?? 0) + p.amount);
+    }
+  }
+  return printed.filter((b) => {
+    const key = `${b.spec.channel}:${b.spec.resource}`;
+    const n = left.get(key) ?? 0;
+    left.set(key, n - b.spec.amount);
+    return n >= b.spec.amount;
+  });
+}
+
+/**
  * HOW MANY TIMES THE PRINTED ICONS PAID (TR79 Ferrus Academy's first city — «double the placement bonus»): read off the
  * SERVER's record of THIS placement (`TilePlacementRecordModel.paid` / `.produced` — the commit's own sums), never off the
  * prompt. Every stock / production icon of the cell paying exactly N × its printed count, N ≥ 2, is a MULTIPLE — the scene then plays the printed

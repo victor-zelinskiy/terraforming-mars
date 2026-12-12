@@ -53,8 +53,8 @@ export function railSides(departed: ReadonlyArray<ResourceTransferSpec> = []): R
 
 const CARDS = 'card-resource:';
 
-/** The cards' counters of one kind, together — the satellite's cell counts them so. */
-function cardsHold(player: PublicPlayerModel, row: string): number {
+/** The cards' counters of one kind (`card-resource:<kind>`), together — the satellite's cell counts them so. */
+export function cardsHold(player: PublicPlayerModel, row: string): number {
   return player.tableau.reduce((sum, card) => {
     const type = card.resources === undefined ? undefined : getCard(card.name)?.resourceType;
     return type !== undefined && CARDS + cardResourceKey(type) === row ? sum + (card.resources ?? 0) : sum;

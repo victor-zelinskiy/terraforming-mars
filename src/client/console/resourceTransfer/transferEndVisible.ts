@@ -51,7 +51,12 @@ export const TRANSFER_END_MIN_OPACITY = 0.5;
  * box's autopilot on `fa37325692`, game 2805 (a storm game): the alert rose over tokens in flight and they were named
  * «painted under div.con-alert__backdrop» — a scene that took the screen, not a hull surface the token should cross.
  */
-export const FULLSCREEN_OVERLAYS = '.con-zoom-veil, .con-sys, .card-zoom-container, .con-bot-review, .con-alert';
+// …and the ON-SCREEN KEYBOARD over the system menu's own report (the player's comment, raised inside a game), the pad's
+// LEGEND and the stranded question's last resort: the autopilot's looks of 2026-12-12 (games 251032 · 251038) wrote a
+// comment while the others moved — «token painted under div.cm-vk-overlay». The list is held to the z map by
+// construction: every surface that takes the whole frame above the flight layer stands here or says why it need not
+// (`flightLayerZOrder.spec`).
+export const FULLSCREEN_OVERLAYS = '.con-zoom-veil, .con-sys, .card-zoom-container, .con-bot-review, .con-alert, .cm-vk-overlay, .gp-legend, .con-stranded';
 
 /**
  * What COVERS an end: a band surface — and a FULL-SCREEN overlay standing over the whole frame (ledger HC, the monkey's

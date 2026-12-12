@@ -8,7 +8,7 @@ import {TilePlacementPaidResource, TilePlacementRecordModel} from '@/common/mode
 import {PlacementLawPayoutModel} from '@/common/models/PlacementLawPayoutModel';
 import {applyTilePlacementPreview, shouldHoldForTilePlacement} from '@/client/components/board/tilePlacementAnimation';
 import {
-  placementBonuses, printedBonusRepeats, lawWaveFor, verifyPlacement, applySpacePreview, detectFreshPlacements, detectFreshRemovals,
+  paidPrintedBonuses, placementBonuses, printedBonusRepeats, lawWaveFor, verifyPlacement, applySpacePreview, detectFreshPlacements, detectFreshRemovals,
   tileFlightPlan, tileFlightPoint, tileScaleAt, tileTiltAt, tileShadowAt,
   TILE_START_SCALE, TILE_FLIGHT_MS, TILE_SETTLE_MS,
   OWN_FLIGHT_PROFILE, REMOTE_FLIGHT_PROFILE,
@@ -598,6 +598,34 @@ describe('tilePlacementModel (pure math of the placement hero scene)', () => {
       // the coin is made OF that light, not announced by it.
       expect(OCEAN_COIN_LEAD_MS).to.be.lessThan(OCEAN_COIN_FORM_MS);
     });
+  });
+});
+
+/*
+ * A TILE LAID FOR THE WORLD GOVERNMENT COLLECTS NOTHING, and the cell's plant stays on the print — the server writes no
+ * record of such a placement. Whole games of the autopilot (2026-12-12: 251034 — World Government Advisor, four times;
+ * 251038 — the Solar phase) watched the token fly all the same: «stock:plants: … hold +1, the server paid +0».
+ */
+describe('paidPrintedBonuses — a printed icon flies when the server\'s record of the placement says it paid', () => {
+  const printed = placementBonuses([SpaceBonus.PLANT, SpaceBonus.PLANT, SpaceBonus.TITANIUM, SpaceBonus.ENERGY_PRODUCTION]);
+  const record = (over: Partial<TilePlacementRecordModel>, spaceId = '20'): TilePlacementRecordModel =>
+    ({seq: 1, spaceId: spaceId as SpaceId, color: 'red', tileType: TileType.OCEAN, paid: [], cards: 0, ...over});
+  const keys = (bonuses: ReturnType<typeof placementBonuses>) => bonuses.map((b) => `${b.spec.channel}:${b.spec.resource}#${b.bonusIndex}`);
+
+  it('no record of the cell, or another cell\'s: the World Government\'s tile — nothing flies', () => {
+    expect(paidPrintedBonuses([], '20', printed)).deep.eq([]);
+    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 2}]}, '21')], '20', printed)).deep.eq([]);
+  });
+
+  it('an ordinary placement pays every icon; a record that paid less sends what it paid; production is its own counter', () => {
+    const whole = record({paid: [{resource: 'plants', amount: 2}, {resource: 'titanium', amount: 1}], produced: [{resource: 'energy', amount: 1}]});
+    expect(paidPrintedBonuses([whole], '20', printed)).deep.eq(printed);
+    expect(keys(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 1}, {resource: 'energy', amount: 1}]})], '20', printed))).deep.eq(['stock:plants#0']);
+    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 4}]})], '20', printed.slice(0, 2)), 'a multiplied bonus keeps its icons').has.lengthOf(2);
+  });
+
+  it('a caller with no ring beside it takes the print at its word', () => {
+    expect(paidPrintedBonuses(undefined, '20', printed)).deep.eq(printed);
   });
 });
 

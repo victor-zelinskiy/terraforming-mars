@@ -10,7 +10,9 @@ import {CardResource} from '@/common/CardResource';
 import {ColonyTradeManifestModel} from '@/common/models/ColonyTradeManifestModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {drawnCardsState} from '@/client/components/drawnCards/drawnCardsState';
-import {beginPanelRewardHold, clearPanelRewardHold, heldStock, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {
+  beginPanelRewardHold, clearPanelRewardHold, heldStock, noteTransferTrail, panelRewardHold, transferTrailTail,
+} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
   abortColonyTrade, armColonyTrade, colonyPayoutPending, colonyTrackAdvancing,
   colonyTradeClaimsReveal, colonyTradeHoldingSingleZoom, colonyTradeWillDressReveal,
@@ -148,6 +150,25 @@ describe('consoleColonyTrade', () => {
     expect(held(), 'paid in this very response: held for its chip, as ever').eq(2);
     await motion.drive(runColonyTradeRewards(), 'the reward run');
     expect(held()).eq(0);
+  });
+
+  /*
+   * …AND NOBODY MAY HOLD THE KIND AT ALL: a trade with Enceladus, Titan or Miranda and no card for what it pays. The
+   * server pays nothing; the trade held its three microbes and flew them to a counter that does not exist — named in six
+   * whole games of the autopilot (2026-12-12) by the rail's judge.
+   */
+  it('an income no card of the trader\'s can hold is neither held nor flown', async () => {
+    const none = (m?: ColonyTradeManifestModel) => ({colonyTradeManifest: m, thisPlayer: {tableau: []}}) as unknown as PlayerViewModel;
+    const microbes = manifest({tradeIncome: {benefit: ColonyBenefit.ADD_RESOURCES_TO_CARD, quantity: 3, cardResource: CardResource.MICROBE}, bonusRecipients: []});
+    armColonyTrade(ColonyName.TRITON, 'red');
+    detectColonyTrade(none(microbes));
+    seedColonyTradeRewardHold(none(), none(microbes));
+    expect(panelRewardHold.cardRes['microbe'] ?? 0).eq(0);
+    noteTransferTrail('spec:homeless');
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
+    const trail = transferTrailTail(400).map((e) => e.ev);
+    expect(trail.slice(trail.lastIndexOf('spec:homeless') + 1).filter((ev) => ev.startsWith('run:')), 'no wave for a unit with nowhere to land').deep.eq([]);
+    expect(colonyTradeState.phase, 'the trade goes on').eq('awaiting');
   });
 
   it('the chip waves release the holds and hand over to awaiting', async () => {

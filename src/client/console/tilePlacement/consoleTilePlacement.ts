@@ -132,7 +132,7 @@ import {OceanAdjacencyBonusModel} from '@/common/models/OceanAdjacencyBonusModel
 import {TilePlacementRecordModel} from '@/common/models/TilePlacementRecordModel';
 import {
   TilePlacementPhase, PlacementBonus, TileRect,
-  placementBonuses, printedBonusRepeats, verifyPlacement, findSpace, applySpacePreview, applyVacatePreview,
+  paidPrintedBonuses, placementBonuses, printedBonusRepeats, verifyPlacement, findSpace, applySpacePreview, applyVacatePreview,
   MOVE_LIFT_MS, MOVE_CARRY_MS, MOVE_LAND_MS, moveSceneMs, moveSourceRect,
   TILE_FLIGHT_MS, TILE_SETTLE_MS, TILE_REDUCED_MS, TILE_ARM_SAFETY_MS,
   PlacementPrice, StockReading, placementPriceVerdict, SPROUT_PROFILE, TILE_SPROUT_MS, SPROUT_BONUS_LIFT_T,
@@ -711,7 +711,7 @@ export function detectTilePlacement(
   // An OCEAN COVER grants no printed bonuses (the server skipped them:
   // `coveringExistingTile`) — flying them would be a lie about money.
   const space = prevSpaces !== undefined ? findSpace(prevSpaces, spaceId) : undefined;
-  pendingBonuses = landed.covers === undefined && space !== undefined ? placementBonuses(space.bonus) : [];
+  pendingBonuses = landed.covers === undefined && space !== undefined ? paidPrintedBonuses(opts?.placements, spaceId, placementBonuses(space.bonus)) : [];
   // A MULTIPLIED printed bonus (TR79): the server's record of THIS placement says how many times each icon paid.
   pendingBonusRepeats = printedBonusRepeats(opts?.placements, spaceId, pendingBonuses);
   if (landed.replaces !== undefined) {
