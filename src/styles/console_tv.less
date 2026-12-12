@@ -1094,7 +1094,9 @@ html.con-profile-tv {
         /* The couch scale pass 2: the planet and the track are the HERO pair
            of the trade scene — real physical presence, the payment/result
            surfaces stay supporting instruments. */
-        &__hero { flex-basis: 16.5rem; }
+        /* (The column's width is the VARIABLE — everything that stands beside it starts from it: widened by its own flex-basis the
+           column went under the cards of «ЦЕЛЬ НАГРАДЫ» by a third of a planet.) */
+        --colfocus-hero-w: 16.5rem;
         &__planet { --con-planet-size: 13.6rem; }
         &__xtrack { height: 7.4rem; min-height: 6.2rem; }
         &__berths { height: 6.3rem; min-height: 5.2rem; }
