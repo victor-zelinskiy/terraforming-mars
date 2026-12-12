@@ -425,7 +425,7 @@
                       <!-- ONE renderer for a reading with params (PL-160) — never `$t(imp.label)`. A VALUE reading
                            (PL-075 — what one unit is worth here; TR53's «also draws a card») is WORDS beside its icon:
                            it has no «before → after», and a bare «[M€] →» stood on the 4K colony stand. -->
-                      <span v-if="imp.iconClass === '' || imp.value === true" class="con-cards__impact-label">{{ impactText(imp) }}</span>
+                      <span v-if="imp.iconClass === '' || imp.value === true || (imp.from === undefined && imp.amount === undefined)" class="con-cards__impact-label">{{ impactText(imp) }}</span>
                       <span v-if="imp.from !== undefined && imp.to !== undefined" class="con-cards__impact-nums">{{ imp.from }}<span aria-hidden="true"> → </span>{{ imp.to }}</span>
                       <span v-else-if="imp.amount !== undefined && imp.value !== true" class="con-cards__impact-nums">{{ imp.amount > 0 ? '+' : '' }}{{ imp.amount }}</span>
                     </span>
