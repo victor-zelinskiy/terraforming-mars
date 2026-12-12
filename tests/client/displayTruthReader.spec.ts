@@ -132,6 +132,19 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(6_000).map((l) => [l.instrument, l.shown, l.applied]), 'a face drawn without its model prints 0').to.deep.equal([['face/Fighters', '0', '2']]);
   });
 
+  it('THE RACES: a count of a milestone or an award is the server\'s — and a count it never told is a lie of its own', () => {
+    const races = (scores: ReadonlyArray<{color: string, score: number}>) => view({}, {milestones: [{name: 'Gardener', scores}], awards: [{name: 'Banker', scores: [{color: 'red', score: 4}]}]});
+    const told = [{color: 'blue', score: 3}, {color: 'red', score: 0}];
+    document.body.innerHTML = '<b data-ma-score="milestone/Gardener/blue">3</b><span data-ma-score="milestone/Gardener/red">0</span><b data-ma-score="award/Banker/red">4</b>';
+    served(races(told));
+    expect(run(10_000)).to.deep.equal([]);
+    document.body.innerHTML = '<b data-ma-score="milestone/Gardener/blue">0</b>';
+    served(races(told));
+    expect(run(6_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['race/milestone', '0', '3']]);
+    served(races([]));
+    expect(run(6_000).map((l) => [l.instrument, l.shown, l.applied]), 'nobody told it').to.deep.equal([['race/milestone', '0', 'NaN']]);
+  });
+
   it('the hand: what the dock shows and what it says is still on its way are the server\'s hand together', () => {
     served(view());
     document.body.innerHTML = '<div class="con-handdock" data-hand-total="1" data-hand-held="2"></div>';
