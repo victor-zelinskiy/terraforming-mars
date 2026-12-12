@@ -38,6 +38,9 @@ describe('ActionEffectChip — the VP reading', () => {
     expect(w.find('.action-effect-chip--steady').exists(), 'the neutral register').to.eq(true);
     expect(w.find('.action-effect-chip__vp').exists(), 'the reading still names itself').to.eq(true);
     expect(w.find('[data-chip-vp-steady]').exists(), 'with no server note it still says «VP unchanged»').to.eq(true);
+    // The count once: «1 → 1» drawn like the real move beside it was a change that is none.
+    expect(w.find('.action-effect-chip__arrow').exists(), 'no arrow to the same number').to.eq(false);
+    expect(w.find('[data-chip-steady]').text()).to.eq('1');
     w.unmount();
   });
 
