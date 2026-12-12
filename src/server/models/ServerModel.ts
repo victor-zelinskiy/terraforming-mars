@@ -1,5 +1,6 @@
 import {campaignLineageOf} from '../campaign/CampaignMissionSetup';
 import {CardModel} from '../../common/models/CardModel';
+import {railGainsOf} from './railGains';
 import {ratingSkipMarkOf} from './skippedRating';
 import {Color} from '../../common/Color';
 import {IGame} from '../IGame';
@@ -303,6 +304,7 @@ export class Server {
       pendingInitialActions: player.pendingInitialActions.map((c) => c.name),
       ...(player.cardPaymentOwed !== undefined ? {cardPaymentOwed: {...player.cardPaymentOwed}} : {}),
       thisPlayer: thisPlayer,
+      railGains: railGainsOf(player),
       waitingFor: this.getWaitingFor(player, player.getWaitingFor()),
       // A staged cell parked behind an interloper prompt (deferredInputBatch)
       // — the client's honest «committed, one more prompt first» witness.

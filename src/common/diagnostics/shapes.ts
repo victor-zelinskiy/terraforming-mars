@@ -536,6 +536,9 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     // in a waiting room (info) while its windows were cured one by one, and rose at zero on main 7dd84d13e2: a whole
     // Autopilot pass on the couch's layout (54 games, three worlds) and a nightly monkey (638 walks) named none (#360).
     {name: 'unanswered-intent', re: /^unanswered-intent:(\S+) — /, tier: 'defect', parts: [1]},
+    // THE RAIL's TRUTH — a scene holds (and will fly) more than the server paid (`resourceTransfer/railTruth.ts`), by channel.
+    {name: 'rail-truth', re: /^rail-truth:(\S+) — /, tier: 'info', parts: [1],
+      why: 'a waiting room: the first passes say which tellers of the rail promise more than was paid; each is cured, and the class rises to defect at zero'},
     {name: 'broken', re: /^(\S+) — /, tier: 'defect', parts: [1]},
   ],
   // ── a module's own net ended a wait (`client/diagnostics/netEnded.ts`): one class per net, counted until judged ───
