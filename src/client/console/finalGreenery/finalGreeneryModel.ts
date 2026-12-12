@@ -87,6 +87,7 @@ export const QUEUE_LABEL = 'Finale order';
 export const SEAT_DONE = 'Finished';
 export const SEAT_PLACING = 'Placing greeneries';
 export const SEAT_WAITING = 'Waiting';
+export const SEAT_ANSWERING = 'Answers a question';
 export const SEAT_YOU = 'you';
 /** The stage words (the eyebrow's right pill). */
 export const STAGE_PICK = 'Cell choice';
@@ -277,12 +278,13 @@ export function finaleStageOf(facts: {
   return 'wait';
 }
 
-export type FinaleSeatState = 'done' | 'placing' | 'waiting';
+export type FinaleSeatState = 'done' | 'placing' | 'answering' | 'waiting';
 export type FinaleSeat = {color: Color, name: string, state: FinaleSeatState, viewer: boolean};
 
 /**
  * THE FINALE ORDER — every seat's place in the phase, in the table's order: done (placed all it could, or
- * stopped — the server's `finalGreenery.done`), placing (the seat holding the finale prompt), waiting for its turn.
+ * stopped — the server's `finalGreenery.done`), placing (the seat holding the finale prompt), answering (a pick the
+ * placement triggered is asked of this seat — «ЖДЁМ ОТВЕТА: player2» stood over a row that said player2 waits), waiting for its turn.
  */
 export function finaleQueue(
   players: ReadonlyArray<{color: Color, name: string, isWaitingForInput?: boolean, waitingForKind?: string}>,
@@ -297,7 +299,7 @@ export function finaleQueue(
     return {
       color: p.color,
       name: p.name,
-      state: done.includes(p.color) ? 'done' : (asked || (viewer && viewerInFinale)) ? 'placing' : 'waiting',
+      state: done.includes(p.color) ? 'done' : (asked || (viewer && viewerInFinale)) ? 'placing' : p.isWaitingForInput === true ? 'answering' : 'waiting',
       viewer,
     };
   });

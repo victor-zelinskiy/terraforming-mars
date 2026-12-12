@@ -13,7 +13,7 @@
           <span v-if="row.corporation !== ''" class="con-ovd__rcorp">{{ $t(row.corporation) }}<template v-if="row.difficulty !== undefined"> · <span class="con-ovd__rdiff">{{ $t(row.difficulty) }}</span></template></span>
           <span v-else-if="row.difficulty !== undefined" class="con-ovd__rcorp con-ovd__rdiff">{{ $t(row.difficulty) }}</span>
         </span>
-        <span class="con-ovd__rgap">{{ row.isWinner ? '' : '−' + row.gapToWinner }}</span>
+        <span class="con-ovd__rgap">{{ row.isWinner || row.gapToWinner === 0 ? '' : '−' + row.gapToWinner }}</span>
         <span class="con-ovd__rtotal">{{ row.total }}<i class="con-ovd__runit">{{ $t('VP') }}</i></span>
       </div>
     </div>
