@@ -118,14 +118,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
-            sleep 60
-            sudo apt-get update || true
-          done
-          exit 1
+        run: bash scripts/ci/install-chromium.sh
       # (Not a verdict: a game red by the harness's own guards is the Autopilot's to judge — the census reads its screens.)
       - name: A whole game under the census (${{ matrix.seeds }})
         continue-on-error: true
@@ -171,14 +164,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
-            sleep 60
-            sudo apt-get update || true
-          done
-          exit 1
+        run: bash scripts/ci/install-chromium.sh
       - name: The visual tour under the census
         continue-on-error: true
         env:
@@ -221,14 +207,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
-            sleep 60
-            sudo apt-get update || true
-          done
-          exit 1
+        run: bash scripts/ci/install-chromium.sh
       # (Not a verdict: a red spec is the E2E workflow's to judge — the census reads the screens its specs stand on.)
       - name: The suite's shard under the census
         continue-on-error: true

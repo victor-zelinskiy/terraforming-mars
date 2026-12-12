@@ -52,14 +52,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
-            sleep 60
-            sudo apt-get update || true
-          done
-          exit 1
+        run: bash scripts/ci/install-chromium.sh
       - name: A tour of the console's screens, walked again and again
         env:
           TM_E2E_REACTIVE_CENSUS: gate

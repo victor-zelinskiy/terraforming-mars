@@ -173,14 +173,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "::warning::playwright install failed (attempt $attempt) — retrying in 60 s"
-            sleep 60
-            sudo apt-get update || true
-          done
-          exit 1
+        run: bash scripts/ci/install-chromium.sh
       # A game that names a class still PASSES (the class is filed — the report is read); what fails a game is the
       # harness's own guards (a stall nobody cured, a Vue error, a page that died) and a table nobody moves.
       - name: Whole games in a real browser (${{ matrix.seeds }})
