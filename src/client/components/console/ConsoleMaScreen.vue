@@ -553,7 +553,8 @@ function raceFootText(it: ConsoleMaItem): string {
   case 'lead': return $t('You lead');
   case 'tie': return $t('Tied for the lead');
   case 'behind': return translateTextWithParams('Behind by ${0}', [String(maAwardGap(it))]);
-  default: return $t('No race yet');
+  // (Everybody at one number: a tie, and a tie for the first place PAYS every seat of it — «no race» denied points the rail counts.)
+  default: return $t(it.scores.length > 0 ? 'All level' : 'No race yet');
   }
 }
 /** Mouse/touch parity: a click focuses the tile; a click on the focused

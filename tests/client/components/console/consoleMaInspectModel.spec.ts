@@ -36,11 +36,14 @@ describe('consoleMaInspectModel', () => {
     it('tie for 2nd → each tied gets 2', () => {
       expect(projectAwardVp([5, 2, 2], 3)).to.deep.eq([5, 2, 2]);
     });
-    it('all zero → nobody places (no meaningful projection)', () => {
-      expect(projectAwardVp([0, 0, 0], 3)).to.deep.eq([0, 0, 0]);
+    it('all zero → a tie for 1st like any other: 5 each (`tests/console/awardVpProjection.spec.ts` asks the server)', () => {
+      expect(projectAwardVp([0, 0, 0], 3)).to.deep.eq([5, 5, 5]);
     });
-    it('a 0 score never takes 2nd place', () => {
-      expect(projectAwardVp([5, 0, 0], 3)).to.deep.eq([5, 0, 0]);
+    it('zeros below one leader share 2nd', () => {
+      expect(projectAwardVp([5, 0, 0], 3)).to.deep.eq([5, 2, 2]);
+    });
+    it('a lone seat has no awards', () => {
+      expect(projectAwardVp([5], 1)).to.deep.eq([0]);
     });
   });
 
@@ -80,12 +83,12 @@ describe('consoleMaInspectModel', () => {
       expect(v.rows.filter((r) => r.projectedVp === 5)).to.have.length(2);
     });
 
-    it('nobody has scored → no-race tone, no VP', () => {
+    it('nobody has scored → no leader, and the tie\'s points all the same', () => {
       const v = buildMaInspect(
         item({kind: 'award', myColor: R, scores: [{color: R, score: 0}, {color: B, score: 0}]}),
         players(R, B));
       expect(v.summary).to.deep.eq({tone: 'no-race'});
-      expect(v.rows.every((r) => r.projectedVp === undefined)).to.eq(true);
+      expect(v.rows.map((r) => r.projectedVp)).to.deep.eq([5, 5]);
     });
 
     it('a funded award still shows the standings (only WHO wins matters)', () => {
@@ -218,7 +221,7 @@ describe('consoleMaInspectModel', () => {
         players(R, B));
       expect(v.nobodyLeads).to.eq(true);
       expect(v.rows).to.have.length(2);
-      expect(v.rows.every((r) => !r.isLeader && r.projectedVp === undefined)).to.eq(true);
+      expect(v.rows.every((r) => !r.isLeader && r.projectedVp === 5)).to.eq(true);
     });
   });
 });

@@ -137,7 +137,7 @@
               <span class="con-mafocus__dot" :class="'player_bg_color_' + displayInspect.owner.color" aria-hidden="true"></span>
               <span>{{ $t('Claimed') }} · <b>{{ displayInspect.owner.name }}</b></span>
             </div>
-            <div v-if="displayInspect.nobodyLeads" class="con-mafocus__nolead" data-ma-nolead>{{ $t('Nobody leads yet') }}</div>
+            <div v-if="displayInspect.nobodyLeads" class="con-mafocus__nolead" data-ma-nolead>{{ $t('Nobody leads yet — a tie would give each 5 VP') }}</div>
             <!-- How the BOT counts this one in THIS game (the registry's generated line) — and an award's push. -->
             <div v-if="displayInspect.botRule !== undefined" class="con-mafocus__botrule" data-ma-bot-rule>
               <span>{{ ruleText(displayInspect.botRule.criterion) }}</span>

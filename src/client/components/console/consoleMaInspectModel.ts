@@ -27,6 +27,7 @@
  */
 import {Color} from '@/common/Color';
 import {Message} from '@/common/logs/Message';
+import {awardLeaders} from '@/common/models/awardDisplay';
 import {maDisplayName} from '@/client/components/ma/maArt';
 import {ConsoleMaItem} from '@/client/components/console/consoleMaModel';
 
@@ -100,13 +101,15 @@ export type MaInspectView = {
  * Engine-faithful award VP projection (mirrors `giveAwards` in
  * `calculateVictoryPoints.ts`): a SINGLE 1st gets 5 (and, in 3+ player games,
  * the next distinct group gets 2); a TIE for 1st gives every tied player 5 and
- * awards no 2nd place. A 0 score never places (a degenerate all-low endgame is
- * not a meaningful mid-game projection — "только уместную инфу"). Returns VP
- * per index, aligned to the sorted-desc scores.
+ * awards no 2nd place. ZERO PLACES LIKE ANY SCORE: the server pays both seats of
+ * a 0 : 0 award five points, and the rail counts them the moment it is funded —
+ * a page that said «no race» beside «VP 35 → 40» left those points unexplained.
+ * Held to the server's own count by `tests/console/awardVpProjection.spec.ts`.
+ * Returns VP per index, aligned to the sorted-desc scores.
  */
 export function projectAwardVp(scoresDesc: ReadonlyArray<number>, playersCount: number): Array<number> {
   const vp = scoresDesc.map(() => 0);
-  if (scoresDesc.length === 0 || scoresDesc[0] === 0) {
+  if (scoresDesc.length < 2) { // (a lone seat has no awards)
     return vp;
   }
   const top = scoresDesc[0];
@@ -123,12 +126,10 @@ export function projectAwardVp(scoresDesc: ReadonlyArray<number>, playersCount: 
   // 2nd place exists only in 3+ player games (engine: remaining length > 1).
   if (playersCount >= 3) {
     const restIdx = scoresDesc.map((_s, i) => i).filter((i) => i !== firstIdx[0]);
-    const secondScore = restIdx.reduce((max, i) => Math.max(max, scoresDesc[i]), 0);
-    if (secondScore > 0) {
-      for (const i of restIdx) {
-        if (scoresDesc[i] === secondScore) {
-          vp[i] = 2;
-        }
+    const secondScore = Math.max(...restIdx.map((i) => scoresDesc[i]));
+    for (const i of restIdx) {
+      if (scoresDesc[i] === secondScore) {
+        vp[i] = 2;
       }
     }
   }
@@ -170,11 +171,12 @@ export function buildMaInspect(
     return (b.score - a.score) || (a.viewer ? -1 : b.viewer ? 1 : 0);
   });
   const topScore = sorted.length > 0 ? sorted[0].score : 0;
-  const leaderCount = sorted.filter((r) => r.score === topScore && topScore > 0).length;
+  const leaders = new Set(kind === 'award' ? awardLeaders(item.scores).map((l) => l.color) : sorted.filter((r) => r.score === topScore && topScore > 0).map((r) => r.color));
+  const leaderCount = leaders.size;
   const maxBar = Math.max(1, kind === 'milestone' && threshold !== undefined ? threshold : topScore);
-  // A race at zero ranks nobody and projects no points (the rules pay no place at 0 — nobody has scored).
-  const nobodyLeads = kind === 'award' && topScore === 0;
-  const vp = kind === 'award' && !nobodyLeads ? projectAwardVp(sorted.map((r) => r.score), players.length) : undefined;
+  // Everybody level at zero: nobody is ranked, and the tie's points stand all the same — the server pays them.
+  const nobodyLeads = kind === 'award' && sorted.length > 0 && leaderCount === 0;
+  const vp = kind === 'award' ? projectAwardVp(sorted.map((r) => r.score), players.length) : undefined;
 
   const rows: Array<MaInspectRow> = sorted.map((r, i) => ({
     color: r.color,
@@ -182,7 +184,7 @@ export function buildMaInspect(
     score: r.score,
     viewer: r.viewer,
     rank: 1 + sorted.filter((o) => o.score > r.score).length,
-    isLeader: r.score === topScore && topScore > 0,
+    isLeader: leaders.has(r.color),
     barPct: Math.max(0, Math.min(100, Math.round((r.score / maxBar) * 100))),
     projectedVp: vp !== undefined && vp[i] > 0 ? vp[i] : undefined,
     canClaim: kind === 'milestone' ? (r.claimable || (threshold !== undefined && r.score >= threshold)) : undefined,
@@ -237,7 +239,7 @@ function buildSummary(
     return {tone: 'progress', gap: Math.max(0, (threshold ?? 0) - (viewer?.score ?? 0))};
   }
   // award-standings
-  if (topScore === 0) {
+  if (leaderCount === 0) {
     return {tone: 'no-race'};
   }
   const myScore = viewer?.score ?? 0;
