@@ -10,18 +10,35 @@
  * did, and a wrong one reads as a wrong payout: the row dips below what it stood at and a chip of the wrong size flies.
  *
  * ONE JUDGE FOR ALL OF THEM, at the one place they all pass: the apply block. The server counts every gain of every row
- * (`PlayerViewModel.railGains`), so the difference between two views is what the seat was really PAID between them, the
- * losses of the same answer aside; what the block's seeders hold together may never be more. Who lied is read off the
- * transfer trail beside the line. It names and cures nothing: the row still ends on the committed number.
+ * (`PlayerViewModel.railGains`), so two views say what the seat was PAID between them and — by what the row moved — what it
+ * LOST; what the block's seeders hold together on either side may never be more. The sides are judged apart: a price in the
+ * same answer would otherwise cover a lie of its own size. A price that LEFT the row before the commit (a tile's, flown off
+ * the digits) is no promise of a gain: its departure hold is taken off both readings. Who lied is read off the transfer
+ * trail beside the line. It names and cures nothing: the row still ends on the committed number.
  *
  * The other direction — a gain no scene tells — is the story book's (`untold`), not this one's.
  */
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {Resource} from '@/common/Resource';
 import {invariantBroken} from '@/client/diagnostics/invariant';
-import {railRowKey, RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {railRowKey, RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
-export type RailLie = {row: string, held: number, paid: number};
+export type RailLie = {row: string, side: 'gain' | 'loss', held: number, paid: number};
+/** What the scenes hold on each row of the rail right now: gains still to land, losses still to leave. */
+export type RailSides = {gain: Readonly<Record<string, number>>, loss: Readonly<Record<string, number>>};
+
+export function railSides(departed: ReadonlyArray<ResourceTransferSpec> = []): RailSides {
+  const rows = (stock: Readonly<Record<string, number>>, production: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries([
+    ...Object.entries(stock).map(([resource, n]) => [railRowKey({channel: 'stock', resource}), n]),
+    ...Object.entries(production).map(([resource, n]) => [railRowKey({channel: 'production', resource}), n]),
+  ]);
+  const gain = rows(panelRewardHold.stock, panelRewardHold.production);
+  for (const spec of departed) {
+    gain[railRowKey(spec)] = (gain[railRowKey(spec)] ?? 0) - spec.amount;
+  }
+  return {gain, loss: rows(panelRewardHold.stockLoss, panelRewardHold.productionLoss)};
+}
 
 const POOLS: ReadonlyArray<{row: string, of: (player: PublicPlayerModel) => number}> = [
   ...([
@@ -35,32 +52,33 @@ const POOLS: ReadonlyArray<{row: string, of: (player: PublicPlayerModel) => numb
   {row: railRowKey({channel: 'stock', resource: RATING_RAIL_KEY}), of: (player) => player.terraformRating},
 ];
 
-/** The rows the block's scenes hold more of than the server paid between the two views (pure). */
-export function railLies(
-  before: PlayerViewModel | undefined, after: PlayerViewModel | undefined,
-  heldBefore: Readonly<Record<string, number>>, heldAfter: Readonly<Record<string, number>>): Array<RailLie> {
-  const [was, now] = [before?.railGains, after?.railGains];
-  if (before === undefined || after === undefined || was === undefined || now === undefined || before.id !== after.id) {
+/** The rows the block's scenes hold more of, on either side, than the two views say was paid (pure). */
+export function railLies(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, was: RailSides, now: RailSides): Array<RailLie> {
+  const [counted, counts] = [before?.railGains, after?.railGains];
+  if (before === undefined || after === undefined || counted === undefined || counts === undefined || before.id !== after.id) {
     return [];
   }
   // (A count that FELL is a server that loaded the game anew: nothing between the two views can be read off it.)
-  if (POOLS.some(({row}) => (now[row] ?? 0) < (was[row] ?? 0))) {
+  if (POOLS.some(({row}) => (counts[row] ?? 0) < (counted[row] ?? 0))) {
     return [];
   }
-  return POOLS.flatMap(({row, of}) => {
-    const held = (heldAfter[row] ?? 0) - (heldBefore[row] ?? 0);
+  return POOLS.flatMap(({row, of}): Array<RailLie> => {
+    const moved = of(after.thisPlayer) - of(before.thisPlayer);
     // (A pool set outright — a loss and a gain in one write — is read by what it moved.)
-    const paid = Math.max((now[row] ?? 0) - (was[row] ?? 0), of(after.thisPlayer) - of(before.thisPlayer));
-    return held > paid ? [{row, held, paid}] : [];
+    const gained = Math.max((counts[row] ?? 0) - (counted[row] ?? 0), moved);
+    const held = (side: 'gain' | 'loss'): number => (now[side][row] ?? 0) - (was[side][row] ?? 0);
+    return [
+      ...(held('gain') > gained ? [{row, side: 'gain' as const, held: held('gain'), paid: gained}] : []),
+      ...(held('loss') > gained - moved ? [{row, side: 'loss' as const, held: held('loss'), paid: gained - moved}] : []),
+    ];
   });
 }
 
-/** The apply block's last word — the transport's and the poll's alike. */
-export function auditRailTruth(
-  before: PlayerViewModel | undefined, after: PlayerViewModel | undefined,
-  heldBefore: Readonly<Record<string, number>>, heldAfter: Readonly<Record<string, number>>): void {
-  for (const lie of railLies(before, after, heldBefore, heldAfter)) {
+/** The apply block's last word — the transport's and the poll's alike. `was` — the sides as the block opened. */
+export function auditRailTruth(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, was: RailSides, now: RailSides = railSides()): void {
+  for (const lie of railLies(before, after, was, now)) {
     const channel = lie.row.startsWith('production:') ? 'production' : lie.row.endsWith(`:${RATING_RAIL_KEY}`) ? 'rating' : 'stock';
-    invariantBroken(`rail-truth:${channel}`, `${lie.row}: the scenes of one answer hold +${lie.held}, the server paid +${lie.paid}`);
+    const sign = lie.side === 'gain' ? '+' : '−';
+    invariantBroken(`rail-truth:${channel}`, `${lie.row}: the scenes of one answer hold ${sign}${lie.held}, the server ${lie.side === 'gain' ? 'paid' : 'took'} ${sign}${lie.paid}`);
   }
 }

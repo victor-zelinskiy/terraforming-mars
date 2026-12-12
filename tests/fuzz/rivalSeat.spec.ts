@@ -451,6 +451,23 @@ describe('the rival seat — every question of a seat is answered over the wire'
       expect(rivalSteering(view, new ConstRandom(0.6)).map(({word}) => word)).to.deep.eq(['sp:Aquifer']);
       expect(rivalSteering(view, new ConstRandom(0.9))).to.deep.eq([]);
     });
+
+    it('a trade is one menu in four of a seat with a free fleet — and every one of them while the viewer looks at the colonies', () => {
+      const view = {
+        thisPlayer: {name: 'Rival', color: 'blue', tableau: [], megacredits: 40}, game: {generation: 3, gameOptions: {}},
+        waitingFor: {type: 'or', title: 'A menu', buttonLabel: '', options: [
+          {...plain, type: 'and', options: [
+            {...plain, type: 'or', options: [{...plain, type: 'option', title: 'Pay 9 M€'}]},
+            {...plain, type: 'colony', coloniesModel: [{name: 'Luna', isActive: true, colonies: []}]},
+          ]},
+          passing,
+        ]},
+      } as unknown as SeatView;
+      const words = (n: number, watched?: boolean) => rivalSteering(view, new ConstRandom(n), watched).map(({word}) => word);
+      expect([words(0.2), words(0.28), words(0.9), words(0.9, true)]).to.deep.eq([['trade', 'pass'], ['pass'], [], ['trade']]);
+      expect(rivalSteering(view, new ConstRandom(0), true)[0].answer).to.deep.eq(
+        {type: 'or', index: 0, response: {type: 'and', responses: [{type: 'or', index: 0, response: {type: 'option'}}, {type: 'colony', colonyName: 'Luna'}]}});
+    });
   });
 
   it('A PLAYWRIGHT SPEC LOADS IT WITH NOTHING OF THE SERVER: every module it reaches is the tests\' own, `src/common`\'s or the page\'s pure functions', () => {

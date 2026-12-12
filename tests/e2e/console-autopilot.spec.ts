@@ -852,7 +852,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
    * `stood` — NO answer to a seat's question was taken, and the table waits for that seat: the game ends here, `stuck`,
    * with what was observed (CI #238's game 159005 found it out ten minutes later, from a table nobody moved).
    */
-  const rivalsMove = async (): Promise<'stood' | 'moved' | 'still'> => {
+  const rivalsMove = async (watched = false): Promise<'stood' | 'moved' | 'still'> => {
     let moves = 0;
     rivalDid = [];
     for (const rival of rivals) {
@@ -867,7 +867,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
               o.cards.filter((c) => TERRAFORMING_SP.includes(c.name)).map((c) => `${c.name}${c.isDisabled === true ? '✗' : '✓'}`));
             log.push(`[RIVAL-MENU g${view.game.generation}: ${shown.length > 0 ? shown.join(' ') : 'no terraforming project'} · ${asked.options.map((o) => o.type).join(',')}]`);
           }
-          return rivalSteering(view, rivalRng);
+          return rivalSteering(view, rivalRng, watched);
         }, rivalRng);
         for (const refusal of move.refused) {
           if (refusal.word.startsWith('sp:') && !spRefusedNamed.has(refusal.word)) {
@@ -1155,7 +1155,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
             }
           }
         }
-        const theirs = await rivalsMove();
+        const theirs = await rivalsMove((await look(page)).frames.some((frame) => frame.startsWith('colonies')));
         for (let i = 0; i < 6 && await page.locator(SYSTEM_CARD).count() > 0; i++) {
           await press('Escape', 500);
         }
