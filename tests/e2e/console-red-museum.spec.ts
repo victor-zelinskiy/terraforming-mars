@@ -691,9 +691,9 @@ for (const preset of PRESETS) {
       const redScene = await armProbe(redPage, CLEAN);
       const stopBlue = await storyboard(page, preset.id, 'rival-blue');
       await confirmCell(redPage);
-      // BLUE's page is the one watched: a page BEHIND another paints a frame a second, and its scene took twenty (#410 —
-      // `replayRivalCityPaysCards.bottle` holds the scene itself to its pace, on the bottle's clocks).
-      await page.bringToFront();
+      // (RED's page stays in FRONT: its two tokens are a second of flight, and a page behind another paints a frame a
+      // second — brought behind, it showed one of them. BLUE's scene is slow there and whole: its record is the order of
+      // its beats, never their length — that is `replayRivalCityPaysCards.bottle`'s, on the bottle's clocks, #410.)
       await expect.poll(async () => cellOf(await wireOf(request, playerId), CLEAN)?.tileType,
         {timeout: 30_000, message: 'red\'s city never reached the clean cell'}).toBe(TileType.CITY);
       await expect.poll(async () => (await readProbe(blueScene)).idleAt, {timeout: 40_000, message: 'blue never saw the city pay'}).toBeDefined();
