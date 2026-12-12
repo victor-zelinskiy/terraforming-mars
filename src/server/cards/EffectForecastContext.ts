@@ -45,6 +45,8 @@ export type EffectForecastContext = {
    * for the branch-independent pass.
    */
   branchPos?: number;
+  /** The operation draws cards by its own effect — they are in hand before a question that comes after it (Mars University's). */
+  draws?: true;
 };
 
 /** One tile the operation places, as the tile triggers see it. */
