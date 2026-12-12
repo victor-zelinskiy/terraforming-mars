@@ -150,6 +150,7 @@ html.con-profile-tv .con-coltile--dock .con-coltile__kicker { font-size: var(--c
     /* «ВАШ ИТОГ»'s sprites are rem-sized (`.con-task__opt-res`) — the rail's glyph zoom is for px glyphs and rides
        `--con-ui-scale`; on a rem sprite it would scale twice on the TV (a 4K ocean the size of the card's tag). */
     &__gains .con-colfocus__rglyph--lg { zoom: 1.25; }
+    &__gains .con-colfocus__rglyph--lg > .con-task__opt-res { zoom: 1; } /* (nothing to give back: this slot rides no scale) */
     &__chips {
         display: flex;
         flex-wrap: wrap;
