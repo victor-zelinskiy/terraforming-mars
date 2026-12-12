@@ -163,6 +163,8 @@
                 <span class="con-mafocus__row-score">{{ r.score }}</span>
                 <span v-if="r.projectedVp !== undefined" class="con-mafocus__row-vp" data-unfold-late>+{{ r.projectedVp }} {{ $t('VP') }}</span>
                 <span v-else-if="r.canClaim === true" class="con-mafocus__row-ready" data-unfold-late>✓</span>
+                <!-- (The mark's column stands in every row of a race that has one: without it «35 ✓» stood left of «20».) -->
+                <span v-else-if="claimColumn" class="con-mafocus__row-ready con-mafocus__row-ready--none" aria-hidden="true">✓</span>
               </div>
             </div>
           </div>
@@ -458,6 +460,10 @@ const meterWidth = computed((): string => {
  * the list state renders. It uses the PINNED view past the commit, so the
  * ceremony states the economy that was actually paid.
  */
+/** Some seat of the race wears the «✓» — its column stands in every row. */
+const claimColumn = computed((): boolean => {
+  return displayInspect.value.rows.some((r) => r.projectedVp === undefined && r.canClaim === true);
+});
 const railView = computed((): MaRailView => {
   return buildMaRail({
     item: heldItem.value ?? props.item,

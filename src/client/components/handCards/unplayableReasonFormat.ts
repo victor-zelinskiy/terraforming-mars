@@ -8,6 +8,7 @@
  */
 
 import {UnplayableReason} from '@/common/cards/UnplayableReason';
+import {Resource} from '@/common/Resource';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
@@ -231,6 +232,16 @@ const COUNT_MESSAGE_LABELS: Readonly<Record<string, string>> = {
   'Requires leading ${0} resolution(s) at once': 'Leadership',
 };
 
+/** A production requirement names its resource («Доход стали 0/1»). */
+const PRODUCTION_LABELS: Readonly<Partial<Record<Resource, string>>> = {
+  [Resource.MEGACREDITS]: 'Income of M€',
+  [Resource.STEEL]: 'Income of steel',
+  [Resource.TITANIUM]: 'Income of titanium',
+  [Resource.PLANTS]: 'Income of plants',
+  [Resource.ENERGY]: 'Income of energy',
+  [Resource.HEAT]: 'Income of heat',
+};
+
 /** The compact counter's label (an English i18n key), or undefined when the
  * reason has no counter presentation and must keep the full line. */
 function compactLabelKey(r: UnplayableReason): string | undefined {
@@ -240,7 +251,8 @@ function compactLabelKey(r: UnplayableReason): string | undefined {
   case 'tr':
     return 'TR';
   case 'production':
-    return 'Production';
+    // WHICH production — «Доход 0/1» under a card of a bare icon told nobody what is short.
+    return (r.resource !== undefined ? PRODUCTION_LABELS[r.resource] : undefined) ?? 'Production';
   case 'globalParameter':
     return r.globalParameter === undefined ? undefined : GLOBAL_PARAMETER_LABELS[r.globalParameter];
   case 'count':
