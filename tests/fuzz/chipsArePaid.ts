@@ -11,6 +11,7 @@ import {cardResourceIcon, NET_PHASE} from '../../src/server/cards/actionPreviews
 import {actionPreview} from '../../src/server/models/actionPreview';
 import {effectForecastForAction, effectForecastForPlay} from '../../src/server/models/effectForecast';
 import {cardPlayPreview, previewableCard} from '../../src/server/models/cardPlayPreview';
+import {reactionsOf} from './reactionsArePaid';
 
 /*
  * WHAT A CARD's CHIPS SAY IS WHAT ITS PLAY PAYS (the second half of `shownIsPaid.ts`: the composer's own numbers). Before
@@ -18,7 +19,7 @@ import {cardPlayPreview, previewableCard} from '../../src/server/models/cardPlay
  * server builder its route calls; when the chain that answer opened is closed, it holds the chips to what the event
  * stream recorded for that very card.
  */
-export type ChipFinding = {parts: ReadonlyArray<string>, what: string, seat: Color};
+export type ChipFinding = {invariant: 'P-chip' | 'P-reaction', parts: ReadonlyArray<string>, what: string, seat: Color};
 export type PreviewReader = (player: IPlayer, card: CardName) => {play?: ActionPreview, action?: ActionPreview};
 
 /** The rows a chip and an event can both name: a seat's stock, its production, its rating, its draw, the card's own pool. */
@@ -106,6 +107,8 @@ export function paidRows(events: ReadonlyArray<GameEvent>, roots: ReadonlySet<nu
       take('tr', event.impact.tr ?? 0);
     } else if (event.type === 'cards-drawn') {
       take('cards', event.impact.cardsDrawn ?? 0);
+    } else if (event.type === 'cards-discarded' && by === 'colony') {
+      take('cards', -(event.impact.cardsDiscarded ?? 0)); // (Pluto's «draw one, discard one» is no card gained)
     } else if (event.type === 'card-resource-changed') {
       (event.impact.cardResources ?? []).filter((moved) => moved.target === card)
         .forEach((moved) => take(`on the card:${cardResourceIcon(moved.cardResource)}`, moved.amount));
@@ -210,11 +213,13 @@ export function previewsOf(player: IPlayer, name: CardName): {play?: ActionPrevi
 }
 
 /** `picked` — cards off the deck were CHOSEN in this chain: the stream records a card dealt, not one kept or bought. */
-type Pending = {picked: boolean, seat: Color, card: CardName, roots: ReadonlySet<number>, kind: 'play' | 'action', branches: ReadonlyArray<Reading>};
+type Pending = {picked: boolean, seat: Color, card: CardName, roots: ReadonlySet<number>, kind: 'play' | 'action', branches: ReadonlyArray<Reading>, preview: ActionPreview};
 
 export class ChipsArePaid {
   public looks = 0;
   public compared = 0;
+  /** The table's reactors held to their lines of the forecast (`reactionsArePaid.ts`). */
+  public reactions = 0;
   private before: {seat: Color, seen: number, previews: Map<CardName, {play?: ActionPreview, action?: ActionPreview}>} | undefined;
   private readonly open: Array<Pending> = [];
 
@@ -262,7 +267,7 @@ export class ChipsArePaid {
           continue;
         }
         this.looks++;
-        this.open.push({picked: false, seat: before.seat, card, kind, roots, branches: preview.branches.map((branch, position) => ({branch, position}))
+        this.open.push({picked: false, seat: before.seat, card, kind, roots, preview, branches: preview.branches.map((branch, position) => ({branch, position}))
           // (A branch that picks a SEAT may take from the very seat it pays — its rows are the answer's.)
           .filter(({branch}) => branch.available !== false && !branch.steps.some((step) => step.kind === 'input' && step.input.type === 'player'))
           .map(({branch, position}) => {
@@ -289,10 +294,22 @@ export class ChipsArePaid {
         continue;
       }
       this.compared++;
+      const available = pending.preview.branches.map((branch, position) => ({position, whole: wholeBranch(pending.preview, branch), can: branch.available !== false})).filter((branch) => branch.can);
+      const reactions = reactionsOf(pending.preview, available, events.filter((event) => pending.roots.has(event.correlationId)), pending.seat, pending.card);
+      this.reactions += reactions.compared;
+      for (const miss of reactions.off) {
+        out.push({invariant: 'P-reaction', seat: pending.seat, parts: [miss.source, miss.row, miss.foretold ? 'told' : 'untold', pending.kind],
+          what: `the ${pending.kind} of ${pending.card}: the composer said ${miss.source} answers ${miss.row} ${miss.told}${miss.foretold ? '' : ' (no line of it)'} — it paid ${miss.paid}`});
+      }
       const best = readings[0];
+      if (process.env.DUMP === pending.card && (best.off.length > 0 || reactions.off.length > 0)) {
+        const lean = (e: any) => `${e.direction === 'gain' ? '+' : '-'}${e.amount}${e.icon}${e.note ? '(' + e.note + ')' : ''}${e.current !== undefined ? `[${e.current}>${e.resulting}]` : ''}${e.vetoed ? '!veto' : ''}${e.implied ? '~' : ''}`;
+        process.stderr.write(`DUMP ${pending.card} ${pending.kind}\n` + pending.preview.branches.map((b, i) => ` branch ${i} ${b.available}: ${b.effects.map(lean).join(' ')} steps ${b.steps.map((x) => x.kind).join(',')} | facts ${[...(pending.preview.forecast?.facts ?? []), ...(pending.preview.forecast?.byBranch?.[i] ?? [])].map((f) => `${f.source.name}:${f.certainty}:${f.timing}:${f.effects.map(lean).join('')}`).join(' ; ')}`).join('\n') + '\n' +
+          events.filter((e) => pending.roots.has(e.correlationId)).map((e) => ` ev ${e.id}<${e.parentId ?? ''} ${e.type} ${e.player} ${(e.source as any)?.card ?? (e.source as any)?.name ?? e.source?.kind} ${e.trigger ?? ''} ${JSON.stringify({...e.impact, snapshot: undefined})}`).join('\n') + '\n');
+      }
       if (best.off.length > 0) {
         const word = (of: (row: string) => number) => best.off.map((row) => `${row} ${of(row)}`).join(', ');
-        out.push({seat: pending.seat, parts: [pending.kind, pending.card, best.off.join('+')],
+        out.push({invariant: 'P-chip', seat: pending.seat, parts: [pending.kind, pending.card, best.off.join('+')],
           what: `the ${pending.kind} of ${pending.card} showed ${word((row) => best.branch.rows.get(row) ?? 0)} and paid ${word((row) => sum(paid.get(row) ?? []))}${pending.branches.length > 1 ? ` (the nearest of ${pending.branches.length} branches)` : ''}`});
       }
     }

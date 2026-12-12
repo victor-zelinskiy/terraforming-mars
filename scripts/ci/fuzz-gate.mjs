@@ -19,7 +19,7 @@
  *     (`batchTwin.ts`), or not one batch whose second answer waited for its own question; `campaigns` — no campaign
  *     played to its finale, or none of them carried a card over or took a bid (`campaignFuzz.ts`); `shown` — not one
  *     number of a seat's reward page was held to what its sitting paid (`shownIsPaid.ts`); `chips` — fewer plays and
- *     actions than games had their chips held to what the card paid (`chipsArePaid.ts`);
+ *     actions than games had their chips held to what the card paid, or the table's answers to what they paid (`chipsArePaid.ts`);
  *   · `unplayed` — a name of a coverage axis nobody played in any shard (`fuzzCoverage.ts`), and not on the list of
  *     names that have a reason; `outside` — a name that was played and is in no axis' list: the list is wrong.
  *
@@ -87,7 +87,7 @@ const merged = {
   games: 0, steps: 0, views: 0, botTurns: 0, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0,
   reload: {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0},
   campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0},
-  reads: {}, shown: {looks: 0, compared: 0}, chips: {looks: 0, compared: 0}, batches: {games: 0, pairs: 0, landed: 0, waited: 0}, answered: {}, neverAnswered: inEvery(reports.map((report) => report.neverAnswered ?? [])), refusals: {},
+  reads: {}, shown: {looks: 0, compared: 0}, chips: {looks: 0, compared: 0, reactions: 0}, batches: {games: 0, pairs: 0, landed: 0, waited: 0}, answered: {}, neverAnswered: inEvery(reports.map((report) => report.neverAnswered ?? [])), refusals: {},
   coverage: {played: {}, missing: {}, outside: {}, boards: {}, modes: {}, phases: {}, expansions: {}, endedAtGeneration: {}, cards: {}},
   classes: [],
 };
@@ -178,8 +178,9 @@ if (floor > 0) {
   if (merged.shown.compared === 0) {
     reason('shown', `${merged.shown.looks} reward page(s) were read while a sitting paid, and not one number of them was held to what was paid`);
   }
-  if (merged.chips.compared < merged.games) {
-    reason('chips', `${merged.chips.compared} play(s) and action(s) in ${merged.games} game(s) had their chips held to what the card paid — fewer than one a game`);
+  if (merged.chips.compared < merged.games || merged.chips.reactions < merged.games) {
+    reason('chips', `${merged.chips.compared} play(s) and action(s) in ${merged.games} game(s) had their chips held to what the card paid, ` +
+      `${merged.chips.reactions} answer(s) of the table to what it paid — fewer than one a game`);
   }
   if (merged.batches.pairs === 0 || merged.batches.waited === 0) {
     reason('batches', `${merged.batches.games} game(s) were played again in batches: ${merged.batches.pairs} pairs, ${merged.batches.waited} of them waited`);
