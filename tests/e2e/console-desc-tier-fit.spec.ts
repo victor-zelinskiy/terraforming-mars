@@ -19,8 +19,9 @@ import {ActionDescTier, actionDescTier} from '../../src/client/console/descTier'
  * Two halves:
  *  · LIVE — the real tiles of the council-seat fixture (Teractor's effect,
  *    Council Seat's, the Tardigrades' action, the parties'): no brief /
- *    regular caption is clipped; on 4K the fit has visibly run (a step is
- *    standing), at 1080 the ladder alone holds.
+ *    regular caption is clipped. (A step need not be STANDING: the couch's
+ *    short list stands in wider tiles, `.con-efx__list.con-roomy`, and its
+ *    captions fit at their own tier — the fit itself is proven by the sweep.)
  *  · CORPUS — every caption the information model can print (the curated
  *    `short`s and the uncurated first rule lines, RU) poured through a clone
  *    of a live caption, in the host's real column and real font, stepped by
@@ -165,9 +166,7 @@ for (const preset of PRESETS) {
       const teractor = liveEffects.find((c) => c.text.startsWith('Метки Земли дешевле'));
       expect(teractor, 'Teractor\'s effect caption stands in the explorer').toBeDefined();
       expect(teractor!.clipped, `«${teractor!.text}» reads whole (${teractor!.tier})`).toBe(false);
-      if (preset.id === 'tv4k') {
-        expect(liveEffects.some((c) => c.stepped), 'on 4K the fit has run — a step stands in the 222 px column').toBe(true);
-      } else {
+      if (preset.id === 'fhd') {
         expect(liveEffects.filter((c) => c.stepped).map((c) => c.text), 'at 1080 no step is needed').toEqual([]);
       }
       await shoot(page, preset.id, '01-explorer');

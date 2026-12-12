@@ -131,6 +131,9 @@ export function runHydroMarkerGlide(args: RunMarkerArgs): HydroMarkerDirectorHan
   args.onPhase('glide');
   const glideAt = s(t.chargeMs);
   const prog = {p: 0};
+  const rise = reduced ? 0 : conLogicalPx(MARKER_LIFT_LOGICAL_PX); // in the profile's scale
+  // How high this leg goes, said by the leg itself: its top is one moment of an eased glide, and a frame may step over it.
+  marker.dataset.markerRise = String(rise);
   tl.to(prog, {
     p: 1,
     duration: s(t.liftMs + t.glideMs),
@@ -139,7 +142,7 @@ export function runHydroMarkerGlide(args: RunMarkerArgs): HydroMarkerDirectorHan
       const p = prog.p;
       const x = from.x + (to.x - from.x) * p;
       const y = from.y + (to.y - from.y) * p;
-      const lift = reduced ? 0 : Math.sin(p * Math.PI) * conLogicalPx(MARKER_LIFT_LOGICAL_PX); // small arc off the rail, in the profile's scale
+      const lift = Math.sin(p * Math.PI) * rise; // small arc off the rail
       const scale = reduced ? startScale : startScale * (1.12 - 0.12 * p);
       setAt({x, y}, scale, lift);
     },

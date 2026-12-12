@@ -49,6 +49,16 @@ describe('a stage\'s head stands clear of the discard pile — measured through 
     expect(chassis, 'a padding in transit would be measured as the centre').to.not.match(/transition/);
   });
 
+  it('a WORKSPACE head\'s right zone is MOVED clear of the plate, never given room: a margin wraps the filters beside it', () => {
+    const plate = read('src', 'styles', 'console_discard_pile.less').replace(/\/\*[\s\S]*?\*\//g, '');
+    const moved = blockOf(plate, '\n.con-wshead__trailing.con-dpile-clear {');
+    expect(moved, 'the rule').to.match(/transform: translateX\(-@con-dpile-clear\);/);
+    expect(moved, 'no room is taken from the line').to.not.match(/margin|padding|width/);
+    // Only the heads whose zone is elastic give way inside their own line.
+    const roomy = Array.from(plate.matchAll(/\n([^\n{}]*\.con-wshead__trailing\.con-dpile-clear)\s*\{[^}]*margin-right/g), (m) => m[1]);
+    expect(roomy).to.deep.equal([':is(.con-wshead--flow, .con-parl__head) > .con-wshead__trailing.con-dpile-clear']);
+  });
+
   it('the head measures at its own centre, asks the module, and writes one variable', () => {
     const fn = blockOf(head, '\nfunction standClear(): void {');
     expect(fn, 'standClear').to.not.equal('');
