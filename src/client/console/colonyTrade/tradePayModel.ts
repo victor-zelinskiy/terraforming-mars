@@ -42,7 +42,8 @@ export function tradePayEntries(options: ReadonlyArray<SelectOptionModel>, text:
     const resource = meta?.resource;
     return {
       title: text(option.title),
-      iconClass: meta?.icon !== undefined ? iconClass(meta.icon) : '',
+      // (A trade that costs NOTHING wears no price's picture: the coin of «Заплатить 9 M€» stood before «Торговать бесплатно».)
+      iconClass: meta?.icon !== undefined && meta.amount !== 0 ? iconClass(meta.icon) : '',
       preview: resource !== undefined ? `${resource.current} → ${resource.resulting}` : '',
     };
   });
