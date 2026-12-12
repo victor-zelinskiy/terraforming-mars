@@ -157,9 +157,9 @@ type StartPlayedFamily = {
   receiving: boolean,
 };
 
-/** The start families, in tableau order. Corporation and preludes ALWAYS
- *  stand (a destination exists before anything flies); the rest join only
- *  once they hold cards (a CEO start, a future variant). */
+/** The start families, in tableau order. Corporation and preludes stand from the first frame (a destination exists before
+ *  anything flies) — the preludes where the game deals them: an empty «ПРОЛОГИ» place in a game of «Корпорация → Готово»
+ *  promised a card that would never come. The rest join only once they hold cards (a CEO start, a future variant). */
 const CORE_FAMILIES: ReadonlyArray<PlayedCategoryKey> = ['corporation', 'prelude'];
 const EXTRA_FAMILIES: ReadonlyArray<PlayedCategoryKey> = ['ceo', 'active', 'automated', 'events'];
 
@@ -291,7 +291,8 @@ const families = computed((): ReadonlyArray<StartPlayedFamily> => {
       receiving,
     };
   };
-  const out = CORE_FAMILIES.map(build);
+  const dealsPreludes = props.playerView.game.gameOptions?.expansions?.prelude !== false;
+  const out = CORE_FAMILIES.map(build).filter((fam) => fam.key !== 'prelude' || dealsPreludes || fam.count > 0 || fam.receiving || fam.topKey !== undefined);
   for (const key of EXTRA_FAMILIES) {
     const fam = build(key);
     if (fam.count > 0 || fam.receiving) {

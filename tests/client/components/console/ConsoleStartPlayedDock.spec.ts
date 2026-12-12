@@ -70,6 +70,21 @@ describe('ConsoleStartPlayedDock (the compact «РАЗЫГРАНО · owner» de
     wrapper.unmount();
   });
 
+  it('a game that deals no preludes prepares no place for them — until one is on the table anyway', () => {
+    const noPreludes = (tableau: Array<CardName>) => {
+      const v = view(tableau);
+      (v as unknown as {game: unknown}).game = {automa: undefined, gameOptions: {expansions: {prelude: false}}};
+      return v;
+    };
+    const empty = make(noPreludes([]));
+    expect(empty.find('[data-splayed-fam="corporation"]').exists()).to.be.true;
+    expect(empty.find('[data-splayed-fam="prelude"]').exists(), 'an empty «ПРОЛОГИ» promised a card that never comes').to.be.false;
+    empty.unmount();
+    const held = make(noPreludes([CardName.DONATION]));
+    expect(held.find('[data-splayed-fam="prelude"]').exists(), 'a prelude a card brought').to.be.true;
+    held.unmount();
+  });
+
   it('RECEIVING an empty family (the corporation play): the top slot becomes the armed front anchor, fills at the reveal, the count ticks 0 → 1', async () => {
     armPlayedHero(CardName.THARSIS_REPUBLIC, false, {manualTableOpen: false, host: 'workspace'});
     playedHeroState.phase = 'preparing';

@@ -24,6 +24,7 @@
  */
 
 import {reactive} from 'vue';
+import {consoleState} from '@/client/console/consoleRouter';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 
 /** The press-and-hold threshold, ms (fixed — see the header). */
@@ -38,6 +39,15 @@ export const notifHoldState = reactive({
 let timer: (() => void) | undefined;
 /** A completed hold's trailing release edge is consumed exactly once. */
 let pendingReleaseConsume = false;
+
+/**
+ * THE CARD'S DOOR INTO THE PARLIAMENT — the ONE answer its label and the press both read. A card about the Parliament shown
+ * over the Parliament opens nothing («X → ОТКРЫТЬ ПАРЛАМЕНТ» over the very table): there its detail is the journal's, like
+ * any other card's with a chain behind it.
+ */
+export function noticeOpensParliament(notice: {cta?: {action: string}}): boolean {
+  return notice.cta?.action === 'open-parliament' && consoleState.section !== 'parliament';
+}
 
 /**
  * Start tracking a hold for `noteId`; `onFire` runs once when the threshold
