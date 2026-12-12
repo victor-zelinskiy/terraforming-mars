@@ -105,6 +105,7 @@
       :initial="s.comment"
       :maxLength="400"
       :title="'Describe the problem'"
+      :placeholder="'A few words about what you were doing'"
       @commit="emit('typed', $event)"
       @cancel="emit('typed', undefined)"
     />

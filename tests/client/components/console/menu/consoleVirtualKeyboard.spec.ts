@@ -14,6 +14,7 @@ import {defineComponent, h, nextTick, reactive} from 'vue';
 import {globalConfig} from '../../getLocalVue';
 import {$t} from '@/client/directives/i18n';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {menuPadState} from '@/client/console/menu/consoleMenuPad';
 import ConsoleVirtualKeyboard from '@/client/components/console/menu/ConsoleVirtualKeyboard.vue';
 
 /** What a host reads through its ref — the component's whole contract with its parents. */
@@ -274,6 +275,7 @@ describe('ConsoleVirtualKeyboard — the on-screen keyboard of a name entry', ()
   it('a physical keyboard is a convenience of the same entry — and it leaves with the keyboard', async () => {
     const {wrapper, heard} = mountUnderHost({initial: 'Vi'});
     await settle();
+    expect(menuPadState.textEntry, 'the console\'s key bridge is silent while a text is typed — the keyboard says so itself').to.eq(true);
     expect(physicalKey('k'), 'a character is typed').to.eq(true);
     expect(physicalKey('Backspace')).to.eq(true);
     expect(physicalKey('ArrowLeft'), 'a key it has no use for is left alone').to.eq(false);
@@ -282,9 +284,34 @@ describe('ConsoleVirtualKeyboard — the on-screen keyboard of a name entry', ()
     expect(heard).to.deep.eq([['update', 'Vik'], ['update', 'Vi'], ['commit', 'Vi'], ['cancel']]);
 
     wrapper.unmount();
+    expect(menuPadState.textEntry, 'the keys are the console\'s again').to.eq(false);
     expect(document.body.querySelector('.cm-vk-overlay'), 'the panel left the page').to.eq(null);
     expect(physicalKey('Enter'), 'and its window listener with it').to.eq(false);
     expect(heard).to.have.length(4);
+  });
+
+  it('a key the entry takes is heard by nobody behind it — Enter ends the entry, it does not open it again', async () => {
+    mountUnderHost({initial: 'Vi'});
+    await settle();
+    const behind: Array<string> = [];
+    const bridge = (e: KeyboardEvent): void => {
+      behind.push(e.key);
+    };
+    window.addEventListener('keydown', bridge);
+    try {
+      for (const key of ['k', 'Backspace', 'Enter', 'Escape', 'ArrowLeft']) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+      }
+    } finally {
+      window.removeEventListener('keydown', bridge);
+    }
+    expect(behind, 'only the key it has no use for').to.deep.eq(['ArrowLeft']);
+  });
+
+  it('an empty field asks for what its host wants written', async () => {
+    mountUnderHost({placeholder: 'A few words about what you were doing'});
+    await settle();
+    expect(text('.cm-vk-field__text')).to.eq($t('A few words about what you were doing'));
   });
 
   /*

@@ -12,7 +12,7 @@
 
       <!-- Draft display (read-only — the virtual keyboard is the ONLY editor). -->
       <div class="cm-vk-field" :class="{'cm-vk-field--empty': value === ''}">
-        <span class="cm-vk-field__text">{{ value !== '' ? value : $t('Enter a player name') }}</span>
+        <span class="cm-vk-field__text">{{ value !== '' ? value : $t(placeholder) }}</span>
         <span class="cm-vk-field__caret" aria-hidden="true"></span>
         <span class="cm-vk-field__count">{{ value.length }}/{{ maxLength }}</span>
       </div>
@@ -78,6 +78,7 @@ import {$t} from '@/client/directives/i18n';
 import {VkLayout, resolveUserKeyboardLayouts} from '@/client/components/console/menu/consoleKeyboardLayouts';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {menuPadState} from '@/client/console/menu/consoleMenuPad';
 
 /** How many painted frames the mount may wait for its ref before the keyboard gives up — and says so. */
 const MOUNT_FRAMES_MAX = 10;
@@ -87,6 +88,8 @@ const props = defineProps({
   initial: {type: String, default: ''},
   maxLength: {type: Number, default: 32},
   title: {type: String, default: 'Player name'},
+  /** English i18n source of what an empty field asks for. */
+  placeholder: {type: String, default: 'Enter a player name'},
   /** English i18n source for a validation message shown above the keys. */
   issue: {type: String, default: ''},
 });
@@ -277,25 +280,18 @@ function applyLayout(): void {
 }
 // ── Physical keyboard (desktop convenience; Deck is pad-only) ───────
 function onPhysicalKey(e: KeyboardEvent): void {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    emit('commit', value.value);
+  const does = e.key === 'Enter' ? () => emit('commit', value.value) :
+    e.key === 'Escape' ? () => emit('cancel') :
+      e.key === 'Backspace' ? () => press('{bksp}') :
+        e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey ? () => press(e.key) : undefined;
+  if (does === undefined) {
     return;
   }
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    emit('cancel');
-    return;
-  }
-  if (e.key === 'Backspace') {
-    e.preventDefault();
-    press('{bksp}');
-    return;
-  }
-  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    e.preventDefault();
-    press(e.key);
-  }
+  // A key the entry takes goes no further: its host ends the entry INSIDE the commit, and the console's bridge, next in
+  // line for the same event, would read Enter as A on the row that opens it again.
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  does();
 }
 
 onMounted(() => {
@@ -321,8 +317,13 @@ onMounted(() => {
     });
   });
   window.addEventListener('keydown', onPhysicalKey, {capture: true});
+  // THE ENTRY OWNS THE PHYSICAL KEYBOARD, whoever its host is (`consoleKeyBridge` — a key is the console's or the text's,
+  // never both). Each host used to say it for itself, and the report of a problem never did: Enter saved the comment and,
+  // through the bridge, opened the keyboard again; Escape gave the draft up and left the review behind it.
+  menuPadState.textEntry = true;
 });
 onBeforeUnmount(() => {
+  menuPadState.textEntry = false;
   window.removeEventListener('keydown', onPhysicalKey, {capture: true});
   keyboard?.destroy();
   keyboard = undefined;
