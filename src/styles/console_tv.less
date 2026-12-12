@@ -2215,6 +2215,19 @@ html.con-profile-tv {
         b { font-size: 1.35rem; line-height: 1.15; }
     }
 
+    /* «ЗАПАСЫ»: the count beside the card's name was the one figure of the line with no size of its own — 14 px on 4K. */
+    .con-exr__detail-count { font-size: 1.2rem; }
+
+    /* THE ALBUM'S SPINE STANDS WHERE IT STOOD: the foot centred its spine and its status as one group, so the sentence of a
+       confirmed choice pushed «LB 1/2 RB» to the left edge. The spine keeps the middle, the words stand beside it. */
+    .con-carry__foot:not(.con-carry__foot--tenders) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        > :first-child:not(:only-child) { grid-column: 2; }
+        > .con-carry__status:not(:only-child) { grid-column: 3; justify-self: start; }
+        > .con-carry__status:only-child { grid-column: 1 / -1; justify-self: center; }
+    }
+
     /* THE DIAL'S KEYS KEEP THEIR ROOM IN EVERY ROW: the couch's two bumpers are 4.4rem wide, the column reserved 3.4 — the row
        under the cursor pushed its figure (and the «−1 · 0 · +1» of the planetary events) a letter to the left of the others. */
     .con-lanes__keys, .con-ares__keys { min-width: 4.6rem; }
