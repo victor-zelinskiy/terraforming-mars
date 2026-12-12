@@ -723,7 +723,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       }
       // (A NOTICE hangs over whatever stands below by its nature — it comes by itself and goes by itself, and its own corner
       //  yields to a head line. The plate this class asks about was LEFT there by a stage.)
-      if (plate !== undefined && plate.closest('.notifications-layer') === null) {
+      if (plate !== undefined && plate.closest('.notifications-layer, .con-notice') === null) {
         m.cover.plate = sigOf(plate);
       }
       // (THE EDGE OF A LIST THAT STILL SCROLLS — `passingUnder`: the measure says so, the judge decides.)
