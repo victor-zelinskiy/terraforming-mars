@@ -225,7 +225,9 @@
    and the reward chip beside the stage already state — so on the Deck the cause
    stands on the rail only while no availability note needs its room. The
    `:has()` is anchored on the cause itself, never on a root. */
-html.con-profile-handheld .con-extdraw__status-cause:has(+ .con-cards__verdict + .con-extdraw__avail) {
+html.con-profile-handheld .con-extdraw__status-cause:has(+ .con-cards__verdict + .con-extdraw__avail),
+/* …and the couch: its type is half again as large, the same four members left «Принятая резолюция берёт…» — half a sentence. */
+html.con-profile-tv .con-extdraw__status-cause:has(+ .con-cards__verdict + .con-extdraw__avail) {
     display: none;
 }
 .con-extdraw__status .con-extdraw__avail {
