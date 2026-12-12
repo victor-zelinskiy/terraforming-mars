@@ -82,7 +82,8 @@ export function paidRows(events: ReadonlyArray<GameEvent>, roots: ReadonlySet<nu
   const rows = new Map<string, Array<Movement>>();
   const chain = events.filter((event) => roots.has(event.correlationId));
   // (What an EFFECT paid in answer — the card's own included, Topsoil Contract's M€ — is the forecast's, not the chips'.)
-  const reactions = new Set(chain.filter((event) => event.type === 'effect-triggered').map((event) => event.id));
+  // (Nor is a COPIED action's: it has chips of its own, in the composer of its own — Dutch Mountains over Delta Project.)
+  const reactions = new Set(chain.filter((event) => event.type === 'effect-triggered' || event.type === 'copied-action').map((event) => event.id));
   let afterTile = false;
   for (const event of chain) {
     afterTile ||= event.type === 'tile-placed';
@@ -120,15 +121,16 @@ export function paidRows(events: ReadonlyArray<GameEvent>, roots: ReadonlySet<nu
 const sum = (movements: ReadonlyArray<Movement>): number => movements.reduce((total, movement) => total + movement.n, 0);
 
 /**
- * Every sum the chips may honestly have said for a row. A loss or a rating that comes AFTER a tile may be the cell's — a
- * hazard beside it, the 0 °C ocean — or the card's own (Noctis City pays its energy then), so both readings stand. A
+ * Every sum the chips may honestly have said for a row. What comes AFTER a tile may be the cell's — a hazard beside it, an
+ * Ares neighbour, the 0 °C ocean — or the card's own (Noctis City pays its energy then), so both readings stand. A
  * payment counts only where the chips name a price, and the price is the first of them: what the player buys after it —
  * a drawn card, a neighbour's offer — is their own choice.
  */
-function honestSums(movements: ReadonlyArray<Movement>, row: string, named: boolean): ReadonlyArray<number> {
+function honestSums(movements: ReadonlyArray<Movement>, named: boolean): ReadonlyArray<number> {
   const own = movements.filter((movement) => movement.by === 'card');
-  const cells = own.filter((movement) => movement.afterTile && (movement.n < 0 || row === 'tr'));
-  const sums = [sum(own), ...cells.map((_, i) => sum(own) - sum(cells.slice(i)))];
+  const cells = own.filter((movement) => movement.afterTile);
+  const fixed = sum(own) - sum(cells);
+  const sums = [...cells.reduce((all, cell) => new Set([...all, ...[...all].map((total) => total + cell.n)]), new Set([fixed]))];
   if (named) {
     // (A card that pays every colony bonus — and, on a card's own pool, a unit it took from itself: Ants on Ants.)
     sums.push(sum(own) + sum(movements.filter((movement) => movement.by === 'colony')));
@@ -154,9 +156,9 @@ function leftAlone(preview: ActionPreview, kind: 'play' | 'action', branch: Acti
     Units.keys.forEach((unit) => out.add(`production:${unit}`));
   }
   // (Which store pays is the answer's: the supply, or the same resource kept on a card.)
-  if (branch.steps.some((step) => step.kind === 'input' && step.input.choiceContext?.mode === 'spend-source')) {
-    out.add('stock:steel');
-  }
+  const stores = branch.steps.flatMap((step) => step.kind === 'input' && step.input.type === 'or' ? step.input.options : [])
+    .flatMap((option) => option.type === 'option' && option.metadata !== undefined && 'effects' in option.metadata ? option.metadata.effects ?? [] : []);
+  stores.filter((effect) => effect.direction === 'cost').map(rowOf).forEach((row) => row !== undefined && out.add(row));
   if ([...(preview.preSteps ?? []), ...branch.steps].some((step) => step.kind === 'spendHeat' || (step.kind === 'input' && step.input.spendHeatPrompt !== undefined))) {
     out.add('stock:heat');
   }
@@ -177,7 +179,7 @@ type Reading = {title: string, rows: Rows, whole: boolean, leftAlone: ReadonlySe
 function differences(shown: Reading, paid: Paid): Array<string> {
   const keys = new Set([...shown.rows.keys(), ...(shown.whole ? paid.keys() : [])]);
   return [...keys].filter((row) => !shown.leftAlone.has(row) &&
-    !honestSums(paid.get(row) ?? [], row, shown.rows.has(row)).includes(shown.rows.get(row) ?? 0)).sort();
+    !honestSums(paid.get(row) ?? [], shown.rows.has(row)).includes(shown.rows.get(row) ?? 0)).sort();
 }
 
 /** Nothing of the branch is left to an answer, a cell or a bonus picked on the way: its chips are ALL it pays. */

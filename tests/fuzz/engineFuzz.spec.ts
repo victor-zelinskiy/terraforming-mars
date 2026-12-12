@@ -20,6 +20,7 @@ import {playCampaign} from './campaignFuzz';
 import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
 import {describeShrunk, shrink, ShrinkLimits} from './shrink';
 import {ActionPreview} from '../../src/common/models/ActionPreviewModel';
+import {cellPreviewOf} from './cellIsPaid';
 import {previewsOf} from './chipsArePaid';
 import {rewardPageReading} from './shownIsPaid';
 
@@ -102,6 +103,7 @@ function summary(report: FuzzReport): string {
     `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
     `reward pages read while a sitting paid: ${report.shown.looks}, numbers of them held to what was paid: ${report.shown.compared}`,
     `plays and actions whose chips were read: ${report.chips.looks}, held to what the card paid: ${report.chips.compared}, answers of the table held to theirs: ${report.chips.reactions}`,
+    `tiles whose cell's dossier was held to what the tile paid: ${report.cells}`,
     `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged} · saves a restart comes back to, loaded: ${report.reload.rolledBack}`,
     ...FUZZ_AXES.map((axis) => {
       const {of, covered, missing, outside} = coverageOf(report.coverage.played)[axis];
@@ -300,6 +302,20 @@ describe('engineFuzz — random legal games on the real engine', () => {
         return {play: silent(told.play), action: silent(told.action)};
       }});
       expect(lied.violations.filter((violation) => violation.key.startsWith('P-reaction|') && violation.key.includes('untold')), 'the silence is named').to.not.be.empty;
+    }).timeout(60_000);
+
+    /* The dossier of the cell under the cursor — the very preview the console fetches — by what the tile then paid. */
+    it('P-cell — a cell whose printed bonus is one more than the tile pays', () => {
+      const table = fuzzConfig(5001, {space: 2, maxSteps: 400, viewEvery: 1_000_000});
+      const honest = runFuzzGame(table);
+      expect(honest.cells, 'tiles of this game held to their dossier').to.be.greaterThan(5);
+      expect(honest.violations.map((violation) => violation.key).filter((key) => key.startsWith('P-cell'))).to.deep.eq([]);
+      const lied = runFuzzGame(table, {cell: (player, space, prompt) => {
+        const told = cellPreviewOf(player, space, prompt);
+        return told === undefined ? undefined : {...told, immediateFacts: told.immediateFacts.map((fact) =>
+          fact.category === 'printed-placement-bonus' && fact.delta !== undefined ? {...fact, delta: {...fact.delta, amount: fact.delta.amount + 1}} : fact)};
+      }});
+      expect(lied.violations.filter((violation) => violation.key.startsWith('P-cell|')), 'the lie is named').to.not.be.empty;
     }).timeout(60_000);
 
     it('I2 — a question nobody can answer (the judge of the engine, then the generator over the wire model)', () => {
