@@ -258,6 +258,8 @@ export class Player implements IPlayer {
   public terraformRating: number = 20;
   /** Every rating step gained since the server loaded the game (not saved) — `BaseStock.gained`'s twin for the rating. */
   public ratingGained: number = 0;
+  /** …and every resource its cards have gained, by kind (a card's own counter written outright is not counted here). */
+  public readonly cardResourcesGained: Map<CardResource, number> = new Map();
   public hasIncreasedTerraformRatingThisGeneration: boolean = false;
   // TR gained directly from cards / effects (i.e. not from raising a global
   // parameter, whose contribution is tracked in `globalParameterSteps`). Used
@@ -1081,6 +1083,10 @@ export class Player implements IPlayer {
 
     if (card.resourceCount !== undefined) {
       card.resourceCount += count;
+      if (count > 0 && card.resourceType !== undefined) {
+        const holder = this.tableau.has(card.name) ? this : this.game?.getCardPlayerOrUndefined(card.name) ?? this;
+        holder.cardResourcesGained.set(card.resourceType, (holder.cardResourcesGained.get(card.resourceType) ?? 0) + count);
+      }
     }
 
     if (typeof(options) !== 'number' && options.log === true) {

@@ -8,6 +8,9 @@ import {railGainsOf} from '../../src/server/models/railGains';
 import {Server} from '../../src/server/models/ServerModel';
 import {testGame} from '../TestGame';
 import {TestPlayer} from '../TestPlayer';
+import {CardName} from '@/common/cards/CardName';
+import {Dirigibles} from '../../src/server/cards/venusNext/Dirigibles';
+import {Pets} from '../../src/server/cards/base/Pets';
 
 /**
  * WHAT THE SCENES SHOW IS NEVER MORE THAN WHAT WAS PAID (`railTruth.ts`) — the server's running count of every gain, and
@@ -58,6 +61,29 @@ describe('the rail\'s truth', () => {
     const anew = {...view(), railGains: {}};
     expect(railLies(before, anew, NONE, sides({'stock:megacredits': 40}))).to.deep.eq([]);
     expect(railLies(before, {...view(), railGains: undefined}, NONE, sides({'stock:megacredits': 40})), 'a server that does not count').to.deep.eq([]);
+  });
+
+  it('the cards\' counters are rows of it too: a token flown to a card the server has not paid is named by its kind', () => {
+    const [dirigibles, pets] = [new Dirigibles(), new Pets()];
+    player.playedCards.push(dirigibles, pets);
+    const before = view();
+    player.addResourceTo(dirigibles, 2);
+    player.removeResourceFrom(dirigibles, 1);
+    const after = view();
+    const held = (resource: string, n: number) => sides({[`card-resource:${resource}`]: n});
+    expect(after.railGains?.['card-resource:floater'], 'the server counts what a kind gained — a price takes nothing off').to.eq(2);
+    expect(railLies(before, after, NONE, held('floater', 2))).to.deep.eq([]);
+    expect(railLies(before, after, NONE, held('floater', 3))).to.deep.eq([{row: 'card-resource:floater', side: 'gain', held: 3, paid: 2}]);
+    expect(railLies(before, after, NONE, held('animal', 1)), 'the trade\'s target, still parked').to.deep.eq([{row: 'card-resource:animal', side: 'gain', held: 1, paid: 0}]);
+    // (A counter a card writes outright is read by what it moved.)
+    pets.resourceCount += 1;
+    expect(railLies(after, view(), NONE, held('animal', 1))).to.deep.eq([]);
+    beginPanelRewardHold([{channel: 'card-resource', resource: 'floater', amount: 2, targetCard: CardName.DIRIGIBLES}]);
+    try {
+      expect(railSides().gain['card-resource:floater'], 'what the scenes hold on the cards is read beside the rows').to.eq(2);
+    } finally {
+      clearPanelRewardHold();
+    }
   });
 
   it('a price that left the row before the commit is no promise of a gain', () => {
