@@ -157,6 +157,11 @@ export function notePadRung(rung: string): void {
   padRung = rung;
 }
 
+/** The rung that took the press in flight, for the trail (`inputEcho.recordInputTrail`); `undefined` — no rung named itself. */
+export function pressTaker(): string | undefined {
+  return padRung === '' ? undefined : padRung;
+}
+
 /** A press enters the ladder. */
 export function beginPadPress(): void {
   padRung = '';

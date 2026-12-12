@@ -340,7 +340,7 @@ export function recordVerbAbsorbed(verdict: 'moving' | 'still' | 'unproven'): vo
  */
 export type InputTrailHow = 'taken' | 'dropped' | string;
 const TRAIL_MAX = 24;
-const trail: Array<{at: number, what: string, how: InputTrailHow}> = [];
+const trail: Array<{at: number, what: string, how: InputTrailHow, by?: string}> = [];
 /** Every press edge and direction the router ever saw — a count that only grows («did the player touch anything»). */
 let trailCount = 0;
 
@@ -349,9 +349,9 @@ export function inputTrailCount(): number {
   return trailCount;
 }
 
-export function recordInputTrail(what: string, how: InputTrailHow, at: number = Date.now()): void {
+export function recordInputTrail(what: string, how: InputTrailHow, at: number = Date.now(), by?: string): void {
   trailCount++;
-  trail.push({at, what, how});
+  trail.push({at, what, how, ...(by === undefined ? {} : {by})});
   if (trail.length > TRAIL_MAX) {
     trail.shift();
   }
@@ -359,13 +359,14 @@ export function recordInputTrail(what: string, how: InputTrailHow, at: number = 
 
 /**
  * The trail as one line, oldest first: `confirm −14.2s · nav:down −13.9s · back −12.0s (dropped) · confirm −3.1s
- * (absorbed by decision-settle)`. A press that was simply taken says nothing after its age — the exceptions read.
+ * (absorbed by decision-settle) · confirm −1.0s → section:colonies`. A taken press names the rung that took it, when the
+ * pad's ladder named one.
  * Presses older than `maxAgeMs` are another story's and are left out.
  */
 export function inputTrailLine(now: number = Date.now(), maxAgeMs = 120_000): string {
   return trail
     .filter((press) => now - press.at <= maxAgeMs)
-    .map((press) => `${press.what} −${(Math.max(0, now - press.at) / 1000).toFixed(1)}s${press.how === 'taken' ? '' : ` (${press.how})`}`)
+    .map((press) => `${press.what} −${(Math.max(0, now - press.at) / 1000).toFixed(1)}s${press.how !== 'taken' ? ` (${press.how})` : press.by === undefined ? '' : ` → ${press.by}`}`)
     .join(' · ');
 }
 

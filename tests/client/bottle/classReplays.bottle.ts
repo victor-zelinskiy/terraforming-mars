@@ -1552,6 +1552,45 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
   });
 
   /*
+   * A VERB THE PRESS REFUSES IS NOT OFFERED LIT (found behind `invariant/unanswered-intent/select:option`, the autopilot's
+   * game 251049): the player set a decision aside and went to look at the Colonies. A there answers «Finish your current
+   * action first» and opens nothing — under a bar that offered it. The bar is dim by the press's own word
+   * (`colonyPressRefusal`), and X stays a read.
+   */
+  it('the Colonies beside a decision set aside: A says its reason under a dim verb — X still reads the dossier', async () => {
+    const table = await bottleServer().bootFixture('parliament-aquifer-adjourn');
+    bottle = await bootBottle(table);
+    const live = bottle;
+    const top = (): string | undefined => live.frames().map((frame) => frame.split(':')[0]).pop();
+    const offers = (key: BottleKey): string | undefined => live.offered().find((offer) => offer.key === key)?.label;
+    const notice = (): string => (globalThis as unknown as {window: {document: Document}}).window.document.querySelector('.con-notice')?.textContent?.trim() ?? '';
+    await live.advance(4_000);
+    for (let i = 0; i < 12 && top() !== 'draft'; i++) {
+      await live.press('Enter');
+      await live.advance(1_500);
+    }
+    expect(top(), `the sitting is closed and the cards are dealt (bar «${live.bar()}»)`).to.equal('draft');
+    await live.advance(3_000);
+    await live.press('Escape');
+    await live.advance(1_500);
+    expect(top(), `B sets the choice aside (bar «${live.bar()}»)`).to.equal(undefined);
+    await live.press('Period');
+    await live.advance(900);
+    await live.press('ArrowRight');
+    await live.advance(2_500);
+    expect(top(), `the wheel leads to the Colonies (bar «${live.bar()}»)`).to.equal('colonies');
+    expect(offers('Enter'), `the decision owed refuses A, and the bar says so (bar «${live.bar()}»)`).to.equal(undefined);
+    await live.press('Enter');
+    await live.advance(350);
+    expect(notice(), 'the press says why').to.equal('Finish your current action first');
+    expect(offers('KeyX'), 'the dossier is a read: it stays open to the player').to.equal('Inspect');
+    await live.press('KeyX');
+    await live.advance(1_500);
+    expect(offers('Escape'), `X opens it (bar «${live.bar()}»)`).to.equal('Back');
+    expect(classes()).to.deep.equal([]);
+  });
+
+  /*
    * `liveness/stall/presses-no-effect/externaldraw/parliament:committed/deaf` — THE AUTOPILOT IN A REAL BROWSER, the
    * box's game 175 (stage 6, 2026-11-24; the first episode of the pilot that WALKS TO the question): «stall
    * (presses-no-effect): 5s without progress, 8 presses; task: externalDraw; top: parliament:committed; holder: deaf …

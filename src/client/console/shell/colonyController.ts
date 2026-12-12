@@ -1630,6 +1630,33 @@ export function createColonyController(shell: ColonyPort) {
   }
 
   /**
+   * WHY A ON THE GRID OPENS NO STAGE RIGHT NOW (`undefined` — it opens). One reading for the press and for the bar, whose
+   * «Выбрать» is dim while there is one: a press refused under a lit verb reads as a screen that does not answer.
+   *  · a trade still in flight owns the moment ('' — nothing to say, the scene is the reason);
+   *  · another decision is owed: its words, said by the press. A server's own colony pick IS the decision owed and is
+   *    never refused by it; a finished game's stage is the read-only dossier.
+   */
+  const colonyPressRefusal = computed((): string | undefined => {
+    if (isTradeFleetActive() || colonyTradeState.active) {
+      return '';
+    }
+    const dock = colonyDockCursor.active && colonyDocks.value.length > 0;
+    const owed = shell.postGame || (colonyPick.value !== undefined && !dock) ? '' : shell.actionBlockedReason;
+    return owed === '' ? undefined : owed;
+  });
+
+  /** The press meets its refusal: the reason is said when it has words. */
+  function pressRefused(): boolean {
+    if (colonyPressRefusal.value === undefined) {
+      return false;
+    }
+    if (colonyPressRefusal.value !== '') {
+      shell.showNotice(colonyPressRefusal.value);
+    }
+    return true;
+  }
+
+  /**
    * A on the colony grid — standalone section AND embedded step alike.
    * T4: a server SelectColony pick outranks the trade flow; without a pick
    * A descends into the focused colony's FOCUS STAGE (trade intent —
@@ -1641,11 +1668,7 @@ export function createColonyController(shell: ColonyPort) {
     // card). Same guards as the colony descent; the stage carries the
     // server's verdict and its one reason.
     if (colonyDockCursor.active && colonyDocks.value.length > 0) {
-      if (colonyFocusState.open || isTradeFleetActive() || colonyTradeState.active) {
-        return;
-      }
-      if (shell.actionBlockedReason !== '' && !shell.postGame) {
-        shell.showNotice(shell.actionBlockedReason);
+      if (colonyFocusState.open || pressRefused()) {
         return;
       }
       (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.enterDockFocus();
@@ -1690,11 +1713,9 @@ export function createColonyController(shell: ColonyPort) {
     // would take the colonies' final state away from the read-only
     // inspection over an action nobody asked for. The stage's own CTA is
     // dead on its own terms (no offer to answer).
-    if (shell.actionBlockedReason !== '' && !shell.postGame) {
-      shell.showNotice(shell.actionBlockedReason);
-      return;
+    if (!pressRefused()) {
+      enterColonyFocus('trade');
     }
-    enterColonyFocus('trade');
   }
 
   /**
@@ -3149,6 +3170,7 @@ export function createColonyController(shell: ColonyPort) {
     coloniesForRail,
     colonyRailNames,
     colonyCancellable,
+    colonyPressRefusal,
     armedColonyTradeTrack,
     tradeColonyContext,
     tradeableColonyNames,
