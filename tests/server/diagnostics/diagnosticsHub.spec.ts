@@ -703,6 +703,27 @@ describe('diagnostics hub — a stall is filed under its CAUSE, with what stood'
     expect(other, '«unserved, asked card» held by something else is another issue').to.not.deep.eq(a);
   });
 
+  /*
+   * THE COLLECTOR ERASES A STRING IN WHICH A CREDENTIAL's WORD STANDS BEFORE A COLON (#411) — and the story book's flown
+   * tokens are named `token:<story>`: the owner's game of 2026-12-11 left «[Filtered]» for the class, the line and the title.
+   */
+  it('a story of a flown token reaches the collector whole: no string it scrubs reads as a credential — and the tag keeps the class', () => {
+    const SCRUBBED = /(?:password|passwd|secret|api[_-]?key|private[_-]?key|credentials?|auth|token)\s*[:=]\s*\S/i;
+    const page = pageJournal();
+    const line = '[story] untold token:venus-bonus-cell — mismatch, shown ticked — stock:titanium: expected +1, applied +0';
+    const filed = page.ingest({at: 1_000, level: 'warn', text: line, evidence: {...EVIDENCE, tree: ['story:token:venus-bonus-cell#3 2.0s']}}).entry;
+    const event = eventOf(filed, {...FACTS, trail: [filed]}) as unknown as {
+      tags: Record<string, string>, contexts: {cause: Record<string, string>}, extra: {text: string}, breadcrumbs: {values: Array<unknown>},
+    };
+    const strings = (value: unknown): Array<string> => typeof value === 'string' ? [value] :
+      value !== null && typeof value === 'object' ? Object.values(value).flatMap(strings) : [];
+    expect(strings([event.contexts, event.extra, event.breadcrumbs]).filter((text) => SCRUBBED.test(text)), 'what the collector would erase').to.deep.eq([]);
+    expect(event.breadcrumbs.values, 'premise: the trail carries it too').to.have.length(1);
+    expect(event.tags.cause, 'the class as the game files it').to.eq('story/untold/token:venus-bonus-cell/mismatch');
+    expect([event.contexts.cause.class, event.extra.text], 'the collector\'s copy: every word of it still read')
+      .to.deep.eq(['story/untold/token·venus-bonus-cell/mismatch', line.replace('token:', 'token·')]);
+  });
+
   it('THE PROBE\'S SAMPLE of a cause is never the issue of a session\'s stall of that cause — and two samples are still one', () => {
     const closedOf = (session: string) => {
       const page = pageJournal(session);

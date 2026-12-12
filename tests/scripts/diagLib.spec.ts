@@ -173,6 +173,22 @@ describe('npm run diag — an event read as a case', () => {
     expect([parts.cause, parts.evidence, parts.episode, parts.lines, parts.save]).to.deep.eq([[], [], [], [], []]);
   });
 
+  it('the class of a case is the tag\'s — the collector\'s copy of a `token:` story is erased, or written past its scrubber (#411)', async () => {
+    const {readCase} = await load();
+    const CLS = 'story/untold/token:sample-cell/mismatch';
+    const caseOf = (copy: string) => readCase(stallEvent({
+      tags: tags({cause: CLS, shape: 'story/untold', tier: 'defect', story: 'token:sample-cell'}),
+      contexts: {cause: {type: 'default', class: copy, shape: 'story/untold', tier: 'defect', story: copy}},
+    })).cause;
+    for (const copy of ['[Filtered]', 'story/untold/token·sample-cell/mismatch']) {
+      expect([caseOf(copy)?.cls, caseOf(copy)?.dims.story], copy).to.deep.eq([CLS, 'token:sample-cell']);
+    }
+    // A tag is cut at its length: the copy that goes on from it is the whole class.
+    const long = `wait-graph/ceiling/${'sample-'.repeat(30)}end`;
+    const whole = readCase(stallEvent({tags: tags({cause: long.slice(0, 190)}), contexts: {cause: {type: 'default', class: long, shape: 'wait-graph/ceiling', tier: 'defect'}}}));
+    expect(whole.cause?.cls).to.eq(long);
+  });
+
   it('a case is a folder in reading order, a class a README: the cases, the issue, the save, where it is reproduced', async () => {
     const {readCase, caseFolderName, caseFiles, caseSummaryMd, classReadme, safeClassDir} = await load();
     const healed = readCase(stallEvent());
