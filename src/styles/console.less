@@ -22972,7 +22972,9 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
             background-position: center;
             margin: 0;
         }
-        .benefit-glyph__production { transform: scale(0.82); }
+        /* (…and no margins of its own: the card DSL's plate carries 2 px above and 10 below — centred WITH them it stood against
+           the slot's upper edge.) */
+        .benefit-glyph__production { transform: scale(0.82); margin: 0; }
         /* The build-reward glyph is px content (32px) — on TV it scales only
            by the tile's coltile-scale zoom, NOT the rem base, so it read tiny
            next to the rem cells. Add the ui-scale compensation (same channel

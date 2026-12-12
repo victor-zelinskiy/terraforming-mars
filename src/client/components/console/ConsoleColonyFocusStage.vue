@@ -1776,9 +1776,9 @@ const idDescription = computed((): string => {
   if (bonusMode.value) {
     return readingText({label: metadata.value.colony.description, params: []});
   }
-  return readingText(props.intent === 'trade' ?
-    tradeIncomeLine(metadata.value, rewardPosition.value) :
-    {label: metadata.value.trade.description, params: []});
+  // (A BUILD reads what the berth pays — the trade's rule stood under the planet of a settlement being built.)
+  return readingText(props.intent === 'trade' ? tradeIncomeLine(metadata.value, rewardPosition.value) :
+    {label: props.intent === 'build' ? metadata.value.build.description : metadata.value.trade.description, params: []});
 });
 /**
  * The berth a build here lands in — the ONE reading

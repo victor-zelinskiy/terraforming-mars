@@ -550,6 +550,14 @@
         .con-iyield__in b { font-size: 1.02rem; }
         .con-iyield__out b { font-size: 1.9rem; }
         .con-iyield__out .con-iyield__unit { width: 1.6rem; height: 1.6rem; }
+        /* BESIDE A LEVY THE BALANCE IS THE ANSWER: «−10 → 0 + 0 + 0 → +0 = −10» drew its «+0» as the loudest and only green
+           number of the panel over a law that costs ten. The payout steps back among the terms, the net takes the voice. */
+        .con-iyield__reading[data-yield-net] {
+            .con-iyield__out b { font-size: 1.02rem; font-weight: 600; color: fade(@con-text, 80%); }
+            .con-iyield__out .con-iyield__unit { width: 1.1rem; height: 1.1rem; }
+            .con-iyield__net b { font-size: 1.9rem; font-weight: 800; }
+            .con-iyield__net .con-iyield__unit { width: 1.6rem; height: 1.6rem; }
+        }
     }
 }
 

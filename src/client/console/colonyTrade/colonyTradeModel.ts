@@ -25,6 +25,7 @@ import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {ColonyBenefit} from '@/common/colonies/ColonyBenefit';
+import {Resource} from '@/common/Resource';
 import {ColonyMetadata, tradeBenefitAt} from '@/common/colonies/ColonyMetadata';
 import type {Reading} from '@/client/console/readingText';
 import {ColonyTradeRevealRole, ColonyTradeRevealSegment} from '@/common/models/CardDrawRevealModel';
@@ -542,13 +543,23 @@ export function trackWavePlan(
  * THE TRADE LINE AT THE MARKER (colony polish 1, К-2). A tile prints its income with a variable («Draw n cards» —
  * the RU line reads «Доберите X карт»), because on the tile the amount depends on where the marker stands. On the
  * stage the marker stands on ONE cell and the number is known, so a variable on screen is a question the screen
- * could have answered. A CARD DRAW reads its number («Доберите 2 карты» — the Redux Pluto's last two cells too);
- * every other income keeps the printed line, its concrete amount standing in «ВЫ ПОЛУЧИТЕ» beside it.
+ * could have answered. A CARD DRAW reads its number («Доберите 2 карты» — the Redux Pluto's last two cells too), and so
+ * does a STOCK («Получите 13 M€» — «Получите X M€» stood under the Moon beside its own «+13»); an income that goes to a
+ * card keeps the printed line, its concrete amount standing in «ВЫ ПОЛУЧИТЕ» beside it.
  */
+const STOCK_INCOME: Readonly<Partial<Record<string, string>>> = {
+  [Resource.MEGACREDITS]: 'Gain ${0} M€', [Resource.STEEL]: 'Gain ${0} steel', [Resource.TITANIUM]: 'Gain ${0} titanium',
+  [Resource.PLANTS]: 'Gain ${0} plants', [Resource.ENERGY]: 'Gain ${0} energy', [Resource.HEAT]: 'Gain ${0} heat',
+};
 export function tradeIncomeLine(metadata: ColonyMetadata, position: number): Reading {
   const income = tradeBenefitAt(metadata, position);
   if (income.type === ColonyBenefit.DRAW_CARDS && /\bn\b/.test(metadata.trade.description)) {
     return {label: 'Draw ${0} card(s)', params: [String(income.quantity)]};
+  }
+  const unit = income.type === ColonyBenefit.GAIN_RESOURCES && income.quantity > 0 && typeof metadata.trade.resource === 'string' ?
+    STOCK_INCOME[metadata.trade.resource] : undefined;
+  if (unit !== undefined && /\bn\b/.test(metadata.trade.description)) {
+    return {label: unit, params: [String(income.quantity)]};
   }
   return {label: metadata.trade.description, params: []};
 }
