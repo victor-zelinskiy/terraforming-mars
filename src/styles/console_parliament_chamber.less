@@ -479,6 +479,9 @@
     }
     &__slot--focus &__card { .con-cursor-on(); }
     &__slot--winning &__card { --win-on: 1; }
+    /* …but never over the vote's CURSOR: the selected bill's ring hugs the card, and the gold frame painted its two sides —
+       a cursor of two horizontal strokes. The tab and the gold count say «leading»; the frame comes back with the cursor gone. */
+    &__slot--winning&__slot--selected &__card { --win-on: 0; }
     /* THE TAB — «ПРИНИМАЕТСЯ» stands ABOVE the card's top edge, centred (the owner's point 6: never on the face's
        folded corner). keep-px: card px (the card is `zoom`ed: these lengths scale with the face). */
     &__slot-win {
