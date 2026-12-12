@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  boardModeExitKey, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotStepSlot, refusedFirstFocus, refusedPickPress,
+  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotStepSlot, refusedFirstFocus, refusedPickPress,
   startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
 } from '../testing/autopilotHands';
 
@@ -66,6 +66,20 @@ describe('autopilotHands — the rules of a layout both pilots share', () => {
       //  the row's end until the budget walked home and the door answered the opening.)
       expect(startTargetPress([slot('Philares'), slot('Arklight', true)], 1, target(['Philares']))).to.eq('ArrowLeft');
       expect(startPickDisplacesTarget([slot('Philares', true), slot('Arklight', false, true)], 1, target(['Philares']))).to.eq(true);
+    });
+  });
+
+  describe('a layout inside a composer is laid out before the commit', () => {
+    it('the bottle\'s game 9101: two fighters over two cards — to the row from the commit below it, a unit, the next lane, a unit; then the sheet is the others\'', () => {
+      expect(composerLayoutPress({focused: false, below: true, left: 2}, 0)).to.eq('ArrowUp');
+      expect(composerLayoutPress({focused: true, below: false, left: 2}, 2)).to.eq('KeyE');
+      expect(composerLayoutPress({focused: true, below: false, left: 1}, 3)).to.eq('ArrowRight');
+      expect(composerLayoutPress({focused: true, below: false, left: 1}, 4)).to.eq('KeyE');
+      expect(composerLayoutPress({focused: true, below: false, left: 0}, 5)).to.eq(undefined);
+    });
+    it('…a row further down is walked to, and a sheet with no layout is never touched', () => {
+      expect(composerLayoutPress({focused: false, below: false, left: 3}, 1)).to.eq('ArrowDown');
+      expect(composerLayoutPress(undefined, 1)).to.eq(undefined);
     });
   });
 
