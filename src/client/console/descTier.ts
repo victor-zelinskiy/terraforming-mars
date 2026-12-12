@@ -61,6 +61,18 @@ export function actionDescTier(text: string): ActionDescTier {
 
 const TIERS: ReadonlyArray<ActionDescTier> = ['brief', 'regular', 'dense'];
 
+/** The rows of tiles that stand with their captions WHOLE (`roomyCaptions`) — on the couch's list, six lines each. */
+export const ROOMY_MAX_ROWS = 3;
+/**
+ * THE GRID HAS ROOM — few rows, and a caption long enough to be cut by the ordinary tile's three lines. The tile's height is
+ * a layout constant of the grid (the «или» joint stands by it), chosen for a full table; with one to three rows the lower
+ * half of the list stood empty under «Возьмите 2 карты, затем сбросьте любые 2 карты с…» (the 4K pictures, 2026-12-12). The
+ * host wears `con-roomy` then, and the profile's tokens answer it — every tile of the grid alike.
+ */
+export function roomyCaptions(rows: number, captions: ReadonlyArray<string>): boolean {
+  return rows > 0 && rows <= ROOMY_MAX_ROWS && captions.some((text) => actionDescTier(text) === 'dense');
+}
+
 /** The attribute a fitted step rides on — never the tier CLASS, which Vue owns and rewrites. */
 export const DESC_FIT_ATTR = 'data-desc-fit';
 

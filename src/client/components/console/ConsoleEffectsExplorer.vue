@@ -118,7 +118,7 @@
             </template>
           </aside>
 
-          <ConsoleScrollArea ref="list" class="con-efx__list" content-class="con-efx__list-body">
+          <ConsoleScrollArea ref="list" class="con-efx__list" :class="{'con-roomy': roomy}" content-class="con-efx__list-body">
             <!-- ═══ FORECAST MODE — the eight groups as sections, one tile per
                  fact / discount / payment value. ═══ -->
             <template v-if="forecastMode">
@@ -489,7 +489,7 @@ import {armedEffectFormula, easingLine} from '@/client/console/requirementEasing
 import {EffectsExplorerUi, effectsExplorerUi} from '@/client/console/consoleEffectsExplorer';
 import {actionDescTier, stepActionRows} from '@/client/console/consoleCardActions';
 import {fitActionCanvases} from '@/client/console/consoleActionCanvasFit';
-import {fitDescTiers} from '@/client/console/descTier';
+import {fitDescTiers, roomyCaptions} from '@/client/console/descTier';
 import {resolveDetailFit} from '@/client/console/consoleDetailFit';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {$t, translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -1461,6 +1461,18 @@ function scrollFocusedIntoView(): void {
   const fits = group !== null && viewport !== null && group.offsetHeight <= viewport.clientHeight - 2 * 22 * conUiScale();
   listNow.ensureVisible(fits ? group : el, Math.round(22 * conUiScale()));
 }
+/** Few rows and a long rule: the tiles take the height that stood empty (`descTier.roomyCaptions`). The forecast's list
+ *  stands inside a composer's stage, beside the card — it has no empty half, and keeps the ordinary tile. */
+const roomy = computed((): boolean => {
+  return !forecastMode.value &&
+    roomyCaptions(model.value.rows.length, model.value.groups.flatMap((g) => g.tiles.map((tile) => translateText(tileDesc(tile)))));
+});
+/** A taller tile may hold the larger face a shorter one had stepped down from — the next fit grows the captions back. */
+let regrow = false;
+watch(roomy, (): void => {
+  regrow = true;
+  scheduleCanvasFit();
+}, {flush: 'post'});
 function scheduleCanvasFit(): void {
   if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') {
     return;
@@ -1476,7 +1488,8 @@ function scheduleCanvasFit(): void {
       varName: '--efx-fit',
     });
     // The caption's tier is the column's to decide (PL-123): this column is ~20% narrower than the action centre's.
-    fitDescTiers(rootEl.value ?? undefined, {selector: '.con-efx__desc', classPrefix: 'con-efx__desc'});
+    fitDescTiers(rootEl.value ?? undefined, {selector: '.con-efx__desc', classPrefix: 'con-efx__desc', regrow});
+    regrow = false;
     // The dossier column composes rather than scrolls (no reachable
     // scroll context there) — the measured ladder steps it down only as
     // far as a real overflow demands.

@@ -273,7 +273,7 @@
                — a second copy inside the panel was pure duplication.) -->
         </aside>
 
-        <ConsoleScrollArea class="con-cardactions__list" content-class="con-cardactions__list-body" ref="list">
+        <ConsoleScrollArea class="con-cardactions__list" :class="{'con-roomy': roomy}" content-class="con-cardactions__list-body" ref="list">
           <!-- Empty states — never a blank screen; names the hiding filter. -->
           <div v-if="model.tiles.length === 0" class="con-cardactions__empty">
             <span class="con-cardactions__empty-mark" aria-hidden="true">◇</span>
@@ -455,7 +455,7 @@ import {
 import {CountTone, countTone} from '@/client/console/potentialAvailability';
 import {actionRuleText} from '@/client/components/actions/actionDescription';
 import {fitActionCanvases} from '@/client/console/consoleActionCanvasFit';
-import {fitDescTiers} from '@/client/console/descTier';
+import {fitDescTiers, roomyCaptions} from '@/client/console/descTier';
 import {resolveDetailFit} from '@/client/console/consoleDetailFit';
 import {buildActionBatch, repeatActionResponses} from '@/client/console/consoleActionComposer';
 import type {StagedReceipt} from '@/client/console/stagedPlay';
@@ -504,7 +504,7 @@ import {armColonyBonusPayout, COLONY_LEDGER_STAGE, colonyBonusPayoutOf, payoutDi
 import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
 import ConsoleActionComposer, {ComposerOutcome} from '@/client/components/console/ConsoleActionComposer.vue';
 import ConsoleActionGroupView from '@/client/components/console/ConsoleActionGroupView.vue';
-import {actionReasonText, sourceUsesText as sourceUsesTextOf, TILE_STATUS_HEADING, TILE_VERDICT_MARK, TileVerdict, tileVerdict} from '@/client/console/actionTileView';
+import {actionReasonText, slotRuleText, sourceUsesText as sourceUsesTextOf, TILE_STATUS_HEADING, TILE_VERDICT_MARK, TileVerdict, tileVerdict} from '@/client/console/actionTileView';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {partyActionOf, ReduxParty, ResolutionId} from '@/common/parliament/ParliamentTypes';
 import {partyEffectZoomEntry, resolutionZoomEntry} from '@/client/components/card/cardZoomTypes';
@@ -1647,6 +1647,15 @@ function activateFocused(): void {
  * is a layout constant; only the ART inside it adapts — see
  * consoleActionCanvasFit.ts.
  */
+/** Few rows and a long caption: the tiles take the height that stood empty (`descTier.roomyCaptions`). */
+const roomy = computed((): boolean => {
+  return roomyCaptions(model.value.rows.length, model.value.tiles.map((tile) => slotRuleText(tile)));
+});
+watch(roomy, (): void => {
+  // (A taller tile may hold the larger face a shorter one had stepped down from.)
+  descRegrow.value = true;
+  scheduleCanvasFit();
+}, {flush: 'post'});
 /** A profile flip / window resize changes BOTH measured boxes. */
 function onViewportResize(): void {
   descRegrow.value = true;

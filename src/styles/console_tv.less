@@ -67,6 +67,22 @@ html.console-native.con-profile-tv {
     --act-desc-lines-dense: 3;
 }
 
+/* …AND WHERE THE GRID HAS ROOM (`descTier.roomyCaptions`: one to three rows, a long rule among them): the same anatomy with
+   a taller body — a rule of up to six lines stands whole, a shorter one in the larger face. Every token of the slot moves
+   together, so the «или» joint and the canvas keep their arithmetic. */
+html.con-profile-tv .con-cardactions__list.con-roomy {
+    --act-canvas-h: 7.7rem;
+    --act-desc-lines-brief: 3;                     /* 3×28×1.28 = 107.5 ≤ 154 */
+    --act-desc-lines-reg: 5;                       /* 5×23×1.28 = 147.2 ≤ 154 */
+    --act-desc-lines-dense: 6;                     /* 6×20×1.28 = 153.6 ≤ 154 */
+}
+html.con-profile-tv .con-efx__list.con-roomy {
+    --efx-canvas-h: 7.7rem;
+    --efx-desc-lines-brief: 3;
+    --efx-desc-lines-reg: 5;
+    --efx-desc-lines-dense: 6;
+}
+
 html.con-profile-tv {
     /* ── central TV tokens ──
        THE EDGE PAD (shared token — see console.less): a small optical
