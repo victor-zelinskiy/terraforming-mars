@@ -56,7 +56,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
-  firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict,
+  firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict, unpaintedUnder,
 } from '@/client/console/resourceTransfer/transferEndVisible';
 import {createWaveOrigins} from '@/client/console/resourceTransfer/waveOrigin';
 
@@ -1575,24 +1575,6 @@ function roadTouchesBand(from: TransferPoint | undefined, to: TransferPoint | un
   const pad = 32;
   const box = {x: Math.min(from.x, to.x) - pad, y: Math.min(from.y, to.y) - pad, w: Math.abs(from.x - to.x) + 2 * pad, h: Math.abs(from.y - to.y) + 2 * pad};
   return boxTouchesAny(box, band);
-}
-
-/** What is painted under a point — undefined when something real is (any element but the page and the console's bare root). */
-export function unpaintedUnder(point: TransferPoint): string | undefined {
-  if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') {
-    return undefined;
-  }
-  if (point.x < 0 || point.y < 0 || point.x > window.innerWidth || point.y > window.innerHeight) {
-    return 'off-screen';
-  }
-  const top = document.elementsFromPoint(point.x, point.y).find((el) => el.closest('.con-transfer') === null);
-  if (top === undefined) {
-    return 'nothing';
-  }
-  if (top === document.documentElement || top === document.body || top.classList.contains('con-root')) {
-    return describeEl(top);
-  }
-  return undefined;
 }
 
 function sentinel(end: 'birth' | 'touchdown', spec: ResourceTransferSpec, at: TransferPoint): void {
