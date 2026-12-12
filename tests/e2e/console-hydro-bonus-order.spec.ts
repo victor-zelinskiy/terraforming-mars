@@ -594,7 +594,7 @@ test.describe('the bonus offer never stands over the cards the placement drew', 
     // dialect is retired).
     expect(paid.confirm, `paid CTA read «${paid.confirm}»`).not.toMatch(/энерги|продвин/i);
     expect(paid.confirm, `paid CTA read «${paid.confirm}»`)
-      .toMatch(/УКРЕПИТЬ ГИДРОСЕТЬ|ВЫБЕРИТЕ НАГРАДУ/i);
+      .toMatch(/УКРЕПИТЬ ГИДРОСЕТЬ|ВЫБРАТЬ НАГРАДУ/i);
     expect(paid.body, `paid body read «${paid.body}»`).toMatch(/метк/i);
     expect(paid.cost, `paid cost chip read «${paid.cost}»`).toContain('1');
     // …and the PRICE is stated through the plan panel's OWN payment line.

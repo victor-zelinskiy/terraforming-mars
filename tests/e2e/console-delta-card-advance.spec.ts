@@ -530,7 +530,7 @@ test.describe('console — the card-action Hydronetwork door', () => {
     expect(open.crumbHost).toBe('cardactions');
     // …and the zone never titles itself.
     expect(open.actions, 'ONE primary in the decision\'s own vocabulary — no refusal beside it')
-      .toEqual(['ВЫБЕРИТЕ НАГРАДУ']);
+      .toEqual(['ВЫБРАТЬ НАГРАДУ']);
     expect(open.declineUp, 'a card entry offers no «Пропустить»').toBe(false);
     // The bar is UPPERCASED by CSS, so the comparison is case-insensitive.
     expect(open.backLabel.toLowerCase(), 'B names the level it goes back to')

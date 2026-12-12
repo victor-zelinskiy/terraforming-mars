@@ -103,7 +103,7 @@ test.describe('the settings console — categories, stepper, detail strip', () =
     // The stepper: clicking the row steps FORWARD, the ‹ arrow steps BACK, and
     // the choice persists. Same row, same geometry, only the value changes.
     const layoutRow = page.locator('.con-set__row', {hasText: 'Раскладка кнопок'});
-    await expect(layoutRow.locator('.con-set__value')).toHaveText('Стандартный');
+    await expect(layoutRow.locator('.con-set__value')).toHaveText('Стандартная');
     // The row's box is compared across the step — BOTH sides read at rest.
     const rowBox = await readSettled(page, () => layoutRow.boundingBox(), {message: 'the layout row before the step'});
     await layoutRow.click();
@@ -116,7 +116,7 @@ test.describe('the settings console — categories, stepper, detail strip', () =
     await shoot(page, '03-button-layout-swapped');
 
     await layoutRow.locator('.con-set__arrow').first().click();
-    await expect(layoutRow.locator('.con-set__value')).toHaveText('Стандартный');
+    await expect(layoutRow.locator('.con-set__value')).toHaveText('Стандартная');
 
     // The DETAIL strip describes the cursored row and never changes height.
     const detail = page.locator('.con-set__detail');

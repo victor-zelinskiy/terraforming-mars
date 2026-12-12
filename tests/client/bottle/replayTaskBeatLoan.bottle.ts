@@ -58,7 +58,7 @@ type Arrival = 'look' | 'wheel' | 'plate';
 type WayBack = 'plate' | 'restore' | 'surface' | 'none';
 
 const HOME: Record<Kind, {frame: 'colonies' | 'hand' | 'standard-projects', wheel: BottleKey, slot: BottleKey, verb: RegExp}> = {
-  colony: {frame: 'colonies', wheel: 'Period', slot: 'ArrowRight', verb: /Trading.*Select/},
+  colony: {frame: 'colonies', wheel: 'Period', slot: 'ArrowRight', verb: /Colonies.*Select/},
   discard: {frame: 'hand', wheel: 'Period', slot: 'Enter', verb: /Hand.*Discard/},
   play: {frame: 'hand', wheel: 'Period', slot: 'Enter', verb: /Hand.*Play now/},
   standardProject: {frame: 'standard-projects', wheel: 'Comma', slot: 'Enter', verb: /Standard Projects.*Select/},
