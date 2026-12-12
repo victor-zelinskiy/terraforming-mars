@@ -41,6 +41,11 @@
  *                        list of the screens it may stand on falls to its desktop size on the next one — the chips that
  *                        told a prelude's variants apart were 13 px of a 4K screen (2026-12-12), and every class asked
  *                        whether the words were whole, none whether they were words. A miniature is not asked;
+ *   · `text/echo`      — ONE THING IS SAID ONCE: two runs that stand against each other — one under the other, or side by
+ *                        side — say the same words («РАЗЫГРАТЬ КАРТУ» over «Разыграть карту»), or the second opens with
+ *                        the whole of the first («УСЛОВИЕ» · «УСЛОВИЕ ВЫПОЛНЕНО»). Found by eye, four on one evening of
+ *                        pictures (2026-12-12). Two rows of a list are not asked (the same element twice), nor a word
+ *                        too short to be a phrase, nor a run the read gives only the beginning of;
  *   · `frame/empty`    — A FRAMED BAND HOLDS SOMETHING: a box that draws its own border and ground, as wide as a
  *                        third of the screen, with nothing painted in it (the legacy overview's band under its
  *                        caption). A worklist class: an empty slot is a design, an empty BAND is a leftover;
@@ -148,7 +153,7 @@ export type LayoutRead = {
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'empty-frame' | 'warning-sign';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -226,6 +231,26 @@ export const OVERLAP_MIN_LINE_SHARE = 0.4;
 /** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice, two thirds of it
  *  is a size made for another screen. */
 export const TINY_MAX_SHARE = 0.65;
+
+/** A phrase: shorter words repeat for a reason (a unit, a state, a name's first word). */
+export const ECHO_MIN_LETTERS = 7;
+/** The read keeps the first characters of a run — one this long may be only a beginning. */
+export const ECHO_MAX_LETTERS = 36;
+/** Do two runs stand against each other — one line apart down the screen, or three letters apart along it? */
+function standTogether(a: TextMeasure, b: TextMeasure): boolean {
+  const [ax, ay, aw, ah] = a.box;
+  const [bx, by, bw, bh] = b.box;
+  const line = Math.min(a.line ?? ah, b.line ?? bh);
+  const across = Math.min(ax + aw, bx + bw) - Math.max(ax, bx);
+  const down = Math.min(ay + ah, by + bh) - Math.max(ay, by);
+  const under = across >= Math.min(aw, bw) * 0.5 && -down <= line && down < line * 0.5;
+  const beside = down >= line * 0.5 && across < 0 && -across <= line * 2;
+  return under || beside;
+}
+/** The words of a run as the eye compares them: no case, no closing colon, one space. */
+function spoken(t: TextMeasure): string {
+  return t.text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[:：·.]+$/, '').trim();
+}
 
 export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   const tol = layoutTolerance(read.viewport[0]);
@@ -353,6 +378,18 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       });
     }
   }
+  const phrases = read.texts.filter((t) => !hiddenOnPurpose(t) && !underAnotherLayer(t))
+    .map((t) => ({t, said: spoken(t)}))
+    .filter(({said}) => said.length >= ECHO_MIN_LETTERS && said.length <= ECHO_MAX_LETTERS && /\p{L}{4}/u.test(said));
+  phrases.forEach(({t, said}, i) => {
+    const echo = phrases.slice(i + 1).find((o) => o.t.sig !== t.sig && (o.said === said || o.said.startsWith(`${said} `)) && standTogether(t, o.t));
+    if (echo !== undefined) {
+      findings.push({
+        cls: `text/echo/${t.sig}/${echo.t.sig}`, kind: 'echo', sig: echo.t.sig, label: echo.t.label, px: r1(echo.t.box[2]),
+        detail: `«${echo.t.text}» stands against «${t.text}» and says it again`,
+      });
+    }
+  });
   for (const e of read.empties ?? []) {
     findings.push({
       cls: `frame/empty/${e.sig}`, kind: 'empty-frame', sig: e.sig, label: e.label, px: r1(e.box[3]),
