@@ -2912,6 +2912,16 @@ const startEffectBeat = computed((): 'idle' | 'staged' | 'depart' | 'landed' | '
 const revealEventKey = computed((): string => {
   return currentRevealEvent() === undefined ? '' : 'ev';
 });
+/**
+ * …AND IT IS OURS — the event under a claim of this workspace, read as a LEVEL: the event may rise under our claim, and
+ * the claim may come to us under an event that already stands. A project played from the hand step answers while the hand
+ * still holds the claim, and the claim is handed to the start as that step leaves (`rehomePlayOutcome`): the event's own
+ * edge had passed by then, nobody asked the seat for the source, and the shelf that waits for its card to be taken lay
+ * over the drawn cards for as long as they stood (#412).
+ */
+const ourRevealKey = computed((): string => {
+  return outcome.host === 'start' ? revealEventKey.value : '';
+});
 /** The ceremony status rail: the focused queue card's NAME (the SOURCE
  *  card while an embedded reveal owns the zone). */
 const ceremonyStatusName = computed((): string => {
@@ -11459,7 +11469,7 @@ watch(() => deploymentSettled.value, (now: boolean) => {
  * returns to the queue context. A claim that never produced anything is
  * dropped by its own 20 s backstop.
  */
-watch(() => revealEventKey.value, (now: string, was: string) => {
+watch(() => ourRevealKey.value, (now: string, was: string) => {
   if (outcome.host !== 'start') {
     return;
   }
@@ -11745,6 +11755,10 @@ watch(() => [embedPresenting.value, shelfKeepsStepSource.value] as const, (now, 
   const [presenting, keeps] = now;
   if (presenting && was[0] !== true) {
     runQueueRelease();
+    // (The shelf waits for the seat to take its card; a seat nobody asked never will.)
+    if (keeps && seat.owner.value === undefined && !seat.starting.value) {
+      invariantBroken('start-step:source-unasked', `the step of «${outcome.sourceCard}» is presented, its card lies on «РАЗЫГРАНО» and nobody asked the seat for it`);
+    }
   }
   if (presenting && !keeps) {
     runPlayedDockRelease(); // latch-guarded: once per presenting step
