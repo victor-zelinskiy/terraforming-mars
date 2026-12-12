@@ -639,6 +639,7 @@ html.con-profile-tv {
     .con-cards__verdictbar.con-ws-stage-status,
     .con-reveal__namebar.con-ws-stage-status,
     .con-composer__beatstatus.con-ws-stage-status { height: 2.6rem; }
+    .con-reveal__namebar.con-ws-stage-status .con-cards__verdict-name { font-size: 1.15rem; }
     /* (The hand album reserves the focused card + state band headroom in its
        pure plan — ALBUM_GUTTER_TOP scales with the profile's uiScale.) */
     /* The TV rules panel beside the hero card (Этап 1-R2): a full reading
@@ -671,6 +672,10 @@ html.con-profile-tv {
         &__name { font-size: 1.18rem; }
         &__status { font-size: 1.05rem; }
         &__more { font-size: .95rem; }
+        /* INSIDE A HOST'S BAR the host names the card: the name leads, the verdict and its counter follow in one voice
+           («Океаны 0/2» stood in the rules' reading face, larger than the verdict it belongs to and than the card's name). */
+        &--line .con-cardavail__status { font-size: .95rem; }
+        &--line .con-cardavail__text { font-family: @con-font; font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
         /* The ONE status line reads at couch size and stays on ONE line
            inside --con-rules-w (26.5rem) — no kicker level above it. */
         &--panel .con-cardavail__verdict { font-size: 1.18rem; padding: .7rem 1.1rem .55rem; }

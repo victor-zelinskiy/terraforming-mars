@@ -69,6 +69,15 @@ import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 /** The flow's stage past the press — the crumb's tail and the command bar's context, ONE key for both («БОНУСЫ КОЛОНИЙ»). */
 export const COLONY_LEDGER_STAGE = 'Colony bonuses';
 
+/**
+ * WHAT ONE COLONY BONUS IS CALLED while it is being paid — one word for the crumb, the card's caption and the discard's plate.
+ * A trade pays it to the OWNER («БОНУС ВЛАДЕЛЬЦА» on the tile and in the crumb); a card's ledger pays «БОНУСЫ КОЛОНИЙ» in its own
+ * printed words. The two stood side by side on one screen: the crumb said «владельца», the card under it «колонии».
+ */
+export function colonyBonusWord(): string {
+  return colonyBonusPayoutArmed() ? 'Colony bonus' : 'Owner bonus';
+}
+
 /** HOW a row pays (see the header). `other` — a benefit with no chip and no step of this flow (a discount, a loss, a paid reveal). */
 export type PayoutRowKind = 'chips' | 'draw' | 'pairs' | 'skipped' | 'other';
 

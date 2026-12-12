@@ -363,7 +363,7 @@ test('visual: a merged trade batch renders the labelled colony-bonus zone', asyn
   await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000}).catch(() => {});
   // A `colonyBonus` collect is INTERRUPTIVE, and interruptive prompts are
   // ANNOUNCED rather than auto-opened (`consoleMandatoryGate.ts`): the board
-  // shows «БОНУС КОЛОНИИ · Ⓐ Открыть» and the payout mounts on the press.
+  // shows «БОНУС ВЛАДЕЛЬЦА · Ⓐ Открыть» and the payout mounts on the press.
   await openMandatoryAnnounce(page);
   await page.waitForSelector('.con-reveal__bonus-zone', {state: 'visible', timeout: 30_000});
   await settle(page); // entrance settles
@@ -374,7 +374,7 @@ test('visual: a merged trade batch renders the labelled colony-bonus zone', asyn
   const zone = page.locator('.con-reveal__bonus-zone');
   await expect.poll(() => zone.count(), {message: 'one zone per colony of the sequence'}).toBe(2);
   await expect.poll(() => page.locator('.con-reveal__bonus-zone--active').count(), {message: 'exactly one ACTIVE zone'}).toBe(1);
-  await expect(page.locator('.con-reveal__bonus-zone-label').first()).toHaveText(/Бонус колонии/i);
+  await expect(page.locator('.con-reveal__bonus-zone-label').first()).toHaveText(/Бонус владельца/i);
   // The income cards stay OUTSIDE the zones, on the ordinary strip.
   const strip = page.locator('.con-reveal__strip');
   await expect.poll(() => strip.locator('.con-cards__slot').count()).toBeGreaterThanOrEqual(2);
