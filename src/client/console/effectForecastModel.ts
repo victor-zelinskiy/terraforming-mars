@@ -378,6 +378,21 @@ export function reactionChipsOf(facts: ReadonlyArray<EffectForecastFact>): Varia
 }
 
 /**
+ * THE TABLE'S ANSWER BESIDE A TOTAL THAT MAY HOLD IT (a trade: «Ваш итог +10» is the track's 7 and the 3 a card answers with, and
+ * the composition under it names that card). `counted` — the cards whose answer the total has summed: what they pay the viewer is
+ * no «⚡ сработает +3» on top of it. What is NOT in the total is said alone; when everything is, the same chips stand under «в том
+ * числе» — the door to the effects keeps its place, and the number is never read twice (a player added 10 and 3).
+ */
+export function reactionBesideTotal(facts: ReadonlyArray<EffectForecastFact>, counted: ReadonlySet<string>): {reaction: VariantReaction, included: boolean} {
+  const extra = reactionChipsOf(facts.filter((fact) => !(fact.recipient.kind === 'you' && counted.has(fact.source.name))));
+  if (extra.chips.length > 0) {
+    return {reaction: extra, included: false};
+  }
+  const all = reactionChipsOf(facts);
+  return {reaction: all, included: all.chips.length > 0};
+}
+
+/**
  * THE FORECAST AFTER THE ANSWERS (TR51): a table question the composer collected before the press is no longer a
  * question — the fact becomes EXACT with the outcome the player chose (option 0 = `effects`, option i =
  * `alternatives[i − 1]`, the live prompt's order — `effectForecastPreviews.asks`). `answers` maps a fact's id to the

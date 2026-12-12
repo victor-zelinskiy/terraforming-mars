@@ -46,7 +46,7 @@
     border-bottom: 1px solid @mbr-line;
   }
   &__title {
-    font-family: 'Orbitron', 'Prototype', sans-serif;
+    font-family: @con-font;
     font-size: 18px; letter-spacing: 3px; text-transform: uppercase;
     color: @mbr-accent;
   }
@@ -71,13 +71,18 @@
 
 /* ───────────────────────────── the review body ─────────────────────────── */
 .mbr {
+  /* TWO SIZES, and the host's one zoom over them (`console_tv.less` § 19b): the text, and its captions. Fifteen captions were each
+     their own 8.5–10.5 px — 17 to 21 px of the couch's 4K, under the floor of what is read from it — and the headings named a font
+     the game never shipped (Orbitron), so the one surface that tells the bot's turn spoke in the browser's own face. */
   --mbr-fz: 12.5px;
+  --mbr-cap: 10px;
+  --mbr-cell: 22px;
   color: @mbr-text;
-  font-family: 'Ubuntu', sans-serif;
+  font-family: @con-font-read;
   font-size: var(--mbr-fz);
   padding: 10px 14px 6px;
 
-  &--large { --mbr-fz: 15px; padding: 12px 18px 8px; }
+  &--large { --mbr-fz: 17px; --mbr-cap: 13px; --mbr-cell: 28px; padding: 12px 18px 8px; }
 
   /* minimal header */
   &__hero {
@@ -93,13 +98,13 @@
     border: 1px solid rgba(122, 210, 182, 0.32); border-radius: 7px;
     svg { width: 20px; height: 20px; }
   }
-  &__botname { font-family: 'Orbitron', sans-serif; font-size: calc(var(--mbr-fz) + 1px); letter-spacing: 1px; }
+  &__botname { font-family: @con-font; font-size: calc(var(--mbr-fz) + 1px); letter-spacing: 1px; }
   &__diff {
-    font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase;
+    font-size: var(--mbr-cap); letter-spacing: 1px; text-transform: uppercase;
     color: @mbr-accent; background: rgba(122, 210, 182, 0.12);
     border: 1px solid rgba(122, 210, 182, 0.28); border-radius: 4px; padding: 1px 7px;
   }
-  &__gen { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: @mbr-text-dim; }
+  &__gen { font-size: var(--mbr-cap); letter-spacing: 1px; text-transform: uppercase; color: @mbr-text-dim; }
 
   /* played-card strip */
   &__card {
@@ -111,13 +116,13 @@
   &__card-chip { flex: 0 0 auto; }
   &__card-meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   &__card-kicker {
-    font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
+    font-family: @con-font; font-size: var(--mbr-cap); letter-spacing: 1.2px; text-transform: uppercase;
     color: @mbr-accent-dim;
   }
-  &__rule { color: @mbr-text-dim; text-transform: none; letter-spacing: 0; font-family: 'Ubuntu', sans-serif; font-size: 10.5px; }
+  &__rule { color: @mbr-text-dim; text-transform: none; letter-spacing: 0; font-family: @con-font-read; font-size: var(--mbr-cap); }
   &__card-essence {
-    color: @mbr-text; font-family: 'Ubuntu', sans-serif; font-size: calc(var(--mbr-fz) - 0.5px);
-    line-height: 1.35; max-width: 340px;
+    color: @mbr-text; font-family: @con-font-read; font-size: calc(var(--mbr-fz) - 0.5px);
+    line-height: 1.35; max-width: 30em;
     border-left: 2px solid @mbr-accent-dim; padding-left: 8px;
   }
   &__tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -131,8 +136,8 @@
     &--destroyed { border-color: rgba(255, 138, 122, 0.4); }
     &--recurring { border-color: rgba(122, 210, 182, 0.4); }
   }
-  &__fate-label { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: @mbr-text-dim; }
-  &__fate-value { font-family: 'Orbitron', sans-serif; font-size: calc(var(--mbr-fz) - 0.5px); color: @mbr-text; }
+  &__fate-label { font-size: var(--mbr-cap); letter-spacing: 1.2px; text-transform: uppercase; color: @mbr-text-dim; }
+  &__fate-value { font-family: @con-font; font-size: calc(var(--mbr-fz) - 0.5px); color: @mbr-text; }
 
   /* service (tie-break / pick) flips — clearly NOT the played card */
   &__tech-list {
@@ -141,11 +146,11 @@
     display: flex; flex-direction: column; gap: 5px;
   }
   &__tech { display: flex; align-items: center; gap: 8px; opacity: 0.85; }
-  &__tech-reason { font-size: 9.5px; letter-spacing: 0.6px; text-transform: uppercase; color: @mbr-text-dim; }
+  &__tech-reason { font-size: var(--mbr-cap); letter-spacing: 0.6px; text-transform: uppercase; color: @mbr-text-dim; }
 
   &__panel-label {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase;
+    font-family: @con-font;
+    font-size: var(--mbr-cap); letter-spacing: 1.4px; text-transform: uppercase;
     color: @mbr-text-dim;
   }
 
@@ -167,12 +172,12 @@
     border: 1px solid rgba(122, 210, 182, 0.28); border-radius: 8px;
   }
   &__quiet-text {
-    font-family: 'Orbitron', sans-serif;
+    font-family: @con-font;
     font-size: calc(var(--mbr-fz) + 1px); letter-spacing: 0.6px; color: @mbr-text;
   }
 
   /* ── the flow: chains packed into columns ── */
-  &__chains { column-width: 340px; column-gap: 14px; }
+  &__chains { column-width: 27em; column-gap: 14px; }
   &__chain {
     break-inside: avoid;
     margin-bottom: 12px;
@@ -184,13 +189,13 @@
   }
   &__chain-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
   &__chain-kicker {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase;
+    font-family: @con-font;
+    font-size: var(--mbr-cap); letter-spacing: 1.2px; text-transform: uppercase;
     color: @mbr-accent; background: rgba(122, 210, 182, 0.1);
     border: 1px solid rgba(122, 210, 182, 0.25); border-radius: 4px; padding: 1px 6px;
     &--warn { color: @mbr-warn; background: rgba(240, 176, 96, 0.12); border-color: rgba(240, 176, 96, 0.32); }
   }
-  &__chain-title { font-family: 'Orbitron', sans-serif; font-size: var(--mbr-fz); letter-spacing: 0.5px; }
+  &__chain-title { font-family: @con-font; font-size: var(--mbr-fz); letter-spacing: 0.5px; }
 
   &__lines { display: flex; flex-direction: column; gap: 7px; }
   &__line {
@@ -217,13 +222,13 @@
     background: rgba(122, 210, 182, 0.08);
     border: 1px solid rgba(122, 210, 182, 0.28);
   }
-  &__from-to { font-family: 'Orbitron', sans-serif; font-size: calc(var(--mbr-fz) + 1px); letter-spacing: 0.5px; color: @mbr-text; }
+  &__from-to { font-family: @con-font; font-size: calc(var(--mbr-fz) + 1px); letter-spacing: 0.5px; color: @mbr-text; }
   &__arrow { color: @mbr-accent-dim; padding: 0 3px; }
 
   /* mini-scale strip */
   &__scale { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
   &__cell {
-    width: 22px; height: 22px; flex: 0 0 auto;
+    width: var(--mbr-cell); height: var(--mbr-cell); flex: 0 0 auto;
     display: inline-flex; align-items: center; justify-content: center;
     border-radius: 4px;
     background: rgba(255, 255, 255, 0.03);
@@ -232,16 +237,15 @@
     &--mid { opacity: 0.55; }
     &--from { border-color: rgba(122, 210, 182, 0.5); background: rgba(122, 210, 182, 0.1); }
     &--to {
-      border-color: @mbr-amber; background: rgba(240, 194, 120, 0.16);
-      box-shadow: 0 0 8px rgba(240, 194, 120, 0.35);
+      border-color: @mbr-amber; background: rgba(240, 194, 120, 0.16); /* (a kant, never a halo) */
     }
     &--future { opacity: 0.62; border-style: dashed; }
   }
   &__cell-icon {
-    width: 15px; height: 15px; display: inline-block;
+    width: 68%; height: 68%; display: inline-block;
     background-repeat: no-repeat; background-position: center; background-size: contain;
   }
-  &__cell-sym { font-size: 12px; color: @mbr-text; }
+  &__cell-sym { font-size: var(--mbr-cap); color: @mbr-text; }
   &__cell-dot { width: 4px; height: 4px; border-radius: 50%; background: @mbr-text-dim; opacity: 0.6; }
 
   /* reached-cell action (the amber bonus) */
@@ -250,9 +254,9 @@
     padding-top: 5px; border-top: 1px dashed rgba(240, 194, 120, 0.25);
   }
   &__act-badge { color: @mbr-amber; font-size: calc(var(--mbr-fz) + 1px); }
-  &__cellbonus-cell { font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; color: @mbr-amber; }
+  &__cellbonus-cell { font-size: var(--mbr-cap); letter-spacing: 1px; text-transform: uppercase; color: @mbr-amber; }
   &__cellbonus-idx {
-    font-family: 'Orbitron', sans-serif; font-size: 10px;
+    font-family: @con-font; font-size: var(--mbr-cap);
     min-width: 16px; text-align: center; color: @mbr-amber;
     background: rgba(240, 194, 120, 0.14); border: 1px solid rgba(240, 194, 120, 0.3);
     border-radius: 3px; padding: 0 3px;
@@ -261,7 +265,7 @@
 
   /* consequences (logs / attacks / notes) */
   &__cost-label {
-    font-size: 9px; letter-spacing: 0.8px; text-transform: uppercase;
+    font-size: var(--mbr-cap); letter-spacing: 0.8px; text-transform: uppercase;
     color: @mbr-warn; background: rgba(240, 176, 96, 0.1);
     border: 1px solid rgba(240, 176, 96, 0.3); border-radius: 4px; padding: 1px 6px;
   }
@@ -276,17 +280,17 @@
     display: inline-flex; align-items: center; gap: 6px;
     padding: 2px 8px; border-radius: 5px;
     background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
-    font-family: 'Orbitron', sans-serif;
+    font-family: @con-font;
     &--loss { color: @mbr-loss; border-color: rgba(255, 138, 122, 0.35); background: rgba(255, 138, 122, 0.06); }
     &--calm { color: @mbr-text-dim; }
   }
   &__imp-icons { display: inline-flex; gap: 1px; }
   &__chip-icon {
-    width: 16px; height: 16px; display: inline-block;
+    width: 1.1em; height: 1.1em; display: inline-block;
     background-repeat: no-repeat; background-position: center; background-size: contain;
   }
   &__vals { display: inline-flex; align-items: center; gap: 3px; }
-  &__note { font-size: 9.5px; letter-spacing: 0.8px; text-transform: uppercase; color: @mbr-text-dim; }
+  &__note { font-size: var(--mbr-cap); letter-spacing: 0.8px; text-transform: uppercase; color: @mbr-text-dim; }
 }
 
 /* bonus-card compact chip (opens the full-rules inspect) + resolved branch */
@@ -303,7 +307,7 @@
     &--sm { padding: 2px 8px; font-size: calc(var(--mbr-fz) - 1px); }
   }
   &__bonus-glyph { color: @mbr-accent; font-size: calc(var(--mbr-fz) + 2px); }
-  &__bonus-name { font-family: 'Orbitron', sans-serif; letter-spacing: 0.5px; }
+  &__bonus-name { font-family: @con-font; letter-spacing: 0.5px; }
   &__bonus-zoom { color: @mbr-accent-dim; font-size: calc(var(--mbr-fz) + 1px); }
 
   &__branch {
@@ -313,7 +317,7 @@
     border: 1px solid rgba(240, 194, 120, 0.28);
     &--chain { background: rgba(122, 210, 182, 0.06); border-color: rgba(122, 210, 182, 0.28); }
   }
-  &__branch-label { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: @mbr-amber; }
+  &__branch-label { font-size: var(--mbr-cap); letter-spacing: 1px; text-transform: uppercase; color: @mbr-amber; }
   &__branch--chain .mbr__branch-label { color: @mbr-accent; }
   &__branch-value { color: @mbr-text; }
 
@@ -328,8 +332,8 @@
   }
   &__secondary-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
   &__secondary-kicker {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 8.5px; letter-spacing: 1.2px; text-transform: uppercase;
+    font-family: @con-font;
+    font-size: var(--mbr-cap); letter-spacing: 1.2px; text-transform: uppercase;
     color: @mbr-accent; background: rgba(122, 210, 182, 0.12);
     border: 1px solid rgba(122, 210, 182, 0.3); border-radius: 3px; padding: 1px 6px;
   }
@@ -355,7 +359,7 @@
   border: 1px solid @mbr-amber;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 16px rgba(240, 194, 120, 0.18);
   color: @mbr-text;
-  font-family: 'Ubuntu', sans-serif;
+  font-family: @con-font-read;
   font-size: 12.5px; letter-spacing: 0.4px;
   pointer-events: none;
   white-space: nowrap;

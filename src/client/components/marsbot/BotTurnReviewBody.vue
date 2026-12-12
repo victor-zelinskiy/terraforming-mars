@@ -212,7 +212,8 @@ function bonusEssence(id: BonusCardId): string {
   return line !== undefined ? translateTextWithParams(line.text, [...(line.params ?? [])]) : '';
 }
 function branchText(branch: {key: string, params?: ReadonlyArray<string>}): string {
-  return translateTextWithParams(branch.key, [...(branch.params ?? [])]);
+  // (A parameter is a figure or a NAME — an award, a tile: «Усилил ближайшую награду: Banker» left the name in English.)
+  return translateTextWithParams(branch.key, (branch.params ?? []).map((p) => translateText(p)));
 }
 function fateLabel(fate: MarsBotBonusFate | undefined): string {
   return fate !== undefined ? FATE_LABEL[fate] : '';
