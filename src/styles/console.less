@@ -22708,6 +22708,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
            метка» — is sized in rem, which already carries that scale. The scale is divided back out of the word once,
            here: it keeps the slot's own emphasis (the «lg» slot's 1.25) and one size on every profile. */
         > .con-colfocus__rlabel { zoom: calc(1 / var(--con-ui-scale, 1)); }
+        /* (Points have a picture — the score's own shield: a tiny grey «по» stood among coins three times its height.) */
+        > .con-colfocus__rvp { zoom: calc(1 / var(--con-ui-scale, 1)); width: 1.45rem; height: 1.6rem; }
         /* …AND SO IS A REWARD'S ICON: `con-task__opt-res` is sized in rem, and the slot's zoom scaled it once more — on the
            couch the M€ of «ВАШ ИТОГ» was 150 px beside its own «+13», the same coin of «ОПЛАТА» under it 60. */
         > .con-task__opt-res { zoom: calc(1 / var(--con-ui-scale, 1)); }
