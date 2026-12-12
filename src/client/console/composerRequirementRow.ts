@@ -123,9 +123,26 @@ export const CONSUME_KEYS = {
 /** `source` is the armed source's stable key (a card's name, `law:<id>` for a law — RX36). */
 export type ComposerConsumeNote = {source: string, used: boolean, text: string};
 
-/** The armed effects this play spends — named, and said to be used or wasted. */
+/**
+ * The armed effects this play spends — named, and said to be used or wasted. A CARD THAT ARMED TWO (Backroom Deal: the
+ * requirement ignored AND 10 M€ off) is spent for nothing only when neither half is needed: «израсходует «Закулисная сделка»
+ * впустую — этой карте эффект не нужен» stood over a price the same card had just taken from 21 to 11.
+ */
 export function composerConsumeNotes(forecast: ArmedPlayForecast | undefined): ReadonlyArray<ComposerConsumeNote> {
-  return (forecast?.consumes ?? []).map((c) => {
+  const consumes = forecast?.consumes ?? [];
+  const useful = new Set(consumes.filter((c) => c.used).map((c) => armedSourceKey(c.armed.source)));
+  const wasted = new Set<string>();
+  return consumes.filter((c) => {
+    const key = armedSourceKey(c.armed.source);
+    if (c.used) {
+      return true;
+    }
+    if (useful.has(key) || wasted.has(key)) {
+      return false;
+    }
+    wasted.add(key);
+    return true;
+  }).map((c) => {
     const name = armedSourceName(c.armed.source);
     return {
       source: armedSourceKey(c.armed.source),
