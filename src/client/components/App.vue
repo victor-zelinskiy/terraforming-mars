@@ -352,7 +352,7 @@ import {seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleSt
 import {seedParameterSwings} from '@/client/console/scaleSwing/scaleSwingDirector';
 import {seedDeckDrawHold} from '@/client/console/deckDraw/consoleDeckDraw';
 import {seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
-import {auditRailTruth, railSides} from '@/client/console/resourceTransfer/railTruth';
+import {auditRailTruth, openRailBlock} from '@/client/console/resourceTransfer/railTruth';
 import {openReactionSeedBlock, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 import {seedTerraformedScene} from '@/client/console/terraformedScene/terraformedScene';
 import {installFlowCoverageProbe} from '@/client/console/flowCoverageProbe';
@@ -645,7 +645,7 @@ function update(path: typeof paths.PLAYER): void {
         // Every rail row held BEFORE this block (P46 — «СРАБАТЫВАНИЕ КАРТЫ» on this road): the card-reaction seeder,
         // run after every seeder below, tells a reaction row a host of THIS block holds from one nobody holds.
         const railHeldBefore = snapshotRailHolds();
-        const railSidesBefore = railSides();
+        const railSidesBefore = openRailBlock();
         openReactionSeedBlock();
         /*
          * Console: fresh tiles from OTHER players (this poll path is how
