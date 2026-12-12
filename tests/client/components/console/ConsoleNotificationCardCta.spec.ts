@@ -50,3 +50,22 @@ describe('ConsoleNotificationCard — the detail action\'s label follows the CTA
     w.unmount();
   });
 });
+
+describe('ConsoleNotificationCard — what an actor got, paid, and gave up of their income', () => {
+  const sides = (chips: ReadonlyArray<{icon: string, text: string, production?: boolean}>) => {
+    const w = mountCard(card({pills: [...chips], pillGroups: [{scope: 'actor', chips: [...chips]}]}));
+    const out = w.findAll('.con-notif__cluster [data-notif-side]').map((side) => [side.attributes('data-notif-side'), side.text()]);
+    w.unmount();
+    return out;
+  };
+
+  it('a production that went DOWN is no payment: «Fuel Generators» — +1 energy income, −1 M€ income', () => {
+    expect(sides([{icon: 'energy', text: '+1', production: true}, {icon: 'megacredits', text: '−1', production: true}]))
+      .to.deep.eq([['got', 'gained'], ['lowered', 'income lowered']]);
+  });
+
+  it('a price out of the wallet stays «paid», apart from the income it lowered beside it', () => {
+    expect(sides([{icon: 'energy', text: '+1', production: true}, {icon: 'megacredits', text: '−25'}, {icon: 'megacredits', text: '−1', production: true}]))
+      .to.deep.eq([['got', 'gained'], ['paid', 'paid'], ['lowered', 'income lowered']]);
+  });
+});
