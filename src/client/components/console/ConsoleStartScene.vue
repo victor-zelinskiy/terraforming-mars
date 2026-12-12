@@ -1228,8 +1228,9 @@
                  8): «Сработает» with the R3 key — the DOOR of the «Эффекты» layer (law 9). Proteus answers the second
                  Prelude whose tag matches the first here, before the press. The ONE place of the answer on the scene
                  (P79 · DI): the rail's right end — a quiet tracked-caps kicker, the chips louder than it, the ONE R3
-                 key last; it never shrinks (the name and the state give way first). -->
-            <span v-if="queueForecastShown" class="con-start__status-answer" data-start-prelude-forecast :key="'fx' + (queueForecastCard ?? '')">
+                 key last; it never shrinks (the name and the state give way first).
+                 (`data-chips-partial`: the TABLE's answer alone — what the card itself brings is printed on its face above.) -->
+            <span v-if="queueForecastShown" class="con-start__status-answer" data-start-prelude-forecast data-chips-partial :key="'fx' + (queueForecastCard ?? '')">
               <ConsoleForecastRow class="con-start__prelude-forecast" :class="{'con-forecast--descend': forecastPulse}"
                                   :forecast="queueForecast" @open="openQueueForecast()" />
             </span>
