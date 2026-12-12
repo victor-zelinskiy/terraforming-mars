@@ -11,13 +11,31 @@ export const BUDGET_WITH_GAME = 6;
 /** Nobody plays (8 workers read a load of 23 on 12 threads, 4 read 3–12 — measured 2026-10-22). */
 export const BUDGET_FREE = 8;
 /**
- * THE OWNER PLAYS (Enshrouded) — the GENTLE mode (the owner, 2026-11-25: «гонять можно даже если запущен enshrouded,
+ * THE OWNER PLAYS (any game — `gamesPlayed`) — the GENTLE mode (the owner, 2026-11-25: «гонять можно даже если запущен enshrouded,
  * просто более щадяще, чем когда он не запущен»): shared runs take at most three tokens on the box in all. The tokens
  * are numbered, so a run started now takes only the first three; one that already holds a higher token keeps it to its
  * end. A TIMING run goes beside the game too (the owner, 2026-11-30: the checks need not wait for the game's end), with
  * ONE worker.
  */
 export const BUDGET_OWNER_PLAYS = 3;
+
+/**
+ * WHICH GAMES ARE PLAYED on the box, by name — from the argument lines of its processes. Steam starts every game of its
+ * library under its own `reaper SteamLaunch AppId=…`, so any game is seen, not the one whose name was written here: the
+ * rule knew Enshrouded alone, and a five-worker pass ran beside another game at full load (2026-12-12). The game this
+ * repository ships is not the owner's evening — it has a budget of its own (`BUDGET_WITH_GAME`).
+ */
+export function gamesPlayed(lines) {
+  const names = new Set();
+  for (const line of lines) {
+    if (!/SteamLaunch AppId=\d+|enshrouded/i.test(line) || /TerraformingMars/i.test(line)) {
+      continue;
+    }
+    const dirs = [...line.matchAll(/steamapps\/common\/([^/]+)\//g)].map((m) => m[1]).filter((dir) => !/^(?:Proton|SteamLinuxRuntime)/i.test(dir));
+    names.add(dirs.at(-1) ?? (/enshrouded/i.test(line) ? 'Enshrouded' : `Steam AppId ${/AppId=(\d+)/.exec(line)?.[1]}`));
+  }
+  return [...names];
+}
 
 /** The workers a run asked Playwright for (`--workers=N`, `--workers N`, `-j N`): undefined = not said, or not a count. */
 export function workersOf(args) {

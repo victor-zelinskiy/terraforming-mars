@@ -76,7 +76,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {boxShare} from './e2e-box-budget.mjs';
+import {boxShare, gamesPlayed} from './e2e-box-budget.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = process.env.TM_E2E_REMOTE_HOST ?? 'steam-machine';
@@ -165,7 +165,7 @@ function unreachable(res, what) {
 
 // ─── 1. preflight ────────────────────────────────────────────────────────────
 // `[T]erraforming…` — a pattern that does not match the shell carrying this very command line (pgrep -f reads argv).
-const pre = ssh(`test -d ${REMOTE_REPO} && echo REPO-OK; test -f ${REMOTE_HOME}/DO_NOT_DISTURB && echo DND; pgrep -f '[T]erraformingMars.AppImage' >/dev/null && echo GAME-RUNNING; pgrep -fi '[e]nshrouded' >/dev/null && echo OWNER-PLAYS; pgrep -f '[p]laywright test' >/dev/null && echo RUN-IN-PROGRESS; true`);
+const pre = ssh(`test -d ${REMOTE_REPO} && echo REPO-OK; test -f ${REMOTE_HOME}/DO_NOT_DISTURB && echo DND; pgrep -f '[T]erraformingMars.AppImage' >/dev/null && echo GAME-RUNNING; ps -eo args | grep -iE '[S]teamLaunch AppId=|[e]nshrouded' | sed 's/^/PLAYED /'; pgrep -f '[p]laywright test' >/dev/null && echo RUN-IN-PROGRESS; true`);
 if (res255(pre)) {
   unreachable(pre, 'preflight');
 }
@@ -181,13 +181,14 @@ if (flags.has('DND')) {
 // THE OWNER IS PLAYING ON THE BOX — the GENTLE mode (`e2e-box-budget.mjs` § `BUDGET_OWNER_PLAYS`): a shared run goes beside
 // the game with at most three tokens on the box in all, and a TIMING run with one worker and every token. What the rule
 // still refuses beside the game (more workers, a 4K storyboard) exits 4.
-const ownerPlays = flags.has('OWNER-PLAYS');
+const played = gamesPlayed(String(pre.stdout).split('\n').filter((line) => line.startsWith('PLAYED ')));
+const ownerPlays = played.length > 0;
 const share = boxShare({
   exclusive, args: pwArgs, gameRunning: flags.has('GAME-RUNNING'), ownerPlays,
   envBudget: Number(process.env.TM_E2E_BUDGET), storyboard: process.env.TM_E2E_STORYBOARD === '1',
 });
 if (share.refused !== undefined) {
-  log(`the owner is playing on ${HOST} (Enshrouded is running) — ${share.refused}`);
+  log(`the owner is playing on ${HOST} (${played.join(' · ')} is running) — ${share.refused}`);
   process.exit(4);
 }
 // A running game is NOT a refusal (the owner, 2026-10-23: «можно гонять e2e на steam machine даже когда игра
@@ -196,7 +197,7 @@ if (share.refused !== undefined) {
 BUDGET = share.budget;
 NEED = share.need;
 if (ownerPlays) {
-  log(`the owner is playing on ${HOST} (Enshrouded is running) — the GENTLE mode: ${exclusive ? 'this TIMING run goes beside the game with ONE worker and holds every token' : `at most ${BUDGET} worker tokens on the box in all (this run takes ${NEED})`}; numbers taken now share the GPU with the game`);
+  log(`the owner is playing on ${HOST} (${played.join(' · ')} is running) — the GENTLE mode: ${exclusive ? 'this TIMING run goes beside the game with ONE worker and holds every token' : `at most ${BUDGET} worker tokens on the box in all (this run takes ${NEED})`}; numbers taken now share the GPU with the game`);
 }
 if (flags.has('GAME-RUNNING')) {
   log(`the game is RUNNING on ${HOST} — running beside it${exclusive ? '; this TIMING shares the GPU with the game — say so with its numbers' : ''}`);

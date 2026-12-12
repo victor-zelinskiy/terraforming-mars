@@ -12,12 +12,28 @@ type Ask = {exclusive?: boolean, args?: Array<string>, gameRunning?: boolean, ow
 type Lib = {
   BUDGET_FREE: number, BUDGET_WITH_GAME: number, BUDGET_OWNER_PLAYS: number,
   workersOf: (args: Array<string>) => number | undefined,
+  gamesPlayed: (lines: ReadonlyArray<string>) => Array<string>,
   boxShare: (ask: Ask) => {budget?: number, need?: number, refused?: string},
 };
 const ROOT = path.join(__dirname, '..', '..');
 const load = (): Promise<Lib> => import(pathToFileURL(path.join(ROOT, 'scripts', 'e2e-box-budget.mjs')).href) as Promise<Lib>;
 
 describe('what one e2e run may take of the box', () => {
+  it('ANY game of the library is the owner playing, by its own name — ours and an empty box are not', async () => {
+    const {gamesPlayed} = await load();
+    const steam = '/home/deck/.local/share/Steam';
+    const launch = (id: number, dir: string, exe: string) => [
+      `steam-runtime-launch-client --alongside-steam --forward-fd=126 -- ${steam}/steamrt64/reaper SteamLaunch AppId=${id} -- ${steam}/steamapps/common/${dir}/${exe}`,
+      `${steam}/steamrt64/reaper SteamLaunch AppId=${id} -- ${steam}/steamapps/common/SteamLinuxRuntime_sniper/_v2-entry-point ` +
+        `--verb=waitforexitandrun -- ${steam}/steamapps/common/Proton - Experimental/proton waitforexitandrun ${steam}/steamapps/common/${dir}/${exe}`,
+    ];
+    expect(gamesPlayed(launch(3161310, 'Hela', 'Hela.exe')), 'two processes of one game are one game').to.deep.eq(['Hela']);
+    expect(gamesPlayed(launch(1203620, 'Enshrouded', 'enshrouded.exe'))).to.deep.eq(['Enshrouded']);
+    expect(gamesPlayed([`PLAYED ${steam}/steamrt64/reaper SteamLaunch AppId=77 -- /mnt/games/a-game`])).to.deep.eq(['Steam AppId 77']);
+    expect(gamesPlayed([`${steam}/steamrt64/reaper SteamLaunch AppId=3904221 -- /home/deck/Applications/TerraformingMars.AppImage`]), 'our own game').to.deep.eq([]);
+    expect(gamesPlayed(['', 'PLAYED ', `${steam}/ubuntu12_32/steam -steamdeck`]), 'Steam itself is no game').to.deep.eq([]);
+  });
+
   it('a shared run holds as many tokens as its workers: out of 8 on a free box, 6 beside our game, 3 while the owner plays', async () => {
     const {boxShare} = await load();
     expect(boxShare({args: ['--workers=2']})).to.deep.eq({budget: 8, need: 2});
