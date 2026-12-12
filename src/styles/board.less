@@ -754,6 +754,19 @@
 	&.board-space-bonus-pos--2:has(~ .board-space-bonus-pos--3) {
 		margin-top: 13px;
 	}
+
+	// …and a CARD is taller than a resource (20 px to 16): three of them (Elysium's volcano slope) ran into each other at
+	// the same step. A size smaller each, the pair and the third clear one another and the hex's lower corner.
+	&.board-space-bonus--card.board-space-bonus-pos--1:has(~ .board-space-bonus-pos--3),
+	&.board-space-bonus--card.board-space-bonus-pos--2:has(~ .board-space-bonus-pos--3),
+	&.board-space-bonus--card.board-space-bonus-pos--3 {
+		width: 13px;
+		height: 17px;
+		background-size: 13px;
+	}
+	&.board-space-bonus--card.board-space-bonus-pos--1:has(~ .board-space-bonus-pos--3) { margin: 13px 0 0 7px; }
+	&.board-space-bonus--card.board-space-bonus-pos--2:has(~ .board-space-bonus-pos--3) { margin: 13px 0 0 24px; }
+	&.board-space-bonus--card.board-space-bonus-pos--3 { margin: 31px 0 0 15.5px; }
 }
 
 // Placement lock-on: while a cell is a legal (hovered / selected) target, the
