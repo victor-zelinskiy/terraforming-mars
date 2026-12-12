@@ -86,8 +86,8 @@
               <span class="con-colinspect__act-label">{{ $t(readonly ? 'On the current level' : 'You receive') }}</span>
               <template v-for="total in rewardTotals" :key="total.key">
                 <div class="con-colinspect__gain">
-                  <b class="con-colinspect__gain-amount">+{{ total.amount }}</b>
-                  <span class="con-colinspect__gain-glyph" :class="{'con-colinspect__gain-glyph--prod': total.production}">
+                  <b class="con-colinspect__gain-amount">{{ total.exchange ? '' : '+' }}{{ total.amount }}</b>
+                  <span class="con-colinspect__gain-glyph" :class="{'con-colinspect__gain-glyph--prod': total.production, 'con-colinspect__gain-glyph--cycle': total.exchange}">
                     <template v-if="total.icons !== undefined"><template v-for="(ic, k) in total.icons" :key="k"><small v-if="k > 0" class="con-colinspect__gain-or" aria-hidden="true">{{ $t('or') }}</small><i :class="rewardIconClass(ic)" aria-hidden="true"></i></template></template>
                     <i v-else-if="total.icon !== undefined" :class="rewardIconClass(total.icon)" aria-hidden="true"></i>
                     <span v-else class="con-colinspect__gain-label">{{ $t(total.label ?? '') }}</span>
@@ -329,7 +329,7 @@ import {LoreModel} from '@/client/cards/cardLore';
 import {translateLore} from '@/client/cards/loreTranslate';
 import {fetchColonyTradePreview} from '@/client/components/colonies/colonyTradePreviewFetch';
 import {
-  colonyOwnerCounts, colonyRewardPackage, describeBenefit, effectiveTradePosition, isCardDestination,
+  colonyOwnerCounts, colonyRewardPackage, describeBenefit, effectiveTradePosition, isCardDestination, isExchange,
   rewardDestinationKey, RewardTotal, tradeOutcome,
 } from '@/client/components/colonies/colonyTradePlan';
 import {presentedColonyModel} from '@/client/console/colonyTrade/consoleColonyTrade';
@@ -593,6 +593,7 @@ const rewardTotals = computed((): ReadonlyArray<RewardTotal> => {
       production: per.production,
       destinationKey: rewardDestinationKey(b.type),
       cardDestination: isCardDestination(b.type),
+      ...(isExchange(b.type) ? {exchange: true} : {}),
     }];
   }
   const outcome = tradeOutcome({

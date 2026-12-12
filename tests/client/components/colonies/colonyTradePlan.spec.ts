@@ -566,6 +566,21 @@ describe('colonyRewardPackage', () => {
     expect(pkg.others).to.deep.eq([{color: 'green', count: 1, amount: 2, icon: 'heat', label: undefined, production: undefined}]);
   });
 
+  it('Pluto: what its owner draws AND DISCARDS is an exchange — the hand gains the track\'s cards alone', () => {
+    const PLUTO = colonyMetadata({
+      name: ColonyName.PLUTO,
+      build: {description: '', type: ColonyBenefit.DRAW_CARDS, quantity: [2, 2, 2]},
+      trade: {description: '', type: ColonyBenefit.DRAW_CARDS, quantity: [0, 1, 2, 2, 3, 3, 4]},
+      colony: {description: '', type: ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE},
+    });
+    const out = tradeOutcome({metadata: PLUTO, rewardPosition: 4, payments: [], ownColonyCount: 2, stocks: {}, production: {}});
+    const pkg = colonyRewardPackage({gains: out.gains, metadata: PLUTO, colony: colony(['red', 'red', 'green']), viewer: 'red'});
+    // («+5 В руку» stood over a trade that left the hand three cards richer.)
+    expect(pkg.totals.map((t) => [t.amount, t.destinationKey, t.exchange])).to.deep.eq([[3, 'To your hand', undefined], [2, 'Draw one, discard one', true]]);
+    expect(pkg.sources.map((r) => [r.kind, r.count, r.amount, r.exchange])).to.deep.eq([['track', 1, 3, undefined], ['ownColony', 2, 2, true]]);
+    expect(pkg.others).to.deep.include({color: 'green', count: 1, amount: 1, icon: 'cards', label: undefined, production: undefined, exchange: true});
+  });
+
   it('Miranda: different rewards to different places stay SEPARATE lines', () => {
     const out = tradeOutcome({
       metadata: MIRANDA, rewardPosition: 3, payments: [], ownColonyCount: 1,

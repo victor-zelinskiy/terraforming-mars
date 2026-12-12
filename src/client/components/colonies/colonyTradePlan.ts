@@ -142,6 +142,7 @@ const NOTE_TEXT: Record<string, string> = {
   steal: 'After confirming: choose who to steal from',
   opponentDiscard: 'After confirming: choose a player to discard a card',
   drawAndKeep: 'After confirming: choose which drawn card to keep',
+  drawAndDiscard: 'After confirming: choose which card to discard',
   drawAndBuy: 'After confirming: you may buy the drawn card',
   copyTrade: 'After confirming: choose a colony to copy its trade income',
   placeOcean: 'After confirming: place an ocean tile',
@@ -708,9 +709,12 @@ export function rewardDestinationKey(benefit: ColonyBenefit | undefined): string
   case ColonyBenefit.DRAW_CARDS:
   case ColonyBenefit.DRAW_CARDS_AND_KEEP_ONE:
   case ColonyBenefit.DRAW_CARDS_AND_BUY_ONE:
-  case ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE:
   case ColonyBenefit.DRAW_EARTH_CARD:
     return 'To your hand';
+  // AN EXCHANGE, never a gain of the hand: Pluto's owner draws one and discards one. Summed with the track's cards it
+  // promised «+5 В руку» to a hand that grew by three (the 4K pictures, 2026-12-12).
+  case ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE:
+    return 'Draw one, discard one';
   case ColonyBenefit.STEAL_RESOURCES:
     return 'Taken from an opponent';
   case ColonyBenefit.PLACE_DELEGATES_ON_RESOLUTION:
@@ -755,7 +759,14 @@ export type RewardTotal = {
    * re-derived from the destination KEY at the call site.
    */
   cardDestination?: boolean;
+  /** Drawn and discarded again — an exchange: no «+», the cycle's mark on its glyph. */
+  exchange?: boolean;
 };
+
+/** Drawn and discarded again: what the line brings is a choice, never one more card. */
+export function isExchange(benefit: ColonyBenefit | undefined): boolean {
+  return benefit === ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE;
+}
 
 /** One line of «СОСТАВ НАГРАДЫ» — what that total is made of. */
 export type RewardSourceRow = {
@@ -770,6 +781,7 @@ export type RewardSourceRow = {
   icons?: ReadonlyArray<string>;
   label?: string;
   production?: boolean;
+  exchange?: boolean;
 };
 
 /** One line of «ДРУГИМ ИГРОКАМ» — never part of the viewer's total. */
@@ -782,6 +794,7 @@ export type RewardOtherRow = {
   icons?: ReadonlyArray<string>;
   label?: string;
   production?: boolean;
+  exchange?: boolean;
 };
 
 export type ColonyRewardPackage = {
@@ -842,6 +855,7 @@ export function colonyRewardPackage(args: {
         production: chip.production,
         destinationKey: rewardDestinationKey(chip.benefit),
         cardDestination: isCardDestination(chip.benefit),
+        ...(isExchange(chip.benefit) ? {exchange: true} : {}),
         current: chip.current,
         resulting: chip.resulting,
       };
@@ -870,6 +884,7 @@ export function colonyRewardPackage(args: {
         ...(chip.icons !== undefined ? {icons: chip.icons} : {}),
         label: chip.label,
         production: chip.production,
+        ...(isExchange(chip.benefit) ? {exchange: true} : {}),
       };
       sourceByKey.set(sKey, fresh);
       sources.push(fresh);
@@ -898,6 +913,7 @@ export function colonyRewardPackage(args: {
         ...(per.icons !== undefined ? {icons: per.icons} : {}),
         label: per.label,
         production: per.production,
+        ...(isExchange(bonus.type) ? {exchange: true} : {}),
       });
     }
   }
