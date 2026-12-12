@@ -67,7 +67,7 @@ import {hydroCeremonyOwed, hydroFlowState, hydroFlowTrail, installHydroFlowWitne
 import {preludePlayChainState} from '@/client/console/deckPick/preludePlayChain';
 import {workspaceOutcomeBeatPending, workspaceOutcomeClaimed, lastOutcomeReleaseStack, setWorkspaceOutcomeServingProbe, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {
-  boardBeatParkState, registerBoardBeatLiveParams, registerBoardBeatRedrive, registerBoardBeatSurfaceProbe, registerBoardCoverReasons, registerBoardStoryWaiter, registerBoardWatchableProbe,
+  boardBeatParkState, registerBoardBeatLiveParams, registerBoardBeatRedrive, registerBoardBeatSurfaceProbe, registerBoardCoverReasons, registerBoardStoryWaiter, registerPlayerAskedProbe, registerBoardWatchableProbe,
 } from '@/client/console/boardBeatPark';
 import {colonyBonusPayoutParksReveal} from '@/client/console/colonyLedger/colonyBonusPayout';
 import {boardCardBonusState} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
@@ -133,6 +133,7 @@ export type WiringPort = {
   boardBeatsWatchable: UnwrapRef<PlacementController['boardBeatsWatchable']>,
   boardCoverReasons: UnwrapRef<PlacementController['boardCoverReasons']>,
   boardStoryWaiter: UnwrapRef<PlacementController['boardStoryWaiter']>,
+  playerIsAsked: UnwrapRef<PlacementController['playerIsAsked']>,
   cameraServesAnOwedPlacement: UnwrapRef<PlacementController['cameraServesAnOwedPlacement']>,
   cardArrivalBusy: UnwrapRef<HandController['cardArrivalBusy']>,
   cardStageExitBusy: UnwrapRef<HandController['cardStageExitBusy']>,
@@ -1095,6 +1096,8 @@ ${ownerEdge.facts}`;
     registerBoardCoverReasons(() => shell.boardCoverReasons());
     // …and WHO OF THE GAME waits for the scales' story — while somebody does, a parked story ages wherever the board is.
     registerBoardStoryWaiter(() => shell.boardStoryWaiter());
+    // …and whether the player is choosing something: a row of the rail is not held for long in front of a question.
+    registerPlayerAskedProbe(() => shell.playerIsAsked());
     // THE GENERATION SCENE'S RISE waits for the screen handoff (state delivery, 2026-10-28): the scene holds the
     // foreground itself through the wait, so its own label is the one the director ignores.
     registerGenerationSceneHandoff((id, into) => waitScreenHandoff(id, {
