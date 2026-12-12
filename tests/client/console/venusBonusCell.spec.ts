@@ -218,4 +218,69 @@ describe('venusBonusCellBeat — the bonus is born on its cell', () => {
     expect(venusBonusCellState.degraded, 'nothing degraded').is.false;
     expect(said.filter((line) => line.startsWith('[story]')), 'no story untold').to.deep.eq([]);
   });
+
+  /*
+   * A PRE-SELECTED ANSWER THE SERVER HOLDS BEHIND ANOTHER QUESTION IS NOT APPLIED YET (#401 — the owner's game of
+   * 2026-12-11, both its trades on Venus; `VenusRedux.spec` stands the same table on the server). The trader's own
+   * settlement asks «draw 1, then discard 1» first: the commit's response moved the scale and paid nothing, and the beat
+   * read it as the one that paid — «[story] untold … stock:titanium: expected +1, applied +0». The titanium came with
+   * the discard's answer, and no token flew.
+   */
+  describe('a pre-selected answer the server holds PARKED (`preselectParkedRoles`)', () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    const realNow = Date.now;
+    let t = 0;
+
+    beforeEach(() => {
+      said.length = 0;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      t = realNow();
+      Date.now = () => t;
+    });
+
+    afterEach(() => {
+      console.warn = warn;
+      Date.now = realNow;
+    });
+
+    const at = (level: number, stock: {steel?: number, megacredits?: number}, parked: boolean, asking = false): PlayerViewModel => ({
+      ...view(stock, asking), game: {phase: 'action', venusScaleLevel: level}, ...(parked ? {preselectParked: 1, preselectParkedRoles: ['venusBonus']} : {}),
+    } as unknown as PlayerViewModel);
+    const untold = (): Array<string> => said.filter((line) => line.startsWith('[story] untold'));
+
+    it('the commit moves the scale and the answer waits: nothing is promised yet — the response that applies it holds the row', () => {
+      armVenusBonusCell({units: {steel: 1}, step: {from: 16, to: 18}, preselected: true});
+      seedVenusBonusCellHold(at(16, {}, false), at(18, {}, true));
+      expect({held: heldStock('steel'), untold: untold()}, 'the commit\'s response paid nothing — and says nothing').deep.eq({held: 0, untold: []});
+
+      // The player reads the cards for five minutes; the poll brings the same view again and again.
+      for (let i = 0; i < 5; i++) {
+        t += 60_000;
+        seedVenusBonusCellHold(at(18, {}, true), at(18, {}, true));
+      }
+      expect(heldStock('steel'), 'still the player\'s time').eq(0);
+
+      t += 1_000;
+      seedVenusBonusCellHold(at(18, {}, true), at(18, {steel: 1}, false));
+      expect({held: heldStock('steel'), untold: untold()}, 'the discard answered, the steel came: its row waits for its token').deep.eq({held: 1, untold: []});
+      expect(venusBonusCellState.phase).not.eq('idle');
+    });
+
+    it('the commit\'s own price rode the commit\'s response — a later one is not checked against it', () => {
+      armVenusBonusCell({units: {megacredits: 1}, step: {from: 16, to: 18}, preselected: true, known: {'stock:megacredits': -9}});
+      seedVenusBonusCellHold(at(16, {megacredits: 30}, false), at(18, {megacredits: 21}, true));
+      seedVenusBonusCellHold(at(18, {megacredits: 21}, true), at(18, {megacredits: 22}, false));
+      expect({held: heldStock('megacredits'), untold: untold()}).deep.eq({held: 1, untold: []});
+    });
+
+    it('the server dropped the plan and asks the bonus live: the parked promise is nobody\'s — the surface arms its own', () => {
+      armVenusBonusCell({units: {steel: 1}, step: {from: 16, to: 18}, preselected: true});
+      seedVenusBonusCellHold(at(16, {}, false), at(18, {}, true));
+      seedVenusBonusCellHold(at(18, {}, true), at(18, {}, false, true));
+      expect({held: heldStock('steel'), untold: untold()}).deep.eq({held: 0, untold: []});
+    });
+  });
 });

@@ -658,6 +658,43 @@ describe('VenusRedux', () => {
       expect(g.getVenusScaleLevel()).eq(18);
       expect(p.getWaitingFor()?.venusBonusPrompt).is.undefined;
     });
+
+    /*
+     * #401 — the owner's game of 2026-12-11, both its trades on Venus: the trader owns a settlement there, so «draw 1, then
+     * discard 1» is asked BEFORE the bonus the fixed step earned. The scale has moved, the answer waits parked — and the
+     * view said only that ONE answer waits. The client read the commit's response as the one that paid the bonus.
+     */
+    it('the trader\'s own settlement asks its discard first: the bonus is PARKED, and the view says WHICH answer waits — until the titanium is paid', () => {
+      const [g, p, v] = altTable(16);
+      v.colonies.push(p.id);
+      p.megaCredits = 20;
+      p.titanium = 0;
+      p.cardsInHand.push(new Dirigibles());
+      const followUp = buildColonyTradePreview(p, v).followUps.find((f) => f.kind === 'venusBonus');
+      const trade = cast(p.colonies.coloniesTradeAction(), AndOptions);
+      const howToPay = cast(trade.options[0], OrOptions);
+      p.setWaitingFor(trade, () => runAllActions(g));
+      const amounts = ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat'].map((r) => ({type: 'amount', amount: r === 'titanium' ? 1 : 0}));
+      replayBatch(p, [
+        {type: 'and', responses: [
+          {type: 'or', index: howToPay.options.length - 1, response: {type: 'option'}},
+          {type: 'colony', colonyName: ColonyName.VENUS_REDUX},
+        ]},
+        addressed({type: 'and', responses: amounts}, followUp?.kind === 'venusBonus' ? followUp.for : undefined) as unknown as InputResponse,
+      ]);
+      const discard = cast(p.getWaitingFor(), SelectCard);
+      expect(discard.discardPrompt, 'premise: the settlement\'s discard stands in front').is.not.undefined;
+      const between = Server.getPlayerModel(p);
+      expect({venus: between.game.venusScaleLevel, titanium: between.thisPlayer.titanium, parked: between.preselectParked, roles: between.preselectParkedRoles},
+        'the scale moved, nothing is paid — and the view says whose answer waits').deep.eq({venus: 18, titanium: 0, parked: 1, roles: ['venusBonus']});
+
+      p.process({type: 'card', cards: [discard.cards[0].name]});
+      drainBatchTail(p);
+      runAllActions(g);
+      const after = Server.getPlayerModel(p);
+      expect({titanium: after.thisPlayer.titanium, parked: after.preselectParked, roles: after.preselectParkedRoles, asked: after.waitingFor?.venusBonusPrompt},
+        'the answer landed on its own question, never asked again').deep.eq({titanium: 1, parked: undefined, roles: undefined, asked: undefined});
+    });
   });
 });
 

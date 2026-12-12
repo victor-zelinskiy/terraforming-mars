@@ -84,6 +84,8 @@ const KERNEL_METHODS_NEAR: ReadonlySet<string> = new Set(['sleep']);
 const KERNEL_HELPERS: ReadonlyArray<{from: RegExp, names: ReadonlySet<string>}> = [
   {from: /(?:^|\/)kernel\/flowScope$|^\.\/flowScope$/, names: new Set(['until', 'polled', 'settled', 'motion', 'frames', 'delay', 'beat', 'signalled', 'joined', 'ended'])},
   {from: /(?:^|\/)waitGraph\/ceilingWait$|^\.\/ceilingWait$/, names: new Set(['beginCeilingWait', 'raceCeiling', 'untilCeiling'])},
+  // (The one wait of a story owed on the board: a kernel wait on the beat's run, bounded on the debt's age.)
+  {from: /(?:^|\/)boardStoryStage$/, names: new Set(['waitForBoardStage'])},
   {from: /(?:^|\/)cardReaction\/cardReactionDirector$|^\.\/cardReactionDirector$/, names: new Set(['awaitArrivingFace'])},
   {from: /(?:^|\/)loadingScreenState$/, names: new Set(['deferSceneReveal'])},
   // The session's named idioms: each waits or releases on an OWNED scope of the kernel (`owner.wait`, `.guarantee`,

@@ -50,10 +50,10 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {scaleMarkerPoses, scaleMarkerRestsOn} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
+import {BoardStageDebt, BoardStageSpec, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {captureGlobalParams, HeldGlobalParams} from '@/client/console/planetFocus';
 import {
-  boardBeatBoardWatchable, boardBeatParkWhy, boardCoverReasonsNow, boardOutOfViewForStory, boardBeatHoldsParam, boardBeatParkState, boardStoryHeldByPlayer, setBoardSwingDisplay,
+  boardBeatBoardWatchable, boardBeatParkWhy, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, boardStoryHeldByPlayer, setBoardSwingDisplay,
 } from '@/client/console/boardBeatPark';
 import {registerBoardSceneMember} from '@/client/console/boardSceneMembers';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
@@ -71,8 +71,7 @@ import {
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
-import {until, WaitResult} from '@/client/console/kernel/flowScope';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {FlowScope} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
 
 /** The scene's own name — its holds, its ledger story. */
@@ -144,7 +143,7 @@ let running = false;
 let tagSeq = 0;
 /** The rating tokens in flight right now (spliced off their entry, released on touchdown) — the ceiling releases them. */
 let flyingOwed: Set<ResourceTransferSpec> | undefined;
-let debt: OwedStoryHandle | undefined;
+const debt: BoardStageDebt = {};
 const quietResolve = owedAnswer('scale-swing:quiet', {orphaned: () => []});
 let quietPromise: Promise<void> = Promise.resolve();
 
@@ -341,20 +340,6 @@ function beat(ms: number): Promise<void> {
   return motionSpan(ms);
 }
 
-/** What the stage wait reads: the ledger's due came (the player never came back), the stage stands — or not yet. */
-function stageVerdict(e: Entry): 'ready' | 'due' | undefined {
-  return scaleSwingState.due ? 'due' : stageReady(e) ? 'ready' : undefined;
-}
-
-/**
- * THE STAGE WAIT's OWN BOUND. Its honest end is the ledger's due (the debt's `degrade` writes `due`, the wait reads it),
- * said by the ledger's heartbeat within a tick; this bound stands a few ticks past the LATEST the ledger can say it — the
- * due, and the grace of a story being told (the park's drain gliding these very scales when the due falls). It ends a
- * wait whose due never came — a debt the ledger no longer keeps — and never a healthy one. It is counted on the DEBT's
- * age (`OwedStoryHandle.owedMs`), never the wall: a spell of the player's screen ages neither (#377).
- */
-const STAGE_BOUND_MS = SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS + 4 * LEDGER_TICK_MS;
-
 /**
  * THE STORY — the raise of a parameter swing pays its rating: one token per step off the marker onto the rating cell
  * (FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by its DOOR only today (slice 1b): a rating the views did not keep
@@ -366,115 +351,38 @@ const SWING_RATING_STORY = declareStory('token:swing-rating', {
   measured: true,
 });
 
-/** How a stage wait ended: the stage stood, its due came (or its bound), or the scene was over under it. */
-type StageEnd = 'ready' | 'due' | 'over';
-
-type Stage = {
-  /** Decided at once (the stage stands — nothing is owed), or `undefined`: the run waits for it (`run`). */
-  readonly now: StageEnd | undefined,
-  /** What is left of the entry's ONE bound — a wait taken up again never starts a fresh one. */
-  leftMs(): number,
-  /**
-   * The run's wait came back: close the books and say how it ended — or `undefined` when the stage it met is gone again
-   * by the time the run reads it (the wait reads its condition INSIDE the stretch that moved it, the run moves on a
-   * microtask later: the edge that gave the board back may also have opened the park's drain). The run then waits again,
-   * within the same bound.
-   */
-  take(result: WaitResult<'ready' | 'due'>): StageEnd | undefined,
-};
-
 /**
- * STAGE — the books of the run's wait for it: the ledger's debt (its redrive, its due, its degrade) and the wait graph's
- * node (what holds it, the player's spells off its bound). The wait itself is the run's (`run`): it ends with the scene.
+ * STAGE — the one wait every story of the board takes (`boardStoryStage.ts`): the player's own screen is not the swing's
+ * time (#377 — thirty-eight seconds in the player's section and workspace, then the board back and the park's drain
+ * opening on it, and the due fell 1.1 s into the drain), and the park gliding these very scales is the swing's own beginning.
  */
-function openStage(e: Entry): Stage {
-  if (stageReady(e)) {
-    return {now: 'ready', leftMs: () => 0, take: () => 'ready'};
-  }
-  debt?.settle();
-  const mine = owePresentation({
-    id: SCALE_SWING_KEY,
+function stageOf(e: Entry, run: FlowScope, myEpoch: number): BoardStageSpec<'ready'> {
+  const held = (): Array<string> => e.plan.legs.filter((leg) => boardBeatHoldsParam(leg.key)).map((leg) => leg.key);
+  return {
+    id: SCALE_SWING_KEY, wait: 'scale-swing:stage', owner: 'scaleSwingDirector', what: 'the stage of the scale swing',
+    dueMs: SWING_STAGE_DUE_MS, run, debt,
+    over: () => epoch !== myEpoch,
+    read: () => stageReady(e) ? 'ready' : undefined,
     ready: () => stageReady(e),
     redrive: () => {
       scaleSwingState.nudge++;
     },
-    dueMs: SWING_STAGE_DUE_MS,
-    // THE SWING IS A STORY OWED ON THE BOARD — like every other (`boardOutOfViewForStory`: the park's, a scale step's,
-    // a cell's): behind a screen of the player's own its debt does not age, and it is told when they come back. It aged
-    // there (#377, the bottle's game 229015: thirty-eight seconds in the player's section and workspace, then the board
-    // back and the park's drain opening on it — and the due fell 1.1 s into the drain: «degraded after 40s — watchable,
-    // draining», a story nobody was shown, filed a defect).
-    waitsOn: () => boardOutOfViewForStory(),
-    // …AND THE PARK GLIDING THESE SCALES IS THE SWING's OWN BEGINNING (a raise the park held is ITS story — the stage
-    // waits for it): a due that falls inside the drain is the story being told, given the ledger's bounded grace.
-    telling: () => boardBeatParkState.draining,
-    degrade: () => {
+    onDue: () => {
       scaleSwingState.due = true;
     },
     diagnose: () => ({
       seq: e.plan.seq, watchable: boardBeatBoardWatchable(), coveredBy: boardCoverReasonsNow(), draining: boardBeatParkState.draining, settling: boardSceneSettling(),
-      held: e.plan.legs.filter((leg) => boardBeatHoldsParam(leg.key)).map((leg) => leg.key),
+      held: held(),
     }),
-  });
-  debt = mine;
-  // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
-  // Which of the stage's conditions holds the swing: the board's cover, the park's drain, a board scene, the held scales.
-  const standing = (): string => {
-    const held = e.plan.legs.filter((leg) => boardBeatHoldsParam(leg.key)).map((leg) => leg.key);
+    // Which of the stage's conditions holds the swing: the board's cover, the park's drain, a board scene, the held scales.
     // (A drain that holds the stage is named by its STEP — #377: «park draining» 40 s over a board in plain view, and the
     // line could not say which step of the drain never came.)
-    return `swing ${e.plan.seq} · ${e.plan.legs.length} legs · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
+    standing: () => `swing ${e.plan.seq} · ${e.plan.legs.length} legs · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
       `${boardBeatParkState.draining ? ` · park draining (${boardBeatParkWhy()})` : ''}` +
-      `${boardSceneSettling() ? ' · a board scene settling' : ''}${held.length > 0 ? ` · parked ${held.join(', ')}` : ''}`;
-  };
-  const wait = beginCeilingWait({id: 'scale-swing:stage', owner: 'scaleSwingDirector', what: 'the stage of the scale swing', maxMs: SWING_STAGE_DUE_MS + STORY_TELLING_GRACE_MS, detail: standing()});
-  // THE PLAYER's TIME IS NOT THE WAIT's (the landing law — #165, CI's bottle game 270: «overdue ceiling:scale-swing:stage
-  // … board covered · parked oxygenLevel — past its 40 s bound — standing 42 s»): the story's own due stops while the
-  // player keeps the board covered by a screen of theirs (`waitsOn` above), and the node's bound stops with it — on
-  // every spell the debt stops on, and under the player's own aim besides.
-  const offPlayer: WatchStopHandle = watch(() => boardOutOfViewForStory() ?? boardStoryHeldByPlayer(), (why) => wait.heldByPlayer(why), {immediate: true});
-  // (The debt's age, as its due counts it — `undefined` once the ledger no longer keeps it: the bound is all that is left.)
-  const owedLeftMs = (): number | undefined => {
-    const owed = mine.owedMs();
-    return owed === undefined ? undefined : Math.max(0, STAGE_BOUND_MS - owed);
-  };
-  const deadline = flowClock().now() + STAGE_BOUND_MS;
-  return {
-    now: undefined,
-    leftMs: () => owedLeftMs() ?? Math.max(0, deadline - flowClock().now()),
-    take: (result) => {
-      const met = result.status === 'met' ? result.value : undefined;
-      if (met === 'ready' && stageVerdict(e) !== 'ready') {
-        return undefined;
-      }
-      // A bound reached while the debt is still young — the player's screen stopped its age, never the wall — is waited
-      // again, for what is left of it.
-      if (result.status === 'bound' && (owedLeftMs() ?? 0) > 0) {
-        return undefined;
-      }
-      offPlayer();
-      // (Its OWN debt — a run ended under its wait comes back a microtask later, after a run seeded in the abort's task
-      // opened one.)
-      mine.settle();
-      if (debt === mine) {
-        debt = undefined;
-      }
-      if (met === 'ready') {
-        wait.met();
-        return 'ready';
-      }
-      if (met === 'due' || result.status === 'bound') {
-        wait.update(standing());
-        // (…THE DUE OVER THE PLAYER's OWN SCREEN is the story they did not watch — applied untold, a planned end,
-        // never a defect: #167, CI's bottle game 270 again, the swing's due met with the board under the player's
-        // section and workspace. With the board in plain view the same due is still a defect.)
-        wait.ceiling(boardStoryHeldByPlayer());
-        return 'due';
-      }
-      // The scene's run ended under the wait (the abort, the session): nothing is said — the run that ended it says why.
-      wait.end();
-      return 'over';
-    },
+      `${boardSceneSettling() ? ' · a board scene settling' : ''}${held().length > 0 ? ` · parked ${held().join(', ')}` : ''}`,
+    // (THE DUE OVER THE PLAYER's OWN SCREEN is the story they did not watch — applied untold, a planned end, never a
+    // defect: #167. With the board in plain view the same due is still a defect.)
+    planned: boardStoryHeldByPlayer,
   };
 }
 
@@ -676,16 +584,9 @@ async function run(): Promise<void> {
       scaleSwingState.phase = 'waiting';
       scaleSwingState.seq = e.plan.seq;
       scaleSwingState.due = false;
-      // STAGE — a wait of the scene's OWN RUN (`swingRun`), bounded, its books beside it (`openStage`). Whatever ends the
-      // scene ends the run, and the run's end cancels the wait in that very stroke. (The owner is taken ONCE: a wait
-      // taken up again after an abort asks an ended run, and comes back cancelled at once — never a fresh wait elsewhere.)
-      const owner = swingRun.scope ?? consoleSessionScope();
-      const stage = openStage(e);
-      let end = stage.now;
-      while (end === undefined) {
-        const result = await owner.wait(until('the stage of the scale swing', () => stageVerdict(e)), {bound: {ms: stage.leftMs(), quiet: 'said by the ceiling line'}});
-        end = stage.take(epoch === myEpoch ? result : {status: 'cancelled', reason: 'the scene was aborted'});
-      }
+      // STAGE — a wait of the scene's OWN RUN (`swingRun`): whatever ends the scene ends the run, and the run's end cancels
+      // the wait in that very stroke.
+      const end = stageReady(e) ? 'ready' : await waitForBoardStage(stageOf(e, swingRun.scope ?? consoleSessionScope(), myEpoch));
       if (epoch !== myEpoch) {
         return;
       }
@@ -740,8 +641,8 @@ export function resetScaleSwing(): void {
   // marker's arrival wait rides.
   scaleSwingState.nudge++;
   running = false;
-  debt?.settle();
-  debt = undefined;
+  debt.current?.settle();
+  debt.current = undefined;
   for (const e of queue.splice(0)) {
     e.rating.splice(0).forEach((spec) => releasePanelRewardHold(spec));
   }

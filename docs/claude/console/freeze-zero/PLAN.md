@@ -2741,6 +2741,13 @@ wild row drew only a glyph and a name. Now the row is the card's end.
 *The lesson:* **a line that names no cause is read by guessing** — #388 stood a night on three theories (a crossfade,
 the hosted Parliament's frame, the band's opacity); the verdict the engine already held, printed, ended it in one walk.
 
+*The owner's game of 2026-12-11, three records of one minute (#401 · #402 · #403):* a trade on Venus with a settlement of
+the trader's own there. ① The rating's due ran on the wall while the player read the drawn card, and fell 0.9 s into the
+marker's glide. #377 had cured that for the swing alone, so the wait of all five tellers is ONE now
+(`console/boardStoryStage.ts`, guard `boardStoryStageGuard.spec`). ② The pre-selected bonus waits PARKED on the server
+behind the settlement's discard, and the client read the commit's response as the one that paid it: the view names whose
+answers wait (`preselectParkedRoles`). The trade is a replay of the bottle (`replayVenusTradeBonus`), red on either half.
+
 *The night of 2026-12-12 — «shown X, paid Y» is found by our passes, and the states no pass had walked:*
 
 **The owner's word (2026-12-11):** a wrong number on the screen — a reward page that reads «× 0», a forecast that misses

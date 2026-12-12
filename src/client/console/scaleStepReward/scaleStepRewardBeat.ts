@@ -34,7 +34,7 @@
  * `data-scale-reward-degraded`), the holds are released at once. Reduced
  * motion: nothing flies, the counter ticks as the marker settles.
  */
-import {nextTick, reactive, watch, WatchStopHandle} from 'vue';
+import {nextTick, reactive} from 'vue';
 import {NO_MAKERS, noteStepAway, scaleStepStageAway, ScaleStepWitness, stepWitness} from '@/client/console/scaleStepReward/scaleStepStageAway';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {motionSpan} from '@/client/console/session/sessionWaits';
@@ -46,7 +46,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
+import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {
   boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
 } from '@/client/console/boardBeatPark';
@@ -63,7 +63,6 @@ import {
   scaleStepHoldSpec, scaleStepTokenOrigins, scaleStepTokenSpecs,
 } from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {scaleStepRatingBusy} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 
 export type ScaleStepPhase = 'idle' | 'waiting' | 'paying';
@@ -104,7 +103,7 @@ export const scaleStepRewardState = reactive({
  * so every writer of the phase moves the run by construction. It stands in the flow tree with its age while the
  * flow plays and ends with its session; the module's own reset (its session state) brings it to rest.
  */
-deriveFlowRun('scale-step-reward', () => scaleStepRewardState.phase !== 'idle', {kind: 'story'});
+const rewardRun = deriveFlowRun('scale-step-reward', () => scaleStepRewardState.phase !== 'idle', {kind: 'story'});
 
 /** The scene is ON STAGE (tokens in the air). */
 export function scaleStepRewardPaying(): boolean {
@@ -119,7 +118,7 @@ export function scaleStepRewardBusy(): boolean {
 let epoch = 0;
 let running = false;
 let quietWaiters: Array<() => void> = [];
-let debt: OwedStoryHandle | undefined;
+const debt: BoardStageDebt = {};
 /** Records this client has played (or is playing) — each is played ONCE. */
 const claimed = new Set<number>();
 
@@ -261,81 +260,52 @@ function stageReady(entry: ScaleStepEntry): boolean {
 }
 
 /** Wait for the head record's stage — resolves `true` on the stage, `false` past its due or on an abort. */
-function waitForStage(entry: ScaleStepEntry, myEpoch: number): Promise<boolean> {
+async function waitForStage(entry: ScaleStepEntry, myEpoch: number): Promise<boolean> {
   scaleStepRewardState.due = false;
   if (stageReady(entry)) {
-    return Promise.resolve(true);
+    return true;
   }
   // THE PLAYER HAS GONE TO DO SOMETHING ELSE (`scaleStepStageAway`): the rail is an instrument in view — the hold is let
   // go at once (the cell ticks, nothing flies), never kept for a stage that is not coming.
   const away = scaleStepStageAway(entry.madeUnder);
   if (away !== undefined) {
     noteStepAway('reward', away);
-    return Promise.resolve(false);
+    return false;
   }
-  debt?.settle();
-  debt = owePresentation({
-    id: 'scale-step-reward',
+  // Which of the stage's four conditions holds the record: the step's own rating, the board's cover, the park, the marker.
+  const accent = scaleAccentOf(entry.record.parameter);
+  const key = scaleParamKeyOf(entry.record.parameter);
+  const end = await waitForBoardStage<'ready' | 'away'>({
+    id: 'scale-step-reward', wait: 'scale-step-reward:stage', owner: 'scaleStepRewardBeat', what: 'the stage of the scale step reward',
+    dueMs: SCALE_STEP_STAGE_DUE_MS, run: rewardRun.scope ?? consoleSessionScope(), debt,
+    over: () => epoch !== myEpoch,
+    read: () => {
+      void scaleStepRewardState.nudge;
+      return scaleStepStageAway(entry.madeUnder) !== undefined ? 'away' : stageReady(entry) ? 'ready' : undefined;
+    },
     ready: () => stageReady(entry),
     redrive: () => {
       scaleStepRewardState.nudge++;
     },
-    dueMs: SCALE_STEP_STAGE_DUE_MS,
-    degrade: () => {
+    // (The marker on its way, or the step's own rating being told before this record.)
+    telling: () => accent !== undefined && scaleMarkerPoses[accent].moving || boardBeatBoardWatchable() && scaleStepRatingBusy(),
+    onDue: () => {
       scaleStepRewardState.due = true;
     },
     diagnose: () => ({
       seq: entry.record.seq, watchable: boardBeatBoardWatchable(), coveredBy: boardCoverReasonsNow(),
-      parked: boardBeatHoldsParam(scaleParamKeyOf(entry.record.parameter) ?? 'venusScaleLevel'),
-      marker: scaleMarkerPoses[scaleAccentOf(entry.record.parameter) ?? 'venus'],
+      parked: boardBeatHoldsParam(key ?? 'venusScaleLevel'),
+      marker: scaleMarkerPoses[accent ?? 'venus'],
     }),
-  });
-  // The wait waits: a node of the wait graph beside its ledger story, the due ending it said (`ceilingWait.ts`).
-  // Which of the stage's four conditions holds the record: the step's own rating, the board's cover, the park, the marker.
-  const standing = (): string => {
-    const accent = scaleAccentOf(entry.record.parameter);
-    const key = scaleParamKeyOf(entry.record.parameter);
-    return `${accent ?? ''} step to ${entry.record.after} · record ${entry.record.seq} · rating ${scaleStepRatingBusy() ? 'still owed' : 'told'} · ` +
+    standing: () => `${accent ?? ''} step to ${entry.record.after} · record ${entry.record.seq} · rating ${scaleStepRatingBusy() ? 'still owed' : 'told'} · ` +
       `board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}${key !== undefined && boardBeatHoldsParam(key) ? ' · parked' : ''} · ` +
-      `marker ${accent !== undefined && scaleMarkerArrived(accent, entry.record.after) ? 'arrived' : 'not arrived'}`;
-  };
-  const wait = beginCeilingWait({id: 'scale-step-reward:stage', owner: 'scaleStepRewardBeat', what: 'the stage of the scale step reward', maxMs: SCALE_STEP_STAGE_DUE_MS, detail: standing()});
-  return new Promise<boolean>((resolve) => {
-    // A non-immediate watcher: its callback runs only after `stop` is bound.
-    const stop: WatchStopHandle = watch(
-      () => {
-        void scaleStepRewardState.nudge;
-        if (epoch !== myEpoch) {
-          return 'abort';
-        }
-        if (scaleStepRewardState.due) {
-          return 'due';
-        }
-        if (scaleStepStageAway(entry.madeUnder) !== undefined) {
-          return 'away';
-        }
-        return stageReady(entry) ? 'ready' : 'wait';
-      },
-      (verdict) => {
-        if (verdict !== 'wait') {
-          stop();
-          debt?.settle();
-          debt = undefined;
-          if (verdict === 'ready') {
-            wait.met();
-          } else if (verdict === 'due') {
-            wait.update(standing());
-            wait.ceiling(boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the reward is applied at its due, untold');
-          } else {
-            if (verdict === 'away') {
-              noteStepAway('reward', scaleStepStageAway(entry.madeUnder) ?? 'away');
-            }
-            wait.end();
-          }
-          resolve(verdict === 'ready');
-        }
-      });
+      `marker ${accent !== undefined && scaleMarkerArrived(accent, entry.record.after) ? 'arrived' : 'not arrived'}`,
+    planned: () => boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the reward is applied at its due, untold',
   });
+  if (end === 'away') {
+    noteStepAway('reward', scaleStepStageAway(entry.madeUnder) ?? 'away');
+  }
+  return end === 'ready';
 }
 
 /** A wait on the GSAP clock — the clock the tokens animate on (never the wall clock between two beats). */
@@ -525,8 +495,8 @@ export function abortScaleStepRewards(): void {
   scaleStepRewardState.nudge++;
   killOceanTweens(stage?.coins() ?? []);
   scaleStepRewardState.coins = [];
-  debt?.settle();
-  debt = undefined;
+  debt.current?.settle();
+  debt.current = undefined;
   for (const entry of scaleStepRewardState.queue) {
     releaseRemaining(entry);
   }
