@@ -54,8 +54,7 @@ export class WaterImportFromEuropa extends Card implements IActionCard, IProject
   // skip at max oceans → no staged payload).
   public actionPreview(player: IPlayer) {
     const pay = actionPreviews.paymentStep(player, ACTION_COST, {canUseTitanium: true, title: TITLES.action});
-    const place = actionPreviews.boardPlacementStep('ocean', {
-      tileType: TileType.OCEAN,
+    const place = actionPreviews.oceanPlacementStep(player, {
       staged: actionPreviews.stagedActionPlacement(player, {
         title: SELECT_OCEAN_SPACE_TITLE,
         spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean', {cost: ACTION_COST, titanium: true}) : [],

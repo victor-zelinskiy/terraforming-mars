@@ -82,8 +82,7 @@ export class CometAiming extends Card implements IActionCard, IProjectCard {
         available: this.resourceCount > 0 && this.canAffordOcean(player),
         title: 'Remove an asteroid resource to place an ocean',
         effects: [actionPreviews.cardCost(this, 1)],
-        steps: [actionPreviews.boardPlacementStep('ocean', {
-          tileType: TileType.OCEAN,
+        steps: [actionPreviews.oceanPlacementStep(player, {
           staged: actionPreviews.stagedActionPlacement(player, {
             title: SELECT_OCEAN_SPACE_TITLE,
             spaces: player.game.canAddOcean() ? player.game.board.getAvailableSpacesForType(player, 'ocean') : [],

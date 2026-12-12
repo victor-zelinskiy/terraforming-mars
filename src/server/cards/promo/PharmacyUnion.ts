@@ -153,7 +153,10 @@ export class PharmacyUnion extends CorporationCard implements ICorporationCard {
     const hasScienceTag = cardOwner.tags.cardHasTag(card, Tag.SCIENCE);
     const hasMicrobesTag = card.tags.includes(Tag.MICROBE);
     const facts: Array<EffectForecastFact> = [];
-    const mcLoss = (): number => Math.min(cardOwner.megaCredits, 4);
+    // (The purse the loss comes out of: at the corporation's OWN play its starting M€ are in it by then. Read before the
+    // press it was empty, and the line said «−0 M€» for the eight the two printed microbe tags cost.)
+    const purse = cardOwner.megaCredits + (own && card.name === this.name ? this.startingMegaCredits : 0);
+    const mcLoss = (): number => Math.min(purse, 4);
 
     let orderChoiceAsked = false;
     if (own && hasScienceTag) {
@@ -210,7 +213,7 @@ export class PharmacyUnion extends CorporationCard implements ICorporationCard {
 
     if (hasMicrobesTag && !orderChoiceAsked) {
       const microbeTagCount = card.tags.filter((cardTag) => cardTag === Tag.MICROBE).length;
-      const loss = Math.min(cardOwner.megaCredits, microbeTagCount * 4);
+      const loss = Math.min(purse, microbeTagCount * 4);
       facts.push(forecast.exact(microbeSource,
         [actionPreviews.cardGain(this, microbeTagCount), actionPreviews.stockCost(cardOwner, Resource.MEGACREDITS, loss)],
         forecast.anyPlayerTagReason(Tag.MICROBE),

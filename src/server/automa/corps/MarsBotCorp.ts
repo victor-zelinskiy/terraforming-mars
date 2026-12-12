@@ -164,6 +164,12 @@ export type MarsBotCorp = {
   onVenusIncreased?(game: IGame, steps: number): void;
 
   /**
+   * READ-ONLY mirror of {@link onVenusIncreased} — what this corporation gains when an operation raises Venus by `steps`
+   * (the effect forecast's rows for the bot seat). A corporation with the live hook and no mirror is an honest `unknown`.
+   */
+  venusIncreasedForecast?(game: IGame, steps: number): ReadonlyArray<EffectForecastFact>;
+
+  /**
    * MarsBot just SPENT `count` floaters to keep an extra action card — the
    * research-phase exchange (`AutomaResearch.trySpendFloaters`, the ONE place
    * floaters are ever spent). Dispatched AFTER the pool is charged and the
