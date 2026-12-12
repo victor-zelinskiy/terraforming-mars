@@ -20,11 +20,14 @@
  *
  * WHERE THE HEAT FLIES FROM, AND WHEN. The bonus is caused by the MOVEMENT,
  * not by the landed stage — so it rides the marker's own arrival wave rather
- * than opening a scene of its own: one aggregate delivery, at the destination,
- * after the token has actually travelled. On a multi-cell traversal that means
- * the LAST leg (the destination), never one chip per crossed cell — «the
- * player must understand the source and the total», not watch ten conflicting
- * overlays. The card is named in the reading; the wave is the physical
+ * than opening a scene of its own: one aggregate delivery after the token has
+ * actually travelled, never one chip per crossed cell — «the player must
+ * understand the source and the total», not watch ten conflicting overlays. On
+ * a multi-cell traversal that is the LAST leg THE FIRST ANSWER TELLS: the
+ * destination — or the stop where the walk waits for the player's cards. The
+ * server pays the movement when it commits the move, in that first answer; held
+ * back to the destination behind such a stop, it was promised of the second
+ * answer, which pays nothing of it: the number had changed long before its token. The card is named in the reading; the wave is the physical
  * consequence of the move that earned it.
  *
  * PURE — no Vue / DOM / i18n; unit-tested next to the other hydro mappers.
@@ -35,7 +38,7 @@ import {
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 
 /** One leg of an armed traversal, as far as this module cares. */
-type LegWithTransfers = {transfers: ReadonlyArray<ResourceTransferSpec>, answers?: ReadonlyArray<ResourceTransferSpec>};
+type LegWithTransfers = {transfers: ReadonlyArray<ResourceTransferSpec>, answers?: ReadonlyArray<ResourceTransferSpec>, stop?: string};
 
 /**
  * The panel-bound flight for the projected bonuses: a STOCK chip per resource,
@@ -56,8 +59,9 @@ export function movementBonusTransfers(
 }
 
 /**
- * Append the movement's own wave to the DESTINATION leg of a traversal plan —
- * one aggregate delivery when the marker finally stops, never a chip per cell.
+ * Append the movement's own wave to the leg of a traversal plan where the FIRST
+ * ANSWER ends: its deck-draw stop (everything past it rides the answer to the
+ * pick), else the destination — one aggregate delivery, never a chip per cell.
  * Returns the legs unchanged when nothing is owed, so the historical plan is
  * byte-identical.
  *
@@ -66,7 +70,7 @@ export function movementBonusTransfers(
  * flies it must declare it at its hold seed, or the reaction seeder holds the
  * row a second time (the rail dipped below its old number at the commit).
  */
-export function withMovementBonusOnLastLeg<T extends LegWithTransfers>(
+export function withMovementBonusOnFirstAnswer<T extends LegWithTransfers>(
   legs: ReadonlyArray<T>,
   bonuses: ReadonlyArray<DeltaMovementBonusProjection> | undefined,
 ): Array<T & {answers?: ReadonlyArray<ResourceTransferSpec>}> {
@@ -75,11 +79,13 @@ export function withMovementBonusOnLastLeg<T extends LegWithTransfers>(
   if (specs.length === 0 || out.length === 0) {
     return out;
   }
-  const last = out[out.length - 1];
-  out[out.length - 1] = {
-    ...last,
-    transfers: mergeTransferSpecs([...last.transfers, ...specs]),
-    answers: mergeTransferSpecs([...(last.answers ?? []), ...specs]),
+  const stop = out.findIndex((leg) => leg.stop === 'deck-draw');
+  const at = stop === -1 ? out.length - 1 : stop;
+  const leg = out[at];
+  out[at] = {
+    ...leg,
+    transfers: mergeTransferSpecs([...leg.transfers, ...specs]),
+    answers: mergeTransferSpecs([...(leg.answers ?? []), ...specs]),
   };
   return out;
 }
