@@ -701,8 +701,11 @@
             <div class="con-colfocus__rsec-label">{{ $t('Payment') }}</div>
             <div v-for="(chip, k) in outcome.cost" :key="'c' + k" class="con-colfocus__rrow con-colfocus__rrow--cost">
               <i v-if="chip.icon" :class="chipIconClass(chip)" aria-hidden="true"></i>
-              <b>−{{ chip.amount }}</b>
-              <em v-if="chip.current !== undefined" v-bind="promiseAttrs(poolPromise(chip.icon, chip.current, chip.resulting, chip.production))">{{ chip.current }} → {{ chip.resulting }}</em>
+              <!-- A trade somebody else pays for («Союз»'s action, a card's free fleet) costs NOTHING — said in a word: «−0 · 83 → 83»
+                   read as a fee that had been counted. -->
+              <b v-if="chip.amount === 0" data-trade-free>{{ $t('Free') }}</b>
+              <b v-else>−{{ chip.amount }}</b>
+              <em v-if="chip.current !== undefined && chip.amount !== 0" v-bind="promiseAttrs(poolPromise(chip.icon, chip.current, chip.resulting, chip.production))">{{ chip.current }} → {{ chip.resulting }}</em>
             </div>
           </div>
         </template>
