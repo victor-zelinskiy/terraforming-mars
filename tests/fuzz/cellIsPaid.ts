@@ -112,12 +112,13 @@ function paid(events: ReadonlyArray<GameEvent>, scene: Scene): Map<string, Array
     }
   }
   for (const event of events) {
-    if (event.player === undefined || event.source?.kind === 'payment' || (event.source?.kind === 'colony' && (colony === 'print' || (colony === 'layer' && event.type !== 'tr-changed'))) || (event.parentId !== undefined && aside.has(event.parentId))) {
+    if (event.player === undefined || event.source?.kind === 'payment' || (event.source?.kind === 'colony' && colony === 'print') || (event.parentId !== undefined && aside.has(event.parentId))) {
       continue;
     }
     const who = event.player === seat ? 'you' : event.player;
     const source = event.source !== undefined && 'card' in event.source ? event.source.card : undefined;
-    const own = card !== undefined && event.source !== undefined && 'card' in event.source && event.source.card === card && event.type !== 'tr-changed';
+    // (…and a colony that LAID the tile: what it pays beside it and what the cell pays carry one source — either reading is honest.)
+    const own = event.type !== 'tr-changed' && ((card !== undefined && source === card) || (colony === 'layer' && event.source?.kind === 'colony'));
     const take = (row: string, n: number): void => {
       // (What a card takes of another seat is the composer's to say — Small Asteroid's plants, behind its bonus ocean —
       // …and a standard action's price is its own line: the eight plants of a greenery.)
@@ -183,7 +184,7 @@ export class CellIsPaid {
       const tile = events.find((event) => event.id > before.seen && event.type === 'tile-placed' && event.space === before.space);
       if (tile !== undefined) {
         // (An Ares planetary event the tile sets off — the dust storms leave — is a chain of its own; one inside MarsBot's next turn is not the tile's.)
-        const roots = new Set([tile.correlationId, ...events.filter((event) => event.id > tile.id && event.category === 'planetary-event' && event.id === event.correlationId && event.player === before.seat).map((event) => event.correlationId)]);
+        const roots = new Set([tile.correlationId, ...events.filter((event) => event.id > tile.id && event.category === 'planetary-event' && event.id === event.correlationId && event.player === tile.player).map((event) => event.correlationId)]);
         this.open.push({...before, at: tile.id, answered: events[events.length - 1].id, roots, byColony: tile.source?.kind === 'colony'});
       }
     }
@@ -201,7 +202,9 @@ export class CellIsPaid {
     for (const chain of chains.values()) {
       // (A cell that prints a colony: the ocean that colony pays is the colony's own, asked and laid behind the tile.)
       const colony = chain.some((tile) => linesOf(tile.preview).some((fact) => fact.id === `printed-${SpaceBonus.COLONY}`));
-      const tiles = chain.filter((tile) => !colony || !tile.byColony);
+      // (…and what is laid after that ocean is past the point this judge can tell apart.)
+      const layer = Math.min(...chain.filter((tile) => colony && tile.byColony).map((tile) => tile.at));
+      const tiles = chain.filter((tile) => tile.at < layer);
       if (tiles.length === 0) {
         continue;
       }
