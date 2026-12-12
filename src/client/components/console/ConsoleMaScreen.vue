@@ -55,7 +55,7 @@
             <div v-else class="con-ma__count">{{ $t(kind === 'awards' ? 'Funded' : 'Claimed') }} <b>{{ takenCount }}/{{ maxSlots }}</b></div>
             <!-- PC01 · GO: the price NAMES ITS CAUSE — a waived one is the table's price struck + the source's seal
                  (one renderer); Vitor's free sponsorship keeps its word. -->
-            <div v-if="!allTaken" class="con-ma__price" :class="{'con-ma__price--free': chipReading.kind !== 'paid'}" :data-ma-price="kind"
+            <div v-if="!allTaken" class="con-ma__price" :class="{'con-ma__price--free': chipReading.kind !== 'paid', 'con-ma__price--next': focusState.open && focusState.phase === 'ceremony'}" :data-ma-price="kind"
                  :data-ma-price-kind="chipReading.kind">
               <span class="con-ma__price-label">{{ $t('Cost') }}</span>
               <ConsoleMaWaivedPrice v-if="chipReading.kind === 'waived'" :printed="chipReading.printed" :waivedBy="chipReading.waivedBy" />
