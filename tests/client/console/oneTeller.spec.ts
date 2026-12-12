@@ -148,6 +148,49 @@ describe('oneTeller — the response\'s other tellers (stage 8, slice 3)', () =>
     expect(heldRowKey('card-resource:microbe@Decomposers')).eq('card-resource:microbe');
   });
 
+  describe('PROMISED, AND NOT PAID YET — a debt, judged by the server\'s own count (Splice in the opening)', () => {
+    const MC = 'stock:megacredits';
+    let spoke: Array<string>;
+    beforeEach(() => {
+      spoke = [];
+    });
+    /** One response: what the server counted by then, whether the chain goes on, what a teller holds in it. */
+    const response = (gains: number | undefined, chainOver: boolean, seeds: {promise?: number, held?: number} = {}) => {
+      const view = {};
+      const held: Record<string, number> = {};
+      openTellerBlock(view, () => ({...held}), {...(gains === undefined ? {} : {gains: {[MC]: gains}}), chainOver});
+      if (seeds.promise !== undefined) {
+        suspectUntold(view, 'hero', [MC], () => spoke.push('hero'), {[MC]: seeds.promise});
+      }
+      held[MC] = seeds.held ?? 0;
+      closeTellerBlock();
+      return [...spoke];
+    };
+
+    it('a question stands before the payment: nothing is said, and the response that pays it has its teller', () => {
+      expect(response(44, false, {promise: 4}), 'the 44 came, the 4 wait behind a question').deep.eq([]);
+      expect(response(44, false), 'another question of the chain').deep.eq([]);
+      expect(response(48, false, {held: 4}), 'paid, and held by its teller').deep.eq([]);
+      expect(response(60, true), 'settled once: nothing is left to judge').deep.eq([]);
+    });
+
+    it('paid and told by nobody: it speaks in the response that paid it', () => {
+      response(44, false, {promise: 4});
+      expect(response(48, false)).deep.eq(['hero']);
+    });
+
+    it('never paid: it speaks when the chain is over — a forecast that lied is still named', () => {
+      response(44, false, {promise: 4});
+      expect(response(44, true)).deep.eq(['hero']);
+      expect(response(44, true), 'once').deep.eq(['hero']);
+    });
+
+    it('no debt without the server\'s count, nor when the chain ends with the very response', () => {
+      expect(response(undefined, false, {promise: 4})).deep.eq(['hero']);
+      expect(response(44, true, {promise: 4})).deep.eq(['hero', 'hero']);
+    });
+  });
+
   it('off the apply block the caller keeps its own say: no block, another response\'s block, or no row to judge', () => {
     const view = {};
     expect(suspectUntold(view, 'a', ['stock:heat'], () => undefined), 'no block open').is.false;

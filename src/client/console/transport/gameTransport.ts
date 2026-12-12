@@ -84,7 +84,7 @@ import {holdAnimationWhile} from '@/client/components/presentation/animationHold
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {nextViewSnapshot} from '@/client/utils/viewSnapshotShare';
 import {checkPostCommitChoice, checkPreselectReask, notePreselectBatch, resetPostCommitWitness, resetPreselectWitness} from '@/client/console/preselectWitness';
-import {notePromptSubmit, notePromptView} from '@/client/console/promptSequence';
+import {notePromptSubmit, notePromptView, promptViewIsIdle} from '@/client/console/promptSequence';
 import {
   detectDeferredGenerationFlip, detectGenerationScene, GenerationSceneEvent, markGenerationConversion, runGenerationFlip, runGenerationIncomeFlights,
   seedGenerationIncomeHold,
@@ -815,7 +815,8 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   const railSidesBefore = openRailBlock(priceDeparturesHeld());
   // THE RESPONSE'S OTHER TELLERS (stage 8, slice 3): a check that is not the only teller of its rows SUSPECTS a row the
   // views did not keep, and the block's end below judges it against the tellers that held after it (`oneTeller.ts`).
-  openTellerBlock(newView, snapshotRailHolds);
+  // …and what the server counted beside them: a promise it has not paid yet is a debt, never a story lost.
+  openTellerBlock(newView, snapshotRailHolds, {gains: newView?.railGains, chainOver: promptViewIsIdle(newView?.waitingFor)});
   // ONE ANSWER (P82): every host that seeds below belongs to this block — its flight later asks for THIS block's reactors.
   openReactionSeedBlock();
   // THE GENERATION SCENE's income (TR61): the rows the seat's own production record names keep their pre-income

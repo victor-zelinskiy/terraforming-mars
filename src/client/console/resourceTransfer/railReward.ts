@@ -252,6 +252,12 @@ export type RailRewardVerdict = {
    */
   badRows?: ReadonlyArray<string>;
   /**
+   * …and those of them that moved by exactly what stands BESIDE the reward, with what it promised them: nothing of the
+   * promise has been applied there. The server may pay it later (a question stands before it), so the ledger keeps it as
+   * a debt (`suspectUntold`) and judges it when it is paid, or when the press's chain is over.
+   */
+  unpaid?: Readonly<Record<string, number>>;
+  /**
    * NOTHING of the cause has been applied yet — every cause row stands exactly
    * where it stood: the reward is still OWED (its question was re-asked live,
    * or another question went first and the rest is parked). Not a mismatch: the
@@ -299,6 +305,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   }
   const mismatches: Array<string> = [];
   const bad = new Set<string>();
+  const unpaid: Record<string, number> = {};
   const applied = new Map<string, number>();
   const others = otherSeatsMoves(before, after);
   const answered = undeclaredAnswers(before, after, reactions);
@@ -323,6 +330,9 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
       if (left !== 0 && left !== (answered[row] ?? 0)) {
         bad.add(row);
         mismatches.push(`${row}: expected ${expected >= 0 ? '+' : ''}${expected}, applied ${b - a >= 0 ? '+' : ''}${b - a}`);
+        if (amount > 0 && b - a === beside(row)) {
+          unpaid[row] = amount;
+        }
       }
     }
   }
@@ -333,7 +343,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
     return applied.get(row) === beside(row);
   });
   if (cause.some((spec) => bad.has(verifyRowKey(spec)))) {
-    return {cause: [], reactions: [], vp: [], mismatches, badRows: [...bad], owed};
+    return {cause: [], reactions: [], vp: [], mismatches, badRows: [...bad], unpaid, owed};
   }
   // THE DERIVED POINTS: the score's own change must be the promised points plus the rating the reward moves (the
   // score includes the rating point for point); a score that moved otherwise holds no point and says why.
@@ -359,7 +369,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
     reactions: reactions.filter((spec) => !bad.has(verifyRowKey(spec))),
     vp,
     mismatches,
-    ...(bad.size > 0 ? {badRows: [...bad]} : {}),
+    ...(bad.size > 0 ? {badRows: [...bad], unpaid} : {}),
     owed,
   };
 }
@@ -405,7 +415,7 @@ function noteRailMismatch(key: string, verdict: RailRewardVerdict, after: Player
   railRewardState.degraded = {key, why: 'mismatch', detail};
   const suspected = suspectUntold(after, `rail:${key}`, verdict.badRows ?? [], () => {
     RAIL_REWARD_STORY.untold('mismatch', 'ticked', `${key}: ${detail}`);
-  });
+  }, verdict.unpaid);
   if (!suspected) {
     tellTheDeveloper(key, 'mismatch', detail);
   }
