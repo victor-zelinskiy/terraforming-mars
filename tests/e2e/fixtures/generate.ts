@@ -336,6 +336,7 @@ import {adjacentCityTiers} from '../../../src/server/boards/cityStack';
 import {cityMoveOffer} from '../../../src/server/boards/cityMove';
 import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
 import {BoardName} from '../../../src/common/boards/BoardName';
+import {altVenusMinimumFor} from '../../../src/common/venus/altVenusBonus';
 import {SpaceId} from '../../../src/common/Types';
 import {PartySanctions} from '../../../src/server/cards/turmoilRedux/PartySanctions';
 import {BannedDelegateRedux} from '../../../src/server/cards/turmoilRedux/BannedDelegateRedux';
@@ -16798,6 +16799,72 @@ politicsScenario('scenario-politics-2', PartyName.REDS, [quietResolutionOf(Party
   CardName.OVERCLOCKED_EQUIPMENT, CardName.ROBOTICS_FACTORY, CardName.MINING_MECHS, CardName.DIASPORA_MOVEMENT, CardName.MARS_ARMY_SHIPS,
   CardName.BACKROOM_DEAL,
 ]);
+
+// · scenario-career — THE TABLE ANSWERS A WALK OF THE CAREER (`scene:hold:parliament-table-answer`, `task:agenda-card-step`
+//   — no pass of the window opened them): blue IS Arwind Inc. with Mars Army Ships beside it (two holders — the answer is
+//   a question), and the cards that walk the Agenda from the hand; blue in the chair.
+cardsScenario('scenario-career', {
+  options: {customCorporationsList: [CardName.ARWIND_INC, CardName.THORGATE]},
+  played: [CardName.MARS_ARMY_SHIPS],
+  hand: [CardName.MINORITY_REPRESENTATION, CardName.PARTY_SANCTIONS, CardName.RED_LAWYERS, CardName.POLITICAL_ALLIANCE_REDUX],
+  megacredits: 160,
+  arrange: ({p1, p2, parliament}) => {
+    parliament.agenda.set(p1.id, 1);
+    parliament.agenda.set(p2.id, 3);
+    parliament.chairman = p1.id;
+    parliament.slots.forEach((slot, i) => {
+      parliament.placeVote(p1, slot, i === 0 && parliament.lobby.has(p1.id) ? 'lobby' : 'reserve');
+      parliament.placeVote(p1, slot, 'reserve');
+    });
+  },
+});
+
+// · scenario-amazonis — THE CELL AND THE SCALE PAY WHAT THE PLAYER CHOOSES (`story:cell-resource-beat`,
+//   `story:venus-bonus-cell` and its quiet twin): Amazonis Planitia with the alternative Venus track one step before its
+//   first paying cell. Blue's greeneries stand beside the «standard resource of your choice» cells, so the plants in
+//   stock have few other cells to go to; the hand and the table raise Venus.
+cardsScenario('scenario-amazonis', {
+  options: {boardName: BoardName.AMAZONIS_PLANITIA, venusNextExtension: true, altVenusBoard: true, prelude2Expansion: true, promoCardsOption: true},
+  played: [CardName.DIRIGIBLES, CardName.VENUS_SHUTTLES],
+  hand: [CardName.NEUTRALIZER_FACTORY, CardName.GIANT_SOLAR_SHADE, CardName.GHG_IMPORT_FROM_VENUS],
+  megacredits: 240,
+  arrange: ({game, p1}) => {
+    setVenusScaleLevel(game, altVenusMinimumFor(game.max.venus) - 2);
+    const paying = game.board.spaces.filter((s) => s.bonus.includes(SpaceBonus.STANDARD_RESOURCE) && s.tile === undefined);
+    if (paying.length === 0) {
+      throw new Error('scenario-amazonis: no cell of this board pays a standard resource of the player\'s choice');
+    }
+    for (const cell of paying) {
+      const beside = game.board.getAdjacentSpaces(cell).find((s) => s.spaceType === SpaceType.LAND && s.tile === undefined && !paying.includes(s));
+      if (beside !== undefined) {
+        game.simpleAddTile(p1, beside, {tileType: TileType.GREENERY});
+      }
+    }
+    p1.stock.add(Resource.PLANTS, 24);
+  },
+});
+
+// · scenario-preludes — A PRELUDE PLAYED IN THE MIDDLE OF THE GAME (`surface:prelude-play-chain`): WG Project in the
+//   hand (three preludes off the deck, one played) and Board of Directors in play with four directors (one more a
+//   generation), the prelude deck topped with those that go on past a board step — Early Settlement's city, Great
+//   Aquifer's oceans, Experimental Forest's greenery and its search.
+cardsScenario('scenario-preludes', {
+  options: {venusNextExtension: true, prelude2Expansion: true, promoCardsOption: true},
+  hand: [CardName.WG_PROJECT],
+  megacredits: 200,
+  arrange: ({game, p1, parliament}) => {
+    parliament.chairman = p1.id;
+    const board = newPrelude(CardName.BOARD_OF_DIRECTORS)!;
+    board.resourceCount = 4;
+    p1.playedCards.push(board);
+    const top = [CardName.EXPERIMENTAL_FOREST, CardName.EARLY_SETTLEMENT, CardName.GREAT_AQUIFER, CardName.METAL_RICH_ASTEROID];
+    const elsewhere = new Set<CardName>([board.name, ...top]);
+    for (const pile of [game.preludeDeck.drawPile, game.preludeDeck.discardPile]) {
+      pile.splice(0, pile.length, ...pile.filter((card) => !elsewhere.has(card.name)));
+    }
+    stackPreludeDeckTop(game, top);
+  },
+});
 
 // ── finale-diverted / finale-diverted-bare: THE FINALE UNDER A LAW THAT REPLACES THE GREENERY (RX35 Diverted Research —
 //    CI's autopilot on `6ba4e117ff`, game 539, and the box's 2921: the placing branch is a plain OPTION, the plants buy a
