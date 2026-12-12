@@ -93,6 +93,9 @@ export function chipPromiseOf(effect: ActionEffect): PoolPromise | undefined {
   if (stockNamed) {
     return undefined;
   }
+  if (effect.chained === true && effect.current !== undefined && effect.resulting !== undefined) {
+    return poolStep(effect.icon, effect.resulting - effect.current, production);
+  }
   if (effect.current === undefined && effect.resulting === undefined) {
     return poolStep(effect.icon, effect.direction === 'cost' ? -effect.amount : effect.amount, production);
   }

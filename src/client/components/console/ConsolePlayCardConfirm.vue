@@ -1002,6 +1002,7 @@ import ConsolePlayedReceivingStage from '@/client/components/console/played/Cons
 //  builder written twice explains the same mechanic two ways the first time a
 //  step shape changes.)
 import {derivePlayResultSections, isFallbackOnlyResult, playHasFollowUp, PlayResultSection} from '@/client/console/consolePlayCardResult';
+import {effectsAfterPrice, stockAfterPrice, StockPrice, stockPriceOf} from '@/client/console/afterPrice';
 import {PassLine, PassWarnings} from '@/client/console/passWarnings';
 // The VP projection's formula — the score explorer's ONE formatter (`formulaTagIcon` · `formulaOperandsText` · `shortfallText`).
 import {ScoreFormula, formulaGlyph, formulaOperandsText, formulaTagIcon, shortfallText} from '@/client/console/scoreExplorerModel';
@@ -1464,6 +1465,11 @@ const paymentView = computed((): PaymentView => {
     keep: playKeep(card.value),
   });
 });
+/** WHAT THE DIALLED PAYMENT TAKES FROM THE STOCK — the price leaves first: every «now → then» of the sheet is counted from
+ *  what it left (`afterPrice.ts`), and moves with the dial. */
+const stockPrice = computed((): StockPrice => {
+  return payFree.value ? {} : stockPriceOf(paymentView.value.rows);
+});
 /** The single row LB/RB (and RT МАКС.) drive on the COMPACT screen. */
 const quickAdjustChip = computed((): PaymentSourceRow | undefined => {
   // A free play has nothing to dial — the bumpers stay silent.
@@ -1635,7 +1641,7 @@ const hasVariants = computed((): boolean => {
 });
 /** The chips every branch opens with (the keys beside the choice) — stated once above the «ИЛИ» row. */
 const sharedVariantEffects = computed((): ReadonlyArray<ActionEffect> => {
-  return sharedLeadingEffects(branches.value);
+  return effectsAfterPrice(sharedLeadingEffects(branches.value), stockPrice.value);
 });
 /** The shared head is the play's PRICE — every chip of it a cost. */
 const sharedVariantIsPrice = computed((): boolean => {
@@ -1769,7 +1775,7 @@ const immediateEffects = computed((): ReadonlyArray<ActionEffect> => {
   if (b.reveal !== undefined) {
     out.push(b.reveal.reward);
   }
-  return out;
+  return effectsAfterPrice(out, stockPrice.value);
 });
 /**
  * The cards the player's OWN multi picks decide to draw (Strategic Shift: one per card thrown) — the part of the
@@ -2668,7 +2674,7 @@ const venusFootHints = computed((): Array<FootHint> => {
 });
 /** The viewer's stock per standard resource — the Venus spread's «current → resulting» (P89 · EL). */
 const venusStock = computed((): Partial<Record<string, number>> => {
-  return Object.fromEntries(VENUS_SPREAD_LANES.map((key) => [key, playerResourceValue(thisPlayer.value, key, 'stock') ?? 0]));
+  return stockAfterPrice(Object.fromEntries(VENUS_SPREAD_LANES.map((key) => [key, playerResourceValue(thisPlayer.value, key, 'stock') ?? 0])), stockPrice.value);
 });
 const focusedOpensPicker = computed((): boolean => {
   const row = focusedRow.value;
@@ -4064,7 +4070,7 @@ function playerProduction(res: string): number {
 }
 /** An option tile's OWN chips — what it adds beyond the shared head stated above the row. */
 function variantOwnEffects(pos: number): ReadonlyArray<ActionEffect> {
-  return (branches.value[pos]?.effects ?? []).slice(sharedVariantEffects.value.length);
+  return effectsAfterPrice(branches.value[pos]?.effects ?? [], stockPrice.value).slice(sharedVariantEffects.value.length);
 }
 /**
  * The chips a tile READS under its print / hero. A palette tile whose branch changes nothing (`futile`) reads its

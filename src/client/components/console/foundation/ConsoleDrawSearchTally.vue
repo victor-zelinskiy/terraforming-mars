@@ -9,13 +9,13 @@
     </template>
     <span class="con-dsearch-tally__label">{{ $t('Received') }}</span>
     <b class="con-dsearch-tally__num">{{ tally.taken }}</b>
+    <span class="con-dsearch-tally__dash" aria-hidden="true">—</span>
+    <ConsoleDrawSearchRule :searches="rules" />
     <template v-if="tally.discarded > 0">
       <span class="con-dsearch-tally__sep" aria-hidden="true">·</span>
       <span class="con-dsearch-tally__label">{{ $t('Thrown away') }}</span>
       <b class="con-dsearch-tally__num">{{ tally.discarded }}</b>
     </template>
-    <span class="con-dsearch-tally__dash" aria-hidden="true">—</span>
-    <ConsoleDrawSearchRule :searches="rules" />
     <template v-if="tally.exhausted">
       <span class="con-dsearch-tally__sep" aria-hidden="true">·</span>
       <span class="con-dsearch-tally__end" data-search-end>{{ $t('the whole deck was turned over') }}</span>
