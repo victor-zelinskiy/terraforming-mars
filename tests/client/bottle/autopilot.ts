@@ -19,14 +19,14 @@
  * The whole run is a function of its seed: the table (`fuzzConfig(seed)`), the engine's rng, the presses, the pauses,
  * the other seats' answers.
  */
-import type {BottleKey, ConsoleBottle, PageLeave} from './consoleBottle';
+import type {BottleKey, ConsoleBottle, PageLeave, ScriptedKey} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {lastWord, leaveFinding, monkeyPick, monkeyRng, pageLeft} from './monkeyWalk';
 import {createDoorRun} from '../../testing/autopilotDoor';
 import {cardsTheDoorPlayed, CardsBy} from '../../testing/cardProvenance';
 import {
-  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
-  refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, turnEndKey, unfinishedPress,
+  boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
+  refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, SYSTEM_CARD, turnEndKey, unfinishedPress,
 } from '../../testing/autopilotHands';
 
 export type AutopilotOptions = {
@@ -113,7 +113,7 @@ const GLYPH_KEY: Readonly<Record<string, BottleKey>> = {
 };
 
 /** The keys that open a LOOK (a viewer, the journal, a dossier) — a player reads it and closes it; a walk that is going somewhere seldom opens one. */
-const LOOK_KEYS: ReadonlySet<BottleKey> = new Set<BottleKey>(['KeyX', 'KeyR', 'KeyC', 'KeyV']);
+const LOOK_KEYS: ReadonlySet<ScriptedKey> = new Set<ScriptedKey>(['KeyX', 'KeyR', 'KeyC', 'KeyV']);
 /** The presses one question may spend WAITING a flow's own beat out (a committed frame offering neither A nor RT). */
 const WAIT_PRESSES_MAX = 120;
 /** The least a menu stands with a target playable in the hand: the wheel, the album's walk (16 at most), A, the composer. */
@@ -126,7 +126,7 @@ const BONUS_TURN_PRESSES = 60;
  * flow on, B leaves it and a look only reads, so both are rare; and a look just opened is mostly closed by the next
  * press, as a player closes it).
  */
-function pilotPick(bottle: ConsoleBottle, g: () => number, last: BottleKey | undefined, toTheQuestion: boolean = false): BottleKey {
+function pilotPick(bottle: ConsoleBottle, g: () => number, last: ScriptedKey | undefined, toTheQuestion: boolean = false): BottleKey {
   // PILOT-RULE look-key-close
   if (last !== undefined && LOOK_KEYS.has(last) && g() < 0.75) {
     return 'Escape';
@@ -373,6 +373,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   const finalePresses = options.finalePresses ?? 40;
   const g = monkeyRng(`${seed}:pilot`);
   const seatRng = monkeyRng(`${seed}:seats`);
+  const lookRng = monkeyRng(`${seed}:looks`);
   const viewer = bottle.seatId;
   const others = seats.map((seat) => seat.id).filter((id) => id !== viewer);
   const startedAt = bottle.clock.now();
@@ -400,8 +401,8 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     result.log.push(`[STUCK-BY-DOOR ${why}]`);
     return true;
   };
-  let lastKey: BottleKey | undefined;
-  const press = async (key: BottleKey, pauseMs: number): Promise<void> => {
+  let lastKey: ScriptedKey | undefined;
+  const press = async (key: ScriptedKey, pauseMs: number): Promise<void> => {
     const echo = await bottle.press(key);
     lastKey = key;
     result.presses++;
@@ -424,6 +425,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   let quietSince = bottle.clock.now();
   let lastAge = -1;
   let sampledGeneration = 0;
+  /** The game's age at the last off-turn look considered, and how many were made. */
+  let lookedAt = -1;
+  let looks = Math.floor(lookRng() * OFF_TURN_LOOKS.length);
   /** The start's last press gave a card back (see «THE START SCENE»). */
   let startTrimmed = false;
 
@@ -513,7 +517,23 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       lastAge = truth.gameAge;
       quietSince = bottle.clock.now();
     }
+    // A PLAYER LOOKS AROUND WHILE THE OTHERS MOVE (`autopilotHands.OFF_TURN_LOOKS` — both pilots'): from the board home, one
+    // opportunity in three, a screen of their own is open when the rivals' moves arrive.
+    if (truth.waitingFor === undefined && truth.phase === 'action' && truth.gameAge !== lookedAt && others.some((seat) => server.seatTruth(seat).waitingFor !== undefined)) {
+      lookedAt = truth.gameAge;
+      if (bottle.frames().length === 0 && !sees('.con-quick') && !sees('dialog.con-zoom[open]') && lookRng() < OFF_TURN_LOOK_SHARE) {
+        const look = OFF_TURN_LOOKS[looks++ % OFF_TURN_LOOKS.length];
+        result.log.push(`[LOOK ${look.name}]`);
+        for (const key of look.keys) {
+          await press(key, 500);
+        }
+        await bottle.advance(900);
+      }
+    }
     await othersMove();
+    for (let i = 0; i < 6 && sees(SYSTEM_CARD); i++) {
+      await press('Escape', 500);
+    }
     // (The question's own model is read ONCE per question — a seat's whole view is the costliest thing the server builds.)
     const asked = truth.waitingFor === undefined ? undefined :
       standing !== undefined && standing.promptId === truth.promptId ? {type: standing.type, promptId: standing.promptId, menu: standing.menu, bonus: standing.turn && !standing.menu, shape: standing.shape} :
