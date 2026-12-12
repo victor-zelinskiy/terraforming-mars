@@ -636,7 +636,7 @@ function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: Pla
     // slice 3): the apply block's end says it untold only when NOBODY after it held the row.
     const suspected = suspectUntold(after, 'played-hero:rail-answer', verdict.badRows ?? [], () => {
       PLAYED_RAIL_ANSWER_STORY.untold('mismatch', 'ticked', `${card}: the rail answer — ${detail}`);
-    });
+    }, verdict.unpaid);
     if (!suspected && process.env.NODE_ENV !== 'production') {
       console.warn(`[played-hero] ${card}: the table's rail answer was not shown as promised — ${detail}`);
     }
