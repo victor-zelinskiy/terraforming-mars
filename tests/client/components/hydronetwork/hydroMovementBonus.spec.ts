@@ -5,7 +5,7 @@ import type {DeltaMovementBonusProjection} from '../../../../src/common/models/D
 import {
   movementBonusTotal,
   movementBonusTransfers,
-  withMovementBonusOnLastLeg,
+  withMovementBonusOnFirstAnswer,
 } from '../../../../src/client/console/hydroFlow/hydroMovementBonus';
 import type {ResourceTransferSpec} from '../../../../src/client/console/resourceTransfer/resourceTransferModel';
 
@@ -40,7 +40,7 @@ describe('hydroMovementBonus', () => {
 
     it('ONE aggregate on the DESTINATION leg — never a chip per crossed cell', () => {
       const legs = [leg(1), leg(2, [{channel: 'stock', resource: Resource.STEEL, amount: 2}]), leg(3)];
-      const out = withMovementBonusOnLastLeg(legs, [bonus(3)]);
+      const out = withMovementBonusOnFirstAnswer(legs, [bonus(3)]);
       expect(out[0].transfers).deep.eq([]);
       expect(out[1].transfers).deep.eq([{channel: 'stock', resource: Resource.STEEL, amount: 2}]);
       expect(out[2].transfers).deep.eq([{channel: 'stock', resource: Resource.HEAT, amount: 3}]);
@@ -49,20 +49,30 @@ describe('hydroMovementBonus', () => {
       expect(out[1].answers).eq(undefined);
     });
 
+    it('…or on the stop where the FIRST ANSWER ends — the cards the walk waits for: past it nothing of the movement is paid', () => {
+      const legs = [leg(4), {...leg(5), stop: 'deck-draw' as const}, leg(6), {...leg(7), stop: 'repeat' as const}];
+      const out = withMovementBonusOnFirstAnswer(legs, [bonus(2)]);
+      expect(out.map((l) => l.transfers.length)).deep.eq([0, 1, 0, 0]);
+      expect(out[1].answers).deep.eq([{channel: 'stock', resource: Resource.HEAT, amount: 2}]);
+      // (A repeated action's stop does not split the answer: the bonus still goes on to the destination.)
+      const repeat = withMovementBonusOnFirstAnswer([leg(6), {...leg(7), stop: 'repeat' as const}, leg(8)], [bonus(2)]);
+      expect(repeat.map((l) => l.transfers.length)).deep.eq([0, 0, 1]);
+    });
+
     it('merges with the destination stage’s own reward of the same pool', () => {
       const legs = [leg(1, [{channel: 'stock', resource: Resource.HEAT, amount: 1}])];
-      const out = withMovementBonusOnLastLeg(legs, [bonus(2)]);
+      const out = withMovementBonusOnFirstAnswer(legs, [bonus(2)]);
       expect(out[0].transfers).deep.eq([{channel: 'stock', resource: Resource.HEAT, amount: 3}]);
     });
 
     it('leaves the legs untouched when nothing is owed', () => {
       const legs = [leg(1), leg(2)];
-      expect(withMovementBonusOnLastLeg(legs, [])).deep.eq(legs);
-      expect(withMovementBonusOnLastLeg(legs, undefined)).deep.eq(legs);
+      expect(withMovementBonusOnFirstAnswer(legs, [])).deep.eq(legs);
+      expect(withMovementBonusOnFirstAnswer(legs, undefined)).deep.eq(legs);
     });
 
     it('an empty plan is not a place to land', () => {
-      expect(withMovementBonusOnLastLeg([], [bonus(2)])).deep.eq([]);
+      expect(withMovementBonusOnFirstAnswer([], [bonus(2)])).deep.eq([]);
     });
   });
 
