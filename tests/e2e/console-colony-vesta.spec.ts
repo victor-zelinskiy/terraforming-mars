@@ -288,7 +288,9 @@ test.describe('Vesta at 1080', () => {
     const tileCell = await readSettled(page, () => readTile(page), {message: 'the tile\'s trade cell'});
     await shoot(page, '00-grid');
     console.log('── tile ──', JSON.stringify({...tile, ...tileCell}));
-    expect(tile.status, 'the tile names the server\'s refusal').toContain(REASON_RU);
+    // (The tile's one line says the KIND of the refusal, whole; the sentence stands on the rail under the grid.)
+    expect(tile.status, 'the tile names the refusal by its kind').toBe('Нет карты для награды');
+    await expect(page.locator('.con-colonies__rail .con-colonies__rail-reason').first(), 'the rail says the server\'s sentence').toContainText(REASON_RU);
     expect(tile.statusClass).toContain('con-coltile__status--blocked');
     expect(tile.tradeGlyphType, 'the trade cell draws a card-resource income').toBe(String(ColonyBenefit.ADD_RESOURCES_TO_CARD));
     expect(tile.planetClass, 'the tile wears Vesta\'s art').toContain('Vesta-background');
