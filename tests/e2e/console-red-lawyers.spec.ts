@@ -736,7 +736,8 @@ for (const preset of PRESETS) {
       expect(probe.lift.cube, `the proxy's height was measured (${dump})`).toBeGreaterThan(0);
       expect(probe.lift.max / probe.lift.cube, `the arc off the rail reads against the cube (${JSON.stringify(probe.lift)})`).toBeGreaterThan(0.3);
 
-      // ── 5. red, without reloading, with the Parliament open: the walk played on their table; the notification opens the Parliament ──
+      // ── 5. red, without reloading, with the Parliament open: the walk played on their table; the notification's detail is the
+      // journal's there — a door into the very table they stand at opened nothing (`noticeOpensParliament`) ──
       await red.bringToFront();
       await expect.poll(async () => (await readRedProbe(red)).cube.at(-1)?.[1], {timeout: 30_000, message: 'red saw blue\'s cube reach 8'}).toBe('8');
       const redProbe = await readRedProbe(red);
@@ -744,7 +745,7 @@ for (const preset of PRESETS) {
       expect(redProbe.proxy, 'the marker was seen gliding on red\'s table').toBeGreaterThan(0);
       const told = redProbe.notes.find((n) => n.text.includes(CARD_RU));
       expect(told, `red was told of the play (${JSON.stringify(redProbe.notes)})`).toBeDefined();
-      expect(told!.detail, 'the card opens the Parliament — the object it is about').toContain('Парламент');
+      expect(told!.detail, 'over the Parliament the card offers the journal, never a door into the same table').toContain('Журнал');
       fs.writeFileSync(`test-results/red-lawyers-red-${preset.id}.json`, JSON.stringify(redProbe, null, 1));
       await shoot(red, preset.id, '04-red-table');
       expect(redErrors, 'no page error on red\'s page').toEqual([]);
