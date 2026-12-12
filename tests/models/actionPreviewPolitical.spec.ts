@@ -80,7 +80,7 @@ describe('politicalActionPreview', () => {
     // The data branch has no holder: shown, disabled, with the reason — after the live one (runtime indices intact).
     expect(refused.available).is.false;
     expect(refused.index).eq(-1);
-    expect(JSON.stringify(refused.unavailableReason)).contains('No card of yours can hold ${0}');
+    expect(JSON.stringify(refused.unavailableReason)).contains('No card of yours can hold data');
     expect(branch.index).eq(0);
     expect(branch.optionInput?.type).eq('card');
     expect(branch.effects).deep.eq([{direction: 'gain', icon: 'microbe', amount: 2, note: 'to a card'}]);

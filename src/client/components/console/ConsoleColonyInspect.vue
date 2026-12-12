@@ -93,7 +93,7 @@
                     <span v-else class="con-colinspect__gain-label">{{ $t(total.label ?? '') }}</span>
                   </span>
                   <em v-if="total.cardDestination && cardTargetLines.length > 0" class="con-colinspect__gain-dest">
-                    {{ $t(cardTargetLines.length > 1 ? 'To these cards:' : 'To this card:') }}
+                    {{ $t(cardTargetLines.length > 1 ? (cardTargetChosen ? 'To one of these cards:' : 'To these cards:') : 'To this card:') }}
                   </em>
                   <em v-else-if="total.destinationKey !== undefined" class="con-colinspect__gain-dest">{{ $t(total.destinationKey) }}</em>
                 </div>
@@ -618,6 +618,10 @@ const actFollowUps = computed((): ReadonlyArray<ColonyTradeFollowUpModel> => {
     return [];
   }
   return props.actIntent === 'build' ? (preview.value.buildFollowUps ?? []) : preview.value.followUps;
+});
+/** The card is still the player's to choose: the lines are CANDIDATES — «На карты: … 0 → 2 · … 0 → 2» promised both. */
+const cardTargetChosen = computed((): boolean => {
+  return actFollowUps.value.some((followUp) => followUp.kind === 'cardTarget' && !followUp.lost && (followUp.pick?.cards.length ?? 0) > 1);
 });
 /** WHERE a card resource lands — one line per PHYSICAL card, amounts
  *  merged (an income and a bonus aimed at the same card are one row). */
