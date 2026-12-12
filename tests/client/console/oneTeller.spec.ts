@@ -6,7 +6,7 @@ import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import {RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetRailRewards, seedRailReward} from '@/client/console/resourceTransfer/railReward';
-import {SCALE_STEP_RATING_UNIT, TOLD_TWICE, claimTeller, tellerOf} from '@/client/console/resourceTransfer/oneTeller';
+import {SCALE_STEP_RATING_UNIT, TOLD_TWICE, claimTeller, closeTellerBlock, heldRowKey, openTellerBlock, suspectUntold, tellerOf} from '@/client/console/resourceTransfer/oneTeller';
 import {resetScaleStepRating, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {cardReactionPending, resetCardReactions, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 
@@ -108,5 +108,81 @@ describe('oneTeller — one unit, one teller', () => {
     expect(cardReactionPending(), 'no standalone chain for a declared answer').is.false;
     expect(heldStock('megacredits'), 'held once, by the host').eq(6);
     expect(warned.filter((w) => w.includes(TOLD_TWICE))).deep.eq([]);
+  });
+});
+
+/*
+ * THE RESPONSE'S OTHER TELLERS (FREEZE ZERO stage 8, slice 3 — «a site becomes a door only where its mismatch means that
+ * NOBODY shows the unit»). A check that is not the only teller of its rows SUSPECTS a row the views did not keep; the
+ * apply block's end judges it against the tellers that held AFTER it: told by one of them, or by nobody — the door.
+ */
+describe('oneTeller — the response\'s other tellers (stage 8, slice 3)', () => {
+  let said: Array<string>;
+  let warn: typeof console.warn;
+  beforeEach(() => {
+    said = [];
+    warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+  });
+  afterEach(() => {
+    console.warn = warn;
+    closeTellerBlock();
+    resetRailRewards();
+    resetCardReactions();
+    clearPanelRewardHold();
+  });
+  const stories = (): Array<string> => said.filter((line) => line.startsWith('[story] untold token:rail-reward — mismatch'));
+
+  it('the judgement alone: a later hold on the row answers for it, the suspect\'s own earlier hold never does', () => {
+    const held: Record<string, number> = {'stock:megacredits': 2};
+    const view = {};
+    openTellerBlock(view, () => ({...held}));
+    const spoke: Array<string> = [];
+    expect(suspectUntold(view, 'a', ['stock:megacredits'], () => spoke.push('a')), 'suspected in the open block').is.true;
+    expect(suspectUntold(view, 'b', ['card-resource:microbe@Decomposers'], () => spoke.push('b'))).is.true;
+    held['stock:megacredits'] = 5; // a teller after `a` holds the row
+    closeTellerBlock();
+    expect(spoke, 'a is told by the later teller; b\'s row nobody held — it speaks').deep.eq(['b']);
+    expect(heldRowKey('card-resource:microbe@Decomposers')).eq('card-resource:microbe');
+  });
+
+  it('off the apply block the caller keeps its own say: no block, another response\'s block, or no row to judge', () => {
+    const view = {};
+    expect(suspectUntold(view, 'a', ['stock:heat'], () => undefined), 'no block open').is.false;
+    openTellerBlock({}, () => ({}));
+    expect(suspectUntold(view, 'a', ['stock:heat'], () => undefined), 'another response\'s block').is.false;
+    openTellerBlock(view, () => ({}));
+    expect(suspectUntold(view, 'a', [], () => undefined), 'no row (the score\'s own disagreement)').is.false;
+  });
+
+  it('a rail reward\'s row the views did not keep, held AFTER it by the card-reaction stage, is told by that stage — no story', () => {
+    // The reward promised +3 M€; the response applied +6 — the Greens' answer the reward never declared rode the same row.
+    const [before, after] = views({reactions: [greensRecord(51)], mcAfter: 66});
+    const heldBefore = snapshotRailHolds();
+    openTellerBlock(after, snapshotRailHolds);
+    seedRailReward('reward', {cause: [{channel: 'stock', resource: 'megacredits', amount: 3}], reactions: []}, before, after);
+    seedCardReactionHolds(before, after, heldBefore);
+    closeTellerBlock();
+    expect(heldStock('megacredits'), 'the reaction stage holds the answer it flies').eq(6);
+    expect(stories(), 'a row another teller holds is never «untold» by this check').deep.eq([]);
+  });
+
+  it('a rail reward\'s row the views did not keep and NOBODY held after it is said untold — once, in every build', () => {
+    const [before, after] = views({mcAfter: 66});
+    const heldBefore = snapshotRailHolds();
+    openTellerBlock(after, snapshotRailHolds);
+    seedRailReward('reward', {cause: [{channel: 'stock', resource: 'megacredits', amount: 3}], reactions: []}, before, after);
+    seedCardReactionHolds(before, after, heldBefore);
+    expect(stories(), 'judged at the block\'s end, never at the check').deep.eq([]);
+    closeTellerBlock();
+    expect(stories()).deep.eq(['[story] untold token:rail-reward — mismatch, shown ticked — reward: stock:megacredits: expected +3, applied +6']);
+  });
+
+  it('a rail reward checked OFF the apply block keeps the developer\'s line — the door stays the block\'s', () => {
+    const [before, after] = views({mcAfter: 66});
+    seedRailReward('reward', {cause: [{channel: 'stock', resource: 'megacredits', amount: 3}], reactions: []}, before, after);
+    expect(stories()).deep.eq([]);
   });
 });
