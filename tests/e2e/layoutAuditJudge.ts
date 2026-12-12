@@ -51,7 +51,11 @@
  *                        caption). A worklist class: an empty slot is a design, an empty BAND is a leftover;
  *   · `copy/warning-sign` — the copy carries a warning sign (⚠): the family states a fact and its number, and a
  *                        surface that still warns is listed to be read once (the start summary's tender notice).
- *                        Counted, never a defect by itself.
+ *                        Counted, never a defect by itself;
+ *   · `copy/template`  — WORDS, NEVER THEIR BLANK: a run that shows the translation's own notation — a slot `${0}` nobody
+ *                        filled, a group of forms `{поколение|поколения|поколений}` nobody chose from. The overview of the
+ *                        game printed one on the couch (2026-12-13): a sentence built of tokens went past the pipeline that
+ *                        resolves whole strings, and every class asked how the words stand, none whether they are words.
  *
  * A TEXT HIDDEN ON PURPOSE IS NOT A CUT TEXT: a run inside a box of one pixel by one pixel that clips on both axes
  * (the visually-hidden pattern — words for a reader of the DOCUMENT beside what the screen draws as glyphs) paints
@@ -87,6 +91,8 @@ export type TextMeasure = {
   /** The size its letters are painted at, px on the screen (absent — a profile with no floor, a miniature, or a read
    *  older than the question). */
   em?: number,
+  /** The translation's own notation standing in the run — an unfilled slot, an unresolved group of word forms (absent — none). */
+  template?: string,
   /** An unrelated picture the engine paints OVER the run (absent — nothing does, or the read is older than the
    *  question): its signature, at how many of the points asked, and the share of the viewport their nearest common
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
@@ -153,7 +159,7 @@ export type LayoutRead = {
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -375,6 +381,14 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       findings.push({
         cls: `copy/warning-sign/${t.sig}`, kind: 'warning-sign', sig: t.sig, label: t.label, px: 0,
         detail: `the copy carries a warning sign: «${t.text}»`,
+      });
+    }
+  }
+  for (const t of read.texts) {
+    if (t.template !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t)) {
+      findings.push({
+        cls: `copy/template/${t.sig}`, kind: 'template', sig: t.sig, label: t.label, px: 0,
+        detail: `the screen shows the translation's own notation: «${t.template}» in «${t.text}»`,
       });
     }
   }

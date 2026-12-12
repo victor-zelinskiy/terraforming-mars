@@ -362,6 +362,13 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({text: '⚠ hidden', tight: [1, 1]})])), 'a sign nobody sees is not listed').to.deep.equal([]);
     });
 
+    it('WORDS, NEVER THEIR BLANK: a slot nobody filled and a group of forms nobody chose from are named, read by the whole run', () => {
+      const blank = judgeLayout(screen([text({sig: 'span.con-ovrich', text: 'простаивала 4 {поколение|поко', template: '{поколение|поколения|поколений}'}), text({text: 'простаивала 4 поколения'})]));
+      expect(blank.map((f) => [f.kind, f.cls])).to.deep.equal([['template', 'copy/template/span.con-ovrich']]);
+      expect(blank[0].detail).to.contain('{поколение|поколения|поколений}');
+      expect(kinds(screen([text({text: 'x', template: '${0}', under: [0.9, 0.9, 0.9]})])), 'a blank under another layer is not on the screen').to.deep.equal([]);
+    });
+
     it('text hidden on purpose is asked nothing', () => {
       expect(said(screen([text({tight: [1, 1], cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.1}, frame: {sig: 'section.zone', box: [0, 0, 10, 10]}})]))).to.deep.equal([]);
     });
