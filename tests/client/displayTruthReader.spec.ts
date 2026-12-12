@@ -76,6 +76,24 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(20_000), 'one lie, one line').to.deep.equal([]);
   });
 
+  it('a page that hardly DRAWS is given its time: one look a second counts for half of one, never for the whole gap', () => {
+    served(view({plants: 7}));
+    rail({plants: '6'});
+    const slow = (looks: number): Array<TruthLie> => {
+      const out: Array<TruthLie> = [];
+      for (let i = 0; i < looks; i++) {
+        clock += 1000;
+        const lie = displayTruthReader(CFG);
+        if (lie !== null) {
+          out.push(lie);
+        }
+      }
+      return out;
+    };
+    expect(slow(8), 'eight seconds of a page behind another — not yet four of its own').to.deep.equal([]);
+    expect(slow(2).map((l) => l.instrument), 'it is still a lie when it goes on').to.deep.equal(['rail/plants']);
+  });
+
   it('a story being told is given its time: what moves is three times as patient — and the sitting keeps its own generation', () => {
     page.__tmMotion = {live: {size: 1}};
     served(view({plants: 7}));
