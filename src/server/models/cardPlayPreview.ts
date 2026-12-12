@@ -1,4 +1,4 @@
-import {IPlayer} from '../IPlayer';
+import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {ICard} from '../cards/ICard';
 import {CardName} from '../../common/cards/CardName';
 import {isICorporationCard} from '../cards/corporation/ICorporationCard';
@@ -303,7 +303,16 @@ export function withStagedPlacement(
   steps: ReadonlyArray<ActionPreviewStep>,
 ): ReadonlyArray<ActionPreviewStep> {
   // The UNPAID card's own price competes with an Ares cell's cost — the play folds it into the legal set.
-  const canAffordOptions = isIProjectCard(card) && card.type !== CardType.PRELUDE ?
-    player.affordOptionsForCard(card) : undefined;
-  return attachStagedPlacement(steps, stagedPlacementForBehavior(player, card, behavior, canAffordOptions));
+  return attachStagedPlacement(steps, stagedPlacementForBehavior(player, card, behavior, priceBeforeTile(player, card)));
+}
+
+/**
+ * WHAT A PLAY TAKES BEFORE ITS TILE IS ASKED — the unpaid card's own plan; a prelude's printed bill (`PreludeCard.payPrice`).
+ * The one reading of the composer's staged cells and of the dossier's request for one of them. `undefined` — nothing.
+ */
+export function priceBeforeTile(player: IPlayer, card: ICard): CanAffordOptions | undefined {
+  if (isPreludeCard(card)) {
+    return card.startingMegaCredits < 0 ? {cost: -card.startingMegaCredits} : undefined;
+  }
+  return isIProjectCard(card) ? player.affordOptionsForCard(card) : undefined;
 }

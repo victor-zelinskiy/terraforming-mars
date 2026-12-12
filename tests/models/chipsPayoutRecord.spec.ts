@@ -9,6 +9,7 @@ import {ICard} from '../../src/server/cards/ICard';
 import {impliedRatingOf} from '../../src/server/cards/actionPreviews';
 import {AquiferPumping} from '../../src/server/cards/base/AquiferPumping';
 import {BusinessContacts} from '../../src/server/cards/base/BusinessContacts';
+import {IoSulphurResearch} from '../../src/server/cards/venusNext/IoSulphurResearch';
 import {InventorsGuild} from '../../src/server/cards/base/InventorsGuild';
 import {Ironworks} from '../../src/server/cards/base/Ironworks';
 import {MarsUniversity} from '../../src/server/cards/base/MarsUniversity';
@@ -211,6 +212,11 @@ describe('the chips, the payout and the record are one number', () => {
       const demonstration = new TechnologyDemonstration();
       player.cardsInHand.push(demonstration);
       expect(line(demonstration)?.certainty, 'two cards drawn').eq('asks');
+      player.cardsInHand.pop();
+      // (…and a draw no `behavior` declares — Io Sulphur Research's own.)
+      const sulphur = new IoSulphurResearch();
+      player.cardsInHand.push(sulphur);
+      expect(line(sulphur)?.certainty, 'one card drawn by the card\'s own hand').eq('asks');
       player.cardsInHand.pop();
       const guild = new InventorsGuild();
       player.cardsInHand.push(guild);

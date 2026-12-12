@@ -10,6 +10,7 @@
  * answered spends nothing), runs the mutation.
  */
 import {IPlayer} from '../../IPlayer';
+import {PlayerInput} from '../../PlayerInput';
 import {ResolutionId} from '../../../common/parliament/ParliamentTypes';
 import {EventSource} from '../../../common/events/EventSource';
 import {Message} from '../../../common/logs/Message';
@@ -24,19 +25,22 @@ export function resolutionActionSource(resolution: ResolutionId, player: IPlayer
 }
 
 /**
- * `mutate`'s own return value comes back out: an action whose work ENDS in the
- * commit returns nothing (Open IP Trade), while an action that hands the seat
- * a FOLLOW-UP prompt returns it (R&D Funding's copied card action asks its own
- * questions) — the prompt is built inside the scope on purpose, so the copied
- * action's stamp rides it.
+ * An action whose work ENDS in the commit returns nothing (Open IP Trade); one
+ * that hands the seat a FOLLOW-UP prompt (R&D Funding's copied card action asks
+ * its own questions) has it QUEUED INSIDE THE SCOPE. Handed back to the menu's
+ * answer it stood with no chain — the menu is a question of none — and what its
+ * answer did was recorded under nobody: Comet Aiming's asteroid and its ocean,
+ * gone from the journal's chain and from the card's statistics (the engine
+ * fuzz, 2079930499).
  */
-export function runResolutionAction<T>(player: IPlayer, parliament: Parliament, resolution: ResolutionId, mutate: () => T): T {
+export function runResolutionAction(player: IPlayer, parliament: Parliament, resolution: ResolutionId, mutate: () => PlayerInput | undefined | void): undefined {
   const events = player.game.events;
   events.beginAction(player, resolutionActionSource(resolution, player), {category: 'parliament'});
   try {
     player.game.log('${0} used the action of ${1}', (b) => b.player(player).resolution(resolution));
     parliament.recordResolutionActionUse(player);
-    return mutate();
+    player.defer(mutate());
+    return undefined;
   } finally {
     events.endScope();
   }
