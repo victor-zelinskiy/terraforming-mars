@@ -2658,6 +2658,8 @@ const primaryFooter = computed((): {label: string, enabled: boolean} => {
     // ONE verb for the rail and the bar (T14 · CC): the press names itself in the bar exactly as on the rail —
     // «Разыграть карту», «Разыграть на поле», «Выбрать резолюцию» — never a shorter second promise beside it.
     doorVerb: playCommitVerb(playDoor.value, playPasses.value),
+    // …and the shortfall's verb by the press's own condition (`primaryAction`).
+    paymentEditor: payEditorAvailable.value,
   });
 });
 /** The focused row opens a sub-picker on A (card/player/or step or tabbed) —

@@ -280,7 +280,7 @@ describe('consolePlayCardComposer — the DOOR (a step the composer leads to, ne
   });
 
   it('a blocked or unfinished composer never borrows the door\'s verb', () => {
-    expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'blocked-payment'}, doorVerb: 'Choose the resolution'}).label).to.eq('Configure payment');
+    expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'blocked-payment'}, paymentEditor: true, doorVerb: 'Choose the resolution'}).label).to.eq('Configure payment');
     expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'need-preselect', rowIndex: 0}, doorVerb: 'Choose the resolution'}).label).to.eq('Choose an option');
     expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'ready'}}).label, 'no door: the plain play verb').to.eq('Play now');
   });

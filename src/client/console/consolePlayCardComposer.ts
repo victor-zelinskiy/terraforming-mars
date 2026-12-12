@@ -846,11 +846,18 @@ export function playPrimaryVerb(ctx: {
    * the bar were two promises about one press. Absent → the plain play verb.
    */
   doorVerb?: string,
+  /**
+   * The payment EDITOR exists (more than one source to shape). Without it a shortfall is mended by the bumpers on the
+   * payment block itself and A does nothing: «Настроить оплату» lit over it took presses and answered none of them
+   * (the bottle's game 251040, `unanswered-intent/configure-payment:or`).
+   */
+  paymentEditor?: boolean,
 }): {label: string, enabled: boolean} {
   if (ctx.focused === 'cta') {
     switch (ctx.primary.kind) {
     case 'ready': return {label: ctx.doorVerb ?? 'Play now', enabled: true};
-    case 'blocked-payment': return {label: 'Configure payment', enabled: true};
+    case 'blocked-payment':
+      return ctx.paymentEditor === true ? {label: 'Configure payment', enabled: true} : {label: ctx.doorVerb ?? 'Play now', enabled: false};
     case 'need-preselect': return {label: 'Choose an option', enabled: true};
     // The ИЛИ choice is unmade: the rail states the instruction and refuses.
     // (The cursor cannot normally reach it here — the commit gate withholds it —
