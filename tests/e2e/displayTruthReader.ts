@@ -35,10 +35,11 @@ type PlayerRead = Record<string, unknown> & {
   color?: string, tags?: Record<string, number>, victoryPointsBreakdown?: {total?: number}, cardsInHandNbr?: number,
   selfReplicatingRobotsCards?: Array<unknown>,
 };
+type RaceRead = {name: string, scores?: Array<{color?: string, score?: number}>};
 type ViewRead = {
   thisPlayer?: PlayerRead, players?: Array<PlayerRead>, cardsInHand?: Array<unknown>,
   waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
-  game?: Record<string, unknown> & {milestones?: Array<{name: string, scores?: Array<{color?: string, playerColor?: string, score?: number, playerScore?: number}>}>},
+  game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>},
 };
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. */
@@ -306,6 +307,17 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       .flatMap((p) => ((p as {tableau?: ReadonlyArray<{name: string, resources?: number}>} | undefined)?.tableau ?? [])).find((c) => c.name === name);
     if (held !== undefined) {
       compare(`face/${name}`, capsule.querySelector('.pcard__res-count'), all, held.resources ?? 0);
+    }
+  }
+
+  // ── THE RACES — a milestone's and an award's counts, on the overview, its lanes and the page (`data-ma-score` names the
+  //    item and the seat). A figure the server told NOTHING of is a lie of its own: an empty list was drawn as «You 0/3»
+  //    beside the three greeneries that had just claimed the Gardener. (The ceremony keeps the view it was pressed on.)
+  for (const el of Array.from(document.querySelectorAll('[data-ma-score]'))) {
+    const [kind, name, color] = (el.getAttribute('data-ma-score') ?? '').split('/');
+    const item = (kind === 'award' ? view.game?.awards : view.game?.milestones)?.find((m) => m.name === name);
+    if (item !== undefined) {
+      compare(`race/${kind}`, el, all, item.scores?.find((score) => score.color === color)?.score ?? Number.NaN);
     }
   }
 

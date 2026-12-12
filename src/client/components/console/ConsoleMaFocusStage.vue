@@ -43,7 +43,7 @@
               <!-- A CONDITION milestone's raw score is no progress: «—» until met, «✓» once — the overview's own reading. -->
               <template v-if="item.scores.length === 0"><b>—</b></template>
               <template v-else-if="conditionMilestone"><b>{{ item.myReady ? '✓' : '—' }}</b></template>
-              <template v-else><b>{{ displayView.myScore }}</b><span v-if="displayView.threshold !== undefined" class="con-mafocus__you-req">/{{ displayView.threshold }}</span></template>
+              <template v-else><b :data-ma-score="`${kind}/${item.name}/${item.myColor}`">{{ displayView.myScore }}</b><span v-if="displayView.threshold !== undefined" class="con-mafocus__you-req">/{{ displayView.threshold }}</span></template>
             </span>
             <span v-if="displayView.threshold !== undefined" class="con-mafocus__meter" aria-hidden="true"><i :style="{width: meterWidth}"></i></span>
             <span v-if="standingNote !== ''" class="con-mafocus__you-note" :class="{'con-mafocus__you-note--lead': displayView.raceTone === 'lead' || displayView.raceTone === 'tie'}">{{ standingNote }}</span>
@@ -162,7 +162,7 @@
                 <span class="con-mafocus__dot" :class="'player_bg_color_' + r.color" aria-hidden="true"></span>
                 <span class="con-mafocus__row-name">{{ r.viewer ? $t('You') : r.name }}</span>
                 <span class="con-mafocus__row-bar" aria-hidden="true"><i :style="{width: r.barPct + '%'}"></i></span>
-                <span class="con-mafocus__row-score">{{ r.score }}</span>
+                <span class="con-mafocus__row-score" :data-ma-score="`${kind}/${item.name}/${r.color}`">{{ r.score }}</span>
                 <span v-if="r.projectedVp !== undefined" class="con-mafocus__row-vp" data-unfold-late>+{{ r.projectedVp }} {{ $t('VP') }}</span>
                 <span v-else-if="vpColumn !== undefined" class="con-mafocus__row-vp con-mafocus__row-vp--none" aria-hidden="true">+{{ vpColumn }} {{ $t('VP') }}</span>
                 <span v-else-if="r.canClaim === true" class="con-mafocus__row-ready" data-unfold-late>✓</span>
