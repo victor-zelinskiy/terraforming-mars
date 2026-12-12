@@ -51,7 +51,7 @@ export const LAYOUT_UNITS = '.pcard';
 export const LAYOUT_UNITS_NOT_ASKED = '.con-handreveal-layer, .con-handdelivery-layer, .moon-board';
 
 /** The page's read — self-contained (it is serialized; `screenCensus.ts` plants it in the page to take it at every rest). */
-export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album, .con-album'}: {max: number, units: string, unitsNotAsked: string, paged?: string}): LayoutRead {
+export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.con-hand__album, .con-album', plateShare = 0.08}: {max: number, units: string, unitsNotAsked: string, paged?: string, plateShare?: number}): LayoutRead {
   // A SIGNATURE IS THE FORM, NEVER THE VALUE: a class that ends in a number (`val-4`, `step-2`) is what the element
   // SHOWS, not what it is — five marks of one scale were five classes of the census, and five tickets of one night
   // (2026-12-06). Such a class is passed over; the form's next class takes its place. (The ATTRIBUTE, never
@@ -685,6 +685,22 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         sig: sigOf(cover), at, of: asked, shared: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
         whole: Math.round(Math.min(1, vr.width * vr.height / Math.max(1, cr.width * cr.height)) * 100) / 100,
       };
+      // A PLATE OF ANOTHER SURFACE, OR ANOTHER LAYER? The cover's chain up to the common ancestor: a box as large as a part
+      // of the screen that paints its own ground is a layer (a workspace, a modal — the run is simply not on the screen);
+      // with none of those the thing is a PLATE, and the largest small box of the chain is what it is called by.
+      let plate: Element | undefined;
+      for (let a: Element | null = cover; a !== null && a !== common; a = a.parentElement) {
+        const r = a.getBoundingClientRect();
+        if (r.width * r.height / viewArea < plateShare) {
+          plate = a;
+        } else if (a === cover || hides(a)) {
+          plate = undefined;
+          break;
+        }
+      }
+      if (plate !== undefined) {
+        m.cover.plate = sigOf(plate);
+      }
       // (THE EDGE OF A LIST THAT STILL SCROLLS — `passingUnder`: the measure says so, the judge decides.)
       if (passingUnder(cover, el)) {
         m.cover.passing = true;
