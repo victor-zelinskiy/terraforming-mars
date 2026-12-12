@@ -597,9 +597,9 @@
             <template v-for="total in rewardPackage.totals" :key="total.key">
               <div class="con-colfocus__rrow con-colfocus__rrow--gain con-colfocus__rrow--big" :class="{'con-colfocus__rrow--unit': total.icons !== undefined}">
                 <span class="con-colfocus__rvalue">
-                  <b>+{{ total.amount }}</b>
+                  <b>{{ total.exchange ? '' : '+' }}{{ total.amount }}</b>
                   <span class="con-colfocus__rglyph con-colfocus__rglyph--lg"
-                        :class="{'con-colfocus__rglyph--prod': total.production}">
+                        :class="{'con-colfocus__rglyph--prod': total.production, 'con-colfocus__rglyph--cycle': total.exchange}">
                     <!-- A unit of SEVERAL kinds (the Redux Vesta) is the icons «or»-joined — one unit, never one sprite for three. -->
                     <template v-if="total.icons !== undefined"><template v-for="(ic, k) in total.icons" :key="k"><small v-if="k > 0" class="con-colfocus__ror" aria-hidden="true">{{ $t('or') }}</small><i :class="rewardIconClass(ic)" aria-hidden="true"></i></template></template>
                     <i v-else-if="total.icon !== undefined" :class="rewardIconClass(total.icon)" aria-hidden="true"></i>
@@ -650,8 +650,8 @@
               <span class="con-colfocus__rpart">{{ sourceRowLabel(row) }}</span>
               <span class="con-colfocus__rvalue"
                     :data-colony-trade-source="row.kind === 'track' || row.kind === 'trackFixed' ? colony.name : undefined">
-                <b>+{{ row.amount }}</b>
-                <span class="con-colfocus__rglyph" :class="{'con-colfocus__rglyph--prod': row.production}">
+                <b>{{ row.exchange ? '' : '+' }}{{ row.amount }}</b>
+                <span class="con-colfocus__rglyph" :class="{'con-colfocus__rglyph--prod': row.production, 'con-colfocus__rglyph--cycle': row.exchange}">
                   <template v-if="row.icons !== undefined"><template v-for="(ic, k) in row.icons" :key="k"><small v-if="k > 0" class="con-colfocus__ror" aria-hidden="true">{{ $t('or') }}</small><i :class="rewardIconClass(ic)" aria-hidden="true"></i></template></template>
                   <i v-else-if="row.icon !== undefined" :class="rewardIconClass(row.icon)" aria-hidden="true"></i>
                   <span v-else class="con-colfocus__rlabel">{{ $t(row.label ?? '') }}</span>
@@ -675,8 +675,8 @@
                 <em v-if="row.count > 1">×{{ row.count }}</em>
               </span>
               <span class="con-colfocus__rvalue">
-                <b>+{{ row.amount }}</b>
-                <span class="con-colfocus__rglyph" :class="{'con-colfocus__rglyph--prod': row.production}">
+                <b>{{ row.exchange ? '' : '+' }}{{ row.amount }}</b>
+                <span class="con-colfocus__rglyph" :class="{'con-colfocus__rglyph--prod': row.production, 'con-colfocus__rglyph--cycle': row.exchange}">
                   <template v-if="row.icons !== undefined"><template v-for="(ic, k) in row.icons" :key="k"><small v-if="k > 0" class="con-colfocus__ror" aria-hidden="true">{{ $t('or') }}</small><i :class="rewardIconClass(ic)" aria-hidden="true"></i></template></template>
                   <i v-else-if="row.icon !== undefined" :class="rewardIconClass(row.icon)" aria-hidden="true"></i>
                   <span v-else class="con-colfocus__rlabel">{{ $t(row.label ?? '') }}</span>
@@ -2435,7 +2435,13 @@ const noticeRows = computed((): Array<NoticeRow> => {
         text: translateText('No eligible card — this resource is not added.'),
       });
     } else {
-      rows.push({tone: 'info', iconClass: '', text: translateText(notice.note)});
+      // (Two settlements ask the same question twice: ONE line and its count, never the sentence printed again.)
+      const text = translateText(notice.note);
+      const times = notices.filter((n) => n.kind === 'afterConfirm' && n.note === notice.note).length;
+      const line = times > 1 ? `${text} ×${times}` : text;
+      if (!rows.some((row) => row.text === line)) {
+        rows.push({tone: 'info', iconClass: '', text: line});
+      }
     }
   }
   return rows;

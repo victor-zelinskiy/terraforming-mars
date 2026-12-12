@@ -20304,6 +20304,22 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
    `fleet-hue--<color>` class on the berth). Console-specific sizing only: */
 
 /* ── Console Colonies screen ─────────────────────────────────────── */
+/* «Draw one, discard one» — the arrow of `.benefit-glyph__card-cycle-arrow`, for a slot that draws the card's sprite. */
+.con-colony-cycle-mark() {
+    position: relative;
+    margin-right: 8px; /* keep-px: the slot is zoomed by the ui scale */
+    &::after {
+        content: '↻';
+        position: absolute;
+        top: -5px; /* keep-px: inside the zoom */
+        right: -9px; /* keep-px: inside the zoom */
+        font-size: 15px; /* keep-px: inside the zoom */
+        font-weight: 900;
+        line-height: 1;
+        color: @con-cyan;
+    }
+}
+
 .con-colonies {
     flex: 1;
     min-width: 0;
@@ -22636,6 +22652,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         gap: .06rem;
 
         &--lg { zoom: calc(1.25 * var(--con-ui-scale, 1)); }
+        /* DRAWN AND DISCARDED AGAIN (Pluto's owner) — the cycle's mark of the tile's own glyph, on the card's corner. */
+        &--cycle { .con-colony-cycle-mark(); }
         /* A WORD IN THE GLYPH'S SLOT IS NOT SCALED TWICE (the TV double-scale class — the screen census, 2026-12-08:
            «+2 ДЕЛЕГАТЫ НА РЕЗОЛЮЦИЮ» stood across the whole result panel on the couch's 4K). The slot is zoomed by the
            UI scale for its SPRITES (they are sized in px); a unit that has only words — «ПО», «Влияние», «Научная
@@ -23546,6 +23564,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         > .con-colinspect__gain-label { zoom: calc(1 / var(--con-ui-scale, 1)); }
         > .con-colinspect__gain-or { font-size: 10px; } /* keep-px: inside the ×ui-scale zoom */
 
+        &--cycle { .con-colony-cycle-mark(); }
         /* PRODUCTION is a different thing from stock, and the board says so
            with a frame — the same brown plate the stage's rail borrows. */
         &--prod {

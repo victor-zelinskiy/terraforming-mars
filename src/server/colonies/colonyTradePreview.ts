@@ -390,7 +390,7 @@ function benefitFollowUp(
     return note(role, 'drawAndBuy');
 
   case ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE:
-    return note(role, 'drawAndKeep');
+    return note(role, 'drawAndDiscard');
 
   case ColonyBenefit.COPY_TRADE:
     return note(role, 'copyTrade');
