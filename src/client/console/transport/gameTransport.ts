@@ -832,7 +832,7 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   seedStagedPlayRewardHold();
   seedNomadMoveRewardHold();
   seedColonyBuildRewardHold();
-  seedColonyTradeRewardHold();
+  seedColonyTradeRewardHold(currentView(), newView);
   // A PATENT SALE's answers to its answers (TR46 → Martian Fiber's M€): held on the rail from this commit until their
   // own chip, born on the answering card beside the terminal, touches down (`consolePatentSale.ts`).
   seedPatentSaleRewardHold();

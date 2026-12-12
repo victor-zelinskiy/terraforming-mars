@@ -303,6 +303,8 @@ export interface IPlayer {
   readonly terraformRating: number;
   /** Every rating step gained since the server loaded the game — see `Player.ratingGained`. */
   readonly ratingGained: number;
+  /** Every resource the seat's cards have gained since the server loaded the game — see `Player.cardResourcesGained`. */
+  readonly cardResourcesGained: Map<CardResource, number>;
   readonly opponents: ReadonlyArray<IPlayer>;
 
   // Used only during set-up

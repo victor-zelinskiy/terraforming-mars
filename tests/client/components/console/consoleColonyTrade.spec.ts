@@ -6,10 +6,11 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {armCardDiscard, resetCardDiscard} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {ColonyModel} from '@/common/models/ColonyModel';
 import {Resource} from '@/common/Resource';
+import {CardResource} from '@/common/CardResource';
 import {ColonyTradeManifestModel} from '@/common/models/ColonyTradeManifestModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {drawnCardsState} from '@/client/components/drawnCards/drawnCardsState';
-import {heldStock, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, clearPanelRewardHold, heldStock, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
   abortColonyTrade, armColonyTrade, colonyPayoutPending, colonyTrackAdvancing,
   colonyTradeClaimsReveal, colonyTradeHoldingSingleZoom, colonyTradeWillDressReveal,
@@ -114,6 +115,39 @@ describe('consoleColonyTrade', () => {
     abortColonyTrade();
     expect(heldStock('titanium')).eq(0); // an abort releases exactly what it held
     expect(panelRewardHold.active).eq(false);
+  });
+
+  /*
+   * THE INCOME'S CARD MAY BE PAID BY A LATER RESPONSE (#409): the target named before the press waits PARKED on the server
+   * behind the trader's own settlement («draw 1, then discard 1»). The commit's response then paid the card nothing, and a
+   * hold of the whole income took the satellite's counter BELOW what the card had.
+   */
+  it('an income whose card this response did not pay holds nothing on the counter — and its chip lets go of nobody else\'s hold', async () => {
+    const withFloaters = (n: number, m?: ColonyTradeManifestModel) =>
+      ({colonyTradeManifest: m, thisPlayer: {tableau: [{name: CardName.DIRIGIBLES, resources: n}]}}) as unknown as PlayerViewModel;
+    const floaters = manifest({tradeIncome: {benefit: ColonyBenefit.ADD_RESOURCES_TO_CARD, quantity: 2, cardResource: CardResource.FLOATER}, bonusRecipients: []});
+    const target = {incomeTargetCard: CardName.DIRIGIBLES, incomeTargetResource: 'floater'};
+    const held = (): number => panelRewardHold.cardRes['floater'] ?? 0;
+
+    armColonyTrade(ColonyName.TRITON, 'red', target);
+    detectColonyTrade(withFloaters(1, floaters));
+    seedColonyTradeRewardHold(withFloaters(1), withFloaters(1, floaters));
+    expect(held(), 'the card still waits for its floaters: the counter reads what it has').eq(0);
+    // Somebody else's floater is held meanwhile: the trade's chip, landing, takes nothing of it.
+    beginPanelRewardHold([{channel: 'card-resource', resource: 'floater', amount: 1, targetCard: CardName.DIRIGIBLES}]);
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
+    expect(held()).eq(1);
+    abortColonyTrade();
+    expect(held(), 'nor does an abort').eq(1);
+    clearPanelRewardHold();
+
+    const paid = {...floaters, tradeId: 'Triton:g3:a121'};
+    armColonyTrade(ColonyName.TRITON, 'red', target);
+    detectColonyTrade(withFloaters(3, paid));
+    seedColonyTradeRewardHold(withFloaters(1), withFloaters(3, paid));
+    expect(held(), 'paid in this very response: held for its chip, as ever').eq(2);
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
+    expect(held()).eq(0);
   });
 
   it('the chip waves release the holds and hand over to awaiting', async () => {

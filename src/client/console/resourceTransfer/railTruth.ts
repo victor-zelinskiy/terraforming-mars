@@ -16,12 +16,17 @@
  * the digits) is no promise of a gain: its departure hold is taken off both readings. Who lied is read off the transfer
  * trail beside the line. It names and cures nothing: the row still ends on the committed number.
  *
+ * THE CARDS' COUNTERS are judged with the rows: the satellite reads `total − held` by the kind of resource, so a token flown
+ * to a card the server has not paid yet dips the cell and puts it back — and the count steps up later, with nothing to
+ * explain it (#409: a trade's floaters, their target parked behind the settlement's discard).
+ *
  * The other direction — a gain no scene tells — is the story book's (`untold`), not this one's.
  */
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {Resource} from '@/common/Resource';
 import {invariantBroken} from '@/client/diagnostics/invariant';
-import {railRowKey, RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {getCard} from '@/client/cards/ClientCardManifest';
+import {cardResourceKey, railRowKey, RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
 export type RailLie = {row: string, side: 'gain' | 'loss', held: number, paid: number};
@@ -37,7 +42,23 @@ export function railSides(departed: ReadonlyArray<ResourceTransferSpec> = []): R
   for (const spec of departed) {
     gain[railRowKey(spec)] = (gain[railRowKey(spec)] ?? 0) - spec.amount;
   }
-  return {gain, loss: rows(panelRewardHold.stockLoss, panelRewardHold.productionLoss)};
+  const loss = rows(panelRewardHold.stockLoss, panelRewardHold.productionLoss);
+  for (const [side, cards] of [[gain, panelRewardHold.cardRes], [loss, panelRewardHold.cardResLoss]] as const) {
+    for (const [resource, n] of Object.entries(cards)) {
+      side[railRowKey({channel: 'card-resource', resource})] = n;
+    }
+  }
+  return {gain, loss};
+}
+
+const CARDS = 'card-resource:';
+
+/** The cards' counters of one kind, together — the satellite's cell counts them so. */
+function cardsHold(player: PublicPlayerModel, row: string): number {
+  return player.tableau.reduce((sum, card) => {
+    const type = card.resources === undefined ? undefined : getCard(card.name)?.resourceType;
+    return type !== undefined && CARDS + cardResourceKey(type) === row ? sum + (card.resources ?? 0) : sum;
+  }, 0);
 }
 
 const POOLS: ReadonlyArray<{row: string, of: (player: PublicPlayerModel) => number}> = [
@@ -59,10 +80,13 @@ export function railLies(before: PlayerViewModel | undefined, after: PlayerViewM
     return [];
   }
   // (A count that FELL is a server that loaded the game anew: nothing between the two views can be read off it.)
-  if (POOLS.some(({row}) => (counts[row] ?? 0) < (counted[row] ?? 0))) {
+  const cards = [...new Set([now.gain, now.loss].flatMap((side) => Object.keys(side)))].filter((row) => row.startsWith(CARDS))
+    .map((row) => ({row, of: (player: PublicPlayerModel) => cardsHold(player, row)}));
+  const pools = [...POOLS, ...cards];
+  if (pools.some(({row}) => (counts[row] ?? 0) < (counted[row] ?? 0))) {
     return [];
   }
-  return POOLS.flatMap(({row, of}): Array<RailLie> => {
+  return pools.flatMap(({row, of}): Array<RailLie> => {
     const moved = of(after.thisPlayer) - of(before.thisPlayer);
     // (A pool set outright — a loss and a gain in one write — is read by what it moved.)
     const gained = Math.max((counts[row] ?? 0) - (counted[row] ?? 0), moved);
@@ -77,7 +101,7 @@ export function railLies(before: PlayerViewModel | undefined, after: PlayerViewM
 /** The apply block's last word — the transport's and the poll's alike. `was` — the sides as the block opened. */
 export function auditRailTruth(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, was: RailSides, now: RailSides = railSides()): void {
   for (const lie of railLies(before, after, was, now)) {
-    const channel = lie.row.startsWith('production:') ? 'production' : lie.row.endsWith(`:${RATING_RAIL_KEY}`) ? 'rating' : 'stock';
+    const channel = lie.row.startsWith(CARDS) ? 'card' : lie.row.startsWith('production:') ? 'production' : lie.row.endsWith(`:${RATING_RAIL_KEY}`) ? 'rating' : 'stock';
     const sign = lie.side === 'gain' ? '+' : '−';
     invariantBroken(`rail-truth:${channel}`, `${lie.row}: the scenes of one answer hold ${sign}${lie.held}, the server ${lie.side === 'gain' ? 'paid' : 'took'} ${sign}${lie.paid}`);
   }

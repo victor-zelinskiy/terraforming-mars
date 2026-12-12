@@ -209,6 +209,8 @@ type TradeCtx = {
   targets: ColonyTradeTargets | undefined;
   claimed: boolean;
   seeded: boolean;
+  /** What the commit's block held on the panel for this trade (`seedColonyTradeRewardHold`). */
+  held: ReadonlyArray<ResourceTransferSpec> | undefined;
   chipsDone: boolean;
   /** The reward waves have been started (exactly once per transaction). */
   rewardsKicked: boolean;
@@ -254,6 +256,7 @@ const ctx: TradeCtx = {
   targets: undefined,
   claimed: false,
   seeded: false,
+  held: undefined,
   chipsDone: false,
   rewardsKicked: false,
   committedTrack: undefined,
@@ -779,6 +782,7 @@ export function armColonyTrade(
   ctx.targets = targets;
   ctx.claimed = false;
   ctx.seeded = false;
+  ctx.held = undefined;
   ctx.chipsDone = false;
   ctx.rewardsKicked = false;
   ctx.committedTrack = undefined;
@@ -890,19 +894,47 @@ function claimManifest(manifest: ColonyTradeManifestModel): void {
   });
 }
 
+/** Did this response pay the card what its chip says? A row of the rail, or a commit with no two views to ask: taken at its word. */
+function cardPaid(spec: ResourceTransferSpec, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): boolean {
+  if (spec.targetCard === undefined || before === undefined || after === undefined) {
+    return true;
+  }
+  const on = (view: PlayerViewModel): number => view.thisPlayer.tableau.find((card) => card.name === spec.targetCard)?.resources ?? 0;
+  return on(after) - on(before) >= spec.amount;
+}
+
+/**
+ * A chip of the trade touches down: its row lets go of what the commit held for it — nothing, for a card still to be paid.
+ * (`held` is the run's own, taken at its start: a stale run's chips never read the next trade's.)
+ */
+function chipLanding(held: ReadonlyArray<ResourceTransferSpec> | undefined): (spec: ResourceTransferSpec) => void {
+  return (spec) => {
+    if (spec.targetCard === undefined || held === undefined || held.some((h) => h.targetCard === spec.targetCard && h.resource === spec.resource)) {
+      releasePanelRewardHold(spec);
+    }
+  };
+}
+
 /**
  * SEED (inside WaitingFor.seedRewardHolds — the SAME synchronous block as the
  * commit, per the framework's phantom-chip contract): hide the viewer's own
  * reward metrics behind the panel REWARD HOLD so the commit fires no early
  * delta chips; each chip's touchdown releases exactly its amount. No-op
  * unless this response claimed an armed trade.
+ *
+ * …AND ONLY WHAT THIS RESPONSE PAID (#409). The income's target card is named before the press, and its answer may wait
+ * PARKED on the server behind another question — the trader's own settlement asks «draw 1, then discard 1» first. The
+ * token still lands on the presented card (the income comes before the bonus, as the rules pay them), but the satellite's
+ * counter is held for nothing then: it read one unit LESS until the touchdown, came back, and stepped up a minute later.
+ * What the two views did not pay is left to the response that pays it — the counter reads the truth all along.
  */
-export function seedColonyTradeRewardHold(): void {
+export function seedColonyTradeRewardHold(before?: PlayerViewModel, after?: PlayerViewModel): void {
   if (!ctx.claimed || ctx.seeded || ctx.manifest === undefined || colonyTradeState.color === '') {
     return;
   }
   ctx.seeded = true;
-  const held = colonyTradeHeldSpecs(ctx.manifest, colonyTradeState.color, ctx.targets);
+  const held = colonyTradeHeldSpecs(ctx.manifest, colonyTradeState.color, ctx.targets).filter((spec) => cardPaid(spec, before, after));
+  ctx.held = held;
   if (held.length > 0) {
     beginPanelRewardHold(held);
     tradeLog('reward hold seeded', held);
@@ -966,6 +998,7 @@ export async function runColonyTradeRewards(): Promise<void> {
   const viewer = colonyTradeState.color as Color;
   const targets = ctx.targets;
   const seeded = ctx.seeded;
+  const land = chipLanding(ctx.held);
   const income = manifest.trader === viewer ? incomeTransferSpecs(manifest, targets) : [];
   const answers = colonyTradeAnswerSpecs(manifest, viewer);
   const bonus = ownBonusTransferSpecs(manifest, viewer, targets);
@@ -976,7 +1009,7 @@ export async function runColonyTradeRewards(): Promise<void> {
   //    degrade), and the payout continues either way.
   await runTrackAdvance();
   if (!isLiveRun(run)) {
-    releaseUnflownHolds(run, seeded, [...income, ...answers, ...bonus]);
+    releaseUnflownHolds(run, seeded, land, [...income, ...answers, ...bonus]);
     return;
   }
   colonyTradeState.phase = 'chips';
@@ -1001,10 +1034,10 @@ export async function runColonyTradeRewards(): Promise<void> {
       specs: income,
       source: {selectors: [`.con-colfocus [data-colony-trade-source="${sel}"]`, `${tileSel} [data-colony-trade-source]`, tileSel]},
       arrival: 'auto',
-      onArrive: releasePanelRewardHold,
+      onArrive: land,
     });
     if (!isLiveRun(run)) {
-      releaseUnflownHolds(run, seeded, [...answers, ...bonus]);
+      releaseUnflownHolds(run, seeded, land, [...answers, ...bonus]);
       return;
     }
   }
@@ -1022,7 +1055,7 @@ export async function runColonyTradeRewards(): Promise<void> {
       await tradeFlow.sleep(motionMs(TRANSFER_RESIDUAL_PAUSE_MS));
     }
     if (!isLiveRun(run)) {
-      releaseUnflownHolds(run, seeded, bonus);
+      releaseUnflownHolds(run, seeded, land, bonus);
       return;
     }
     colonyTradeState.beat = 'bonus';
@@ -1030,7 +1063,7 @@ export async function runColonyTradeRewards(): Promise<void> {
       specs: bonus,
       source: {selectors: [`.con-colfocus [data-colony-bonus-source="${sel}"]`, `${tileSel} [data-colony-bonus-source]`, tileSel]},
       arrival: 'auto',
-      onArrive: releasePanelRewardHold,
+      onArrive: land,
     });
   }
   await answered;
@@ -1051,11 +1084,11 @@ export async function runColonyTradeRewards(): Promise<void> {
  * transaction that is no longer its own — the rows those waves would have ticked snap to the committed truth instead.
  * An ABORT already released everything this run held (`heldReleasedRun`), so nothing is released twice.
  */
-function releaseUnflownHolds(run: number, seeded: boolean, specs: ReadonlyArray<ResourceTransferSpec>): void {
+function releaseUnflownHolds(run: number, seeded: boolean, land: (spec: ResourceTransferSpec) => void, specs: ReadonlyArray<ResourceTransferSpec>): void {
   if (!seeded || heldReleasedRun === run) {
     return;
   }
-  specs.forEach((spec) => releasePanelRewardHold(spec));
+  specs.forEach(land);
   tradeLog('stale run — unflown holds released', specs.length);
 }
 
@@ -1470,7 +1503,7 @@ export function abortColonyTrade(): void {
     if (ctx.seeded && ctx.manifest !== undefined && colonyTradeState.color !== '') {
       // Release exactly what we held — never a shared clear that could drop
       // another scene's pending holds.
-      for (const spec of colonyTradeHeldSpecs(ctx.manifest, colonyTradeState.color, ctx.targets)) {
+      for (const spec of ctx.held ?? []) {
         releasePanelRewardHold(spec);
       }
       heldReleasedRun = tradeRun;
@@ -1496,6 +1529,7 @@ export function abortColonyTrade(): void {
   ctx.targets = undefined;
   ctx.claimed = false;
   ctx.seeded = false;
+  ctx.held = undefined;
   ctx.chipsDone = false;
   ctx.rewardsKicked = false;
   ctx.committedTrack = undefined;
