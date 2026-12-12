@@ -352,8 +352,10 @@ html.con-profile-tv {
         &__id { gap: .26rem; }
     }
     .con-dossier-row {
-        /* (The value's line is taller than the label's: set top to top, «0 → 1/3» hung 13 px under «Садовод».) */
-        align-items: first baseline;
+        /* (The value's line is taller than the label's — its icon's box: set top to top, «0 → 1/3» hung 13 px under «Садовод».
+           It is LIFTED by the difference, never aligned by the baseline: that made every row taller, and a full dossier ran
+           51 px into a scroll — `console-staged-board-clarity` A, `console-re-settlement`.) */
+        &__val { margin-top: -.2rem; }
         &__ico { width: 1.5rem; height: 1.5rem; }
         &__prod {
             width: 1.7rem;
