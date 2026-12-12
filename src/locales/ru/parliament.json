@@ -1182,7 +1182,7 @@
   "Neutral delegates in a party's Popular Support become votes on that party's next resolution. They do not vote on this one.": "Нейтральные делегаты в Народной поддержке партии становятся голосами на её следующей резолюции. На этой резолюции они не голосуют.",
   "${0} → ${1} of ${2}": "${0} → ${1} из ${2}",
   "Your delegates": "Ваши делегаты",
-  "${0} from the reserve · free": "${0} из резерва · бесплатно",
+  "${0} from the reserve · free": "${0} из резерва, бесплатно",
   "Send the delegates": "Отправить делегатов",
   "Delegates placed": "Делегаты поставлены",
   "Return to the vote": "Вернуться к голосованию",
