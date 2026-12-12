@@ -183,8 +183,8 @@
               </ConsoleVariantChoice>
               <!-- Relevant targets the rules exclude: shown with the reason, never pressable — the same grammar, refused. -->
               <div v-if="disabledChoiceEntries.length > 0" class="con-task__disabled">
-                <div class="con-task__disabled-title">{{ $t('Unavailable targets') }}</div>
-                <ConsoleVariantChoice layout="list" :exclusive="false" :options="disabledChoiceOptions" :label="$t('Unavailable targets')" />
+                <div class="con-task__disabled-title">{{ $t('Unavailable options') }}</div>
+                <ConsoleVariantChoice layout="list" :exclusive="false" :options="disabledChoiceOptions" :label="$t('Unavailable options')" />
               </div>
             </template>
 
