@@ -125,7 +125,7 @@ describe('ConsoleOvTabTimeline — generations are the axis', () => {
     // The template starts with its root: the wrapper IS the tab.
     expect(w.classes()).to.include('con-ovt');
     expect(w.findAll('.con-ovt__chips > .con-ovt__stat').map((s) => s.text().replace(/\s+/g, ' ')))
-      .to.deep.eq(['3 generations', 'Took the lead in gen 2', '2 Lead changes', 'Fastest finish: Ada +15 VP']);
+      .to.deep.eq(['Generations played: 3', 'Took the lead in gen 2', '2 Lead changes', 'Fastest finish: Ada +15 VP']);
     expect(w.findAll('.con-egov-legend__item').map((l) => [l.find('.con-egov-legend__name').text(), l.find('.con-egov-legend__val').text()]))
       .to.deep.eq([['Ada', '35'], ['Bo', '30']]);
     const chart = w.findComponent(ChartStub);

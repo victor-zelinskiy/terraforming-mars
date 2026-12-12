@@ -25,11 +25,13 @@
             :data-color="p.color">
         <span :class="'con-status__dot player_bg_color_' + p.color"></span>
         <span class="con-status__pname" :class="{'con-status__pname--short': shortName(p)}">{{ displayName(p) }}</span>
-        <span class="con-status__pstatus" :class="'con-status__pstatus--' + presentation(p).category">
+        <!-- (After the game no seat has a state: the empty pill kept its place and cut the name beside it. While it is played an
+             empty pill KEEPS its place — a phase's first moment has no state yet, and the row may not jump.) -->
+        <span v-if="!(gameOver && presentation(p).category === 'none')" class="con-status__pstatus" :class="'con-status__pstatus--' + presentation(p).category">
           <span class="con-status__pstatus-face">
             <span class="con-status__pstatus-glyph" aria-hidden="true">{{ statusGlyph(p) }}</span>
             <!-- A crowded table (R-20): a WAITING seat's word gives way to its dot so the name stays whole («play…» ×4 at five seats); the active seat keeps its word and counter. -->
-            <span v-if="presentation(p).textKey !== '' && !(denseSeats && presentation(p).category === 'waiting')" class="con-status__pstatus-text">{{ $t(presentation(p).textKey) }}</span>
+            <span v-if="speaksWord(p)" class="con-status__pstatus-text">{{ $t(presentation(p).textKey) }}</span>
             <b v-if="presentation(p).showCounter" class="con-status__pstatus-counter">{{ actionCounter(p) }}</b>
           </span>
           <!-- THE PILL STANDS WHILE A PHASE LASTS (`console/statusPillSizers.ts`): invisible sizers — every label a seat
@@ -254,6 +256,7 @@ import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
 import {actionLabelForPlayer, liveWaitingSignal} from '@/client/components/overview/playerLabels';
 import {ActionLabel} from '@/client/components/overview/ActionLabel';
+import {Phase} from '@/common/Phase';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {presentPlayerStatus, statusCounterText, StatusPresentation, StatusGlyph} from '@/client/components/overview/playerStatusPresenter';
 import {terraformingProgress, TerraformingProgress} from '@/client/components/gameProgress/terraformingProgress';
@@ -408,6 +411,13 @@ const game = computed((): GameModel => {
 /** Four seats and more: the ribbon is crowded — the names outrank the waiting seats' words (R-20). */
 const denseSeats = computed((): boolean => {
   return players.value.length >= 4;
+});
+const gameOver = computed((): boolean => {
+  return props.playerView.game.phase === Phase.END;
+});
+/** Five seats and more: only the seat that ACTS keeps its word — «✓ ЗАВЕРШЕНО» ×4 left no letter of four names (the 4K pass). */
+const crowdedSeats = computed((): boolean => {
+  return players.value.length >= 5;
 });
 const players = computed((): ReadonlyArray<PublicPlayerModel> => {
   return props.playerView.players;
@@ -579,6 +589,11 @@ function actionLabel(p: PublicPlayerModel): ActionLabel {
 }
 function presentation(p: PublicPlayerModel): StatusPresentation {
   return presentPlayerStatus(actionLabel(p), p.isMarsBot === true);
+}
+/** Whether the pill says its state in a word, or by its glyph alone. */
+function speaksWord(p: PublicPlayerModel): boolean {
+  const {textKey, category} = presentation(p);
+  return textKey !== '' && (category === 'active' || !(crowdedSeats.value || (denseSeats.value && category === 'waiting')));
 }
 function statusGlyph(p: PublicPlayerModel): string {
   return GLYPH_CHARS[presentation(p).glyph];

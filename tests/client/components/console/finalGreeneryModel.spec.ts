@@ -153,21 +153,21 @@ describe('finalGreeneryModel', () => {
     expect(finaleOfferLine(undefined, names), 'no law').to.deep.eq({key: OFFER_LINE, params: []});
   });
 
-  it("the FINALE ORDER names every seat's place: done by the server's list, placing by the asked seat's kind, the rest waiting", () => {
+  it("the FINALE ORDER names every seat's place: done by the server's list, placing by the asked seat's kind, answering by any other question, the rest waiting", () => {
     const seats = finaleQueue([
       {color: 'blue', name: 'player1', isWaitingForInput: true, waitingForKind: 'finalgreenery'},
       {color: 'red', name: 'player2', isWaitingForInput: false},
       {color: 'green', name: 'player3', isWaitingForInput: true}, // a triggered pick — not the finale's
     ], ['red'], 'blue');
     expect(seats.map((s) => `${s.color}:${s.state}${s.viewer ? ':you' : ''}`)).to.deep.eq([
-      'blue:placing:you', 'red:done', 'green:waiting',
+      'blue:placing:you', 'red:done', 'green:answering',
     ]);
     // The viewer's own finale in progress (the session stands) reads «placing» even while a triggered pick elsewhere holds the prompt.
     const waiting = finaleQueue([
       {color: 'blue', name: 'player1', isWaitingForInput: false},
       {color: 'red', name: 'player2', isWaitingForInput: true},
     ], [], 'blue', true);
-    expect(waiting.map((s) => `${s.color}:${s.state}`)).to.deep.eq(['blue:placing', 'red:waiting']);
+    expect(waiting.map((s) => `${s.color}:${s.state}`)).to.deep.eq(['blue:placing', 'red:answering']);
   });
 
   it('WHO the table waits on: the live poll outranks the snapshot, and it is never the viewer', () => {
