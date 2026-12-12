@@ -15,7 +15,7 @@ type Entry = {issue?: unknown, accepted?: unknown};
 const file = path.resolve(__dirname, '..', 'e2e', 'censusScreensBaseline.json');
 const baseline = JSON.parse(fs.readFileSync(file, 'utf8')) as {classes: Record<string, Entry>};
 /** The kinds the audit's judge writes (`layoutAuditJudge.ts` — `cls`). */
-const KINDS = /^(?:text\/(?:cut|ellipsis|off-screen|covered|beneath|overlap|outside)|unit\/cut|frame\/empty|copy\/warning-sign|cursor\/cut)\/\S|^page\/scrolls(?:\/\S+)?$/;
+const KINDS = /^(?:text\/(?:cut|ellipsis|off-screen|covered|beneath|overlap|outside|tiny)|unit\/cut|frame\/empty|copy\/warning-sign|cursor\/cut)\/\S|^page\/scrolls(?:\/\S+)?$/;
 
 describe('the screen census\'s baseline', () => {
   const entries = Object.entries(baseline.classes);
