@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {actionDescTier, DESC_FIT_ATTR, fitDescTiers, nextDescTier, renderedDescTier} from '@/client/console/descTier';
+import {actionDescTier, DESC_FIT_ATTR, fitDescTiers, nextDescTier, renderedDescTier, ROOMY_MAX_ROWS, roomyCaptions} from '@/client/console/descTier';
 
 /*
  * THE CAPTION'S TIER, FITTED TO ITS COLUMN (PL-123). jsdom has no layout, so
@@ -34,6 +34,17 @@ describe('descTier — the ladder starts, the column decides (PL-123)', () => {
     expect(actionDescTier('Метки Земли дешевле на 3 M€')).eq('brief');
     expect(actionDescTier('Эффект партии за 1 делегата, не за 2')).eq('regular');
     expect(actionDescTier('Повысьте производство энергии')).eq('regular');
+  });
+
+  it('THE GRID HAS ROOM: one to three rows with a long rule among them — a full table and a table of short rules keep the ordinary tile', () => {
+    const long = 'Возьмите 2 карты, затем сбросьте любые 2 карты с руки. Получите по 2 M€ за каждую сброшенную карту с меткой.';
+    const short = 'Доберите 2 карты';
+    expect(actionDescTier(long)).eq('dense');
+    expect(roomyCaptions(1, [short, long])).eq(true);
+    expect(roomyCaptions(ROOMY_MAX_ROWS, [long])).eq(true);
+    expect(roomyCaptions(ROOMY_MAX_ROWS + 1, [long]), 'the list is full').eq(false);
+    expect(roomyCaptions(2, [short, short]), 'nothing to make room for').eq(false);
+    expect(roomyCaptions(0, []), 'an empty list').eq(false);
   });
 
   it('steps down one tier at a time, and dense is the floor', () => {
