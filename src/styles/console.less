@@ -38233,7 +38233,7 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
             gap: .2rem;
             /* (Only over a box that stands UNDER it — its last line lay on that border. As the block's last row it has nobody to
                stand off from, and the margin pushed a short block half of itself above the sheet's middle.) */
-            &:has(+ :not([style*="display: none"])) { margin-bottom: .5rem; }
+            &:has(+ .con-composer__scroll .con-composer__scroll-body > *) { margin-bottom: .5rem; }
         }
         .con-composer__context-kicker {
             font-size: .6rem;
