@@ -141,7 +141,10 @@
           <transition name="con-coltrade-reward" mode="out-in">
             <span class="con-coltile__cell-reward" :key="effectivePosition">
               <!-- A LEVY prints its sign — «−4», never a bare 4 in the gain's mint. -->
-              <span v-if="reward.quantity > 1 || (rewardIsLevy && reward.quantity > 0)" class="con-coltile__cell-num"
+              <!-- …and a position that pays NOTHING says its zero: the bare icon is «one», and «0» looked the same («Каллисто»,
+                   «Ганимед», «Энцелад» at their first cell beside «Луна», which pays). -->
+              <span v-if="reward.quantity === 0 && !rewardIsLevy" class="con-coltile__cell-num con-coltile__cell-num--none" data-colony-trade-none>0</span>
+              <span v-else-if="reward.quantity > 1 || (rewardIsLevy && reward.quantity > 0)" class="con-coltile__cell-num"
                     :class="{'con-coltile__cell-num--levy': rewardIsLevy}">{{ rewardIsLevy ? '−' : '' }}{{ reward.quantity }}</span>
               <BenefitGlyph :benefit="tradeBenefit" :idx="effectivePosition" :cardResources="cardResourceKinds" compact />
             </span>

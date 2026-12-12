@@ -51,6 +51,7 @@
       :class="['global-numbers-value', 'val-' + d.value, 'arc-scale__digit', {
         'arc-scale__digit--visited': d.visited,
         'arc-scale__digit--current': d.current,
+        'arc-scale__digit--under-dial': d.underDial,
       }]"
       :style="{left: d.left + 'px', top: d.top + 'px'}"
       @mouseenter="onDigit($event, d)"
@@ -116,6 +117,11 @@ const SVG_PAD = 60;
 // Uniform digit box across every scale (kept small enough for the dense
 // temperature track — 20 values — not to overlap).
 const ARC_DIGIT = 19;
+/** The current value's dial (`scale_marker.less`, the couch's 44 px) and the half-width of one character of a digit: a
+ *  neighbour whose label reaches under the ring is not drawn — «−28» stood under «−30» without its minus on every board of
+ *  a new game. */
+const DIAL_RADIUS = 22;
+const DIGIT_CHAR_HALF = 3.6;
 
 defineOptions({name: 'ArcScale'});
 const props = defineProps({
@@ -205,7 +211,9 @@ const dividers = computed((): ReadonlyArray<{key: number; x1: number; y1: number
 });
 // Unified digit layer — upright, at the band radius, one per config value.
 // future (> current): dim · visited (< current): brighter · current: strongest.
-const digitViews = computed((): ReadonlyArray<{value: number; left: number; top: number; label: string; visited: boolean; current: boolean}> => {
+const digitViews = computed((): ReadonlyArray<{value: number; left: number; top: number; label: string; visited: boolean; current: boolean; underDial: boolean}> => {
+  const now = props.config.digits.find((d) => d.value === props.value);
+  const dial = now === undefined ? undefined : pointAtAngle(center.value, props.config.bandRadius, now.angle);
   return props.config.digits.map((d) => {
     const p = pointAtAngle(center.value, props.config.bandRadius, d.angle);
     const label = props.theme.name === 'temperature' && d.value > 0 ? '+' + d.value : String(d.value);
@@ -216,6 +224,8 @@ const digitViews = computed((): ReadonlyArray<{value: number; left: number; top:
       label,
       visited: d.value < props.value,
       current: d.value === props.value,
+      underDial: dial !== undefined && d.value !== props.value &&
+        Math.hypot(p.x - dial.x, p.y - dial.y) < DIAL_RADIUS + DIGIT_CHAR_HALF * label.length,
     };
   });
 });

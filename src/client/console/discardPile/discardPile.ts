@@ -25,6 +25,7 @@
  *
  * Module-level reactive (the shell mounts ONE `ConsoleDiscardPile`; every director reads this module).
  */
+import {infoModeState} from '@/client/console/infoModeState';
 import {reactive} from 'vue';
 import {sessionState} from '@/client/console/session/consoleSession';
 
@@ -33,6 +34,15 @@ export type PileRect = {left: number, top: number, width: number, height: number
 
 /** Where the pile's clip hangs from: its top-left corner (screen px) — the plate rests a chip lane lower. */
 export type DiscardPileAnchor = {left: number, top: number};
+
+/**
+ * THE PILE IS ON THE SCREEN — out, and not set aside by «Информация» (the one screen that stands between a stage and its
+ * pile). What a head line keeps at its right end — the fleets of a colony, the discard's own head — stands clear of the
+ * plate then (`.con-dpile-clear`): the plate hung over «player1» and over «Плутон · Бонус колонии 2 из 2».
+ */
+export function discardPileStands(): boolean {
+  return discardPileState.visible && !infoModeState.open && !infoModeState.closing;
+}
 
 export const discardPileState = reactive({
   /** The pile is out (some lease stands). Its leave plays when this falls. */

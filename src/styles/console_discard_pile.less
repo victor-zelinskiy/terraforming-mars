@@ -155,6 +155,17 @@
     to { transform: translateY(calc(-104% - @con-dpile-lane)); }
 }
 
+/* WHAT A HEAD KEEPS AT ITS RIGHT END STANDS CLEAR OF THE PLATE (`discardPile.discardPileStands`): the plate's own width and
+   its lane, given at the pace the plate comes out. (A margin, not a padding: the zone's own box moves, whole.) */
+.con-wshead__trailing.con-dpile-clear,
+.con-hand__discard.con-dpile-clear {
+    margin-right: 11.4rem;
+}
+.con-wshead__trailing,
+.con-hand__discard {
+    transition: margin-right calc(240ms * var(--motion-scale, 1)) @con-ease-standard;
+}
+
 /* ASIDE — «Информация» stands over the stage the pile belongs to: the plate goes back under the strip by the way it came
    out, and it is NOT DRAWN there (its words are no words of that screen). A lease that ends or begins meanwhile plays
    nothing: there is no plate on the screen to move. */

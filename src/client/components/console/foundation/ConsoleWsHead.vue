@@ -73,7 +73,7 @@
          ordinary workspaces. A flow-enabled header promotes the same slot to
          the first row's stable META region without asking hosts to change
          their counters/status markup. -->
-    <div v-if="$slots.trailing" class="con-wshead__trailing">
+    <div v-if="$slots.trailing" class="con-wshead__trailing" :class="{'con-dpile-clear': discardPileStands()}">
       <slot name="trailing" />
     </div>
 
@@ -108,6 +108,7 @@
  * the stage below always assembles in the geometry the browse layer was
  * measured in.
  */
+import {discardPileStands} from '@/client/console/discardPile/discardPile';
 import {computed, PropType} from 'vue';
 import BarButtonIcon from '@/client/components/overview/BarButtonIcon.vue';
 import {buildWorkspaceHeader, WorkspaceHeaderModel} from '@/client/console/consoleWorkspaceHeader';
