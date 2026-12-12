@@ -152,7 +152,7 @@ export function hydroRewardWaveActive(): boolean {
 export type HydroMarkerLegPlan = {
   position: number;
   transfers: ReadonlyArray<ResourceTransferSpec>;
-  /** The part of `transfers` that is a card's answer to the movement (`withMovementBonusOnLastLeg`) — declared at
+  /** The part of `transfers` that is a card's answer to the movement (`withMovementBonusOnFirstAnswer`) — declared at
    *  the hold seed, never held twice (see `pendingAnswers`). */
   answers?: ReadonlyArray<ResourceTransferSpec>;
   stop?: 'deck-draw' | 'repeat' | 'prompt';
@@ -913,7 +913,15 @@ async function runTraversalLockedLeg(): Promise<void> {
     // a repeated action's rewards exist only once its whole presentation
     // (reveal, picks, the hand intake) has finished — the wave is the stop's
     // closing beat, played by the resume before the next cell.
-    pendingResumeWave = leg.transfers.length > 0 ? {position: leg.position, transfers: leg.transfers} : undefined;
+    // A DECK-DRAW stop has no gain of its own: what its leg carries is the MOVEMENT's bonus, paid by the answer that
+    // moved the marker — it flies on arrival, before the cards, never behind the player's choice of them.
+    if (leg.stop === 'deck-draw' && leg.transfers.length > 0) {
+      await runLegRewardWave(leg.position, leg.transfers);
+      if (planEpoch !== epoch) {
+        return;
+      }
+    }
+    pendingResumeWave = leg.stop !== 'deck-draw' && leg.transfers.length > 0 ? {position: leg.position, transfers: leg.transfers} : undefined;
     hydroMarkerState.planCursor = cursor + 1;
     pauseTraversal(leg.position);
     return;
