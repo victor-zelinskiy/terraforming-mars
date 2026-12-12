@@ -47,6 +47,9 @@ describe('a seat\'s status pill is as wide as what it says', () => {
     expect(pill).to.match(/display:\s*inline-grid;/);
     expect(pill).to.match(/white-space:\s*nowrap;/);
     expect(pill, 'the pill itself clips nothing').to.not.match(/overflow:\s*hidden/);
+    // (A floor in rem is also what a flex row may shrink a box TO: at a table of three long names «ФАЗА ПРОЛОГОВ» stood 7 px past
+    //  its pill on the roomy ribbon — the pass of 2026-12-12.)
+    expect(pill, 'the roomy pill never shrinks to its floor under a longer word').to.match(/flex-shrink:\s*0;/);
   });
 
   it('the crowded ribbon takes the floor in rem away — and the pill never goes under its own word', () => {
