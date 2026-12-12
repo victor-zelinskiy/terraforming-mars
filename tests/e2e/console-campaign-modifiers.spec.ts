@@ -7,10 +7,10 @@ import {campaignBase, createCampaign, seedIdentity} from './campaignFixtures';
 
 /**
  * CAMPAIGN MISSION MODIFIERS — the roguelike layer of the route (2026-11-06; the shuffled layout 2026-11-07).
- *   A · the creator: in a campaign every rolled rule that is on («Случайные цели и награды», «Случайные места для
+ *   A · the creator: in a campaign every rolled rule that is on («Случайные достижения и награды», «Случайные места для
  *       тайлов») carries its dial «Шанс на миссию» right under it, in its column; ◄ ► step it along
  *       10 · 15 · 20 · 30 · 40 · 50 %, A cycles; the shuffle dial starts at 10 %.
- *   B · the map: every mission whose slot rolled the random set (Hollandia always) wears the «Случайные цели» badge —
+ *   B · the map: every mission whose slot rolled the random set (Hollandia always) wears the «Случайные достижения» badge —
  *       and only those; X on such a card names the modifier in the inspect.
  *   C · the map: the same for the shuffled layout — «Случайные клетки»; the inspect never promises printed bonuses.
  * The roll itself is unit-tested (`tests/campaign/missionModifiers.spec.ts`); here the deal is the CLASS: a route is
@@ -96,7 +96,7 @@ test('A — the creator: «Шанс на миссию» under each rolled rule, 
   await expect(shuffleDial, 'the shuffled layout has its own dial').toHaveCount(1);
   await expect(shuffleDial.locator('.cm-rule__dial-value'), 'the shuffle dial starts at 10 %').toHaveText('10%');
   // Each dial right under its parent rule — in its column, the next row down (the wide grid and the list alike).
-  for (const [rule, under] of [['Случайные цели и награды', dial], ['Случайные места для тайлов', shuffleDial]] as const) {
+  for (const [rule, under] of [['Случайные достижения и награды', dial], ['Случайные места для тайлов', shuffleDial]] as const) {
     const parent = page.locator('.cm-rule').filter({hasText: rule}).first();
     const [p, d] = await readSettled(page, () => boxesOf(parent, under), {message: `«${rule}» and its dial`});
     expect(p !== null && d !== null).toBe(true);
@@ -155,7 +155,7 @@ test('B — the map: the badge on exactly the modified missions, named in the in
     }
     return out;
   }, {message: 'the badges stand on the slots the server rolled'}).toEqual(slots);
-  await expect(page.locator('[data-mission-modifier="randomMA"]').first()).toContainText(/Случайные цели/i);
+  await expect(page.locator('[data-mission-modifier="randomMA"]').first()).toContainText(/Случайные достижения/i);
   // Zero layout: every card of the route keeps one height whatever it rolled.
   const heights = await readSettled(page, () => cardHeights(page), {message: 'the route cards'});
   expect(new Set(heights).size, `card heights ${heights.join(', ')}`).toBe(1);
@@ -168,7 +168,7 @@ test('B — the map: the badge on exactly the modified missions, named in the in
   await press(page, 'KeyX', 600);
   await expect(page.locator('.cminsp')).toBeVisible();
   await expect(page.locator('.cminsp__mod')).toHaveCount(1);
-  await expect(page.locator('.cminsp__mod-name')).toHaveText('Случайные цели и награды');
+  await expect(page.locator('.cminsp__mod-name')).toHaveText('Случайные достижения и награды');
   await cinematicBeat(page, 500, 'the inspect layer unfolds before the frame');
   await shot(page, 'b-inspect-modifier');
 });
