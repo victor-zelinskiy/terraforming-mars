@@ -320,7 +320,8 @@ const detectGlobalParams: Detector = (p, _si, _ctx) => {
     .slice(0, 2);
   const evidence: Array<EvidenceChip> = [val(`${trVp}`, 'TR')];
   for (const [k, v] of topParams) {
-    evidence.push(val(`${v}`, PARAM_CHIP_LABEL[k as GlobalParameter] as string));
+    // (The parameter, then its steps: «4 Температура» named no number of anything.)
+    evidence.push({t: 'i18n', v: PARAM_CHIP_LABEL[k as GlobalParameter] as string, label: `+${v}`, tone: 'metric'});
   }
   if (topParams.length === 0) {
     evidence.push(val(`${steps}`, 'parameter steps', 'good'));
