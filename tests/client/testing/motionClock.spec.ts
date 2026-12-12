@@ -136,28 +136,23 @@ describe('motionClock — the kernel\'s clock and GSAP\'s, under the spec\'s han
   it('given back: GSAP\'s ticker runs on the wall again AT ONCE — its next frame is not parked by the clock\'s frames', async () => {
     await motion.advance(20_000);
     motion.uninstall();
-    // (Counted in TURNS of a frame-long timer, never in milliseconds: a starved machine stretches both alike — CI's loop
-    // once stood 573 ms inside one turn — while a parked ticker lets three hundred turns go by.)
-    let turns = 0;
-    let turn: ReturnType<typeof setTimeout> | undefined;
-    const count = (): void => {
-      turns++;
-      turn = setTimeout(count, 16);
-    };
-    turn = setTimeout(count, 16);
+    // (THE WAIT GSAP ASKS FOR ITS NEXT FRAME, never how long it took: milliseconds of the wall, then turns of the event
+    // loop, both read the machine — CI's loop stood 573 ms inside one turn, then let 43 go by. A parked ticker asks
+    // for the whole of what is left of its mark, whatever the machine does.)
+    const asked: Array<number> = [];
+    const real = globalThis.setTimeout;
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+      asked.push(ms ?? 0);
+      return real(run, ms);
+    }) as typeof setTimeout;
     try {
-      await new Promise<void>((resolve) => {
-        const heard = (): void => {
-          gsap.ticker.remove(heard);
-          resolve();
-        };
-        gsap.ticker.add(heard);
-      });
+      gsap.ticker.wake();
     } finally {
-      clearTimeout(turn);
+      globalThis.setTimeout = real;
     }
-    expect(turns, 'the real loop\'s next frame, in frame-long turns of the event loop').to.be.below(40);
-  }).timeout(15_000);
+    expect(asked.length, 'the ticker asks for its next frame').to.be.greaterThan(0);
+    expect(Math.max(...asked), 'in how many milliseconds').to.be.below(100);
+  });
 
   // A suite that lends `requestAnimationFrame` while the clock stands (Vue's transitions reach for it) takes it back
   // after: GSAP may never have read it meanwhile — its `sleep()` would call the `cancelAnimationFrame` that is gone.
