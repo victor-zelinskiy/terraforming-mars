@@ -412,7 +412,9 @@ for (const preset of PRESETS) {
       // The M€ chip reads the pool (`current → resulting`); its BASIS — the two Earth tags it counted — is the counted
       // play's «ПОЧЕМУ» strip under the chips since PL-196 (`ConsoleCountedWhy`: the tag's glyph, «2 → +4»), never the
       // chip's own pill any more.
-      expect(reading, `the M€ ${mc0} → ${mc0 + 4} for two Earth tags`).toMatch(new RegExp(`${mc0}\\s*→\\s*${mc0 + 4}`));
+      // (The gain stands on what the price left: 30 − 17 = 13, then + 4.)
+      const paid = mc0 - PRICE;
+      expect(reading, `the M€ ${paid} → ${paid + 4} for two Earth tags`).toMatch(new RegExp(`${paid}\\s*→\\s*${paid + 4}`));
       await expect(page.locator(`${composer} .con-composer__countwhy`), 'the basis stands as the «ПОЧЕМУ» strip').toHaveCount(1);
       expect(reading, 'the basis counts the two Earth tags').toMatch(/Расчёт[^#]*2\s*→\s*\+4/);
       expect(reading.search(/5\s*→\s*2/), 'the shipment reads BEFORE the rating').toBeLessThan(reading.search(new RegExp(`${N}\\s*→\\s*${N + 3}`)));
