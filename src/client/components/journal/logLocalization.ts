@@ -67,10 +67,33 @@ export function resolveEntriesPluralGroups(
  * The drop-in replacement for the hand-rolled
  * `Log.parse({message: $t(m.message), data: m.data})` at every render site.
  */
+/** The objects a line draws as a CHIP — a plate with a name on it (`JournalTokenRenderer`). */
+const CHIPS: ReadonlySet<LogMessageDataType | undefined> = new Set([
+  LogMessageDataType.CARD, LogMessageDataType.CARDS, LogMessageDataType.COLONY, LogMessageDataType.AWARD, LogMessageDataType.MILESTONE,
+  LogMessageDataType.PARTY, LogMessageDataType.RESOLUTION, LogMessageDataType.GLOBAL_EVENT,
+]);
+/**
+ * A CHIP WEARS NO QUOTATION MARKS. A translation that sets a name in «…» is right wherever the line is plain text; drawn as a
+ * chip the plate is the mark, and the pair stood apart from it — «дан « Fixture »», the opening one alone at a line's end.
+ */
+export function withoutQuotedChips(entries: ReadonlyArray<string | LogMessageData>): ReadonlyArray<string | LogMessageData> {
+  const out = [...entries];
+  for (let i = 1; i < out.length - 1; i++) {
+    const chip = out[i];
+    const before = out[i - 1];
+    const after = out[i + 1];
+    if (typeof chip !== 'string' && CHIPS.has(chip.type) && typeof before === 'string' && typeof after === 'string' &&
+        before.endsWith('«') && after.startsWith('»')) {
+      out[i - 1] = before.slice(0, -1);
+      out[i + 1] = after.slice(1);
+    }
+  }
+  return out.filter((e) => e !== '');
+}
 export function parseLocalizedLog(message: ParsableLog): ReadonlyArray<string | LogMessageData> {
   const entries = Log.parse({
     message: translateText(message.message),
     data: [...message.data],
   });
-  return resolveEntriesPluralGroups(entries, getPreferences().lang);
+  return withoutQuotedChips(resolveEntriesPluralGroups(entries, getPreferences().lang));
 }

@@ -78,6 +78,7 @@
   "Adjacent city scores at game end": "Соседний город приносит очки в конце игры",
   "City will score for adjacent greeneries": "Город будет приносить очки за соседние озеленения",
   "Placement cost": "Стоимость размещения",
+  "Production level": "Производство",
   "Production cost": "Стоимость в производстве",
   "Placing here costs production (adjacent hazard).": "Размещение здесь стоит производства (соседний катаклизм).",
   "Cannot afford the placement cost": "Не хватает M€ на размещение",

@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {LogMessageData} from '@/common/logs/LogMessageData';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
-import {resolveEntriesPluralGroups} from '@/client/components/journal/logLocalization';
+import {resolveEntriesPluralGroups, withoutQuotedChips} from '@/client/components/journal/logLocalization';
 
 const num = (v: string): LogMessageData => ({type: LogMessageDataType.RAW_STRING, value: v} as LogMessageData);
 const player = (v: string): LogMessageData => ({type: LogMessageDataType.PLAYER, value: v} as LogMessageData);
@@ -34,6 +34,14 @@ describe('logLocalization (plural groups across token boundaries)', () => {
     const out = resolveEntriesPluralGroups([num('5'), ' — ', player('blue'), ' {деление|деления|делений}'], 'ru');
     // The nearest NUMBER is still 5 (the player token is transparent).
     expect(out[3]).to.eq(' делений');
+  });
+
+  it('a CHIP wears no quotation marks — the plate is the mark; a name drawn as plain text keeps them', () => {
+    const card = {type: LogMessageDataType.CARD, value: 'Pets'} as LogMessageData;
+    expect(withoutQuotedChips(['дан «', card, '»'])).to.deep.eq(['дан ', card]);
+    expect(withoutQuotedChips(['«', card, '» и «', card, '» вместе'])).to.deep.eq([card, ' и ', card, ' вместе']);
+    expect(withoutQuotedChips(['раунд «', num('Открытие'), '»'])).to.deep.eq(['раунд «', num('Открытие'), '»']);
+    expect(withoutQuotedChips([card, ' сыграна'])).to.deep.eq([card, ' сыграна']);
   });
 
   it('entries without a single group pass through untouched (identity fast path)', () => {
