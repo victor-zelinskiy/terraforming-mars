@@ -16,7 +16,8 @@
           'premium-tooltip': vetoed,
         }]"
         :data-diverted="diverted ? effect.diverted?.data : undefined"
-        :data-chip-pool="promise?.pool" :data-chip-now="promise?.now" :data-chip-then="promise?.then"
+        :data-chip-pool="promise['data-chip-pool']" :data-chip-now="promise['data-chip-now']" :data-chip-then="promise['data-chip-then']"
+        :data-chip-step="promise['data-chip-step']"
         :data-vetoed="vetoed ? effect.vetoed?.steps : undefined"
         :data-veto-source="vetoed ? vetoSource : undefined"
         :data-hint="vetoed ? vetoedHint : undefined">
@@ -161,7 +162,7 @@ import {ActionEffect, ActionEffectBasis} from '@/common/models/ActionPreviewMode
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {wildIconUrl} from '@/client/components/premiumCard/premiumCardIcons';
 import {chipPromiseOf, divertedChip, gainHasNoEffect, vetoedChip, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
-import {PoolPromise} from '@/client/components/actions/poolPromise';
+import {promiseAttrs} from '@/client/components/actions/poolPromise';
 import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {CARD_SKIP_CHIP_HINT, RatingRefusalSource, ratingRefusalSourceOf} from '@/client/console/ratingRefusal';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -180,6 +181,12 @@ const props = defineProps({
   skipped: {
     type: Boolean,
     default: false,
+  },
+  // The chip speaks of the VIEWER's own pools (another player's share of a reaction does not) — its figures are a promise
+  // the display-truth witness may hold to the server's word (`poolPromise.ts`).
+  own: {
+    type: Boolean,
+    default: true,
   },
   // The hosting row is DANGER-severity (a forced, unavoidable loss). The chip
   // takes the row's red so the two read as one statement — an amber "cost" chip
@@ -304,8 +311,8 @@ const noEffect = computed((): boolean => {
 });
 // What this chip promises, as a figure that can be checked (`chipPromiseOf`) — an effect that will NOT happen, or a price
 // the player cannot pay, promises nothing.
-const promise = computed((): PoolPromise | undefined => {
-  return props.skipped || shortfall.value ? undefined : chipPromiseOf(props.effect);
+const promise = computed((): Record<string, string | number | undefined> => {
+  return props.skipped || shortfall.value || !props.own ? {} : promiseAttrs(chipPromiseOf(props.effect));
 });
 // A VP reading short of the next threshold — the neutral register.
 const vpSteady = computed((): boolean => {

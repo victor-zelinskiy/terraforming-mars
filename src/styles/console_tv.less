@@ -2114,6 +2114,18 @@ html.con-profile-tv {
         line-clamp: 2;
     }
 
+    /* A STAGE'S TITLE is a sentence at 1.5rem — its tracking and the head's gap were the whole of what three titles of four
+       lacked (3 … 17 px: «Разложите 4 аэростата по своим карта…», «Бонус владельца · карта за каждое поселен…»). */
+    .con-ws-stage-title { letter-spacing: 0; }
+    .con-ws-stage-head { gap: .6rem; }
+    .con-ws-stage-badge { letter-spacing: .02rem; }
+
+    /* THE PARLIAMENT'S CRUMB ON A TABLE OF TWO: the delegates' strip starts at a fixed x, and with two seats a fifth of
+       the line stood empty after it while the crumb read «СТАРТ ПАРТИИ › ВОСХОЖД… › ГОЛОСОВАНИЕ · 2 / 3». The seats of a
+       table never change, so the x is as fixed as it was. (A fuller table keeps the narrow crumb: its strip would fold
+       under the line and take a row of the chamber.) */
+    .con-parl__head:not(:has(.con-parl__seat:nth-child(4))) { --con-parl-crumb-w: 30.6rem; }
+
     /* «ИНДУСТРИАЛИСТЫ» — the one party name a tile of «Ваши эффекты» did not hold, by ten px: the tile's own padding and
        the tracking give them. */
     .con-parl__effects-row .con-parl__effects-name { letter-spacing: -.02em; margin-right: -.35rem; }

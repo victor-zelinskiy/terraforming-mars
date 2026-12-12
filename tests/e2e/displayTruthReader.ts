@@ -33,14 +33,15 @@ export type TruthConfig = {
 
 type PlayerRead = Record<string, unknown> & {
   color?: string, tags?: Record<string, number>, victoryPointsBreakdown?: {total?: number}, cardsInHandNbr?: number,
+  selfReplicatingRobotsCards?: Array<unknown>,
 };
 type ViewRead = {
   thisPlayer?: PlayerRead, players?: Array<PlayerRead>, cardsInHand?: Array<unknown>,
   game?: Record<string, unknown> & {milestones?: Array<{name: string, scores?: Array<{color?: string, playerColor?: string, score?: number, playerScore?: number}>}>},
 };
 
-/** A forecast chip as the page printed it (`ActionEffectChip` — `data-chip-pool` / `-now` / `-then`). */
-type ChipRead = {pool: string, now: number, then: number};
+/** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. */
+type ChipRead = {pool: string, now?: number, step: number};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
 type BrokenPromise = {pool: string, said: string, brought: string, where: string};
 type TruthWindow = {
@@ -49,6 +50,8 @@ type TruthWindow = {
   /** A pool of the viewer's, as the view holds it (`stock/plants` · `production/plants` · `tr` · `global/oxygen`). */
   __tmTruthPool?: (view: ViewRead, pool: string) => number | undefined,
   __tmTruthChips?: () => Array<ChipRead>,
+  /** A forecast line folded some of its chips into «+N» — what stands on the screen is not the whole promise. */
+  __tmTruthPartial?: () => boolean,
   __tmTruthWhere?: () => string,
   __tmTruthBroken?: Array<BrokenPromise>,
   /** The instruments that were READ with both words in hand (the figure and the server's), and how often — an instrument
@@ -81,12 +84,18 @@ export function plantViewWitness(): void {
       view.game?.[({oxygen: 'oxygenLevel', venus: 'venusScaleLevel'} as Record<string, string>)[name] ?? name];
     return typeof value === 'number' ? value : undefined;
   };
-  w.__tmTruthChips = () => Array.from(document.querySelectorAll('[data-chip-pool]')).filter((el) => {
+  /** What of `selector` is on the screen (a document with no layout — a unit spec — shows all of it). */
+  const shown = (selector: string): Array<Element> => Array.from(document.querySelectorAll(selector)).filter((el) => {
     const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
     return typeof ask !== 'function' || ask.call(el, {visibilityProperty: true, opacityProperty: true});
-  }).map((el) => ({
-    pool: el.getAttribute('data-chip-pool') ?? '', now: Number(el.getAttribute('data-chip-now')), then: Number(el.getAttribute('data-chip-then')),
-  }));
+  });
+  w.__tmTruthChips = () => shown('[data-chip-pool]').map((el) => {
+    const pool = el.getAttribute('data-chip-pool') ?? '';
+    const bare = el.getAttribute('data-chip-step');
+    const now = Number(el.getAttribute('data-chip-now'));
+    return bare !== null ? {pool, step: Number(bare)} : {pool, now, step: Number(el.getAttribute('data-chip-then')) - now};
+  });
+  w.__tmTruthPartial = () => shown('[data-chips-more]').length > 0;
   w.__tmTruthWhere = () => {
     const surfaces = Array.from(document.querySelectorAll('[data-motion-surface]')).map((el) => el.getAttribute('data-motion-surface') ?? '').filter((v) => v !== '').sort().join('+');
     const scene = Array.from(document.querySelector('.con-root')?.classList ?? []).filter((c) => /--(?:terraformed|finale|endgame|generation|scene|planet-focus|board-peek)/.test(c)).sort().join('+');
@@ -108,7 +117,7 @@ export function plantViewWitness(): void {
       }
       const read = (w.__tmTruthRead ??= {});
       read[`promise/${pool}`] = (read[`promise/${pool}`] ?? 0) + 1;
-      const steps = chips.filter((c) => c.pool === pool).map((c) => c.then - c.now);
+      const steps = chips.filter((c) => c.pool === pool).map((c) => c.step);
       // (Every reading of the chips together: the sums of their subsets — a chain is all of them, an alternative is one.)
       const readings = new Set([0]);
       for (const step of steps.slice(0, 10)) {
@@ -135,7 +144,7 @@ export function plantViewWitness(): void {
     const asked = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as Request).url;
     const url = new URL(asked, document.baseURI === 'about:blank' ? 'http://localhost/' : document.baseURI).pathname;
     const answering = /\/player\/input(-batch)?$/.test(url);
-    const chips = answering ? w.__tmTruthChips!() : [];
+    const chips = answering && !w.__tmTruthPartial!() ? w.__tmTruthChips!() : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     const res = await own(...args);
     if (res.ok && /\/(api\/player|player\/input|player\/input-batch)$/.test(url)) {
@@ -239,26 +248,31 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     compare('strip/oceans', param('oceans'), all, view.game?.oceans);
     compare('strip/venus', param('venus'), all, view.game?.venusScaleLevel);
     compare('strip/deck', strip.querySelector('.con-deckstack__count'), all, view.game?.deckSize);
-    compare('strip/generation', strip.querySelector('.con-status__gen .con-status__value'), all, view.game?.generation);
+    // (A sitting belongs to the generation it closes: the server names it per seat, and the strip turns over with it.)
+    const sitting = (view.game?.parliament as {phase?: {generation?: number}} | undefined)?.phase?.generation;
+    compare('strip/generation', strip.querySelector('.con-status__gen .con-status__value'), all, sitting ?? view.game?.generation);
   }
 
   // ── THE HAND DOCK — how many cards the viewer holds. ──
   const dock = document.querySelector('.con-handdock[data-hand-total]');
-  compare('dock/hand', dock, (e) => e.getAttribute('data-hand-total') ?? '', view.cardsInHand?.length);
+  // (…and the cards the dock itself says are still on their way to it: on the reveal, in flight.)
+  compare('dock/hand', dock, (e) => `${Number(e.getAttribute('data-hand-total')) + Number(e.getAttribute('data-hand-held') ?? 0)}`,
+    view.cardsInHand === undefined ? undefined : view.cardsInHand.length + (view.thisPlayer?.selfReplicatingRobotsCards?.length ?? 0));
 
   // ── THE FORECAST CHIPS — a chip's «now» is the applied value. (A chain's second chip starts where the first ends: a
   //    pool is judged by its chips together — one of them must stand on the applied value.) ──
   const chips = w.__tmTruthChips?.() ?? [];
   for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
     const applied = w.__tmTruthPool?.(view, pool);
-    const nows = chips.filter((c) => c.pool === pool).map((c) => c.now);
-    if (applied !== undefined) {
+    const nows = chips.filter((c) => c.pool === pool).flatMap((c) => (c.now === undefined ? [] : [c.now]));
+    if (applied !== undefined && nows.length > 0) {
       note(`chip-now/${pool}`, nows.includes(applied) ? applied : nows[0], applied);
     }
   }
 
   let said: TruthLie | null = null;
   const apartNow = new Set<string>();
+  const moving = (w.__tmMotion?.live?.size ?? 0) > 0;
   for (const r of reads) {
     if (r.shown === r.applied) {
       continue;
@@ -270,14 +284,14 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     // (Another figure or a newer view begins the difference anew: the instrument is following, not standing.)
     const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, since: now, said: false};
     s.apart[r.instrument] = at;
-    // (A figure the rail holds back stands through its whole wave — several tokens, one after another: 4.1 s measured in an
-    //  honest one. A hold is a lie only when it outlives any wave.)
-    const need = r.instrument.startsWith('held/') ? 3 * args.standMs : args.standMs;
+    // (A figure held back, or one behind while something MOVES, is a story being told — a wave of several tokens, the deck
+    //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
+    const need = r.instrument.startsWith('held/') || moving ? 3 * args.standMs : args.standMs;
     if (said === null && !at.said && now - at.since >= need) {
       at.said = true;
       s.said++;
       said = {
-        instrument: r.instrument, shown, applied, heldMs: Math.round(now - at.since), moving: (w.__tmMotion?.live?.size ?? 0) > 0,
+        instrument: r.instrument, shown, applied, heldMs: Math.round(now - at.since), moving,
         where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
         ...(profile !== undefined ? {profile} : {}),
       };

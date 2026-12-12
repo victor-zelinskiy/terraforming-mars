@@ -16,10 +16,10 @@
           data-forecast-vchip>
       <span v-if="rc.color !== undefined" class="con-forecast__owner-bar" :class="'player_bg_color_' + rc.color" aria-hidden="true"></span>
       <span v-if="rc.color !== undefined" class="con-forecast__owner-dot" :class="'player_bg_color_' + rc.color" aria-hidden="true"></span>
-      <ActionEffectChip :effect="rc.effect" />
+      <ActionEffectChip :effect="rc.effect" :own="rc.color === undefined && !rc.asks" />
       <span v-if="rc.asks" class="con-forecast__ask" aria-hidden="true">?</span>
     </span>
-    <span v-if="reaction.more > 0" class="con-forecast__more con-forecast__vfx-more" data-forecast-vchip>+{{ reaction.more }}</span>
+    <span v-if="reaction.more > 0" class="con-forecast__more con-forecast__vfx-more" data-forecast-vchip data-chips-more>+{{ reaction.more }}</span>
   </span>
 </template>
 

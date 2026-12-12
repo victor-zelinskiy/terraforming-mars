@@ -12,6 +12,7 @@ import {CardName} from '@/common/cards/CardName';
 import {DossierRow} from '@/client/console/placementDossier';
 import {ConversionPromptVm} from '@/client/console/conversionPromptModel';
 import {paymentRowAttrs} from '@/client/console/paymentPlan';
+import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleHydroGains from '@/client/components/console/hydroFlow/ConsoleHydroGains.vue';
 import ConsolePlacementFactRow from '@/client/components/console/ConsolePlacementFactRow.vue';
 import ConsoleAmountOperation from '@/client/components/console/foundation/ConsoleAmountOperation.vue';
@@ -58,6 +59,18 @@ describe('the surfaces print what they promise', () => {
     expect(said(w)).to.deep.equal(['stock/energy 5→5', 'stock/heat 2→2']);
     await (w as unknown as {setProps: (p: object) => Promise<void>}).setProps({vm: vm(3)});
     expect(said(w)).to.deep.equal(['stock/energy 5→2', 'stock/heat 2→5']);
+  });
+
+  it('the chip: two figures, a bare delta — and nothing for another player\'s share or an effect that will not happen', () => {
+    const chip = (props: object): Array<string | undefined> => {
+      const el = mount(ActionEffectChip, {...globalConfig, props} as never) as unknown as {attributes: (name: string) => string | undefined};
+      return ['pool', 'now', 'then', 'step'].map((name) => el.attributes(`data-chip-${name}`));
+    };
+    const gain = {direction: 'gain', icon: 'megacredits', amount: 4};
+    expect(chip({effect: {...gain, current: 10, resulting: 14}})).to.deep.equal(['stock/megacredits', '10', '14', undefined]);
+    expect(chip({effect: gain})).to.deep.equal(['stock/megacredits', undefined, undefined, '4']);
+    expect(chip({effect: gain, own: false}), 'another player\'s').to.deep.equal([undefined, undefined, undefined, undefined]);
+    expect(chip({effect: gain, skipped: true}), 'what is lost').to.deep.equal([undefined, undefined, undefined, undefined]);
   });
 
   it('a payment row: what the lane leaves — a lane the card keeps units from counts less than the rail, and is silent', () => {

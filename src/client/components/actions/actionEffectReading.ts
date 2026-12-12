@@ -10,7 +10,7 @@
  * Pure; spec'd in `tests/console/actionEffectReading.spec.ts`.
  */
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
-import {PoolPromise, poolPromise} from '@/client/components/actions/poolPromise';
+import {PoolPromise, poolPromise, poolStep} from '@/client/components/actions/poolPromise';
 
 /** The icons of a parameter that HAS a maximum — the only pools «already at maximum» can be said of. */
 const LIMITED_PARAMETER_ICONS: ReadonlySet<string> = new Set(['temperature', 'oxygen', 'venus', 'oceans', 'ocean']);
@@ -81,7 +81,7 @@ export function gainHasNoEffect(effect: ActionEffect): boolean {
 
 /**
  * WHAT A CHIP PROMISES, AS A FIGURE THAT CAN BE CHECKED (`poolPromise`): the viewer's own pool it moves and its «now →
- * then». Undefined where the chip speaks of none — a card's resources (a `host`, a note naming the target), a unit a law
+ * then» — or the bare step of a chip that prints a delta. Undefined where the chip speaks of none — a card's resources (a `host`, a note naming the target), a unit a law
  * replaced or refused, a victory-point reading.
  */
 export function chipPromiseOf(effect: ActionEffect): PoolPromise | undefined {
@@ -90,5 +90,11 @@ export function chipPromiseOf(effect: ActionEffect): PoolPromise | undefined {
   }
   const production = effect.note === 'production';
   const stockNamed = effect.note !== undefined && !production && effect.icon !== 'tr' && !LIMITED_PARAMETER_ICONS.has(effect.icon);
-  return stockNamed ? undefined : poolPromise(effect.icon, effect.current, effect.resulting, production);
+  if (stockNamed) {
+    return undefined;
+  }
+  if (effect.current === undefined && effect.resulting === undefined) {
+    return poolStep(effect.icon, effect.direction === 'cost' ? -effect.amount : effect.amount, production);
+  }
+  return poolPromise(effect.icon, effect.current, effect.resulting, production);
 }

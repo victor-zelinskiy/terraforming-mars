@@ -27,7 +27,7 @@
                STRUCK and muted (the shared chip's own skipped face), with the
                «⚠» of the layer's «Пропустится» group as its badge — the row's
                language, never the amber warning strip. -->
-          <ActionEffectChip :effect="chip.effect" :skipped="chip.kind === 'skipped'" />
+          <ActionEffectChip :effect="chip.effect" :skipped="chip.kind === 'skipped'" :own="chip.kind !== 'other'" />
           <span v-if="chip.kind === 'asks'" class="con-forecast__ask" aria-hidden="true">?</span>
           <span v-if="chip.kind === 'skipped'" class="con-forecast__skip" aria-hidden="true">⚠</span>
         </template>
@@ -46,7 +46,7 @@
           <span v-else class="con-armed__badge" aria-hidden="true">{{ chip.badge }}</span>
         </template>
         <template v-else>
-          <span class="con-forecast__more">+{{ chip.count }}</span>
+          <span class="con-forecast__more" data-chips-more>+{{ chip.count }}</span>
         </template>
       </span>
     </span>
