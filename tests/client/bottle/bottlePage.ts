@@ -62,6 +62,7 @@ import * as consoleActionCommit from '@/client/console/consoleActionCommit';
 import * as stagedPlay from '@/client/console/stagedPlay';
 import * as flowScope from '@/client/console/kernel/flowScope';
 import * as parliamentDisplayHolds from '@/client/console/parliament/parliamentDisplayHolds';
+import * as parliamentRewardBeat from '@/client/console/parliament/parliamentRewardBeat';
 import * as allianceImpulse from '@/client/console/parliament/allianceImpulse';
 import * as cardReactionStage from '@/client/console/cardReaction/cardReactionStage';
 import * as sittingWalkOwed from '@/client/console/parliament/sittingWalkOwed';
@@ -83,7 +84,8 @@ import * as cityDataPayoutBeat from '@/client/console/tilePlacement/cityDataPayo
  * card a discard's scene is armed with; `parliamentDisplayHolds` / `allianceImpulse` — the chamber's rest and the alliance it
  * owes, read by `replayRulerFlipOwed`; `cardReactionStage` / `sittingWalkOwed` — the chain's phase and the sitting's walk, read
  * by `replaySittingWalkOwed`; `consoleLeakDetector` — the detector's own tick, set at a phase of its own by
- * `replayDoorOnTheArbiterTick`.)
+ * `replayDoorOnTheArbiterTick`; `parliamentRewardBeat` — the steps of the Career whose bonus the rail still holds back,
+ * read by `replayWalkSetDownPaysItsSteps`.)
  */
 export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
@@ -91,6 +93,7 @@ export const PAGE_MODULES = {
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
   parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat,
+  parliamentRewardBeat,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};
