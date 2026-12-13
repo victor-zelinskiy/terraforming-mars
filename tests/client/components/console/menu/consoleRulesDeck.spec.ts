@@ -102,8 +102,8 @@ describe('ConsoleRulesDeck — the creator\'s rules as console rows', () => {
     expect(chance.find('.cm-rule__dial-value').text()).to.eq('20%');
     const gauge = chance.findAll('.cm-field__gauge > .cm-field__gauge-seg');
     expect(gauge, 'one segment per chance of the ring').to.have.length(CAMPAIGN_MODIFIER_CHANCES.length);
-    expect(gauge.map((seg) => seg.classes().includes('cm-field__gauge-seg--on')), 'lit up to the chosen chance').to.deep.eq(
-      CAMPAIGN_MODIFIER_CHANCES.map((value) => value <= 20));
+    expect(gauge.map((seg) => seg.classes().includes('cm-field__gauge-seg--on')), 'the place on the dial, never a share: 30 % lit four of six and read as two thirds').to.deep.eq(
+      CAMPAIGN_MODIFIER_CHANCES.map((value) => value === 20));
   });
 
   it('the dev «Guaranteed cards» row is a COUNT that drills in — «None» while empty, marked DEV, never a switch', () => {

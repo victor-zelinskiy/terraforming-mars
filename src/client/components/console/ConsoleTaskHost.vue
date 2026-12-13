@@ -719,7 +719,6 @@ import {Phase} from '@/common/Phase';
 import {Color} from '@/common/Color';
 import {Units} from '@/common/Units';
 import {Message} from '@/common/logs/Message';
-import {Tag} from '@/common/cards/Tag';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';

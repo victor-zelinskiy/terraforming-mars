@@ -3947,7 +3947,7 @@ const queueCards = computed((): ReadonlyArray<QueueEntry> => {
     out.push({
       name, kind: 'corp',
       verb: active ? 'Merge' : undefined,
-      badge: 'Pay 42 M€.',
+      badge: 'Pay 42 M€',
       badgeShort: `${CAMPAIGN_MERGE_COST} M€`,
       dimmed: !active,
       dealIdx: -1,
@@ -5485,7 +5485,9 @@ const footHints = computed((): Array<StartCommand> => {
     // The bar carries the FOCUSED item's own verb: a candidate pick's, «Получить» on the campaign's bonus plate and
     // its carried-cards row (the rows' inline hints say the same — the bar never contradicts them with «Разыграть»).
     ceremonyVerb: candidatePrompt.value !== undefined ? candidateVerb.value :
-      (focusedItem.value?.kind === 'legacy' || focusedItem.value?.kind === 'bonus' || focusedItem.value?.kind === 'compensation') ? 'Receive' : 'Play now',
+      (focusedItem.value?.kind === 'legacy' || focusedItem.value?.kind === 'bonus' || focusedItem.value?.kind === 'compensation') ? 'Receive' :
+        // (…the plate's OWN verb: the corporation to merge wore «Слить» on its plate and «Разыграть» in the bar.)
+        queueCards.value.find((e) => e.kind === focusedItem.value?.kind && e.name === focusedItem.value.name)?.verb ?? 'Play now',
     hasFocusables: focusables.value.length > 0,
     pressBlocked: pressBlockedNow.value,
     firstAction: firstActionBarState.value,

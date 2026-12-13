@@ -53,7 +53,7 @@
           <span class="cm-field__stepval cm-rule__dial-value">{{ row.chance }}%</span>
           <span class="cm-field__arrow">►</span>
           <span class="cm-field__gauge">
-            <span v-for="(c, n) in chances" :key="c" class="cm-field__gauge-seg" :class="{'cm-field__gauge-seg--on': n <= chanceIndex(row.chance)}"></span>
+            <span v-for="(c, n) in chances" :key="c" class="cm-field__gauge-seg" :class="{'cm-field__gauge-seg--on': n === chanceIndex(row.chance)}"></span>
           </span>
         </span>
       </button>

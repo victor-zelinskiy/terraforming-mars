@@ -30,7 +30,7 @@ export const TILE_STATUS_HEADING: Readonly<Record<TileVerdict, string>> = {
 };
 export const TILE_STATUS_LABEL: Readonly<Record<TileVerdict, string>> = {
   available: 'Available',
-  rules: 'Unavailable',
+  rules: 'Not available', // (an ACTION — the word for a card is another gender in Russian)
   soft: 'Not now',
   activated: 'Activated',
   futile: 'No effect now',

@@ -83,8 +83,8 @@ function overviewVm(rows: ReadonlyArray<OvCardRow> = ROWS): ConsoleOverviewVm {
     cards: {
       rows,
       byPlayer: [
-        {color: 'red', name: 'Ada', isBot: false, cardsVp: 6, count: 3, kinds},
-        {color: 'blue', name: 'Bot', isBot: true, cardsVp: 5, count: 2, kinds},
+        {color: 'red', name: 'Ada', isBot: false, cardsVp: 6, penaltyVp: 0, count: 3, kinds},
+        {color: 'blue', name: 'Bot', isBot: true, cardsVp: 5, penaltyVp: -2, count: 2, kinds},
       ],
     },
     parameters: {parameters: [], gens: 0},
@@ -125,6 +125,8 @@ describe('ConsoleOvTabCards — the card story of the party', () => {
     // The template starts with its root: the wrapper IS the tab.
     expect(w.classes()).to.include('con-ovc');
     const chips = w.findAll('.con-ovc__filters > .con-ovc__filter');
+    expect(chips.slice(1).map((c) => c.find('.con-ovc__filter-penalty').exists()), 'what the cards take away stands beside what they give').to.deep.eq([false, true]);
+    expect(chips[2].find('.con-ovc__filter-penalty').text()).to.eq('−2');
     expect(chips.map((c) => c.classes().includes('con-ovc__filter--on')), '«all players» until the ring is walked').to.deep.eq([true, false, false]);
     expect(chips[0].text()).to.eq('All players');
     expect(chips.slice(1).map((c) => [c.find('.con-ovc__filter-name').text(), c.find('.con-ovc__filter-vp').text(), c.find('.con-ovc__filter-unit').text()]))
