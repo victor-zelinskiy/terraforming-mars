@@ -59,6 +59,9 @@
  *   · `text/hang`      — A MARK PARTS TWO THINGS OF ONE LINE: a dot left at the end of a line whose second half went to the next
  *                        («КЛЕТКА ПОЛЯ ·» over «Бонус размещения»), or a line that opens with the colon of the one before it
  *                        («: 2 делегата» under a chip). Five were found by an eye in a week (2026-12-13).
+ *   · `text/step`      — ONE WORD, ONE HEIGHT: neighbouring columns carry the same caption, and it stands a part of a line lower in
+ *                        one than in the other. Three seats of a sitting's payouts read «ВЛИЯНИЕ» at three heights: each block
+ *                        spread its own lines over the height the tallest of them gave the row (found by an eye, 2026-12-13).
  *   · `art/cropped`    — A PICTURE IS SHOWN WHOLE: a sprite whose rule says no size is painted at its file's own, and a box of
  *                        twenty pixels shows its upper left corner. The Parliament's answer stage drew a grey triangle after
  *                        «ШАГ КАРЬЕРЫ +1» for three weeks (found by an eye, 2026-12-13): every class read the words, none the art.
@@ -181,7 +184,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'cropped' | 'squeezed' | 'missing';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -422,6 +425,22 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       });
     }
   }
+  // (The same class and the same words beside each other, painted at one size — a tile the cursor has grown is read at another
+  //  — and less than a line apart: two rows of a list stand a line apart at least, and a figure is no caption.)
+  const captions = read.texts.filter((t) => t.em !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t) && /\p{L}{4}/u.test(t.text));
+  captions.forEach((t, i) => {
+    const line = t.line ?? t.box[3];
+    const off = captions.slice(i + 1).find((o) => o.sig === t.sig && o.text === t.text && Math.abs(o.em! - t.em!) <= 0.02 * t.em! &&
+      (o.box[0] >= t.box[0] + t.box[2] || t.box[0] >= o.box[0] + o.box[2]) &&
+      Math.abs(o.box[1] - t.box[1]) > 2 * tol && Math.abs(o.box[1] - t.box[1]) < line);
+    if (off !== undefined) {
+      const px = r1(Math.abs(off.box[1] - t.box[1]));
+      findings.push({
+        cls: `text/step/${t.sig}`, kind: 'step', sig: t.sig, label: t.label, px,
+        detail: `«${t.text}» stands ${px} px off the same word beside it (${Math.round(t.box[0])},${Math.round(t.box[1])} and ${Math.round(off.box[0])},${Math.round(off.box[1])})`,
+      });
+    }
+  });
   const phrases = read.texts.filter((t) => !hiddenOnPurpose(t) && !underAnotherLayer(t))
     .map((t) => ({t, said: spoken(t)}))
     .filter(({said}) => said.length >= ECHO_MIN_LETTERS && said.length <= ECHO_MAX_LETTERS && /\p{L}{4}/u.test(said));

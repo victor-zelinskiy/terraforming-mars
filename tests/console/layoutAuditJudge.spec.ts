@@ -44,6 +44,21 @@ describe('e2e layout-honesty judge', () => {
     expect(kinds(screen([text({em: 8})])), 'a profile that states no floor').to.deep.equal([]);
   });
 
+  it('ONE WORD, ONE HEIGHT: the same caption a part of a line lower in the next column is a STEP — rows of a list, a grown tile, a figure and a card\'s print are not', () => {
+    const caption = (x: number, y: number, over: Partial<TextMeasure> = {}): TextMeasure =>
+      text({sig: 'span.con-sitpd__kicker', text: 'Влияние', box: [x, y, 130, 36], line: 36, em: 33, ...over});
+    const read = (texts: Array<TextMeasure>) => judgeLayout(screen(texts, {viewport: [3840, 2160], page: [3840, 2160]})).filter((f) => f.kind === 'step');
+    // Three seats of a sitting's payouts, as the 4K stand read them.
+    const seats = read([caption(618, 420), caption(1042, 405), caption(1466, 396)]);
+    expect(seats.map((f) => [f.cls, f.px])).to.deep.equal([['text/step/span.con-sitpd__kicker', 15], ['text/step/span.con-sitpd__kicker', 9]]);
+    expect(read([caption(618, 396), caption(1042, 396), caption(1466, 398)]), 'one height, a hair of rounding').to.deep.equal([]);
+    expect(read([caption(618, 396), caption(618, 420)]), 'one over another: a column of its own').to.deep.equal([]);
+    expect(read([caption(618, 396), caption(1042, 440)]), 'a line apart: two rows').to.deep.equal([]);
+    expect(read([caption(618, 420), caption(1042, 405, {em: 34.5})]), 'the tile under the cursor is grown').to.deep.equal([]);
+    expect(read([caption(618, 420, {text: '500'}), caption(1042, 405, {text: '500'})]), 'figures').to.deep.equal([]);
+    expect(read([caption(618, 420, {em: undefined}), caption(1042, 405, {em: undefined})]), 'a card\'s own print').to.deep.equal([]);
+  });
+
   it('overhang is how far a box sticks out, per side', () => {
     expect(overhang([10, 10, 100, 20], [0, 0, 200, 200])).to.deep.equal([0, 0, 0, 0]);
     expect(overhang([-5, 10, 100, 20], [0, 0, 90, 200])).to.deep.equal([5, 0, 5, 0]);
