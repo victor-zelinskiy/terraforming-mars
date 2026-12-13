@@ -216,6 +216,11 @@ export type ColonyTradePreviewModel = TradePaymentPreviewModel & {
    */
   buildFollowUps?: ReadonlyArray<ColonyTradeFollowUpModel>;
   /**
+   * THE RATING a scale step of the income pays (the Redux «Venus»: «Terraform Venus 1 step») — the chip with its
+   * `current → resulting`. Absent when the step pays none: a closed scale, a rating a law or a card strikes.
+   */
+  scaleRating?: ActionEffect;
+  /**
    * Flat card-effect modifiers applied to EVERY trade (Venus Trade Hub's
    * +3 M€) — shown in the outcome so the numbers add up visibly.
    */

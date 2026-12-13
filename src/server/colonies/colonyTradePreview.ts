@@ -18,7 +18,7 @@ import {
 import {FleetDockCard, fleetDockBlockedReason, fleetDockRewardTarget} from './FleetDock';
 import {reactorGainsOf, TradeContext, tradeReactorFacts} from './tradePerformed';
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
-import {cardResourceGain, distributionVictoryPoints, drawGain, globalGain, oceanGain, productionChange, stockGain, trGain} from '../cards/actionPreviews';
+import {cardResourceGain, distributionVictoryPoints, drawGain, globalGain, impliedRatingOf, oceanGain, productionChange, stockGain, trGain} from '../cards/actionPreviews';
 import {SelectPaymentDeferred} from '../deferredActions/SelectPaymentDeferred';
 import {StealResources} from '../deferredActions/StealResources';
 import {TradeWithEnergy, TradeWithMegacredits} from '../player/Colonies';
@@ -149,8 +149,10 @@ export function buildColonyTradePreview(player: IPlayer, colony: IColony, pathOf
   //    (`tradeReactionForecast`). ────────────────────────────────────────────────────────────────────────────
   //    A card-resource income with NO card to land on is LOST (the follow-up says so) — the live engine adds nothing
   //    and no reactor fires, so it is no grant either.
-  const forecast = tradeReactionForecast(player, undefined, tradeGrantEffects(player, metadata, effective, ownColonies,
-    {reward: isLostTarget(rewardFollowUp), colonyBonus: colonyBonusLost}), tradeReactors);
+  const grants = tradeGrantEffects(player, metadata, effective, ownColonies,
+    {reward: isLostTarget(rewardFollowUp), colonyBonus: colonyBonusLost});
+  const forecast = tradeReactionForecast(player, undefined, grants, tradeReactors);
+  const scaleRating = scaleRatingOf(player, grants);
   const buildForecast = colony.hasFreeTrackCell() ?
     rewardReactionForecast(player, undefined, buildGrantEffects(player, colony, metadata, isLostTarget(buildFollowUps[0])), {coloniesBuilt: 1}) :
     undefined;
@@ -163,6 +165,7 @@ export function buildColonyTradePreview(player: IPlayer, colony: IColony, pathOf
     followUps,
     ...(buildFollowUps.length > 0 ? {buildFollowUps} : {}),
     ...(flatBonuses.length > 0 ? {flatBonuses} : {}),
+    ...(scaleRating !== undefined ? {scaleRating} : {}),
     ...(forecast !== undefined ? {forecast} : {}),
     ...(buildForecast !== undefined ? {buildForecast} : {}),
   };
@@ -226,6 +229,19 @@ function tradeGrantEffects(
     effects.push(...benefitGrantEffects(player, metadata, metadata.colony.type, metadata.colony.quantity ?? 1, metadata.colony.resource, lost.colonyBonus));
   }
   return effects;
+}
+
+/**
+ * THE RATING a scale step of the income pays («Terraform Venus 1 step» — the Redux «Venus»): the total said «+1» of the scale and
+ * what the Greens answer to a rating step, and never the step itself. The rules' own reading of the raise (`impliedRatingOf`: a
+ * step the ceiling cuts is none) through the family's exit passes — a rating a law or a card strikes is not promised.
+ */
+function scaleRatingOf(player: IPlayer, grants: ReadonlyArray<ActionEffect>): ActionEffect | undefined {
+  const steps = grants.reduce((sum, effect) => sum + (impliedRatingOf(effect)?.amount ?? 0), 0);
+  if (steps <= 0) {
+    return undefined;
+  }
+  return skipEffects(player, vetoEffects(player, [trGain(player, steps)])).find((effect) => effect.icon === 'tr' && effect.vetoed === undefined);
 }
 
 /** A BUILD's bonus at the berth the cube would take — the ONE reading `Colony.addColony` pays by. */
