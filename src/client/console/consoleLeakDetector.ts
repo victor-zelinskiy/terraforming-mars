@@ -53,7 +53,7 @@ import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} fro
 import {noteOwnerEdgeLook, notePromptFlagsLook, noteServingOwnerLook} from '@/client/console/servingOwnerMeasure';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {submitInFlight} from '@/client/console/session/pressState';
-import {advanceHeldByNobody, HeldStreak, NO_HELD_STREAK} from '@/client/console/heldByNobody';
+import {advanceHeldByNobody, HeldStreak, holdHasAMover, NO_HELD_STREAK} from '@/client/console/heldByNobody';
 
 /** Any of these rendered = SOME surface is serving the prompt. */
 const SERVING_SURFACES: ReadonlyArray<string> = [
@@ -842,7 +842,7 @@ function runScreenShadow(view: PlayerViewModel | undefined, task: ConsoleTask | 
   // A QUESTION HELD BY NOBODY (`heldByNobody.ts` — #419): the host workspace paints, so every verdict above agrees.
   const held = advanceHeldByNobody(heldStreak, {
     prompt: screenPromptToken(task, wf.promptId), held: ctx.facts?.claimHeld === true, claimed: ctx.claimHeld === true,
-    moving: isAnimationHoldActive() || submitInFlight() || beats.length > 0, aside: ctx.facts?.aside === true || consoleTaskDeferred, starved: pageStarvedNow() !== undefined,
+    moving: isAnimationHoldActive() || submitInFlight() || beats.length > 0 || holdHasAMover(hold), aside: ctx.facts?.aside === true || consoleTaskDeferred, starved: pageStarvedNow() !== undefined,
   });
   heldStreak = {prompt: held.prompt, looks: held.looks};
   if (held.broken && ctx.facts !== undefined) {
