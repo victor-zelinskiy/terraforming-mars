@@ -711,7 +711,7 @@ export function createPlacementController(shell: PlacementPort) {
   /** P27c: the owning SCALE's own hover-overview (name + current value +
    *  description — mirrors ArcScale.overviewContent), shown in the panel
    *  UNDER the focused bonus so the scale hover is never lost on pad. */
-  const trackScaleOverview = computed((): {titleKey: string, nounKey: string, valueText: string, descriptionKey: string} | null => {
+  const trackScaleOverview = computed((): {titleKey: string, nounKey: string, valueText: string, descriptionKey: string, unit: string} | null => {
     if (consoleState.trackMarker === undefined) {
       return null;
     }
@@ -729,6 +729,7 @@ export function createPlacementController(shell: PlacementPort) {
       nounKey: theme.noun,
       valueText: accent === 'oceans' ? `${value}/${getGlobalParameterMaximums(shell.game.gameOptions.boardName).oceans}` : `${value}${theme.unit}`,
       descriptionKey: theme.description,
+      unit: accent === 'oceans' ? '' : theme.unit,
     };
   });
 

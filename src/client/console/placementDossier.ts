@@ -32,6 +32,7 @@ import {PlacementEffect} from '@/common/models/PlayerInputModel';
 import {TileType, isSpecialTile} from '@/common/TileType';
 import {canonicalTileName} from '@/client/console/consolePlacementNextStep';
 import {isStockRow, StockPrice} from '@/client/console/afterPrice';
+import {partyNameKey} from '@/client/console/parliament/partyNames';
 
 /** Translate an English key, interpolating `${0}`/`${1}` from `params`. */
 export type DossierTranslator = (key: string, params?: ReadonlyArray<string>) => string;
@@ -319,7 +320,7 @@ function actionLineOf(opts: {
 
 // ── sections ─────────────────────────────────────────────────────────
 
-export type DossierSectionKey = 'effect' | 'gain' | 'reactions' | 'uncovers' | 'others' | 'tile' | 'source' | 'departure' | 'progress' | 'zone' | 'endgame' | 'rules';
+export type DossierSectionKey = 'effect' | 'spent' | 'gain' | 'reactions' | 'uncovers' | 'others' | 'tile' | 'source' | 'departure' | 'progress' | 'zone' | 'endgame' | 'rules';
 
 /**
  * The card a reward THE CELL DECIDES will land on, as the staged play chose it
@@ -445,7 +446,8 @@ export function compactTitleKey(fact: BoardFact): string | Message {
   if (typeof fact.title !== 'string') {
     return poolFallback(fact) ?? fact.title;
   }
-  return COMPACT_TITLES[fact.title] ?? poolFallback(fact) ?? fact.title;
+  // (A PARTY's effect is titled by the party: the parliament's ONE name key, never the upstream «Марс вперед».)
+  return COMPACT_TITLES[fact.title] ?? poolFallback(fact) ?? partyNameKey(fact.title);
 }
 
 /**
@@ -842,7 +844,14 @@ export function dossierSections(
   // server names it: TR30's «+2 data», TR21's landing on the chosen card) or, unnamed, under the row whose delta
   // lands on the chosen card — a section of its own only when no such row stands. One line, never a second head:
   // the dossier is a HUD that may not scroll (a 4K panel wraps every sentence twice).
-  const gainSection = gains.length > 0 ? section('gain', 'You receive', gains, ['immediate', 'on-confirm']) : undefined;
+  // …and WHAT THE CARD TAKES with its tile (a Frontier Town's energy production) is no part of «Вы получите»: it stood there as the
+  // first line, told from a gain by its colour alone. The composers' word for it, before the gain — the printed order.
+  const taken = gains.filter((f) => f.delta?.direction === 'cost');
+  const received = gains.filter((f) => f.delta?.direction !== 'cost');
+  if (taken.length > 0) {
+    out.push(section('spent', 'Will be spent', taken, ['immediate', 'on-confirm']));
+  }
+  const gainSection = received.length > 0 ? section('gain', 'You receive', received, ['immediate', 'on-confirm']) : undefined;
   const answerSection = answers.length > 0 ? section('reactions', 'Will trigger', answers, ['immediate', 'on-confirm', 'rule']) : undefined;
   const landingKey = gainSection?.rows.find((r) => gains.some((f) => f.id === r.key && f.landsOnChosenCard !== undefined))?.key;
   const rowKeys = new Set([...(gainSection?.rows ?? []), ...(answerSection?.rows ?? [])].map((r) => r.key));

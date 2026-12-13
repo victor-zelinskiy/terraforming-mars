@@ -10,6 +10,7 @@ import type {BoardName} from '@/common/boards/BoardName';
 import type {ColonyTrackMove} from '@/common/parliament/colonyTrackAdvance';
 import type {ColonyTileSite} from '@/common/colonies/ColonyTileSite';
 import type {ColonyBuildSite} from '@/common/colonies/ColonyBuildSite';
+import type {StockPrice} from '@/client/console/afterPrice';
 import type {ColonyRosterPickView} from '@/client/console/colonyRoster/colonyRosterModel';
 
 /** PICK MODE (T4 — a server SelectColony drives the grid): the shell owns it. */
@@ -51,6 +52,8 @@ export type ConsoleColonyPick = {
    * standard project, a follow-up, a resolution's colony) keeps the grid it always had.
    */
   buildProjected?: boolean,
+  /** What the pick itself charges (`placementContext.price` — the standard project's own price, unpaid until a colony is chosen). */
+  price?: StockPrice,
   /**
    * The pick is a STAGED door (TR07's staged colony): nothing is on the wire
    * yet — the stage's A is the PLAY's one submit and B walks one level back.

@@ -82,9 +82,9 @@
       </span>
     </template>
 
-    <!-- A CONDITIONAL DRAW SEARCH (PL-033): "<source> Вскрыто 6 · получено 3 ·
-         сброшено 3 [card] [card] [card] — <the rule> · колода вскрыта до
-         конца". The counts are one reading, the thrown-away cards the
+    <!-- A CONDITIONAL DRAW SEARCH (PL-033): "<source> Искали карты <the rule> ·
+         Вскрыто 6 · получено 3 · сброшено 3 [card] [card] [card] · колода
+         вскрыта до конца". The counts are one reading, the thrown-away cards the
          journal's own card chips, the rule the ONE renderer of the server's
          descriptor (the reveal and the composer's chip draw it too). No arrow:
          the row tells what the deck did; the kept cards are the «+N» row. -->
@@ -105,15 +105,15 @@
             :data-search-kept="vm.search.kept"
             :data-search-discarded="vm.search.discarded.length"
             :data-search-exhausted="vm.search.exhausted ? 'yes' : 'no'">
+        <!-- (The rule FIRST: after the thrown-away cards — «сброшено 2 [card] [card] — с меткой V» — it read as theirs.) -->
+        <span v-if="vm.search.rule !== undefined" class="journal-child-row__tile" data-journal-search-rule>
+          {{ $t('Looked for cards') }} <ConsoleDrawSearchRule :search="vm.search.rule" /><span aria-hidden="true"> ·</span>
+        </span>
         <span class="journal-child-row__tile journal-em" data-journal-search-tally>{{ searchTally }}</span>
         <!-- The thrown-away cards as a FAN of their faces (CH — a draw reads as cards, never a sheet of names); each
              face carries the hook and its card's name. -->
         <JournalCardFan v-if="vm.search.discarded.length > 0" class="journal-child-row__search-fan"
                         :cards="vm.search.discarded" kind="discard" hook="data-journal-search-discard" />
-        <span v-if="vm.search.rule !== undefined" class="journal-child-row__tile" data-journal-search-rule>
-          <span aria-hidden="true">— </span>
-          <ConsoleDrawSearchRule :search="vm.search.rule" />
-        </span>
         <span v-if="vm.search.exhausted" class="journal-child-row__tile" data-journal-search-end>
           <span aria-hidden="true">· </span>{{ $t('the whole deck was turned over') }}
         </span>

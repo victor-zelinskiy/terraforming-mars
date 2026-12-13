@@ -33,6 +33,7 @@ describe('BuildColonyStandardProject pay-on-commit', () => {
     runAllActions(game);
     const select = cast(player.popWaitingFor(), SelectColony);
     expect(select.placementContext?.cancellable).is.true;
+    expect(select.placementContext?.price, 'the prompt says what its pick charges').deep.eq({megacredits: 17});
     const colony = select.colonies[0];
     expect(colony.colonies).to.not.include(player.id);
 

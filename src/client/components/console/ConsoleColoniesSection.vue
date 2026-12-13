@@ -400,6 +400,7 @@
                                    :trackMove="focusTrackMove"
                                    :buildSite="focusBuildSite"
                                    :buildProjected="buildDoorStands"
+                                   :duePrice="pick?.price"
                                    @inspect="onStageInspect"
                                    @confirm="onFocusConfirm"
                                    @build-confirm="$emit('build-confirm', $event)"
