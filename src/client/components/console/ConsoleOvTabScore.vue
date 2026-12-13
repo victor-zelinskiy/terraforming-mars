@@ -15,8 +15,8 @@
              class="con-ovs__seat" :class="{'con-ovs__seat--winner': row.isWinner}" :data-ovs-seat="row.color">
           <div class="con-ovs__face">
             <div v-if="row.face !== undefined" class="con-ovs__face-zoom">
-              <ConsoleCardFaceLite v-if="row.face.kind === 'card'" :name="row.face.name" />
-              <MarsBotCorpFace v-else :id="row.face.id" :resources="0" />
+              <ConsoleCardFaceLite v-if="row.face.kind === 'card'" :name="row.face.name" :card="seatFaceCard(playerView, row.color, row.face)" />
+              <MarsBotCorpFace v-else :id="row.face.id" :resources="seatBotStock(playerView)" />
             </div>
             <div v-else class="con-ovs__face-empty" :class="'player_bg_color_' + row.color" aria-hidden="true"></div>
           </div>
@@ -114,9 +114,11 @@
 import {computed, PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {Color} from '@/common/Color';
+import {ViewModel} from '@/common/models/PlayerModel';
 import {NavDirection} from '@/client/gamepad/gamepadPollModel';
 import type {ConsoleOverviewVm, OvScoreCategory, OvScoreSub} from '@/client/console/endgame/consoleOverviewModel';
 import {consoleOverviewUi} from '@/client/console/endgame/consoleOverviewState';
+import {seatBotStock, seatFaceCard} from '@/client/console/endgame/seatFaceStock';
 import type {ConsoleEndgameCategoryKey} from '@/client/console/endgame/consoleEndgameModel';
 import {DossierGlyph, scoreCategoryGlyph} from '@/client/console/infoDossierModel';
 import ConsoleScoreDisc from '@/client/components/console/info/ConsoleScoreDisc.vue';
@@ -127,6 +129,8 @@ import MarsBotCorpFace from '@/client/components/marsbot/MarsBotCorpFace.vue';
 defineOptions({name: 'ConsoleOvTabScore'});
 const props = defineProps({
   vm: {type: Object as PropType<ConsoleOverviewVm>, required: true},
+  /** The table the faces stand on — what lies on a seat's corporation (`seatFaceStock`). */
+  playerView: {type: Object as PropType<ViewModel | undefined>, default: undefined},
 });
 
 const ui = consoleOverviewUi;

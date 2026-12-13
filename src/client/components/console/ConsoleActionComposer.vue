@@ -1009,7 +1009,7 @@
                SURFACES beside the prepared row (a real lite face) and deals its card from its printed draw icon. -->
           <div v-for="face in beatTriggers" :key="'bt' + face.key" class="con-deckdraw__trigger"
                :data-dd-trigger="face.name" :ref="(el) => setBeatTriggerRef(el, face.run)">
-            <ConsoleCardFaceLite :name="face.name" />
+            <ConsoleCardFaceLite :name="face.name" :card="thisPlayer?.tableau.find((c) => c.name === face.name)" />
           </div>
           <div v-for="(face, i) in beatFaces" :key="'bp' + i" class="con-deal-proxy" ref="batchProxies">
             <div class="con-deal-proxy__flip" ref="batchFlips">
