@@ -514,6 +514,8 @@ export type TradeOutcomeArgs = {
   production: Readonly<Partial<Record<string, number>>>;
   /** Flat every-trade card modifiers (Venus Trade Hub +3 M€) from the preview. */
   flatBonuses?: ReadonlyArray<{card: string, resource: string, amount: number}>;
+  /** The rating the income's scale step pays (`ColonyTradePreviewModel.scaleRating` — the server's word). */
+  scaleRating?: {amount: number, current?: number, resulting?: number};
 };
 
 /**
@@ -661,6 +663,14 @@ export function tradeOutcome(args: TradeOutcomeArgs): {cost: Array<TradeOutcomeC
   }
   const reward = rewardAtPosition(args.metadata, args.rewardPosition);
   pushBenefit(reward.type, reward.quantity, reward.resource);
+  // …and the RATING its scale step pays, right after the scale that pays it.
+  if (args.scaleRating !== undefined) {
+    const at = gains.map((g) => g.benefit).lastIndexOf(ColonyBenefit.INCREASE_VENUS_SCALE);
+    gains.splice(at + 1, 0, {
+      direction: 'gain', icon: 'tr', amount: args.scaleRating.amount, current: args.scaleRating.current, resulting: args.scaleRating.resulting,
+      source: gains[at]?.source ?? 'track', benefit: ColonyBenefit.GAIN_TR,
+    });
+  }
 
   const colonyBonus = args.metadata.colony;
   const bonusResource = Array.isArray(colonyBonus.resource) ? colonyBonus.resource[0] : colonyBonus.resource;

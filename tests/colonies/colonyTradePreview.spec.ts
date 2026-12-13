@@ -454,5 +454,7 @@ describe('colonyTradePreview — the Redux Venus tile\'s step is answered before
     const greens = (preview.forecast?.facts ?? []).find((f) => f.source.kind === 'party' && f.source.name === PartyName.GREENS);
     expect(greens, JSON.stringify(preview.forecast?.facts.map((f) => f.id))).is.not.undefined;
     expect(greens!.effects[0]).deep.include({direction: 'gain', icon: 'megacredits', amount: 2});
+    // …and the rating step they answer to is SAID: the total read «+1» of the scale and «сработает +2», the «+1 РТ» between them nowhere.
+    expect(preview.scaleRating).deep.include({icon: 'tr', amount: 1, current: 20, resulting: 21});
   });
 });
