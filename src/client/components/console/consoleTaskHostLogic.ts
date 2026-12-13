@@ -48,6 +48,8 @@ export type ChoiceEntry = {
   playerColor: Color | undefined,
   playerName: string,
   preview: string,
+  /** What the preview's two figures promise of the viewer's own pool (`poolPromise`) — none for another player's. */
+  promise: Record<string, string | number>,
   effects: ReadonlyArray<ActionEffect>,
   description: string,
   tradeoff: string,
