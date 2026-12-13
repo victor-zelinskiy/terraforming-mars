@@ -9,6 +9,7 @@
  * `boardStoryStage.ts` is the one wait of all five. The rows stand every teller on the same table:
  *  · the player's own screen is not the story's time — the stage given back after it is played;
  *  · a due that falls while the marker is on its way does not cut the telling;
+ *  · a player who is ASKED something does not wait for it: the rail is what they choose by;
  *  · the player's time is bounded too: past two minutes the debt ages again, the rows tick, said as the player's time;
  *  · a board in view where the story never comes is still a defect, at the due.
  */
@@ -17,7 +18,7 @@ import {ref} from 'vue';
 import {Phase} from '@/common/Phase';
 import {GlobalParameter} from '@/common/GlobalParameter';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {PLAYERS_SCREEN_MAX_MS} from '@/client/console/boardStoryStage';
+import {ASKED_DUE_MS, PLAYERS_SCREEN_MAX_MS} from '@/client/console/boardStoryStage';
 import {registerBoardCoverReasons, registerBoardWatchableProbe, registerPlayerAskedProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {resetScaleStepRating, scaleStepRatingState, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
@@ -192,15 +193,34 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     });
   }
 
-  it('the player CHOOSES on that screen: the rail is what they choose by — the debt ages, and its due lets the row go, said as theirs', async () => {
+  for (const teller of TELLERS) {
+    it(`${teller.name}: the player CHOOSES on that screen — the rail is what they choose by, and it reads the truth in a moment, said as theirs`, async () => {
+      teller.seed();
+      await clock.advance(20_000);
+      asked.value = true; // the settlement's discard, after the cards were read; a trade's vote
+      await clock.advance(ASKED_DUE_MS - 500);
+      expect({phase: teller.phase(), held: teller.held() > 0, cut: cutByAClock()}, 'a question answered at once costs the story nothing').deep.eq({phase: 'waiting', held: true, cut: []});
+      await clock.advance(1_000);
+      expect({phase: teller.phase(), held: teller.held()}, 'the rail reads the truth while they go on choosing').deep.eq({phase: 'idle', held: 0});
+      expect(warned.filter((line) => line.includes('[wait-graph] ceiling')), 'said once').to.have.length(1);
+      expect(warned.find((line) => line.includes('[wait-graph] ceiling')), 'their time, never a defect').to.match(/ms a question leaves it.*planned: the player keeps the board covered/);
+    });
+  }
+
+  it('…and a question answered at once gives the story its time back: the board returns, the marker glides, the token flies', async () => {
     TELLERS[0].seed();
-    await clock.advance(20_000);
-    asked.value = true; // the settlement's discard, after the cards were read
-    await clock.advance(SCALE_STEP_STAGE_DUE_MS - 2_000);
-    expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY), cut: cutByAClock()}, 'the reading before it took nothing off the due').deep.eq({phase: 'waiting', held: 1, cut: []});
-    await clock.advance(4_000);
-    expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY)}, 'the rail reads the truth while they go on choosing').deep.eq({phase: 'idle', held: 0});
-    expect(warned.find((line) => line.includes('[wait-graph] ceiling')), 'their time, never a defect').to.include('planned: the player keeps the board covered');
+    asked.value = true;
+    await clock.advance(ASKED_DUE_MS - 500);
+    asked.value = false;
+    await clock.advance(10_000);
+    expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY), cut: cutByAClock()}).deep.eq({phase: 'waiting', held: 1, cut: []});
+    boardBack();
+    noteScaleMarkerMoving('venus', 18);
+    await clock.advance(1_200);
+    noteScaleMarkerSettled('venus', 18);
+    await clock.until(() => scaleStepRatingState.phase !== 'waiting', 'the token leaves the marker', 3_000);
+    await clock.until(() => scaleStepRatingState.phase === 'idle', 'the flight ends', 8_000);
+    expect({held: heldStock(RATING_RAIL_KEY), cut: cutByAClock()}).deep.eq({held: 0, cut: []});
   });
 
   it('a due that falls while the marker is on its way does not cut the telling — it lands, and the token flies', async () => {

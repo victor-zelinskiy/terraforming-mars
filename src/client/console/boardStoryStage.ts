@@ -14,9 +14,12 @@
  *  2. A DUE THAT FALLS INSIDE THE TELLING DOES NOT CUT IT (`telling`): the park gliding the scales, the marker on its way
  *     to the value — the ledger's bounded grace (`STORY_TELLING_GRACE_MS`).
  *  3. THE PLAYER's TIME IS THEIR READING, AND IT IS BOUNDED (`PLAYERS_SCREEN_MAX_MS`). The rail is an instrument in view,
- *     and the rows it holds are behind the server's word: a story waits for a player who READS — never for an evening, and
- *     never past its due while the game ASKS them something (`playerIsAsked`): the rail is what they choose by. Then the
- *     debt ages, and its due ends the wait — the rows tick, untold, said `planned`.
+ *     and the rows it holds are behind the server's word: a story waits for a player who READS — never for an evening. Past
+ *     that the debt ages, and its due ends the wait — the rows tick, untold, said `planned`.
+ *     A PLAYER WHO IS ASKED DOES NOT WAIT FOR IT AT ALL (`playerIsAsked`): the rail is what they choose by. A question on a
+ *     screen that keeps the board out of view lets the rows go in `ASKED_DUE_MS` — the story cannot be told under it, and
+ *     its due, half a minute, was as long as the choice: the delegates' vote of a Venus trade stood over a rating of 14
+ *     and 113 M€ where the player had 15 and 115 (the 4K census, 2026-12-13). Answered sooner, the story waits on.
  *  4. ONE BUDGET PER ENTRY: a wait taken up again (a cover that came inside the marker's breath) owes, bounds and names
  *     what is LEFT (`BoardStageBudget`).
  *  5. THE WAIT IS THE BEAT's RUN's (`run`): whatever ends the beat ends it in the same stroke. Its own bound stands past
@@ -35,6 +38,9 @@ import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 
 /** The longest a story of the board waits on the player's own screen — the same two minutes the park gives a reader. */
 export const PLAYERS_SCREEN_MAX_MS = BOARD_BEAT_READING_MAX_MS;
+
+/** How long the rail may still read behind the server once the game asks the player something over a board out of view. */
+export const ASKED_DUE_MS = 2_500;
 
 /** What an entry has already used of its due, and of the player's time — carried by a beat that may wait twice for it. */
 export type BoardStageBudget = {
@@ -132,6 +138,17 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
   spec.debt.current = mine;
   const node = beginCeilingWait({id: spec.wait, owner: spec.owner, what: spec.what, maxMs: dueMs + STORY_TELLING_GRACE_MS, detail: spec.standing()});
   const offPlayer: WatchStopHandle = watch(() => boardOutOfViewForStory() ?? boardStoryHeldByPlayer(), (why) => node.heldByPlayer(why), {immediate: true});
+  // The question over a board out of view (law 3): its own short due, taken back when it is answered or the board returns.
+  let takeAskedBack: (() => void) | undefined;
+  let askedOut = false;
+  const offAsked: WatchStopHandle = watch(() => playerIsAsked() && boardOutOfViewForStory() !== undefined, (asked) => {
+    takeAskedBack?.();
+    takeAskedBack = !asked ? undefined : spec.run.after(ASKED_DUE_MS, `${spec.what} — the player chooses over a board out of view`, () => {
+      askedOut = true;
+      due.value = true;
+      spec.onDue?.();
+    });
+  }, {immediate: true});
   // (The debt's age, as its due counts it — `undefined` once the ledger no longer keeps it: the wall is all that is left.)
   const owedLeftMs = (): number | undefined => {
     const owed = mine.owedMs();
@@ -155,6 +172,8 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
     }
   }
   offPlayer();
+  offAsked();
+  takeAskedBack?.();
   budget.owedMs += mine.owedMs() ?? clock.now() - openedAt;
   budget.closedAt = clock.now();
   // (Its OWN debt — a beat ended under its wait comes back a microtask later, after a beat seeded in the abort's task
@@ -171,7 +190,7 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
     const awayMs = budget.awayMs + (budget.awaySince === undefined ? 0 : clock.now() - budget.awaySince) - awayBefore;
     const stoodMs = Math.round(clock.now() - openedAt - awayMs);
     node.ceiling(spec.planned(), {
-      limit: `its due of ${spec.dueMs} ms${awayMs > 0 ? `, beside ${Math.round(awayMs / 1000)}s of the player's own screen` : ''}`, afterMs: stoodMs,
+      limit: `${askedOut ? `the ${ASKED_DUE_MS} ms a question leaves it` : `its due of ${spec.dueMs} ms`}${awayMs > 0 ? `, beside ${Math.round(awayMs / 1000)}s of the player's own screen` : ''}`, afterMs: stoodMs,
     });
   } else {
     // The beat was over under the wait, or said its own end: whatever ended it says why.
