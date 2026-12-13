@@ -62,6 +62,7 @@ describe('e2e layout-honesty judge', () => {
     const ring: RingMeasure = {sig: 'div.con-coltile', label: '', box: [290, 975, 505, 300], ring: 5, raw: [3, 1, 505, 505]};
     expect(read(trade), 'CONTROL: with no cursor there').to.have.length(1);
     expect(judgeLayout(screen(trade, {viewport: [3840, 2160], page: [3840, 2160], rings: [ring]})).filter((f) => f.kind === 'step')).to.deep.equal([]);
+    expect(judgeLayout(screen(trade, {viewport: [3840, 2160], page: [3840, 2160], hosts: [ring.box]})).filter((f) => f.kind === 'step'), 'a host whose ring is inset').to.deep.equal([]);
     // The start's queue, as the 4K stand read it: a plate hangs on the picture of its own card.
     const reasons = [caption(2050, 901, {text: 'Недостаточно M€', box: [2050, 901, 200, 36]}), caption(2342, 891, {text: 'Недостаточно M€', box: [2342, 891, 200, 36]})];
     const card = (x: number): UnitMeasure => ({sig: 'div.pcard', label: '', box: [x, 711, 256, 368], lost: [0, 0, 0, 0]});
