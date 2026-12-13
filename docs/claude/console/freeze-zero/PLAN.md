@@ -2817,6 +2817,33 @@ real browser. Left: two rare moves of the claim, `live/host: bound → orphaned`
 - **a gate's window is of one world**: four one-game runs of another world took the places of four whole nights, and a clean
   repeat read as a fall of coverage.
 
+**The same day's engine fuzz: eight classes of 7 971 games (#422–#429), four of them read here.** Three were prices that met
+nothing, one was the judge's own blindness:
+- *A card's price stood behind the hazard's* (#425). Immigrant City, Noctis City, Urbanized Area and Frontier Town take a step of
+  energy production once their city is down, and that step was queued BEHIND «choose what to lose» of a hazard beside the
+  cell. The seat gave the hazard its last energy, and the card took nothing. The price is part of the placement now
+  (`PlaceCityTile.productionPrice`): taken first, counted as owed, and a cell whose hazards the rest cannot pay is not
+  offered (`CanAffordOptions.productionOwed` — a card that DECLARES its production is judged by what it leaves, too).
+- *A covered cove paid for a city* (#429): a print under a hazard gives nothing, and the energy rule read the print.
+- *A payment asked after the press* (#426): `docs/claude/action-prompt-audit.md` § 5, check 6.
+- *The government's act has a root of its own* (#427): Aphrodite paid what was foretold, one chain further than the judge looked.
+
+The lesson is the third one's: **a guard that skips what it cannot set up must say what it skipped.** «The list is empty» was
+true of the cards it had walked.
+
+**#421 — a walk of the Career set down early paid its last step alone** (the Freeze gate's seed of the day, Red Lawyers: ⑥ a
+rating, ⑦ a card). Where the marker has nowhere to glide, outlives its ceiling or is displaced by a rival's, the tier sets it
+down on the last step and calls its owner, and the owner gives the LAST step's reward. The rating of ⑥ stood held on the
+rail while the card of ⑦ was shown and taken, until the play left the screen. The end of the phrase pays what it crossed
+now (`AgendaWalkHandle.land`), and a step that cannot be measured lets go of its own hold, not of everybody's.
+- *The hold had been hiding a second defect:* the arbiter called ten seconds of reading that card a stall and expired the
+  reveal's claims. A look the player opened has been the player's time since November; a drawn card that offers its take is
+  now, too (`drawnRevealOffersTake` — the reveal's own word, which the plates already asked).
+- *The witness of #419 said one false word on its first gate:* a sitting's draw announced, its plate up, the player in their
+  hand. A hold that names its mover is nobody's fault; `sitting` is the one name that names none (`holdHasAMover`).
+- **The lesson: what a leaked hold covers is judged only once it is gone** — after a cure that lets a hold go, walk the same
+  road again and stand on it for the arbiter's whole grace.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
