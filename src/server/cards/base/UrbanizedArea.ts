@@ -126,6 +126,8 @@ export class UrbanizedArea extends Card implements IProjectCard {
   public cardPlayPreview(player: IPlayer): ActionPreview {
     return actionPreviews.placementPreview(this, player, {
       tile: TileType.CITY,
+      // (The +2 M€ production is declarative; the energy step is lost after the tile and no cell decides it.)
+      effects: [actionPreviews.productionChange(player, Resource.ENERGY, -1)],
       constraint: 'next to at least 2 other cities',
       staged: {
         spaces: (canAffordOptions) => this.placeableSpaces(player, canAffordOptions),
@@ -138,7 +140,7 @@ export class UrbanizedArea extends Card implements IProjectCard {
   /**
    * The energy production step is lost in `bespokePlay`'s `andThen` — i.e. AFTER
    * the space is chosen — so nothing in the cell preview would otherwise mention
-   * it. (The +2 M€ production is declarative and already shown in the play modal.)
+   * it. (The play modal states it too, beside the declarative +2 M€ production.)
    */
   public placementPreview(player: IPlayer): ReadonlyArray<BoardFact> {
     // No description: the title plus the chip's real `N → N-1 production` say it.

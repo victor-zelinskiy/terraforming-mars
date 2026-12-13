@@ -96,6 +96,9 @@ export class MinorityRefuge extends Card implements IProjectCard {
   }
 
   public cardPlayPreview(player: IPlayer): ActionPreview {
-    return actionPreviews.placementPreview(this, player, {kind: 'colony'});
+    return actionPreviews.placementPreview(this, player, {
+      kind: 'colony',
+      effects: [actionPreviews.productionChange(player, Resource.MEGACREDITS, -2)],
+    });
   }
 }
