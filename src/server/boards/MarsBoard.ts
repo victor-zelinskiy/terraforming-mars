@@ -286,12 +286,20 @@ export class MarsBoard extends Board {
   }
 
   /**
+   * Does this cell PAY the one energy production a city costs? Its print does — unless something covers it: a hazard's
+   * cell gives no printed bonus (`Game.addTile`), and a city built on one for nothing paid no energy at all (#429).
+   */
+  private static paysEnergy(space: Space): boolean {
+    return space.tile === undefined && space.bonus.includes(SpaceBonus.ENERGY_PRODUCTION);
+  }
+
+  /**
    * Returns true when the player can cover -1 energy production cost via
    * an available city space that carries an ENERGY_PRODUCTION bonus.
    */
   public static hasEnergyCoverage(player: IPlayer, spaces: ReadonlyArray<Space>): boolean {
     return player.production.energy >= 1 ||
-      spaces.some((s) => s.bonus.includes(SpaceBonus.ENERGY_PRODUCTION));
+      spaces.some((s) => MarsBoard.paysEnergy(s));
   }
 
   /**
@@ -303,7 +311,15 @@ export class MarsBoard extends Board {
     if (player.production.energy > 0) {
       return spaces;
     }
-    return spaces.filter((s) => s.bonus.includes(SpaceBonus.ENERGY_PRODUCTION));
+    return spaces.filter((s) => MarsBoard.paysEnergy(s));
+  }
+
+  /**
+   * The same plan with `steps` more of the play's own production price — what it takes once its tile is down
+   * (`PlaceCityTile.productionPrice`), which no declared `behavior.production` says (`CanAffordOptions.productionOwed`).
+   */
+  public static owingProduction(steps: number, canAffordOptions?: CanAffordOptions): CanAffordOptions {
+    return {...(canAffordOptions ?? {cost: 0}), productionOwed: (canAffordOptions?.productionOwed ?? 0) + steps};
   }
 
   public getSpacesAwayFromCities(player: IPlayer, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {

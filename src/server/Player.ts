@@ -2837,12 +2837,16 @@ export class Player implements IPlayer {
     // The card's declared raise runs before its tile is placed (`Card.play` → `Executor.execute`): the cell is priced
     // at the severity that raise leaves its hazards (#267) — by the play's gate, its reason and its preview alike.
     const hazardsMadeSevere = AresHazards.madeSevereBy(this, card.behavior?.global);
+    // …and so does its declared production: the hazards beside the cell are paid with what that leaves (#425).
+    const production = this.game.gameOptions.aresExtension ? card.behavior?.production : undefined;
+    const productionOwed = production === undefined ? 0 : -sum(Units.values(new Counter(this, card).countUnits(production)));
     return {
       cost,
       ...paymentOptionsForCard,
       reserveUnits: withExtraReserve(MoonExpansion.adjustedReserveCosts(this, card), options?.reserve),
       tr: trSource,
       ...(hazardsMadeSevere.length > 0 ? {hazardsMadeSevere} : {}),
+      ...(productionOwed !== 0 ? {productionOwed} : {}),
     };
   }
 

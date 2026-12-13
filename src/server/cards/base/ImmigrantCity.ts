@@ -11,7 +11,6 @@ import {CardName} from '../../../common/cards/CardName';
 import {TileType} from '../../../common/TileType';
 import {Priority} from '../../deferredActions/Priority';
 import {GainProduction} from '../../deferredActions/GainProduction';
-import {LoseProduction} from '../../deferredActions/LoseProduction';
 import {Board} from '../../boards/Board';
 import {CardRenderer} from '../render/CardRenderer';
 import {all} from '../Options';
@@ -61,27 +60,36 @@ export class ImmigrantCity extends Card implements IProjectCard {
     return Units.of({energy: -1, megacredits: -2});
   }
 
-  public override bespokeCanPlay(player: IPlayer): boolean {
-    const availableSpaces = player.game.board.getAvailableSpacesForCity(player);
-    const hasEnergyProduction = MarsBoard.hasEnergyCoverage(player, availableSpaces);
-    const canPlaceCityOnMars = availableSpaces.length > 0;
-    const canDecreaseMcProduction = player.production.megacredits >= -4 || player.tableau.has(CardName.THARSIS_REPUBLIC);
+  /**
+   * The M€ production this play takes out of what the seat HAS: two steps, less the one this card gives its own city
+   * first — and less the one of Tharsis Republic, for any city on Mars.
+   */
+  private megacreditsOwed(player: IPlayer): number {
+    return player.tableau.has(CardName.THARSIS_REPUBLIC) ? 0 : 1;
+  }
 
-    return hasEnergyProduction && canDecreaseMcProduction && canPlaceCityOnMars;
+  /** The cities whose hazards what is left after this card's own price can pay (#425). */
+  private payableSpaces(player: IPlayer, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {
+    return player.game.board.getAvailableSpacesForCity(player, MarsBoard.owingProduction(1 + this.megacreditsOwed(player), canAffordOptions));
+  }
+
+  public override bespokeCanPlay(player: IPlayer, canAffordOptions?: CanAffordOptions): boolean {
+    const canDecreaseMcProduction = player.production.megacredits >= this.megacreditsOwed(player) - 5;
+    return canDecreaseMcProduction && this.availableSpaces(player, canAffordOptions).length > 0;
   }
 
   // None of the three blocks are declarative `behavior`, so name the precise one:
   // no city space, no energy production to cover the −1, or M€ production already
   // at the −5 floor (waived by Tharsis Republic).
   public unplayableReason(player: IPlayer): UnplayableReason | undefined {
-    const spaces = player.game.board.getAvailableSpacesForCity(player);
+    const spaces = this.payableSpaces(player, player.affordOptionsForCard(this));
     if (spaces.length === 0) {
       return reason.placementReason('No space available for the tile');
     }
     if (!MarsBoard.hasEnergyCoverage(player, spaces)) {
       return reason.noEnergyProduction();
     }
-    if (player.production.megacredits < -4 && !player.tableau.has(CardName.THARSIS_REPUBLIC)) {
+    if (player.production.megacredits < this.megacreditsOwed(player) - 5) {
       return reason.cannotReduceMcProduction();
     }
     return undefined;
@@ -139,14 +147,18 @@ export class ImmigrantCity extends Card implements IProjectCard {
   /** The exact set the live prompt offers — city-legal cells that can cover the
    *  −1 energy production. Shared by `bespokePlay` and the staged preview. */
   private availableSpaces(player: IPlayer, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {
-    return MarsBoard.filterForEnergy(player, player.game.board.getAvailableSpacesForCity(player, canAffordOptions));
+    return MarsBoard.filterForEnergy(player, this.payableSpaces(player, canAffordOptions));
   }
 
   public override bespokePlay(player: IPlayer) {
-    player.game.defer(new PlaceCityTile(player, {spaces: this.availableSpaces(player), sourceCard: this.name})).andThen(() => {
-      player.game.defer(new LoseProduction(player, Resource.ENERGY, {count: 1}));
-      player.game.defer(new LoseProduction(player, Resource.MEGACREDITS, {count: 2}));
-    });
+    player.game.defer(new PlaceCityTile(player, {
+      spaces: this.availableSpaces(player),
+      sourceCard: this.name,
+      productionPrice: [
+        {resource: Resource.ENERGY, count: 1},
+        {resource: Resource.MEGACREDITS, count: 2, owed: this.megacreditsOwed(player)},
+      ],
+    }));
     return undefined;
   }
 
