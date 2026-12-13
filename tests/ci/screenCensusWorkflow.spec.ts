@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
  * that quietly turns it into another Autopilot pass (a ledger, a gate) or a census that reads nothing is red.
  */
 describe('the screen census workflow', () => {
-  const workflow = readFileSync('.github/workflows/screen-census.yml', 'utf8');
+  const workflow = readFileSync('.github/workflows/screen-census.yml', 'utf8').replace(/\r\n/g, '\n');
 
   it('its name is the one the census findings tell a reader to run', () => {
     expect(workflow).to.match(/^name: Screen census$/m);
@@ -16,7 +16,7 @@ describe('the screen census workflow', () => {
   });
 
   it('every game and the tour run UNDER the census, on the couch\'s layout, by the keyboard\'s hands', () => {
-    expect(workflow.match(/TM_E2E_VISUAL_CENSUS: '1'/g), 'the games, the tour and the suite').to.have.length(3);
+    expect(workflow.match(/TM_E2E_VISUAL_CENSUS: '1'/g), 'the games, the tour, the suite and the stand').to.have.length(4);
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_PROFILE: tv');
     expect(workflow, 'a press is what re-reads a screen: the census listens for keys').to.contain('TM_E2E_AUTOPILOT_HANDS: keys');
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_CAMPAIGN: ${{ matrix.campaign }}');
@@ -34,8 +34,18 @@ describe('the screen census workflow', () => {
     expect(workflow, 'the census per test is bounded on the suite').to.contain('TM_E2E_SCREEN_CENSUS_MAX: \'120\'');
     expect(workflow, 'the suite reads the 4K mode: the tv profile where a spec chooses none, the field\'s page where it chooses no viewport')
       .to.contain('TM_E2E_CENSUS_PROFILE: tv').and.to.contain('TM_E2E_DEFAULT_VIEWPORT: 1920x1080');
-    expect(workflow, 'the report reads the suite too').to.contain('needs: [plan, census, tour, suite]');
-    expect(workflow, 'the first reading of a new source files nothing').to.contain('if: ${{ !cancelled() && inputs.file != \'no\' }}');
+    expect(workflow, 'the report reads the suite too').to.contain('needs: [plan, census, tour, suite, stand]');
+    expect(workflow, 'the first reading of a new source files nothing').to.contain('if: ${{ !cancelled() && inputs.file != \'no\' && inputs.specs == \'\' }}');
+  });
+
+  it('a stand of named specs: pictures, the suite\'s own 4K frame, a name no spec answers is red — and nothing is filed', () => {
+    const at = workflow.indexOf('\n  stand:\n');
+    const stand = workflow.slice(at, workflow.indexOf('\n  report:\n', at));
+    expect(at, 'the job').to.be.greaterThan(0);
+    expect(stand).to.contain('if: ${{ inputs.specs != \'\' }}').and.to.contain('TM_E2E_SCREEN_CENSUS_SHOTS: \'1\'');
+    expect(stand).to.contain('TM_E2E_CENSUS_PROFILE: tv').and.to.contain('TM_E2E_DEFAULT_VIEWPORT: 1920x1080');
+    expect(stand, 'the names come by the environment, never into the script\'s text').to.contain('SPECS: ${{ inputs.specs }}').and.to.contain('no such spec');
+    expect(stand.slice(stand.indexOf('run: |'))).not.to.contain('${{ inputs.specs');
   });
 
   it('what it saw is filed by the census reader against the baseline', () => {
