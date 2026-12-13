@@ -7,6 +7,7 @@ import {seatChipEnd} from '@/client/console/tilePlacement/cityDataPayoutBeat';
 import {railAnswerTags} from '@/client/console/played/receivingStageModel';
 import {Tag} from '@/common/cards/Tag';
 import {EffectForecastFact} from '@/common/models/EffectForecastModel';
+import {installMotionClock, MotionClock} from '../testing/motionClock';
 import {CardName} from '@/common/cards/CardName';
 
 /*
@@ -16,6 +17,8 @@ import {CardName} from '@/common/cards/CardName';
  */
 describe('a flight end is an object — measured now', () => {
   let root: HTMLElement;
+  /** A flight is told on the motion clock: a spec that waits for it on the wall measures the machine. */
+  let motion: MotionClock | undefined;
   const originalFromPoint = document.elementsFromPoint;
 
   const box = (el: Element, rect: {left: number, top: number, width: number, height: number}) => {
@@ -33,6 +36,8 @@ describe('a flight end is an object — measured now', () => {
   });
 
   afterEach(() => {
+    motion?.uninstall();
+    motion = undefined;
     root.remove();
     document.elementsFromPoint = originalFromPoint;
   });
@@ -88,11 +93,12 @@ describe('a flight end is an object — measured now', () => {
     const cell = document.createElement('div');
     cell.className = 'board-space';
     root.appendChild(cell);
+    const clock = motion = installMotionClock();
     const fly = async () => {
       const chip = document.createElement('div');
       root.appendChild(chip);
       const handles = runTransferFlight({chip, beat: undefined}, {from: {x: 40, y: 40}, to: {x: 400, y: 300}, index: 0, delayMs: 0, uiScale: 1, hold: false});
-      await handles.touched;
+      await clock.drive(handles.touched, 'the flight\'s end', 6_000);
       return handles.report.born;
     };
     document.elementsFromPoint = () => [cell, root];
