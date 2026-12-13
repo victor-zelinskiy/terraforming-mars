@@ -143,7 +143,7 @@ import type {NoticeController} from '@/client/console/shell/noticeController';
 import type {StartController} from '@/client/console/shell/startController';
 import type {OutcomeController} from '@/client/console/shell/outcomeController';
 import {noteUnreceivedPress} from '@/client/console/inputEcho';
-import {measurePadPress, noteBandFallback, notePadRung} from '@/client/console/servingOwnerMeasure';
+import {layerRung, measurePadPress, noteBandFallback, notePadRung} from '@/client/console/servingOwnerMeasure';
 import {promptBandOf} from '@/client/console/promptBand';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 
@@ -805,7 +805,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     consoleState.fallbackActive = fallback;
     consoleState.fallbackScopeId = scope?.def.id ?? '';
     if (scope !== undefined) {
-      notePadRung(met ? 'fallback:open' : 'fallback');
+      notePadRung(layerRung(scope.def.id, met));
       watchFallbackScope(scope.rootEl);
       return false;
     }
