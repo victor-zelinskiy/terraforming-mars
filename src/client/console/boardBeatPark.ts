@@ -68,6 +68,7 @@ import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {HeldGlobalParams, planetFocusState} from '@/client/console/planetFocus';
 import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
+import {scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 
 /** The leaving surface settles before the story starts (the auto-landing's
@@ -291,8 +292,8 @@ export function registerBoardStoryWaiter(probe: (() => string | undefined) | und
 }
 
 /**
- * THE GAME ASKS THE PLAYER A QUESTION RIGHT NOW (the shell's word: a prompt that is not the action menu, with no reveal
- * standing in front of it) — asked by a story that holds rows of the RAIL (`boardStoryStage.playersScreen`): while the
+ * THE GAME ASKS THE PLAYER A QUESTION RIGHT NOW (the shell's word: a prompt that is not the action menu, with no reveal in
+ * front of it and nothing of the game holding it — a placement still held for this very story asks nothing yet) — asked by a story that holds rows of the RAIL (`boardStoryStage.playersScreen`): while the
  * player READS, its held number misleads nobody; while they CHOOSE, the rail is what they choose by.
  */
 let playerAskedProbe: (() => boolean) | undefined;
@@ -558,6 +559,21 @@ export type BoardBeatStoryMember = {
   endCoveredBy?: () => string | undefined,
 };
 const storyMembers = new Map<string, BoardBeatStoryMember>();
+
+/**
+ * THE GLIDE IS PART OF THE SCALES' STORY, whoever else tells one. The members wait for the marker before they pay, so a
+ * drain with a member ended after the marker by construction — and a drain with NONE ended on a fixed span of the glide's
+ * own arithmetic: a slow page was still gliding when the placement held for the story lit its grid. The drain asks the
+ * markers themselves, beside its members, and once more when those have told theirs (one may let go in mid-glide).
+ */
+const theGlide: BoardBeatStoryMember = {
+  busy: () => Object.values(scaleMarkerPoses).some((pose) => pose.moving),
+  quiet: async () => {
+    await (boardStoryRun.scope ?? consoleSessionScope()).wait(until('the scales\' markers at rest', () => !theGlide.busy()), {
+      bound: {ms: motionCeilingMs(BOARD_BEAT_MEMBER_WAIT_MAX_MS), quiet: 'a glide that never reports its end never wedges the board\'s story'},
+    });
+  },
+};
 
 /**
  * THE SCALES' STORY WAITS ON THE PLAYER — the blocking story window stands and a member it waits for is busy behind a
@@ -1028,7 +1044,7 @@ export function drainBoardBeatsIfDue(): void {
     // …and what the released step PAID is told before anything after it (the members' own signal).
     const nonce = boardBeatParkState.nonce;
     const afterMembers = (run: () => void) => () => {
-      const owed = [...storyMembers.values()].filter((m) => m.busy());
+      const owed = [...storyMembers.values(), theGlide].filter((m) => m.busy());
       if (owed.length === 0) {
         run();
         return;
@@ -1093,7 +1109,7 @@ export function drainBoardBeatsIfDue(): void {
             // settle beat, never the window.
             schedule(() => {
               if (boardBeatParkState.nonce === nonce && boardBeatParkState.draining) {
-                run();
+                (result.status === 'met' && result.value === 'told' && theGlide.busy() ? afterMembers(run) : run)();
               }
             }, consoleMotionMs(BOARD_BEAT_SETTLE_MS));
           },

@@ -3,7 +3,7 @@ import {ConsoleTask, TaskKind} from '../../src/client/console/consoleTaskRouter'
 import {PromptSurface} from '../../src/client/console/consolePromptAdmission';
 import {WorkspaceFrameKind} from '../../src/client/console/consoleWorkspaceStack';
 import {ALL_WORKSPACE_KINDS, expectedScreenOwners, hostableStep, OWNER_SURFACES, ScreenOwner} from '../../src/client/console/screenDirector';
-import {bandRungOf, Ownership, ownerServes, QuestionFacts, questionFactsDigest, servingOwnerOf} from '../../src/client/console/servingOwner';
+import {bandRungOf, Ownership, ownerServes, QuestionFacts, questionFactsDigest, questionStands, servingOwnerOf} from '../../src/client/console/servingOwner';
 
 /*
  * WHO SERVES THE QUESTION — ONE TOTAL FUNCTION (FREEZE ZERO, stage 2 — docs/claude/console/freeze-zero/PLAN.md § 8).
@@ -172,6 +172,17 @@ describe('servingOwner — who serves the question: one total function', functio
   // (The product is ≈ 7 million points — the admission axis walks the latch too; a budget for the walk, never a timing.)
   // eslint-disable-next-line no-invalid-this
   this.timeout(600_000);
+
+  it('A QUESTION STANDS when it is asked and the game holds it no more — the server\'s ask alone is none yet (CI 49086681054: the ocean of Palladin\'s step)', () => {
+    const space: QuestionFacts = {...QUIET, task: {kind: 'space'}};
+    expect(questionStands(ownerOf(space)), 'the placement has the board').to.eq(true);
+    for (const block of ['board-story', 'presentation', 'remote-landing', 'sitting-door']) {
+      expect(questionStands(ownerOf({...space, blocks: {placement: block}})), `held by ${block}: it stands nowhere, and may wait for that very story`).to.eq(false);
+    }
+    expect(questionStands(ownerOf({...QUIET, task: {kind: 'party'}})), 'a choice on its own surface').to.eq(true);
+    expect(questionStands(ownerOf({...QUIET, task: {kind: 'party'}, aside: true})), 'put aside by the player: seen, and chosen with in mind').to.eq(true);
+    expect(questionStands({asked: false}), 'nothing is asked').to.eq(false);
+  });
 
   it('NOT ASKED: nothing asked, and the free action menu — whatever else is true', () => {
     for (const task of [undefined, {kind: 'actionMenu'} as ConsoleTask]) {

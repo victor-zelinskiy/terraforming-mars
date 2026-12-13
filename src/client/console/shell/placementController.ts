@@ -4,6 +4,7 @@
  * THE PLACEMENT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
 import {promptViewIsIdle} from '@/client/console/promptSequence';
+import {Ownership, questionStands} from '@/client/console/servingOwner';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -126,6 +127,7 @@ export type PlacementPort = {
   readonly productionLossActive: boolean,
   readonly promptPresenceIdentity: string,
   readonly rawAdmissionSignals: AdmissionSignals,
+  readonly servingOwnership: Ownership,
   reconcileStagedColonyWorldMove: UnwrapRef<ColonyController['reconcileStagedColonyWorldMove']>,
   reconcileStagedPlayWorldMove: UnwrapRef<StagedController['reconcileStagedPlayWorldMove']>,
   reconcileStagedVoteWorldMove: UnwrapRef<ParliamentController['reconcileStagedVoteWorldMove']>,
@@ -806,10 +808,15 @@ export function createPlacementController(shell: PlacementPort) {
     return placementHeldForBoardStory.value ? 'a placement' : undefined;
   }
 
-  /** A question of the game stands before the player — not the action menu, nor one a reveal still covers (`playerIsAsked`). */
+  /**
+   * A question of the game STANDS before the player — not the action menu, nor one a reveal still covers, nor one the game
+   * itself still holds (`questionStands`). Read off the server's ask alone it cut the very story the question waited for:
+   * Palladin's step to 0 °C asks an ocean while «Действия карт» still covers the board — the rating was let go as «chosen
+   * over a covered board», and the grid lit over a marker still gliding (CI 49086681054, three attempts of three).
+   */
   function playerIsAsked(): boolean {
     const signals = shell.rawAdmissionSignals;
-    return !promptViewIsIdle(shell.playerView.waitingFor) && !signals.revealOpen && !signals.revealPending;
+    return !promptViewIsIdle(shell.playerView.waitingFor) && !signals.revealOpen && !signals.revealPending && questionStands(shell.servingOwnership);
   }
 
   function boardCoverReasons(): ReadonlyArray<string> {
