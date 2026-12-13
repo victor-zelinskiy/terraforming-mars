@@ -410,6 +410,7 @@ import {CEREMONY_MS} from '@/client/console/endgame/consoleEndgameScript';
 import {runEndgameCeremony, CeremonyHandle, CeremonyIgnition, CeremonyLightBeat} from '@/client/console/endgame/consoleEndgameDirector';
 import {DossierGlyph, scoreCategoryGlyph} from '@/client/console/infoDossierModel';
 import {CardName} from '@/common/cards/CardName';
+import {seatBotStock, seatFaceCard} from '@/client/console/endgame/seatFaceStock';
 import {CardModel} from '@/common/models/CardModel';
 import {MarsBotCorpId} from '@/common/automa/AutomaTypes';
 import ConsoleScoreDisc from '@/client/components/console/info/ConsoleScoreDisc.vue';
@@ -834,7 +835,7 @@ const podiumFormed = computed((): boolean => {
 });
 /** The bot corporation's live stock (its face's capsule) — the one MarsBot seat of a bot game. */
 const botCorpResources = computed((): number => {
-  return props.playerView.game.automa?.corporation?.resources ?? 0;
+  return seatBotStock(props.playerView);
 });
 const activeCategory = computed((): ConsoleEndgameCategory | undefined => {
   return ui.catIdx >= 0 ? vm.value.categories[ui.catIdx] : undefined;
@@ -1239,11 +1240,7 @@ function faceBotId(color: Color): MarsBotCorpId {
 }
 /** The seat's corporation card as it stands on the table (its stored resources honest on the face's capsule). */
 function corporationModel(color: Color): CardModel | undefined {
-  const face = rowBy(color).face;
-  if (face?.kind !== 'card') {
-    return undefined;
-  }
-  return tableauCard(color, face.name);
+  return seatFaceCard(props.playerView, color, rowBy(color).face);
 }
 /** T08: has THIS seat's medallion of this category IGNITED (its value standing, its segment grown)? */
 function landed(idx: number, color: Color): boolean {
