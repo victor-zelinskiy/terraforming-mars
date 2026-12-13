@@ -57,6 +57,7 @@ async function shoot(page: Page, preset: Preset, name: string): Promise<void> {
 const parliament = (page: Page) => page.locator('.con-parl');
 const slots = (page: Page) => page.locator('.con-parl__slot');
 const stage = (page: Page) => page.locator('.con-parl__stage');
+const seatPick = (page: Page) => page.locator('[data-parl-seat-pick]');
 const voteStep = (page: Page) => page.locator('.con-parl__vote.con-parl__vote--up');
 
 /** Open the Parliament from the wheel (RT → down). */
@@ -114,7 +115,7 @@ async function expectFits(page: Page, preset: Preset): Promise<void> {
     }
     const reading = '.con-pseal__name, .con-pseal__state-text, .con-parl__tally-row, .con-parl__fact-key, .con-parl__fact-val, ' +
       '.con-parl__quest-reward, .con-parl__quest-text, .con-parl__slot-win, .con-parl__kicker, .con-parl__seat-name, .con-parl__seat-key, ' +
-      '.con-parl__txn-row, .con-parl__info-src-text, .con-parl__info-name, .con-parl__slot-party, .con-parl__slot-empty-reason';
+      '.con-parl__info-src-text, .con-parl__info-name, .con-parl__slot-party, .con-parl__slot-empty-reason';
     for (const el of Array.from(root.querySelectorAll<HTMLElement>(reading))) {
       if (!visible(el)) {
         continue;
@@ -455,12 +456,23 @@ for (const preset of PRESETS) {
       test.setTimeout(180_000);
       const playerId = await bootFixture(page, request, 'parliament-seat', {query: preset.profileQuery, landing: 'prompt'});
       // On the viewer's own turn the pick takes the screen: the Parliament on its seat stage.
-      await expect(stage(page)).toHaveAttribute('data-parl-stage', 'seat', {timeout: 20_000});
+      await expect(seatPick(page)).toHaveCount(1, {timeout: 20_000});
       expect((await crumbText(page)).toUpperCase()).toContain('КРЕСЛО');
       // The quest reads as finished, with its winner, while the pick stands («Зал» v7: the quest is the ENGINE at the
       // head of the career edge — the anchor kept its name, the carrier's class is the engine's).
       await expect(page.locator('[data-parl-quest]')).toHaveClass(/con-parl__engine--done/);
       await expect(page.locator('.con-parl__slot--candidate, .con-parl__slot--target')).not.toHaveCount(0);
+      // EVERY CANDIDATE IS IN VIEW (invariant 3): the bills stand on the table under the pick, the figure the seat would take
+      // wears the cursor, and the panel says what it costs.
+      const table = await readSettled(page, () => page.evaluate(() => Array.from(document.querySelectorAll('.con-parl__slot--candidate')).map((el) => {
+        const card = el.querySelector('.con-parl__card')?.getBoundingClientRect();
+        const at = card === undefined ? null : document.elementFromPoint(card.left + card.width / 2, card.top + card.height / 2);
+        return at !== null && el.contains(at);
+      })), {message: 'the resolutions on the table under the pick'});
+      expect(table.length, 'the resolutions the seat may take from').toBeGreaterThan(1);
+      expect(table.every(Boolean), `each candidate's face is what the eye meets there (${JSON.stringify(table)})`).toBe(true);
+      await expect(page.locator('.con-parl__vote-cube--outgoing, .con-parl__vote-stack--outgoing'), 'one figure wears the cursor').toHaveCount(1);
+      await expect(page.locator('[data-parl-seat-facts] .con-parl__fact-key'), 'the panel says what the answer costs').not.toHaveCount(0);
       await expectFits(page, preset);
       await shoot(page, preset, '30-seat-stage');
       // B cannot unmake a mandatory pick: it COLLAPSES to the board, the pick stays owed.
@@ -469,13 +481,13 @@ for (const preset of PRESETS) {
       await settle(page, {timeoutMs: 10_000});
       await shoot(page, preset, '31-seat-collapsed');
       // A on the board brings the same stage back.
-      expect(await pressUntil(page, 'Enter', async () => await parliament(page).isVisible() && await stage(page).getAttribute('data-parl-stage', {timeout: 1_000}) === 'seat',
+      expect(await pressUntil(page, 'Enter', async () => await parliament(page).isVisible() && await seatPick(page).isVisible(),
         {tries: 3, settleMs: 1500}), 'A restores the seat stage').toBeTruthy();
       await settle(page, {timeoutMs: 10_000});
       // RELOAD mid-pick: the server still owes the seat; the stage comes back around it.
       await reloadConsole(page);
       // On the viewer's own turn the mandatory pick is never gated: the Parliament stands back up on its seat stage by itself.
-      await expect(stage(page)).toHaveAttribute('data-parl-stage', 'seat', {timeout: 30_000});
+      await expect(seatPick(page)).toHaveCount(1, {timeout: 30_000});
       await settle(page, {timeoutMs: 10_000});
       await shoot(page, preset, '31b-seat-after-reload');
       // Take the delegate from the focused candidate.

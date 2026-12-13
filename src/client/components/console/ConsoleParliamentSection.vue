@@ -18,7 +18,7 @@
              'con-parl--support': supportUp || bannerUp,
              'con-parl--banner': bannerUp,
              'con-parl--banner-stage': bannerStageUp,
-             'con-parl--delegate': delegateUp,
+             'con-parl--delegate': delegateUp || seatUp,
              ['con-parl--zone-' + flow.zone]: true,
            }"
            ref="rootEl"
@@ -148,11 +148,8 @@
                  table's own cell — the first action's answer and the sitting's «куб на знамя» alike — and the cube leaves it. -->
             <ConsoleBannerCubeStage />
             <transition :css="false" @enter="onStageEnter" @leave="onStageLeave" @enter-cancelled="onStageEnterCancelled" @leave-cancelled="onStageLeaveCancelled">
-              <div v-if="stageKind === 'seat' || stageKind === 'sitting' || answerStageUp || drawStageUp" v-show="stagePanelUp" class="con-parl__stage" :class="['con-parl__stage--' + stagePanelKind, {'con-parl__stage--field': flow.sittingField}]" :data-parl-stage="stagePanelKind" data-parl-reading>
-                <ConsoleParliamentSeatPick v-if="stageKind === 'seat' && focusedSlot !== undefined" ref="seatPick"
-                                           :view="view" :slot="focusedSlot" :viewerColor="viewerColor" :seatCandidates="seatCandidates"
-                                           @submit="submitSeat($event)" @inspect="$emit('inspect', $event)" />
-                <ConsoleParliamentSitting v-else-if="stageKind === 'sitting' && sitting !== undefined" ref="sitting"
+              <div v-if="stageKind === 'sitting' || answerStageUp || drawStageUp" v-show="stagePanelUp" class="con-parl__stage" :class="['con-parl__stage--' + stagePanelKind, {'con-parl__stage--field': flow.sittingField}]" :data-parl-stage="stagePanelKind" data-parl-reading>
+                <ConsoleParliamentSitting v-if="stageKind === 'sitting' && sitting !== undefined" ref="sitting"
                                           :position="sitting" :stage="sittingStage" :summary="model?.phase?.summary"
                                           :view="view" :model="model" :playerView="pv" :viewerColor="viewerColor"
                                           :field="flow.sittingField" :fullStep="flow.sittingFullStep" :stepOpen="sittingStepOpen" :ledger="sittingLedger"
@@ -201,6 +198,14 @@
                                      :cardReceipt="stagedVote !== undefined ? stagedReceipt : undefined" :stagedFlow="stagedFlow"
                                      @notice="$emit('notice', $event)" @inspect="$emit('inspect', $event)" @inspect-source="$emit('inspect-source', $event)"
                                      @send="send($event.response, $event.from)" @flow-complete="$emit('flow-complete', $event)" />
+      <!-- «КРЕСЛО» — which own resolution gives a delegate up for the seat: the same chassis over the same row, the bills
+           and their figures in view. -->
+      <transition name="con-parl-xfade">
+        <ConsoleParliamentSeatPick v-if="seatUp && focusedSlot !== undefined" ref="seatPick"
+                                   :view="view" :slot="focusedSlot" :viewerColor="viewerColor" :seatCandidates="seatCandidates"
+                                   :targets="seatTargets" :ownerName="seatOwnerName"
+                                   @submit="submitSeat($event)" @inspect="$emit('inspect', $event)" />
+      </transition>
     </div>
 
     <!-- THE CHAIRMAN QUEST'S DOSSIER (Парламент v8 § 7): X on the quest reads the QUEST (the owner's point 5). -->
@@ -260,7 +265,7 @@ import {StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import {StagedReceipt} from '@/client/console/stagedPlay';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {ParliamentModel} from '@/common/models/ParliamentModel';
-import {PartyActionId, partyActionOf, ReduxParty} from '@/common/parliament/ParliamentTypes';
+import {DelegateOwner, PartyActionId, partyActionOf, ReduxParty} from '@/common/parliament/ParliamentTypes';
 import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.vue';
 import ConsoleParliamentSeats from '@/client/components/console/parliament/ConsoleParliamentSeats.vue';
 import ConsoleParliamentGovernment from '@/client/components/console/parliament/ConsoleParliamentGovernment.vue';
@@ -371,7 +376,7 @@ import {RALLY_COUNT_CHIP_ID} from '@/client/console/parliament/parliamentBand';
 import {registerSupportDiscardHost, supportDiscardFlow} from '@/client/console/parliament/supportDiscard';
 import {supportAreaOf, supportCursorOrder, supportStartParty, supportStepStageOf} from '@/client/console/parliament/supportPickModel';
 import {BandBanner, BandDelegate, BandFocus, BandRally, BandSupport} from '@/client/console/parliament/parliamentBand';
-import {BannerPromptMeta, DelegatePromptMeta, GrantSeries, SupportPromptMeta} from '@/common/models/PlayerInputModel';
+import {BannerPromptMeta, DelegatePromptMeta, DelegateTargetProjection, GrantSeries, SupportPromptMeta} from '@/common/models/PlayerInputModel';
 import {
   AGENDA_WALK_READ_MS, AgendaWalkHooks, AgendaWalkLeg, AgendaWalkRecordLike, AgendaWalkRewardStep, agendaWalkHoldMs, agendaWalkMotion, deliverAgendaStepReward,
 } from '@/client/console/parliament/agendaWalkDirector';
@@ -740,10 +745,10 @@ const rowParked = computed((): boolean => {
 const sittingReading = computed((): boolean => {
   return sittingUp.value && sittingBody.value !== 'parties';
 });
-/** The body is NOT the row: the chairman seat pick (a decision), or the sitting in a step / the results. */
+/** The body is NOT the row: the sitting in a step / the results, the table's answer, a drawn card. */
 const stagePanelUp = computed((): boolean => {
   const kind = parliamentStageKind();
-  return kind === 'seat' || (kind === 'sitting' && sittingReading.value) || answerStageUp.value || drawStageUp.value;
+  return (kind === 'sitting' && sittingReading.value) || answerStageUp.value || drawStageUp.value;
 });
 /**
  * THE HALL'S VOTE (Парламент v8 § 5) — on EVERY door (the owner, 2026-10-19: «голосование должно быть идентично
@@ -829,9 +834,9 @@ const answerAskerModel = computed((): CardModel | undefined => {
   const asker = tableAnswerShowing.value?.asker ?? tableAnswerAsking.value?.asker;
   return asker === undefined ? undefined : pv.value.thisPlayer?.tableau?.find((c) => c.name === asker);
 });
-/** The section's own stage layers stand only where neither the seat pick nor the sitting holds the stage. */
+/** The section's own stage layers stand only where the sitting does not hold the stage. */
 const ownStageLayersFree = computed((): boolean => {
-  return !(stageKind.value === 'seat' && focusedSlot.value !== undefined) && !(stageKind.value === 'sitting' && sitting.value !== undefined);
+  return !(stageKind.value === 'sitting' && sitting.value !== undefined);
 });
 /** The section's OWN answer stage kind (the quest's step, a card's walk): no sitting stands to host it as a layer. */
 const answerStageUp = computed((): boolean => {
@@ -1214,6 +1219,26 @@ const seatCandidates = computed((): Array<number> => {
   const parties = (bridge.value.seat as {parties?: Array<PartyName>} | undefined)?.parties ?? [];
   return view.value.slots.map((slot, i) => ({slot, i})).filter(({slot}) => parties.includes(slot.party)).map(({i}) => i);
 });
+/** «КРЕСЛО» — the seat pick stands (its press in flight too). */
+const seatUp = computed((): boolean => {
+  return stageKind.value === 'seat';
+});
+/** What each candidate costs — the server's rows. */
+const seatTargets = computed((): ReadonlyArray<DelegateTargetProjection> => {
+  return bridge.value.seat?.votePrompt?.targets ?? [];
+});
+function seatOwnerName(owner: DelegateOwner): string {
+  return owner === 'neutral' ? translateText('Neutral') : pv.value.players.find((p) => p.color === owner)?.name ?? owner;
+}
+/** The figure the seat would take — the viewer's NEWEST on the resolution under the cursor (the rule's own pick). */
+const seatTarget = computed((): {party: string, seq: number} | undefined => {
+  const slot = focusedSlot.value;
+  if (!seatUp.value || slot === undefined) {
+    return undefined;
+  }
+  const mine = slot.votes.filter((vote) => vote.owner === viewerColor.value).map((vote) => vote.seq);
+  return mine.length === 0 ? undefined : {party: slot.party, seq: Math.max(...mine)};
+});
 /**
  * THE CHAIRMAN-QUEST GATE stands for this seat — the server's own marker,
  * never a title. While it stands NOTHING of the quest is applied: the
@@ -1330,6 +1355,9 @@ const delegateMarked = computed((): DelegateStop | undefined => {
   return delegateRingNow.value[f.delegateCursor] ?? delegateRingNow.value[0];
 });
 const delegateTarget = computed((): {party: string, seq: number} | undefined => {
+  if (seatTarget.value !== undefined) {
+    return seatTarget.value;
+  }
   const stop = delegateMarked.value;
   return stop?.zone === 'table' && stop.seq !== undefined ? {party: stop.target.party, seq: stop.seq} : undefined;
 });
@@ -1343,6 +1371,11 @@ const delegateDegraded = computed((): string => {
 });
 /** «ИЗГНАНИЕ»'s band line: the stage, whose figure, and the place it stands in. */
 const delegateBand = computed((): BandDelegate | undefined => {
+  const slotUnder = focusedSlot.value;
+  if (seatUp.value && slotUnder !== undefined && viewerColor.value !== undefined) {
+    // «КРЕСЛО»: the viewer's own figure and the resolution it would leave — past the commit of the quest that raised it.
+    return {stage: 'Seat', owner: viewerColor.value, place: 'resolution', party: slotUnder.party, resolution: slotUnder.resolutionId, committed: true};
+  }
   if (!delegateUp.value) {
     return undefined;
   }
