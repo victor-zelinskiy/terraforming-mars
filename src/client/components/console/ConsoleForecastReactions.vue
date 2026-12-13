@@ -6,7 +6,7 @@
         data-forecast-vfx>
     <span class="con-forecast__vfx-sep" aria-hidden="true"></span>
     <span class="con-forecast__vfx-head">
-      <span class="con-forecast__bolt" aria-hidden="true">⚡</span>
+      <span class="con-forecast__bolt con-sign con-sign--bolt" aria-hidden="true">⚡</span>
       <span class="con-forecast__vfx-label">{{ $t(included ? 'Of which' : 'Will trigger') }}</span>
     </span>
     <span v-for="rc in reaction.chips" :key="rc.key + '|' + rc.effect.amount"

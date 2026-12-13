@@ -26,7 +26,7 @@
         <span class="con-cardactions__plate-ally-seal" :style="{backgroundImage: `url(${partyEmblemOf(group.allyVia)})`}"></span>
         <span class="con-cardactions__plate-ally-link"></span>
       </span>
-      <span v-if="(group.party !== undefined || group.resolutionAction !== undefined) && group.tiles[0] !== undefined" class="con-cardactions__plate-chip con-cardactions__plate-chip--uses" :aria-label="usesText(group.tiles[0])">
+      <span v-if="(group.party !== undefined || group.resolutionAction !== undefined) && group.tiles[0] !== undefined && usesFigure(group.tiles[0]) !== ''" class="con-cardactions__plate-chip con-cardactions__plate-chip--uses" :aria-label="usesText(group.tiles[0])">
         <b aria-hidden="true">{{ usesFigure(group.tiles[0]) }}</b>
       </span>
       <span v-if="group.cardResource !== undefined" class="con-cardactions__plate-chip">
@@ -116,7 +116,7 @@
           <div v-if="metaOf(tile).kind === 'validation'"
                class="con-cardactions__tile-reason"
                :class="'con-cardactions__tile-reason--' + metaOf(tile).tone">
-            <span aria-hidden="true">{{ metaOf(tile).tone === 'warning' ? '⏳' : '✕' }}</span>
+            <span :class="{'con-sign con-sign--hourglass': metaOf(tile).tone === 'warning'}" aria-hidden="true">{{ metaOf(tile).tone === 'warning' ? '⏳' : '✕' }}</span>
             <span>{{ metaOf(tile).text }}</span>
           </div>
           <!-- AVAILABLE and changing nothing: the server's reason, in the quiet register — a fact, not a refusal. -->

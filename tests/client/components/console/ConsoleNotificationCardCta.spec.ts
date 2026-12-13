@@ -61,11 +61,14 @@ describe('ConsoleNotificationCard — what an actor got, paid, and gave up of th
 
   it('a production that went DOWN is no payment: «Fuel Generators» — +1 energy income, −1 M€ income', () => {
     expect(sides([{icon: 'energy', text: '+1', production: true}, {icon: 'megacredits', text: '−1', production: true}]))
-      .to.deep.eq([['got', 'gained'], ['lowered', 'income lowered']]);
+      .to.deep.eq([['raised', 'income raised'], ['lowered', 'income lowered']]);
   });
 
   it('a price out of the wallet stays «paid», apart from the income it lowered beside it', () => {
     expect(sides([{icon: 'energy', text: '+1', production: true}, {icon: 'megacredits', text: '−25'}, {icon: 'megacredits', text: '−1', production: true}]))
-      .to.deep.eq([['got', 'gained'], ['paid', 'paid'], ['lowered', 'income lowered']]);
+      .to.deep.eq([['raised', 'income raised'], ['paid', 'paid'], ['lowered', 'income lowered']]);
+    // A unit in the hand is «gained», the income beside it is not.
+    expect(sides([{icon: 'steel', text: '+2'}, {icon: 'energy', text: '+1', production: true}]))
+      .to.deep.eq([['got', 'gained'], ['raised', 'income raised']]);
   });
 });

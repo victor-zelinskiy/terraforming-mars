@@ -6,7 +6,7 @@
          alt=""
          draggable="false"
          @error="failed = true" />
-    <span v-else class="ma-hero__glyph">{{ kind === 'milestone' ? '🏆' : '🏅' }}</span>
+    <span v-else class="ma-hero__glyph"><span :class="signClass(kind === 'milestone' ? '🏆' : '🏅')">{{ kind === 'milestone' ? '🏆' : '🏅' }}</span></span>
   </div>
 </template>
 
@@ -22,6 +22,7 @@
  * stage chrome stays intact either way.
  */
 import {computed, PropType, ref, watch} from 'vue';
+import {signClass} from '@/client/console/textSign';
 import {maArtUrl, MaKind} from '@/client/components/ma/maArt';
 
 defineOptions({name: 'MaHeroArt'});

@@ -97,7 +97,7 @@
         </div>
         <div v-else-if="finale.stage === 'landing'" class="con-context__finale-wait con-context__finale-wait--landing" data-finale-landing>
           <span class="con-context__finale-pulse" aria-hidden="true"></span>
-          <span class="con-context__finale-wait-text">{{ $t(LANDING_LINE) }}</span>
+          <span class="con-context__finale-wait-text">{{ $t(finaleLanding.line) }}</span>
         </div>
         <!-- THE OFFER (RX35 — the law REPLACES the greenery): no cell is asked, the plants buy data. The line says so —
              no pulse, nothing is pending: the exchange waits for the player's own press (the bar's verb). -->
@@ -144,7 +144,7 @@
                 :data-finale-seat="seat.state">
               <span class="con-context__finale-seat-dot" :class="'player_bg_color_' + seat.color" aria-hidden="true"></span>
               <span class="con-context__finale-seat-name">{{ seat.name }}<i v-if="seat.viewer"> · {{ $t(SEAT_YOU) }}</i></span>
-              <span class="con-context__finale-seat-state">{{ $t(seatStateKey(seat.state)) }}</span>
+              <span class="con-context__finale-seat-state">{{ $t(finaleSeatKey(seat.state, finaleExchanges)) }}</span>
             </li>
           </ul>
         </div>
@@ -384,8 +384,8 @@ import {
 import type {StockPrice} from '@/client/console/afterPrice';
 import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {
-  BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, finaleOfferLine, FinalePanelModel, FinaleSeatState, LANDING_LINE,
-  QUEUE_LABEL, SEAT_DONE, SEAT_ANSWERING, SEAT_PLACING, SEAT_WAITING, SEAT_YOU, STAGE_LANDING, STAGE_OFFER, STAGE_PICK, STAGE_WAIT, WAITING_ON,
+  BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, finaleLandingWords, finaleOfferLine, FinalePanelModel, finaleSeatKey,
+  QUEUE_LABEL, SEAT_YOU, STAGE_OFFER, STAGE_PICK, STAGE_WAIT, WAITING_ON, YIELD_DATA,
 } from '@/client/console/finalGreenery/finalGreeneryModel';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import type {ResolutionId} from '@/common/parliament/ParliamentTypes';
@@ -490,11 +490,18 @@ const finaleBurnText = computed((): string => {
 const finaleCellsText = computed((): string => {
   return props.finale?.freeCells === undefined ? '' : translateTextWithParams(BANK_CELLS, [String(props.finale.freeCells)]);
 });
+/** A law REPLACES the greenery (RX35): every press is an exchange, nothing is placed. */
+const finaleExchanges = computed((): boolean => {
+  return props.finale?.yieldKey === YIELD_DATA;
+});
+const finaleLanding = computed((): {stage: string, line: string} => {
+  return finaleLandingWords(finaleExchanges.value);
+});
 /** The stage pill's word. */
 const finaleStageKey = computed((): string => {
   switch (props.finale?.stage) {
   case 'wait': return STAGE_WAIT;
-  case 'landing': return STAGE_LANDING;
+  case 'landing': return finaleLanding.value.stage;
   case 'offer': return STAGE_OFFER;
   default: return STAGE_PICK;
   }
@@ -682,9 +689,6 @@ const loreTitle = computed((): string => {
 });
 
 /** A seat's word in the finale order. */
-function seatStateKey(state: FinaleSeatState): string {
-  return state === 'done' ? SEAT_DONE : state === 'placing' ? SEAT_PLACING : state === 'answering' ? SEAT_ANSWERING : SEAT_WAITING;
-}
 /**
  * Recompute the two overflow affordances. Kept cheap (three reads, no
  * layout write) and driven by the passive scroll event, a ResizeObserver and

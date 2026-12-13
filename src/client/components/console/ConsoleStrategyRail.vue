@@ -1,5 +1,5 @@
 <template>
-  <aside ref="root" v-show="shown" class="con-strat" :aria-label="$t('Milestones') + ' · ' + $t('Awards')">
+  <aside ref="root" v-show="shown" class="con-strat" :class="{'con-strat--keysoff': keysOff}" :aria-label="$t('Milestones') + ' · ' + $t('Awards')">
     <!-- `v-show` lives HERE, on the root, fed by the `shown` prop — never on
          the component's vnode in the shell: a directive on a component vnode
          makes Vue re-render the child on EVERY parent render
@@ -342,6 +342,8 @@ const props = defineProps({
    * on the uncover — the ceremony's continuation, never its rival.
    */
   covered: {type: Boolean, default: false},
+  /** A decision stands over the board and owns the pad: the bumpers open nothing here, so their caps are not drawn. */
+  keysOff: {type: Boolean, default: false},
   /** The board home is the screen (the shell's `section === 'board'`) —
    *  the root's `v-show`. */
   shown: {type: Boolean, default: true},

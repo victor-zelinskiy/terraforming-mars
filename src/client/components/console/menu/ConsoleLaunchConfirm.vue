@@ -22,7 +22,7 @@
               <span class="cm-chip__name">{{ p.name }}</span>
             </span>
             <span v-if="bot" class="cm-chip cm-chip--bot">
-              <span class="cm-chip__bot" aria-hidden="true">⚙</span>
+              <span class="cm-chip__bot" aria-hidden="true"><span class="con-sign con-sign--gear">⚙</span></span>
               <span class="cm-chip__name">{{ $t('MarsBot') }} · {{ $t(botDifficultyLabel) }}</span>
             </span>
           </div>

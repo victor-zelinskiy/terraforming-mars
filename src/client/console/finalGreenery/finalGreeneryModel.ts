@@ -101,6 +101,26 @@ export const WAITING_ON = 'Waiting for ${0} to answer';
 export const FINISH_WAITS = 'Finish is available once ${0} has answered';
 /** The landing stage's line. */
 export const LANDING_LINE = 'The greenery is landing — the next pick follows';
+/** …and under a law that REPLACES the greenery nothing lands: the plants are paid, the data come, the offer returns. */
+export const EXCHANGED_LINE = 'The plants are exchanged — the next exchange opens by itself';
+/** …nor does a seat place anything: it exchanges. */
+export const SEAT_EXCHANGING = 'Exchanging plants';
+
+/**
+ * THE FINALE'S WORDS, by what the phase does under the table's law (RX35 Diverted Research): the plants place a greenery, or they
+ * buy data — the panel said «ПОСАДКА · Озеленение садится» and «РАЗМЕЩАЕТ» over an exchange in which no tile exists.
+ */
+export function finaleLandingWords(exchanges: boolean): {stage: string, line: string} {
+  return exchanges ? {stage: STAGE_OFFER, line: EXCHANGED_LINE} : {stage: STAGE_LANDING, line: LANDING_LINE};
+}
+export function finaleSeatKey(state: FinaleSeatState, exchanges: boolean): string {
+  switch (state) {
+  case 'done': return SEAT_DONE;
+  case 'placing': return exchanges ? SEAT_EXCHANGING : SEAT_PLACING;
+  case 'answering': return SEAT_ANSWERING;
+  default: return SEAT_WAITING;
+  }
+}
 /** The offer stage's line (RX35): no cell is asked, each exchange is the player's own press. */
 export const OFFER_LINE = 'Under the law the plants buy data — no cell to choose';
 /** …and the same line NAMING the law (its id → its printed name): «Закон «Перенаправленные исследования» заменяет…». */

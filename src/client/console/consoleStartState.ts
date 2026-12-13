@@ -1079,6 +1079,8 @@ export function deploymentJourneyItems(signals: {
   /** Those bonuses are not spent yet (the stage stands, or the player is out
    *  on the board spending them). */
   bonusActionsPending?: boolean,
+  /** The prelude that grants them has been PLAYED. `false` — it is only declared by the pick (absent: not asked). */
+  bonusActionsGranted?: boolean,
   /** The corporation owes a mandatory first action (domain ledger / live
    *  prompt) OR its stage is still physically on screen. Absent → no stage. */
   hasFirstAction?: boolean,
@@ -1155,7 +1157,9 @@ export function deploymentJourneyItems(signals: {
     items.push({
       id: 'bonusActions',
       label: 'Bonus actions',
-      state: beforeBonus ? 'locked' : (signals.bonusActionsPending === true ? 'current' : 'completed'),
+      // (Declared by the picked prelude, not GRANTED yet — the card still waits in the queue: the chapter is ahead, never behind.)
+      state: beforeBonus || (signals.bonusActionsPending !== true && signals.bonusActionsGranted === false) ? 'locked' :
+        (signals.bonusActionsPending === true ? 'current' : 'completed'),
     });
   }
   const beforeFirstAction = beforePreludes || signals.preludesLeft > 0 ||

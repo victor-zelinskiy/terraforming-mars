@@ -31,7 +31,7 @@ const fit = (root: HTMLElement, regrow = false) => fitDescTiers(root, {selector:
 
 describe('descTier — the ladder starts, the column decides (PL-123)', () => {
   it('the ladder is unchanged — the starting tier by length and longest word', () => {
-    expect(actionDescTier('Метки Земли дешевле на 3 M€')).eq('brief');
+    expect(actionDescTier('Карты Земли дешевле на 3 M€')).eq('brief');
     expect(actionDescTier('Эффект партии за 1 делегата, не за 2')).eq('regular');
     expect(actionDescTier('Повысьте производство энергии')).eq('regular');
   });
@@ -60,7 +60,7 @@ describe('descTier — the ladder starts, the column decides (PL-123)', () => {
     expect(renderedDescTier(el, PREFIX)).eq('brief');
   });
 
-  it('«Метки Земли дешевле на 3 M€» in the 4K explorer column: three lines at the brief face → one step to regular, whole', () => {
+  it('«Карты Земли дешевле на 3 M€» in the 4K explorer column: three lines at the brief face → one step to regular, whole', () => {
     const el = caption('brief', {brief: 3, regular: 2, dense: 2});
     fit(rootOf(el));
     expect(el.getAttribute(DESC_FIT_ATTR)).eq('regular');

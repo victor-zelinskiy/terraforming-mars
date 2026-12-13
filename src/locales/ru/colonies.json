@@ -161,6 +161,7 @@
     "Trade outcome": "Итог торговли",
     "Trade reward target": "Цель торговой награды",
     "Colony bonus target": "Цель бонуса колонии",
+    "Owner bonus target": "Цель бонуса владельца",
     "Trade track": "Торговый трек",
     "Every trade": "Каждая торговля",
     "Under the marker": "Под маркером",
@@ -284,6 +285,7 @@
     "Discarded: no other card in hand": "Сброшена: другой карты в руке не было",
     "All active colony tracks rise ${0} steps": "Все активные треки колоний поднимутся на ${0} {шаг|шага|шагов}",
     "${0} colony track: ${1} → ${2}": "Трек колонии ${0}: ${1} → ${2}",
+    "${0} has left the game": "${0} — выбыла из игры",
     "${0} colony track: already at its top": "Трек колонии ${0}: уже на максимуме",
     "${0} colony track: not active, it does not rise": "Трек колонии ${0}: не активна — не поднимается"
 }

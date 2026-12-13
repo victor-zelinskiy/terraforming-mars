@@ -385,15 +385,25 @@ test.describe('console — Head Start bonus actions', () => {
       await waitQueueIdle(page);
     }
     await expect(page.locator('.con-start__bonusact'), 'the workspace announces the trip').toBeVisible({timeout: 30_000});
+    // Every gain WORTH something claimed now — after a claim the cursor comes home to the CTA, so each claim is «↑ to the row, A»
+    // (act → verify → retry: the count of rows is the server's answer). «2 M€ per card in hand» over an empty hand is worth
+    // nothing: its row offers no press (taking it would spend the gain for zero) and it settles as zero by itself.
     const rows = page.locator('.con-start__gainrow');
-    // Every gain claimed now — after a claim the cursor comes home to the CTA, so each claim is «↑ to the nearest row,
-    // A» (act → verify → retry: the count of rows is the server's answer).
-    for (let left = await rows.count(); left > 0; left--) {
-      await page.keyboard.press('ArrowUp');
-      await expect(rows.nth(left - 1), 'a gain row under the cursor').toHaveClass(/--focused/);
+    const worth = page.locator('.con-start__gainrow:not(.con-start__gainrow--empty)');
+    for (let left = await worth.count(); left > 0; left--) {
+      await expect.poll(async () => {
+        if (await worth.nth(left - 1).evaluate((el) => el.classList.contains('con-start__gainrow--focused'))) {
+          return true;
+        }
+        await page.keyboard.press('ArrowUp');
+        return false;
+      }, {timeout: 20_000, message: 'a gain row under the cursor'}).toBe(true);
+      const total = await rows.count();
       await page.keyboard.press('Enter');
-      await expect(rows, `${left - 1} gain row(s) left`).toHaveCount(left - 1, {timeout: 20_000});
+      await expect(rows, 'the claimed row is gone').toHaveCount(total - 1, {timeout: 20_000});
     }
+    await expect(page.locator('.con-start__gainrow--empty'), 'the empty hand\'s M€ stay — nothing to take yet').toHaveCount(1);
+    await expect(page.locator('.con-start__gainrow--empty .con-start__gainrow-verb')).toHaveText(/Пока нечего/i);
     await page.keyboard.press('Enter');
     await expect(page.locator('.con-start'), 'the workspace lets go of the screen').toHaveCount(0, {timeout: 20_000});
     const counter = page.locator('.con-status__pstatus-counter').first();

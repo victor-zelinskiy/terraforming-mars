@@ -97,7 +97,7 @@
               class="con-hand__salebar-item con-hand__salebar-item--answer"
               :class="{'con-hand__salebar-item--zero': sale.count === 0}"
               :data-sale-answer="a.source">
-          <span class="con-hand__salebar-spark" aria-hidden="true">⚡</span>
+          <span class="con-hand__salebar-spark con-sign con-sign--bolt" aria-hidden="true">⚡</span>
           <template v-if="a.icon !== ''">
             <b class="con-hand__salebar-num">+{{ a.shown }}</b>
             <i :class="answerIconClass(a.icon)" class="con-hand__salebar-mc" aria-hidden="true"></i>
@@ -475,7 +475,7 @@
            misleading "conditions not met". (See
            `src/common/availability/AvailabilityBlocker.ts`.) -->
       <template v-else-if="softBlocked">
-        <span class="con-cards__verdict con-cards__verdict--notnow"><span aria-hidden="true">⏳</span> {{ $t('Not now') }}</span>
+        <span class="con-cards__verdict con-cards__verdict--notnow"><span class="con-sign con-sign--hourglass" aria-hidden="true">⏳</span> {{ $t('Not now') }}</span>
         <span class="con-hand__reason con-hand__reason--bar con-hand__reason--turn">{{ $t(softReason) }}</span>
       </template>
       <!-- Real rule blockers: the SHARED cardAvailability view (the same one

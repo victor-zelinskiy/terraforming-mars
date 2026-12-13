@@ -26,7 +26,7 @@
         </div>
         <!-- …and what the TABLE answers to it, read with its cause: «⚡ Марсианское оптоволокно +4». -->
         <div v-for="reaction in row.reactions ?? []" :key="reaction.key" class="con-dossier-row__react" data-dossier-reaction>
-          <span class="con-dossier-row__react-bolt" aria-hidden="true">⚡</span>
+          <span class="con-dossier-row__react-bolt con-sign con-sign--bolt" aria-hidden="true">⚡</span>
           <span class="con-dossier-row__react-name" v-i18n>{{ reaction.label }}</span>
           <span class="con-dossier-row__react-val" :key="reaction.delta.amount">
             <span class="con-dossier-row__line-ico" :class="reactionIconClasses[reaction.key]" aria-hidden="true"></span>

@@ -9,7 +9,7 @@
            :ref="(el) => setChipRef(t.id, el as HTMLElement | null)">
         <!-- The token IS the dock chip it becomes (or was): the spark + the effect's badge on the class's capsule — never
              a bare plate, which read as part of the card's own printed plate it was born on (the 4K storyboard). -->
-        <span class="con-armfly__spark" aria-hidden="true">⚡</span>
+        <span class="con-armfly__spark con-sign con-sign--bolt" aria-hidden="true">⚡</span>
         <span v-if="t.view.kind === 'requirementWaiver'" class="con-armed__struck">{{ $t('Reqs') }}</span>
         <PremiumPartyRequirementGlyph v-else-if="t.view.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq con-armed__pprq--chip" />
         <span v-else class="con-armed__badge">{{ t.view.badge }}</span>

@@ -589,7 +589,6 @@
                     </span>
                     <span class="con-composer__playslot-read">
                       <b class="con-composer__playslot-name" data-law-play-name>{{ $t(lawPlayResultOf(item.choice)!.cardName) }}</b>
-                      <span class="con-composer__playslot-cost"><ActionEffectChip :effect="lawPlayCostChip(item.choice)" /></span>
                       <span v-if="lawPlayOpenedByLaw(item.choice)" class="con-composer__playslot-eased" data-law-play-eased>✓ {{ lawPlayThanksText }}</span>
                       <span class="con-composer__playslot-total" data-law-play-total>{{ lawPlayTotalLine(item.choice) }}</span>
                     </span>
@@ -1150,7 +1149,7 @@ import {buildOrItems, orItemResponse, nestedPickHostable, ConsoleOrItem} from '@
 import {TableTargetStand, isTableTargetStand, tableTargetBotStand, tableTargetCardPick, tableTargetOf} from '@/client/console/played/tableTargetZone';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {DeclineModel, declineIsButton, declineResponse, optionalChoiceOf, optionalPickInputOf} from '@/client/console/optionalChoice';
-import {effectsAfterPrice, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf} from '@/client/console/afterPrice';
+import {effectsAfterPrice, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf, withPlayedCard} from '@/client/console/afterPrice';
 import {paymentLanes, megacreditsAvailable, paymentCovers, paymentFromCounts, initialCounts, dialLaneCount, buildPaymentView, PaymentView, PaymentSourceRow, editableRows, quickAdjustRow} from '@/client/console/paymentPlan';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
@@ -2863,7 +2862,7 @@ const heroCostLive = computed((): ReadonlyArray<ActionEffect> => {
   return formulaFollowingParts(out, answeredPartChips.value, 'cost');
 });
 const heroCost = computed((): ReadonlyArray<ActionEffect> => {
-  return effectsAfterPrice(heroCostLive.value, stockPrice.value);
+  return withPlayedCard(effectsAfterPrice(heroCostLive.value, stockPrice.value), lawPlayCaptured.value?.payment as Partial<Record<string, number>> | undefined);
 });
 /** WHAT THE DIALLED PAYMENTS TAKE FROM THE STOCK — the action's price leaves first (`afterPrice.ts`). */
 const stockPrice = computed((): StockPrice => {
@@ -5333,9 +5332,6 @@ function lawPlayCardModel(c: ComposerChoice): CardModel | undefined {
 /** The law is what lets the chosen card through (a global requirement met ONLY thanks to the waiver). */
 function lawPlayOpenedByLaw(c: ComposerChoice): boolean {
   return lawPlayCardModel(c)?.requirementEasing?.some((e) => e.decisive) === true;
-}
-function lawPlayCostChip(c: ComposerChoice): ActionEffect {
-  return {direction: 'cost', icon: 'megacredits', amount: lawPlayResultOf(c)?.cost ?? 0};
 }
 /** «6 M€ for the law + 4 M€ for the card = 10 M€» — the law's bill (its preview chip) and the card's charged price. */
 function lawPlayTotalLine(c: ComposerChoice): string {
