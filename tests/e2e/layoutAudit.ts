@@ -457,6 +457,78 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     runs.push({el, m, ink: ink ?? [left, top, right - left, bottom - top]});
   }
 
+  // ── A MARK IS NEVER LEFT ALONE AT THE EDGE OF A LINE ─────────────────────
+  // The facts of a line are parted by a dot, and the line wraps where it must: the dot stays at the end of the first line with
+  // nothing after it («КЛЕТКА ПОЛЯ ·» over «Бонус размещения»), or the colon behind a chip opens the next («: 2 делегата»).
+  // Asked of the glyphs themselves: where the mark stands and where the first letter behind it (before it) does.
+  const measured = new Map(runs.map(({el, m}) => [el, m]));
+  const pieces: Array<{node: Node, el: Element, text: string, first: number, last: number}> = [];
+  const again = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = again.nextNode(); node !== null; node = again.nextNode()) {
+    const el = node.parentElement;
+    const text = node.nodeValue ?? '';
+    // (A card's print is its own sheet, drawn at whatever size it stands at — the formula's «:» is a sign of it, not of a line.)
+    if (el !== null && measured.has(el) && text.trim() !== '' && el.closest(unitsSelector) === null) {
+      pieces.push({node, el, text, first: text.search(/\S/), last: text.trimEnd().length - 1});
+    }
+  }
+  const glyphAt = (p: {node: Node}, at: number): DOMRect | undefined => {
+    range.setStart(p.node, at);
+    range.setEnd(p.node, at + 1);
+    return Array.from(range.getClientRects()).find((r) => r.width > 0 && r.height > 0);
+  };
+  /** Do two pieces stand in ONE flow that wraps — words of one line, not two lines by design? */
+  const oneFlow = (a: Element, b: Element): boolean => {
+    let host: Element | null = a;
+    while (host !== null && !host.contains(b)) {
+      host = host.parentElement;
+    }
+    if (host === null) {
+      return false;
+    }
+    const cs = getComputedStyle(host);
+    if (cs.display.includes('grid') || (cs.display.includes('flex') && (cs.flexDirection.startsWith('column') || cs.flexWrap === 'nowrap'))) {
+      return false;
+    }
+    // (In a flow of words a child that opens a line of its own does it by its display — a flex line takes any child as a word.)
+    const inWords = (end: Element): boolean => {
+      for (let c: Element | null = end, depth = 0; c !== null && c !== host; c = c.parentElement, depth++) {
+        const own = getComputedStyle(c).display;
+        if (depth > 3 || (c.parentElement === host && !cs.display.includes('flex') && !own.startsWith('inline') && own !== 'contents')) {
+          return false;
+        }
+      }
+      return true;
+    };
+    return inWords(a) && inWords(b);
+  };
+  const below = (a: DOMRect | undefined, b: DOMRect | undefined): boolean => a !== undefined && b !== undefined && b.top >= a.bottom - 1;
+  const beside = (a: DOMRect | undefined, b: DOMRect | undefined): boolean => a !== undefined && b !== undefined && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5 * Math.min(a.height, b.height);
+  pieces.forEach((p, i) => {
+    const m = measured.get(p.el);
+    if (m === undefined || m.hang !== undefined) {
+      return;
+    }
+    const before = pieces[i - 1];
+    const after = pieces[i + 1];
+    const opening = /^[:;,.!?)»]/.exec(p.text.slice(p.first));
+    if (opening !== null && before !== undefined && oneFlow(before.el, p.el) && below(glyphAt(before, before.last), glyphAt(p, p.first))) {
+      m.hang = {edge: 'start', mark: opening[0]};
+      return;
+    }
+    for (const found of p.text.matchAll(/[·•|›]/g)) {
+      const at = found.index;
+      const mark = glyphAt(p, at);
+      const led = at > p.first || (before !== undefined && oneFlow(before.el, p.el) && beside(glyphAt(before, before.last), mark));
+      const rest = p.text.slice(at + 1).search(/\S/);
+      const next = rest >= 0 ? glyphAt(p, at + 1 + rest) : after !== undefined && oneFlow(p.el, after.el) ? glyphAt(after, after.first) : undefined;
+      if (led && below(mark, next)) {
+        m.hang = {edge: 'end', mark: found[0]};
+        return;
+      }
+    }
+  });
+
   // ── WHAT A BOX PAINTS ────────────────────────────────────────────────────
   const alphaOf = (color: string): number => {
     const m = /rgba?\(([^)]+)\)/.exec(color);

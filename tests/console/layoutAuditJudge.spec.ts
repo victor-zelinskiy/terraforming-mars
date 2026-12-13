@@ -369,6 +369,14 @@ describe('e2e layout-honesty judge', () => {
       expect(kinds(screen([text({text: 'x', template: '${0}', under: [0.9, 0.9, 0.9]})])), 'a blank under another layer is not on the screen').to.deep.equal([]);
     });
 
+    it('A MARK PARTS TWO THINGS OF ONE LINE: a dot alone at a line\'s end and a line that opens with a colon are named — hidden ones are not', () => {
+      const left = judgeLayout(screen([text({sig: 'span.con-src__plate-sep', text: '·', line: 24, hang: {edge: 'end', mark: '·'}})]));
+      expect(left.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['hang', 'text/hang/span.con-src__plate-sep', 24]]);
+      expect(left[0].detail).to.contain('alone at the end of a line');
+      expect(judgeLayout(screen([text({text: ': 2 делегата', hang: {edge: 'start', mark: ':'}})]))[0].detail).to.contain('opens with the «:»');
+      expect(kinds(screen([text({hang: {edge: 'end', mark: '·'}, under: [0.9, 0.9, 0.9]}), text()])), 'under another layer; a run with no mark').to.deep.equal([]);
+    });
+
     it('A PICTURE IS SHOWN WHOLE: a sprite painted at its file\'s size in a smaller box is named with both sizes', () => {
       const art = judgeLayout({viewport: [3840, 2160], page: [3840, 2160], texts: [], skipped: 0, crops: [
         {sig: 'i.con-tans__unit', label: '', box: [2281, 1137, 30, 30], art: [512, 512], own: [38, 38], file: 'fighter.png'}]});

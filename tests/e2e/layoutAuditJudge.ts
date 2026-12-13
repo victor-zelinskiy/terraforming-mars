@@ -56,6 +56,9 @@
  *                        filled, a group of forms `{поколение|поколения|поколений}` nobody chose from. The overview of the
  *                        game printed one on the couch (2026-12-13): a sentence built of tokens went past the pipeline that
  *                        resolves whole strings, and every class asked how the words stand, none whether they are words.
+ *   · `text/hang`      — A MARK PARTS TWO THINGS OF ONE LINE: a dot left at the end of a line whose second half went to the next
+ *                        («КЛЕТКА ПОЛЯ ·» over «Бонус размещения»), or a line that opens with the colon of the one before it
+ *                        («: 2 делегата» under a chip). Five were found by an eye in a week (2026-12-13).
  *   · `art/cropped`    — A PICTURE IS SHOWN WHOLE: a sprite whose rule says no size is painted at its file's own, and a box of
  *                        twenty pixels shows its upper left corner. The Parliament's answer stage drew a grey triangle after
  *                        «ШАГ КАРЬЕРЫ +1» for three weeks (found by an eye, 2026-12-13): every class read the words, none the art.
@@ -102,6 +105,9 @@ export type TextMeasure = {
   em?: number,
   /** The translation's own notation standing in the run — an unfilled slot, an unresolved group of word forms (absent — none). */
   template?: string,
+  /** A mark of the run stands alone at the edge of a line: a separator with nothing after it, or a sign of punctuation with
+   *  nothing before it (absent — none does, or the read is older than the question). */
+  hang?: {edge: 'start' | 'end', mark: string},
   /** An unrelated picture the engine paints OVER the run (absent — nothing does, or the read is older than the
    *  question): its signature, at how many of the points asked, and the share of the viewport their nearest common
    *  ancestor takes (a part of the screen, or the screen) — and the share of THAT ancestor the cover itself takes
@@ -175,7 +181,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'cropped' | 'squeezed' | 'missing';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'cropped' | 'squeezed' | 'missing';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -405,6 +411,14 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       findings.push({
         cls: `copy/template/${t.sig}`, kind: 'template', sig: t.sig, label: t.label, px: 0,
         detail: `the screen shows the translation's own notation: «${t.template}» in «${t.text}»`,
+      });
+    }
+  }
+  for (const t of read.texts) {
+    if (t.hang !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t)) {
+      findings.push({
+        cls: `text/hang/${t.sig}`, kind: 'hang', sig: t.sig, label: t.label, px: r1(t.line ?? t.box[3]),
+        detail: t.hang.edge === 'end' ? `«${t.text}» leaves its «${t.hang.mark}» alone at the end of a line` : `a line opens with the «${t.hang.mark}» of the one before it: «${t.text}»`,
       });
     }
   }
