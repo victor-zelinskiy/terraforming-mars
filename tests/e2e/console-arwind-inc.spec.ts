@@ -6,6 +6,7 @@ import {sequenceOf} from './observeCore';
 import {closeSitting, closeSittingAs, enterSittingByPass, turnTo, waitSittingAtRest} from './parliamentDrive';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {armWitness, witnessOf} from './witness';
+import {readSettled} from './settledRead';
 
 /**
  * TR78 ARWIND INC. — a WALK OF THE CAREER owes a fighter per step (`ICard.onAgendaWalked`: ONE answer per walk), the
@@ -300,6 +301,15 @@ test.describe('Arwind Inc. · a walk of the Career answered by the table, on one
     await settle(page, {timeoutMs: 20_000});
     await expect.poll(async () => (await crumbText(page)).toUpperCase(), {timeout: 10_000,
       message: 'the crumb: the quest\'s flow, the stage «ИСТРЕБИТЕЛЬ»'}).toMatch(/ПРЕДСЕДАТЕЛЬСТВО.*ИСТРЕБИТЕЛЬ/);
+    // THE STAGE TAKES THE ROOM it stands in: of a stage as tall as its content the pick solved its cards for that content,
+    // and they stood at half their size over an empty third of the table.
+    const room = await readSettled(page, () => page.evaluate((stage) => {
+      const guest = document.querySelector(stage)?.getBoundingClientRect();
+      const body = document.querySelector('[data-parl-body]')?.getBoundingClientRect();
+      return guest === undefined || body === undefined ? null : {guest: Math.round(guest.height), body: Math.round(body.height)};
+    }, STAGE));
+    expect(room, 'the stage and the table\'s cell are on screen').not.toBeNull();
+    expect(room!.guest / room!.body, `the answer stage fills the table's cell (${JSON.stringify(room)})`).toBeGreaterThan(0.9);
     await shoot(page, 'B1-quest-question');
     await armTransferWitness(page);
     await pickHosted(page, ANSWER_ZONE, SHIPS);
