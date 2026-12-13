@@ -1165,6 +1165,12 @@
     --eg-medal-d: 1.2rem;
     --eg-medal-fs: 0.9rem;
 }
+/* …and where the last row would hold ONE medallion (the champion's four of a campaign, three and one), the rows are evened. */
+.con-eg__medals[data-eg-medals-even] {
+    display: grid;
+    grid-template-columns: repeat(var(--eg-medal-cols, 2), auto);
+    justify-content: center;
+}
 .con-eg__medal--zero .con-eg__medal-val { color: rgba(150, 175, 205, 0.55); }
 .con-eg__medal--minus .con-eg__medal-val { color: #eb8f8f; }
 
