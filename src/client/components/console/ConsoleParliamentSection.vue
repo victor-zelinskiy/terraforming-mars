@@ -3203,6 +3203,13 @@ async function runWalk(): Promise<void> {
       const worldRead = stage === 'reward' && parliamentWorldBeatState.receiptShowing;
       // «ИСТРЕБИТЕЛЬ» (TR78): the enactment page held after its ПОВЕСТКА while the chain waited on a table's answer —
       // the answer has let the support and the enactment through, and the page plays them now (the same page).
+      // …and a page CUT inside that ПОВЕСТКА (the player collapsed the sitting while the step played) has said nothing: it
+      // is booked as played from its first beat, so nothing of it plays again, and the question waited for a word nobody
+      // was left to say (#419 — `X Inspect · B Collapse` for as long as the player stayed). The walk stands on a played
+      // page the chain is paused at: there is nothing more to tell before the question.
+      if (stage === 'enact' && sittingStagePlayed(key, stage) && careerPausedAt(model.value?.phase) && !careerAgendaTold(key)) {
+        noteCareerAgendaTold(key);
+      }
       const careerResume = stage === 'enact' && careerResumeOwed(key, model.value?.phase);
       if (!sittingStagePlayed(key, stage) || receipt || ledgerRead || worldRead || careerResume || (stage === 'reward' && (rewardPending.value || tableReceiptOwed.value))) {
         notePlayedSittingStage(key, stage);
