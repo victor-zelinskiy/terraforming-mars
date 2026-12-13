@@ -151,6 +151,9 @@ export type LivenessSample = {
    * played, the Parliament's walk standing on its card step, the player reading «ИНФОРМАЦИЯ › соперник» over it — the
    * arbiter called ten seconds of reading «stall (unserved) … holder: beat», expired the reveal's claims, tore the
    * walk's beat down under the screen, and the hand's frame was then concluded as stale.
+   * …AND A DRAWN CARD THAT OFFERS ITS TAKE is the player's time by the same law (`drawnRevealOffersTake` — the reveal's own
+   * word: ready, nothing in flight, a card still to take). The same walk with no look over it: the card of step ⑦ read
+   * for ten seconds was the same stall, and a hold nobody released (#421) was all that had kept it from being called.
    */
   playerLook?: boolean;
   /**
