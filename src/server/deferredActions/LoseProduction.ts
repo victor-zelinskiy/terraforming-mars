@@ -5,6 +5,11 @@ import {Priority} from './Priority';
 
 export type Options = {
   count?: number;
+  /**
+   * What of `count` the seat owes out of what it HAS (`AresHandler.owedProduction`) — less than the whole where the play
+   * itself gives some of it first (Immigrant City answers its own city with 1 M€ production). Absent → all of it.
+   */
+  owed?: number;
 }
 
 export class LoseProduction extends DeferredAction {
@@ -14,6 +19,11 @@ export class LoseProduction extends DeferredAction {
     public options: Options = {},
   ) {
     super(player, Priority.LOSE_RESOURCE_OR_PRODUCTION);
+  }
+
+  /** The steps this reduction still has a claim on — counted by every placement judged while it waits in the queue. */
+  public get owed(): number {
+    return this.options.owed ?? this.options.count ?? 1;
   }
 
   public execute() {
