@@ -2354,6 +2354,31 @@ html.con-profile-tv {
     .cmap__rail-note,
     .cmap__seat-status,
     .con-album__chip { font-size: var(--con-t-floor); }
+    /* A SEAT'S LEGACY («Наследие»): half of the couch's panel stood empty under cards of 6.6rem, and every line beside them was
+       under the floor. The cards and the certificates take the room there is, two to a row; the ledger keeps its own words' width. */
+    .cleg__grid { gap: 1rem; }
+    .cleg__zone--facts { flex: 0 1 15rem; }
+    .cleg__card {
+        width: 8.2rem;
+        height: 11.8rem;
+        > :is(.card-container, .pcard) { zoom: calc(0.509 * var(--con-ui-scale, 1)); }
+    }
+    .cleg__tcard {
+        width: 8.2rem;
+        > .con-tender { --tender-w: 8.2rem; }
+    }
+    .cleg__cap,
+    .cleg__origin,
+    .cleg__note,
+    .cleg__muted,
+    .cleg__tname,
+    .cleg__tline,
+    .cleg__fact-label,
+    .cleg__fact-status,
+    .cleg__title-text { font-size: var(--con-t-floor); }
+    /* «МАКС.» is part of the number it stands by. */
+    .con-iyield .con-iyield__max { font-size: var(--con-t-floor); }
+    .con-iyield--onenum .con-iyield__horizon { font-size: var(--con-t-floor); }
     /* Profiles / friends / rollback / the dev surfaces — the floor only, no relayout. */
     .cm-admin__scope,
     .cm-admin__gen-pill,
