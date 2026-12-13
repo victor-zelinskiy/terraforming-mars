@@ -253,8 +253,8 @@ test('an external draw: announced → A opens the workspace → take one, take a
   // sticky across consumed presses) and never a false «close» affordance.
   // ⚠️ innerText is the RENDERED text — the bar upper-cases via CSS.
   const bar = opened.bar.toUpperCase();
-  expect(bar, 'the bar advertises the take').toContain('ЗАБРАТЬ КАРТУ');
-  expect(bar, 'the bar advertises take-all').toContain('ЗАБРАТЬ ВСЕ');
+  expect(bar, 'the bar advertises the take').toContain('ВЗЯТЬ КАРТУ');
+  expect(bar, 'the bar advertises take-all').toContain('ВЗЯТЬ ВСЁ');
   expect(bar, 'no back/close affordance on a locked workspace').not.toContain('НАЗАД');
 
   // ── 2 · A takes ONE: the taken card leaves the row AFTER it has landed in the dock
@@ -272,7 +272,7 @@ test('an external draw: announced → A opens the workspace → take one, take a
 
   // ── 3 · B takes ALL the rest (two cards, one answer, the stack intake).
   await press(page, 'Escape', 3200);
-  expect(sequence.taken(), '«Забрать все» submitted the remainder').toBe(3);
+  expect(sequence.taken(), '«Взять всё» submitted the remainder').toBe(3);
 
   // ── 4 · THE END: the workspace folds once the flight lands; nothing
   //        stranded, nothing deferred, no plate left behind.

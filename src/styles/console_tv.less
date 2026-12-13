@@ -2212,6 +2212,15 @@ html.con-profile-tv {
         > .pcard-mech-group { flex: 0 0 auto; padding-top: 0; border-top: 0; }
     }
 
+    /* …and the head of four gives up the second line it reserved: every name of a party stands on ONE line of a tile half the zone
+       wide, while the formula under it was fitted to what that empty line left (digits of 16 px on the 4K frame). */
+    .con-parl .con-parl__effects--q {
+        .con-parl__effects-name { min-height: 0; }
+        .con-parl__effects-row:not(.con-parl__effects-row--law) .con-parl__effects-name { white-space: nowrap; }
+        .con-parl__effects-row { gap: .1rem; padding: .35rem .55rem .3rem; }
+    }
+    .con-parl .con-parl__effects-formula .con-pformula__mech .pcard__mech { padding: 0; }
+
     /* THREE NAMES THAT STOOD CUT BESIDE A FREE LINE (#400): a resolution's name in the seat's parliament takes a second line
        beside its verdict; the corporation of the start's future rail drops under the kicker when the two do not fit on one;
        the finale's «КОРПОРАЦИЯ · СЛОЖНОСТЬ» gives its tracking back before it gives a letter. */
@@ -2219,6 +2228,8 @@ html.con-profile-tv {
     .con-start__hudprev-head { flex-wrap: wrap; row-gap: .1rem; }
     .con-start__hudprev-corp { overflow: visible; }
     .con-eg__corp { letter-spacing: .02em; }
+    /* …and beside the face, where the seat has the height, it takes a second line before it is cut («INTERPLANETARY CINEMA…» of the winner). */
+    .con-eg__rows--side .con-eg__corp { white-space: normal; overflow: visible; text-wrap: balance; line-height: 1.15; }
 
     /* The influence's «+N» rides its host's `em` — and in the seat's parliament the big number carries its own size, so the tab
        took the plate's: 25 px wide beside a «3» of 110. */

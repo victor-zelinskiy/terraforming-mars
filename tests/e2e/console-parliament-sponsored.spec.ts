@@ -356,10 +356,10 @@ for (const preset of PRESETS) {
       const take = page.locator('.con-extdraw');
       await expect(take, 'the take surface is on screen').toHaveCount(1, {timeout: 90_000});
       const bar = page.locator('.con-cmdbar');
-      await expect(bar, 'the take\'s verb on the bar').toContainText('Забрать карту', {timeout: 20_000});
+      await expect(bar, 'the take\'s verb on the bar').toContainText('Взять карту', {timeout: 20_000});
       expect(await pressUntil(page, 'KeyY', async () => await page.locator('.con-info').count() > 0, {tries: 3, settleMs: 1500}), 'Y opens the Info').toBe(true);
       expect(await pressUntil(page, 'KeyY', async () => await page.locator('.con-info').count() === 0, {tries: 3, settleMs: 1500}), 'Y closes it').toBe(true);
-      await expect(bar, 'the take\'s verb stands again').toContainText('Забрать карту', {timeout: 10_000});
+      await expect(bar, 'the take\'s verb stands again').toContainText('Взять карту', {timeout: 10_000});
       expect(await pressUntil(page, 'Enter', async () => (await wireOf(request, playerId)).thisPlayer.cardsInHandNbr > hand, {tries: 4, settleMs: 2000}),
         'A takes').toBe(true);
     });
