@@ -46,10 +46,11 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
+import {gsap} from 'gsap';
 import {$t} from '@/client/directives/i18n';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
-import {discardPileStands, discardPileState, noteDiscardPileClosed, registerDiscardPileEls} from '@/client/console/discardPile/discardPile';
+import {discardPileStands, discardPileState, noteDiscardPileClosed, registerDiscardPileEls, reseatDiscardPile} from '@/client/console/discardPile/discardPile';
 import {cardDiscardState} from '@/client/console/cardDiscard/cardDiscardState';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 
@@ -58,9 +59,14 @@ const ENTER_MS = 260;
 const LEAVE_MS = 240;
 
 defineOptions({name: 'ConsoleDiscardPile'});
+const props = defineProps({
+  /** The board's right rail is not drawn — a workspace stands in its zone (the shell's own word, `con-root--rail-replaced`). */
+  railReplaced: {type: Boolean, default: false},
+});
 
 const slot = useTemplateRef<HTMLElement>('slot');
 const stack = useTemplateRef<HTMLElement>('stack');
+const root = useTemplateRef<HTMLElement>('root');
 const state = discardPileState;
 const pulsing = ref(false);
 const rootStyle = computed((): Record<string, string> => {
@@ -107,10 +113,23 @@ watch(() => state.pulseNonce, (nonce: number): void => {
     pulsing.value = !consoleReducedMotionActive();
   });
 });
+// (After the paint the shell's class belongs to: the home is read off the rail as it stands now.)
+watch(() => props.railReplaced, (): void => {
+  const away = reseatDiscardPile();
+  const el = root.value ?? undefined;
+  if (Math.abs(away) > 1 && el !== undefined) {
+    void nextTick(() => {
+      gsap.fromTo(el, {x: away}, {x: 0, duration: consoleMotionMs(ENTER_MS) / 1000, ease: 'power2.inOut', clearProps: 'transform'});
+    });
+  }
+}, {flush: 'post'});
 onMounted(() => {
   register();
 });
 onBeforeUnmount(() => {
+  if (root.value !== null) {
+    gsap.killTweensOf(root.value);
+  }
   registerDiscardPileEls(undefined, undefined);
 });
 </script>
