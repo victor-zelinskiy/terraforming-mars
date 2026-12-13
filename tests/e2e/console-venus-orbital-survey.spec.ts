@@ -188,7 +188,7 @@ test.describe(`P88 Venus Orbital Survey · the split reveal · ${PRESET.id}`, ()
       {name: VENUS, companion: true},
       {name: OTHER, companion: false},
     ]);
-    await expect(page.locator(`${HOST} [data-companion-verdict]`), 'the companion\'s verdict, in words').toContainText('Карта Венеры — в руку бесплатно');
+    await expect(page.locator(`${HOST} [data-companion-verdict]`), 'the companion\'s verdict, in words').toContainText('В руку бесплатно');
     await expect.poll(async () => (await crumbText(page)).toUpperCase(), {message: 'the same flow, the tail moved forward'})
       .toMatch(new RegExp(`${CARD_RU}.*ПОКУПКА`));
     await shoot(page, 'a2-stage');
