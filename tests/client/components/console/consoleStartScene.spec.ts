@@ -43,7 +43,7 @@ import {
 import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
 import {heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {waitTable} from '@/client/console/kernel/flowScope';
-import {reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
+import {currentRevealEvent, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {pushWorkspaceFrame, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {resetWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
 import {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
@@ -1096,6 +1096,34 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
     expect(reseatProxies(), 'nothing flew').to.have.length(0);
     expect(warns.filter((w) => w.startsWith('[invariant] start-emerge:no-geometry')), 'a screen that paints nothing shows no card appearing').to.deep.equal([]);
     expect(seatCard(wrapper).exists(), 'the source still presides over its step').to.eq(true);
+  });
+
+  it('ONE SOURCE ON THE SCREEN — a second batch in a row re-seats its own card: the head and the seat never name two (#420)', async () => {
+    measurePlaces();
+    const id = 'p-merge-two-batches';
+    const wrapper = mountMerge(mergeView(id));
+    paintTheStart(wrapper);
+    await settleScene();
+    await pressMerge(wrapper);
+    await landAndAnswer(wrapper, id);
+    const ended = startPostCommit();
+    await settleScene(3000, 60);
+    await ended;
+    landEveryMotion();
+    await settleScene(2000, 40);
+    const seated = (): string | undefined => wrapper.find('[data-embed-source-slot]').attributes('data-start-seat-card');
+    expect(seated(), 'premise: the first batch\'s card presides').to.eq(MERGED);
+    // …another action drew for this seat meanwhile: its batch is next, and it comes on with no empty table between.
+    const [first] = answerView(id).cardDrawReveals ?? [];
+    const second = {...first, id: 32, source: {type: 'card', cardName: LINEAGE}, segments: [{source: {type: 'card', cardName: LINEAGE}, count: 1}]} as CardDrawRevealModel;
+    reconcileDrawnCards([second]);
+    for (let i = 0; i < 4; i++) {
+      await settleScene(1500, 30);
+      landEveryMotion();
+    }
+    await settleScene();
+    expect(currentRevealEvent()?.id, 'premise: the second batch stands').to.eq(32);
+    expect(seated(), 'the seat follows the batch').to.eq(LINEAGE);
   });
 
   it('A FACE THAT NEVER COMES IS ONE STALL LINE — never a NOTE, never two ceilings and an invariant for one story', async () => {

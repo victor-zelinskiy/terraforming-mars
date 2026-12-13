@@ -2916,9 +2916,16 @@ const startEffectBeat = computed((): 'idle' | 'staged' | 'depart' | 'landed' | '
   // ('shipping' is earlier still: the card stands while its price leaves the rail).
   return playedHeroHolding() && playedHeroState.phase !== 'preparing' && playedHeroState.phase !== 'shipping' ? 'depart' : 'staged';
 });
-/** Presence key of the live drawn-reveal event (claim lifecycle driver). */
+/** The live drawn-reveal event's key — which batch stands, '' for none (claim lifecycle driver). */
 const revealEventKey = computed((): string => {
-  return currentRevealEvent() === undefined ? '' : 'ev';
+  const event = currentRevealEvent();
+  return event === undefined ? '' : `ev:${event.id}`;
+});
+/** The card of the viewer's table the standing batch was drawn by — undefined: it has another kind of source, or another seat's. */
+const batchSourceCard = computed((): CardName | undefined => {
+  const source = currentRevealEvent()?.source;
+  const name = source?.type === 'card' ? source.cardName : undefined;
+  return name !== undefined && props.playerView.thisPlayer.tableau.some((c) => c.name === name) ? name : undefined;
 });
 /** The ceremony status rail: the focused queue card's NAME (the SOURCE
  *  card while an embedded reveal owns the zone). */
@@ -11520,6 +11527,14 @@ watch(() => revealEventKey.value, (now: string, was: string) => {
     if (outcome.sourceCard !== '') {
       void seat.take('effect', outcome.sourceCard as CardName);
     }
+    return;
+  }
+  // THE NEXT BATCH, WITH NO PAUSE BETWEEN (#420): another action drew while the first batch was still on the table. The head
+  // and L3 name the batch's own card; the seat held the one before it under the same word «ИСТОЧНИК». The seat follows the
+  // batch, and a batch no card of this table drew leaves it empty. (A stage's own card is not the effect's to move.)
+  if (now !== '' && was !== '') {
+    const next = batchSourceCard.value;
+    void (next === undefined ? seat.release('effect') : seat.take('effect', next));
     return;
   }
   if (now === '' && was !== '') {
