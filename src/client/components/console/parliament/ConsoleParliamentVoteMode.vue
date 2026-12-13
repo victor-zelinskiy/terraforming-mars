@@ -65,7 +65,7 @@
                      so a row that wraps on one card and not on the next moves the plate's CONTENT, never its box (the
                      stability law). Reserved for the table, never the card: one seat compares nothing (law 21). -->
                 <div v-if="seatsRowReserved || ledgerShown" class="con-parl__info-seats">
-                  <ConsoleVoteLedger class="con-parl__info-ledger-row" :chips="voteLedger" :subject="voteSubject" :cubeLogicalPx="16" />
+                  <ConsoleVoteLedger class="con-parl__info-ledger-row" :chips="voteLedger" :subject="voteSubject" :cubeLogicalPx="16" :parked="billGeometry" />
                 </div>
                 <div class="con-parl__info-own-head">
                   <span class="con-parl__info-kicker" data-parl-kicker="reading" data-parl-vote-late :data-parl-kicker-subject="voteInfo.reading.subject?.color">

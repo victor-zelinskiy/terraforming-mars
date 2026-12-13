@@ -490,6 +490,8 @@
    the editor only brings them UP, because now they label rows the player is
    about to edit. A colour change, so the table cannot move (contract §2). */
 .con-pay--expanded .con-payrow__cap { color: rgba(196, 216, 236, 0.62); }
+/* (The caption of the narrow leading number takes the free room at its left — «ДОПОЛНЯ…» stood cut beside an empty stretch of the row.) */
+.con-payrow__cell--used > .con-payrow__cap { max-width: none; overflow: visible; text-overflow: clip; }
 
 /* ── The verdict — unconditional, reserved height (contract §4) ─────────── */
 .con-paystatus {

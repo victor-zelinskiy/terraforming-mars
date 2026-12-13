@@ -29,7 +29,7 @@
           <template v-if="field.id === 'name'">
             <span class="cm-field__value">
               <span :class="{'cm-field__missing': currentName === ''}">{{ currentName !== '' ? currentName : $t('Name not set') }}</span>
-              <span class="cm-field__hint" aria-hidden="true"><GamepadGlyph control="confirm" />{{ $t('Change') }}</span>
+              <span v-if="i === cursor" class="cm-field__hint" aria-hidden="true"><GamepadGlyph control="confirm" />{{ $t('Change') }}</span>
             </span>
           </template>
 
@@ -90,7 +90,7 @@
           <!-- Remove -->
           <template v-else-if="field.id === 'remove'">
             <span class="cm-field__value cm-field__value--danger">
-              <span class="cm-field__hint" aria-hidden="true"><GamepadGlyph control="confirm" />{{ $t('Remove') }}</span>
+              <span v-if="i === cursor" class="cm-field__hint" aria-hidden="true"><GamepadGlyph control="confirm" />{{ $t('Remove') }}</span>
             </span>
           </template>
         </div>
@@ -103,7 +103,7 @@
       </div>
 
       <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Close') }}</span>
+        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Done') }}</span>
       </div>
     </div>
 

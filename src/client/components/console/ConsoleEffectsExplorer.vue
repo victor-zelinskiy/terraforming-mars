@@ -1199,6 +1199,10 @@ function ftileCanvasText(tile: ForecastTileVm): string {
   return translateText(law === '' ? 'Effect of this card' : law);
 }
 function ftileDesc(tile: ForecastTileVm): string {
+  // (A PARTY's answer has no card to quote: its reason says the rule — the tile stood with an empty right half.)
+  if (ftileParty(tile) !== undefined && tile.item.kind === 'fact') {
+    return textOf(tile.item.fact.reason, tile.item.fact.reasonTag);
+  }
   const entry = ftileEntry(tile);
   if (entry === undefined || (entry.effectNode === undefined && entry.renderRoot === undefined)) {
     return '';
@@ -1309,7 +1313,7 @@ function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
       what.text = translateText(CERTAINTY_LABEL[fact.certainty]);
     }
     if (factBeyondOwnEffect(fact)) {
-      what.note = translateText('Beyond the card\'s own effect');
+      what.note = translateText('Beyond its own effect');
     }
     if (fact.note !== undefined) {
       what.note = (what.note === undefined ? '' : what.note + ' · ') + textOf(fact.note);

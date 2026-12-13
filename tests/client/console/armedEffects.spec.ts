@@ -225,7 +225,7 @@ describe('the ONE-PLAY class on the client (TR49)', () => {
       };
       const v = buildCardAvailability({reasons: [reason], easing: [shifted]}, 'play')!;
       expect(v.severity).eq('blocked');
-      expect(v.reasons[0].modifiers).eq('With your modifiers: -4°C · ±2 ' + SD + ' · One play');
+      expect(v.reasons[0].modifiers).eq('With your modifiers: -4°C (±2 ' + SD + ' · One play)');
     });
 
     it('the zoom: a PLAYABLE hand entry still gets the eased panel', () => {

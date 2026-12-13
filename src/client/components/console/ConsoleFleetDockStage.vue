@@ -834,7 +834,11 @@ const resultChips = computed((): ReadonlyArray<ActionEffect> => {
   if (heldChips.value !== undefined) {
     return heldChips.value;
   }
-  const effects = cardEffects(props.preview?.effects ?? props.offerEffects);
+  // (The rating an ocean pays by itself arrives as a bare «+1» — beside rows that all say «now → then» it stood with an empty end.)
+  const rating = props.thisPlayer?.terraformRating;
+  const effects = cardEffects(props.preview?.effects ?? props.offerEffects).map((e) =>
+    rating !== undefined && e.icon === 'tr' && e.direction === 'gain' && e.current === undefined && e.vetoed === undefined && e.diverted === undefined ?
+      {...e, current: rating, resulting: rating + e.amount} : e);
   const fleet: ActionEffect = {
     direction: 'cost',
     icon: TRADE_FLEET_ICON,

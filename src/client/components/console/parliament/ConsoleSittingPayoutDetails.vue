@@ -2,6 +2,9 @@
   <div class="con-sitpd" data-sit-payout-details>
     <header class="con-sitpd__law" data-sitpd-law>
       <!-- THE RULE in the card's own formula — the constant every column below is read against. -->
+      <!-- (What it TAKES stands first — the printed order; the strip used to name the gains alone over columns that all began with «−10».) -->
+      <ConsoleInfluenceYield v-if="details.law.levy !== undefined" class="con-sitpd__rule" :yields="[]" :levy="details.law.levy"
+                             size="compact" :captions="false" data-sitpd-law-levy />
       <ConsoleInfluenceYield v-for="effect in details.law.effects" :key="effect.id" class="con-sitpd__rule" :yields="[ruleYield(effect)]"
                              size="compact" :captions="false" data-sitpd-rule :data-sitpd-rule-effect="effect.id" />
       <span v-if="details.law.recipients !== undefined" class="con-sitpd__rule-text" data-sitpd-rule>{{ grantRuleText(details.law.recipients) }}</span>

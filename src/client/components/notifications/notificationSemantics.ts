@@ -365,6 +365,31 @@ export function signOf(gains: ReadonlyArray<JournalImpactChip>, losses: Readonly
 }
 
 /**
+ * THE DISCARDS THAT ANSWER A DRAW THE VIEWER WAS SHOWN ON A SCENE OF ITS OWN (the reveal, the intake) — by event id, in the
+ * chain's order: each takes its cards from the draws told before it. A discard with no such draw behind it is the viewer's
+ * loss like any other and is not here.
+ */
+export function discardsOfToldDraws(chain: ReadonlyArray<GameEvent>, viewer: Color): ReadonlySet<number> {
+  const out = new Set<number>();
+  let told = 0;
+  for (const e of chain) {
+    if (e.player !== viewer) {
+      continue;
+    }
+    if (e.tags?.includes('revealed') === true || e.tags?.includes('external-intake') === true) {
+      told += (e.impact.cardsDrawn ?? 0) - (e.impact.cardsDiscarded ?? 0);
+      continue;
+    }
+    const thrown = e.impact.cardsDiscarded ?? 0;
+    if (thrown > 0 && thrown <= told) {
+      told -= thrown;
+      out.add(e.id);
+    }
+  }
+  return out;
+}
+
+/**
  * The VIEWER's own impact inside one correlation chain — the heart of the
  * "notification is about the viewer" hierarchy. Only meaningful when the viewer
  * is NOT the acting player (their own actions are either self-suppressed or
@@ -394,6 +419,7 @@ export function viewerImpactOfChain(chain: ReadonlyArray<GameEvent>, viewer: Col
   let transfer = false;
   let production = false;
   let vp = false;
+  const answered = discardsOfToldDraws(chain, viewer);
   // Track retreats bypass `mergeNet` (their text is a POSITION reading, not a
   // summable amount) and lead the losses.
   const trackLosses: Array<JournalImpactChip> = [];
@@ -457,6 +483,11 @@ export function viewerImpactOfChain(chain: ReadonlyArray<GameEvent>, viewer: Col
     // this one event is skipped: every other effect of the same action keeps
     // its chips, and the journal keeps the draw itself.
     if (e.tags?.includes('external-intake')) {
+      continue;
+    }
+    // …and a discard that only ANSWERS a draw told elsewhere (Pluto's «draw 1, then discard 1», asked): the viewer made it
+    // on the prompt, and beside a draw the band keeps silent about it read «ВЫ ПОТЕРЯЛИ · КАРТЫ −2» over a hand that had lost none.
+    if (answered.has(e.id)) {
       continue;
     }
     // …and the same for a draw the recipient is SHOWN in the drawn-cards reveal (every kept-whole batch) and a discard
