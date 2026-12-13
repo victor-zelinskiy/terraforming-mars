@@ -322,6 +322,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     if (!visible(el)) {
       continue;
     }
+    // (A SIGN's letter gives up its ink — the silhouette is drawn in its place, `console_text_signs.less`: it is no word on the screen.)
+    if (el.closest('.con-sign') !== null) {
+      continue;
+    }
     // (The docked fan stands behind the bar BY DESIGN — its crown is the design: the words on its cards are no more
     // «cut» by its layer than the cards are. 430 of one autopilot census's findings were these.)
     if (el.closest(unitsNotAsked) !== null) {
@@ -809,6 +813,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
           passingUnder(upper, lower)) {
           continue;
         }
+        // …AND A NOTICE OVER THE LINE IT HANGS BEFORE: the corner's card stands a few seconds over whatever line runs under
+        // that corner — its glass covers the line, its own keys answer it. Two words of ONE card still collide.
+        if (upper.closest('.con-notif') !== null && upper.closest('.con-notif') !== lower.closest('.con-notif')) {
+          continue;
+        }
         // (Once a pair, on the run that comes first in the document; the widest meeting of a run is the one kept.)
         const lo = Math.min(i, j);
         const hi = Math.max(i, j);
@@ -932,6 +941,41 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     empties.push({sig: sigOf(el), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)]});
   }
   out.empties = empties;
+
+  // ── A PICTURE LARGER THAN ITS BOX ───────────────────────────────────────────────────────────────────────────────
+  // (A sprite whose rule says no size — `background: url(…) no-repeat` — is painted at its file's own: a box of 1.2em
+  // shows a corner of it. The file's size is asked of the browser's own cache; a picture not read yet is asked on the
+  // next read — the audit's reads must agree, so an answer that arrives between two of them is never lost.)
+  const sizes = ((window as unknown as {__tmArtSizes?: Map<string, HTMLImageElement>}).__tmArtSizes ??= new Map<string, HTMLImageElement>());
+  const crops: Array<{sig: string, label: string, box: Box, art: [number, number], own: [number, number], file: string}> = [];
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('i, span, div, b, em'))) {
+    if (el.offsetWidth < 6 || el.offsetHeight < 6 || el.offsetWidth > 400 || el.offsetHeight > 400 || el.childElementCount > 0) {
+      continue;
+    }
+    const cs = getComputedStyle(el);
+    const url = /^url\("([^"]+\.(?:png|jpe?g|webp|avif))(?:\?[^"]*)?"\)$/.exec(cs.backgroundImage);
+    // (A position of its own is a sprite SHEET: the box is a window onto it by design.)
+    if (url === null || !/^auto( auto)?$/.test(cs.backgroundSize) || !/^(0%|50%) (0%|50%)$/.test(cs.backgroundPosition) || !visible(el) || through(el) < 0.3) {
+      continue;
+    }
+    let art = sizes.get(url[1]);
+    if (art === undefined) {
+      art = new Image();
+      art.src = url[1];
+      sizes.set(url[1], art);
+    }
+    if (!art.complete || art.naturalWidth === 0) {
+      continue;
+    }
+    if (art.naturalWidth > el.offsetWidth * 1.25 || art.naturalHeight > el.offsetHeight * 1.25) {
+      const r = el.getBoundingClientRect();
+      crops.push({
+        sig: sigOf(el), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)],
+        art: [art.naturalWidth, art.naturalHeight], own: [el.offsetWidth, el.offsetHeight], file: url[1].split('/').pop() ?? '',
+      });
+    }
+  }
+  out.crops = crops;
 
   // ── THE CURSORS ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** The thickness of the HARD RING a box-shadow list draws outside its box: the largest spread of a shadow that is
