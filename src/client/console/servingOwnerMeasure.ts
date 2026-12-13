@@ -208,7 +208,17 @@ function isLookRung(rung: string): boolean {
   return LOOK_RUNGS.has(rung.replace(/:open$/, ''));
 }
 /** A beat of the game that owns the moment and absorbs the press (bounded by its own hold). */
-const BEAT_RUNGS: ReadonlySet<string> = new Set(['alert', 'handoff', 'cinematic', 'settle', 'stagedBack', 'reveal', 'govScaleFocus', 'announce']);
+const BEAT_RUNGS: ReadonlySet<string> = new Set(['alert', 'handoff', 'cinematic', 'settle', 'stagedBack', 'reveal', 'govScaleFocus', 'announce', 'curtain']);
+
+/**
+ * THE RUNG OF A LAYER THE FOCUS ENGINE DRIVES (`focusScopes`), by its scope: `fallback:open` for the press that meets it,
+ * `fallback` after that. THE LOADING CURTAIN is no such layer of the player's: it is the game's own beat over everything,
+ * and a press under it is absorbed however many come — a page that boots slowly met two (the box, the player's game
+ * 253115), and the second read as a press the ladder had no owner for.
+ */
+export function layerRung(scopeId: string, met: boolean): string {
+  return scopeId === 'loadingScreen' ? 'curtain' : met ? 'fallback:open' : 'fallback';
+}
 
 function rungsOf(owner: string): ReadonlyArray<string> {
   const camel = owner.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());
