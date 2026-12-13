@@ -54,6 +54,13 @@ describe('keyEpisodeEngine (rework Iteration 15)', () => {
     const driver = eps.find((e) => e.id.startsWith('episode.driver'));
     expect(driver, 'driver episode').to.not.be.undefined;
     expect(driver!.role).to.eq('decisive_driver');
+    expect(driver!.textKey).to.contain('the decisive block of points');
+  });
+
+  it('LEVEL ON POINTS no block of points was decisive: the line says the M€ settled it', () => {
+    const c = ctx([pl('red', 'Nastya', 48, {primary: det('globalParams', 21)}), pl('blue', 'Victor', 48)], {margin: 0});
+    const driver = buildKeyEpisodes(c).find((e) => e.id.startsWith('episode.driver'));
+    expect(driver?.textKey).to.eq('The main line of ${0} was ${1}, yet the points came out level — the M€ settled the title.');
   });
 
   it('two different plans → a structural_contrast episode (never decisive)', () => {

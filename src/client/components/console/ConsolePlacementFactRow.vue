@@ -28,7 +28,7 @@
           <span class="con-dossier-row__react-name" v-i18n>{{ reaction.label }}</span>
           <span class="con-dossier-row__react-val" :key="reaction.delta.amount">
             <span class="con-dossier-row__line-ico" :class="reactionIconClasses[reaction.key]" aria-hidden="true"></span>
-            <b>{{ reaction.delta.direction === 'cost' ? '−' : '+' }}{{ reaction.delta.amount }}</b>
+            <b v-bind="own && reaction.paid === true ? promiseAttrs(poolStep(reaction.delta.icon, reaction.delta.amount, reaction.delta.production)) : {}">{{ reaction.delta.direction === 'cost' ? '−' : '+' }}{{ reaction.delta.amount }}</b>
           </span>
         </div>
       </div>
@@ -155,8 +155,9 @@ const nums = computed((): Record<string, string | number> => {
   if (!props.own || props.row.neutralDelta === true || d === undefined) {
     return {};
   }
-  if (props.row.paid === true && d.current === undefined) {
-    return promiseAttrs(poolStep(d.icon, -d.amount));
+  // A bare figure promises its step: the toll the press takes, the bonus and the party's answer it brings.
+  if (d.current === undefined) {
+    return props.row.paid === true ? promiseAttrs(poolStep(d.icon, d.direction === 'cost' ? -d.amount : d.amount, d.production)) : {};
   }
   // Counted on from what the press has already taken: the promise is its step, and the figure it ends at.
   if (d.chained === true && d.current !== undefined && d.resulting !== undefined) {

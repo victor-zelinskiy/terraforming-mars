@@ -292,7 +292,7 @@ describe('client/mainMenu/lobbyState', () => {
     held.forEach((answerIt) => answerIt());
     await flight;
     await settle();
-    expect(calls.length, 'the stop withdrew the replay: no request after it').to.eq(atStop);
+    expect(calls.slice(atStop), 'the stop withdrew the replay: no request after it').to.deep.eq([]);
   });
 
   it('stopping the watch leaves no timers or state behind', async () => {
@@ -304,6 +304,7 @@ describe('client/mainMenu/lobbyState', () => {
     const after = calls.length;
     // Nothing may fire once the menu is gone.
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(calls.length).to.eq(after);
+    // (By address: the stub hears every `fetch` of the page, so a request of somebody else's has to name itself.)
+    expect(calls.slice(after), 'asked after the stop').to.deep.eq([]);
   });
 });

@@ -628,6 +628,7 @@
     "Mid-game": "Середина партии",
     "Before the finish": "Перед финалом",
     "The win was built at scoring: ${0}’s ${1} delivered the decisive block of points.": "Победа собралась на финальном подсчёте: главная линия ${0} — направление «${1}» — дала решающий блок очков.",
+    "The main line of ${0} was ${1}, yet the points came out level — the M€ settled the title.": "Главной линией ${0} было направление «${1}», но очков вышло поровну — титул решили M€.",
     "A line that paid off late: ${0}’s ${1} added points right at the finish.": "Поздно сыгравшая линия ${0}: направление «${1}» добавило очков к финишу.",
     "A second scoring line backed it up: ${0}’s ${1} added another block of points.": "Очки подкрепила вторая линия ${0}: направление «${1}» дало ещё один блок.",
     "${0}’s strongest card, ${1}, brought a big block of points on its own.": "Сильнейшая карта ${0} — «${1}» — в одиночку принесла большой блок очков.",

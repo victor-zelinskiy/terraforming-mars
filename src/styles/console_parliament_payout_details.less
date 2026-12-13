@@ -110,7 +110,9 @@
     &__head { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
     &__who { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
     &__name { font-size: 1rem; font-weight: 700; letter-spacing: .03em; color: #eef2f7; white-space: nowrap; }
-    &__winner { display: inline-flex; align-items: center; gap: .3rem; font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: @con-parl-gold; }
+    &__winner { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: @con-parl-gold; }
+    /* (Two facts, told apart by their weight: side by side in one gold «победитель голосования голосов: 1» read as a sentence.) */
+    &__winner > span + span { font-weight: 600; color: rgba(205, 218, 232, 0.72); }
     &__crown { flex: none; width: .9rem; height: .6rem; fill: @con-parl-gold; }
     &__emblem { flex: none; width: 1.2rem; height: 1.2rem; }
     &__block { display: flex; flex-direction: column; gap: .4rem; min-width: 0; padding-top: .5rem; border-top: .05rem solid rgba(201, 198, 214, 0.1); }
@@ -168,12 +170,25 @@ html.con-profile-tv .con-sitpd {
     &__name { font-size: 1.1rem; }
     &__influence-total { font-size: 1.9rem; }
     &__got { --sit-total-size: 1.3rem; }
-    &__total { --sit-total-size: 1.6rem; }
+    &__total { --sit-total-size: 1.45rem; }
+    /* …and ONE SEAT's second line is every seat's (the blocks stand on shared rows): the winner's word in capitals took two in a
+       column of three, the totals with their caption two more, and ИТОГО was cut by the panel's foot (the 4K stand, 2026-12-13).
+       The word is set as a sentence, the blocks stand closer. */
+    &__winner { letter-spacing: .02em; text-transform: none; }
+    &__seat { row-gap: .4rem; padding: .55rem .85rem .6rem; }
+    &__block { gap: .3rem; padding-top: .4rem; }
     /* A COLUMN OF THE COUCH IS WIDE AND NOT TALL: one fact under another left two thirds of every column empty and put ИТОГО —
        the number this step is for — under the edge. The influence and what it meant, a source and what it paid, stand in one
        line while the column holds them, and fold where it does not (five seats). */
     &__influence { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; }
+    /* (The blocks share their rows' height, and a folded block SPREAD its lines over it: «ВЛИЯНИЕ» stood at three heights in
+       three columns. The lines start at the top.) What the number is made of folds BESIDE it, never under it: two lines given
+       back to ИТОГО in the column that has the most to say. */
+    &__influence, &__line, &__total { align-content: flex-start; }
+    &__composition { max-width: ~"calc(100% - 4.4rem)"; gap: .15rem .8rem; }
+    &__influence > .con-sitpd__influence-total + .con-sitpd__composition { margin-left: -.35rem; }
+    &__term { white-space: normal; }
     .con-sitpd__influence > .con-sitpd__kicker { flex: 0 0 100%; }
-    &__line { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem 1.1rem; }
-    &__total { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; }
+    &__line { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem 1.1rem; padding: .2rem 0; }
+    &__total { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
 }

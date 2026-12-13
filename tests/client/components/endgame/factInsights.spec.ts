@@ -543,6 +543,12 @@ describe('fact-based endgame insights (Iteration 5)', () => {
       expect(shown, 'the raw figure incl. final income is NOT shown').to.not.include('133');
     });
 
+    it('LEVEL ON POINTS the winner\'s M€ were the tiebreaker that won — never «left unused»', () => {
+      const players = () => [pl('red', 'A', 48, {megacredits: 500}), pl('blue', 'B', 48, {megacredits: 12})];
+      expect(ids(ctx({players: players(), margin: 0})), 'the purse that took the title').to.not.include('fact.unused.money');
+      expect(ids(ctx({players: players(), margin: 6})), 'CONTROL: the same purse beside a won count is a leftover').to.include('fact.unused.money');
+    });
+
     it('a pile that is ALL final income does NOT fire unused-money (no false signal)', () => {
       const rich = pl('blue', 'B', 70, {megacredits: 40});
       (rich.breakdown as any).terraformRating = 30;

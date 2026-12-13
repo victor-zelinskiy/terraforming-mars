@@ -193,7 +193,8 @@ export function placementFollowUpLine(
  * nothing» line under the name) pushed it 167 px into a scroll — the truth that line carried is the BAR's (A «Разыграть
  * здесь · 15 M€», B «К карте»). The panel's eyebrow keeps naming the task («Размещение тайла»); the plate stands ABOVE
  * the identity, never in its place — the title is still the TILE (law 1) — it names no button, and it leaves with the
- * commit (past the press the card is being played, not carried).
+ * panel: through the commit's beat the dossier stands as it was pressed, and a plate that left first was swapped for the
+ * source chip for that beat — the card's name jumped and its price was gone while the stock beside still read whole.
  */
 export type StagedPlayPlate = {
   card: CardName;
@@ -206,11 +207,9 @@ export function stagedPlayPlate(opts: {
   /** The staged arm's card, or undefined when the pick is not staged. */
   card: CardName | undefined,
   flow: 'play' | 'action' | 'law',
-  /** The two-phase flow's phase — the plate leaves with the commit. */
-  phase: 'navigate' | 'locked' | 'committing',
   receipt?: {amount: number, icon: string},
 }): StagedPlayPlate | undefined {
-  if (opts.card === undefined || opts.phase === 'committing') {
+  if (opts.card === undefined) {
     return undefined;
   }
   const flow = opts.flow === 'action' ? 'action' : 'play';
@@ -495,7 +494,8 @@ export type DossierRow = {
   /** How many facts this row stands for — rendered as «×N» past 1. */
   count: number;
   delta?: CountedDelta;
-  /** A bare «−4 M€» that the press really takes from the viewer's stock (the cell's toll) — never a warning's shortfall. */
+  /** A bare «−4 M€» that the press really takes from the viewer's stock (the cell's toll) — never a warning's shortfall — or a
+   *  bare «+4» it brings them at once (the cell's bonus, the party's answer): a figure with no «now → then», still a promise. */
   paid?: true;
   /**
    * The delta is a statement about the CELL, addressed to nobody (a move's
@@ -529,7 +529,7 @@ export type DossierRow = {
    * Fiber's M€ for the data landing on the chosen card): a «⚡» line under the
    * landing, the consequence read with its cause instead of a section of its own.
    */
-  reactions?: ReadonlyArray<{key: string, label: string | Message, delta: BoardFactDelta}>;
+  reactions?: ReadonlyArray<{key: string, label: string | Message, delta: BoardFactDelta, paid?: true}>;
 };
 
 function signed(n: number): string {
@@ -560,6 +560,10 @@ function countedOn(facts: ReadonlyArray<BoardFact>, moved: StockPrice): Readonly
 function ownStock(f: BoardFact): boolean {
   return f.delta !== undefined && f.delta.production !== true && f.delta.unit === undefined && isStockRow(f.delta.icon) &&
     f.recipient.kind === 'current-player' && f.landsOnChosenCard === undefined;
+}
+/** A bare gain of the viewer's that comes with the tile itself — no card, no seat and no later moment between. */
+function broughtAtOnce(f: BoardFact): boolean {
+  return f.timing === 'immediate' && f.recipient.kind === 'current-player' && f.delta?.direction === 'gain' && f.landsOnChosenCard === undefined;
 }
 /** What these facts do to the stock, added to what was done before them. */
 function movedBy(facts: ReadonlyArray<BoardFact>, before: StockPrice): StockPrice {
@@ -716,7 +720,7 @@ function singleRow(fact: BoardFact, stated: ReadonlyArray<BoardFactTiming>, chos
     severity: fact.severity,
     count: 1,
     delta: fact.delta,
-    ...(fact.timing === 'cost' && ownStock(fact) && fact.delta?.direction === 'cost' ? {paid: true as const} : {}),
+    ...((fact.timing === 'cost' && ownStock(fact) && fact.delta?.direction === 'cost') || broughtAtOnce(fact) ? {paid: true as const} : {}),
     // A chip on a fact addressed to NOBODY states what the cell holds, not what the player gains.
     ...(fact.delta !== undefined && fact.recipient.kind === 'nobody' ? {neutralDelta: true} : {}),
     vp: fact.vp !== undefined ? fact.vp.to - fact.vp.from : undefined,
@@ -864,7 +868,7 @@ export function dossierSections(
       const mine = placed.filter((f) => causeOf(f) === r.key);
       return mine.length === 0 ? r : {
         ...r,
-        reactions: mine.map((f) => ({key: f.id, label: compactTitleKey(f), delta: f.delta as BoardFactDelta})),
+        reactions: mine.map((f) => ({key: f.id, label: compactTitleKey(f), delta: f.delta as BoardFactDelta, ...(broughtAtOnce(f) ? {paid: true as const} : {})})),
       };
     }),
   };

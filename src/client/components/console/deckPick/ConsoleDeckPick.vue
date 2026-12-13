@@ -108,7 +108,8 @@
       <!-- THE PRICE'S PAYMENT (P45 · PL-1562 — PICK-THEN-PAY IS ONE DECISION, P88's grammar): when the server WILL ask the
            price as a payment (Helion's heat — the marker's `payment`), A on «РАЗЫГРАТЬ» opens it IN the rows' place —
            the shared payment panel and contract; B one level back to the verdict; A pays and plays in ONE POST. -->
-      <div v-if="payStage && payView !== undefined" class="con-deckpick__pay" data-deckpick-pay>
+      <!-- (`data-chips-partial`: the panel names the PRICE — what the prelude brings is printed on its face, as on the rows.) -->
+      <div v-if="payStage && payView !== undefined" class="con-deckpick__pay" data-deckpick-pay data-chips-partial>
         <ConsolePaymentPanel :view="payView"
                              mode="expanded"
                              hint-mode="none"

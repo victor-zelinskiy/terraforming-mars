@@ -91,6 +91,8 @@
    explanation. */
 .con-botattack__limit {
     .con-read-text(450);
+    /* (Its last word never stands on a line alone: «…с наибольшей стоимостью / ПО.») */
+    text-wrap: pretty;
     margin: .3rem 0 0;
     font-size: calc(var(--con-t-read-sm) * var(--con-read-scale, 1));
     line-height: var(--con-read-lh, 1.45);

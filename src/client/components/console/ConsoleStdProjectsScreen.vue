@@ -19,7 +19,14 @@
                      :subject="crumbSubject"
                      :stage="crumbStage"
                      :stageRaw="crumbStageRaw"
-                     :committed="crumbCommitted" />
+                     :committed="crumbCommitted">
+        <!-- THE FLEET BERTH of the hosted COLONIES step: the colony screen's fleets land where «Колонии» always puts them —
+             the header's right edge. With no berth lent they took a row of the zone to themselves, above the stage. The edge
+             itself stands only with them: the header keeps no money of its own, and no empty cell for one. -->
+        <template v-if="colonyStepHosted" #trailing>
+          <span class="con-stdp__fleetberth" data-colony-fleet-berth></span>
+        </template>
+      </ConsoleWsHead>
 
       <!-- ── The stage wrap: the BROWSE layer (the project grid + the focused
            row's context strip) and the flow's NESTED STEP occupy the same
@@ -228,7 +235,8 @@ import {DivertedTileWarning, divertedTileWarnings} from '@/client/components/act
 import {Warning} from '@/common/cards/Warning';
 import {warningText} from '@/client/components/card/cardWarnings';
 import {RatingRefusalSource, ratingRefusalNote, ratingRefusalOfEffects} from '@/client/console/ratingRefusal';
-import {setWorkspaceFrameSlot, workspaceStackCrumb} from '@/client/console/consoleWorkspaceStack';
+import {setWorkspaceFrameSlot, workspaceFrameHost, workspaceStackCrumb} from '@/client/console/consoleWorkspaceStack';
+import {offerColonyFleetBerth, retractColonyFleetBerth} from '@/client/console/consoleColoniesModel';
 import {armOutcomeOriginFrom} from '@/client/console/consoleActionOutcomeMotion';
 
 /** The zone this workspace publishes for its hosted step (embed rule 4). */
@@ -498,6 +506,16 @@ watch(() => props.stepUp, (up: boolean) => {
   }
 });
 
+/** The colonies stand here as this workspace's step (the Build-Colony project): the header lends their fleets its right edge. */
+const colonyStepHosted = computed((): boolean => workspaceFrameHost('colonies') === 'standard-projects');
+// (POST-flush, the slot's law: the node exists before anyone resolves it.)
+watch(() => colonyStepHosted.value, (on: boolean) => {
+  if (on) {
+    offerColonyFleetBerth('standard-projects', '[data-colony-fleet-berth]');
+  } else {
+    retractColonyFleetBerth('standard-projects');
+  }
+}, {immediate: true, flush: 'post'});
 onMounted(() => {
   // Embed rule 4: the zone is published from `onMounted` (a change-watcher
   // cannot fire true→true across a restore) and retracted in `onBeforeUnmount` —
@@ -509,6 +527,8 @@ onBeforeUnmount(() => {
   pulseCall?.kill();
   pulseCall = undefined;
   setWorkspaceFrameSlot('standard-projects', '');
+  // (…and the berth, UNCONDITIONALLY: by now the colonies' frame is usually gone, while what was lent is still published.)
+  retractColonyFleetBerth('standard-projects');
 });
 defineExpose({armStepOrigin, forecastIntent, openForecastLayer});
 </script>

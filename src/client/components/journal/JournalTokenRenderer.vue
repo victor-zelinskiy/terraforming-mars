@@ -1,7 +1,7 @@
 <template>
   <span v-if="typeof(token) === 'string'" class="journal-text">{{ token }}</span>
 
-  <span v-else>
+  <span v-else :class="{'journal-glue': tail !== ''}">
     <!-- Typed token. Inside this v-else `token` is narrowed to
          LogMessageData (mirrors the legacy LogMessageComponent structure
          so vue-tsc narrows the discriminated union the same way). -->
@@ -66,6 +66,7 @@
          STRING, SPACE_BONUS) gets a translation pass like the legacy UI. -->
     <span v-else-if="token.type === LogMessageDataType.RAW_STRING" class="journal-em">{{ token.value }}</span>
     <span v-else class="journal-em" v-i18n>{{ token.value }}</span>
+    <span v-if="tail !== ''" class="journal-text" data-token-tail>{{ tail }}</span>
   </span>
 </template>
 
@@ -82,7 +83,6 @@ import {vI18n} from '@/client/directives/vDirectives';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {SpaceId} from '@/common/Types';
-import {LogMessageData} from '@/common/logs/LogMessageData';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {tileTypeToString} from '@/common/TileType';
@@ -93,6 +93,7 @@ import {gameLocaleToIntlLocale} from '@/client/utils/LocaleUtils';
 import JournalCardChip from '@/client/components/journal/JournalCardChip.vue';
 import JournalColonyChip from '@/client/components/journal/JournalColonyChip.vue';
 import JournalMaChip from '@/client/components/journal/JournalMaChip.vue';
+import type {TailedLogToken} from '@/client/components/journal/logLocalization';
 import {highlightBoardSpace} from '@/client/components/journal/boardCellHighlight';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {logResourceIconClass, logResourceLabelKey} from '@/client/components/journal/logResourceToken';
@@ -109,7 +110,7 @@ type CardPart = {kind: 'card', name: CardName} | {kind: 'text', text: string};
 defineOptions({name: 'JournalTokenRenderer'});
 const props = defineProps({
   token: {
-    type: [String, Object] as PropType<string | LogMessageData>,
+    type: [String, Object] as PropType<string | TailedLogToken>,
     required: true,
   },
   players: {
@@ -118,6 +119,8 @@ const props = defineProps({
   },
 });
 
+/** The punctuation that rides this chip (`punctuationRidesItsChip`; `''` — none). */
+const tail = computed((): string => typeof props.token === 'string' ? '' : props.token.tail ?? '');
 const undergroundDescription = undergroundResourceTokenDescription;
 const formatter = computed((): Intl.ListFormat => {
   return new Intl.ListFormat(

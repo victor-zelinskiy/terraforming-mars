@@ -618,6 +618,12 @@
 /* ── Tokens ───────────────────────────────────────────────────────── */
 
 .journal-text { color: @j-text-dim; }
+/* A chip and the mark right behind it («Марс вперёд:») are one piece — a line never opens with the mark; the chip's own name
+   still wraps as it did. */
+.journal-glue {
+    white-space: nowrap;
+    > :not(.journal-text) { white-space: normal; }
+}
 .journal-em {
     color: @j-text;
     font-weight: 600;

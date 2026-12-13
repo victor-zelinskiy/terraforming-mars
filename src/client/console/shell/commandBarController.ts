@@ -13,7 +13,7 @@ import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {ConsoleSheetRow} from '@/client/components/console/consoleSheetTypes';
 import {maFocusState, maFocusAcceptsInput} from '@/client/console/consoleMaFocus';
 import {countTone} from '@/client/console/potentialAvailability';
-import {multiPickConfirmCommand} from '@/client/components/console/consoleHandSelectModel';
+import {multiPickConfirmCommand, pickToggleVerb} from '@/client/components/console/consoleHandSelectModel';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {consoleSystemAlertState} from '@/client/console/consoleSystemAlertState';
 import {FINALE_KICKER, finalGreeneryFinishCommand} from '@/client/console/finalGreenery/finalGreeneryModel';
@@ -1001,7 +1001,7 @@ export function createCommandBarController(shell: CommandBarPort) {
           cmds.push({control: 'stickR', label: 'After the draw', priority: 1});
         }
       } else {
-        cmds.push({control: 'confirm', label: 'Select / Deselect', enabled: canPick});
+        cmds.push({control: 'confirm', label: pickToggleVerb(focusName, consoleHandPickState.selected), enabled: canPick});
         // R3 = select all / unselect all (L3 is the SOURCE on every contextual surface — the two once shared L3,
         // and the source always won: 2026-10-14, the owner's Public Plans report).
         // A multi pick's «select all» has no other home (no plate repeats it), so it outranks the generic hints the
@@ -1503,7 +1503,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       noteBarRung(`section:${consoleState.section}`);
       const n = consoleState.sale.selected.length;
       return [
-        {control: 'confirm', label: 'Select'},
+        {control: 'confirm', label: pickToggleVerb(shell.handEntries[consoleState.handIndex]?.card.name, consoleState.sale.selected)},
         {control: 'stickR', label: shell.saleAllSelected ? 'Unselect all' : 'Select all'},
         {control: 'secondary', label: 'Inspect'},
         {control: 'triggerR', label: 'Sell', enabled: n > 0, badge: n, highlight: n > 0, priority: 1},
@@ -1531,7 +1531,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       if (shell.handSelectSingle) {
         cmds.push({control: 'confirm', label: verb, enabled: canPick});
       } else {
-        cmds.push({control: 'confirm', label: 'Select / Deselect', enabled: canPick});
+        cmds.push({control: 'confirm', label: pickToggleVerb(focusName, consoleState.select.selected), enabled: canPick});
         // The server's own «select all» (`SelectCard.showSelectAll` — Public Plans' live play) rides R3, beside L3's source.
         if (shell.handSelectModel?.showSelectAll === true) {
           cmds.push({control: 'stickR', label: shell.taskAllSelected ? 'Unselect all' : 'Select all', priority: 1});

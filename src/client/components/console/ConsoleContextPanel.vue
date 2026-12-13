@@ -32,7 +32,7 @@
         </div>
         <!-- THE PLAY PLATE (T15 · CD): a STAGED pick carries its card onto the board — ONE row at the chip's height: the
              art, the name, the price the one POST charges. ABOVE the identity, never in its place (the title is the
-             TILE); no controller prompt (the verbs are the bar's); gone with the commit. -->
+             TILE); no controller prompt (the verbs are the bar's); it stands through the commit, like the dossier under it. -->
         <div v-if="stagedPlate !== undefined" class="con-context__staged" data-staged-plate :data-staged-flow="stagedPlate.flow">
           <span class="con-context__staged-art" :style="stagedArtStyle" aria-hidden="true"></span>
           <span class="con-context__staged-name" data-staged-card>{{ $t(stagedPlate.card) }}</span>
@@ -441,7 +441,7 @@ const props = defineProps({
   inspectAll: {type: Boolean, default: false},
   /** WHO asked for this placement — normalized by the shared model. */
   sourceView: {type: Object as PropType<PromptSourceView | undefined>, default: undefined},
-  /** THE PLAY PLATE of a staged pick (T15 · CD) — undefined for every other placement and past the commit. */
+  /** THE PLAY PLATE of a staged pick (T15 · CD) — undefined for every other placement. */
   stagedPlate: {type: Object as PropType<StagedPlayPlate | undefined>, default: undefined},
   /** What a pay-on-commit placement charges with the pick, by stock row (`placementContext.price` — a standard project). */
   duePrice: {type: Object as PropType<StockPrice | undefined>, default: undefined},

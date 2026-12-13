@@ -30,7 +30,8 @@
           </div>
         </div>
         <div v-else class="cleg__muted">{{ carriedNote }}</div>
-        <div v-if="carriedCards.length > 0" class="cleg__note">{{ $t('Carried from the previous mission') }} · {{ $t('View only') }}</div>
+        <!-- (Two facts, each whole on its line: the dot between them stayed alone at the end of the first.) -->
+        <div v-if="carriedCards.length > 0" class="cleg__note cleg__note--facts"><span>{{ $t('Carried from the previous mission') }}</span><span>{{ $t('View only') }}</span></div>
       </section>
 
       <!-- The «Тендеры» mode: the holdings as CERTIFICATES on the cards' own chassis — the ring's third stretch

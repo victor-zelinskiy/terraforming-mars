@@ -264,7 +264,7 @@ describe('ConsoleCreateGame — the console-native creator', () => {
     expect(creator.overlays()).to.deep.eq([]);
     expect(creator.context()).to.eq('Create new game');
     expect(creator.commands()).to.deep.eq([
-      {control: 'dpadH', label: 'Choose'},
+      {control: 'dpadH', label: 'Navigate'},
       {control: 'confirm', label: 'Select'},
       {control: 'back', label: 'Main menu'},
     ]);

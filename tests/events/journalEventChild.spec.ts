@@ -13,6 +13,15 @@ function ev(partial: Partial<GameEvent> & {id: number; type: GameEvent['type']; 
 }
 
 describe('journal event-driven children', () => {
+  it('ONE RESOLUTION — ONE ROW: the delegates a card puts on it one by one are read together, another resolution and a neutral vote apart', () => {
+    const source = {kind: 'card' as const, card: CardName.PETS};
+    const vote = (id: number, resolution: string, neutral = false) => ev({id, type: neutral ? 'neutral-delegates-placed' : 'delegates-placed', source, player: 'red', correlationId: 1, parentId: 1,
+      impact: {delegates: {resolution, count: 1, ...(neutral ? {neutral: true} : {})} as GameEvent['impact']['delegates']}});
+    const rows = buildEventChildren([ev({id: 1, type: 'action', source, player: 'red', correlationId: 1}),
+      vote(2, 'A'), vote(3, 'B'), vote(4, 'A'), vote(5, 'A', true)], 1, 'red');
+    expect(rows.map((r) => [(r.political as {resolution?: string} | undefined)?.resolution, r.chips.map((c) => c.text).join(' ')])).deep.eq([['A', '+2'], ['B', '+1'], ['A', '+1']]);
+  });
+
   it('labels a space-bonus gain as "Cell bonus" with the resource impact', () => {
     const events: Array<GameEvent> = [
       ev({id: 1, type: 'action', source: {kind: 'standardProject', card: CardName.CITY_STANDARD_PROJECT}, player: 'red', correlationId: 1}),

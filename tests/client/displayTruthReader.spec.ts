@@ -10,7 +10,7 @@ import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie, truthScreen
 describe('the display-truth reader — a figure on the screen against the server\'s last word', () => {
   const CFG: TruthConfig = {everyMs: 250, standMs: 4000, max: 10};
   const page = window as unknown as Record<string, unknown>;
-  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead', '__tmTruthSheet'];
+  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead', '__tmTruthSheet', '__tmTruthSpent'];
   let clock = 0;
   let ownNow: typeof performance.now;
   let ownFetch: typeof fetch;
@@ -168,6 +168,20 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
   });
 
+  it('…and a hold behind a DRAWN REVEAL waits for the player: their reading is not the story\'s time, the rest of it is', () => {
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    const reveal = document.createElement('div');
+    reveal.className = 'con-reveal';
+    reveal.setAttribute('data-take', 'ready');
+    document.body.append(reveal);
+    expect(run(60_000), 'a minute over the card').to.deep.equal([]);
+    reveal.setAttribute('data-take', 'busy');
+    expect(run(11_000), 'taken: the payout has its own time').to.deep.equal([]);
+    expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+  });
+
   it('an instrument that is FOLLOWING is not standing: another figure, or a newer view, begins the difference anew', () => {
     served(view({plants: 9}));
     for (let shown = 5; shown < 9; shown++) {
@@ -315,6 +329,41 @@ describe('the display-truth reader — a figure on the screen against the server
       };
       expect(await lies('<span data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="2"></span>'), 'the law\'s 6 and the card\'s 12').to.deep.equal([]);
       expect(await lies('<span data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="14"></span>'), 'CONTROL: the law\'s price alone').to.deep.equal([['promise/stock/megacredits', '-6', '-18']]);
+    });
+
+    it('A STAGED CELL WHOSE SHEET WAS NEVER LOOKED AT is judged by nothing: its own chips are a part of the price', async () => {
+      const walked = (plate: string) => (): void => {
+        document.body.innerHTML = `${plate}<span data-chip-pool="stock/megacredits" data-chip-step="-8"></span>`;
+      };
+      expect(await press(view({megacredits: 2}), view({megacredits: 20}), walked('<div data-staged-plate></div>')), 'the card\'s 10 and the cell\'s 8').to.deep.equal([]);
+      expect((await press(view({megacredits: 2}), view({megacredits: 20}), walked(''))).map((l) => [l.shown, l.applied]), 'CONTROL: no staged card').to.deep.equal([['-8', '-18']]);
+    });
+
+    it('A SHEET ALREADY PRESSED says nothing of the next press, however long it stands under the new view', async () => {
+      const sheet = '<div class="con-composer con-composer--play"><span data-chip-pool="stock/steel" data-chip-step="-9"></span></div>';
+      const played = (): void => {
+        document.body.innerHTML = sheet;
+        run(1_000);
+      };
+      expect(await press(view({steel: 11}), view({steel: 20}), played), 'the card itself: its nine steel').to.deep.equal([]);
+      // …and, the sheet still leaving, the next press goes from the board: an action staged there, paid with four.
+      const next = (): void => {
+        run(1_000);
+        document.body.innerHTML = '<div data-staged-plate></div>';
+      };
+      expect(await press(view({steel: 7}), view({steel: 11}), next), 'the action\'s four are not the card\'s nine').to.deep.equal([]);
+    });
+
+    it('A SHEET THAT LETS ITS CHIPS GO on its way out keeps the promise it was read with', async () => {
+      const walked = (): void => {
+        document.body.innerHTML = '<div class="con-composer con-composer--play"><span data-chip-pool="stock/megacredits" data-chip-step="-10"></span></div>';
+        run(1_000);
+        document.body.innerHTML = '<div class="con-composer con-composer--play"></div>';
+        run(1_000);
+        document.body.innerHTML = '<div data-staged-plate></div><span data-chip-pool="stock/megacredits" data-chip-step="-8"></span>';
+      };
+      expect(await press(view({megacredits: 2}), view({megacredits: 20}), walked), 'the card\'s 10 and the cell\'s 8').to.deep.equal([]);
+      expect((await press(view({megacredits: 1}), view({megacredits: 20}), walked)).map((l) => [l.shown, l.applied]), 'CONTROL: one more was paid').to.deep.equal([['-10 · -8', '-19']]);
     });
 
     it('a bare delta beside the forecast is part of the promise: the payment says −3, the corporation\'s answer +4', async () => {

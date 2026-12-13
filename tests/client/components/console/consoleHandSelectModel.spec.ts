@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {deriveHandSelect, handSelectPicksValid, multiPickConfirmCommand, zeroPickLabel} from '@/client/components/console/consoleHandSelectModel';
+import {deriveHandSelect, handSelectPicksValid, multiPickConfirmCommand, pickToggleVerb, zeroPickLabel} from '@/client/components/console/consoleHandSelectModel';
 import {SelectCardModel} from '@/common/models/PlayerInputModel';
 
 /* Minimal synthetic SelectCard — only the fields the derivation reads. */
@@ -88,6 +88,14 @@ describe('consoleHandSelectModel.handSelectPicksValid', () => {
   });
   it('optional (min===0): zero picks are valid (reveal nothing)', () => {
     expect(handSelectPicksValid({min: 0, max: 3}, 0)).to.eq(true);
+  });
+});
+
+describe('consoleHandSelectModel.pickToggleVerb — A names what it does to the card under the cursor', () => {
+  it('a card that stands chosen is let go, any other is taken — and no card under the cursor is no promise to let go', () => {
+    expect(pickToggleVerb('Ants', ['Ants', 'Birds'])).to.eq('Deselect');
+    expect(pickToggleVerb('Comet', ['Ants', 'Birds'])).to.eq('Select');
+    expect(pickToggleVerb(undefined, ['Ants'])).to.eq('Select');
   });
 });
 

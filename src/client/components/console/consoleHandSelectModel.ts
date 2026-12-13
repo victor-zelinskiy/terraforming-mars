@@ -90,6 +90,15 @@ export function zeroPickLabel(verb: string): string {
   }
 }
 
+/**
+ * WHAT A DOES TO THE CARD UNDER THE CURSOR of a multi pick: it takes the card, or lets it go. The patent sale said «Выбрать»
+ * over a card that stood chosen, and every other multi pick said both at once («Выбрать / снять») — the one thing a press of A
+ * was about to do was left for the player to work out.
+ */
+export function pickToggleVerb(card: string | undefined, picked: ReadonlyArray<string>): 'Select' | 'Deselect' {
+  return card !== undefined && picked.includes(card) ? 'Deselect' : 'Select';
+}
+
 /** The RT command of a multi pick: the verb with its count — or, at zero on an optional pick, the refusal (PL-259). */
 export function multiPickConfirmCommand(verb: string, bounds: {min: number, max: number}, pickedCount: number): {label: string, badge?: number, highlight: boolean, enabled: boolean, priority?: number} {
   if (pickedCount === 0 && bounds.min === 0) {

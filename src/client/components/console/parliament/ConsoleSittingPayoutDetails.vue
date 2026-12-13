@@ -28,7 +28,7 @@
               <b class="con-sitpd__name">{{ nameOf(seat.player) }}</b>
             </span>
             <span v-if="seat.winner" class="con-sitpd__winner" data-sitpd-winner>
-              <svg class="con-sitpd__crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 13 3.5 4l5 4.5L12 1.5l3.5 7L20.5 4 22 13z" /><rect x="2" y="13.6" width="20" height="2" rx="1" /></svg>{{ winnerVotesText }}
+              <svg class="con-sitpd__crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 13 3.5 4l5 4.5L12 1.5l3.5 7L20.5 4 22 13z" /><rect x="2" y="13.6" width="20" height="2" rx="1" /></svg><span v-for="(fact, i) in winnerFacts" :key="i">{{ fact }}</span>
             </span>
           </header>
           <!-- 2. INFLUENCE — only where the law read it: the number, what it was MADE OF (the snapshot), what it MEANT. -->
@@ -140,6 +140,8 @@ const scroll = useTemplateRef<{scrollByPx?: (dy: number) => void}>('scroll');
 const winnerVotesText = computed((): string => {
   return translateTextWithParams('Winner of the vote · ${0} votes', [String(props.details.winner?.votes ?? 0)]);
 });
+/** …and as two facts of a column's head: in a narrow column the dot between them stayed alone at the end of the first line. */
+const winnerFacts = computed((): ReadonlyArray<string> => winnerVotesText.value.split(' · '));
 function nameOf(color: Color): string {
   return parliamentPlayerName(props.players, color);
 }

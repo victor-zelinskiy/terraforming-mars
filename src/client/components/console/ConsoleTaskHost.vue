@@ -2508,7 +2508,7 @@ const baseFootCommands = computed((): Array<ConsoleCommand> => {
     // revealed result here — the same X/L3 split every reveal stage uses).
     const buyHints: Array<ConsoleCommand> = [
       nav,
-      {control: 'confirm', label: 'Select / Deselect'},
+      {control: 'confirm', label: focusedCardEntry.value !== undefined && isPicked(focusedCardEntry.value.card.name) ? 'Deselect' : 'Select'},
       inspect,
       ...sourceHint.value,
     ];
