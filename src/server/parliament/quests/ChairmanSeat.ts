@@ -40,6 +40,7 @@ import {IPlayer} from '../../IPlayer';
 import {IGame} from '../../IGame';
 import {PlayerInput} from '../../PlayerInput';
 import {SelectParty} from '../../inputs/SelectParty';
+import {RemoveDelegate} from '../RemoveDelegate';
 import {SelectOption} from '../../inputs/SelectOption';
 import {InputError} from '../../inputs/InputError';
 import {Priority} from '../../deferredActions/Priority';
@@ -514,7 +515,7 @@ export class ChairmanSeat {
       return undefined;
     }
     return new SelectParty('Choose which of your resolutions gives up a delegate for the chairman seat', 'Take', parties)
-      .markVotePrompt({source: 'chairman-seat', cost: 0})
+      .markVotePrompt({source: 'chairman-seat', cost: 0, targets: RemoveDelegate.ownOnResolutions(player, parliament)})
       .andThen((party) => {
         finish(party);
         return undefined;

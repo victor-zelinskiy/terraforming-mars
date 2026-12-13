@@ -623,6 +623,13 @@ export type VotePromptMeta = {
    * reads as one.
    */
   series?: GrantSeries;
+  /**
+   * `chairman-seat` only: WHAT EACH CANDIDATE COSTS — one row per resolution the player's delegates stand on, the server's
+   * own projection of taking their latest one off it (the delegate pick's row: the votes left, the leader, the winner of
+   * the sitting, the party effects lost — a field only when the answer changes it). The cube goes to the CHAIR, whatever
+   * `returnsTo` says of a removal. Absent on a prompt an older server wrote.
+   */
+  targets?: ReadonlyArray<DelegateTargetProjection>;
 }
 
 /**

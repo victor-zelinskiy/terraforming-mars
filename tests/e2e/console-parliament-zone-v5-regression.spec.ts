@@ -99,7 +99,7 @@ for (const preset of PROFILES) {
       test.setTimeout(300_000);
       // The seat pick OWNS the screen straight away (it is its own body state, not an announced sitting).
       await bootFixture(page, request, 'parliament-seat', {query: preset.query, landing: 'prompt'});
-      await expect(page.locator('.con-parl__stage[data-parl-stage="seat"]'), 'the seat pick owns the screen').toHaveCount(1, {timeout: 30_000});
+      await expect(page.locator('[data-parl-seat-pick]'), 'the seat pick owns the screen').toHaveCount(1, {timeout: 30_000});
       await expect(page.locator('.con-band'), 'the band stands above it like everywhere else').toHaveCount(1);
       await scene(page, preset.id, '07-seat-pick');
     });

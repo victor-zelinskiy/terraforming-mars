@@ -532,7 +532,7 @@ for (const preset of PARLIAMENT_PRESETS) {
       test('the chairman SEAT pick', async ({page, request}) => {
         test.setTimeout(300_000);
         await bootFor(page, request, preset, mode, 'parliament-seat', 'prompt');
-        await expect(page.locator('.con-parl__stage[data-parl-stage="seat"]'), 'the seat pick owns the screen').toHaveCount(1, {timeout: 30_000});
+        await expect(page.locator('[data-parl-seat-pick]'), 'the seat pick owns the screen').toHaveCount(1, {timeout: 30_000});
         await pose(page, preset, mode, '23', 'seat-pick');
         if (mode === 'reduced') {
           await expectReducedQuiet(page, `${preset.id} seat`);

@@ -53,6 +53,35 @@ export function parliamentFitFrozen(): boolean {
   return fitFrozen;
 }
 
+/** A formula of «ВАШИ ЭФФЕКТЫ» grows at most this much over the size its count gives it — and gives way to this when the tile is short. */
+export const MAX_EFFECT_FIT = 1.5;
+export const MIN_EFFECT_FIT = 0.7;
+/** The air the formula keeps inside its room. */
+const EFFECT_FIT_AIR = 0.96;
+
+/**
+ * THE EFFECTS' FORMULAS TAKE THEIR TILE'S ROOM, on the couch. The authored size is by the COUNT of the tiles alone: four
+ * effects stood at half a size under heads with room for half as much again, and their digits were 18 px of the 4K frame —
+ * under the couch's floor. Each tile is measured by itself, at factor 1 (a fit never reads its own output); the ratio of
+ * two painted boxes is the same under any zoom or flight of the chamber.
+ */
+export function fitEffectFormulas(root: HTMLElement): void {
+  for (const room of Array.from(root.querySelectorAll<HTMLElement>('.con-parl__effects .con-parl__effects-formula'))) {
+    room.style.removeProperty('--con-parl-effects-fit');
+    const piece = room.firstElementChild;
+    if (piece === null || consoleLayoutState.profile !== 'tv') {
+      continue;
+    }
+    const box = room.getBoundingClientRect();
+    const own = piece.getBoundingClientRect();
+    if (own.width <= 0 || own.height <= 0 || box.width <= 0 || box.height <= 0) {
+      continue; // not laid out (a warm mount, jsdom)
+    }
+    const fit = Math.min(box.width / own.width, box.height / own.height) * EFFECT_FIT_AIR;
+    room.style.setProperty('--con-parl-effects-fit', String(Math.floor(Math.min(MAX_EFFECT_FIT, Math.max(MIN_EFFECT_FIT, fit)) * 1000) / 1000));
+  }
+}
+
 /** Solve the card zooms (voting slots · the enacted face · the vote row) from the measured frame. */
 export function fitParliamentCards(): void {
   const root = parliamentRootEl();
@@ -133,6 +162,8 @@ export function fitParliamentCards(): void {
     }
     root.style.setProperty('--con-parl-gov-zoom', String(snap(govZoom, MIN_GOV_ZOOM)));
   }
+
+  fitEffectFormulas(root);
 
   // THE EMBEDDED STEP'S CARRIER CARD (v5) — the hero column holds NOTHING but the card: the payout's
   // formula, the ruling party's answer, a skip and the wait all read in the BAND. So the card takes the
