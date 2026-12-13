@@ -90,7 +90,8 @@ function syncHolders(): void {
  * pops centred under its count — lives in that lane, and the plate may never cover it. It used to stand RIGHT of
  * the deck's count, flush with the strip, and narrow when the room ran short (PL-271); once the status strip lost its
  * events counter (2026-10-13) the room right of the count was the generation cell's width alone, on every profile,
- * and the plate clamped over the very chip the scene ticks. Pure.
+ * and the plate clamped over the very chip the scene ticks. …AND THE BOARD'S RIGHT RAIL is an edge like the viewport's:
+ * a reveal over the board leaves «ДОСТИЖЕНИЯ» lit, and the plate lay on its heading and on its first milestone. Pure.
  */
 export function discardPileAnchorOf(o: {
   /** The deck's own pile (`.con-deckstack__pile`) — the plate's left edge, the stack under the stack. */
@@ -103,9 +104,11 @@ export function discardPileAnchorOf(o: {
   /** The plate's width (px) and the safe right inset (px). */
   plateW: number,
   safeRight: number,
+  /** The left edge of the board's right rail while it stands on the screen. */
+  railLeft?: number,
 }): DiscardPileAnchor {
   const top = Math.max(0, Math.round(o.stripBottom));
-  const edge = o.viewportW - o.safeRight;
+  const edge = Math.min(o.viewportW, o.railLeft ?? o.viewportW) - o.safeRight;
   const from = o.deck ?? o.count;
   const left = from === undefined ? edge - o.plateW : Math.min(from.left, edge - o.plateW);
   return {left: Math.max(0, Math.round(left)), top};
@@ -129,6 +132,8 @@ export function measureDiscardPileAnchor(): DiscardPileAnchor {
   };
   const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 20;
   const strip = rect('.con-status');
+  // (A workspace takes the rail's zone and the rail is not drawn — `.con-root--rail-replaced`: no edge there.)
+  const rail = rect('.con-root:not(.con-root--rail-replaced) .con-strat');
   return discardPileAnchorOf({
     deck: rect('.con-deckstack__pile'),
     count: rect('.con-deckstack__count'),
@@ -136,6 +141,7 @@ export function measureDiscardPileAnchor(): DiscardPileAnchor {
     viewportW: window.innerWidth,
     plateW: DISCARD_PILE_PLATE_W_REM * rem,
     safeRight: 0.9 * rem,
+    ...(rail !== undefined && rail.left < window.innerWidth ? {railLeft: rail.left} : {}),
   });
 }
 
