@@ -13,6 +13,7 @@
           <span class="con-ovc__filter-name">{{ p.name }}</span>
           <b class="con-ovc__filter-vp">{{ p.cardsVp }}</b>
           <i class="con-ovc__filter-unit">{{ $t('VP') }}</i>
+          <b v-if="p.penaltyVp < 0" class="con-ovc__filter-penalty">−{{ -p.penaltyVp }}</b>
         </span>
       </div>
       <div v-if="pageCount > 1" class="con-ovc__pager">{{ $t('Page') }} <b>{{ page + 1 }}</b>/{{ pageCount }}</div>
