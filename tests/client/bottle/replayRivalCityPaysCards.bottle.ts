@@ -64,6 +64,8 @@ describe('replay · a rival\'s city pays two of the viewer\'s cards', function()
       expect(marks[resource].ticked! - marks[resource].born!, `${resource}: from its token's birth to its counter (${said})`).to.be.at.most(TOKEN_TO_TICK_MS);
     }
     expect(marks.animal.born! - marks.data.ticked!, `the second card follows the first at once (${said})`).to.be.within(0, 1_500);
-    expect(live.lines().filter((line) => /\[wait-graph\] ceiling city-payout|\[story\] untold/.test(line)), 'no wait of the scene ended on its ceiling').to.deep.equal([]);
+    // (…and Martian Fiber's M€ for the data is told by this scene alone: held twice, it read «+2, the server paid +1».)
+    expect(live.lines().filter((line) => /\[wait-graph\] ceiling city-payout|\[story\] untold|rail-truth/.test(line)),
+      'no wait of the scene ended on its ceiling, and no scene held more than was paid').to.deep.equal([]);
   });
 });
