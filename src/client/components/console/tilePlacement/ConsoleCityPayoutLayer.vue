@@ -36,8 +36,9 @@
         <div v-if="cityPayoutState.landed > 0" :key="'flash-' + cityPayoutState.landed" class="con-citypay__flash"></div>
       </div>
       <!-- THE READING under the card — «2 → 6», ticking WITH the capsule (the same `before + landed`): the capsule is
-           the counter, this is what makes it legible from the couch. Its box is reserved from the first frame. -->
-      <div class="con-citypay__read" data-city-payout-read>
+           the counter, this is what makes it legible from the couch. Its box is reserved from the first frame; until the
+           first token lands it says the count alone — «2 → 2» was a change that changes nothing. -->
+      <div class="con-citypay__read" :class="{'con-citypay__read--start': cityPayoutState.landed === 0}" data-city-payout-read>
         <i class="con-citypay__read-icon" :class="resourceIconClass" aria-hidden="true"></i>
         <span class="con-citypay__read-from">{{ cityPayoutState.card.before }}</span>
         <span class="con-citypay__read-arrow" aria-hidden="true">→</span>

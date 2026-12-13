@@ -132,6 +132,13 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(6_000).map((l) => [l.instrument, l.shown, l.applied]), 'a face drawn without its model prints 0').to.deep.equal([['face/Fighters', '0', '2']]);
   });
 
+  it('A CARD A PLACED TILE IS PAYING stands with the count it had until the tokens land — and one that never gets them is a lie', () => {
+    served(view({tableau: [{name: 'Fighters', resources: 2}]}));
+    document.body.innerHTML = '<div data-city-payout="rising"></div><div class="pcard__res" data-res-of="Fighters"><span class="pcard__res-count">0</span></div>';
+    expect(run(8_000), 'the scene is telling it').to.deep.equal([]);
+    expect(run(8_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['face/Fighters', '0', '2']]);
+  });
+
   it('THE RACES: a count of a milestone or an award is the server\'s — and a count it never told is a lie of its own', () => {
     const races = (scores: ReadonlyArray<{color: string, score: number}>) => view({}, {milestones: [{name: 'Gardener', scores}], awards: [{name: 'Banker', scores: [{color: 'red', score: 4}]}]});
     const told = [{color: 'blue', score: 3}, {color: 'red', score: 0}];

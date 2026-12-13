@@ -368,7 +368,10 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     s.apart[r.instrument] = at;
     // (A figure held back, or one behind while something MOVES, is a story being told — a wave of several tokens, the deck
     //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
-    const need = beat !== undefined ? SITTING_BEAT_MS : r.instrument.startsWith('held/') || moving ? 3 * args.standMs : args.standMs;
+    // (…and so is the face of a card A PLACED TILE IS PAYING: the card rises and stands with the count it had until the
+    //  tokens land, 4.1 s on the couch's 4K — the scene says so itself, for as long as it plays.)
+    const paidOnBoard = r.instrument.startsWith('face/') && document.querySelector('[data-city-payout]') !== null;
+    const need = beat !== undefined ? SITTING_BEAT_MS : r.instrument.startsWith('held/') || paidOnBoard || moving ? 3 * args.standMs : args.standMs;
     if (said === null && !at.said && at.stood >= need) {
       at.said = true;
       s.said++;
