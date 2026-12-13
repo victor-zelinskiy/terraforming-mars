@@ -40,7 +40,7 @@ const CURSOR = `<html><body style="margin: 0; font: 20px/24px sans-serif; width:
   <span class="w beside" style="left: 214px; top: 60px">Реструктуризация</span>
   <div class="tile on" style="left: 440px; top: 40px"></div>
   <span class="w room" style="left: 460px; top: 172px">Имя на своём месте</span>
-  <span class="w" style="left: 470px; top: 80px">целиком под плиткой</span>
+  <span class="w" style="left: 460px; top: 80px">под плиткой</span>
   <div class="tile on" style="left: 840px; top: 40px"></div>
   <span class="w veiled" style="left: 860px; top: 158px">Под другой плашкой</span>
   <div style="position: absolute; left: 830px; top: 150px; width: 300px; height: 60px; background: #300; z-index: 3"></div>
