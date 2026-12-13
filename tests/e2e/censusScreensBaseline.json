@@ -7,6 +7,9 @@
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
   ],
   "classes": {
+    "text/tiny/div.pcard-mech-or>span": {
+      "accepted": "the divider of a two-way formula fitted into a tile's stage (the effects' list): the rule beside it says «или» in its own size, and the card under the cursor draws it whole"
+    },
     "text/echo/span.con-context__staged-name/h2.con-context__title": {
       "accepted": "the card being played and the tile it places share a printed name (Restricted Area, Nuclear Zone): the plate says the card with its price, the title the tile the cell will hold"
     },

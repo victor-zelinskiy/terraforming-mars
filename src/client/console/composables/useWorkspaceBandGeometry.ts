@@ -40,12 +40,17 @@
  * box in `.con-main` (the rail simply stops taking part), so the column's own
  * observer never fires for the one event that moves the opening's edge the most.
  */
-import {computed, onBeforeUnmount, onMounted, Ref, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, Ref, shallowReactive, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import {RootElHolder, rootElOf} from '@/client/components/rootEl';
 
 /** The four properties this mirror owns — declared once so teardown is exact. */
 const STAGE_VARS = ['--con-stage-t', '--con-stage-b', '--con-stage-l', '--con-stage-r'] as const;
+/**
+ * THE OPENING'S RIGHT INSET, for a script that must MOVE when it moves (the discard pile beside the rail): the rail mounts, comes
+ * back, changes its width — one word for all of it, written by the one measurer. 0 while the rail is away.
+ */
+export const liveStage: {readonly rightPx: number} = shallowReactive({rightPx: 0});
 /** The right edge AS IT IS NOW, on its direct readers (see the header). */
 const STAGE_RIGHT_LIVE = '--con-stage-r-live';
 const LIVE_RIGHT_READERS = '.notifications-layer';
@@ -122,7 +127,9 @@ export function useWorkspaceBandGeometry(
     style.setProperty('--con-stage-t', `${Math.round(rect.top)}px`);
     style.setProperty('--con-stage-b', `${Math.round(window.innerHeight - rect.bottom)}px`);
     style.setProperty('--con-stage-l', `${Math.round(left > 0 ? left + gap : 0)}px`);
-    const liveRight = `${Math.round(right > 0 ? right + gap : 0)}px`;
+    const rightPx = Math.round(right > 0 ? right + gap : 0);
+    (liveStage as {rightPx: number}).rightPx = rightPx;
+    const liveRight = `${rightPx}px`;
     // (`<html>` hears of the right edge only when the rail is laid out — or when no policy class answers for a rail
     // that is away; see the header.)
     const policyAnswers = el.closest('.con-root')?.classList.contains('con-root--rail-replaced') === true;
