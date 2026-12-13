@@ -21,6 +21,7 @@
  *
  *   node scripts/ci/coverage-ledger.mjs bottle=<dir> browser=<dir> player=<dir> [--expect bottle,browser,player]
  *        [--games bottle=24,browser=24,player=6] [--sha <sha>] [--history <dir>] [--window 4]
+ *   node scripts/ci/coverage-ledger.mjs --history <dir> --expect … --games … --history-full   (exit 0: the window is in <dir>)
  *        [--ledger <file>] [--ceiling <file>] [--scope <file>] [--cards-ledger <file>] [--out <file>] [--gate]
  *
  * THE CARDS AXIS rides the same pass: the universe is the committed scope (`autopilotCardScope.json`),
@@ -205,10 +206,25 @@ export function windowOpen(world, kernel, ledger, history, part = 'kernel') {
  * THE VERDICT of one pass — the reds of ① ② ③ with their words; never «open» of the pass itself.
  * `worlds` — `{<world>: {kernel, column, windowOpen}}`; `expect` — the worlds the pass was asked to play; `ceiling` —
  * `{open: {<world>: n}}`.
+ *
+ * `narrow` — the worlds this pass played in fewer games than the ceilings were read off (`narrowWorlds`): one game repeated
+ * can falsify a declared row, and it can prove nothing of what recent passes walk — its window is a note, the whole passes
+ * are judged on it (2026-12-13: game 251070 clean, the zero bar passed, the pass red over sixteen keys of the last nightly).
  */
-export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types}) {
+export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narrow = []}) {
   const reasons = [];
   const notes = [];
+  const judgeWindow = (world, what, now, cap, rose) => {
+    if (cap === undefined) {
+      reasons.push(`${world}: no ceiling for its window's open ${what} (${now} now) — write it in the ceiling file`);
+    } else if (narrow.includes(world)) {
+      notes.push(`${world}: the window's open ${what} stand at ${now}, the ceiling at ${cap} — a narrow pass, the whole ones are judged on it`);
+    } else if (now > cap) {
+      reasons.push(`${world}: the window's open ${what} rose ${cap} → ${now} — ${rose}`);
+    } else if (now < cap) {
+      notes.push(`${world}: the window's open ${what} fell ${cap} → ${now} — lock it in: lower the ceiling`);
+    }
+  };
   if (typeof sha !== 'string' || sha.trim() === '') {
     reasons.push('the ledger carries no commit sha — a pass that cannot say what it measured is no pass');
   }
@@ -227,14 +243,7 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types}) {
     for (const key of w.kernel.unlisted) {
       reasons.push(`${world}: «${key}» was walked and no machine's universe holds it`);
     }
-    const cap = ceiling?.open?.[world];
-    if (cap === undefined) {
-      reasons.push(`${world}: no ceiling for its window's open keys (${w.windowOpen.length} now) — write it in the ceiling file`);
-    } else if (w.windowOpen.length > cap) {
-      reasons.push(`${world}: the window's open keys rose ${cap} → ${w.windowOpen.length} — a key no recent pass walks and nobody declared`);
-    } else if (w.windowOpen.length < cap) {
-      notes.push(`${world}: the window's open keys fell ${cap} → ${w.windowOpen.length} — lock it in: lower the ceiling`);
-    }
+    judgeWindow(world, 'keys', w.windowOpen.length, ceiling?.open?.[world], 'a key no recent pass walks and nobody declared');
   }
   // THE CARDS AXIS — the same three reds over the cards the pilot's hands played (`cards` — `{<world>: {kernel, column,
   // windowOpen}}` built from `cardsOfWorld`; absent — a pass judged on the kernel alone).
@@ -245,14 +254,7 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types}) {
     for (const key of w.column.silent) {
       reasons.push(`${world}: «${key}» is declared with no reason`);
     }
-    const cap = ceiling?.cards?.open?.[world];
-    if (cap === undefined) {
-      reasons.push(`${world}: no ceiling for its window's open cards (${w.windowOpen.length} now) — write it in the ceiling file`);
-    } else if (w.windowOpen.length > cap) {
-      reasons.push(`${world}: the window's open cards rose ${cap} → ${w.windowOpen.length} — a card no recent pass's hands play and nobody declared`);
-    } else if (w.windowOpen.length < cap) {
-      notes.push(`${world}: the window's open cards fell ${cap} → ${w.windowOpen.length} — lock it in: lower the ceiling`);
-    }
+    judgeWindow(world, 'cards', w.windowOpen.length, ceiling?.cards?.open?.[world], 'a card no recent pass\'s hands play and nobody declared');
   }
   if (cards !== undefined) {
     for (const world of expect) {
@@ -270,14 +272,7 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types}) {
     for (const key of w.column.silent) {
       reasons.push(`${world}: «${key}» is declared with no reason`);
     }
-    const cap = ceiling?.types?.open?.[world];
-    if (cap === undefined) {
-      reasons.push(`${world}: no ceiling for its window's open input types (${w.windowOpen.length} now) — write it in the ceiling file`);
-    } else if (w.windowOpen.length > cap) {
-      reasons.push(`${world}: the window's open input types rose ${cap} → ${w.windowOpen.length} — a type no recent pass's screen answers and nobody declared`);
-    } else if (w.windowOpen.length < cap) {
-      notes.push(`${world}: the window's open input types fell ${cap} → ${w.windowOpen.length} — lock it in: lower the ceiling`);
-    }
+    judgeWindow(world, 'input types', w.windowOpen.length, ceiling?.types?.open?.[world], 'a type no recent pass\'s screen answers and nobody declared');
   }
   if (types !== undefined) {
     for (const world of expect) {
@@ -460,6 +455,38 @@ export function readHistory(dir, k, games) {
     .slice(0, k).map((f) => f.ledger);
 }
 
+/** The games per world the ceilings were read off (`coverageCeiling` — a 24-game pass, six of them by a player too). */
+export const CEILING_GAMES = {bottle: 24, browser: 24, player: 6};
+
+/**
+ * THE WINDOW OF ONE WORLD: the earlier passes that played THAT world, the wider first (to the ceilings' width), then the
+ * newest. A pass was chosen for all its worlds
+ * at once, and a world this pass never played counted: four one-game player passes stood as «wider» than a browser repeat
+ * (one player's game against none) and took every place before the 24-game passes beside them — game 251070 clean, the zero
+ * bar passed, «the window's open keys rose 14 → 172» (2026-12-13).
+ */
+export function historyOfWorld(dir, k, world, games) {
+  const width = (earlier) => Math.min(gamesOf(earlier)[world], CEILING_GAMES[world] ?? Number.POSITIVE_INFINITY);
+  return readHistory(dir, Number.POSITIVE_INFINITY, games === undefined ? undefined : {[world]: games[world] ?? 0})
+    .filter((earlier) => gamesOf(earlier)[world] !== undefined)
+    .sort((a, b) => width(b) - width(a) || Number(b.run ?? 0) - Number(a.run ?? 0))
+    .slice(0, k);
+}
+
+/** The worlds a pass played in fewer games than the ceilings were read off (no games named: none). */
+export function narrowWorlds(games) {
+  return Object.keys(games ?? {}).filter((world) => games[world] < (CEILING_GAMES[world] ?? 0));
+}
+
+/**
+ * DOES `dir` HOLD THE WINDOW — in every world of `games`, `k` passes as wide as the ceilings were read off (and as this
+ * one)? The workflow fetches the earlier passes newest first and asks this after each, never a count of any width.
+ */
+export function historyFull(dir, k, games) {
+  return Object.keys(games).every((world) => historyOfWorld(dir, k, world, games)
+    .filter((earlier) => gamesOf(earlier)[world] >= Math.max(games[world], CEILING_GAMES[world] ?? 0)).length >= k);
+}
+
 function argValue(args, name) {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
@@ -472,13 +499,17 @@ function main() {
   const passes = passesByWorld(positional).filter((p) => p.world !== '');
   const expect = (argValue(args, '--expect') ?? passes.map((p) => p.world).join(',')).split(',').filter((w) => w !== '');
   const games = Object.fromEntries((argValue(args, '--games') ?? '').split(',').filter((g) => g.includes('=')).map((g) => g.split('=')).map(([w, n]) => [w, Number(n)]));
+  const asked = Object.keys(games).length === 0 ? undefined : Object.fromEntries(expect.map((world) => [world, games[world] ?? 0]));
   const sha = argValue(args, '--sha') ?? process.env.GITHUB_SHA ?? '';
   const k = Number(argValue(args, '--window') ?? 4);
+  if (args.includes('--history-full')) {
+    process.exit(historyFull(argValue(args, '--history'), Math.max(0, k - 1), asked ?? {}) ? 0 : 1);
+  }
   const ledgerRaw = JSON.parse(fs.readFileSync(argValue(args, '--ledger') ?? LEDGER, 'utf8'));
   const ceilingFile = argValue(args, '--ceiling') ?? CEILING;
   const ceiling = fs.existsSync(ceilingFile) ? JSON.parse(fs.readFileSync(ceilingFile, 'utf8')) : {};
-  // The window: this pass and up to k − 1 whole passes before it.
-  const history = readHistory(argValue(args, '--history'), Math.max(0, k - 1), games);
+  // The window of each world: this pass and the whole passes before it that played the world.
+  const histories = new Map(passes.map(({world}) => [world, historyOfWorld(argValue(args, '--history'), Math.max(0, k - 1), world, asked)]));
   const declared = flowUniverse().flows;
   const scope = JSON.parse(fs.readFileSync(argValue(args, '--scope') ?? CARD_SCOPE, 'utf8')).cards;
   const cardsRaw = JSON.parse(fs.readFileSync(argValue(args, '--cards-ledger') ?? CARDS_DECLARED, 'utf8'));
@@ -488,6 +519,7 @@ function main() {
   const cards = {};
   const types = {};
   for (const {world, dirs} of passes) {
+    const history = histories.get(world) ?? [];
     const files = dirs.flatMap((dir) => findCauseFiles(dir)).map((name) => {
       try {
         return JSON.parse(fs.readFileSync(name, 'utf8'));
@@ -512,8 +544,8 @@ function main() {
       types[world] = {kernel: answered, column: worldColumn(answered, typeLedger), windowOpen: windowOpen(world, answered, typeLedger, history, 'types')};
     }
   }
-  const verdict = ledgerVerdict({sha, expect, worlds, ceiling, cards, types});
-  const out = buildLedger({sha, run: Number(process.env.GITHUB_RUN_ID ?? 0), expect, games, worlds, verdict, windowPasses: history.length + 1, cards, types});
+  const verdict = ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narrow: narrowWorlds(asked)});
+  const out = buildLedger({sha, run: Number(process.env.GITHUB_RUN_ID ?? 0), expect, games, worlds, verdict, windowPasses: Math.max(0, ...[...histories.values()].map((history) => history.length)) + 1, cards, types});
   if (argValue(args, '--out') !== undefined) {
     fs.writeFileSync(argValue(args, '--out'), `${JSON.stringify(out, null, 1)}\n`);
   }
