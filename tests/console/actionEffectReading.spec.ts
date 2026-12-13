@@ -63,6 +63,7 @@ describe('actionEffectReading', () => {
     expect(chipPromiseOf(chip('plants', {note: 'on this card'})), 'a pool of a card').to.eq(undefined);
     expect(chipPromiseOf(chip('microbe', {host: 'Decomposers'}))).to.eq(undefined);
     expect(chipPromiseOf(chip('vp'))).to.eq(undefined);
+    expect(chipPromiseOf(chip('megacredits', {ofTarget: true})), 'the target of an attack is another seat').to.eq(undefined);
     expect(chipPromiseOf(chip('oxygen', {diverted: {data: 1}} as Partial<ActionEffect>)), 'the law replaces it').to.eq(undefined);
     expect(chipPromiseOf({direction: 'gain', icon: 'plants', amount: 2}), 'a bare delta promises its step').to.deep.eq({pool: 'stock/plants', step: 2});
     expect(chipPromiseOf({direction: 'cost', icon: 'energy', amount: 1, note: 'production'})).to.deep.eq({pool: 'production/energy', step: -1});

@@ -339,7 +339,7 @@ describe('ConsoleContextPanel', () => {
       expect(dock.exists(), 'the lazy binding renders under the panel').to.be.true;
       expect(dock.props('view')).to.deep.eq(sourceView);
       expect(dock.props('chip')).to.eq(true);
-      expect(asked.find('.con-context__id > .con-src--chip').exists(), 'in the identity block').to.be.true;
+      expect(asked.find('.con-context__id > .con-context__source > .con-src--chip').exists(), 'in the identity block').to.be.true;
 
       const staged = mountPanel({
         preview, info, selectedLegal: true, sourceView,
@@ -350,6 +350,16 @@ describe('ConsoleContextPanel', () => {
       expect(staged.find('[data-staged-price] b').text()).to.eq('26');
 
       expect(mountPanel({preview, info, selectedLegal: true}).findComponent(SourceDockStub).exists(), 'nobody asked').to.be.false;
+    });
+
+    it('a STANDARD PROJECT is paid for by the pick: its price stands by its name, a token per row it is paid from', () => {
+      const sourceView = {kindKey: 'Standard project', inspectable: false};
+      const due = mountPanel({preview, info, selectedLegal: true, sourceView, duePrice: {megacredits: 20, heat: 3}});
+      const tokens = due.findAll('.con-context__source [data-due-price]');
+      expect(tokens.map((t) => t.find('b').text())).to.deep.eq(['20', '3']);
+      expect(tokens.map((t) => [t.attributes('data-chip-pool'), t.attributes('data-chip-step')]), 'a promise the press keeps')
+        .to.deep.eq([['stock/megacredits', '-20'], ['stock/heat', '-3']]);
+      expect(mountPanel({preview, info, selectedLegal: true, sourceView}).find('[data-due-price]').exists(), 'a placement paid for already says nothing').to.be.false;
     });
 
     it('a parent\'s ref reaches nothing — the panel exposes no member', () => {

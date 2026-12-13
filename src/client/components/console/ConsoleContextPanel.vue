@@ -3,6 +3,7 @@
          ref="root"
          :data-dossier-space="dossierSpace"
          :data-dossier-loading="loading ? '' : undefined"
+         :data-placement-phase="mode === 'placement' ? flowPhase : undefined"
          :class="{'con-inspector--more': moreBelow, 'con-inspector--scrolled': scrolledDown}"
          :aria-label="$t('Cell details')"
          @scroll.passive="measureScroll">
@@ -75,7 +76,15 @@
         </div>
         <!-- WHO asked — one quiet line of metadata (`.con-src` chip). The
              inspect verb lives in the command bar (L3), not here. -->
-        <console-source-dock v-if="sourceView !== undefined && stagedPlate === undefined" :view="sourceView" chip ref="sourceChip" />
+        <div v-if="sourceView !== undefined && stagedPlate === undefined" class="con-context__source">
+          <console-source-dock :view="sourceView" chip ref="sourceChip" />
+          <!-- …and WHAT THE PICK CHARGES FOR IT: a standard project is paid for by this very press, and the stock beside the
+               board still reads whole (the staged card's plate says its price in the same token). -->
+          <span v-for="row in dueRows" :key="row.icon" class="con-context__staged-price" data-due-price v-bind="row.promise">
+            <span class="con-context__f-ico" :class="row.iconClass" aria-hidden="true"></span>
+            <b>{{ row.amount }}</b>
+          </span>
+        </div>
       </header>
 
       <!-- ── THE FINALE's own block (the final greenery is played ON THE BOARD — PL-295). Constant for the whole pick:
@@ -382,6 +391,7 @@ import {
   StagedPlayPlate,
 } from '@/client/console/placementDossier';
 import type {StockPrice} from '@/client/console/afterPrice';
+import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {
   BANK_BURNS, BANK_CELLS, BANK_ENOUGH, BANK_LABEL as FINALE_BANK_LABEL, finaleLandingWords, finaleOfferLine, FinalePanelModel, finaleSeatKey,
@@ -433,6 +443,8 @@ const props = defineProps({
   sourceView: {type: Object as PropType<PromptSourceView | undefined>, default: undefined},
   /** THE PLAY PLATE of a staged pick (T15 · CD) — undefined for every other placement and past the commit. */
   stagedPlate: {type: Object as PropType<StagedPlayPlate | undefined>, default: undefined},
+  /** What a pay-on-commit placement charges with the pick, by stock row (`placementContext.price` — a standard project). */
+  duePrice: {type: Object as PropType<StockPrice | undefined>, default: undefined},
   /** The card a reward the cell decides lands on, as the staged play chose it (Arboretum) — its live count. */
   chosenTarget: {type: Object as PropType<DossierChosenTarget | undefined>, default: undefined},
   // track mode (P27)
@@ -567,14 +579,23 @@ const conversionIconClass = computed((): string => {
  * reader that waits for «this cell, not loading» can never read the previous cell's preview under the new cell's name.
  */
 const dossierSpace = computed((): string | undefined => props.preview?.space ?? props.info?.space);
-/** What the same press pays before the cell — the price on the staged play's own plate. */
-const stagedPrice = computed((): StockPrice => {
-  const price = props.stagedPlate?.price;
-  return price === undefined ? {} : {[price.icon]: price.amount};
+/** What the same press pays before the cell: the staged card's price (its plate), a standard project's, the plants of an exchange. */
+const pressPrice = computed((): StockPrice => {
+  const out: Partial<Record<string, number>> = {...props.duePrice};
+  for (const row of [props.stagedPlate?.price, props.conversion]) {
+    if (row !== undefined) {
+      out[row.icon] = (out[row.icon] ?? 0) + row.amount;
+    }
+  }
+  return out;
 });
+/** The project's price beside its name, one token per stock row it is paid from. */
+const dueRows = computed(() => Object.entries(props.duePrice ?? {})
+  .flatMap(([icon, amount]) => amount === undefined || amount <= 0 ? [] :
+    [{icon, amount, iconClass: iconClassFor(icon), promise: promiseAttrs(poolStep(icon, -amount))}]));
 /** The dossier body — the preview's facts regrouped by intent. */
 const sections = computed((): ReadonlyArray<DossierSection> => {
-  return props.preview !== undefined ? dossierSections(props.preview, props.viewerColor, props.chosenTarget, stagedPrice.value) : [];
+  return props.preview !== undefined ? dossierSections(props.preview, props.viewerColor, props.chosenTarget, pressPrice.value) : [];
 });
 /**
  * This cell demands nothing extra — said as one quiet word on the cell

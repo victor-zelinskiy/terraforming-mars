@@ -56,8 +56,10 @@ type TruthWindow = {
    *  gains on its face (`data-chips-partial`, the start's queue) — what stands on the screen is not the whole promise. */
   __tmTruthPartial?: () => boolean,
   /** THE SHEET'S PROMISE, kept over the walk to the board: a staged play is ONE press (the card, its price, its cell), and it
-   *  leaves from the board, where only the cell's own chips stand. `n` — the view the sheet was read on. */
-  __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number},
+   *  leaves from the board, where only the cell's own chips stand. `n` — the view the sheet was read on; `carried` — its card
+   *  has stood on the board's plate since (the plate leaves with the press, a beat before the request does); `project` — a
+   *  STANDARD PROJECT's row, whose press only asks for the cell: the view after it holds the same stock, and the cell pays. */
+  __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number, carried?: boolean, project?: boolean},
   __tmTruthWhere?: () => string,
   __tmTruthBroken?: Array<BrokenPromise>,
   /** The instruments that were READ with both words in hand (the figure and the server's), and how often — an instrument
@@ -177,8 +179,14 @@ export function plantViewWitness(): void {
     const asked = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as Request).url;
     const url = new URL(asked, document.baseURI === 'about:blank' ? 'http://localhost/' : document.baseURI).pathname;
     const answering = /\/player\/input(-batch)?$/.test(url);
-    const sheet = document.querySelector('[data-staged-plate]') === null ? undefined : w.__tmTruthSheet;
-    const whole = sheet === undefined || (!sheet.partial && sheet.n === w.__tmTruthView?.n);
+    const kept = w.__tmTruthSheet;
+    const project = document.querySelector('[data-due-price]') !== null;
+    const staged = document.querySelector('[data-staged-plate]') !== null ||
+      (kept?.carried === true && document.querySelector('[data-placement-phase="committing"]') !== null);
+    const sheet = staged || project ? kept : undefined;
+    const onView = w.__tmTruthView?.n ?? -1;
+    const whole = project ? sheet !== undefined && !sheet.partial && sheet.project === true && sheet.n === onView - 1 :
+      sheet === undefined || (!sheet.partial && sheet.n === onView);
     const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...w.__tmTruthChips!()] : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     const res = await own(...args);
@@ -326,8 +334,14 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   const chips = w.__tmTruthChips?.() ?? [];
   // (THE SHEET A STAGED CELL IS PRESSED FROM is the LAST one that stood: a card's own, or — a law that plays a card — the law's stage with
   //  the card in its slot, whose price holds both. Only the first was kept: the cell was judged by a sheet two screens back.)
-  if (document.querySelector('.con-composer--play, [data-law-play-card]') !== null && document.querySelector('[data-staged-plate]') === null) {
+  if (document.querySelector('[data-staged-plate]') !== null) {
+    if (w.__tmTruthSheet?.n === truth.n) {
+      w.__tmTruthSheet.carried = true;
+    }
+  } else if (document.querySelector('.con-composer--play, [data-law-play-card]') !== null) {
     w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n};
+  } else if (document.querySelector('[data-stdp-card]') !== null && document.querySelector('[data-placement-phase]') === null) {
+    w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n, project: true};
   }
   for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
     const applied = w.__tmTruthPool?.(view, pool);

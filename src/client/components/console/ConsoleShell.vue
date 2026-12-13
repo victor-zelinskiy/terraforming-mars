@@ -184,7 +184,7 @@
                              :inspectAll="consoleState.freeRoam"
                              :sourceView="placementSourceView"
                              :chosenTarget="placementChosenTarget"
-                             :stagedPlate="placementStagedPlate"
+                             :stagedPlate="placementStagedPlate" :duePrice="placementDuePrice"
                              :trackInfo="trackInfo"
                              :trackScale="trackScaleOverview"
                              :lore="selectedCellLore"
@@ -1792,7 +1792,7 @@ const {
   parliamentStagedReceipt, parliamentStagedVote, parliamentWarm, passLeftBehind, pendingClientPayment,
   pendingClientPick, pendingPlayCard, pickBridgeActive, pickResumeFreeze, placementActive, placementChosenTarget,
   placementFlowState, placementKickerKey, placementMoveFrom, placementMoveLevelNow, placementShape,
-  placementSourceView, placementSpaceModel, placementStaged, placementStagedPlate, placementTitle, plantConversion,
+  placementSourceView, placementSpaceModel, placementStaged, placementStagedPlate, placementDuePrice, placementTitle, plantConversion,
   plantExchangePrice, playedHeroComposerView, playedHeroHolds, playedHeroIncoming, playedHeroState,
   playedTableVisible, playEmbedTarget, playHeldForWorkspace, productionLossServes, quickEntries, quickTitle,
   quickTrigger, railAutoma, railPlayer, railPristarMark, railRatingSkipMark, railShowsSelf, railTrVeto, railVpHidden,
