@@ -352,7 +352,7 @@
                      while several exist the next step is named honestly. -->
                 <span class="con-hydro__payline-mix">
                   <template v-if="!mixRowVisible">
-                    <span class="con-hydro__payline-part">−{{ model.selectedSpend }}<i class="con-hydro__chip-ico resource_icon resource_icon--energy" aria-hidden="true"></i></span>
+                    <!-- (The price stands in its plate one step to the left: said again as «−7 ⚡» it was one number twice.) -->
                     <span class="con-hydro__payline-left">{{ model.availableEnergy }} → {{ model.availableEnergy - model.selectedSpend }}</span>
                   </template>
                   <template v-else>
@@ -496,7 +496,6 @@
                     <b>{{ -bonusCostLine.delta }}</b>
                   </span>
                   <span class="con-hydro__payline-mix">
-                    <span class="con-hydro__payline-part">−{{ -bonusCostLine.delta }}<i class="con-hydro__chip-ico resource_icon resource_icon--energy" aria-hidden="true"></i></span>
                     <span class="con-hydro__payline-left">{{ bonusCostLine.before }} → {{ bonusCostLine.after }}</span>
                   </span>
                 </div>

@@ -1526,8 +1526,13 @@
     .card-resource-diverse {
         background: linear-gradient(to bottom right, green, yellow, red);
     }
+    /* The FLAT TWIN of the player's cube the face draws in 3D (PlayerCube.vue): an action tile draws the same print by this class, and a
+       bare orange square stood there beside every other tile's art. */
     .card-resource-community {
-        background: linear-gradient(orange, orangered);
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 1.6 L21.4 6.9 L12 12.2 L2.6 6.9 Z' fill='%23ffb765'/><path d='M2.6 6.9 L12 12.2 L12 22.6 L2.6 17.2 Z' fill='%23e8782a'/><path d='M21.4 6.9 L12 12.2 L12 22.6 L21.4 17.2 Z' fill='%23b4501a'/><path d='M12 1.6 L21.4 6.9 L21.4 17.2 L12 22.6 L2.6 17.2 L2.6 6.9 Z M2.6 6.9 L12 12.2 L21.4 6.9 M12 12.2 L12 22.6' fill='none' stroke='%23472008' stroke-width='.9' stroke-linejoin='round'/></svg>");
+        background-size: contain;
+        background-repeat: no-repeat;
+        border: none;
     }
     .card-resource-cathedral {
         background-image: url(./assets/promo/cathedral.png);
