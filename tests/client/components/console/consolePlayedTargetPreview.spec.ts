@@ -40,6 +40,14 @@ describe('consolePlayedTargetPreview — what the rail actually says', () => {
       expect(impacts[0].icon).to.eq('asteroids');
     });
 
+    /** «Any resource» (Applied Science): the branch's chip is generic, the candidate's own kind is the marker's — and it is
+     *  what the reading draws. The generic key came first, and an empty place stood before «1 → 2». */
+    it('an «any resource» gain draws the kind THIS candidate takes, never the branch\'s generic one', () => {
+      const pick = {...input([{name: CardName.BIRDS, resources: 1}]), resourceGainPrompt: {amount: 1, cardResourceByCard: {[CardName.BIRDS]: 'animal'}}} as ReturnType<typeof input>;
+      const impacts = playedTargetQuickImpacts(playedTargetPreviewFor(undefined, pick, CardName.BIRDS, [onCardGain('resources', 1)]));
+      expect(impacts[0]).to.include({icon: 'animal', from: 1, to: 2});
+    });
+
     /** A card with no counter at all reads as 0 — the honest statement of what
      *  the press does. Requiring a counter is what made the rail mute. */
     it('treats a card with NO counter as zero, not as «no information»', () => {

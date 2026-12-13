@@ -383,6 +383,12 @@ describe('e2e layout-honesty judge', () => {
       expect(face[0].detail).to.contain('320 px').and.to.contain('136 px');
     });
 
+    it('AN ICON DRAWS ITS PICTURE: a box that names a sprite nobody paints is named with its key', () => {
+      const hole = judgeLayout({viewport: [3840, 2160], page: [3840, 2160], texts: [], skipped: 0, holes: [
+        {sig: 'i.con-ptsel__imp-icon', label: '', box: [2180, 1230, 44, 44], key: 'card-resource-resources'}]});
+      expect(hole.map((f) => [f.kind, f.cls])).to.deep.equal([['missing', 'art/missing/i.con-ptsel__imp-icon/card-resource-resources']]);
+    });
+
     it('text hidden on purpose is asked nothing', () => {
       expect(said(screen([text({tight: [1, 1], cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.1}, frame: {sig: 'section.zone', box: [0, 0, 10, 10]}})]))).to.deep.equal([]);
     });

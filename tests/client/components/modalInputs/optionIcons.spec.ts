@@ -33,6 +33,11 @@ describe('iconClassFor', () => {
     expect(iconClassFor('trade')).to.eq('resource_icon resource_icon--trade');
   });
 
+  it('«any resource» is the printed «?» — its key has no sprite of its own, and the chip kept an empty place', () => {
+    expect(iconClassFor('resource')).to.eq('resource_icon resource_icon--wild');
+    expect(iconClassFor('resources')).to.eq('resource_icon resource_icon--wild');
+  });
+
   it('is idempotent on an already-normalised card-resource key', () => {
     expect(iconClassFor('microbe')).to.eq('card-resource card-resource-microbe');
     expect(iconClassFor('')).to.eq('');
