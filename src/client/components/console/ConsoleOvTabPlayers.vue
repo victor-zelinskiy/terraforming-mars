@@ -19,8 +19,8 @@
         <span v-if="player.isWinner" class="con-ovpl__crown">{{ $t('Winner') }}</span>
         <div class="con-ovpl__face">
           <div v-if="player.face !== undefined" class="con-ovpl__face-zoom">
-            <ConsoleCardFaceLite v-if="player.face.kind === 'card'" :name="player.face.name" />
-            <MarsBotCorpFace v-else :id="player.face.id" :resources="0" />
+            <ConsoleCardFaceLite v-if="player.face.kind === 'card'" :name="player.face.name" :card="seatFaceCard(playerView, player.color, player.face)" />
+            <MarsBotCorpFace v-else :id="player.face.id" :resources="seatBotStock(playerView)" />
           </div>
           <div v-else class="con-ovpl__face-empty" :class="'player_bg_color_' + player.color" aria-hidden="true"></div>
         </div>
@@ -144,6 +144,7 @@
  */
 import {computed, PropType} from 'vue';
 import {Color} from '@/common/Color';
+import {ViewModel} from '@/common/models/PlayerModel';
 import {NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {endgamePlayerHex} from '@/client/components/endgame/endgameColors';
 import {$t} from '@/client/directives/i18n';
@@ -151,6 +152,7 @@ import {
   ConsoleOverviewVm, OvMetric, OvPlayerCard, PlayerMetricGroup,
 } from '@/client/console/endgame/consoleOverviewModel';
 import {consoleOverviewUi} from '@/client/console/endgame/consoleOverviewState';
+import {seatBotStock, seatFaceCard} from '@/client/console/endgame/seatFaceStock';
 import {ConsoleEndgameCategoryKey, SCORE_CATEGORY_TABLE} from '@/client/console/endgame/consoleEndgameModel';
 import {DossierGlyph, scoreCategoryGlyph} from '@/client/console/infoDossierModel';
 import ConsoleScoreDisc from '@/client/components/console/info/ConsoleScoreDisc.vue';
@@ -172,6 +174,8 @@ const RES_ICON: Record<string, string> = {
 defineOptions({name: 'ConsoleOvTabPlayers'});
 const props = defineProps({
   vm: {type: Object as PropType<ConsoleOverviewVm>, required: true},
+  /** The table the faces stand on — what lies on a seat's corporation (`seatFaceStock`). */
+  playerView: {type: Object as PropType<ViewModel | undefined>, default: undefined},
 });
 
 const ui = consoleOverviewUi;

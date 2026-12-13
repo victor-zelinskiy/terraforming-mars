@@ -39,11 +39,11 @@
            'con-egov__viewport--dir-l': ui.tabDir < 0,
          }">
       <ConsoleOvTabDigest v-if="activeTab === 'digest'" ref="pane" :vm="ovVm" />
-      <ConsoleOvTabScore v-else-if="activeTab === 'score'" ref="pane" :vm="ovVm" />
+      <ConsoleOvTabScore v-else-if="activeTab === 'score'" ref="pane" :vm="ovVm" :player-view="playerView" />
       <ConsoleOvTabTimeline v-else-if="activeTab === 'timeline'" ref="pane" :vm="ovVm" :reveal="revealFor('timeline')" />
       <ConsoleOvTabCards v-else-if="activeTab === 'cards'" ref="pane" :vm="ovVm" :player-view="playerView" />
       <ConsoleOvTabParams v-else-if="activeTab === 'parameters'" ref="pane" :vm="ovVm" :reveal="revealFor('parameters')" />
-      <ConsoleOvTabPlayers v-else ref="pane" :vm="ovVm" />
+      <ConsoleOvTabPlayers v-else ref="pane" :vm="ovVm" :player-view="playerView" />
     </div>
   </div>
 </template>

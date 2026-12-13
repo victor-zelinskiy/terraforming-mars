@@ -8,14 +8,12 @@
       <!-- A LANDING's own lines, under the title (the row gives its value track back for them). -->
       <div v-if="hasLines" class="con-dossier-row__lines">
         <!-- WHERE IT LANDS — the card the player chose before the cell (a reward
-             the cell decides: Arboretum's data). Its face, its name and its count
+             the cell decides: Arboretum's data). Its art, its name and its count
              moving by this cell's amount: two server numbers added, nothing
              computed. Static per row (keyed values flick like every other). -->
         <div v-if="row.target !== undefined" class="con-dossier-row__target" data-dossier-target>
           <span class="con-dossier-row__target-arrow" aria-hidden="true">→</span>
-          <span class="con-dossier-row__target-face" aria-hidden="true">
-            <ConsoleCardFaceLite :name="row.target.name" :lightweight="true" />
-          </span>
+          <span class="con-dossier-row__target-art" :style="targetArtStyle" aria-hidden="true"></span>
           <span class="con-dossier-row__target-name">{{ $t(row.target.name) }}</span>
           <span class="con-dossier-row__target-val" :key="row.target.from + '-' + row.target.to">
             <span class="con-dossier-row__line-ico" :class="targetIconClass" aria-hidden="true"></span>
@@ -124,7 +122,7 @@ import {$t} from '@/client/directives/i18n';
 import {vI18n} from '@/client/directives/vDirectives';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {DossierRow, progressTrack} from '@/client/console/placementDossier';
-import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
+import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 
 defineOptions({name: 'ConsolePlacementFactRow'});
 const props = defineProps({
@@ -138,6 +136,12 @@ const delta = computed(() => {
 });
 const targetIconClass = computed((): string => {
   return props.row.target !== undefined ? iconClassFor(props.row.target.icon) : '';
+});
+/** The receiving card's art as the line's thumbnail — the staged plate's own swatch. (A whole face stood here, 25 px wide on the 4K
+ *  frame: nothing on it could be read, and its capsule printed «0» on a card holding two.) */
+const targetArtStyle = computed((): Record<string, string> => {
+  const url = props.row.target === undefined ? undefined : cardArtUrl(props.row.target.name);
+  return url === undefined ? {} : {backgroundImage: `url(${cardArtUrlAtTier(url, 'thumb')})`};
 });
 const deltaIconClass = computed((): string => {
   return delta.value !== undefined ? iconClassFor(delta.value.icon) : '';
