@@ -230,6 +230,14 @@ test.describe('campaign finale — five players at 4K TV scale', () => {
     await expect(page.locator('.con-eg__kicker').first()).toContainText(/Кампания завершена/i);
     await expect.poll(() => page.locator('.con-eg__champline-pip').count()).toBe(4);
     await shoot(page, SHOT_DIR, '5p-4k-settled');
+    // NO MEDALLION STANDS ALONE under its seat's row: the champion's four stood three and one beside the neighbours' rows of four.
+    const alone = await readSettled(page, () => page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-eg-row] .con-eg__medals')).map((box) => {
+      const tops = Array.from(box.children).map((el) => Math.round(el.getBoundingClientRect().top));
+      const last = Math.max(...tops);
+      return {seat: box.closest('[data-eg-row]')?.getAttribute('data-eg-row') ?? '', medals: tops.length, rows: new Set(tops).size, lastRow: tops.filter((top) => top === last).length};
+    })), {message: 'the seats\' medallions at rest'});
+    expect(alone.length, 'five seats').toBe(5);
+    expect(alone.filter((seat) => seat.rows > 1 && seat.lastRow === 1), JSON.stringify(alone)).toEqual([]);
 
     // Everything fits at TV scale — the workspace never scrolls.
     const overflow = await page.evaluate(() => {

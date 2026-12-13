@@ -2008,12 +2008,21 @@ function fitMedalBox(box: HTMLElement): void {
   // size three stood in a row and «Штрафы» went under the box's edge in a third.)
   box.removeAttribute('data-eg-medals-compact');
   box.removeAttribute('data-eg-medals-tight');
+  box.removeAttribute('data-eg-medals-even');
   const over = (): boolean => box.scrollHeight > box.clientHeight + 1;
   if (over()) {
     box.setAttribute('data-eg-medals-compact', '');
     if (over()) {
       box.setAttribute('data-eg-medals-tight', '');
     }
+  }
+  // (NONE IS LEFT ALONE: where the last row would hold one medallion the rows are evened — the champion's four of a campaign
+  //  stood three and one under the neighbours' rows of four.)
+  const tops = Array.from(box.children).map((el) => (el as HTMLElement).offsetTop);
+  const last = tops[tops.length - 1];
+  if (tops.length > 2 && tops[0] !== last && tops.filter((top) => top === last).length === 1) {
+    box.style.setProperty('--eg-medal-cols', String(Math.ceil(tops.length / 2)));
+    box.setAttribute('data-eg-medals-even', '');
   }
 }
 function fitMedals(): void {
