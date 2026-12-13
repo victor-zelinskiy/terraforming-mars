@@ -2066,6 +2066,9 @@ export class Player implements IPlayer {
 
     // Update starting MC
     this.megaCredits += corporationCard.startingMegaCredits;
+    // …and SAY it: the capital is a gain like the steel beside it. Added past the stock it left no event, and the journal's line of a
+    // corporation read as a pure loss — «сыграл Teractor −6 M€», sixty M€ unsaid. (Recorded, never `stock.add`ed: no effect answers it.)
+    this.game.events.recordResourceDelta(this, Resource.MEGACREDITS, corporationCard.startingMegaCredits, /* production */ false, undefined, undefined, this.megaCredits);
     // (The campaign comeback bonus is NOT granted here anymore: «Бонус
     // кампании» is its own deployment press right after the base — see
     // runCampaignDeploymentChain / grantCampaignBonus.)
