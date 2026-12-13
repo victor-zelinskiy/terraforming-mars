@@ -24,7 +24,8 @@
     "surface:played-controller": "DEAD BY READING (2026-11-25) — the played hero's `overlay` host: every entry point of a play resolves to the `workspace` host (a prelude of the start, a deck pick, the staged ritual — hard-coded; the hand's play — the hand frame is always descended and «Разыграно» cannot stand open under a composer; the law's play — the card-actions frame is mounted and the bill is set). The scope's one wait is the departing-card safety of `lifting` under a non-workspace host. Leaves with the `overlay` host: a refactor of `consolePlayedHero` / `ConsolePlayedOverlay`'s hero half, not a deletion of a file.",
     "surface:played-overlay": "DEAD BY READING (2026-11-25) — the same `overlay` host as `surface:played-controller`: the overlay's hero frame is measured only for `heroIncoming`, which only an overlay-hosted play raises.",
     "surface:player-cube-playground": "A DEV PLAYGROUND — a route of its own (`the player cube playground`), never a screen of a game.",
-    "surface:turn-handoff-layer": "NOT A PAD'S ACT — it waits only on a window RESIZE (`TurnHandoffLayer.vue` — the 120 ms reposition debounce); a console's window does not change size in a game."
+    "surface:turn-handoff-layer": "NOT A PAD'S ACT — it waits only on a window RESIZE (`TurnHandoffLayer.vue` — the 120 ms reposition debounce); a console's window does not change size in a game.",
+    "surface:virtual-keyboard": "ITS SCOPE IS A RETRY, NOT THE KEYBOARD — `useFlowScope` is lazy, and the one thing the on-screen keyboard asks of its scope is the frame loop that re-reads its mount when the ref was not on the page yet (`ConsoleVirtualKeyboard.vue` · onMounted). A keyboard that stands at once opens no scope. The surface itself IS walked: the pilots' look «report» ends on it, and `replayLooksReachTheirPlace.bottle.ts` holds the road to that (2026-12-13)."
    },
    "frames": {},
    "moves": {
@@ -89,7 +90,8 @@
     "surface:played-controller": "DEAD BY READING (2026-11-25) — the played hero's `overlay` host: every entry point of a play resolves to the `workspace` host (a prelude of the start, a deck pick, the staged ritual — hard-coded; the hand's play — the hand frame is always descended and «Разыграно» cannot stand open under a composer; the law's play — the card-actions frame is mounted and the bill is set). The scope's one wait is the departing-card safety of `lifting` under a non-workspace host. Leaves with the `overlay` host: a refactor of `consolePlayedHero` / `ConsolePlayedOverlay`'s hero half, not a deletion of a file.",
     "surface:played-overlay": "DEAD BY READING (2026-11-25) — the same `overlay` host as `surface:played-controller`: the overlay's hero frame is measured only for `heroIncoming`, which only an overlay-hosted play raises.",
     "surface:player-cube-playground": "A DEV PLAYGROUND — a route of its own (`the player cube playground`), never a screen of a game.",
-    "surface:turn-handoff-layer": "NOT A PAD'S ACT — it waits only on a window RESIZE (`TurnHandoffLayer.vue` — the 120 ms reposition debounce); a console's window does not change size in a game."
+    "surface:turn-handoff-layer": "NOT A PAD'S ACT — it waits only on a window RESIZE (`TurnHandoffLayer.vue` — the 120 ms reposition debounce); a console's window does not change size in a game.",
+    "surface:virtual-keyboard": "ITS SCOPE IS A RETRY, NOT THE KEYBOARD — `useFlowScope` is lazy, and the one thing the on-screen keyboard asks of its scope is the frame loop that re-reads its mount when the ref was not on the page yet (`ConsoleVirtualKeyboard.vue` · onMounted). A keyboard that stands at once opens no scope. The surface itself IS walked: the pilots' look «report» ends on it, and `replayLooksReachTheirPlace.bottle.ts` holds the road to that (2026-12-13)."
    },
    "frames": {},
    "moves": {
@@ -152,7 +154,8 @@
     "surface:played-controller": "DEAD BY READING (2026-11-25) — the played hero's `overlay` host: every entry point of a play resolves to the `workspace` host (a prelude of the start, a deck pick, the staged ritual — hard-coded; the hand's play — the hand frame is always descended and «Разыграно» cannot stand open under a composer; the law's play — the card-actions frame is mounted and the bill is set). The scope's one wait is the departing-card safety of `lifting` under a non-workspace host. Leaves with the `overlay` host: a refactor of `consolePlayedHero` / `ConsolePlayedOverlay`'s hero half, not a deletion of a file.",
     "surface:played-overlay": "DEAD BY READING (2026-11-25) — the same `overlay` host as `surface:played-controller`: the overlay's hero frame is measured only for `heroIncoming`, which only an overlay-hosted play raises.",
     "surface:player-cube-playground": "A DEV PLAYGROUND — a route of its own (`the player cube playground`), never a screen of a game.",
-    "surface:turn-handoff-layer": "NOT A PAD'S ACT — it waits only on a window RESIZE (`TurnHandoffLayer.vue` — the 120 ms reposition debounce); a console's window does not change size in a game."
+    "surface:turn-handoff-layer": "NOT A PAD'S ACT — it waits only on a window RESIZE (`TurnHandoffLayer.vue` — the 120 ms reposition debounce); a console's window does not change size in a game.",
+    "surface:virtual-keyboard": "ITS SCOPE IS A RETRY, NOT THE KEYBOARD — `useFlowScope` is lazy, and the one thing the on-screen keyboard asks of its scope is the frame loop that re-reads its mount when the ref was not on the page yet (`ConsoleVirtualKeyboard.vue` · onMounted). A keyboard that stands at once opens no scope. The surface itself IS walked: the pilots' look «report» ends on it, and `replayLooksReachTheirPlace.bottle.ts` holds the road to that (2026-12-13)."
    },
    "frames": {},
    "moves": {
