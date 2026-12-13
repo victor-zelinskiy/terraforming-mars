@@ -48,6 +48,7 @@
             :data-cleg-tender="t.instance" :data-cleg-tender-status="t.status"
             :data-cleg-tender-focused="cursorIndex === cardCount + i ? 'yes' : undefined">
             <ConsoleTenderCard :id="t.id" size="table" :state="tenderCardStateOf(t.status)" :focused="cursorIndex === cardCount + i" />
+            <span class="cleg__tname">{{ $t(tenderMeta(t.id).nameKey) }}</span>
             <span class="cleg__tline">{{ tenderLine(t) }}</span>
           </div>
         </div>
@@ -95,6 +96,7 @@ import {CardModel} from '@/common/models/CardModel';
 import {OverviewTitle, SeatLegacyVm, tpStatusLabel} from '@/client/console/campaign/campaignOverviewModel';
 import {TenderHoldingView} from '@/client/console/campaign/tenderHoldings';
 import ConsoleTenderCard from './ConsoleTenderCard.vue';
+import {tenderMeta} from '@/client/console/campaign/tenderMeta';
 import {tenderCardStateOf} from '@/client/console/campaign/tenderPortfolio';
 import {TITLE_LABEL, titleArtUrl} from '@/client/console/campaign/titleArt';
 import {TitleName} from '@/common/campaign/CampaignTypes';
