@@ -109,12 +109,13 @@ const philaresReward = (promptId: number) => ({
 
 /** The Ares hazard's production loss (`AresHandler.payAdjacencyAndHazardCosts` → `{type: 'hazard'}`). Two incomes can
  *  fall, so NOTHING is pre-selected: an inertial A would mark the focused row. */
+const HAZARD_INCOMES = {megacredits: 4, steel: 1, titanium: 0, plants: 2, energy: 0, heat: 0};
 const hazardLoss = (promptId: number) => ({
   type: 'productionToLose',
   promptId,
   title: 'Choose 1 unit(s) of production to lose',
   buttonLabel: 'Save',
-  payProduction: {cost: 1, units: {megacredits: 4, steel: 1, titanium: 0, plants: 2, energy: 0, heat: 0}},
+  payProduction: {cost: 1, units: HAZARD_INCOMES},
   source: {type: 'hazard'},
 });
 
@@ -134,6 +135,11 @@ async function installChain(page: Page, prompts: ReadonlyArray<unknown>): Promis
       realWaitingFor = body.waitingFor;
     }
     body.waitingFor = chain.stage < prompts.length ? prompts[chain.stage] : realWaitingFor;
+    // (A planted question is asked of a seat that HAS what it speaks of: the rail beside it and the witness of the display's
+    //  truth read the same view — the loss offered «+4 → +3» to a seat of income 0.)
+    if ((body.waitingFor as {payProduction?: unknown} | undefined)?.payProduction !== undefined) {
+      body.thisPlayer = {...body.thisPlayer as Record<string, unknown>, megacreditProduction: HAZARD_INCOMES.megacredits, steelProduction: HAZARD_INCOMES.steel, plantProduction: HAZARD_INCOMES.plants};
+    }
     return body;
   };
   await page.route('**/api/player*', async (route) => {
