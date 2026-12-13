@@ -78,4 +78,29 @@ describe('the census\'s coverage map', () => {
     expect(out, 'the unseen list judged on the tv frame: the plate it drew is not in it').not.to.match(/ConsoleDossierActions\.vue/);
     expect(out).to.match(/ConsoleDossierEffects\.vue\s+\.con-deffs\s/);
   });
+
+  it('THE STATES: what a component\'s own file can draw, against what a 4K screen AT REST drew — a family is stood on by any of its values', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'census-states-'));
+    writeFileSync(join(dir, 'a-census.json'), JSON.stringify({file: 'console-info-dossier.spec.ts', screens: [
+      {key: '1920×1080 | ws |  | ИНФОРМАЦИЯ', moving: false, profile: 'tv', blocks: ['con-dacts', 'con-dact'], states: ['con-dacts__grid', 'con-dact__name', 'con-dact--blocked']},
+      {key: '1280×800 | ws |  | ИНФОРМАЦИЯ', moving: false, profile: 'handheld', blocks: ['con-dacts'], states: ['con-dacts__void']},
+      {key: '3840×2160 | ws |  | ИНФОРМАЦИЯ', moving: true, profile: 'tv', blocks: ['con-dact'], states: ['con-dact--ghost']},
+    ]}));
+    const json = join(dir, 'states.json');
+    const out = execFileSync(process.execPath, ['scripts/ci/censusCoverage.mjs', dir, '--states', '--unseen', '--only', 'console/info/', '--json', json], {encoding: 'utf8'});
+    type States = {file: string, states: number, rest: number, moving: Array<string>, never: Array<string>};
+    const plate = (JSON.parse(readFileSync(json, 'utf8')) as {components: Array<States>}).components.find((c) => c.file === 'console/info/ConsoleDossierActions.vue')!;
+    expect(plate.never, 'the Deck\'s empty list is no 4K screen').to.include.members(['con-dacts__void', 'con-dacts__voidline']);
+    expect(plate.never, 'the family its script completes, stood on by «--blocked»').to.not.include('con-dact--');
+    expect(plate.moving, 'drawn only while it moved: no screen at rest').to.deep.equal(['con-dact--ghost']);
+    expect(plate.states, 'stood on + only moving + never').to.equal(plate.rest + plate.moving.length + plate.never.length);
+    expect(out).to.match(/THE STATES on tv: \d+ of \d+ stood on at rest/);
+    expect(out).to.contain('.con-dacts__void');
+  });
+
+  it('a census taken before the states were said is no map of them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'census-states-'));
+    writeFileSync(join(dir, 'a-census.json'), JSON.stringify({file: 'x.spec.ts', screens: [{key: '3840×2160 | ws |  | ', moving: false, blocks: ['con-dacts']}]}));
+    expect(execFileSync(process.execPath, ['scripts/ci/censusCoverage.mjs', dir, '--states', '--only', 'console/info/'], {encoding: 'utf8'})).to.contain('says nothing here');
+  });
 });

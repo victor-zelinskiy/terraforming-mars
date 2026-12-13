@@ -23,6 +23,13 @@ export type ScreenSeen = {
    */
   blocks?: Array<string>,
   /**
+   * …AND BY STATE — the elements and the modifiers (`con-dact__name`, `con-dact--ready`) drawn at this look and at no earlier
+   * look of this document under the profile (at rest, and moving, told apart): a component is stood on long before every
+   * state of it is, and a state no pass reaches is looked at by nobody. The states' map reads them
+   * (`scripts/ci/censusCoverage.mjs --states`).
+   */
+  states?: Array<string>,
+  /**
    * THE LAYOUT PROFILE that drew the screen (`html.con-profile-<name>` — `consoleLayoutProfile.ts`): `tv` is the 4K mode
    * on ANY viewport (the field's 1920×1080 page and the couch's 3840×2160 lay out one logical space). Said on a first look.
    */
@@ -61,7 +68,7 @@ export type ScreenCensusConfig = {
 
 /** The page's look — self-contained (it is serialized). `null`: nothing new to say. */
 export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
-  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>};
+  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>, stood: Record<string, boolean>};
   const w = window as unknown as {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
@@ -69,7 +76,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     __tmCensusShot?: (name: string) => unknown,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
-  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}});
+  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}, stood: {}});
   // A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT (a notice that surfaces under the button that was pressed wears the
   // same crumb): a key already read is read again once the page rests after a press — three times at most.
   const pressed = (): void => {
@@ -150,8 +157,9 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   const key = `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${held} | ${crumb}${pane === '' ? '' : ` · ${pane}`}`;
   // (A block is DRAWN when its element is — `drawn`. The page's own flags on `<html>` / `<body>` — the profile, the mode —
   // are no component: only what stands INSIDE the body.)
-  const blocksDrawn = (): Array<string> => {
+  const drawnNow = (moving: boolean): {blocks: Array<string>, states: Array<string>} => {
     const out = new Set<string>();
+    const states = new Set<string>();
     for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
       if (!drawn(el)) {
         continue;
@@ -160,10 +168,16 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
         const block = c.split(/__|--/)[0];
         if (/^[a-z][a-z0-9-]*[a-z0-9]$/.test(block)) {
           out.add(block);
+          // (Said once a document: a suite's census names a state where it is first met, never on every screen after it.)
+          const mark = `${profileNow ?? ''}|${moving ? 'm' : ''}|${c}`;
+          if (c.length > block.length && s.stood[mark] !== true) {
+            s.stood[mark] = true;
+            states.add(c);
+          }
         }
       }
     }
-    return Array.from(out).sort();
+    return {blocks: Array.from(out).sort(), states: Array.from(states).sort()};
   };
   const look = (moving: boolean, confirm: boolean): ScreenSeen => {
     s.n++;
@@ -180,7 +194,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
       }
     }
     // (A second look is its first look's: what was drawn is said once.)
-    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {blocks: blocksDrawn(), ...(profileNow !== undefined ? {profile: profileNow} : {})}), ...(shot !== undefined ? {shot} : {}), read};
+    return {key, f: s.frame, moving, ...(confirm ? {confirm} : {...drawnNow(moving), ...(profileNow !== undefined ? {profile: profileNow} : {})}), ...(shot !== undefined ? {shot} : {}), read};
   };
   if (key !== s.key) {
     s.key = key;
