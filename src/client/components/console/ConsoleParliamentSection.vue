@@ -390,7 +390,7 @@ import {
 import {BenchSource, benchSourceOf, benchWarnOf} from '@/client/console/parliament/parliamentVoteView';
 import {
   setWorkspaceFramePhase, setWorkspaceFrameSlot, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameAnchor,
-  workspaceFrameHasNested, workspaceFrameHost, workspaceFrameRenders, workspaceFrameStage, workspaceHostYieldsScene, workspaceStackCrumb,
+  hostCarriesPlayersLook, workspaceFrameHasNested, workspaceFrameHost, workspaceFrameRenders, workspaceFrameStage, workspaceHostYieldsScene, workspaceStackCrumb,
   workspaceSceneHidden,
 } from '@/client/console/consoleWorkspaceStack';
 import {AGENDA_WALK_STEP_STAGE, DELEGATE_GRANT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, taskFor} from '@/client/console/consoleTaskRouter';
@@ -927,7 +927,10 @@ const tableReceiptShown = computed((): TableReceipt | undefined => {
  * and the door stay open for as long as the frame stands, and the walk holds the reward page (`mayLeave`).
  */
 const stepFrameNested = computed((): boolean => {
-  return workspaceFrameHasNested('parliament');
+  // (…a STEP's frame: a screen the player went to themselves stands OVER the sitting, never in its zone. Counted as a
+  // step, the Colonies opened to look around held the zone for as long as they stood, and the table's receipt waited for
+  // it to its ceiling — the bottle's game 251043, `sitting:receipt-ready`.)
+  return workspaceFrameHasNested('parliament') && !hostCarriesPlayersLook('parliament');
 });
 /**
  * THE REWARD PAGE MAY BE LEFT NOW — the walk's own stop condition (`mayLeave`), as a reactive fact. The walk
