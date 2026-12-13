@@ -24,7 +24,7 @@
         <span v-if="discount !== undefined" class="con-pay__price-saved" data-pay-saved>−{{ discount.base - discount.final }}</span>
         <!-- A ONE-PLAY discount this play SPENDS is named (TR49 class, К-E2): «⚡ 1× Наёмные рабочие» — the play uses
              it up, so the player must see whose it is; a standing discount's sources stay in the R3 layer. -->
-        <span v-if="discount?.armedSource !== undefined" class="con-pay__price-armed" data-pay-armed>⚡ 1× {{ $t(discount.armedSource) }}</span>
+        <span v-if="discount?.armedSource !== undefined" class="con-pay__price-armed" data-pay-armed><span class="con-sign con-sign--bolt" aria-hidden="true">⚡</span> 1× {{ $t(discount.armedSource) }}</span>
       </span>
 
       <!-- FREE — the price came to ZERO (the printed cost, or discounts that

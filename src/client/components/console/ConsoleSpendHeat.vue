@@ -52,7 +52,7 @@
                   <GamepadGlyph v-if="focusIdx === i" control="confirm" />
                 </template>
                 <template v-else-if="focusIdx === i">
-                  <GamepadGlyph control="bumperL" /><GamepadGlyph control="bumperR" />
+                  <GamepadGlyph control="bumperL" :class="{'con-lanekey--off': valueOf(lane) === 0}" /><GamepadGlyph control="bumperR" />
                 </template>
               </span>
             </div>
@@ -227,7 +227,7 @@ const footCommands = computed((): Array<ConsoleCommand> => {
     {control: 'secondary', label: 'Pay', enabled: ready.value},
   ] : [
     {control: 'dpad', label: 'Navigate'},
-    {control: 'bumperL', label: '−1'},
+    {control: 'bumperL', label: '−1', enabled: focusedPicked.value}, // (nothing on the row — nothing to take off)
     {control: 'bumperR', label: '+1'},
     {control: 'triggerR', label: 'MAX'},
     {control: 'secondary', label: 'Pay', enabled: ready.value},

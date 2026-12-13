@@ -169,7 +169,7 @@
       </div>
       <div class="con-wildstep__grid" role="group" :aria-label="$t('Standard resources')">
         <div v-for="(key, li) in lanes" :key="key" class="con-wildstep__lane"
-             :class="{'con-wildstep__lane--focused': focus.zone === 'lane' && focus.index === li, 'con-wildstep__lane--filled': on(key) > 0}"
+             :class="{'con-wildstep__lane--focused': focus.zone === 'lane' && focus.index === li, 'con-wildstep__lane--filled': on(key) > 0, 'con-wildstep__lane--still': on(key) === 0}"
              :data-lane-resource="key" :data-lane-amount="on(key)">
           <i class="con-wildstep__lane-icon" :class="iconClass(key)" aria-hidden="true"></i>
           <span class="con-wildstep__lane-body">

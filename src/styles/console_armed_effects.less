@@ -147,14 +147,14 @@
         &::after {
             content: '';
             position: absolute;
-            left: 4%;
-            right: 4%;
-            top: calc(50% - .07rem);
-            height: .14rem;
-            border-radius: .1rem;
-            background: #e5322a;
-            box-shadow: 0 0 0 .04rem rgba(64, 6, 3, 0.6);
-            transform: rotate(-12deg);
+            /* THE PLATE'S OWN DIAGONAL, corner to corner: a bar turned by a fixed 12° ran out of a plate eight times as wide as it is
+               high, above and below it, and read as a line dropped beside the word. */
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(to top right,
+                transparent calc(50% - .11rem), rgba(64, 6, 3, 0.6) calc(50% - .11rem) calc(50% - .07rem),
+                #e5322a calc(50% - .07rem) calc(50% + .07rem),
+                rgba(64, 6, 3, 0.6) calc(50% + .07rem) calc(50% + .11rem), transparent calc(50% + .11rem));
         }
         &--chip { font-size: .56rem; padding: .03rem .3rem; }
     }

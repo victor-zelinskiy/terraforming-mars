@@ -93,6 +93,8 @@ export type CommandFitEntry = {
    * X-verbs 1) or pass an explicit per-command override.
    */
   dropPriority: number,
+  /** This command and the NEXT one are two halves of one gesture («LB −1 · RB +1», the pages' LB · RB): the dock never stands between. */
+  pairedWithNext?: boolean,
 };
 
 export type CommandRunPlan = {
@@ -175,8 +177,30 @@ export function planCommandRun(
   }
   const kept = entries.map((_, i) => i).filter((i) => keptSet.has(i));
   const dropped = entries.map((_, i) => i).filter((i) => !keptSet.has(i));
-  const splitIndex = bayCommandSplit(kept.map((i) => entries[i].width), zoneLeftRem, zoneRightRem);
-  return {kept, dropped, splitIndex};
+  const split = bayCommandSplit(kept.map((i) => entries[i].width), zoneLeftRem, zoneRightRem);
+  return {kept, dropped, splitIndex: wholePairSplit(entries, kept, split, zoneLeftRem, zoneRightRem)};
+}
+
+/**
+ * TWO HALVES OF ONE GESTURE STAND TOGETHER. The split is read off widths alone, and where it fell between «LB −1» and «RB +1» the
+ * hand dock stood between the two — one at the bar's left, the other past the middle (the couch's 4K, «Потратить тепло»). The pair
+ * goes whole to the zone that has the room: the right one — where the verbs are — first, else the left one, else it stays as cut.
+ */
+function wholePairSplit(
+  entries: ReadonlyArray<CommandFitEntry>, kept: ReadonlyArray<number>, split: number, zoneLeftRem: number, zoneRightRem: number,
+): number {
+  if (split <= 0 || split >= kept.length) {
+    return split;
+  }
+  const before = kept[split - 1];
+  if (entries[before].pairedWithNext !== true || kept[split] !== before + 1) {
+    return split;
+  }
+  const width = (from: number, to: number) => kept.slice(from, to).reduce((sum, i) => sum + entries[i].width, 0);
+  if (width(split - 1, kept.length) <= zoneRightRem) {
+    return split - 1;
+  }
+  return width(0, split + 1) <= zoneLeftRem ? split + 1 : split;
 }
 
 /**

@@ -319,7 +319,7 @@
                    still SPENT by the play — said in the info tone, never a block and never a second press. A USED one is
                    named where it acts (the requirement row above, the price head's discount). -->
               <div v-for="c in wastedConsumes" :key="'cons' + c.source" class="con-composer__warn con-composer__warn--info" data-unfold-item data-composer-consume>
-                <span class="con-composer__warn-glyph" aria-hidden="true">⚡</span>
+                <span class="con-composer__warn-glyph con-sign con-sign--bolt" aria-hidden="true">⚡</span>
                 <span class="con-composer__warn-body"><span class="con-composer__warn-text">{{ c.text }}</span></span>
               </div>
 

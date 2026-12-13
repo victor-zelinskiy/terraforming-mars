@@ -337,7 +337,7 @@
             <!-- A cardless source (a party policy, the cardless discount
                  remainder) keeps the hero column's geometry with its glyph. -->
             <div v-else-if="detailPartyEmblem() !== undefined" class="con-efx__hero-rule con-efx__hero-rule--party" aria-hidden="true"><img class="con-efx__party-emblem" :src="detailPartyEmblem()" alt="" /></div>
-            <div v-else class="con-efx__hero-rule" aria-hidden="true">{{ detailFTile?.glyph ?? '⚡' }}</div>
+            <div v-else class="con-efx__hero-rule" aria-hidden="true"><span :class="signClass(detailFTile?.glyph ?? '⚡')">{{ detailFTile?.glyph ?? '⚡' }}</span></div>
           </div>
           <div class="con-efx__surface" data-unfold-surface>
             <ConsoleScrollArea ref="stageScroll" class="con-efx__surface-scroll" content-class="con-efx__surface-body">
@@ -430,6 +430,7 @@
  */
 
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {signClass} from '@/client/console/textSign';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';

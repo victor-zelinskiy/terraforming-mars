@@ -326,7 +326,7 @@ const DEV_PASSIVE: ResolutionDefinition = {
   }),
   text: {
     name: 'Urban Charter',
-    passive: 'Effect: whenever you place a city tile on Mars, gain 2 M€.',
+    passive: 'Whenever you place a city tile on Mars, gain 2 M€.',
     quest: 'Place 1 city tile on Mars',
   },
   quest: {goal: {kind: 'tile', tile: 'city'}, count: 1},
@@ -366,7 +366,7 @@ const DEV_ACTION: ResolutionDefinition = {
     name: 'Foundry Subsidy',
     // The per-generation limit is structural (`usesPerGeneration`), never a
     // clause of the sentence.
-    action: 'Action: spend 2 M€ to gain 1 heat.',
+    action: 'Spend 2 M€ to gain 1 heat.',
     quest: 'Play 2 building tags',
   },
   quest: {goal: {kind: 'tag', tag: Tag.BUILDING}, count: 2},

@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {
   computeTimelineStats,
+  buildStoryDebug,
   buildVictoryProfile,
   selectInsights,
   generateInsights,
@@ -174,6 +175,21 @@ describe('insightEngine', () => {
     });
   });
 
+
+  describe('level on points', () => {
+    const told = (winnerTotal: number) => {
+      const a = score('red', 'Ada', {total: winnerTotal, categories: {tr: winnerTotal - 10, cards: 10}});
+      const b = score('blue', 'Bo', {total: 33, categories: {tr: 20, cards: 13}});
+      const categories = [category('tr', {red: winnerTotal - 10, blue: 20}), category('cards', {red: 10, blue: 13})];
+      return buildStoryDebug(ctxFor([a, b], {categories})).candidates.map((c) => c.id);
+    };
+    it('no category «won» a game the tiebreak decided — neither the edge nor the domination', () => {
+      expect(told(33).filter((id) => /^reason\.(top-strength|dominant-category|decisive-category)$/.test(id))).to.deep.eq([]);
+    });
+    it('CONTROL — a point ahead, and the same edge is a reason', () => {
+      expect(told(34)).to.satisfy((ids: ReadonlyArray<string>) => ids.some((id) => /^reason\.(top-strength|dominant-category|decisive-category)$/.test(id)));
+    });
+  });
 
   describe('analyzeBotCorporation', () => {
     /** A duel between a human and the bot seat carrying `stats`. */

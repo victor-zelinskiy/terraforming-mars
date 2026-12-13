@@ -890,6 +890,9 @@ const rosterReceiptText = computed((): string => {
   if (receipt === undefined) {
     return '';
   }
+  if (receipt.removed !== undefined && receipt.added === undefined) {
+    return translateTextWithParams('${0} has left the game', [translateText(receipt.removed)]); // («✓ − Каллисто» said no word of what happened)
+  }
   const kind = receipt.removed !== undefined && receipt.added !== undefined ? 'replace' : (receipt.added !== undefined ? 'add' : 'remove');
   const text = colonyRosterChangeText({kind, removed: receipt.removed, added: receipt.added, slot: 0}, (name) => translateText(name));
   return receipt.built ? `${text} · ${translateText('Colony built')}` : text;

@@ -55,7 +55,7 @@
             <span>{{ $t('Trade available') }}</span>
           </template>
           <template v-else>
-            <span aria-hidden="true">{{ blockTone === 'warning' ? '⏳' : '✕' }}</span>
+            <span :class="{'con-sign con-sign--hourglass': blockTone === 'warning'}" aria-hidden="true">{{ blockTone === 'warning' ? '⏳' : '✕' }}</span>
             <span>{{ blockReason !== '' ? $t(blockReason) : $t('Trade unavailable') }}</span>
           </template>
         </div>

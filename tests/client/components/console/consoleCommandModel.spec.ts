@@ -101,6 +101,18 @@ describe('consoleCommandModel', () => {
     const tied = run.map((e, i) => (i === 0 ? {...e, dropPriority: 3} : e));
     expect(planCommandRun(tied, 25, 30).dropped).to.deep.eq([2]);
   });
+
+  it('TWO HALVES OF ONE GESTURE stand on one side of the dock: the split never falls between «LB −1» and «RB +1»', () => {
+    const pair = (pairedWithNext: boolean): Array<CommandFitEntry> => [entry(6), {...entry(4), pairedWithNext}, entry(4), entry(8), entry(6, true)];
+    // The widths alone put the dock between the two (6 + 4 | 4 + 8 + 6)…
+    expect(planCommandRun(pair(false), 12, 18).splitIndex, 'the premise').to.eq(2);
+    // …the pair goes whole: to the right where it fits,
+    expect(planCommandRun(pair(true), 12, 22).splitIndex).to.eq(1);
+    // …to the left where only that side has the room,
+    expect(planCommandRun(pair(true), 14, 18).splitIndex).to.eq(3);
+    // …and stays as cut where neither has.
+    expect(planCommandRun(pair(true), 12, 18).splitIndex).to.eq(2);
+  });
 });
 
 /*

@@ -90,3 +90,30 @@ export function stockAfterPrice(stock: Readonly<Partial<Record<string, number>>>
   return Object.fromEntries(Object.entries(stock).map(([key, value]) =>
     [key, value === undefined ? undefined : Math.max(0, value - (price[key] ?? 0))]));
 }
+
+/**
+ * AN ACTION THAT PLAYS A CARD IS ONE BILL (RX36 Live Experiments): its own price and the composed card's leave in ONE press, so the
+ * price line counts both. It stood at the law's alone — «40 → 34, then a card» over a commit that left 22 — and the card's «−12»
+ * beside it: two readings, neither the truth. The note («then play a card…») goes with the choice it was waiting for. `payment` is
+ * what the composed play really sends, unit by unit: a card paid with titanium takes titanium here too.
+ */
+export function withPlayedCard(costs: ReadonlyArray<ActionEffect>, payment: Readonly<Partial<Record<string, number>>> | undefined): ReadonlyArray<ActionEffect> {
+  if (payment === undefined) {
+    return costs;
+  }
+  const out: Array<ActionEffect> = [...costs];
+  for (const [unit, icon] of Object.entries(ROW_OF_UNIT)) {
+    const paid = payment[unit] ?? 0;
+    if (paid <= 0) {
+      continue;
+    }
+    const at = out.findIndex((e) => e.direction === 'cost' && e.icon === icon && e.note !== 'production' && e.host === undefined);
+    if (at < 0) {
+      out.push({direction: 'cost', icon, amount: paid});
+      continue;
+    }
+    const {note: _note, noteParams: _params, ...own} = out[at];
+    out[at] = {...own, amount: own.amount + paid, ...(own.resulting === undefined ? {} : {resulting: Math.max(0, own.resulting - paid)})};
+  }
+  return out;
+}

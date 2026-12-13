@@ -48,7 +48,7 @@ test.describe('the creator refuses out loud', () => {
     const add = page.locator('.cm-row--add');
     await expect(add, 'the add row stands — blocked, never hidden').toHaveCount(1);
     await expect(add, 'and it is disabled').toHaveClass(/cm-row--disabled/);
-    await expect(add.locator('.cm-row__issue'), 'with its reason on the row').toContainText('Соло против MarsBot');
+    await expect(add.locator('.cm-row__issue'), 'with its reason on the row').toContainText('Против бота играет один человек');
 
     // The cursor onto the add row — walked (the crew is a short ROW of seats, the add tile its last).
     expect(await pressUntil(page, 'ArrowRight', async () => await add.evaluate((el) => el.classList.contains('cm-row--cursor')), {tries: 6, settleMs: 250}),

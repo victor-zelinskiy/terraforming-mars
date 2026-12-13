@@ -622,7 +622,7 @@
                     <GamepadGlyph v-if="focusIdx === i" control="confirm" />
                   </template>
                   <template v-else-if="focusIdx === i">
-                    <GamepadGlyph control="bumperL" /><GamepadGlyph control="bumperR" />
+                    <GamepadGlyph control="bumperL" :class="{'con-lanekey--off': laneValue(lane.key) === 0}" /><GamepadGlyph control="bumperR" />
                   </template>
                 </span>
               </div>

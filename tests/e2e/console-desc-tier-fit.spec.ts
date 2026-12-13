@@ -12,7 +12,7 @@ import {ActionDescTier, actionDescTier} from '../../src/client/console/descTier'
  * calibrated against a ~292 logical px couch column, and the column did not
  * stay there (278 px in the action centre, 222 px in the explorer by
  * 2026-10-09): on the TV 18 action and 30 explorer captions in the brief /
- * regular tiers were cut by their own clamp — «Метки Земли дешевле на 3…» on
+ * regular tiers were cut by their own clamp — «Карты Земли дешевле на 3…» on
  * Teractor's tile. Every host now runs `fitDescTiers` after it lays out, and
  * a caption its face does not hold steps DOWN a tier instead of being cut.
  *
@@ -163,7 +163,7 @@ for (const preset of PRESETS) {
       await openExplorer(page);
       const effects = corpus('effect');
       const liveEffects = await liveCaptions(page, EXPLORER);
-      const teractor = liveEffects.find((c) => c.text.startsWith('Метки Земли дешевле'));
+      const teractor = liveEffects.find((c) => c.text.startsWith('Карты Земли дешевле'));
       expect(teractor, 'Teractor\'s effect caption stands in the explorer').toBeDefined();
       expect(teractor!.clipped, `«${teractor!.text}» reads whole (${teractor!.tier})`).toBe(false);
       if (preset.id === 'fhd') {

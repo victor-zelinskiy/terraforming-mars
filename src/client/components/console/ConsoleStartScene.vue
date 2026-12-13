@@ -391,7 +391,7 @@
                 </span>
               </div>
               <div class="con-start__startnote-again">
-                <GamepadGlyph control="confirm" /><span>{{ $t('Once more — begin the game') }}</span>
+                <GamepadGlyph control="confirm" /><span>{{ $t(onceMoreKey) }}</span>
               </div>
             </div>
           </aside>
@@ -1023,7 +1023,7 @@
                             type="button"
                             class="con-start__gainrow"
                             :data-gain-row="g.resource"
-                            :class="{'con-start__gainrow--focused': stageFocusIdx === i}"
+                            :class="{'con-start__gainrow--focused': stageFocusIdx === i, 'con-start__gainrow--empty': g.amount <= 0}"
                             @click="claimStageGain(g)">
                       <span class="con-start__gainrow-take">
                         <!-- ONE «A» ON SCREEN, AND A BOX THAT NEVER MOVES.
@@ -1036,7 +1036,7 @@
                              by accident. -->
                         <GamepadGlyph control="confirm" class="con-start__gainrow-glyph"
                                       :class="{'con-start__gainrow-glyph--idle': stageFocusIdx !== i}" />
-                        <span class="con-start__gainrow-verb">{{ $t('Claim now') }}</span>
+                        <span class="con-start__gainrow-verb">{{ $t(g.amount > 0 ? 'Claim now' : 'Nothing to take yet') }}</span>
                       </span>
                       <b class="con-start__gainrow-amount">{{ g.amount }}</b>
                       <i class="resource_icon con-start__gainrow-icon"
@@ -1131,7 +1131,7 @@
                             type="button"
                             class="con-start__gainrow"
                             :data-gain-row="g.resource"
-                            :class="{'con-start__gainrow--focused': stageFocusIdx === i}"
+                            :class="{'con-start__gainrow--focused': stageFocusIdx === i, 'con-start__gainrow--empty': g.amount <= 0}"
                             @click="claimStageGain(g)">
                       <span class="con-start__gainrow-take">
                         <!-- ONE «A» ON SCREEN, AND A BOX THAT NEVER MOVES.
@@ -1144,7 +1144,7 @@
                              by accident. -->
                         <GamepadGlyph control="confirm" class="con-start__gainrow-glyph"
                                       :class="{'con-start__gainrow-glyph--idle': stageFocusIdx !== i}" />
-                        <span class="con-start__gainrow-verb">{{ $t('Claim now') }}</span>
+                        <span class="con-start__gainrow-verb">{{ $t(g.amount > 0 ? 'Claim now' : 'Nothing to take yet') }}</span>
                       </span>
                       <b class="con-start__gainrow-amount">{{ g.amount }}</b>
                       <i class="resource_icon con-start__gainrow-icon"
@@ -2367,7 +2367,7 @@ const crumb = computed((): StartCrumb => {
     mergePending: deploymentFlowStage.value === 'merge',
     legacyPending: deploymentFlowStage.value === 'legacy',
     corpPick: corpCandidatePick.value,
-    hasPreludes: state.preludes.length > 0 || playedPreludes.value.length > 0 || candidatePrompt.value !== undefined,
+    hasPreludes: startHasPreludes.value || candidatePrompt.value !== undefined,
     // The first-action tail — while its briefing/wait stands. A follow-up
     // pick (the drawn preludes) advances the tail through the EXISTING
     // grammar (candidates → «ПРОЛОГИ › РОЗЫГРЫШ», an embedded reveal →
@@ -2494,6 +2494,13 @@ const flowEffectCard = computed((): CardName | undefined => {
     return outcome.sourceCard as CardName;
   }
   return heroState.card;
+});
+/** THE START HAS A CHAPTER OF PRELUDES — asked by the rail and by the crumb of one source: a start read off the server (a reload, a
+ *  seat that rejoined) holds its preludes in the queue alone, and a crumb that asked the wizard's picks named the corporation over a
+ *  rail that stood on «ПРОЛОГИ». */
+const startHasPreludes = computed((): boolean => {
+  return state.preludes.length > 0 || preludeRail.value.length > 0 ||
+    playedPreludes.value.length > 0 || deploymentFlowStage.value === 'preludes';
 });
 /** The deployment stage stays on its source until every effect/child/card
  *  motion has returned. This is presentation over existing live signals,
@@ -2644,8 +2651,7 @@ const deploymentJourneyItemsView = computed((): ReadonlyArray<JourneyItem> => {
     preludesLeft: deploymentFlowStage.value === 'preludes' ?
       Math.max(1, preludeRail.value.length) :
       preludeRail.value.length,
-    hasPreludes: state.preludes.length > 0 || preludeRail.value.length > 0 ||
-      playedPreludes.value.length > 0 || deploymentFlowStage.value === 'preludes',
+    hasPreludes: startHasPreludes.value,
     // The stage EXISTS from the FIRST FRAME of the deployment when the
     // chosen corporation declares one (`firstActionDeclared` — the flow
     // must not discover a chapter halfway through), through the ledger
@@ -2660,6 +2666,7 @@ const deploymentJourneyItemsView = computed((): ReadonlyArray<JourneyItem> => {
     // WILL be played, so the chapter stands from the deployment's first
     // frame instead of popping in and re-numbering its neighbours.
     hasBonusActions: bonusChapterExists.value,
+    bonusActionsGranted: state.bonusActionSeen,
     // OWED, not «the briefing is up»: the chapter is still the player's
     // current one while they are out on the board spending it, and while a
     // bonus is being spent on the corporation's own stage.
@@ -4191,6 +4198,10 @@ const launch = computed((): StartLaunchState => {
 const launchVerb = computed((): string => {
   return launch.value.launches ? 'Begin the game' : 'Submit your choice';
 });
+/** …and the armed note's: the press it asks for again is the plate's own — it begins nothing while another seat still chooses. */
+const onceMoreKey = computed((): string => {
+  return launch.value.launches ? 'Once more — begin the game' : 'Once more — submit your choice';
+});
 /** The prewarmed summary's inline box: an absolute copy of the cards
  *  body's rect, so the fit engine solves the geometry the pane will
  *  ACTUALLY have once it becomes the body — nothing re-flows at the swap
@@ -5483,6 +5494,7 @@ const footHints = computed((): Array<StartCommand> => {
     queueEffects: queueForecastCanOpen.value,
     bonusAction: bonusActionBarState.value,
     stageGainFocused: stageGainFocused.value,
+    stageGainEmpty: stageGainFocused.value && (stageGainRows.value[stageFocusIdx.value]?.amount ?? 0) <= 0,
     bonusFirstPending: bonusOverviewVerb.value === 'firstAction',
     bonusSub: firstActionNested.value && state.firstAct.stage !== 'idle',
     riskCommitLabel: riskStage.value?.commitLabel,
@@ -10363,6 +10375,9 @@ function gainFormulaText(gain: BonusGainRow): string {
 function claimStageGain(gain: BonusGainRow): void {
   if (gainClaimPending.value) {
     return;
+  }
+  if (gain.amount <= 0) {
+    return; // (worth nothing at this moment: the claim would spend the gain for 0 — the row and the bar say so)
   }
   if (!pressMayBeSent()) {
     return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
