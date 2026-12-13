@@ -128,8 +128,9 @@ describe('ConsolePlacementFactRow — one line of the dossier', () => {
     }));
     expect(landing.classes()).to.include('con-dossier-row--landing');
     const target = landing.find('.con-dossier-row__lines > [data-dossier-target]');
-    expect(target.find('.face-stub').attributes('data-name')).to.eq(CardName.BIRDS);
-    expect(target.find('.face-stub').attributes('data-lightweight')).to.eq('true');
+    // (The card's ART, never its face: at the line's height nothing of a face can be read, and its capsule printed «0».)
+    expect(target.find('.con-dossier-row__target-art').exists()).to.eq(true);
+    expect(target.find('.pcard__res-count').exists()).to.eq(false);
     expect(target.find('.con-dossier-row__target-name').text()).to.eq(CardName.BIRDS);
     expect([target.find('.con-dossier-row__line-from').text(), target.find('.con-dossier-row__line-to').text()]).to.deep.eq(['1', '3']);
     expect(target.find('.con-dossier-row__line-ico').classes()).to.include.members(iconClassFor('megacredits').split(' '));

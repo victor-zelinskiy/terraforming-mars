@@ -6,7 +6,7 @@
          class="con-deckdraw__trigger"
          :data-dd-trigger="face.name"
          :ref="(el) => setTriggerRef(el, face.run)">
-      <ConsoleCardFaceLite :name="face.name" />
+      <ConsoleCardFaceLite :name="face.name" :card="playerView.thisPlayer?.tableau.find((c) => c.name === face.name)" />
     </div>
     <!-- (The discard TRAY that used to stand here — at 66 % / 38vh of the VIEWPORT, wherever the host was — is gone:
          a thrown-away card now lands on the table's ONE pile, «СБРОШЕННЫЕ», beside the HUD deck it came from —
