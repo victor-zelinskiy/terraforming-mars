@@ -403,25 +403,23 @@ test.describe('console — the card-action Hydronetwork door', () => {
     await openCardActions(page);
     await focusAdvanceVariant(page);
     await shoot(page, '0-browse');
-    // The PRINTED FORMULA in a variant tile is drawn by the render DSL at the
-    // console's own scale, and its `plate()` («ГИДРОСЕТЬ») ships a fixed 130px
-    // physical-card box — it must not out-grow the row it sits in. Measured at rest.
+    // The PRINTED FORMULA in a variant tile is the card face's own (`ConsoleCardFormula`), and its `plate()` («ГИДРОСЕТЬ») is a
+    // label: it stands inside the row it belongs to and leaves the formula's other half of the stage. Measured at rest.
     const plate = await readSettled(page, () => page.evaluate(() => {
-      const el = document.querySelector('.con-cardactions__graphic .card-plate') as HTMLElement | null;
+      const el = document.querySelector('.con-cardactions__graphic [data-card-formula] .pcard-plate') as HTMLElement | null;
       const row = el?.closest('.con-cardactions__graphic') as HTMLElement | null;
-      if (el === null || row === null) {
+      const stage = el?.closest('.con-cardactions__canvas') as HTMLElement | null;
+      if (el === null || row === null || stage === null) {
         return undefined;
       }
       const r = el.getBoundingClientRect();
       const rr = row.getBoundingClientRect();
-      return {w: Math.round(r.width), h: Math.round(r.height), rowH: Math.round(rr.height)};
+      return {w: Math.round(r.width), h: Math.round(r.height), rowH: Math.round(rr.height), stageW: Math.round(stage.getBoundingClientRect().width)};
     }), {message: 'the advance variant\'s plate'});
     expect(plate, 'the advance variant draws a Hydronetwork plate').toBeDefined();
     expect(plate?.h ?? 0, `the plate must fit its own row (${JSON.stringify(plate)})`)
       .toBeLessThanOrEqual(plate?.rowH ?? 0);
-    // Content-sized: the label is 9 characters, so a box wider than ~half the
-    // formula row is the printed 130px slug, not a fitted plate.
-    expect(plate?.w ?? 999, `the plate must size to its label (${JSON.stringify(plate)})`).toBeLessThan(130);
+    expect(plate?.w ?? 999, `the plate must size to its label (${JSON.stringify(plate)})`).toBeLessThan((plate?.stageW ?? 0) * 0.75);
     await openActionFocus(page);
 
     // The CTA names the walk, never a commit that has not happened. Read AT REST

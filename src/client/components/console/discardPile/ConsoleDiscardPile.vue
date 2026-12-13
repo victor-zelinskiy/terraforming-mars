@@ -50,6 +50,7 @@ import {gsap} from 'gsap';
 import {$t} from '@/client/directives/i18n';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
+import {liveStage} from '@/client/console/composables/useWorkspaceBandGeometry';
 import {discardPileStands, discardPileState, noteDiscardPileClosed, registerDiscardPileEls, reseatDiscardPile} from '@/client/console/discardPile/discardPile';
 import {cardDiscardState} from '@/client/console/cardDiscard/cardDiscardState';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -113,8 +114,9 @@ watch(() => state.pulseNonce, (nonce: number): void => {
     pulsing.value = !consoleReducedMotionActive();
   });
 });
-// (After the paint the shell's class belongs to: the home is read off the rail as it stands now.)
-watch(() => props.railReplaced, (): void => {
+// (After the paint the shell's class belongs to: the home is read off the rail as it stands now. The shell's word alone was not enough:
+//  a search of the very first turn opened the pile before the board had drawn its rail, and nothing was «replaced» when it came.)
+watch(() => [props.railReplaced, liveStage.rightPx], (): void => {
   const away = reseatDiscardPile();
   const el = root.value ?? undefined;
   if (Math.abs(away) > 1 && el !== undefined) {

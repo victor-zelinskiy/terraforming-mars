@@ -11,9 +11,10 @@ import {flushPromises, mount} from '@vue/test-utils';
 import {defineComponent, h, nextTick} from 'vue';
 import {globalConfig} from '../../getLocalVue';
 import {
-  discardPileSlotEl, discardPileStackEl, discardPileState, landOnDiscardPile, openDiscardPile, releaseDiscardPile, resetDiscardPile,
+  DISCARD_PILE_PLATE_W_REM, discardPileSlotEl, discardPileStackEl, discardPileState, landOnDiscardPile, openDiscardPile, releaseDiscardPile, resetDiscardPile,
 } from '@/client/console/discardPile/discardPile';
 import {cardDiscardState} from '@/client/console/cardDiscard/cardDiscardState';
+import {liveStage} from '@/client/console/composables/useWorkspaceBandGeometry';
 import {infoModeState} from '@/client/console/infoModeState';
 import ConsoleDiscardPile from '@/client/components/console/discardPile/ConsoleDiscardPile.vue';
 
@@ -94,6 +95,32 @@ describe('ConsoleDiscardPile — the discard pile of the table', () => {
     await w.setProps({railReplaced: false});
     await nextTick();
     expect(discardPileState.anchor).to.deep.eq(home);
+  });
+
+  it('THE RAIL THAT COMES AFTER THE PILE seats it anew: a search of the first turn opened it before the board had drawn its rail', async () => {
+    const w = pile();
+    const was = liveStage.rightPx;
+    const rail = document.createElement('div');
+    const root = document.createElement('div');
+    root.className = 'con-root';
+    rail.className = 'con-strat';
+    rail.getBoundingClientRect = () => ({left: 800, top: 40, width: 200, height: 600, right: 1000, bottom: 640, x: 800, y: 40, toJSON: () => ''}) as DOMRect;
+    root.appendChild(rail);
+    try {
+      openDiscardPile('reveal:1');
+      await nextTick();
+      const alone = discardPileState.anchor!.left;
+      document.body.appendChild(root);
+      (liveStage as {rightPx: number}).rightPx = was + 224; // (the one measurer's word — nothing was «replaced»)
+      await nextTick();
+      const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 20;
+      expect(discardPileState.anchor!.left + DISCARD_PILE_PLATE_W_REM * rem, 'the plate ends before the rail').to.be.at.most(800);
+      expect(discardPileState.anchor!.left).to.be.lessThan(alone);
+    } finally {
+      root.remove();
+      (liveStage as {rightPx: number}).rightPx = was;
+      w.unmount();
+    }
   });
 
   it('comes out at its anchor with its leases, its count and its berth — and hands the module its landing box and stack', async () => {
