@@ -426,8 +426,11 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     }
   }
   // (The same class and the same words beside each other, painted at one size — a tile the cursor has grown is read at another
-  //  — and less than a line apart: two rows of a list stand a line apart at least, and a figure is no caption.)
-  const captions = read.texts.filter((t) => t.em !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t) && /\p{L}{4}/u.test(t.text));
+  //  — and less than a line apart: two rows of a list stand a line apart at least, and a figure is no caption. A plate hung on
+  //  a CARD goes by its own card: two refused corporations wear «Недостаточно M€» at the foot of their pictures, and the
+  //  pictures are of two heights.)
+  const onCard = (t: TextMeasure): boolean => (read.units ?? []).some((u) => overhang(t.box, u.box).every((px) => px <= tol));
+  const captions = read.texts.filter((t) => t.em !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t) && /\p{L}{4}/u.test(t.text) && !onCard(t));
   captions.forEach((t, i) => {
     const line = t.line ?? t.box[3];
     const off = captions.slice(i + 1).find((o) => o.sig === t.sig && o.text === t.text && Math.abs(o.em! - t.em!) <= 0.02 * t.em! &&
