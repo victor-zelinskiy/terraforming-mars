@@ -260,6 +260,21 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await lies(`${two}<i data-chips-more></i>`, 25), 'a sheet that folded some of its chips promised more than they say').to.deep.equal([]);
     });
 
+    it('A CARD PLAYED BY A LAW is pressed from the LAW\'s stage: its price holds both, and it is the last sheet that stood', async () => {
+      const lies = async (stage: string): Promise<Array<[string, string, string]>> => {
+        const walked = (): void => {
+          document.body.innerHTML = '<div class="con-composer con-composer--play"><span data-chip-pool="stock/megacredits" data-chip-step="-12"></span></div>';
+          run(1_000);
+          document.body.innerHTML = `<div class="con-composer"><div data-law-play-slot data-law-play-card="Mangrove">${stage}</div></div>`;
+          run(2_000);
+          document.body.innerHTML = '<div data-staged-plate></div>';
+        };
+        return (await press(view({megacredits: 2}), view({megacredits: 20}), walked)).map((l) => [l.instrument, l.shown, l.applied]);
+      };
+      expect(await lies('<span data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="2"></span>'), 'the law\'s 6 and the card\'s 12').to.deep.equal([]);
+      expect(await lies('<span data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="14"></span>'), 'CONTROL: the law\'s price alone').to.deep.equal([['promise/stock/megacredits', '-6', '-18']]);
+    });
+
     it('a bare delta beside the forecast is part of the promise: the payment says −3, the corporation\'s answer +4', async () => {
       chips([['stock/megacredits', 20, 17], ['stock/megacredits', 4]]);
       expect(await press(view({megacredits: 21}))).to.deep.equal([]);

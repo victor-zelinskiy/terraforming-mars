@@ -324,7 +324,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   // ── THE FORECAST CHIPS — a chip's «now» is the applied value. (A chain's second chip starts where the first ends: a
   //    pool is judged by its chips together — one of them must stand on the applied value.) ──
   const chips = w.__tmTruthChips?.() ?? [];
-  if (document.querySelector('.con-composer--play') !== null && document.querySelector('[data-staged-plate]') === null) {
+  // (THE SHEET A STAGED CELL IS PRESSED FROM is the LAST one that stood: a card's own, or — a law that plays a card — the law's stage with
+  //  the card in its slot, whose price holds both. Only the first was kept: the cell was judged by a sheet two screens back.)
+  if (document.querySelector('.con-composer--play, [data-law-play-card]') !== null && document.querySelector('[data-staged-plate]') === null) {
     w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n};
   }
   for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
