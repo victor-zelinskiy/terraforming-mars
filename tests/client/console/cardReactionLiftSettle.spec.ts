@@ -11,7 +11,7 @@ import {reactionIdentitySnapshot, reactionIdentityVerdicts, resetReactionIdentit
 import {liftInPlace, registerReactorPlace, resetReactorPlaces, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
 import {resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
 import {startReactorPlace} from '@/client/components/console/consoleStartSceneState';
-import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {installMotionClock, MOTION_FRAME_MS, MotionClock} from '../testing/motionClock';
 
 /*
  * CI's game 599 (#199) with the reaction witness armed: `[reaction-identity] foreign face — foreign-face:Poseidon×2 (a face
@@ -29,8 +29,9 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
  *    the place to settle what it lifted: the lift stayed for good.
  *    THE LAW: a place that lifted settles what it lifted before the stage rise.
  *
- * The kernel's clock is manual (a beat of the chain waits for a frame of it); GSAP's clock is HELD or slowed where a
- * settle must still be in flight. What is asserted is the identity verdicts and the declaration — the sentinel's and
+ * The chain plays on the MOTION CLOCK — the kernel's, GSAP's and the page's own `now`, moved together by the spec: the
+ * beats took real seconds before, and a machine that stood still ran one row out (2026-12-13). GSAP's clock is HELD or
+ * slowed where a settle must still be in flight. What is asserted is the identity verdicts and the declaration — the sentinel's and
  * the witness's own reading — and the lift mark on the face.
  */
 const BLUE = 'blue';
@@ -129,19 +130,14 @@ function mountedStage(placeFace: HTMLElement): {seatedWhile: Array<string | null
   }};
 }
 
-/** A chain at the CALM tempo plays for real: the lift, the read beat, the settle beat — seconds of the beats' own clock. */
-const CHAIN_BUDGET_MS = 20_000;
-
 describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that lifted settles what it lifted (CI\'s game 599)', () => {
-  let clock: ManualFlowClock;
+  let motion: MotionClock;
   const cleanups: Array<() => void> = [];
-  const realTick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
-  /** Frames of the kernel's clock while real time passes (a beat measures `performance.now`, a tween rides GSAP's ticker). */
+  /** Frames of the motion clock until the state stands — at most `maxMs` of them. */
   const drive = async (until: () => boolean, maxMs = 4000): Promise<boolean> => {
-    const end = performance.now() + maxMs;
-    while (!until() && performance.now() < end) {
-      clock.advance(16);
-      await realTick();
+    const end = motion.now() + maxMs;
+    while (!until() && motion.now() < end) {
+      await motion.advance(MOTION_FRAME_MS);
     }
     return until();
   };
@@ -166,8 +162,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
   };
 
   beforeEach(() => {
-    clock = createManualClock(0);
-    setFlowClock(clock);
+    motion = installMotionClock({pageNow: true});
   });
 
   afterEach(() => {
@@ -179,7 +174,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     resetReactionIdentity();
     resetReactorPlaces();
     clearPanelRewardHold();
-    setFlowClock(undefined);
+    motion.uninstall();
   });
 
   it('ROAD 1 · the cut in the settle beat: the face the cut is settling stays DECLARED (settling) until its settle has ended — the witness reads it as the chain\'s, never as a foreign lift', async () => {
@@ -208,7 +203,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     expect(declared(), 'the declaration ended with its settle').deep.eq([]);
     expect(verdicts()).deep.eq([]);
     expect(place.asked.settle, 'asked once — by the cut').eq(1);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('ROAD 1 · a cut INSIDE the step\'s own settle (its recede): the declaration is the settle\'s, so the cut does not take it — no foreign lift while the recede\'s settle runs', async () => {
     const face = faceOf(POSEIDON);
@@ -228,7 +223,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     gsap.globalTimeline.timeScale(1);
     expect(await drive(() => !lifted(face)), 'the settle ends').eq(true);
     expect(declared(), 'the declaration ended with its settle').deep.eq([]);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('ROAD 1 · BOUNDED BY ITS EVENT: a settle KILLED under a cut takes its declaration with it at once — a declaration never outlives the settle that carries it', async () => {
     const face = faceOf(POSEIDON);
@@ -248,7 +243,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     face.setAttribute('data-reaction-lifted', '1');
     expect(verdicts(), 'a lift nobody declared after the settle is foreign').deep.eq([`foreign-face:${POSEIDON} (a face lifted in its place that no rise of the chain declared)`]);
     face.removeAttribute('data-reaction-lifted');
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('ROAD 2 · minimised during its lift: the start lifted, then shows no face — the place is asked to settle what it lifted BEFORE the reactor rises at the stage; no lift is left standing', async () => {
     let folded = false;
@@ -283,7 +278,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     expect(place.asked.settle, 'settled once').eq(1);
     expect(declared()).deep.eq([]);
     expect(verdicts()).deep.eq([]);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('ROAD 2 · WITH THE LAYER MOUNTED: the reactor is seated at the stage only once the place\'s face has come down — one card is never in two places, and no state reads otherwise', async () => {
     let folded = false;
@@ -321,7 +316,7 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     expect([...seen], 'no identity verdict in any state of the chain').deep.eq([]);
     expect(lifted(face)).eq(false);
     expect(declared()).deep.eq([]);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('ROAD 2 · a cut while the faceless place settles: the settle is the chain\'s through the cut, the stage never rises for the cut run, and the lift comes off', async () => {
     let folded = false;
@@ -353,5 +348,5 @@ describe('THE DECLARATION OF A LIFT ENDS WITH ITS SETTLE — and a place that li
     expect(declared(), 'nothing declared — the cut run rose nowhere').deep.eq([]);
     expect(trail().slice(trail().lastIndexOf('reaction:cut')), 'nothing of the cut run rises after the cut').not.to.include('reaction:rise');
     expect(verdicts()).deep.eq([]);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 });

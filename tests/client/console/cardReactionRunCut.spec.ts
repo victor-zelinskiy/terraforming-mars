@@ -15,7 +15,7 @@ import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage
 import {reactionIdentitySnapshot, resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
 import {liftInPlace, registerReactorPlace, resetReactorPlaces, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
 import {resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
-import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {installMotionClock, MOTION_FRAME_MS, MotionClock} from '../testing/motionClock';
 
 /*
  * A CUT RUN NEVER ACTS AGAIN (FREEZE ZERO · B2 — the box's game 3025 on the pin `74910b95e2`, `fp-count2`, class
@@ -87,21 +87,16 @@ function startLikePlace(card: CardName, face: HTMLElement, folded: () => boolean
   return {asked, off};
 }
 
-/** A chain at the CALM tempo plays for real: the lift, the read beat, the settle beat — seconds of the beats' own clock. */
-const CHAIN_BUDGET_MS = 20_000;
-
 describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is the run\'s, and dies with it', () => {
-  let clock: ManualFlowClock;
+  let motion: MotionClock;
   let warned: Array<string>;
   let realWarn: typeof console.warn;
   const cleanups: Array<() => void> = [];
-  const realTick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
-  /** Frames of the kernel's clock while real time passes (a beat measures `performance.now`, a tween rides GSAP's ticker). */
+  /** Frames of the motion clock (the kernel's, GSAP's, the page's `now`) until the state stands — at most `maxMs` of them. */
   const drive = async (until: () => boolean, maxMs = 4000): Promise<boolean> => {
-    const end = performance.now() + maxMs;
-    while (!until() && performance.now() < end) {
-      clock.advance(16);
-      await realTick();
+    const end = motion.now() + maxMs;
+    while (!until() && motion.now() < end) {
+      await motion.advance(MOTION_FRAME_MS);
     }
     return until();
   };
@@ -126,8 +121,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
   };
 
   beforeEach(() => {
-    clock = createManualClock(0);
-    setFlowClock(clock);
+    motion = installMotionClock({pageNow: true});
     warned = [];
     realWarn = console.warn;
     console.warn = (...args: Array<unknown>) => {
@@ -145,7 +139,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
     resetReactionIdentity();
     resetReactorPlaces();
     clearPanelRewardHold();
-    setFlowClock(undefined);
+    motion.uninstall();
   });
 
   for (const road of ['press', 'navigation'] as const) {
@@ -179,7 +173,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
       expect(place.asked.settle, `a cut run asks its place nothing more (trail since the cut: ${trailSinceCut().join(' ')})`).eq(1);
       expect(identityLines(from), 'no identity line about a face the cut itself is settling').deep.eq([]);
       expect(trailSinceCut(), 'nothing of the cut run speaks after the cut').not.to.include('reaction:stranded-lift');
-    }).timeout(CHAIN_BUDGET_MS);
+    });
   }
 
   /** Two reactors a host holds the rows of (the play's rail half) — Hartlan Heating's six heat, Media Group's three M€. */
@@ -222,7 +216,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
     expect(first.asked.settle, 'the risen one is settled ONCE — by the cut').eq(1);
     expect(identityLines(from)).deep.eq([]);
     flight?.onDone?.();
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('M1 · the attached flight\'s STAGGERED RECEDE: a face whose turn had not come at the cut is settled by the cut alone — never receded again after it', async () => {
     const hartlan = faceOf(CardName.HARTLAN_HEATING);
@@ -254,7 +248,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
     expect(second.asked.settle, 'a face of a cut flight is never receded again after the cut').eq(1);
     expect(first.asked.settle, 'the first face is not asked again either').eq(1);
     expect(identityLines(from), 'no identity line after the cut').deep.eq([]);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   /*
    * A CUT RUN LEAVES NOTHING THE NEXT RUN STEPS ON. The cut ended the chain while its step still waited in its settle
@@ -282,7 +276,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
     expect(cardReactionState.phase, 'the new chain starts at once').not.eq('idle');
     const played = await drive(() => next.asked.emerge === 1 && cardReactionState.phase === 'idle');
     expect(played, `the new reactor rose and its chain played out (phase ${cardReactionState.phase}, asked ${JSON.stringify(next.asked.emerge)})`).eq(true);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   /*
    * …AND A CUT FLIGHT DOES NOT COUNT INTO THE NEXT ONE. «A host flight stands on the stage» was a counter written by
@@ -327,7 +321,7 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
     expect(alone.asked.emerge, 'the chain does not rise into a stage a host flight still holds').eq(0);
     expect(cardReactionState.waitingOnOther, 'it waits for the host flight').eq(true);
     second?.onDone?.();
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 
   it('the place\'s own WAIT is the run\'s: a place asked to bring a reactor forward is handed the run\'s signal, aborted at the cut — a place that waits for its face never lifts for a run that ended', async () => {
     let arrive: () => void = () => {};
@@ -355,5 +349,5 @@ describe('A CUT RUN NEVER ACTS AGAIN — every continuation of a reaction run is
     await drive(() => false, 100);
     expect(asked[0], 'the place holds the run\'s signal').is.not.undefined;
     expect(asked[0]?.aborted, 'aborted by the cut').eq(true);
-  }).timeout(CHAIN_BUDGET_MS);
+  });
 });
