@@ -19,7 +19,8 @@
  *     A PLAYER WHO IS ASKED DOES NOT WAIT FOR IT AT ALL (`playerIsAsked`): the rail is what they choose by. A question on a
  *     screen that keeps the board out of view lets the rows go in `ASKED_DUE_MS` — the story cannot be told under it, and
  *     its due, half a minute, was as long as the choice: the delegates' vote of a Venus trade stood over a rating of 14
- *     and 113 M€ where the player had 15 and 115 (the 4K census, 2026-12-13). Answered sooner, the story waits on.
+ *     and 113 M€ where the player had 15 and 115 (the 4K census, 2026-12-13). Answered sooner, the story waits on. It is an
+ *     end by design, not a bound reached: the trail notes it, no line is said.
  *  4. ONE BUDGET PER ENTRY: a wait taken up again (a cover that came inside the marker's breath) owes, bounds and names
  *     what is LEFT (`BoardStageBudget`).
  *  5. THE WAIT IS THE BEAT's RUN's (`run`): whatever ends the beat ends it in the same stroke. Its own bound stands past
@@ -34,6 +35,7 @@ import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, b
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
+import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 
 /** The longest a story of the board waits on the player's own screen — the same two minutes the park gives a reader. */
@@ -184,13 +186,18 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
   }
   if (end === 'ready') {
     node.met();
+  } else if (end === 'due' && askedOut) {
+    // The player is asked, so the rail says what they have: the designed end of this wait, no bound of it reached. The
+    // trail keeps it beside the flights.
+    node.end();
+    noteTransferTrail('board-story:let-go', {wait: spec.wait, afterMs: ASKED_DUE_MS});
   } else if (end === 'due') {
     node.update(spec.standing());
     // (The due ended it, not the node's bound — the line says which, on the story's own clock.)
     const awayMs = budget.awayMs + (budget.awaySince === undefined ? 0 : clock.now() - budget.awaySince) - awayBefore;
     const stoodMs = Math.round(clock.now() - openedAt - awayMs);
     node.ceiling(spec.planned(), {
-      limit: `${askedOut ? `the ${ASKED_DUE_MS} ms a question leaves it` : `its due of ${spec.dueMs} ms`}${awayMs > 0 ? `, beside ${Math.round(awayMs / 1000)}s of the player's own screen` : ''}`, afterMs: stoodMs,
+      limit: `its due of ${spec.dueMs} ms${awayMs > 0 ? `, beside ${Math.round(awayMs / 1000)}s of the player's own screen` : ''}`, afterMs: stoodMs,
     });
   } else {
     // The beat was over under the wait, or said its own end: whatever ended it says why.

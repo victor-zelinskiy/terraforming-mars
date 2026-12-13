@@ -8,8 +8,10 @@
  *    the server held the answer parked behind the discard;
  *  · #402 · #403 — the rating's thirty-two seconds ran while the player read, and fell into the marker's own glide.
  *
- * The replay reads for forty-five seconds on the discard, answers it, and holds the page to three facts: no story said
- * untold, no story cut by a clock, and what the rail shows at rest is what the server has.
+ * The replay reads for forty-five seconds, then CHOOSES for twenty, and holds the page to this: the reading costs the
+ * rating's story nothing; once the game asks, the rail reads what the server has within a moment — it is what the player
+ * chooses by (2026-12-13: the same trade's vote stood over a rating one short, for as long as the choice took); no story is
+ * said untold, none is cut on the game's own time, and at rest nothing is held.
  * The fixture is Water Hauling's table with Venus Redux for Luna, the synthetic layout.
  */
 import {expect} from 'chai';
@@ -36,7 +38,7 @@ describe('replay · a trade on Venus: the bonus waits behind the settlement\'s d
     return done();
   }
 
-  it('told whole: the bonus\'s token comes with the discard\'s answer, the rating\'s with the board — nothing untold, nothing cut', async () => {
+  it('the reading costs the rating nothing, the choosing reads the truth, the bonus\'s token comes with the discard\'s answer — nothing untold', async () => {
     const table = await bottleServer().bootFixture('water-hauling', (game) => {
       const luna = (game.colonies as unknown as Array<EditedColony>).find((c) => c.name === ColonyName.LUNA)!;
       luna.name = ColonyName.VENUS_REDUX;
@@ -85,9 +87,17 @@ describe('replay · a trade on Venus: the bonus waits behind the settlement\'s d
     await live.press('Escape');
     const discardAsked = (): boolean => /discard/i.test(live.bar());
     expect(await live.until(discardAsked, 12_000, 100), `the settlement's discard is asked (${state()})`).to.equal(true);
-    // (…choosing for twenty seconds: a question ages the rating's debt, a reading did not — its thirty-two are not out.)
-    await live.advance(20_000);
-    expect(held()[RATING_RAIL_KEY], 'the rating still waits for the board').to.equal(1);
+    // (The drawn card's own stage still stands, its A the door to the question: that is a reading too.)
+    const atTheDoor = (): boolean => live.offered().some((o) => o.key === 'Enter' && /pick a card to discard/i.test(o.label));
+    expect(atTheDoor(), `the drawn card's stage offers the way into the discard (${state()})`).to.equal(true);
+    await live.advance(10_000);
+    expect(held()[RATING_RAIL_KEY], 'at the door the rating still waits for the board').to.equal(1);
+    expect(await pressUntil(live, 'Enter', () => !atTheDoor(), 3), `A opens the discard (${state()})`).to.equal(true);
+    expect(discardAsked(), `the player chooses what to discard (${state()})`).to.equal(true);
+    // (…choosing for twenty seconds. The rail is what they choose by: it says what the player has, a moment into the question.)
+    await live.advance(4_000);
+    expect(held()[RATING_RAIL_KEY] ?? 0, 'the rating is on the rail, not behind the board').to.equal(0);
+    await live.advance(16_000);
     for (let i = 0; i < 12 && discardAsked(); i++) {
       const offered = live.offered();
       await live.press(offered.some((o) => o.key === 'KeyX' && /confirm|discard/i.test(o.label)) ? 'KeyX' : 'Enter');
