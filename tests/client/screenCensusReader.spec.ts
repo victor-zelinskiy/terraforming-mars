@@ -208,6 +208,12 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
       const seen = frames(40);
       expect(seen).to.have.length(1);
       expect(seen[0].blocks).to.deep.equal(['con-dact', 'con-dacts', 'con-ptsel', 'con-root', 'con-wshead']);
+      expect(seen[0].states, '…and their states').to.deep.equal(['con-dact--ready', 'con-dact__name', 'con-ptsel--tight', 'con-ptsel__rail']);
+      // Another look of the same document says what it had not stood on yet — and nothing twice.
+      document.querySelector('.con-wshead')!.textContent = 'ДРУГОЙ ЭКРАН';
+      document.querySelector('.con-dact')!.classList.replace('con-dact--ready', 'con-dact--blocked');
+      const next = frames(40);
+      expect(next.map((v) => v.states)).to.deep.equal([['con-dact--blocked']]);
     } finally {
       if (!hadFlag) {
         document.documentElement.classList.remove('con-profile-probe');
