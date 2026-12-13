@@ -26,6 +26,7 @@ import {
 } from '@/client/components/console/consoleStartSceneState';
 import {CardName} from '@/common/cards/CardName';
 import {Phase} from '@/common/Phase';
+import {TileType} from '@/common/TileType';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import * as titles from '@/common/inputs/SelectInitialCards';
@@ -1112,6 +1113,60 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
     expect(warns.filter((w) => w.includes('ceiling start:emerge-face')), 'the face\'s wait says its ceiling — once').to.have.length(1);
     expect(warns.filter((w) => w.startsWith('[invariant] start-emerge:')), 'a wait that ran out is no invariant (the door\'s own contract)').to.deep.eq([]);
     expect(seatCard(wrapper).exists(), 'the source still presides over its step').to.eq(true);
+  });
+
+  /*
+   * THE STEP «ОЧЕРЁДНОСТЬ» IS NO PLACE TO WAIT IN (#199 — CI's autopilot, browser game 251070, three runs of three): the
+   * response that asks «which tile next» of a prelude also carries the corporation's reaction to it. The step releases
+   * the deployment, the shelf with it, and nobody presides in the seat: the reactor waited 2.4 s for a face that comes
+   * back only with the player's answer, and filed `wait-graph/ceiling/start:reactor-face`.
+   */
+  describe('a corporation answers a prelude that asks «which tile next»', () => {
+    const CORP = CardName.ECOTEC;
+    const PRELUDE = CardName.PROJECT_EDEN;
+    function edenView(id: string, asked: boolean): PlayerViewModel {
+      const tiles = [TileType.OCEAN, TileType.CITY, TileType.GREENERY];
+      return {
+        id,
+        game: {phase: Phase.PRELUDES, generation: 1, passedPlayers: [], gameOptions: {}, gameAge: asked ? 8 : 7, undoCount: 0},
+        thisPlayer: {...ME, tableau: [{name: CORP}, {name: PRELUDE}]},
+        players: [ME],
+        cardsInHand: [],
+        waitingFor: !asked ? undefined : {
+          type: 'or', title: 'Place next', buttonLabel: 'Place',
+          placementOrderPrompt: {source: PRELUDE, done: [], remaining: tiles, index: 1, of: 3},
+          options: tiles.map((tileType) => ({type: 'option', title: 'Tile', buttonLabel: 'Place', metadata: {tileType}})),
+        },
+      } as unknown as PlayerViewModel;
+    }
+    const startIsThePlace = () => findReactorPlace(CORP) !== undefined && (findReactorPlace(CORP) as ReactorPlace).id === 'start';
+
+    it('the start offers its shelf to the reaction — and not while the step stands', async () => {
+      const wrapper = mountMerge(edenView('p-eden-order', false));
+      await settleScene();
+      expect(startIsThePlace(), 'premise: the corporation lies on the shelf, the start is its place').to.eq(true);
+      await wrapper.setProps({playerView: edenView('p-eden-order', true)});
+      await settleScene();
+      expect(wrapper.find('[data-start-order-step]').exists(), 'premise: the step stands').to.eq(true);
+      expect(startIsThePlace(), 'the shelf is put away until the player answers: the stage at once').to.eq(false);
+    });
+
+    it('a reaction already waiting for the face is let go by the step, with no bound reached', async () => {
+      const wrapper = mountMerge(edenView('p-eden-waits', false));
+      await settleScene();
+      const root = wrapper.element as HTMLElement;
+      root.getBoundingClientRect = () => ({left: 0, top: 0, width: 1920, height: 1080, right: 1920, bottom: 1080, x: 0, y: 0, toJSON: () => ({})}) as DOMRect;
+      let risen = false;
+      void (findReactorPlace(CORP) as ReactorPlace).emergeTarget(CORP, new AbortController().signal).then(() => {
+        risen = true;
+      });
+      await settleScene(200, 10);
+      expect(risen, 'premise: no face is painted, the reaction waits for it').to.eq(false);
+      await wrapper.setProps({playerView: edenView('p-eden-waits', true)});
+      await settleScene(200, 10);
+      expect(risen, 'the step took the shelf: nothing to wait for').to.eq(true);
+      expect(warns.filter((w) => w.includes('ceiling start:reactor-face')), 'nothing ran out').to.deep.eq([]);
+    });
   });
 });
 

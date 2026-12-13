@@ -124,6 +124,9 @@ export function standStartReactorPlace(place: ReactorPlace): void {
  * and the scene itself has put the shelf away: an EMBEDDED STEP of another card spans the row, and that card presides
  * in the seat. Nothing is bringing the corporation's face anywhere until the player ends the step — the framework's
  * own law for a receded card («nothing is coming, the stage is right at once»), which the start's promise overrode.
+ * The step «ОЧЕРЁДНОСТЬ» puts the shelf away with NOBODY in the seat (#199 — CI's autopilot, browser game 251070: EcoTec
+ * answered Project Eden in the response that asked which tile goes next; «seat none; shelf hidden; scene ceremony; seat
+ * shows nothing, receives nothing; arriving false», three runs of three).
  *
  * …AND ITS HOME IS NOT UNDER THE PLAYER'S OWN DECISION (#199 again — CI's autopilot, run 47588317840, browser game
  * 192002: «seat none; shelf covered by con-composer.con-composer--play; scene ceremony; seat shows nothing, receives
