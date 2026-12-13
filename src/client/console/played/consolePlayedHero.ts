@@ -60,7 +60,7 @@ import {
   killHeroTweens, HeroStageEls,
 } from '@/client/console/played/playedHeroDirector';
 import {
-  runResourceTransfers, abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold,
+  runResourceTransfers, abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, giveAnswerUp, registerAnswerHost, releasePanelRewardHold,
   resetCardResourceLandings, noteCardResourceLanding,
   cardResourceLanded, surfaceClear, noteTransferTrail,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -2890,6 +2890,23 @@ function seedReactions(before?: PlayerViewModel, after?: PlayerViewModel): void 
     beginPanelRewardHold(specs);
   }
 }
+
+/**
+ * THE ANSWERS THIS SCENE PROMISED MAY HAVE A SCENE OF THEIR OWN (`takeAnswersOver`): the holders' capsules it would fly to
+ * after the landing, and the rail's answers held for a beat after the wave. Given up before anything flies — the seeders of
+ * one apply block run in a row — and told by the scene that asks, which declares the row itself.
+ */
+registerAnswerHost((asked) => {
+  const onCards = giveAnswerUp(heldReactions.map((reaction) => reaction.spec), asked, (spec, left) => {
+    heldReactions = heldReactions.flatMap((each) => each.spec !== spec ? [each] : left === undefined ? [] : [{...each, spec: left}]);
+    heldRewards = heldRewards.flatMap((each) => each !== spec ? [each] : left === undefined ? [] : [left]);
+  });
+  const onRail = onCards >= asked.amount ? 0 : giveAnswerUp(heldAnswers, {...asked, amount: asked.amount - onCards}, (spec, left) => {
+    heldAnswers = heldAnswers.flatMap((each) => each !== spec ? [each] : left === undefined ? [] : [left]);
+    declareHeldAnswers([{...spec, amount: spec.amount - (left?.amount ?? 0), direction: 'loss'}]);
+  });
+  return onCards + onRail;
+});
 
 /**
  * FLY the table's answer on the cards (К-S1): one EFFECT RESOLUTION group per

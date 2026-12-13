@@ -50,7 +50,7 @@ import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStag
 import {
   boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
 } from '@/client/console/boardBeatPark';
-import {beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, runResourceTransfers, takeAnswersOver} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
   ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, TransferPoint, touchdownTickAt, transferWaveDelayMs,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -209,6 +209,8 @@ export function seedScaleStepRewardHolds(before: PlayerViewModel | undefined, af
     const held = own && typeof document !== 'undefined' ? record.gain.amount : 0;
     if (held > 0) {
       const spec = scaleStepHoldSpec(record);
+      // (The play or the project that raised the scale had promised it: the marker tells it.)
+      takeAnswersOver('scale-step-reward', [spec.channel === 'card-resource' ? {...spec, targetCard: record.card} : spec]);
       beginPanelRewardHold([spec]);
       // Declared for the card-reaction seeder (CN): this beat flies the card's step reward itself, off the marker
       // (TR24 — the marker is the law), so the record's share is this host's, never the chain's second flight.
