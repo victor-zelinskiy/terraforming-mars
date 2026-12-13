@@ -57,6 +57,11 @@ describe('e2e layout-honesty judge', () => {
     expect(read([caption(618, 420), caption(1042, 405, {em: 34.5})]), 'the tile under the cursor is grown').to.deep.equal([]);
     expect(read([caption(618, 420, {text: '500'}), caption(1042, 405, {text: '500'})]), 'figures').to.deep.equal([]);
     expect(read([caption(618, 420, {em: undefined}), caption(1042, 405, {em: undefined})]), 'a card\'s own print').to.deep.equal([]);
+    // The start's queue, as the 4K stand read it: a plate hangs on the picture of its own card.
+    const reasons = [caption(2050, 901, {text: 'Недостаточно M€', box: [2050, 901, 200, 36]}), caption(2342, 891, {text: 'Недостаточно M€', box: [2342, 891, 200, 36]})];
+    const card = (x: number): UnitMeasure => ({sig: 'div.pcard', label: '', box: [x, 711, 256, 368], lost: [0, 0, 0, 0]});
+    expect(read(reasons), 'CONTROL: the same two with no card under them').to.have.length(1);
+    expect(judgeLayout(screen(reasons, {viewport: [3840, 2160], page: [3840, 2160], units: [card(2022), card(2314)]})).filter((f) => f.kind === 'step')).to.deep.equal([]);
   });
 
   it('overhang is how far a box sticks out, per side', () => {
