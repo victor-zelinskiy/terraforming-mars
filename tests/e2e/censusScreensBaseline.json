@@ -654,6 +654,39 @@
     },
     "text/echo/span.con-wshead__subject/span.con-jrail__phase-label": {
       "accepted": "the draft's crumb names the phase («ДРАФТ › ПОКУПКА») and the rail under it names every phase of the research, this one among them: the rail is the road, the crumb is the place"
+    },
+    "text/echo/span.con-wshead__subject/span.con-jrail__compact-item": {
+      "accepted": "the draft's crumb names the stage («ДРАФТ › ОТОБРАННЫЕ КАРТЫ») and the narrow rail under it names the same stage among the others: the rail is the road, the crumb is the place"
+    },
+    "text/echo/span.con-jrail__label/div.con-start__section-title": {
+      "accepted": "the start's rail names its steps and the summary under it heads the cards of each with the same word («ПРОЛОГИ»): a step of the road and the title of what it brought"
+    },
+    "text/echo/span.con-rxpg__ckey/span.con-rxpg__control>b": {
+      "accepted": "the developer's playground (not a screen of the game): a control's name beside its value, the same test player in both"
+    },
+    "text/tiny/span.hand-reason__head-label": {
+      "accepted": "the mouse's own tooltip over a refused cell: the pad never opens it, and the couch has no mouse"
+    },
+    "text/tiny/span.hand-reason__text": {
+      "accepted": "the mouse's own tooltip over a refused cell: the pad never opens it, and the couch has no mouse"
+    },
+    "text/tiny/span.con-tender__tier": {
+      "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
+    },
+    "text/tiny/span.con-tender__window": {
+      "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
+    },
+    "text/tiny/span.con-tender__lot": {
+      "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
+    },
+    "text/tiny/span.con-tender__coupon-label": {
+      "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
+    },
+    "text/tiny/span.con-tender__mc": {
+      "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
+    },
+    "text/tiny/span.con-tender__kicker": {
+      "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
     }
   }
 }

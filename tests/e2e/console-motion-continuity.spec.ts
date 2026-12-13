@@ -433,7 +433,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       };
       plant('fits', 'width:400px;overflow:hidden;white-space:nowrap;', 'a label that fits its box');
       plant('cut', 'width:60px;overflow:hidden;white-space:nowrap;', 'a label far wider than its box');
-      plant('ellipsis', 'width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', 'a label far wider than its box');
+      plant('ellipsis', 'width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', 'words of its own, as wide, that say their cut');
       plant('off', 'position:fixed;left:-40px;top:200px;white-space:nowrap;', 'a label that begins left of the screen');
       // TEXT HIDDEN ON PURPOSE (the visually-hidden pattern: words for a reader of the document, not of the screen) —
       // a box of one pixel by one pixel that clips on both axes. It paints nothing; nothing of it is cut.
@@ -812,7 +812,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
         face.appendChild(lineOf(`pile-${name}`, 'position:absolute;left:4px;top:10px;', 'a name'));
         pile.appendChild(face);
       }
-      const veiled = rowOf('veiled', 'left:1010px;top:764px;', lineOf('veil-tail', '', 'a line that runs'), lineOf('veil-head', 'margin-left:-12px;', 'over the next one'));
+      const veiled = rowOf('veiled', 'left:1010px;top:764px;', lineOf('veil-tail', '', 'a pair that runs'), lineOf('veil-head', 'margin-left:-12px;', 'under its plate'));
       const plate = document.createElement('div');
       plate.className = 'tm-layout-control__overplate';
       plate.style.cssText = 'position:absolute;left:84px;top:-4px;width:32px;height:28px;background:#1a202c;';
