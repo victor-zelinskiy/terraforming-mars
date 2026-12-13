@@ -684,7 +684,8 @@ function withoutLeadingActor(tokens: ReadonlyArray<string | LogMessageData>): Re
   }
   const rest = [...tokens.slice(1)];
   if (typeof rest[0] === 'string') {
-    rest[0] = (rest[0] as string).replace(/^\s+/, '');
+    // (…and the dash that joined the name to the verdict: «— — теперь победитель голосования» after the line's own bullet.)
+    rest[0] = (rest[0] as string).replace(/^\s+(?:[—–-]\s+)?/, '');
   }
   return rest;
 }

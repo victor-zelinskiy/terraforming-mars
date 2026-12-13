@@ -438,7 +438,9 @@ const barFacts = computed((): CarryoverBarFacts => {
     return {primary: 'Execute the tender', pages: 1, stage: 'mode', primaryEnabled: props.tenderBusy === undefined};
   }
   return {
-    primary: primaryLabel.value, pages: position.value?.pages ?? 1, stage: 'album', primaryEnabled: true,
+    // (Every seat is taken: A still names the refusal, and the bar no longer promises a card that cannot be kept.)
+    primary: primaryLabel.value, pages: position.value?.pages ?? 1, stage: 'album',
+    primaryEnabled: zone.value === 'preludes' || !full.value || props.selected.includes(props.eligible[cursor.value]),
     ...(hasTenders.value ? {door: {ready: doorReady.value}} : {}),
   };
 });

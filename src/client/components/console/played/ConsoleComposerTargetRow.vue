@@ -65,7 +65,7 @@
           <div v-if="result.relation !== 'source-card'" class="con-composer__target-thumb" :data-composer-card="result.cardName" aria-hidden="true">
             <ConsoleCardFaceLite :name="result.cardName" :card="resultModel" />
           </div>
-          <span v-else class="con-composer__target-selflink" aria-hidden="true">↰</span>
+          <span v-else class="con-composer__target-selflink" :style="selfArtStyle" aria-hidden="true"></span>
           <div class="con-composer__target-body">
             <span class="con-composer__target-name">{{ $t(result.cardName) }}</span>
             <span class="con-composer__target-dot" :class="'player_bg_color_' + result.ownerColor" aria-hidden="true"></span>
@@ -115,6 +115,7 @@ import ConsolePlayedTargetTag from '@/client/components/console/played/ConsolePl
 import PremiumMechNode from '@/client/components/premiumCard/PremiumMechNode.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {CardModel} from '@/common/models/CardModel';
+import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {readingTailText, readingText} from '@/client/console/readingText';
@@ -166,6 +167,12 @@ const readings = computed((): ReadonlyArray<PlayedTargetQuickImpact> => {
 });
 const moreText = computed((): string => {
   return translateTextWithParams('+${0} more', [String(more.value)]);
+});
+
+/** The answer is the card on stage: its art as a swatch (the dossier's and the staged plate's own drawing of a card named in a line). */
+const selfArtStyle = computed((): Record<string, string> => {
+  const url = props.result === undefined ? undefined : cardArtUrl(props.result.cardName);
+  return url === undefined ? {} : {backgroundImage: `url(${cardArtUrlAtTier(url, 'thumb')})`};
 });
 
 function iconClass(icon: string): string {

@@ -264,7 +264,8 @@ export function parliamentCommandsOf(input: ParliamentCommandsInput): Array<Cons
     // «B На поле» — a verb the absorbed beat does not honour, the one the player pressed in vain. A status while the
     // beats play (A «дожать» stays unadvertised, the sitting's law), the verb when there is one.
     if (input.quest?.done === true) {
-      return [{control: 'confirm', label: 'Close', highlight: true}, {control: 'back', label: 'Close'}];
+      // (B closes too; ONE verb is said once — «B Закрыть · A Закрыть» asked which of the two it was.)
+      return [{control: 'confirm', label: 'Close', highlight: true}];
     }
     if (input.quest?.resend === true) {
       return [{control: 'confirm', label: 'Continue', highlight: true}];
