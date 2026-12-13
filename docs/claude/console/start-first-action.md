@@ -460,6 +460,10 @@ its card still on the shelf after the take is over names itself:
 `invariant/start-step:source-unseated`. The surfaces of a step stand clear of
 the seat by measuring it (`sourceSeatReservePx`).
 
+**The seat follows the batch (#420).** A second action may draw while the first batch is still on the table; it comes on with
+no empty table between. The head and L3 name the batch's own card, so the seat takes that one too (`batchSourceCard`), and a
+batch no card of this table drew leaves the seat empty.
+
 **A HAND-OVER IS ONE TURN** (2026-12-01 — the autopilot's `opening-disagree`,
 game 170002). The scene says what it serves from what moves and what stands,
 and a flush between two writes is a reading of it: a stage begun whose card did
