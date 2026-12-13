@@ -72,9 +72,26 @@ export function tellerOf(view: object | undefined, unit: string): string | undef
  * by a seeder that threw is dropped by the next opening, named in the trail.
  */
 type HeldSnapshot = Readonly<Record<string, number>>;
-type Suspect = {teller: string, rows: ReadonlyArray<string>, at: HeldSnapshot, speak: () => void};
-type TellerBlock = {view: object, snapshot: () => HeldSnapshot, suspects: Array<Suspect>};
+type Suspect = {teller: string, rows: ReadonlyArray<string>, at: HeldSnapshot, speak: () => void, unpaid: Readonly<Record<string, number>>};
+/** What the server says of the response beside the rows themselves — the debts are judged by it (below). */
+export type TellerBlockFacts = {
+  /** The server's running count of what the seat was paid, per row (`PlayerViewModel.railGains`); absent — it does not count. */
+  gains?: Readonly<Record<string, number>>,
+  /** The press's chain is over: the seat is asked nothing, or stands on its turn's menu again. */
+  chainOver: boolean,
+};
+type TellerBlock = {view: object, snapshot: () => HeldSnapshot, opened: HeldSnapshot, facts: TellerBlockFacts, suspects: Array<Suspect>};
 let tellerBlock: TellerBlock | undefined;
+
+/**
+ * PROMISED, AND NOT PAID YET. The server may ask a question before it pays an answer: Splice, played in the opening, gives
+ * its 44 M€ with the press, asks for the bought projects, and only then pays the 4 M€ its own tag wakes. The check of
+ * the first response found nothing of them and said the story untold (the bottle's game 251048) — of money that had
+ * not been paid. Such a row is a DEBT: judged in the response the server's count says it was paid in, told when a teller
+ * of THAT response held it; and spoken when the press's chain ends without it.
+ */
+type Debt = {teller: string, row: string, amount: number, from: number, speak: () => void};
+let debts: ReadonlyArray<Debt> = [];
 
 /** The held snapshot's key of a verdict row: a card resource is held by its KIND (`…:microbe@Decomposers` → `…:microbe`). */
 export function heldRowKey(row: string): string {
@@ -83,24 +100,27 @@ export function heldRowKey(row: string): string {
 }
 
 /** Open the block of the response `view` (the transport, before its first seeder). `snapshot` reads every row held now. */
-export function openTellerBlock(view: object | undefined, snapshot: () => HeldSnapshot): void {
+export function openTellerBlock(view: object | undefined, snapshot: () => HeldSnapshot, facts: TellerBlockFacts = {chainOver: true}): void {
   if (tellerBlock !== undefined) {
     noteTransferTrail('teller:block-dropped', {suspects: tellerBlock.suspects.length});
   }
-  tellerBlock = view === undefined ? undefined : {view, snapshot, suspects: []};
+  tellerBlock = view === undefined ? undefined : {view, snapshot, opened: snapshot(), facts, suspects: []};
 }
 
 /**
  * A check of the response `view` found `rows` (verdict row keys) moved otherwise than it promised. True: suspected —
  * the block's end judges it and calls `speak` only when nobody after the suspect held one of those rows. False: no
- * block of `view` is open (or no row to judge) — the caller keeps its own say.
+ * block of `view` is open (or no row to judge) — the caller keeps its own say. `unpaid` — the rows nothing of the promise
+ * was applied to, with what it promised them (`RailRewardVerdict.unpaid`): a debt while the chain goes on.
  */
-export function suspectUntold(view: object | undefined, teller: string, rows: ReadonlyArray<string>, speak: () => void): boolean {
+export function suspectUntold(
+  view: object | undefined, teller: string, rows: ReadonlyArray<string>, speak: () => void, unpaid: Readonly<Record<string, number>> = {},
+): boolean {
   const block = tellerBlock;
   if (block === undefined || view === undefined || block.view !== view || rows.length === 0) {
     return false;
   }
-  block.suspects.push({teller, rows, at: block.snapshot(), speak});
+  block.suspects.push({teller, rows, at: block.snapshot(), speak, unpaid});
   return true;
 }
 
@@ -108,14 +128,21 @@ export function suspectUntold(view: object | undefined, teller: string, rows: Re
 export function closeTellerBlock(): void {
   const block = tellerBlock;
   tellerBlock = undefined;
-  if (block === undefined || block.suspects.length === 0) {
+  if (block === undefined || (block.suspects.length === 0 && debts.length === 0)) {
     return;
   }
   const now = block.snapshot();
+  settleDebts(block, now);
   for (const suspect of block.suspects) {
     const nobody = suspect.rows.filter((row) => (now[heldRowKey(row)] ?? 0) === (suspect.at[heldRowKey(row)] ?? 0));
     if (nobody.length === 0) {
       noteTransferTrail('teller:another-tells', {teller: suspect.teller, rows: suspect.rows.join(' ')});
+    } else if (block.facts.gains !== undefined && !block.facts.chainOver && nobody.every((row) => suspect.unpaid[row] !== undefined)) {
+      const gains = block.facts.gains;
+      noteTransferTrail('teller:owed', {teller: suspect.teller, rows: nobody.join(' ')});
+      debts = [...debts, ...nobody.map((row) => ({
+        teller: suspect.teller, row: heldRowKey(row), amount: suspect.unpaid[row], from: gains[heldRowKey(row)] ?? 0, speak: suspect.speak,
+      }))];
     } else {
       noteTransferTrail('teller:nobody-tells', {teller: suspect.teller, rows: nobody.join(' ')});
       suspect.speak();
@@ -123,6 +150,33 @@ export function closeTellerBlock(): void {
   }
 }
 
+/** The debts of earlier responses against this one: paid and told, paid and told by nobody, or never paid. */
+function settleDebts(block: TellerBlock, now: HeldSnapshot): void {
+  const {gains, chainOver} = block.facts;
+  debts = debts.filter((debt) => {
+    const paid = (gains?.[debt.row] ?? 0) - debt.from;
+    if (paid >= debt.amount) {
+      if ((now[debt.row] ?? 0) > (block.opened[debt.row] ?? 0)) {
+        noteTransferTrail('teller:owed-told', {teller: debt.teller, row: debt.row});
+      } else {
+        noteTransferTrail('teller:nobody-tells', {teller: debt.teller, rows: debt.row});
+        debt.speak();
+      }
+      return false;
+    }
+    // (A count that fell is a server that loaded the game anew: the debt cannot be read off it any more.)
+    if (paid < 0 || gains === undefined) {
+      return false;
+    }
+    if (chainOver) {
+      noteTransferTrail('teller:never-paid', {teller: debt.teller, row: debt.row, amount: debt.amount});
+      debt.speak();
+    }
+    return !chainOver;
+  });
+}
+
 sessionState('one-teller-block', () => {
   tellerBlock = undefined;
+  debts = [];
 }, 611);
