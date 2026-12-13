@@ -39,6 +39,9 @@
     &__graphic--party {
         --con-pformula-zoom: 1;
         .con-pformula__mech .pcard__mech { padding: 0; }
+        /* (The stage is the frame, as for a card's formula beside it — `.con-pformula--bare`.) */
+        .con-pformula__mech { --pcard-mech-icon: 30px; }
+        .pcard-effect { padding: 0; border: none; background: none; box-shadow: none; }
     }
     &__tile--party .con-cardactions__canvas { justify-content: center; }
     &__detail-uses { font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
@@ -52,6 +55,8 @@
 .con-efx__graphic--formula {
     --con-pformula-zoom: 1;
     .con-pformula__mech .pcard__mech { padding: 0; }
+    .con-pformula__mech { --pcard-mech-icon: 30px; }
+    .pcard-effect { padding: 0; border: none; background: none; box-shadow: none; }
 }
 .con-efx__hero-rule--party { display: flex; align-items: center; justify-content: center; }
 .con-efx__hero-rule--party .con-efx__party-emblem { width: 62%; height: auto; max-height: 62%; }
