@@ -12,7 +12,6 @@ import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {IGame} from '../../src/server/IGame';
 import {buildStandardProjectPreview} from '../../src/server/models/standardProjectPreview';
 import {CardName} from '../../src/common/cards/CardName';
-import {GameModule} from '../../src/common/cards/GameModule';
 import {PREMIUM_SCOPE_MODULES, inPremiumScope} from '../../src/common/cards/premiumScope';
 import {ColonyBenefit} from '../../src/common/colonies/ColonyBenefit';
 import {tradeBenefitAt, tradeFixedIncome} from '../../src/common/colonies/ColonyMetadata';
@@ -88,7 +87,7 @@ describe('operation-preview truth', function() {
     for (const manifest of ALL_MODULE_MANIFESTS.filter((m) => SCOPE.includes(m.module))) {
       for (const [name, entry] of Object.entries(manifest.standardProjects)) {
         // (On the project's own table, and under the Redux parties' effects.)
-        for (const module of new Set<GameModule>([manifest.module, 'turmoilRedux'])) {
+        for (const module of manifest.module === 'turmoilRedux' ? [manifest.module] : [manifest.module, 'turmoilRedux' as const]) {
           const [game, player] = furnishedTable(module);
           const card = new (entry as unknown as {Factory: new () => StandardProjectCard}).Factory();
           seatHolders(game, player, card);
