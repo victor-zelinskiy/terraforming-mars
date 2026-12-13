@@ -1495,8 +1495,13 @@ function spawnEndOf(source: TransferEnd | TransferPoint, i: number, n: number): 
  * THE RUNTIME SENTINEL (T06): a token's two ends were PAINTED in the frame they mattered — said out loud otherwise, in
  * every build (the e2e harness turns `[transfer] end not painted` red on every spec). An OBJECT end cannot fail it by
  * construction (it is measured through the verdict — gone means not flown); what it watches is a BARE POINT, whose
- * object the framework cannot know: nothing painted under it (the console's root, the page) is a token born out of /
- * landed into nothing. A degraded end is named in the trail beside it.
+ * object the framework cannot know: nothing painted under it (the console's root, the page) is a token landed into
+ * nothing. A degraded end is named in the trail beside it.
+ *
+ * A BIRTH IS NOT ASKED HERE — the touchdown is a whole flight later, and the place the token was born on may have left
+ * by then: an ocean's M€ rose off its cell, the player opened the hand under the flying coin, and this line said it was
+ * born over the bare hull (the autopilot's browser game 251048). The birth frame asks it, and a bare point with nothing
+ * under it gives no birth at all (`resourceTransferDirector.barePointUnborn`).
  */
 function reportEnds(runId: number, run: ResourceTransferRun, e: {id: number, spec: ResourceTransferSpec, fromRef: EndRef, toRef: EndRef}, report: TransferFlightReport, safetyFired: boolean): void {
   trail(runId, 'flight:ends', {
@@ -1528,12 +1533,8 @@ function reportEnds(runId: number, run: ResourceTransferRun, e: {id: number, spe
       foldSentinel(e.id, 'touchdown');
     }
   }
-  const bare = (ref: EndRef) => ref !== 'home' && !isTransferEnd(ref);
-  if (bare(e.fromRef) && report.bornAt !== undefined) {
-    sentinel('birth', e.spec, report.bornAt);
-  }
-  if (bare(e.toRef) && report.restAt !== undefined && report.end !== 'lost') {
-    sentinel('touchdown', e.spec, report.restAt);
+  if (e.toRef !== 'home' && !isTransferEnd(e.toRef) && report.restAt !== undefined && report.end !== 'lost') {
+    touchdownSentinel(e.spec, report.restAt);
   }
 }
 
@@ -1577,10 +1578,10 @@ function roadTouchesBand(from: TransferPoint | undefined, to: TransferPoint | un
   return boxTouchesAny(box, band);
 }
 
-function sentinel(end: 'birth' | 'touchdown', spec: ResourceTransferSpec, at: TransferPoint): void {
+function touchdownSentinel(spec: ResourceTransferSpec, at: TransferPoint): void {
   const why = unpaintedUnder(at);
   if (why !== undefined) {
-    console.warn(`[transfer] end not painted — the ${end} of ${spec.channel}:${spec.resource}${spec.targetCard !== undefined ? `@${spec.targetCard}` : ''} at (${Math.round(at.x)}, ${Math.round(at.y)}) stands over ${why}`);
+    console.warn(`[transfer] end not painted — the touchdown of ${spec.channel}:${spec.resource}${spec.targetCard !== undefined ? `@${spec.targetCard}` : ''} at (${Math.round(at.x)}, ${Math.round(at.y)}) stands over ${why}`);
   }
 }
 
