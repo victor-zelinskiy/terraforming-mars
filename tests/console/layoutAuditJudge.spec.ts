@@ -54,6 +54,7 @@ describe('e2e layout-honesty judge', () => {
     expect(read([caption(618, 396), caption(1042, 396), caption(1466, 398)]), 'one height, a hair of rounding').to.deep.equal([]);
     expect(read([caption(618, 396), caption(618, 420)]), 'one over another: a column of its own').to.deep.equal([]);
     expect(read([caption(618, 396), caption(1042, 440)]), 'a line apart: two rows').to.deep.equal([]);
+    expect(read([caption(2344, 1044), caption(3529, 1012)]), 'nine tenths of one: a tile\'s chip and the pane\'s').to.deep.equal([]);
     expect(read([caption(618, 420), caption(1042, 405, {em: 34.5})]), 'the tile under the cursor is grown').to.deep.equal([]);
     expect(read([caption(618, 420, {text: '500'}), caption(1042, 405, {text: '500'})]), 'figures').to.deep.equal([]);
     expect(read([caption(618, 420, {em: undefined}), caption(1042, 405, {em: undefined})]), 'a card\'s own print').to.deep.equal([]);

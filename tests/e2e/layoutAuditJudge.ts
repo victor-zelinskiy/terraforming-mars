@@ -266,6 +266,10 @@ export const LOCAL_MAX_SHARE = 0.35;
  *  leading of one over the leading of the other, no glyph on a glyph). */
 export const OVERLAP_MIN_LINE_SHARE = 0.4;
 
+/** Two captions meant to stand level miss each other by a PART of a line; from here on they are two things that happen to be near
+ *  (the family chip of an effect's tile and the same chip in the pane beside the list, nine tenths of a line apart). */
+export const STEP_MAX_LINE_SHARE = 0.75;
+
 /** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice, two thirds of it
  *  is a size made for another screen. */
 export const TINY_MAX_SHARE = 0.65;
@@ -443,7 +447,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     const line = t.line ?? t.box[3];
     const off = captions.slice(i + 1).find((o) => o.sig === t.sig && o.text === t.text && Math.abs(o.em! - t.em!) <= 0.02 * t.em! &&
       (o.box[0] >= t.box[0] + t.box[2] || t.box[0] >= o.box[0] + o.box[2]) &&
-      Math.abs(o.box[1] - t.box[1]) > 2 * tol && Math.abs(o.box[1] - t.box[1]) < line);
+      Math.abs(o.box[1] - t.box[1]) > 2 * tol && Math.abs(o.box[1] - t.box[1]) < STEP_MAX_LINE_SHARE * line);
     if (off !== undefined) {
       const px = r1(Math.abs(off.box[1] - t.box[1]));
       findings.push({
