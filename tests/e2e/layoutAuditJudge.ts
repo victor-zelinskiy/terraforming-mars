@@ -59,6 +59,10 @@
  *   · `art/cropped`    — A PICTURE IS SHOWN WHOLE: a sprite whose rule says no size is painted at its file's own, and a box of
  *                        twenty pixels shows its upper left corner. The Parliament's answer stage drew a grey triangle after
  *                        «ШАГ КАРЬЕРЫ +1» for three weeks (found by an eye, 2026-12-13): every class read the words, none the art.
+ *   · `art/squeezed`   — A FACE IS MADE SMALL BY ZOOM: a card's face is a fixed sheet, and a host that gives it a width
+ *                        squeezes the sheet's box alone — the art and the plates keep their size and run over the words
+ *                        beside them. The layout row of a reaction («Arwind Inc.» read «wind Inc.») stood so for two months
+ *                        on every profile; the ellipsis inside the squeezed plate was the only thing a pass said of it.
  *
  * A TEXT HIDDEN ON PURPOSE IS NOT A CUT TEXT: a run inside a box of one pixel by one pixel that clips on both axes
  * (the visually-hidden pattern — words for a reader of the DOCUMENT beside what the screen draws as glyphs) paints
@@ -163,9 +167,11 @@ export type LayoutRead = {
   /** The pictures painted at their FILE's size in a smaller box — a corner of them shows (absent in a read older than the question):
    *  the file's size and the box's, both in the box's own pixels. */
   crops?: Array<{sig: string, label: string, box: [number, number, number, number], art: [number, number], own: [number, number], file: string}>,
+  /** The cards' faces a host squeezed narrower than their sheet (absent in a read older than the question) — both widths in the face's own pixels. */
+  squeezed?: Array<{sig: string, label: string, box: [number, number, number, number], own: number, sheet: number}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'cropped';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'cropped' | 'squeezed';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -420,6 +426,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     findings.push({
       cls: `art/cropped/${c.sig}`, kind: 'cropped', sig: c.sig, label: c.label, px: r1(Math.max(c.art[0] - c.own[0], c.art[1] - c.own[1])),
       detail: `«${c.file}» of ${c.art[0]}×${c.art[1]} is painted at its own size in a box of ${c.own[0]}×${c.own[1]} at ${c.box[0]},${c.box[1]} — a corner of it shows`,
+    });
+  }
+  for (const q of read.squeezed ?? []) {
+    findings.push({
+      cls: `art/squeezed/${q.sig}`, kind: 'squeezed', sig: q.sig, label: q.label, px: r1(q.sheet - q.own),
+      detail: `a card's face of ${q.sheet} px stands in a box of ${q.own} px at ${q.box[0]},${q.box[1]} — its print runs out of it`,
     });
   }
   for (const u of read.units ?? []) {
