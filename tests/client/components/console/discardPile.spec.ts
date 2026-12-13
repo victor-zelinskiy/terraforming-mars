@@ -36,6 +36,14 @@ describe('discardPile', () => {
       expect(a.left).lessThanOrEqual(1700);
     });
 
+    it('the board\'s right rail is an edge like the viewport\'s: the plate ends before «ДОСТИЖЕНИЯ», never on its heading', () => {
+      // Measured at 1080: the deck pile 1660, the plate 212, the rail from 1692 — the plate lay on the rail\'s heading.
+      const at = {stripBottom: 44, viewportW: 1920, plateW: 212, safeRight: 18,
+        deck: {left: 1660, top: 4, width: 28, height: 38}, count: {left: 1698, top: 8, width: 52, height: 30}};
+      expect(discardPileAnchorOf({...at, railLeft: 1692})).deep.eq({left: 1692 - 18 - 212, top: 44});
+      expect(discardPileAnchorOf(at), 'no rail on the screen — the stack under the stack').deep.eq({left: 1660, top: 44});
+    });
+
     it('no pile measurable: the count is the anchor; nothing measurable: the top-right corner', () => {
       const viaCount = discardPileAnchorOf({...base, deck: undefined, count: {left: 3300, top: 30, width: 50, height: 44}});
       expect(viaCount.left).eq(3300);
