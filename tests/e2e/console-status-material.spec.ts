@@ -28,7 +28,9 @@ import {STATUS_MOCKS, StatusMock} from './statusMaterialMocks';
 
 const PROFILES = [
   {id: 'tv4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'},
-  {id: 'fhd', viewport: {width: 1920, height: 1080}, query: ''},
+  // (Named, though it is the default: the 4K census gives its own profile to a spec that names none, and the anchors of one
+  //  profile held against another's read as a strip that moved.)
+  {id: 'fhd', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=auto'},
   {id: 'deck', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld'},
 ] as const;
 
