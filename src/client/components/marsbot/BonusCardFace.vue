@@ -11,7 +11,7 @@
       <div v-for="(line, i) in view.lines" :key="i" class="mb-face__line" :class="{'mb-face__line--muted': line.muted}">
         <span class="mb-face__icon-slot" aria-hidden="true">
           <i v-if="iconClass(line.icon) !== ''" class="mb-face__icon" :class="iconClass(line.icon)"></i>
-          <span v-else-if="glyph(line.icon) !== ''" class="mb-face__glyph">{{ glyph(line.icon) }}</span>
+          <span v-else-if="glyph(line.icon) !== ''" class="mb-face__glyph"><span :class="signClass(glyph(line.icon))">{{ glyph(line.icon) }}</span></span>
         </span>
         <span class="mb-face__text">
           <!-- A random set's B14 line (decision R7): the AWARD this push serves, then the push itself. -->
@@ -35,6 +35,7 @@
  * turn-theater reveal step — one face everywhere.
  */
 import {computed, PropType} from 'vue';
+import {signClass} from '@/client/console/textSign';
 import {BonusCardId} from '@/common/automa/AutomaTypes';
 import {BonusCardContext, BonusCardEffectLine, BonusCardView, buildBonusCardView} from '@/common/automa/BonusCardData';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';

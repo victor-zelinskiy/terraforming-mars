@@ -224,7 +224,13 @@ export function budgetBlockedKey(
     if (budgetSingleStep(lanes, rule)) {
       return rule.kind === 'exact' ? 'Choose where it goes' : 'Choose how to pay';
     }
-    return rule.kind === 'exact' ? 'Distribute the whole bonus' : 'Not enough to cover the cost';
+    if (rule.kind === 'exact') {
+      return 'Distribute the whole bonus';
+    }
+    // NOT ENOUGH CHOSEN is not NOT ENOUGH OWNED: with eight heat and three floaters on the table and nothing picked yet, «Не хватает,
+    // чтобы покрыть стоимость» told the player they cannot afford what they can.
+    return budgetTotal(lanes, Object.fromEntries(lanes.map((lane) => [lane.key, lane.max]))) >= rule.target ?
+      'Choose enough to cover the cost' : 'Not enough to cover the cost';
   }
   // Over the line: only `cover` can reach here (an `exact` overshoot is
   // unreachable — `stepsUp` refuses it).

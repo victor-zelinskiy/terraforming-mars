@@ -8,7 +8,7 @@
           <span v-if="target.kind === 'human' && target.index === 0" class="cm-row__tag cm-row__tag--creator">{{ $t('Creator') }}</span>
         </template>
         <template v-else>
-          <span class="cm-editor__cube cm-editor__cube--bot" aria-hidden="true">⚙</span>
+          <span class="cm-editor__cube cm-editor__cube--bot" aria-hidden="true"><span class="con-sign con-sign--gear">⚙</span></span>
           <span>{{ $t('MarsBot') }}</span>
           <span class="cm-row__tag cm-row__tag--bot">{{ $t('Automa') }}</span>
         </template>

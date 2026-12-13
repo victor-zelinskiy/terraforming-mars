@@ -59,6 +59,7 @@ import {
   closeWorkspaceSheet,
   workspaceFrameHasNested,
   workspaceFrameHost,
+  workspaceStepRoot,
   workspaceFrameIndex,
   workspaceFrameIsOverlay,
   workspaceFrameMounted,
@@ -1073,10 +1074,22 @@ describe('consoleWorkspaceStack — the ONE depth model of a workspace', () => {
     expect(workspaceFrameHost('hand'), 'the hand is the action workspace step').to.eq('card-actions');
     expect(workspaceFrameIsOverlay('hand'), 'embedded, waiting for the composer zone').to.eq(false);
     expect(workspaceStackCrumb()?.stage, 'the crumb tail is the step own').to.eq('Card discard');
+    expect(workspaceStepRoot('hand'), 'the bar\'s corner: the same root as the crumb, through the host that gave its scene').to.eq('parliament');
+    expect(workspaceStepRoot('card-actions'), 'a guest standing over its host is no step').to.eq(undefined);
     leaveWorkspace();
     leaveWorkspace();
     expect(workspaceHostYieldsScene('parliament'), 'the Parliament owns the scene again').to.eq(false);
     expect(workspaceFrameMounted('parliament'), 'untouched underneath the whole flow').to.eq(true);
+  });
+
+  it('a step three deep belongs to the screen the player entered — the vote of a colony\'s trade inside the standard projects', () => {
+    pushWorkspaceFrame({kind: 'standard-projects', subject: '', stage: '', phase: 'configure', serves: [], anchor: ALWAYS});
+    pushWorkspaceFrame({kind: 'colonies', subject: 'Venus', stage: 'Trade', phase: 'configure', serves: [], anchor: ALWAYS});
+    pushWorkspaceFrame({kind: 'parliament', subject: '', stage: 'Vote', phase: 'configure', serves: [], anchor: ALWAYS});
+    expect(workspaceFrameHost('parliament'), 'the nearest host').to.eq('colonies');
+    expect(workspaceStepRoot('parliament'), 'the screen of the whole chain — the crumb\'s own root').to.eq('standard-projects');
+    expect(workspaceStepRoot('colonies')).to.eq('standard-projects');
+    expect(workspaceStepRoot('standard-projects'), 'a frame on its own is no step').to.eq(undefined);
   });
 
   /*

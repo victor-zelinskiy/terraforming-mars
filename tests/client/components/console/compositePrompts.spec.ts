@@ -90,7 +90,9 @@ describe('budgetLanes (the shared distribution engine)', () => {
 
     it('under the bill is under the bill', () => {
       expect(budgetValid(HEAT_LANES, {heat: 4}, rule)).to.be.false;
-      expect(budgetBlockedKey(HEAT_LANES, {heat: 4}, rule)).to.eq('Not enough to cover the cost');
+      // …and «not chosen yet» is not «not owned»: the lanes hold enough, the player has only begun.
+      expect(budgetBlockedKey(HEAT_LANES, {heat: 4}, rule)).to.eq('Choose enough to cover the cost');
+      expect(budgetBlockedKey(HEAT_LANES.map((lane) => ({...lane, max: 1})), {heat: 1}, rule), 'the lanes cannot hold it').to.eq('Not enough to cover the cost');
     });
 
     it('MAX pours only what the bill still needs', () => {

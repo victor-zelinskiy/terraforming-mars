@@ -7,7 +7,7 @@
            (a category is a lateral move, not a descent — printing it here too
            would just repeat the highlighted tab one line below). -->
       <div class="con-sys__head">
-        <span class="con-sys__emblem" aria-hidden="true">⚙</span>
+        <span class="con-sys__emblem" aria-hidden="true"><span class="con-sign con-sign--gear">⚙</span></span>
         <span class="con-sys__crumb">
           <span class="con-sys__crumb-root">{{ $t('Settings') }}</span>
         </span>

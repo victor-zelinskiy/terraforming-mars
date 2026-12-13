@@ -552,6 +552,8 @@ body.con-zoom-open .con-journal {
         padding: 0 .35em;
         border-radius: .45em;
     }
+    /* «+1 −2» — a mixed chip's own two moves, beside its icon. */
+    .action-effect-chip__moves.action-effect-chip__moves { font-size: 1em; }
     .action-effect-chip__note.action-effect-chip__note,
     .action-effect-chip__basis.action-effect-chip__basis,
     .action-effect-chip__search.action-effect-chip__search {
@@ -1068,6 +1070,10 @@ html.console-native {
    scrollbars anyway). */
 .con-reveal--embedded.con-reveal .con-reveal__body--drawn {
     overflow: hidden;
+    /* (A clip that lets PAINT through: the focused card's ring and lift reach a few px past the row — its lower corners were cut flat
+       in the Parliament's stage. `clip` is no scroll container, so the fit's chain stays one; the line above is its fallback.) */
+    overflow: clip;
+    overflow-clip-margin: 1.2rem;
 }
 
 /* ═══ THE STANDALONE SCENE — «НАГРАДА ВНЕ WORKSPACE» (TR57) ════════════════
@@ -1420,8 +1426,11 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
        drops by its width → the next fit solves a narrower row → it fits → the
        scrollbar goes → repeat. The engine guarantees the content fits, so the
        honest backstop is a clip, and the player never meets a scrollbar the
-       console has banned anyway. */
+       console has banned anyway. (A clip that lets PAINT through: a card as tall as the row grows under the cursor, and its ring
+       lost the two lower corners at the row's edge. `clip` scrolls even less than `hidden`.) */
     overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 1rem;
     /* The top padding is the focused card's VERTICAL clearance (its scale
        growth + the −.2rem lift + the pick band that hangs above it) — the
        layout deliberately does NOT reserve that in the height budget, because
@@ -7973,6 +7982,9 @@ html.con-section-leaving .con-strat {
         b { min-width: 1.15rem; text-align: center; }
         b { font-size: 1.1rem; color: @con-hydro-mint; }
     }
+    /* What the figures ARE: «0 → 1» stood alone in the column, under «Этап 1 из 11». */
+    &__route-cap { font-size: .64rem; letter-spacing: .06rem; text-transform: uppercase; color: fade(@con-text-dim, 95%); }
+    html.con-profile-tv &__route-cap { font-size: .8rem; }
     &__route-cost {
         display: inline-flex;
         align-items: center;
@@ -9098,6 +9110,7 @@ html.con-section-leaving .con-strat {
        prints between two rewards, so the step speaks the rail's language. */
     &__choice-or {
         flex: 0 0 auto;
+        align-self: center; /* midway between the two cards, never on their top edge */
         font-size: .7rem;
         font-weight: 700;
         letter-spacing: .1rem;
@@ -9716,9 +9729,13 @@ html.con-profile-large .con-hydro {
         --hydro-act-w: 17rem;
     }
     .con-hydro__stop-open { width: 11.4rem; }
-    .con-hydro__choice-card { max-width: 26rem; min-height: 8rem; padding-right: 2.9rem; }
-    .con-hydro__choice-socket { width: 4.6rem; height: 4.6rem; }
-    .con-hydro__choice-img { width: 3.1rem; height: 3.1rem; }
+    /* («ПРОИЗВОДСТВО» is one unbreakable word: beside a 4.6rem socket it ran under the pick's empty ring. The socket gives it the room,
+       the ring stands closer to the corner.) */
+    .con-hydro__choice-card { max-width: 26rem; min-height: 8rem; padding-right: .9rem; }
+    .con-hydro__choice-socket { width: 3.9rem; height: 3.9rem; }
+    .con-hydro__choice-img { width: 2.7rem; height: 2.7rem; }
+    .con-hydro__choice-name { padding-right: 1.7rem; }
+    .con-hydro__choice-mark { top: .45rem; right: .5rem; width: 1.1rem; height: 1.1rem; }
     .con-hydro__choice-values b { font-size: 1.7rem; }
     .con-hydro__cere-value { font-size: 2.6rem; }
 
@@ -12017,7 +12034,11 @@ html.console-mode {
     &__formula {
         display: inline-flex;
         align-items: center;
-        gap: .34rem;
+        /* (The tail wraps under the exchange where the line has no room — «+1 ЕД. ДАННЫХ ЗА ОЗЕЛЕНЕНИЕ» ran past the panel and squeezed
+           the plant's icon to nothing: «8 → 1».) */
+        flex-wrap: wrap;
+        gap: .25rem .34rem;
+        max-width: 100%;
         font-family: @con-font;
         font-variant-numeric: tabular-nums;
     }
@@ -12028,6 +12049,7 @@ html.console-mode {
         &--res { color: @con-mint; }
     }
     &__f-ico {
+        flex: 0 0 auto;
         width: 1.35rem;
         height: 1.35rem;
         background-size: contain;
@@ -12043,6 +12065,7 @@ html.console-mode {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        flex: 0 0 auto;
         width: 1.4rem;
         height: 1.55rem;
 
@@ -12423,7 +12446,7 @@ html.console-mode {
             color: rgba(226, 240, 252, 0.9);
         }
     }
-    &__why-term + &__why-term::before {
+    &__why-term:not(:last-child)::after {
         content: '·';
         margin: 0 .3rem;
         opacity: .55;
@@ -12443,6 +12466,11 @@ html.console-mode {
        what the player reads. The numbers keep their x — the column is right-aligned, so only its
        unused left part is returned (a full-width line band would cost the value's own height). */
     &--landing { grid-template-columns: minmax(0, 1fr) auto; }
+    /* …and so does a row whose value is ONE figure («+6»): the reserved track is for «now → then», and beside an empty one the caption
+       stood in half the panel («Эффект партии: 2 M€ / за каждый полученный / шаг РТ»). */
+    &:has(> &__val > *):not(:has(> &__val &__cur)) { grid-template-columns: minmax(0, 1fr) auto; }
+    /* A term of «почему» stays whole: «Тайл / озеленения +1» was torn between two lines. */
+    &__why-term { display: inline-block; max-width: 100%; }
     &__lines { min-width: 0; }
     /* WHERE THE DELTA LANDS — the chosen card (a reward the cell decides):
        a mini face, its name, its count moving. One line; the name yields by
@@ -21825,6 +21853,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         text-overflow: ellipsis;
     }
     &__sec-title--steps { margin-top: .45rem; }
+    /* (The first row's cursor ring stands outside its box: it touched the caption's letters.) */
+    &__sec-title + &__payrow { margin-top: .28rem; }
     &__payrow {
         display: flex;
         align-items: center;
@@ -22673,6 +22703,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         color: @con-text-dim;
     }
     &__rrow--part .con-colfocus__rvalue { margin-left: auto; }
+    /* (One row's card carries the exchange mark on its corner — every row of the list keeps its room, or the icons stand in two columns.) */
+    &__rsec--parts:has(.con-colfocus__rglyph--cycle) .con-colfocus__rglyph:not(.con-colfocus__rglyph--cycle) { margin-right: 8px; } /* keep-px: inside the ×ui-scale zoom */
     /* An iconless benefit (VP / influence / a science tag) still needs a
        voice — the word IS its glyph. */
     /* The operator of a unit of SEVERAL kinds («[mech] or [asteroid] or [fighter]» — the
@@ -26443,6 +26475,7 @@ body.con-start-ceremony {
         display: inline-block;
         width: 1.1rem;
         height: 1.1rem;
+        vertical-align: -.2rem; /* beside its number, not on its baseline: the coin stood 9 px over the digits of the couch's 4K */
         background-repeat: no-repeat;
         background-position: center;
         background-size: contain !important;
@@ -28541,8 +28574,8 @@ html.console-native :is(.con-res, .con-res-aux, .con-status, .con-hand, .con-han
     .delta-chip--misc, .delta-chip--global-parameter { font-size: .55rem; padding: .09rem .28rem .08rem .24rem; }
     .delta-chip--score { font-size: .6rem; padding: .11rem .34rem .09rem .3rem; }
 }
-/* The couch: a tag's «+1» on its medallion's shoulder was 19 px — the one chip of the rail under the floor of what is read. */
-html.console-native.con-profile-tv :is(.con-res, .con-res-aux) .delta-chip--tag { font-size: .62rem; padding: .07rem .26rem .06rem .24rem; }
+/* The couch: «+1» on a tag's medallion and on an income's plate was 19 px — the two chips of the rail under the floor of what is read. */
+html.console-native.con-profile-tv :is(.con-res, .con-res-aux) :is(.delta-chip--tag, .delta-chip--resource-production) { font-size: .62rem; padding: .07rem .26rem .06rem .24rem; }
 /* «−500 / +500» OF THE ENERGY THAT BECAME HEAT stand beside the rail, on a layer of their own (a body-level one): outside the
    list above they kept the desktop's px — 15 of them on the couch's 4K. The board's side has room for a size that is read. */
 html.console-native .resource-conversion-layer .delta-chip--resource-stock { font-size: .78rem; padding: .15rem .45rem .13rem .4rem; }
@@ -29062,7 +29095,7 @@ html.console-mode .notifications-layer {
         color: fade(#c4d8ec, 58%);
         white-space: nowrap;
     }
-    &__cluster-side--paid, &__cluster-side--lowered { margin-left: .2rem; }
+    &__cluster-side--raised, &__cluster-side--paid, &__cluster-side--lowered { margin-left: .2rem; }
     &__chip--paid { filter: saturate(.55) brightness(.88); }
 
     /* ── NO SILENT LOSS — «ПРОПУЩЕНО»: an effect that could NOT apply, named with its cause. Slate, dashed, the
@@ -29145,6 +29178,10 @@ html.console-mode .notifications-layer {
         /* The desktop journal caps a chip label at a PX width — inside the rem-scaled console card that cap lands
            mid-name on the TV profile. Re-cap in rem so the name rides the profile scale. */
         .journal-chip__label { max-width: 14.5rem; }
+        /* In a SENTENCE the plate hugs its word: with the list's eight px on each side «партии [Союз] : 2 делегата» and «( [Альянс
+           Тарсиса] )» read with a stray space before the sign. Its dot is a mark, not a speck (6 px of the couch's 4K). */
+        .journal-token, .journal-chip { padding-inline: .3em; margin-inline: .06em; gap: .3em; }
+        .journal-chip__dot { width: .42em; height: .42em; }
     }
     /* The EVENT-FIRST primary line (a neutral card's own story — for a play / an action, the CARD alone): the
        card's loudest voice when no band leads. */
@@ -30104,6 +30141,13 @@ body.con-start-barshold .con-status {
        `calc(...)` token comes back from `getPropertyValue` UNRESOLVED. */
     /* THE SOURCE COLUMN — the card that caused the draw, kept in the step
        (it physically emerged from the dock stack and returns there). */
+    /* A STEP THAT IS NO ROW OF CARDS STANDS CLEAR OF THE SEAT TOO. A card row takes the seat off its own width
+       (`sourceSeatReservePx`); a payment, a list of options, a dial fills the zone edge to edge, and the source lay on
+       it — «ОПЛАЧЕНО» of Galilean Mining's 5 M€ was under the card. The seat's own width and the same air, off BOTH
+       sides: the step stays centred on the zone, as the cards do. */
+    &__embed--sourced .con-task-host--embedded .con-task__body:not(:has(.con-cards__strip)) {
+        padding-inline: calc(320px * 0.42 * var(--con-ui-scale, 1) + 1.6rem);
+    }
     /* THE SOURCE SEAT — absolutely placed, so it costs the step no width: it
        is CONTEXT, and context must not shrink the thing it is context for.
        CENTRED BY LAYOUT, NEVER BY A TRANSFORM: this seat is a LANDING PLACE
@@ -30831,6 +30875,9 @@ body.con-start-barshold .con-status {
         opacity: .62;
     }
     &__gainrow--focused &__gainrow-take { opacity: 1; }
+    /* Worth nothing right now — the plate is not a thing to press. */
+    &__gainrow--empty &__gainrow-take { background: none; box-shadow: none; opacity: .62; }
+    &__gainrow--empty &__gainrow-glyph { opacity: 0; }
     &__gainrow-glyph {
         transform: scale(.85);
         transition: opacity calc(140ms * var(--motion-scale, 1)) ease;
@@ -35588,14 +35635,12 @@ html.console-mode {
 .con-composer__playslot-socket-icon { width: 2.4rem; height: 2.4rem; background-size: contain; background-repeat: no-repeat; background-position: center; opacity: .55; }
 .con-composer__playslot-read { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; }
 .con-composer__playslot-name { font-size: 1.05rem; font-weight: 800; letter-spacing: .01em; color: @con-text; }
-.con-composer__playslot-cost { display: inline-flex; align-items: center; gap: .3rem; }
 .con-composer__playslot-eased { font-size: .78rem; font-weight: 700; color: @con-mint; }
 .con-composer__playslot-total { font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; color: @con-text; }
 html.con-profile-tv {
     .con-composer__playslot { --con-composer-play-zoom: calc(0.72 * var(--con-ui-scale, 1)); gap: 1.4rem; padding: .7rem 1.1rem; }
     .con-composer__playslot-read { gap: .55rem; }
     .con-composer__playslot-name { font-size: 1.6rem; }
-    .con-composer__playslot-cost { zoom: 1.35; }
     .con-composer__playslot-eased { font-size: 1.05rem; }
     .con-composer__playslot-total { font-size: 1.15rem; }
 }
@@ -35764,6 +35809,8 @@ html.con-profile-tv {
         &--plain { font-size: .9rem; color: @con-text-dim; }
     }
     &__hero-side { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+    /* «РАСЧЁТ» is a block of the column like the formula above it and the decision row below — with air on both sides. */
+    &__countwhy { margin: .55rem 0 .6rem; }
     &__hero-label { font-size: .6rem; letter-spacing: .07rem; text-transform: uppercase; color: @con-text-dim; }
     &__hero-chips { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
     &__hero-arrow { font-size: 1.3rem; font-weight: 800; color: fade(@con-cyan, 90%); align-self: center; }
@@ -36015,6 +36062,7 @@ html.con-profile-tv {
         height: 26px;
         padding: 0 6px;
         font-size: 10px;
+        html.con-profile-tv & { font-size: 13px; }
     }
     &__esp-note { font-size: .68rem; color: @con-text-dim; font-style: italic; }
     &__esp-own {
@@ -37704,6 +37752,13 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
         visibility: hidden;
     }
 }
+/* A part of NOTHING is no part of a price («1 энергия + 0 сталь»), and a bumper with nothing to take off is not lit (−1 on an empty lane). */
+.con-mixpart--none { display: none !important; }
+.con-lanekey--off { opacity: .3; }
+/* …and so under a decision standing on the board: «LB» of the rail beside the bar's own «LB Вернуть» named one button twice. The box
+   stays, the title does not move. */
+.con-strat__key { transition: opacity calc(160ms * var(--motion-scale, 1)) @con-ease-standard; }
+.con-strat--keysoff .con-strat__key { opacity: 0; }
 /* THE SPOTLIGHT: while the board IS the screen, every cell the reading does not name recedes (empty hexes, their
    printed bonuses, an uncounted cell no rule names) — the counted tiles and the named uncounted ones stand in full
    light, so «14» is a set of hexes the eye finds at once from the couch. Opacity on the space — one change, faded. */
@@ -41262,10 +41317,13 @@ dialog.con-zoom {
         align-items: center;
         gap: .4rem;
     }
+    /* On the row's own middle, where its ✓ stands — it sat in the lower corner of a one-line row. */
     &__a {
         position: absolute;
         right: .6rem;
-        bottom: .6rem;
+        inset-block: 0;
+        height: fit-content;
+        margin-block: auto;
     }
     &__shared {
         display: flex;

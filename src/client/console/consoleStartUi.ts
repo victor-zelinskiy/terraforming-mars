@@ -135,6 +135,8 @@ export type StartSceneCommandState = {
    * CTA, and the bar must say so — a label the press will not honour is a lie.
    */
   stageGainFocused?: boolean,
+  /** …and it is worth NOTHING at this moment («2 M€ per card in hand» over an empty hand): taking it now would only lose it. */
+  stageGainEmpty?: boolean,
   /** The window overview's CTA leads into the corp SUB-STAGE («Перейти к
    *  первому действию») instead of the board hand-off. */
   bonusFirstPending?: boolean,
@@ -347,7 +349,7 @@ export function startSceneCommands(s: StartSceneCommandState): Array<StartComman
     if (s.bonusAction === 'ready') {
       const cta = s.bonusFirstPending === true ? 'Go to the first action' : 'Go to the board';
       hints.push(s.stageGainFocused === true ?
-        {control: 'confirm', label: 'Claim now', highlight: true} :
+        {control: 'confirm', label: 'Claim now', highlight: s.stageGainEmpty !== true, enabled: s.stageGainEmpty !== true} :
         {control: 'confirm', label: cta, highlight: true});
     }
     hints.push({control: 'secondary', label: 'Inspect'});
@@ -363,7 +365,7 @@ export function startSceneCommands(s: StartSceneCommandState): Array<StartComman
     const hints: Array<StartCommand> = [];
     if (s.firstAction === 'ready') {
       hints.push(s.stageGainFocused === true ?
-        {control: 'confirm', label: 'Claim now', highlight: true} :
+        {control: 'confirm', label: 'Claim now', highlight: s.stageGainEmpty !== true, enabled: s.stageGainEmpty !== true} :
         {control: 'confirm', label: 'Take first action', highlight: true});
     }
     // The player's ORDER among several owed corporations — advertised only

@@ -17,7 +17,7 @@ import {multiPickConfirmCommand} from '@/client/components/console/consoleHandSe
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {consoleSystemAlertState} from '@/client/console/consoleSystemAlertState';
 import {FINALE_KICKER, finalGreeneryFinishCommand} from '@/client/console/finalGreenery/finalGreeneryModel';
-import {workspaceHostYieldsScene, workspaceFrameIndex, workspaceFrameIsOverlay, workspaceFrameMounted, workspaceFramePhase, workspaceFrameStage, workspaceFrameHost, workspaceFrameRoot, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
+import {workspaceHostYieldsScene, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFrameStage, workspaceFrameHost, workspaceFrameRoot, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStepRoot, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
 import {acceptsInput} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardTransaction} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
@@ -581,16 +581,11 @@ export function createCommandBarController(shell: CommandBarPort) {
     // Colonies' own commands — the autopilot's game 18.)
     const sectionKind = consoleState.section === 'colonies' || consoleState.section === 'hand' || consoleState.section === 'hydro' ||
       consoleState.section === 'parliament' ? consoleState.section : undefined;
-    const sectionHost = sectionKind === undefined || workspaceFrameIsOverlay(sectionKind) ? undefined : workspaceFrameHost(sectionKind);
-    if (sectionHost !== undefined) {
-      // …and a step hosted by a workspace that is itself a scene guest (the
-      // Reds' discard inside the action workspace inside the Parliament)
-      // reads the same root as the crumb: the outermost screen.
-      const grandHost = workspaceFrameHost(sectionHost);
-      if (grandHost !== undefined && workspaceHostYieldsScene(grandHost)) {
-        return workspaceFrameRoot(grandHost);
-      }
-      return workspaceFrameRoot(sectionHost);
+    // …at every depth the SAME root as the crumb: the outermost screen (the Reds' discard inside the action workspace
+    // inside the Parliament; the vote of a colony's trade inside the standard projects).
+    const stepRoot = sectionKind === undefined ? undefined : workspaceStepRoot(sectionKind);
+    if (stepRoot !== undefined) {
+      return workspaceFrameRoot(stepRoot);
     }
     switch (consoleState.section) {
     case 'hand': return 'Hand';

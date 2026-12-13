@@ -1177,6 +1177,27 @@ export function workspaceFrameRoot(kind: WorkspaceFrameKind): string {
 }
 
 /**
+ * THE SCREEN A HOSTED STEP BELONGS TO — the frame its chain of hosts begins at, or `undefined` (the frame is no step: it stands on its
+ * own, or OVER its host). The bar's corner reads it: a vote inside a colony's trade inside «Стандартные проекты» is a step of the
+ * standard projects at every depth, as its crumb says (the corner named the nearest host — «КОЛОНИИ» under «СТАНДАРТНЫЕ ПРОЕКТЫ ›»).
+ */
+export function workspaceStepRoot(kind: WorkspaceFrameKind): WorkspaceFrameKind | undefined {
+  if (workspaceFrameIsOverlay(kind)) {
+    return undefined;
+  }
+  let root: WorkspaceFrameKind | undefined;
+  for (let depth = workspaceFrameIndex(kind); depth > 0; depth--) {
+    const host = workspaceStackState.frames[depth - 1];
+    // (A guest standing OVER a host that gave it the SCENE is still the host's flow — the action workspace of the Parliament's door.)
+    if (workspaceStackState.frames[depth].overlay && frameStepFor(host.kind, workspaceStackState.frames[depth].kind) !== 'scene') {
+      break;
+    }
+    root = host.kind;
+  }
+  return root;
+}
+
+/**
  * The OUTERMOST frame's kind — what the whole chain is a flow of.
  *
  * A nested step draws the identity symbol of the workspace it belongs to, and

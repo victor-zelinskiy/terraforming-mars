@@ -920,7 +920,8 @@ html.con-profile-tv .con-parl--sitting-field .con-parl__mid-band > .con-band .co
     &__why-walk { display: inline-flex; align-items: center; gap: .15rem; font-variant-numeric: tabular-nums; }
     &__arrow { opacity: .7; }
     &__why-gain { display: inline-flex; align-items: center; gap: .2rem; font-weight: 700; color: @con-parl-mint; }
-    &__unit { width: 1.05em; height: 1.05em; }
+    /* (The sprite of a card resource says no size of its own: at its natural one the box showed a grey corner of it.) */
+    &__unit { display: inline-block; width: 1.4em; height: 1.4em; background-size: contain; background-repeat: no-repeat; background-position: center; }
     &__zone {
         display: grid;
         grid-template-columns: minmax(0, 1fr);

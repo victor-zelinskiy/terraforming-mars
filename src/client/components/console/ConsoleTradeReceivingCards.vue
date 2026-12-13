@@ -85,7 +85,7 @@ import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCar
 /** The act that pays a card, in the player's words. */
 const ROLE_LABEL: Readonly<Record<ColonyTradeFollowUpRole, string>> = {
   tradeReward: 'Trade reward',
-  colonyBonus: 'Colony bonus',
+  colonyBonus: 'Owner bonus', // (the trade's one name for it — the stage beside says «Бонус владельца»)
   buildBonus: 'Colony placement bonus',
 };
 

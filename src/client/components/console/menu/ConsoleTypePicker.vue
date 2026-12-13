@@ -16,7 +16,7 @@
           @click="$emit('pick', i)"
           @mousemove="$emit('cursor', i)"
         >
-          <span class="cm-type__glyph" aria-hidden="true">{{ opt.id === 'bot' ? '⚙' : '◉' }}</span>
+          <span class="cm-type__glyph" aria-hidden="true"><span :class="{'con-sign con-sign--gear': opt.id === 'bot'}">{{ opt.id === 'bot' ? '⚙' : '◉' }}</span></span>
           <span class="cm-type__label">{{ $t(opt.labelKey) }}</span>
           <span class="cm-type__desc">{{ $t(opt.descKey) }}</span>
           <span v-if="opt.noteKey !== undefined" class="cm-type__note">{{ $t(opt.noteKey) }}</span>

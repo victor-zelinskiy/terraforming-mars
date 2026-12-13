@@ -321,6 +321,14 @@ describe('consoleStartUi (initial-setup command contract)', () => {
     })), 'confirm')).to.eq('Go to the board');
   });
 
+  it('a gain worth NOTHING right now offers no press — taking it would spend it for zero', () => {
+    const confirmOf = (empty: boolean) => startSceneCommands(state({
+      mode: 'ceremony', bonusAction: 'ready', stageGainFocused: true, stageGainEmpty: empty,
+    })).find((c) => c.control === 'confirm');
+    expect(confirmOf(true)?.enabled).to.eq(false);
+    expect(confirmOf(false)?.enabled).to.eq(true);
+  });
+
   /**
    * THE RISK STAGE — A was pressed on a prelude whose effect cannot resolve.
    * The press did NOT commit; it opened the stage that explains why. The bar

@@ -29,7 +29,7 @@
       <!-- MarsBot participant -->
       <template v-else-if="row.kind === 'bot'">
         <span class="cm-row__num cm-row__num--bot" aria-hidden="true">⌬</span>
-        <span class="cm-row__cube cm-row__cube--bot" aria-hidden="true">⚙</span>
+        <span class="cm-row__cube cm-row__cube--bot" aria-hidden="true"><span class="con-sign con-sign--gear">⚙</span></span>
         <span class="cm-row__main">
           <span class="cm-row__name">{{ $t('MarsBot') }}</span>
           <span class="cm-row__sub">

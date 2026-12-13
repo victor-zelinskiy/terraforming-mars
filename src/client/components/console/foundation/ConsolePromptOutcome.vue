@@ -11,7 +11,7 @@
           <span class="con-prompt-outcome__icon" :class="{'con-prompt-outcome__icon--prod': item.prod === true}">
             <i :class="item.iconClass" aria-hidden="true"></i>
           </span>
-          <b class="con-prompt-outcome__delta" :class="item.delta < 0 ? 'con-prompt-outcome__delta--minus' : 'con-prompt-outcome__delta--plus'">{{ signed(item.delta) }}</b>
+          <b class="con-prompt-outcome__delta" :class="item.delta < 0 ? 'con-prompt-outcome__delta--minus' : 'con-prompt-outcome__delta--plus'">{{ tone === 'loss' && item.delta < 0 ? String(-item.delta) : signed(item.delta) }}</b>
           <span v-if="item.from !== undefined && item.to !== undefined" class="con-prompt-outcome__fromto">
             {{ item.from }}<span class="con-prompt-outcome__arrow" aria-hidden="true">→</span>{{ item.to }}
           </span>
