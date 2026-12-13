@@ -235,26 +235,29 @@ function clearQueueBlocked(): void {
 /**
  * WHO STANDS BEHIND A STARVED QUEUE, WITH THEIR AGES (pure) — and whether it is a SUCCESSION: some hold stands, and
  * none of them has itself stood the escape's bound. The bound is one animation's lifetime; a chain of scenes each
- * within its own is no leak of the one that happens to stand at the twelfth second.
+ * within its own is no leak of the one that happens to stand at the twelfth second. And one hold may stand over a
+ * whole chain by itself: its age is then its STEP's (`movedAt` — the flow came to another step), #415.
  */
 export function starvationHolds(
-  waits: ReadonlyArray<{label: string, scope: string, since: number}>, now: number,
+  waits: ReadonlyArray<{label: string, scope: string, since: number, movedAt?: number}>, now: number,
   waitsForPlayer?: (label: string) => string | undefined,
 ): {ages: string, succession: boolean, owned?: string} {
-  const oldest = waits.reduce((most, w) => Math.max(most, now - w.since), 0);
+  const stood = (w: {since: number, movedAt?: number}): number => now - Math.max(w.since, w.movedAt ?? w.since);
+  const oldest = waits.reduce((most, w) => Math.max(most, stood(w)), 0);
   // …AND THE MIXED CASE: the holds that DID stand the bound all wait for the player, and whatever stands beside them
   // is a scene younger than the bound. Neither rule alone covered it — «every hold waits for the player» was refused
   // by the young scene, «a succession» by the old hold — and the line called both «leaked» (the counting pass of
   // whole games, 2026-11-24 — game 618: a score share thirteen seconds behind a tile that waited for a board the
   // player kept covered by the sitting, beside the sitting's own beat 0.8 s old).
-  const old = waits.filter((w) => now - w.since >= QUEUE_STARVATION_MS);
+  const old = waits.filter((w) => stood(w) >= QUEUE_STARVATION_MS);
   const reasons = old.map((w) => {
     const why = waitsForPlayer?.(w.label);
     return why === undefined ? undefined : `${w.label}: ${why}`;
   });
   const owned = old.length > 0 && reasons.every((reason) => reason !== undefined) ? reasons.join(' · ') : undefined;
   return {
-    ages: waits.map((w) => `${w.label}[${w.scope}] ${(Math.max(0, now - w.since) / 1000).toFixed(1)}s`).join(', '),
+    ages: waits.map((w) => `${w.label}[${w.scope}] ${(Math.max(0, now - w.since) / 1000).toFixed(1)}s` +
+      (w.movedAt === undefined ? '' : `, its step ${(Math.max(0, stood(w)) / 1000).toFixed(1)}s`)).join(', '),
     succession: waits.length > 0 && oldest < QUEUE_STARVATION_MS,
     ...(owned !== undefined ? {owned} : {}),
   };
