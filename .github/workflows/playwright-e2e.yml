@@ -309,9 +309,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/e2e-fix-brief.mjs merged-report.json --run "${{ github.run_id }}.${{ github.run_attempt }}" --commit "${{ github.sha }}"
 
-      # A hunt (repeats / a retries override) is an experiment: it never enters the ledger of the nightly runs.
+      # A hunt (repeats / a retries override) is an experiment: it never enters the ledger of the nightly runs. Nor does a run of
+      # CHOSEN tests (`grep`): it plays one spec and stood as one of the window's twenty runs, and it was judged for tests it never
+      # played — a green run of one spec was red by a name renamed out of its file three days before.
       - name: Update flake ledger
-        if: ${{ (inputs.repeat_each == '' || inputs.repeat_each == '1') && inputs.retries == '' && !(github.event.schedule == '17 6 * * 6') }}
+        if: ${{ inputs.grep == '' && (inputs.repeat_each == '' || inputs.repeat_each == '1') && inputs.retries == '' && !(github.event.schedule == '17 6 * * 6') }}
         run: node scripts/e2e-flake-ledger.mjs merged-report.json --run-id "${{ github.run_id }}.${{ github.run_attempt }}"
 
       - name: Save flake ledger
