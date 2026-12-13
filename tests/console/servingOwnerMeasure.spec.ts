@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {Ownership} from '../../src/client/console/servingOwner';
 import {
-  bandRungVerdict, barRungNow, barRungVerdict, derivedBandRung, measurePadPress, noteBandFallback, noteOpeningLook, noteOpeningSpan, noteOwedSpan, noteOwnerEdgeLook, noteBarRung, notePadRung, notePromptFlagsLook, noteServingOwnerLook, ownerLookVerdict, padRungVerdict,
+  bandRungVerdict, barRungNow, barRungVerdict, derivedBandRung, layerRung, measurePadPress, noteBandFallback, noteOpeningLook, noteOpeningSpan, noteOwedSpan, noteOwnerEdgeLook, noteBarRung, notePadRung, notePromptFlagsLook, noteServingOwnerLook, ownerLookVerdict, padRungVerdict,
   promptFlagsVerdict, registerOwnerNowProbe, resetServingOwnerLog, servingOwnerLog,
 } from '../../src/client/console/servingOwnerMeasure';
 
@@ -153,9 +153,15 @@ describe('servingOwnerMeasure — the pad\'s rung against the function, counted'
     // A layer of the focus engine is LEARNED by the press that meets it: that press is its opening; a later one is not.
     expect(barRungVerdict('start', 'fallback:open')).to.eq('bar-look:fallback:open');
     expect(barRungVerdict('start', 'fallback')).to.eq('bar-APART:start>fallback');
+    // THE LOADING CURTAIN is the game's beat, however many presses it meets (the box, the player's game 253115).
+    expect([layerRung('loadingScreen', true), layerRung('loadingScreen', false)]).to.deep.eq(['curtain', 'curtain']);
+    expect([layerRung('cardModal', true), layerRung('cardModal', false)], 'any other layer keeps its words').to.deep.eq(['fallback:open', 'fallback']);
+    expect(barRungVerdict('start', 'curtain')).to.eq('bar-beat:start>curtain');
+    expect(barRungVerdict('curtain', 'curtain')).to.eq('bar-agree');
     // …but a view STANDING with the bar on somebody else's commands is the two copies apart.
     expect(barRungVerdict('externalDraw', 'info')).to.eq('bar-APART:externalDraw>info');
     expect(padRungVerdict(serves('task'), 'info:open')).to.eq('pad-look:info:open');
+    expect(padRungVerdict(serves('start'), 'curtain'), 'the curtain absorbs, the owner keeps the question').to.eq('pad-beat:curtain');
     expect(barRungVerdict('colonyFocus', 'cinematic')).to.eq('bar-beat:colonyFocus>cinematic');
     // …and a beat the BAR shows (the research rise's «skip») whose press the surface under it handles.
     expect(barRungVerdict('cinematic', 'draft')).to.eq('bar-beat:cinematic>draft');
