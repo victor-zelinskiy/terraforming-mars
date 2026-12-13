@@ -175,7 +175,7 @@
     "Failed actions": "Проваленные действия",
     "When MarsBot cannot perform something (a maxed track, a completed parameter, no legal tile space, a tagless card), it takes a Failed Action: it gains 3 M€ instead.": "Когда бот не может что-то выполнить (трек на максимуме, параметр завершён, нет места для тайла, карта без меток), он выполняет проваленное действие: вместо этого получает 3 M€.",
     "When MarsBot cannot perform something (a maxed track, a completed parameter, no legal tile space, a tagless card), it takes a Failed Action: it gains 5 M€ instead.": "Когда бот не может что-то выполнить (трек на максимуме, параметр завершён, нет места для тайла, карта без меток), он выполняет проваленное действие: вместо этого получает 5 M€.",
-    "That money matters — see how it scores below.": "Эти деньги важны — смотрите ниже, как он набирает очки.",
+    "That money matters — see how it scores below.": "Эти деньги важны: в конце партии они приносят Боту очки.",
     "Resources MarsBot would gain are stored per colony area instead. Every 5 resources in one area are exchanged for a step on the matching tag's tracker.": "Ресурсы, которые бот должен получить, складываются в области хранения колоний. Каждые 5 ресурсов одной области обмениваются на шаг трека соответствующей метки.",
     "Stealing or removing MarsBot's resources takes them from these areas (its M€ supply covers the rest).": "Кража и удаление ресурсов бота берут их из этих областей (остальное покрывает его запас M€).",
     "How it scores": "Как он набирает очки",

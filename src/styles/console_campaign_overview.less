@@ -71,12 +71,14 @@
      OWN aspect (viewBox ≈ 164×148 incl. frame pad), so the real geometry
      fills the card's full inner width at every profile — no letterbox
      bands, the planet's surface is what the card is. */
-  &__map { position: relative; width: 100%; aspect-ratio: ~"164 / 148"; }
-  /* The rolled conditions stand in the board's empty top-left corner (the
-     silhouette is a hex — the corner is sky): absolute, zero layout. */
+  &__map { position: relative; width: 100%; aspect-ratio: ~"164 / 148"; margin-top: 1.05rem; }
+  /* The rolled conditions stand ON A LINE OF THEIR OWN above the board — every card keeps that line, so the route's cards keep one
+     height whatever they rolled. (They stood «in the empty corner of the hex»: a word as long as «СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ» crossed the
+     corner and lay over the first row of cells and what they give.) A second one grows upward, never over the cells. */
   &__mods {
     position: absolute;
-    top: 0;
+    bottom: 100%;
+    margin-bottom: -.1rem;
     left: 0;
     display: flex;
     flex-direction: column;

@@ -12446,9 +12446,14 @@ html.console-mode {
             color: rgba(226, 240, 252, 0.9);
         }
     }
-    &__why-term:not(:last-child)::after {
+    /* A dot stands BETWEEN two terms of one line, never at a line's end: every term carries it before itself, in a gutter the
+       block cuts off — the first term of each line loses its own («Кислород +1 ·» and the next term under it read as a cut list). */
+    &__why { margin-left: -.95em; clip-path: inset(0 0 0 .95em); }
+    &__why-term { position: relative; padding-left: .95em; }
+    &__why-term::before {
         content: '·';
-        margin: 0 .3rem;
+        position: absolute;
+        left: .35em;
         opacity: .55;
     }
     &__note {
@@ -17511,6 +17516,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
 /* ── Command bar (THE control surface) ───────────────────────────── */
 .con-cmdbar {
     flex-shrink: 0;
+    /* (Its own face: a bar teleported to the body — the turn review's — stood in the page's fallback beside every other bar.) */
+    font-family: @con-font;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -29193,6 +29200,8 @@ html.console-mode .notifications-layer {
         }
         line-height: 1.4;
     }
+    /* A line's unit is an icon of the line's own size: at the journal's fixed 15 px a coin and an aerostat were one orange speck on 4K. */
+    .journal-res .journal-res__icon { width: 1.15em; height: 1.15em; }
     /* THE LAW'S LINE (PL-815 · FG): its unit — the rating, a scale's thermometer — rides the LINE's own size (em: the
        headline's x-height and a little over), never the journal's fixed .8rem speck that read as a dot («▪») on 4K and
        left the number «1» without its unit. */

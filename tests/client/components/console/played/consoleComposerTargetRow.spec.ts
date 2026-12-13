@@ -166,7 +166,8 @@ describe('ConsoleComposerTargetRow — the question of a target pick and its ans
     await w.setProps({result: {...RESULT, relation: 'source-card'}});
     expect(w.find('[data-composer-card]').exists()).to.eq(false);
     expect(w.findComponent(FaceStub).exists()).to.eq(false);
-    expect(w.find('.con-composer__target-selflink').text()).to.eq('↰');
+    expect(w.find('.con-composer__target-selflink').exists()).to.eq(true);
+    expect(w.text(), 'its art, never a bare arrow').to.not.contain('↰');
   });
 
   it('the SOLE candidate\'s mark stands only on a seeded answer; the change affordance shows only under the cursor, its slot kept either way', async () => {
