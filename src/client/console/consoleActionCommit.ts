@@ -835,7 +835,8 @@ function sourceStepsOf(branch: ActionPreviewBranch, stepResponses: Readonly<Reco
  * at the variant's printed COST icon, the row ticking on the departure; the
  * result is born only after it. A cost a PAYMENT STEP settled is read as the
  * rows the player actually paid from (steel or titanium for M€ — each row its
- * own token), in place of the M€ chip. A PRODUCTION cost (a chip noted
+ * own token), in place of the M€ chip; a HEAT cost the player split over a
+ * card's floaters (Stormcraft) as the heat and the floaters of that split. A PRODUCTION cost (a chip noted
  * «production») leaves its row's production badge the same way, absorbed at
  * the printed production frame (R33, 2026-10-23); a cost chip with any other
  * note is somebody else's statement.
@@ -857,6 +858,8 @@ export function spendLinkSpecs(
     .map((r) => r as {type?: string, payment?: Payment} | undefined)
     .filter((r): r is {type: 'payment', payment: Payment} => r?.type === 'payment' && r.payment !== undefined);
   let paymentSpent = false;
+  const heatSplits = heatSplitsOf(branch, stepResponses);
+  let heatSpent = false;
   for (const e of branch.effects ?? []) {
     if (e.direction !== 'cost' || e.amount <= 0 || e.unit !== undefined ||
         e.icon === 'resources' || e.icon === 'cards') {
@@ -893,6 +896,22 @@ export function spendLinkSpecs(
               if (amount > 0) {
                 out.push({channel: 'stock', resource, amount, direction: 'loss'});
               }
+            }
+          }
+        }
+        continue;
+      }
+      if (e.icon === 'heat' && heatSplits.length > 0) {
+        // A heat price the player split over a card's floaters (Stormcraft's, at 2 heat each): what left the heat row is
+        // the heat they answered, and the floaters leave their card — never the printed 5 off a row that held 1.
+        if (!heatSpent) {
+          heatSpent = true;
+          for (const split of heatSplits) {
+            if (split.heat > 0) {
+              out.push({channel: 'stock', resource: 'heat', amount: split.heat, direction: 'loss'});
+            }
+            if (split.floaters > 0 && split.card !== undefined && own(split.card as CardName)) {
+              out.push({channel: 'card-resource', resource: 'floater', amount: split.floaters, targetCard: split.card as CardName, direction: 'loss'});
             }
           }
         }
@@ -1372,8 +1391,10 @@ export function startPlaySpendReward(
 function withoutChainRows(known: Record<string, number>, chain: ReadonlyArray<ResourceTransferSpec>): Record<string, number> {
   const out = {...known};
   for (const spec of chain) {
-    if (spec.channel === 'stock' || spec.channel === 'production') {
-      const row = railRowKey(spec);
+    // (Of the cards' counters the known moves count only what a heat split took off one — the chain's own loss there.)
+    const offACard = spec.channel === 'card-resource' && spec.direction === 'loss' && spec.targetCard !== undefined;
+    if (spec.channel === 'stock' || spec.channel === 'production' || offACard) {
+      const row = offACard ? `${railRowKey(spec)}@${spec.targetCard}` : railRowKey(spec);
       // A row the known moves never counted (the RATING — the check reads it from the chain alone, a play's price in
       // rating included) has nothing to net: subtracting the chain's promise from nothing would INVENT a move.
       if (!(row in out)) {

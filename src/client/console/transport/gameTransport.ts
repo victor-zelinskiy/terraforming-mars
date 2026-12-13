@@ -830,7 +830,7 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // the two views keep the promise the press armed — the landing scene's reward beat flies them.
   seedPlayedHeroRewardHold(currentView(), newView);
   seedTilePlacementRewardHold();
-  seedStagedPlayRewardHold();
+  seedStagedPlayRewardHold(currentView(), newView);
   seedNomadMoveRewardHold();
   seedColonyBuildRewardHold();
   seedColonyTradeRewardHold(currentView(), newView);

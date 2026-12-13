@@ -47,9 +47,12 @@ import {TileType} from '@/common/TileType';
 import {StagedColonyModel, StagedPlacementModel, StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import {SelectProjectCardToPlayModel} from '@/common/models/PlayerInputModel';
 import {ResolutionId} from '@/common/parliament/ParliamentTypes';
-import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {ResourceTransferSpec, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {paidOnRow} from '@/client/console/resourceTransfer/railTruth';
+import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {
   beginPanelRewardHold,
+  noteTransferTrail,
   releasePanelRewardHold,
   runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -290,7 +293,10 @@ export function clearStagedPlay(): void {
 // impulse) layers on top of this later — the wave's origin contract is already
 // the tile.
 
-type StagedSeal = {spaceId: string, specs: ReadonlyArray<ResourceTransferSpec>};
+// THE SEAL OUTLIVES A RESPONSE: its placement may be parked behind another prompt (below), and the server pays the card's
+// gains when it gets to them. So each gain is HELD ONCE, and with the response that pays it (`seedStagedPlayRewardHold`).
+
+type StagedSeal = {spaceId: string, specs: ReadonlyArray<ResourceTransferSpec>, /** Those held on the panel now. */ held: Set<ResourceTransferSpec>};
 let pendingSeal: StagedSeal | undefined;
 
 // ── THE PARKED PIN (the interleaved-prompt class) ───────────────────────────
@@ -340,11 +346,7 @@ export function resolveStagedPinDropped(): void {
   stagedPinState.pin = undefined;
   const seal = pendingSeal;
   pendingSeal = undefined;
-  if (seal !== undefined) {
-    for (const spec of seal.specs) {
-      releasePanelRewardHold(spec);
-    }
-  }
+  seal?.held.forEach((spec) => releasePanelRewardHold(spec));
   // …and the card's points: no tile to be born on — they tick now, named beside the score cell (TR55).
   releaseVpShares(STAGED_PLAY_VP_OWNER, {why: 'the pinned placement was dropped'});
   dropVpClaim(STAGED_PLAY_VP_OWNER);
@@ -362,14 +364,35 @@ export function armStagedSeal(spaceId: string): void {
   if (card !== undefined && stagedPlayState.arm?.flow !== 'action') {
     claimVpShares(STAGED_PLAY_VP_OWNER, (share) => share.source.kind === 'card' && share.source.card === card, STAGED_PLAY_VP_RANK);
   }
-  pendingSeal = specs.length > 0 || card !== undefined ? {spaceId, specs} : undefined;
+  pendingSeal = specs.length > 0 || card !== undefined ? {spaceId, specs, held: new Set()} : undefined;
   commitArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
-/** Transport seed block (synchronous with the commit — see seedRewardHolds). */
-export function seedStagedPlayRewardHold(): void {
-  if (pendingSeal !== undefined) {
-    beginPanelRewardHold(pendingSeal.specs);
+/**
+ * Transport seed block (synchronous with the commit — see seedRewardHolds), asked at EVERY response while the seal is
+ * owed. A gain already held is not held again: a parked seal was, on each answer that came before its tile, and the wave
+ * let go of one of them. A row the server has not paid yet waits for the response that pays it: Ecological Experiment's
+ * 3 data stood held behind the bonus ocean its raise had earned, and the counter read three less than the card had.
+ * (A server that does not count says nothing, and the promise stands.)
+ */
+export function seedStagedPlayRewardHold(before?: PlayerViewModel, after?: PlayerViewModel): void {
+  const seal = pendingSeal;
+  if (seal === undefined) {
+    return;
+  }
+  const waiting = seal.specs.filter((spec) => !seal.held.has(spec));
+  const promised = new Map<string, number>();
+  waiting.forEach((spec) => promised.set(railRowKey(spec), (promised.get(railRowKey(spec)) ?? 0) + spec.amount));
+  const paid = waiting.filter((spec) => {
+    const amount = promised.get(railRowKey(spec)) ?? 0;
+    return (paidOnRow(before, after, railRowKey(spec)) ?? amount) >= amount;
+  });
+  if (paid.length < waiting.length) {
+    noteTransferTrail('seal:owed', {rows: waiting.filter((spec) => !paid.includes(spec)).map(railRowKey)});
+  }
+  if (paid.length > 0) {
+    paid.forEach((spec) => seal.held.add(spec));
+    beginPanelRewardHold(paid);
   }
 }
 
@@ -388,9 +411,11 @@ export function runStagedSealWave(): Promise<void> {
   if (seal === undefined) {
     return Promise.resolve();
   }
+  // (What no response has paid is not flown: a token for it would be a number nobody has.)
+  const specs = seal.specs.filter((spec) => seal.held.has(spec));
   const rect = measureBoardHexRect(seal.spaceId);
   if (rect === undefined) {
-    for (const spec of seal.specs) {
+    for (const spec of specs) {
       releasePanelRewardHold(spec);
     }
     releaseVpShares(STAGED_PLAY_VP_OWNER, {why: 'the sealed tile could not be measured'});
@@ -398,8 +423,8 @@ export function runStagedSealWave(): Promise<void> {
     return Promise.resolve();
   }
   const centre = {x: rect.x + rect.w / 2, y: rect.y + rect.h / 2};
-  const gains = seal.specs.length === 0 ? Promise.resolve() : runResourceTransfers({
-    specs: seal.specs,
+  const gains = specs.length === 0 ? Promise.resolve() : runResourceTransfers({
+    specs,
     source: {point: centre},
     arrival: 'auto',
     fromBoard: true,

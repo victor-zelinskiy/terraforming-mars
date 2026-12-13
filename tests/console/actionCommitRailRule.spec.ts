@@ -634,5 +634,15 @@ describe('the heat price split over a card\'s floaters is the play\'s own move (
     const known = actionKnownRailMoves(branch!, {[split]: answer});
     expect(known['stock:heat'], 'the heat the split took off the row').eq(-1);
     expect(known[`card-resource:floater@${CardName.STORMCRAFT_INCORPORATED}`], 'the floaters it spent off the card the prompt names').eq(-2);
+    // …and the price LEAVES as it was paid: one heat off the row, two floaters off Stormcraft. The chip's printed five left
+    // a row that held one, and its counter stood below nothing (the gate on records, E2E 49035845978: «hold −5, took −1»).
+    const links = spendLinkSpecs(CardName.REPROCESSING_PLANT, branch!, {[split]: answer});
+    expect(links).deep.eq([
+      {channel: 'stock', resource: 'heat', amount: 1, direction: 'loss'},
+      {channel: 'card-resource', resource: 'floater', amount: 2, targetCard: CardName.STORMCRAFT_INCORPORATED, direction: 'loss'},
+    ]);
+    const rail = commitRailPlan(CardName.REPROCESSING_PLANT, branch!, {[split]: answer}, []);
+    expect(rail?.reward.known?.[`card-resource:floater@${CardName.STORMCRAFT_INCORPORATED}`], 'a link is the chain\'s own promise, never a known move beside it').eq(undefined);
+    expect(rail?.reward.known?.['stock:heat']).eq(undefined);
   });
 });
