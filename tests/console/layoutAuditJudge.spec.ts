@@ -69,6 +69,12 @@ describe('e2e layout-honesty judge', () => {
     expect(judgeLayout(screen(reasons, {viewport: [3840, 2160], page: [3840, 2160], units: [card(2022), card(2314)]})).filter((f) => f.kind === 'step')).to.deep.equal([]);
   });
 
+  it('THE CURSOR STANDS CLEAR OF THE WORDS BESIDE IT: a run its ring lies over is named by the run — where it lies is the engine\'s answer (`layout-audit-marks.spec.ts`)', () => {
+    const read = screen([text()], {touched: [{sig: 'span.cleg__tname', label: '', text: 'Открытый конкурс', by: 'article.con-tender', px: 9}]});
+    expect(judgeLayout(read).map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['cursor-over', 'cursor/over/span.cleg__tname', 9]]);
+    expect(judgeLayout(read)[0].detail).to.contain('Открытый конкурс').and.to.contain('article.con-tender');
+  });
+
   it('overhang is how far a box sticks out, per side', () => {
     expect(overhang([10, 10, 100, 20], [0, 0, 200, 200])).to.deep.equal([0, 0, 0, 0]);
     expect(overhang([-5, 10, 100, 20], [0, 0, 90, 200])).to.deep.equal([5, 0, 5, 0]);

@@ -23,3 +23,32 @@ test('a dot alone at the end of a line and a colon that opens one are read off t
   const hung = read.texts.filter((t) => t.hang !== undefined).map((t) => `${t.hang!.edge} ${t.hang!.mark} ${t.text}`);
   expect(hung, JSON.stringify(read.texts.map((t) => [t.text, t.box]))).toEqual(['end · ·', 'end · С учётом правок: 2 · Инвентрикс', 'start : : 2 делегата']);
 });
+
+/**
+ * …AND OF «THE CURSOR STANDS CLEAR OF THE WORDS BESIDE IT» (`cursor/over`): the certificate of a campaign's legacy grew under the
+ * cursor and its ring lay over the top of the name beneath it. Named: that name, and a caption at the tile's side. Not: the tile's
+ * own words, the pill that hangs on its foot (its part), a name with room, a word another surface covers, one wholly under the tile.
+ */
+const CURSOR = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px; height: 700px; position: relative">
+  <style>
+    .tile { position: absolute; width: 180px; height: 120px; background: #124; color: #fff; --con-cursor-on: 0 }
+    .on { --con-cursor-on: 1; box-shadow: 0 0 0 6px rgb(120, 200, 240); z-index: 2 }
+    .w { position: absolute; white-space: nowrap }
+  </style>
+  <div class="tile on" style="left: 40px; top: 40px"><span>слово плитки</span><span class="w" style="left: 30px; top: 110px; background: #041">Разыграть</span></div>
+  <span class="w under" style="left: 60px; top: 158px">Открытый конкурс</span>
+  <span class="w beside" style="left: 214px; top: 60px">Реструктуризация</span>
+  <div class="tile on" style="left: 440px; top: 40px"></div>
+  <span class="w room" style="left: 460px; top: 172px">Имя на своём месте</span>
+  <span class="w" style="left: 470px; top: 80px">целиком под плиткой</span>
+  <div class="tile on" style="left: 840px; top: 40px"></div>
+  <span class="w veiled" style="left: 860px; top: 158px">Под другой плашкой</span>
+  <div style="position: absolute; left: 830px; top: 150px; width: 300px; height: 60px; background: #300; z-index: 3"></div>
+</body></html>`;
+
+test('a cursor that lies over the words beside its tile is read off the page — the tile\'s own words, its pill, a name with room are not', async ({page}) => {
+  await page.setContent(CURSOR);
+  const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+  expect((read.rings ?? []).length, 'three tiles wear the ring').toBe(3);
+  expect((read.touched ?? []).map((t) => t.text).sort(), JSON.stringify(read.touched)).toEqual(['Открытый конкурс', 'Реструктуризация']);
+});
