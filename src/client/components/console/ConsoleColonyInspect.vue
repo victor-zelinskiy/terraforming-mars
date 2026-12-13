@@ -602,6 +602,7 @@ const rewardTotals = computed((): ReadonlyArray<RewardTotal> => {
     payments: [],
     ownColonyCount: ownColonyCount.value,
     flatBonuses: preview.value?.flatBonuses,
+    scaleRating: preview.value?.scaleRating,
     stocks: {},
     production: {},
   });
