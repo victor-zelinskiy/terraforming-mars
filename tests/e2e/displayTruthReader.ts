@@ -38,6 +38,8 @@ type PlayerRead = Record<string, unknown> & {
 type RaceRead = {name: string, scores?: Array<{color?: string, score?: number}>};
 type ViewRead = {
   thisPlayer?: PlayerRead, players?: Array<PlayerRead>, cardsInHand?: Array<unknown>,
+  /** A staged cell waiting behind a question of the same play: the next answer lays it, with everything it pays. */
+  stagedPlacementPending?: unknown,
   waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
   game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>},
 };
@@ -123,6 +125,11 @@ export function plantViewWitness(): void {
     //  end — pays the table's income beside the press; no chip spoke of that. Into the ACTION phase nothing is paid.)
     const phase = after.game?.phase;
     if (after.game?.generation !== before.game?.generation || (phase !== before.game?.phase && phase !== 'action')) {
+      return;
+    }
+    // (THE PARKED CELL lands with this answer: the ocean of 0 °C was asked first, and the cell confirmed before it pays now — its
+    //  gains were told on the press before, where the player chose it.)
+    if (before.stagedPlacementPending !== undefined) {
       return;
     }
     // (THE SERVER'S OWN PROMPT OWES THIS POOL: «Фора»'s M€ and steel arrive by themselves after its actions — in the answer
