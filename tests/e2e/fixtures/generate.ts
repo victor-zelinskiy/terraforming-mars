@@ -16822,10 +16822,11 @@ cardsScenario('scenario-career', {
 // · scenario-amazonis — THE CELL AND THE SCALE PAY WHAT THE PLAYER CHOOSES (`story:cell-resource-beat`,
 //   `story:venus-bonus-cell` and its quiet twin): Amazonis Planitia with the alternative Venus track one step before its
 //   first paying cell. Blue's greeneries stand beside the «standard resource of your choice» cells, so the plants in
-//   stock have few other cells to go to; the hand and the table raise Venus.
+//   stock have few other cells to go to; the hand and the table raise Venus — and Venusian Census answers every step of it
+//   (`story:scale-step-reward` and its two holds: no world walked them in four whole nights, 2026-12-13).
 cardsScenario('scenario-amazonis', {
   options: {boardName: BoardName.AMAZONIS_PLANITIA, venusNextExtension: true, altVenusBoard: true, prelude2Expansion: true, promoCardsOption: true},
-  played: [CardName.DIRIGIBLES, CardName.VENUS_SHUTTLES],
+  played: [CardName.DIRIGIBLES, CardName.VENUS_SHUTTLES, CardName.VENUSIAN_CENSUS],
   hand: [CardName.NEUTRALIZER_FACTORY, CardName.GIANT_SOLAR_SHADE, CardName.GHG_IMPORT_FROM_VENUS],
   megacredits: 240,
   arrange: ({game, p1}) => {
