@@ -616,10 +616,11 @@ const sign = computed((): string => {
   font-variant-numeric: tabular-nums;
   color: rgba(200, 224, 240, 0.66);
 }
+/* (In em: at 3 px of the couch's 4K the count stood against its colon — «делегатами:0». The colon belongs to its word.) */
 .action-effect-chip__basis-term {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: .3em;
 
   & + & {
     padding-left: 5px;
@@ -643,7 +644,7 @@ const sign = computed((): string => {
   box-shadow: none;
   vertical-align: middle;
 }
-.action-effect-chip__basis-sep { margin: 0 1px; opacity: 0.6; }
+.action-effect-chip__basis-sep { margin-left: -.25em; opacity: 0.6; }
 /* The search rule — set off by the same hairline as the basis: the chip states
    the draw first, then WHAT the deck is searched for. */
 .action-effect-chip__search {

@@ -235,6 +235,9 @@
     &__in b { font-size: 1.28rem; font-weight: 700; color: @con-text; }
     &__out b { font-size: 1.36rem; font-weight: 700; color: @con-parl-mint; }
     &__reading--forecast &__out b { color: fade(@con-parl-gold, 96%); }
+    /* A part that comes to NOTHING today is no gain: «+0» stood as large and as green as the «+2» beside it. */
+    &__out--zero b, &__reading--forecast &__out--zero b { color: fade(@con-text, 56%); font-weight: 600; }
+    &__out--zero &__unit { opacity: .6; }
     &__in &__inf, &__out &__unit { width: 1.3rem; height: 1.3rem; }
     &__in &__glyph { --pvpcard-size: 1.3rem; }
     &__in &__plus { font-size: 1.05rem; margin: 0 .12rem; }

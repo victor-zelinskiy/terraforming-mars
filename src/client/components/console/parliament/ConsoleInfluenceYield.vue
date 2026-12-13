@@ -123,7 +123,8 @@
               <b>−{{ levy!.paid }}</b><ConsoleYieldUnit :classes="unitClassesOf(group.effect)" />
               <small v-if="levy!.short" class="con-iyield__levy-of">{{ ofText(levy!.owed) }}</small>
             </span>
-            <span class="con-iyield__arrow con-iyield__arrow--levy" aria-hidden="true">→</span>
+            <!-- (Two terms, not a change: «−12 → 1 + 0» read as if the levy became the count.) -->
+            <span class="con-iyield__arrow con-iyield__arrow--levy" aria-hidden="true">·</span>
           </template>
           <!-- THE INPUTS as one cluster: «[counted object] 2 + [influence] 2» — the
                count is the player's own (the server's), then the influence. -->
@@ -195,7 +196,7 @@
             <!-- A LEVEL part at or above its target pays nothing, and says so CALMLY in the result's own slot —
                  the rule working, never a struck amount and never a forfeit. -->
             <span v-if="levelNone(y)" class="con-iyield__out con-iyield__out--none" data-yield-none><b>{{ $t(levelNoneKey(group.effect)) }}</b></span>
-            <span v-else class="con-iyield__out" :class="{'con-iyield__out--lost': y.skipped !== undefined && (y.amount ?? 0) > 0, 'con-iyield__out--loss': takesAway(group.effect)}"><b>{{ outText(y) }}</b><ConsoleYieldUnit :classes="unitClassesOf(group.effect)" /><em v-if="atCap(y)" class="con-iyield__max">{{ $t('Max.') }}</em></span>
+            <span v-else class="con-iyield__out" :class="{'con-iyield__out--lost': y.skipped !== undefined && (y.amount ?? 0) > 0, 'con-iyield__out--loss': takesAway(group.effect), 'con-iyield__out--zero': y.skipped === undefined && y.amount === 0}"><b>{{ outText(y) }}</b><ConsoleYieldUnit :classes="unitClassesOf(group.effect)" /><em v-if="atCap(y)" class="con-iyield__max">{{ $t('Max.') }}</em></span>
             <!-- THE NET at the tail — the day's balance once the levy and the payout are both known:
                  «= −3 [M€]». Signed, and in the loss tone when the seat ends poorer today. -->
             <span v-if="levyOn(group, y)" class="con-iyield__net" :class="{'con-iyield__net--minus': netOf(y) < 0}" data-yield-net-line :data-yield-net-amount="netOf(y)">

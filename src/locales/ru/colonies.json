@@ -228,7 +228,7 @@
     "Enters inactive": "Войдёт неактивной",
     "Enters inactive — needs a card with ${0}": "Войдёт неактивной — нужна карта с ресурсом «${0}»",
     "The colony will not be built": "Колония не будет построена",
-    "Berth ${0}": "Слот ${0}",
+    "Berth ${0}": "Место ${0}",
     "no colony": "без колонии",
     "Add the tile": "Добавить плитку",
     "Remove the tile": "Убрать плитку",

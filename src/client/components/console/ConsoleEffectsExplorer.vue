@@ -912,7 +912,7 @@ const barState = computed((): Array<ConsoleCommand> => {
   if (model.value.groups.length === 0) {
     const cmds: Array<ConsoleCommand> = [{control: 'bumperL', control2: 'bumperR', label: 'Players', priority: 1}];
     if (ui.value.familyFilter !== 'all' && model.value.total > 0) {
-      cmds.push({control: 'stickR', label: 'Reset'});
+      cmds.push({control: 'stickR', label: 'Reset filter'});
     }
     cmds.push({control: 'back', label: 'To overview'});
     cmds.push(close);

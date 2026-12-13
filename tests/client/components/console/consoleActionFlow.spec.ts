@@ -216,16 +216,18 @@ describe('consoleActionFlow', () => {
   });
 
   describe('browseCommandRun', () => {
-    it('the grid contract: A Perform (gated), X Inspect, R3 Reset, B Close', () => {
+    it('the grid contract: A Perform (gated), X Inspect, R3 Reset filter (lit while there is one to reset), B Close', () => {
       const run = browseCommandRun({empty: false, focusedAvailable: true});
-      expect(run.map((c) => c.label)).to.deep.eq(['Perform', 'Inspect', 'Reset', 'Close']);
+      expect(run.map((c) => c.label)).to.deep.eq(['Perform', 'Inspect', 'Reset filter', 'Close']);
+      expect(run[2].enabled, 'the filter stands where the surface opened it').to.eq(false);
+      expect(browseCommandRun({empty: false, focusedAvailable: true, filtered: true})[2].enabled).to.eq(true);
       expect(run[0].enabled).to.eq(true);
       expect(browseCommandRun({empty: false, focusedAvailable: false})[0].enabled).to.eq(false);
     });
 
     it('the empty state leads with the filters that emptied the grid', () => {
       const run = browseCommandRun({empty: true, focusedAvailable: false});
-      expect(run.map((c) => c.label)).to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
+      expect(run.map((c) => c.label)).to.deep.eq(['Reset filter', 'Availability', 'Activation', 'Close']);
     });
 
     it('NOTHING TO FILTER is not a filtered-out list: with no action card on the table the one verb is Close', () => {
@@ -233,7 +235,7 @@ describe('consoleActionFlow', () => {
       expect(run.map((c) => `${c.control}:${c.label}`)).to.deep.eq(['back:Close']);
       // …and the filters stay the way out of a list THEY emptied.
       expect(browseCommandRun({empty: true, focusedAvailable: false, none: false}).map((c) => c.label))
-        .to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
+        .to.deep.eq(['Reset filter', 'Availability', 'Activation', 'Close']);
     });
   });
 });

@@ -717,7 +717,8 @@
     &__delegate-cta { align-self: center; }
     /* «КРЕСЛО»: why the pick is asked, over what it costs. */
     &__delegate-read { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
-    &__delegate-lead { margin: 0; font-family: @con-font-read; font-size: .82rem; line-height: 1.3; color: fade(@con-text, 78%); }
+    &__delegate-lead { margin: 0; font-family: @con-font-read; font-size: .82rem; line-height: 1.3; color: fade(@con-text, 78%); text-wrap: balance; }
+    &__delegate-read > &__facts { align-self: flex-start; }
 
     /* THE RIBBON FIGURE UNDER THE DELEGATE CURSOR — the cursor's own ring (the console grammar's layer, the ONE light),
        and the figure it would take drawn as LEAVING by form: faded, its trace dashed amber. A forecast, never a removal. */
