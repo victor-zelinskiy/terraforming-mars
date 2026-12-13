@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {chipPromiseOf} from '@/client/components/actions/actionEffectReading';
 import {CardName} from '@/common/cards/CardName';
 import {EventSource} from '@/common/events/EventSource';
 import {PartyName} from '@/common/turmoil/PartyName';
@@ -184,9 +185,13 @@ describe('effectForecastModel', () => {
       const chips = compactForecastChips(f).chips;
       expect(chips).to.have.length(2);
       expect(chips.map((c) => c.kind === 'own' && c.production)).to.deep.eq([true, false]);
+      // …and the chip itself says so: the note is what draws the printed plate and what the figure PROMISES (stripped, «+1 M€
+      // production» of Hartlan Heating was drawn as a coin with a thin rim and promised one M€ of cash).
+      const promised = chips.map((c) => c.kind === 'own' ? chipPromiseOf(c.effect) : undefined);
+      expect(promised).to.deep.eq([{pool: 'production/megacredits', step: 1}, {pool: 'stock/megacredits', step: 3}]);
     });
 
-    it('every chip is a BARE delta: no arrow, no note, no basis, no host — whatever the fact carried', () => {
+    it('every chip is a BARE delta: no arrow, no note but the pool, no basis, no host — whatever the fact carried', () => {
       const f = forecast([
         fact({effects: [gain('megacredits', 2, {current: 10, resulting: 12, basis: [{count: 2, label: 'Cities on Mars'}]})]}),
         fact({effects: [gain('megacredits', 3, {current: 10, resulting: 13})]}),

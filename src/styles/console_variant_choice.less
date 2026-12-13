@@ -599,7 +599,8 @@
     &--palette &__text { gap: .3rem; max-width: 100%; }
     &--palette &__body { gap: .25rem; max-width: 100%; }
     /* The palette's READING is the pool alone, compact — the hero above IS the resource, so the chip's own icon would
-       be its third picture (and on a narrow host plate «[M€] 500 → 502» ran out of the tile on the TV). */
+       be its third picture (and on a narrow host plate «[M€] 500 → 502» ran out of the tile on the TV). THE TABLE'S answer
+       («⚡ сработает») is another sentence: its chips keep their pictures — the hero does not say what a card pays. */
     &--palette &__body .action-effect-chip.action-effect-chip {
         font-size: var(--con-chip-c-fs, .82rem);
         padding: var(--con-chip-c-pad, .14rem .42rem .14rem .26rem);
@@ -608,8 +609,8 @@
         border-radius: var(--con-chip-c-radius, .5rem);
         max-width: 100%;
     }
-    &--palette &__body .action-effect-chip__icon.action-effect-chip__icon,
-    &--palette &__body .action-effect-chip__prod.action-effect-chip__prod { display: none; }
+    &--palette &__body .action-effect-chip:not(.con-forecast__chip > .action-effect-chip) > .action-effect-chip__icon,
+    &--palette &__body .action-effect-chip:not(.con-forecast__chip > .action-effect-chip) > .action-effect-chip__prod { display: none; }
     /* …and the reading SHRINKS with its tile, never past it: a word that does not fit is cut by the tile's own box (the
        production's word is gone — the hero plate says it), the digits keep their tabular width. */
     &--palette &__body .action-effect-chip.action-effect-chip {

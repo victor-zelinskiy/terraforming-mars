@@ -82,7 +82,7 @@ describe('ConsoleForecastReactions — the «⚡ сработает» group of a
     const group = mountGroup({
       chips: [
         chip({key: 'blue|plants', effect: LOSS, color: 'blue', bot: true}),
-        chip({key: 'ask|megacredits', asks: true, production: true}),
+        chip({key: 'ask|megacredits', effect: {...GAIN, note: 'production'}, asks: true, production: true}),
       ],
       more: 0,
       total: 2,
@@ -93,7 +93,8 @@ describe('ConsoleForecastReactions — the «⚡ сработает» group of a
     expect(other.find('.con-forecast__owner-bar').classes()).to.include('player_bg_color_blue');
     expect(other.find('.con-forecast__owner-dot').classes()).to.include('player_bg_color_blue');
     expect(other.attributes('data-forecast-rail')).to.equal(undefined);
-    expect(asked.classes()).to.include.members(['con-forecast__chip--asks', 'con-forecast__chip--production']);
+    expect(asked.classes()).to.include('con-forecast__chip--asks');
+    expect(asked.findComponent(ChipStub).props('effect').note, 'the shared chip draws the printed plate by its note').to.equal('production');
     expect(asked.classes()).to.not.include('con-forecast__chip--own');
     expect(asked.find('.con-forecast__ask').text()).to.equal('?');
     expect(asked.attributes('data-forecast-rail')).to.equal(undefined);

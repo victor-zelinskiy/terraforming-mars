@@ -35270,17 +35270,8 @@ html.console-mode {
         background: rgba(58, 42, 22, 0.5);
         box-shadow: inset 0 0 0 .05rem rgba(255, 196, 120, 0.5);
     }
-    /* A PRODUCTION step, note-less: the icon rides the PRODUCTION PLATE — the
-       card art's own brown box — so «+1 M€» and «+1 M€ production» stay two
-       different chips without a word between them. */
-    &__chip--production .action-effect-chip__icon.action-effect-chip__icon {
-        padding: .1rem;
-        box-sizing: content-box;
-        background-origin: content-box;
-        background-color: rgba(122, 78, 40, 0.92);
-        border-radius: .2rem;
-        box-shadow: inset 0 0 0 .05rem rgba(232, 196, 150, 0.55);
-    }
+    /* (A PRODUCTION step is the chip's own printed plate — `.action-effect-chip__prod`, the one the result above wears: a
+       second, thinner rim here read as a coin.) */
 
     /* ── «⚡ сработает» — the reactions INSIDE an «ИЛИ» option card, on the
        line of its own chips: a thin seam, the bolt + the word as a NOTE, the
