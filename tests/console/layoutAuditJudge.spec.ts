@@ -369,6 +369,13 @@ describe('e2e layout-honesty judge', () => {
       expect(kinds(screen([text({text: 'x', template: '${0}', under: [0.9, 0.9, 0.9]})])), 'a blank under another layer is not on the screen').to.deep.equal([]);
     });
 
+    it('A PICTURE IS SHOWN WHOLE: a sprite painted at its file\'s size in a smaller box is named with both sizes', () => {
+      const art = judgeLayout({viewport: [3840, 2160], page: [3840, 2160], texts: [], skipped: 0, crops: [
+        {sig: 'i.con-tans__unit', label: '', box: [2281, 1137, 30, 30], art: [512, 512], own: [38, 38], file: 'fighter.png'}]});
+      expect(art.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['cropped', 'art/cropped/i.con-tans__unit', 474]]);
+      expect(art[0].detail).to.contain('fighter.png').and.to.contain('512×512').and.to.contain('38×38');
+    });
+
     it('text hidden on purpose is asked nothing', () => {
       expect(said(screen([text({tight: [1, 1], cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.1}, frame: {sig: 'section.zone', box: [0, 0, 10, 10]}})]))).to.deep.equal([]);
     });

@@ -107,12 +107,14 @@ test.describe('potential availability — the counts survive the turn', () => {
       const created = await request.post('/api/creategame',
         {data: {...twoPlayerConfig(), seed: 0.31 + attempt * 0.017}});
       expect(created.ok(), 'the game server accepted the config').toBeTruthy();
-      const {players} = await created.json();
-      const model = await (await request.get(`/api/player?id=${players[0].id}`)).json();
+      // (BY NAME: the server lists the seats in the turn order, so the seat that goes first stands first whatever the config's order is.)
+      const {players} = await created.json() as {players: ReadonlyArray<{id: string, name: string}>};
+      const idOf = (name: string) => players.find((p) => p.name === name)?.id ?? '';
+      const model = await (await request.get(`/api/player?id=${idOf('Viewer')}`)).json();
       const dealt: Array<string> = (model.waitingFor?.options ?? [])
         .flatMap((o: {cards?: Array<{name: string}>}) => (o.cards ?? []).map((c) => c.name));
       if (dealt.includes(POWER_PLANT)) {
-        [viewer, rival] = players.map((p: {id: string}) => p.id);
+        [viewer, rival] = [idOf('Viewer'), idOf('Rival')];
       }
     }
     expect(viewer, `no deal in 60 tries offered ${POWER_PLANT}`).not.toBe('');
