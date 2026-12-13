@@ -2830,6 +2830,11 @@ nothing, one was the judge's own blindness:
 
 The lesson is the third one's: **a guard that skips what it cannot set up must say what it skipped.** «The list is empty» was
 true of the cards it had walked.
+Its two sisters were asked the same question the same evening. The truth of an action's set-up had skipped twenty branches of
+fourteen cards; the replay of a play's answers had skipped 221 cards of 616, stopped by their printed requirement, and every
+branch but the first. Both walk all of it now (895 replays instead of 519) and name what they cannot; neither found a defect.
+Two more followed: the sweep of the replacing law (three actions and two plays nobody judged) and «a card offered always has a
+branch» (every card its bare table let not act). Both are whole now, and clean.
 
 **#421 — a walk of the Career set down early paid its last step alone** (the Freeze gate's seed of the day, Red Lawyers: ⑥ a
 rating, ⑦ a card). Where the marker has nowhere to glide, outlives its ceiling or is displaced by a rival's, the tier sets it
@@ -2839,6 +2844,9 @@ now (`AgendaWalkHandle.land`), and a step that cannot be measured lets go of its
 - *The hold had been hiding a second defect:* the arbiter called ten seconds of reading that card a stall and expired the
   reveal's claims. A look the player opened has been the player's time since November; a drawn card that offers its take is
   now, too (`drawnRevealOffersTake` — the reveal's own word, which the plates already asked).
+  *It needed no early end of the walk:* on the Steam Machine the same card, played plainly and read for sixteen seconds on the
+  build before the cure, brought two `stall (unserved)` lines, seven rungs of the ladder, and the Parliament taken down
+  under the card («Добор карт» became «Карты» in the crumb). On the cured build — nothing. A player who reads would have met it.
 - *The witness of #419 said one false word on its first gate:* a sitting's draw announced, its plate up, the player in their
   hand. A hold that names its mover is nobody's fault; `sitting` is the one name that names none (`holdHasAMover`).
 - **The lesson: what a leaked hold covers is judged only once it is gone** — after a cure that lets a hold go, walk the same
