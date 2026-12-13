@@ -8,6 +8,7 @@ import {
 import {FACE_DOWN_DEG} from '@/client/console/cardFlight/card3dInner';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 /**
  * THE CARD FLIGHT CORE of the Game Start Workspace.
@@ -21,10 +22,12 @@ import {motionCeilingMs} from '@/client/components/motion/motionTokens';
  * worse the more projects were bought. Ownership is per batch now.
  *
  * jsdom has no layout engine, so every rect here is stubbed; what is under
- * test is OWNERSHIP and SEQUENCING, not pixels (those are verified by hand).
+ * test is OWNERSHIP and SEQUENCING, not pixels (those are verified by hand). The flights fly on the MOTION CLOCK: on the
+ * wall a machine that stood for a moment ended a convoy of twelve at nine (2026-12-13).
  */
 describe('startDockMotion — flight ownership and handoff', () => {
   let layer: HTMLElement;
+  let motion: MotionClock;
 
   const rect = (el: HTMLElement, x: number, y: number, w = 200, h = 288): HTMLElement => {
     el.getBoundingClientRect = () => ({
@@ -50,12 +53,14 @@ describe('startDockMotion — flight ownership and handoff', () => {
     layer = document.createElement('div');
     document.body.appendChild(layer);
     registerStartDockLayer(layer);
+    motion = installMotionClock({pageNow: true});
   });
 
   afterEach(() => {
     resetStartDockMotion();
     registerStartDockLayer(undefined);
     document.body.innerHTML = '';
+    motion.uninstall();
   });
 
   it('captures EVERY measurable source as a real 3D body', () => {
@@ -107,7 +112,7 @@ describe('startDockMotion — flight ownership and handoff', () => {
       }
     });
 
-    await Promise.all([shortFlight, longFlight]);
+    await motion.drive(Promise.all([shortFlight, longFlight]), 'both convoys end');
 
     // The short convoy ended first and left the long one's bodies alone.
     expect(proxiesWhenShortEnded, 'survivors when the short convoy ended')
@@ -118,8 +123,7 @@ describe('startDockMotion — flight ownership and handoff', () => {
     expect(new Set(landedLong).size).to.eq(12);
     // Both batches cleaned up after themselves.
     expect(liveFlightProxies().length).to.eq(0);
-    // A real flight takes real seconds; mocha's 2 s default would flake.
-  }).timeout(30_000);
+  });
 
   /**
    * THE HANDOFF: the destination is revealed FIRST and the proxy is retired
@@ -130,14 +134,14 @@ describe('startDockMotion — flight ownership and handoff', () => {
   it('reveals the destination while the proxy still stands, never before landing', async () => {
     const target = slot(700, 500);
     const capture = captureCards(sources(3));
-    const started = Date.now();
+    const started = motion.now();
     const observations: Array<{visible: boolean, elapsed: number}> = [];
-    await capture.flyTo(() => target, () => {
+    await motion.drive(capture.flyTo(() => target, () => {
       // At reveal time the flyer layer still owns at least one visible body:
       // the destination and the proxy overlap, they are never both absent.
       const visible = liveFlightProxies().some((p) => p.style.visibility !== 'hidden');
-      observations.push({visible, elapsed: Date.now() - started});
-    });
+      observations.push({visible, elapsed: motion.now() - started});
+    }), 'the flight ends');
     expect(observations.length).to.eq(3);
     for (const o of observations) {
       expect(o.visible, 'a body is on screen at the handoff frame').to.eq(true);
@@ -145,7 +149,7 @@ describe('startDockMotion — flight ownership and handoff', () => {
       expect(o.elapsed, 'the card actually flew').to.be.greaterThan(120);
     }
     capture.dispose();
-  }).timeout(30_000);
+  });
 
   /**
    * A COPY HANDS OVER TO A SLOT AT REST (2026-12-05): the reveal used to open the landed slot's cursor gate UNDER the
@@ -157,15 +161,15 @@ describe('startDockMotion — flight ownership and handoff', () => {
     const target = slot(700, 500);
     const capture = captureCards(sources(1));
     const atReveal: Array<{marked: boolean, copy: boolean}> = [];
-    await capture.flyTo(() => target, () => {
+    await motion.drive(capture.flyTo(() => target, () => {
       atReveal.push({marked: target.hasAttribute('data-landing'), copy: liveFlightProxies().some((p) => p.style.visibility !== 'hidden')});
-    });
+    }), 'the flight ends');
     expect(atReveal, 'at the reveal the copy still stands and the slot wears the mark').to.deep.eq([{marked: true, copy: true}]);
     // …and the mark leaves with the copy — the flight's own end is after the handoff's frames.
     expect(target.hasAttribute('data-landing'), 'the mark is given back: the cursor may arrive').to.eq(false);
     expect(liveFlightProxies().some((p) => p.style.visibility !== 'hidden'), 'the copy is gone').to.eq(false);
     capture.dispose();
-  }).timeout(30_000);
+  });
 
   it('a copy taken away INSIDE the frames of its handoff gives the mark back too — the kill path, not only the frames', async () => {
     // (The frames are a scope's and never run after it has ended: the mark is kept on the copy, and whatever takes
@@ -173,25 +177,25 @@ describe('startDockMotion — flight ownership and handoff', () => {
     const target = slot(700, 500);
     const capture = captureCards(sources(1));
     const seen: Array<{atReveal: boolean, afterTheCopyLeft: boolean}> = [];
-    await capture.flyTo(() => target, () => {
+    await motion.drive(capture.flyTo(() => target, () => {
       const atReveal = target.hasAttribute('data-landing');
       capture.dispose();
       seen.push({atReveal, afterTheCopyLeft: target.hasAttribute('data-landing')});
-    });
+    }), 'the flight ends');
     expect(seen).to.deep.eq([{atReveal: true, afterTheCopyLeft: false}]);
     expect(liveFlightProxies().length).to.eq(0);
-  }).timeout(30_000);
+  });
 
   it('carries a LARGE set whole — no cap, no per-card bail-out', async () => {
     const target = slot(800, 400);
     const capture = captureCards(sources(20));
     expect(capture.names.length).to.eq(20);
     const landed: Array<CardName> = [];
-    await capture.flyTo(() => target, (n) => landed.push(n));
+    await motion.drive(capture.flyTo(() => target, (n) => landed.push(n)), 'the set lands');
     expect(landed.length).to.eq(20);
     expect(new Set(landed).size).to.eq(20);
     expect(liveFlightProxies().length).to.eq(0);
-  }).timeout(60_000);
+  });
 
   it('a disposed capture never leaves a body behind', () => {
     const capture = captureCards(sources(4));
@@ -209,10 +213,10 @@ describe('startDockMotion — flight ownership and handoff', () => {
       document.body.appendChild(missingEl);
       const here = 'here' as unknown as CardName;
       const gone = 'gone' as unknown as CardName;
-      const {rects, missing} = await measureTargets(
+      const {rects, missing} = await motion.drive(measureTargets(
         [here, gone],
         (n) => (n === here ? a : missingEl),
-        2);
+        2), 'both looked for');
       expect(rects.get(here)?.w).to.eq(200);
       expect(missing).to.deep.eq([gone]);
     });
@@ -228,7 +232,7 @@ describe('startDockMotion — flight ownership and handoff', () => {
           {left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0}) as DOMRect;
       };
       const lateName = 'late' as unknown as CardName;
-      const {rects, missing} = await measureTargets([lateName], () => late, 20);
+      const {rects, missing} = await motion.drive(measureTargets([lateName], () => late, 20), 'the late tile measured');
       expect(missing.length).to.eq(0);
       expect(rects.get(lateName)?.x).to.eq(5);
     });
