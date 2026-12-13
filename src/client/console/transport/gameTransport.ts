@@ -101,7 +101,7 @@ import {seedActionCommitRail} from '@/client/console/consoleActionCommitRail';
 import {seedMaPriceRail} from '@/client/console/maPriceRail';
 import {seedFirstActionRail} from '@/client/console/startFirstActionRail';
 import {seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
-import {auditRailTruth, railSides} from '@/client/console/resourceTransfer/railTruth';
+import {auditRailTruth, openRailBlock} from '@/client/console/resourceTransfer/railTruth';
 import {detectColonyTrade, runColonyTradeRewards, seedColonyTradeRewardHold} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {detectPlayedHero, endPlayedHero, runPlayedHero, shipPlayDiscard, seedPlayedHeroRewardHold} from '@/client/console/played/consolePlayedHero';
 import {stagePlayedCardReturns} from '@/client/console/played/playedCardReturn';
@@ -812,7 +812,7 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // …and EVERY rail row held before it («СРАБАТЫВАНИЕ КАРТЫ»): the card-reaction seeder, run after every host, tells a
   // reaction row a host holds (its answer — the host's flight asks for the reactor) from one nobody holds (its own chain).
   const railHeldBefore = snapshotRailHolds();
-  const railSidesBefore = railSides(priceDeparturesHeld());
+  const railSidesBefore = openRailBlock(priceDeparturesHeld());
   // THE RESPONSE'S OTHER TELLERS (stage 8, slice 3): a check that is not the only teller of its rows SUSPECTS a row the
   // views did not keep, and the block's end below judges it against the tellers that held after it (`oneTeller.ts`).
   openTellerBlock(newView, snapshotRailHolds);

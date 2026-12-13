@@ -62,6 +62,10 @@ describe('replay · a long stay in one section of a bonus turn (pilot rule bonus
       }
     }
     expect(start(live).bonusAct.stage, `the bonus window stands — bar «${live.bar()}»`).to.equal('standing');
+    // THE CARD'S STEEL AND M€ ARE THE CLAIM'S, not the play's: the server pays them when the player takes them (or at the
+    // window's end), and the play's scene once flew them all the same — a dip of the rows and a chip for nothing paid.
+    expect(live.view()?.thisPlayer.steel, 'the premise: Head Start is played and its steel is still owed').to.equal(0);
+    expect(live.lines().filter((line) => line.includes('rail-truth:')), 'no gain was told before it was paid').to.deep.equal([]);
     await live.advance(1_500);
     // The trip: A until the workspace lets go of the screen and the turn is the player's (the basic actions on LT).
     const trail: Array<string> = [];
