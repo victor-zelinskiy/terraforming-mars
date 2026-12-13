@@ -600,6 +600,8 @@
         /* A changed value replays this once (keyed on the number) — the touchdown's own answer. */
         animation: con-dossier-val-in calc(100ms * var(--motion-scale, 1)) linear;
     }
+    /* Before the first touchdown there is nothing to read past the count: the box keeps the room, the half stays unpainted. */
+    &__read--start &__read-arrow, &__read--start &__read-to { visibility: hidden; }
     /* THE CONTACT — re-keyed per touchdown, one shot over the capsule (the premium face's bottom-left). */
     &__flash {
         position: absolute;
