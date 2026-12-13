@@ -451,6 +451,9 @@ registers itself (`registerReactorPlace` — every corporation the ceremony carr
 rail): `emergeTarget` waits, bounded (2.4 s on `probeTick`), for the face to stand and lifts it there. The director also
 waits for a face still under its deal hold (`waitPlaceArrival`), and a rise at the stage names every face it rejected
 (`reaction:rise` → `places`: selector · verdict · height · hold).
+The start is NOT a place while the step «ОЧЕРЁДНОСТЬ» is asked (a prelude's «which tile next» — `startReactorBehindOrder`,
+#199): the step releases the deployment with its shelf, the prelude itself is the hero, nobody is coming to the seat — the
+corporation rises at the stage at once, and a wait already standing is let go with no bound reached.
 
 ## TR78 Arwind Inc. — A REACTOR THAT ASKS: the ANSWER STAGE (2026-10-28, the owner's field report)
 

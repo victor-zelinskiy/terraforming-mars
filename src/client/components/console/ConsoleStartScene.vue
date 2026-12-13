@@ -9451,6 +9451,9 @@ function startReactorBuried(card: CardName): boolean {
  * ends that step no face of it can stand — the start is not its place (`startOffersReactorPlace`).
  */
 function startReactorPutAway(card: CardName): boolean {
+  if (startReactorBehindOrder(card)) {
+    return true;
+  }
   const seated = embedSourceShown.value;
   if (seated === undefined || seated === card || embedSourceIncoming.value === card || reactorPlaceArriving(card)) {
     return false;
@@ -9461,6 +9464,14 @@ function startReactorPutAway(card: CardName): boolean {
   }
   const verdict = transferEndVerdict(slot);
   return !verdict.visible && verdict.why === 'hidden';
+}
+/**
+ * `card`'s home is released to the step «ОЧЕРЁДНОСТЬ» (`con-start__ceremony--stepped`), and the server asks it NOW: the
+ * prelude itself stands as that step's hero, so nobody presides in the seat, and the shelf comes back with the player's
+ * answer. (The colonies' step is not this: there the corporation's seat is on its way — PL-1098, waited for.)
+ */
+function startReactorBehindOrder(card: CardName): boolean {
+  return orderLive.value !== undefined && !seatHolds(card) && !reactorPlaceArriving(card);
 }
 /**
  * `card`'s home stands UNDER THE PLAYER'S OWN DECISION: its slot on the shelf is mounted and painted, a COMPOSER the
@@ -9549,11 +9560,12 @@ async function startReactorFace(card: CardName, wait: boolean, signal?: AbortSig
     return box.width <= 0 || box.height <= 0;
   };
   // …AND WITH A HOME THE PLAYER'S OWN DECISION COVERS (#199, browser game 192002): a composer opened over the shelf
-  // while the wait stood — no face can show until the player ends it, and the reaction never waits for a decision.
+  // while the wait stood — no face can show until the player ends it, and the reaction never waits for a decision. …OR
+  // THE STEP «ОЧЕРЁДНОСТЬ» TOOK THE SHELF from (#199, game 251070).
   const {face} = await awaitArrivingFace({
     find: () => startVisibleFace(card),
     live: () => embedSourceIncoming.value === card || reactorPlaceArriving(card),
-    over: () => gone() || paintsNothing() || startReactorUnderDecision(card),
+    over: () => gone() || paintsNothing() || startReactorUnderDecision(card) || startReactorBehindOrder(card),
     abandoned: gone,
     budgetMs: START_REACTOR_FACE_WAIT_MS,
     ceilingMs: START_REACTOR_FACE_CEILING_MS,
