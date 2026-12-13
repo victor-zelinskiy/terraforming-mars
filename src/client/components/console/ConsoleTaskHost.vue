@@ -161,7 +161,7 @@
                   <template v-for="entry in [choiceEntries[index]]" :key="entry.index">
                     <div class="con-task__option-main">
                       <i v-if="entry.iconClass !== ''" class="con-task__opt-icon" :class="entry.iconClass" aria-hidden="true"></i>
-                      <span v-if="entry.preview !== ''" class="con-task__opt-preview">{{ entry.preview }}</span>
+                      <span v-if="entry.preview !== ''" class="con-task__opt-preview" v-bind="entry.promise">{{ entry.preview }}</span>
                       <span v-if="entry.isSpace" class="con-task__opt-board">{{ $t('Choose a location on the board') }} →</span>
                       <GamepadGlyph v-if="focusIdx === index"
                                     :control="!choiceOnePress && armed ? 'secondary' : 'confirm'"
@@ -1536,6 +1536,10 @@ const allChoiceEntries = computed((): Array<ChoiceEntry> => {
       playerColor: player?.color,
       playerName: playerModel !== undefined ? participantDisplayName(playerModel) : '',
       preview,
+      // (The viewer's own pool and the planet's scale; another seat's row, or the price a card's own units pay, is no figure of the rail.)
+      promise: player !== undefined || meta?.card !== undefined ? {} : meta?.global !== undefined ?
+        promiseAttrs(poolPromise(meta.icon, meta.global.current, meta.global.resulting)) :
+        promiseAttrs(poolPromise(meta?.icon, meta?.resource?.current, meta?.resource?.resulting)),
       effects: meta?.effects ?? [],
       description,
       tradeoff,

@@ -146,7 +146,8 @@
           <b class="con-hand__discard-out">−{{ Math.max(1, discard.picked) }}</b>
           <i class="resource_icon resource_icon--cards con-hand__discard-icon" aria-hidden="true"></i>
           <span class="con-hand__discard-arrow" aria-hidden="true">→</span>
-          <b class="con-hand__discard-in" :class="{'con-hand__discard-in--zero': discard.exchange.amount === 0}">+{{ discard.exchange.amount }}</b>
+          <b class="con-hand__discard-in" :class="{'con-hand__discard-in--zero': discard.exchange.amount === 0}"
+             v-bind="promiseAttrs(poolStep(discard.exchange.icon, discard.exchange.amount))">+{{ discard.exchange.amount }}</b>
           <i :class="discardExchangeIconClass" class="con-hand__discard-icon" aria-hidden="true"></i>
           <!-- The SECOND payout in cards (a card back per card thrown) — beside the first, its own icon. -->
           <template v-if="discard.exchange.draw !== undefined">
@@ -241,7 +242,8 @@
           <b class="con-hand__discard-out">−{{ Math.max(1, discard.picked) }}</b>
           <i class="resource_icon resource_icon--cards con-hand__discard-icon" aria-hidden="true"></i>
           <span class="con-hand__discard-arrow" aria-hidden="true">→</span>
-          <b class="con-hand__discard-in" :class="{'con-hand__discard-in--zero': discard.exchange.amount === 0}">+{{ discard.exchange.amount }}</b>
+          <b class="con-hand__discard-in" :class="{'con-hand__discard-in--zero': discard.exchange.amount === 0}"
+             v-bind="promiseAttrs(poolStep(discard.exchange.icon, discard.exchange.amount))">+{{ discard.exchange.amount }}</b>
           <i :class="discardExchangeIconClass" class="con-hand__discard-icon" aria-hidden="true"></i>
           <!-- The SECOND payout in cards (a card back per card thrown) — beside the first, its own icon. -->
           <template v-if="discard.exchange.draw !== undefined">
@@ -600,7 +602,7 @@
  * structured unplayable reasons. Button hints live ONLY in the footer.
  */
 import {discardPileStands} from '@/client/console/discardPile/discardPile';
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import Card from '@/client/components/card/CardFace.vue';
 import {artTierForWidth, CardArtTier, preloadPremiumCardArt} from '@/client/cards/cardArt';
