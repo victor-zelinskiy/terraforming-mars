@@ -1,5 +1,7 @@
 import {expect} from 'chai';
-import {transferEndPointNow, unpaintedUnder} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {runTransferFlight} from '@/client/console/resourceTransfer/resourceTransferDirector';
+import {unpaintedUnder} from '@/client/console/resourceTransfer/transferEndVisible';
 import {resolveGainIconEnds, resolvePlayGainIconEnds} from '@/client/console/consoleActionCommitMotion';
 import {seatChipEnd} from '@/client/console/tilePlacement/cityDataPayoutBeat';
 import {railAnswerTags} from '@/client/console/played/receivingStageModel';
@@ -80,6 +82,23 @@ describe('a flight end is an object — measured now', () => {
     document.elementsFromPoint = () => [cell, root];
     expect(unpaintedUnder({x: 10, y: 10})).eq(undefined);
     expect(unpaintedUnder({x: -4, y: 10})).eq('off-screen');
+  });
+
+  it('a BARE POINT whose place left the screen gives no birth: the board it was measured on is gone, the bare hull stands there', async () => {
+    const cell = document.createElement('div');
+    cell.className = 'board-space';
+    root.appendChild(cell);
+    const fly = async () => {
+      const chip = document.createElement('div');
+      root.appendChild(chip);
+      const handles = runTransferFlight({chip, beat: undefined}, {from: {x: 40, y: 40}, to: {x: 400, y: 300}, index: 0, delayMs: 0, uiScale: 1, hold: false});
+      await handles.touched;
+      return handles.report.born;
+    };
+    document.elementsFromPoint = () => [cell, root];
+    expect(await fly(), 'the cell is on screen: the token is born on it').eq('painted');
+    document.elementsFromPoint = () => [root, document.body, document.documentElement];
+    expect(await fly(), 'the Parliament took the board away').eq('unpainted');
   });
 
   it('the ACTION COMMIT\'s origins are the printed icon ELEMENTS (re-measured at the birth), never the points of the press', () => {

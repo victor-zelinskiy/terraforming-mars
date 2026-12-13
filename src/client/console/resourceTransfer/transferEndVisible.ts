@@ -107,6 +107,27 @@ export function fullscreenCoverAt(p: {x: number, y: number}): string | undefined
   return overlay === null || overlay === undefined || !paintsOver(overlay) ? undefined : surfaceName(overlay);
 }
 
+/**
+ * NOTHING IS PAINTED UNDER A POINT — the page or the console's bare root (their name), or `off-screen`; `undefined` when
+ * anything real is. A bare point has no object to ask, so this is its verdict: at a birth it says the place the point was
+ * measured on has left the screen (`resourceTransferDirector` — such a token is not born), at either end it is the
+ * sentinel's question (`consoleResourceTransfer.reportEnds`).
+ */
+export function unpaintedUnder(point: {x: number, y: number}): string | undefined {
+  if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') {
+    return undefined;
+  }
+  if (point.x < 0 || point.y < 0 || point.x > window.innerWidth || point.y > window.innerHeight) {
+    return 'off-screen';
+  }
+  const top = document.elementsFromPoint(point.x, point.y).find((el) => el.closest('.con-transfer') === null);
+  if (top === undefined) {
+    return 'nothing';
+  }
+  return top === document.documentElement || top === document.body || top.classList.contains('con-root') ?
+    `${top.tagName.toLowerCase()}${Array.from(top.classList).slice(0, 2).map((c) => `.${c}`).join('')}` : undefined;
+}
+
 /** The full-screen overlay an element stands in (or under, when it is the hit test's top) — its name, or undefined. */
 export function fullscreenOverlayOf(el: Element): string | undefined {
   const overlay = el.closest(FULLSCREEN_OVERLAYS);

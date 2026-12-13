@@ -91,6 +91,12 @@ describe('a flight end is an object — the director and the run (source guard)'
     }
   });
 
+  it('a BARE POINT is asked what stands there NOW, in both flights: a whole-frame cover, or nothing at all', () => {
+    expect(body(director, 'barePointUnborn')).to.include('fullscreenCoverAt(at) !== undefined || unpaintedUnder(at) !== undefined');
+    expect(body(director, 'runTransferFlight')).to.include('if (barePointUnborn(opts.from)) {');
+    expect(body(director, 'runDetachedTransferFlight')).to.include('if (barePointUnborn(from)) {');
+  });
+
   it('the DESTINATION is re-read on the final approach (ramped in, no jerk) and once more at the touchdown (a glide)', () => {
     const flight = body(director, 'runTransferFlight');
     expect(flight).to.include('prog.q >= TRANSFER_RETARGET_AT && opts.liveTo !== undefined');

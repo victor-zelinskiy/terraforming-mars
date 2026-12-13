@@ -21,7 +21,7 @@ import {gsap} from 'gsap';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionBeat} from '@/client/console/session/sessionWaits';
 import {motionMs} from '@/client/components/motion/motionTokens';
-import {fullscreenCoverAt} from '@/client/console/resourceTransfer/transferEndVisible';
+import {fullscreenCoverAt, unpaintedUnder} from '@/client/console/resourceTransfer/transferEndVisible';
 import {
   TransferArcPlan, TransferCover, TransferLaunch, TransferPaintLayer, TransferPaintPlan, TransferPoint, TransferRect, transferArcPlan, transferArcPoint,
   transferCeilingFor, transferChipScaleAt, transferEndMoved, transferLiftBias, transferRetargetWeight, transferTurnBox, transferTurnDue,
@@ -133,6 +133,16 @@ export type TransferFlightOpts = {
  */
 function birthPointCovered(at: TransferPoint): boolean {
   return fullscreenCoverAt(at) !== undefined;
+}
+
+/**
+ * A BARE POINT's birth. It answers for no object, so it is asked what stands there NOW: a whole-frame cover, or nothing at
+ * all. A cell's centre is measured while the board is on screen, and the player may take the board away before the
+ * token's turn to be born comes: the coin popped out of the bare hull (the autopilot's browser game 251045, the
+ * Parliament opened over a rival's tile). An object that is gone gives no birth; neither does a place that is.
+ */
+function barePointUnborn(at: TransferPoint): boolean {
+  return fullscreenCoverAt(at) !== undefined || unpaintedUnder(at) !== undefined;
 }
 
 export type TransferFlightReport = {
@@ -686,8 +696,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
   }, () => {
     // THE BIRTH FRAME: the source as painted NOW — moved since the plan → the arc starts from where it IS; gone → no chip.
     if (opts.liveFrom === undefined) {
-      // A BARE POINT is judged by the one cover it can be: a full-screen overlay over the whole frame (ledger HC).
-      if (fullscreenCoverAt(opts.from) !== undefined) {
+      if (barePointUnborn(opts.from)) {
         report.born = 'unpainted';
         unborn = true;
         done();
@@ -953,7 +962,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
   }, () => {
     // THE BIRTH FRAME (T06): the same live source as an ordinary flight — gone → no chip, moved → born where it is.
     if (opts.liveFrom === undefined) {
-      if (fullscreenCoverAt(from) !== undefined) {
+      if (barePointUnborn(from)) {
         report.born = 'unpainted';
         unborn = true;
         done();
