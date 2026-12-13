@@ -114,6 +114,7 @@ describe('ConsoleLawStanding — what a law gives while it stands', () => {
     expect(w.findComponent(GlyphStub).props('glyph')).to.deep.eq({kind: 'tag', tag: Tag.SCIENCE});
     expect(tags.find('.con-lawst__words').text()).to.eq($t(TAGS_WHEN_ACTING));
     expect(tags.find('[data-standing-suffix] .con-lawst__suffix-num').text(), 'the win adds the difference').to.eq('+1');
+    expect(tags.find('[data-standing-suffix] .con-lawst__suffix-tag').exists(), 'what the win adds one of').to.eq(true);
     expect(tags.find('[data-standing-suffix] .con-lawst__suffix-words').text()).to.eq($t(suffixWinKey('they')));
     expect($t(suffixWinKey('they')), 'another seat\'s reading is worded apart from the viewer\'s').to.not.eq($t(suffixWinKey('you')));
 

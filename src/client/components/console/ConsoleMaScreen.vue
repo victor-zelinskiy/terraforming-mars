@@ -401,6 +401,10 @@ const crumbStage = computed((): string => {
   if (maFocusState.pay !== undefined && maFocusState.phase === 'detail') {
     return 'Payment';
   }
+  // A race that is over is LOOKED AT: nothing here is being taken any more («САДОВОД › ПОЛУЧЕНИЕ» over «Получено»).
+  if (focusItem.value?.takenBy !== undefined || focusItem.value?.slotsExhausted === true) {
+    return 'Inspection';
+  }
   return props.kind === 'milestones' ? 'Claiming' : 'Sponsorship';
 });
 const crumbCommitted = computed((): boolean => {

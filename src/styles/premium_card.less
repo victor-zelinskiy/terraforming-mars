@@ -39,6 +39,8 @@
      badge + outer glow that poke ABOVE the card box (the documented badge-clip
      regression). The card is a fixed-size box, so layout containment is safe. */
   contain: layout style;
+  /* (The print is fitted by measure, and many faces mount at once: the page's `pretty` wrap stays off it.) */
+  text-wrap-style: auto;
 
   /* ── geometry tokens ─────────────────────────────────────────────── */
   --pcard-w: 320px;

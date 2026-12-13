@@ -32,6 +32,7 @@
 import {UnplayableReason, UnplayableReasonType} from '@/common/cards/UnplayableReason';
 import {blockerForReason} from '@/common/availability/AvailabilityBlocker';
 import {translateText, translateTextWithParams} from '@/client/directives/i18n';
+import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {reasonUnit, unplayableReasonCompact, unplayableReasonEmblem, unplayableReasonLine} from '@/client/components/handCards/unplayableReasonFormat';
 import {RequirementEasingModel} from '@/common/models/ArmedPlayEffectModel';
 import {easingCompact, easingLine, easingSourcesText, easingThanksText} from '@/client/console/requirementEasingText';
@@ -195,7 +196,8 @@ function reasonView(r: UnplayableReason, severity: CardAvailabilitySeverity, eas
     key: reasonKey(r),
     type: r.type,
     text: unplayableReasonLine(r),
-    compact: unplayableReasonCompact(r),
+    // (A rail has the room for the PARTY's name: the Scientists' emblem alone read as two science tags.)
+    compact: r.party === undefined ? unplayableReasonCompact(r) : `${translateText(partyNameKey(r.party))} ${unplayableReasonCompact(r)}`,
     severity,
     tone: TONES[severity],
   };

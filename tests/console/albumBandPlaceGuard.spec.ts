@@ -56,6 +56,14 @@ describe('an album\'s state band stands on the picture, never on the print', () 
     expect(standsOnThePrint(slotMixin(album))).to.deep.equal([]);
   });
 
+  it('…and so does the slot of every row: a name printed in two lines is read under «✓ ВЫБРАНА»', () => {
+    const at = base.indexOf('\n.con-cards__slot {\n    anchor-scope:');
+    const rule = at < 0 ? '' : base.slice(at, base.indexOf('\n}\n', at));
+    expect(rule, 'the row slot\'s own scope').to.match(/anchor-scope: ~"--con-hand-art";/);
+    expect(rule).to.match(/\.pcard__art \{ anchor-name: ~"--con-hand-art"; \}/);
+    expect(rule, 'a face with no picture keeps the band on its top edge').to.match(/\.con-cards__pickband\.con-cards__pickband \{ top: ~"calc\(anchor\(--con-hand-art top, -[\d.]+rem\) \+ [\d.]+rem\)"; \}/);
+  });
+
   it('CONTROL — the slot as it stood is told apart', () => {
     const stood = '\n.con-album-slot() {\n    position: relative;\n    .con-cards__pickband { zoom: ~"calc(1.35 / var(--con-hand-zoom, 0.66))"; }\n}\n';
     expect(standsOnThePrint(slotMixin(stood))).to.deep.equal([

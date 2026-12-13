@@ -431,7 +431,7 @@ const commandContext = computed((): string => {
 const commands = computed((): ReadonlyArray<ConsoleCommand> => {
   if (ui.stage === 'mode') {
     return [
-      {control: 'dpadH', label: 'Choose'},
+      {control: 'dpadH', label: 'Navigate'},
       {control: 'confirm', label: 'Select'},
       {control: 'back', label: 'Main menu'},
     ];
@@ -439,7 +439,7 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
   const overlay = ui.overlay;
   if (overlay?.kind === 'typePicker') {
     return [
-      {control: 'dpadH', label: 'Choose'},
+      {control: 'dpadH', label: 'Navigate'},
       {control: 'confirm', label: 'Select'},
       {control: 'back', label: 'Cancel'},
     ];

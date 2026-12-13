@@ -62,6 +62,20 @@ describe('payoutDetailsModel — WHY every seat got exactly what it got, seat by
     expect(details.law.notOwed).deep.eq([]);
   });
 
+  it('the law\'s PLAIN parts are ONE line: what it pays by the formula and its flat «+4» — no second «Эффект резолюции», no reading that repeats the record', () => {
+    const industrial = 'RDX_INDUSTRIALISTS_INDUSTRIALIST_BUDGET';
+    const s = summary(industrial, [
+      outcome({step: 'levy', amount: -10, owed: 10}),
+      outcome({step: 'megacredits', effect: 'megacredits', amount: 7, influence: 2, count: 5}),
+      outcome({step: 'production', effect: 'production', kind: 'production', stock: undefined, production: Resource.MEGACREDITS, amount: 4}),
+    ]);
+    const details = payoutDetailsOf(getResolutionOrThrow(industrial), s, modelOf(s), [seat(BLUE)]);
+    const lines = details.seats[0].lines;
+    expect(lines.map((l) => [l.id, l.kind, l.reading === undefined])).deep.eq([['levy', 'levy', true], ['rule:megacredits', 'rule', true]]);
+    expect(lines[1].parts.map((p) => p.id), 'both records stand on it').lengthOf(2);
+    expect(lines[1].totals).lengthOf(2);
+  });
+
   it('every scaled part\'s RECORDED reading is printed exactly ONCE — in the influence block when its formula reads influence, else on its own line', () => {
     const s = budget();
     const details = payoutDetailsOf(getResolutionOrThrow(BUDGET), s, modelOf(s), [seat(BLUE), seat(RED)]);

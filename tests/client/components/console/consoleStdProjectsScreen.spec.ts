@@ -19,7 +19,8 @@ import {effectForecastOpen, resetEffectForecastUi} from '@/client/console/consol
 import {resetForecastFocusMotion} from '@/client/console/consoleForecastFocusMotion';
 import {resetOutcomeOrigin} from '@/client/console/consoleActionOutcomeMotion';
 import {resetStdProjectCommit} from '@/client/console/consoleStdProjectCommit';
-import {enterWorkspace, resetWorkspaceStack, workspaceFrameSlot} from '@/client/console/consoleWorkspaceStack';
+import {enterWorkspace, pushWorkspaceFrame, resetWorkspaceStack, workspaceFrameSlot} from '@/client/console/consoleWorkspaceStack';
+import {colonyFleetBerthFor} from '@/client/console/consoleColoniesModel';
 import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.vue';
 import ConsoleStdProjectsScreen from '@/client/components/console/ConsoleStdProjectsScreen.vue';
 
@@ -242,6 +243,20 @@ describe('ConsoleStdProjectsScreen — the standard projects workspace', () => {
     expect(workspaceFrameSlot('standard-projects')).to.eq('.con-stdp [data-embed-slot="stdp-step"]');
     host.unmount();
     expect(workspaceFrameSlot('standard-projects')).to.eq('');
+  });
+
+  it('lends its header to the fleets of a hosted COLONIES step — the node first, and nothing once the step or the screen is gone', async () => {
+    enterWorkspace('standard-projects');
+    const {host, screen} = mountUnderHost();
+    expect(screen.find('[data-colony-fleet-berth]').exists(), 'no step, no berth').to.eq(false);
+    expect(screen.find('.con-stdp__wshead .con-wshead__trailing').exists(), '…and no empty cell at the header\'s edge').to.eq(false);
+    expect(colonyFleetBerthFor('standard-projects')).to.eq('');
+    pushWorkspaceFrame({kind: 'colonies', subject: '', stage: '', phase: 'browse', serves: [], anchor: {type: 'choice'}} as unknown as Parameters<typeof pushWorkspaceFrame>[0]);
+    await flushPromises();
+    expect(screen.find('.con-stdp__wshead [data-colony-fleet-berth]').exists(), 'the header\'s right edge').to.eq(true);
+    expect(colonyFleetBerthFor('standard-projects')).to.eq('[data-colony-fleet-berth]');
+    host.unmount();
+    expect(colonyFleetBerthFor('standard-projects'), 'a berth of a screen that is gone crashed the colony step once').to.eq('');
   });
 
   // R11: the parent's ref reaches ONLY what the screen exposes. Asserted through a host's ref — `wrapper.vm` sees the

@@ -26,6 +26,7 @@
         </span>
         <span v-if="passive.ifWin !== undefined" class="con-lawst__suffix" data-standing-suffix>
           <b class="con-lawst__suffix-num">+{{ passive.ifWin - passive.now }}</b>
+          <PremiumCountGlyph class="con-lawst__suffix-tag" :glyph="{kind: 'tag', tag: passive.tag}" />
           <span class="con-lawst__suffix-words">{{ $t(winWords) }}</span>
         </span>
       </template>

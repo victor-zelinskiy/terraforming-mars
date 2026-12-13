@@ -9,11 +9,11 @@ import {bootFixture, playCardFromHand, press, pressUntil, settle, walkFocusUntil
  *
  * «Научная колония» played from the hand builds its colony INSIDE the hand, and the hand lends the hosted colonies its
  * header's fleet berth. Right after, the Build Colony STANDARD PROJECT opens the colonies again — hosted by the
- * standard projects, which lend none. The hand's berth used to outlive it: the colonies teleported their fleet dock
+ * standard projects (which lent none then, and lend their own header's berth since 2026-12-13). The hand's berth used to outlive it: the colonies teleported their fleet dock
  * into a node that was no longer in the document, Vue mounted nothing, and the next patch threw
  * (`emitsOptions` of null) — the colony step went dark, `[console-leak-detector] STRANDED PROMPT: "colony"`.
  *
- * What this spec owns: the second host's colony step STANDS (tiles, the fleet dock in the section's own toolbar —
+ * What this spec owns: the second host's colony step STANDS (tiles, the fleet dock in the SECOND host's own header —
  * never a berth of the departed hand), and the build commits on the server. The harness's `vueErrorGuard` turns any
  * caught Vue patch error of the walk red.
  */
@@ -89,7 +89,7 @@ for (const preset of PRESETS) {
       await expect.poll(async () => (await wireOf(request, playerId)).waitingFor?.type, {message: 'the action menu is back', timeout: 30_000})
         .toBe('or');
 
-      // ② THE STANDARD PROJECTS HOST: the same colonies, a host with no berth.
+      // ② THE STANDARD PROJECTS HOST: the same colonies, another host with a berth of its own.
       await press(page, 'Comma', 1200);
       await press(page, 'Enter', 1400);
       await expect(page.locator('.con-stdp').first(), 'the standard projects opened').toBeVisible({timeout: 20_000});
@@ -103,9 +103,9 @@ for (const preset of PRESETS) {
       expect(await pressUntil(page, 'Enter', async () => await page.locator('.con-colonies .con-coltile').count() > 0, {tries: 3, settleMs: 1800}),
         'A opens the colony step of the standard project').toBe(true);
 
-      // THE STEP STANDS: tiles on screen, the dock in the section's OWN toolbar — the departed hand lent nothing here.
+      // THE STEP STANDS: tiles on screen, the dock in THIS host's header — the departed hand lent nothing here.
       await expect(page.locator('.con-colonies .con-coltile').first(), 'the colony step stands for the second host').toBeVisible({timeout: 20_000});
-      await expect(page.locator('.con-colonies__toolbar .con-colonies__fleetbar'), 'the dock stands in the section\'s own toolbar')
+      await expect(page.locator('.con-stdp__fleetberth .con-colonies__fleetbar'), 'the dock stands in the standard projects\' own header')
         .toHaveCount(1, {timeout: 10_000});
       await expect(page.locator('.con-hand__fleetberth'), 'no berth of the hand survives it').toHaveCount(0);
       await settle(page, {timeoutMs: 20_000});

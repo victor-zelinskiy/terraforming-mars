@@ -93,7 +93,7 @@ describe('CampaignSeatLegacy — the campaign legacy of one seat', () => {
     const carried = w.findAll('.cleg__zone--carried .cleg__card');
     expect(carried.map((c) => c.attributes('data-zoom-slot')), 'the ring goes on after the corporations')
       .to.deep.eq([`cleg:${CardName.ANTS}:2`, `cleg:${CardName.BIRDS}:3`]);
-    expect(w.find('.cleg__zone--carried .cleg__note').text()).to.eq(`${$t('Carried from the previous mission')} · ${$t('View only')}`);
+    expect(w.findAll('.cleg__zone--carried .cleg__note > span').map((f) => f.text()), 'two facts, no dot between them to hang').to.deep.eq([$t('Carried from the previous mission'), $t('View only')]);
 
     const faces = w.findAllComponents(CardStub);
     expect(faces.map((f) => f.props('card'))).to.deep.eq([{name: CardName.ECOLINE}, {name: CardName.HELION}, {name: CardName.ANTS}, {name: CardName.BIRDS}]);

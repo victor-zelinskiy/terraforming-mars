@@ -86,7 +86,8 @@ has been sent. The bar says so: `placementCommands({…, staged: {flow, price, b
 здесь» (single press: «Разыграть · 15 M€») · «B К карте»; locked «A Разыграть · 15 M€» · «B Изменить клетку»;
 committing «Разыгрываем…»; a blue card's action «Выполнить здесь» / «К действию». A move and the finale keep their own
 words. The dossier carries the card over the tile's identity — the PLAY PLATE (one row: art · name · price, at the
-source chip's height — the dossier may not scroll), gone with the commit.
+source chip's height — the dossier may not scroll); it stands through the commit's beat and leaves with the panel
+(2026-12-13: leaving at the press it was swapped for the source chip, and its price was nowhere).
 
 ## The cursor's first cell (T15 · CD)
 

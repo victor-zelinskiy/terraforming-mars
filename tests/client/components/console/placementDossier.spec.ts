@@ -665,24 +665,23 @@ describe('placementDossier', () => {
     });
 
     describe('the play plate', () => {
-      it('a staged play carries its card, its price and one line — above the identity, gone with the commit', () => {
-        const plate = stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play', phase: 'navigate', receipt: {amount: 15, icon: 'megacredits'}});
+      it('a staged play carries its card, its price and one line — above the identity, through the beat of the commit too (no phase takes it)', () => {
+        const plate = stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play', receipt: {amount: 15, icon: 'megacredits'}});
         expect(plate).deep.eq({
           card: CardName.WILDLIFE_DOME, flow: 'play',
           price: {amount: 15, icon: 'megacredits'},
         });
-        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play', phase: 'locked'})?.price, 'no receipt — no price').is.undefined;
-        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play', phase: 'committing'}), 'past the press the card is being played').is.undefined;
-        expect(stagedPlayPlate({card: undefined, flow: 'play', phase: 'navigate'}), 'a live pick has no plate').is.undefined;
+        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play'})?.price, 'no receipt — no price').is.undefined;
+        expect(stagedPlayPlate({card: undefined, flow: 'play'}), 'a live pick has no plate').is.undefined;
       });
 
       it("a law's play reads as a play; a blue card's action as an action", () => {
-        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'law', phase: 'navigate'})?.flow).eq('play');
-        expect(stagedPlayPlate({card: CardName.AQUIFER_PUMPING, flow: 'action', phase: 'navigate'})?.flow).eq('action');
+        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'law'})?.flow).eq('play');
+        expect(stagedPlayPlate({card: CardName.AQUIFER_PUMPING, flow: 'action'})?.flow).eq('action');
       });
 
       it('a free play shows no «0» price', () => {
-        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play', phase: 'navigate', receipt: {amount: 0, icon: 'megacredits'}})?.price).is.undefined;
+        expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'play', receipt: {amount: 0, icon: 'megacredits'}})?.price).is.undefined;
       });
     });
   });
@@ -707,6 +706,14 @@ describe('placementDossier', () => {
       const sections = dossierSections(preview({costFacts: [toll], immediateFacts: [mc('tharsis', 3, {tableAnswer: true})]}), 'blue');
       expect(rowOf(sections, 'effect')?.paid, 'the toll is a payment').to.eq(true);
       expect(rowOf(sections, 'reactions')?.delta).to.deep.include({current: 454, resulting: 457, chained: true});
+    });
+
+    it('a bare gain the tile brings at once is a promise too; a rule of the cell\'s, or a later moment\'s, is not', () => {
+      const bare = (id: string, o: Partial<BoardFact> = {}) => fact({id, title: 'Greens', delta: {icon: 'megacredits', amount: 4, direction: 'gain'}, ...o});
+      const paid = (f: BoardFact) => dossierSections(preview({immediateFacts: [f]}), 'blue').flatMap((s) => s.rows).find((r) => r.key === f.id)?.paid;
+      expect(paid(bare('greens', {timing: 'immediate'}))).to.eq(true);
+      expect(paid(bare('later', {timing: 'on-confirm'}))).to.eq(undefined);
+      expect(dossierSections(preview({ruleFacts: [bare('rule', {timing: 'rule', recipient: {kind: 'neutral'}})]}), 'blue').flatMap((s) => s.rows).some((r) => r.paid === true)).to.eq(false);
     });
 
     it('the cell\'s own gain comes before the table\'s answer, and a staged play\'s price before both', () => {

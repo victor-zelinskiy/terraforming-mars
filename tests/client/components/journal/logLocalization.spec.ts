@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {LogMessageData} from '@/common/logs/LogMessageData';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
-import {resolveEntriesPluralGroups, withoutQuotedChips} from '@/client/components/journal/logLocalization';
+import {punctuationRidesItsChip, resolveEntriesPluralGroups, withoutQuotedChips} from '@/client/components/journal/logLocalization';
 
 const num = (v: string): LogMessageData => ({type: LogMessageDataType.RAW_STRING, value: v} as LogMessageData);
 const player = (v: string): LogMessageData => ({type: LogMessageDataType.PLAYER, value: v} as LogMessageData);
@@ -48,6 +48,17 @@ describe('logLocalization (plural groups across token boundaries)', () => {
     expect(withoutQuotedChips(['«', card, '» и «', card, '» вместе'])).to.deep.eq([card, ' и ', card, ' вместе']);
     expect(withoutQuotedChips(['раунд «', num('Открытие'), '»'])).to.deep.eq(['раунд «', num('Открытие'), '»']);
     expect(withoutQuotedChips([card, ' сыграна'])).to.deep.eq([card, ' сыграна']);
+  });
+
+  it('THE MARK BEHIND A CHIP RIDES IT — a line never begins with «: 2 делегата»', () => {
+    const party = {type: LogMessageDataType.PARTY, value: 'Mars First'} as LogMessageData;
+    expect(punctuationRidesItsChip(['эффект партии ', party, ': ', num('2'), ' делегата'])).to.deep.eq(
+      ['эффект партии ', {...party, tail: ':'}, ' ', num('2'), ' делегата']);
+    expect(punctuationRidesItsChip(['Удачи, ', player('red'), '!'])).to.deep.eq(['Удачи, ', {...player('red'), tail: '!'}]);
+    expect(punctuationRidesItsChip([party, ' — по альянсу']), 'a dash is a word of the line').to.deep.eq([party, ' — по альянсу']);
+    const fan = {type: LogMessageDataType.CARDS, value: ['Pets', 'Ants']} as LogMessageData;
+    expect(punctuationRidesItsChip([fan, ', затем']), 'a fan is drawn by the row — it carries nothing').to.deep.eq([fan, ', затем']);
+    expect(punctuationRidesItsChip([num('2'), ', затем']), 'plain text needs no glue').to.deep.eq([num('2'), ', затем']);
   });
 
   it('entries without a single group pass through untouched (identity fast path)', () => {

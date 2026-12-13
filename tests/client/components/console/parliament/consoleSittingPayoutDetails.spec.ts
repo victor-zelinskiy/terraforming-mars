@@ -148,7 +148,7 @@ describe('ConsoleSittingPayoutDetails — «ПОДРОБНОСТИ ВЫПЛАТ�
 
     // 1. the head
     expect(blue.find('.con-sitpd__name').text()).to.eq('Alice');
-    expect(blue.find('[data-sitpd-winner]').text()).to.eq(votesText(3));
+    expect(blue.findAll('[data-sitpd-winner] > span').map((f) => f.text()), 'two facts, no dot between them to hang').to.deep.eq(votesText(3).split(' · '));
     expect(red.find('.con-sitpd__name').text()).to.eq('Bob');
     expect(red.find('[data-sitpd-winner]').exists()).to.eq(false);
 

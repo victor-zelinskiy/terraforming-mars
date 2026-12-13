@@ -90,10 +90,34 @@ export function withoutQuotedChips(entries: ReadonlyArray<string | LogMessageDat
   }
   return out.filter((e) => e !== '');
 }
+/** A token that carries the punctuation standing right behind it (`punctuationRidesItsChip`). */
+export type TailedLogToken = LogMessageData & {tail?: string};
+/**
+ * THE MARK BEHIND A CHIP NEVER LEAVES IT. A chip is a box of its own, and a line may break after any box: «получает эффект
+ * партии [Марс вперёд]» ended its line and the next one began with «: 2 делегата». The punctuation that opens the text
+ * after a chip rides ON the chip, and the renderer sets the two in one unbreakable piece. (Several cards are drawn as a FAN
+ * by the row, not by the renderer: their mark stays in the text — a tail nobody draws would be a mark lost.)
+ */
+export function punctuationRidesItsChip(entries: ReadonlyArray<string | LogMessageData>): ReadonlyArray<string | TailedLogToken> {
+  const out: Array<string | TailedLogToken> = [...entries];
+  for (let i = 0; i < out.length - 1; i++) {
+    const chip = out[i];
+    const after = out[i + 1];
+    const carries = typeof chip !== 'string' && chip.type !== LogMessageDataType.CARDS && (CHIPS.has(chip.type) || chip.type === LogMessageDataType.PLAYER);
+    if (carries && typeof after === 'string') {
+      const tail = /^[:;,.!?…)]+/.exec(after)?.[0];
+      if (tail !== undefined) {
+        out[i] = {...chip, tail};
+        out[i + 1] = after.slice(tail.length);
+      }
+    }
+  }
+  return out.filter((e) => e !== '');
+}
 export function parseLocalizedLog(message: ParsableLog): ReadonlyArray<string | LogMessageData> {
   const entries = Log.parse({
     message: translateText(message.message),
     data: [...message.data],
   });
-  return withoutQuotedChips(resolveEntriesPluralGroups(entries, getPreferences().lang));
+  return punctuationRidesItsChip(withoutQuotedChips(resolveEntriesPluralGroups(entries, getPreferences().lang)));
 }

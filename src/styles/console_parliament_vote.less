@@ -982,6 +982,7 @@ html.con-profile-handheld .con-parl .con-parl__info-foot > .con-parl__cta { min-
     &__suffix { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; }
     &__suffix-num { font-size: .74rem; font-weight: 800; color: fade(@con-parl-gold, 92%); font-variant-numeric: tabular-nums; }
     &__suffix-unit { display: inline-block; width: .78rem; height: .78rem; background-size: contain; background-repeat: no-repeat; background-position: center; }
+    &__suffix-tag { --pvpcard-size: .78rem; }
     &__suffix-words { font-size: .5rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: fade(@con-text, 64%); }
     /* THE PLATE'S WHOLE VOICE — a law that pays nothing at the enactment: the number at the reading's own size. */
     &--hero {
@@ -1002,6 +1003,7 @@ html.con-profile-tv .con-lawst {
     &__words, &__rule { font-size: .86rem; }
     &__suffix-num { font-size: .9rem; }
     &__suffix-unit { width: .95rem; height: .95rem; }
+    &__suffix-tag { --pvpcard-size: .95rem; }
 }
 html.con-profile-tv .con-lawst--hero {
     .con-lawst__words, .con-lawst__rule { font-size: .95rem; }
@@ -1049,6 +1051,25 @@ html.con-profile-handheld .con-lawst {
     padding-top: .06rem;
     border-top: .05rem solid rgba(255, 255, 255, 0.12);
     .con-lawst__kicker { align-self: center; padding-top: 0; border-top: 0; }
+}
+/* ON THE COUCH the same ladder never goes under the floor (the 4K stand, 2026-12-13: «ПОКА ПРИНЯТА» and «РАЗ ЗА ПОКОЛЕНИЕ»
+   at 20 px — the rungs are written for a short panel and stood at 4K too). What a rung gives back there is a LINE, not the
+   letter: the kicker joins its own number on the first one. */
+html.con-profile-tv .con-parl__info-own:is([data-own-fit="1"], [data-own-fit="2"], [data-own-fit="3"]) .con-lawst {
+    .con-lawst__kicker, .con-lawst__uses, .con-lawst__words { font-size: var(--con-t-floor); }
+    .con-lawst__num { font-size: 1rem; }
+    .con-lawst__from { font-size: .9rem; }
+    .con-lawst__unit { width: 1rem; height: 1rem; }
+    .con-lawst__tag { --pvpcard-size: 1rem; }
+    &:not(.con-lawst--hero) {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: .6rem;
+        padding-top: .2rem;
+        border-top: .05rem solid rgba(255, 255, 255, 0.12);
+        .con-lawst__kicker { align-self: center; padding-top: 0; border-top: 0; }
+    }
 }
 /* …and the last of the frame's air (hosted on 720 the third rung still left 2 px under the edge). */
 .con-parl__info-own[data-own-fit="3"] { gap: .04rem; padding-bottom: .08rem; }

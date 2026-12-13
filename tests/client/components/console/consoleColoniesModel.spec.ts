@@ -238,7 +238,7 @@ describe('the fleet berth is OWNED (game-pdb19bfa — a stale berth crashed the 
   it('is good only for the host that lent it', () => {
     offerColonyFleetBerth('hand', '[data-colony-fleet-berth]');
     expect(colonyFleetBerthFor('hand')).to.eq('[data-colony-fleet-berth]');
-    // The standard projects lend none: the hand's berth is not theirs to use.
+    // (The hand's berth is nobody else's to use.)
     expect(colonyFleetBerthFor('standard-projects')).to.eq('');
     expect(colonyFleetBerthFor(undefined)).to.eq('');
   });

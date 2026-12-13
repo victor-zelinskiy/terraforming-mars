@@ -1382,7 +1382,9 @@ const analyzeUnusedPotential: Analyzer = (ctx) => {
   const out: Array<InsightCandidate> = [];
   // A big SPENDABLE leftover M€ pile — economy that could have been used but never became
   // points (final-generation income is excluded; it was never spendable).
-  const richest = [...ctx.players].sort((a, b) => spendableMegacredits(b) - spendableMegacredits(a))[0];
+  // (LEVEL ON POINTS the M€ ARE the title: the winner's purse was not left over, it was the tiebreaker that won.)
+  const pool = ctx.margin === 0 ? ctx.players.filter((p) => p.color !== ctx.winner.color) : ctx.players;
+  const richest = [...pool].sort((a, b) => spendableMegacredits(b) - spendableMegacredits(a))[0];
   const spendable = richest !== undefined ? spendableMegacredits(richest) : 0;
   if (richest !== undefined && spendable >= 30) {
     const isWinner = richest.color === ctx.winner.color;

@@ -341,11 +341,21 @@ for (const preset of PROFILES) {
           posts.push(r.url());
         }
       });
+      // THE PLATE STANDS AS LONG AS THE PANEL IT HEADS: it left at the press, and for the commit's beat the source chip took
+      // its place and the price was nowhere (2026-12-13). Recorded from before the press.
+      const plate = await armWitness(page, 't15-commit-plate', () => {
+        const phase = document.querySelector('[data-placement-phase]')?.getAttribute('data-placement-phase') ?? '';
+        return phase === '' ? 'no panel' : `${phase}:${document.querySelector('[data-staged-plate] [data-staged-price]') !== null ? 'plate' : 'none'}`;
+      });
       await press(page, 'Enter', 600);
+      await plate.waitFor((v) => v.startsWith('committing:'), {message: 'the panel stands through the commit'});
       await expect.poll(async () => (await model(request, playerId)).thisPlayer.tableau?.some((c) => c.name === T15) === true,
         {timeout: 30_000, message: 'the play reached the tableau'}).toBe(true);
       const after = await model(request, playerId);
       expect(posts, 'ONE POST for the play and its cell').toHaveLength(1);
+      const told = await plate.sequence((v) => v);
+      expect(told, `the plate and its price stand to the end of the commit: ${told.join(' → ')}`).not.toContain('committing:none');
+      await plate.stop();
       expect(after.game.spaces.find((s) => s.id === cell)?.color, 'the greenery is blue\'s, on the cell that was locked').toBe(before.thisPlayer.color);
       expect(after.game.oxygenLevel - before.game.oxygenLevel).toBe(1);
       expect(after.thisPlayer.terraformRating - before.thisPlayer.terraformRating).toBe(2);

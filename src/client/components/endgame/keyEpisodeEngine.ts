@@ -194,9 +194,12 @@ const episodeWinnerDriver: Gen = (ctx) => {
     role: decisive ? 'decisive_driver' : 'late_scoring',
     phase: 'scoring', generation: undefined, order: orderOf('scoring', undefined),
     color: ctx.winner.color, badge: strategyLabel(det.archetype),
-    textKey: decisive ?
-      'The win was built at scoring: ${0}’s ${1} delivered the decisive block of points.' :
-      'A line that paid off late: ${0}’s ${1} added points right at the finish.',
+    // (Level on points no block of them decided anything — the M€ did; the line says what the points were made of.)
+    textKey: ctx.margin === 0 ?
+      'The main line of ${0} was ${1}, yet the points came out level — the M€ settled the title.' :
+      decisive ?
+        'The win was built at scoring: ${0}’s ${1} delivered the decisive block of points.' :
+        'A line that paid off late: ${0}’s ${1} added points right at the finish.',
     params: [playerP(ctx.winner.name, ctx.winner.color), stratP(ctx, ctx.winner.color, det.archetype)],
     evidenceChips: [vpChip(det.vpContribution), ...det.evidence.slice(1, 2)],
     impact, confidence: confOf(det), relatedPlayers: [ctx.winner.color], dedupeKey: 'winnerDriver',

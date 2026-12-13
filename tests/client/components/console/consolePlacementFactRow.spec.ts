@@ -82,6 +82,18 @@ describe('ConsolePlacementFactRow — one line of the dossier', () => {
     expect(amount({neutralDelta: true}), 'a quantity the cell holds, addressed to nobody').to.deep.eq(['×3', 'con-dossier-row__delta--neutral']);
     expect(amount({severity: 'danger'}), 'danger outranks the direction').to.deep.eq(['−3', 'con-dossier-row__delta--danger']);
 
+    // A bare figure the press itself moves is a PROMISE the display-truth check can hold; a statement of the cell's is not.
+    const promise = (over: Partial<DossierRow>, own = true) => {
+      const w = mount(ConsolePlacementFactRow, {global: {...globalConfig.global}, props: {own, row: row({delta: {icon: 'megacredits', amount: 4, direction: 'gain'}, ...over})}});
+      const at = w.find('.con-dossier-row__nums').attributes();
+      return [at['data-chip-pool'], at['data-chip-step']];
+    };
+    expect(promise({paid: true}), 'the party\'s answer to the tile').to.deep.eq(['stock/megacredits', '4']);
+    expect(promise({paid: true, delta: {icon: 'megacredits', amount: 4, direction: 'cost'}}), 'the cell\'s toll').to.deep.eq(['stock/megacredits', '-4']);
+    expect(promise({paid: true, delta: {icon: 'megacredits', amount: 1, direction: 'gain', production: true}})).to.deep.eq(['production/megacredits', '1']);
+    expect(promise({}), 'a rule of the cell\'s').to.deep.eq([undefined, undefined]);
+    expect(promise({paid: true}, false), 'another seat\'s row').to.deep.eq([undefined, undefined]);
+
     const production = rowOf(row({delta: {icon: 'megacredits', amount: 1, direction: 'cost', production: true}}));
     expect(production.find('.con-dossier-row__delta > .con-dossier-row__prod > .con-dossier-row__ico').exists()).to.eq(true);
   });

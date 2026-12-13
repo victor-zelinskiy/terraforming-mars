@@ -523,6 +523,8 @@ export function buildEventChildren(events: ReadonlyArray<GameEvent>, rootId: num
   type Entry = {vm: JournalChildVM; chips: Array<JournalImpactChip>};
   const ordered: Array<Entry> = [];
   const byKey = new Map<string, Entry>();
+  /** How many delegates one source put on one resolution so far — the row's one number. */
+  const delegatesOn = new Map<string, number>();
   const push = (key: string, vm: JournalChildVM, chips: ReadonlyArray<JournalImpactChip>): void => {
     const existing = byKey.get(key);
     if (existing === undefined) {
@@ -626,9 +628,20 @@ export function buildEventChildren(events: ReadonlyArray<GameEvent>, rootId: num
     if ((e.type === 'delegates-placed' || e.type === 'neutral-delegates-placed') && e.impact.delegates !== undefined) {
       // Its OWN row (never merged into the card's other gains): the chip needs
       // its address — which resolution the delegate stands on. A NEUTRAL vote
-      // a card placed (TR31) is the same row with the dark figure as its chip.
-      push(`delegates|${e.id}`, {source: sourceToChild(e.source), player, bucket, chips: [],
-        political: {kind: 'resolution', resolution: e.impact.delegates.resolution}}, impactChips(e.impact));
+      // a card placed (TR31) is the same row with the dark figure as its chip. ONE RESOLUTION — ONE ROW: the delegates
+      // the same source put on it one by one are read together («+2 Архитектурная премия», never «+1» of it twice).
+      const placed = e.impact.delegates;
+      const key = `delegates|${e.type}|${bucket}|${sourceDiscriminator(e.source)}|${e.player ?? ''}|${placed.resolution}`;
+      const standing = byKey.get(key);
+      const count = (delegatesOn.get(key) ?? 0) + placed.count;
+      delegatesOn.set(key, count);
+      const chips = impactChips({...e.impact, delegates: {...placed, count}});
+      if (standing !== undefined) {
+        standing.chips = chips;
+      } else {
+        push(key, {source: sourceToChild(e.source), player, bucket, chips: [],
+          political: {kind: 'resolution', resolution: placed.resolution}}, chips);
+      }
       continue;
     }
     if (e.type === 'agenda-advanced' && e.impact.agenda !== undefined) {

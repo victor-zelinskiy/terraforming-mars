@@ -41,6 +41,21 @@ function mountScreen(kind: ConsoleMaKind, index: number, items: ReadonlyArray<Co
 }
 
 describe('ConsoleMaScreen — two workspaces, one family (FB′)', () => {
+  it('the crumb of a detail names what is being done — and a race that is over is looked at, not taken', async () => {
+    const stage = async (over: Partial<ConsoleMaItem>): Promise<string> => {
+      const w = mountScreen('milestones', 0, [item('milestone', 'Mayor', over), item('milestone', 'Gardener')]);
+      openMaFocus('milestone', 'Mayor');
+      await nextTick();
+      const text = w.find('.con-wshead__step').text();
+      w.unmount();
+      resetMaFocus();
+      return text;
+    };
+    expect(await stage({available: true})).eq('Claiming');
+    expect(await stage({takenBy: {color: me, name: 'A'}, cost: undefined})).eq('Inspection');
+    expect(await stage({slotsExhausted: true, cost: undefined}), 'the three slots went to others').eq('Inspection');
+  });
+
   it('ONE kind a screen: two columns of three tiles (`--ma-rows` = half the list, rounded up)', () => {
     const w = mountScreen('milestones', 0);
     expect(w.findAll('.con-ma__card')).has.length(5);

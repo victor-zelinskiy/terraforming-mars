@@ -1455,9 +1455,16 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
 /* (The slot is ZOOMED, so a length of its own transform is zoomed with it: at 4K two big cards stood at ×2.97, the .2rem lift
    was 24 px, and with the growth and the ring it passed the row's top clearance — the ring was cut flat. The lift is divided
    back, like every other rem inside a zoomed slot.) */
-/* (…and the pick's band hangs over a card that has already grown toward the row's top: a big one lost the upper edge of
-   «✓ ВЫБРАНА». On a stage it sits lower on the card's edge.) */
-:is(.con-cards__strip, .con-composer__beatrow).con-ws-stage-row > .con-cards__slot .con-cards__pickband { top: -.25rem; }
+/* A MARK RIDES THE PICTURE, NEVER THE PRINT — the album's law (`console_card_album.less`, #370) on every other slot: a
+   strip's band stood on the card's top edge, and at 4K «✓ ВЫБРАНА» covered the first line of a name printed in two
+   («Фабрики / парникового газа») — the card just chosen was the one whose name could not be read. It hangs from the top
+   edge of its OWN card's picture (the anchor is scoped to the slot); a face with no picture keeps it on its top edge,
+   clear of a row's clip. */
+.con-cards__slot {
+    anchor-scope: ~"--con-hand-art";
+    .pcard__art { anchor-name: ~"--con-hand-art"; }
+    .con-cards__pickband.con-cards__pickband { top: ~"calc(anchor(--con-hand-art top, -.5rem) + .25rem)"; }
+}
 :is(.con-cards__strip, .con-composer__beatrow).con-ws-stage-row > .con-cards__slot--focused {
     transform: translateY(calc(-.2rem / var(--con-cards-zoom, 1) * var(--con-cursor-gate, 1))) scale(calc(1 + (var(--con-ws-focus-scale, 1.045) - 1) * var(--con-cursor-gate, 1)));
 }
@@ -14798,6 +14805,8 @@ html.con-profile-handheld .con-mafocus {
 }
 
 /* -- P27: Standard Projects -- the premium basic-actions screen ---- */
+/* (The fleet berth of a hosted colony step — the hand's own cell, word for word.) */
+.con-stdp__fleetberth { display: inline-flex; align-items: center; min-height: 1.5rem; }
 .con-stdp {
     /* THE SCREEN BAND: between the bars, welded to the physical right edge. */
     .con-ws-stage-band();
@@ -21149,6 +21158,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         overflow: hidden;
     }
     &__desc {
+        /* (Two lines of one weight: «…затем сбросьте 1 / карту» left a word alone.) */
+        text-wrap: balance;
         font-size: .74rem;
         line-height: 1.34;
         color: @con-text-dim;
@@ -29216,6 +29227,9 @@ html.console-mode .notifications-layer {
            Тарсиса] )» read with a stray space before the sign. Its dot is a mark, not a speck (6 px of the couch's 4K). */
         .journal-token, .journal-chip { padding-inline: .3em; margin-inline: .06em; gap: .3em; }
         .journal-chip__dot { width: .42em; height: .42em; }
+        /* (…and so are the card's TAGS behind its name: fourteen px of them were two specks beside a name of forty.) */
+        .journal-chip__tag { width: .95em; height: .95em; }
+        .journal-chip__tags { gap: .12em; }
     }
     /* The EVENT-FIRST primary line (a neutral card's own story — for a play / an action, the CARD alone): the
        card's loudest voice when no band leads. */
@@ -29752,7 +29766,10 @@ body.con-start-barshold .con-status {
     &__risk {
         position: absolute;
         left: 50%;
-        bottom: .2rem;
+        /* IT STANDS ON THE PICTURES, NEVER ON THE PRINT: at the column's foot it lay over the cards' mechanics — «−5» of the Huge
+           Asteroid was covered by the very plate that says the price cannot be paid. Its foot is the foot of the waiting card's
+           PICTURE (the mark's own law, `.con-cards__slot`); the cards do not move for it. */
+        bottom: ~"calc(anchor(--con-risk-art bottom, -.15rem) + .35rem)";
         transform: translateX(-50%);
         z-index: 5;
         max-width: min(46rem, 92%);
@@ -29769,6 +29786,7 @@ body.con-start-barshold .con-status {
     /* …AND WHILE IT STANDS THE CARDS' OWN LINE IS SILENT: the press and the reason under the waiting card are what the plate
        says in full, and it lies right over them — «A Разыграть без эффекта» showed through its words, its ends sticking out
        on both sides. (Their boxes stay: nothing about the cards moves.) */
+    &__queuecol { anchor-scope: ~"--con-risk-art"; }
     &__queuecol:has(> &__risk) &__slot-a,
     &__queuecol:has(> &__risk) &__qread { visibility: hidden; }
     &__risk-head {
@@ -29899,6 +29917,12 @@ body.con-start-barshold .con-status {
         anchor-scope: ~"--con-start-qart";
         .pcard__art { anchor-name: ~"--con-start-qart"; }
         > .con-cards__reason { bottom: ~"anchor(--con-start-qart bottom, .3rem)"; }
+        /* …and so does the band (the law of `.con-cards__slot`): on the card's top edge «ЭФФЕКТ НЕ СРАБОТАЕТ» stood against
+           the name it speaks of, and over a name printed in two lines. */
+        > .con-cards__pickband.con-cards__pickband { top: ~"calc(anchor(--con-start-qart top, -.5rem) + .25rem)"; }
+        /* (The waiting card's picture carries the risk plate's anchor too: one picture, two names — a second `anchor-name`
+           would take the first away.) */
+        &--focused .pcard__art { anchor-name: ~"--con-start-qart, --con-risk-art"; }
         .con-cards__pickband-short { display: none; }
     }
     /* A TIGHT QUEUE'S BAND IS READ (#378). The band rides its card at the card's own scale — on a tight row (the Deck,
@@ -40740,7 +40764,8 @@ html.con-profile-large {
             content: '';
             position: absolute;
             left: 0;
-            top: .52em;
+            /* (The middle of the FIRST line of the reading face beside it — by the row's own letter it hung above the line.) */
+            top: calc((var(--con-t-read) * var(--con-read-scale, 1) * var(--con-read-lh, 1.5) - .3rem) / 2);
             width: .3rem;
             height: .3rem;
             border-radius: 50%;

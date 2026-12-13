@@ -536,13 +536,13 @@ export function createPlacementController(shell: PlacementPort) {
    * price the one POST charges (the arm's locked receipt) and whether a B is OWED. Undefined for every other pick
    * (a live prompt, convert plants, a task's nested cell).
    */
-  /** THE PLAY PLATE (T15 · CD): the staged card carried onto the dossier — art, name, price, one line; gone with the commit. */
+  /** THE PLAY PLATE (T15 · CD): the staged card carried onto the dossier — art, name, price, one line; gone with the panel. */
   const placementStagedPlate = computed((): StagedPlayPlate | undefined => {
     const arm = stagedPlayState.arm;
     if (placementStagedBar.value === undefined || arm === undefined) {
       return undefined;
     }
-    return stagedPlayPlate({card: arm.cardName, flow: arm.flow, phase: placementFlowState.phase, receipt: arm.receipt});
+    return stagedPlayPlate({card: arm.cardName, flow: arm.flow, receipt: arm.receipt});
   });
 
   /** What a LIVE pay-on-commit prompt charges with the pick (a standard project's own price — `placementContext.price`). */

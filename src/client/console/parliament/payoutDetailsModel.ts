@@ -151,6 +151,32 @@ function readsInfluence(effect: InfluenceScaledEffect): boolean {
   return yieldInfluenceEnters(effect);
 }
 
+/** A FLAT part («every player +4 M€ of production»): no term to read, so its reading would be the record's own number again. */
+function flatEffect(effect: InfluenceScaledEffect): boolean {
+  return effect.perInfluence === 0 && effect.count === undefined && effect.sequel === undefined && effect.level === undefined;
+}
+
+/**
+ * ONE SOURCE — ONE LINE: the parts of the law that have nothing to say but what they paid stand together under one «Эффект
+ * резолюции» — two rows of one name read as two laws, and pushed ИТОГО under the column's edge at 4K. (A part that was
+ * SKIPPED names its reason, so it keeps a line of its own.)
+ */
+function foldPlainRules(lines: ReadonlyArray<PayoutDetailsLine>): Array<PayoutDetailsLine> {
+  const out: Array<PayoutDetailsLine> = [];
+  let plain: number | undefined;
+  for (const line of lines) {
+    if (line.kind !== 'rule' || line.reading !== undefined || line.parts.some((part) => part.skipped !== undefined)) {
+      out.push(line);
+    } else if (plain === undefined) {
+      plain = out.push(line) - 1;
+    } else {
+      const parts = [...out[plain].parts, ...line.parts];
+      out[plain] = {...out[plain], parts, totals: resultsTotalsOf(parts)};
+    }
+  }
+  return out;
+}
+
 /**
  * THE READING. `seats` is the results card's own list of participating seats (its order is the order the columns
  * print in); `model` is the Parliament model the vote panel reads (the readers find the phase's outcomes in it).
@@ -253,7 +279,7 @@ export function payoutDetailsOf(
       if (line.title !== undefined) {
         built.title = line.title;
       }
-      if (line.kind === 'rule' && line.effect !== undefined && !readsInfluence(line.effect)) {
+      if (line.kind === 'rule' && line.effect !== undefined && !readsInfluence(line.effect) && !flatEffect(line.effect)) {
         const reading = yields.find((y) => y.effect.id === line.effect?.id);
         if (reading !== undefined) {
           built.reading = reading;
@@ -271,7 +297,7 @@ export function payoutDetailsOf(
       levyLine.levy = levy;
     }
     lines.sort((a, b) => (a.kind === 'levy' ? -1 : 0) - (b.kind === 'levy' ? -1 : 0));
-    out.push({player, winner: isWinner, ...(influence === undefined ? {} : {influence}), lines, totals: resultsTotalsOf(draft.parts)});
+    out.push({player, winner: isWinner, ...(influence === undefined ? {} : {influence}), lines: foldPlainRules(lines), totals: resultsTotalsOf(draft.parts)});
   }
   // A part for the winner ALONE (a contest's tile, a winner-recipient rule) was never owed to the other paid seats —
   // named ONCE in the law's strip, never a «0» per seat.

@@ -198,13 +198,13 @@
         position: absolute;
         inset: 0;
         border-radius: .3rem;
-        background: linear-gradient(160deg, #2b3646, #161d28);
-        box-shadow: inset 0 0 0 .05rem rgba(170, 200, 230, 0.34), 0 .2rem .5rem rgba(0, 0, 0, 0.45);
+        /* (A back with no picture read as an empty frame beside the empty seat — it is the back every card has.) */
+        background: url('./assets/resources/card.webp') center / 100% 100% no-repeat;
+        box-shadow: 0 .2rem .5rem rgba(0, 0, 0, 0.45);
         transform: translate(calc(var(--layer, 0) * -.12rem), calc(var(--layer, 0) * -.12rem));
     }
-    &__back--face {
-        background: linear-gradient(160deg, #3a3326, #1d1913);
-    }
+    /* The discard is out of the game: the same back, gone dull. */
+    &__back--face { filter: brightness(.55) saturate(.6); }
     &__seat {
         position: relative;
         width: var(--con-predeck-w);
@@ -213,6 +213,13 @@
         box-shadow: inset 0 0 0 .05rem rgba(150, 180, 210, 0.28);
 
         > * { zoom: calc(0.42 * var(--con-ui-scale, 1)); }
+
+        /* A PLACE that waits for a card, told from a card by its broken line. */
+        &--empty {
+            box-shadow: none;
+            outline: .075rem dashed rgba(150, 180, 210, 0.34);
+            outline-offset: -.075rem;
+        }
     }
     &__cap {
         font-size: .6rem;

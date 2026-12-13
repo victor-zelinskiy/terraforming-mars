@@ -490,6 +490,9 @@ test('Pluto BUILD: the draw presents inside the colony workspace, never as a ban
   await press(page, 'Enter', 2000); // descend — build intent
   await expect.poll(() => page.locator('.con-colfocus').count(), {message: 'the build stage did not open'}).toBeGreaterThan(0);
   await expect.poll(() => page.locator('.con-colfocus').getAttribute('data-colony-intent')).toBe('build');
+  // THE FLEETS STAND IN THE HOST's HEADER — with no berth lent they took a row of the zone to themselves, above the stage.
+  await expect.poll(() => page.locator('.con-stdp__wshead [data-colony-fleet-berth] .con-colonies__fleetchip').count(), {message: 'the fleets stand in the workspace\'s header'}).toBeGreaterThan(0);
+  await expect(page.locator('.con-colonies__toolbar'), '…and no row of their own is left in the zone').toHaveCount(0);
   await shoot(page, '05-build-stage');
 
   // The draw's window: RECORDED from before the confirm, closed once the draw stands for the take.

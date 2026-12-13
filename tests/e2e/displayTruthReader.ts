@@ -60,6 +60,8 @@ type TruthWindow = {
    *  has stood on the board's plate since (the plate leaves with the press, a beat before the request does); `project` — a
    *  STANDARD PROJECT's row, whose press only asks for the cell: the view after it holds the same stock, and the cell pays. */
   __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number, carried?: boolean, project?: boolean},
+  /** The play sheet a press has left from, while it still stands: its chips are the last press's, not the next one's. */
+  __tmTruthSpent?: Element,
   __tmTruthWhere?: () => string,
   __tmTruthBroken?: Array<BrokenPromise>,
   /** The instruments that were READ with both words in hand (the figure and the server's), and how often — an instrument
@@ -186,7 +188,14 @@ export function plantViewWitness(): void {
     const sheet = staged || project ? kept : undefined;
     const onView = w.__tmTruthView?.n ?? -1;
     const whole = project ? sheet !== undefined && !sheet.partial && sheet.project === true && sheet.n === onView - 1 :
-      sheet === undefined || (!sheet.partial && sheet.n === onView);
+      // (A staged cell whose sheet was never looked at, or only with its chips gone — a starved page went from the hand to the board between two looks —
+      //  promised more than the cell's own chips say: it is judged by nothing.)
+      sheet === undefined ? !staged : sheet.chips.length > 0 && !sheet.partial && sheet.n === onView;
+    if (answering) {
+      // (THE SHEET THIS PRESS LEFT FROM IS SPENT: it stands a moment longer under the answer's view, its chips on it, and the
+      //  next press — another card's action, staged on the board — was judged by the price of the card before.)
+      w.__tmTruthSpent = document.querySelector('.con-composer--play, [data-law-play-card]') ?? undefined;
+    }
     const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...w.__tmTruthChips!()] : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     const res = await own(...args);
@@ -334,12 +343,22 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   const chips = w.__tmTruthChips?.() ?? [];
   // (THE SHEET A STAGED CELL IS PRESSED FROM is the LAST one that stood: a card's own, or — a law that plays a card — the law's stage with
   //  the card in its slot, whose price holds both. Only the first was kept: the cell was judged by a sheet two screens back.)
+  const playSheet = document.querySelector('.con-composer--play, [data-law-play-card]');
+  if (playSheet === null) {
+    w.__tmTruthSpent = undefined;
+  }
   if (document.querySelector('[data-staged-plate]') !== null) {
     if (w.__tmTruthSheet?.n === truth.n) {
       w.__tmTruthSheet.carried = true;
     }
-  } else if (document.querySelector('.con-composer--play, [data-law-play-card]') !== null) {
-    w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n};
+  } else if (playSheet !== null && playSheet === w.__tmTruthSpent) {
+    // (Pressed, and on its way out — or refused, and then it is judged by nothing.)
+  } else if (playSheet !== null) {
+    // (A sheet on its way out has let its chips go and still stands: the last look at it, on a starved page, read a promise of
+    //  nothing over the one that was read.)
+    if (chips.length > 0 || w.__tmTruthSheet?.n !== truth.n) {
+      w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n};
+    }
   } else if (document.querySelector('[data-stdp-card]') !== null && document.querySelector('[data-placement-phase]') === null) {
     w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n, project: true};
   }
@@ -368,6 +387,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   let said: TruthLie | null = null;
   const apartNow = new Set<string>();
   const moving = (w.__tmMotion?.live?.size ?? 0) > 0;
+  // THE PLAYER'S TIME IS NOT A STORY'S: a payout queued behind a drawn reveal waits for the player to take the card — the
+  // row it holds is told when they do (the party's steel under a drawn card, 12.1 s of a test reading the screen).
+  const theirTake = document.querySelector('.con-reveal[data-take="ready"]') !== null;
   for (const r of reads) {
     if (r.shown === r.applied) {
       continue;
@@ -378,7 +400,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     const was = s.apart[r.instrument];
     // (Another figure or a newer view begins the difference anew: the instrument is following, not standing.)
     const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, stood: -stretch, said: false};
-    at.stood += stretch;
+    at.stood += theirTake && r.instrument.startsWith('held/') ? 0 : stretch;
     s.apart[r.instrument] = at;
     // (A figure held back, or one behind while something MOVES, is a story being told — a wave of several tokens, the deck
     //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
