@@ -691,6 +691,16 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *    its gate at the mild price; its tile then found no cell the seat could pay for («No available spaces»), and the
    *    refused answer had moved the scale and the hazards. A play's own raise prices its cell
    *    (`AresHazards.madeSevereBy`; `LavaFlowsAres.spec`, `stagedPlacementParity.spec`).
+   * …and THE NIGHT OF 2026-12-13, the first of the cell's judge (one game each of 7 971 — version 2 of the space; the
+   * dossiers are held by `cellPaysWhatItSays.spec`):
+   *  · 2080000926 (#423) — a greenery beside Deimos Down: its asteroid lands on Main Belt Asteroids, the only card that
+   *    holds one, and pays a titanium the cell never named. An asteroid with one place to land is that card's to answer;
+   *  · 2080001060 (#424) — one greenery raised two productions (the heat step, the ruling Greens'), and the cell promised
+   *    Suitable Infrastructure's «once per action» twice;
+   *  · 2080050423 (#428) — the North Pole under Development Craze, seven M€ in hand: the cell said the second bill could
+   *    not be paid, and the tile's own water paid it. An offer is judged by the purse that will stand when it is asked;
+   *  · 2080000578 (#422) — the plants Deimos Down takes wake MarsBot's Mons Insurance: the insurer pays for the attack,
+   *    never for the tile — a law the judge knew for a seat's insurer alone.
    */
   // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
   for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
@@ -700,7 +710,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(result.violations.map((violation) => violation.key), `seed ${seed}`).to.deep.eq([]);
     }).timeout(60_000);
   }
-  for (const seed of [1400020255, 2079010672]) {
+  for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');

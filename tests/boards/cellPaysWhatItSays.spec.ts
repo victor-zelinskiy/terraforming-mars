@@ -4,7 +4,7 @@ import {TestPlayer} from '../TestPlayer';
 import {runAllActions, setOxygenLevel, setTemperature} from '../TestingUtils';
 import {cast} from '../../src/common/utils/utils';
 import {testAutomaGame} from '../automa/AutomaTestGame';
-import {seatEnacted} from '../parliament/parliamentArrange';
+import {quietResolutionOf, seatEnacted} from '../parliament/parliamentArrange';
 import {IGame} from '../../src/server/IGame';
 import {IPlayer} from '../../src/server/IPlayer';
 import {Space} from '../../src/server/boards/Space';
@@ -18,6 +18,7 @@ import {buildDossierRows} from '../../src/client/console/placementDossier';
 import {SelectSpaceModel} from '../../src/common/models/PlayerInputModel';
 import {CardName} from '../../src/common/cards/CardName';
 import {Phase} from '../../src/common/Phase';
+import {PartyName} from '../../src/common/turmoil/PartyName';
 import {TileType} from '../../src/common/TileType';
 import {MarsBotCorpId} from '../../src/common/automa/AutomaTypes';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
@@ -27,6 +28,8 @@ import {Pets} from '../../src/server/cards/base/Pets';
 import {ArcadianCommunities} from '../../src/server/cards/promo/ArcadianCommunities';
 import {MiningGuild} from '../../src/server/cards/corporation/MiningGuild';
 import {TharsisRepublic} from '../../src/server/cards/corporation/TharsisRepublic';
+import {MainBeltAsteroids} from '../../src/server/cards/prelude2/MainBeltAsteroids';
+import {CometAiming} from '../../src/server/cards/promo/CometAiming';
 import {PreservationProgram} from '../../src/server/cards/prelude2/PreservationProgram';
 import {SuitableInfrastructure} from '../../src/server/cards/prelude2/SuitableInfrastructure';
 import {DEVELOPMENT_CRAZE_ID} from '../../src/server/parliament/resolutions/marsFirst/DevelopmentCraze';
@@ -124,6 +127,23 @@ describe('the cell pays what its dossier says', () => {
     expect(told(preview, 'megacredits')).eq(player.megaCredits - before);
   });
 
+  it('«once per action» answers one tile once: the heat step\'s production and the ruling Greens\' wake Suitable Infrastructure for 2 M€, not 4', () => {
+    const [game, player] = table({turmoilReduxExpansion: true, coloniesExtension: true});
+    player.playedCards.push(new SuitableInfrastructure());
+    seatEnacted(game.parliament!, quietResolutionOf(PartyName.GREENS));
+    setTemperature(game, -22);
+    setOxygenLevel(game, 7);
+    const cell = quietCell(game, player);
+    game.events.beginAction(player, {kind: 'system'}, {category: 'standard-project'});
+    const preview = boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY});
+    expect([told(preview, 'heat', {production: true}), told(preview, 'megacredits', {production: true})], 'two productions rise').deep.eq([1, 1]);
+    const before = player.megaCredits;
+    game.addGreenery(player, cell);
+    game.events.endScope();
+    runAllActions(game);
+    expect(told(preview, 'megacredits')).eq(player.megaCredits - before);
+  });
+
   describe('Ares neighbours', () => {
     function neighbour(game: IGame, owner: IPlayer, near: Space, bonus: SpaceBonus): void {
       const space = nextTo(game, near);
@@ -160,6 +180,22 @@ describe('the cell pays what its dossier says', () => {
       player.cardsInHand.pop();
       player.playedCards.push(pets);
       expect(told(boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY}), 'animal')).eq(1);
+    });
+
+    it('an asteroid with one card to land on is answered by that card — Main Belt Asteroids\' titanium', () => {
+      const [game, player, other] = table({aresExtension: true});
+      const cell = quietCell(game, player);
+      neighbour(game, other, cell, SpaceBonus.ASTEROID);
+      const belt = new MainBeltAsteroids();
+      player.playedCards.push(belt, new CometAiming());
+      expect(told(boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY}), 'titanium'), 'two can take it: the pick says it').eq(0);
+      player.playedCards.remove(player.tableau.get(CardName.COMET_AIMING)!);
+      const preview = boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY});
+      expect([told(preview, 'asteroid'), told(preview, 'titanium')]).deep.eq([1, 1]);
+      const titanium = player.titanium;
+      game.addGreenery(player, cell);
+      runAllActions(game);
+      expect([belt.resourceCount, player.titanium - titanium]).deep.eq([1, 1]);
     });
 
     it('the World Government\'s tile collects nothing beside it', () => {
@@ -221,6 +257,23 @@ describe('the cell pays what its dossier says', () => {
     game.addCity(player, pole);
     runAllActions(game);
     expect([player.terraformRating - rating, game.getTemperature()]).deep.eq([2, -6]);
+  });
+
+  it('the second bill of the North Pole is paid out of what the tile itself brought — the water beside it, twice', () => {
+    const [game, player] = table({boardName: BoardName.VASTITAS_BOREALIS, turmoilReduxExpansion: true, coloniesExtension: true});
+    seatEnacted(game.parliament!, DEVELOPMENT_CRAZE_ID);
+    setTemperature(game, -10);
+    const pole = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE_4MC))!;
+    player.megaCredits = 7;
+    expect(told(boardCellPreview(player, pole, 'city', {tileType: TileType.CITY}), 'tr'), 'seven M€ and no water: one bill').eq(1);
+    const near = game.board.getAdjacentSpaces(pole).find((space) => space.tile === undefined)!;
+    game.simpleAddTile(player, near, {tileType: TileType.OCEAN});
+    const preview = boardCellPreview(player, pole, 'city', {tileType: TileType.CITY});
+    expect([told(preview, 'tr'), told(preview, 'megacredits')]).deep.eq([2, 4]);
+    const rating = player.terraformRating;
+    game.addCity(player, pole);
+    runAllActions(game);
+    expect([player.terraformRating - rating, player.megaCredits, game.getTemperature()]).deep.eq([2, 3, -6]);
   });
 
   it('a greenery whose oxygen warms Mars reaches the −24 °C step once: the North Pole\'s own degree starts past it', () => {

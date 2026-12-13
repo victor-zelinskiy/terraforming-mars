@@ -21,6 +21,7 @@ import {Space} from '../boards/Space';
 import {SpaceId} from '../../common/Types';
 import {TilePayoutCause} from '../../common/models/CardAdjacencyPayoutModel';
 import {ActionEffect} from '../../common/models/ActionPreviewModel';
+import {EffectForecastFact} from '../../common/models/EffectForecastModel';
 import {payTileToCard} from '../cards/tilePayout';
 
 /**
@@ -80,6 +81,11 @@ export function holderResourceIcons(cards: ReadonlyArray<ICard>): Partial<Record
  * answer belongs to the operation's forecast, the same for every candidate, never a tag of one). Read-only.
  */
 export function landingAnswerOf(owner: IPlayer, card: ICard, amount: number): Array<ActionEffect> {
+  return landingFactsOf(owner, card, amount).flatMap((fact) => fact.effects);
+}
+
+/** …and the same answer as the twin states it, source and reason with it — for a landing that asks nobody (a cell's one holder). */
+export function landingFactsOf(owner: IPlayer, card: ICard, amount: number): Array<EffectForecastFact> {
   const resource = holderResourceOf(card);
   if (card.onResourceAdded === undefined || card.grantForecast === undefined || resource === undefined || amount <= 0) {
     return [];
@@ -88,7 +94,7 @@ export function landingAnswerOf(owner: IPlayer, card: ICard, amount: number): Ar
   if (here.length === 0 || card.grantForecast(owner, owner, {kind: 'cardResource', resource, amount, target: 'any'}, {operation: 'action', tiles: []}).length > 0) {
     return [];
   }
-  return here.filter((fact) => fact.certainty === 'exact').flatMap((fact) => fact.effects);
+  return here.filter((fact) => fact.certainty === 'exact');
 }
 
 export type Options = {

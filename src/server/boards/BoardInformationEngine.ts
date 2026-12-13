@@ -1,4 +1,5 @@
 import {CanAffordOptions, IPlayer} from '../IPlayer';
+import {sumTRSources} from '../../common/cards/TRSource';
 import {IGame} from '../IGame';
 import {Space} from './Space';
 import {Board, isSpecialTile} from './Board';
@@ -51,7 +52,9 @@ import {AutomaCorporations} from '../automa/corps/AutomaCorporations';
 import * as placementPreviews from '../cards/placementPreviews';
 import {RATING_SKIP_FORECAST_TITLE, RATING_SKIP_REASON, ratingSkipArmed} from '../cards/prelude2/preservationProgramSkip';
 import {isOncePerOperation} from '../cards/effectForecastPreviews';
-import {grantReactionFacts, ratingReactionFacts} from '../models/effectForecast';
+import {EffectForecastFact} from '../../common/models/EffectForecastModel';
+import {landingFactsOf} from '../deferredActions/AddResourcesToCard';
+import {cardResourceForIcon, grantReactionFacts, ratingReactionFacts} from '../models/effectForecast';
 import {highestOtherRating, ratingVetoLaw} from '../parliament/ratingVetoGate';
 import {lawRepeatsOfPrint} from './marsSelectSpaceHelper';
 
@@ -284,7 +287,9 @@ function boardCellPreviewOf(
      * this tile move, and where); present → the DESTINATION reading of `space`
      * for that tile.
      */
-    movedFrom?: Space}): BoardPlacementPreview {
+    movedFrom?: Space},
+  /** The M€ this very tile brings the placer before its second PAY-TO-USE offer is asked (the pass below). */
+  brought = 0): BoardPlacementPreview {
   if (kind === 'city-move' || kind === 'ocean-move') {
     return tileMovePreview(player, space, kind, options);
   }
@@ -332,6 +337,11 @@ function boardCellPreviewOf(
       // (A PAY-TO-USE print is offered again by the law too — with a bill of its own, so no plain echo of the first line.)
       lawRepeats: ctx.placesTile && !governmentActs(player.game) && space.spaceType !== SpaceType.COLONY ? lawRepeatsOfPrint(player) : 1,
       warmed: oxygenWarms(player, ctx) ? 1 : 0,
+      purse: {
+        plan: options?.canAffordOptions,
+        owed: facts.find((fact) => fact.id === 'cost-mc' || fact.id === 'cost-mc-total')?.delta?.amount ?? 0,
+        brought,
+      },
     }));
     // A REMOVE-AND-REPLACE (Kaguya Tech): what the doomed tile uncovers is collected at once — said in one line
     // (the gain itself is the printed bonus above) so the see-through and the dossier agree (the «ПРОСВЕТ» law, TR47).
@@ -388,11 +398,20 @@ function boardCellPreviewOf(
   // after every fact that could move those pools.
   const party = partyReactionFacts(player, space, ctx, facts);
   // (…and what answers the party's own gain: the ruling Greens' M€ production, and Manutech's M€ for it.)
-  facts.push(...party, ...gainReactionLines(player, party, options?.sourceCard));
+  facts.push(...party, ...gainReactionLines(player, party, options?.sourceCard, facts));
   // …and the ENACTED RESOLUTION's passive answers the placement through its
   // own declared twin, fed the same facts (Development Craze repeats the
   // cell's bonuses) — after the party facts, which it does not double.
   facts.push(...resolutionPassiveFacts(player, space, ctx, facts));
+  // THE SECOND OFFER IS PAID OUT OF WHAT THE TILE HAS BROUGHT: the water beside the cell, the law's echo of it and what
+  // the first step itself paid are in the purse when the next bill comes up. Told with them, until nothing is added.
+  if (ctx.grantsPlacementBonus && !ctx.bonusesCovered && space.bonus.some((bonus) => PRINTED_OFFER.has(bonus))) {
+    const now = facts.reduce((sum, fact) => sum + (fact.timing === 'immediate' && fact.recipient.kind === 'current-player' &&
+      fact.delta?.icon === 'megacredits' && fact.delta.production !== true && fact.delta.direction === 'gain' ? fact.delta.amount : 0), 0);
+    if (now > brought) {
+      return boardCellPreviewOf(player, space, kind, options, now);
+    }
+  }
   facts.push(...milestoneAwardFacts(player, space, ctx));
   // Deflection-zone protection is a function of the player's OWNED TILES
   // (`Board.spaceOwnedBy`) — a camp/claim marker neither activates nor breaks
@@ -654,7 +673,8 @@ function specialZoneFacts(
 // ---------------------------------------------------------------------------
 
 /** `lawRepeats` — how many times in all the enacted law has the print paid; `warmed` — degrees (in steps) this very tile raises before the print does. */
-function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, multiplier = 1, sourceCard?: CardName, scene: {lawRepeats: number, warmed: number} = {lawRepeats: 1, warmed: 0}): Array<BoardFact> {
+function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, multiplier = 1, sourceCard?: CardName,
+  scene: {lawRepeats: number, warmed: number, purse?: OfferPurse} = {lawRepeats: 1, warmed: 0}): Array<BoardFact> {
   if (covering) {
     // Only worth a line when the cell actually prints a bonus the cover
     // suppresses — «no bonus» on a bonus-less cell is a non-event. A cover
@@ -673,7 +693,7 @@ function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, mul
     // will really do for this player now — never a promise the commit refuses (the «no silent loss» law).
     const offer = PRINTED_OFFER.get(bonus);
     const offers = printed * multiplier * scene.lawRepeats;
-    const taken = offer === undefined ? printed * multiplier : offers === 1 ? 1 : offersTaken(player, offer, offers, scene.warmed);
+    const taken = offer === undefined ? printed * multiplier : offers === 1 ? 1 : offersTaken(player, offer, offers, scene.warmed, scene.purse);
     const again = offer === undefined ? 0 : (taken - 1) * offer.price;
     if (again > 0) {
       // (The first bill is the cell's own cost line — `spaceCosts`; every offer after it brings a bill of its own.)
@@ -748,10 +768,26 @@ const PRINTED_OFFER: ReadonlyMap<SpaceBonus, {price: number, room: (game: IGame)
   [SpaceBonus.COLONY, {price: constants.TERRA_CIMMERIA_COLONY_COST, room: () => Infinity}],
 ]);
 
-function offersTaken(player: IPlayer, offer: {price: number, room: (game: IGame) => number, tr?: 'oceans' | 'temperature'}, offers: number, warmed = 0): number {
+/**
+ * The purse the next offer is paid from: the play the cell is asked under (`plan` — a staged card still unpaid), the
+ * cell's own bill (`owed` — the first offer is in it) and the M€ the tile brings before the next bill (`brought`).
+ */
+type OfferPurse = {plan: CanAffordOptions | undefined, owed: number, brought: number};
+
+function offersTaken(player: IPlayer, offer: {price: number, room: (game: IGame) => number, tr?: 'oceans' | 'temperature'}, offers: number, warmed = 0,
+  purse: OfferPurse = {plan: undefined, owed: offer.price, brought: 0}): number {
   const most = Math.max(1, Math.min(offers, offer.room(player.game) - (offer.tr === 'temperature' ? warmed : 0)));
+  const payable = (count: number): boolean => {
+    const bills = Math.max(0, Math.max(purse.owed, offer.price) + offer.price * (count - 1) - purse.brought);
+    return player.canAfford({
+      ...purse.plan,
+      cost: (purse.plan?.cost ?? 0) + bills,
+      moneyOnly: (purse.plan?.moneyOnly ?? 0) + bills,
+      tr: sumTRSources(purse.plan?.tr, offer.tr === undefined ? {} : {[offer.tr]: count}),
+    });
+  };
   let taken = 1;
-  while (taken < most && player.canAfford({cost: offer.price * (taken + 1), ...(offer.tr === undefined ? {} : {tr: {[offer.tr]: taken + 1}})})) {
+  while (taken < most && payable(taken + 1)) {
     taken++;
   }
   return taken;
@@ -1950,11 +1986,13 @@ function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewCo
  * a scale (Homeostasis Bureau, anyone's Aphrodite) — offered to the reactors of the seat that gains it, through the
  * forecast's own pass (`grantReactionFacts`). The composers state these answers before the press; the dossier of the cell
  * named the gain alone (the engine fuzz's cell judge). One order deep; a rating is the pass after this one.
+ * `said` — the lines that stand already: a «once per action» reactor that answered one of THEM answers nothing here.
  */
-function gainReactionLines(player: IPlayer, facts: ReadonlyArray<BoardFact>, sourceCard: CardName | undefined): Array<BoardFact> {
+function gainReactionLines(player: IPlayer, facts: ReadonlyArray<BoardFact>, sourceCard: CardName | undefined, said: ReadonlyArray<BoardFact> = []): Array<BoardFact> {
   const answered = new Set(facts.flatMap((fact) => fact.answers ?? []));
   const card = sourceCard === undefined ? undefined : player.tableau.get(sourceCard) ?? player.cardsInHand.find((c) => c.name === sourceCard);
   const out = new Map<string, BoardFact>();
+  const stands = new Set(said.map((fact) => fact.id));
   for (const fact of facts) {
     const delta = fact.delta;
     if (delta === undefined || delta.direction !== 'gain' || delta.icon === 'tr' || fact.reaction === true || answered.has(fact.id) ||
@@ -1970,7 +2008,8 @@ function gainReactionLines(player: IPlayer, facts: ReadonlyArray<BoardFact>, sou
       direction: 'gain' as const, icon: delta.icon, amount: delta.amount, ...(delta.production === true ? {note: 'production'} : {}),
       ...(delta.current !== undefined && delta.resulting !== undefined ? {current: delta.current, resulting: delta.resulting} : {}),
     };
-    for (const answer of grantReactionFacts(owner, owner.id === player.id ? card : undefined, [effect])) {
+    const asked = owner.id === player.id ? card : undefined;
+    for (const answer of [...grantReactionFacts(owner, asked, [effect]), ...soleHolderAnswers(owner, asked, effect)]) {
       const line = placementPreviews.forecastReaction(answer, fact.id);
       if (line === undefined) {
         continue;
@@ -1979,12 +2018,27 @@ function gainReactionLines(player: IPlayer, facts: ReadonlyArray<BoardFact>, sou
         line.recipient.kind === 'player' && line.recipient.color === player.color ? {kind: 'current-player'} : line.recipient;
       // (A «once per action» reactor is asked by each gain and answers once; every other answers each of them.)
       const id = isOncePerOperation(answer) ? line.id : `${line.id}-${fact.id}`;
-      if (!out.has(id)) {
+      if (!out.has(id) && !stands.has(id)) {
         out.set(id, {...line, id, recipient});
       }
     }
   }
   return [...out.values()];
+}
+
+/**
+ * A UNIT WITH ONE CARD TO LAND ON asks nobody, so that card's own answer to it is known before the tile (an asteroid
+ * beside a placed Deimos Down pays Main Belt Asteroids a titanium). Two holders, or the card of this very tile holding
+ * the unit too — the pick says it, candidate by candidate (`AddResourcesToCard`).
+ */
+function soleHolderAnswers(owner: IPlayer, placing: ICard | undefined, effect: {icon: string, amount: number}): ReadonlyArray<EffectForecastFact> {
+  const resource = cardResourceForIcon(effect.icon);
+  if (resource === undefined) {
+    return [];
+  }
+  const holders = owner.getResourceCards(resource);
+  return holders.length === 1 && (placing === undefined || placing === holders[0] || placing.resourceType !== resource) ?
+    landingFactsOf(owner, holders[0], effect.amount) : [];
 }
 
 /** WHO ANSWERS THE RATING this tile brings — Terraforming Deal's two M€ per step, Lotus Innovations' data — every seat's. */

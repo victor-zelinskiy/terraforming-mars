@@ -231,7 +231,7 @@ const GLOBAL_ICONS: Readonly<Record<string, GlobalParameter>> = {
 };
 
 let cardResourceByIcon: Map<string, CardResource> | undefined;
-function cardResourceForIcon(icon: string): CardResource | undefined {
+export function cardResourceForIcon(icon: string): CardResource | undefined {
   if (cardResourceByIcon === undefined) {
     cardResourceByIcon = new Map(Object.values(CardResource).map((r) => [cardResourceIcon(r), r]));
   }

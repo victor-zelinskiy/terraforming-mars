@@ -82,6 +82,8 @@ function told(preview: BoardPlacementPreview, seat: Color, askers: ReadonlySet<s
 
 /** What wakes by the PLAY, the project or the attack behind the tile (an insurer pays for the last), never by the tile. */
 const NOT_THE_TILE: ReadonlySet<string> = new Set(['insurance-claim', 'card-played', 'card-played-by-any', 'standard-project', 'tag-added', 'colony-added']);
+/** …and the insurer itself, whichever seat holds it: MarsBot's pays the claim under the one trigger every corporation of its has. */
+const INSURER = CardName.MONS_INSURANCE;
 
 type Movement = {n: number, own: boolean, atOnce: boolean, early: boolean};
 
@@ -106,7 +108,7 @@ function paid(events: ReadonlyArray<GameEvent>, scene: Scene): Map<string, Array
   const colonyPaid = colony === 'print' ? events.find((event) => event.source?.kind === 'colony')?.id ?? Infinity : Infinity;
   for (const event of events) {
     const source = event.source !== undefined && 'card' in event.source ? event.source.card : undefined;
-    if (event.type === 'effect-triggered' && ((event.id > colonyPaid && event.trigger !== 'tile-placed') || NOT_THE_TILE.has(String(event.trigger)) || layers.has(event.id) || (source !== undefined && askers.has(source)) ||
+    if (event.type === 'effect-triggered' && ((event.id > colonyPaid && event.trigger !== 'tile-placed') || NOT_THE_TILE.has(String(event.trigger)) || source === INSURER || layers.has(event.id) || (source !== undefined && askers.has(source)) ||
         (event.parentId !== undefined && aside.has(event.parentId)))) {
       aside.add(event.id);
     }
@@ -240,6 +242,15 @@ export class CellIsPaid {
         return says.has(row) ? ![sum(moved), sum(since), sum(cells), sum(since.filter((movement) => movement.atOnce)), sum(moved.filter((movement) => movement.own || !movement.early))].includes(says.get(row)!) : sum(cells) !== 0;
       }).sort();
       if (off.length > 0) {
+        // (FOR A TRIAGE — `TM_FUZZ_CELLS=1` beside `TM_FUZZ_REPLAY`: the dossier's lines and every event behind the tile. To the
+        //  error stream: the console is silent while a game is played.)
+        if (process.env.TM_FUZZ_CELLS !== undefined) {
+          const say = (line: string) => process.stderr.write(`${line}\n`);
+          say(`── the cells ${tiles.map((tile) => tile.space).join(', ')} said`);
+          tiles.forEach((tile) => linesOf(tile.preview).forEach((fact) => say(`   ${fact.id} · ${fact.timing} · ${JSON.stringify(fact.recipient)} · ${JSON.stringify(fact.delta ?? null)} · ${fact.source?.id ?? ''}${fact.answers === undefined ? '' : ` · answers ${fact.answers}`}`)));
+          say('── the events behind');
+          behind.forEach((event) => say(`   #${event.id}${event.parentId === undefined ? '' : ` ← ${event.parentId}`} ${event.type} ${event.player ?? ''} ${JSON.stringify(event.source ?? {})} ${event.trigger ?? ''} ${event.space ?? ''} ${JSON.stringify(event.impact)}`));
+        }
         out.push({seat: placed.seat, parts: [String(placed.card ?? 'no card'), off.map((row) => row.replace(/^(?!you)[a-z]+\//, 'other/')).join('+')],
           what: `the cell ${placed.space} (${placed.card ?? 'no card'}) said ${off.map((row) => `${row} ${says.get(row) ?? 0}`).join(', ')} and the tile paid ${off.map((row) => `${row} ${sum(pays.get(row) ?? [])}`).join(', ')}`});
       }
