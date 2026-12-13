@@ -30147,6 +30147,8 @@ body.con-start-barshold .con-status {
        sides: the step stays centred on the zone, as the cards do. */
     &__embed--sourced .con-task-host--embedded .con-task__body:not(:has(.con-cards__strip)) {
         padding-inline: calc(320px * 0.42 * var(--con-ui-scale, 1) + 1.6rem);
+        /* …level with the source it answers, never pinned to the zone's top over an empty screen. */
+        justify-content: center;
     }
     /* THE SOURCE SEAT — absolutely placed, so it costs the step no width: it
        is CONTEXT, and context must not shrink the thing it is context for.
