@@ -446,6 +446,20 @@ of the same card), and a request for the card already seated is a no-op.
 Every flight carries an episode token; a continuation whose token is stale
 applies NOTHING (it only disposes its own proxies).
 
+**EVERY STEP ASKS FOR ITS SOURCE** (2026-12-13). A step that comes on screen in
+this workspace — the drawn cards, a pick, a payment, a woken effect — asks the
+seat for the card it belongs to (`seatStepSource`, the reaction that also lets
+the room go). A draw's own event asked alone before that, at its edge: a payment
+has no such event (Galilean Mining's 5 M€), and the event of a project played
+from the hand step had passed before the claim came to the start (#412). Nobody
+asked, so the card stayed on «РАЗЫГРАНО», and the shelf that waits for its card
+to be taken lay over the step. Where the ANSWER asks the play's own question
+(`playClaimAnswersFor` — the list the shell's reconciler reads), the hero flies
+straight into the seat (`seatFromAnswer`): one flight. A step that stands with
+its card still on the shelf after the take is over names itself:
+`invariant/start-step:source-unseated`. The surfaces of a step stand clear of
+the seat by measuring it (`sourceSeatReservePx`).
+
 **A HAND-OVER IS ONE TURN** (2026-12-01 — the autopilot's `opening-disagree`,
 game 170002). The scene says what it serves from what moves and what stands,
 and a flush between two writes is a reading of it: a stage begun whose card did

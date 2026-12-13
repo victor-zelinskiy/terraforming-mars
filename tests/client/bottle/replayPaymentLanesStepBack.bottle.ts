@@ -7,6 +7,11 @@
  * pays as M€) with Galilean Mining, whose play asks to pay 5 M€. On the payment the player steps a lane down with LB
  * (nothing sent), B minimizes (the question stays the server's, nothing sent), the player comes back and pays with the
  * lit commit. The server takes exactly 5 M€ of value, and Galilean Mining's titanium production stands.
+ *
+ * …AND THE STEP STANDS IN ONE ROOM, whichever way the player came to it: its source (Galilean Mining) in the seat, the
+ * shelf «РАЗЫГРАНО» stepped back. A step was seated by a DRAW's event alone — a payment has none: on the first showing
+ * the seat was empty and the shelf lay over the lanes, and after B and back the same step stood as it should (found by
+ * the page itself, the freeze gate of 2026-12-13).
  */
 import {expect} from 'chai';
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
@@ -66,6 +71,15 @@ describe('replay · LB and B on a payment\'s lanes (pilot rule stepped-commit)',
     }
     expect(payBar(), `the lanes stand (bar «${live.bar()}», frames ${live.frames().join(' > ')})`).to.equal(true);
     await live.advance(1_500);
+    const doc = (): Document => (globalThis as unknown as {window: {document: Document}}).window.document;
+    const room = () => ({
+      source: doc().querySelector('[data-embed-source-slot]')?.getAttribute('data-start-seat-card') ?? 'nobody',
+      // (The release is a tween's own inline visibility — `runPlayedDockRelease`.)
+      shelf: doc().querySelector<HTMLElement>('.con-splayed')?.style.visibility === 'hidden' ? 'released' : 'stands',
+    });
+    const STEP_ROOM = {source: CardName.GALILEAN_MINING, shelf: 'released'};
+    expect(await live.until(() => room().source === STEP_ROOM.source && room().shelf === STEP_ROOM.shelf, 6_000, 100),
+      `the payment stands beside its source, the shelf has stepped back (${JSON.stringify(room())})`).to.equal(true);
     const me = () => live.view()?.thisPlayer;
     const before = {megacredits: me()?.megacredits ?? 0, heat: me()?.heat ?? 0, titanium: me()?.titaniumProduction ?? 0};
     const sentBefore = posts(live);
@@ -76,7 +90,6 @@ describe('replay · LB and B on a payment\'s lanes (pilot rule stepped-commit)',
       steps.push(`${what}: bar «${live.bar().replace(/\s+/g, ' ').slice(0, 70)}»`);
     };
     // The lanes as the payment shows them: which unit, how many leave, which row the cursor is on.
-    const doc = (): Document => (globalThis as unknown as {window: {document: Document}}).window.document;
     const lanes = (): Array<{unit: string, used: number, focused: boolean}> => [...doc().querySelectorAll('.con-payrow[data-pay-unit]')].map((row) => ({
       unit: row.getAttribute('data-pay-unit') ?? '',
       used: Number(row.querySelector('.con-payrow__used')?.textContent?.trim() ?? 'NaN'),
@@ -100,6 +113,7 @@ describe('replay · LB and B on a payment\'s lanes (pilot rule stepped-commit)',
       await press(live.offered().some((o) => o.key === 'Enter') ? 'Enter' : 'Escape', 'back', 1_200);
     }
     expect(payBar(), `the player is back on the lanes (${steps.join(' / ')})`).to.equal(true);
+    expect(room(), 'the same room as on the first showing').to.deep.equal(STEP_ROOM);
     // The commit the bar lights: X «Pay» once lit; otherwise RT (MAX) pours the lane in focus first.
     const age = truth().gameAge;
     for (let i = 0; i < 6 && truth().gameAge === age; i++) {
