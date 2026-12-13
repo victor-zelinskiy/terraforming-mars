@@ -330,6 +330,10 @@ jobs:
       - name: The coverage map
         if: ${{ !cancelled() }}
         run: node scripts/ci/censusCoverage.mjs census --only console/ --frame tv --unseen --json census-coverage.json > census-coverage.txt || echo 'the coverage map could not be read' > census-coverage.txt
+      # (…AND BY STATE: what a component's own file can draw and no 4K screen at rest ever did.)
+      - name: The states' map
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/censusCoverage.mjs census --states --only console/ --frame tv --unseen --json census-states.json > census-states.txt || echo 'the map of the states could not be read' > census-states.txt
       # (`file: no` — the first reading of a new source: reported, laid into the baseline by hand, filed from the next one.)
       # (…and a stand of named specs is read by eye: its branch is not landed, nothing of it is a ticket.)
       - name: Findings
@@ -348,6 +352,7 @@ jobs:
             echo '#### What the census reached — the 4K mode first (console components drawn at rest, by frame)'
             echo '```'
             head -n 17 census-coverage.txt 2>/dev/null || echo 'no coverage map'
+            head -n 2 census-states.txt 2>/dev/null || echo 'no map of the states'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
@@ -360,5 +365,7 @@ jobs:
             census-report.txt
             census-coverage.json
             census-coverage.txt
+            census-states.json
+            census-states.txt
           if-no-files-found: warn
           retention-days: 30
