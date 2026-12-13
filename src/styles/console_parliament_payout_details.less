@@ -180,15 +180,20 @@ html.con-profile-tv .con-sitpd {
     /* A COLUMN OF THE COUCH IS WIDE AND NOT TALL: one fact under another left two thirds of every column empty and put ИТОГО —
        the number this step is for — under the edge. The influence and what it meant, a source and what it paid, stand in one
        line while the column holds them, and fold where it does not (five seats). */
-    &__influence { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; }
+    /* (By the FIRST LINE, never by the middle of what it holds: beside a seat whose influence has a second source «Карьера» stood
+       half a line lower, and «ИТОГО» beside a total that folds. Each is let down to the middle of the number it stands by.) */
+    &__influence { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: .4rem 1.1rem; }
+    .con-sitpd__influence > :is(.con-sitpd__composition, .con-sitpd__grant) { margin-top: .4rem; }
+    .con-sitpd__influence > .con-sitpd__meaning { margin-top: .15rem; }
     /* (The blocks share their rows' height, and a folded block SPREAD its lines over it: «ВЛИЯНИЕ» stood at three heights in
        three columns. The lines start at the top.) What the number is made of folds BESIDE it, never under it: two lines given
        back to ИТОГО in the column that has the most to say. */
     &__influence, &__line, &__total { align-content: flex-start; }
     &__composition { max-width: ~"calc(100% - 4.4rem)"; gap: .15rem .8rem; }
     &__influence > .con-sitpd__influence-total + .con-sitpd__composition { margin-left: -.35rem; }
-    &__term { white-space: normal; }
+    &__term { white-space: normal; text-wrap: balance; }
     .con-sitpd__influence > .con-sitpd__kicker { flex: 0 0 100%; }
     &__line { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem 1.1rem; padding: .2rem 0; }
-    &__total { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
+    &__total { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: .3rem .8rem; }
+    .con-sitpd__total > .con-sitpd__kicker { margin-top: .55rem; }
 }
