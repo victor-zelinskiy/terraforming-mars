@@ -16,6 +16,7 @@ import {delegateFigurePx} from '@/client/components/playerToken/delegateFigureSi
 import {emptyParliamentView, ParliamentSlotVm, ParliamentViewVm} from '@/client/console/parliament/consoleParliamentModel';
 import {parliamentFlow, resetParliamentFlow, setParliamentRootEl} from '@/client/console/parliament/consoleParliamentFlow';
 import {ParliamentInspectRequest} from '@/client/console/parliament/parliamentInspect';
+import {DelegateTargetProjection} from '@/common/models/PlayerInputModel';
 import ConsoleParliamentSeatPick from '@/client/components/console/parliament/ConsoleParliamentSeatPick.vue';
 
 // The delegate figure and the controller glyph are their own specs' subjects; this one reads what the stage HANDS them.
@@ -105,22 +106,35 @@ describe('ConsoleParliamentSeatPick — the chairman seat stage', () => {
     resetParliamentFlow();
   });
 
-  it('three roots, in order: the head, the transaction for the focused card, the commit plate', () => {
-    const {wrapper} = stage();
-    const roots = Array.from((wrapper.element as Element).children).map((el) => el.className);
-    expect(roots).to.deep.eq(['con-parl__stage-head', 'con-parl__stage-body', 'con-parl__cta con-parl__cta--ready']);
-    expect(wrapper.find('.con-parl__stage-title').text()).to.eq($t('You completed the chairman quest'));
-
-    const rows = wrapper.findAll('.con-parl__txn-row');
-    expect(rows.map((r) => r.find('.con-parl__chip-dim').text())).to.deep.eq([$t('Resolution'), $t('Your delegates there'), $t('Chairman seat')]);
-    expect(rows[0].find('b').text(), 'the focused card by its printed name').to.eq($t('Spec law'));
-    expect(rows[1].find('b').text(), 'the card gives ONE delegate up').to.eq('2 → 1');
-    expect(rows[2].find('b').text()).to.eq($t('yours'));
-    // The seat's figure is the viewer's own, at the transaction's scale.
+  it('ONE panel: whose figure, off which resolution, to the chair — and what it costs, the server\'s rows', () => {
+    const target: DelegateTargetProjection = {
+      party: PartyName.GREENS, place: 'resolution', owner: RED, count: 2, returnsTo: 'reserve', total: {current: 3, resulting: 2},
+      leader: {current: RED, resulting: BLUE}, effectsLost: [PartyName.GREENS],
+    };
+    const {wrapper} = stage({targets: [target], ownerName: (owner: string) => owner === RED ? 'Anna' : 'Boris'});
+    expect((wrapper.element as Element).children.length, 'one root').to.eq(1);
+    const root = wrapper.find('[data-parl-seat-pick]');
+    expect(root.classes()).to.include('con-parl__delegate');
+    expect(root.find('.con-parl__delegate-kicker').text()).to.eq($t('Chairman seat'));
+    expect(root.find('[data-parl-seat-from]').text()).to.contain($t('Spec law'));
+    expect(root.find('.con-parl__delegate-dest').text()).to.contain($t('To the chairman seat'));
+    expect(root.find('.con-parl__delegate-lead').text()).to.contain($t('All your delegates are on resolutions. Choose which one gives a delegate up for the seat.'));
+    const facts = root.findAll('[data-parl-seat-facts] .con-parl__fact').map((row) => row.text().replace(/\s+/g, ' '));
+    expect(facts).to.have.length(3);
+    expect(facts[0]).to.contain('3').and.to.contain('2');
+    expect(facts[1], 'the leader it hands the resolution to').to.contain('Boris');
+    expect(facts[2]).to.contain($t('Lost'));
+    expect(root.find('[data-seeded-mark]').exists(), 'three candidates: no sole mark').to.eq(false);
     const figure = wrapper.findComponent(DelegateStub);
     expect(figure.props('color')).to.eq(RED);
-    expect(figure.props('size')).to.eq(delegateFigurePx(18));
+    expect(figure.props('size')).to.eq(delegateFigurePx(52));
     expect(wrapper.findComponent(GlyphStub).props('control')).to.eq('confirm');
+  });
+
+  it('a sole candidate is SHOWN and marked; a prompt without the server\'s rows says no figure of its own', () => {
+    const {wrapper} = stage({seatCandidates: [0]});
+    expect(wrapper.find('[data-seeded-mark]').text()).to.eq($t('The only target'));
+    expect(wrapper.findAll('[data-parl-seat-facts] .con-parl__fact')).to.have.length(0);
   });
 
   it('a spectator has no figure for the seat; the plate follows the flow\'s stage — ready, then busy with its own word', async () => {
@@ -175,7 +189,7 @@ describe('ConsoleParliamentSeatPick — the chairman seat stage', () => {
     const {held} = stage();
     expect(held.value, 'the parent\'s ref is set').to.not.eq(null);
     expect(Object.keys(held.value!), 'exactly what the stage exposes').to.deep.eq(['handleIntent']);
-    const leaked = ['view', 'slot', 'viewerColor', 'seatCandidates', 'flow', 'submit', 'inspect', 'figurePx', 'resolutionTitle']
+    const leaked = ['view', 'slot', 'viewerColor', 'seatCandidates', 'targets', 'flow', 'submit', 'inspect', 'facts', 'placeLine']
       .filter((key) => (held.value as unknown as Record<string, unknown>)[key] !== undefined);
     expect(leaked).to.deep.eq([]);
 
