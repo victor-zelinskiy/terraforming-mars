@@ -128,7 +128,7 @@ describe('ConsoleCardActions — nothing to filter is not a filtered-out list', 
     expect(w.find('.con-cardactions__filters').exists()).to.eq(true);
     expect(w.find('.con-cardactions__head-stats').exists()).to.eq(true);
     expect(w.find('.con-cardactions__empty-filters').exists()).to.eq(true);
-    expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => c.label)).to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
+    expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => c.label)).to.deep.eq(['Reset filter', 'Availability', 'Activation', 'Close']);
     w.unmount();
   });
 
@@ -153,7 +153,7 @@ describe('ConsoleCardActions — nothing to filter is not a filtered-out list', 
     expect(w.find('.con-cardactions__empty-title').text()).to.eq('No actions match the filter');
     expect(w.find('.con-cardactions__filters').exists()).to.eq(true);
     expect(w.find('.con-cardactions__empty-filters').exists()).to.eq(true);
-    expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => c.label)).to.deep.eq(['Reset', 'Availability', 'Activation', 'Close']);
+    expect((consolePanelUi.byOwner.cardActions ?? []).map((c) => c.label)).to.deep.eq(['Reset filter', 'Availability', 'Activation', 'Close']);
     w.unmount();
   });
 

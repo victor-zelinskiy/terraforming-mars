@@ -97,7 +97,7 @@ describe('ConsoleEffectsExplorer — the surface\'s own life, and what a parent 
     expect(w.find('[data-effect-key]').exists()).to.eq(false);
     expect(w.find('.con-efx__empty-filters').text()).to.eq('Hidden by the active filter');
     expect(ui.focusKey).to.eq('');
-    expect(bar(ui)).to.deep.eq(['Players', 'Reset', 'To overview', 'Close']);
+    expect(bar(ui)).to.deep.eq(['Players', 'Reset filter', 'To overview', 'Close']);
     (w.vm as unknown as ExplorerReach).handleIntent({kind: 'press', button: 'stickR'});
     await nextTick();
     expect(ui.familyFilter).to.eq('all');
