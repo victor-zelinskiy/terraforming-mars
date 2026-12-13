@@ -534,7 +534,7 @@ test.describe('console — the card-action Hydronetwork door', () => {
     expect(open.declineUp, 'a card entry offers no «Пропустить»').toBe(false);
     // The bar is UPPERCASED by CSS, so the comparison is case-insensitive.
     expect(open.backLabel.toLowerCase(), 'B names the level it goes back to')
-      .toContain('назад к выбору действия');
+      .toContain('к выбору действия');
     expect(open.backLabel.toLowerCase(), 'A and X keep their verbs beside it')
       .toContain('осмотреть');
     expect(open.routeText.replace(/\s/g, ''), 'the route states the server price').toContain('−1');

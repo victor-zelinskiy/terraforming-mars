@@ -257,6 +257,8 @@ export type OvCardsPlayerSummary = {
   /** The CANONICAL «Карты» category value — the same number the ceremony and
    *  the Score tab show (positives + the bot's normalised parts). */
   cardsVp: number;
+  /** The points its cards TAKE AWAY (≤ 0): their rows stand in the same list, and a filter that said «1 ПО» over «+1» and «−16» read as a wrong sum. */
+  penaltyVp: number;
   count: number;
   kinds: Record<CardVictoryPointsKind, number>;
 };
@@ -635,7 +637,8 @@ function buildTimeline(model: EndgameModel, egVm: ConsoleEndgameVm): OvTimeline 
       leadChanges: model.timeline?.leadChanges,
       tookLeadGen: model.winnerTookLeadGen,
       wireToWire: model.timeline?.wireToWire === true,
-      finalSurge: surge !== undefined && surgePlayer !== undefined && surge.gain >= 8 ?
+      // (THE fastest is one: two seats that gained the same are no race won by the first of the list.)
+      finalSurge: surge !== undefined && surgePlayer !== undefined && surge.gain >= 8 && surge.gain > surge.bestOtherGain ?
         {color: surge.color, name: surgePlayer.name, gain: surge.gain} : undefined,
     },
   };
@@ -745,6 +748,7 @@ function buildCards(model: EndgameModel, egVm: ConsoleEndgameVm): OvCards {
       name: p.name,
       isBot: bots.has(p.color),
       cardsVp: cardsCategory?.values[p.color] ?? 0,
+      penaltyVp: p.penaltyCards.reduce((sum, c) => sum + c.victoryPoint, 0),
       count: p.topCards.length + p.penaltyCards.length + botRows.length,
       kinds,
     });

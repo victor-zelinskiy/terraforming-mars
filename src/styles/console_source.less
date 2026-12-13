@@ -102,6 +102,8 @@
         color: fade(#cfe6fb, 88%);
     }
     &__plate-sep { color: fade(@con-cyan, 60%); }
+    /* (In the narrow dossier the card's name takes its own line: the dot stood alone after «ПОСТАВЛЕНО». Case and weight part the two.) */
+    .con-context__placed &__plate-sep { display: none; }
     /* A CELL source's printed face — its bonus icons after the name, the scene badge's own reading (never a frame). */
     &__plate-cell {
         display: inline-flex;
