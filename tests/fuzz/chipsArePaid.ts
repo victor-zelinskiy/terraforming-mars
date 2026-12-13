@@ -173,6 +173,17 @@ function leftAlone(preview: ActionPreview, kind: 'play' | 'action', branch: Acti
   return out;
 }
 
+/**
+ * The chains of one answer, with every act of the WORLD GOVERNMENT asked from inside them (World Government Advisor). The
+ * government's step is told under a root of its own, whose parent is the card's action (`Game.wgtAct`) — and what the
+ * table answers to it, Aphrodite's 2 M€ for a Venus step, is what the card's composer foretold (#427).
+ */
+function withTheWorldsActs(roots: ReadonlySet<number>, events: ReadonlyArray<GameEvent>): ReadonlySet<number> {
+  const inside = new Set(events.filter((event) => roots.has(event.correlationId)).map((event) => event.id));
+  const acts = events.filter((event) => event.type === 'action' && event.category === 'solar-phase' && event.parentId !== undefined && inside.has(event.parentId));
+  return acts.length === 0 ? roots : new Set([...roots, ...acts.map((event) => event.correlationId)]);
+}
+
 type Reading = {title: string, rows: Rows, whole: boolean, leftAlone: ReadonlySet<string>};
 
 /** The rows that part: every one the chips name — and, where nothing is left to choose or to place, one they do not. */
@@ -284,6 +295,7 @@ export class ChipsArePaid {
     const standing = new Set(game.openEventCorrelations());
     for (let i = this.open.length - 1; i >= 0; i--) {
       const pending = this.open[i];
+      pending.roots = withTheWorldsActs(pending.roots, events);
       if ([...pending.roots].some((root) => standing.has(root))) {
         continue;
       }
