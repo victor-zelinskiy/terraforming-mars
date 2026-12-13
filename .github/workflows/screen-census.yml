@@ -25,6 +25,9 @@ name: Screen census
 # to 120 screens a test); a red spec is the E2E workflow's to judge, never this one's. ~12 runner-hours: a weekly
 # spend, never a nightly one. `file: no` reads and reports and files NOTHING — the first reading of a new source is
 # laid into the baseline by hand before its classes are filed.
+#
+# …AND A STAND OF NAMED SPECS (`specs: console-payment-panel console-red-lawyers`): the screens a cure touches, with their
+# pictures, on this branch's build — one job, read by eye before the cure lands.
 
 on:
   workflow_dispatch:
@@ -49,6 +52,10 @@ on:
         type: choice
         options: ['no', 'yes']
         default: 'no'
+      specs:
+        description: 'A STAND: only these specs, with pictures (names of tests/e2e without `.spec.ts`, a space between)'
+        required: false
+        default: ''
       shots:
         description: 'A PICTURE of every screen of the suite (jpg, ~0.4 MB each, in the artifacts) — for the review by eye'
         required: false
@@ -241,9 +248,57 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  stand:
+    name: Census · a stand of named specs
+    needs: plan
+    if: ${{ inputs.specs != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        run: bash scripts/ci/install-chromium.sh
+      # (A red spec is said by the list, and the pictures are uploaded whatever it ends in. A name no spec answers is red at once.)
+      - name: The named specs under the census
+        env:
+          SPECS: ${{ inputs.specs }}
+          TM_E2E_VISUAL_CENSUS: '1'
+          TM_E2E_SCREEN_CENSUS_MAX: '120'
+          TM_E2E_CENSUS_PROFILE: tv
+          TM_E2E_DEFAULT_VIEWPORT: 1920x1080
+          TM_E2E_SCREEN_CENSUS_SHOTS: '1'
+        run: |
+          FILES=()
+          for name in $SPECS; do
+            file="tests/e2e/${name}.spec.ts"
+            [ -f "$file" ] || { echo "::error::no such spec: ${name}"; exit 1; }
+            FILES+=("$file")
+          done
+          npx playwright test "${FILES[@]}" --workers=1 --retries=0 --reporter=list,github
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: census-${{ github.run_id }}-${{ github.run_attempt }}-stand
+          path: test-results/census
+          if-no-files-found: warn
+          retention-days: 14
+
   report:
     name: Report · the census of games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
-    needs: [plan, census, tour, suite]
+    needs: [plan, census, tour, suite, stand]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -276,8 +331,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/ci/censusCoverage.mjs census --only console/ --frame tv --unseen --json census-coverage.json > census-coverage.txt || echo 'the coverage map could not be read' > census-coverage.txt
       # (`file: no` — the first reading of a new source: reported, laid into the baseline by hand, filed from the next one.)
+      # (…and a stand of named specs is read by eye: its branch is not landed, nothing of it is a ticket.)
       - name: Findings
-        if: ${{ !cancelled() && inputs.file != 'no' }}
+        if: ${{ !cancelled() && inputs.file != 'no' && inputs.specs == '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/findings.mjs file ci-findings-census.json
