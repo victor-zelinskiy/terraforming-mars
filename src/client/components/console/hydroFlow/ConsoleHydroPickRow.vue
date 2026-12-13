@@ -40,10 +40,8 @@
            card's action group. -->
       <span v-else-if="kind === 'reuse-action' && card !== undefined && node !== undefined"
             class="con-composer__repeatpick con-hydro__pick-action">
-        <span class="con-composer__repeatpick-graphic card-container" v-i18n v-strip-action-prefix>
-          <CardRenderEffectBoxComponent v-if="node.actionNode !== undefined" :effectData="node.actionNode" />
-          <CardRenderData v-else-if="node.renderRoot !== undefined" :renderData="node.renderRoot" />
-          <span v-else class="con-composer__graphic-text">{{ node.text }}</span>
+        <span class="con-composer__repeatpick-graphic" v-i18n v-strip-action-prefix>
+          <ConsoleCardFormula :node="node.actionNode" :root="node.renderRoot" :text="node.text" textClass="con-composer__graphic-text" />
         </span>
         <span class="con-composer__repeatpick-name">{{ $t(card) }}</span>
         <span class="con-hydro__bonus-tick" aria-hidden="true"></span>
@@ -103,8 +101,7 @@
 import {computed, PropType} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {ActionGroup} from '@/client/components/actions/actionExtraction';
-import CardRenderEffectBoxComponent from '@/client/components/card/CardRenderEffectBoxComponent.vue';
-import CardRenderData from '@/client/components/card/CardRenderData.vue';
+import ConsoleCardFormula from '@/client/components/console/ConsoleCardFormula.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import {$t} from '@/client/directives/i18n';

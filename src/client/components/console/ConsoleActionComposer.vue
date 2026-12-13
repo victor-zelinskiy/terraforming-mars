@@ -565,10 +565,8 @@
                   <span class="con-composer__row-empty">↳ {{ $t('The action to repeat is chosen after confirming') }}</span>
                 </div>
                 <div v-else-if="repeatResult !== undefined" class="con-composer__repeatpick" data-composer-repeat-slot>
-                  <div class="con-composer__repeatpick-graphic card-container" v-i18n v-strip-action-prefix>
-                    <CardRenderEffectBoxComponent v-if="repeatNode !== undefined && repeatNode.actionNode !== undefined" :effectData="repeatNode.actionNode" />
-                    <CardRenderData v-else-if="repeatNode !== undefined && repeatNode.renderRoot !== undefined" :renderData="repeatNode.renderRoot" />
-                    <span v-else class="con-composer__graphic-text">{{ repeatNode !== undefined ? repeatNode.text : '' }}</span>
+                  <div class="con-composer__repeatpick-graphic" v-i18n v-strip-action-prefix>
+                    <ConsoleCardFormula :node="repeatNode?.actionNode" :root="repeatNode?.renderRoot" :text="repeatNode?.text" textClass="con-composer__graphic-text" />
                   </div>
                   <span class="con-composer__repeatpick-name" data-composer-repeat-name>{{ $t(repeatResult.chosenCard) }}</span>
                 </div>
@@ -1154,8 +1152,7 @@ import {paymentLanes, megacreditsAvailable, paymentCovers, paymentFromCounts, in
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
 import {CountedWhy, countedWhyOf, discountWhyOf} from '@/client/console/countedPlay';
-import CardRenderEffectBoxComponent from '@/client/components/card/CardRenderEffectBoxComponent.vue';
-import CardRenderData from '@/client/components/card/CardRenderData.vue';
+import ConsoleCardFormula from '@/client/components/console/ConsoleCardFormula.vue';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
 import ConsoleVariantChoice from '@/client/components/console/foundation/ConsoleVariantChoice.vue';
 import ConsoleDeclinePlate from '@/client/components/console/foundation/ConsoleDeclinePlate.vue';

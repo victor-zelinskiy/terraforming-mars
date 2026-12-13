@@ -42,7 +42,7 @@ describe('the Hydronetwork pre-select row', () => {
      *  («производство M€ ИЛИ 2 титана») and must survive. */
     it('keeps an OR that belongs to the branch itself', () => {
       const w = mountRow({card: CardName.ASTEROID_RIGHTS, node: nodeOf(CardName.ASTEROID_RIGHTS, 1)});
-      expect(w.findAll('.card-or'), 'the branch\'s own two outcomes').to.have.length(1);
+      expect(w.findAll('.pcard-sym--or'), 'the branch\'s own two outcomes').to.have.length(1);
       w.unmount();
     });
 

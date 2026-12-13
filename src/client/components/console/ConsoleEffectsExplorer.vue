@@ -156,11 +156,8 @@
                   </span>
                   <span class="con-efx__effbody">
                     <span class="con-efx__canvas">
-                      <span v-if="ftileEffectNode(tile) !== undefined" class="con-efx__graphic card-container" v-i18n v-strip-effect-prefix>
-                        <CardRenderEffectBoxComponent :effectData="ftileEffectNodeOf(tile)" />
-                      </span>
-                      <span v-else-if="ftileRenderRoot(tile) !== undefined" class="con-efx__graphic card-container" v-i18n v-strip-effect-prefix>
-                        <CardRenderData :renderData="ftileRenderRootOf(tile)" />
+                      <span v-if="ftileEffectNode(tile) !== undefined || ftileRenderRoot(tile) !== undefined" class="con-efx__graphic" v-i18n v-strip-effect-prefix>
+                        <ConsoleCardFormula :node="ftileEffectNode(tile)" :root="ftileRenderRoot(tile)" :text="ftileCanvasText(tile)" textClass="con-efx__graphic-text" />
                       </span>
                       <!-- A PARTY's effect is its printed formula, the emblem before it (the tile stood half empty with the emblem
                            alone); the LAW has no single block to draw — its party's emblem stands where the graphic would. -->
@@ -276,13 +273,9 @@
                       </span>
                       <span class="con-efx__effbody">
                         <span class="con-efx__canvas">
-                          <span v-if="tile.entry.effectNode !== undefined" class="con-efx__graphic card-container" v-i18n v-strip-effect-prefix>
-                            <CardRenderEffectBoxComponent :effectData="tile.entry.effectNode" />
+                          <span class="con-efx__graphic" v-i18n v-strip-effect-prefix>
+                            <ConsoleCardFormula :node="tile.entry.effectNode" :root="tile.entry.renderRoot" :text="tile.entry.text" textClass="con-efx__graphic-text" />
                           </span>
-                          <span v-else-if="tile.entry.renderRoot !== undefined" class="con-efx__graphic card-container" v-i18n v-strip-effect-prefix>
-                            <CardRenderData :renderData="tile.entry.renderRoot" />
-                          </span>
-                          <span v-else class="con-efx__graphic"><span class="con-efx__graphic-text" v-i18n v-strip-effect-prefix>{{ tile.entry.text }}</span></span>
                         </span>
                         <span v-if="tileDesc(tile) !== ''" class="con-efx__desc-slot">
                           <span class="con-efx__desc" :class="'con-efx__desc--' + tileDescTier(tile)" v-i18n v-strip-effect-prefix>{{ tileDesc(tile) }}</span>
@@ -373,13 +366,9 @@
               <div v-if="!forecastMode || detailEntry !== undefined" class="con-efx__rule" data-unfold-item>
                 <span class="con-efx__rule-label" v-i18n>Effect</span>
                 <div class="con-efx__rule-canvas">
-                  <div v-if="detailEffectNode !== undefined" class="con-efx__rule-graphic card-container" v-i18n v-strip-effect-prefix>
-                    <CardRenderEffectBoxComponent :effectData="detailEffectNode" />
+                  <div class="con-efx__rule-graphic" v-i18n v-strip-effect-prefix>
+                    <ConsoleCardFormula :node="detailEffectNode" :root="detailRenderRoot" :text="detailEntry?.text" textClass="con-efx__graphic-text" />
                   </div>
-                  <div v-else-if="detailRenderRoot !== undefined" class="con-efx__rule-graphic card-container" v-i18n v-strip-effect-prefix>
-                    <CardRenderData :renderData="detailRenderRoot" />
-                  </div>
-                  <div v-else class="con-efx__rule-graphic"><span class="con-efx__graphic-text" v-i18n v-strip-effect-prefix>{{ detailEntry?.text }}</span></div>
                 </div>
                 <p v-if="detailRule !== ''" class="con-efx__rule-text" v-i18n v-strip-effect-prefix>{{ detailRule }}</p>
                 <p v-if="detailPolitical !== undefined" class="con-efx__rule-access" :class="{'con-efx__rule-access--warn': detailPolitical.access.tone === 'warn'}" data-efx-access>{{ accessText({label: detailPolitical.access.key, params: detailPolitical.access.params}) }}</p>
@@ -516,8 +505,7 @@ import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScr
 import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
 import ConsoleEffectSummary from '@/client/components/console/ConsoleEffectSummary.vue';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
-import CardRenderEffectBoxComponent from '@/client/components/card/CardRenderEffectBoxComponent.vue';
-import CardRenderData from '@/client/components/card/CardRenderData.vue';
+import ConsoleCardFormula from '@/client/components/console/ConsoleCardFormula.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ColonyFleetIcon from '@/client/components/colonies/ColonyFleetIcon.vue';
 import PremiumPartyRequirementGlyph from '@/client/components/premiumCard/PremiumPartyRequirementGlyph.vue';
@@ -1160,15 +1148,8 @@ function ftileEntry(tile: ForecastTileVm): EffectEntry | undefined {
 function ftileEffectNode(tile: ForecastTileVm): ICardRenderEffect | undefined {
   return ftileEntry(tile)?.effectNode;
 }
-/** The template's non-optional binding — called only behind the v-if. */
-function ftileEffectNodeOf(tile: ForecastTileVm): ICardRenderEffect {
-  return ftileEffectNode(tile) as ICardRenderEffect;
-}
 function ftileRenderRoot(tile: ForecastTileVm): ICardRenderRoot | undefined {
   return ftileEntry(tile)?.renderRoot;
-}
-function ftileRenderRootOf(tile: ForecastTileVm): ICardRenderRoot {
-  return ftileRenderRoot(tile) as ICardRenderRoot;
 }
 /** The tile's TITLE — the source card (an i18n key), the rule's name, the
  *  cardless remainder, or the branch the empty row belongs to. */

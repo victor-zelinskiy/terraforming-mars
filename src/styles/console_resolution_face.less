@@ -51,6 +51,17 @@
     &__mech .pcard-effect { flex-wrap: nowrap; }
     &__mech .pcard-effect__part { min-width: 0; }
     &--compact &__mech { zoom: var(--con-pformula-zoom, calc(0.46 * var(--con-ui-scale, 1))); }
+    /* A CARD'S formula outside its card (ConsoleCardFormula): the host's well is its frame — no second one inside it. Its
+       glyphs are the size the tiles always drew (30), its zoom is the host's own. THE WORDS OF A FORMULA TAKE LINES, NOT
+       WIDTH: a formula is as wide as its content and the stage scales it to fit — «все ваши бонусы колоний» on one line was two
+       thirds of the whole, and the scale that let it in painted the words AND the icons beside them under the couch's floor. */
+    &--bare {
+        --con-pformula-zoom: 1;
+        .con-pformula__mech { --pcard-mech-icon: 30px; --pcard-mech-font: 18px; }
+        .pcard__mech { padding: 0; }
+        .pcard-effect { padding: 0; border: none; background: none; box-shadow: none; }
+        .pcard-mi__text--uc { max-width: 8em; white-space: normal; text-align: center; text-wrap: balance; }
+    }
     /* Not held: the mechanic RECEDES a step, never below reading contrast — the state carries the difference. */
     &--dim .pcard__mech { opacity: .9; }
 }
