@@ -123,7 +123,8 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     expect(step, 'a branch reads main after its own').to.contain('[ "$REFS" = main ] || REFS="$REFS main"');
     expect(step, 'every ref is listed').to.contain('--branch "$ref"');
     expect(step, 'a pass is read once').to.contain('[ -d "coverage-history/$id" ] && continue');
-    expect(step.match(/if \[ "\$\(ls coverage-history \| wc -l\)" -ge 10 \]; then break; fi/g), 'ten candidates, wherever they come from (the ledger keeps the comparable ones)').to.have.length(2);
+    expect(step.match(/if window_full; then break; fi/g), 'until the window is there, wherever its passes come from — never a count of any width (a night of one-game repeats)').to.have.length(2);
+    expect(step, '…asked of the ledger itself, for this pass\'s own worlds').to.match(/window_full\(\) \{ node scripts\/ci\/coverage-ledger\.mjs --history coverage-history --expect "[^"]+" --games "\$GAMES" --history-full; \}/);
   });
 
   it('A HISTORY LOOP never ends on a test that can be false: under `bash -e` it is the loop\'s status, and the step dies', () => {

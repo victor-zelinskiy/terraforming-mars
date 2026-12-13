@@ -18,7 +18,7 @@ type Lib = {
   worldLedger: (raw: unknown, world: string) => Map<string, string>,
   worldColumn: (kernel: Kernel, ledger: Map<string, string>) => Column,
   windowOpen: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>, part?: string) => Array<string>,
-  ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown, cards?: Record<string, World>, types?: Record<string, World>}) => Verdict,
+  ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown, cards?: Record<string, World>, types?: Record<string, World>, narrow?: Array<string>}) => Verdict,
   worldTypeLedger: (raw: unknown, world: string) => Map<string, string>,
   typesOfWorld: (files: Array<unknown>, reachable: Array<string>) => (Kernel & {excluded: Array<{type: string, why: string}>}) | undefined,
   worldCardLedger: (raw: unknown, world: string) => Map<string, string>,
@@ -27,6 +27,9 @@ type Lib = {
   comparablePass: (earlier: unknown, games: Record<string, number>) => boolean,
   widerPass: (earlier: unknown, games: Record<string, number>) => boolean,
   readHistory: (dir: string, k: number, games?: Record<string, number>) => Array<{run: number}>,
+  narrowWorlds: (games?: Record<string, number>) => Array<string>,
+  historyFull: (dir: string, k: number, games: Record<string, number>) => boolean,
+  historyOfWorld: (dir: string, k: number, world: string, games?: Record<string, number>) => Array<{run: number}>,
 };
 type Walked = {readLedger: (file: string, world?: string) => {flows: Record<string, string>, frames: Record<string, string>, moves: Record<string, Record<string, string>>}};
 
@@ -129,6 +132,44 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     }
   });
 
+  it('③″ the window is ONE WORLD\'s: a pass of another world takes no place in it, and the workflow fetches earlier passes until it is there — never ten of any width', async () => {
+    const {historyFull, historyOfWorld} = await script<Lib>('ci/coverage-ledger.mjs');
+    const pass = (run: number, games: Record<string, number>) => ({
+      run, whole: true, games, kernel: {worlds: Object.fromEntries(Object.entries(games).map(([w, n]) => [w, {walks: n, walked: []}]))},
+    });
+    const repeat = {browser: 1};
+    const nightly = {bottle: 24, browser: 24, player: 6};
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-full-'));
+    try {
+      const write = (ledger: {run: number}) => {
+        fs.mkdirSync(path.join(dir, String(ledger.run)));
+        fs.writeFileSync(path.join(dir, String(ledger.run), 'coverage-ledger.json'), JSON.stringify(ledger));
+      };
+      for (let run = 300; run < 312; run++) {
+        write(pass(run, {browser: 1}));
+      }
+      expect(historyFull(dir, 3, repeat), 'twelve repeats are no window of a repeat').to.equal(false);
+      expect(historyFull(dir, 3, nightly), '…nor of a whole pass').to.equal(false);
+      write(pass(100, nightly));
+      write(pass(101, {bottle: 24, browser: 24}));
+      write(pass(102, {bottle: 12, browser: 12}));
+      expect(historyFull(dir, 3, repeat), 'two whole ones, a half one').to.equal(false);
+      write(pass(99, nightly));
+      expect(historyFull(dir, 3, repeat), 'three whole ones').to.equal(true);
+      expect(historyFull(dir, 3, nightly), 'the player played only two of them').to.equal(false);
+      write(pass(98, nightly));
+      expect(historyFull(dir, 3, nightly)).to.equal(true);
+      // The night of 2026-12-13: four player's repeats, newer than everything — no point of the browser's window.
+      for (let run = 400; run < 404; run++) {
+        write({...pass(run, {player: 1}), games: {bottle: 1, browser: 1, player: 1}} as {run: number});
+      }
+      expect(historyOfWorld(dir, 5, 'browser', {browser: 1}).map((l) => l.run), 'the whole passes, newest first, then the half one').to.deep.equal([101, 100, 99, 98, 102]);
+      expect(historyOfWorld(dir, 3, 'player', {player: 6}).map((l) => l.run), 'the player\'s own').to.deep.equal([100, 99, 98]);
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true});
+    }
+  });
+
   it('③ the WINDOW: what an earlier whole pass walked is not open; its open count over the ceiling is red, under it a note', async () => {
     const {windowOpen, worldColumn, ledgerVerdict} = await script<Lib>('ci/coverage-ledger.mjs');
     const k = kernel(['flow · a'], ['flow · b', 'flow · c', 'flow · d']);
@@ -144,6 +185,21 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(fell.notes).to.deep.equal(['bottle: the window\'s open keys fell 3 → 1 — lock it in: lower the ceiling']);
     const none = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: world}, ceiling: {}});
     expect(none.reasons.map((r) => r.replace(/ \(.*$/, ''))).to.deep.equal(['bottle: no ceiling for its window\'s open keys']);
+  });
+
+  it('③‴ a NARROW pass proves no window: its open count is a note, the reds it can prove stay red, and a whole pass is judged as ever', async () => {
+    const {ledgerVerdict, narrowWorlds, worldColumn} = await script<Lib>('ci/coverage-ledger.mjs');
+    const world = (rows: Record<string, string>) => ({kernel: kernel(['a'], ['b', 'c']), column: worldColumn(kernel(['a'], ['b', 'c']), ledgerOf(rows)), windowOpen: ['b', 'c']});
+    const ceiling = {open: {browser: 1}};
+    const over = ledgerVerdict({sha: 'x', expect: ['browser'], worlds: {browser: world({})}, ceiling});
+    expect(over.reasons, 'a whole pass').to.have.length(1);
+    const repeat = ledgerVerdict({sha: 'x', expect: ['browser'], worlds: {browser: world({})}, ceiling, narrow: ['browser']});
+    expect(repeat.reasons, 'one game').to.deep.equal([]);
+    expect(repeat.notes[0]).to.match(/stand at 2, the ceiling at 1 — a narrow pass/);
+    const walked = ledgerVerdict({sha: 'x', expect: ['browser'], worlds: {browser: world({a: 'never walked'})}, ceiling, narrow: ['browser']});
+    expect(walked.reasons.join(), 'a declared row one game WALKED still falls').to.match(/«a» is declared unwalkable and this pass WALKED it/);
+    expect(narrowWorlds({bottle: 24, browser: 1, player: 6})).to.deep.equal(['browser']);
+    expect(narrowWorlds(undefined), 'no games named').to.deep.equal([]);
   });
 
   it('a pass is WHOLE only with every world asked for, each with its games — the only kind the window reads', async () => {
