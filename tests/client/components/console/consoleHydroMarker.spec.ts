@@ -207,7 +207,7 @@ describe('consoleHydroMarker', () => {
     detectHydroMarker();
     await runHydroMarker();
     expect(true).to.eq(true);
-  });
+  }).timeout(20_000); // (its net is real time: a budget, never a timing)
 
   it('abort recalls the marker AND resolves a pending gate (never hangs)', async () => {
     armHydroMarker(3, 6, 'purple');
