@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {registerResourceTransferStage, runResourceTransfers, transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {runTransferFlight} from '@/client/console/resourceTransfer/resourceTransferDirector';
 import {unpaintedUnder} from '@/client/console/resourceTransfer/transferEndVisible';
 import {resolveGainIconEnds, resolvePlayGainIconEnds} from '@/client/console/consoleActionCommitMotion';
@@ -99,6 +99,43 @@ describe('a flight end is an object — measured now', () => {
     expect(await fly(), 'the cell is on screen: the token is born on it').eq('painted');
     document.elementsFromPoint = () => [root, document.body, document.documentElement];
     expect(await fly(), 'the Parliament took the board away').eq('unpainted');
+  });
+
+  it('a birth is judged in ITS frame: the board leaves while the token is in the air, and nobody says it was born out of nothing', async () => {
+    // (The autopilot's browser game 251048: an ocean's M€ was born on its cell, the player opened the hand under the
+    // flying coin, and the touchdown asked the birth's place — the bare hull by then.)
+    const cell = document.createElement('div');
+    cell.className = 'board-space';
+    const row = document.createElement('div');
+    root.append(cell, row);
+    box(row, {left: 400, top: 300, width: 80, height: 30});
+    let boardStands = true;
+    document.elementsFromPoint = (x: number, y: number) => x >= 400 && x <= 480 && y >= 300 && y <= 330 ? [row, root] : boardStands ? [cell, root] : [root];
+    const chip = document.createElement('div');
+    const beat = document.createElement('div');
+    root.append(chip, beat);
+    const unstage = registerResourceTransferStage({piece: () => ({chip, beat})});
+    const said: Array<string> = [];
+    const original = console.warn;
+    console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
+    let born: string | undefined;
+    try {
+      await runResourceTransfers({
+        specs: [{channel: 'stock', resource: 'megacredits', amount: 1}], source: {}, origins: [{x: 40, y: 40}],
+        destination: {el: row, fx: 0.5, fy: 0.5}, arrival: 'auto',
+        onLeft: () => {
+          boardStands = false;
+        },
+        onTouchdown: (_spec, report) => {
+          born = report.born;
+        },
+      });
+    } finally {
+      console.warn = original;
+      unstage();
+    }
+    expect({born, boardStands}, 'the premise: the token was born on its cell, then the board went').deep.eq({born: 'painted', boardStands: false});
+    expect(said.filter((line) => line.includes('[transfer]'))).deep.eq([]);
   });
 
   it('the ACTION COMMIT\'s origins are the printed icon ELEMENTS (re-measured at the birth), never the points of the press', () => {

@@ -123,7 +123,7 @@ describe('a flight end is an object — the director and the run (source guard)'
   });
 
   it('the SENTINEL speaks in every build — the e2e harness turns it red on every spec', () => {
-    const sentinel = body(run, 'sentinel');
+    const sentinel = body(run, 'touchdownSentinel');
     expect(sentinel).to.include('[transfer] end not painted');
     expect(sentinel, 'never gated on a dev build (the e2e serves a production bundle)').to.not.include('NODE_ENV');
     const harness = fs.readFileSync(path.resolve(__dirname, '..', 'e2e', 'consoleTest.ts'), 'utf8');
