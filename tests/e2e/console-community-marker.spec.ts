@@ -251,10 +251,10 @@ test.describe('console · Arcadian Communities', () => {
 
     const canvas = page.locator('.con-cardactions__tile .con-cardactions__graphic');
     await expect(canvas).toHaveCount(1);
-    await expect.poll(() => canvas.locator('.card-effect-box').count(), {message: 'the action tile must draw its PRINTED graphic (a card-effect-box)'}).toBeGreaterThan(0);
+    await expect.poll(() => canvas.locator('[data-card-formula] .pcard-effect--action').count(), {message: 'the action tile must draw its PRINTED graphic (the action frame of the face)'}).toBeGreaterThan(0);
     await expect.poll(() => canvas.locator('.con-cardactions__graphic-text').count(), {message: '…and not fall back to the prose branch'}).toBe(0);
     // The graphic is really the ACTION half of the corp box (the community
     // cube + «*»), never the sibling EFFECT ("place a tile on a marked area").
-    await expect.poll(() => canvas.locator('.card-effect-box-item [class*="community"]').count(), {message: 'the community token is drawn'}).toBeGreaterThan(0);
+    await expect.poll(() => canvas.locator('[data-card-formula] .pcard-cube').count(), {message: 'the community token is drawn'}).toBeGreaterThan(0);
   });
 });

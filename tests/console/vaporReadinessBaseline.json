@@ -108,6 +108,7 @@
   "src/client/components/console/ConsoleBotTurnReview.vue",
   "src/client/components/console/ConsoleCardActions.vue",
   "src/client/components/console/ConsoleCardAvailabilityPanel.vue",
+  "src/client/components/console/ConsoleCardFormula.vue",
   "src/client/components/console/ConsoleCardHistoryPanel.vue",
   "src/client/components/console/ConsoleCardRulesPanel.vue",
   "src/client/components/console/ConsoleCellPortrait.vue",

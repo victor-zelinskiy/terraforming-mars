@@ -33553,12 +33553,6 @@ html.console-mode {
         flex-shrink: 0; margin: 0 !important;
         /* Larger than the master tile (1.15) — this is the chosen-action BUTTON. */
         zoom: calc(1.4 * var(--con-ui-scale, 1));
-        /* Icons + result ONLY — the baked-in prose belongs in the overlay, not
-           on the button (mirrors the master tile's `.card-description` hide). */
-        .card-description { display: none; }
-        /* The action-graphic icons are CSS-scoped under `.card-container` (added
-           on the wrapper); strip the legacy card margin here. */
-        > .card-container, &.card-container { margin: 0; }
         /* An action with no printed graphic is named by WORDS in the same slot — and words give the slot's scale back
            (they take the page's rem, which already carries it: the class's guard, `scaleOnceGuard.spec.ts`). */
         > .con-composer__graphic-text { zoom: calc(1 / var(--con-ui-scale, 1)); }
@@ -34210,7 +34204,6 @@ html.console-mode {
         transform: scale(var(--act-fit, 1));
         transform-origin: 50% 50%;
         zoom: var(--con-ui-scale, 1);
-        .card-description { display: none; }
         /* PROSE takes the stage's WIDTH as its measure. A formula is
            shrink-to-fit (`flex: 0 0 auto`) because its natural width IS the
            art; a sentence has no natural width — left shrink-to-fit it sizes
@@ -34547,71 +34540,6 @@ html.console-mode {
     .con-actfocus-card-enter-active, .con-actfocus-card-leave-active { transition: none; }
 }
 
-/* ═══ DSL INK ON A DARK CONSOLE CANVAS ═══════════════════════════════════
-   The render-DSL glyph text («или», the colon/slash/equals, plain text rows)
-   inherits the CARD FACE's dark ink and vanishes on the console's recessed
-   canvases. This is the journal-popover recipe (effects_overlay.less
-   § .effect-item__render — the battle-tested dark-host ink map) re-stated as
-   a mixin for the console browse canvases, with ONE console correction: the
-   paint baseline strips `filter` (console_paint_baseline.less), so the ± PNG
-   sprites cannot be inverted — they get a DRAWN glyph instead. Tile-internal
-   numbers that pin their own dark ink (the M€ coin, the white trade-discount
-   square) are deliberately untouched. */
-.con-dsl-dark-ink() {
-    .card-text-normal:not(.card-plate),
-    .card-text-bold:not(.card-plate) {
-        color: #eaf3fc !important;
-    }
-    .card-plate { color: #1b1b1b !important; text-align: center; }
-    /* «или» / «:» / «/» / «=» / «*» — text symbols, one light ink. */
-    .card-special { color: #eaf3fc; }
-    /* A party seal's caption («Правит») — light ink, like every DSL word here. */
-    .card-party-seal__caption { color: #eaf3fc !important; }
-    /* The white trade-discount square's digit must stay dark on its tile. */
-    .card-resource-trade-discount { color: #161616; }
-    .card-red-arrow.card-symbol-cancelled::after,
-    .card-red-arrow--small.card-symbol-cancelled::after {
-        border-top-color: #f5f8fc;
-        box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.55);
-    }
-    /* ± are dark PNG sprites; `filter: invert` never renders in console → the
-       glyph is drawn over the emptied box instead. */
-    .card-minus, .card-minus--S, .card-plus, .card-plus--small {
-        background-image: none !important;
-        position: relative;
-        &::after {
-            content: '−';
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #eaf3fc;
-            font-weight: 800;
-            line-height: 1;
-            font-size: 14px;
-        }
-    }
-    .card-plus, .card-plus--small { &::after { content: '+'; } }
-    .card-minus--S::after, .card-plus--small::after { font-size: 11px; }
-}
-
-/* The action browser's canvas shares the same dark well — same ink map. */
-.con-cardactions__graphic { .con-dsl-dark-ink(); }
-
-/* THE WORDS OF A PRINTED FORMULA TAKE LINES, NOT WIDTH. A formula is as wide as its content and the stage scales it to fit:
-   «все ваши бонусы колоний» on one line was two thirds of the whole, and the scale that let it in painted the words AND the
-   icons beside them under the couch's floor. Eight ems hold the longest word of such a run; a short one («украсть») is as it was. */
-.con-cardactions__graphic, .con-efx__graphic {
-    .card-text-uppercase {
-        max-width: 8em;
-        white-space: normal;
-        line-height: 1.12;
-        text-align: center;
-        text-wrap: balance;
-    }
-}
-
 /* ═══ EFFECTS EXPLORER (ConsoleEffectsExplorer.vue — «Информация › Эффекты»)
    — the card-actions BROWSE LANGUAGE re-hosted read-only: a dossier column +
    a 2-column grid of per-EFFECT tiles with the fixed three-zone slot anatomy,
@@ -34881,8 +34809,6 @@ html.console-mode {
         transform: scale(var(--efx-fit, 1));
         transform-origin: 50% 50%;
         zoom: var(--con-ui-scale, 1);
-        .card-description { display: none; }
-        .con-dsl-dark-ink();
         /* PROSE takes the stage's width as its measure (see the actions twin). */
         &:has(> .con-efx__graphic-text) { zoom: 1; flex: 1 1 auto; width: 100%; }
     }
@@ -35056,8 +34982,6 @@ html.console-mode {
     &__rule-graphic {
         margin: 0 !important; min-width: 0;
         zoom: calc(1.3 * var(--con-ui-scale, 1));
-        .card-description { display: none; }
-        .con-dsl-dark-ink();
         &:has(> .con-efx__graphic-text) { zoom: 1; }
     }
     &__rule-text {
