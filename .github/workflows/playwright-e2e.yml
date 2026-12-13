@@ -452,13 +452,30 @@ jobs:
         if: ${{ steps.changed.outputs.specs != '' }}
         run: npm run build:test
 
+      # Three ROUNDS inside a budget, not one run of three: fifteen long specs at `--repeat-each=3` met the job's own cap and the
+      # whole run read «cancelled» — two hours of green tests and no verdict (2026-12-13). A round starts only when the last one
+      # says it will fit; what was not repeated is said in the log, never passed over.
       - name: Run changed specs ×3
         if: ${{ steps.changed.outputs.specs != '' }}
-        run: >
-          npx playwright test ${{ steps.changed.outputs.specs }}
-          --repeat-each=3
-          --workers=1
-          --reporter=list,github
+        env:
+          SPECS: ${{ steps.changed.outputs.specs }}
+          BUDGET_S: '5700'
+        run: |
+          rc=0
+          begun=$SECONDS
+          for round in 1 2 3; do
+            started=$SECONDS
+            # shellcheck disable=SC2086 — a list of paths, split on purpose.
+            npx playwright test $SPECS --workers=1 --reporter=list,github --output="test-results/burn-in-$round" || rc=1
+            took=$((SECONDS - started))
+            left=$((BUDGET_S - (SECONDS - begun)))
+            echo "Round $round took ${took} s, ${left} s of the budget left."
+            if [ "$round" -lt 3 ] && [ "$left" -lt "$took" ]; then
+              echo "::notice title=Burn-in::${round} round(s) of 3: the next one would not fit the job."
+              break
+            fi
+          done
+          exit $rc
 
       - name: Upload burn-in diagnostics
         if: ${{ !cancelled() && steps.changed.outputs.specs != '' }}
