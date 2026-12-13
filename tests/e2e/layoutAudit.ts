@@ -994,6 +994,29 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   }
   out.squeezed = squeezed;
 
+  // ── AN ICON WITH NO PICTURE ─────────────────────────────────────────────────────────────────────────────────────
+  // (An icon's class names its sprite; a key no stylesheet knows leaves the box and paints nothing — a hole before a figure. The
+  //  four families the console draws its icons by; a sprite may come as the box's background, its mask, or a pseudo-element's.)
+  const holes: Array<{sig: string, label: string, box: Box, key: string}> = [];
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('[class*="card-resource-"], [class*="resource_icon--"], [class*="wgt-icon--"], [class*="con-plate-icon--"]'))) {
+    if (holes.length >= 20 || el.childElementCount > 0 || (el.textContent ?? '').trim() !== '' || el.offsetWidth < 6 || el.offsetHeight < 6 || !visible(el) || through(el) < 0.3) {
+      continue;
+    }
+    const draws = [null, '::before', '::after'].some((pseudo) => {
+      const cs = getComputedStyle(el, pseudo);
+      return cs.backgroundImage !== 'none' || (cs.maskImage ?? 'none') !== 'none' || /url\(/.test(cs.content);
+    });
+    if (draws) {
+      continue;
+    }
+    const r = el.getBoundingClientRect();
+    holes.push({
+      sig: sigOf(el), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)],
+      key: Array.from(el.classList).find((c) => /^(card-resource-|resource_icon--|wgt-icon--|con-plate-icon--)/.test(c)) ?? '',
+    });
+  }
+  out.holes = holes;
+
   // ── THE CURSORS ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** The thickness of the HARD RING a box-shadow list draws outside its box: the largest spread of a shadow that is
    *  not inset, has no blur and is opaque enough to be a line (0 — the list draws none). */

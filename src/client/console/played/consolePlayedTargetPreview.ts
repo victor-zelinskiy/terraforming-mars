@@ -160,10 +160,11 @@ export function playedTargetPreviewFor(
     const impacts: Array<PlayedTargetImpact> = [{
       label: 'Resources on this card',
       // A pick over SEVERAL kinds (or any) names the kind THIS candidate takes — the marker's per-card map —
-      // before the pick's one kind: a data holder reads data, a microbe holder microbes.
-      icon: onCard?.icon ??
+      // before the pick's one kind: a data holder reads data, a microbe holder microbes. …And before the branch's own chip:
+      // «any resource» has no sprite of its own, and Applied Science's candidates stood with an empty place before «1 → 2».
+      icon: input.resourceGainPrompt?.cardResourceByCard?.[name] ??
+        onCard?.icon ??
         (step !== undefined && step.kind === 'input' ? step.cardResource : undefined) ??
-        input.resourceGainPrompt?.cardResourceByCard?.[name] ??
         input.resourceGainPrompt?.cardResource,
       from,
       to: Math.max(0, from + amount),

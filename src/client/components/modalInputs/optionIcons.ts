@@ -44,6 +44,9 @@ const RESOURCE_ICON_ALIASES: Readonly<Record<string, string>> = {
   'trade-fleet': 'trade',
   // The printed «?» (TR54) — «any one standard resource», the face's own `wild.png` (the hand plate's ceiling).
   'wild': 'wild',
+  // «A resource, whichever the card takes» — the print draws it as the same «?». Without a sprite of its own the key fell through to a
+  // class no stylesheet has, and the reading kept an empty place before «1 → 2» (Applied Science's candidates).
+  'resource': 'wild', 'resources': 'wild',
 };
 // The `GlobalParameter` enum uses the PLURAL 'oceans', but the icon class is the
 // singular `wgt-icon--ocean` (the ocean TILE art). Normalise here — the single
