@@ -153,6 +153,11 @@ export class ImmigrantCity extends Card implements IProjectCard {
   public cardPlayPreview(player: IPlayer): ActionPreview {
     return actionPreviews.placementPreview(this, player, {
       tile: TileType.CITY,
+      // No cell decides the price: the sheet states it, and the dossier restates it beside what the cell gives.
+      effects: [
+        actionPreviews.productionChange(player, Resource.ENERGY, -1),
+        actionPreviews.productionChange(player, Resource.MEGACREDITS, -2),
+      ],
       staged: {
         spaces: (canAffordOptions) => this.availableSpaces(player, canAffordOptions),
         placementType: 'city',
