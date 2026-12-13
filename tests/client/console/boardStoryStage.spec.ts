@@ -194,7 +194,7 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
   }
 
   for (const teller of TELLERS) {
-    it(`${teller.name}: the player CHOOSES on that screen — the rail is what they choose by, and it reads the truth in a moment, said as theirs`, async () => {
+    it(`${teller.name}: the player CHOOSES on that screen — the rail is what they choose by, and it reads the truth in a moment, an end by design`, async () => {
       teller.seed();
       await clock.advance(20_000);
       asked.value = true; // the settlement's discard, after the cards were read; a trade's vote
@@ -202,8 +202,9 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
       expect({phase: teller.phase(), held: teller.held() > 0, cut: cutByAClock()}, 'a question answered at once costs the story nothing').deep.eq({phase: 'waiting', held: true, cut: []});
       await clock.advance(1_000);
       expect({phase: teller.phase(), held: teller.held()}, 'the rail reads the truth while they go on choosing').deep.eq({phase: 'idle', held: 0});
-      expect(warned.filter((line) => line.includes('[wait-graph] ceiling')), 'said once').to.have.length(1);
-      expect(warned.find((line) => line.includes('[wait-graph] ceiling')), 'their time, never a defect').to.match(/ms a question leaves it.*planned: the player keeps the board covered/);
+      expect(cutByAClock(), 'no bound was reached: nothing is said').deep.eq([]);
+      const trail = transferTrailTail(400).map((note) => note.ev);
+      expect(trail.slice(trail.lastIndexOf(ROW) + 1).filter((ev) => ev === 'board-story:let-go'), 'the trail keeps it').to.have.length(1);
     });
   }
 
