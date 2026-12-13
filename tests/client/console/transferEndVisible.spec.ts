@@ -52,10 +52,10 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     root.appendChild(section);
     box(el, {left: 100, top: 100, width: 40, height: 40});
     section.style.visibility = 'hidden';
-    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'hidden'});
+    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'hidden', by: 'section'});
     section.style.visibility = '';
     section.style.display = 'none';
-    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'hidden'});
+    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'hidden', by: 'section'});
     section.style.display = '';
     section.style.opacity = String(TRANSFER_END_MIN_OPACITY - 0.1);
     stack(el);
@@ -107,7 +107,7 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'faded'});
     expect(transferEndVerdict(el, {lenient: true}), 'a transient fade keeps the object').to.deep.eq({visible: true});
     section.style.display = 'none';
-    expect(transferEndVerdict(el, {lenient: true}), 'hidden is gone').to.deep.eq({visible: false, why: 'hidden'});
+    expect(transferEndVerdict(el, {lenient: true}), 'hidden is gone').to.deep.eq({visible: false, why: 'hidden', by: 'section'});
     section.style.display = '';
     el.remove();
     expect(transferEndVerdict(el, {lenient: true}), 'unmounted is gone').to.deep.eq({visible: false, why: 'unmounted'});
@@ -297,7 +297,7 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     stack(b);
     const skipped: Array<{selector: string, verdict: TransferEndVerdict}> = [];
     expect(firstVisibleEnd('.cand', skipped)).to.eq(b);
-    expect(skipped).to.deep.eq([{selector: '.cand', verdict: {visible: false, why: 'hidden'}}]);
+    expect(skipped).to.deep.eq([{selector: '.cand', verdict: {visible: false, why: 'hidden', by: 'itself'}}]);
     a.style.visibility = '';
     stack(a);
     expect(firstVisibleEnd('.cand')).to.eq(a);
