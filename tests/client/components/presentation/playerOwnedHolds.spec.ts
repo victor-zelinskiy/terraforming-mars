@@ -1,8 +1,8 @@
 import {expect} from 'chai';
 import {reactive} from 'vue';
 import {
-  activeAnimationHoldDetails, beginAnimationHold, isAnimationHoldActive, playerOwnedHolds, registerAnimationHoldSupplier, registerPlayerCanAnswerProbe,
-  resetAnimationHoldsForTest, unregisterAnimationHoldSupplier,
+  activeAnimationHoldDetails, activeAnimationHoldWaits, beginAnimationHold, isAnimationHoldActive, playerOwnedHolds, registerAnimationHoldSupplier, registerPlayerCanAnswerProbe,
+  refreshAnimationHolds, resetAnimationHoldsForTest, unregisterAnimationHoldSupplier,
 } from '@/client/components/presentation/animationHold';
 import {causeOf} from '@/common/diagnostics/cause';
 import {QUEUE_STARVATION_MS, starvationHolds} from '@/client/components/notifications/notificationState';
@@ -204,5 +204,48 @@ describe('playerOwnedHolds — a hold that waits on the player says so', () => {
     const owned = `${head} — vp-shares: remote-tiles · city:17 1 (the holds wait for the player: ${mixed.owned} — beside scenes younger than the bound; ${mixed.ages})`;
     expect(causeOf(owned, 'warn')).to.deep.include({cls: 'notifications/starvation-owned/vp-shares', tier: 'planned'});
     expect(causeOf(leaked, 'warn')?.cls).to.match(/^notifications\/starvation\/hand-delivery/);
+  });
+
+  /*
+   * ONE HOLD OVER A WHOLE CHAIN (#415 — a card's reaction that waited out the play, its pay-back and the rating, each in
+   * its own bound, and was rising at 12.6 s): its age is its STEP's. A chain stuck on one step is the leak it always was.
+   */
+  it('a hold whose flow came to ANOTHER STEP inside the bound leaked nothing — and one that stands on a step does', () => {
+    const now = 100_000;
+    const chain = {label: 'card-reaction', scope: 'notification-only', since: now - 12_600};
+    const moving = starvationHolds([{...chain, movedAt: now - 400}], now);
+    expect(moving).to.deep.eq({ages: 'card-reaction[notification-only] 12.6s, its step 0.4s', succession: true});
+    const line = '[notifications] 1 queued event(s) held behind an ANIMATION hold for over 12000ms — delivering anyway — card-reaction: rising ' +
+      `(planned: a succession of scenes — no standing hold is itself older than the bound; ${moving.ages})`;
+    expect(causeOf(line, 'warn')).to.deep.include({cls: 'notifications/starvation-succession', tier: 'planned'});
+    expect(starvationHolds([chain], now).succession, 'CONTROL — a flow that says no step').is.false;
+    expect(starvationHolds([{...chain, since: now - 40_000, movedAt: now - QUEUE_STARVATION_MS - 1}], now).succession, 'CONTROL — stuck on its last step').is.false;
+  });
+
+  it('the registry reads the step at its edge: the first word is the hold\'s birth, a change is a move, a fall forgets both', async () => {
+    const realNow = Date.now;
+    let at = 1_000_000;
+    Date.now = () => at;
+    const flow = reactive({step: 'waits for the play'});
+    const standing = () => activeAnimationHoldWaits().find((hold) => hold.label === 'tile-flight');
+    try {
+      registerAnimationHoldSupplier('tile-flight', () => state.held, {step: () => flow.step});
+      state.held = true;
+      await motion.advance(16);
+      expect(standing()).to.deep.include({since: 1_000_000}).and.not.to.have.property('movedAt');
+      at += 9_000;
+      flow.step = 'rising';
+      await motion.advance(16);
+      at += 4_000;
+      refreshAnimationHolds();
+      expect(standing(), 'the hold is as old as it is; its step is four seconds old').to.deep.include({since: 1_000_000, movedAt: 1_009_000});
+      state.held = false;
+      await motion.advance(16);
+      state.held = true;
+      await motion.advance(16);
+      expect(standing(), 'a new edge, a new life').to.deep.include({since: 1_013_000}).and.not.to.have.property('movedAt');
+    } finally {
+      Date.now = realNow;
+    }
   });
 });

@@ -373,6 +373,9 @@ registerAnimationHoldSupplier('card-reaction', () => cardReactionState.phase !==
   // WHO OWNS THE WAIT (stage 1's law): while the chain waits on the PLAYER, the hold is theirs — said in the present
   // tense, so a net that would call a long hold «leaked» (the feed's starvation, this ceiling) reads the reason.
   heldForPlayer: cardReactionWaitsOnPlayer,
+  // ONE hold over the whole chain: what it waits out, then the rise, the payouts, the recede — each in its own bound.
+  step: () => [cardReactionState.phase, cardReactionState.waitsOut, cardReactionState.waitingOnOther, cardReactionState.waitsForBoard,
+    cardReactionState.waitingOnPlayer, cardReactionState.chain?.landed ?? 0, cardReactionState.chain?.cards.length ?? 0, cardReactionState.runs].join('|'),
   diagnose: () => ({phase: cardReactionState.phase, chain: cardReactionState.chain, hurried, faces: cardReactionState.faces.map((f) => f.name)}),
   expire: () => abortCardReactions(),
 });
@@ -1538,6 +1541,7 @@ function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
       if (set !== playing) {
         playing = set;
         deadline = Math.min(hard, Math.max(deadline, ownMs + budgetMs));
+        cardReactionState.waitsOut = set;
         wait?.update(set);
       }
       if (typeof performance !== 'undefined' && ownMs > deadline) {
@@ -1553,6 +1557,10 @@ function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
       yield* run.step(nextPaintedFrame());
     }
   } finally {
+    // (A run the cut ended writes nothing — the cut cleared it.)
+    if (run.stands()) {
+      cardReactionState.waitsOut = '';
+    }
     closeReactionWait(wait, run);
   }
 }
@@ -2140,6 +2148,7 @@ export function cutCardReactions(reason = 'cut'): void {
   cardReactionState.waitsForBoard = false;
   cardReactionState.waitingOnOther = false;
   cardReactionState.waitingOnPlayer = '';
+  cardReactionState.waitsOut = '';
   cardReactionState.phase = 'idle';
 }
 
