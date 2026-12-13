@@ -732,7 +732,7 @@ import {warningText} from '@/client/components/card/cardWarnings';
 import {targetImpactIsLoss} from '@/client/components/modalInputs/targetImpactRows';
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
 import {fitRowZoom} from '@/client/console/cardStripFit';
-import {wsStageLayout, wsStageLayoutStyle} from '@/client/console/consoleWsStageLayout';
+import {sourceSeatReservePx, wsStageLayout, wsStageLayoutStyle} from '@/client/console/consoleWsStageLayout';
 import ConsoleWsStageHead from '@/client/components/console/foundation/ConsoleWsStageHead.vue';
 import ConsoleAmountOperation from '@/client/components/console/foundation/ConsoleAmountOperation.vue';
 import {rememberCardBrowserPicks, recallCardBrowserPicks, clearCardBrowserPicks} from '@/client/console/consoleRouter';
@@ -3216,8 +3216,11 @@ function fitCardStrip(): void {
       // enumerated chrome list: the embedded stage is a strict flex column
       // whose row is the only flexing part, so its height IS what the stage
       // can spend — the same number, measured the same way, on both stages.
+      //
+      // …and it stands CLEAR OF THE SOURCE'S SEAT, as every stage of those zones does (`sourceSeatReservePx`): the seat
+      // is absolute at the zone's left, the group is centred, and the width goes off both sides.
       const layout = wsStageLayout({
-        availW,
+        availW: Math.max(1, availW - sourceSeatReservePx(s) * 2),
         availH: Math.max(200 * s, strip.clientHeight - padY),
         slotW, slotH, n, ui: s, rowGapPx: rowGap, padXPx: padX,
       });

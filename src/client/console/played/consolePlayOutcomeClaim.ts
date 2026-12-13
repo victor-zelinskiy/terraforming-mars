@@ -52,6 +52,7 @@ import {
 } from '@/client/console/consoleWorkspaceStack';
 import {playedHeroLandingPrewarm, playedHeroLandingUp} from '@/client/console/played/consolePlayedHero';
 import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
+import type {ConsoleTask, TaskKind} from '@/client/console/consoleTaskRouter';
 import type {PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {deckDrawDealing} from '@/client/console/deckDraw/consoleDeckDraw';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -304,6 +305,34 @@ export function markPlayLandingReleased(): void {
  * (`reconcileWorkspaceOutcome`) instead of expiring on the 20 s backstop with
  * its workspace unable to conclude.
  */
+/**
+ * WHICH PROMPTS A CARD PLAY'S CLAIM ANSWERS FOR — the card questions its own
+ * draw raises: the pick over the cards it turned over (`deckSelect` is the
+ * DRAW & SELECT surface, `cardSelect` the buy/keep browser) and the payment
+ * that finishes a buy (pick-then-pay is ONE decision).
+ *
+ * Everything else the same response may carry — a placement, an OrOptions
+ * branch, a resource pick, a discard from hand — is the play's ordinary
+ * follow-up and keeps its own surface, so the claim must let go of it.
+ *
+ * The one addition is not a KIND but a shape: a MARKED optional effect
+ * (`effectDecisionBelongsToWorkspace`) is a `choice` like any other, and only
+ * the server's `choiceContext` tells it apart from the branch pick beside it —
+ * which is why it is asked as a predicate at the call site rather than added to
+ * this set.
+ */
+const PLAY_CLAIMED_TASK_KINDS: ReadonlySet<TaskKind> =
+  new Set<TaskKind>(['deckSelect', 'cardSelect', 'payment']);
+
+/**
+ * …asked of a task. ONE list for everybody who has to know the play's own question when they see it: the shell's
+ * reconciler and its release guard, and the start's seat, which takes the source card the moment the ANSWER asks one
+ * (`ConsoleStartScene.seatFromAnswer`).
+ */
+export function playClaimAnswersFor(task: ConsoleTask | undefined): boolean {
+  return task !== undefined && PLAY_CLAIMED_TASK_KINDS.has(task.kind);
+}
+
 /**
  * THE PLAY STILL OWES A «WHERE?» (TRP9 Medical Institute, PL-1117): a play claim admitting `pick` and the RAW prompt
  * a TARGET pick (`card` with the server's `resourceGainPrompt`) — the play's own follow-up after its draw. Both release
