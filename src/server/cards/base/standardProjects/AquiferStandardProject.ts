@@ -88,6 +88,7 @@ export class AquiferStandardProject extends StandardProjectCard {
       spaces,
       priority: Priority.PLACE_OCEAN_TILE,
       canAffordOptions: this.placementCanAffordOptions(player, payment),
+      payment,
       commit: (space) => this.commitInScope(player, () => {
         // Charge BEFORE placing — see CityStandardProject for why the order is
         // load-bearing. An ocean pays no hazard-removal cost, but it still pays

@@ -267,6 +267,41 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await lies(`${two}<i data-chips-more></i>`, 25), 'a sheet that folded some of its chips promised more than they say').to.deep.equal([]);
     });
 
+    it('THE PLATE LEAVES WITH THE PRESS, a beat before the request: the sheet it stood for is still the promise', async () => {
+      const lies = async (phase: string, after: number): Promise<Array<[string, string, string]>> => {
+        const cell = '<span data-chip-pool="stock/megacredits" data-chip-step="-8"></span>';
+        const walked = (): void => {
+          document.body.innerHTML = '<div class="con-composer con-composer--play"><span data-chip-pool="stock/megacredits" data-chip-now="60" data-chip-then="50"></span></div>';
+          run(1_000);
+          document.body.innerHTML = `<div data-placement-phase="locked"><div data-staged-plate></div>${cell}</div>`;
+          run(1_000);
+          document.body.innerHTML = `<div data-placement-phase="${phase}">${cell}</div>`;
+        };
+        return (await press(view({megacredits: after}), view({megacredits: 60}), walked)).map((l) => [l.instrument, l.shown, l.applied]);
+      };
+      expect(await lies('committing', 42), 'the card\'s 10 and the cell\'s 8').to.deep.equal([]);
+      expect(await lies('committing', 41)).to.deep.equal([['promise/stock/megacredits', '-10 · -8', '-19']]);
+      expect(await lies('navigate', 42), 'CONTROL: another pick on the board owes nothing to that sheet').to.deep.equal([['promise/stock/megacredits', '-8', '-18']]);
+    });
+
+    it('A STANDARD PROJECT pays with its cell, one view after its row was pressed: the row\'s promise and the cell\'s', async () => {
+      const row = '<article data-stdp-card="Greenery"></article><span data-chip-pool="stock/megacredits" data-chip-now="500" data-chip-then="481"></span>';
+      const board = '<div data-placement-phase="committing"><span data-due-price data-chip-pool="stock/megacredits" data-chip-step="-23"></span>' +
+        '<span data-chip-pool="stock/megacredits" data-chip-step="-5"></span></div>';
+      const lies = async (after: number, steps: number): Promise<Array<[string, string, string]>> => {
+        const walked = (): void => {
+          document.body.innerHTML = row;
+          run(1_000);
+          (page.__tmTruthView as {n: number}).n += steps;
+          document.body.innerHTML = board;
+        };
+        return (await press(view({megacredits: after}), view({megacredits: 500}), walked)).map((l) => [l.instrument, l.shown, l.applied]);
+      };
+      expect(await lies(476, 1), 'the project less the corporation\'s 4, and the cell\'s 5').to.deep.equal([]);
+      expect(await lies(470, 1)).to.deep.equal([['promise/stock/megacredits', '-19 · -23 · -5', '-30']]);
+      expect(await lies(470, 3), 'a row read views ago says nothing of this press').to.deep.equal([]);
+    });
+
     it('A CARD PLAYED BY A LAW is pressed from the LAW\'s stage: its price holds both, and it is the last sheet that stood', async () => {
       const lies = async (stage: string): Promise<Array<[string, string, string]>> => {
         const walked = (): void => {

@@ -84,6 +84,7 @@ export class CityStandardProject extends StandardProjectCard {
       spaces,
       sourceCard: this.name,
       canAffordOptions: this.placementCanAffordOptions(player, payment),
+      payment,
       commit: (space) => this.commitInScope(player, () => {
         // Charge BEFORE placing, as the committed path always did: the placement
         // charges its own costs (Ares hazard removal, the Hellas ocean bonus, …)
