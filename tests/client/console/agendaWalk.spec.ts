@@ -548,6 +548,47 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
       expect(handle.active()).is.false;
     });
 
+    it('SET DOWN EARLY (nowhere to glide, a ceiling, a walk displaced): every step crossed without a leg gives its reward, in order, once (#421)', async () => {
+      const record = {player: BLUE, from: 5, to: 8, steps: [{to: 6, bonus: 'tr' as const}, {to: 7, bonus: 'card' as const}, {to: 8}]};
+      const play = (land: number) => {
+        const trail: Array<string> = [];
+        const rewards: Array<() => void> = [];
+        const handle = runAgendaWalk(record, {
+          pause: () => Promise.resolve(true),
+          onLead: () => {},
+          glide: (leg, onLocked) => {
+            trail.push(`glide:${leg.to}`);
+            if (leg.to === land) {
+              handle.land(); // (the tier's own ending: the marker is set down on the last step, its owner goes on)
+              trail.push('set down');
+            } else {
+              onLocked();
+            }
+          },
+          rewardStep: (leg, done, walk) => {
+            trail.push(`reward:${leg.to}${walk.ended === undefined ? '' : ' (the walk is over)'}`);
+            rewards.push(done);
+            done();
+          },
+          release: (onGone) => onGone(),
+          onLanded: () => trail.push('landed'),
+        });
+        return {trail, handle};
+      };
+      const first = play(6);
+      await motion.advance(400);
+      expect(first.trail).deep.eq(['glide:6', 'reward:6 (the walk is over)', 'reward:7 (the walk is over)', 'set down']);
+      first.handle.land();
+      expect(first.trail.length, 'once').eq(4);
+      const second = play(7);
+      await motion.advance(400);
+      expect(second.trail, 'what has been given is not given twice').deep.eq(['glide:6', 'reward:6', 'glide:7', 'reward:7 (the walk is over)', 'set down']);
+      const whole = play(0);
+      await motion.advance(400);
+      whole.handle.land();
+      expect(whole.trail, 'a walk that landed owes nothing').deep.eq(['glide:6', 'reward:6', 'glide:7', 'reward:7', 'glide:8', 'landed']);
+    });
+
     it('THE CLOCK is the caller\'s: the lead and the gaps are pauses a director hands in, waits of the walk\'s run; the waits for a lock and a landing stay real', async () => {
       const trail: Array<string> = [];
       const asked: Array<number> = [];
