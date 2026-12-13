@@ -46,7 +46,7 @@ import {ActionPreview} from '@/common/models/ActionPreviewModel';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {buildActionEntries} from '@/client/components/actions/actionModel';
 import {buildConsoleActionsModel, ConsoleActionGroup} from '@/client/console/consoleCardActions';
-import {actionPreviewMap} from '@/client/console/actionPreviewStore';
+import {actionPreviewFingerprint, actionPreviewMap, ensureActionPreviews} from '@/client/console/actionPreviewStore';
 import {findPerformActionCard} from '@/client/console/turnIntents';
 import {DossierActionState, dossierActionCounts, dossierActionTiles, withPoliticalActionTiles} from '@/client/console/infoDossierModel';
 import {ParliamentActionSource} from '@/client/console/consoleCardActions';
@@ -267,6 +267,13 @@ watch(() => pageIndices.value, (): void => {
 }, {flush: 'post'});
 watch(() => groups.value, (): void => {
   publish();
+}, {immediate: true});
+// THE VIEWER'S OWN SEAT READS THE SERVER'S VERDICT OF EVERY VARIANT — so it ASKS for it. The wheel and «Действия карт» did, the
+// dossier only read what they had left: opened first, it drew «Потратьте 2 бактерии на кислород» as available over ONE bacterium.
+watch(() => props.isSelf ? actionPreviewFingerprint(props.playerView) : undefined, (asked): void => {
+  if (asked !== undefined) {
+    ensureActionPreviews(props.playerView);
+  }
 }, {immediate: true});
 onMounted(() => {
   fit();

@@ -36,7 +36,7 @@
       <span v-if="group.vp !== undefined" class="con-cardactions__plate-chip con-cardactions__plate-chip--vp">
         <b>{{ group.vp.points }}</b>
         <span class="con-cardactions__plate-vp-unit">{{ $t('VP') }}</span>
-        <em v-if="group.vp.toNext > 0">{{ translateTextWithParams('+1 in ${0}', [String(group.vp.toNext)]) }}</em>
+        <em v-if="group.vp.toNext > 0">{{ translateTextWithParams('+${0} in ${1}', [String(group.vp.step), String(group.vp.toNext)]) }}</em>
       </span>
     </div>
 

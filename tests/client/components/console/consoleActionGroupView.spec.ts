@@ -54,7 +54,7 @@ function view(props: Record<string, unknown>) {
 
 describe('ConsoleActionGroupView — one card\'s actions, for the host that acts and the host that reads', () => {
   it('a card\'s group: the plate names the source and what the whole card owns, the slot its own sentence', () => {
-    const w = view({group: group([tile()], {cardResource: {type: CardResource.MICROBE, count: 3}, vp: {points: 1, toNext: 2}})});
+    const w = view({group: group([tile()], {cardResource: {type: CardResource.MICROBE, count: 3}, vp: {points: 1, toNext: 2, step: 1}})});
     // The template STARTS WITH ITS ROOT.
     expect((w.element as Element).tagName).to.eq('DIV');
     expect(w.classes()).to.include.members(['con-cardactions__group', 'con-cardactions__group--available']);
@@ -72,6 +72,9 @@ describe('ConsoleActionGroupView — one card\'s actions, for the host that acts
     expect(vp.find('b').text()).to.eq('1');
     expect(vp.find('.con-cardactions__plate-vp-unit').text()).to.eq($t('VP'));
     expect(vp.find('em').text()).to.eq('+1 in 2');
+    // (What the next reach pays is the card's own — Physics Complex gives two points for one.)
+    const two = view({group: group([tile()], {vp: {points: 0, toNext: 1, step: 2}})});
+    expect(two.find('.con-cardactions__plate-chip--vp em').text()).to.eq('+2 in 1');
 
     const slot = w.find('.con-cardactions__tile');
     expect(slot.classes()).to.include('con-cardactions__tile--available');

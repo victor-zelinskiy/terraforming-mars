@@ -28,7 +28,6 @@ const NOT_THE_VIEWERS: Readonly<Record<string, string>> = {
   'ConsoleFleetDockStage.vue': 'the trade fleet — no row of the rail; the fee beside it is a payment row',
   'ConsoleGovernmentSupport.vue': 'the World Government\'s step: its answer ends the generation, and is not compared',
   'ConsoleHydroSection.vue': 'places on the track, and the record of a move that has already landed',
-  'ConsolePlayCardConfirm.vue': 'a requirement, places on the track, the resources of cards; its own pools are chips',
   'ConsoleScoreExplorer.vue': 'a running sum of the score',
   'ConsoleTradeReceivingCards.vue': CARD,
   'foundation/ConsolePromptOutcome.vue': 'the consequence line repeats the lanes above it — they print the promise',
