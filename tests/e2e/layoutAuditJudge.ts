@@ -17,6 +17,9 @@
  *                        stood on the edge of its scroller: a ring with no left side); the halo and the lift's soft
  *                        shadow are not judged (a blur fades into whatever cuts it), an inset ring cannot be cut.
  *
+ *   · `cursor/over`   — THE CURSOR STANDS CLEAR OF THE WORDS BESIDE IT: a tile grows under the cursor and its ring lies over the
+ *                        caption that stands against it («Открытый конкурс» without its top, 2026-12-13): most of the run is seen,
+ *                        so no class of the covered said a word.
  *   · `unit/cut`      — A CARD IS WHOLE (2026-12-06, from the field: a reward card cut by its stage, two stacks cut in
  *                        half by their band, the outer cards of a row cut by its edges — none of it was TEXT cut by
  *                        its own box, so none of it had a name). A UNIT is a picture whose box is its content — a card
@@ -171,6 +174,8 @@ export type LayoutRead = {
   skipped: number,
   /** The cursors of the screen (absent in a read older than the ring's question). */
   rings?: Array<RingMeasure>,
+  /** The words a cursor's ring lies over, partly — none of them its own tile's (absent in a read older than the question). */
+  touched?: Array<{sig: string, label: string, text: string, by: string, px: number}>,
   /** The units of the screen (absent in a read older than the question). */
   units?: Array<UnitMeasure>,
   /** The framed bands of the screen with nothing painted in them (absent in a read older than the question). */
@@ -184,7 +189,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -457,6 +462,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       });
     }
   });
+  for (const t of read.touched ?? []) {
+    findings.push({
+      cls: `cursor/over/${t.sig}`, kind: 'cursor-over', sig: t.sig, label: t.label, px: t.px,
+      detail: `the cursor of ${t.by} lies over ${t.px} px of «${t.text}»`,
+    });
+  }
   for (const e of read.empties ?? []) {
     findings.push({
       cls: `frame/empty/${e.sig}`, kind: 'empty-frame', sig: e.sig, label: e.label, px: r1(e.box[3]),
