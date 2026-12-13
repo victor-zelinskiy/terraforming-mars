@@ -382,7 +382,8 @@ const crumbStage = computed((): string => {
   const stage = workspaceStackCrumb()?.stage ?? '';
   // The R3 «Эффекты» layer is a level INSIDE this workspace: the tail gains «ЭФФЕКТЫ» (+ the source card at its
   // detail) and gives it back on B / R3 — a composed, pre-translated string (PL-066).
-  return forecastStageText('stdp', stage) ?? stage;
+  // (The crumb names WHOSE effects these are: the layer covers the list, and nothing else on the screen says the project.)
+  return forecastStageText('stdp', stage !== '' ? stage : focused.value?.title ?? '') ?? stage;
 });
 /** A hosted step may publish a composed, already-translated tail
  *  («ГАНИМЕД · ТОРГОВЛЯ») — mirror the stack's own convention; the

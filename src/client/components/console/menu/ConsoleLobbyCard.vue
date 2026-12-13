@@ -42,10 +42,8 @@
           <span class="cm-lcard__dot" aria-hidden="true">·</span>
         </template>
         <span class="cm-lcard__board">{{ boardLabel }}</span>
-        <template v-if="view.titlePoints !== undefined">
-          <span class="cm-lcard__dot" aria-hidden="true">·</span>
-          <span class="cm-lcard__tp">{{ titlePointsText }}</span>
-        </template>
+        <!-- (A line of its own: beside the map's name it fell to the next one and left its dot hanging at the end.) -->
+        <span v-if="view.titlePoints !== undefined" class="cm-lcard__tp">{{ titlePointsText }}</span>
       </span>
 
       <span class="cm-lcard__crew cm-game__crew">

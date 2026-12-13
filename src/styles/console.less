@@ -2223,6 +2223,23 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
     }
 }
 
+/* THE JOINT UNDER THE BEAM IS DARK WHILE A SURFACE STANDS OVER THE BOARD. The seam between the top strip and the opening belongs to
+   the stage, and the Venus dial — the one part of the board that reaches so high — burned in it over every open workspace: a
+   cut golden arc with nothing to say (the 4K pass). The strip's own foot covers the joint under a workspace, the dim its own top
+   edge under a window; the board home keeps its gap. */
+.con-root--ws-open > .con-status::before,
+.con-shade--on::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--con-hud-gap);
+    background: #060b12;
+    pointer-events: none;
+}
+.con-root--ws-open > .con-status::before { top: 100%; }
+.con-shade--on::before { bottom: 100%; }
+
 /* ── FULL WORKSPACE PANELS COVER THE DOCK PACK ─────────────────────────
    The hand dock is NEVER hidden and never re-layered as a whole (its plate
    «КАРТЫ N/M» is the bar's chassis and stays) — but the card PACK pokes
@@ -9403,13 +9420,8 @@ html.con-section-leaving .con-strat {
         font-size: .7rem;
         b { font-size: .8rem; color: inherit; }
     }
-    &__travchip-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 7.5rem;
-    }
+    /* (The row wraps, so a stage says its whole name: seven and a half rem cut «Стандарты гидростр…» beside a free half of the line.) */
+    &__travchip-name { white-space: nowrap; }
     &__travchip-mark {
         &--done { .con-hydro-pip(@con-hydro-mint); }
         &--excluded { .con-hydro-ring(fade(@con-text-dim, 85%)); }
@@ -19943,6 +19955,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         font-variant-numeric: tabular-nums;
         color: @con-text;
     }
+    &__tabhead-unit { margin-left: -.25rem; font-size: 1rem; font-weight: 700; color: @con-text-dim; }
     &__tabhead-count {
         margin-left: auto;
         font-size: .92rem;
@@ -25957,7 +25970,6 @@ html.console-mode {
     display: inline-flex;
     align-items: center;
     gap: .4rem;
-    margin-bottom: .4rem;
     padding: .2rem .8rem;
     border-radius: 49.95rem;
     background: rgba(14, 22, 33, 0.78);
@@ -36138,6 +36150,14 @@ html.con-profile-tv {
             background-size: contain !important; background-repeat: no-repeat; background-position: center;
         }
         &-text { line-height: 1.35; color: #f4d3a6; }
+        /* THE MARK STANDS ON THE LINE OF THE EFFECT IT IS ABOUT: the head is as tall as the chip in it, and a mark held to the
+           top of the row hung half a line over the words. The two columns are the row's own — the mark shares the head's line. */
+        &:has(.con-composer__warn-head) {
+            display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; row-gap: .25rem;
+            > .con-composer__warn-body { display: contents; }
+            .con-composer__warn-head, .con-composer__warn-text { grid-column: 2; }
+            > .con-composer__warn-glyph { grid-column: 1; grid-row: 1; }
+        }
         /* The action changes NOTHING right now (the server's proven verdict) — a calm fact in white on steel, never
            the amber of a warning: the press stays a full commit. */
         &--futile {
