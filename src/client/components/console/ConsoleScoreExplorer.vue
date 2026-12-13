@@ -174,6 +174,7 @@
             <i class="con-vpx__dot" aria-hidden="true"></i>
             <span class="con-vpx__tabhead-label">{{ $t(tableModel.label) }}</span>
             <b class="con-vpx__tabhead-value">{{ tableModel.subtotal }}</b>
+            <span class="con-vpx__tabhead-unit">{{ $t('VP') }}</span>
             <span class="con-vpx__tabhead-count">{{ $t('Cards') }}: {{ tableModel.rows.length }}</span>
           </header>
           <div v-if="tableModel.rows.length === 0" class="con-vpx__empty">{{ $t('Nothing scored here yet') }}</div>
@@ -524,7 +525,7 @@ const litShare = computed((): string => {
   if (tile.value <= 0) {
     return `${tile.value} ${translateText('VP')}`;
   }
-  return `${tile.value} / ${overview.value.total} · ${Math.round(tile.sharePct)}%`;
+  return `${translateText(tile.label)}: ${tile.value} / ${overview.value.total} · ${Math.round(tile.sharePct)}%`;
 });
 const overview = computed((): ScoreOverviewModel => {
   return buildScoreOverview(liveScore.value, viewed.value.victoryPointsBreakdown, explorerCtx.value);

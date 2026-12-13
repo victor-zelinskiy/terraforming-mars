@@ -169,4 +169,11 @@ html.con-profile-tv .con-sitpd {
     &__influence-total { font-size: 1.9rem; }
     &__got { --sit-total-size: 1.3rem; }
     &__total { --sit-total-size: 1.6rem; }
+    /* A COLUMN OF THE COUCH IS WIDE AND NOT TALL: one fact under another left two thirds of every column empty and put ИТОГО —
+       the number this step is for — under the edge. The influence and what it meant, a source and what it paid, stand in one
+       line while the column holds them, and fold where it does not (five seats). */
+    &__influence { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; }
+    .con-sitpd__influence > .con-sitpd__kicker { flex: 0 0 100%; }
+    &__line { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem 1.1rem; }
+    &__total { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; }
 }

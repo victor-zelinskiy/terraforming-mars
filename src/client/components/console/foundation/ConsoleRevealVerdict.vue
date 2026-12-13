@@ -50,7 +50,8 @@
          PLACE only (its name rides the aria-label) — a name cut by an ellipsis
          would be the one word on the panel the player cannot read. -->
     <div class="con-verdict__row" data-verdict-row="fate">
-      <span class="con-verdict__label">{{ $t('Card') }}</span>
+      <!-- (…the REVEALED one: under «+1 на этой карте», which is the acting card, a bare «Карта» read as the same card.) -->
+      <span class="con-verdict__label">{{ $t('Revealed card') }}</span>
       <span class="con-verdict__value con-verdict__fate"
             :class="'con-verdict__fate--' + reading.fate.destination"
             :aria-label="$t(reading.fate.card) + ' → ' + $t(reading.fate.key)">

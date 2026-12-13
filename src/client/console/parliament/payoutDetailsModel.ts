@@ -101,6 +101,8 @@ export type PayoutDetails = {
   /** THE LAW's strip: its influence-scaled parts (their formula is printed once), its rule of WHO, the not-owed line. */
   law: {
     effects: ReadonlyArray<InfluenceScaledEffect>;
+    /** What the law takes from every seat first («−10 M€»): the same plate the seats' columns read it by. */
+    levy?: LevyReading;
     recipients?: GrantRecipients;
     /** The seats a winner-only part was never owed to — named ONCE, never a «0» per seat. */
     notOwed: ReadonlyArray<Color>;
@@ -282,6 +284,7 @@ export function payoutDetailsOf(
   return {
     law: {
       effects: resolution.scaled ?? [],
+      ...(resolution.levy === undefined ? {} : {levy: {resource: resolution.levy.resource, context: 'applied' as const, owed: Math.floor(resolution.levy.amount), paid: Math.floor(resolution.levy.amount), short: false}}),
       ...(recipients === undefined ? {} : {recipients}),
       notOwed,
     },

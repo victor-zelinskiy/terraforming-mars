@@ -160,7 +160,8 @@ function modifierNote(r: UnplayableReason, easing?: RequirementEasingModel): str
   }
   const note = translateTextWithParams('With your modifiers: ${0}', [`${r.effectiveCount}${reasonUnit(r)}`]);
   // The modifiers NAMED (TR49 class) — the server's reading of the same requirement, by its address.
-  return easing === undefined ? note : `${note} · ${easingSourcesText(easing)}`;
+  // (In brackets: a dot between two facts stayed alone at the end of the line the second one fell from.)
+  return easing === undefined ? note : `${note} (${easingSourcesText(easing)})`;
 }
 
 /** The server's reading of the requirement a reason restates (by the rules-block address). */

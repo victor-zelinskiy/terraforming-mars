@@ -389,9 +389,10 @@
         /* A part is a COLUMN: its plate, and the win's suffix ONE line under its number (P77 · DH). */
         .con-iyield__group { flex-direction: column; align-items: center; gap: .3rem; }
         .con-iyield__readings { flex-wrap: nowrap; }
-        .con-iyield__reading { display: inline-flex; align-items: center; column-gap: .3rem; flex-wrap: wrap; row-gap: .1rem; }
+        /* (A plate of two lines stands on ONE axis with the plates over it: the number, and its horizon under it.) */
+        .con-iyield__reading { display: inline-flex; align-items: center; justify-content: center; column-gap: .3rem; flex-wrap: wrap; row-gap: .1rem; }
         .con-iyield__note { flex-basis: 100%; }
-        .con-iyield__horizon { flex-basis: 100%; }
+        .con-iyield__horizon { flex-basis: 100%; text-align: center; }
     }
     /* SIZES. */
     &--compact {

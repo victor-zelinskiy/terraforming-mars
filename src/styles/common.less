@@ -141,6 +141,15 @@ a:active {
     font-display: swap;
     unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+00D3, U+00F3, U+015A, U+015B, U+0179, U+017A-017C; /* Polish glyphs */
 }
+/* THE EURO SIGN of «M€»: none of the three files has one, and it came from the next family in the stack — a thin regular «€»
+   after a heavy «M» in every price of the game. Russo One's is of the same build and weight. */
+@font-face {
+    font-family: Prototype;
+    src: url(./assets/RussoOne-Regular.ttf);
+    font-display: swap;
+    unicode-range: U+20AC;
+    size-adjust: 96%;
+}
 
 /*
  * Russo One — heavy game-display font shipped self-hosted in /assets/.

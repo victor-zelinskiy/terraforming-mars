@@ -28,6 +28,7 @@ import {resetScoreExplorer, scoreExplorerUi} from '@/client/console/consoleScore
 import {buildLiveScoreModel} from '@/client/console/liveScoreModel';
 import {buildScoreOverview} from '@/client/console/scoreExplorerModel';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
+import {translateText} from '@/client/directives/i18n';
 
 /** What the workspace's ref of the explorer carries. */
 type ExplorerReach = {handleIntent(intent: GamepadIntent): void, consumeScoreBack(): boolean};
@@ -208,7 +209,7 @@ describe('ConsoleScoreExplorer — the score explorer', () => {
     const scored = OVERVIEW.tiles.filter((tile) => tile.value > 0);
     expect(root.findAll('[data-vpx-bar] .con-vpx__seg').length).to.eq(scored.length);
     const first = OVERVIEW.tiles[0];
-    expect(root.find('.con-vpx__shareline').text()).to.eq(`${first.value} / ${OVERVIEW.total} · ${Math.round(first.sharePct)}%`);
+    expect(root.find('.con-vpx__shareline').text(), 'the share says whose it is').to.eq(`${translateText(first.label)}: ${first.value} / ${OVERVIEW.total} · ${Math.round(first.sharePct)}%`);
 
     expect(root.find('.con-vpx__overview').attributes('style') ?? '', 'the overview is on stage').to.not.contain('display: none');
     expect(root.find('.con-vpx__cat').exists(), 'no category layer yet').to.eq(false);
@@ -263,7 +264,7 @@ describe('ConsoleScoreExplorer — the score explorer', () => {
     expect(scoreExplorerUi.gridFocus).to.eq(at);
     expect(root.find('.con-vpx__tile--focused').attributes('data-vpx-tile')).to.eq('milestones');
     const tile = OVERVIEW.tiles[at];
-    expect(root.find('.con-vpx__shareline').text(), 'the share line follows the cursor').to.eq(`${tile.value} / ${OVERVIEW.total} · ${Math.round(tile.sharePct)}%`);
+    expect(root.find('.con-vpx__shareline').text(), 'the share line follows the cursor').to.eq(`${translateText(tile.label)}: ${tile.value} / ${OVERVIEW.total} · ${Math.round(tile.sharePct)}%`);
 
     reach().handleIntent(press('confirm'));
     await nextTick();

@@ -10,7 +10,7 @@ import {buildJournalView} from '@/client/components/journal/journalView';
 import {buildEventChildren, impactChips, JournalChildVM, JournalImpactChip, skippedRowOf} from '@/client/components/journal/journalEventChild';
 import {affectedPlayersOfChain} from './notificationFeedPolicy';
 import {announcedElsewhere} from './notificationContentPolicy';
-import {importanceForRoot, lossCausesOf, viewerImpactOfChain, ViewerImpactMeta} from './notificationSemantics';
+import {discardsOfToldDraws, importanceForRoot, lossCausesOf, viewerImpactOfChain, ViewerImpactMeta} from './notificationSemantics';
 import {NotificationKind, NotificationVariant, NotificationModel, NotificationPillGroup, NotificationSkippedLine, NotificationEasedLine, NegativeScope, NotificationEffectSource, NOTIFICATION_PRIORITY, NOTIFICATION_TTL, COALESCE_THRESHOLD} from './notificationTypes';
 import {LogMessageType} from '@/common/logs/LogMessageType';
 import {consumeAccessToldOnStage} from '@/client/console/parliament/accessToldOnStage';
@@ -619,7 +619,8 @@ function withoutRevealedToViewer(chain: ReadonlyArray<GameEvent>, viewer: Color 
   if (viewer === undefined || !chain.some((e) => e.player === viewer && e.tags?.includes('revealed') === true)) {
     return chain;
   }
-  return chain.filter((e) => !(e.player === viewer && e.tags?.includes('revealed') === true));
+  const answered = discardsOfToldDraws(chain, viewer);
+  return chain.filter((e) => !(e.player === viewer && e.tags?.includes('revealed') === true) && !answered.has(e.id));
 }
 
 /**

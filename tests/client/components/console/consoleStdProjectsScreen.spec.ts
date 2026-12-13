@@ -265,7 +265,7 @@ describe('ConsoleStdProjectsScreen — the standard projects workspace', () => {
     expect(effectForecastOpen('stdp'), 'the ONE fact everybody reads').to.eq(true);
     expect(screen.find('[data-forecast-host] [data-forecast-layer] .explorer-stub').exists(), 'the explorer in the workspace\'s own box').to.eq(true);
     expect(screen.find('[data-forecast-row]').classes(), 'the door\'s one-shot flare').to.include('con-forecast--descend');
-    expect(screen.findComponent(ConsoleWsHead).props('stage')).to.eq('Effects');
+    expect(screen.findComponent(ConsoleWsHead).props('stage'), 'whose effects: the crumb names the project').to.eq('Asteroid · Effects');
     expect(screen.findComponent(ConsoleWsHead).props('stageRaw')).to.eq(true);
 
     // `forecastIntent(intent)` — the pad router's input while the layer is open: the explorer's first (through the

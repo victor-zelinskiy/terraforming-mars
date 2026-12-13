@@ -1,5 +1,5 @@
 <template>
-  <div v-if="chips.length > 1" class="con-vledger" data-parl-vote-ledger-row>
+  <div v-if="chips.length > 1" class="con-vledger" :class="{'con-vledger--parked': parked}" data-parl-vote-ledger-row>
     <GamepadGlyph control="bumperL" class="con-vledger__glyph" aria-hidden="true" />
     <span v-for="chip in chips" :key="chip.color"
           class="con-vledger__chip"
@@ -74,6 +74,8 @@ const props = defineProps({
   subject: {type: String as PropType<Color | undefined>, default: undefined},
   /** The cube's logical size (the host's own scale — 11 px beside a compact reading). */
   cubeLogicalPx: {type: Number, default: 11},
+  /** The bumpers belong to another control right now (the bill's dial): the row stands, its two keys step back. */
+  parked: {type: Boolean, default: false},
 });
 
 const youWord = computed((): string => {
