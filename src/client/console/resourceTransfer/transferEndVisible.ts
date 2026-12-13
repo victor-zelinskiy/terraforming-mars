@@ -150,6 +150,17 @@ export function effectiveOpacity(el: Element): number {
   return opacity;
 }
 
+/** WHAT hides `el` — itself, or the ancestor that does (`visibility` is inherited: the highest one that still reads hidden). */
+function hiddenBy(from: Element, el: Element): string {
+  let hider = from;
+  if (getComputedStyle(from).display !== 'none') {
+    for (let n = from.parentElement; n !== null && getComputedStyle(n).visibility !== 'visible'; n = n.parentElement) {
+      hider = n;
+    }
+  }
+  return hider === el ? 'itself' : `${hider.tagName.toLowerCase()}${Array.from(hider.classList).slice(0, 2).map((c) => `.${c}`).join('')}`;
+}
+
 /** Is this element, as painted right now, a place a token may be born on or land on? */
 /**
  * `strict` — a foreign band surface covers at ANY opacity, a LEAVING one included. The detached wait (PL-165) asks
@@ -188,7 +199,7 @@ export function transferEndVerdict(el: Element | null | undefined, opts: Transfe
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     const cs = getComputedStyle(n);
     if (cs.visibility === 'hidden' || cs.visibility === 'collapse' || cs.display === 'none') {
-      return {visible: false, why: 'hidden'};
+      return {visible: false, why: 'hidden', by: hiddenBy(n, el)};
     }
     const op = Number(cs.opacity);
     if (!Number.isNaN(op)) {
