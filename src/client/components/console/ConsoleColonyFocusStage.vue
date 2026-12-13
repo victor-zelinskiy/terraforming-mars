@@ -2384,6 +2384,7 @@ const outcome = computed((): {cost: Array<TradeOutcomeChip>, gains: Array<TradeO
     payments: outcomePayments.value,
     ownColonyCount: ownColonyCount.value,
     flatBonuses: presentedPreview.value?.flatBonuses,
+    scaleRating: presentedPreview.value?.scaleRating,
     stocks: receiptBase.value.stocks,
     production: receiptBase.value.production,
   });
