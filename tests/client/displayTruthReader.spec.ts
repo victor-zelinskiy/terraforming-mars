@@ -404,6 +404,8 @@ describe('the display-truth reader — a figure on the screen against the server
       chips([['stock/megacredits', 20, 14]]);
       const owing = {...view(), waitingFor: {bonusActionPrompt: {gains: [{resource: 'megacredits'}]}}};
       expect(await press(view({megacredits: 18}), owing), '«Фора» pays what it owes in the same answer').to.deep.equal([]);
+      chips([['stock/plants', 5, 7]]);
+      expect(await press(view({plants: 8}), {...view(), stagedPlacementPending: {card: 'Nuclear Zone', spaceId: '28'}}), 'the parked cell pays with the ocean asked before it').to.deep.equal([]);
       chips([['global/temperature', -30, -26]]);
       expect(await press(view({}, {temperature: -24})), 'the bot raised it too').to.deep.equal([]);
       expect((await press(view({}, {temperature: -28}))).map((l) => [l.instrument, l.shown, l.applied]), 'less than promised')
