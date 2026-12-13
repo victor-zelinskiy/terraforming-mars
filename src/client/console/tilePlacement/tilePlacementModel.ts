@@ -30,6 +30,7 @@ import {Color} from '@/common/Color';
 import {SpaceId} from '@/common/Types';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
 import {PlacementLawPayoutModel} from '@/common/models/PlacementLawPayoutModel';
+import {ResolutionId} from '@/common/parliament/ParliamentTypes';
 import {GreeneryAdjacencyBonusModel} from '@/common/models/GreeneryAdjacencyBonusModel';
 import {OceanAdjacencyBonusModel} from '@/common/models/OceanAdjacencyBonusModel';
 import {SpaceModel} from '@/common/models/SpaceModel';
@@ -899,6 +900,8 @@ export function printedBonusRepeats(
  * decides what a law did: it plays what the server says it paid.
  */
 export type PlacementLawWave = {
+  /** The resolution that paid — the name its reaction record carries (`declareHeldAnswers`). */
+  resolution: ResolutionId;
   printed: ReadonlyArray<PlacementBonus>;
   /**
    * How many times the law paid the printed icons again — the placement's own multiple (`PlacementLawPayoutModel
@@ -927,7 +930,7 @@ export function lawWaveFor(
     return undefined;
   }
   const repeats = again.length > 0 ? Math.max(1, Math.floor(payout.printedMultiplier ?? 1)) : 1;
-  return {printed: again, repeats, ocean, greeneries};
+  return {resolution: payout.resolution, printed: again, repeats, ocean, greeneries};
 }
 
 // ── placement verification + the targeted silent preview ───────────────────
