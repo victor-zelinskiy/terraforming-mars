@@ -37,7 +37,9 @@ const ExplorerStub = defineComponent({
 
 const global = {...globalConfig.global, stubs: {ConsoleActionGroupView: GroupStub, ConsoleEffectsExplorer: ExplorerStub}};
 
-const GROUPS = [{key: 'party:Reds', party: PartyName.REDS}, {key: 'resolution', resolutionParty: PartyName.GREENS}];
+/** An action's tile as far as the step reads it: the sentence its slot prints. */
+const tile = (summary: string) => ({rules: {summary}, node: {actionNode: {}}});
+const GROUPS = [{key: 'party:Reds', party: PartyName.REDS, tiles: [tile('Draw a card.')]}, {key: 'resolution', resolutionParty: PartyName.GREENS, tiles: []}];
 const ENTRIES = [{key: 'party:Scientists'}];
 
 function stepProps(over: Record<string, unknown> = {}): Record<string, unknown> {
@@ -81,6 +83,14 @@ describe('ConsoleParliamentEffectsStep — its own template, and what a parent r
     expect(views.map((v) => v.props('group'))).to.deep.eq(GROUPS);
     expect(views.every((v) => v.props('readonly') === true), 'the tiles are read-only here').to.eq(true);
     expect(w.find('[data-parl-fx-empty]').exists()).to.eq(false);
+  });
+
+  it('a LONG rule stands whole: one to three actions take the column\'s height (nothing beside them says the rule) — short ones and a fourth do not', () => {
+    const roomy = (groups: ReadonlyArray<unknown>) => step({groups}).find('.con-parl-fxhost__list').classes().includes('con-roomy');
+    const long = {key: 'party:Reds', party: PartyName.REDS, tiles: [tile('Draw 2 cards, then discard any 2 cards from your hand.')]};
+    expect(roomy([long])).to.eq(true);
+    expect(roomy(GROUPS), 'a short rule needs no more').to.eq(false);
+    expect(roomy([long, {...long, key: 'b'}, {...long, key: 'c'}, {...long, key: 'd'}]), 'four rows have no room to give').to.eq(false);
   });
 
   it('a seat with no action says so — and the standing effects still stand', () => {

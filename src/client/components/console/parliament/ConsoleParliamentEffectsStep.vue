@@ -13,7 +13,7 @@
         </span>
         <span v-if="groups.length > 0" class="con-parl-fxhost__sum">{{ groups.length }}</span>
       </header>
-      <div class="con-parl-fxhost__list">
+      <div class="con-parl-fxhost__list" :class="{'con-roomy': roomy}">
         <div v-for="(group, i) in groups" :key="group.key" class="con-parl-fxhost__tile"
              :class="{'con-parl-fxhost__tile--focused': zone === 'actions' && i === actionCursor}"
              :data-parl-fx-entry="group.key" :data-party="group.party ?? group.resolutionParty">
@@ -28,7 +28,7 @@
   </div>
 </template>
 <script setup vapor lang="ts">
-import {nextTick, onMounted, PropType, useTemplateRef, watch} from 'vue';
+import {computed, nextTick, onMounted, PropType, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {$t} from '@/client/directives/i18n';
 import {CardModel} from '@/common/models/CardModel';
@@ -38,7 +38,8 @@ import {EffectsExplorerUi} from '@/client/console/consoleEffectsExplorer';
 import {EffectsHostZone} from '@/client/console/parliament/parliamentEffectsHost';
 import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {fitActionCanvases} from '@/client/console/consoleActionCanvasFit';
-import {fitDescTiers} from '@/client/console/descTier';
+import {fitDescTiers, roomyCaptions} from '@/client/console/descTier';
+import {slotRuleText} from '@/client/console/actionTileView';
 import ConsoleActionGroupView from '@/client/components/console/ConsoleActionGroupView.vue';
 import ConsoleEffectsExplorer from '@/client/components/console/ConsoleEffectsExplorer.vue';
 
@@ -53,6 +54,9 @@ const props = defineProps({
   actionCursor: {type: Number, required: true},
   explorerUi: {type: Object as PropType<EffectsExplorerUi>, required: true},
 });
+
+/** One to three actions in a column of their own: a long rule stands whole (`descTier.roomyCaptions`) — nothing beside it says it. */
+const roomy = computed((): boolean => roomyCaptions(props.groups.length, props.groups.flatMap((group) => group.tiles.map((tile) => slotRuleText(tile)))));
 
 /** The explorer's `cards` — it reads none here (a constant handed to the template: no ref — RECIPES § R4). */
 const noCards: ReadonlyArray<CardModel> = [];
@@ -79,7 +83,7 @@ function fit(): void {
   fitDescTiers(rootNow, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc'});
 }
 onMounted(() => void nextTick(fit));
-watch(() => [props.groups, consoleLayoutState.profile], () => void nextTick(fit));
+watch(() => [props.groups, consoleLayoutState.profile, roomy.value], () => void nextTick(fit));
 
 // What `ConsoleParliamentSection` reaches through its `ref="effectsStep"`: `explorer()` — and nothing else. The
 // `handleIntent` / `consumeEffectsBack` it then calls are members of the explorer this returns, not of this component.

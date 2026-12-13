@@ -34784,11 +34784,13 @@ html.console-mode {
             background:
                 linear-gradient(90deg, transparent 12%, fade(@con-cyan, 42%) 50%, transparent 88%) no-repeat top center / 100% .06rem,
                 linear-gradient(168deg, rgba(26, 42, 62, 0.94) 0%, rgba(15, 25, 40, 0.96) 55%, rgba(10, 17, 27, 0.97) 100%);
+            /* (Under a host whose cursor stands elsewhere — the Parliament's actions beside its effects — the tile the pane reads
+               is SELECTED, not focused: the ring falls to a quiet kant with the host's gate, and one cursor is left.) */
             box-shadow:
                 inset 0 .06rem 0 rgba(210, 240, 255, 0.08),
-                inset 0 0 0 .1rem @con-cyan,
+                inset 0 0 0 .1rem rgba(red(@con-cyan), green(@con-cyan), blue(@con-cyan), calc(.32 + .68 * var(--con-cursor-gate, 1))),
                 0 .45rem 1.1rem rgba(0, 0, 0, 0.5),
-                0 0 .9rem fade(@con-cyan, 26%);
+                0 0 .9rem rgba(red(@con-cyan), green(@con-cyan), blue(@con-cyan), calc(.26 * var(--con-cursor-gate, 1)));
         }
         /* The descend pulse rides the chosen slot while the layer recedes. */
         &--descend { animation: con-efx-descend calc(260ms * var(--motion-scale, 1)) ease; }
