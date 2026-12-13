@@ -44,6 +44,8 @@ export type ScaleTooltipContent = {
   /** Small uppercase header (already translated). */
   kicker: string;
   rows: ReadonlyArray<ScaleTooltipRow>;
+  /** A step's own mark on its scale (a bonus at 0 °C) — what «this step» is called where the mark itself is not under the eye. */
+  step?: number;
 };
 
 type State = {

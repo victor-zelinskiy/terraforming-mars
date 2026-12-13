@@ -721,6 +721,7 @@
                   <BenefitGlyph :benefit="nextBuildBenefit" :idx="0" :cardResources="cardResourceKinds" />
                 </span>
               </span>
+              <em v-if="buildReading !== undefined" data-unfold-late v-bind="promiseAttrs(poolPromise(buildReading.icon, buildReading.now, buildReading.then, buildReading.production))">{{ buildReading.now }} → {{ buildReading.then }}</em>
             </div>
             <div v-else class="con-colfocus__muted" data-unfold-late>{{ $t('No placement bonus') }}</div>
             <!-- WHAT THE TABLE ANSWERS to the build — the berth's bonus AND the colony itself («when any colony is
@@ -752,6 +753,15 @@
               <PlayerCube v-if="viewerColor !== undefined" class="con-colfocus__rcube" :color="viewerColor" :size="18" />
               <span v-if="buildOverLimit" data-colony-build-overlimit>{{ newColonyOverLimitText }}</span>
               <span v-else>{{ $t('Slot') }} {{ nextBuildSlot + 1 }}</span>
+            </div>
+          </div>
+          <!-- WHAT THE PICK PAYS FOR IT (the standard project is unpaid until a colony is chosen) — the trade's own block. -->
+          <div v-if="buildPayRows.length > 0" class="con-colfocus__rsec con-colfocus__rsec--pay" data-unfold-late data-colony-build-pay>
+            <div class="con-colfocus__rsec-label">{{ $t('Payment') }}</div>
+            <div v-for="row in buildPayRows" :key="row.icon" class="con-colfocus__rrow con-colfocus__rrow--cost">
+              <i :class="row.iconClass" aria-hidden="true"></i>
+              <b>−{{ row.amount }}</b>
+              <em v-if="row.now !== undefined" v-bind="promiseAttrs(poolPromise(row.icon, row.now, row.now - row.amount))">{{ row.now }} → {{ row.now - row.amount }}</em>
             </div>
           </div>
         </template>
@@ -849,6 +859,7 @@ import {Message} from '@/common/logs/Message';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {getColony} from '@/client/colonies/ClientColonyManifest';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
+import type {StockPrice} from '@/client/console/afterPrice';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {$t, translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
@@ -1074,6 +1085,8 @@ type HeldView = {
    * the one the cube is landing in — «Слот 4» under a third colony.
    */
   buildSlot: number,
+  /** What the build was paid with (`placementContext.price`) — the prompt that said it is gone with the answer. */
+  buildPrice?: StockPrice,
 };
 
 defineOptions({name: 'ConsoleColonyFocusStage'});
@@ -1119,6 +1132,8 @@ const props = defineProps({
   players: {type: Array as PropType<ReadonlyArray<PublicPlayerModel>>, default: () => []},
   preview: {type: Object as PropType<ColonyTradePreviewModel | undefined>, default: undefined},
   thisPlayer: {type: Object as PropType<PublicPlayerModel | undefined>, default: undefined},
+  /** What the pick charges for a build (a standard project's price), by stock row. */
+  duePrice: {type: Object as PropType<StockPrice | undefined>, default: undefined},
   viewerColor: {type: String as PropType<Color | undefined>, default: undefined},
   /** The viewer's versioned view — the R3 «Эффекты» layer asks the reacting seats' effect stats with it (PL-066). */
   statsView: {type: Object as PropType<VersionedView | undefined>, default: undefined},
@@ -2377,6 +2392,23 @@ const outcomePayments = computed((): Array<{icon: string, amount: number, resour
 const receiptBase = computed((): TradeReceiptBase => {
   return pinnedConfig.value?.receipt ?? tradeReceiptBaseOf(props.thisPlayer, props.players);
 });
+const buildPrice = computed((): StockPrice => {
+  return (pinnedConfig.value !== undefined ? pinnedConfig.value.buildPrice : props.duePrice) ?? {};
+});
+/** The build's payment, a row per stock it is taken from — from the stocks as the player pressed. */
+const buildPayRows = computed(() => Object.entries(buildPrice.value).flatMap(([icon, amount]) => amount === undefined || amount <= 0 ? [] :
+  [{icon, amount, iconClass: payIconClass(icon), now: receiptBase.value.stocks[icon]}]));
+/** The berth's bonus over a pool of the viewer's, «now → then» — counted from what the price has left of it. */
+const buildReading = computed((): {icon: string, now: number, then: number, production: boolean} | undefined => {
+  const {type, quantity, resource} = buildBenefitAt(metadata.value, nextBuildSlot.value);
+  const production = type === ColonyBenefit.GAIN_PRODUCTION;
+  if (resource === undefined || (!production && type !== ColonyBenefit.GAIN_RESOURCES)) {
+    return undefined;
+  }
+  const base = (production ? receiptBase.value.production : receiptBase.value.stocks)[resource];
+  const now = base === undefined ? undefined : production ? base : base - (buildPrice.value[resource] ?? 0);
+  return now === undefined ? undefined : {icon: resource, now, then: now + quantity, production};
+});
 const outcome = computed((): {cost: Array<TradeOutcomeChip>, gains: Array<TradeOutcomeChip>} => {
   return tradeOutcome({
     metadata: metadata.value,
@@ -3255,6 +3287,7 @@ function pinConfig(): void {
     tradeOffset: props.tradeOffset + chosenPathOffset.value,
     receipt: boundaryReceipt(),
     buildSlot: nextBuildSlot.value,
+    ...(props.duePrice === undefined ? {} : {buildPrice: props.duePrice}),
   };
   pinnedConfig.value = heldView.value;
 }

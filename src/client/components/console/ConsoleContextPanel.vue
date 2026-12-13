@@ -251,7 +251,7 @@
             <h3 class="con-context__sec-head"><span>{{ $t('When') }}</span></h3>
             <div class="con-dossier-row con-dossier-row--info">
               <div class="con-dossier-row__main">
-                <div class="con-dossier-row__title">{{ $t('Scale bonuses are granted when the parameter passes this step') }}</div>
+                <div class="con-dossier-row__title" data-track-when>{{ trackWhen }}</div>
               </div>
             </div>
             <div v-for="(row, i) in trackClaims" :key="'c' + i" class="con-dossier-row con-dossier-row--warning" data-track-claim>
@@ -450,7 +450,7 @@ const props = defineProps({
   // track mode (P27)
   trackInfo: {type: Object as PropType<ScaleTooltipContent | null>, default: null},
   /** P27c: the owning scale's overview (name / current value / description). */
-  trackScale: {type: Object as PropType<{titleKey: string, nounKey: string, valueText: string, descriptionKey: string} | null>, default: null},
+  trackScale: {type: Object as PropType<{titleKey: string, nounKey: string, valueText: string, descriptionKey: string, unit?: string} | null>, default: null},
   // cell mode (P27b): curated special-cell lore
   lore: {type: Object as PropType<{title: string, description: string} | undefined>, default: undefined},
   /** The FINALE's block (the session's whole life, PL-304) — the stock, the yield, the order, the stage. */
@@ -640,6 +640,12 @@ const trackGlyphClass = computed((): string => {
 /** What the step GIVES (the band's reward / value / description rows). */
 const trackGives = computed((): ReadonlyArray<ScaleTooltipRow> => {
   return (props.trackInfo?.rows ?? []).filter((r) => r.tone !== 'claim' && r.tone !== 'note');
+});
+/** WHEN it is granted — with the mark's own number: «this step» is a ring on the far side of the board. */
+const trackWhen = computed((): string => {
+  const step = props.trackInfo?.step;
+  return step === undefined ? translateText('Scale bonuses are granted when the parameter passes this step') :
+    translateTextWithParams('Scale bonuses are granted when the parameter passes the mark ${0}', [`${step}${props.trackScale?.unit ?? ''}`]);
 });
 /** Who already took it (a player's dot, the world government). */
 const trackClaims = computed((): ReadonlyArray<ScaleTooltipRow> => {

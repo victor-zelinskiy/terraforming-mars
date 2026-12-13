@@ -338,6 +338,7 @@ export function createColonyController(shell: ColonyPort) {
         buildSites: model.buildSites,
         ...(model.choiceContext?.source.kind === 'card' ? {buildProjected: true} : {}),
       } : {}),
+      ...(model.placementContext?.price !== undefined ? {price: model.placementContext.price} : {}),
       // …and whether it is the STAGED door (nothing on the wire yet) or a live server prompt.
       ...(shell.playerView.waitingFor?.type !== 'colony' && stagedColonyModel.value !== undefined ? {staged: true} : {}),
       // A BOARD CELL asked for this colony (Terra Cimmeria's MSL Curiosity): the head names it — the source plate.

@@ -12297,6 +12297,7 @@ html.console-mode {
         --dsec-line: fade(@con-cyan, 22%);
 
         &--effect { --dsec-accent: #ff9d94; --dsec-line: fade(@con-red, 32%); }
+        &--spent { --dsec-accent: fade(@con-amber, 92%); --dsec-line: fade(@con-amber, 28%); }
         &--gain { --dsec-accent: fade(@con-mint, 90%); --dsec-line: fade(@con-mint, 26%); }
         &--others { --dsec-accent: fade(@con-amber, 85%); --dsec-line: fade(@con-amber, 25%); }
         /* The placed tile's own standing mechanic — a future interaction, so
@@ -13642,8 +13643,11 @@ html.console-mode {
     &__avail {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: calc(100% + .6rem);
         height: 100%;
-        padding: 0 .5rem 0 .6rem;
+        padding: 0 .2rem;
         border-radius: .22rem;
         background: linear-gradient(180deg, #f6ebcf, @ma-champagne 55%, @ma-champagne-deep);
         box-shadow:
@@ -13652,11 +13656,13 @@ html.console-mode {
         font-size: .575rem;
         font-weight: 800;
         line-height: 1;
-        letter-spacing: .12rem;
+        letter-spacing: .06rem;
         text-transform: uppercase;
         color: #2b2110;
         white-space: nowrap;
-        margin-right: -.3rem;
+        /* (As wide as its box and level with it on both sides: sized by its words it crossed the left edge and stopped short of the right.) */
+        margin: 0 -.3rem;
+        flex-shrink: 0;
     }
     &__meter {
         width: 100%;
