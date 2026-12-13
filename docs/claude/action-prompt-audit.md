@@ -452,8 +452,8 @@ preview and the live pick — a branch paying from its own card never offers tha
 
 ## 5. The guard
 
-`tests/models/actionPromptCoverage.spec.ts` — walks every in-scope action card across three
-profiles (`rich`, `globals maxed`, `broke`), builds the preview read-only, then runs the real
+`tests/models/actionPromptCoverage.spec.ts` — walks every in-scope action card across its
+profiles (`rich`, `globals maxed`, `broke`, `stormcraft`, `diverting law`, `mid-game`), builds the preview read-only, then runs the real
 `action()` on a fresh game (through `churn`, so a declarative card's *deferred* `OrOptions` is
 resolved the way the server resolves it) and asserts:
 
@@ -471,6 +471,14 @@ resolved the way the server resolves it) and asserts:
    prompt arriving past them must be covered by a named hand-off or the workspace's
    draw/deck-check claim, and a KIND mismatch against the next declared step is order/shape
    drift. See CLASS 7.
+
+6. **every action card in scope ACTS in at least one profile** (2026-12-13, #426). A card no
+   profile lets act was skipped by the five checks above in silence, and there were twenty-two
+   of them: a seat alone on an empty board has no city, no hand, no colony, no delegate to
+   send. United Nations Mars Initiative was one — its payment step was missing while the list
+   below read «empty, the class is closed», and a Helion beside it was asked how to pay after
+   the press. The `mid-game` profile is the state those actions need; a new card it does not
+   serve fails by name.
 
 Checks 3–5 carry `LEFTOVER_PAYMENT_WORKLIST` / `LEFTOVER_FOLLOWUP_WORKLIST` /
 `LEFTOVER_CHAIN_WORKLIST`, all currently **empty**, and fail BOTH ways: a new leak is a

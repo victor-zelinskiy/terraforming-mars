@@ -15,6 +15,15 @@ import {SelectPayment} from '../../src/server/inputs/SelectPayment';
 import {SelectPaymentDeferred} from '../../src/server/deferredActions/SelectPaymentDeferred';
 import {AndOptions} from '../../src/server/inputs/AndOptions';
 import {StormCraftIncorporated} from '../../src/server/cards/colonies/StormCraftIncorporated';
+import {Dirigibles} from '../../src/server/cards/venusNext/Dirigibles';
+import {Fish} from '../../src/server/cards/base/Fish';
+import {Tardigrades} from '../../src/server/cards/base/Tardigrades';
+import {TechnologyDemonstration} from '../../src/server/cards/base/TechnologyDemonstration';
+import {TitaniumMine} from '../../src/server/cards/base/TitaniumMine';
+import {Trees} from '../../src/server/cards/base/Trees';
+import {IProjectCard} from '../../src/server/cards/IProjectCard';
+import {SpaceType} from '../../src/common/boards/SpaceType';
+import {MarsArmyMechs} from '../../src/server/cards/turmoilRedux/MarsArmyMechs';
 import {Supercomputer} from '../../src/server/cards/turmoilRedux/Supercomputer';
 import {DIVERTED_RESEARCH_ID} from '../../src/server/parliament/resolutions/reds/DivertedResearch';
 import {resolutionInstanceId} from '../../src/common/parliament/ParliamentTypes';
@@ -26,7 +35,7 @@ import {actionPreview} from '../../src/server/models/actionPreview';
 import {MAX_TEMPERATURE, MAX_VENUS_SCALE, MAX_OXYGEN_LEVEL} from '../../src/common/constants';
 import {testGame} from '../TestGame';
 import {TestPlayer} from '../TestPlayer';
-import {setTemperature, setVenusScaleLevel, setOxygenLevel, churn} from '../TestingUtils';
+import {addCity, addOcean, setTemperature, setVenusScaleLevel, setOxygenLevel, churn} from '../TestingUtils';
 import {PREMIUM_SCOPE_MODULES, inPremiumScope} from '../../src/common/cards/premiumScope';
 
 /*
@@ -109,6 +118,9 @@ const LEFTOVER_FOLLOWUP_WORKLIST = new Set<CardName>([]);
  * asking past its declared steps and had to say so.
  */
 const LEFTOVER_CHAIN_WORKLIST = new Set<CardName>([]);
+
+/** Cards none of the profiles lets act, each with its reason. */
+const NEVER_ACTS: ReadonlyArray<CardName> = [];
 
 /** Iterate every constructable in-scope action card. */
 function forEachActionCard(fn: (Factory: new () => ICard, module: GameModule) => void): void {
@@ -218,6 +230,48 @@ const PROFILES: ReadonlyArray<Profile> = [
       if (card.name !== CardName.SUPERCOMPUTER) {
         player.playedCards.push(new Supercomputer());
       }
+    },
+  },
+  {
+    // THE MIDDLE OF A GAME: an action that needs something of the table — a rating raised this generation, cards in the
+    // hand, a production to lower, a city beside an ocean, a colony, delegates in reserve, stages passed on the
+    // Hydronetwork, another action already used. A seat alone on an empty board let twenty-two cards of the scope never
+    // act, and every check of this file skipped them in silence.
+    label: 'mid-game',
+    options: {turmoilReduxExpansion: true, coloniesExtension: true, venusNextExtension: true, deltaProjectExpansion: true},
+    apply: (game, player, card) => {
+      game.phase = Phase.ACTION;
+      player.hasIncreasedTerraformRatingThisGeneration = true;
+      player.production.override({megacredits: 3, steel: 3, titanium: 3, plants: 3, energy: 3, heat: 3});
+      player.heat = 20;
+      const others: ReadonlyArray<ICard> = [new Tardigrades(), new Fish(), new Dirigibles(), new Supercomputer(), new MarsArmyMechs()];
+      for (const other of others.filter((candidate) => candidate.name !== card.name)) {
+        other.resourceCount = 2;
+        player.playedCards.push(other as IProjectCard);
+      }
+      player.actionsThisGeneration.add(CardName.TARDIGRADES);
+      player.cardsInHand.push(new TitaniumMine(), new TechnologyDemonstration(), new Trees());
+      const ocean = addOcean(player);
+      const city = game.board.getAdjacentSpaces(ocean).find((space) => space.spaceType === SpaceType.LAND && space.tile === undefined);
+      addCity(player, city?.id);
+      player.popWaitingFor();
+      game.deferredActions.runAll(() => {});
+      const camp = game.board.getNonReservedLandSpaces().find((space) => space.tile === undefined);
+      game.nomadSpace = camp?.id;
+      game.colonies[0].addColony(player);
+      game.deferredActions.runAll(() => {});
+      player.popWaitingFor();
+      if (player.deltaProjectData !== undefined) {
+        player.deltaProjectData.position = 4;
+      }
+    },
+  },
+  {
+    label: 'at the source of the Hydronetwork',
+    options: {deltaProjectExpansion: true},
+    only: (card) => card.name === CardName.DELTA_PROJECT,
+    apply: (_game, player) => {
+      player.tagsForTest = {building: 2, power: 2, earth: 2, space: 2, science: 2};
     },
   },
   /*
@@ -378,8 +432,18 @@ function namedCovers(step: ActionPreviewStep, live: PlayerInput): boolean {
   // The delta door consumes the branch itself — anything after belongs to the
   // Hydronetwork workspace the player was handed to.
   case 'deltaAdvance': return true;
+  // «Add a delegate to a resolution»: the commit opens the Parliament on the grant — its staged door, or a live step of
+  // the same flow.
+  case 'delegateGrant':
+  case 'delegateGrantFollowUp': return live.type === 'party';
   default: return false;
   }
+}
+
+/** The branch's first question IS a choice, and the composer hosts it («you may also add 1 data» — Aquatic Research Station). */
+function opensOnDeclaredChoice(branch: ActionPreviewBranch): boolean {
+  const first = branch.steps.find((step) => step.kind === 'input' || step.kind === 'spendHeat');
+  return first?.kind === 'input' && first.input.type === 'or';
 }
 
 describe('action prompt coverage (the pre-collect contract)', () => {
@@ -419,7 +483,7 @@ describe('action prompt coverage (the pre-collect contract)', () => {
         const where = `${module}/${b.card.name} [${profile.label}]`;
         if (live instanceof SelectOption) {
           failures.push(`${where} :: asks a bare SelectOption — the batch submits nothing for it, so the player confirms the same thing twice`);
-        } else if (live instanceof OrOptions) {
+        } else if (live instanceof OrOptions && !opensOnDeclaredChoice(lone)) {
           failures.push(`${where} :: asks an OrOptions with ${live.options.length} option(s) — the preview promised no branch pick`);
         }
       }
@@ -455,6 +519,12 @@ describe('action prompt coverage (the pre-collect contract)', () => {
           continue;
         }
         const where = `${module}/${b.card.name} [${profile.label}]`;
+        // (A card-level question stands before the variants — TR29's fighter off one of several cards: answered first.)
+        for (const pre of (preview.preSteps ?? [])) {
+          if ((pre.kind === 'input' || pre.kind === 'spendHeat') && live?.type === pre.input.type) {
+            live = answerLive(live, b.player);
+          }
+        }
         if (!(live instanceof OrOptions)) {
           failures.push(`${where} :: preview declares ${declared.length} branch indices but the live action asks ${live === undefined ? 'nothing' : live.type}`);
           continue;
@@ -566,6 +636,27 @@ describe('action prompt coverage (the pre-collect contract)', () => {
    * (Turmoil is not in the premium scope), not the per-card cost this check is
    * about.
    */
+  /*
+   * A CARD NO PROFILE LETS ACT IS JUDGED BY NOBODY — every check of this file skips it in silence. United Nations Mars
+   * Initiative acts only in a generation its rating rose in, no profile had one, and its payment stayed undeclared
+   * behind a guard that reads «the in-scope class is closed» (#426).
+   */
+  it('every action card in scope ACTS in at least one of the profiles', () => {
+    const acts = new Set<CardName>();
+    const all = new Set<CardName>();
+    forEachActionCard((Factory) => {
+      for (const profile of profilesFor(new Factory() as ICard & IActionCard)) {
+        const {player, card} = setup(Factory, profile);
+        all.add(card.name);
+        if (card.canAct(player)) {
+          acts.add(card.name);
+        }
+      }
+    });
+    const never = [...all].filter((name) => !acts.has(name)).sort();
+    expect(never, 'give them a profile — the state their action needs').to.deep.equal([...NEVER_ACTS].sort());
+  }).timeout(120_000);
+
   it('an action that defers a PAYMENT pre-collects it (worklist)', () => {
     const leaking = new Set<CardName>();
     const scanned = new Set<CardName>();
@@ -756,7 +847,8 @@ describe('action prompt coverage (the pre-collect contract)', () => {
           // ── Walk the rest of the chain against the declared steps ──
           const queue = branch.steps.filter((s) => s.kind === 'input' || s.kind === 'spendHeat' || s.kind === 'tabbedTargets');
           const named = branch.steps.filter((s) =>
-            s.kind === 'boardPlacement' || s.kind === 'colonyTrade' || s.kind === 'deltaAdvance' || s.kind === 'note');
+            s.kind === 'boardPlacement' || s.kind === 'colonyTrade' || s.kind === 'deltaAdvance' || s.kind === 'note' ||
+            s.kind === 'delegateGrant' || s.kind === 'delegateGrantFollowUp');
           let hops = 0;
           while (current !== undefined) {
             if (++hops > 8) {
