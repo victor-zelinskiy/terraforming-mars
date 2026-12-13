@@ -20,7 +20,8 @@
       <div class="con-parl-qd__note">
         <!-- The LEGEND of the career insignia: the one place that says what «+1 [insignia]» means wherever it is printed. -->
         <span class="con-parl-qd__label"><i class="career-step-glyph" aria-hidden="true"></i>{{ $t('A step of the career is given by') }}</span>
-        <p class="con-parl-qd__text">{{ $t('the vote won · the chairman quest · the effects of cards') }}</p>
+        <!-- (Three ways, a line each: run together they broke at their dots, and each dot was left alone at a line's end.) -->
+        <p v-for="way in careerWays" :key="way" class="con-parl-qd__text">{{ way }}</p>
       </div>
     </section>
     <section class="con-parl-qd__hero con-parl-qd__hero--ladder" data-parl-cd-ladder>
@@ -101,6 +102,8 @@ const vetoedRungs = computed((): ReadonlySet<number> => {
   return out;
 });
 /** Every seat that holds delegates, with its step and its influence — the ONE reading (`influenceReading.ts`). */
+/** The ways a step of the career is earned, one to a line. */
+const careerWays = computed((): ReadonlyArray<string> => translateText('the vote won · the chairman quest · the effects of cards').split(' · '));
 const seats = computed((): ReadonlyArray<{color: Color, name: string, agenda: number, reading: InfluenceReading}> => {
   return props.view.players.filter((p) => p.participates).map((p) => ({color: p.color, name: p.name, agenda: p.agenda, reading: influenceReadingOf(p)}));
 });

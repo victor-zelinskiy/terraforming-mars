@@ -202,6 +202,8 @@ describe('ConsoleContextPanel', () => {
       expect(formula.exists()).to.be.true;
       expect(formula.text()).to.contain('8');
       expect(wrapper.find('.con-context__action-line').exists()).to.be.false;
+      const spent = wrapper.find('.con-context__formula [data-chip-pool]');
+      expect([spent.text(), spent.attributes('data-chip-pool'), spent.attributes('data-chip-step')], 'the price is a promise of the press').to.deep.eq(['8', 'stock/plants', '-8']);
     });
   });
 
