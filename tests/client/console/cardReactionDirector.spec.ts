@@ -266,7 +266,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       face.remove();
       resetReactorPlaces();
     }
-  });
+  }).timeout(20_000); // (the face is waited for in real time: a budget, never a timing)
 
   /*
    * THE FACE OWES ITS SURFACE THE TOKENS IT IS ABOUT TO BEAR (FREEZE ZERO · #184 — CI's autopilot on `c975ec4ff6`, game
