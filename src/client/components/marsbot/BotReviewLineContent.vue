@@ -9,16 +9,16 @@
     <div v-if="line.cells.length > 0" class="mbr__scale">
       <span v-for="cell in line.cells" :key="cell.index" class="mbr__cell" :class="'mbr__cell--' + cell.state">
         <i v-if="cellGlyph(cell.action).iconClass !== ''" class="mbr__cell-icon" :class="cellGlyph(cell.action).iconClass" aria-hidden="true"></i>
-        <span v-else-if="cellGlyph(cell.action).symbol !== ''" class="mbr__cell-sym" aria-hidden="true">{{ cellGlyph(cell.action).symbol }}</span>
+        <span v-else-if="cellGlyph(cell.action).symbol !== ''" class="mbr__cell-sym" aria-hidden="true"><span :class="signClass(cellGlyph(cell.action).symbol)">{{ cellGlyph(cell.action).symbol }}</span></span>
         <span v-else class="mbr__cell-dot" aria-hidden="true"></span>
       </span>
     </div>
     <div v-if="line.action !== undefined" class="mbr__cellbonus">
-      <span class="mbr__act-badge" aria-hidden="true">⚡</span>
+      <span class="mbr__act-badge con-sign con-sign--bolt" aria-hidden="true">⚡</span>
       <span class="mbr__cellbonus-cell" v-i18n>Cell</span>
       <span class="mbr__cellbonus-idx">{{ line.to }}</span>
       <i v-if="cellGlyph(line.action).iconClass !== ''" class="mbr__cell-icon" :class="cellGlyph(line.action).iconClass" aria-hidden="true"></i>
-      <span v-else class="mbr__cell-sym" aria-hidden="true">{{ cellGlyph(line.action).symbol }}</span>
+      <span v-else class="mbr__cell-sym" aria-hidden="true"><span :class="signClass(cellGlyph(line.action).symbol)">{{ cellGlyph(line.action).symbol }}</span></span>
       <span class="mbr__act-name">{{ actionText(line.action) }}</span>
     </div>
   </div>
@@ -74,6 +74,7 @@
  * component for the secondary's own lines.
  */
 import {PropType} from 'vue';
+import {signClass} from '@/client/console/textSign';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageData} from '@/common/logs/LogMessageData';

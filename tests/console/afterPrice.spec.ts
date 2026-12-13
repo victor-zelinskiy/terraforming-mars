@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '../../src/common/models/ActionPreviewModel';
-import {effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf} from '../../src/client/console/afterPrice';
+import {effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, withPlayedCard} from '../../src/client/console/afterPrice';
 import {chipPromiseOf} from '../../src/client/components/actions/actionEffectReading';
 
 /*
@@ -48,5 +48,18 @@ describe('afterPrice — the price leaves first', () => {
     const price = priceWithCosts({megacredits: 1}, [{direction: 'cost', icon: 'megacredits', amount: 9}, {direction: 'cost', icon: 'steel', amount: 1, production: true}, {direction: 'gain', icon: 'heat', amount: 2}]);
     expect(price).to.deep.equal({megacredits: 10});
     expect(stockAfterPrice({megacredits: 80, steel: 0}, price)).to.deep.equal({megacredits: 70, steel: 0});
+  });
+
+  it('an action that PLAYS A CARD is one bill: the law\'s six and the card\'s twelve leave together (RX36)', () => {
+    const law = chip({direction: 'cost', amount: 6, current: 40, resulting: 34, note: 'then play a card ignoring global requirements'});
+    expect(withPlayedCard([law], undefined), 'no card composed yet — the law alone, and what comes next').to.deep.equal([law]);
+    const [whole] = withPlayedCard([law], {megacredits: 12, steel: 0});
+    expect(whole).to.deep.equal({direction: 'cost', icon: 'megacredits', amount: 18, current: 40, resulting: 22});
+    // A card paid with titanium takes titanium too — a unit of its own, never folded into the M€.
+    expect(withPlayedCard([law], {megacredits: 3, titanium: 3}).map((e) => `${e.icon} −${e.amount}`)).to.deep.equal(['megacredits −9', 'titanium −3']);
+    // …and a price in PRODUCTION is another pool: the card's M€ never fold into «−1 income».
+    const income = chip({direction: 'cost', amount: 1, current: 4, resulting: 3, note: 'production'});
+    expect(withPlayedCard([income], {megacredits: 12})).to.deep.equal([income, {direction: 'cost', icon: 'megacredits', amount: 12}]);
+    expect(withPlayedCard([], {megacredits: 12}), 'the law paid in its own ledger: the card\'s price still stands').to.deep.equal([{direction: 'cost', icon: 'megacredits', amount: 12}]);
   });
 });

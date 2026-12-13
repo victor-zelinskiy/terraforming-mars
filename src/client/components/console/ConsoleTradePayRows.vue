@@ -31,9 +31,10 @@
          payment substep, never inline in this list. -->
     <template v-if="entry.index === chosenIndex && mix !== undefined">
       <span class="con-colfocus__payrow-mix">
-        <i class="resource_icon resource_icon--energy" aria-hidden="true"></i><b>{{ mix.energy }}</b>
-        <span aria-hidden="true">+</span>
-        <i class="resource_icon resource_icon--steel" aria-hidden="true"></i><b>{{ mix.steel }}</b>
+        <!-- (A part of nothing is no part of the price: «3 + 0» — its figure stays for the readers, the eye is spared it.) -->
+        <i class="resource_icon resource_icon--energy" :class="{'con-mixpart--none': mix.energy === 0}" aria-hidden="true"></i><b :class="{'con-mixpart--none': mix.energy === 0}">{{ mix.energy }}</b>
+        <span :class="{'con-mixpart--none': mix.energy === 0 || mix.steel === 0}" aria-hidden="true">+</span>
+        <i class="resource_icon resource_icon--steel" :class="{'con-mixpart--none': mix.steel === 0}" aria-hidden="true"></i><b :class="{'con-mixpart--none': mix.steel === 0}">{{ mix.steel }}</b>
       </span>
       <span v-if="mixAdjustable" class="con-colfocus__payrow-next">{{ $t('Next: payment composition') }}</span>
     </template>

@@ -1,0 +1,26 @@
+/* ══ SIGNS, NEVER EMOJI (`console/textSign.ts`) ══ The letter keeps its box and its line (nothing moves), gives up its ink, and the
+   game's own silhouette stands in its middle in the place's own colour — one hand, one tone, the same on every machine. The size
+   is the letter's: `1em`, or `--con-sign` where a small sign needs more. */
+.con-sign {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: var(--con-sign, 1em);
+        height: var(--con-sign, 1em);
+        transform: translate(-50%, -50%);
+        background: currentColor;
+        mask-position: center;
+        mask-size: contain;
+        mask-repeat: no-repeat;
+    }
+    &--bolt::after { mask-image: url(./assets/misc/sign-bolt.svg); }
+    &--hourglass::after { mask-image: url(./assets/misc/sign-hourglass.svg); }
+    &--trophy::after { mask-image: url(./assets/misc/sign-trophy.svg); }
+    &--medal::after { mask-image: url(./assets/misc/sign-medal.svg); }
+    &--gear::after { mask-image: url(./assets/misc/sign-gear.svg); }
+}

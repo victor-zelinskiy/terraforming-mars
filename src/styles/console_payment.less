@@ -376,6 +376,9 @@
         justify-content: center;
         gap: .05rem;
         min-width: 0;
+        /* ONE LINE for the captions, one for the numbers: the cells are centred, so a cell of a larger figure lifted its caption over its
+           neighbours' (11 px at the couch) — every figure takes the height of the largest. */
+        > :not(.con-payrow__cap) { line-height: calc(var(--con-pay-num-fs) * 1.15); }
     }
     &__cap {
         display: block;
@@ -608,7 +611,7 @@ html.con-profile-tv .con-pay {
     --con-pay-num-fs: 1.4rem;
     --con-pay-cap-fs: .68rem;
     --con-pay-sub-fs: .9rem;
-    --con-pay-w-used: 5rem;
+    --con-pay-w-used: 5.7rem;
     --con-pay-w-stock: 7.2rem;
     --con-pay-w-worth: 5rem;
     --con-pay-w-tail: 7.6rem;

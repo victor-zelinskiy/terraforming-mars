@@ -743,8 +743,9 @@ const analyzeVictoryReasons: Analyzer = (ctx) => {
     });
   }
 
-  // Plain dominance of one category.
-  if (best.lead >= 8) {
+  // Plain dominance of one category. (LEVEL ON POINTS no category won it — the M€ did, and the verdict says so: «Победу принесло
+  // преимущество в категории…» stood under «титул решил тай-брейк».)
+  if (margin > 0 && best.lead >= 8) {
     out.push({
       id: 'reason.dominant-category', group: 'reason', priority: 70, severity: 'normal', icon: 'target',
       badge: 'Domination', color: winner.color,
@@ -787,7 +788,7 @@ const analyzeVictoryReasons: Analyzer = (ctx) => {
   }
 
   // Small-edge fallback (keeps the reason group alive in quiet games).
-  if (best.lead >= 1 && best.lead < 8) {
+  if (margin > 0 && best.lead >= 1 && best.lead < 8) {
     const cats = leads.filter((l) => l.lead > 0).slice(0, 2);
     out.push({
       id: 'reason.top-strength', group: 'reason', priority: 38, severity: 'minor', icon: 'flag',

@@ -1,7 +1,7 @@
 <template>
   <section v-if="effects.length > 0" class="con-armsec" :aria-label="$t('Armed for your next card')" data-armed-section>
     <header class="con-armsec__head">
-      <span class="con-armsec__spark" aria-hidden="true">⚡</span>
+      <span class="con-armsec__spark con-sign con-sign--bolt" aria-hidden="true">⚡</span>
       <span class="con-armsec__kicker">{{ $t('Armed for your next card') }}</span>
       <span class="con-armsec__sub">{{ $t('Spent by the next card played this generation, lost on the pass') }}</span>
     </header>

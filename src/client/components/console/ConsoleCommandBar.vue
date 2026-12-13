@@ -210,6 +210,8 @@ const aLabelPx = computed((): number | undefined => {
 watch(() => [props.context, aLabelPx.value] as const, ([context, px]) => {
   aReserve.value = labelReserve(aReserve.value, context, px);
 }, {immediate: true, flush: 'sync'});
+/** The second half of a gesture in two keys — the pair never stands on both sides of the dock. */
+const PAIRED_WITH: Partial<Record<ConsoleCommand['control'], ConsoleCommand['control']>> = {bumperL: 'bumperR', triggerL: 'triggerR'};
 /** The reserved width of A's label, px (2 % for the renderer's glyph rounding — the fit plan's own margin). */
 function aReservePx(): number | undefined {
   const held = aReserve.value;
@@ -269,7 +271,9 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, r
   const measuredZones = props.bay && zones.left > 0 && zones.right > 0;
   const zoneLeft = measuredZones ? (zones.left - zones.gap) / remPx - ZONE_MARGIN_REM - contextRem : halfRem - contextRem;
   const zoneRight = measuredZones ? zones.right / remPx - ZONE_MARGIN_REM : halfRem;
-  const entries = (withReserve: boolean) => run.value.map((c) => ({
+  const entries = (withReserve: boolean) => run.value.map((c, i) => ({
+    // (LB then RB, LT then RT: one gesture in two keys — `wholePairSplit` keeps them on one side of the dock.)
+    pairedWithNext: PAIRED_WITH[c.control] !== undefined && c.control2 === undefined && run.value[i + 1]?.control === PAIRED_WITH[c.control],
     // The estimate measures the RENDERED text — params included, or a
     // parameterised label under-counts and truncates on 4K.
     width: ((): number => {

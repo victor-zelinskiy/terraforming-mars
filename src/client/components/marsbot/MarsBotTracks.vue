@@ -45,7 +45,7 @@
               <span v-if="floaterCount(cell) === 2" class="mb-glyph__multi">×2</span>
             </span>
             <span v-else-if="glyphFor(cell).kind === 'colony'" class="mb-glyph mb-glyph--ma" :class="{'mb-glyph--priced': colonyPrice(cell) !== undefined}">◉<span v-if="colonyPrice(cell) !== undefined" class="mb-glyph__multi">−{{ colonyPrice(cell) }}</span></span>
-            <span v-else-if="glyphFor(cell).kind === 'ma'" class="mb-glyph mb-glyph--ma">{{ maGlyph(cell) }}</span>
+            <span v-else-if="glyphFor(cell).kind === 'ma'" class="mb-glyph mb-glyph--ma"><span :class="signClass(maGlyph(cell))">{{ maGlyph(cell) }}</span></span>
             <span v-else-if="glyphFor(cell).kind === 'token'" class="mb-glyph" :data-token-cell="tokenKind(cell)">
               <i class="mb-ico" :class="'mb-ico--' + tokenKind(cell)" aria-hidden="true"></i>
               <span v-if="tokenCount(cell) === 2" class="mb-glyph__multi">×2</span>
@@ -53,7 +53,7 @@
           </template>
           <!-- The THRESHOLD a milestone of this game needs on this track (decision R6) — a kant on the cell, never a
                glow: the cell the bot must REACH to meet the criterion, the same number the player's row shows. -->
-          <span v-if="cell.thresholds !== undefined" class="mb-cell__threshold" aria-hidden="true">🏆</span>
+          <span v-if="cell.thresholds !== undefined" class="mb-cell__threshold" aria-hidden="true"><span class="con-sign con-sign--trophy">🏆</span></span>
           <span v-if="cell.regressed" class="mb-cell__regress" aria-hidden="true">✕</span>
           <!-- A corporation CUBE seeded on this space (RB-B special cubes).
                Corner-pinned so the cell's own bonus glyph stays readable; a
@@ -110,6 +110,7 @@
  * `MarsBotTrackModel` — no rules re-derived here.
  */
 import {computed, PropType} from 'vue';
+import {signClass} from '@/client/console/textSign';
 import {Color} from '@/common/Color';
 import {Tag as CardTag} from '@/common/cards/Tag';
 import {MarsBotCorpCubeModel, MarsBotCorpModel, MarsBotCubeType, marsBotCorpInfo} from '@/common/automa/MarsBotCorpData';

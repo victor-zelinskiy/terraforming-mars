@@ -321,6 +321,8 @@
 .mb-glyph--advance { color: @mb-accent; font-size: 14px; line-height: 1; }
 .mb-glyph--ma { font-size: 11px; }
 .mb-glyph__multi { font-size: 8px; color: @mb-text-dim; }
+/* The couch: 8 px ×2 of its zoom read as 16 of 4K — half the floor. */
+html.con-profile-tv .mb-glyph__multi { font-size: 12px; }
 /* A CELL'S MULTIPLIER IS ITS ICON'S BADGE — it stands ON the icon's corner, inside the cell. Beside the icon it made the
    glyph wider than a cell of the mat (an icon, a gap and «×2» in a nineteenth of the strip): the mark ran over the next
    cell — 7 px at 1080, 15 at 4K (the screen census, 2026-12-06, `text/outside`). The glyph's box is the icon's now. */

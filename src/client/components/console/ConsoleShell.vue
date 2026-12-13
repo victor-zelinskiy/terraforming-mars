@@ -159,6 +159,7 @@
                            :viewerColor="thisPlayer.color"
                            :epoch="playerView.runId"
                            :covered="strategyRailCovered"
+                           :keysOff="shellTask !== undefined"
                            @open="openSheet($event)" />
       <!-- The right CONTEXT dossier (placement / inspection / track) — a
            task-time OVERLAY pinned to the right edge (the journal's idiom):
@@ -1797,7 +1798,7 @@ const {
   quickTrigger, railAutoma, railPlayer, railPristarMark, railRatingSkipMark, railShowsSelf, railTrVeto, railVpHidden,
   repeatPickHandoff, repeatPickSceneOut, revealEmbedTarget, revealOverlayMode, revealSourceSeatStands,
   salePatentModel, sceneOverHand, selectedCellIllegalReason, selectedCellInfo, selectedCellLegal, selectedCellLore,
-  selectedCellPreview, seriesHeldDecision, seriesHeldVisit, settlementTableParked, sheetRows, sheetTitle, showNotice,
+  selectedCellPreview, seriesHeldDecision, seriesHeldVisit, settlementTableParked, sheetRows, sheetTitle, shellTask, showNotice,
   spendHeatActive, stagedHandCard, stagedPlayLevelPrompt, startSceneMounted, startSceneVisible, startTask,
   stdBackLabel, stdpGhostParam, stdProjectItems, stdpStepUp, strategyRailCovered, strategyRailReplaced,
   submitHydroAdvance, submitHydroBonus, submitHydroCardAdvance, submitParliament, surfaceEnterCancelledHook,

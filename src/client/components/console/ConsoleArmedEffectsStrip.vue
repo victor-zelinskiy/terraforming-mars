@@ -11,7 +11,7 @@
       <!-- THE PLATE IS AS WIDE AS WHAT IT SAYS: the formula stands BESIDE it, never in it. The formula is drawn whole or not at all,
            and the room it was refused in stayed inside the frame — a pill a third of whose length was empty (the couch's 4K). -->
       <span class="con-armed__plate">
-        <span class="con-armed__spark" aria-hidden="true">⚡</span>
+        <span class="con-armed__spark con-sign con-sign--bolt" aria-hidden="true">⚡</span>
         <span class="con-armed__kicker" data-whole-or-none><span>{{ $t('For your next card') }}</span></span>
         <span class="con-armed__art" :style="artStyle" aria-hidden="true"></span>
         <span class="con-armed__source">{{ sourceName }}</span>
@@ -31,7 +31,7 @@
       <span v-if="formulas !== ''" class="con-armed__formula" :class="{'con-armed__formula--held': formulaHeld}" data-whole-or-none><span>{{ formulas }}</span></span>
     </template>
     <template v-else>
-      <span class="con-armed__spark" aria-hidden="true">⚡</span>
+      <span class="con-armed__spark con-sign con-sign--bolt" aria-hidden="true">⚡</span>
       <span v-for="e in effects" :key="e.key" class="con-armed__chip" :class="['con-armed__chip--' + e.kind, {'con-armed__chip--held': e.held}]" :data-armed-kind="e.kind">
         <span v-if="e.kind === 'requirementWaiver'" class="con-armed__struck con-armed__struck--chip" aria-hidden="true">{{ $t('Reqs') }}</span>
         <PremiumPartyRequirementGlyph v-else-if="e.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq con-armed__pprq--chip" />

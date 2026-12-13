@@ -9,6 +9,7 @@ import {
 import {TileType} from '@/common/TileType';
 import {CardName} from '@/common/cards/CardName';
 import {Message} from '@/common/logs/Message';
+import {resolvePluralGroups} from '@/client/i18n/pluralForms';
 
 import ruConsole from '@/locales/ru/console.json';
 import ruCards from '@/locales/ru/cards.json';
@@ -35,7 +36,7 @@ describe('consolePlacementNextStep', () => {
   /** English: the key IS the text (this repo has no `en/` locale). */
   const en = (key: string, params?: ReadonlyArray<string>) => interpolate(key, params);
 
-  /** Russian: a flat merge of the real locale files the presenter can hit. */
+  /** Russian: a flat merge of the real locale files the presenter can hit, its counted words declined as the app declines them. */
   const RU: Record<string, string> = {
     ...(ruCards as Record<string, string>),
     ...(ruAresCards as Record<string, string>),
@@ -43,7 +44,7 @@ describe('consolePlacementNextStep', () => {
     ...(ruUiCards as Record<string, string>),
     ...(ruConsole as Record<string, string>),
   };
-  const ru = (key: string, params?: ReadonlyArray<string>) => interpolate(RU[key] ?? key, params);
+  const ru = (key: string, params?: ReadonlyArray<string>) => resolvePluralGroups(interpolate(RU[key] ?? key, params), 'ru');
 
   function step(over: Partial<BoardPlacementStep> = {}): BoardPlacementStep {
     return {kind: 'boardPlacement', placementType: 'land', ...over};

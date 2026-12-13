@@ -788,6 +788,9 @@ html.con-profile-handheld {
     }
     &__lane-reason { font-size: .74rem; font-weight: 600; color: @con-amber; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__lane[data-lane-mode='spend'] &__lane-amount { color: @con-amber; }
+    /* Nothing laid here: the lane reads what the player HAS — «71 → 71 +0» on six lanes said six times that nothing happens. The room
+       stays (a step moves no neighbour), the words come with the first unit. */
+    &__lane--still { .con-wildstep__arrow, .con-wildstep__lane-count > b, .con-wildstep__lane-amount { visibility: hidden; } }
     &__lane-icon {
         display: inline-block;
         width: 2.2rem;

@@ -229,6 +229,7 @@
           <!-- The ROUTE — one grammar, one home, every substate: from → to,
                the price chip (or the FREE badge — «−0 ⚡» is a price on the
                one move whose whole point is that it has none). -->
+          <span v-if="ctxView.route !== undefined" class="con-hydro__route-cap">{{ $t('Track position') }}</span>
           <span v-if="ctxView.route !== undefined" class="con-hydro__route">
             <span>{{ ctxView.route.from }}</span>
             <span aria-hidden="true">→</span>
@@ -356,9 +357,9 @@
                   </template>
                   <template v-else>
                     <span v-if="!mixAdjustable" class="con-hydro__payline-will">{{ $t('Will pay') }}:</span>
-                    <span class="con-hydro__payline-part"><b>{{ model.selectedSpend - mixSteel - model.floodgateSteelForSpend }}</b><i class="con-hydro__chip-ico resource_icon resource_icon--energy" aria-hidden="true"></i></span>
-                    <span aria-hidden="true">+</span>
-                    <span class="con-hydro__payline-part"><b>{{ mixSteel + model.floodgateSteelForSpend }}</b><i class="con-hydro__chip-ico resource_icon resource_icon--steel" aria-hidden="true"></i></span>
+                    <span class="con-hydro__payline-part" :class="{'con-mixpart--none': model.selectedSpend - mixSteel - model.floodgateSteelForSpend === 0}"><b>{{ model.selectedSpend - mixSteel - model.floodgateSteelForSpend }}</b><i class="con-hydro__chip-ico resource_icon resource_icon--energy" aria-hidden="true"></i></span>
+                    <span :class="{'con-mixpart--none': mixSteel + model.floodgateSteelForSpend === 0 || model.selectedSpend - mixSteel - model.floodgateSteelForSpend === 0}" aria-hidden="true">+</span>
+                    <span class="con-hydro__payline-part" :class="{'con-mixpart--none': mixSteel + model.floodgateSteelForSpend === 0}"><b>{{ mixSteel + model.floodgateSteelForSpend }}</b><i class="con-hydro__chip-ico resource_icon resource_icon--steel" aria-hidden="true"></i></span>
                   </template>
                 </span>
                 <span v-if="mixRowVisible" class="con-hydro__payline-src">{{ $t(mixSourceCard ?? '') }}</span>
@@ -437,7 +438,6 @@
           <div v-if="paymentChosenReward !== undefined" class="con-hydro__paychoice" data-unfold-item>
             <span class="con-hydro__section-label">{{ $t('Reward') }}</span>
             <HydroReward :chips="paymentChosenReward" :compact="true" />
-            <span class="con-hydro__bonus-tick" aria-hidden="true"></span>
           </div>
           <!-- THE COMPOSITION — the shared premium payment panel over the
                ONE canonical draft, with the room it deserves. -->

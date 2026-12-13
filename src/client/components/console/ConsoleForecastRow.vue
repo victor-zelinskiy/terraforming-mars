@@ -5,7 +5,7 @@
        :aria-label="ariaLabel"
        data-forecast-row
        @click="$emit('open')">
-    <span class="con-forecast__glyph con-forecast__bolt" aria-hidden="true">⚡</span>
+    <span class="con-forecast__glyph con-forecast__bolt con-sign con-sign--bolt" aria-hidden="true">⚡</span>
     <span v-if="caption" class="con-forecast__label">{{ $t('Will trigger') }}:</span>
     <span class="con-forecast__chips">
       <!-- Keyed on the chip's VALUE too: a refreshed forecast that moved a
@@ -32,7 +32,7 @@
           <span v-if="chip.kind === 'skipped'" class="con-forecast__skip" aria-hidden="true">⚠</span>
         </template>
         <template v-else-if="chip.kind === 'unknown'">
-          <span class="con-forecast__unknown" aria-hidden="true">⚡ ?</span>
+          <span class="con-forecast__unknown" aria-hidden="true"><span class="con-sign con-sign--bolt">⚡</span> ?</span>
         </template>
         <!-- A REQUIREMENT MODIFIER this play spends or reads (TR49 class): the armed effect's own badge —
              the waiver's struck plate, «±2», «−8» — muted when this play spends it for nothing. -->

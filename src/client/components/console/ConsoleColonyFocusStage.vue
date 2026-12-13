@@ -173,7 +173,7 @@
                moment. Amber ⏳, never the red ✕ that reads as «эта колония вас
                не принимает». (AvailabilityBlocker: tone 'warning'.) -->
           <span v-if="verdictView.tone === 'ok'" class="con-coltile__status-dot" aria-hidden="true"></span>
-          <span v-else aria-hidden="true">{{ verdictView.tone === 'notnow' ? '⏳' : '✕' }}</span>
+          <span v-else :class="{'con-sign con-sign--hourglass': verdictView.tone === 'notnow'}" aria-hidden="true">{{ verdictView.tone === 'notnow' ? '⏳' : '✕' }}</span>
           <span>{{ $t(verdictView.text) }}</span>
         </div>
         <div v-if="presentedContext !== undefined" class="con-colfocus__srcctx con-colfocus__srcctx--float">
@@ -2070,7 +2070,7 @@ const stepRows = computed((): Array<StepRow> => {
       kind: 'cardTarget' as const,
       label: step.role === 'tradeReward' ?
         'Trade reward target' :
-        (step.role === 'buildBonus' ? 'Build bonus target' : 'Colony bonus target'),
+        (step.role === 'buildBonus' ? 'Build bonus target' : 'Owner bonus target'),
       iconClass: resourceIconClass(step.resource),
       step,
     }];

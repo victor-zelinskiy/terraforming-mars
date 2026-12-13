@@ -1,5 +1,5 @@
 <template>
-  <div class="con-parl-fxhost" :class="['con-parl-fxhost--zone-' + zone, {'con-parl-fxhost--no-actions': groups.length === 0}]"
+  <div ref="root" class="con-parl-fxhost" :class="['con-parl-fxhost--zone-' + zone, {'con-parl-fxhost--no-actions': groups.length === 0}]"
        data-parl-effects-step :data-parl-effects-zone="zone">
     <!-- ══ THE INNER STEP «ВАШИ ЭФФЕКТЫ» IS A HOST (ONE FRAMEWORK С6, decision Р4): the seat's Parliament ACTIONS are the
          «Действия карт» tiles themselves (read-only — the same group view Information's «Действия» hosts; A here is the
@@ -28,7 +28,7 @@
   </div>
 </template>
 <script setup vapor lang="ts">
-import {PropType, useTemplateRef} from 'vue';
+import {nextTick, onMounted, PropType, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {$t} from '@/client/directives/i18n';
 import {CardModel} from '@/common/models/CardModel';
@@ -36,11 +36,14 @@ import {ConsoleActionGroup} from '@/client/console/consoleCardActions';
 import {PoliticalEffectEntry} from '@/client/components/effects/effectExtraction';
 import {EffectsExplorerUi} from '@/client/console/consoleEffectsExplorer';
 import {EffectsHostZone} from '@/client/console/parliament/parliamentEffectsHost';
+import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
+import {fitActionCanvases} from '@/client/console/consoleActionCanvasFit';
+import {fitDescTiers} from '@/client/console/descTier';
 import ConsoleActionGroupView from '@/client/components/console/ConsoleActionGroupView.vue';
 import ConsoleEffectsExplorer from '@/client/components/console/ConsoleEffectsExplorer.vue';
 
 defineOptions({name: 'ConsoleParliamentEffectsStep'});
-defineProps({
+const props = defineProps({
   /** The seat's Parliament actions as «Действия карт» groups (`parliamentActionSources` → `buildConsoleActionsModel`). */
   groups: {type: Array as PropType<ReadonlyArray<ConsoleActionGroup>>, required: true},
   /** The seat's standing political effects — the explorer's entries (`politicalEffectEntries`). */
@@ -63,6 +66,20 @@ const explorer = useTemplateRef<ExposedOf<typeof ConsoleEffectsExplorer>>('explo
 function hostedExplorer(): ExposedOf<typeof ConsoleEffectsExplorer> | undefined {
   return explorer.value ?? undefined;
 }
+
+const root = useTemplateRef<HTMLElement>('root');
+/**
+ * The printed formulas fit their fixed stage, the captions their tier — the passes every host of the action tile owes
+ * (`ConsoleCardActions`, `ConsoleInfoActionGallery`): without them a two-row party action («+2 карты −2 карты» over
+ * «2 M€ / метка») lost the bottom of its icons and the sentence its last word.
+ */
+function fit(): void {
+  const rootNow = root.value;
+  fitActionCanvases(rootNow);
+  fitDescTiers(rootNow, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc'});
+}
+onMounted(() => void nextTick(fit));
+watch(() => [props.groups, consoleLayoutState.profile], () => void nextTick(fit));
 
 // What `ConsoleParliamentSection` reaches through its `ref="effectsStep"`: `explorer()` — and nothing else. The
 // `handleIntent` / `consumeEffectsBack` it then calls are members of the explorer this returns, not of this component.

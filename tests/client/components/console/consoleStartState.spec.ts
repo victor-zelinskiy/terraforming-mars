@@ -576,6 +576,15 @@ describe('consoleStartState (T5 summary launch readout)', () => {
       expect(spent[3].state, 'nothing else owed → READY').to.eq('current');
     });
 
+    it('a chapter only DECLARED by the pick is AHEAD — never a ✓ over bonuses nobody has granted yet', () => {
+      const declared = (granted: boolean, left: number) => deploymentJourneyItems({
+        corpPending: false, payPending: false, boughtCards: false, preludesLeft: left, hasPreludes: true,
+        hasBonusActions: true, bonusActionsPending: false, bonusActionsGranted: granted,
+      })[2].state;
+      expect(declared(false, 2), '«Фора» still waits in the queue').to.eq('locked');
+      expect(declared(true, 1), 'spent, with another prelude still to play').to.eq('completed');
+    });
+
     it('no bonus grant → no chapter at all (every middle stage is conditional)', () => {
       const items = deploymentJourneyItems({
         corpPending: false, payPending: false, boughtCards: false, preludesLeft: 0, hasPreludes: true,

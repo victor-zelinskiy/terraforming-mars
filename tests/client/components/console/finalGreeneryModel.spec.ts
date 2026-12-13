@@ -1,11 +1,19 @@
 import {expect} from 'chai';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {
+  EXCHANGED_LINE,
   FINISH_LABEL,
+  LANDING_LINE,
+  SEAT_EXCHANGING,
+  SEAT_PLACING,
+  STAGE_LANDING,
+  STAGE_OFFER,
   YIELD_TR,
   YIELD_VP,
   buildFinalGreenery,
+  finaleLandingWords,
   finaleQueue,
+  finaleSeatKey,
   finaleStageOf,
   finaleStock,
   finaleOfferLine,
@@ -185,5 +193,15 @@ describe('finalGreeneryModel', () => {
   it('the yield follows the ruleset: a VP for the tile, a TR under the Parliament', () => {
     expect(finaleYieldKey(false)).to.eq(YIELD_VP);
     expect(finaleYieldKey(true)).to.eq(YIELD_TR);
+  });
+
+  it('a law that turns the finale into an EXCHANGE is told in its own words — nothing lands and nobody places', () => {
+    expect(finaleLandingWords(false)).to.deep.eq({stage: STAGE_LANDING, line: LANDING_LINE});
+    expect(finaleLandingWords(true)).to.deep.eq({stage: STAGE_OFFER, line: EXCHANGED_LINE});
+    expect(finaleSeatKey('placing', false)).to.eq(SEAT_PLACING);
+    expect(finaleSeatKey('placing', true)).to.eq(SEAT_EXCHANGING);
+    // …and a seat that waits or is done says the same thing under either law.
+    expect(finaleSeatKey('waiting', true)).to.eq(finaleSeatKey('waiting', false));
+    expect(finaleSeatKey('done', true)).to.eq(finaleSeatKey('done', false));
   });
 });
