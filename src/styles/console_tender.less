@@ -1240,7 +1240,8 @@ html.con-profile-tv .con-bidding {
   flex-direction: column;
   align-items: center;
   gap: .3rem;
-  > .con-tender { --tender-w: 6.6rem; }
+  /* (The face under the cursor grows and wears its ring: at the bare gap the ring lay over the certificate's own name.) */
+  > .con-tender { --tender-w: 6.6rem; margin-bottom: .3rem; }
 }
 /* (…its name in words: on a face of this size the printed one is a thumbnail's.) */
 .cleg__tname {
