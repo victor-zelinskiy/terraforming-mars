@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {dispatchConsoleIntent, registerConsoleIntentHandler} from '@/client/console/consoleRouter';
 import {inputEchoSnapshot, inputTrailLine, noteUnreceivedPress, recordInputTrail, resetInputEchoForTest, setPressPictureProbe} from '@/client/console/inputEcho';
+import {notePadRung} from '../../src/client/console/servingOwnerMeasure';
 import {nextTick} from 'vue';
 import {noteInputAbsorbed} from '@/client/console/inputAbsorb';
 
@@ -131,6 +132,23 @@ describe('liveness · the presses it counts', () => {
     expect(inputTrailLine(41_000 + 200_000), 'two minutes later they are history').to.equal('');
     recordInputTrail('confirm', 'taken', 500_000);
     expect(inputTrailLine(500_300)).to.equal('confirm −0.3s');
+  });
+
+  it('a taken press names the rung that took it — its own, never the one before it', () => {
+    resetInputEchoForTest();
+    const off = registerConsoleIntentHandler((intent) => {
+      if (intent.kind === 'press' && intent.button === 'confirm') {
+        notePadRung('section:colonies');
+      }
+      return true;
+    });
+    try {
+      dispatchConsoleIntent({kind: 'press', button: 'confirm'});
+      dispatchConsoleIntent({kind: 'press', button: 'back'});
+    } finally {
+      off();
+    }
+    expect(inputTrailLine(Date.now()).replace(/−\d+\.\ds/g, '−Ns')).to.equal('confirm −Ns → section:colonies · back −Ns');
   });
 
   it('counts the B presses a handler TOOK apart (the arbiter judges them on a frame past its commit)', () => {

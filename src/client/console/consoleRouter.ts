@@ -20,6 +20,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {AlbumFilter, HandTagFilter} from '@/client/components/console/consoleHandFilter';
 import {loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
 import {openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
+import {beginPadPress, pressTaker} from '@/client/console/servingOwnerMeasure';
 import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
 import {absorbedInDispatch, beginInputDispatch, endInputDispatch, noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {
@@ -334,7 +335,7 @@ export function dispatchConsoleIntent(intent: GamepadIntent): boolean {
     if (intent.kind === 'press' || (intent.kind === 'nav' && !intent.repeat)) {
       recordInputTrail(
         intent.kind === 'press' ? intent.button : `nav:${intent.dir}`,
-        absorbedBy.length > 0 ? `absorbed by ${absorbedBy.join(',')}` : outcome.received ? 'taken' : 'dropped');
+        absorbedBy.length > 0 ? `absorbed by ${absorbedBy.join(',')}` : outcome.received ? 'taken' : 'dropped', Date.now(), pressTaker());
     }
   }
 }
@@ -344,6 +345,7 @@ type DispatchOutcome = {taken: boolean, received: boolean};
 
 function dispatchConsoleIntentInner(intent: GamepadIntent): DispatchOutcome {
   takeUnreceivedPress(); // a note left by an intent that was not a verb is not this press's
+  beginPadPress(); // (…and so is the rung that took it)
   // The liveness arbiter's witness of «the player is trying»: A / B from any device (`inputEcho.verbPresses`), and
   // whether anybody TOOK it (`verbDropped`).
   const verb = intent.kind === 'press' && (intent.button === 'confirm' || intent.button === 'back');

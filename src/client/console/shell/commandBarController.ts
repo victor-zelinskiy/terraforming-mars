@@ -109,6 +109,7 @@ export type CommandBarPort = {
   botAttackActive: UnwrapRef<RouterController['botAttackActive']>,
   colonyActAnswered: UnwrapRef<ColonyController['colonyActAnswered']>,
   colonyCancellable: UnwrapRef<ColonyController['colonyCancellable']>,
+  colonyPressRefusal: UnwrapRef<ColonyController['colonyPressRefusal']>,
   colonyEmbedActive: UnwrapRef<ColonyController['colonyEmbedActive']>,
   colonyEmbedHasSource: UnwrapRef<ColonyController['colonyEmbedHasSource']>,
   colonyFocusOpen: UnwrapRef<ColonyController['colonyFocusOpen']>,
@@ -1632,8 +1633,8 @@ export function createCommandBarController(shell: CommandBarPort) {
       return [
         // A always ENTERS the focus stage — see the pick branch above: one
         // verb, one destination, and the stage owns both the action and the
-        // reason it may be impossible.
-        {control: 'confirm', label: 'Select'},
+        // reason it may be impossible. (Dim while the press itself is refused — `colonyPressRefusal`.)
+        {control: 'confirm', label: 'Select', ...(shell.colonyPressRefusal === undefined ? {} : {enabled: false})},
         // X = «Осмотреть» — the dossier, read-only, for any colony (a
         // blocked trade is a reason on the dossier, never a hidden verb).
         {control: 'secondary', label: 'Inspect'},
