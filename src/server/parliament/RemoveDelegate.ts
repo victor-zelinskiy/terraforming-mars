@@ -211,6 +211,11 @@ export class RemoveDelegate extends DeferredAction<undefined> {
     return out;
   }
 
+  /** The player's OWN figures on the resolutions — what the chairman seat may take (one row per resolution). PURE. */
+  public static ownOnResolutions(player: IPlayer, parliament: Parliament): Array<DelegateTargetProjection> {
+    return RemoveDelegate.targetsOf(player.game, parliament).filter((row) => row.place === 'resolution' && row.owner === player.color);
+  }
+
   /** One row: the figure, where it goes, and what the table reads without it (only what CHANGES). */
   private static project(
     game: IGame, parliament: Parliament, party: ReduxParty, place: 'resolution' | 'support', owner: Delegate, count: number, total: number,

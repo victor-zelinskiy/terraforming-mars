@@ -1,43 +1,62 @@
 <template>
-  <div class="con-parl__stage-head">
-    <div>
-      <b class="con-parl__stage-title">{{ $t('You completed the chairman quest') }}</b>
-      <span class="con-parl__stage-sub">{{ $t('All your delegates are on resolutions. Choose which one gives a delegate up for the seat.') }}</span>
+  <div class="con-parl__delegate con-parl__delegate--live con-parl__delegate--seat" data-parl-stage="seat" data-parl-seat-pick :data-seat-party="slot.party">
+    <div class="con-parl__delegate-stage">
+      <transition name="con-parl-xfade">
+        <div :key="slot.instance" class="con-parl__delegate-body" data-parl-seat-reading>
+          <div class="con-parl__delegate-who">
+            <span class="con-parl__delegate-figure" aria-hidden="true">
+              <PlayerDelegate v-if="viewerColor !== undefined" :color="viewerColor" :size="figure" :glow="false" />
+            </span>
+            <span class="con-parl__delegate-id">
+              <span class="con-parl__info-kicker con-parl__delegate-kicker">{{ $t('Chairman seat') }}</span>
+              <b class="con-parl__delegate-name">{{ $t('Your delegate') }}</b>
+              <span class="con-parl__delegate-place">
+                <img class="con-parl__delegate-emblem" :src="emblem" alt="" />
+                <span data-parl-seat-from>{{ placeLine }}</span>
+              </span>
+              <span class="con-parl__delegate-dest">
+                <span class="con-parl__fact-arrow" aria-hidden="true">→</span>{{ $t('To the chairman seat') }}
+              </span>
+              <span v-if="seatCandidates.length === 1" class="con-parl__delegate-sole" data-seeded-mark>{{ $t('The only target') }}</span>
+            </span>
+          </div>
+          <div class="con-parl__delegate-read">
+            <p class="con-parl__delegate-lead">{{ $t('All your delegates are on resolutions. Choose which one gives a delegate up for the seat.') }}</p>
+            <div class="con-parl__facts con-parl__delegate-facts" data-parl-seat-facts>
+              <ConsoleVoteFactRow v-for="fact in facts" :key="fact.id + ':' + fact.before.key" :fact="fact" :figurePx="factFigure" />
+            </div>
+          </div>
+        </div>
+      </transition>
     </div>
-    <span class="con-parl__stage-nav" aria-hidden="true">◀ ▶</span>
-  </div>
-  <div class="con-parl__stage-body">
-    <div class="con-parl__txn">
-      <div class="con-parl__txn-row">
-        <span class="con-parl__chip-dim">{{ $t('Resolution') }}</span>
-        <b>{{ $t(resolutionTitle(slot.resolutionId)) }}</b>
-      </div>
-      <div class="con-parl__txn-row">
-        <span class="con-parl__chip-dim">{{ $t('Your delegates there') }}</span>
-        <b>{{ slot.viewerVotes }} → {{ slot.viewerVotes - 1 }}</b>
-      </div>
-      <div class="con-parl__txn-row">
-        <span class="con-parl__chip-dim">{{ $t('Chairman seat') }}</span>
-        <span class="con-parl__txn-val"><PlayerDelegate v-if="viewerColor !== undefined" :color="viewerColor" :size="figurePx(18)" /><b>{{ $t('yours') }}</b></span>
-      </div>
+    <div class="con-parl__cta con-parl__delegate-cta" :class="{'con-parl__cta--ready': flow.stage === 'seat', 'con-parl__cta--busy': flow.stage === 'submitting'}" data-parl-cta @click="submit()">
+      <GamepadGlyph v-if="flow.stage === 'seat'" control="confirm" class="con-parl__cta-glyph" />
+      <span class="con-parl__cta-label">{{ $t(flow.stage === 'submitting' ? 'Performing…' : 'Take the delegate') }}</span>
     </div>
-  </div>
-  <div class="con-parl__cta" :class="{'con-parl__cta--ready': flow.stage === 'seat', 'con-parl__cta--busy': flow.stage === 'submitting'}" data-parl-cta @click="submit()">
-    <GamepadGlyph control="confirm" class="con-parl__cta-glyph" />
-    <span class="con-parl__cta-label">{{ $t(flow.stage === 'submitting' ? 'Performing…' : 'Take the delegate') }}</span>
   </div>
 </template>
 <script setup vapor lang="ts">
 /*
  * CHAIRMAN SEAT — the mandatory pick: every delegate of the viewer's is on
- * a resolution; ◀ ▶ walk the candidate cards, A takes the delegate off the
- * focused one for the seat.
+ * a resolution; ◀ ▶ walk the candidate resolutions ON THE TABLE, A takes the
+ * delegate off the one under the cursor for the seat.
  *
- * (This comment opened the template; the template starts with its root now.)
+ * THE TABLE STAYS (every candidate in view — invariant 3): the panel is the
+ * reading of the figure under the cursor, over the CAREER's row — the delegate
+ * mode's own grammar («ИЗГНАНИЕ»). A stage that covered the table named one
+ * resolution at a time and drew none of them.
  */
-import {PropType} from 'vue';
-import {$t} from '@/client/directives/i18n';
+import {computed, PropType} from 'vue';
+import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {Color} from '@/common/Color';
+import {DelegateTargetProjection} from '@/common/models/PlayerInputModel';
+import {DelegateOwner, ReduxParty} from '@/common/parliament/ParliamentTypes';
+import {PartyName} from '@/common/turmoil/PartyName';
+import ConsoleVoteFactRow from '@/client/components/console/parliament/ConsoleVoteFactRow.vue';
+import {partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
+import {partyNameKey} from '@/client/console/parliament/partyNames';
+import {delegateFactsOf, delegateReadingOf} from '@/client/console/parliament/delegatePickModel';
+import {VoteFactVm} from '@/client/console/parliament/voteInfoModel';
 import PlayerDelegate from '@/client/components/playerToken/PlayerDelegate.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
@@ -50,8 +69,7 @@ import {rectOf} from '@/client/console/parliament/parliamentFlights';
 import type {Rect} from '@/client/console/parliament/consoleParliamentVoteMotion';
 
 /**
- * The chairman SEAT stage — a mandatory pick rendered inside the middle
- * tier's stage zone. It owns its own grammar (◀ ▶ over the candidates, X
+ * The chairman SEAT stage. It owns its own grammar (◀ ▶ over the candidates, X
  * inspects, A submits — with the rect of the cube that leaves the card, the
  * flight's source); the send itself is the section's, because the delegate
  * flies from the card only once the server has answered.
@@ -64,17 +82,36 @@ const props = defineProps({
   viewerColor: {type: String as PropType<Color | undefined>, default: undefined},
   /** The candidate slots (indices) the server offers. */
   seatCandidates: {type: Array as PropType<ReadonlyArray<number>>, default: () => []},
+  /** The server's projection of each candidate (`votePrompt.targets`) — nothing of it is computed here. */
+  targets: {type: Array as PropType<ReadonlyArray<DelegateTargetProjection>>, default: () => []},
+  /** A seat's display name by its colour. */
+  ownerName: {type: Function as PropType<(owner: DelegateOwner) => string>, default: (owner: DelegateOwner) => String(owner)},
 });
 const emit = defineEmits(['submit', 'inspect']);
 
 const flow = parliamentFlow;
 
-function figurePx(logical: number): number {
-  return delegateFigurePx(logical);
-}
-function resolutionTitle(id: string): string {
-  return resolutionTitleOf(props.view, id);
-}
+const figure = computed((): number => {
+  return delegateFigurePx(52);
+});
+const factFigure = computed((): number => {
+  return delegateFigurePx(18);
+});
+const emblem = computed((): string => {
+  return partyEmblemUrl(props.slot.party as ReduxParty);
+});
+const placeLine = computed((): string => {
+  return translateTextWithParams('From the resolution «${0}»', [translateText(resolutionTitleOf(props.view, props.slot.resolutionId))]);
+});
+/** WHAT THE ANSWER COSTS — the delegate mode's own rows: the votes left, the leader, the winner, a party effect lost. */
+const facts = computed((): Array<VoteFactVm> => {
+  const target = props.targets.find((row) => row.party === props.slot.party);
+  const reading = delegateReadingOf(target === undefined ? undefined : {zone: 'table', target}, props.seatCandidates.length);
+  return reading === undefined ? [] : delegateFactsOf(reading, {
+    owner: props.ownerName,
+    resolution: (party: PartyName) => props.view.slots.find((slot) => slot.party === party)?.resolution?.text.name ?? partyNameKey(party),
+  });
+});
 /** The stage's own verbs: ◀ ▶ over the candidates, X inspects the focused card, A takes the delegate. */
 function handleIntent(intent: GamepadIntent): void {
   if (intent.kind === 'nav') {
