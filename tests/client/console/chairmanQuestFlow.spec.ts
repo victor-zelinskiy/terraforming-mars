@@ -234,7 +234,7 @@ describe('«ПРЕДСЕДАТЕЛЬСТВО» — the chairman-quest flow', () 
     parliamentFlow.stage = 'quest';
     expect(parliamentCommandsOf({quest: {done: false}} as never)).deep.eq([{control: 'confirm', label: 'Performing…', enabled: false}]);
     expect(parliamentCommandsOf({quest: {done: true}} as never)).deep.eq([
-      {control: 'confirm', label: 'Close', highlight: true}, {control: 'back', label: 'Close'},
+      {control: 'confirm', label: 'Close', highlight: true},
     ]);
     expect(parliamentCommandsOf({quest: {done: false, resend: true}} as never), 'a refused or silenced answer: A sends it again')
       .deep.eq([{control: 'confirm', label: 'Continue', highlight: true}]);

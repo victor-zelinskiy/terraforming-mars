@@ -600,7 +600,8 @@ test.describe('the bonus offer never stands over the cards the placement drew', 
     // …and the PRICE is stated through the plan panel's OWN payment line.
     expect(paid.spendLabel, `the payment row read «${paid.spendLabel}»`).toMatch(/оплат/i);
     expect(paid.spendRow, `the payment row read «${paid.spendRow}»`).toMatch(/\d+\s*→\s*\d+/);
-    expect(paid.spendRow, `the payment row read «${paid.spendRow}»`).toContain('−1');
+    // (The price itself stands once, in the plate before it — the row says what it does to the stock.)
+    expect(paid.spendRow, `the payment row read «${paid.spendRow}»`).not.toContain('−1');
     await page.locator('.con-hydro__layer--bonus').screenshot({path: 'screenshots/hydro-bonus/paid.png'}).catch(() => {});
     expect(paid.free, 'the paid offer must not advertise itself as free').toBe(false);
   });
