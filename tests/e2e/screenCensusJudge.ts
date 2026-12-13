@@ -16,6 +16,8 @@ export type ScreenVerdict = {
   units: number,
   /** The BEM blocks the screen's first look saw drawn (`ScreenSeen.blocks`) — the coverage map's evidence. */
   blocks?: Array<string>,
+  /** The elements and modifiers first drawn at this look (`ScreenSeen.states`) — the states' map's evidence. */
+  states?: Array<string>,
   /** The layout profile that drew the screen (`ScreenSeen.profile`) — `tv` is the 4K mode. */
   profile?: string,
   /** A FLIGHT LOOK (`ScreenSeen.flight`): a declared motion layer drawn — no screen read, nothing judged. */
@@ -46,6 +48,7 @@ export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVe
     const base = {
       key: s.key, moving: s.moving, ...(s.shot !== undefined ? {shot: s.shot} : {}), texts: s.read.texts.length, units: (s.read.units ?? []).length,
       ...(s.blocks !== undefined ? {blocks: s.blocks} : {}),
+      ...(s.states !== undefined && s.states.length > 0 ? {states: s.states} : {}),
       ...(s.profile !== undefined ? {profile: s.profile} : {}),
     };
     if (s.flight === true) {

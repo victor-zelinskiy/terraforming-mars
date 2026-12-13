@@ -13,7 +13,13 @@
  *
  * A READING, NEVER A VERDICT: it fails nothing. Run it on the census of a whole-suite pass.
  *
- * usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--only <dir prefix>] [--frame <id>]
+ * AND BY STATE (`--states`): a component is stood on long before every state of it is — the notice of an empty list, the
+ * row of a refused card, the plate of a price nobody can pay. Every look names the elements and modifiers it drew first
+ * (`ScreenSeen.states`); the inventory is what the component's own file writes (`con-x__y`, `con-x--z`, and the family
+ * `con-x--` its script completes). A state no 4K screen at rest drew is a state no audit asked and nobody's eye saw.
+ *
+ * usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--states] [--only <dir prefix>] [--frame <id>]
+ *   --states   the states' map on one frame (`--frame`, `tv` by default); with `--unseen` every state no pass stood on
  *   --unseen   list every component no screen drew at rest on some frame, by directory
  *   --frame    judge the unseen list on this frame alone (`tv` — the 4K mode)
  *   --only     the inventory under this prefix of src/client/components (e.g. `console/`)
@@ -94,12 +100,34 @@ export function inventory() {
     .map((file) => ({file: path.relative(COMPONENTS, file).split(path.sep).join('/'), block: rootBlockOf(fs.readFileSync(file, 'utf8'))}));
 }
 
+/** A class that names a state of a block: an element, a modifier — or a family the script completes (`con-x--`). */
+const STATE = /(?<![\w-])[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:__[a-z0-9]+(?:-[a-z0-9]+)*)?(?:--(?:[a-z0-9]+(?:-[a-z0-9]+)*)?)?(?![\w-])/g;
+
+/**
+ * The states a component's own file writes: the whole classes, and the FAMILIES (`con-x--` + a value, `con-x__y--${…}`)
+ * — a family is stood on where any class of it was. Comments say nothing; a `data-…` attribute and a file's path are no class.
+ */
+export function statesOf(source) {
+  const body = source.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, ' ');
+  const out = new Set();
+  for (const [cls] of body.matchAll(STATE)) {
+    if (/__|--/.test(cls) && /^(?:con|cm|cleg|pcard|ev|caanno)-?/.test(cls) && !cls.startsWith('--')) {
+      out.add(cls);
+    }
+  }
+  // (A whole class that a family of the same file covers is the family's own value: it is counted by itself.)
+  return [...out].sort();
+}
+
 /** What the census saw: for every block, the frames on which a screen drew it at rest, and while moving. */
 export function seenBlocks(dirs) {
   const seen = new Map();
   let files = 0;
   let screens = 0;
   let blind = 0;
+  /** Every state drawn: class → the frames it stood on at rest, and while moving. */
+  const states = new Map();
+  let told = 0;
   for (const dir of dirs) {
     for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
       let census;
@@ -117,6 +145,12 @@ export function seenBlocks(dirs) {
         }
         const frame = frameOf(s);
         const how = s.moving === true ? 'moving' : 'rest';
+        told += Array.isArray(s.states) ? 1 : 0;
+        for (const c of s.states ?? []) {
+          const at = states.get(c) ?? {rest: new Set(), moving: new Set()};
+          at[how].add(frame);
+          states.set(c, at);
+        }
         for (const b of s.blocks) {
           const at = seen.get(b) ?? {rest: new Set(), moving: new Set(), specs: new Set()};
           at[how].add(frame);
@@ -126,13 +160,45 @@ export function seenBlocks(dirs) {
       }
     }
   }
-  return {seen, files, screens, blind};
+  return {seen, files, screens, blind, states, told};
+}
+
+/** THE STATES' MAP — for every component, which of its states a screen at rest drew on `frame`. */
+function statesMap({states, told, files, frame, only, unseen, json}) {
+  const declared = exemptions();
+  const drew = (state, how) => (state.endsWith('--') ?
+    [...states].some(([c, at]) => c.startsWith(state) && at[how].has(frame)) : states.get(state)?.[how].has(frame) === true);
+  const rows = inventory().filter((c) => c.file.startsWith(only)).map((c) => {
+    const all = statesOf(fs.readFileSync(path.join(COMPONENTS, c.file), 'utf8'));
+    const rest = all.filter((s) => drew(s, 'rest'));
+    const moving = all.filter((s) => !rest.includes(s) && drew(s, 'moving'));
+    const exempt = c.block === undefined ? undefined : declared[c.block]?.kind;
+    return {...c, ...(exempt === undefined ? {} : {exempt}), states: all.length, rest: rest.length, moving, never: all.filter((s) => !rest.includes(s) && !moving.includes(s))};
+  }).filter((r) => r.states > 0);
+  const asked = rows.filter((r) => r.exempt === undefined);
+  const sum = (list, read) => list.reduce((n, r) => n + read(r), 0);
+  const total = sum(asked, (r) => r.states);
+  console.log(`${files} census file(s) · ${told} look(s) that named states${told === 0 ? ' — a census before the states\' map says nothing here' : ''}`);
+  console.log(`THE STATES on ${frame}: ${sum(asked, (r) => r.rest)} of ${total} stood on at rest (${Math.round(100 * sum(asked, (r) => r.rest) / Math.max(1, total))} %) · ` +
+    `${sum(asked, (r) => r.moving.length)} only moving · ${sum(asked, (r) => r.never.length)} never · ${asked.length} component(s), ${rows.length - asked.length} declared exempt`);
+  if (unseen) {
+    for (const r of asked.filter((x) => x.never.length > 0).sort((a, b) => b.never.length - a.never.length || a.file.localeCompare(b.file))) {
+      console.log(`\n${r.file} — ${r.never.length} of ${r.states} never`);
+      for (const s of r.never) {
+        console.log(`  .${s}${s.endsWith('--') ? '*' : ''}`);
+      }
+    }
+  }
+  if (json !== undefined) {
+    fs.writeFileSync(json, JSON.stringify({files, told, frame, components: rows}, null, 1));
+  }
 }
 
 function main(argv) {
   const dirs = [];
   let json;
   let unseen = false;
+  let byState = false;
   let only = '';
   let frame;
   for (let i = 0; i < argv.length; i++) {
@@ -142,6 +208,8 @@ function main(argv) {
       json = argv[++i];
     } else if (argv[i] === '--unseen') {
       unseen = true;
+    } else if (argv[i] === '--states') {
+      byState = true;
     } else if (argv[i] === '--only') {
       only = argv[++i];
     } else {
@@ -149,14 +217,18 @@ function main(argv) {
     }
   }
   if (dirs.length === 0) {
-    console.error('usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--only <dir prefix>] [--frame <id>]');
+    console.error('usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--states] [--only <dir prefix>] [--frame <id>]');
     process.exit(2);
   }
   if (frame !== undefined && !FRAME_IDS.includes(frame)) {
     console.error(`--frame: one of ${FRAME_IDS.join(' · ')}`);
     process.exit(2);
   }
-  const {seen, files, screens, blind} = seenBlocks(dirs);
+  const {seen, files, screens, blind, states, told} = seenBlocks(dirs);
+  if (byState) {
+    statesMap({states, told, files, frame: frame ?? 'tv', only, unseen, json});
+    return;
+  }
   const frames = FRAME_IDS;
   // (A root block worn by more than one component is seen for all of them at once: said beside each — `shared`.)
   const all = inventory();
