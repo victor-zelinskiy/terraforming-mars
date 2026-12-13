@@ -4,12 +4,12 @@ import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
 import {TileType} from '../../../common/TileType';
 import {CanAffordOptions, IPlayer} from '../../IPlayer';
+import {Space} from '../../boards/Space';
 import {SpaceId} from '../../../common/Types';
 import {PlaceCityTile} from '../../deferredActions/PlaceCityTile';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {message} from '../../logs/MessageBuilder';
-import {LoseProduction} from '../../deferredActions/LoseProduction';
 import {Resource} from '../../../common/Resource';
 import {Units} from '../../../common/Units';
 import {MarsBoard} from '../../boards/MarsBoard';
@@ -69,7 +69,9 @@ export class NoctisCity extends Card implements IProjectCard {
    * and the placement threw half-way — «Placing here costs 2 M€»).
    */
   private reservedAreaPrice(player: IPlayer, spaceId: SpaceId, canAffordOptions?: CanAffordOptions) {
-    return player.game.board.placementCostInfo(player, player.game.board.getSpaceOrThrow(spaceId), {canAffordOptions, tileType: TileType.CITY});
+    return player.game.board.placementCostInfo(player, player.game.board.getSpaceOrThrow(spaceId), {
+      canAffordOptions: MarsBoard.owingProduction(1, canAffordOptions), tileType: TileType.CITY,
+    });
   }
 
   public override bespokeCanPlay(player: IPlayer, canAffordOptions?: CanAffordOptions): boolean {
@@ -78,11 +80,16 @@ export class NoctisCity extends Card implements IProjectCard {
       // Noctis reserved space has no energy production bonus; player must already have >= 1.
       return player.production.energy >= 1 && this.reservedAreaPrice(player, noctisCitySpaceId, canAffordOptions).affordable;
     }
-    const availableSpaces = player.game.board.getAvailableSpacesForCity(player);
-    if (availableSpaces.length === 0) {
-      return false;
-    }
-    return MarsBoard.hasEnergyCoverage(player, availableSpaces);
+    return this.placeableSpaces(player, canAffordOptions).length > 0;
+  }
+
+  /** The cities of a board without the area: the energy step covered, the hazards beside them paid with the rest (#425). */
+  private payableSpaces(player: IPlayer, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {
+    return player.game.board.getAvailableSpacesForCity(player, MarsBoard.owingProduction(1, canAffordOptions));
+  }
+
+  private placeableSpaces(player: IPlayer, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {
+    return MarsBoard.filterForEnergy(player, this.payableSpaces(player, canAffordOptions));
   }
 
   // The bespoke block is the city placement gated by energy coverage — neither is
@@ -98,7 +105,7 @@ export class NoctisCity extends Card implements IProjectCard {
         price.deficit > 0 ? {type: 'megacredits', message: 'Need ${0} more M€', params: [String(price.deficit)]} :
           reason.placementReason('No space available for the tile');
     }
-    const spaces = board.getAvailableSpacesForCity(player);
+    const spaces = this.payableSpaces(player, player.affordOptionsForCard(this));
     if (spaces.length === 0) {
       return reason.placementReason('No space available for the tile');
     }
@@ -112,21 +119,20 @@ export class NoctisCity extends Card implements IProjectCard {
     const noctisCitySpaceId = player.game.board.noctisCitySpaceId;
     if (noctisCitySpaceId !== undefined) {
       const space = player.game.board.getSpaceOrThrow(noctisCitySpaceId);
-      player.game.addCity(player, space);
+      // (Before the city: the hazards beside it are paid with what is left.)
       player.production.add(Resource.ENERGY, -1, {log: true});
+      player.game.addCity(player, space);
     } else {
-      const spaces = MarsBoard.filterForEnergy(player, player.game.board.getAvailableSpacesForCity(player));
       player.game.defer(
         new PlaceCityTile(player, {
           title: message('Select space for ${0}', (b) => b.card(this)),
-          spaces,
+          spaces: this.placeableSpaces(player),
+          productionPrice: [{resource: Resource.ENERGY, count: 1}],
           // Names the card to the placement preview, so its `placementPreview`
           // hook (the −1 energy production below) is reachable.
           sourceCard: this.name,
         }),
-      ).andThen(() => {
-        player.game.defer(new LoseProduction(player, Resource.ENERGY, {count: 1}));
-      });
+      );
     }
     return undefined;
   }
@@ -151,16 +157,16 @@ export class NoctisCity extends Card implements IProjectCard {
         {spaces: () => [board.getSpaceOrThrow(noctisCitySpaceId)], fixed: true} :
         {
           spaces: (canAffordOptions) =>
-            MarsBoard.filterForEnergy(player, board.getAvailableSpacesForCity(player, canAffordOptions)),
+            this.placeableSpaces(player, canAffordOptions),
           placementType: 'city',
         },
     });
   }
 
   /**
-   * BOTH `bespokePlay` branches cost 1 energy production, and on the branch that
-   * asks for a space it is applied only in the `andThen` — so the cell preview
-   * would otherwise show the placement without its price.
+   * BOTH `bespokePlay` branches cost 1 energy production, and the branch that
+   * asks for a space takes it once the tile is down (`productionPrice`) — so the
+   * cell preview would otherwise show the placement without its price.
    */
   public placementPreview(player: IPlayer): ReadonlyArray<BoardFact> {
     // No description: the title plus the chip's real `N → N-1 production` say it.

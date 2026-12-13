@@ -83,6 +83,12 @@ export type CanAffordOptions = Partial<PaymentOptions> & {
    * A hazard already severe stays what it is, so the list counts nothing twice.
    */
   hazardsMadeSevere?: ReadonlyArray<TileType>,
+  /**
+   * THE PLAY'S OWN PRODUCTION, SEEN BY ITS CELL (#425): how many steps the play takes off its seat's production (negative —
+   * adds to it) before the hazards beside the cell are paid. They are paid with what is left, so a cell whose hazards
+   * the rest cannot cover is no cell of this play.
+   */
+  productionOwed?: number,
 }
 
 /**

@@ -17,6 +17,8 @@ import {Phase} from '../../common/Phase';
 import {Priority} from '../deferredActions/Priority';
 import {SelectPaymentDeferred} from '../deferredActions/SelectPaymentDeferred';
 import {SelectProductionToLoseDeferred} from '../deferredActions/SelectProductionToLoseDeferred';
+import {LoseProduction} from '../deferredActions/LoseProduction';
+import {Units} from '../../common/Units';
 import {sum} from '../../common/utils/utils';
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
 import {recordSkippedEffect} from '../deferredActions/skippedEffect';
@@ -409,7 +411,17 @@ export class AresHandler {
    */
   public static owedProduction(player: IPlayer): number {
     return sum(player.game.deferredActions.queuedFor(player)
-      .map((action) => action instanceof SelectProductionToLoseDeferred ? action.unitsToLose : 0));
+      .map((action) => action instanceof SelectProductionToLoseDeferred ? action.unitsToLose :
+        action instanceof LoseProduction ? action.owed : 0));
+  }
+
+  /**
+   * WHAT A SEAT CAN STILL GIVE THE HAZARDS BESIDE `space`: its production (M€ go down to −5), less what it owes already,
+   * less what the play itself takes first (`owedByPlay` — `CanAffordOptions.productionOwed`). The ONE sum, read by the
+   * cells a placement offers (`Board.canAfford`) and by the payment (`assertCanPay`).
+   */
+  public static payableProduction(player: IPlayer, owedByPlay: number = 0): number {
+    return sum(Units.values(player.production)) + 5 - AresHandler.owedProduction(player) - owedByPlay;
   }
 
   public static assertCanPay(player: IPlayer, space: Space, subjectToHazardAdjacency: boolean): AdjacencyCost {
@@ -421,13 +433,7 @@ export class AresHandler {
 
     // Make this more sophisticated, a player can pay for different adjacencies
     // with different production units, and, a severe hazard can't split payments.
-    const availableProductionUnits = (player.production.megacredits + 5) +
-            player.production.steel +
-            player.production.titanium +
-            player.production.plants +
-            player.production.energy +
-            player.production.heat -
-            AresHandler.owedProduction(player);
+    const availableProductionUnits = AresHandler.payableProduction(player);
 
     // MarsBot has no production — its hazard-adjacency cost is the random
     // tag-track regression house rule (see AutomaAres), so the production

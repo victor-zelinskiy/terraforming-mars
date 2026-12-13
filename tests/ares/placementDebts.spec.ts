@@ -1,4 +1,7 @@
 import {expect} from 'chai';
+import {BoardName} from '../../src/common/boards/BoardName';
+import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
+import {SpaceType} from '../../src/common/boards/SpaceType';
 import {CardName} from '../../src/common/cards/CardName';
 import {TileType} from '../../src/common/TileType';
 import {Units} from '../../src/common/Units';
@@ -6,8 +9,16 @@ import {cast} from '../../src/common/utils/utils';
 import {AresHazards} from '../../src/server/ares/AresHazards';
 import {Space} from '../../src/server/boards/Space';
 import {AquiferPumping} from '../../src/server/cards/base/AquiferPumping';
+import {CorporateStronghold} from '../../src/server/cards/base/CorporateStronghold';
+import {ImmigrantCity} from '../../src/server/cards/base/ImmigrantCity';
 import {MoholeArea} from '../../src/server/cards/base/MoholeArea';
+import {NoctisCity} from '../../src/server/cards/base/NoctisCity';
+import {UrbanizedArea} from '../../src/server/cards/base/UrbanizedArea';
 import {Helion} from '../../src/server/cards/corporation/Helion';
+import {IProjectCard} from '../../src/server/cards/IProjectCard';
+import {FrontierTown} from '../../src/server/cards/prelude2/FrontierTown';
+import {MagneticFieldGeneratorsPromo} from '../../src/server/cards/promo/MagneticFieldGeneratorsPromo';
+import {SimpleDeferredAction} from '../../src/server/deferredActions/DeferredAction';
 import {PlaceCityTile} from '../../src/server/deferredActions/PlaceCityTile';
 import {PlaceOceanTile} from '../../src/server/deferredActions/PlaceOceanTile';
 import {IGame} from '../../src/server/IGame';
@@ -216,5 +227,121 @@ describe('what a placement owes is owed from that moment', () => {
       expect(player.production.megacredits).to.equal(-5);
       expect(player.popWaitingFor(), 'nothing is left to answer').to.equal(undefined);
     });
+
+    /*
+     * A CITY THAT COSTS ENERGY PRODUCTION, beside a severe hazard (#425, the engine fuzz's seed 2080001308). The card's own
+     * step was queued BEHIND the hazard's question: the seat gave the hazard its last two energy and the card took
+     * nothing — «showed −1 −2, paid −2». The card is paid first, and the hazard is asked of what that leaves.
+     */
+    const PRICED = [
+      {name: 'Immigrant City', make: () => new ImmigrantCity(), boardName: undefined, price: {energy: 1, megacredits: 1}},
+      {name: 'Frontier Town', make: () => new FrontierTown(), boardName: undefined, price: {energy: 1}},
+      {name: 'Urbanized Area', make: () => new UrbanizedArea(), boardName: undefined, price: {energy: 1}},
+      {name: 'Noctis City', make: () => new NoctisCity(), boardName: BoardName.ARABIA_TERRA, price: {energy: 1}},
+    ];
+
+    /** The seat, a board of bare land (Urbanized Area's two cities on it), and one severe hazard beside the first cell offered. */
+    function tableFor(card: IProjectCard, boardName?: BoardName): {hazard: Space, beside: (cell: Space) => boolean} {
+      [game, player] = testGame(2, {aresExtension: true, ...(boardName !== undefined ? {boardName} : {})});
+      if (boardName === undefined) {
+        game.board = EmptyBoard.newInstance();
+      }
+      if (card.name === CardName.URBANIZED_AREA) {
+        const middle = game.board.getAvailableSpacesOnLand(player)[20];
+        game.board.getAdjacentSpaces(middle).filter((_, i) => i === 0 || i === 2).forEach((space) => {
+          space.tile = {tileType: TileType.CITY};
+        });
+      }
+      player.megaCredits = 100;
+      player.playedCards.push(card); // (Immigrant City answers its own city.)
+      player.production.override({energy: 2});
+      game.defer(new SimpleDeferredAction(player, () => card.play(player)));
+      const cell = asked().spaces.find((space) => space.tile === undefined && space.bonus.length === 0)!;
+      const hazard = game.board.getAdjacentSpaces(cell).find((space) => space.tile === undefined && space.spaceType === SpaceType.LAND)!;
+      AresHazards.putHazardAt(game, hazard, TileType.EROSION_SEVERE);
+      return {hazard, beside: (space) => space.tile === undefined && game.board.getAdjacentSpaces(space).includes(hazard)};
+    }
+
+    for (const {name, make, boardName, price} of PRICED) {
+      it(`${name}: its own price is taken first, and the hazard is paid with what is left`, () => {
+        const card = make();
+        const {beside} = tableFor(card, boardName);
+        player.production.override({energy: 2, heat: 1});
+        game.defer(new SimpleDeferredAction(player, () => card.play(player)));
+        const select = asked();
+        const cell = select.spaces.filter(beside)[0];
+        expect(cell, 'a cell beside the hazard is offered').is.not.undefined;
+        const gained = player.production.megacredits;
+        select.process({type: 'space', spaceId: cell.id});
+        runAllActions(game);
+
+        const loss = cast(player.popWaitingFor(), SelectProductionToLose);
+        expect(loss.unitsToLose).to.equal(2);
+        expect(loss.toModel().payProduction.units.energy, 'the card has had its step').to.equal(1);
+        expect(() => loss.process({type: 'productionToLose', units: Units.of({energy: 2})}, player), 'the card\'s energy is not there to give').to.throw(/do not have those units/);
+        loss.process({type: 'productionToLose', units: Units.of({energy: 1, heat: 1})}, player);
+        runAllActions(game);
+        expect([player.production.energy, player.production.heat, player.production.megacredits])
+          .to.deep.equal([0, 0, gained - ('megacredits' in price ? price.megacredits! : 0)]);
+      });
+
+      it(`${name}: beside a hazard what is left cannot pay, no cell is offered`, () => {
+        const card = make();
+        const {beside} = tableFor(card, boardName);
+        // What the card takes, and ONE of the two steps the hazard asks for.
+        player.production.override({energy: 1, megacredits: -5 + (price.megacredits ?? 0), heat: 1});
+        const offered = () => {
+          // (The bespoke half alone: what the card DECLARES is in the production by now, in the game as here.)
+          game.defer(new SimpleDeferredAction(player, () => card.bespokePlay(player)));
+          return asked().spaces;
+        };
+        expect(offered().filter(beside), 'the hazard would be owed what nobody has').is.empty;
+        player.production.override({energy: 1, megacredits: -5 + (price.megacredits ?? 0), heat: 2});
+        expect(offered().filter(beside), '…and with two steps more such a cell is').is.not.empty;
+      });
+    }
+
+    it('a card that DECLARES its production is judged by what it leaves: less after a price, more after a gain', () => {
+      [game, player] = testGame(2, {aresExtension: true});
+      game.board = EmptyBoard.newInstance();
+      player.megaCredits = 100;
+      // One free cell on Mars, between two severe hazards: it costs four steps.
+      const last = game.board.getAvailableSpacesOnLand(player)[20];
+      const hazards = game.board.getAdjacentSpaces(last).filter((space) => space.spaceType === SpaceType.LAND).slice(0, 2);
+      hazards.forEach((space) => AresHazards.putHazardAt(game, space, TileType.EROSION_SEVERE));
+      hazards.forEach((space) => {
+        space.tile!.protectedHazard = true;
+      });
+      game.board.getSpaces(SpaceType.LAND).filter((space) => space !== last && !hazards.includes(space)).forEach((space) => {
+        space.tile = {tileType: TileType.MINING_RIGHTS};
+      });
+      const playable = (card: IProjectCard) => card.canPlay(player, player.affordOptionsForCard(card));
+
+      player.production.override({energy: 4, megacredits: -5});
+      const taking = new MagneticFieldGeneratorsPromo(); // «−4 energy, +2 plants»
+      expect(playable(taking), 'two steps are left for a price of four').is.false;
+      player.production.override({energy: 4, megacredits: -3});
+      expect(playable(taking), '…and four are').is.true;
+
+      player.production.override({energy: 2, megacredits: -5});
+      expect(playable(new CorporateStronghold()), '«−1 energy, +3 M€»: the gain comes first, and pays').is.true;
+    });
+  });
+
+  it('a cove whose print a hazard covers pays for no city\'s energy (#429)', () => {
+    [game, player] = testGame(2, {aresExtension: true, boardName: BoardName.ARABIA_TERRA});
+    player.megaCredits = 100;
+    const card = new ImmigrantCity();
+    const cove = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.ENERGY_PRODUCTION))!;
+    const offered = () => {
+      game.defer(new SimpleDeferredAction(player, () => card.play(player)));
+      runAllActions(game);
+      return player.popWaitingFor();
+    };
+    expect(cast(offered(), SelectSpace).spaces, 'the open cove pays the step').to.deep.equal([cove]);
+    AresHazards.putHazardAt(game, cove, TileType.EROSION_MILD);
+    expect(card.canPlay(player, player.affordOptionsForCard(card)), 'the covered one does not').is.false;
+    expect(card.unplayableReason(player)).to.deep.include({type: 'production'});
+    expect(offered(), 'and is not offered').is.undefined;
   });
 });

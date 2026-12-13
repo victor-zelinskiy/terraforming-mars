@@ -9,10 +9,8 @@ import {countsAsOcean, hasPlainOcean, isPlainOceanTop} from '../../common/boards
 import {SerializedBoard, SerializedSpace} from './SerializedBoard';
 import {CardName} from '../../common/cards/CardName';
 import {AresHandler} from '../ares/AresHandler';
-import {Units} from '../../common/Units';
 import {hazardSeverityWhenPlaced} from '../../common/AresTileType';
 import {sumTRSources, TR_SOURCES, TRSource} from '../../common/cards/TRSource';
-import {sum} from '../../common/utils/utils';
 import {cityTiersOf, tiersOf} from './cityStack';
 
 /**
@@ -304,9 +302,8 @@ export abstract class Board {
       // CHARGES this. Demanding one unit more hid a cell the rule allows (shed
       // EXACTLY everything you have), and an option removed with no way to ask
       // why is worse than one shown and refused with a reason.
-      // …and what its earlier placements of this chain already owe is spoken for.
-      const availableProduction = sum(Units.values(player.production)) + 5 - AresHandler.owedProduction(player);
-      return availableProduction >= additionalCosts.production;
+      // …and what its earlier placements of this chain already owe — or this very play takes first — is spoken for.
+      return AresHandler.payableProduction(player, canAffordOptions?.productionOwed) >= additionalCosts.production;
     }
     return true;
   }
