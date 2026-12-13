@@ -58,8 +58,8 @@ import {
   RATING_RAIL_KEY, ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, TransferEndLike, TransferPoint, isTransferEnd, mergeTransferSpecs, railRowKey,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  TransferDegradeReason, beginPanelRewardHold, beginPanelVpHold, declareHeldAnswers, noteTransferTrail, releasePanelRewardHold, releasePanelVpHold,
-  runResourceTransfers,
+  TransferDegradeReason, beginPanelRewardHold, beginPanelVpHold, declareHeldAnswers, giveAnswerUp, noteTransferTrail, registerAnswerHost,
+  releasePanelRewardHold, releasePanelVpHold, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
 import {SCALE_STEP_RATING_UNIT, claimTeller, suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
@@ -500,6 +500,22 @@ export function seedRailReward(key: string, reward: RailReward, before: PlayerVi
   railRewardState.entries.push({key, cause: verdict.cause, reactions: verdict.reactions, vp, phase: 'held'});
   return true;
 }
+
+// THE TABLE'S ANSWERS a reward promised may have a scene of their own (`takeAnswersOver`): one not in the air yet is given up,
+// and its declaration with it — the scene that takes the row declares it itself.
+registerAnswerHost((asked) => {
+  let given = 0;
+  for (const entry of railRewardState.entries) {
+    if (entry.phase !== 'held' || given >= asked.amount) {
+      continue;
+    }
+    given += giveAnswerUp([...entry.reactions], {...asked, amount: asked.amount - given}, (spec, left) => {
+      entry.reactions = entry.reactions.flatMap((each) => each !== spec ? [each] : left === undefined ? [] : [left]);
+      declareHeldAnswers([{...spec, amount: spec.amount - (left?.amount ?? 0), direction: 'loss'}]);
+    });
+  }
+  return given;
+});
 
 /** A reward of `key` is seeded and has not fully landed. */
 export function railRewardPending(key: string): boolean {

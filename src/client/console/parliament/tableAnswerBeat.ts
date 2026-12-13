@@ -63,7 +63,7 @@ import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import {AndOptionsModel, PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {ResourceTransferSpec, cardResourceKey, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings, runResourceTransfers,
+  beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings, runResourceTransfers, takeAnswersOver,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {cardReactionAnswerFlight, reserveCardReaction} from '@/client/console/cardReaction/cardReactionDirector';
 import {freshCardReactions} from '@/client/console/cardReaction/cardReactionModel';
@@ -287,6 +287,7 @@ export function seedTableAnswers(before: PlayerViewModel | undefined, after: Pla
     if (tableAnswerState.owed.some((o) => o.key === answer.key) || tableAnswerState.showing?.key === answer.key) {
       continue;
     }
+    takeAnswersOver('table-answer', answer.specs); // (the play that walked had promised them on the asker's capsule)
     beginPanelRewardHold(answer.specs);
     declareHeldAnswers(answer.specs);
     // Reserved for the stage: the play scene's unfiltered claim must not take it (it would rise the asker at the rail's

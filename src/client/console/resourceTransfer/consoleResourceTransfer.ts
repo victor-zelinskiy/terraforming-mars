@@ -2180,19 +2180,79 @@ function warnCoveredEnds(skipped: ReadonlyArray<SkippedEnd>, end: 'source' | 'de
  * host's OWN promise on the same row (a standard project's production step beside Tharsis Republic's) is never
  * mistaken for the reaction's share — which would otherwise tick unseen under the host's release. Taken once per block.
  */
-let declaredAnswers: Array<ResourceTransferSpec> = [];
+export type DeclaredAnswer = ResourceTransferSpec & {/** Whose answer it is, where the host knows (`declareHeldAnswers`). */ answerOf?: string};
+let declaredAnswers: Array<DeclaredAnswer> = [];
 
-export function declareHeldAnswers(specs: ReadonlyArray<ResourceTransferSpec>): void {
+/**
+ * `answerOf` — WHOSE answer the rows are: the reactor's name as its record carries it (a card, a resolution). A host that
+ * knows it says it: two answers may pay one row in one response, and by the row alone the first record in line took the
+ * other's share (Development Craze's two steel went to the ruling Mars First's one: the law, already told by the tile's
+ * scene, rose and paid a second time).
+ */
+export function declareHeldAnswers(specs: ReadonlyArray<ResourceTransferSpec>, answerOf?: string): void {
   if (specs.length > 0) {
-    declaredAnswers.push(...specs);
+    declaredAnswers.push(...(answerOf === undefined ? specs : specs.map((spec) => ({...spec, answerOf}))));
   }
 }
 
 /** The answers declared since the last take — and the ledger starts over. */
-export function takeDeclaredAnswers(): ReadonlyArray<ResourceTransferSpec> {
+export function takeDeclaredAnswers(): ReadonlyArray<DeclaredAnswer> {
   const out = declaredAnswers;
   declaredAnswers = [];
   return out;
+}
+
+/**
+ * AN ANSWER WITH A SCENE OF ITS OWN IS THAT SCENE'S. A host promises what the forecast says the table will answer — and some
+ * answers are told elsewhere: the Career's walk on «ОТВЕТ СТОЛА», a scale's step by tokens off its marker. Those scenes seed
+ * later in the block and know whether they will play; the hosts do not. So the scene TAKES the rows it is about to hold from
+ * whoever holds them as a promise (`AnswerHost` gives up to the asked amount, its hold released, and says how much), and
+ * the host tells them no more. Both held them before: the counter stood below its own number and the gain arrived twice
+ * (Arwind's two fighters under a play that walks, Venusian Census' four data under Spin-Inducing Asteroid).
+ */
+export type AnswerHost = (spec: ResourceTransferSpec) => number;
+const answerHosts = new Set<AnswerHost>();
+
+export function registerAnswerHost(host: AnswerHost): void {
+  answerHosts.add(host);
+}
+
+export function takeAnswersOver(teller: string, specs: ReadonlyArray<ResourceTransferSpec>): void {
+  for (const spec of specs) {
+    let left = spec.amount;
+    for (const host of answerHosts) {
+      left -= left > 0 ? host({...spec, amount: left}) : 0;
+    }
+    if (left < spec.amount) {
+      noteTransferTrail('answer:taken', {teller, row: railRowKey(spec), amount: spec.amount - left});
+    }
+  }
+}
+
+/** Is `held` the promise `asked` is about: the same row, the same card where both name one, a gain on both sides? */
+function sameAnswer(held: ResourceTransferSpec, asked: ResourceTransferSpec): boolean {
+  return railRowKey(held) === railRowKey(asked) && held.direction !== 'loss' && asked.direction !== 'loss' &&
+    (held.targetCard === undefined || asked.targetCard === undefined || held.targetCard === asked.targetCard);
+}
+
+/**
+ * The common half of an `AnswerHost`: give up to `asked.amount` of it out of `held` (released on the panel), each touched
+ * spec handed to `keep` with what is left of it (`undefined` — nothing). Returns what was given.
+ */
+export function giveAnswerUp(
+  held: ReadonlyArray<ResourceTransferSpec>, asked: ResourceTransferSpec, keep: (spec: ResourceTransferSpec, left: ResourceTransferSpec | undefined) => void,
+): number {
+  let given = 0;
+  for (const spec of held.filter((each) => sameAnswer(each, asked))) {
+    const part = Math.min(asked.amount - given, spec.amount);
+    if (part <= 0) {
+      break;
+    }
+    releasePanelRewardHold({...spec, amount: part});
+    keep(spec, part === spec.amount ? undefined : {...spec, amount: spec.amount - part});
+    given += part;
+  }
+  return given;
 }
 
 // ── HOLDS THAT SURVIVE A FOREIGN CLEAR (CN) ─────────────────────────────────────────────────────────────────────────
