@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {GameModel} from '@/common/models/GameModel';
 import {
-  BOARD_BEAT_MEMBER_WAIT_MAX_MS, BOARD_BEAT_MEMBERS_HARD_MAX_MS, BOARD_BEAT_PARK_SAFETY_MS, BOARD_BEAT_SETTLE_MS, BoardBeatStoryMember,
+  BOARD_BEAT_MEMBER_WAIT_MAX_MS, BOARD_BEAT_MEMBERS_HARD_MAX_MS, BOARD_BEAT_PARK_SAFETY_MS, BOARD_BEAT_SCALE_MS, BOARD_BEAT_SETTLE_MS, BoardBeatStoryMember,
   boardBeatParkState, drainBoardBeatsIfDue, noteBoardScaleAdvance, registerBoardBeatStoryMember, registerBoardWatchableProbe,
   resetBoardBeatPark,
 } from '@/client/console/boardBeatPark';
@@ -9,6 +9,7 @@ import {presentationLedgerSnapshot, resetPresentationLedger, settlePresentationD
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {drawnCardsState, DrawnCardEntry} from '@/client/components/drawnCards/drawnCardsState';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {noteScaleMarkerMoving, noteScaleMarkerSettled, resetScaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 
 /*
  * THE DRAIN WAITS FOR ITS MEMBERS FROM THEIR LAST PROGRESS (FLAKE ZERO Ф4, class N). What a released scale step PAID is
@@ -112,6 +113,59 @@ describe('boardBeatPark — the members\' net counts from their last progress (F
     await microtasks();
     expect(boardBeatParkState.batchHeldByDrain, 'the last member quiet + one breath: the cover arms').to.equal(false);
     expect(boardBeatParkState.draining).to.equal(false);
+  });
+
+  /*
+   * THE GLIDE IS PART OF THE STORY, WHOEVER ELSE TELLS ONE (CI 49086681054, Palladin's step to 0 °C on a slow runner): the
+   * ocean's grid is held for the scales' story, and a drain nobody else spoke in ended on the arithmetic of its glide.
+   */
+  describe('the drain ends on the marker\'s arrival, never on a span of its own', () => {
+    afterEach(() => resetScaleMarkerPoses());
+
+    it('nobody else tells a story: the marker of a slow page is waited for past the glide\'s own window', async () => {
+      watchable = false;
+      noteBoardScaleAdvance(gameWith({temperature: -2}), gameWith({temperature: 0}));
+      watchable = true;
+      drainBoardBeatsIfDue();
+      clock.advance(settleMs);
+      await microtasks();
+      noteScaleMarkerMoving('temperature', 0);
+      clock.advance(consoleMotionMs(BOARD_BEAT_SCALE_MS) + 1_500);
+      await microtasks();
+      expect([boardBeatParkState.draining, boardBeatParkState.scaleStory], 'the marker still glides: the story stands').to.deep.equal([true, true]);
+      noteScaleMarkerSettled('temperature', 0);
+      await microtasks();
+      clock.advance(settleMs + 50);
+      await microtasks();
+      expect([boardBeatParkState.draining, boardBeatParkState.scaleStory], 'arrived: told').to.deep.equal([false, false]);
+    });
+
+    it('the one member lets go in mid-glide: the marker is waited for all the same', async () => {
+      const rating = member();
+      await drainWith([rating]);
+      noteScaleMarkerMoving('venus', 8);
+      clock.advance(300);
+      rating.settle();
+      await microtasks();
+      clock.advance(settleMs + 50);
+      await microtasks();
+      expect(boardBeatParkState.batchHeldByDrain, 'the rating went quiet, the marker has not arrived').to.equal(true);
+      noteScaleMarkerSettled('venus', 8);
+      await microtasks();
+      clock.advance(settleMs + 50);
+      await microtasks();
+      expect(boardBeatParkState.batchHeldByDrain).to.equal(false);
+    });
+
+    it('a glide that never reports its end wedges nothing: the members\' own bounds end it', async () => {
+      await drainWith([]);
+      noteScaleMarkerMoving('venus', 8);
+      clock.advance(BOARD_BEAT_MEMBERS_HARD_MAX_MS * 2);
+      await microtasks();
+      clock.advance(BOARD_BEAT_MEMBERS_HARD_MAX_MS * 2);
+      await microtasks();
+      expect(boardBeatParkState.draining).to.equal(false);
+    });
   });
 
   it('a chain that STOPS progressing lets go one budget after its last quiet', async () => {

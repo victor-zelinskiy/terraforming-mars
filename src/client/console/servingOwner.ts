@@ -343,6 +343,16 @@ export function servingOwnerOf(f: QuestionFacts): Ownership {
   return {asked: true, ...owner, ...(own.hold !== undefined || owner.door === undefined ? own : holdOf(owner.door, blocks))};
 }
 
+/**
+ * DOES THE QUESTION STAND BEFORE THE PLAYER — asked, and nothing of the GAME holds it. The server's ask alone is no
+ * question to the player yet: a placement asked while the workspace that earned it still plays its own beat stands nowhere,
+ * and waits for the scales' story itself (`board-story`). Put aside by the player it stands all the same: they have seen it
+ * and choose with it in mind.
+ */
+export function questionStands(answer: Ownership): boolean {
+  return answer.asked && (answer.hold === undefined || answer.hold.kind === 'aside');
+}
+
 function holdOf(surface: PromptSurface, blocks: QuestionFacts['blocks']): {hold?: {kind: OwnerHoldKind, by: string}} {
   const block = blocks[surface] ?? '';
   return block === '' ? {} : {hold: {kind: 'admission', by: block}};
