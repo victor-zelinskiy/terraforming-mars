@@ -58,5 +58,7 @@ describe('the screen census workflow', () => {
     expect(workflow).to.contain('node scripts/ci/censusCoverage.mjs census --only console/ --frame tv --unseen --json census-coverage.json > census-coverage.txt ||');
     expect(workflow, 'the map is in the run\'s summary').to.contain('head -n 17 census-coverage.txt');
     expect(workflow, 'and in the report\'s artifact').to.match(/census-report\.txt\s*\n\s*census-coverage\.json\s*\n\s*census-coverage\.txt/);
+    expect(workflow, '…and by state').to.contain('node scripts/ci/censusCoverage.mjs census --states --only console/ --frame tv --unseen --json census-states.json > census-states.txt ||');
+    expect(workflow).to.contain('head -n 2 census-states.txt').and.to.match(/census-states\.json\s*\n\s*census-states\.txt/);
   });
 });
