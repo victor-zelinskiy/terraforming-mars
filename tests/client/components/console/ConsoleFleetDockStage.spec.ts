@@ -127,6 +127,10 @@ describe('ConsoleFleetDockStage — the reward\'s category decides how the trade
     expect(chips, 'the rating').to.match(/20\s*→\s*21/);
     expect(chips, 'the fleet — and the unit is NAMED (PL-008)').to.match(/Trade fleet\s*−1\s*2\s*→\s*1/);
     expect(chips, 'the chosen path\'s fee, as the colony rail prints it').to.match(/Payment\s*−3\s*6\s*→\s*3/);
+    // …and prints what it promises, so a pass can hold it to the server's answer (the stage's figures were a string no check read).
+    const said = mountStage(LINER).findAll('[data-fleet-dock-result] [data-chip-pool]').map((el) =>
+      [el.attributes('data-chip-pool'), el.attributes('data-chip-now'), el.attributes('data-chip-then')].join(' '));
+    expect(said).to.include.members(['tr 20 21', 'stock/energy 6 3']);
   });
 
   // THE COLONY TRADE'S GRAMMAR (the owner, 2026-10-25): A selects, X trades, L3 lifts the card.

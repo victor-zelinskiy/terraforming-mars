@@ -171,13 +171,13 @@
                class="con-colfocus__rrow con-colfocus__rrow--gain con-colfocus__rrow--big"
                :data-fleet-dock-gain="row.icon">
             <span class="con-colfocus__rvalue">
-              <b>{{ row.amount < 0 ? '−' + (-row.amount) : '+' + row.amount }}</b>
+              <b v-bind="row.reading === '' ? row.promise : {}">{{ row.amount < 0 ? '−' + (-row.amount) : '+' + row.amount }}</b>
               <span class="con-colfocus__rglyph con-colfocus__rglyph--lg" :class="{'con-colfocus__rglyph--prod': row.production}">
                 <i v-if="row.iconClass !== ''" :class="row.iconClass" aria-hidden="true"></i>
                 <span v-else class="con-colfocus__rlabel">{{ $t(row.label) }}</span>
               </span>
             </span>
-            <em v-if="row.reading !== ''" data-unfold-late>{{ row.reading }}</em>
+            <em v-if="row.reading !== ''" data-unfold-late v-bind="row.promise">{{ row.reading }}</em>
           </div>
           <div v-if="gainRows.length === 0" class="con-colfocus__muted" data-unfold-late>{{ $t('No reward at this level') }}</div>
           <!-- WHAT THE TABLE ANSWERS to the reward (the ruling Greens' M€ on a TR step) — the composers' own
@@ -199,8 +199,8 @@
           <div class="con-colfocus__rsec-label">{{ $t('Payment') }}</div>
           <div v-for="(row, k) in payRowsOut" :key="'c' + k" class="con-colfocus__rrow con-colfocus__rrow--cost">
             <i v-if="row.iconClass !== ''" :class="row.iconClass" aria-hidden="true"></i>
-            <b>−{{ row.amount }}</b>
-            <em v-if="row.reading !== ''">{{ row.reading }}</em>
+            <b v-bind="row.reading === '' ? row.promise : {}">−{{ row.amount }}</b>
+            <em v-if="row.reading !== ''" v-bind="row.promise">{{ row.reading }}</em>
           </div>
         </div>
         <div v-for="note in followUpNotes" :key="note" class="con-fleetdock__note con-colfocus__rsec" data-unfold-late data-fleet-dock-note>{{ $t(note) }}</div>
@@ -264,6 +264,8 @@ import {TRADE_FLEET_ICON} from '@/common/colonies/tradeFleet';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {cardArtUrlAtTier, premiumCardArt} from '@/client/cards/cardArt';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
+import {chipPromiseOf} from '@/client/components/actions/actionEffectReading';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {$t, translateMessage, translateText} from '@/client/directives/i18n';
 import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf, ConsoleAction} from '@/client/console/composables/consoleActionModel';
@@ -347,9 +349,11 @@ function decodeCardArt(url: string): Promise<boolean> {
   });
 }
 /** A row of the summary rail («ИТОГ ТОРГОВЛИ») — the colony stage's own row reading. */
-type RailRow = {icon: string, iconClass: string, label: string, amount: number, production: boolean, reading: string};
+/** What the row's figures promise of the viewer's own pool (`poolPromise`) — none for a card's units. */
+type Promised = Record<string, string | number>;
+type RailRow = {icon: string, iconClass: string, label: string, amount: number, production: boolean, reading: string, promise: Promised};
 /** A row of the rail's «ОПЛАТА». */
-type PayOutRow = {iconClass: string, amount: number, reading: string};
+type PayOutRow = {iconClass: string, amount: number, reading: string, promise: Promised};
 /** The colony stage's own read (`ConsoleColonyFocusStage` CARDLAND_READ_MS) — one rhythm for «the card answered». */
 const DOCK_READ_MS = 680;
 /** The card's departure beat (the colony stage's CARDLAND_LEAVE_MS). */
@@ -508,6 +512,7 @@ const gainRows = computed((): ReadonlyArray<RailRow> => {
       amount: chip.direction === 'cost' ? -chip.amount : chip.amount,
       production: chip.note === 'production',
       reading,
+      promise: promiseAttrs(chipPromiseOf(chip)),
     };
   });
 });
@@ -536,12 +541,13 @@ const payRowsOut = computed((): ReadonlyArray<PayOutRow> => {
   if (mix !== undefined) {
     return [{unit: 'energy', amount: mix.energy}, {unit: 'steel', amount: mix.steel}]
       .filter((r) => r.amount > 0)
-      .map((r) => ({iconClass: icon(r.unit), amount: r.amount, reading: ''}));
+      .map((r) => ({iconClass: icon(r.unit), amount: r.amount, reading: '', promise: promiseAttrs(poolStep(r.unit, -r.amount))}));
   }
   const view = paymentView.value;
   if (view !== undefined) {
     return view.rows.filter((row) => row.used > 0).map((row) => ({
       iconClass: icon(row.unit), amount: row.used, reading: `${row.available} → ${Math.max(0, row.available - row.used)}`,
+      promise: promiseAttrs(poolPromise(row.unit, row.available, Math.max(0, row.available - row.used))),
     }));
   }
   const meta = props.options[payIdx.value]?.metadata;
@@ -549,7 +555,8 @@ const payRowsOut = computed((): ReadonlyArray<PayOutRow> => {
   if (meta?.icon === undefined || resource === undefined) {
     return [];
   }
-  return [{iconClass: icon(meta.icon), amount: Math.max(0, resource.current - resource.resulting), reading: `${resource.current} → ${resource.resulting}`}];
+  return [{iconClass: icon(meta.icon), amount: Math.max(0, resource.current - resource.resulting), reading: `${resource.current} → ${resource.resulting}`,
+    promise: meta.card !== undefined ? {} : promiseAttrs(poolPromise(meta.icon, resource.current, resource.resulting))}];
 });
 /** X — the trade's commit (the colony stage's verb): «Торговать», or the gateway to the Delta Works mix. */
 const confirmVerb = computed((): {label: string, enabled: boolean} => {

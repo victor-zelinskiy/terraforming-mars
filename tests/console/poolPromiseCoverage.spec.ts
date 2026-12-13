@@ -14,6 +14,8 @@ import * as path from 'path';
 const ROOT = path.resolve(__dirname, '../../src/client/components/console');
 /** Two printed figures joined by an arrow — the arrow bare or in its own span / i, the figures bare or wrapped. */
 const READING = /\}\}\s*(?:<\/[\w-]+>\s*)*(?:<(?:template|span)[^>]*>\s*)?(?:<(span|i)\b[^>]*>\s*→\s*<\/\1>|→)\s*(?:<[\w-]+[^>]*>\s*)*\{\{/;
+/** …or made into ONE ready string by the script: the trade fleet's whole total was drawn so, and no pattern of the template saw it. */
+const READY = /`[^`\n]*\}[^`\n]* → \$\{[^`\n]*`/;
 const WIRED = /\bpromiseAttrs\(|\bpaymentRowAttrs\(/;
 
 const CARD = 'a pool of a CARD — the rail has no row for it';
@@ -24,8 +26,8 @@ const NOT_THE_VIEWERS: Readonly<Record<string, string>> = {
   'ConsoleCardActions.vue': 'the arrow stands between a cost and a gain — each is an ActionEffectChip, and prints its own',
   'ConsoleColoniesSection.vue': 'a colony track\'s place and the count of space cities',
   'ConsoleColonyInspect.vue': CARD,
+  'ConsoleEffectsExplorer.vue': 'a card\'s price before and after a discount',
   'ConsoleCountedWhy.vue': 'the count and what it makes — the «why» of a chip that prints its own',
-  'ConsoleFleetDockStage.vue': 'the trade fleet — no row of the rail; the fee beside it is a payment row',
   'ConsoleGovernmentSupport.vue': 'the World Government\'s step: its answer ends the generation, and is not compared',
   'ConsoleHydroSection.vue': 'places on the track, and the record of a move that has already landed',
   'ConsoleScoreExplorer.vue': 'a running sum of the score',
@@ -43,6 +45,7 @@ const NOT_THE_VIEWERS: Readonly<Record<string, string>> = {
   'parliament/ConsoleParliamentSupportMode.vue': PLACES,
   'parliament/ConsoleParliamentTableAnswer.vue': 'places on the Agenda',
   'parliament/ConsoleParliamentVoteMode.vue': PLACES,
+  'parliament/ConsoleParliamentParties.vue': PLACES,
   'parliament/ConsolePartyPlaque.vue': PLACES,
   'parliament/ConsoleResolutionStatus.vue': 'a state and the next one, in words',
   'parliament/ConsoleResolutionsPlayground.vue': 'a developer\'s page — no game behind it',
@@ -75,7 +78,8 @@ describe('a «now → then» reading of the console is checkable, or names the p
       const source = fs.readFileSync(file, 'utf8');
       const template = source.slice(0, source.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '');
       const name = path.relative(ROOT, file).replace(/\\/g, '/');
-      if (READING.test(template)) {
+      const script = source.slice(source.indexOf('<script')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, ' ');
+      if (READING.test(template) || READY.test(script)) {
         drawn.push(name);
       }
       if (WIRED.test(source)) {
