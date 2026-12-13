@@ -1000,7 +1000,7 @@
   ],
   "discardPile": []
  },
- "createdTimeMs": 1797043523261,
+ "createdTimeMs": 1797149798095,
  "currentSeed": 1146560198938,
  "deferredActions": [],
  "donePlayers": [],
@@ -1020,7 +1020,7 @@
      "value": "blue"
     }
    ],
-   "timestamp": 1797043523261
+   "timestamp": 1797149798095
   },
   {
    "message": "Good luck ${0}!",
@@ -1030,7 +1030,7 @@
      "value": "blue"
     }
    ],
-   "timestamp": 1797043523261,
+   "timestamp": 1797149798096,
    "playerId": "p-player1-id"
   },
   {
@@ -1041,7 +1041,7 @@
      "value": "red"
     }
    ],
-   "timestamp": 1797043523261,
+   "timestamp": 1797149798096,
    "playerId": "p-player2-id"
   },
   {
@@ -1052,7 +1052,7 @@
      "value": "1"
     }
    ],
-   "timestamp": 1797043523261,
+   "timestamp": 1797149798096,
    "type": 1
   },
   {
@@ -1067,7 +1067,7 @@
      "value": "Teractor"
     }
    ],
-   "timestamp": 1797043523263,
+   "timestamp": 1797149798097,
    "correlationId": 1,
    "parentId": 1,
    "role": "root-action",
@@ -1085,7 +1085,7 @@
      "value": "2"
     }
    ],
-   "timestamp": 1797043523263,
+   "timestamp": 1797149798098,
    "correlationId": 1,
    "parentId": 1,
    "role": "detail"
@@ -1102,7 +1102,7 @@
      "value": "ThorGate"
     }
    ],
-   "timestamp": 1797043523263,
+   "timestamp": 1797149798098,
    "correlationId": 2,
    "parentId": 2,
    "role": "root-action",
@@ -1124,7 +1124,7 @@
      "value": "energy"
     }
    ],
-   "timestamp": 1797043523263,
+   "timestamp": 1797149798098,
    "correlationId": 2,
    "parentId": 2,
    "role": "detail"
@@ -1141,7 +1141,7 @@
      "value": "2"
     }
    ],
-   "timestamp": 1797043523263,
+   "timestamp": 1797149798098,
    "correlationId": 2,
    "parentId": 2,
    "role": "detail"
@@ -1166,7 +1166,7 @@
      "value": "09"
     }
    ],
-   "timestamp": 1797043523267
+   "timestamp": 1797149798102
   },
   {
    "message": "${0} gained ${1} ${2} because of ${3}",
@@ -1188,7 +1188,7 @@
      "value": "Greens"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798104,
    "correlationId": 7,
    "parentId": 7,
    "role": "effect-result"
@@ -1213,7 +1213,7 @@
      "value": "14"
     }
    ],
-   "timestamp": 1797043523268
+   "timestamp": 1797149798104
   },
   {
    "message": "${0} gained ${1} ${2}",
@@ -1231,7 +1231,7 @@
      "value": "plants"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798104,
    "role": "detail"
   },
   {
@@ -1254,7 +1254,7 @@
      "value": "Greens"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798104,
    "correlationId": 12,
    "parentId": 12,
    "role": "effect-result"
@@ -1279,7 +1279,7 @@
      "value": "15"
     }
    ],
-   "timestamp": 1797043523268
+   "timestamp": 1797149798104
   },
   {
    "message": "${0} gained ${1} ${2}",
@@ -1297,7 +1297,7 @@
      "value": "titanium"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798104,
    "role": "detail"
   },
   {
@@ -1320,7 +1320,7 @@
      "value": "1"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798104,
    "role": "detail"
   },
   {
@@ -1343,7 +1343,7 @@
      "value": "Greens"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798104,
    "correlationId": 18,
    "parentId": 18,
    "role": "effect-result"
@@ -1368,7 +1368,7 @@
      "value": "16"
     }
    ],
-   "timestamp": 1797043523268
+   "timestamp": 1797149798105
   },
   {
    "message": "${0} gained ${1} ${2}",
@@ -1386,7 +1386,7 @@
      "value": "steel"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798105,
    "role": "detail"
   },
   {
@@ -1409,7 +1409,7 @@
      "value": "1"
     }
    ],
-   "timestamp": 1797043523268,
+   "timestamp": 1797149798105,
    "role": "detail"
   },
   {
@@ -1432,7 +1432,7 @@
      "value": "Greens"
     }
    ],
-   "timestamp": 1797043523269,
+   "timestamp": 1797149798105,
    "correlationId": 24,
    "parentId": 24,
    "role": "effect-result"
@@ -1457,7 +1457,7 @@
      "value": "26"
     }
    ],
-   "timestamp": 1797043523271
+   "timestamp": 1797149798107
   },
   {
    "message": "${0} ${1} ${2} · ${3}",
@@ -1479,7 +1479,7 @@
      "value": "31"
     }
    ],
-   "timestamp": 1797043523271
+   "timestamp": 1797149798107
   },
   {
    "message": "${0} ${1} ${2} · ${3}",
@@ -1501,7 +1501,7 @@
      "value": "75"
     }
    ],
-   "timestamp": 1797043523271
+   "timestamp": 1797149798107
   }
  ],
  "gameEvents": [
@@ -2215,7 +2215,7 @@
   "Activist",
   "Hoverlord"
  ],
- "name": "Orbital Gravity Stream",
+ "name": "Stable Quartz Drift",
  "oxygenLevel": 10,
  "passedPlayers": [],
  "phase": "action",
@@ -2293,6 +2293,10 @@
     {
      "name": "Venus Shuttles",
      "resourceCount": 0
+    },
+    {
+     "name": "Venusian Census",
+     "resourceCount": 0
     }
    ],
    "draftedCards": [],
@@ -2322,11 +2326,11 @@
    "beginner": false,
    "handicap": 0,
    "timer": {
-    "sumElapsed": 0,
-    "startedAt": 1797043523263,
+    "sumElapsed": 1,
+    "startedAt": 1797149798098,
     "running": true,
     "enabled": true,
-    "lastStoppedAt": 1797043523263
+    "lastStoppedAt": 1797149798098
    },
    "actionsTakenThisGame": 1,
    "victoryPointsByGeneration": [],
@@ -2439,11 +2443,11 @@
    "beginner": false,
    "handicap": 0,
    "timer": {
-    "sumElapsed": 0,
-    "startedAt": 1797043523263,
+    "sumElapsed": 1,
+    "startedAt": 1797149798098,
     "running": false,
     "enabled": true,
-    "lastStoppedAt": 1797043523263
+    "lastStoppedAt": 1797149798098
    },
    "actionsTakenThisGame": 0,
    "victoryPointsByGeneration": [],
@@ -2684,7 +2688,6 @@
    "Mass Converter",
    "Trade Envoys",
    "Asteroid",
-   "Venusian Census",
    "Mining Expedition",
    "Lightning Harvest",
    "Ceres Tech Market",
