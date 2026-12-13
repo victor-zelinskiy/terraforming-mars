@@ -54,7 +54,7 @@ const ariaLabel = computed((): string => {
 });
 
 /** The row's chip vocabulary: whose (own / other seat), the degree («?»),
- *  the pool (production plate), the tone (a loss wears the spend tone). */
+ *  the tone (a loss wears the spend tone). The pool is the chip's own plate. */
 function chipClasses(rc: VariantReactionChip): Record<string, boolean> {
   return {
     'con-forecast__chip--own': rc.color === undefined && !rc.asks,
@@ -62,7 +62,6 @@ function chipClasses(rc: VariantReactionChip): Record<string, boolean> {
     'con-forecast__chip--other': rc.color !== undefined,
     'con-forecast__chip--bot': rc.bot === true,
     'con-forecast__chip--loss': rc.effect.direction === 'cost',
-    'con-forecast__chip--production': rc.production,
   };
 }
 </script>

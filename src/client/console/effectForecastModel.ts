@@ -166,6 +166,11 @@ export function rowChip(effect: ActionEffect): ActionEffect {
   if (effect.unit !== undefined) {
     bare.unit = effect.unit;
   }
+  // The POOL stays: it is no word beside the figure any more, it is the printed bronze plate under the resource — and what the
+  // chip promises. Stripped, «+1 M€ production» was drawn as a coin with a thin rim and said one M€ of CASH.
+  if (isProductionChip(effect)) {
+    bare.note = effect.note;
+  }
   // A rating the law REFUSES (RX42 UNMI Veto) keeps its STRIKE in the row: stripped to a bare «+1 [TR]» the compact row
   // read as a gain with a warning badge beside it (PL-814) — the one shape the owner's P0 forbids.
   if (effect.vetoed !== undefined) {

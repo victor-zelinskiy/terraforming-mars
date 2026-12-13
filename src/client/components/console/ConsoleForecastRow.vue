@@ -125,17 +125,15 @@ function chipKey(chip: ForecastChip): string {
     return `${chip.key}|${chip.effect.amount}`;
   }
 }
-/** Whose (own / other seat), the degree («?»), the pool (a production
- *  step wears the production plate on its icon — the one distinction a
- *  note-less chip keeps) and the tone (another seat's LOSS reads in the
- *  spend tone, never as a number to compare). */
+/** Whose (own / other seat), the degree («?») and the tone (another seat's
+ *  LOSS reads in the spend tone, never as a number to compare). The pool is
+ *  the chip's own: a production step stands on the printed plate. */
 function chipClasses(chip: ForecastChip): Record<string, boolean> {
   return {
     ['con-forecast__chip--' + chip.kind]: true,
     'con-forecast__chip--bot': chip.kind === 'other' && chip.bot,
     'con-forecast__chip--loss': chip.kind === 'other' && chip.effect.direction === 'cost',
     'con-forecast__chip--unused': chip.kind === 'modifier' && !chip.used,
-    'con-forecast__chip--production': (chip.kind === 'own' || chip.kind === 'asks' || chip.kind === 'other' || chip.kind === 'skipped') && chip.production,
   };
 }
 </script>

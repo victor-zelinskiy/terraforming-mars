@@ -154,7 +154,9 @@ export class NoctisCity extends Card implements IProjectCard {
       tile: TileType.CITY,
       effects: [actionPreviews.productionChange(player, Resource.ENERGY, -1)],
       staged: noctisCitySpaceId !== undefined ?
-        {spaces: () => [board.getSpaceOrThrow(noctisCitySpaceId)], fixed: true} :
+        // (A city, named as one: without its kind the board asks no dossier, and the cell said «plants +2» of a city that also
+        // wakes Tharsis Republic, Immigrant City and the rest of the table.)
+        {spaces: () => [board.getSpaceOrThrow(noctisCitySpaceId)], fixed: true, placementType: 'city'} :
         {
           spaces: (canAffordOptions) =>
             this.placeableSpaces(player, canAffordOptions),

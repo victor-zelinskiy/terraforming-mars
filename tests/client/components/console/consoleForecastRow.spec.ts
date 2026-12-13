@@ -86,10 +86,10 @@ describe('ConsoleForecastRow — the compact «Сработает» row', () => 
     expect(chips[0].classes()).to.include('con-forecast__chip--own');
     expect(chips[1].attributes('data-forecast-rail'), 'only an own chip flies to the rail').to.eq(undefined);
 
-    // The degree and the pool: «?» on an asked gain, the production plate's class on a production step.
+    // The degree and the pool: «?» on an asked gain, the printed bronze plate under a production step's resource.
     expect(chips[1].find('.con-forecast__ask').text()).to.eq('?');
-    expect(chips[1].classes()).to.include('con-forecast__chip--production');
-    expect(chips[0].classes()).to.not.include('con-forecast__chip--production');
+    expect(chips[1].findComponent(ChipStub).props('effect').note, 'the shared chip draws the plate by its note').to.eq('production');
+    expect(chips[0].findComponent(ChipStub).props('effect').note).to.eq(undefined);
 
     // WHOSE: the seat's colour as a bar and a dot; the bot's seat and a LOSS wear their own tone.
     expect(chips[2].find('.con-forecast__owner-bar').classes()).to.include('player_bg_color_blue');

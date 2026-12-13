@@ -350,6 +350,9 @@ function exerciseCard(cand: Candidate): Outcome {
   const staged = found.staged;
   expect(staged.sourceCard, `${cand.name}: staged.sourceCard must name the card`).to.eq(cand.name);
   expect(staged.spaces, `${cand.name}: a staged payload never carries an empty set`).to.not.be.empty;
+  // THE BOARD ASKS A CELL'S DOSSIER BY THE KIND OF THE PLACEMENT: with none it asks nothing, and the player commits a city
+  // whose gains no line has said (Noctis City on its reserved area, for as long as it was staged).
+  expect(staged.placementType, `${cand.name}: a staged placement names its kind`).to.not.be.undefined;
 
   // The REAL play: money genuinely deducted, then the deferred chain drained.
   if (cand.prelude) {
