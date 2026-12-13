@@ -1141,6 +1141,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   // (Half pixels: a ring is a few pixels thick — whole pixels would be the read's own error; a cursor at rest is still.)
   const r2 = (n: number) => Math.round(n * 2) / 2;
   const rings: Array<RingMeasure> = [];
+  const touched: NonNullable<LayoutRead['touched']> = [];
   for (const el of Array.from(document.body.querySelectorAll('*'))) {
     // THE HOST is where the token turns on: the token inherits, so everything inside a lit host reads it too.
     if (!lit(el) || lit(el.parentElement) || !visible(el)) {
@@ -1179,6 +1180,28 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       }
       clip = clip === undefined ? box : meet(clip, box);
     }
+    // THE CURSOR STANDS CLEAR OF THE WORDS BESIDE IT: the host grows, its ring with it, and lies over the caption under its
+    // neighbour — or its own, where the caption is no part of the tile. Asked of a run that is partly under it and still on the
+    // screen past it; a run wholly under is another question (`text/covered`, another layer), a card's print is its own sheet.
+    for (const {el: worded, m, ink} of runs) {
+      if (el.contains(worded) || worded.contains(el) || worded.closest(unitsSelector) !== null) {
+        continue;
+      }
+      const seen: Box = m.clip === undefined ? ink : meet(ink, m.clip);
+      const over = meet(seen, grown);
+      const deep = over[2] > Math.max(2, 0.3 * seen[3]) && over[3] > 0.28 * seen[3];
+      const whole = over[2] >= 0.95 * seen[2] && over[3] >= 0.95 * seen[3];
+      if (!deep || whole) {
+        continue;
+      }
+      // (The point past the cursor: below it, above it, or to its side — wherever the run goes on.)
+      const y = over[3] < 0.95 * seen[3] ? (over[1] > seen[1] + 0.5 ? seen[1] + 0.15 * seen[3] : seen[1] + 0.85 * seen[3]) : seen[1] + seen[3] / 2;
+      const x = over[3] < 0.95 * seen[3] ? over[0] + over[2] / 2 : (over[0] > seen[0] + 0.5 ? (seen[0] + over[0]) / 2 : (over[0] + over[2] + seen[0] + seen[2]) / 2);
+      const there = document.elementFromPoint(x, y);
+      if (there !== null && (there.contains(worded) || worded.contains(there))) {
+        touched.push({sig: sigOf(worded), label: labelOf(worded), text: m.text, by: sigOf(el), px: r2(Math.min(over[2], over[3]))});
+      }
+    }
     rings.push({
       sig: sigOf(el), label: labelOf(el),
       box: [r2(r.left), r2(r.top), r2(r.width), r2(r.height)],
@@ -1189,6 +1212,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     });
   }
   out.rings = rings;
+  out.touched = touched;
   return out;
 }
 
