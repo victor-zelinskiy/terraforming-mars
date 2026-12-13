@@ -83,6 +83,19 @@ describe('ConsoleDiscardPile — the discard pile of the table', () => {
     }
   });
 
+  it('THE BOARD\'S RAIL COMES BACK under a standing pile: the home is measured again — a closed pile is left alone', async () => {
+    const w = pile();
+    await w.setProps({railReplaced: true});
+    expect(discardPileState.anchor, 'nothing stands: nothing to seat').to.eq(undefined);
+    openDiscardPile('reveal:1');
+    const home = discardPileState.anchor;
+    // (It came out while a workspace held the rail's zone — where it stands now is no longer its home.)
+    discardPileState.anchor = {left: 12_345, top: 44};
+    await w.setProps({railReplaced: false});
+    await nextTick();
+    expect(discardPileState.anchor).to.deep.eq(home);
+  });
+
   it('comes out at its anchor with its leases, its count and its berth — and hands the module its landing box and stack', async () => {
     const w = pile();
     openDiscardPile('scene:1');

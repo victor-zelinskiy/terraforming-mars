@@ -1406,7 +1406,7 @@
     <!-- «СБРОШЕННЫЕ» — the ONE discard pile of the table (TR52): the deck's twin hanging from the status strip,
          out while a discard is being told (a search's thrown-away cards, a card leaving the hand), in every host
          the same place (discardPile.ts). -->
-    <ConsoleDiscardPile />
+    <ConsoleDiscardPile :rail-replaced="strategyRailReplaced" />
 
     <!-- The TILE-PLACEMENT HERO stage — the chosen tile physically flies
          from the table edge into the picked hex (thickness + tightening
