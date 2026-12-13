@@ -49,7 +49,9 @@ describe('waitGraph — a question its workspace\'s claim holds waits on the cla
     // THE BEAT: a frame that does not serve the question, on top, in a beat the arbiter judges — the question waits on
     // the FRAME's node (which carries the beat's bound), never on a press no surface can take. A frame that answers the
     // question is never its holder (the frame's own node points at the question: that would be a ring).
-    expect(supervisor).to.match(/const beatHoldsQuestion = top !== undefined && judgedTransientBeat\(\) !== undefined &&\s+frameAnswering\(task\)\?\.kind !== top\.kind \? `surface:\$\{top\.kind\}` : undefined;/);
+    // (One reading of the beat for everybody who waits for a press — the question and the plate, #416.)
+    expect(supervisor).to.match(/const padOfTheBeat = top !== undefined && judgedTransientBeat\(\) !== undefined \? `surface:\$\{top\.kind\}` : undefined;/);
+    expect(supervisor).to.match(/const beatHoldsQuestion = top !== undefined && frameAnswering\(task\)\?\.kind !== top\.kind \? padOfTheBeat : undefined;/);
     // …BOTH edges ask ONE function (`questionHome.frameAnswering`: the kind AND the mode). Asked two ways, a frame of the
     // kind that does not answer was the question's holder by one and waited on it by the other: a ring nobody stood in.
     expect(supervisor, 'the frame that answers the question waits on it').to.match(/questionId !== undefined && frameAnswering\(task\)\?\.kind === top\.kind \? \[\{kind: 'node', id: questionId\}\]/);
