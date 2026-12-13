@@ -9,7 +9,6 @@ import {CardName} from '../../../common/cards/CardName';
 import {TileType} from '../../../common/TileType';
 import {Board} from '../../boards/Board';
 import {CardRenderer} from '../render/CardRenderer';
-import {LoseProduction} from '../../deferredActions/LoseProduction';
 import {Resource} from '../../../common/Resource';
 import {MarsBoard} from '../../boards/MarsBoard';
 import {Units} from '../../../common/Units';
@@ -63,7 +62,8 @@ export class UrbanizedArea extends Card implements IProjectCard {
   }
 
   private getAvailableSpaces(player: IPlayer, canAffordOptions?: CanAffordOptions): ReadonlyArray<Space> {
-    return player.game.board.getAvailableSpacesOnLand(player, canAffordOptions)
+    // (The energy step is taken once the tile is down: the hazards beside the cell are paid with what it leaves, #425.)
+    return player.game.board.getAvailableSpacesOnLand(player, MarsBoard.owingProduction(1, canAffordOptions))
       .filter((space) => player.game.board.getAdjacentSpaces(space).filter((adjacentSpace) => Board.isCitySpace(adjacentSpace)).length >= 2);
   }
 
@@ -99,12 +99,11 @@ export class UrbanizedArea extends Card implements IProjectCard {
       title: 'Select space next to at least 2 other city tiles',
       spaces: this.placeableSpaces(player),
       // Names the card to the placement preview, so its `placementPreview` hook
-      // (the −1 energy production applied in the `andThen` below) is reachable.
+      // (the −1 energy production of `productionPrice` below) is reachable.
       sourceCard: this.name,
       customReasoner: this.placementReasoner(player),
-    })).andThen(() => {
-      player.game.defer(new LoseProduction(player, Resource.ENERGY, {count: 1}));
-    });
+      productionPrice: [{resource: Resource.ENERGY, count: 1}],
+    }));
     return undefined;
   }
 

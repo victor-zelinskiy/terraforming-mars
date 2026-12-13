@@ -7,7 +7,6 @@ import {CanAffordOptions, IPlayer} from '../../IPlayer';
 import {PlaceCityTile} from '../../deferredActions/PlaceCityTile';
 import {Tag} from '../../../common/cards/Tag';
 import {PartyName} from '../../../common/turmoil/PartyName';
-import {LoseProduction} from '../../deferredActions/LoseProduction';
 import {Resource} from '../../../common/Resource';
 import {Units} from '../../../common/Units';
 import {MarsBoard} from '../../boards/MarsBoard';
@@ -73,7 +72,8 @@ export class FrontierTown extends Card implements IProjectCard {
   }
 
   private availableSpaces(player: IPlayer, cost: number | CanAffordOptions) {
-    const options = typeof cost === 'number' ? {cost} : cost;
+    // (The energy step is taken once the city is down: the hazards beside the cell are paid with what it leaves, #425.)
+    const options = MarsBoard.owingProduction(1, typeof cost === 'number' ? {cost} : cost);
     return player.game.board.getAvailableSpacesForCity(
       player, {...options, bonusMultiplier: FRONTIER_TOWN_PRINTED_BONUS_MULTIPLIER});
   }
@@ -110,9 +110,8 @@ export class FrontierTown extends Card implements IProjectCard {
       // Names the card to the placement preview (its `placementPreview` — the energy step lost after the city).
       sourceCard: this.name,
       printedBonusMultiplier: FRONTIER_TOWN_PRINTED_BONUS_MULTIPLIER,
-    })).andThen(() => {
-      player.game.defer(new LoseProduction(player, Resource.ENERGY, {count: 1}));
-    });
+      productionPrice: [{resource: Resource.ENERGY, count: 1}],
+    }));
     return undefined;
   }
 

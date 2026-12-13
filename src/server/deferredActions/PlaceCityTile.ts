@@ -9,6 +9,8 @@ import {PlacementIllegalReason} from '../../common/inputs/PlacementIllegalReason
 import {PlacementContext} from '../../common/models/PlayerInputModel';
 import {CardName} from '../../common/cards/CardName';
 import {TileType} from '../../common/TileType';
+import {Resource} from '../../common/Resource';
+import {LoseProduction, Options as LoseProductionOptions} from './LoseProduction';
 
 export class PlaceCityTile extends DeferredAction<Space | undefined> {
   constructor(
@@ -33,6 +35,13 @@ export class PlaceCityTile extends DeferredAction<Space | undefined> {
       // The SAME play's later placements (P58 Project Eden: the tiles still owed after this one) — see
       // SelectSpace.followUpPlacements (the dossier's plan line).
       followUpPlacements?: ReadonlyArray<{tileType?: TileType}>,
+      /**
+       * THE PLAY'S OWN PRICE IN PRODUCTION, taken once the tile is down — after the cell's bonus, which may be what covers
+       * it (Arabia Terra's cove), and BEFORE the hazards beside the cell (#425): queued behind them it found the energy
+       * already given to a hazard, and the card's «−1» was paid with nothing. The cells offered must be priced with it
+       * (`CanAffordOptions.productionOwed`).
+       */
+      productionPrice?: ReadonlyArray<{resource: Resource} & LoseProductionOptions>,
     }) {
     super(player, Priority.DEFAULT);
   }
@@ -48,6 +57,7 @@ export class PlaceCityTile extends DeferredAction<Space | undefined> {
     const title = this.options?.title ?? this.getTitle(type);
 
     if (spaces.length === 0) {
+      this.takeProductionPrice();
       this.cb(undefined);
       return undefined;
     }
@@ -66,6 +76,7 @@ export class PlaceCityTile extends DeferredAction<Space | undefined> {
       followUpPlacements: this.options?.followUpPlacements,
     })
       .andThen((space) => {
+        this.takeProductionPrice();
         const multiplier = this.options?.printedBonusMultiplier;
         if (multiplier !== undefined && multiplier !== 1) {
           this.player.game.addTile(this.player, space, {tileType: TileType.CITY}, {printedBonusMultiplier: multiplier});
@@ -75,6 +86,12 @@ export class PlaceCityTile extends DeferredAction<Space | undefined> {
         this.cb(space);
         return undefined;
       });
+  }
+
+  private takeProductionPrice() {
+    for (const {resource, ...options} of this.options?.productionPrice ?? []) {
+      this.player.game.defer(new LoseProduction(this.player, resource, {...options}));
+    }
   }
 
   private getTitle(type: PlacementType) {
