@@ -168,8 +168,16 @@ describe('QuestTracker (the chairman quest)', () => {
     expect(parliament.pendingActions).deep.eq([{kind: 'chairman-seat', player: p1.id}]);
     expect(parliament.agendaOf(p1), 'the step waits for the seat it pays for').eq(0);
     const ask = cast(p1.getWaitingFor(), SelectParty);
-    expect(ask.votePrompt).deep.eq({source: 'chairman-seat', cost: 0});
+    expect(ask.votePrompt).to.deep.include({source: 'chairman-seat', cost: 0});
     expect(ask.parties).has.length(3);
+    // …and the prompt says what each candidate costs: the player's own figure alone, the votes left, the effect it takes.
+    const targets = ask.votePrompt?.targets ?? [];
+    expect(targets.map((row) => [row.party, row.place, row.owner, row.count])).deep.eq(parliament.slots.map((slot, i) =>
+      [parliament.resolutionOf(slot.instance).party, 'resolution', p1.color, i === 0 ? 1 : 3]));
+    targets.forEach((row, i) => {
+      const total = parliament.slots[i].votes.length;
+      expect(row.total, `row ${i}`).deep.eq({current: total, resulting: total - 1});
+    });
 
     const restored = Game.deserialize(structuredClone(game.serialize()));
     const one = restored.getPlayerById(p1.id);

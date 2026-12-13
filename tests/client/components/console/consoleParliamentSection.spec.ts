@@ -115,7 +115,7 @@ const AgendaStub = defineComponent({
 const SeatPickStub = defineComponent({
   name: 'ConsoleParliamentSeatPick',
   inheritAttrs: false,
-  props: ['view', 'slot', 'viewerColor', 'seatCandidates'],
+  props: ['view', 'slot', 'viewerColor', 'seatCandidates', 'targets', 'ownerName'],
   emits: ['submit', 'inspect'],
   setup(_, {expose}) {
     expose({handleIntent: () => asked.push('seatPick.handleIntent')});
@@ -372,8 +372,8 @@ describe('ConsoleParliamentSection — the Parliament\'s root: its browse layer,
     const root = () => wrapper.find('.con-parl');
     expect([parliamentFlow.stage, parliamentFlow.zone, parliamentFlow.slotIndex], 'the stage, on the bill the seat may take').to.deep.eq(['seat', 'voting', 1]);
     expect(root().attributes('data-stage')).to.eq('seat');
-    expect(root().classes()).to.include('con-parl--stage');
-    expect(root().find('[data-parl-stage="seat"]').exists()).to.eq(true);
+    expect(root().find('.con-parl__stage').exists(), 'no stage covers the bills').to.eq(false);
+    expect(root().classes(), 'the career\'s row is the panel\'s').to.include('con-parl--delegate');
     const pick = wrapper.findComponent(SeatPickStub);
     expect((pick.props('slot') as {resolutionId: string}).resolutionId).to.eq(GRID);
     expect(pick.props('seatCandidates')).to.deep.eq([1]);
