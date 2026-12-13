@@ -4,7 +4,7 @@ import {CardRenderer} from '../render/CardRenderer';
 import {StandardProjectCard} from '../StandardProjectCard';
 import {BuildColony} from '../../deferredActions/BuildColony';
 import {Payment} from '../../../common/inputs/Payment';
-import {cancellablePlacement} from '../../inputs/placementContext';
+import {cancellablePlacement, priceOfPayment} from '../../inputs/placementContext';
 import {UnplayableReason} from '../../../common/cards/UnplayableReason';
 
 export class BuildColonyStandardProject extends StandardProjectCard {
@@ -124,7 +124,7 @@ export class BuildColonyStandardProject extends StandardProjectCard {
     const colonies = player.colonies.getPlayableColonies(/* allowDuplicate= */ false, this.canPlayOptions(player));
     player.game.defer(new BuildColony(player, {
       colonies,
-      placementContext: cancellablePlacement({kind: 'colony'}),
+      placementContext: cancellablePlacement({kind: 'colony'}, priceOfPayment(payment)),
       onCancel: () => {
         player.pendingPlacementCancelled = true;
       },

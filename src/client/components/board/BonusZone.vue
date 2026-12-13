@@ -63,10 +63,13 @@ const tooltipContent = computed((): ScaleTooltipContent | null => {
   } else if (props.state === 'government') {
     rows.push({text: translateText('Taken via world government'), tone: 'claim'});
   }
+  // (The claim key is `<scale>-<step>`: «temperature--8» is the mark −8.)
+  const step = /-(-?\d+)$/.exec(props.claimKey)?.[1];
   return {
     accent: props.surface as ScaleTooltipAccent,
     kicker: translateText('Bonus'),
     rows,
+    ...(step === undefined ? {} : {step: Number(step)}),
   };
 });
 </script>
