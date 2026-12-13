@@ -81,8 +81,8 @@ function activate(card: ICard, module: GameModule, position: number): Verdict {
     } else if (asked instanceof SelectSpace) {
       const bare = asked.spaces.find((s) => s.bonus.length === 0 && game.board.getAdjacentSpaces(s).every((n) => n.tile === undefined));
       const space = bare ?? asked.spaces[0];
-      const {own, rest} = cellRows(player, asked, space, card);
-      cells = sum(cells, own, rest);
+      const {own, tile, rest} = cellRows(player, asked, space, card);
+      cells = sum(cells, own, tile, rest);
       visited = true;
       answer({type: 'space', spaceId: space.id});
     } else if (asked instanceof SelectColony && asked.colonies.some((c) => CARD_COLONIES.has(c.name))) {

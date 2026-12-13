@@ -58,14 +58,18 @@ export function chipRows(effects: ReadonlyArray<ActionEffect> | undefined): Rows
     .map((e) => ({[`${e.note === 'production' ? 'production' : 'stock'}:${e.icon}`]: e.direction === 'cost' ? -e.amount : e.amount})));
 }
 
-/** The rail moves the dossier of `space` states: the card's OWN facts apart from the cell's and the table's. */
-export function cellRows(player: TestPlayer, ask: SelectSpace, space: Space, card: ICard): {own: Rows, rest: Rows} {
+/**
+ * The rail moves the dossier of `space` states: the card's OWN facts (`own`), what the tile itself always does (`tile` — an
+ * ocean's rating, a city's M€ production: a standard project's chips state it too), and the cell's and the table's (`rest`).
+ */
+export function cellRows(player: TestPlayer, ask: SelectSpace, space: Space, card: {name: string}): {own: Rows, tile: Rows, rest: Rows} {
   const from = ask.tileMove?.sources.find((source) => source.to.includes(space))?.from;
   const told = boardCellPreview(player, space, (ask.placementType ?? 'land') as BoardPlacementKind, {
     tileType: ask.tileType, sourceCard: ask.sourceCard, placementEffect: ask.placementEffect,
     printedBonusMultiplier: ask.printedBonusMultiplier, movedFrom: from,
   });
   const own: Array<Rows> = [];
+  const tile: Array<Rows> = [];
   const rest: Array<Rows> = [];
   for (const fact of [...told.immediateFacts, ...told.costFacts, ...told.warningFacts]) {
     const delta = fact.delta;
@@ -75,9 +79,9 @@ export function cellRows(player: TestPlayer, ask: SelectSpace, space: Space, car
     const row = {[`${delta.production === true ? 'production' : 'stock'}:${delta.icon}`]: delta.direction === 'cost' ? -delta.amount : delta.amount};
     // (The card's own word about the cell — `placementPreviews.baseFact` names the fact by it.)
     const ofTheCard = fact.category === 'card-trigger' && fact.id.startsWith(`card-${card.name}-`) && fact.reaction !== true;
-    (ofTheCard ? own : rest).push(row);
+    (ofTheCard ? own : fact.category === 'placement-effect' ? tile : rest).push(row);
   }
-  return {own: sum(...own), rest: sum(...rest)};
+  return {own: sum(...own), tile: sum(...tile), rest: sum(...rest)};
 }
 
 /** A table every card finds something on: two cities with a free cell between them, a greenery, an ocean, holders. */
