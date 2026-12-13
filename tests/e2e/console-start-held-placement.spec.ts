@@ -124,14 +124,17 @@ test('the owner\'s start: Strategic Base Planning → Triton → the city lands 
           continue;
         }
         // The city is asked and its grid is not lit yet: whatever holds it, the START must not stand painted over it.
-        const serves = await page.locator('.con-start').getAttribute('data-start-serves', {timeout: 2000}).catch(() => null);
         // …except the colony step that ASKED it, still finishing its own commit: the server asks the city in the very
         // response that builds the colony, and the step's frame stands past its commit (the cube flies, the frame
         // leaves) for as long as the machine takes to play it — the surfaces go in turn. A step that stood there
         // without finishing would be the strand this spec exists for, and the grid's bound below still catches it
         // (CI 2026-11-15, attempt 0: the read landed in that closing beat on a SwiftShader frame — «serving step»).
-        const frames = await page.evaluate(() => (window as unknown as {__conReady?: () => {wsFrames?: Array<string>}}).__conReady?.()?.wsFrames ?? [])
-          .catch(() => [] as Array<string>);
+        // BOTH FACTS OF ONE PICTURE: read by two requests they named a screen that never stood — the colonies' frame left
+        // between them («serving step», frames start:committed — CI 49077889623, attempt 0).
+        const {serves, frames} = await page.evaluate(() => ({
+          serves: document.querySelector('.con-start')?.getAttribute('data-start-serves') ?? null,
+          frames: (window as unknown as {__conReady?: () => {wsFrames?: Array<string>}}).__conReady?.()?.wsFrames ?? [],
+        })).catch(() => ({serves: null as string | null, frames: [] as Array<string>}));
         const colonyStepClosing = serves === 'step' && frames.some((f) => /^colonies:(committed|completing|executing|verdict)(\/|@|$)/.test(f));
         expect(serves === null || serves === 'yielded' || serves === 'beat' || colonyStepClosing,
           `the city is asked — the start yields or moves, never stands serving «${serves}» (frames ${frames.join(', ')})`).toBe(true);
